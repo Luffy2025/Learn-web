@@ -153,8 +153,14 @@ async function showEditingNow(list) {
     list.some(function (p) {
       return !before.includes(p.id);
     })
-  )
+  ) {
     saveNow();
+    // (they'll load what's saved, so compare from here)
+    if (live.skipped) {
+      rememberLiveState();
+      live.skipped = false;
+    }
+  }
   await learnPeople(
     list.map(function (p) {
       return p.id;
@@ -182,6 +188,12 @@ async function showEditingNow(list) {
 // Work out what changed, and send it to everyone else
 function sendLiveChanges() {
   if (!live || !live.link || applyingRemote) return;
+  // Nobody else here? There's nobody to send it to (and comparing every
+  // pixel is slow). When someone arrives we save, and start from there
+  if (live.people.length === 0) {
+    live.skipped = true;
+    return;
+  }
   const payload = {};
   const now = itemsNow();
   const changed = {};

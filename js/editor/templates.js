@@ -9,7 +9,8 @@
 //   sticker: x, y = its middle, size = share of the shorter side
 //   arrow:   from = [x, y], to = [x, y]
 const templates = [
-  { title: "Blank canvas", icon: "square", card: "#ffffff", parts: [] },
+  // (chooseSize: asks how big, see openSizeDialog)
+  { title: "Blank canvas", icon: "square", card: "#ffffff", parts: [], chooseSize: true },
   // Vertical pages: a fixed portrait page, saved at exactly this size
   {
     title: "Vertical (phone)",
@@ -459,13 +460,16 @@ for (const template of templates) {
   card.appendChild(preview);
   card.appendChild(name);
   card.addEventListener("click", function () {
-    startFromTemplate(template);
+    if (template.chooseSize) openSizeDialog(template);
+    else startFromTemplate(template);
   });
   document.getElementById("templateList").appendChild(card);
 }
 
 // Template card pressed: make a new drawing from it
-async function startFromTemplate(template) {
+// page (optional): the size picked in the New canvas window
+async function startFromTemplate(template, page) {
+  if (page === undefined) page = template.page || null;
   if (myDrawingCount >= mostDrawings) {
     const message = document.getElementById("homeMessage");
     message.textContent =
@@ -480,11 +484,11 @@ async function startFromTemplate(template) {
   await openDrawing({
     id: newDrawingId(),
     title:
-      template.parts.length === 0 && !template.page
+      template.parts.length === 0 && (!template.page || template.chooseSize)
         ? "Untitled drawing"
         : template.title,
     state: null,
-    page: template.page || null, // vertical templates have a page
+    page: page, // vertical templates (and sized blank ones) have a page
   });
   applyTemplate(template);
   // The template is where Undo starts, so you can't undo it away
@@ -566,4 +570,77 @@ function applyTemplate(template) {
     }
   }
   setTool(tool); // make the new items behave like the others
+}
+
+// ===== New canvas: how big? =====
+// Blank canvas asks how big the drawing should be. "Fit my screen" is the
+// old way (it fills the space); the others are a page of that exact size
+const canvasSizes = [
+  { name: "Fit my screen", icon: "frame", fit: true },
+  { name: "Square", icon: "square", w: 1080, h: 1080 },
+  { name: "Landscape (HD)", icon: "rectangle-horizontal", w: 1920, h: 1080 },
+  { name: "Portrait (phone)", icon: "smartphone", w: 1080, h: 1920 },
+  { name: "A4 portrait", icon: "file-text", w: 1240, h: 1754 },
+  { name: "A4 landscape", icon: "rectangle-horizontal", w: 1754, h: 1240 },
+];
+let sizeTemplate = null; // the template it's for
+let pickedSize = null; // the size picked (null = typed in)
+function openSizeDialog(template) {
+  sizeTemplate = template;
+  const list = document.getElementById("sizePresets");
+  list.innerHTML = "";
+  for (const size of canvasSizes) {
+    const button = document.createElement("button");
+    button.className = "sizeChoice";
+    button.style.cssText = "display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px";
+    button.appendChild(iconElement(size.icon));
+    const words = document.createElement("span");
+    const name = document.createElement("b");
+    name.textContent = size.name;
+    const dims = document.createElement("div");
+    dims.style.cssText = "font-size: 12px; color: var(--sr-muted); font-weight: normal";
+    dims.textContent = size.fit ? "Fills the space you have" : size.w + " × " + size.h;
+    words.append(name, dims);
+    button.appendChild(words);
+    button.addEventListener("click", function () {
+      pickCanvasSize(size);
+    });
+    size.button = button;
+    list.appendChild(button);
+  }
+  document.getElementById("sizeMessage").textContent = "";
+  pickCanvasSize(canvasSizes[0]);
+  document.getElementById("sizeDialog").showModal();
+}
+// size = one of canvasSizes, or null when you type a size yourself
+function pickCanvasSize(size) {
+  pickedSize = size;
+  if (size) {
+    const screen = document.getElementById("canvasBox");
+    // (Fit my screen: show roughly how big that is)
+    document.getElementById("sizeW").value = size.fit ? screen.clientWidth || 1200 : size.w;
+    document.getElementById("sizeH").value = size.fit ? screen.clientHeight || 700 : size.h;
+  }
+  for (const s of canvasSizes)
+    if (s.button) {
+      const on = s === size;
+      s.button.style.borderColor = on ? "var(--sr-coral)" : "";
+      s.button.style.background = on ? "var(--sr-soft)" : "";
+      s.button.style.boxShadow = on ? "0 0 0 1px var(--sr-coral)" : "";
+    }
+}
+function createSizedCanvas() {
+  let page = null; // Fit my screen
+  if (!(pickedSize && pickedSize.fit)) {
+    const w = Math.round(Number(document.getElementById("sizeW").value));
+    const h = Math.round(Number(document.getElementById("sizeH").value));
+    if (!(w >= 50 && w <= 4000 && h >= 50 && h <= 4000)) {
+      document.getElementById("sizeMessage").textContent =
+        "The width and height must each be from 50 to 4000 pixels.";
+      return;
+    }
+    page = { w, h };
+  }
+  document.getElementById("sizeDialog").close();
+  startFromTemplate(sizeTemplate, page);
 }

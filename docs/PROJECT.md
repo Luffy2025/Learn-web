@@ -42,6 +42,8 @@ js/                   what the buttons do (they load in the order in hello.html)
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
     undo.js           Undo and Redo
+    perfect.js        Perfect shapes (hold still: circles, boxes, curves)
+    curve.js          the Curve tool
     items.js          text boxes, shapes, handles, dragging, snap guides
     properties.js     the Properties panel and the Cursor/Brush/Eraser tools
     layers.js         the Layers list
@@ -65,10 +67,12 @@ docs/                 this file and SETUP-ONLINE.md
 ```
 
 - **Something that runs by itself** (like the canvas resizing) is started in `start.js`, once every file has loaded, because the browser can resize things while the files are still arriving.
+- **Names must be different in every file:** all the files share one set of names. Two functions with the same name (even in different files) means the later one replaces the other, with no warning. (This happened once: a new `catchUp` replaced the live-drawing one.)
 - **Order matters:** the files share their functions with each other, and
   some code runs as soon as its file loads, so it can only use files loaded
   before it. `undo.js` loads early because other files need `saveState` at
   once. A new file goes in the list in hello.html, before `start.js`.
+- **Version numbers:** every css and js file is loaded as `name.js?v=2026-12-06`. Browsers keep copies of files to load faster, so after changing any css or js file, change that date in hello.html (Find and Replace, every line). Then everyone gets the new files, and nobody runs half old, half new code. If Sunrise ever acts like an old version, press **Ctrl+F5** to reload everything.
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
@@ -199,9 +203,9 @@ These aren't on the must-have list.
 **Phase 3 tools**
 
 - **Tools tab** (it was empty before): **Brush** type, **Smoothing**, **Pen pressure**, **Mirror** and **Snap guides**.
-- **Brushes** (17, in three groups in the Brush list):
+- **Brushes** (18, in three groups in the Brush list):
   - **Drawing:** 🖊 Pen (the normal one), ✏ Pencil (thin and grainy), ✒ Ink pen (thinner when you draw fast, thicker when slow: good for outlines), 🟦 Marker (wide, square ends), 🖋 Calligraphy (slanted nib), 🟨 Highlighter (wide and see-through), 🪨 Charcoal (rough and dusty; go over it again for darker) and 🖍 Crayon (waxy, with little gaps where the paper shows).
-  - **Painting:** 🖌 Paintbrush (bristle streaks in lighter and darker shades of your colour; on a long stroke the bristles run dry one by one), 🧹 Dry brush (a brush with not much ink: long dry streaks and broken edges), ✍ Rough ink (a bold ink brush stroke: solid, with rough edges and a streaky tail; the end thins out when you let go), 💧 Watercolour (a soft, see-through wash with blurry edges that gets darker where strokes overlap) and 💨 Airbrush (soft spray).
+  - **Painting:** 🖌 Paintbrush (bristle streaks in lighter and darker shades of your colour; on a long stroke the bristles run dry one by one), Wet paint (soft, juicy paint that blends with the colours already on the layer: it picks them up and smears them along, then slowly goes back to your colour), 🧹 Dry brush (a brush with not much ink: long dry streaks and broken edges), ✍ Rough ink (a bold ink brush stroke: solid, with rough edges and a streaky tail; the end thins out when you let go), 💧 Watercolour (a soft, see-through wash with blurry edges that gets darker where strokes overlap) and 💨 Airbrush (soft spray).
   - **Fun:** 💡 Neon (a glowing tube with a bright white middle), 🌈 Rainbow (the colour changes as you draw; the colour box isn't used), ✨ Sparkles (stars in your colour and gold) and ⋯ Dots (a dotted line).
   - Crayon and Charcoal use a "paper grain" that stays fixed to the page, like real paper. All of them work with mirror, smoothing, opacity, pen pressure, Undo and drawing together with friends.
   - Picked from the brushes artists use most in apps like Procreate (pencil, ink, round paint brush, airbrush, charcoal), plus fun ones.
@@ -221,6 +225,33 @@ These aren't on the must-have list.
 - **🕘 Version history** (Tools tab): a version is saved by itself every 10 minutes while you draw, and when you leave a drawing you changed. **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 10 for each drawing (at most one a minute). Friends it's shared with can see and restore them.
 - **🎬 Time-lapse** (Tools tab): a small picture is taken after every change (yours and friends') since you opened the drawing. Press ▶ Play to watch it being made (Slow / Normal / Fast), or **⬇ Save video** to download it as a `.webm` video. It's only kept until you leave the drawing or refresh (nothing is stored on the server).
 
+**New canvas size** (Blank canvas on the home page)
+
+- Blank canvas asks how big: **Fit my screen** (fills the space, like before), Square 1080 × 1080, Landscape (HD) 1920 × 1080, Portrait (phone) 1080 × 1920, A4 portrait 1240 × 1754, A4 landscape 1754 × 1240, or type your own width and height (50 to 4000 pixels).
+- A fixed size is a page, like the Vertical templates: Save Picture is exactly that size, and big pages zoom out to fit.
+
+**Curve tool** (Home tab, or press **P**), like Photoshop's Curvature Pen
+
+- Click to add points: the line bends smoothly through every point. Drag a point to move it. **Backspace** takes the last point away.
+- **Double-click**, **Enter** or **Finish** draws it; click the **first point** again to close the shape; **Esc** or **Cancel** throws it away. Switching tool draws a half-made curve (so it isn't lost).
+- While you work, a preview shows the curve and where the next click would take it. It's drawn with your brush, colour, size and mirror, as one Undo step. (The code is in `js/editor/curve.js`.)
+
+**The line keeps up with the mouse**
+
+- Smoothing makes the line trail a little behind the mouse (that's how it evens out shakes). Now it catches up by itself, about 60 times a second, even when you stop moving, so it's never left behind.
+- Fast moves use every position the browser recorded (not just the last one), so quick lines and curves follow the mouse exactly instead of cutting corners.
+
+**Perfect shapes** (Tools tab, on to start with)
+
+- Draw a shape and **hold still for 2 seconds** (the same as for straight lines). Sunrise works out what you meant and redraws it perfectly, with your brush:
+  - nearly straight: a **straight line** (the end still follows the mouse, as before)
+  - a loop back to where you started: a perfect **circle**, or an **oval** if it's clearly stretched
+  - a loop with 3 or 4 corners: a **triangle**, or a **rectangle/square** (level sides if they were nearly level)
+  - part of a circle: a perfect **arc**
+  - any other curve: the **same curve, smooth** (the wobbles are gone)
+- After it changes, moving does nothing until you let go. It's one Undo step, and works with mirror and every brush. The eraser only makes straight lines.
+- Holding still at the end of a loop never makes it vanish: if the straight line would be much shorter than what you drew (like a circle, which ends where it started), your drawing is kept as it is.
+- Untick **Perfect shapes** to go back to straight lines only. (The code is in `js/editor/perfect.js`.)
 **Drawing layers and the Layers list** (left panel, always shown)
 
 - Everything on the canvas is in **one stack**: drawing layers (✏), photos, stickers, shapes and text. The **Layers** list shows it with the front at the top.
@@ -561,6 +592,11 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Shift+click two shapes: both blue, Properties says 2 selected. Drag one: both move. Arrow keys nudge both. Shift+drag a box over shapes: they're selected. Ctrl+A, then Delete.
 - [ ] Text: B, I, U on a whole box, and on highlighted words. Save Picture keeps them. Open the drawing again: still there.
 - [ ] Tools tab: try every brush. Smoothing 10: draw a wobbly line, it comes out smooth. With a stylus, press harder: thicker.
+- [ ] Blank canvas: the New canvas window shows 6 sizes. Pick Landscape (HD): a 1920 × 1080 page; Save Picture is 1920 × 1080. Type 800 × 600: an 800 × 600 page. Type 10: it says 50 to 4000.
+- [ ] Curve tool (P): click 4 points, drag one, press Enter: a smooth curve through them. Click the first point to close a shape. Esc throws one away. Works with a finger (Finish / Cancel).
+- [ ] Smoothing 10: draw fast and stop (keep holding): the line catches up to the pointer.
+- [ ] Perfect shapes: draw a wobbly circle and hold still for 2 seconds: it becomes a perfect circle. Try an oval, a square, a triangle, a curved arc and a wavy line. Untick Perfect shapes in Tools: holding still only makes straight lines again. Phone/iPad: hold your finger still.
+- [ ] Wet paint: paint stripes of red, yellow and blue with the Pen, then drag Wet paint (white) across them: the colours smear along with it. Wet blue over orange makes a muddy mix where they meet.
 - [ ] New brushes: draw with each one. Ink pen: draw fast then slow, the line gets thinner then thicker. Paintbrush: a long line shows streaks that fade out. Dry brush and Rough ink: they look like real ink brush strokes (rough edges, dry streaks), and the end of a Rough ink line gets thinner when you let go. Watercolour: go over a line again, it gets darker. Neon on a dark photo or dark background looks like a glowing sign. Rainbow ignores the colour box. Phone/iPad: drawing with Paintbrush still feels smooth on a long line.
 - [ ] Mirror ↔ / ↕ / ✚: draw on one side, it's copied across the dashed line(s).
 - [ ] Drag a shape near the middle of the page: it snaps there with a pink line. Hold Alt: no snapping.
@@ -734,6 +770,24 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
   Mirror) are plain words, because a dropdown can't show pictures. Stickers
   are still emoji: they're pictures you put in a drawing, not buttons.
   The logo's sun is drawn into the page, so it shows on the loading screen.
+- **Drawing speed** (6 December 2026, after some brushes lagged): measured
+  first, then fixed. Every brush now keeps up with the screen (about 60
+  pictures a second), and letting go takes about 40 ms instead of up to 2.7
+  seconds. How:
+  - Paintbrush, Dry brush and Rough ink only redraw the end of the line: the
+    rest is frozen into a picture (`drawWhole` in canvas.js), and they redraw
+    at most once per screen refresh.
+  - Neon and Watercolour add their glow once, when you let go, instead of
+    blurring every little piece (while drawing, the browser shows the glow
+    cheaply). Only the part you painted is blurred.
+  - Mouse positions closer together than a tenth of the brush size are
+    skipped (too small to see).
+  - Crayon and Charcoal reuse their grain pattern instead of making it again
+    for every little piece.
+  - The "before this line" photo (for straight lines and Perfect shapes) is a
+    quick copy, not a read of every pixel.
+  - When nobody else is in the drawing, Sunrise doesn't work out what to send
+    to friends (it starts again from the saved drawing when someone joins).
 - **Comments are a separate list, not part of the drawing**, so they never end
   up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
 - **Version history keeps the last 10 versions** (product owner's choice), at
@@ -809,6 +863,9 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Filters only work on photos and stickers, not on the brush drawing.
 - Dragging pictures from websites only works when the website allows copying its pictures. Many do (like Wikipedia); some don't. Dragging only works with a mouse on a computer, not on phones or iPads.
 - Saved picture file names don't use the drawing's name yet.
+- Wet paint only mixes with paint on the layer you're drawing on (not photos, stickers or other layers). It reads that layer once as you press down, which can take a moment on a very big page.
+- A very big Watercolour stroke across a large page can still pause for about a tenth of a second when you let go (its soft edges are blurred then). Making the Undo picture takes about 30 ms on a 1920 × 1080 page.
+- Perfect shapes only knows circles, ovals, triangles, 4-sided shapes, arcs, straight lines and curves. Stars, hearts and other shapes become smooth curves instead. A very squashed oval can sometimes be taken for a 4-sided shape.
 - The Paintbrush, Dry brush and Rough ink draw their whole line again each time you move, so on a slow phone a very long line with them might feel a little slow. Lift and start a new line if it does. Neon glows best on dark colours (on white paper the glow is soft).
 - Comments and version history need `supabase/updates/update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
 - Comments are written in a simple pop-up box, and can't be edited (delete and write it again).

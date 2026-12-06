@@ -39,4 +39,5 @@ document.addEventListener("keydown", function (event) {
   else if (key === "v") setTool("cursor");
   else if (key === "g") setTool("fill");
   else if (key === "i") setTool("picker");
+  else if (key === "p") setTool("curve"); // (P for pen, like Photoshop)
 });

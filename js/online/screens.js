@@ -269,6 +269,7 @@ async function openSavedDrawing(id) {
 // snapshot Undo uses (null for a brand new drawing).
 async function openDrawing(record) {
   stopLive();
+  cancelCurve(); // (a half-made curve belongs to the last drawing)
   timelapseFrames.length = 0; // a new time-lapse for this drawing
   comments = [];
   showCommentPins();

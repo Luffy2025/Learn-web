@@ -8,16 +8,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- The title shows on the browser tab -->
     <title>Sunrise</title>
+    <!-- ?v=... is the version. Browsers keep copies of these files, so when
+         you change any css or js file, change the date here (in every
+         line, with Find and Replace) and everyone gets the new files -->
     <!-- The look of the page (the css folder). They're loaded in this order,
          so a later file can change something an earlier one set.
          base.css has the Sunrise colours; studio-theme.css is the redesign -->
-    <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/studio-theme.css" />
-    <link rel="stylesheet" href="css/chat.css" />
-    <link rel="stylesheet" href="css/login.css" />
-    <link rel="stylesheet" href="css/apps.css" />
-    <link rel="stylesheet" href="css/chat-app.css" />
-    <link rel="stylesheet" href="css/home.css" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-06d" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -211,6 +214,7 @@
             >
               Eraser
             </button>
+            <button id="curveTool" onclick="setTool('curve')" title="Curve (P): click to add points and the line bends smoothly through them. Drag a point to move it. Double-click or Enter to finish"><i data-icon="spline"></i> Curve</button>
             <button id="fillTool" onclick="setTool('fill')" title="Paint bucket: fill an area with colour (G)"><i data-icon="paint-bucket"></i></button>
             <button id="pickerTool" onclick="setTool('picker')" title="Colour picker: click the drawing to pick its colour (I)"><i data-icon="pipette"></i></button>
           </span>
@@ -350,6 +354,7 @@
               </optgroup>
               <optgroup label="Painting">
                 <option value="paint">Paintbrush</option>
+                <option value="wet">Wet paint</option>
                 <option value="dry">Dry brush</option>
                 <option value="roughInk">Rough ink</option>
                 <option value="watercolour">Watercolour</option>
@@ -382,6 +387,9 @@
           </label>
           <label title="When you drag an item, it snaps to the middle and edges of the page and of other items (hold Alt to stop it)">
             <input type="checkbox" id="snapOn" checked /> Snap guides
+          </label>
+          <label title="Draw a shape and hold still for 2 seconds: wobbly circles, boxes, triangles and curves become perfect (turn it off to only make straight lines)">
+            <input type="checkbox" id="perfectShapes" checked /> Perfect shapes
           </label>
           <button onclick="openHistory()" title="Go back to an earlier saved version"><i data-icon="history"></i> Version history</button>
           <button onclick="openTimelapse()" title="Watch this drawing being made (since you opened it)"><i data-icon="clapperboard"></i> Time-lapse</button>
@@ -1882,6 +1890,30 @@
       </form>
     </dialog>
 
+    <!-- New canvas: pick how big it is (for Blank canvas) -->
+    <dialog
+      id="sizeDialog"
+      style="padding: 18px; width: 480px; max-width: 94vw; box-sizing: border-box"
+    >
+      <h3 style="margin: 0 0 4px 0">New canvas</h3>
+      <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--sr-muted)">
+        How big should it be? Pick one, or type your own size (in pixels).
+      </p>
+      <div id="sizePresets" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px"></div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap">
+        <b>Width</b>
+        <input type="number" id="sizeW" min="50" max="4000" style="width: 90px" oninput="pickCanvasSize(null)" />
+        <b>Height</b>
+        <input type="number" id="sizeH" min="50" max="4000" style="width: 90px" oninput="pickCanvasSize(null)" />
+        <span style="color: var(--sr-muted); font-size: 13px">pixels (50 to 4000)</span>
+      </div>
+      <p id="sizeMessage" style="color: #cc0000; font-size: 13px; min-height: 1em; margin: 8px 0"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <button onclick="document.getElementById('sizeDialog').close()">Cancel</button>
+        <button onclick="createSizedCanvas()" style="font-weight: bold" autofocus>Create</button>
+      </div>
+    </dialog>
+
     <!-- 🕘 Version history: the last 10 saved versions -->
     <dialog
       id="historyDialog"
@@ -2017,24 +2049,26 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js"></script>
-    <script src="js/editor/canvas.js"></script>
-    <script src="js/editor/undo.js"></script>
-    <script src="js/editor/items.js"></script>
-    <script src="js/editor/properties.js"></script>
-    <script src="js/editor/layers.js"></script>
-    <script src="js/editor/export.js"></script>
-    <script src="js/editor/photos.js"></script>
-    <script src="js/editor/shortcuts.js"></script>
-    <script src="js/online/server.js"></script>
-    <script src="js/online/accounts.js"></script>
-    <script src="js/online/screens.js"></script>
-    <script src="js/online/chat.js"></script>
-    <script src="js/online/sharing.js"></script>
-    <script src="js/online/live.js"></script>
-    <script src="js/editor/history.js"></script>
-    <script src="js/online/old-accounts.js"></script>
-    <script src="js/editor/templates.js"></script>
-    <script src="js/start.js"></script>
+    <script src="js/icons.js?v=2026-12-06d"></script>
+    <script src="js/editor/canvas.js?v=2026-12-06d"></script>
+    <script src="js/editor/undo.js?v=2026-12-06d"></script>
+    <script src="js/editor/perfect.js?v=2026-12-06d"></script>
+    <script src="js/editor/curve.js?v=2026-12-06d"></script>
+    <script src="js/editor/items.js?v=2026-12-06d"></script>
+    <script src="js/editor/properties.js?v=2026-12-06d"></script>
+    <script src="js/editor/layers.js?v=2026-12-06d"></script>
+    <script src="js/editor/export.js?v=2026-12-06d"></script>
+    <script src="js/editor/photos.js?v=2026-12-06d"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-06d"></script>
+    <script src="js/online/server.js?v=2026-12-06d"></script>
+    <script src="js/online/accounts.js?v=2026-12-06d"></script>
+    <script src="js/online/screens.js?v=2026-12-06d"></script>
+    <script src="js/online/chat.js?v=2026-12-06d"></script>
+    <script src="js/online/sharing.js?v=2026-12-06d"></script>
+    <script src="js/online/live.js?v=2026-12-06d"></script>
+    <script src="js/editor/history.js?v=2026-12-06d"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-06d"></script>
+    <script src="js/editor/templates.js?v=2026-12-06d"></script>
+    <script src="js/start.js?v=2026-12-06d"></script>
   </body>
 </html>

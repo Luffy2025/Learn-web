@@ -388,6 +388,11 @@ stage.addEventListener("pointerdown", function (event) {
     pickColour(Math.floor(spot.x), Math.floor(spot.y));
     return;
   }
+  // Curve tool: add or move a point (see curve.js)
+  if (tool === "curve") {
+    curvePointerDown(event);
+    return;
+  }
   // Only draw when the Brush or Eraser tool is picked
   if (tool !== "brush" && tool !== "eraser") return;
   // Already drawing with one finger? Ignore a second finger
@@ -426,15 +431,18 @@ stage.addEventListener("pointerdown", function (event) {
   hideDot();
   lastX = startX;
   lastY = startY;
+  strokePath = [{ x: startX, y: startY }]; // (for Perfect shapes)
+  shaped = false;
   // Take a "photo" of the canvas before this line, so we can
   // rub the wobbly line out later if it turns into a straight one
-  before = pen.getImageData(0, 0, canvas.width, canvas.height);
+  takeBefore();
 
   // Draw a dot where you pressed, so a click (without moving) still
   // leaves a mark (in the brush's own style, mirrored if Mirror is on)
   setPen();
   rawX = startX;
   rawY = startY;
+  lastWidth = brushWidth(event);
   paintDab(startX, startY, brushWidth(event));
   timerX = startX;
   timerY = startY;
@@ -444,17 +452,40 @@ stage.addEventListener("pointerdown", function (event) {
 // Mouse moved: if drawing, draw a line to the new spot
 stage.addEventListener("pointermove", function (event) {
   // Not drawing? Check if the mouse is near the end of a line
-  const spot = canvasPoint(event);
   if (!drawing) {
+    const spot = canvasPoint(event);
     checkForLineEnd(spot.x, spot.y, event.pointerType);
     return;
   }
   // A different finger from the one drawing? Ignore it
   if (event.pointerId !== drawingPointer) return;
+  // Already turned into a perfect shape: it stays as it is until you let go
+  if (shaped) return;
+  // When you move fast, the browser saves up several positions and sends
+  // them together. Use every one, so quick lines follow the mouse exactly
+  // (not just the last one, which would cut corners)
+  const all = !straight && event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+  const list = all.length > 0 ? all : [event];
+  // A fast mouse sends positions about 1 pixel apart: skip ones too close
+  // to see a difference (the last one always counts, so the line ends
+  // right where the mouse is). Fewer, slightly longer pieces = much faster
+  const tiny = Math.max(1, Number(document.getElementById("brushSize").value) * 0.1);
+  list.forEach(function (one, k) {
+    const spot = canvasPoint(one);
+    if (k < list.length - 1 && Math.hypot(spot.x - rawX, spot.y - rawY) < tiny) return;
+    moveLineTo(spot, one);
+  });
+  // Smoothing makes the line trail a little: let it catch up (see catchUpLine)
+  if (!straight && !catchUpFrame) catchUpFrame = requestAnimationFrame(catchUpLine);
+});
+
+// Draw the line on to this spot
+function moveLineTo(spot, event) {
   // Ignore "moves" that didn't really move
-  if (spot.x === lastX && spot.y === lastY) return;
+  if (spot.x === rawX && spot.y === rawY) return;
   rawX = spot.x;
   rawY = spot.y;
+  lastWidth = brushWidth(event);
   // Smoothing: the line only goes part of the way to the mouse each
   // time, so shakes even out (the line "follows" a little behind)
   const smooth = Number(document.getElementById("smoothing").value);
@@ -475,7 +506,8 @@ stage.addEventListener("pointermove", function (event) {
     drawStraightLine();
   } else {
     // Normal drawing: add a bit more line
-    paintSegment(fromX, fromY, lastX, lastY, brushWidth(event));
+    paintSegment(fromX, fromY, lastX, lastY, lastWidth);
+    strokePath.push({ x: lastX, y: lastY });
     // You moved, so start counting the 2 seconds again. Fingers
     // always wobble a little, so tiny moves (under 5px) don't count
     if (Math.hypot(lastX - timerX, lastY - timerY) >= 5) {
@@ -484,7 +516,30 @@ stage.addEventListener("pointermove", function (event) {
       restartStillTimer();
     }
   }
-});
+}
+
+// Catching up: with Smoothing on, the line stops a little short of the
+// mouse. Every screen refresh (about 60 times a second) it moves on part
+// of the way, until it reaches the mouse, even when you've stopped moving
+let catchUpFrame = null;
+let lastWidth = 1; // how thick the line was at the last move
+function catchUpLine() {
+  catchUpFrame = null;
+  if (!drawing || straight || shaped) return;
+  const gap = Math.hypot(rawX - lastX, rawY - lastY);
+  if (gap < 0.5) return; // there
+  const smooth = Number(document.getElementById("smoothing").value);
+  const follow = Math.max(0.35, 1 - smooth * 0.085);
+  const fromX = lastX;
+  const fromY = lastY;
+  // (very close: just finish, so it doesn't creep for ever)
+  lastX = gap < 1.5 ? rawX : lastX + (rawX - lastX) * follow;
+  lastY = gap < 1.5 ? rawY : lastY + (rawY - lastY) * follow;
+  setPen();
+  paintSegment(fromX, fromY, lastX, lastY, lastWidth);
+  strokePath.push({ x: lastX, y: lastY });
+  catchUpFrame = requestAnimationFrame(catchUpLine);
+}
 
 // Stop drawing when:
 //   pointerup     = you let go of the mouse button / lift your finger
@@ -504,7 +559,7 @@ function cancelStroke() {
   if (!drawing) return;
   drawing = false;
   clearTimeout(stillTimer);
-  if (before) pen.putImageData(before, 0, 0);
+  putBefore();
   endGlass(false);
   hideDot();
 }
@@ -523,8 +578,9 @@ function startGlass() {
   let opacity = brushOpacity();
   if (tool === "brush" && brushType() === "highlighter") opacity = opacity * 0.4;
   if (tool === "brush" && brushType() === "watercolour") opacity = opacity * 0.5;
+  const glows = tool === "brush" && (brushes[brushType()] || {}).glow;
   const needsSheet = tool === "brush" && (brushes[brushType()] || {}).glass;
-  if (tool !== "brush" || (opacity >= 1 && !needsSheet)) return;
+  if (tool !== "brush" || (opacity >= 1 && !needsSheet && !glows)) return;
   const sheet = document.createElement("canvas");
   sheet.width = canvas.width;
   sheet.height = canvas.height;
@@ -533,6 +589,16 @@ function startGlass() {
     canvas.width + "px; height: " + canvas.height + "px; opacity: " + opacity;
   canvas.after(sheet); // just above the layer you're drawing on
   glass = { canvas: sheet, layer: canvas, opacity };
+  // Glowing brushes: the glow is added once, when you let go (blurring
+  // every little piece as you draw is very slow). While you draw, the
+  // browser shows it cheaply on the sheet
+  const brush = brushes[brushType()] || {};
+  if (brush.glow) {
+    const colour = document.getElementById("brushColour").value;
+    const blur = brush.glow(Number(document.getElementById("brushSize").value));
+    glass.glow = { colour, blur };
+    sheet.style.filter = "drop-shadow(0 0 " + blur / 2 + "px " + colour + ")";
+  }
   canvas = sheet; // draw on the glass for now
   pen = sheet.getContext("2d");
 }
@@ -545,7 +611,21 @@ function endGlass(keep) {
     layerPen.save();
     layerPen.globalCompositeOperation = "source-over";
     layerPen.globalAlpha = glass.opacity;
-    layerPen.drawImage(glass.canvas, 0, 0);
+    if (glass.glow) {
+      // (the glow is a blurred copy underneath, in the brush colour)
+      layerPen.shadowColor = glass.glow.colour;
+      layerPen.shadowBlur = glass.glow.blur;
+    }
+    // Only copy the part that was painted on (with room for the brush
+    // and the glow): much quicker than the whole sheet, especially with a glow
+    const b = stroke.box;
+    const room = b ? b.w * 3 + (glass.glow ? glass.glow.blur * 2 : 0) + 4 : 0;
+    const left = b ? Math.max(0, Math.floor(b.left - room)) : 0;
+    const top = b ? Math.max(0, Math.floor(b.top - room)) : 0;
+    const right = b ? Math.min(layer.width, Math.ceil(b.right + room)) : layer.width;
+    const bottom = b ? Math.min(layer.height, Math.ceil(b.bottom + room)) : layer.height;
+    if (right > left && bottom > top)
+      layerPen.drawImage(glass.canvas, left, top, right - left, bottom - top, left, top, right - left, bottom - top);
     layerPen.restore();
   }
   glass.canvas.remove();
@@ -566,7 +646,7 @@ function stopDrawing(event) {
     lineEnds.push({ x: lastX, y: lastY });
   }
   // Smoothing lags a little behind: finish the line where you let go
-  if (drawing && !straight && (rawX !== lastX || rawY !== lastY)) {
+  if (drawing && !straight && !shaped && (rawX !== lastX || rawY !== lastY)) {
     setPen();
     paintSegment(lastX, lastY, rawX, rawY, Number(document.getElementById("brushSize").value));
     lastX = rawX;
@@ -729,7 +809,34 @@ function hideDot() {
 let straight = false; // has this line become straight?
 let startX, startY; // where this line started
 let lastX, lastY; // where the mouse is now
-let before = null; // the "photo" of the canvas before this line
+let before = null; // the "photo" of the canvas before this line (null = it was empty)
+// Taking the photo copies the picture (quick), instead of reading every
+// pixel (slow, and it makes the browser draw this layer more slowly after)
+let beforeCopy = null;
+function takeBefore() {
+  if (glass) {
+    before = null; // a new glass sheet is always empty
+    return;
+  }
+  if (!beforeCopy) beforeCopy = document.createElement("canvas");
+  if (beforeCopy.width !== canvas.width || beforeCopy.height !== canvas.height) {
+    beforeCopy.width = canvas.width;
+    beforeCopy.height = canvas.height;
+  }
+  const copyPen = beforeCopy.getContext("2d");
+  copyPen.clearRect(0, 0, beforeCopy.width, beforeCopy.height);
+  copyPen.drawImage(canvas, 0, 0);
+  before = beforeCopy;
+}
+function putBefore() {
+  pen.save();
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.globalAlpha = 1;
+  pen.globalCompositeOperation = "source-over";
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  if (before) pen.drawImage(before, 0, 0);
+  pen.restore();
+}
 let stillTimer = null; // counts the 2 seconds
 
 // Start counting 2 seconds again (from zero)
@@ -738,18 +845,42 @@ function restartStillTimer() {
   stillTimer = setTimeout(makeStraight, 2000); // 2000 ms = 2 seconds
 }
 
-// 2 seconds without moving: straighten the line
+let strokePath = []; // the points of the line so far (for Perfect shapes)
+let shaped = false; // has this line become a perfect shape?
+
+// 2 seconds without moving: straighten the line, or (with Perfect shapes
+// on, see perfect.js) turn it into the shape you meant: a circle, an oval,
+// a triangle, a rectangle, an arc or a smooth curve
 function makeStraight() {
   if (!drawing) return;
-  straight = true;
   setPen();
-  drawStraightLine();
+  const perfectOn = tool === "brush" && document.getElementById("perfectShapes").checked;
+  const shape = perfectOn ? perfectShape(strokePath.concat([{ x: lastX, y: lastY }])) : { kind: "line" };
+  if (!shape) return; // too small to tell
+  if (shape.kind === "line") {
+    // A loop (like a circle) ends near where it started, so its "straight
+    // line" would be a tiny dot and the drawing would vanish. Keep it instead
+    const drawn = pathLength(strokePath.concat([{ x: lastX, y: lastY }]));
+    if (drawn > 40 && Math.hypot(lastX - startX, lastY - startY) < drawn * 0.25) return;
+    straight = true; // (the end keeps following the mouse)
+    drawStraightLine();
+    return;
+  }
+  shaped = true;
+  // Rub out the wobbly line (put the photo back) and draw the perfect one
+  putBefore();
+  const w = Number(document.getElementById("brushSize").value);
+  const pts = shape.points;
+  paintDab(pts[0].x, pts[0].y, w); // (this starts a new line, too)
+  for (let i = 1; i < pts.length; i++) paintSegment(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y, w);
+  lastX = pts[pts.length - 1].x; // where the line ends now (for joining lines)
+  lastY = pts[pts.length - 1].y;
 }
 
 // Rub out the wobbly line (put the photo back),
 // then draw a straight line from the start to the mouse
 function drawStraightLine() {
-  pen.putImageData(before, 0, 0);
+  putBefore();
   startStroke(Number(document.getElementById("brushSize").value)); // the straight line is a new line
   paintSegment(startX, startY, lastX, lastY, Number(document.getElementById("brushSize").value));
 }
@@ -774,6 +905,12 @@ const stroke = { length: 0, speed: 0, width: 1, bristles: [], copies: [] };
 // A new line starts: forget the last one
 function startStroke(w) {
   stroke.copies = []; // the points of the line (one list for each mirror copy)
+  stroke.box = null; // a box round everything this line has painted
+  stroke.copyIndex = 0; // which mirror copy is being painted
+  stroke.wet = null; // Wet paint: what's on the brush (see wetPaint)
+  stroke.wetGaps = []; // Wet paint: how far since the last dab
+  stroke.frozen = null; // the part of the line that can't change any more (a picture)
+  stroke.frozenAt = []; // ...up to which point (for each mirror copy)
   stroke.seed = Math.random() * 1000; // so this line's roughness stays the same as it grows
   stroke.length = 0;
   stroke.speed = 0;
@@ -829,8 +966,13 @@ function grainPattern(p, colour, kind) {
     tilePen.putImageData(pixels, 0, 0);
     grainTiles.set(key, tile);
   }
-  return p.createPattern(grainTiles.get(key), "repeat");
+  // (making a pattern sends the tile to the graphics chip: do it once per sheet)
+  let made = grainPatterns.get(p);
+  if (!made) grainPatterns.set(p, (made = new Map()));
+  if (!made.has(key)) made.set(key, p.createPattern(grainTiles.get(key), "repeat"));
+  return made.get(key);
 }
+const grainPatterns = new WeakMap(); // sheet → its patterns
 // A little 4-pointed star (Sparkles)
 function drawStar(p, x, y, r) {
   p.beginPath();
@@ -890,10 +1032,10 @@ function evenPoints(points) {
 //   count: bristles per pixel of brush, thick: how much they overlap,
 //   dry: how broken it is, edges: extra breaks at the edges,
 //   runOut: extra breaks towards the end, splatter: drops of ink
-function roughLine(p, points, finished, style) {
-  const pts = evenPoints(points);
+// pts: the line's evenly spaced points; only from..to are drawn
+function roughLine(p, pts, from, to, finished, style) {
   const total = pts[pts.length - 1].s;
-  const w = points[0].w;
+  const w = pts[0].w;
   const seed = stroke.seed;
   const count = Math.max(10, Math.min(80, Math.round(w * style.count)));
   const tip = Math.min(total * 0.3, w * 1.5); // how long the ends take to reach full width
@@ -910,14 +1052,16 @@ function roughLine(p, points, finished, style) {
     p.lineWidth = Math.max(1, (w * style.thick * (0.6 + hash(b + 100, seed) * 0.8)) / count);
     p.beginPath();
     let drawingNow = false;
-    for (const pt of pts) {
+    for (let k = from; k <= to; k++) {
+      const pt = pts[k];
       // Pointy ends: only the middle bristles reach the tips
       // (the start is fairly blunt, the end thins out once you let go)
       let reach = 0.55 + 0.45 * smoothStep(tip, pt.s);
       if (finished) reach = Math.min(reach, 0.25 + 0.75 * smoothStep(tip * 1.5, total - pt.s));
       // The brush gets a bit wider and narrower as you go
       reach *= 0.85 + 0.3 * noise(pt.s / (w * 4), seed + 7);
-      const along = total ? pt.s / Math.max(total, w * 12) : 0;
+      // Further along = drier (only how far along, so the start never changes)
+      const along = pt.s / (pt.s + w * 8);
       const dryness = style.dry + style.edges * edge * edge + style.runOut * along;
       const show = edge <= reach && noise(pt.s / gapSize, seed + group * 3.1) > dryness;
       if (!show) {
@@ -948,6 +1092,66 @@ function roughLine(p, points, finished, style) {
     p.arc(pt.x + Math.cos(angle) * distance, pt.y + Math.sin(angle) * distance, Math.max(0.6, w * 0.06 * (0.3 + hash(i + 500, seed))), 0, Math.PI * 2);
     p.fill();
   }
+  p.restore();
+}
+
+// ----- Wet paint -----
+// The colours already on the layer, read once when the line starts (one
+// short pause as you press, instead of little stutters while you draw).
+// It's what was there before this line, so the brush never picks up its
+// own paint
+function wetColourAt(x, y) {
+  const wet = stroke.wet;
+  if (!wet.under) {
+    const layer = glass ? glass.layer : canvas;
+    wet.under = layer.getContext("2d").getImageData(0, 0, layer.width, layer.height);
+  }
+  const under = wet.under;
+  const px = Math.floor(x);
+  const py = Math.floor(y);
+  if (px < 0 || py < 0 || px >= under.width || py >= under.height) return null;
+  const i = (py * under.width + px) * 4;
+  return [under.data[i], under.data[i + 1], under.data[i + 2], under.data[i + 3] / 255];
+}
+// One soft dab of wet paint. The brush carries a colour: it starts as
+// your colour, picks up some of the colour underneath (so colours blend
+// and smear along), and slowly runs out of paint
+function wetPaint(p, x, y, w) {
+  if (!stroke.wet) {
+    stroke.wet = { under: null, carried: [], load: 1, own: colourRGB(p.fillStyle) };
+  }
+  const wet = stroke.wet;
+  const own = wet.own;
+  const carried = wet.carried[stroke.copyIndex] || (wet.carried[stroke.copyIndex] = own.slice());
+  // What's underneath (the middle and four spots round it)
+  const r = w * 0.3;
+  let sum = [0, 0, 0];
+  let paint = 0;
+  for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+    const under = wetColourAt(x + dx, y + dy);
+    if (!under || under[3] < 0.05) continue;
+    for (let c = 0; c < 3; c++) sum[c] += under[c] * under[3];
+    paint += under[3];
+  }
+  if (paint > 0) {
+    // Pick up some of it (more where there's more paint)
+    const pick = 0.22 * Math.min(1, paint / 3);
+    for (let c = 0; c < 3; c++) carried[c] = carried[c] * (1 - pick) + (sum[c] / paint) * pick;
+  }
+  // While the brush still has its own paint, it slowly goes back towards it
+  for (let c = 0; c < 3; c++) carried[c] = carried[c] * (1 - 0.06 * wet.load) + own[c] * 0.06 * wet.load;
+  wet.load = Math.max(0.35, wet.load * 0.997); // runs out slowly
+  // A soft round dab: strongest in the middle, fading to nothing at the edge
+  const colour = carried.map(Math.round).join(",");
+  const soft = p.createRadialGradient(x, y, 0, x, y, w / 2);
+  soft.addColorStop(0, "rgba(" + colour + "," + 0.5 * wet.load + ")");
+  soft.addColorStop(0.6, "rgba(" + colour + "," + 0.36 * wet.load + ")");
+  soft.addColorStop(1, "rgba(" + colour + ",0)");
+  p.save();
+  p.fillStyle = soft;
+  p.beginPath();
+  p.arc(x, y, w / 2, 0, Math.PI * 2);
+  p.fill();
   p.restore();
 }
 
@@ -1129,9 +1333,9 @@ const brushes = {
   // out on a long line, like a real brush
   paint: {
     glass: true, // drawn on its own sheet...
-    whole: true, // ...and the whole line is drawn again each time (see drawWhole)
-    // Every bristle is one unbroken streak along the whole line
-    drawWhole: function (p, points) {
+    whole: true, // ...and the line is drawn as one (see drawWhole)
+    // Every bristle is one unbroken streak along the line
+    drawRange: function (p, pts, from, to) {
       if (stroke.shadesFor !== p.fillStyle) {
         stroke.shadesFor = p.fillStyle;
         const rgb = colourRGB(p.fillStyle);
@@ -1141,30 +1345,21 @@ const brushes = {
           bristle.colour = "rgb(" + mix.join(",") + ")";
         }
       }
-      // The direction straight across the line at each point
-      const sides = points.map(function (pt, k) {
-        const a = points[Math.max(0, k - 1)];
-        const b = points[Math.min(points.length - 1, k + 1)];
-        const length = Math.hypot(b.x - a.x, b.y - a.y);
-        return length ? { x: -(b.y - a.y) / length, y: (b.x - a.x) / length } : { x: 0, y: 1 };
-      });
       p.save();
       p.lineCap = "round";
       p.lineJoin = "round";
       for (const bristle of stroke.bristles) {
         p.strokeStyle = bristle.colour;
-        p.lineWidth = Math.max(1, bristle.size * points[0].w);
+        p.lineWidth = Math.max(1, bristle.size * pts[0].w);
         p.beginPath();
-        let gone = 0;
-        for (let k = 0; k < points.length; k++) {
-          const pt = points[k];
-          if (k > 0) gone += Math.hypot(pt.x - points[k - 1].x, pt.y - points[k - 1].y);
-          if (gone > bristle.dryAt) break; // this bristle has run out of paint
+        for (let k = from; k <= to; k++) {
+          const pt = pts[k];
+          if (pt.s > bristle.dryAt) break; // this bristle has run out of paint
           const o = bristle.offset * pt.w;
-          const x = pt.x + sides[k].x * o;
-          const y = pt.y + sides[k].y * o;
-          if (k === 0) p.moveTo(x, y);
-          p.lineTo(x + (k === 0 ? 0.01 : 0), y); // (a tiny step, so a dot shows too)
+          const x = pt.x + pt.side.x * o;
+          const y = pt.y + pt.side.y * o;
+          if (k === from) p.moveTo(x, y);
+          p.lineTo(x + (k === from ? 0.01 : 0), y); // (a tiny step, so a dot shows too)
         }
         p.stroke();
       }
@@ -1206,14 +1401,32 @@ const brushes = {
       brushes.paint.segment(p, x, y, x + 0.1, y, w);
     },
   },
+  // Wet paint: soft, see-through paint that blends with the colours
+  // already on the layer and smears them along (see wetPaint)
+  wet: {
+    segment: function (p, x0, y0, x1, y1, w) {
+      const length = Math.hypot(x1 - x0, y1 - y0);
+      const gap = Math.max(1, w / 5); // a dab every fifth of the brush
+      // (carry on from where the last dab was, so the spacing stays even)
+      const gaps = stroke.wetGaps || (stroke.wetGaps = []); // (one for each mirror copy)
+      const carry = gaps[stroke.copyIndex] || 0;
+      let at = gap - carry;
+      for (; at <= length; at += gap) wetPaint(p, x0 + ((x1 - x0) * at) / length, y0 + ((y1 - y0) * at) / length, w);
+      gaps[stroke.copyIndex] = length - (at - gap);
+    },
+    dab: function (p, x, y, w) {
+      (stroke.wetGaps || (stroke.wetGaps = []))[stroke.copyIndex] = 0;
+      wetPaint(p, x, y, w);
+    },
+  },
   // Dry brush: a brush with not much ink left. Streaky, with broken edges
   // and pointy, uneven ends
   dry: {
     glass: true,
     whole: true,
-    drawWhole: function (p, points, finished) {
+    drawRange: function (p, pts, from, to, finished) {
       p.strokeStyle = p.fillStyle;
-      roughLine(p, points, finished, { count: 1.6, thick: 2.4, dry: 0.12, edges: 0.45, runOut: 0.4, splatter: 0 });
+      roughLine(p, pts, from, to, finished, { count: 1.6, thick: 2.4, dry: 0.12, edges: 0.45, runOut: 0.4, splatter: 0 });
     },
     segment: function () {}, // (whole-line brushes don't use this)
     dab: function () {},
@@ -1223,9 +1436,9 @@ const brushes = {
   roughInk: {
     glass: true,
     whole: true,
-    drawWhole: function (p, points, finished) {
+    drawRange: function (p, pts, from, to, finished) {
       p.strokeStyle = p.fillStyle;
-      roughLine(p, points, finished, { count: 1.6, thick: 3.6, dry: -0.25, edges: 0.6, runOut: 0.35, splatter: 0 });
+      roughLine(p, pts, from, to, finished, { count: 1.6, thick: 3.6, dry: -0.25, edges: 0.6, runOut: 0.35, splatter: 0 });
     },
     segment: function () {},
     dab: function () {},
@@ -1233,12 +1446,11 @@ const brushes = {
   // Watercolour: a soft, see-through wash (see startGlass) with blurry
   // edges. Paint over it again and it gets darker, like real watercolour
   watercolour: {
+    glow: (w) => w * 0.6, // the soft edges (added when you let go)
     segment: function (p, x0, y0, x1, y1, w) {
       p.save();
       p.lineCap = "round";
       p.lineJoin = "round";
-      p.shadowColor = p.fillStyle;
-      p.shadowBlur = w * 0.6;
       p.lineWidth = w * (1.25 + 0.25 * Math.sin(stroke.length / (w * 1.7))); // gently wobbly
       p.beginPath();
       p.moveTo(x0, y0);
@@ -1257,20 +1469,17 @@ const brushes = {
   // the bright middle without going under the rest of your drawing
   neon: {
     glass: true,
+    glow: (w) => w * 1.4, // the glow (added when you let go)
     segment: function (p, x0, y0, x1, y1, w) {
-      const colour = p.fillStyle;
       p.save();
-      p.globalCompositeOperation = "destination-over"; // the glow goes underneath
+      p.globalCompositeOperation = "destination-over"; // the tube goes underneath
       p.lineCap = "round";
-      p.shadowColor = colour;
-      p.shadowBlur = w * 1.4;
       p.lineWidth = w * 0.8;
       p.beginPath();
       p.moveTo(x0, y0);
       p.lineTo(x1, y1);
       p.stroke();
       p.globalCompositeOperation = "source-over"; // the bright middle goes on top
-      p.shadowBlur = 0;
       p.strokeStyle = "#ffffff";
       p.lineWidth = Math.max(1, w * 0.3);
       p.stroke();
@@ -1379,6 +1588,7 @@ function paintSegment(x0, y0, x1, y1, w) {
   if (brush.prepare) brush.prepare(w);
   const from = mirroredPoints(x0, y0);
   const to = mirroredPoints(x1, y1);
+  for (const [x, y] of from.concat(to)) growBox(x, y, w);
   if (brush.whole && glass) {
     // Add the new point, then draw the whole line again (on its own sheet)
     for (let i = 0; i < from.length; i++) {
@@ -1386,29 +1596,83 @@ function paintSegment(x0, y0, x1, y1, w) {
       if (points.length === 0) points.push({ x: from[i][0], y: from[i][1], w });
       points.push({ x: to[i][0], y: to[i][1], w });
     }
-    drawWhole(brush);
+    redrawSoon(brush); // (once per screen refresh, however fast the mouse is)
     return;
   }
-  for (let i = 0; i < from.length; i++)
+  for (let i = 0; i < from.length; i++) {
+    stroke.copyIndex = i;
     brush.segment(pen, from[i][0], from[i][1], to[i][0], to[i][1], w);
+  }
 }
-// Draw a whole-line brush's line again, from the start
-// finished = you've let go (some brushes then taper the end of the line)
+// Make the box round this line big enough for a spot (and the brush size)
+function growBox(x, y, w) {
+  const b = stroke.box || (stroke.box = { left: x, top: y, right: x, bottom: y, w: 0 });
+  b.left = Math.min(b.left, x);
+  b.top = Math.min(b.top, y);
+  b.right = Math.max(b.right, x);
+  b.bottom = Math.max(b.bottom, y);
+  b.w = Math.max(b.w, w);
+}
+// Draw a whole-line brush's line again.
+// finished = you've let go (some brushes then taper the end of the line).
+// Only the end of a line can still change (its tip, which way it's
+// going), so everything before that is drawn once into a picture
+// (stroke.frozen) and just copied after that. Without this, a long line
+// would get slower and slower to draw
 function drawWhole(brush, finished) {
-  pen.clearRect(0, 0, canvas.width, canvas.height);
   pen.fillStyle = pen.strokeStyle;
-  for (const points of stroke.copies) if (points && points.length) brush.drawWhole(pen, points, finished);
+  const w = stroke.width;
+  const keepTail = w * 6 + 20; // how much of the end can still change
+  const lines = stroke.copies.map((points) => (points && points.length ? evenPoints(points) : null));
+  lines.forEach(function (pts, i) {
+    if (!pts || finished) return;
+    const total = pts[pts.length - 1].s;
+    if (total < w * 8 + keepTail) return; // (a short line's tips are still changing)
+    let k = pts.length - 1;
+    while (k > 0 && pts[k].s > total - keepTail) k--;
+    const from = stroke.frozenAt[i] || 0;
+    if (k - from < 30) return; // not much new yet
+    if (!stroke.frozen) {
+      stroke.frozen = document.createElement("canvas");
+      stroke.frozen.width = canvas.width;
+      stroke.frozen.height = canvas.height;
+    }
+    const frozenPen = stroke.frozen.getContext("2d");
+    frozenPen.fillStyle = pen.fillStyle;
+    frozenPen.strokeStyle = pen.strokeStyle;
+    brush.drawRange(frozenPen, pts, Math.max(0, from - 1), k, false);
+    stroke.frozenAt[i] = k;
+  });
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  if (stroke.frozen) pen.drawImage(stroke.frozen, 0, 0);
+  lines.forEach(function (pts, i) {
+    if (pts) brush.drawRange(pen, pts, Math.max(0, (stroke.frozenAt[i] || 0) - 1), pts.length - 1, finished);
+  });
+}
+// Redraw on the next screen refresh (the mouse can send hundreds of
+// moves a second, but the screen only shows about 60 pictures a second)
+let redrawFrame = null;
+function redrawSoon(brush) {
+  if (redrawFrame) return;
+  redrawFrame = requestAnimationFrame(function () {
+    redrawFrame = null;
+    if (glass && stroke.copies.length) drawWhole(brush);
+  });
 }
 function paintDab(x, y, w) {
   const brush = brushes[brushType()] || brushes.pen;
   startStroke(w); // a dab is where a new line starts
+  for (const [px, py] of mirroredPoints(x, y)) growBox(px, py, w);
   if (brush.whole && glass) {
     stroke.copies = mirroredPoints(x, y).map(([px, py]) => [{ x: px, y: py, w }]);
     drawWhole(brush);
     return;
   }
   pen.fillStyle = pen.strokeStyle;
-  for (const [px, py] of mirroredPoints(x, y)) brush.dab(pen, px, py, w);
+  mirroredPoints(x, y).forEach(function ([px, py], i) {
+    stroke.copyIndex = i;
+    brush.dab(pen, px, py, w);
+  });
 }
 // Dashed lines showing where the mirror is
 const mirrorLines = [document.createElement("div"), document.createElement("div")];

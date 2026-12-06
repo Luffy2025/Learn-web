@@ -595,6 +595,9 @@ let tool = "brush"; // which tool is picked right now
 // The Eraser draws in white, but it never changes your colour,
 // so when you go back to Brush, your colour is still there.
 function setTool(name) {
+  // Leaving the Curve tool with a curve half made? Draw it (don't lose it)
+  if (tool === "curve" && name !== "curve" && curve.points.length >= 2) finishCurve(false);
+  if (name !== "curve") curve.points = [];
   tool = name;
 
   // Make the picked tool's button bold
@@ -608,6 +611,9 @@ function setTool(name) {
     name === "fill" ? "bold" : "normal";
   document.getElementById("pickerTool").style.fontWeight =
     name === "picker" ? "bold" : "normal";
+  document.getElementById("curveTool").style.fontWeight =
+    name === "curve" ? "bold" : "normal";
+  showCurve(); // (the Curve tool's preview and its bar)
 
   // Brush and Eraser show a crosshair, Cursor shows the normal arrow
   // (or a hand, when there's more page to drag into view)
