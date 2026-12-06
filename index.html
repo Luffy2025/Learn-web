@@ -1,13 +1,25 @@
 <!doctype html>
-<!-- GitHub Pages opens index.html first, so this sends you straight on to
-     Sunrise (hello.html) -->
-<html>
+<!-- GitHub Pages opens index.html first. It sends you straight on to Sunrise
+     (hello.html), which asks you to log in, then shows the apps page
+     (Draw and Chat). The apps page is in hello.html, so nobody sees it
+     without logging in. -->
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>Sunrise</title>
     <meta http-equiv="refresh" content="0; url=hello.html" />
   </head>
-  <body style="font-family: Arial">
-    <a href="hello.html">Open Sunrise</a>
+  <body
+    style="
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #ffb88c 0%, #ff8c94 38%, #ffc59e 68%, #fff1d6 100%);
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+    "
+  >
+    <a href="hello.html" style="color: white; font-size: 22px">🌅 Open Sunrise</a>
   </body>
 </html>

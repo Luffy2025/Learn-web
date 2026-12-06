@@ -51,6 +51,7 @@ you don't need them, because it already includes them.
 - `supabase-update-4-chat-extras.sql`: Delivered/Read, unread numbers, Mute, editing messages, and "typing…".
 - `supabase-update-5-online.sql`: green (online) and grey (offline) dots, only for friends.
 - `supabase-update-6-chat-limit.sql`: each person can be in up to 10 chats.
+- `supabase-update-7-comments-history.sql`: 📌 comments on drawings, and 🕘 version history (the last 10 versions).
 
 ## 3. Connect Sunrise to your project
 

@@ -136,6 +136,30 @@
        overflow: hidden stops scroll bars from showing.
        touch-action: manipulation stops double-tap zooming on phones -->
   <body style="margin: 0; overflow: hidden; touch-action: manipulation">
+    <!-- ===== Loading screen =====
+         Shows first, while Sunrise checks if you're already logged in. Then
+         it goes straight to your home page (or the log-in screen), so the
+         log-in screen never flashes up. showScreen hides it -->
+    <div
+      id="splash"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: var(--sr-sky);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: white;
+        font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+        text-shadow: 0 1px 4px rgba(150, 50, 0, 0.35);
+      "
+    >
+      <div style="font-size: 42px; font-weight: 700">🌅 Sunrise</div>
+      <div style="font-size: 16px">Loading…</div>
+    </div>
     <!-- ===== Drawing area ===== -->
     <!-- This outer box holds the top panel, canvas and side panel.
          height: 100vh means "100% of the window's height".
@@ -191,7 +215,7 @@
           <button id="insertButton" onclick="toggleMenu('insert')">
             Insert
           </button>
-          <button>Tools</button>
+          <button id="toolsButton" onclick="toggleMenu('tools')">Tools</button>
 
           <!-- margin-left: auto pushes these buttons to the right side -->
           <button
@@ -202,6 +226,7 @@
           >
             ↶ Undo
           </button>
+          <button id="redoButton" onclick="redo()" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
           <!-- Clear: wipes the whole drawing. It's next to Undo (product
              owner's choice), so it always asks first (see askToClear), and
              the red outline warns you -->
@@ -297,6 +322,8 @@
             >
               Eraser
             </button>
+            <button id="fillTool" onclick="setTool('fill')" title="Paint bucket: fill an area with colour (G)">🪣</button>
+            <button id="pickerTool" onclick="setTool('picker')" title="Colour picker: click the drawing to pick its colour (I)">💧</button>
           </span>
 
           <!-- Colour picker -->
@@ -386,8 +413,72 @@
             </span>
           </span>
 
+          <!-- How see-through the brush (and the paint bucket) is.
+               100% = solid. Lower = you can see through it -->
+          <span style="display: inline-flex; align-items: center; gap: 6px">
+            Opacity: <span id="opacityShow">100%</span>
+            <input
+              type="range"
+              id="brushOpacity"
+              min="5"
+              max="100"
+              value="100"
+              style="width: 60px"
+              oninput="showOpacity()"
+            />
+          </span>
+
           <!-- A hint that tells you what to do next -->
           <span id="homeHint" style="color: #555"></span>
+        </div>
+
+        <!-- Row 2 (Tools): brush type, smoothing, pen pressure, mirror
+             drawing and snap guides -->
+        <div
+          id="toolsOptions"
+          style="
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 20px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #999;
+          "
+        >
+          <label title="What the brush is like">
+            Brush:
+            <select id="brushType">
+              <option value="pen">🖊 Pen</option>
+              <option value="pencil">✏ Pencil</option>
+              <option value="marker">🖍 Marker</option>
+              <option value="airbrush">💨 Airbrush</option>
+              <option value="calligraphy">🖋 Calligraphy</option>
+              <option value="highlighter">🟨 Highlighter</option>
+            </select>
+          </label>
+          <label title="Smooths out shaky lines. Higher = smoother (the line follows a little behind)">
+            Smoothing:
+            <input type="range" id="smoothing" min="0" max="10" value="2" style="width: 80px; vertical-align: middle" oninput="document.getElementById('smoothingShow').textContent = this.value" />
+            <span id="smoothingShow">2</span>
+          </label>
+          <label title="With a stylus (like an Apple Pencil or Surface Pen), pressing harder draws thicker">
+            <input type="checkbox" id="pressureOn" checked /> Pen pressure
+          </label>
+          <label title="Draw on one side and it's mirrored on the other">
+            Mirror:
+            <select id="mirrorMode" onchange="showMirrorGuides()">
+              <option value="off">Off</option>
+              <option value="x">↔ Left and right</option>
+              <option value="y">↕ Top and bottom</option>
+              <option value="xy">✚ All four ways</option>
+            </select>
+          </label>
+          <label title="When you drag an item, it snaps to the middle and edges of the page and of other items (hold Alt to stop it)">
+            <input type="checkbox" id="snapOn" checked /> Snap guides
+          </label>
+          <button onclick="openHistory()" title="Go back to an earlier saved version">🕘 Version history</button>
+          <button onclick="openTimelapse()" title="Watch this drawing being made (since you opened it)">🎬 Time-lapse</button>
         </div>
 
         <!-- Row 2 (Insert): the Insert options. Also hidden at the start -->
@@ -432,6 +523,11 @@
           <button id="stickerButton" onclick="toggleStickers()">
             😀 Stickers
           </button>
+          <!-- A note pinned to a spot, for you and friends drawing with you -->
+          <button onclick="startPlacing('comment')" title="Pin a note to a spot (friends drawing with you see it)">📌 Comment</button>
+          <label title="Show or hide the comment pins">
+            <input type="checkbox" id="showComments" checked onchange="showCommentPins()" /> Comments
+          </label>
           <div
             id="stickerList"
             style="display: none; width: 100%; flex-wrap: wrap; gap: 4px"
@@ -621,6 +717,11 @@
               value="#fff59d"
               style="vertical-align: middle"
             />
+            <!-- Gradient: the fill fades from the first colour (top) to this one (bottom) -->
+            <div style="margin-top: 4px">
+              <label><input type="checkbox" id="gradientOn" /> Gradient to</label>
+              <input type="color" id="fill2Colour" value="#ff7e5f" style="vertical-align: middle" />
+            </div>
           </div>
 
           <!-- Size: type a number to change it.
@@ -675,6 +776,31 @@
             >
           </div>
 
+          <!-- Copy, paste, duplicate (also Ctrl+C, Ctrl+V, Ctrl+D) -->
+          <div id="propsEdit" style="display: none; margin-top: 14px">
+            <div id="multiInfo" style="font-size: 13px; color: var(--sr-deep); margin-bottom: 4px"></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px">
+              <button onclick="copySelection()" title="Copy (Ctrl+C)">📋 Copy</button>
+              <button onclick="pasteItems()" title="Paste (Ctrl+V)">📄 Paste</button>
+              <button onclick="duplicateSelection()" title="Duplicate (Ctrl+D)">⧉ Duplicate</button>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px">
+              <button id="groupButton" onclick="groupSelection()" title="Keep these together: clicking one selects them all">🔗 Group</button>
+              <button id="ungroupButton" onclick="ungroupSelection()" title="Let them move on their own again">⛓ Ungroup</button>
+              <button id="lockButton" onclick="toggleLock()" title="Locked items can't be moved, resized or deleted">🔒 Lock</button>
+            </div>
+          </div>
+
+          <!-- Bold, italic, underline: for highlighted words, or the whole box -->
+          <div id="propsTextStyle" style="display: none; margin-top: 14px">
+            <div style="font-weight: bold; margin-bottom: 4px">Style</div>
+            <div style="display: flex; gap: 4px">
+              <button class="textStyleButton" data-style="bold" onmousedown="event.preventDefault()" onclick="toggleTextStyle('bold')" title="Bold" style="font-weight: bold; width: 32px">B</button>
+              <button class="textStyleButton" data-style="italic" onmousedown="event.preventDefault()" onclick="toggleTextStyle('italic')" title="Italic" style="font-style: italic; width: 32px">I</button>
+              <button class="textStyleButton" data-style="underline" onmousedown="event.preventDefault()" onclick="toggleTextStyle('underline')" title="Underline" style="text-decoration: underline; width: 32px">U</button>
+            </div>
+          </div>
+
           <!-- Layer: which items are in front of which. 1 = at the very back -->
           <div id="propsLayer" style="display: none; margin-top: 14px">
             <div style="font-weight: bold; margin-bottom: 4px">Layer</div>
@@ -709,6 +835,7 @@
 
           <!-- Filters: photos and stickers only -->
           <div id="propsFilters" style="display: none; margin-top: 14px">
+            <button onclick="openPhotoEditor()" title="Crop it, or remove its background" style="margin-bottom: 8px">✂ Crop / 🪄 Remove background</button>
             <div style="font-weight: bold; margin-bottom: 4px">Filters</div>
             <div>
               Brightness
@@ -757,6 +884,18 @@
             <div style="font-weight: bold; margin-bottom: 4px">Font</div>
             <!-- The font buttons get added in here by the JavaScript -->
             <div id="fontList"></div>
+          </div>
+
+          <!-- Layers: everything on the canvas, front to back. Drawing layers
+               (✏), photos, shapes and text are all in one list, so a photo
+               can be under your drawing or over it -->
+          <div style="margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--sr-line)">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px">
+              <b>Layers</b>
+              <button onclick="addDrawingLayer()" title="A new drawing layer, above the one you're drawing on" style="margin-left: auto; font-size: 12px">＋ New layer</button>
+            </div>
+            <div style="font-size: 11px; color: var(--sr-muted); margin-bottom: 4px">Top of the list = in front</div>
+            <div id="layerList"></div>
           </div>
         </div>
 
@@ -809,20 +948,23 @@
               style="position: absolute; inset: 0; overflow: hidden; touch-action: none"
             >
               <div id="stageSizer" style="position: relative">
+                <!-- The stage is white: that's the paper behind every layer -->
                 <div
                   id="stage"
-                  style="position: absolute; left: 0; top: 0; transform-origin: 0 0"
+                  style="position: absolute; left: 0; top: 0; transform-origin: 0 0; background: white; touch-action: none"
                 >
                   <!-- canvas is a blank area you can draw on.
                      Its size gets set by the JavaScript (see fitCanvas) -->
                   <canvas
                     id="drawArea"
+                    class="drawLayer"
+                    data-id="L1"
+                    data-name="Layer 1"
                     style="
                       position: absolute;
                       left: 0;
                       top: 0;
-                      background: white;
-                      touch-action: none;
+                      pointer-events: none;
                     "
                   ></canvas>
                 </div>
@@ -1460,6 +1602,197 @@
       </form>
     </div>
 
+    <!-- ===== Apps page =====
+         The first thing you see after logging in: pick Draw or Chat.
+         (You have to be logged in to see it) -->
+    <div
+      id="appsPage"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 46;
+        background: var(--sr-sky);
+        flex-direction: column;
+        align-items: center;
+        overflow-y: auto;
+        padding: 0 16px;
+        box-sizing: border-box;
+      "
+    >
+      <style>
+        #appsPage .appsTop {
+          align-self: stretch;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+          padding: 12px 4px;
+          color: white;
+          text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35);
+        }
+        #appsPage h1 {
+          margin: 8vh 0 4px 0;
+          font-size: 44px;
+          color: white;
+          text-shadow: 0 2px 8px rgba(150, 50, 0, 0.35);
+          text-align: center;
+        }
+        #appsPage .tagline {
+          margin: 0 0 36px 0;
+          color: white;
+          font-size: 18px;
+          text-shadow: 0 1px 4px rgba(150, 50, 0, 0.35);
+          text-align: center;
+        }
+        /* The two app cards: side by side, or one above the other on phones */
+        #appsPage .apps {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 24px;
+          width: 100%;
+          max-width: 700px;
+          margin-bottom: 40px;
+        }
+        #appsPage .app {
+          flex: 1 1 260px;
+          max-width: 320px;
+          background: white;
+          border: 2px solid var(--sr-line);
+          border-radius: 20px;
+          box-shadow: 0 6px 24px rgba(232, 89, 12, 0.16);
+          padding: 28px 24px;
+          color: var(--sr-text);
+          text-align: center;
+          font: inherit;
+          cursor: pointer;
+          transition: transform 0.15s, box-shadow 0.15s;
+        }
+        #appsPage .app:hover {
+          background: white;
+          transform: translateY(-4px);
+          box-shadow: 0 14px 40px rgba(232, 89, 12, 0.28);
+        }
+        #appsPage .icon {
+          font-size: 64px;
+          line-height: 1;
+        }
+        #appsPage .name {
+          margin-top: 12px;
+          font-size: 26px;
+          font-weight: 700;
+          color: var(--sr-deep);
+        }
+        #appsPage .about {
+          margin-top: 6px;
+          color: var(--sr-muted);
+          font-size: 15px;
+        }
+      </style>
+      <div class="appsTop">
+        <span style="display: inline-flex; align-items: center; gap: 6px"
+          ><span id="appsAvatar"></span> Hi, <b id="appsUserName"></b
+        ></span>
+        <button onclick="openAccountDialog()">⚙ Account</button>
+        <button onclick="logOut()">Log out</button>
+      </div>
+      <h1>🌅 Sunrise</h1>
+      <p class="tagline">Draw and chat with your friends.</p>
+      <div class="apps">
+        <button class="app" onclick="openApp('draw')">
+          <div class="icon">🎨</div>
+          <div class="name">Draw</div>
+          <div class="about">
+            Drawings, templates, photos and stickers. Draw together with
+            friends.
+          </div>
+        </button>
+        <button class="app" onclick="openApp('chat')">
+          <div class="icon">💬</div>
+          <div class="name">Chat</div>
+          <div class="about">
+            Message your friends and groups, with photos and videos.
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== Chat app =====
+         When Sunrise is opened as the Chat app (hello.html?app=chat), this
+         covers the whole page instead of the drawing home page. The chat
+         panel itself is the same one the Draw app uses (it moves in here),
+         so both apps always work the same -->
+    <div
+      id="chatApp"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        background: var(--sr-bg);
+        flex-direction: column;
+      "
+    >
+      <style>
+        /* A full screen has room for a wider list of chats */
+        #chatAppBody #chatListBox {
+          width: 300px !important;
+        }
+        @media (max-width: 700px) {
+          #chatAppBody #chatListBox {
+            width: 120px !important;
+          }
+        }
+      </style>
+      <!-- Top bar: back to the apps, who's logged in, Account, Log out -->
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 20px;
+          background: var(--sr-grad);
+          color: white;
+          box-shadow: var(--sr-shadow);
+        "
+      >
+        <button onclick="showApps()" title="Back to the Sunrise apps">⌂ Apps</button>
+        <a
+          href="#"
+          onclick="showApps(); return false"
+          title="Back to the Sunrise apps"
+          style="font-size: 24px; font-weight: 700; color: white; text-decoration: none; text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35)"
+          >💬 Sunrise Chat</a
+        >
+        <span
+          style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
+          ><span id="chatAppAvatar"></span> Hi, <b id="chatAppUserName"></b
+        ></span>
+        <button onclick="openAccountDialog()">⚙ Account</button>
+        <button onclick="logOut()">Log out</button>
+      </div>
+      <!-- The chat panel goes in here -->
+      <div
+        id="chatAppBody"
+        style="
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+          margin: 12px;
+          background: white;
+          border: 2px solid var(--sr-line);
+          border-radius: 14px;
+          box-shadow: var(--sr-shadow);
+          overflow: hidden;
+          font-size: 14px;
+        "
+      ></div>
+    </div>
+
     <!-- ===== Home page =====
          Shows the templates (to start something new) and your drawings.
          Also covers the whole page until you open a drawing -->
@@ -1518,7 +1851,15 @@
           box-shadow: var(--sr-shadow);
         "
       >
-        <strong style="font-size: 24px; color: white; text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35)">🎨 Sunrise</strong>
+        <!-- Back to the Sunrise apps (the logo goes there too) -->
+        <button onclick="showApps()" title="Back to the Sunrise apps">⌂ Apps</button>
+        <a
+          href="#"
+          onclick="showApps(); return false"
+          title="Back to the Sunrise apps"
+          style="font-size: 24px; font-weight: 700; color: white; text-decoration: none; text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35)"
+          >🎨 Sunrise</a
+        >
         <span
           style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
           ><span id="homeAvatar"></span> Hi, <b id="homeUserName"></b
@@ -1860,6 +2201,81 @@
       </form>
     </dialog>
 
+    <!-- 🕘 Version history: the last 10 saved versions -->
+    <dialog
+      id="historyDialog"
+      style="padding: 18px; width: 520px; max-width: 94vw; box-sizing: border-box; font-family: Arial"
+    >
+      <h3 style="margin: 0 0 4px 0">Version history</h3>
+      <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">
+        A version is saved every 10 minutes while you draw, and when you leave
+        the drawing. The last 10 are kept.
+      </p>
+      <div id="historyList" style="max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px">
+        <button onclick="saveVersionNow()">💾 Save a version now</button>
+        <button onclick="document.getElementById('historyDialog').close()">Close</button>
+      </div>
+    </dialog>
+
+    <!-- 🎬 Time-lapse: watch the drawing being made (since you opened it) -->
+    <dialog
+      id="timelapseDialog"
+      style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box; font-family: Arial"
+    >
+      <h3 style="margin: 0 0 8px 0">Time-lapse</h3>
+      <div style="background: #eee; text-align: center; border-radius: 8px">
+        <img id="timelapseImage" alt="Time-lapse" style="max-width: 100%; max-height: 50vh; display: block; margin: auto" />
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px">
+        <button id="timelapsePlay" onclick="toggleTimelapse()">▶ Play</button>
+        <label>Speed:
+          <select id="timelapseSpeed">
+            <option value="4">Slow</option>
+            <option value="10" selected>Normal</option>
+            <option value="24">Fast</option>
+          </select>
+        </label>
+        <span id="timelapseCount" style="font-size: 13px; color: var(--sr-muted)"></span>
+        <button id="timelapseVideo" onclick="saveTimelapseVideo()" style="margin-left: auto">⬇ Save video</button>
+        <button onclick="document.getElementById('timelapseDialog').close()">Close</button>
+      </div>
+    </dialog>
+
+    <!-- Edit photo: crop it, or remove its background (by colour) -->
+    <dialog
+      id="photoDialog"
+      style="
+        padding: 18px;
+        width: 560px;
+        max-width: 94vw;
+        box-sizing: border-box;
+        font-family: Arial;
+      "
+    >
+      <h3 style="margin: 0 0 8px 0">Edit photo</h3>
+      <div style="display: flex; gap: 6px; margin-bottom: 8px">
+        <button id="cropModeButton" onclick="setPhotoMode('crop')">✂ Crop</button>
+        <button id="bgModeButton" onclick="setPhotoMode('bg')">🪄 Remove background</button>
+      </div>
+      <p id="photoHelp" style="margin: 0 0 6px 0; font-size: 13px; color: var(--sr-muted)"></p>
+      <!-- The photo, shrunk to fit. Crop: drag the box or its corners.
+           Remove background: click the background -->
+      <div style="background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; text-align: center">
+        <canvas id="photoCanvas" style="max-width: 100%; touch-action: none; cursor: crosshair"></canvas>
+      </div>
+      <div id="bgOptions" style="margin-top: 8px; font-size: 13px">
+        How alike colours must be:
+        <input type="range" id="bgTolerance" min="5" max="120" value="40" style="vertical-align: middle" />
+        <span id="bgToleranceShow">40</span>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px">
+        <button onclick="resetPhotoEdit()">↺ Start again</button>
+        <button onclick="document.getElementById('photoDialog').close()">Cancel</button>
+        <button onclick="applyPhotoEdit()" style="border: 2px solid #1a7f37; border-radius: 3px; color: white; background: #1a7f37">Apply</button>
+      </div>
+    </dialog>
+
     <!-- ＋ New group: a name, and which friends to put in it -->
     <dialog
       id="groupDialog"
@@ -1920,7 +2336,9 @@
     <!-- JavaScript makes the buttons do things -->
     <script>
       // ===== Drawing code =====
-      const canvas = document.getElementById("drawArea");
+      // The drawing layer you're drawing on (there can be lots, see Layers).
+      // "canvas" and "pen" always mean the picked one
+      let canvas = document.getElementById("drawArea");
       // The stage holds the canvas and every item, and zooms (see Zoom)
       const stage = document.getElementById("stage");
       const scroller = document.getElementById("canvasScroller");
@@ -1965,11 +2383,14 @@
         stageSizer.style.height = top + h * zoom + margin + "px";
         // Scroll bars only when there's more to see
         scroller.style.overflow = currentPage || zoom > 1 ? "auto" : "hidden";
-        canvas.style.boxShadow = currentPage ? "0 4px 22px rgba(120, 40, 0, 0.18)" : "";
+        stage.style.boxShadow = currentPage ? "0 4px 22px rgba(120, 40, 0, 0.18)" : "";
         updatePanPointer();
         document.getElementById("zoomLabel").textContent = Math.round(zoom * 100) + "%";
+        if (document.getElementById("mirrorMode").value !== "off") showMirrorGuides();
+        for (const el of document.querySelectorAll(".commentPin, .cursorTag"))
+          el.style.transform = "scale(" + 1 / zoom + ")";
       }
-      const pen = canvas.getContext("2d"); // the "pen" we draw with
+      let pen = canvas.getContext("2d"); // the "pen" we draw with
       let drawing = false; // is the mouse button held down?
 
       // Make sure the canvas is big enough to fill its box.
@@ -1994,26 +2415,28 @@
           return; // big enough
         }
 
-        // Changing a canvas's size wipes it, so copy the drawing first
-        const copy = document.createElement("canvas");
-        copy.width = canvas.width;
-        copy.height = canvas.height;
-        if (canvas.width > 0 && canvas.height > 0) {
-          copy.getContext("2d").drawImage(canvas, 0, 0);
-        }
-
-        // Make it bigger (on the screen too, so 1 drawing pixel = 1 screen pixel)
-        canvas.width = newWidth;
-        canvas.height = newHeight;
-        canvas.style.width = newWidth + "px";
-        canvas.style.height = newHeight + "px";
-
-        // Wipe it, then put the drawing back
-        clearCanvas();
-        if (copy.width > 0 && copy.height > 0) {
-          pen.drawImage(copy, 0, 0);
-        }
+        // Every drawing layer is the same size, so they all grow together
+        for (const layer of drawLayers()) resizeLayer(layer, newWidth, newHeight, true);
         layoutStage();
+      }
+
+      // Change a drawing layer's size. keep = keep its drawing (changing a
+      // canvas's size wipes it, so copy the drawing first and put it back)
+      function resizeLayer(layer, w, h, keep) {
+        let copy = null;
+        if (keep && layer.width > 0 && layer.height > 0) {
+          copy = document.createElement("canvas");
+          copy.width = layer.width;
+          copy.height = layer.height;
+          copy.getContext("2d").drawImage(layer, 0, 0);
+        }
+        // (on the screen too, so 1 drawing pixel = 1 screen pixel)
+        layer.width = w;
+        layer.height = h;
+        layer.style.width = w + "px";
+        layer.style.height = h + "px";
+        if (copy) layer.getContext("2d").drawImage(copy, 0, 0);
+        layerChanged(layer);
       }
 
       // ===== Pages =====
@@ -2022,17 +2445,12 @@
         currentPage = page ? { w: Number(page.w), h: Number(page.h) } : null;
         zoom = 1;
         if (currentPage) {
-          canvas.width = currentPage.w;
-          canvas.height = currentPage.h;
-          canvas.style.width = currentPage.w + "px";
-          canvas.style.height = currentPage.h + "px";
-          clearCanvas();
+          for (const layer of drawLayers()) resizeLayer(layer, currentPage.w, currentPage.h, false);
           zoom = fitZoom(); // the whole page fits on screen
           layoutStage();
         } else {
           // Back to "fills the space" (fitCanvas makes it the right size)
-          canvas.width = 0;
-          canvas.height = 0;
+          for (const layer of drawLayers()) resizeLayer(layer, 0, 0, false);
           fitCanvas();
         }
         scroller.scrollLeft = 0;
@@ -2110,9 +2528,18 @@
       scroller.addEventListener("pointerdown", function (event) {
         if (tool !== "cursor" || pinch) return;
         // Only empty places: the canvas itself, or round the page
-        const empty = [canvas, scroller, stageSizer, stage].includes(event.target);
+        const empty =
+          [scroller, stageSizer, stage].includes(event.target) ||
+          event.target.classList.contains("drawLayer");
         if (!empty) return;
         if (event.button !== undefined && event.button !== 0) return; // left button only
+        // Shift + drag: draw a box to select everything it touches
+        if (event.shiftKey) {
+          event.preventDefault();
+          startMarquee(event);
+          scroller.setPointerCapture(event.pointerId);
+          return;
+        }
         selectItem(null); // pressing on empty space un-selects (like before)
         if (!canPan()) return;
         event.preventDefault();
@@ -2127,11 +2554,19 @@
         updatePanPointer();
       });
       scroller.addEventListener("pointermove", function (event) {
+        if (marquee) {
+          moveMarquee(event);
+          return;
+        }
         if (!panning || event.pointerId !== panning.pointerId) return;
         scroller.scrollLeft = panning.left - (event.clientX - panning.x);
         scroller.scrollTop = panning.top - (event.clientY - panning.y);
       });
       function stopPanning(event) {
+        if (marquee) {
+          endMarquee();
+          return;
+        }
         if (!panning || (event && event.pointerId !== panning.pointerId)) return;
         panning = null;
         updatePanPointer();
@@ -2252,8 +2687,16 @@
         document.getElementById("bottomPanel").style.height = "50px";
       }
 
-      // Mouse pressed: start a new line where the mouse is
-      canvas.addEventListener("pointerdown", function (event) {
+      // Presses on an item (with the Cursor tool) are the item's, not ours
+      function onItem(event) {
+        return event.target.closest && event.target.closest(".canvasItem, .commentPin, .cursorTag") !== null;
+      }
+
+      // Mouse pressed: start a new line where the mouse is.
+      // (The stage gets the presses: drawing layers and, with the Brush,
+      // items let clicks go straight through to it)
+      stage.addEventListener("pointerdown", function (event) {
+        if (onItem(event)) return;
         // If we're placing a text box or shape, put it here instead of drawing
         if (placing !== null) {
           const what = placing;
@@ -2261,6 +2704,10 @@
           event.preventDefault(); // stop this click from un-focusing the box
           document.getElementById("insertHint").textContent = "";
           const spot = canvasPoint(event);
+          if (what === "comment") {
+            addCommentAt(spot.x, spot.y);
+            return;
+          }
           if (what === "text") makeTextBox(spot.x, spot.y);
           else if (what.startsWith("sticker:"))
             makeSticker(what.slice(8), spot.x, spot.y);
@@ -2268,21 +2715,39 @@
           return;
         }
         // Cursor tool + clicked on empty canvas = un-select the text box
-        if (tool === "cursor") selectItem(null);
+        if (tool === "cursor" && !event.shiftKey) selectItem(null);
+        // Paint bucket and colour picker: one click does it
+        if (tool === "fill") {
+          const spot = canvasPoint(event);
+          paintBucket(Math.floor(spot.x), Math.floor(spot.y));
+          return;
+        }
+        if (tool === "picker") {
+          const spot = canvasPoint(event);
+          pickColour(Math.floor(spot.x), Math.floor(spot.y));
+          return;
+        }
         // Only draw when the Brush or Eraser tool is picked
         if (tool !== "brush" && tool !== "eraser") return;
         // Already drawing with one finger? Ignore a second finger
         if (drawing) return;
+        // The picked layer is hidden: drawing on it would be invisible
+        if (canvas.dataset.hidden === "yes") {
+          document.getElementById("homeHint").textContent =
+            "The layer you're drawing on is hidden. Press 👁 next to it in Layers to show it.";
+          return;
+        }
 
         // Phones and tablets "lock" a finger to the thing it first touched,
         // so it keeps drawing even after the finger slides off the canvas.
         // Unlock it, so leaving the canvas stops the line (like a mouse)
-        if (canvas.hasPointerCapture(event.pointerId)) {
-          canvas.releasePointerCapture(event.pointerId);
+        if (stage.hasPointerCapture(event.pointerId)) {
+          stage.releasePointerCapture(event.pointerId);
         }
 
         drawing = true;
         drawingPointer = event.pointerId; // remember which finger/mouse this is
+        startGlass(); // (only if the brush is see-through)
         straight = false;
         const spot = canvasPoint(event);
         startX = spot.x;
@@ -2305,23 +2770,18 @@
         before = pen.getImageData(0, 0, canvas.width, canvas.height);
 
         // Draw a dot where you pressed, so a click (without moving) still
-        // leaves a mark. The dot is a filled circle as wide as the brush
+        // leaves a mark (in the brush's own style, mirrored if Mirror is on)
         setPen();
-        pen.fillStyle = pen.strokeStyle;
-        pen.beginPath();
-        pen.arc(startX, startY, pen.lineWidth / 2, 0, Math.PI * 2);
-        pen.fill();
-
-        // Then start the line from the same spot
-        pen.beginPath();
-        pen.moveTo(startX, startY);
+        rawX = startX;
+        rawY = startY;
+        paintDab(startX, startY, brushWidth(event));
         timerX = startX;
         timerY = startY;
         restartStillTimer();
       });
 
       // Mouse moved: if drawing, draw a line to the new spot
-      canvas.addEventListener("pointermove", function (event) {
+      stage.addEventListener("pointermove", function (event) {
         // Not drawing? Check if the mouse is near the end of a line
         const spot = canvasPoint(event);
         if (!drawing) {
@@ -2332,6 +2792,18 @@
         if (event.pointerId !== drawingPointer) return;
         // Ignore "moves" that didn't really move
         if (spot.x === lastX && spot.y === lastY) return;
+        rawX = spot.x;
+        rawY = spot.y;
+        // Smoothing: the line only goes part of the way to the mouse each
+        // time, so shakes even out (the line "follows" a little behind)
+        const smooth = Number(document.getElementById("smoothing").value);
+        if (smooth > 0 && !straight) {
+          const follow = 1 - smooth * 0.085;
+          spot.x = lastX + (spot.x - lastX) * follow;
+          spot.y = lastY + (spot.y - lastY) * follow;
+        }
+        const fromX = lastX;
+        const fromY = lastY;
         lastX = spot.x;
         lastY = spot.y;
         setPen();
@@ -2342,8 +2814,7 @@
           drawStraightLine();
         } else {
           // Normal drawing: add a bit more line
-          pen.lineTo(lastX, lastY);
-          pen.stroke();
+          paintSegment(fromX, fromY, lastX, lastY, brushWidth(event));
           // You moved, so start counting the 2 seconds again. Fingers
           // always wobble a little, so tiny moves (under 5px) don't count
           if (Math.hypot(lastX - timerX, lastY - timerY) >= 5) {
@@ -2360,9 +2831,9 @@
       //                   stays stopped, even if you come back still pressing
       //   pointercancel = the phone/tablet interrupts the touch (like a
       //                   pop-up or a palm touching the screen)
-      canvas.addEventListener("pointerup", stopDrawing);
-      canvas.addEventListener("pointerleave", stopDrawing);
-      canvas.addEventListener("pointercancel", stopDrawing);
+      stage.addEventListener("pointerup", stopDrawing);
+      stage.addEventListener("pointerleave", stopDrawing);
+      stage.addEventListener("pointercancel", stopDrawing);
 
       let drawingPointer = null; // which mouse/finger is drawing
       let timerX, timerY; // where the 2-second timer was last restarted
@@ -2373,7 +2844,51 @@
         drawing = false;
         clearTimeout(stillTimer);
         if (before) pen.putImageData(before, 0, 0);
+        endGlass(false);
         hideDot();
+      }
+
+      // ----- See-through brush -----
+      let glass = null; // { canvas, layer, opacity } while drawing see-through
+      function brushOpacity() {
+        return Number(document.getElementById("brushOpacity").value) / 100;
+      }
+      function showOpacity() {
+        document.getElementById("opacityShow").textContent =
+          document.getElementById("brushOpacity").value + "%";
+        document.getElementById("sizePreview").style.opacity = brushOpacity();
+      }
+      function startGlass() {
+        let opacity = brushOpacity();
+        if (tool === "brush" && brushType() === "highlighter") opacity = opacity * 0.4;
+        if (tool !== "brush" || opacity >= 1) return;
+        const sheet = document.createElement("canvas");
+        sheet.width = canvas.width;
+        sheet.height = canvas.height;
+        sheet.style.cssText =
+          "position: absolute; left: 0; top: 0; pointer-events: none; width: " +
+          canvas.width + "px; height: " + canvas.height + "px; opacity: " + opacity;
+        canvas.after(sheet); // just above the layer you're drawing on
+        glass = { canvas: sheet, layer: canvas, opacity };
+        canvas = sheet; // draw on the glass for now
+        pen = sheet.getContext("2d");
+      }
+      // keep = put the glass's line onto the layer (false = throw it away)
+      function endGlass(keep) {
+        if (!glass) return;
+        const layer = glass.layer;
+        if (keep) {
+          const layerPen = layer.getContext("2d");
+          layerPen.save();
+          layerPen.globalCompositeOperation = "source-over";
+          layerPen.globalAlpha = glass.opacity;
+          layerPen.drawImage(glass.canvas, 0, 0);
+          layerPen.restore();
+        }
+        glass.canvas.remove();
+        glass = null;
+        canvas = layer;
+        pen = layer.getContext("2d");
       }
 
       function stopDrawing(event) {
@@ -2387,15 +2902,103 @@
           lineEnds.push({ x: startX, y: startY });
           lineEnds.push({ x: lastX, y: lastY });
         }
+        // Smoothing lags a little behind: finish the line where you let go
+        if (drawing && !straight && (rawX !== lastX || rawY !== lastY)) {
+          setPen();
+          paintSegment(lastX, lastY, rawX, rawY, Number(document.getElementById("brushSize").value));
+          lastX = rawX;
+          lastY = rawY;
+        }
         // Drew something (a dot, line or eraser stroke)? Remember it for Undo.
         // Every press draws at least a dot, so this is any press
         const drewSomething = drawing;
         drawing = false;
         hideDot();
+        endGlass(true); // a see-through line goes onto the layer now
         if (drewSomething) {
-          canvasChanged = true;
+          layerChanged(canvas);
           saveState();
         }
+      }
+
+      // ===== Paint bucket =====
+      // Fills the area you click with the colour (and opacity), on the layer
+      // you're drawing on. The area ends where the colour changes, like at
+      // a line. Small differences (up to "fillTolerance") count as the same
+      // colour, so soft line edges don't leave gaps.
+      const fillTolerance = 48;
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function paintBucket(x, y) {
+        if (canvas.dataset.hidden === "yes") return;
+        const w = canvas.width;
+        const h = canvas.height;
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const image = pen.getImageData(0, 0, w, h);
+        const dots = image.data;
+        const start = (y * w + x) * 4;
+        const from = [dots[start], dots[start + 1], dots[start + 2], dots[start + 3]];
+        const rgb = hexToRgb(document.getElementById("brushColour").value);
+        const to = [rgb[0], rgb[1], rgb[2], Math.round(brushOpacity() * 255)];
+        if (from.every(function (v, i) { return v === to[i]; })) return; // already that colour
+        // Is this dot close to the colour we started on?
+        function same(i) {
+          // see-through dots all count as "empty", whatever their colour
+          if (from[3] === 0 && dots[i + 3] <= fillTolerance) return true;
+          return (
+            Math.abs(dots[i] - from[0]) +
+              Math.abs(dots[i + 1] - from[1]) +
+              Math.abs(dots[i + 2] - from[2]) +
+              Math.abs(dots[i + 3] - from[3]) <=
+            fillTolerance * 2
+          );
+        }
+        // Fill row by row ("scanline"): fast enough for big pictures
+        const done = new Uint8Array(w * h);
+        const todo = [[x, y]];
+        while (todo.length > 0) {
+          const [px, py] = todo.pop();
+          let left = px;
+          while (left > 0 && !done[py * w + left - 1] && same((py * w + left - 1) * 4)) left--;
+          let right = px;
+          while (right < w - 1 && !done[py * w + right + 1] && same((py * w + right + 1) * 4)) right++;
+          for (let cx = left; cx <= right; cx++) {
+            const n = py * w + cx;
+            if (done[n]) continue;
+            done[n] = 1;
+            const i = n * 4;
+            dots[i] = to[0];
+            dots[i + 1] = to[1];
+            dots[i + 2] = to[2];
+            dots[i + 3] = to[3];
+            for (const ny of [py - 1, py + 1]) {
+              if (ny < 0 || ny >= h) continue;
+              const m = ny * w + cx;
+              if (!done[m] && same(m * 4)) todo.push([cx, ny]);
+            }
+          }
+        }
+        pen.putImageData(image, 0, 0);
+        layerChanged(canvas);
+        saveState();
+      }
+
+      // ===== Colour picker =====
+      // Click anywhere to pick the colour you see there (from every layer,
+      // photo and shape), then go back to the Brush
+      async function pickColour(x, y) {
+        await picturesReady();
+        const picture = makePicture(1);
+        if (x < 0 || y < 0 || x >= picture.width || y >= picture.height) return;
+        const [r, g, b] = picture.getContext("2d").getImageData(x, y, 1, 1).data;
+        const hex = "#" + [r, g, b].map(function (v) {
+          return v.toString(16).padStart(2, "0");
+        }).join("");
+        document.getElementById("brushColour").value = hex;
+        document.getElementById("homeHint").textContent = "Picked " + hex + ".";
+        setTool("brush");
       }
 
       // ===== Joining lines =====
@@ -2478,10 +3081,176 @@
       // then draw a straight line from the start to the mouse
       function drawStraightLine() {
         pen.putImageData(before, 0, 0);
-        pen.beginPath();
-        pen.moveTo(startX, startY);
-        pen.lineTo(lastX, lastY);
-        pen.stroke();
+        paintSegment(startX, startY, lastX, lastY, Number(document.getElementById("brushSize").value));
+      }
+
+      // ===== Brushes =====
+      let rawX = 0; // where the mouse really is (smoothing draws a bit behind)
+      let rawY = 0;
+      // How thick the line is right now: the Size, or with a stylus, more
+      // when you press harder (pressure goes from 0 to 1)
+      function brushWidth(event) {
+        const size = Number(document.getElementById("brushSize").value);
+        if (event && event.pointerType === "pen" && document.getElementById("pressureOn").checked)
+          return Math.max(1, size * (0.25 + event.pressure * 1.5));
+        return size;
+      }
+      function brushType() {
+        return tool === "eraser" ? "pen" : document.getElementById("brushType").value;
+      }
+      // Each brush paints one short piece of line (segment) and a dot (dab)
+      const brushes = {
+        // A smooth round line (the normal brush)
+        pen: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            p.lineWidth = w;
+            p.lineCap = "round";
+            p.beginPath();
+            p.moveTo(x0, y0);
+            p.lineTo(x1, y1);
+            p.stroke();
+          },
+          dab: function (p, x, y, w) {
+            p.beginPath();
+            p.arc(x, y, w / 2, 0, Math.PI * 2);
+            p.fill();
+          },
+        },
+        // Thin and grainy, like a pencil on paper
+        pencil: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            const thin = Math.max(1, w * 0.45);
+            const length = Math.hypot(x1 - x0, y1 - y0);
+            const steps = Math.max(1, Math.ceil(length / 1.5));
+            for (let i = 0; i <= steps; i++) {
+              const x = x0 + ((x1 - x0) * i) / steps;
+              const y = y0 + ((y1 - y0) * i) / steps;
+              for (let n = 0; n < Math.ceil(thin * 1.5); n++) {
+                p.globalAlpha = 0.35 + Math.random() * 0.5;
+                p.fillRect(x + (Math.random() - 0.5) * thin, y + (Math.random() - 0.5) * thin, 1, 1);
+              }
+            }
+            p.globalAlpha = 1;
+          },
+          dab: function (p, x, y, w) {
+            brushes.pencil.segment(p, x, y, x, y, w);
+          },
+        },
+        // A flat, square-ended marker
+        marker: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            p.lineWidth = w * 1.3;
+            p.lineCap = "square";
+            p.beginPath();
+            p.moveTo(x0, y0);
+            p.lineTo(x1, y1);
+            p.stroke();
+          },
+          dab: function (p, x, y, w) {
+            p.fillRect(x - w * 0.65, y - w * 0.65, w * 1.3, w * 1.3);
+          },
+        },
+        // A soft spray of little dots
+        airbrush: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            const length = Math.hypot(x1 - x0, y1 - y0);
+            const steps = Math.max(1, Math.ceil(length / Math.max(1, w / 4)));
+            for (let i = 0; i <= steps; i++)
+              brushes.airbrush.dab(p, x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps, w);
+          },
+          dab: function (p, x, y, w) {
+            const radius = w;
+            for (let n = 0; n < 14; n++) {
+              // more dots near the middle
+              const angle = Math.random() * Math.PI * 2;
+              const distance = Math.random() * Math.random() * radius;
+              p.globalAlpha = 0.25;
+              p.fillRect(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, 1.5, 1.5);
+            }
+            p.globalAlpha = 1;
+          },
+        },
+        // A slanted nib: thick one way, thin the other
+        calligraphy: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            const nx = Math.cos(Math.PI / 4) * (w / 2);
+            const ny = -Math.sin(Math.PI / 4) * (w / 2);
+            p.beginPath();
+            p.moveTo(x0 + nx, y0 + ny);
+            p.lineTo(x1 + nx, y1 + ny);
+            p.lineTo(x1 - nx, y1 - ny);
+            p.lineTo(x0 - nx, y0 - ny);
+            p.closePath();
+            p.fill();
+            p.lineWidth = 1;
+            p.stroke();
+          },
+          dab: function (p, x, y, w) {
+            brushes.calligraphy.segment(p, x, y, x, y, w);
+          },
+        },
+        // Wide and see-through (see startGlass), like a highlighter pen
+        highlighter: {
+          segment: function (p, x0, y0, x1, y1, w) {
+            p.lineWidth = w * 2;
+            p.lineCap = "square";
+            p.beginPath();
+            p.moveTo(x0, y0);
+            p.lineTo(x1, y1);
+            p.stroke();
+          },
+          dab: function (p, x, y, w) {
+            p.fillRect(x - w, y - w, w * 2, w * 2);
+          },
+        },
+      };
+
+      // ===== Mirror drawing =====
+      // Where else a point goes when Mirror is on: mirrored across the middle
+      // of the drawing (left-right, top-bottom, or both = 4 copies)
+      function mirroredPoints(x, y) {
+        const mode = document.getElementById("mirrorMode").value;
+        const area = areaSize();
+        const mx = area.w - x;
+        const my = area.h - y;
+        if (mode === "x") return [[x, y], [mx, y]];
+        if (mode === "y") return [[x, y], [x, my]];
+        if (mode === "xy") return [[x, y], [mx, y], [x, my], [mx, my]];
+        return [[x, y]];
+      }
+      // Paint a piece of line with the picked brush (and its mirror copies)
+      function paintSegment(x0, y0, x1, y1, w) {
+        const brush = brushes[brushType()] || brushes.pen;
+        pen.fillStyle = pen.strokeStyle;
+        const from = mirroredPoints(x0, y0);
+        const to = mirroredPoints(x1, y1);
+        for (let i = 0; i < from.length; i++)
+          brush.segment(pen, from[i][0], from[i][1], to[i][0], to[i][1], w);
+      }
+      function paintDab(x, y, w) {
+        const brush = brushes[brushType()] || brushes.pen;
+        pen.fillStyle = pen.strokeStyle;
+        for (const [px, py] of mirroredPoints(x, y)) brush.dab(pen, px, py, w);
+      }
+      // Dashed lines showing where the mirror is
+      const mirrorLines = [document.createElement("div"), document.createElement("div")];
+      for (const line of mirrorLines) {
+        line.style.cssText = "position: absolute; pointer-events: none; display: none; z-index: 5";
+      }
+      function showMirrorGuides() {
+        const mode = document.getElementById("mirrorMode").value;
+        const area = areaSize();
+        const [across, down] = mirrorLines;
+        down.style.cssText =
+          "position: absolute; pointer-events: none; z-index: 5; top: 0; height: " + area.h +
+          "px; left: " + area.w / 2 + "px; width: 0; border-left: 2px dashed rgba(255, 126, 95, 0.7); display: " +
+          (mode === "x" || mode === "xy" ? "block" : "none");
+        across.style.cssText =
+          "position: absolute; pointer-events: none; z-index: 5; left: 0; width: " + area.w +
+          "px; top: " + area.h / 2 + "px; height: 0; border-top: 2px dashed rgba(255, 126, 95, 0.7); display: " +
+          (mode === "y" || mode === "xy" ? "block" : "none");
+        stage.appendChild(down);
+        stage.appendChild(across);
       }
 
       // Set the pen's colour and size from the Home options
@@ -2526,7 +3295,7 @@
       // Only one row shows at a time. Clicking an open menu closes it.
       // name is "home" or "insert" (matches the ids homeOptions, insertButton...)
       function toggleMenu(name) {
-        const menus = ["home", "insert"];
+        const menus = ["home", "insert", "tools"];
         const wasOpen =
           document.getElementById(name + "Options").style.display === "flex";
 
@@ -2559,9 +3328,10 @@
       // Text Box / shape buttons: get ready to put one on the canvas
       function startPlacing(what) {
         placing = what;
-        canvas.style.cursor = what === "text" ? "text" : "crosshair";
+        stage.style.cursor = what === "text" ? "text" : "crosshair";
         // Friendly names for the hint ("sticker:🎈" becomes "🎈 sticker")
         const names = {
+          comment: "comment",
           text: "text box",
           arrowLine: "arrow line",
           bubble: "speech bubble",
@@ -2821,6 +3591,23 @@
         );
         shape.setAttribute("stroke-width", item.dataset.thickness);
         shape.setAttribute("fill", isLine ? "none" : fill);
+        // A gradient fill: an SVG <linearGradient> from top to bottom
+        const svg = item.querySelector("svg");
+        let defs = svg.querySelector("defs.gradient");
+        if (!isLine && fill !== "none" && item.dataset.fill2) {
+          if (!defs) {
+            defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+            defs.setAttribute("class", "gradient");
+            svg.appendChild(defs); // at the end, so the shape stays first
+          }
+          const id = "grad-" + item.dataset.id;
+          defs.innerHTML =
+            '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' +
+            svgSafe(fill) + '"/><stop offset="1" stop-color="' + svgSafe(item.dataset.fill2) + '"/></linearGradient>';
+          shape.setAttribute("fill", "url(#" + id + ")");
+        } else if (defs) {
+          defs.remove();
+        }
 
         // Path shapes: work out the path (polygons can change their sides)
         if (shape.tagName === "path") {
@@ -2984,7 +3771,12 @@
               "px solid " +
               item.dataset.boxOutlineColour
             : "none";
-          text.style.background = fill === "none" ? "transparent" : fill;
+          text.style.background =
+            fill === "none"
+              ? "transparent"
+              : item.dataset.fill2
+                ? "linear-gradient(" + fill + ", " + item.dataset.fill2 + ")"
+                : fill;
           // With an outline or fill, give the text a bit of room inside
           text.style.padding =
             showOutline || fill !== "none" ? "4px 8px" : "2px";
@@ -3185,13 +3977,29 @@
           if (document.activeElement.className === "textInside") {
             document.activeElement.blur();
           }
-          selectItem(item);
+          // Shift+click: add it to (or take it out of) the selection
+          if (event.shiftKey) {
+            toggleInSelection(item);
+            return;
+          }
+          // Part of a bigger selection? Keep it, so they all move together
+          if (selectedSet.has(item) && selectedSet.size > 1) {
+            selectedItem = item;
+            updateAllBorders();
+          } else {
+            selectItem(item); // (selects its whole group, if it's in one)
+          }
+          // Locked: it can be selected, but not moved
+          if (isLocked(item)) return;
 
-          // Remember where the mouse and item started
+          // Remember where the mouse and items started
           const startMouseX = event.clientX;
           const startMouseY = event.clientY;
           const startLeft = parseFloat(item.style.left);
           const startTop = parseFloat(item.style.top);
+          const together = selectedItems().filter((other) => !isLocked(other)).map(function (other) {
+            return { el: other, left: parseFloat(other.style.left), top: parseFloat(other.style.top) };
+          });
           let moved = false;
 
           // Keep getting mouse moves even if the mouse leaves the item
@@ -3209,15 +4017,28 @@
             const area = areaSize();
             const maxLeft = Math.max(canvas.width, area.w) - item.offsetWidth;
             const maxTop = Math.max(canvas.height, area.h) - item.offsetHeight;
-            item.style.left =
-              Math.max(0, Math.min(maxLeft, startLeft + dx)) + "px";
-            item.style.top =
-              Math.max(0, Math.min(maxTop, startTop + dy)) + "px";
+            if (together.length > 1) {
+              // Several selected: move them all the same amount
+              for (const one of together) {
+                one.el.style.left = one.left + dx + "px";
+                one.el.style.top = one.top + dy + "px";
+              }
+              return;
+            }
+            const snapped = snapPosition(
+              item,
+              Math.max(0, Math.min(maxLeft, startLeft + dx)),
+              Math.max(0, Math.min(maxTop, startTop + dy)),
+              e.altKey,
+            );
+            item.style.left = snapped.left + "px";
+            item.style.top = snapped.top + "px";
           }
 
           function onUp() {
             item.removeEventListener("pointermove", onMove);
             item.removeEventListener("pointerup", onUp);
+            hideSnapGuides();
             if (moved) saveState(); // remember the new place for Undo
             // A text box that was clicked (not dragged): start editing,
             // with the typing cursor at the end of the text
@@ -3236,6 +4057,61 @@
         });
       }
 
+      // ===== Snap guides =====
+      // While you drag an item, its edges and middle snap to the middle and
+      // edges of the drawing and of other items, and a pink line shows it.
+      // (Hold Alt, or untick Snap guides in Tools, to place it freely)
+      const snapLines = [document.createElement("div"), document.createElement("div")];
+      function snapPosition(item, left, top, freely) {
+        hideSnapGuides();
+        if (freely || !document.getElementById("snapOn").checked) return { left, top };
+        const w = item.offsetWidth;
+        const h = item.offsetHeight;
+        const area = areaSize();
+        const xs = [0, area.w / 2, area.w];
+        const ys = [0, area.h / 2, area.h];
+        for (const other of document.querySelectorAll(".canvasItem")) {
+          if (other === item || selectedSet.has(other)) continue;
+          const ol = parseFloat(other.style.left);
+          const ot = parseFloat(other.style.top);
+          xs.push(ol, ol + other.offsetWidth / 2, ol + other.offsetWidth);
+          ys.push(ot, ot + other.offsetHeight / 2, ot + other.offsetHeight);
+        }
+        const near = 6 / zoom; // how close counts (6 screen pixels)
+        function best(start, size, targets) {
+          let found = null;
+          for (const part of [0, size / 2, size]) {
+            for (const target of targets) {
+              const gap = target - (start + part);
+              if (Math.abs(gap) <= near && (!found || Math.abs(gap) < Math.abs(found.gap)))
+                found = { gap, line: target };
+            }
+          }
+          return found;
+        }
+        const sx = best(left, w, xs);
+        const sy = best(top, h, ys);
+        const [down, across] = snapLines;
+        if (sx) {
+          left += sx.gap;
+          down.style.cssText =
+            "position: absolute; pointer-events: none; z-index: 6; top: 0; height: " + Math.max(canvas.height, area.h) +
+            "px; left: " + sx.line + "px; width: 0; border-left: " + 1 / zoom + "px solid #ff3d7f";
+          stage.appendChild(down);
+        }
+        if (sy) {
+          top += sy.gap;
+          across.style.cssText =
+            "position: absolute; pointer-events: none; z-index: 6; left: 0; width: " + Math.max(canvas.width, area.w) +
+            "px; top: " + sy.line + "px; height: 0; border-top: " + 1 / zoom + "px solid #ff3d7f";
+          stage.appendChild(across);
+        }
+        return { left, top };
+      }
+      function hideSnapGuides() {
+        for (const line of snapLines) line.remove();
+      }
+
       // ===== Resizing =====
       // Pulling a corner handle makes the item bigger or smaller.
       // The corner on the opposite side stays where it is.
@@ -3248,7 +4124,7 @@
         });
 
         handle.addEventListener("pointerdown", function (event) {
-          if (tool !== "cursor") return;
+          if (tool !== "cursor" || isLocked(item)) return;
           event.preventDefault();
           event.stopPropagation(); // don't also start dragging the item
           selectItem(item);
@@ -3567,8 +4443,21 @@
         if (selectedItem === null) return;
         if (turnOn) fillOn.checked = true;
         selectedItem.dataset.fill = fillOn.checked ? fillColour.value : "none";
+        selectedItem.dataset.fill2 =
+          fillOn.checked && document.getElementById("gradientOn").checked
+            ? document.getElementById("fill2Colour").value
+            : "";
         applyLook(selectedItem);
       }
+      document.getElementById("gradientOn").addEventListener("change", function () {
+        updateFill(this.checked); // a gradient needs the fill on
+        saveState();
+      });
+      document.getElementById("fill2Colour").addEventListener("input", function () {
+        document.getElementById("gradientOn").checked = true;
+        updateFill(true);
+      });
+      document.getElementById("fill2Colour").addEventListener("change", saveState);
       fillOn.addEventListener("change", function () {
         updateFill(false);
         saveState();
@@ -3585,6 +4474,8 @@
         const fill = item.dataset.fill || "none";
         fillOn.checked = fill !== "none";
         if (fill !== "none") fillColour.value = fill;
+        document.getElementById("gradientOn").checked = Boolean(item.dataset.fill2);
+        if (item.dataset.fill2) document.getElementById("fill2Colour").value = item.dataset.fill2;
         if (item.classList.contains("shapeItem")) {
           shapeOutlineOn.checked = item.dataset.outline !== "off";
         } else {
@@ -3875,6 +4766,54 @@
         return newRange;
       }
 
+      // B / I / U: turn bold, italic or underline on or off for the
+      // highlighted words (or the whole box when nothing's highlighted)
+      const textStyles = {
+        bold: { property: "fontWeight", on: "bold", off: "normal" },
+        italic: { property: "fontStyle", on: "italic", off: "normal" },
+        underline: { property: "textDecoration", on: "underline", off: "none" },
+      };
+      function textStyleIsOn(name, element) {
+        const look = getComputedStyle(element);
+        if (name === "bold") return Number(look.fontWeight) >= 600;
+        if (name === "italic") return look.fontStyle === "italic";
+        // underline is set on a span or the box, so look up the family
+        for (let el = element; el && el.classList; el = el.parentElement) {
+          if (getComputedStyle(el).textDecorationLine.includes("underline")) return true;
+          if (el.classList.contains("textInside")) break;
+        }
+        return false;
+      }
+      function toggleTextStyle(name) {
+        const style = textStyles[name];
+        const range = getHighlight();
+        let element = null;
+        if (range) {
+          element = range.startContainer;
+          if (element.nodeType === Node.TEXT_NODE) element = element.parentElement;
+        } else if (document.activeElement.className === "textInside") {
+          element = document.activeElement;
+        } else if (selectedItem && selectedItem.classList.contains("textItem")) {
+          element = selectedItem.querySelector(".textInside");
+        }
+        if (!element) {
+          document.getElementById("homeHint").textContent =
+            "Click a text box, or highlight some text, first.";
+          return;
+        }
+        applyStyle(style.property, textStyleIsOn(name, element) ? style.off : style.on, range);
+        saveState();
+        showTextStyleButtons();
+      }
+      // Show which of B / I / U are on (for the selected text box)
+      function showTextStyleButtons() {
+        const box = selectedItem && selectedItem.querySelector(".textInside");
+        for (const button of document.querySelectorAll(".textStyleButton")) {
+          const on = box ? textStyleIsOn(button.dataset.style, box) : false;
+          button.style.background = on ? "#ffe0cc" : "";
+        }
+      }
+
       // ===== Tools: Cursor, Brush or Eraser =====
       let tool = "brush"; // which tool is picked right now
 
@@ -3891,10 +4830,14 @@
           name === "brush" ? "bold" : "normal";
         document.getElementById("eraserTool").style.fontWeight =
           name === "eraser" ? "bold" : "normal";
+        document.getElementById("fillTool").style.fontWeight =
+          name === "fill" ? "bold" : "normal";
+        document.getElementById("pickerTool").style.fontWeight =
+          name === "picker" ? "bold" : "normal";
 
         // Brush and Eraser show a crosshair, Cursor shows the normal arrow
         // (or a hand, when there's more page to drag into view)
-        canvas.style.cursor = name === "cursor" ? "" : "crosshair";
+        stage.style.cursor = name === "cursor" ? "" : "crosshair";
         updatePanPointer();
 
         // Text boxes and shapes can only be clicked with the Cursor tool.
@@ -3919,11 +4862,18 @@
       // Font and Colour (in the Properties panel) change the whole of this box
       // when no text is highlighted.
       let selectedItem = null;
+      // Everything selected (Shift+click or a selection box picks several).
+      // selectedItem is the main one (its Properties show)
+      const selectedSet = new Set();
 
       function selectItem(item) {
         // A different item: forget any highlight saved for the colour wheel
         if (item !== selectedItem) savedRange = null;
         selectedItem = item;
+        selectedSet.clear();
+        if (item) selectedSet.add(item);
+        // Grouped? Then the whole group is selected
+        for (const other of groupOf(item)) selectedSet.add(other);
         updateAllBorders();
 
         // Small screens start with a narrow panel. When you select
@@ -3933,29 +4883,418 @@
           panel.style.width = "180px";
       }
 
+      // Shift+click: add an item (or its whole group) to the selection, or take it out
+      function toggleInSelection(item) {
+        const members = groupOf(item).length > 0 ? groupOf(item) : [item];
+        if (selectedSet.has(item)) {
+          for (const m of members) selectedSet.delete(m);
+          if (!selectedSet.has(selectedItem)) selectedItem = Array.from(selectedSet).pop() || null;
+        } else {
+          for (const m of members) selectedSet.add(m);
+          selectedItem = item;
+        }
+        updateAllBorders();
+      }
+
+      // ----- Group and lock -----
+      // Every item in the same group as this one (including it)
+      function groupOf(item) {
+        if (!item || !item.dataset.group) return [];
+        return Array.from(document.querySelectorAll(".canvasItem")).filter(function (other) {
+          return other.dataset.group === item.dataset.group;
+        });
+      }
+      function groupSelection() {
+        const items = selectedItems();
+        if (items.length < 2) return;
+        const group = "g" + randomText().slice(0, 8);
+        for (const item of items) item.dataset.group = group;
+        updateAllBorders();
+        saveState();
+      }
+      function ungroupSelection() {
+        for (const item of selectedItems()) item.dataset.group = "";
+        updateAllBorders();
+        saveState();
+      }
+      // Lock or unlock what's selected (all locked = unlock them)
+      function toggleLock() {
+        const items = selectedItems();
+        if (items.length === 0) return;
+        const lock = !items.every(function (item) {
+          return item.dataset.locked === "yes";
+        });
+        for (const item of items) item.dataset.locked = lock ? "yes" : "";
+        updateAllBorders();
+        saveState();
+      }
+      function isLocked(item) {
+        return item.dataset.locked === "yes";
+      }
+      // Everything selected, back first (still on the canvas)
+      function selectedItems() {
+        return stackItems().filter(function (el) {
+          return selectedSet.has(el);
+        });
+      }
+      // Ctrl+A: select every item
+      function selectAllItems() {
+        const all = Array.from(document.querySelectorAll(".canvasItem"));
+        if (all.length === 0) return;
+        if (tool !== "cursor") setTool("cursor");
+        selectedSet.clear();
+        for (const item of all) selectedSet.add(item);
+        selectedItem = all[all.length - 1];
+        updateAllBorders();
+      }
+
+      // ----- Copy, paste, duplicate -----
+      // The copied items stay here (in this tab), so you can paste them
+      // into another drawing too
+      let copiedItems = null; // { items: [item data], pictures: { name: picture } }
+      let pasteCount = 0; // each paste goes a bit further along
+      function copyData(items) {
+        const pictures = {};
+        const data = items.map(function (item) {
+          const d = itemToData(item);
+          if (d.kind === "image") pictures[d.picture] = pictureStore[d.picture];
+          return d;
+        });
+        return { items: data, pictures };
+      }
+      function copySelection() {
+        const items = selectedItems();
+        if (items.length === 0) return false;
+        copiedItems = copyData(items);
+        pasteCount = 0;
+        document.getElementById("homeHint").textContent =
+          "Copied " + items.length + (items.length === 1 ? " item." : " items.");
+        return true;
+      }
+      // Put copies on the canvas, a little further along, and select them
+      function placeCopies(copied, step) {
+        Object.assign(pictureStore, copied.pictures);
+        const made = [];
+        const newGroups = {};
+        for (const original of copied.items) {
+          const data = JSON.parse(JSON.stringify(original));
+          data.id = newItemId(); // a new item, with its own name
+          if (data.group) data.group = newGroups[data.group] = newGroups[data.group] || "g" + randomText().slice(0, 8);
+          data.locked = ""; // copies start unlocked
+          data.left = parseFloat(data.left) + 20 * step + "px";
+          data.top = parseFloat(data.top) + 20 * step + "px";
+          made.push(dataToItem(data));
+        }
+        setTool("cursor");
+        selectedSet.clear();
+        for (const item of made) selectedSet.add(item);
+        selectedItem = made[made.length - 1] || null;
+        updateAllBorders();
+        saveState();
+      }
+      function pasteItems() {
+        if (!copiedItems || copiedItems.items.length === 0) {
+          document.getElementById("homeHint").textContent = "Copy something first.";
+          return;
+        }
+        placeCopies(copiedItems, ++pasteCount);
+      }
+      function duplicateSelection() {
+        const items = selectedItems();
+        if (items.length > 0) placeCopies(copyData(items), 1);
+      }
+      // Is the person typing somewhere? Then keys and Ctrl+C are for that
+      function isTyping() {
+        const active = document.activeElement;
+        return active.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
+      }
+      document.addEventListener("copy", function (event) {
+        if (currentScreen !== "editor" || isTyping() || anyDialogOpen()) return;
+        if (copySelection()) event.preventDefault();
+      });
+      document.addEventListener("cut", function (event) {
+        if (currentScreen !== "editor" || isTyping() || anyDialogOpen()) return;
+        if (copySelection()) {
+          event.preventDefault();
+          deleteSelected();
+        }
+      });
+      // Paste: a picture you copied somewhere else (like a screenshot)
+      // becomes a photo; otherwise, the items you copied here
+      document.addEventListener("paste", function (event) {
+        if (currentScreen !== "editor" || isTyping() || anyDialogOpen()) return;
+        const files = Array.from((event.clipboardData && event.clipboardData.files) || []);
+        const picture = files.find(function (file) {
+          return file.type.startsWith("image/");
+        });
+        event.preventDefault();
+        if (picture) addPhotoFile(picture);
+        else pasteItems();
+      });
+      // Ctrl+D = duplicate, Ctrl+A = select all, arrows = nudge
+      let nudgeTimer = null;
+      document.addEventListener("keydown", function (event) {
+        if (currentScreen !== "editor" || isTyping() || anyDialogOpen()) return;
+        const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && key === "d") {
+          event.preventDefault(); // (not the browser's bookmark)
+          duplicateSelection();
+          return;
+        }
+        if ((event.ctrlKey || event.metaKey) && key === "a") {
+          event.preventDefault();
+          selectAllItems();
+          return;
+        }
+        const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+        if (arrows[key] && selectedSet.size > 0 && tool === "cursor") {
+          event.preventDefault(); // (not scrolling)
+          const step = event.shiftKey ? 10 : 1;
+          for (const item of selectedItems()) {
+            if (isLocked(item)) continue;
+            item.style.left = parseFloat(item.style.left) + arrows[key][0] * step + "px";
+            item.style.top = parseFloat(item.style.top) + arrows[key][1] * step + "px";
+          }
+          showItemNumbers();
+          // Lots of key presses in a row = one Undo step
+          clearTimeout(nudgeTimer);
+          nudgeTimer = setTimeout(saveState, 400);
+        }
+      });
+
+      // ----- The selection box (Shift + drag on empty space) -----
+      let marquee = null; // { box, x, y } while drawing the box
+      function startMarquee(event) {
+        const box = document.createElement("div");
+        box.style.cssText =
+          "position: fixed; z-index: 50; border: 1px dashed #0078d7; background: rgba(0, 120, 215, 0.08); pointer-events: none";
+        document.body.appendChild(box);
+        marquee = { box, x: event.clientX, y: event.clientY };
+        moveMarquee(event);
+      }
+      function moveMarquee(event) {
+        const left = Math.min(marquee.x, event.clientX);
+        const top = Math.min(marquee.y, event.clientY);
+        marquee.box.style.left = left + "px";
+        marquee.box.style.top = top + "px";
+        marquee.box.style.width = Math.abs(event.clientX - marquee.x) + "px";
+        marquee.box.style.height = Math.abs(event.clientY - marquee.y) + "px";
+      }
+      function endMarquee() {
+        const area = marquee.box.getBoundingClientRect();
+        marquee.box.remove();
+        marquee = null;
+        for (const item of document.querySelectorAll(".canvasItem")) {
+          const r = item.getBoundingClientRect();
+          const touches = r.left < area.right && r.right > area.left && r.top < area.bottom && r.bottom > area.top;
+          if (touches) {
+            selectedSet.add(item);
+            selectedItem = item;
+          }
+        }
+        updateAllBorders();
+      }
+
       // Show the Properties that fit what's selected:
       //   nothing selected = a hint
       //   shape or line    = Colour, Thickness, Size (W and H) and Rotation
       //   text box         = Colour, Font, Thickness, Size (text size) and Rotation
       // ===== Layers =====
-      // Items further down the list are in front. The brush drawing is
-      // always at the very back
+      // Everything on the stage is in one stack: drawing layers (each its own
+      // see-through canvas), photos, stickers, shapes and text boxes.
+      // Things later in the stack are in front.
+      function drawLayers() {
+        return Array.from(stage.querySelectorAll("canvas.drawLayer"));
+      }
+      function stackItems() {
+        return Array.from(stage.children).filter(function (el) {
+          return el.classList.contains("drawLayer") || el.classList.contains("canvasItem");
+        });
+      }
+      // (the old name, used by the Layer section for items)
       function itemsInOrder() {
-        return Array.from(stage.querySelectorAll(".canvasItem"));
+        return stackItems();
+      }
+      // Put the stack in this order (a list of ids, back first)
+      function putInOrder(order) {
+        const byId = new Map(
+          stackItems().map(function (el) {
+            return [el.dataset.id, el];
+          }),
+        );
+        for (const id of order) {
+          const el = byId.get(String(id));
+          if (el) stage.appendChild(el);
+        }
+        stage.appendChild(dot); // the blue joining dot stays on top
+      }
+
+      // Make a drawing layer (an empty see-through canvas)
+      let layerCount = 1;
+      function makeLayerCanvas(id, name, w, h) {
+        const layer = document.createElement("canvas");
+        layer.className = "drawLayer";
+        layer.dataset.id = id || newItemId();
+        layer.dataset.name = name || "Layer " + ++layerCount;
+        layer.style.cssText = "position: absolute; left: 0; top: 0; pointer-events: none";
+        layer.width = w;
+        layer.height = h;
+        layer.style.width = w + "px";
+        layer.style.height = h + "px";
+        return layer;
+      }
+      // Draw on this layer from now on
+      function setActiveLayer(layer) {
+        if (!layer) return;
+        canvas = layer;
+        pen = layer.getContext("2d");
+        showLayers();
+      }
+      function setLayerHidden(layer, hidden) {
+        layer.dataset.hidden = hidden ? "yes" : "";
+        layer.style.display = hidden ? "none" : "";
+      }
+      // Back to one empty drawing layer (a new drawing, or Clear)
+      function resetLayers() {
+        const w = canvas.width;
+        const h = canvas.height;
+        for (const layer of drawLayers()) layer.remove();
+        layerCount = 1;
+        const first = makeLayerCanvas("L1", "Layer 1", w, h);
+        stage.insertBefore(first, stage.firstChild); // at the very back
+        layerPictures.clear();
+        setActiveLayer(first);
+      }
+
+      // ＋ New layer: an empty drawing layer just above the one you're on
+      function addDrawingLayer() {
+        const layer = makeLayerCanvas(null, null, canvas.width, canvas.height);
+        canvas.after(layer);
+        setActiveLayer(layer);
+        if (tool !== "eraser") setTool("brush");
+        saveState();
+      }
+      function deleteDrawingLayer(layer) {
+        const layers = drawLayers();
+        if (layers.length <= 1) return; // there's always at least one
+        if (!confirm('Delete "' + layer.dataset.name + '" and everything drawn on it?')) return;
+        const index = layers.indexOf(layer);
+        layer.remove();
+        layerPictures.delete(layer.dataset.id);
+        if (layer === canvas) setActiveLayer(drawLayers()[Math.max(0, index - 1)]);
+        saveState();
+        showLayers();
+      }
+      function renameDrawingLayer(layer) {
+        const name = prompt("Name for this layer:", layer.dataset.name);
+        if (name === null || name.trim() === "") return;
+        layer.dataset.name = name.trim().slice(0, 30);
+        saveState();
+        showLayers();
+      }
+      function toggleLayerHidden(layer) {
+        setLayerHidden(layer, layer.dataset.hidden !== "yes");
+        saveState();
+        showLayers();
+      }
+      // Move anything in the stack (a layer or an item) forward or back
+      function moveInStack(el, steps) {
+        const stack = stackItems();
+        const from = stack.indexOf(el);
+        const to = Math.max(0, Math.min(stack.length - 1, from + steps));
+        if (from < 0 || to === from) return;
+        stack.splice(from, 1);
+        stack.splice(to, 0, el);
+        putInOrder(
+          stack.map(function (x) {
+            return x.dataset.id;
+          }),
+        );
+        saveState(); // for Undo (and friends drawing with you)
+        showLayers();
+        showLayer();
+      }
+
+      // What an item is called in the Layers list
+      function stackLabel(el) {
+        if (el.classList.contains("drawLayer")) return "✏ " + el.dataset.name;
+        if (el.classList.contains("imageItem"))
+          return el.dataset.imageKind === "sticker" ? "😀 Sticker" : "🖼 Photo";
+        if (el.classList.contains("shapeItem")) {
+          const shape = el.dataset.shape || "shape";
+          return "⬟ " + shape.charAt(0).toUpperCase() + shape.slice(1);
+        }
+        const words = (el.querySelector(".textInside") || el).textContent.trim();
+        return "T " + (words.length > 14 ? words.slice(0, 14) + "…" : words || "Text");
+      }
+
+      // The Layers list: front first (top of the list = in front)
+      function showLayers() {
+        const list = document.getElementById("layerList");
+        if (!list) return;
+        list.innerHTML = "";
+        const stack = stackItems().reverse();
+        for (const el of stack) {
+          const isLayer = el.classList.contains("drawLayer");
+          const row = document.createElement("div");
+          const picked = isLayer ? el === canvas : el === selectedItem;
+          row.style.cssText =
+            "display: flex; align-items: center; gap: 2px; padding: 2px 4px; margin: 1px 0; border-radius: 6px; cursor: pointer; font-size: 12px;" +
+            (picked ? "background: #ffe6d8; font-weight: bold;" : "") +
+            (isLayer && el.dataset.hidden === "yes" ? "opacity: 0.5;" : "");
+          row.title = isLayer ? "Draw on this layer" : "Select it";
+          const name = document.createElement("span");
+          name.textContent =
+            stackLabel(el) + (el.dataset.locked === "yes" ? " 🔒" : "") + (el.dataset.group ? " 🔗" : "");
+          name.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap";
+          row.appendChild(name);
+          function tiny(label, title, action) {
+            const b = document.createElement("button");
+            b.textContent = label;
+            b.title = title;
+            b.style.cssText = "padding: 0 3px; font-size: 11px; border: none; background: none";
+            b.addEventListener("click", function (event) {
+              event.stopPropagation();
+              action();
+            });
+            row.appendChild(b);
+          }
+          tiny("▲", "Forward (in front of the next one)", function () {
+            moveInStack(el, 1);
+          });
+          tiny("▼", "Backward", function () {
+            moveInStack(el, -1);
+          });
+          if (isLayer) {
+            tiny(el.dataset.hidden === "yes" ? "🙈" : "👁", "Hide or show", function () {
+              toggleLayerHidden(el);
+            });
+            tiny("✏", "Rename", function () {
+              renameDrawingLayer(el);
+            });
+            if (drawLayers().length > 1)
+              tiny("🗑", "Delete this layer", function () {
+                deleteDrawingLayer(el);
+              });
+          }
+          row.addEventListener("click", function () {
+            if (isLayer) {
+              setActiveLayer(el);
+              if (tool === "cursor") setTool("brush");
+            } else {
+              if (tool !== "cursor") setTool("cursor");
+              selectItem(el);
+            }
+            showLayers();
+          });
+          list.appendChild(row);
+        }
       }
       // Move the selected item forward (steps > 0) or back (steps < 0).
       // Infinity = all the way to the front, -Infinity = all the way back
       function moveLayer(steps) {
         if (selectedItem === null) return;
-        const items = itemsInOrder();
-        const from = items.indexOf(selectedItem);
-        const to = Math.max(0, Math.min(items.length - 1, from + steps));
-        if (to === from) return;
-        items.splice(from, 1);
-        items.splice(to, 0, selectedItem);
-        for (const item of items) stage.appendChild(item); // in the new order
-        saveState(); // for Undo (and friends drawing with you)
-        showLayer();
+        moveInStack(selectedItem, steps);
       }
       // ▲ Forward / ▼ Backward: by the number in the box
       function moveLayerBy(direction) {
@@ -3966,7 +5305,7 @@
         if (selectedItem === null) return;
         const items = itemsInOrder();
         document.getElementById("layerInfo").textContent =
-          "Layer " + (items.indexOf(selectedItem) + 1) + " of " + items.length + " (1 = at the back)";
+          "Layer " + (items.indexOf(selectedItem) + 1) + " of " + items.length + " (1 = at the back, drawing layers count too)";
       }
 
       function updatePropertiesPanel() {
@@ -4006,7 +5345,26 @@
         document.getElementById("propsLayer").style.display = anything
           ? "block"
           : "none";
+        document.getElementById("propsEdit").style.display = anything ? "block" : "none";
+        document.getElementById("multiInfo").textContent =
+          selectedSet.size > 1 ? selectedSet.size + " items selected (Shift+click to add or remove)" : "";
+        document.getElementById("propsTextStyle").style.display = isText ? "block" : "none";
+        if (anything) {
+          const items = selectedItems();
+          const grouped = items.some(function (item) {
+            return item.dataset.group;
+          });
+          document.getElementById("groupButton").style.display =
+            items.length >= 2 && !items.every((i) => i.dataset.group && i.dataset.group === items[0].dataset.group)
+              ? ""
+              : "none";
+          document.getElementById("ungroupButton").style.display = grouped ? "" : "none";
+          document.getElementById("lockButton").textContent =
+            items.length > 0 && items.every(isLocked) ? "🔓 Unlock" : "🔒 Lock";
+        }
+        if (isText) showTextStyleButtons();
         showLayer();
+        showLayers(); // highlight it in the Layers list
         document.getElementById("propsSides").style.display =
           isShape && selectedItem.dataset.shape === "polygon"
             ? "block"
@@ -4060,9 +5418,14 @@
 
       // Delete key or 🗑 Delete button: delete the selected item
       function deleteSelected() {
-        if (selectedItem === null) return;
-        selectedItem.remove();
+        if (selectedItem === null && selectedSet.size === 0) return;
+        const locked = selectedItems().filter(isLocked).length;
+        for (const item of selectedItems()) if (!isLocked(item)) item.remove();
+        if (selectedItem && !isLocked(selectedItem)) selectedItem.remove();
         selectItem(null);
+        if (locked > 0)
+          document.getElementById("homeHint").textContent =
+            "Locked items weren't deleted. Unlock them first (🔓 in Properties).";
         saveState(); // remember it for Undo
       }
 
@@ -4073,20 +5436,35 @@
       // snapshot before. There's no limit: every step is kept until you
       // close or refresh the page.
       const undoHistory = [];
-      let canvasChanged = true; // did the drawing change since the last snapshot?
-      let lastImage = null; // the drawing in the last snapshot
+      const redoHistory = []; // steps you undid, so Redo can bring them back
+
+      // Turning a layer into a picture is slow-ish, so each layer's picture
+      // is kept until that layer changes (layerChanged forgets it)
+      const layerPictures = new Map(); // layer id → its picture
+      function layerPicture(layer) {
+        let picture = layerPictures.get(layer.dataset.id);
+        if (!picture) {
+          picture = layer.toDataURL("image/png");
+          layerPictures.set(layer.dataset.id, picture);
+        }
+        return picture;
+      }
+      function layerChanged(layer) {
+        layerPictures.delete(layer.dataset.id);
+      }
 
       // A snapshot of everything, right now
       function makeState() {
-        // Turning the canvas into a picture is slow-ish, so only do it
-        // when the drawing really changed. Otherwise reuse the last one
-        if (canvasChanged || lastImage === null) {
-          lastImage = canvas.toDataURL("image/png");
-          canvasChanged = false;
-        }
-
         return {
-          image: lastImage,
+          // Every drawing layer: its name, if it's hidden, and its picture
+          layers: drawLayers().map(function (layer) {
+            return {
+              id: layer.dataset.id,
+              name: layer.dataset.name,
+              hidden: layer.dataset.hidden === "yes",
+              image: layerPicture(layer),
+            };
+          }),
           // JSON.stringify turns the list into text, so we can easily
           // check if anything changed
           items: JSON.stringify(
@@ -4094,9 +5472,31 @@
               itemToData,
             ),
           ),
+          // Front-to-back order of layers and items (back first)
+          order: stackItems().map(function (el) {
+            return el.dataset.id;
+          }),
+          active: canvas.dataset.id, // the layer you're drawing on
           lineEnds: JSON.stringify(lineEnds),
           page: currentPage, // the page size (null = no page)
         };
+      }
+
+      // Are two snapshots the same? (Pictures are kept, so the same picture
+      // is the very same text, which is quick to compare)
+      function sameState(a, b) {
+        if (!a || !b || a.items !== b.items || !a.layers || !b.layers) return false;
+        if (String(a.order) !== String(b.order)) return false;
+        if (a.layers.length !== b.layers.length) return false;
+        return a.layers.every(function (layer, i) {
+          const other = b.layers[i];
+          return layer.image === other.image && layer.name === other.name && layer.hidden === other.hidden;
+        });
+      }
+
+      // The drawing layers in a snapshot (old snapshots had just one picture)
+      function stateLayers(state) {
+        return state.layers || [{ id: "L1", name: "Layer 1", hidden: false, image: state.image }];
       }
 
       function saveState() {
@@ -4104,11 +5504,13 @@
 
         // Nothing changed since the last snapshot? Don't save a copy
         const last = undoHistory[undoHistory.length - 1];
-        if (last && last.image === state.image && last.items === state.items)
-          return;
+        if (sameState(last, state)) return;
 
         undoHistory.push(state);
+        redoHistory.length = 0; // a new change: the undone steps are gone
         updateUndoButton();
+        showLayers();
+        recordFrame(); // for the time-lapse
         scheduleAutosave(); // save it to your account in a moment
         sendLiveChanges(); // and show it to friends drawing with you
       }
@@ -4120,46 +5522,75 @@
         if (document.activeElement.className === "textInside") {
           document.activeElement.blur();
         }
-        undoHistory.pop(); // throw away the newest snapshot...
+        redoHistory.push(undoHistory.pop()); // put the newest snapshot aside (for Redo)...
         restoreState(undoHistory[undoHistory.length - 1]) // ...and go back to the one before
           .then(sendLiveChanges); // then show friends drawing with you
         updateUndoButton();
         scheduleAutosave(); // save the undone version to your account too
       }
 
+      // Redo button or Ctrl+Y: bring back the step you just undid
+      function redo() {
+        if (redoHistory.length === 0) return;
+        if (document.activeElement.className === "textInside") document.activeElement.blur();
+        const state = redoHistory.pop();
+        undoHistory.push(state);
+        restoreState(state).then(sendLiveChanges);
+        updateUndoButton();
+        scheduleAutosave();
+      }
+
       // Put everything back the way it was in a snapshot
       let restoreNumber = 0;
       // (Gives back a "Promise" that's done once the drawing is painted)
       function restoreState(state) {
-        // The drawing: load the picture, then paint it onto the canvas.
-        // Loading takes a moment, so it happens in img.onload
         const myNumber = ++restoreNumber;
-        const img = new Image();
-        const painted = new Promise(function (resolve) {
-          img.onload = function () {
-            if (myNumber === restoreNumber) {
-              // (skip it if a newer undo started)
-              clearCanvas();
-              pen.drawImage(img, 0, 0);
-            }
-            resolve();
-          };
-          img.onerror = resolve;
-        });
-        img.src = state.image;
-        lastImage = state.image;
-        canvasChanged = false;
-
-        // The text boxes and shapes: remove them all, then rebuild them
+        const w = canvas.width;
+        const h = canvas.height;
+        // Take everything off the stage, then build it again
         selectedItem = null;
-        for (const item of document.querySelectorAll(".canvasItem"))
-          item.remove();
+        for (const el of stackItems()) el.remove();
+        // The drawing layers: make each one, and paint its picture onto it.
+        // Loading a picture takes a moment, so painting happens in onload
+        const jobs = [];
+        for (const data of stateLayers(state)) {
+          const layer = makeLayerCanvas(data.id, data.name, w, h);
+          setLayerHidden(layer, data.hidden);
+          stage.appendChild(layer);
+          if (data.image) {
+            layerPictures.set(layer.dataset.id, data.image); // it's the same picture
+            jobs.push(
+              new Promise(function (resolve) {
+                const img = new Image();
+                img.onload = function () {
+                  // (skip it if a newer undo started)
+                  if (myNumber === restoreNumber) layer.getContext("2d").drawImage(img, 0, 0);
+                  resolve();
+                };
+                img.onerror = resolve;
+                img.src = data.image;
+              }),
+            );
+          }
+        }
+        const painted = Promise.all(jobs);
+        // The layer you were drawing on
+        const layers = drawLayers();
+        setActiveLayer(
+          layers.find(function (l) {
+            return l.dataset.id === state.active;
+          }) || layers[layers.length - 1],
+        );
+
+        // The text boxes and shapes
         JSON.parse(state.items).forEach(function (data, number) {
           // Items saved before they had names get one from their place in
           // the list, so everyone drawing together gives them the same name
           if (!data.id) data.id = "old" + number;
           dataToItem(data);
         });
+        // Put everything in the right order (back first)
+        if (Array.isArray(state.order)) putInOrder(state.order);
         setTool(tool); // make the rebuilt items behave like the others
 
         // The line ends (for the blue joining dot)
@@ -4177,6 +5608,9 @@
           top: item.style.top,
           angle: item.dataset.angle || 0,
           fill: item.dataset.fill || "none",
+          fill2: item.dataset.fill2 || "", // gradient's second colour ("" = none)
+          group: item.dataset.group || "", // items grouped together share this
+          locked: item.dataset.locked || "", // "yes" = can't be moved or deleted
         };
         if (item.classList.contains("imageItem")) {
           // Only the picture's number is written down, not the picture itself,
@@ -4205,6 +5639,10 @@
           data.colour = text.style.color;
           data.font = text.style.fontFamily;
           data.thickness = text.style.webkitTextStrokeWidth; // the whole box's thickness
+          // Bold, italic and underline for the whole box ("" = off)
+          data.bold = text.style.fontWeight;
+          data.italic = text.style.fontStyle;
+          data.underline = text.style.textDecoration;
           data.boxOutline = item.dataset.boxOutline;
           data.boxOutlineColour = item.dataset.boxOutlineColour;
           data.boxOutlineWidth = item.dataset.boxOutlineWidth;
@@ -4246,12 +5684,18 @@
           const text = item.querySelector(".textInside");
           text.style.fontFamily = data.font;
           text.style.webkitTextStrokeWidth = data.thickness || "";
+          text.style.fontWeight = data.bold || "";
+          text.style.fontStyle = data.italic || "";
+          text.style.textDecoration = data.underline || "";
           text.innerHTML = safeTextHtml(data.html); // see safeTextHtml
           item.dataset.boxOutline = data.boxOutline || "off";
           item.dataset.boxOutlineColour = data.boxOutlineColour || "#000000";
           item.dataset.boxOutlineWidth = data.boxOutlineWidth || 2;
         }
         item.dataset.fill = data.fill || "none";
+        item.dataset.fill2 = data.fill2 || "";
+        item.dataset.group = data.group || "";
+        item.dataset.locked = data.locked || "";
         if (data.kind === "shape") item.dataset.outline = data.outline || "on";
         applyLook(item);
         // applyLook keeps the middle still, which can nudge the box,
@@ -4266,20 +5710,19 @@
       // Grey out the Undo button when there's nothing to undo
       function updateUndoButton() {
         document.getElementById("undoButton").disabled = undoHistory.length < 2;
+        document.getElementById("redoButton").disabled = redoHistory.length === 0;
       }
 
       // Ctrl+Z = Undo (but not while typing, where Ctrl+Z undoes your typing)
       document.addEventListener("keydown", function (event) {
-        if (
-          !(event.ctrlKey || event.metaKey) ||
-          event.key.toLowerCase() !== "z"
-        )
-          return;
+        const key = event.key.toLowerCase();
+        if (!(event.ctrlKey || event.metaKey) || (key !== "z" && key !== "y")) return;
         if (currentScreen !== "editor" || anyDialogOpen()) return;
         const active = document.activeElement;
         if (active.isContentEditable || active.tagName === "INPUT") return;
         event.preventDefault();
-        undo();
+        if (key === "y" || event.shiftKey) redo(); // Ctrl+Y or Ctrl+Shift+Z
+        else undo();
       });
 
       // Pick the right border for an item:
@@ -4291,13 +5734,14 @@
         const text = item.querySelector(".textInside");
         if (document.activeElement === text) {
           item.style.border = "1px dashed #333";
-        } else if (item === selectedItem) {
+        } else if (item === selectedItem || selectedSet.has(item)) {
           item.style.border = "1px solid #0078d7";
         } else {
           item.style.border = "1px dashed transparent";
         }
 
-        const showHandles = item === selectedItem && tool === "cursor";
+        const showHandles =
+          item === selectedItem && selectedSet.size <= 1 && tool === "cursor" && !isLocked(item);
         for (const handle of item.querySelectorAll(".handle")) {
           handle.style.display = showHandles ? "block" : "none";
         }
@@ -4311,6 +5755,7 @@
         // (Items can be removed elsewhere, so check it's still on the page)
         if (selectedItem !== null && !selectedItem.isConnected)
           selectedItem = null;
+        for (const item of Array.from(selectedSet)) if (!item.isConnected) selectedSet.delete(item);
         document.getElementById("deleteButton").disabled =
           selectedItem === null;
         updatePropertiesPanel();
@@ -4478,10 +5923,13 @@
         // erased), so give the saved picture a white background first
         copyPen.fillStyle = "white";
         copyPen.fillRect(0, 0, area.w, area.h);
-        copyPen.drawImage(canvas, 0, 0);
 
-        // Go through items in order, so ones on top stay on top
-        for (const item of document.querySelectorAll(".canvasItem")) {
+        // Go through layers and items in order, so ones on top stay on top
+        for (const item of stackItems()) {
+          if (item.classList.contains("drawLayer")) {
+            if (item.dataset.hidden !== "yes") copyPen.drawImage(item, 0, 0);
+            continue;
+          }
           // If the item is rotated, rotate the pen the same way around the
           // item's middle. save() and restore() put the pen back after
           copyPen.save();
@@ -4635,11 +6083,15 @@
       function makeSvg(picture) {
         const w = picture.logicalWidth || picture.width,
           h = picture.logicalHeight || picture.height;
-        // The brush drawing on its own (see-through where nothing is drawn)
-        const drawingOnly = document.createElement("canvas");
-        drawingOnly.width = w;
-        drawingOnly.height = h;
-        drawingOnly.getContext("2d").drawImage(canvas, 0, 0);
+        // A drawing layer on its own, cut to the drawing's size
+        // (see-through where nothing is drawn)
+        function layerAsPicture(layer) {
+          const only = document.createElement("canvas");
+          only.width = w;
+          only.height = h;
+          only.getContext("2d").drawImage(layer, 0, 0);
+          return only.toDataURL("image/png");
+        }
 
         let svg =
           '<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -4652,16 +6104,14 @@
           h +
           '">\n';
         svg += '<rect width="' + w + '" height="' + h + '" fill="white"/>\n';
-        svg +=
-          '<image href="' +
-          drawingOnly.toDataURL("image/png") +
-          '" width="' +
-          w +
-          '" height="' +
-          h +
-          '"/>\n';
 
-        for (const item of document.querySelectorAll(".canvasItem")) {
+        // Layers and items in order, back first
+        for (const item of stackItems()) {
+          if (item.classList.contains("drawLayer")) {
+            if (item.dataset.hidden !== "yes")
+              svg += '<image href="' + layerAsPicture(item) + '" width="' + w + '" height="' + h + '"/>\n';
+            continue;
+          }
           // Rotated items spin around their middle, like on screen
           const middleX = parseFloat(item.style.left) + item.offsetWidth / 2;
           const middleY = parseFloat(item.style.top) + item.offsetHeight / 2;
@@ -4693,7 +6143,21 @@
       }
 
       // One shape, as SVG
+      // A gradient for SVG (or "" when there isn't one). shapeToSvg and
+      // textToSvg put it just before the shape
+      function svgGradient(item, fill) {
+        if (!item.dataset.fill2 || fill === "none") return "";
+        return (
+          '<defs><linearGradient id="svggrad-' + item.dataset.id +
+          '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + svgSafe(fill) +
+          '"/><stop offset="1" stop-color="' + svgSafe(item.dataset.fill2) + '"/></linearGradient></defs>\n'
+        );
+      }
+
       function shapeToSvg(item) {
+        return svgGradient(item, isLineShape(item) ? "none" : item.dataset.fill || "none") + shapeToSvgOnly(item);
+      }
+      function shapeToSvgOnly(item) {
         const x = parseFloat(item.style.left) + 1; // +1 skips the item's border
         const y = parseFloat(item.style.top) + 1;
         const w = parseFloat(item.style.width);
@@ -4704,9 +6168,10 @@
           isLine || item.dataset.outline !== "off"
             ? item.dataset.colour
             : "none";
+        const gradient = svgGradient(item, fill);
         const look =
           ' fill="' +
-          svgSafe(fill) +
+          (gradient ? "url(#svggrad-" + item.dataset.id + ")" : svgSafe(fill)) +
           '" stroke="' +
           svgSafe(stroke) +
           '" stroke-width="' +
@@ -4807,6 +6272,7 @@
 
         const fill = item.dataset.fill || "none";
         if (fill !== "none" || outline > 0) {
+          out += svgGradient(item, fill);
           out +=
             '<rect x="' +
             (boxX + outline / 2) +
@@ -4817,7 +6283,7 @@
             '" height="' +
             (text.offsetHeight - outline) +
             '" fill="' +
-            (fill === "none" ? "none" : svgSafe(fill)) +
+            (fill === "none" ? "none" : item.dataset.fill2 ? "url(#svggrad-" + item.dataset.id + ")" : svgSafe(fill)) +
             '" stroke="' +
             (outline > 0 ? svgSafe(box.borderLeftColor) : "none") +
             '" stroke-width="' +
@@ -4835,7 +6301,11 @@
           const piece = walker.currentNode;
           const look = getComputedStyle(piece.parentElement);
           measurer.font =
-            look.fontWeight + " " + size + "px " + look.fontFamily;
+            look.fontStyle + " " + look.fontWeight + " " + size + "px " + look.fontFamily;
+          let underlined = false;
+          for (let el = piece.parentElement; el && el !== text.parentElement; el = el.parentElement) {
+            if (getComputedStyle(el).textDecorationLine.includes("underline")) underlined = true;
+          }
           const sizes = measurer.measureText(piece.textContent);
           // SVG puts text on its "baseline" (the line letters sit on), so
           // move down from the top of the text by the font's height above it
@@ -4848,6 +6318,11 @@
             (top + ascent).toFixed(2) +
             '" font-family="' +
             svgSafe(look.fontFamily) +
+            '" font-weight="' +
+            svgSafe(look.fontWeight) +
+            '" font-style="' +
+            svgSafe(look.fontStyle) +
+            (underlined ? '" text-decoration="underline' : "") +
             '" fill="' +
             svgSafe(look.color) +
             '"' +
@@ -4930,7 +6405,7 @@
         const boxH = text.offsetHeight;
         // Fill first, so the text goes on top of it
         if ((item.dataset.fill || "none") !== "none") {
-          copyPen.fillStyle = item.dataset.fill;
+          copyPen.fillStyle = fillPaint(copyPen, item, boxY, boxH);
           copyPen.fillRect(boxX, boxY, boxW, boxH);
         }
         // The outline sits just inside the box's edge
@@ -4957,8 +6432,18 @@
         while (walker.nextNode()) {
           const piece = walker.currentNode;
           const look = getComputedStyle(piece.parentElement);
-          copyPen.font = look.fontWeight + " " + size + "px " + look.fontFamily;
+          copyPen.font =
+            look.fontStyle + " " + look.fontWeight + " " + size + "px " + look.fontFamily;
           copyPen.fillStyle = look.color;
+          // Underline: a line just under the letters
+          let underlined = false;
+          for (let el = piece.parentElement; el && el !== text.parentElement; el = el.parentElement) {
+            if (getComputedStyle(el).textDecorationLine.includes("underline")) underlined = true;
+          }
+          if (underlined) {
+            const width = copyPen.measureText(piece.textContent).width;
+            copyPen.fillRect(x, y + size * 0.95, width, Math.max(1, size / 14));
+          }
           // Thickness: draw the outline first, then the letters on top
           const letterOutline = parseFloat(look.webkitTextStrokeWidth) || 0;
           if (letterOutline > 0) {
@@ -4983,6 +6468,15 @@
           parseFloat(item.style.left) + 1 - picture.extra,
           parseFloat(item.style.top) + 1 - picture.extra,
         );
+      }
+
+      // The fill colour, or a top-to-bottom gradient, for a canvas pen
+      function fillPaint(p, item, top, height) {
+        if (!item.dataset.fill2) return item.dataset.fill;
+        const gradient = p.createLinearGradient(0, top, 0, top + height);
+        gradient.addColorStop(0, item.dataset.fill);
+        gradient.addColorStop(1, item.dataset.fill2);
+        return gradient;
       }
 
       // Paint a shape item onto a canvas, for Save Picture
@@ -5022,7 +6516,7 @@
         // Fill first, then the outline on top (like the screen does)
         const isLine = isLineShape(item);
         if (!isLine && (item.dataset.fill || "none") !== "none") {
-          p.fillStyle = item.dataset.fill;
+          p.fillStyle = fillPaint(p, item, y, h);
           p.fill();
         }
         if (isLine || item.dataset.outline !== "off") p.stroke();
@@ -5085,14 +6579,13 @@
       // The colour, size and tool stay the same.
       // (Escape closes the dialog by itself, which means "Keep drawing".)
       function clearDrawing() {
-        clearCanvas();
+        resetLayers(); // back to one empty drawing layer
         selectItem(null);
         lineEnds.length = 0; // forget all the line ends (empties the list)
         hideDot();
         for (const box of document.querySelectorAll(".canvasItem")) {
           box.remove();
         }
-        canvasChanged = true;
         saveState(); // so you can Undo a Clear too
       }
 
@@ -5136,6 +6629,199 @@
         item.insertBefore(img, item.firstChild);
         applyImageLook(item);
         return item;
+      }
+
+      // ===== Edit photo: crop, remove background =====
+      let photoEdit = null; // { item, original, work, crop: {x,y,w,h}, mode, scale }
+      function openPhotoEditor() {
+        if (!selectedItem || !selectedItem.classList.contains("imageItem")) return;
+        const item = selectedItem;
+        loadPicture(pictureStore[item.dataset.picture]).then(function (img) {
+          const work = document.createElement("canvas");
+          work.width = img.naturalWidth;
+          work.height = img.naturalHeight;
+          work.getContext("2d").drawImage(img, 0, 0);
+          photoEdit = {
+            item,
+            original: work.getContext("2d").getImageData(0, 0, work.width, work.height),
+            work,
+            crop: { x: 0, y: 0, w: work.width, h: work.height },
+            mode: "crop",
+            changedBg: false,
+          };
+          setPhotoMode("crop");
+          document.getElementById("photoDialog").showModal();
+        });
+      }
+      function setPhotoMode(mode) {
+        photoEdit.mode = mode;
+        document.getElementById("cropModeButton").style.fontWeight = mode === "crop" ? "bold" : "normal";
+        document.getElementById("bgModeButton").style.fontWeight = mode === "bg" ? "bold" : "normal";
+        document.getElementById("bgOptions").style.display = mode === "bg" ? "" : "none";
+        document.getElementById("photoHelp").textContent =
+          mode === "crop"
+            ? "Drag the box to move it, or drag its corners to change what's kept."
+            : "Click the background. Similar colours joined to where you click disappear. Click more spots to remove more. (Works best on plain backgrounds.)";
+        drawPhotoEdit();
+      }
+      // Show the photo (shrunk to fit), with the crop box over it
+      function drawPhotoEdit() {
+        const view = document.getElementById("photoCanvas");
+        const work = photoEdit.work;
+        const scale = Math.min(1, 520 / work.width, 360 / work.height);
+        photoEdit.scale = scale;
+        view.width = Math.round(work.width * scale);
+        view.height = Math.round(work.height * scale);
+        const p = view.getContext("2d");
+        p.clearRect(0, 0, view.width, view.height);
+        p.drawImage(work, 0, 0, view.width, view.height);
+        const c = photoEdit.crop;
+        // Darken what will be cut off
+        p.fillStyle = "rgba(0, 0, 0, 0.45)";
+        p.fillRect(0, 0, view.width, c.y * scale);
+        p.fillRect(0, (c.y + c.h) * scale, view.width, view.height);
+        p.fillRect(0, c.y * scale, c.x * scale, c.h * scale);
+        p.fillRect((c.x + c.w) * scale, c.y * scale, view.width, c.h * scale);
+        if (photoEdit.mode === "crop") {
+          p.strokeStyle = "white";
+          p.lineWidth = 2;
+          p.strokeRect(c.x * scale, c.y * scale, c.w * scale, c.h * scale);
+          p.fillStyle = "white";
+          for (const [cx, cy] of [[c.x, c.y], [c.x + c.w, c.y], [c.x, c.y + c.h], [c.x + c.w, c.y + c.h]])
+            p.fillRect(cx * scale - 5, cy * scale - 5, 10, 10);
+        }
+      }
+      function resetPhotoEdit() {
+        const work = photoEdit.work;
+        work.getContext("2d").putImageData(photoEdit.original, 0, 0);
+        photoEdit.crop = { x: 0, y: 0, w: work.width, h: work.height };
+        photoEdit.changedBg = false;
+        drawPhotoEdit();
+      }
+      document.getElementById("bgTolerance").addEventListener("input", function () {
+        document.getElementById("bgToleranceShow").textContent = this.value;
+      });
+      // Pressing on the photo: crop (move the box or a corner), or remove background
+      (function () {
+        const view = document.getElementById("photoCanvas");
+        let dragging = null;
+        function photoSpot(event) {
+          const r = view.getBoundingClientRect();
+          return {
+            x: ((event.clientX - r.left) * (view.width / r.width)) / photoEdit.scale,
+            y: ((event.clientY - r.top) * (view.height / r.height)) / photoEdit.scale,
+          };
+        }
+        view.addEventListener("pointerdown", function (event) {
+          if (!photoEdit) return;
+          const s = photoSpot(event);
+          if (photoEdit.mode === "bg") {
+            removeBackgroundAt(Math.floor(s.x), Math.floor(s.y));
+            return;
+          }
+          const c = photoEdit.crop;
+          const near = 14 / photoEdit.scale;
+          let corner = null;
+          for (const [name, cx, cy] of [["tl", c.x, c.y], ["tr", c.x + c.w, c.y], ["bl", c.x, c.y + c.h], ["br", c.x + c.w, c.y + c.h]])
+            if (Math.abs(s.x - cx) < near && Math.abs(s.y - cy) < near) corner = name;
+          const inside = s.x > c.x && s.x < c.x + c.w && s.y > c.y && s.y < c.y + c.h;
+          if (!corner && !inside) return;
+          dragging = { corner, start: s, crop: Object.assign({}, c) };
+          view.setPointerCapture(event.pointerId);
+        });
+        view.addEventListener("pointermove", function (event) {
+          if (!dragging) return;
+          const s = photoSpot(event);
+          const dx = s.x - dragging.start.x;
+          const dy = s.y - dragging.start.y;
+          const W = photoEdit.work.width;
+          const H = photoEdit.work.height;
+          const o = dragging.crop;
+          let { x, y, w, h } = o;
+          const smallest = 10;
+          if (!dragging.corner) {
+            x = Math.max(0, Math.min(W - w, o.x + dx));
+            y = Math.max(0, Math.min(H - h, o.y + dy));
+          } else {
+            if (dragging.corner.includes("l")) {
+              x = Math.max(0, Math.min(o.x + o.w - smallest, o.x + dx));
+              w = o.x + o.w - x;
+            } else {
+              w = Math.max(smallest, Math.min(W - o.x, o.w + dx));
+            }
+            if (dragging.corner.includes("t")) {
+              y = Math.max(0, Math.min(o.y + o.h - smallest, o.y + dy));
+              h = o.y + o.h - y;
+            } else {
+              h = Math.max(smallest, Math.min(H - o.y, o.h + dy));
+            }
+          }
+          photoEdit.crop = { x, y, w, h };
+          drawPhotoEdit();
+        });
+        view.addEventListener("pointerup", function () {
+          dragging = null;
+        });
+      })();
+      // Remove background: make the area joined to (x, y), with colours like
+      // the one there, see-through
+      function removeBackgroundAt(x, y) {
+        const work = photoEdit.work;
+        const w = work.width;
+        const h = work.height;
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const p = work.getContext("2d");
+        const image = p.getImageData(0, 0, w, h);
+        const dots = image.data;
+        const s = (y * w + x) * 4;
+        const from = [dots[s], dots[s + 1], dots[s + 2]];
+        const tolerance = Number(document.getElementById("bgTolerance").value);
+        function alike(i) {
+          return (
+            dots[i + 3] > 0 &&
+            Math.abs(dots[i] - from[0]) + Math.abs(dots[i + 1] - from[1]) + Math.abs(dots[i + 2] - from[2]) <=
+              tolerance * 2
+          );
+        }
+        const done = new Uint8Array(w * h);
+        const todo = [y * w + x];
+        while (todo.length > 0) {
+          const n = todo.pop();
+          if (done[n]) continue;
+          done[n] = 1;
+          if (!alike(n * 4)) continue;
+          dots[n * 4 + 3] = 0; // see-through
+          const nx = n % w;
+          if (nx > 0) todo.push(n - 1);
+          if (nx < w - 1) todo.push(n + 1);
+          if (n >= w) todo.push(n - w);
+          if (n < w * (h - 1)) todo.push(n + w);
+        }
+        p.putImageData(image, 0, 0);
+        photoEdit.changedBg = true;
+        drawPhotoEdit();
+      }
+      // Apply: the photo becomes the cropped (and cut-out) picture
+      function applyPhotoEdit() {
+        const { item, work, crop } = photoEdit;
+        const out = document.createElement("canvas");
+        out.width = Math.max(1, Math.round(crop.w));
+        out.height = Math.max(1, Math.round(crop.h));
+        out.getContext("2d").drawImage(work, crop.x, crop.y, crop.w, crop.h, 0, 0, out.width, out.height);
+        // See-through parts need PNG; otherwise JPG is smaller
+        const picture = photoEdit.changedBg || pictureStore[item.dataset.picture].startsWith("data:image/png")
+          ? out.toDataURL("image/png")
+          : out.toDataURL("image/jpeg", 0.9);
+        const name = storePicture(picture);
+        item.dataset.picture = name;
+        item.querySelector("img").src = picture;
+        // Keep its width; the height follows the new shape
+        const width = parseFloat(item.style.width);
+        item.style.height = (width * out.height) / out.width + "px";
+        document.getElementById("photoDialog").close();
+        photoEdit = null;
+        updateAllBorders();
+        saveState();
       }
 
       // Show a photo or sticker with its filters. CSS has filters built in
@@ -5626,6 +7312,8 @@
         if (key === "b") setTool("brush");
         else if (key === "e") setTool("eraser");
         else if (key === "v") setTool("cursor");
+        else if (key === "g") setTool("fill");
+        else if (key === "i") setTool("picker");
       });
 
       // ===== Online settings =====
@@ -5637,7 +7325,21 @@
       const SUPABASE_URL = "https://ejlgrhqjxvkcekfuepjb.supabase.co";
       const SUPABASE_KEY = "sb_publishable_zY8RH3cIz8k7iFCww3mJWA_56TX0K7g"; // the public key (never the secret one)
 
-      let currentScreen = "editor"; // "login", "home" or "editor"
+      let currentScreen = "editor"; // "login", "home", "editor" or "chat"
+      // Sunrise has two apps in this one file: Draw (the normal one) and
+      // Chat (hello.html?app=chat). You pick one on the apps page, after logging in
+      // The address remembers which app you're in (?app=draw or ?app=chat),
+      // so refreshing keeps you there. No ?app = the apps page
+      let appMode = ["draw", "chat"].includes(new URLSearchParams(location.search).get("app"))
+        ? new URLSearchParams(location.search).get("app")
+        : "apps";
+      function setAppMode(mode) {
+        appMode = mode;
+        document.title = { apps: "Sunrise", draw: "Sunrise Draw", chat: "Sunrise Chat" }[mode];
+        // (keep the part after # : links in emails, like "choose a new password", use it)
+        history.replaceState(null, "", pageAddress() + (mode === "apps" ? "" : "?app=" + mode) + location.hash);
+      }
+      setAppMode(appMode);
       let currentUser = null; // { id, username, displayName, email } of whoever is logged in
       let currentDrawing = null; // { id, title, savedPictures } of the open drawing
 
@@ -6137,6 +7839,42 @@
           };
         },
 
+        // ----- Comments on a drawing -----
+        async listComments(drawingId) {
+          return answer(
+            await this.client
+              .from("drawing_comments")
+              .select("id, author, x, y, body, created_at")
+              .eq("drawing_id", drawingId)
+              .order("id"),
+          );
+        },
+        async addComment(drawingId, x, y, body) {
+          answer(await this.client.from("drawing_comments").insert({ drawing_id: drawingId, x, y, body }));
+        },
+        async deleteComment(id) {
+          answer(await this.client.from("drawing_comments").delete().eq("id", id));
+        },
+        // ----- Version history -----
+        async listVersions(drawingId) {
+          return answer(
+            await this.client
+              .from("drawing_versions")
+              .select("id, saved_by, thumbnail, created_at")
+              .eq("drawing_id", drawingId)
+              .order("id", { ascending: false }),
+          );
+        },
+        async getVersion(id) {
+          const rows = answer(
+            await this.client.from("drawing_versions").select("state, pictures").eq("id", id),
+          );
+          return rows[0] || null;
+        },
+        async addVersion(record) {
+          answer(await this.client.from("drawing_versions").insert(record));
+        },
+
         // "Alex is typing…": a private channel for one chat. Only people in
         // the chat can join (the database checks). Gives back { send, stop }
         joinChat(chatId, handlers) {
@@ -6177,6 +7915,14 @@
             .on("broadcast", { event: "change" }, function (message) {
               handlers.change(message.payload);
             })
+            // Where a friend's pointer is (live cursors)
+            .on("broadcast", { event: "cursor" }, function (message) {
+              if (handlers.cursor) handlers.cursor(message.payload);
+            })
+            // "The comments changed, load them again"
+            .on("broadcast", { event: "comments" }, function () {
+              if (handlers.comments) handlers.comments();
+            })
             .on("presence", { event: "sync" }, function () {
               const state = channel.presenceState();
               const people = [];
@@ -6198,6 +7944,12 @@
                 payload,
               });
             },
+            sendCursor(payload) {
+              return channel.send({ type: "broadcast", event: "cursor", payload });
+            },
+            sendCommentsChanged() {
+              return channel.send({ type: "broadcast", event: "comments", payload: {} });
+            },
             stop() {
               client.removeChannel(channel);
             },
@@ -6209,7 +7961,7 @@
       function friendlyError(problem) {
         const text = String((problem && problem.message) || problem);
         // Our own messages from supabase-setup.sql are already friendly
-        if (/^(You |Too many messages|Group|Pick |Not logged in|Only |Sorry|Photos can|Videos can|Upload the)/.test(text))
+        if (/^(You |Too many messages|Group|Pick |Not logged in|Only |Sorry|Photos can|Videos can|Upload the|This drawing has)/.test(text))
           return text;
         if (/already has 10 chats/.test(text)) return text;
         if (/maximum allowed size|too large|Payload too large/i.test(text))
@@ -6298,8 +8050,8 @@
           newPassword: "Save new password",
         }[mode];
         document.getElementById("loginIntro").textContent = {
-          login: "Draw, design and save your work.",
-          signup: "Draw, design and save your work.",
+          login: "Draw and chat with your friends.",
+          signup: "Draw and chat with your friends.",
           forgot:
             "Type the email you added to your account. We'll send it a link to choose a new password. (Only works if you added an email in ⚙ Account.)",
           newPassword: "Choose a new password for your account.",
@@ -6433,7 +8185,32 @@
         };
         setLoginMessage("");
         startChat();
-        await showHome();
+        if (appMode === "chat") showChatApp();
+        else if (appMode === "draw") await showHome();
+        else showApps();
+      }
+
+      // The apps page: pick Draw or Chat
+      function showApps() {
+        if (currentUser === null) return;
+        setAppMode("apps");
+        document.getElementById("appsUserName").textContent = currentUser.displayName;
+        showMyAvatar();
+        showScreen("apps");
+      }
+      // Open an app from the apps page
+      async function openApp(mode) {
+        setAppMode(mode);
+        if (mode === "chat") showChatApp();
+        else await showHome();
+      }
+
+      // The Chat app's screen
+      function showChatApp() {
+        setAppMode("chat");
+        document.getElementById("chatAppUserName").textContent = currentUser.displayName;
+        showMyAvatar();
+        showScreen("chat");
       }
 
       async function logOut() {
@@ -6448,6 +8225,7 @@
         } catch (problem) {
           // Offline? You're still logged out on this device
         }
+        setAppMode("apps"); // after logging in again: the apps page
         showScreen("login");
         showLoginMode("login");
       }
@@ -6471,6 +8249,8 @@
         for (const [id, size] of [
           ["accountAvatar", 56],
           ["homeAvatar", 28],
+          ["chatAppAvatar", 28],
+          ["appsAvatar", 28],
         ]) {
           const spot = document.getElementById(id);
           spot.innerHTML = "";
@@ -6640,14 +8420,22 @@
       // always there underneath, so the canvas keeps its size.
       function showScreen(name) {
         currentScreen = name;
+        document.getElementById("splash").style.display = "none"; // loading is over
         document.getElementById("loginPage").style.display =
           name === "login" ? "block" : "none";
         document.getElementById("homePage").style.display =
           name === "home" ? "flex" : "none";
-        // The chat panel: on the left of the home page, or in the editor's
-        // bottom panel. It's the same panel, so an open chat stays open
+        document.getElementById("chatApp").style.display =
+          name === "chat" ? "flex" : "none";
+        document.getElementById("appsPage").style.display =
+          name === "apps" ? "flex" : "none";
+        // The chat panel: on the left of the home page, filling the Chat
+        // app, or in the editor's bottom panel. It's the same panel, so an
+        // open chat stays open
         const panel = document.getElementById("chatPanel");
-        const place = document.getElementById(name === "home" ? "homeChat" : "bottomPanel");
+        const place = document.getElementById(
+          name === "home" ? "homeChat" : name === "chat" ? "chatAppBody" : "bottomPanel",
+        );
         if (panel.parentElement !== place) {
           place.appendChild(panel);
           const list = document.getElementById("messageList");
@@ -6657,6 +8445,7 @@
 
       // ===== Home page =====
       async function showHome() {
+        setAppMode("draw");
         document.getElementById("homeUserName").textContent =
           currentUser.displayName;
         showMyAvatar();
@@ -6671,6 +8460,7 @@
         if (document.activeElement.isContentEditable)
           document.activeElement.blur(); // finish typing
         await saveNow();
+        if (currentDrawing && currentDrawing.changedSinceVersion) await saveVersion();
         stopLive();
         currentDrawing = null;
         await showHome();
@@ -6893,9 +8683,14 @@
       // snapshot Undo uses (null for a brand new drawing).
       async function openDrawing(record) {
         stopLive();
+        timelapseFrames.length = 0; // a new time-lapse for this drawing
+        comments = [];
+        showCommentPins();
         currentDrawing = {
           id: record.id,
           title: record.title,
+          owner: record.owner || (currentUser && currentUser.id),
+          openedAt: Date.now(),
           onServer: Boolean(record.fromServer), // false = not saved yet
           updatedAt: record.updated_at || null, // which saved version this is
           // Which photos and stickers the server already has. Photos are
@@ -6914,13 +8709,15 @@
 
         if (record.state) {
           // Make the canvas big enough for the saved drawing, then put it back
-          const img = await loadPicture(record.state.image);
-          fitCanvas(img.width, img.height);
+          const first = stateLayers(record.state)[0];
+          if (first && first.image) {
+            const img = await loadPicture(first.image);
+            fitCanvas(img.width, img.height);
+          }
           await restoreState(record.state);
-          undoHistory.push(record.state); // Undo starts from here
-          lastImage = record.state.image;
-          canvasChanged = false;
+          undoHistory.push(makeState()); // Undo starts from here
           updateUndoButton();
+          recordFrame(); // the time-lapse starts from what was saved
         } else {
           saveState(); // a new drawing: the empty canvas is the first snapshot
         }
@@ -6939,12 +8736,11 @@
         selectItem(null);
         for (const item of document.querySelectorAll(".canvasItem"))
           item.remove();
-        clearCanvas();
+        resetLayers(); // one empty drawing layer
         lineEnds.length = 0;
         hideDot();
         undoHistory.length = 0;
-        lastImage = null;
-        canvasChanged = true;
+        redoHistory.length = 0;
         setTool("brush");
         updateUndoButton();
       }
@@ -7016,6 +8812,7 @@
           }
           drawing.savedPictures = pictureNames;
           if (currentDrawing === drawing) setSaveStatus("Saved");
+          maybeSaveVersion(drawing); // every 10 minutes, a version for the history
         } catch (problem) {
           if (currentDrawing !== drawing) return;
           // Already have 20 drawings? Trying again won't help
@@ -9070,8 +10867,17 @@
         return items;
       }
 
-      function canvasPixels() {
-        return pen.getImageData(0, 0, canvas.width, canvas.height);
+      function canvasPixels(layer) {
+        layer = layer || canvas;
+        return layer.getContext("2d").getImageData(0, 0, layer.width, layer.height);
+      }
+      // The drawing layers' names, hidden-ness and order, as one text
+      function layersKey() {
+        return JSON.stringify(
+          drawLayers().map(function (l) {
+            return [l.dataset.id, l.dataset.name, l.dataset.hidden === "yes"];
+          }),
+        );
       }
 
       function startLive(drawingId) {
@@ -9091,7 +10897,14 @@
               waitingChanges.push(payload);
               if (!pointerBusy) applyWaitingChanges();
             },
-            people: showEditingNow,
+            people: function (list) {
+              // Someone left? Hide their cursor
+              for (const id in cursorTags)
+                if (!list.some((p) => p.id === id)) showCursor({ id, gone: true });
+              showEditingNow(list);
+            },
+            cursor: showCursor,
+            comments: refreshComments,
             status: function (status) {
               // Just joined, and someone else was already here? They save
               // when they see you arrive, so load that in a moment (but
@@ -9111,9 +10924,13 @@
         } catch (problem) {
           live = null; // can't draw together right now, but you can still draw
         }
+        refreshComments();
       }
 
       function stopLive() {
+        clearCursors();
+        comments = []; // the pins belong to the drawing we're leaving
+        showCommentPins();
         if (live && live.link) live.link.stop();
         live = null;
         waitingChanges.length = 0;
@@ -9124,9 +10941,18 @@
       function rememberLiveState() {
         if (!live) return;
         live.lastItems = itemsNow();
-        live.lastOrder = Array.from(live.lastItems.keys()).join(",");
-        live.lastPixels = canvasPixels();
-        live.lastImage = lastImage;
+        live.lastOrder = stackItems()
+          .map(function (el) {
+            return el.dataset.id;
+          })
+          .join(",");
+        live.lastLayers = layersKey();
+        live.lastPixels = {};
+        live.lastImages = {};
+        for (const layer of drawLayers()) {
+          live.lastPixels[layer.dataset.id] = canvasPixels(layer);
+          live.lastImages[layer.dataset.id] = layerPicture(layer);
+        }
         live.lastLineEnds = JSON.stringify(lineEnds);
         live.lastTitle = currentDrawing ? currentDrawing.title : "";
       }
@@ -9189,10 +11015,15 @@
             anyItems = true;
           }
         }
-        const order = Array.from(now.keys()).join(",");
-        if (anyItems || order !== live.lastOrder) {
+        const stackOrder = stackItems().map(function (el) {
+          return el.dataset.id;
+        });
+        const order = stackOrder.join(",");
+        const layersNow = layersKey();
+        if (layersNow !== live.lastLayers) payload.layers = JSON.parse(layersNow);
+        if (anyItems || order !== live.lastOrder || payload.layers) {
           payload.items = changed;
-          payload.order = Array.from(now.keys());
+          payload.order = stackOrder;
           // Photos and stickers the others haven't been sent yet
           const pictures = {};
           for (const id in changed) {
@@ -9204,14 +11035,21 @@
         }
         const ends = JSON.stringify(lineEnds);
         if (ends !== live.lastLineEnds) payload.lineEnds = ends;
-        if (lastImage !== live.lastImage) {
-          const patch = changedPart();
-          if (patch) payload.patch = patch;
+        // The part of each drawing layer that changed
+        const patches = [];
+        for (const layer of drawLayers()) {
+          const id = layer.dataset.id;
+          if (layerPicture(layer) !== live.lastImages[id]) {
+            const patch = changedPart(layer);
+            if (patch) patches.push(patch);
+            live.lastImages[id] = layerPicture(layer);
+          }
         }
+        if (patches.length > 0) payload.patches = patches;
         live.lastItems = now;
         live.lastOrder = order;
+        live.lastLayers = layersNow;
         live.lastLineEnds = ends;
-        live.lastImage = lastImage;
         if (Object.keys(payload).length === 0) return; // nothing to send
         live.changedSinceJoining = true;
 
@@ -9237,10 +11075,10 @@
 
       // The part of the brush drawing that changed since last time: the
       // smallest box round every pixel that's different, as a picture
-      function changedPart() {
-        const now = canvasPixels();
-        const before = live.lastPixels;
-        live.lastPixels = now;
+      function changedPart(layer) {
+        const now = canvasPixels(layer);
+        const before = live.lastPixels[layer.dataset.id];
+        live.lastPixels[layer.dataset.id] = now;
         const w = now.width;
         const h = now.height;
         let left = w;
@@ -9275,7 +11113,7 @@
         piece.width = width;
         piece.height = height;
         piece.getContext("2d").putImageData(now, -left, -top, left, top, width, height);
-        return { x: left, y: top, image: piece.toDataURL("image/png") };
+        return { layer: layer.dataset.id, x: left, y: top, image: piece.toDataURL("image/png") };
       }
 
       async function applyWaitingChanges() {
@@ -9308,7 +11146,10 @@
             if (typeof picture === "string" && picture.startsWith("data:image/"))
               pictureStore[name] = picture;
           }
-          if (payload.patch) await applyPatch(payload.patch);
+          if (Array.isArray(payload.layers)) applyLayers(payload.layers);
+          if (payload.patch) await applyPatch(payload.patch); // (from an older version)
+          for (const patch of Array.isArray(payload.patches) ? payload.patches : [])
+            await applyPatch(patch);
           if (payload.items && typeof payload.items === "object")
             applyItems(payload.items, payload.order);
           if (typeof payload.lineEnds === "string") {
@@ -9333,7 +11174,32 @@
         }
       }
 
-      // Paint a changed part of the brush drawing
+      // A friend added, removed, renamed or hid drawing layers
+      function applyLayers(list) {
+        const wanted = new Set();
+        for (const entry of list) {
+          if (!Array.isArray(entry)) continue;
+          const id = String(entry[0]);
+          wanted.add(id);
+          let layer = drawLayers().find(function (l) {
+            return l.dataset.id === id;
+          });
+          if (!layer) {
+            layer = makeLayerCanvas(id, String(entry[1]).slice(0, 30), canvas.width, canvas.height);
+            stage.appendChild(layer); // (the order comes with the items)
+          }
+          layer.dataset.name = String(entry[1]).slice(0, 30) || layer.dataset.name;
+          setLayerHidden(layer, Boolean(entry[2]));
+        }
+        for (const layer of drawLayers()) {
+          if (!wanted.has(layer.dataset.id) && drawLayers().length > 1) {
+            if (layer === canvas) setActiveLayer(drawLayers().find((l) => l !== layer));
+            layer.remove();
+          }
+        }
+      }
+
+      // Paint a changed part of a drawing layer
       function applyPatch(patch) {
         return new Promise(function (resolve) {
           if (typeof patch.image !== "string" || !patch.image.startsWith("data:image/png")) {
@@ -9347,12 +11213,18 @@
             const sizeBefore = canvas.width + "x" + canvas.height;
             fitCanvas(x + img.width, y + img.height);
             if (canvas.width + "x" + canvas.height !== sizeBefore) setPen();
-            pen.save();
-            pen.globalCompositeOperation = "source-over"; // even if you're using the eraser
-            pen.clearRect(x, y, img.width, img.height);
-            pen.drawImage(img, x, y);
-            pen.restore();
-            canvasChanged = true;
+            // Which layer? (older versions only had one)
+            const layer =
+              drawLayers().find(function (l) {
+                return l.dataset.id === patch.layer;
+              }) || drawLayers()[0];
+            const layerPen = layer.getContext("2d");
+            layerPen.save();
+            layerPen.globalCompositeOperation = "source-over"; // even if you're using the eraser
+            layerPen.clearRect(x, y, img.width, img.height);
+            layerPen.drawImage(img, x, y);
+            layerPen.restore();
+            layerChanged(layer);
             resolve();
           };
           img.onerror = resolve;
@@ -9385,19 +11257,16 @@
           if (old) old.replaceWith(item);
           if (wasSelected) selectItem(item);
         }
-        if (Array.isArray(order)) {
-          for (const id of order) {
-            const item = find(String(id));
-            if (item) box.appendChild(item);
-          }
-        }
+        if (Array.isArray(order)) putInOrder(order);
         setTool(tool); // make the changed items behave like the others
       }
 
       // After someone else's change: remember how things look now, and
       // start Undo again from here (so Undo never undoes a friend's work)
       function afterRemoteChange() {
+        recordFrame(); // friends' changes are in the time-lapse too
         undoHistory.length = 0;
+        redoHistory.length = 0;
         undoHistory.push(makeState());
         updateUndoButton();
         rememberLiveState();
@@ -9442,8 +11311,11 @@
           applyingRemote = true;
           Object.assign(pictureStore, record.pictures || {});
           currentDrawing.savedPictures = pictureList(record.pictures || {});
-          const img = await loadPicture(record.state.image);
-          fitCanvas(img.width, img.height);
+          const first = stateLayers(record.state)[0];
+          if (first && first.image) {
+            const img = await loadPicture(first.image);
+            fitCanvas(img.width, img.height);
+          }
           await restoreState(record.state);
           afterRemoteChange();
         } catch (problem) {
@@ -9452,6 +11324,355 @@
           applyingRemote = false;
           catchingUp = false;
         }
+      }
+
+      // ===== Live cursors =====
+      // Friends drawing with you see where your pointer is (a coloured arrow
+      // with your name), and you see theirs. Sent about 12 times a second.
+      const cursorTags = {}; // id → { tag, timer }
+      let lastCursorSent = 0;
+      stage.addEventListener("pointermove", function (event) {
+        if (!live || !live.link || !live.link.sendCursor) return;
+        const now = Date.now();
+        if (now - lastCursorSent < 80) return;
+        lastCursorSent = now;
+        const spot = canvasPoint(event);
+        live.link.sendCursor({ id: currentUser.id, x: Math.round(spot.x), y: Math.round(spot.y) });
+      });
+      stage.addEventListener("pointerleave", function () {
+        if (live && live.link && live.link.sendCursor) live.link.sendCursor({ id: currentUser.id, gone: true });
+      });
+      // A colour for each person (the same one every time)
+      function personColour(id) {
+        let n = 0;
+        for (const letter of String(id)) n = (n * 31 + letter.charCodeAt(0)) % 360;
+        return "hsl(" + n + ", 75%, 45%)";
+      }
+      function showCursor(payload) {
+        if (!payload || typeof payload.id !== "string") return;
+        let entry = cursorTags[payload.id];
+        if (payload.gone) {
+          if (entry) {
+            entry.tag.remove();
+            delete cursorTags[payload.id];
+          }
+          return;
+        }
+        if (!entry) {
+          const tag = document.createElement("div");
+          tag.className = "cursorTag";
+          const colour = personColour(payload.id);
+          tag.style.cssText = "position: absolute; z-index: 8; pointer-events: none; transform-origin: 0 0";
+          tag.innerHTML =
+            '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M1 1 L1 15 L5 11 L8 17 L10 16 L7 10 L13 10 Z" fill="' +
+            colour + '" stroke="white" stroke-width="1.5"/></svg>';
+          const name = document.createElement("span");
+          name.textContent = nameOf(payload.id);
+          name.style.cssText =
+            "position: absolute; left: 14px; top: 14px; white-space: nowrap; font: 12px Arial; color: white; padding: 1px 6px; border-radius: 8px; background: " + colour;
+          tag.appendChild(name);
+          entry = cursorTags[payload.id] = { tag, timer: null };
+        }
+        entry.tag.style.left = Number(payload.x) + "px";
+        entry.tag.style.top = Number(payload.y) + "px";
+        entry.tag.style.transform = "scale(" + 1 / zoom + ")"; // same size at any zoom
+        stage.appendChild(entry.tag);
+        // Gone quiet for 5 seconds? Hide it
+        clearTimeout(entry.timer);
+        entry.timer = setTimeout(function () {
+          showCursor({ id: payload.id, gone: true });
+        }, 5000);
+      }
+      function clearCursors() {
+        for (const id in cursorTags) showCursor({ id, gone: true });
+      }
+
+      // ===== Comments =====
+      // Notes pinned to a spot on a shared drawing. They show as numbered
+      // pins (not in saved pictures). Click a pin to read it.
+      let comments = [];
+      async function refreshComments() {
+        if (!currentDrawing || !currentDrawing.onServer) {
+          comments = [];
+        } else {
+          try {
+            comments = await Server.listComments(currentDrawing.id);
+          } catch (problem) {
+            comments = [];
+          }
+        }
+        await learnPeople(comments.map((c) => c.author));
+        showCommentPins();
+      }
+      function showCommentPins() {
+        for (const pin of document.querySelectorAll(".commentPin")) pin.remove();
+        if (!document.getElementById("showComments").checked) return;
+        comments.forEach(function (comment, i) {
+          const pin = document.createElement("button");
+          pin.className = "commentPin";
+          pin.textContent = i + 1;
+          pin.title = nameOf(comment.author) + ": " + comment.body;
+          pin.style.cssText =
+            "position: absolute; z-index: 7; width: 26px; height: 26px; padding: 0; border-radius: 13px 13px 13px 2px; border: 2px solid white; color: white; font: bold 12px Arial; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transform-origin: 0 100%; left: " +
+            comment.x + "px; top: " + (comment.y - 26) + "px; transform: scale(" + 1 / zoom + "); background: " + personColour(comment.author);
+          pin.addEventListener("click", function (event) {
+            event.stopPropagation();
+            openComment(comment, pin);
+          });
+          stage.appendChild(pin);
+        });
+      }
+      // Read a comment (and delete it, if it's yours or your drawing)
+      function openComment(comment, pin) {
+        const mine = comment.author === currentUser.id;
+        const myDrawing = currentDrawing && currentDrawing.owner === currentUser.id;
+        const items = [];
+        if (mine || myDrawing)
+          items.push({
+            label: "🗑 Delete comment",
+            red: true,
+            action: async function () {
+              try {
+                await Server.deleteComment(comment.id);
+              } catch (problem) {
+                document.getElementById("homeHint").textContent = friendlyError(problem);
+              }
+              await refreshComments();
+              if (live && live.link && live.link.sendCommentsChanged) live.link.sendCommentsChanged();
+            },
+          });
+        showMenu(pin, items);
+        // The comment itself goes at the top of the little panel
+        const top = document.createElement("div");
+        top.style.cssText = "padding: 6px 14px 8px 14px; max-width: 260px; border-bottom: 1px solid var(--sr-line)";
+        const who = document.createElement("div");
+        who.style.cssText = "display: flex; align-items: center; gap: 6px; font-weight: bold; margin-bottom: 4px";
+        who.appendChild(avatarElement(comment.author, 20));
+        who.appendChild(document.createTextNode(nameOf(comment.author)));
+        const when = document.createElement("span");
+        when.textContent = new Date(comment.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+        when.style.cssText = "font-weight: normal; font-size: 11px; color: var(--sr-muted); margin-left: auto";
+        who.appendChild(when);
+        const body = document.createElement("div");
+        body.textContent = comment.body; // text only, never HTML
+        body.style.cssText = "white-space: pre-wrap; overflow-wrap: anywhere";
+        top.appendChild(who);
+        top.appendChild(body);
+        openMenuBox.insertBefore(top, openMenuBox.firstChild);
+      }
+      async function addCommentAt(x, y) {
+        if (!currentDrawing || !currentDrawing.onServer) {
+          document.getElementById("insertHint").textContent = "Wait a moment for the drawing to save, then try again.";
+          return;
+        }
+        const body = prompt("Your comment (friends drawing with you will see it):");
+        if (body === null || body.trim() === "") return;
+        try {
+          await Server.addComment(currentDrawing.id, Math.round(x), Math.round(y), body.trim().slice(0, 500));
+        } catch (problem) {
+          document.getElementById("insertHint").textContent = friendlyError(problem);
+          return;
+        }
+        document.getElementById("showComments").checked = true;
+        await refreshComments();
+        if (live && live.link && live.link.sendCommentsChanged) live.link.sendCommentsChanged();
+      }
+
+      // ===== Version history =====
+      // A version is saved every 10 minutes while you draw, and when you
+      // leave the drawing (if it changed). The server keeps the newest 10.
+      const versionEvery = 10 * 60 * 1000;
+      async function saveVersion() {
+        const drawing = currentDrawing;
+        if (!drawing || !drawing.onServer) return;
+        const state = undoHistory[undoHistory.length - 1];
+        if (!state) return;
+        drawing.versionedAt = Date.now();
+        drawing.changedSinceVersion = false;
+        try {
+          await Server.addVersion({
+            drawing_id: drawing.id,
+            state: state,
+            pictures: picturesUsedBy(state),
+            thumbnail: makeThumbnail(),
+          });
+        } catch (problem) {
+          // not important enough to bother you about
+        }
+      }
+      // After each save: time for a version?
+      function maybeSaveVersion(drawing) {
+        drawing.changedSinceVersion = true;
+        if (Date.now() - (drawing.versionedAt || drawing.openedAt || 0) > versionEvery) saveVersion();
+      }
+      async function saveVersionNow() {
+        await saveNow();
+        await saveVersion();
+        await openHistory();
+      }
+      async function openHistory() {
+        if (!currentDrawing) return;
+        const dialog = document.getElementById("historyDialog");
+        const list = document.getElementById("historyList");
+        list.textContent = "Loading…";
+        if (!dialog.open) dialog.showModal();
+        let versions;
+        try {
+          versions = currentDrawing.onServer ? await Server.listVersions(currentDrawing.id) : [];
+        } catch (problem) {
+          list.textContent = friendlyError(problem);
+          return;
+        }
+        await learnPeople(versions.map((v) => v.saved_by));
+        list.innerHTML = "";
+        if (versions.length === 0) list.textContent = "No versions yet. One is saved every 10 minutes while you draw.";
+        for (const version of versions) {
+          const row = document.createElement("div");
+          row.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--sr-line); border-radius: 10px";
+          const picture = document.createElement("img");
+          picture.alt = "";
+          if (String(version.thumbnail).startsWith("data:image/")) picture.src = version.thumbnail;
+          picture.style.cssText = "width: 90px; height: 60px; object-fit: contain; background: #eee; border-radius: 6px";
+          row.appendChild(picture);
+          const words = document.createElement("div");
+          words.style.flex = "1";
+          words.textContent =
+            new Date(version.created_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) +
+            " · " + nameOf(version.saved_by, "Someone");
+          row.appendChild(words);
+          const restore = document.createElement("button");
+          restore.textContent = "↺ Restore";
+          restore.addEventListener("click", function () {
+            restoreVersion(version.id);
+          });
+          row.appendChild(restore);
+          list.appendChild(row);
+        }
+      }
+      // Go back to a version. (It's a normal change: Undo takes it back)
+      async function restoreVersion(id) {
+        if (!confirm("Go back to this version? (You can Undo it.)")) return;
+        let version;
+        try {
+          version = await Server.getVersion(id);
+        } catch (problem) {
+          alert(friendlyError(problem));
+          return;
+        }
+        if (!version) return;
+        Object.assign(pictureStore, version.pictures || {});
+        const first = stateLayers(version.state)[0];
+        if (first && first.image) {
+          const img = await loadPicture(first.image);
+          fitCanvas(img.width, img.height);
+        }
+        await restoreState(version.state);
+        saveState(); // saved, shown to friends, and Undo can take it back
+        document.getElementById("historyDialog").close();
+      }
+
+      // ===== Time-lapse =====
+      // A small picture of the drawing after each change, since you opened
+      // it. Played back like a flip book (or saved as a video).
+      const timelapseFrames = [];
+      let lastFrameAt = 0;
+      let frameTimer = null;
+      function recordFrame() {
+        if (currentScreen !== "editor") return;
+        const wait = 250 - (Date.now() - lastFrameAt);
+        clearTimeout(frameTimer);
+        if (wait > 0) {
+          frameTimer = setTimeout(recordFrame, wait); // not too often
+          return;
+        }
+        lastFrameAt = Date.now();
+        try {
+          const picture = makePicture(1);
+          const scale = Math.min(1, 480 / picture.width, 360 / picture.height);
+          const small = document.createElement("canvas");
+          small.width = Math.max(1, Math.round(picture.width * scale));
+          small.height = Math.max(1, Math.round(picture.height * scale));
+          small.getContext("2d").drawImage(picture, 0, 0, small.width, small.height);
+          timelapseFrames.push(small.toDataURL("image/jpeg", 0.75));
+          // Very long sessions: keep every other frame (still the whole story)
+          if (timelapseFrames.length > 800)
+            for (let i = timelapseFrames.length - 1; i > 0; i -= 2) timelapseFrames.splice(i, 1);
+        } catch (problem) {
+          // a frame can be skipped
+        }
+      }
+      let timelapseTimer = null;
+      let timelapseAt = 0;
+      function openTimelapse() {
+        recordFrame();
+        document.getElementById("timelapseDialog").showModal();
+        timelapseAt = 0;
+        showTimelapseFrame();
+        document.getElementById("timelapseVideo").style.display =
+          window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? "" : "none";
+      }
+      function showTimelapseFrame() {
+        const image = document.getElementById("timelapseImage");
+        if (timelapseFrames.length === 0) {
+          document.getElementById("timelapseCount").textContent = "Draw something first.";
+          return;
+        }
+        image.src = timelapseFrames[Math.min(timelapseAt, timelapseFrames.length - 1)];
+        document.getElementById("timelapseCount").textContent =
+          Math.min(timelapseAt + 1, timelapseFrames.length) + " / " + timelapseFrames.length;
+      }
+      function toggleTimelapse() {
+        const button = document.getElementById("timelapsePlay");
+        if (timelapseTimer) {
+          clearInterval(timelapseTimer);
+          timelapseTimer = null;
+          button.textContent = "▶ Play";
+          return;
+        }
+        if (timelapseAt >= timelapseFrames.length - 1) timelapseAt = 0;
+        button.textContent = "⏸ Pause";
+        timelapseTimer = setInterval(function () {
+          timelapseAt++;
+          showTimelapseFrame();
+          if (timelapseAt >= timelapseFrames.length - 1) toggleTimelapse();
+        }, 1000 / Number(document.getElementById("timelapseSpeed").value));
+      }
+      document.getElementById("timelapseDialog").addEventListener("close", function () {
+        if (timelapseTimer) toggleTimelapse();
+      });
+      // Save the time-lapse as a video file (.webm)
+      async function saveTimelapseVideo() {
+        if (timelapseFrames.length === 0) return;
+        const first = await loadPicture(timelapseFrames[0]);
+        const screen = document.createElement("canvas");
+        screen.width = first.width;
+        screen.height = first.height;
+        const p = screen.getContext("2d");
+        const recorder = new MediaRecorder(screen.captureStream(30), { mimeType: "video/webm" });
+        const pieces = [];
+        recorder.ondataavailable = function (event) {
+          if (event.data.size > 0) pieces.push(event.data);
+        };
+        const finished = new Promise(function (resolve) {
+          recorder.onstop = resolve;
+        });
+        const button = document.getElementById("timelapseVideo");
+        button.disabled = true;
+        button.textContent = "Making the video…";
+        recorder.start();
+        const frameTime = 1000 / Number(document.getElementById("timelapseSpeed").value);
+        for (const frame of timelapseFrames) {
+          p.fillStyle = "white";
+          p.fillRect(0, 0, screen.width, screen.height);
+          p.drawImage(await loadPicture(frame), 0, 0, screen.width, screen.height);
+          await new Promise((r) => setTimeout(r, frameTime));
+        }
+        await new Promise((r) => setTimeout(r, 400)); // hold the last picture a moment
+        recorder.stop();
+        await finished;
+        downloadFile(new Blob(pieces, { type: "video/webm" }), saveFileName("-timelapse.webm"));
+        button.disabled = false;
+        button.textContent = "⬇ Save video";
       }
 
       // ===== Moving drawings from the old "this browser only" accounts =====
@@ -10302,24 +12523,31 @@
       // ===== Starting the app =====
       // Logged in last time? Go straight to the home page. Otherwise, log in.
       // (Supabase remembers who's logged in, so a refresh keeps you logged in.)
+      // The loading screen stays up until we know where to go, so the log-in
+      // screen only shows if you really need to log in
       async function startApp() {
         showLoginMode("login");
-        showScreen("login");
         stopChat(); // shows "Log in to chat" in the bottom panel
         if (!Server.isSetUp()) {
+          showScreen("login");
           showSetupMessage();
           return;
         }
         // Did you get here from a "choose a new password" email link?
         const fromResetLink = /type=recovery/.test(location.hash);
         Server.start(onAuthChange);
-        setLoginMessage("Checking if you're logged in…", true);
         try {
           const user = await Server.currentAuthUser();
-          if (user && fromResetLink) showLoginMode("newPassword");
-          else if (user) await afterLogIn();
-          else setLoginMessage("");
+          if (user && fromResetLink) {
+            showScreen("login");
+            showLoginMode("newPassword");
+          } else if (user) {
+            await afterLogIn(); // straight to your home page (or chats)
+          } else {
+            showScreen("login");
+          }
         } catch (problem) {
+          showScreen("login");
           setLoginMessage(friendlyError(problem));
         }
       }

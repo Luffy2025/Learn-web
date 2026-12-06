@@ -17,11 +17,22 @@ _Last updated: 15 November 2026_
   project files. See [Accounts and the home page](#accounts-and-the-home-page).
 - **New (15 November 2026, later):** real **online accounts** (Supabase), so your account and drawings work on any device; **friends**; and **chat** (1-to-1 and groups) in the bottom panel. See [Online accounts, friends and chat](#online-accounts-friends-and-chat). Before it works, follow [SETUP-ONLINE.md](SETUP-ONLINE.md) once.
 - **Newest:** drawing together live with friends (share through a 📥 Inbox, with a "who's editing" sign), photos and videos in the chat, unsend, deleting chats and groups, nicknames, blocking, and profile pictures. Project files were removed. See [Sharing: drawing together with friends](#extra-features-already-built) and [Online accounts, friends and chat](#online-accounts-friends-and-chat).
+- **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase-update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
   3. Answer the **TO DECIDE** questions below (who it's for, purpose, what goes in the Tools tab).
   4. Finish the toolbar and layout.
+
+## The apps page
+
+- **You have to log in first** (product owner's choice). Opening Sunrise (or index.html, which just sends you to hello.html) shows a short loading screen, then the **log in / sign up** page if you're not logged in.
+- After logging in you land on the **apps page**: **🌅 Sunrise** with two big cards, **🎨 Draw** and **💬 Chat**, and your picture, ⚙ Account and Log out at the top.
+- **Draw** opens the drawing app, exactly as before. **Chat** opens **Sunrise Chat**: the same chat as in Draw, but full screen (chat list on the left, messages on the right). Everything works the same: friends, groups, photos, videos, unsend, edit, typing, mute, online dots.
+- Both apps have a **⌂ Apps** button, and their logo ("🎨 Sunrise" or "💬 Sunrise Chat") also goes back to the apps page. Switching is instant (no reload), so chats stay connected.
+- The address remembers which app you're in (`hello.html?app=draw` or `?app=chat`), so refreshing keeps you there. Logging out (and back in) starts again from the apps page.
+- It's all one file (hello.html), so the chat code is shared, not copied: a fix or new chat feature reaches both apps. One account for both.
+- **Loading screen:** a short sunrise "Loading…" screen shows while Sunrise checks if you're logged in, so the log-in screen never flashes up when you already are.
 
 ## The basics
 
@@ -124,6 +135,45 @@ These aren't on the must-have list.
 - The panel shows the selected item's own thickness, size and angle, and they update while you drag the handles.
 - For text: highlight some letters to change just those, or change the whole box when nothing is highlighted. This works for Colour, Font and Thickness.
 - On small screens, the panel opens up wider when you select something.
+
+**Editing tools (Phase 2)**
+
+- **↷ Redo** (next to Undo, or Ctrl+Y / Ctrl+Shift+Z) brings back what you undid. A new change clears it.
+- **Copy, paste, duplicate:** 📋 Copy, 📄 Paste and ⧉ Duplicate in Properties, or Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+D. Each paste lands 20px further along. Copied items can be pasted into another drawing too. Pasting a picture you copied somewhere else (like a screenshot) adds it as a photo.
+- **🪣 Paint bucket** (G): fills the area you click on the layer you're drawing on, up to the lines around it, in your colour and opacity.
+- **💧 Colour picker** (I): click anything on the canvas to take its colour, then you're back on the Brush.
+- **Opacity** (next to Size): makes the brush and the paint bucket see-through. A see-through line doesn't get darker where it crosses itself.
+- **Select several:** Shift+click items, Shift+drag a box on empty space, or Ctrl+A for everything. Then drag them together, nudge them with the arrow keys (Shift = 10px), copy, duplicate or delete them all at once. Properties says how many are selected.
+- **Text: B / I / U** in Properties: bold, italic and underline, for highlighted words or the whole box. Saved pictures (including SVG) keep them.
+- Text alignment was left out: text boxes are one line, exactly as wide as the words, so there's nothing to line up.
+
+**Phase 3 tools**
+
+- **Tools tab** (it was empty before): **Brush** type, **Smoothing**, **Pen pressure**, **Mirror** and **Snap guides**.
+- **Brushes:** 🖊 Pen (the normal one), ✏ Pencil (thin and grainy), 🖍 Marker (wide, square ends), 💨 Airbrush (soft spray), 🖋 Calligraphy (slanted nib) and 🟨 Highlighter (wide and see-through).
+- **Smoothing** (0 to 10, starts at 2): evens out shaky lines; the line follows a little behind the mouse, and finishes where you let go.
+- **Pen pressure:** with a stylus (Apple Pencil, Surface Pen…), pressing harder draws thicker. A mouse always draws at the normal size.
+- **Mirror:** ↔ left and right, ↕ top and bottom, or ✚ all four ways, across the middle of the drawing (a dashed line shows it). Works for the brush and the eraser.
+- **Snap guides:** when you drag an item, its edges and middle snap to the middle and edges of the drawing and of other items, with a pink line. Hold **Alt** to place it freely.
+- **🔗 Group / ⛓ Ungroup** (Properties, with 2 or more selected): clicking one grouped item selects the whole group, so they move together. Copies of a group are a new group.
+- **🔒 Lock / 🔓 Unlock:** a locked item can be selected but not moved, resized, nudged or deleted. The Layers list shows 🔒 and 🔗.
+- **Gradient fill** (Properties → Fill): tick **Gradient to** and pick a second colour; the fill fades from top to bottom. Works for shapes and text boxes, on screen and in saved pictures (including SVG).
+- **✂ Crop / 🪄 Remove background** (Properties, for photos and stickers): opens **Edit photo**. Crop: drag the box or its corners. Remove background: click the background and similar colours joined to that spot become see-through (click more spots for more; the slider sets how alike colours must be). Works best on plain backgrounds. Apply keeps the photo's width.
+
+**Phase 4: working together and history**
+
+- **Live cursors:** when friends are drawing with you, you see their pointer as a coloured arrow with their name, and they see yours. Each person always has the same colour. A cursor hides when the pointer leaves the canvas, after 5 seconds without moving, or when they leave the drawing.
+- **📌 Comment** (Insert tab): click it, then click a spot on the drawing and type a note (up to 500 letters). It shows as a numbered pin in the writer's colour, and friends drawing with you see it straight away. Click a pin to read who wrote it and when. You can delete your own comments; the drawing's owner can delete any. Untick **Comments** to hide the pins. Pins are never part of the drawing or saved pictures, and stay the same size when you zoom. Up to 100 comments per drawing.
+- **🕘 Version history** (Tools tab): a version is saved by itself every 10 minutes while you draw, and when you leave a drawing you changed. **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 10 for each drawing (at most one a minute). Friends it's shared with can see and restore them.
+- **🎬 Time-lapse** (Tools tab): a small picture is taken after every change (yours and friends') since you opened the drawing. Press ▶ Play to watch it being made (Slow / Normal / Fast), or **⬇ Save video** to download it as a `.webm` video. It's only kept until you leave the drawing or refresh (nothing is stored on the server).
+
+**Drawing layers and the Layers list** (left panel, always shown)
+
+- Everything on the canvas is in **one stack**: drawing layers (✏), photos, stickers, shapes and text. The **Layers** list shows it with the front at the top.
+- **＋ New layer** adds an empty drawing layer above the one you're drawing on. Click a ✏ layer to draw on it (it's highlighted). Each layer has ▲ ▼ (move), 👁 (hide/show), ✏ (rename) and 🗑 (delete, when there's more than one).
+- **Drawing over pictures:** send a photo to the back and your drawing goes over it; move it forward past a drawing layer and it covers that drawing.
+- The eraser only rubs out the layer you're drawing on. Hidden layers aren't in saved pictures. Undo, saving, exporting (PNG, JPG, PDF, SVG…) and drawing together with friends all keep the layers and their order.
+- The white paper is behind every layer. Drawings made before layers open as one layer.
 
 **Layers (Properties panel)**
 
@@ -447,6 +497,26 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Cursor tool, zoomed in: the pointer is a ✋ over empty canvas. Drag it: the page moves with you. Dragging a shape still moves the shape. At 100% on a normal drawing there's no hand (nothing more to see).
 - [ ] Vertical (phone) and Vertical (A4): a white portrait page in the middle. Draw at the bottom of it, add shapes and a photo. Save Picture: the picture is exactly the page (1080 × 1920 or 1240 × 1754 at Normal). Go home and open it again: still a page.
 - [ ] Export: Graphic shows Normal / High / Best. The pixel size in the panel doubles at High and triples at Best. Text and shapes look much sharper at High than at Normal.
+- [ ] Open Sunrise while logged out: loading screen, then log in / sign up (no apps page). Log in: the apps page. Draw opens the drawing app; Chat opens Sunrise Chat full screen. ⌂ Apps and the logo go back. Refresh while in Chat: still in Chat, with no login flash. Log out: back to log in; logging in again shows the apps page.
+- [ ] Layers: add a photo and press ⏬ To back. Draw over it: the line is over the photo. Press ⏫ To front: the photo covers the line. ＋ New layer, draw on it, hide it with 👁, rename it, move it with ▲ ▼, delete it. The eraser only rubs out the picked layer. Save Picture matches the screen. Open the drawing again: the layers are still there.
+- [ ] Redo: undo something, press ↷ Redo or Ctrl+Y: it's back. Draw something new: Redo goes grey.
+- [ ] Copy/paste: select a shape, Ctrl+C, Ctrl+V twice (two copies, further along each time), Ctrl+D. Copy a screenshot (Windows+Shift+S) and press Ctrl+V on the canvas: it's added as a photo.
+- [ ] Draw a closed shape with the brush, pick 🪣 and click inside: it fills up to the lines only. Try 50% opacity.
+- [ ] 💧: click a photo: the colour box takes its colour, and the Brush is picked again.
+- [ ] Opacity 50%: a line is see-through, and doesn't get darker where it crosses itself.
+- [ ] Shift+click two shapes: both blue, Properties says 2 selected. Drag one: both move. Arrow keys nudge both. Shift+drag a box over shapes: they're selected. Ctrl+A, then Delete.
+- [ ] Text: B, I, U on a whole box, and on highlighted words. Save Picture keeps them. Open the drawing again: still there.
+- [ ] Tools tab: try every brush. Smoothing 10: draw a wobbly line, it comes out smooth. With a stylus, press harder: thicker.
+- [ ] Mirror ↔ / ↕ / ✚: draw on one side, it's copied across the dashed line(s).
+- [ ] Drag a shape near the middle of the page: it snaps there with a pink line. Hold Alt: no snapping.
+- [ ] Select 2 shapes, 🔗 Group: clicking one selects both, dragging moves both. ⛓ Ungroup.
+- [ ] 🔒 Lock a shape: it can't be dragged, resized or deleted. 🔓 Unlock.
+- [ ] Fill a shape, tick Gradient to and pick a second colour: it fades top to bottom. Save Picture keeps it.
+- [ ] Photo → ✂ Crop / 🪄 Remove background: click a plain background, it disappears; drag the crop box; Apply.
+- [ ] Two friends in the same shared drawing: each sees the other's arrow and name moving over the canvas. Move off the canvas: it goes.
+- [ ] 📌 Comment, click a spot, type a note: a numbered pin appears for both. The friend clicks it: they see your name, the time and the note, but no Delete. The owner can delete anyone's. Untick Comments: pins hide. Save Picture: no pins in it.
+- [ ] 🕘 Version history → 💾 Save a version now: it's listed with a little picture. Clear the drawing, then ↺ Restore: it's back, for the friend too. Undo takes it back. Leave the drawing and open it again: a new version is listed.
+- [ ] 🎬 Time-lapse after drawing a few lines: ▶ Play shows it being drawn. ⬇ Save video downloads a .webm that plays (try Chrome/Edge and an iPhone).
 - [ ] Unsend a message and a photo. They disappear for both people.
 - [ ] Delete a 1-to-1 chat. It's gone for both people, with all its messages and photos.
 - [ ] Make a group. Others don't have 🗑 Delete group; the maker does. Delete it: gone for everyone.
@@ -594,6 +664,16 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
   privacy. Supabase doesn't let the database delete stored files, so old
   photos and videos are deleted by Sunrise itself, once a day, when someone
   logs in.
+- **Comments are a separate list, not part of the drawing**, so they never end
+  up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
+- **Version history keeps the last 10 versions** (product owner's choice), at
+  most one a minute, made every 10 minutes and when you leave. A version is a
+  whole copy of the drawing (photos too), so keeping more would fill the free
+  500 MB database fast.
+- **The time-lapse is only kept while the drawing is open** (product owner's
+  choice), so it costs no server space. Its pictures are small JPGs.
+- **Live cursors are sent about 12 times a second** over the drawing's private
+  live channel, and never saved.
 - **Profile pictures are tiny** (128 × 128 pixels), so they load fast everywhere.
 - **Every change saves automatically**, so there's no Save button to forget.
   Undo's snapshots are what get saved.
@@ -659,3 +739,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Filters only work on photos and stickers, not on the brush drawing.
 - Dragging pictures from websites only works when the website allows copying its pictures. Many do (like Wikipedia); some don't. Dragging only works with a mouse on a computer, not on phones or iPads.
 - Saved picture file names don't use the drawing's name yet.
+- Comments and version history need `supabase-update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
+- Comments are written in a simple pop-up box, and can't be edited (delete and write it again).
+- A version is a whole copy of the drawing, so a drawing with big photos makes big versions (10 of them). Versions older than the newest 10 are deleted for good.
+- The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.
