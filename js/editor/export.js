@@ -121,7 +121,7 @@ function picturesReady() {
       function (img) {
         return img.decode().catch(function () {}); // a broken picture: carry on anyway
       },
-    ),
+    ).concat([fontsReady()]), // (and any Google Fonts the text uses)
   );
 }
 
@@ -132,7 +132,8 @@ function picturesReady() {
 //   sharp = how many times bigger to draw it (1 = Normal, 2 = High,
 //           3 = Best). Everything is drawn again at that size, so text,
 //           shapes and photos stay crisp
-function makePicture(sharp) {
+// (layerFor: for animation frames, what to draw for each layer instead)
+function makePicture(sharp, layerFor) {
   sharp = sharp || 1;
   // Only save the drawing's area: the page, or the part of the canvas
   // you can see (the canvas can be bigger than its box, see fitCanvas)
@@ -153,7 +154,8 @@ function makePicture(sharp) {
   // Go through layers and items in order, so ones on top stay on top
   for (const item of stackItems()) {
     if (item.classList.contains("drawLayer")) {
-      if (item.dataset.hidden !== "yes") copyPen.drawImage(item, 0, 0);
+      const source = layerFor ? layerFor(item) : item;
+      if (item.dataset.hidden !== "yes" && source) copyPen.drawImage(source, 0, 0);
       continue;
     }
     // If the item is rotated, rotate the pen the same way around the
@@ -517,6 +519,8 @@ function textToSvg(item) {
       '"/>\n';
   }
 
+  // Outline, shadow or curve: letter by letter (see textfx.js)
+  if (hasTextEffects(item)) return out + glyphsSvg(item, boxX, boxY) + "\n";
   // Measure the text with a canvas pen, the same way Save Picture does
   const measurer = document.createElement("canvas").getContext("2d");
   let x = boxX + outline + parseFloat(box.paddingLeft);
@@ -647,6 +651,11 @@ function drawTextOnto(copyPen, item) {
     );
   }
 
+  // Outline, shadow or curve: drawn letter by letter (see textfx.js)
+  if (hasTextEffects(item)) {
+    drawTextEffectsOnto(copyPen, item, boxX, boxY);
+    return;
+  }
   copyPen.textBaseline = "top";
   // Skip the outline and padding. The 0.1 * size matches the line height.
   let x = boxX + outline + padLeft;

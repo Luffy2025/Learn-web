@@ -192,9 +192,13 @@ async function afterLogIn() {
   };
   setLoginMessage("");
   startChat();
+  refreshNotifications();
+  if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();
   else showApps();
+  if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
+  chatToOpen = null; // (only once)
 }
 
 // The apps page: pick Draw or Chat
@@ -225,6 +229,7 @@ async function logOut() {
   await Server.iAmOffline().catch(function () {}); // grey dot for friends straight away
   stopLive();
   stopChat();
+  await notificationsLogOut(); // (no alerts for this account here any more)
   currentUser = null; // first, so onAuthChange doesn't say "You've been logged out"
   currentDrawing = null;
   try {
@@ -248,6 +253,7 @@ function openAccountDialog() {
   document.getElementById("newPasswordConfirm").value = "";
   document.getElementById("deleteAccountName").value = "";
   showMyAvatar();
+  showNotifyState();
   document.getElementById("accountDialog").showModal();
 }
 

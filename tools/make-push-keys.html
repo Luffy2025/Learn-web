@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sunrise: make notification keys</title>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 720px; margin: 30px auto; padding: 0 16px; line-height: 1.5; color: #222; }
+      label { display: block; font-weight: bold; margin-top: 18px; }
+      textarea { width: 100%; box-sizing: border-box; font-family: Consolas, monospace; font-size: 13px; padding: 8px; height: 46px; }
+      .secret { background: #fff4f4; border: 1px solid #e8a0a0; }
+      button { font-size: 15px; padding: 8px 16px; cursor: pointer; }
+      .note { color: #555; font-size: 13px; margin: 2px 0 0 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Make notification keys</h1>
+    <p>
+      This page makes the keys for Sunrise's notifications. It works
+      <b>entirely on this computer</b>: nothing is sent anywhere (it works with
+      the internet off). Follow docs/SETUP-ONLINE.md, step 6, for where each one goes.
+    </p>
+    <button id="make">Make new keys</button>
+
+    <label>1. VAPID_PUBLIC_KEY (public: goes in the app AND in Supabase secrets)</label>
+    <textarea id="public" readonly></textarea>
+    <p class="note">Paste it into js/online/server.js (PUSH_PUBLIC_KEY), and into Supabase as the secret VAPID_PUBLIC_KEY.</p>
+
+    <label>2. VAPID_PRIVATE_KEY (SECRET: only in Supabase secrets)</label>
+    <textarea id="private" class="secret" readonly></textarea>
+    <p class="note">⛔ Never put this in the app, on GitHub, or in a chat. Only in Supabase → Edge Functions → Secrets.</p>
+
+    <label>3. WEBHOOK_SECRET (SECRET: Supabase secrets and the webhook)</label>
+    <textarea id="webhook" class="secret" readonly></textarea>
+    <p class="note">⛔ Also secret. It goes in the secrets, and in the webhook's x-sunrise-secret header.</p>
+
+    <script>
+      // base64url: the text form web notifications use for keys
+      function base64url(bytes) {
+        let text = "";
+        for (const b of bytes) text += String.fromCharCode(b);
+        return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function fromBase64url(text) {
+        const raw = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4));
+        return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      document.getElementById("make").onclick = async function () {
+        // A P-256 key pair (the kind web notifications use)
+        const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+        const x = fromBase64url(jwk.x), y = fromBase64url(jwk.y);
+        const publicKey = new Uint8Array(65);
+        publicKey[0] = 4; // (the "uncompressed point" form: 4, then x, then y)
+        publicKey.set(x, 1);
+        publicKey.set(y, 33);
+        document.getElementById("public").value = base64url(publicKey);
+        document.getElementById("private").value = jwk.d;
+        document.getElementById("webhook").value = base64url(crypto.getRandomValues(new Uint8Array(32)));
+      };
+    </script>
+  </body>
+</html>

@@ -142,3 +142,79 @@ dialog::backdrop {
   vertical-align: 0;
   stroke-width: 2.2;
 }
+
+/* Animation: the frames bar under the drawing (animate.js) */
+#animBar {
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: white;
+  border-top: 1px solid var(--sr-line);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+#animBar button {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  padding: 4px 6px;
+  min-width: 30px;
+  height: 32px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#animBar button:hover {
+  background: var(--sr-soft);
+}
+#animBar label {
+  font-size: 12px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#animBar select {
+  font-size: 12px;
+}
+#animFrames {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 70px;
+  max-width: 45%;
+  padding: 2px;
+}
+#animBar .animChip {
+  position: relative;
+  height: auto;
+  padding: 2px;
+  border: 2px solid transparent;
+}
+#animBar .animChip.on {
+  border-color: var(--sr-deep);
+}
+.animChip canvas {
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--sr-line);
+}
+.animChip span {
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  color: var(--sr-muted);
+}
+.animGap {
+  width: 1px;
+  height: 22px;
+  background: var(--sr-line);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+#animButton.on {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}

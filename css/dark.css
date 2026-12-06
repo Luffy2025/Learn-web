@@ -74,18 +74,28 @@ html[data-theme="dark"] #chatPanel > div:first-of-type {
 
 /* Things with a light background written straight on them (not the
    paper, colour swatches or template pictures) */
-html[data-theme="dark"] [style*="background: white"]:not(#stage):not(.swatch):not(#templateList *),
-html[data-theme="dark"] [style*="background:white"]:not(#stage):not(.swatch):not(#templateList *),
+html[data-theme="dark"] [style*="background: white"]:not(#stage):not(#stage *):not(.swatch):not(#templateList *),
+html[data-theme="dark"] [style*="background:white"]:not(#stage):not(#stage *):not(.swatch):not(#templateList *),
 html[data-theme="dark"] [style*="background: #fff;"]:not(#stage):not(.swatch),
 html[data-theme="dark"] [style*="background: #fff7d6"],
 html[data-theme="dark"] [style*="background: #eee"]:not(img),
+html[data-theme="dark"] [style*="background: rgb(238, 238, 238)"]:not(img),
+html[data-theme="dark"] [style*="background: rgb(255, 247, 214)"],
+html[data-theme="dark"] [style*="background: rgb(255, 255, 255)"]:not(#stage):not(.swatch):not(#templateList *):not(#stage *),
 html[data-theme="dark"] [style*="background: #f7f6fb"] {
   background: var(--dark-raised) !important;
   color: var(--sr-text);
 }
-html[data-theme="dark"] [style*="background: #ffe6d8"] {
+html[data-theme="dark"] [style*="background: #ffe6d8"],
+html[data-theme="dark"] [style*="background: rgb(255, 230, 216)"] {
   background: var(--sr-soft) !important; /* (the picked layer) */
 }
+html[data-theme="dark"] [style*="color: rgb(119, 119, 119)"],
+html[data-theme="dark"] [style*="color: rgb(85, 85, 85)"],
+html[data-theme="dark"] [style*="color: rgb(153, 153, 153)"],
+html[data-theme="dark"] [style*="color: rgb(102, 102, 102)"],
+html[data-theme="dark"] [style*="color: rgb(0, 0, 0)"]:not(#stage *),
+html[data-theme="dark"] [style*="color: black"]:not(#stage *),
 html[data-theme="dark"] [style*="color: #777"],
 html[data-theme="dark"] [style*="color: #555"],
 html[data-theme="dark"] [style*="color: #999"],
@@ -94,7 +104,8 @@ html[data-theme="dark"] [style*="color: #666"] {
 }
 
 /* Chat: other people's bubbles */
-html[data-theme="dark"] .bubble[style*="#fff0e6"] {
+html[data-theme="dark"] .bubble[style*="#fff0e6"],
+html[data-theme="dark"] .bubble[style*="rgb(255, 240, 230)"] {
   background: var(--dark-raised) !important;
   color: var(--sr-text) !important;
 }
@@ -142,7 +153,8 @@ html[data-theme="dark"] #splash {
 }
 
 /* The little bars over the drawing (zoom, Curve tool) */
-html[data-theme="dark"] #zoomBar {
+html[data-theme="dark"] #zoomBar,
+html[data-theme="dark"] #animBar {
   background: var(--dark-panel) !important;
 }
 html[data-theme="dark"] .studio-top #homePageButton {

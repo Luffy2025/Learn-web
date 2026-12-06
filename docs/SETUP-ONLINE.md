@@ -53,6 +53,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-6-chat-limit.sql`: each person can be in up to 10 chats.
 - `supabase/updates/update-7-comments-history.sql`: 📌 comments on drawings, and 🕘 version history (the last 10 versions).
 - `supabase/updates/update-8-folders-palettes-replies.sql`: folders for your drawings, your colour palettes (on every device), and replies and reactions in chats. Needs update 7 first.
+- `supabase/updates/update-9-voice-notifications.sql`: voice messages (up to 2 MB, about 2 minutes), and the list of devices that want notifications. Needs update 8 first. Notifications also need [step 6](#6-notifications-optional).
 
 ## 3. Connect Sunrise to your project
 
@@ -111,6 +112,87 @@ In the left menu, open **Authentication**.
 
 Every time you push to `main`, the website updates by itself within a
 couple of minutes.
+
+## 6. Notifications (optional)
+
+This lets Sunrise send an alert when someone messages you, even when
+Sunrise is closed. It takes about 15 minutes. Do it after update 9.
+
+It uses two **notification keys** (called "VAPID keys"): a public one, which
+goes in Sunrise, and a **private** one, which only ever goes in Supabase's
+secrets. Plus a **webhook secret**: a long password that stops anyone else
+from making the server send alerts.
+
+> ⛔ The private key and the webhook secret must **never** go in Sunrise's
+> code, on GitHub, or in a chat. If one ever leaks, make new keys (everyone
+> then has to press Turn on again).
+
+**a. Make the keys**
+
+1. In the Sunrise folder, double-click `tools/make-push-keys.html` (it opens
+   in your browser and works without the internet: nothing is sent
+   anywhere).
+2. Press **Make new keys**. Keep the page open for the next steps.
+
+**b. Put the public key in Sunrise**
+
+1. Open `js/online/server.js`, find `PUSH_PUBLIC_KEY`, and paste key 1
+   (VAPID_PUBLIC_KEY) between the quotes:
+
+   ```js
+   const PUSH_PUBLIC_KEY = "BOrj3n0H...";
+   ```
+
+**c. Add the secrets to Supabase**
+
+1. In Supabase, open **Edge Functions** (left menu), then **Secrets**.
+2. Add three secrets, with these names, pasting each value from the page:
+   - `VAPID_PUBLIC_KEY`: key 1
+   - `VAPID_PRIVATE_KEY`: key 2
+   - `WEBHOOK_SECRET`: key 3
+3. Press **Save**. Now you can close the key page. (Don't save keys 2 and 3
+   anywhere else. If you lose them, just make new ones.)
+
+**d. Make the function that sends the alerts**
+
+1. Still in **Edge Functions**, press **Deploy a new function**, then
+   **Via Editor**.
+2. Name it exactly `send-notifications`.
+3. Delete the example code. Open
+   `supabase/functions/send-notifications/index.ts`, copy all of it and
+   paste it in. Press **Deploy function**.
+4. Open the function's **Details** (or **Settings**) and turn **off**
+   **Verify JWT** (also called *Enforce JWT verification*), then save. (The
+   webhook proves who it is with the webhook secret instead.)
+
+**e. Call the function when a message is sent (a webhook)**
+
+1. Open **Database → Webhooks** (on newer dashboards: **Integrations →
+   Database Webhooks**). If asked, press **Enable webhooks**.
+2. Press **Create a new hook**:
+   - **Name:** `new-message-alert`
+   - **Table:** `messages`
+   - **Events:** tick **Insert** only
+   - **Type:** *Supabase Edge Functions*, and pick `send-notifications`
+     (method **POST**)
+   - **HTTP Headers:** add one called `x-sunrise-secret`, with key 3
+     (the webhook secret) as its value
+3. Press **Create webhook**.
+
+**f. Put it online and try it**
+
+1. Commit and push (only the public key changed in the code).
+2. On the website, open **Account → Notifications → Turn on**, and allow
+   notifications when the browser asks. (iPhone and iPad: first add Sunrise
+   to the Home Screen, open it from there, then turn them on.)
+3. Close Sunrise, and have a friend send you a message. An alert should pop
+   up within a few seconds. Tapping it opens the chat.
+
+Not working? In Supabase, open **Edge Functions → send-notifications →
+Logs**. Each message shows what happened: `Sent 1` is good; `Not allowed`
+means the `x-sunrise-secret` header doesn't match `WEBHOOK_SECRET`;
+`Nobody to tell` means nobody else in that chat has notifications on (or
+they muted it).
 
 ---
 

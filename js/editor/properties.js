@@ -1,8 +1,11 @@
 // The Properties panel (fonts, thickness, outline, fill, colours) and the Cursor / Brush / Eraser tools
 
 // ===== Fonts =====
-// The fonts you can pick from. These come with Windows.
+// The fonts you can pick from: popular free ones from Google Fonts (loaded
+// in hello.html), then ones that come with Windows
+const webFonts = ["Poppins", "Pacifico", "Bebas Neue", "Caveat", "Lobster", "Permanent Marker", "Press Start 2P", "Playfair Display", "Dancing Script", "Fredoka"];
 const fonts = [
+  ...webFonts,
   "Arial",
   "Times New Roman",
   "Courier New",
@@ -595,6 +598,8 @@ let tool = "brush"; // which tool is picked right now
 // The Eraser draws in white, but it never changes your colour,
 // so when you go back to Brush, your colour is still there.
 function setTool(name) {
+  // A lifted part (Select tool)? Put it down first
+  if (name !== "select") finishSelection();
   // Leaving the Curve tool with a curve half made? Draw it (don't lose it)
   if (tool === "curve" && name !== "curve" && curve.points.length >= 2) finishCurve(false);
   if (name !== "curve") curve.points = [];
@@ -613,6 +618,8 @@ function setTool(name) {
     name === "picker" ? "bold" : "normal";
   document.getElementById("curveTool").style.fontWeight =
     name === "curve" ? "bold" : "normal";
+  document.getElementById("selectTool").style.fontWeight =
+    name === "select" ? "bold" : "normal";
   document.getElementById("smudgeTool").style.fontWeight =
     name === "smudge" ? "bold" : "normal";
   document.getElementById("blurTool").style.fontWeight =

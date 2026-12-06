@@ -19,7 +19,10 @@ self.addEventListener("fetch", function (event) {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   const ours = url.origin === self.location.origin;
-  const helper = url.href.startsWith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@");
+  const helper =
+    url.href.startsWith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@") ||
+    url.origin === "https://fonts.googleapis.com" || // (the extra text fonts)
+    url.origin === "https://fonts.gstatic.com";
   if (!ours && !helper) return; // (not one of Sunrise's files: leave it alone)
 
   // The page itself: always try the newest first (so changes show up),
@@ -60,6 +63,46 @@ self.addEventListener("fetch", function (event) {
         }
         return response;
       });
+    }),
+  );
+});
+
+// ===== Notifications =====
+// The server sent an alert (someone messaged you): show it. If you're
+// already looking at Sunrise, it's still shown (browsers insist), but
+// messages from the same chat replace each other instead of piling up.
+self.addEventListener("push", function (event) {
+  let alert = {};
+  try {
+    alert = event.data ? event.data.json() : {};
+  } catch (problem) {
+    // (not ours, or garbled: show a plain one)
+  }
+  const chat = typeof alert.chat === "string" ? alert.chat : "";
+  event.waitUntil(
+    self.registration.showNotification(String(alert.title || "Sunrise"), {
+      body: String(alert.body || "New message"),
+      icon: "icons/icon-192.png",
+      badge: "icons/icon-192.png",
+      tag: "chat-" + chat, // (one per chat)
+      data: { chat: chat },
+    }),
+  );
+});
+
+// Tapping the alert: open that chat (in an open Sunrise window if there is one)
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  const chat = (event.notification.data && event.notification.data.chat) || "";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (windows) {
+      for (const window of windows) {
+        if (new URL(window.url).origin !== self.location.origin) continue;
+        window.postMessage({ openChat: chat });
+        return window.focus();
+      }
+      const address = new URL("hello.html?app=chat" + (chat ? "&chat=" + encodeURIComponent(chat) : ""), self.registration.scope);
+      return self.clients.openWindow(address.href);
     }),
   );
 });

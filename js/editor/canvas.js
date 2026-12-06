@@ -69,6 +69,7 @@ function layoutStage() {
   }
   showViewLabel();
   showGuides();
+  showFloating(); // (a lifted part's handles stay the same size)
   stageSizer.style.width = left + w * zoom + margin + "px";
   stageSizer.style.height = top + h * zoom + margin + "px";
   // Scroll bars only when there's more to see
@@ -377,7 +378,7 @@ if (window.innerWidth < 700) {
 
 // Presses on an item (with the Cursor tool) are the item's, not ours
 function onItem(event) {
-  return event.target.closest && event.target.closest(".canvasItem, .commentPin, .cursorTag") !== null;
+  return event.target.closest && event.target.closest(".canvasItem, .commentPin, .cursorTag, .floatSel") !== null;
 }
 
 // Mouse pressed: start a new line where the mouse is.
@@ -423,6 +424,11 @@ stage.addEventListener("pointerdown", function (event) {
     return;
   }
   if (tool === "brush") rememberColour(); // (for Recent colours)
+  // Select tool: draw a loop round part of the drawing (see select.js)
+  if (tool === "select") {
+    selectPointerDown(event);
+    return;
+  }
   // Curve tool: add or move a point (see curve.js)
   if (tool === "curve") {
     curvePointerDown(event);

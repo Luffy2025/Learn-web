@@ -76,7 +76,7 @@ function startOffline() {
 // The list on the help page (press ? to open it)
 const shortcutList = [
   ["Tools", [
-    ["B", "Brush"], ["E", "Eraser"], ["V", "Cursor (select and move)"], ["P", "Curve"],
+    ["B", "Brush"], ["E", "Eraser"], ["V", "Cursor (select and move items)"], ["L", "Select part of the drawing (lasso)"], ["P", "Curve"],
     ["S", "Smudge"], ["U", "Blur"], ["G", "Paint bucket"], ["I", "Colour picker"],
   ]],
   ["Drawing", [
@@ -91,6 +91,10 @@ const shortcutList = [
     ["Arrow keys", "Nudge 1 pixel (Shift + arrow: 10)"],
     ["Shift + click / Shift + drag", "Select several"],
     ["Shift while turning", "Turn in steps of 15°"], ["Alt while dragging", "No snapping"],
+  ]],
+  ["Select tool (a lifted part)", [
+    ["Enter", "Put it down"], ["Esc  or  Ctrl + Z", "Put it back where it was"], ["Delete", "Delete it"],
+    ["Arrow keys", "Nudge 1 pixel (Shift + arrow: 10)"], ["Shift while turning", "Turn in steps of 15°"],
   ]],
   ["Curve tool", [
     ["Enter  or  double-click", "Finish"], ["Esc", "Throw it away"], ["Backspace", "Take the last point away"],

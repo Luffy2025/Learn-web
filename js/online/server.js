@@ -8,12 +8,18 @@
 // single time, so nobody can get round them by changing this code.
 const SUPABASE_URL = "https://ejlgrhqjxvkcekfuepjb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_zY8RH3cIz8k7iFCww3mJWA_56TX0K7g"; // the public key (never the secret one)
+// For notifications: the PUBLIC notification key (docs/SETUP-ONLINE.md,
+// step 6). Empty = notifications aren't set up yet. (Its private half is
+// only ever in Supabase's secrets, never here.)
+const PUSH_PUBLIC_KEY = "";
 
 let currentScreen = "editor"; // "login", "home", "editor" or "chat"
 // Sunrise has two apps in this one file: Draw (the normal one) and
 // Chat (hello.html?app=chat). You pick one on the apps page, after logging in
 // The address remembers which app you're in (?app=draw or ?app=chat),
 // so refreshing keeps you there. No ?app = the apps page
+// Opened by tapping a notification? (hello.html?app=chat&chat=…): that chat
+let chatToOpen = new URLSearchParams(location.search).get("chat");
 let appMode = ["draw", "chat"].includes(new URLSearchParams(location.search).get("app"))
   ? new URLSearchParams(location.search).get("app")
   : "apps";
@@ -147,6 +153,13 @@ const Server = {
   },
   // Your colour palettes (needs update 8: until then this fails, and
   // Sunrise keeps them in the browser instead)
+  // Notifications on this device (see notify.js)
+  async savePushDevice(device) {
+    answer(await this.client.rpc("save_push_device", { device: device.endpoint, key: device.keys.p256dh, secret: device.keys.auth }));
+  },
+  async removePushDevice(endpoint) {
+    answer(await this.client.from("push_subscriptions").delete().eq("endpoint", endpoint));
+  },
   async getPalettes() {
     return answer(await this.client.rpc("my_palettes")) || [];
   },
@@ -397,6 +410,19 @@ const Server = {
       await this.client.from("messages").insert(message).select(),
     );
     return rows[0];
+  },
+  // Search your messages (only chats you're in: the database checks)
+  async searchMessages(words) {
+    // (so % and _ are just letters, not "anything")
+    const safe = words.replace(/[\\%_]/g, (c) => "\\" + c);
+    return answer(
+      await this.client
+        .from("messages")
+        .select("id, chat_id, sender, body, created_at")
+        .ilike("body", "%" + safe + "%")
+        .order("id", { ascending: false })
+        .limit(30),
+    );
   },
   // Reactions (👍 ❤️ 😂 😮 😢 🎉) on messages (needs update 8)
   async listReactions(messageIds) {

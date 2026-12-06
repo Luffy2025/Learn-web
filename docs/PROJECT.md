@@ -4,7 +4,7 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 15 November 2026_
+_Last updated: 6 December 2026_
 
 ## Where we are now
 
@@ -18,6 +18,7 @@ _Last updated: 15 November 2026_
 - **New (15 November 2026, later):** real **online accounts** (Supabase), so your account and drawings work on any device; **friends**; and **chat** (1-to-1 and groups) in the bottom panel. See [Online accounts, friends and chat](#online-accounts-friends-and-chat). Before it works, follow [SETUP-ONLINE.md](SETUP-ONLINE.md) once.
 - **Newest:** drawing together live with friends (share through a 📥 Inbox, with a "who's editing" sign), photos and videos in the chat, unsend, deleting chats and groups, nicknames, blocking, and profile pictures. Project files were removed. See [Sharing: drawing together with friends](#extra-features-already-built) and [Online accounts, friends and chat](#online-accounts-friends-and-chat).
 - **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase/updates/update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
+- **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
@@ -45,7 +46,13 @@ js/                   what the buttons do (they load in the order in hello.html)
     undo.js           Undo and Redo
     perfect.js        Perfect shapes (hold still: circles, boxes, curves)
     view.js           turning/flipping the view, guides, recent colours, palettes
+    enhance.js        Enhance (make a photo look better)
     curve.js          the Curve tool
+    select.js         the Select tool (lasso): lift part of a drawing and move it
+    textfx.js         text outline, shadow and curved text
+    adjust.js         Adjust colours (a whole layer)
+    gif.js            makes GIF files (for animations)
+    animate.js        animation: frames, onion skin, play, GIF and video
     items.js          text boxes, shapes, handles, dragging, snap guides
     properties.js     the Properties panel and the Cursor/Brush/Eraser tools
     layers.js         the Layers list
@@ -58,13 +65,16 @@ js/                   what the buttons do (they load in the order in hello.html)
     server.js         every conversation with Supabase (and the two keys)
     accounts.js       log in, sign up, Account window
     screens.js        screens, the home page, opening and saving drawings
-    chat.js           people, friends and chat
+    chat.js           people, friends and chat (and search, voice messages)
+    notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
     old-accounts.js   moving drawings from the old browser-only accounts
   start.js            starts the app (always loaded last)
 supabase/setup.sql    the whole database, for a new project
 supabase/updates/     changes for an existing database (run each once)
+supabase/functions/   send-notifications: runs on Supabase, sends the alerts
+tools/make-push-keys.html  makes the notification keys (on your computer only)
 sw.js                 the offline helper (keeps a copy of Sunrise's files)
 manifest.webmanifest  Sunrise's name and icons, for installing it as an app
 icons/                the app icons (made from the logo)
@@ -222,6 +232,7 @@ These aren't on the must-have list.
 - **🔗 Group / ⛓ Ungroup** (Properties, with 2 or more selected): clicking one grouped item selects the whole group, so they move together. Copies of a group are a new group.
 - **🔒 Lock / 🔓 Unlock:** a locked item can be selected but not moved, resized, nudged or deleted. The Layers list shows 🔒 and 🔗.
 - **Gradient fill** (Properties → Fill): tick **Gradient to** and pick a second colour; the fill fades from top to bottom. Works for shapes and text boxes, on screen and in saved pictures (including SVG).
+- **Enhance** (Properties, or Edit photo → Enhance): makes a photo look better in one click: the light is stretched (darkest becomes black, brightest white, which also fixes a yellow or blue tint), a too-dark photo is lifted, a gentle extra contrast and "clarity" (contrast between neighbouring areas) make it pop, colours get livelier (dull ones most) and edges are sharpened at the size the photo is shown on the canvas (so it's visible even when a big photo is shown small). Strong edges are boosted less, so there are no bright halos. It starts at Enhance 80 and Sharpen 50; change them with the sliders, and hold **Hold to compare** to see the original. Apply is one Undo step, and the photo keeps its size. (The code is in `js/editor/enhance.js`.)
 - **✂ Crop / 🪄 Remove background** (Properties, for photos and stickers): opens **Edit photo**. Crop: drag the box or its corners. Remove background: click the background and similar colours joined to that spot become see-through (click more spots for more; the slider sets how alike colours must be). Works best on plain backgrounds. Apply keeps the photo's width.
 
 **Phase 4: working together and history**
@@ -272,6 +283,41 @@ These aren't on the must-have list.
 - **Dark mode**: the moon/sun button (apps page, home page, Chat, and the Tools tab). It follows your device until you pick, and remembers your choice. The drawing paper stays white.
 - **Install**: Sunrise can go on a home screen and open full screen, like an app. Chrome, Edge and Android show an **Install** button on the apps page; on iPhone/iPad it's Share → Add to Home Screen. Once opened from the website, it keeps a copy of its files (sw.js), so it opens quickly and even starts offline (but drawings, friends and chat need the internet).
 - **Shortcuts**: press **?** (or Tools → Shortcuts) for every keyboard shortcut, and how to install Sunrise.
+
+**Select part of the drawing** (Home tab → Select, or press **L**)
+
+- Draw a loop round part of the drawing: that part lifts off the layer (with a dotted box). Drag it to move it, pull a corner to resize, drag the round handle to turn it. The bar under it has **Flip**, **Stamp a copy** (leave a copy behind and keep moving), **Delete**, **Cancel** and **Done**.
+- **Enter** puts it down, **Esc** puts it back where it was, **Delete** removes it, the arrow keys nudge it. Picking another tool puts it down too. The whole move is one Undo step. It works on the layer you're drawing on, on a turned or flipped view too. (The code is in `js/editor/select.js`.)
+
+**Adjust colours** (Layers → the sliders button)
+
+- Change the **hue** (shift every colour round the colour wheel), **saturation**, **brightness** and **contrast** of the whole layer you're drawing on. It shows straight away as you slide; **Apply** changes it for real (one Undo step), **Cancel** or Esc leaves it as it was. (The code is in `js/editor/adjust.js`.)
+
+**More fonts and text effects** (select a text box: Properties → Effects)
+
+- 10 new fonts at the top of the font list: Poppins, Pacifico, Bebas Neue, Caveat, Lobster, Permanent Marker, Press Start 2P, Playfair Display, Dancing Script and Fredoka (from Google Fonts; without the internet a similar font is used).
+- **Outline** (colour and width) and **Shadow** (colour), and **Curve**: from −100 (a smile) to 100 (an arch), the letters go round a circle. While you type, the text goes straight so it's easy to edit. Save Picture, SVG and Undo keep it all. (The code is in `js/editor/textfx.js`.)
+
+**Animation** (Tools → Animation)
+
+- A bar of frames appears under the drawing. **＋** adds an empty frame after this one; the copy button adds a copy of this frame (to change a little). Click a frame to draw on it. ‹ › move a frame earlier or later; the bin deletes it (down to one frame, it's a normal drawing again).
+- **Onion skin**: the frame before shows faintly in red and the frame after in green, so you can draw the next step in the right place.
+- **Play** shows the frames one after another at 2 to 24 frames a second (touch the drawing to stop). **GIF** saves a moving picture (up to 640 pixels across, so the file stays small); **Video** saves an .mp4 or .webm (at least 3 seconds long: short animations play a few times).
+- Each frame has its own drawing on every layer. Text, shapes, photos and stickers are the same in every frame (like a background). Changing frame is an Undo step. The frames save with the drawing. Up to 48 frames. (The code is in `js/editor/animate.js` and `js/editor/gif.js`.)
+
+**Search your messages** (Chat → the magnifying glass tab)
+
+- Type a word: every message with it, in all your chats (from the last 7 days), with the word highlighted and who sent it. Click one to open the chat at that message.
+
+**Voice messages** (Chat → the microphone next to the paperclip)
+
+- Press the microphone to record (a red timer shows), press it again to send, or the bin to throw it away. Up to 2 minutes (2 MB). The friend gets a player in the chat; the chat list says "Voice message". Like photos and videos, it's deleted from the server once everyone has it. (Needs update 9.)
+
+**Notifications** (Account → Notifications)
+
+- **Turn on** for each device: you get an alert for new messages, even when Sunrise is closed (not for muted chats, or from someone you blocked). Tapping it opens that chat. **Turn off** stops them; logging out stops them on that device too. Up to 5 devices each.
+- On iPhone and iPad it only works once Sunrise is added to the Home Screen (Share → Add to Home Screen) and opened from there (iOS 16.4 or newer).
+- It needs update 9 and the server part (step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md)). Until then, Account says notifications aren't set up yet. (The code is in `js/online/notify.js`, `sw.js` and `supabase/functions/send-notifications/`.)
 
 **Curve tool** (Home tab, or press **P**), like Photoshop's Curvature Pen
 
@@ -403,7 +449,8 @@ These aren't on the must-have list.
 - Drawing together uses private channels: only people the drawing is shared with (who accepted) can join, listen or send changes.
 - Changes from friends are checked before they're shown (for example, pictures must really be pictures, and text boxes only keep text and styles).
 - The Supabase helper file is checked with a fingerprint ("integrity"), so a changed copy won't run.
-- These rules were tested on a real Postgres database (101 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing).
+- Notifications: a device's address is only added through a server function, and only its owner can see or remove it. The alerts are sent by a server function using a private key that's only in Supabase's secrets (never in Sunrise's code or on GitHub). It only runs when the database webhook gives it a secret password, it reads the message again from the database (so it can't be tricked into announcing a fake one), and it only sends to the real notification services of browsers (Google, Mozilla, Apple, Microsoft). The alert itself is encrypted so only that device can read it.
+- These rules were tested on a real Postgres database (209 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing).
 
 ## Saved for version 2
 
@@ -415,7 +462,6 @@ These aren't on the must-have list.
 - Layers, so you can put a shape behind or in front of other things
 - Sending a drawing in the chat
 - Seeing who's online, and "typing…" in chats
-- Notifications for new messages while you're on the home page
 - Showing where each friend's pointer is while drawing together
 - Filters for the brush drawing, not just photos and stickers
 - More templates, and template previews that show the real design
@@ -638,6 +684,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Blank canvas: the New canvas window shows 6 sizes. Pick Landscape (HD): a 1920 × 1080 page; Save Picture is 1920 × 1080. Type 800 × 600: an 800 × 600 page. Type 10: it says 50 to 4000.
 - [ ] Curve tool (P): click 4 points, drag one, press Enter: a smooth curve through them. Click the first point to close a shape. Esc throws one away. Works with a finger (Finish / Cancel).
 - [ ] Smoothing 10: draw fast and stop (keep holding): the line catches up to the pointer.
+- [ ] Put in a dull or dark photo, select it, press Enhance: it's clearer and more colourful straight away. Hold to compare shows the original. Apply, then Undo: back to the original.
 - [ ] Turn the view (R or the buttons) and flip it (F): draw, drag a shape and drop a photo; they land under the pointer. Save Picture isn't turned. 0 puts it straight.
 - [ ] Smudge a stripe of colour into an empty area; Blur a hard edge (go over it a few times).
 - [ ] Paint bucket → Gradient to: drag across a closed shape; it fills from one colour to the other.
@@ -655,6 +702,13 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Drag a shape near the middle of the page: it snaps there with a pink line. Hold Alt: no snapping.
 - [ ] Select 2 shapes, 🔗 Group: clicking one selects both, dragging moves both. ⛓ Ungroup.
 - [ ] 🔒 Lock a shape: it can't be dragged, resized or deleted. 🔓 Unlock.
+- [ ] Select (L): draw a loop round part of a drawing, drag it somewhere else, press Enter. Undo puts it back. Try a corner (bigger), the round handle (turn), Flip, Stamp a copy and Delete. Phone/iPad: with a finger.
+- [ ] Layers → sliders: move Hue: the layer changes colour as you slide. Apply, then Undo. Try Cancel.
+- [ ] Text box → Effects: Outline, Shadow, Curve 70 and −70. Click in to type: it goes straight; click out: curved again. Save Picture and SVG look the same. Try a new font (like Pacifico).
+- [ ] Tools → Animation: draw a ball, ＋ copy frame, move the ball a little, repeat 4 times. Onion skin shows the frames before and after. Play. Save a GIF and a Video; both play (try the video on an iPhone too). Open the drawing again: the frames are still there.
+- [ ] Chat → search: type a word from an old message; click the result: the chat opens there.
+- [ ] Chat → microphone: say something, press it again: the friend can play it. Try the bin. Phone and iPad too (allow the microphone).
+- [ ] After step 6 in SETUP-ONLINE.md: Account → Notifications → Turn on (allow it). Close Sunrise; the friend sends a message: an alert pops up. Tap it: Sunrise opens that chat. Mute the chat: no alert. Turn off: no alerts. iPhone: add to Home Screen first.
 - [ ] Fill a shape, tick Gradient to and pick a second colour: it fades top to bottom. Save Picture keeps it.
 - [ ] Photo → ✂ Crop / 🪄 Remove background: click a plain background, it disappears; drag the crop box; Apply.
 - [ ] Two friends in the same shared drawing: each sees the other's arrow and name moving over the canvas. Move off the canvas: it goes.
@@ -929,6 +983,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Saved picture file names don't use the drawing's name yet.
 - Turning the view can hide the corners of a big page until you zoom out (the view turns round the middle of the page).
 - Smudge and Blur only work on the layer you're drawing on (not photos, stickers or text). Blur is softer in older Safari (before 2024).
+- Enhance can't add detail that isn't in the photo: a tiny, very blurry photo gets clearer but not sharp. Very big photos can take a second or two when you press Apply.
 - Gradient fill uses two colours, in a straight line (no round gradients).
 - Folders, palettes on every device, replies and reactions need update 8. Before it's run: no folders, palettes stay in this browser, and replies/reactions say the server needs updating.
 - The offline copy only works on the real website (GitHub Pages), not on a hello.html opened by double-clicking. Offline, you can open Sunrise, but saving, friends and chat wait for the internet.
@@ -939,4 +994,9 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Comments and version history need `supabase/updates/update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
 - Comments are written in a simple pop-up box, and can't be edited (delete and write it again).
 - A version is a whole copy of the drawing, so a drawing with big photos makes big versions (10 of them). Versions older than the newest 10 are deleted for good.
+- Select only lifts from the layer you're drawing on (not photos, stickers, text or other layers).
+- Animation frames are for the brush drawing only: text, shapes, photos and stickers are the same in every frame. Every frame is saved as a picture of every layer, so a big page with lots of frames makes a big drawing (the server allows 30 MB a drawing). While a friend is drawing with you, frames can't be changed (everyone stays on the same frame). Videos are recorded in real time, so saving one takes as long as it plays (at least 3 seconds). GIFs can only have 256 colours, so smooth colour fades can look a bit stripy.
+- The new fonts need the internet the first time (then the browser keeps them).
+- Voice messages need update 9. Some older browsers can't record sound; iPhones record .m4a, which some older computers can't play.
+- Notifications can't be fully tested on your own computer: they need the real website (https), update 9, the Edge Function and the webhook (step 6 in SETUP-ONLINE.md). A device that's off for over an hour misses the alert (the message is still in the chat). Browsers always show the alert, even when Sunrise is open on that chat.
 - The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.

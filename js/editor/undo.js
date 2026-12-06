@@ -50,6 +50,10 @@ function makeState() {
     active: canvas.dataset.id, // the layer you're drawing on
     lineEnds: JSON.stringify(lineEnds),
     page: currentPage, // the page size (null = no page)
+    // Animation: the other frames (null = not an animation), see animate.js
+    frames: framesForState(),
+    frameAt: animAt,
+    fps: animFps,
   };
 }
 
@@ -58,7 +62,7 @@ function makeState() {
 function sameState(a, b) {
   if (!a || !b || a.items !== b.items || !a.layers || !b.layers) return false;
   if (String(a.order) !== String(b.order)) return false;
-  if (a.layers.length !== b.layers.length) return false;
+  if (a.layers.length !== b.layers.length || !sameFrames(a, b)) return false;
   return a.layers.every(function (layer, i) {
     const other = b.layers[i];
     return layer.image === other.image && layer.name === other.name && layer.hidden === other.hidden;
@@ -71,6 +75,7 @@ function stateLayers(state) {
 }
 
 function saveState() {
+  refreshTextEffects(); // (curved text follows any change to its words or look)
   const state = makeState();
 
   // Nothing changed since the last snapshot? Don't save a copy
@@ -81,6 +86,7 @@ function saveState() {
   redoHistory.length = 0; // a new change: the undone steps are gone
   updateUndoButton();
   showLayers();
+  refreshFrameChip(); // (the animation frame's little picture)
   recordFrame(); // for the time-lapse
   scheduleAutosave(); // save it to your account in a moment
   sendLiveChanges(); // and show it to friends drawing with you
@@ -88,6 +94,11 @@ function saveState() {
 
 // Undo button or Ctrl+Z: go back one step
 function undo() {
+  // Part of the drawing lifted with Select? Undo puts it back first
+  if (floating) {
+    cancelSelection();
+    return;
+  }
   if (undoHistory.length < 2) return; // nothing to undo
   // Finish typing first, so the text box is saved properly
   if (document.activeElement.className === "textInside") {
@@ -168,6 +179,8 @@ function restoreState(state) {
   lineEnds.length = 0;
   for (const end of JSON.parse(state.lineEnds)) lineEnds.push(end);
   hideDot();
+  framesFromState(state); // (animation frames)
+  painted.then(showAnimation);
   return painted;
 }
 
@@ -217,6 +230,11 @@ function itemToData(item) {
     data.boxOutline = item.dataset.boxOutline;
     data.boxOutlineColour = item.dataset.boxOutlineColour;
     data.boxOutlineWidth = item.dataset.boxOutlineWidth;
+    // Outline, shadow and curve (see textfx.js)
+    data.textOutline = item.dataset.textOutline || 0;
+    data.textOutlineColour = item.dataset.textOutlineColour || "";
+    data.textShadow = item.dataset.textShadow || "";
+    data.curve = item.dataset.curve || 0;
     data.html = text.innerHTML; // the text, with its fonts and colours
   }
   return data;
@@ -262,6 +280,12 @@ function dataToItem(data) {
     item.dataset.boxOutline = data.boxOutline || "off";
     item.dataset.boxOutlineColour = data.boxOutlineColour || "#000000";
     item.dataset.boxOutlineWidth = data.boxOutlineWidth || 2;
+    item.dataset.textOutline = Number(data.textOutline) || 0;
+    item.dataset.textOutlineColour = data.textOutlineColour || "#000000";
+    item.dataset.textShadow = /^#[0-9a-f]{6}$/i.test(data.textShadow || "") ? data.textShadow : "";
+    item.dataset.curve = Math.max(-100, Math.min(100, Number(data.curve) || 0));
+    // (once it's on the page, so its letters can be measured)
+    if (hasTextEffects(item)) queueMicrotask(() => applyTextEffects(item));
   }
   item.dataset.fill = data.fill || "none";
   item.dataset.fill2 = data.fill2 || "";

@@ -44,6 +44,7 @@ async function showHome() {
 async function goHome() {
   if (document.activeElement.isContentEditable)
     document.activeElement.blur(); // finish typing
+  finishSelection(); // (a part lifted with Select is put down, so it's saved)
   await saveNow();
   if (currentDrawing && currentDrawing.changedSinceVersion) await saveVersion();
   stopLive();
@@ -396,6 +397,7 @@ async function openSavedDrawing(id) {
 async function openDrawing(record) {
   stopLive();
   cancelCurve(); // (a half-made curve belongs to the last drawing)
+  dropSelection(); // (and so does a lifted part)
   showRecentColours();
   timelapseFrames.length = 0; // a new time-lapse for this drawing
   comments = [];

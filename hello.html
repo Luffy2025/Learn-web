@@ -31,14 +31,18 @@
     <!-- The look of the page (the css folder). They're loaded in this order,
          so a later file can change something an earlier one set.
          base.css has the Sunrise colours; studio-theme.css is the redesign -->
-    <link rel="stylesheet" href="css/base.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-07c" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-07c" />
+    <!-- Extra fonts for text boxes (free, from Google Fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-09a" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-09a" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -233,6 +237,7 @@
               Eraser
             </button>
             <button id="curveTool" onclick="setTool('curve')" title="Curve (P): click to add points and the line bends smoothly through them. Drag a point to move it. Double-click or Enter to finish"><i data-icon="spline"></i> Curve</button>
+            <button id="selectTool" onclick="setTool('select')" title="Select (L): draw a loop round part of your drawing, then move, resize, turn, flip, copy or delete it"><i data-icon="lasso-select"></i> Select</button>
             <button id="smudgeTool" onclick="setTool('smudge')" title="Smudge (S): drag the paint along, like a finger in wet paint. Opacity sets how strong"><i data-icon="pointer"></i> Smudge</button>
             <button id="blurTool" onclick="setTool('blur')" title="Blur (U): soften what's under it. Go over it again for more"><i data-icon="droplet"></i> Blur</button>
             <button id="fillTool" onclick="setTool('fill')" title="Paint bucket: fill an area with colour (G)"><i data-icon="paint-bucket"></i></button>
@@ -432,6 +437,7 @@
           </label>
           <button onclick="openHistory()" title="Go back to an earlier saved version"><i data-icon="history"></i> Version history</button>
           <button onclick="openTimelapse()" title="Watch this drawing being made (since you opened it)"><i data-icon="clapperboard"></i> Time-lapse</button>
+          <button id="animButton" onclick="toggleAnimBar()" title="Make it move: frames, onion skin, play, save as GIF or video"><i data-icon="film"></i> Animation</button>
           <button onclick="openShortcuts()" title="Every keyboard shortcut (or press ?)"><i data-icon="keyboard"></i> Shortcuts</button>
           <button class="themeButton" data-words="yes" onclick="toggleTheme()"></button>
         </div>
@@ -756,6 +762,25 @@
             </div>
           </div>
 
+          <!-- Outline, shadow and curve for a text box (see textfx.js) -->
+          <div id="propsTextFx" style="display: none; margin-top: 14px">
+            <div style="font-weight: bold; margin-bottom: 4px">Effects</div>
+            <label style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px">
+              <input type="checkbox" id="textOutlineOn" onchange="setTextEffects(true)" /> Outline
+              <input type="color" id="textOutlineColour" value="#000000" oninput="setTextEffects(false)" onchange="setTextEffects(true)" title="Outline colour" />
+              <input type="range" id="textOutlineWidth" min="1" max="12" value="3" style="width: 70px" oninput="setTextEffects(false)" onchange="setTextEffects(true)" title="How thick" />
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px">
+              <input type="checkbox" id="textShadowOn" onchange="setTextEffects(true)" /> Shadow
+              <input type="color" id="textShadowColour" value="#555555" oninput="setTextEffects(false)" onchange="setTextEffects(true)" title="Shadow colour" />
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px" title="Bend the text into an arch (right) or a smile (left)">
+              Curve
+              <input type="range" id="textCurve" min="-100" max="100" value="0" style="width: 100px" oninput="setTextEffects(false)" onchange="setTextEffects(true)" />
+              <span id="textCurveShow">0</span>
+            </label>
+          </div>
+
           <!-- Layer: which items are in front of which. 1 = at the very back -->
           <div id="propsLayer" style="display: none; margin-top: 14px">
             <div style="font-weight: bold; margin-bottom: 4px">Layer</div>
@@ -791,6 +816,7 @@
           <!-- Filters: photos and stickers only -->
           <div id="propsFilters" style="display: none; margin-top: 14px">
             <button onclick="openPhotoEditor()" title="Crop it, or remove its background" style="margin-bottom: 8px"><i data-icon="crop"></i> Crop / <i data-icon="wand-sparkles"></i> Remove background</button>
+            <button onclick="openPhotoEditor('enhance')" title="Make it look better: clearer light, livelier colours, sharper edges" style="margin-bottom: 8px"><i data-icon="sparkles"></i> Enhance</button>
             <div style="font-weight: bold; margin-bottom: 4px">Filters</div>
             <div>
               Brightness
@@ -847,7 +873,8 @@
           <div style="margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--sr-line)">
             <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px">
               <b>Layers</b>
-              <button onclick="addDrawingLayer()" title="A new drawing layer, above the one you're drawing on" style="margin-left: auto; font-size: 12px"><i data-icon="plus"></i> New layer</button>
+              <button onclick="openAdjust()" title="Adjust colours: hue, saturation, brightness and contrast of the layer you're drawing on" style="margin-left: auto; font-size: 12px"><i data-icon="sliders-horizontal"></i></button>
+              <button onclick="addDrawingLayer()" title="A new drawing layer, above the one you're drawing on" style="font-size: 12px"><i data-icon="plus"></i> New layer</button>
             </div>
             <div style="font-size: 11px; color: var(--sr-muted); margin-bottom: 4px">Top of the list = in front</div>
             <div id="layerList"></div>
@@ -956,6 +983,35 @@
             </div>
           </div>
 
+          <!-- Animation (Menu → Animation): the frames, under the drawing -->
+          <div id="animBar" style="display: none">
+            <button onclick="nextFrame(-1)" title="The frame before"><i data-icon="skip-back"></i></button>
+            <div id="animFrames"></div>
+            <button onclick="nextFrame(1)" title="The frame after"><i data-icon="skip-forward"></i></button>
+            <span class="animGap"></span>
+            <button onclick="addFrame(false)" title="New empty frame (after this one)"><i data-icon="plus"></i></button>
+            <button onclick="addFrame(true)" title="Copy this frame (then change it a little)"><i data-icon="copy-plus"></i></button>
+            <button onclick="moveFrame(-1)" title="Move this frame earlier"><i data-icon="chevron-left"></i></button>
+            <button onclick="moveFrame(1)" title="Move this frame later"><i data-icon="chevron-right"></i></button>
+            <button id="animDelete" onclick="deleteFrame()" title="Delete this frame"><i data-icon="trash-2"></i></button>
+            <span class="animGap"></span>
+            <button id="animPlay" onclick="togglePlay()" title="Play"><i data-icon="play"></i></button>
+            <select id="animFps" onchange="setFps(this.value)" title="How fast (frames a second)">
+              <option value="2">2 / sec</option>
+              <option value="4">4 / sec</option>
+              <option value="6">6 / sec</option>
+              <option value="8">8 / sec</option>
+              <option value="12">12 / sec</option>
+              <option value="16">16 / sec</option>
+              <option value="24">24 / sec</option>
+            </select>
+            <label title="See the frame before (red) and after (green) faintly, to draw the next step"><input type="checkbox" id="animOnionOn" checked onchange="setOnion(this.checked)" /> Onion skin</label>
+            <span class="animGap"></span>
+            <button onclick="saveAnimation('gif')" title="Save as a GIF (a moving picture)"><i data-icon="download"></i> GIF</button>
+            <button onclick="saveAnimation('video')" title="Save as a video"><i data-icon="download"></i> Video</button>
+            <button onclick="toggleAnimBar()" title="Hide the frames (they're kept)"><i data-icon="x"></i></button>
+          </div>
+
           <!-- The bar between the canvas and the bottom panel.
              Drag it up or down to make the bottom panel bigger or smaller -->
           <div
@@ -1020,6 +1076,7 @@
               <button id="friendsTab" onclick="showChatTab('friends')">
                 <i data-icon="users"></i> Friends <span id="friendsBadge" class="badge"></span>
               </button>
+              <button id="searchTab" onclick="showChatTab('search')" title="Search your messages"><i data-icon="search"></i></button>
               <span
                 id="chatStatus"
                 style="margin-left: auto; color: #777; font-size: 12px"
@@ -1116,6 +1173,9 @@
                   >
                     <i data-icon="paperclip"></i>
                   </button>
+                  <!-- Voice message: tap to record, tap again to send -->
+                  <button type="button" id="voiceButton" onclick="toggleVoice()" title="Record a voice message"><i data-icon="mic"></i></button>
+                  <button type="button" id="voiceCancel" onclick="stopVoice(true)" title="Throw the recording away" style="display: none"><i data-icon="trash-2"></i></button>
                   <input
                     type="file"
                     id="chatFileInput"
@@ -1135,6 +1195,15 @@
             </div>
 
             <!-- Friends tab -->
+            <!-- Search your messages (every chat you're in) -->
+            <div id="searchView" style="display: none; flex: 1; overflow-y: auto; padding: 6px; min-height: 0">
+              <label style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--sr-line); border-radius: 999px; color: var(--sr-muted)">
+                <i data-icon="search"></i>
+                <input id="messageSearch" type="search" placeholder="Search your messages" oninput="searchMessagesSoon()" style="border: none; outline: none; background: transparent; flex: 1; font-size: 14px" />
+              </label>
+              <div id="searchResults" style="margin-top: 6px"></div>
+            </div>
+
             <div
               id="friendsView"
               style="display: none; flex: 1; overflow-y: auto; padding: 6px 8px"
@@ -1779,6 +1848,15 @@
         </div>
       </div>
 
+      <!-- Notifications: an alert for new messages (each device) -->
+      <div
+        style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd"
+      >
+        <b>Notifications</b>
+        <p id="notifyStatus" style="margin: 4px 0; font-size: 13px; color: #555"></p>
+        <button id="notifyButton" onclick="toggleNotifications()">Turn on</button>
+      </div>
+
       <!-- Email is optional. With one, "Forgot your password?" works -->
       <form
         id="emailForm"
@@ -1986,6 +2064,23 @@
       </div>
     </dialog>
 
+    <!-- Adjust colours of a drawing layer (see adjust.js) -->
+    <dialog id="adjustDialog" style="padding: 18px; width: 380px; max-width: 94vw; box-sizing: border-box">
+      <h3 style="margin: 0 0 4px 0">Adjust colours</h3>
+      <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">For the layer <b id="adjustLayerName"></b>. You can see it as you slide.</p>
+      <div style="display: grid; grid-template-columns: 90px 1fr 50px; gap: 8px; align-items: center; font-size: 14px">
+        <span>Hue</span><input type="range" id="adjHue" min="-180" max="180" value="0" oninput="showAdjust()" /><span id="adjHueShow"></span>
+        <span>Saturation</span><input type="range" id="adjSat" min="0" max="200" value="100" oninput="showAdjust()" /><span id="adjSatShow"></span>
+        <span>Brightness</span><input type="range" id="adjBright" min="0" max="200" value="100" oninput="showAdjust()" /><span id="adjBrightShow"></span>
+        <span>Contrast</span><input type="range" id="adjContrast" min="0" max="200" value="100" oninput="showAdjust()" /><span id="adjContrastShow"></span>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px">
+        <button onclick="resetAdjust()"><i data-icon="rotate-ccw"></i> Reset</button>
+        <button onclick="cancelAdjust()">Cancel</button>
+        <button onclick="applyAdjust()" style="font-weight: bold">Apply</button>
+      </div>
+    </dialog>
+
     <!-- Palettes: sets of colours (ready-made, and your own) -->
     <dialog id="paletteDialog" style="padding: 18px; width: 480px; max-width: 94vw; box-sizing: border-box">
       <h3 style="margin: 0 0 4px 0">Palettes</h3>
@@ -2077,6 +2172,7 @@
       <div style="display: flex; gap: 6px; margin-bottom: 8px">
         <button id="cropModeButton" onclick="setPhotoMode('crop')"><i data-icon="crop"></i> Crop</button>
         <button id="bgModeButton" onclick="setPhotoMode('bg')"><i data-icon="wand-sparkles"></i> Remove background</button>
+        <button id="enhanceModeButton" onclick="setPhotoMode('enhance')"><i data-icon="sparkles"></i> Enhance</button>
       </div>
       <p id="photoHelp" style="margin: 0 0 6px 0; font-size: 13px; color: var(--sr-muted)"></p>
       <!-- The photo, shrunk to fit. Crop: drag the box or its corners.
@@ -2088,6 +2184,21 @@
         How alike colours must be:
         <input type="range" id="bgTolerance" min="5" max="120" value="40" style="vertical-align: middle" />
         <span id="bgToleranceShow">40</span>
+      </div>
+      <!-- Enhance: how much, how sharp, and a button to compare (see enhance.js) -->
+      <div id="enhanceOptions" style="display: none; margin-top: 8px; font-size: 13px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px">
+          <label>Enhance <input type="range" id="enhanceAmount" min="0" max="100" value="70" oninput="showEnhance()" style="vertical-align: middle" /> <span id="enhanceAmountShow">70</span></label>
+          <label>Sharpen <input type="range" id="enhanceSharp" min="0" max="100" value="30" oninput="showEnhance()" style="vertical-align: middle" /> <span id="enhanceSharpShow">30</span></label>
+          <button
+            id="compareButton"
+            onpointerdown="comparePhoto(true)"
+            onpointerup="comparePhoto(false)"
+            onpointerleave="comparePhoto(false)"
+            title="Hold to see the photo as it was"
+            style="touch-action: none"
+          ><i data-icon="eye"></i> Hold to compare</button>
+        </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px">
         <button onclick="resetPhotoEdit()"><i data-icon="rotate-ccw"></i> Start again</button>
@@ -2156,28 +2267,35 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-07c"></script>
-    <script src="js/theme.js?v=2026-12-07c"></script>
-    <script src="js/editor/canvas.js?v=2026-12-07c"></script>
-    <script src="js/editor/view.js?v=2026-12-07c"></script>
-    <script src="js/editor/undo.js?v=2026-12-07c"></script>
-    <script src="js/editor/perfect.js?v=2026-12-07c"></script>
-    <script src="js/editor/curve.js?v=2026-12-07c"></script>
-    <script src="js/editor/items.js?v=2026-12-07c"></script>
-    <script src="js/editor/properties.js?v=2026-12-07c"></script>
-    <script src="js/editor/layers.js?v=2026-12-07c"></script>
-    <script src="js/editor/export.js?v=2026-12-07c"></script>
-    <script src="js/editor/photos.js?v=2026-12-07c"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-07c"></script>
-    <script src="js/online/server.js?v=2026-12-07c"></script>
-    <script src="js/online/accounts.js?v=2026-12-07c"></script>
-    <script src="js/online/screens.js?v=2026-12-07c"></script>
-    <script src="js/online/chat.js?v=2026-12-07c"></script>
-    <script src="js/online/sharing.js?v=2026-12-07c"></script>
-    <script src="js/online/live.js?v=2026-12-07c"></script>
-    <script src="js/editor/history.js?v=2026-12-07c"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-07c"></script>
-    <script src="js/editor/templates.js?v=2026-12-07c"></script>
-    <script src="js/start.js?v=2026-12-07c"></script>
+    <script src="js/icons.js?v=2026-12-09a"></script>
+    <script src="js/theme.js?v=2026-12-09a"></script>
+    <script src="js/editor/canvas.js?v=2026-12-09a"></script>
+    <script src="js/editor/view.js?v=2026-12-09a"></script>
+    <script src="js/editor/undo.js?v=2026-12-09a"></script>
+    <script src="js/editor/perfect.js?v=2026-12-09a"></script>
+    <script src="js/editor/curve.js?v=2026-12-09a"></script>
+    <script src="js/editor/select.js?v=2026-12-09a"></script>
+    <script src="js/editor/textfx.js?v=2026-12-09a"></script>
+    <script src="js/editor/adjust.js?v=2026-12-09a"></script>
+    <script src="js/editor/gif.js?v=2026-12-09a"></script>
+    <script src="js/editor/animate.js?v=2026-12-09a"></script>
+    <script src="js/editor/items.js?v=2026-12-09a"></script>
+    <script src="js/editor/properties.js?v=2026-12-09a"></script>
+    <script src="js/editor/layers.js?v=2026-12-09a"></script>
+    <script src="js/editor/export.js?v=2026-12-09a"></script>
+    <script src="js/editor/photos.js?v=2026-12-09a"></script>
+    <script src="js/editor/enhance.js?v=2026-12-09a"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-09a"></script>
+    <script src="js/online/server.js?v=2026-12-09a"></script>
+    <script src="js/online/accounts.js?v=2026-12-09a"></script>
+    <script src="js/online/screens.js?v=2026-12-09a"></script>
+    <script src="js/online/chat.js?v=2026-12-09a"></script>
+    <script src="js/online/notify.js?v=2026-12-09a"></script>
+    <script src="js/online/sharing.js?v=2026-12-09a"></script>
+    <script src="js/online/live.js?v=2026-12-09a"></script>
+    <script src="js/editor/history.js?v=2026-12-09a"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-09a"></script>
+    <script src="js/editor/templates.js?v=2026-12-09a"></script>
+    <script src="js/start.js?v=2026-12-09a"></script>
   </body>
 </html>

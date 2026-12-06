@@ -65,6 +65,7 @@ function resetLayers() {
   stage.insertBefore(first, stage.firstChild); // at the very back
   layerPictures.clear();
   setActiveLayer(first);
+  forgetFrames(); // (not an animation any more)
 }
 
 // ＋ New layer: an empty drawing layer just above the one you're on
@@ -148,7 +149,7 @@ function showLayers() {
     const picked = isLayer ? el === canvas : el === selectedItem;
     row.style.cssText =
       "display: flex; align-items: center; gap: 2px; padding: 2px 4px; margin: 1px 0; border-radius: 6px; cursor: pointer; font-size: 12px;" +
-      (picked ? "background: #ffe6d8; font-weight: bold;" : "") +
+      (picked ? "background: var(--sr-soft); color: var(--sr-deep); font-weight: bold;" : "") +
       (isLayer && el.dataset.hidden === "yes" ? "opacity: 0.5;" : "");
     row.title = isLayer ? "Draw on this layer" : "Select it";
     const name = document.createElement("span");
@@ -267,6 +268,8 @@ function updatePropertiesPanel() {
   document.getElementById("multiInfo").textContent =
     selectedSet.size > 1 ? selectedSet.size + " items selected (Shift+click to add or remove)" : "";
   document.getElementById("propsTextStyle").style.display = isText ? "block" : "none";
+  document.getElementById("propsTextFx").style.display = isText ? "block" : "none";
+  if (isText) showTextEffects();
   if (anything) {
     const items = selectedItems();
     const grouped = items.some(function (item) {

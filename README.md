@@ -16,7 +16,8 @@ saved to your account, drawing together live, and chat.
 | `js/editor/` | The drawing editor |
 | `js/online/` | Accounts, saving, friends, chat, drawing together |
 | `js/start.js` | Starts the app (loaded last) |
-| `supabase/` | The database: `setup.sql` for a new project, `updates/` for an existing one |
+| `supabase/` | The database: `setup.sql` for a new project, `updates/` for an existing one, and `functions/` (the server part of notifications) |
+| `tools/` | `make-push-keys.html`: makes the notification keys, on your computer only |
 | `docs/` | Project notes |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installing Sunrise as an app, and its offline copy |
 

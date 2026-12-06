@@ -44,7 +44,8 @@ function buildImage(x, y, pictureId, imageKind, width, height) {
 
 // ===== Edit photo: crop, remove background =====
 let photoEdit = null; // { item, original, work, crop: {x,y,w,h}, mode, scale }
-function openPhotoEditor() {
+// mode: "crop" (the start), "bg" (remove background) or "enhance"
+function openPhotoEditor(mode) {
   if (!selectedItem || !selectedItem.classList.contains("imageItem")) return;
   const item = selectedItem;
   loadPicture(pictureStore[item.dataset.picture]).then(function (img) {
@@ -59,8 +60,10 @@ function openPhotoEditor() {
       crop: { x: 0, y: 0, w: work.width, h: work.height },
       mode: "crop",
       changedBg: false,
+      enhance: { amount: 0, sharp: 0 }, // (see enhance.js)
+      enhanceStats: null,
     };
-    setPhotoMode("crop");
+    setPhotoMode(mode || "crop");
     document.getElementById("photoDialog").showModal();
   });
 }
@@ -69,10 +72,22 @@ function setPhotoMode(mode) {
   document.getElementById("cropModeButton").style.fontWeight = mode === "crop" ? "bold" : "normal";
   document.getElementById("bgModeButton").style.fontWeight = mode === "bg" ? "bold" : "normal";
   document.getElementById("bgOptions").style.display = mode === "bg" ? "" : "none";
+  document.getElementById("enhanceModeButton").style.fontWeight = mode === "enhance" ? "bold" : "normal";
+  document.getElementById("enhanceOptions").style.display = mode === "enhance" ? "" : "none";
+  // Enhance: start with a good amount, so one click does it
+  if (mode === "enhance" && !enhancing()) {
+    document.getElementById("enhanceAmount").value = 80;
+    document.getElementById("enhanceSharp").value = 50;
+    photoEdit.enhance = { amount: 0.8, sharp: 0.5 };
+    document.getElementById("enhanceAmountShow").textContent = 80;
+    document.getElementById("enhanceSharpShow").textContent = 50;
+  }
   document.getElementById("photoHelp").textContent =
     mode === "crop"
       ? "Drag the box to move it, or drag its corners to change what's kept."
-      : "Click the background. Similar colours joined to where you click disappear. Click more spots to remove more. (Works best on plain backgrounds.)";
+      : mode === "enhance"
+        ? "Clearer light, livelier colours and sharper edges. Change how much with the sliders; hold Compare to see the original."
+        : "Click the background. Similar colours joined to where you click disappear. Click more spots to remove more. (Works best on plain backgrounds.)";
   drawPhotoEdit();
 }
 // Show the photo (shrunk to fit), with the crop box over it
@@ -86,6 +101,7 @@ function drawPhotoEdit() {
   const p = view.getContext("2d");
   p.clearRect(0, 0, view.width, view.height);
   p.drawImage(work, 0, 0, view.width, view.height);
+  if (enhancing() && !photoEdit.showOriginal) enhancePreview(view); // (enhance.js)
   const c = photoEdit.crop;
   // Darken what will be cut off
   p.fillStyle = "rgba(0, 0, 0, 0.45)";
@@ -107,6 +123,12 @@ function resetPhotoEdit() {
   work.getContext("2d").putImageData(photoEdit.original, 0, 0);
   photoEdit.crop = { x: 0, y: 0, w: work.width, h: work.height };
   photoEdit.changedBg = false;
+  photoEdit.enhance = { amount: 0, sharp: 0 };
+  photoEdit.enhanceStats = null;
+  document.getElementById("enhanceAmount").value = 0;
+  document.getElementById("enhanceSharp").value = 0;
+  document.getElementById("enhanceAmountShow").textContent = 0;
+  document.getElementById("enhanceSharpShow").textContent = 0;
   drawPhotoEdit();
 }
 document.getElementById("bgTolerance").addEventListener("input", function () {
@@ -210,10 +232,12 @@ function removeBackgroundAt(x, y) {
   }
   p.putImageData(image, 0, 0);
   photoEdit.changedBg = true;
+  photoEdit.enhanceStats = null; // (the photo changed: look at it again)
   drawPhotoEdit();
 }
 // Apply: the photo becomes the cropped (and cut-out) picture
 function applyPhotoEdit() {
+  if (enhancing()) enhanceFullPhoto(); // (enhance.js)
   const { item, work, crop } = photoEdit;
   const out = document.createElement("canvas");
   out.width = Math.max(1, Math.round(crop.w));

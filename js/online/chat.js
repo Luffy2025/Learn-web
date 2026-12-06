@@ -323,6 +323,9 @@ function showChatTab(name) {
     name === "chats" ? "flex" : "none";
   document.getElementById("friendsView").style.display =
     name === "friends" ? "block" : "none";
+  document.getElementById("searchView").style.display = name === "search" ? "block" : "none";
+  document.getElementById("searchTab").style.background = name === "search" ? "var(--sr-soft)" : "";
+  if (name === "search") document.getElementById("messageSearch").focus();
   document.getElementById("chatsTab").style.fontWeight =
     name === "chats" ? "bold" : "normal";
   document.getElementById("friendsTab").style.fontWeight =
@@ -771,7 +774,7 @@ function lastMessageText(chat) {
   if (chat.last_at === null) return "No messages yet";
   const what =
     chat.last_body ||
-    (chat.last_kind === "video" ? "Video" : "Photo");
+    kindName(chat.last_kind);
   return (chat.last_sender === currentUser.id ? "You: " : "") + what;
 }
 
@@ -1111,8 +1114,7 @@ async function markRead(chatId) {
 // A photo or video in a message
 function mediaElement(message) {
   const holder = document.createElement("div");
-  holder.textContent =
-    message.file_kind === "video" ? "Loading video…" : "Loading photo…";
+  holder.textContent = "Loading " + kindName(message.file_kind).toLowerCase() + "…";
   holder.style.cssText =
     "font-size: 12px; color: #777; padding: 4px 0; max-width: 260px";
   const mine = message.sender === currentUser.id;
@@ -1124,6 +1126,13 @@ function mediaElement(message) {
         media.controls = true;
         media.preload = "metadata";
         media.playsInline = true;
+      } else if (message.file_kind === "audio") {
+        // A voice message: a little player
+        media = document.createElement("audio");
+        media.controls = true;
+        media.preload = "metadata";
+        media.style.width = "240px";
+        media.style.height = "40px";
       } else {
         media = document.createElement("img");
         media.alt = "Photo";
@@ -1143,7 +1152,7 @@ function mediaElement(message) {
     },
     function () {
       holder.textContent =
-        (message.file_kind === "video" ? "Video" : "Photo") +
+        kindName(message.file_kind) +
         " no longer available (it was only kept on the device that received it).";
     },
   );
@@ -1540,6 +1549,16 @@ const videoEndings = {
   "video/quicktime": "mov",
 };
 const biggestVideo = 5 * 1024 * 1024; // 5 MB
+// Voice messages (up to 2 MB, about 2 minutes)
+const audioEndings = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/aac": "aac",
+  "audio/x-m4a": "m4a",
+};
+const biggestVoice = 2 * 1024 * 1024;
 const biggestPhoto = 1024 * 1024; // 1 MB
 
 // Shrink a photo so it's at most 1 MB: at most 1280 pixels across,
@@ -1596,6 +1615,14 @@ async function sendChatFile(file) {
   let kind;
   if (file.type.startsWith("image/")) {
     kind = "image";
+  } else if (audioEndings[file.type.split(";")[0]]) {
+    // A voice message
+    kind = "audio";
+    ending = audioEndings[file.type.split(";")[0]];
+    if (file.size > biggestVoice) {
+      setChatStatus("Voice messages can be up to 2 MB (about 2 minutes).");
+      return;
+    }
   } else if (videoEndings[file.type]) {
     kind = "video";
     ending = videoEndings[file.type];
@@ -1607,7 +1634,7 @@ async function sendChatFile(file) {
     setChatStatus("You can send photos, and videos that are MP4, WebM or MOV.");
     return;
   }
-  setChatStatus(kind === "video" ? "Sending video…" : "Sending photo…", true);
+  setChatStatus("Sending " + kindName(kind).toLowerCase() + "…", true);
   try {
     if (kind === "image") {
       const shrunk = await shrinkPhoto(file);
@@ -1776,7 +1803,7 @@ function stopReplying() {
 // A few words of a message (for quotes)
 function messageSnippet(message) {
   if (message.body) return message.body.length > 60 ? message.body.slice(0, 60) + "…" : message.body;
-  return message.file_kind === "video" ? "Video" : "Photo";
+  return kindName(message.file_kind);
 }
 // The quote at the top of a reply. Click it to go to the message it answers
 function replyQuote(messageId, mine) {
@@ -1898,4 +1925,144 @@ async function sendDrawingToChat(chat) {
   const file = new File([blob], name, { type: "image/png" });
   await openChat(chat.id); // show it arriving in the chat panel
   await sendChatFile(file); // (it's shrunk to fit the 1 MB photo limit)
+}
+
+// What a kind of chat file is called
+function kindName(kind) {
+  return kind === "video" ? "Video" : kind === "audio" ? "Voice message" : "Photo";
+}
+
+// ===== Search your messages =====
+// (Messages are kept for 7 days, so it searches the last week)
+let searchTimer = null;
+function searchMessagesSoon() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchMessages, 300); // (wait until you stop typing)
+}
+async function searchMessages() {
+  const words = document.getElementById("messageSearch").value.trim();
+  const list = document.getElementById("searchResults");
+  list.textContent = "";
+  if (words.length < 2) {
+    list.textContent = words ? "Type a bit more…" : "";
+    return;
+  }
+  let rows;
+  try {
+    rows = await Server.searchMessages(words);
+  } catch (problem) {
+    list.textContent = friendlyError(problem);
+    return;
+  }
+  if (document.getElementById("messageSearch").value.trim() !== words) return; // (you typed more)
+  await learnPeople(rows.map((r) => r.sender));
+  if (rows.length === 0) list.textContent = 'No messages with "' + words + '" (messages are kept for 7 days).';
+  for (const row of rows) {
+    const chat = chats.find((c) => c.id === row.chat_id);
+    const result = document.createElement("button");
+    result.className = "searchResult";
+    result.style.cssText = "display: block; width: 100%; text-align: left; padding: 6px 8px; margin-bottom: 4px; min-height: 0";
+    const top = document.createElement("div");
+    top.style.cssText = "display: flex; gap: 6px; font-size: 12px; color: var(--sr-muted)";
+    const where = document.createElement("b");
+    where.textContent = chat ? chatTitle(chat) : "A chat";
+    const who = document.createElement("span");
+    who.textContent = (row.sender === currentUser.id ? "You" : nameOf(row.sender)) + " · " + new Date(row.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    top.append(where, who);
+    // The words, with what you searched for highlighted (all as text, never HTML)
+    const body = document.createElement("div");
+    body.style.cssText = "overflow: hidden; text-overflow: ellipsis; white-space: nowrap";
+    const lower = row.body.toLowerCase();
+    let from = 0;
+    for (let at = lower.indexOf(words.toLowerCase()); at !== -1; at = lower.indexOf(words.toLowerCase(), from)) {
+      body.append(row.body.slice(from, at));
+      const mark = document.createElement("mark");
+      mark.textContent = row.body.slice(at, at + words.length);
+      body.append(mark);
+      from = at + words.length;
+    }
+    body.append(row.body.slice(from));
+    result.append(top, body);
+    result.addEventListener("click", () => goToMessage(row.chat_id, row.id));
+    list.appendChild(result);
+  }
+}
+// Open the chat, and show the message (flashing it so you can see it)
+async function goToMessage(chatId, messageId) {
+  showChatTab("chats");
+  if (openChatId !== chatId) await openChat(chatId);
+  const target = document.querySelector('#messageList [data-message-id="' + Number(messageId) + '"]');
+  if (!target) return;
+  target.scrollIntoView({ block: "center" });
+  target.animate([{ background: "#ffd166" }, { background: "transparent" }], 1600);
+}
+
+// ===== Voice messages =====
+// Tap the microphone to record, tap again (the red stop) to send. The bin
+// throws it away. It stops by itself after 2 minutes
+let voice = null; // the recording: { recorder, stream, chunks, started, timer, cancelled, chatId }
+function toggleVoice() {
+  if (voice) stopVoice(false);
+  else startVoice();
+}
+async function startVoice() {
+  if (openChatId === null) {
+    setChatStatus("Open a chat first, then record.");
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    setChatStatus("This browser can't record sound.");
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (problem) {
+    setChatStatus("Sunrise needs your microphone for that. Allow it in your browser, then try again.");
+    return;
+  }
+  // The best kind of recording this browser can make (Safari: audio/mp4)
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48000 } : {});
+  const recording = { recorder, stream, chunks: [], started: Date.now(), cancelled: false, chatId: openChatId };
+  voice = recording;
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) recording.chunks.push(event.data);
+  };
+  recorder.onstop = () => finishVoice(recording);
+  recorder.start(250);
+  // The button turns into a red stop button with the time
+  const button = document.getElementById("voiceButton");
+  button.style.color = "#e03131";
+  document.getElementById("voiceCancel").style.display = "";
+  const tick = () => {
+    const seconds = Math.floor((Date.now() - recording.started) / 1000);
+    setIconLabel(button, "circle-stop", Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"));
+    button.title = "Stop and send";
+    if (seconds >= 120) stopVoice(false); // (2 minutes at most)
+  };
+  tick();
+  recording.timer = setInterval(tick, 250);
+}
+// cancel = throw it away (not send it)
+function stopVoice(cancel) {
+  if (!voice) return;
+  const recording = voice;
+  voice = null;
+  recording.cancelled = cancel;
+  clearInterval(recording.timer);
+  if (recording.recorder.state !== "inactive") recording.recorder.stop();
+  const button = document.getElementById("voiceButton");
+  setIconLabel(button, "mic");
+  button.title = "Record a voice message";
+  button.style.color = "";
+  document.getElementById("voiceCancel").style.display = "none";
+}
+async function finishVoice(recording) {
+  for (const track of recording.stream.getTracks()) track.stop(); // (the microphone light goes off)
+  if (recording.cancelled || Date.now() - recording.started < 600 || recording.chunks.length === 0) return;
+  const type = (recording.recorder.mimeType || "audio/webm").split(";")[0];
+  const file = new File(recording.chunks, "voice." + (audioEndings[type] || "webm"), { type });
+  if (openChatId !== recording.chatId) await openChat(recording.chatId);
+  await sendChatFile(file);
 }
