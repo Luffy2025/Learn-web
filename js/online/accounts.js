@@ -1,0 +1,423 @@
+// Log in, Sign up, Forgot password and the Account window
+
+// ===== Log in, Sign up, Forgot password =====
+//   login       = username (or email, if you added one) + password
+//   signup      = username + password (twice). No email needed
+//   forgot      = email, to send a "choose a new password" link
+//   newPassword = after clicking that link: the new password (twice)
+//
+// Supabase needs an email for every account. So an account without
+// one gets a pretend email made from its username, like
+// "sam@drawlab.invalid". ".invalid" is kept aside by the people who
+// run the internet: it can never be a real website or email, so no
+// email can ever be sent there, and nobody else can own it.
+const pretendEmailEnd = "@drawlab.invalid";
+function pretendEmail(username) {
+  return username.toLowerCase() + pretendEmailEnd;
+}
+function isRealEmail(email) {
+  return Boolean(email) && !email.endsWith(pretendEmailEnd);
+}
+function looksLikeEmail(text) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+}
+let loginMode = "login";
+function showLoginMode(mode) {
+  loginMode = mode;
+  // how = how it shows ("flex" for a row of things, or "" for normal)
+  function show(id, yes, how) {
+    document.getElementById(id).style.display = yes ? how || "" : "none";
+  }
+  show("loginTabs", mode === "login" || mode === "signup", "flex");
+  show("loginNameLabel", mode === "login" || mode === "signup");
+  show("loginEmailLabel", mode === "forgot");
+  document.getElementById("loginNameText").textContent =
+    mode === "signup"
+      ? "Username (friends find you by this)"
+      : "Username or email";
+  show("loginPasswordLabel", mode !== "forgot");
+  show(
+    "loginConfirmLabel",
+    mode === "signup" || mode === "newPassword",
+  );
+  show("forgotLink", mode === "login");
+  show("backToLoginLink", mode === "forgot");
+  document.getElementById("loginTab").style.fontWeight =
+    mode === "login" ? "bold" : "normal";
+  document.getElementById("signupTab").style.fontWeight =
+    mode === "signup" ? "bold" : "normal";
+  document.getElementById("loginPasswordText").textContent =
+    mode === "login" ? "Password" : "Password (at least 8 characters)";
+  document.getElementById("loginPassword").autocomplete =
+    mode === "login" ? "current-password" : "new-password";
+  document.getElementById("loginSubmit").textContent = {
+    login: "Log in",
+    signup: "Create account",
+    forgot: "Email me a link",
+    newPassword: "Save new password",
+  }[mode];
+  document.getElementById("loginIntro").textContent = {
+    login: "Draw and chat with your friends.",
+    signup: "Draw and chat with your friends.",
+    forgot:
+      "Type the email you added to your account. We'll send it a link to choose a new password. (Only works if you added an email in Account settings.)",
+    newPassword: "Choose a new password for your account.",
+  }[mode];
+  setLoginMessage("");
+}
+
+// Red = something's wrong, green = good news or what to do next
+function setLoginMessage(text, good) {
+  const message = document.getElementById("loginError");
+  message.textContent = text;
+  message.style.color = good ? "#1a7f37" : "#cc0000";
+}
+
+function showSetupMessage() {
+  setLoginMessage(
+    window.supabase === undefined
+      ? "Couldn't load the online part of Sunrise. Check your internet, then refresh the page."
+      : "Sunrise's online accounts aren't set up yet. Follow docs/SETUP-ONLINE.md to connect it to Supabase.",
+  );
+}
+
+// The big button on the log-in screen was pressed (or Enter)
+document
+  .getElementById("loginForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault(); // don't reload the page (what forms normally do)
+    if (!Server.isSetUp()) {
+      showSetupMessage();
+      return;
+    }
+    const name = document.getElementById("loginName").value.trim();
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const confirm = document.getElementById("loginConfirm").value;
+    const mode = loginMode;
+
+    // Check what was typed before asking the server
+    let problem = "";
+    if (mode === "forgot" && !looksLikeEmail(email))
+      problem = "Type your email address, like sam@example.com.";
+    if (mode === "login" && name === "")
+      problem = "Type your username (or your email, if you added one).";
+    if (mode === "login" && password === "")
+      problem = problem || "Type your password.";
+    if (mode === "signup" && !/^[A-Za-z0-9_-]{3,20}$/.test(name))
+      problem =
+        "Usernames are 3 to 20 letters, numbers, - or _ (no spaces).";
+    if (mode === "signup" || mode === "newPassword") {
+      if (password.length < 8)
+        problem = problem || "Passwords need at least 8 characters.";
+      else if (password !== confirm)
+        problem = problem || "The two passwords don't match.";
+    }
+    if (problem) {
+      setLoginMessage(problem);
+      return;
+    }
+
+    const button = document.getElementById("loginSubmit");
+    button.disabled = true; // so pressing twice doesn't do it twice
+    setLoginMessage("Please wait…", true);
+    try {
+      if (mode === "login") {
+        // Has an @? It's an email. Otherwise it's a username
+        await Server.logIn(
+          name.includes("@") ? name : pretendEmail(name),
+          password,
+        );
+        await afterLogIn();
+      } else if (mode === "signup") {
+        if (!(await Server.usernameAvailable(name))) {
+          setLoginMessage("That username is taken. Pick another.");
+          return;
+        }
+        if (await Server.signUp(pretendEmail(name), password, name)) {
+          await afterLogIn();
+        } else {
+          // Supabase is waiting for an email that can never arrive
+          setLoginMessage(
+            "Supabase's \"Confirm email\" setting needs to be turned off for accounts without an email. See docs/SETUP-ONLINE.md, step 4.",
+          );
+        }
+      } else if (mode === "forgot") {
+        await Server.sendPasswordReset(email);
+        setLoginMessage(
+          "If there's an account with that email, we've sent it a link. Check your inbox (and junk mail).",
+          true,
+        );
+      } else {
+        await Server.changePassword(password);
+        history.replaceState(null, "", pageAddress()); // tidy the address bar
+        await afterLogIn();
+      }
+    } catch (problem) {
+      setLoginMessage(friendlyError(problem));
+    } finally {
+      button.disabled = false;
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginConfirm").value = "";
+    }
+  });
+
+// Supabase tells us when you log in or out (on its own too, like when
+// you click a "new password" link, or log out in another tab)
+function onAuthChange(event) {
+  if (event === "PASSWORD_RECOVERY") {
+    showScreen("login");
+    showLoginMode("newPassword");
+  } else if (event === "SIGNED_OUT" && currentUser !== null) {
+    stopLive();
+    stopChat();
+    currentUser = null;
+    currentDrawing = null;
+    showScreen("login");
+    showLoginMode("login");
+    setLoginMessage("You've been logged out.");
+  }
+}
+
+// Logged in: get your profile, start the chat, show the home page
+async function afterLogIn() {
+  const profile = await Server.myProfile();
+  if (!profile) throw new Error("Couldn't find your account.");
+  currentUser = profile;
+  people[profile.id] = {
+    id: profile.id,
+    username: profile.username,
+    display_name: profile.displayName,
+    avatar: profile.avatar,
+  };
+  setLoginMessage("");
+  startChat();
+  if (appMode === "chat") showChatApp();
+  else if (appMode === "draw") await showHome();
+  else showApps();
+}
+
+// The apps page: pick Draw or Chat
+function showApps() {
+  if (currentUser === null) return;
+  setAppMode("apps");
+  document.getElementById("appsUserName").textContent = currentUser.displayName;
+  showMyAvatar();
+  showScreen("apps");
+}
+// Open an app from the apps page
+async function openApp(mode) {
+  setAppMode(mode);
+  if (mode === "chat") showChatApp();
+  else await showHome();
+}
+
+// The Chat app's screen
+function showChatApp() {
+  setAppMode("chat");
+  document.getElementById("chatAppUserName").textContent = currentUser.displayName;
+  showMyAvatar();
+  showScreen("chat");
+}
+
+async function logOut() {
+  await saveNow();
+  await Server.iAmOffline().catch(function () {}); // grey dot for friends straight away
+  stopLive();
+  stopChat();
+  currentUser = null; // first, so onAuthChange doesn't say "You've been logged out"
+  currentDrawing = null;
+  try {
+    await Server.logOut();
+  } catch (problem) {
+    // Offline? You're still logged out on this device
+  }
+  setAppMode("apps"); // after logging in again: the apps page
+  showScreen("login");
+  showLoginMode("login");
+}
+
+// ===== ⚙ Account =====
+function openAccountDialog() {
+  document.getElementById("accountWho").textContent =
+    currentUser.displayName + " (username: " + currentUser.username + ")";
+  showEmailNow();
+  document.getElementById("newEmail").value = "";
+  document.getElementById("accountMessage").textContent = "";
+  document.getElementById("newPassword").value = "";
+  document.getElementById("newPasswordConfirm").value = "";
+  document.getElementById("deleteAccountName").value = "";
+  showMyAvatar();
+  document.getElementById("accountDialog").showModal();
+}
+
+// ----- Profile picture -----
+function showMyAvatar() {
+  for (const [id, size] of [
+    ["accountAvatar", 56],
+    ["homeAvatar", 28],
+    ["chatAppAvatar", 28],
+    ["appsAvatar", 28],
+  ]) {
+    const spot = document.getElementById(id);
+    spot.innerHTML = "";
+    spot.appendChild(avatarElement(currentUser.id, size));
+  }
+  document.getElementById("removeAvatarButton").style.display =
+    currentUser.avatar ? "" : "none";
+}
+
+// You picked a picture: cut a square from its middle, shrink it to
+// 128 x 128 (small, so it loads fast everywhere), and save it
+document
+  .getElementById("avatarInput")
+  .addEventListener("change", function () {
+    const file = this.files[0];
+    this.value = "";
+    if (!file) return;
+    const address = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(address);
+      const side = Math.min(img.width, img.height);
+      const square = document.createElement("canvas");
+      square.width = 128;
+      square.height = 128;
+      square
+        .getContext("2d")
+        .drawImage(
+          img,
+          (img.width - side) / 2,
+          (img.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          128,
+          128,
+        );
+      setAvatar(square.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(address);
+      setAccountMessage("Sorry, that picture can't be opened. Try a JPG or PNG.");
+    };
+    img.src = address;
+  });
+
+// Save a new profile picture (null = remove it)
+async function setAvatar(avatar) {
+  try {
+    await Server.setAvatar(avatar);
+  } catch (problem) {
+    setAccountMessage(friendlyError(problem));
+    return;
+  }
+  currentUser.avatar = avatar;
+  people[currentUser.id].avatar = avatar;
+  showMyAvatar();
+  setAccountMessage(avatar ? "Profile picture saved." : "Profile picture removed.", true);
+}
+// Say whether you've added an email
+function showEmailNow() {
+  const real = isRealEmail(currentUser.email);
+  document.getElementById("emailNow").textContent = real
+    ? "Your email: " +
+      currentUser.email +
+      ". Log in with it, and use it if you forget your password."
+    : "No email yet. Add one so you can get a new password if you forget yours. (Nobody else can see it.)";
+  document.getElementById("emailButton").textContent = real
+    ? "Change email"
+    : "Add email";
+}
+
+document
+  .getElementById("emailForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const email = document.getElementById("newEmail").value.trim().toLowerCase();
+    if (!looksLikeEmail(email) || !isRealEmail(email)) {
+      setAccountMessage("Type your email address, like sam@example.com.");
+      return;
+    }
+    let changed;
+    try {
+      changed = await Server.changeEmail(email);
+    } catch (problem) {
+      setAccountMessage(friendlyError(problem));
+      return;
+    }
+    document.getElementById("newEmail").value = "";
+    if (changed) {
+      currentUser.email = email;
+      showEmailNow();
+      setAccountMessage(
+        "Email saved! From now on, log in with " + email + " (not your username).",
+        true,
+      );
+    } else {
+      setAccountMessage(
+        "Nearly done! Click the link in the email we sent to " + email + ".",
+        true,
+      );
+    }
+  });
+
+function setAccountMessage(text, good) {
+  const message = document.getElementById("accountMessage");
+  message.textContent = text;
+  message.style.color = good ? "#1a7f37" : "#cc0000";
+}
+
+document
+  .getElementById("passwordForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const password = document.getElementById("newPassword").value;
+    if (password.length < 8) {
+      setAccountMessage("Passwords need at least 8 characters.");
+      return;
+    }
+    if (password !== document.getElementById("newPasswordConfirm").value) {
+      setAccountMessage("The two passwords don't match.");
+      return;
+    }
+    try {
+      await Server.changePassword(password);
+      document.getElementById("newPassword").value = "";
+      document.getElementById("newPasswordConfirm").value = "";
+      setAccountMessage("Password changed.", true);
+    } catch (problem) {
+      setAccountMessage(friendlyError(problem));
+    }
+  });
+
+document
+  .getElementById("deleteAccountForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const typed = document
+      .getElementById("deleteAccountName")
+      .value.trim()
+      .toLowerCase();
+    if (typed !== currentUser.username) {
+      setAccountMessage(
+        'Type your username ("' + currentUser.username + '") to delete your account.',
+      );
+      return;
+    }
+    try {
+      await Server.deleteAccount();
+    } catch (problem) {
+      setAccountMessage(friendlyError(problem));
+      return;
+    }
+    stopLive();
+    stopChat();
+    currentUser = null;
+    currentDrawing = null;
+    document.getElementById("accountDialog").close();
+    showScreen("login");
+    showLoginMode("login");
+    setLoginMessage("Your account and everything in it was deleted.", true);
+  });

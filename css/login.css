@@ -1,0 +1,22 @@
+/* The log in / sign up screen */
+
+/* The boxes you type in on the log-in screen */
+.loginInput {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px; /* 16px stops iPhones zooming in when you tap */
+  padding: 6px;
+}
+.loginLabel {
+  display: block;
+  margin-bottom: 8px;
+}
+.linkButton {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--sr-deep);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 14px;
+}

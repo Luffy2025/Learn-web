@@ -779,7 +779,7 @@ select cron.schedule(
 -- =====================================================================
 -- Chat photos and videos: deleted from the server once everyone in the
 -- chat has them. Photos up to 1 MB, videos up to 5 MB, 50 MB a week each.
--- (The same as supabase-update-2-files.sql)
+-- (The same as supabase/updates/update-2-files.sql)
 -- =====================================================================
 -- 1. No file can be bigger than 5 MB (Supabase Storage refuses it)
 update storage.buckets set file_size_limit = 5242880 where id = 'chat-files';
@@ -914,7 +914,7 @@ grant execute on function file_delivered(text), file_received(bigint), pending_u
 
 -- =====================================================================
 -- Each person can own up to 20 drawings (shared ones don't count).
--- (The same as supabase-update-3-drawing-limit.sql)
+-- (The same as supabase/updates/update-3-drawing-limit.sql)
 -- =====================================================================
 create or replace function limit_drawings() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -933,7 +933,7 @@ create trigger drawings_limit
 
 -- =====================================================================
 -- Chat extras: Delivered/Read, unread numbers, Mute, editing messages,
--- and "typing…". (The same as supabase-update-4-chat-extras.sql)
+-- and "typing…". (The same as supabase/updates/update-4-chat-extras.sql)
 -- =====================================================================
 -- When each person last received the chat's messages (for "Delivered"),
 -- and whether they muted it
@@ -1041,7 +1041,7 @@ grant execute on function mark_delivered(uuid), set_muted(uuid, boolean),
 
 -- =====================================================================
 -- Green (online) and grey (offline) dots. Only friends can see them.
--- (The same as supabase-update-5-online.sql)
+-- (The same as supabase/updates/update-5-online.sql)
 -- =====================================================================
 alter table profiles add column if not exists last_seen timestamptz;
 
@@ -1131,7 +1131,7 @@ grant execute on function i_am_online(), i_am_offline(), friend_online(uuid), my
 
 -- =====================================================================
 -- Each person can be in up to 10 chats (1-to-1 and groups together).
--- (The same as supabase-update-6-chat-limit.sql)
+-- (The same as supabase/updates/update-6-chat-limit.sql)
 -- =====================================================================
 -- Checked every time someone is put in a chat (a new 1-to-1 chat, a new
 -- group, or being added to a group)
@@ -1157,7 +1157,7 @@ create trigger chat_members_limit
 
 -- =====================================================================
 -- Comments on drawings, and version history (the last 10 versions).
--- (The same as supabase-update-7-comments-history.sql)
+-- (The same as supabase/updates/update-7-comments-history.sql)
 -- =====================================================================
 -- ----- Comments: a note pinned to a spot on a drawing -----
 -- Only people who can edit the drawing (the owner, and friends it's shared

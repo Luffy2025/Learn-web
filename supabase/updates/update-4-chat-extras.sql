@@ -6,7 +6,7 @@
 --   * "Alex is typing…" (a private live channel for each chat)
 -- =====================================================================
 -- Run this ONCE in Supabase: SQL Editor -> New query -> paste -> Run.
--- It does NOT delete anything. (It's already part of supabase-setup.sql,
+-- It does NOT delete anything. (It's already part of supabase/setup.sql,
 -- so new projects don't need it.) Running it twice is safe.
 -- =====================================================================
 

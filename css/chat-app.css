@@ -1,0 +1,11 @@
+/* Sunrise Chat, the full-screen chat app */
+
+/* A full screen has room for a wider list of chats */
+#chatAppBody #chatListBox {
+  width: 300px !important;
+}
+@media (max-width: 700px) {
+  #chatAppBody #chatListBox {
+    width: 120px !important;
+  }
+}

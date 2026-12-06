@@ -1,0 +1,1723 @@
+// People (names, nicknames, pictures), friends and chat
+
+// ===== People: names, nicknames and profile pictures =====
+const people = {}; // everyone we know about: id → { username, display_name, avatar }
+let peopleCheckedAt = 0; // when their pictures were last checked
+let nicknames = {}; // your private names for people: id → "nickname"
+
+// Get names and pictures for anyone we don't know yet.
+// (Every 5 minutes, check everyone again, in case they changed)
+async function learnPeople(ids) {
+  const stale = Date.now() - peopleCheckedAt > 5 * 60 * 1000;
+  const wanted = Array.from(new Set(ids)).filter(function (id) {
+    return id && (stale || !people[id]);
+  });
+  if (wanted.length === 0) return;
+  if (stale) peopleCheckedAt = Date.now();
+  try {
+    for (const person of await Server.profiles(wanted))
+      people[person.id] = person;
+  } catch (problem) {
+    // Not important enough to show a message: names still show
+  }
+}
+
+// Who's online: id → true (green) or false (grey). Only friends are
+// in here; the server doesn't tell anyone else
+const onlineNow = {};
+
+// A profile picture with a green (online) or grey (offline) dot
+function avatarWithDot(id, size) {
+  const picture = avatarElement(id, size);
+  if (onlineNow[id] === undefined) return picture; // not a friend: no dot
+  const holder = document.createElement("span");
+  holder.style.cssText =
+    "position: relative; display: inline-flex; flex-shrink: 0; vertical-align: middle";
+  holder.appendChild(picture);
+  const dot = document.createElement("span");
+  const dotSize = Math.max(8, Math.round(size * 0.38));
+  dot.className = "onlineDot";
+  dot.dataset.online = onlineNow[id] ? "yes" : "no";
+  dot.title = onlineNow[id] ? "Online" : "Offline";
+  dot.style.cssText =
+    "position: absolute; right: -1px; bottom: -1px; width: " +
+    dotSize +
+    "px; height: " +
+    dotSize +
+    "px; border-radius: 50%; border: 2px solid white; box-sizing: border-box; background: " +
+    (onlineNow[id] ? "#2ecc40" : "#9e9e9e");
+  holder.appendChild(dot);
+  return holder;
+}
+
+// Tell the server "I'm here" now, and every minute while Sunrise is
+// showing (so friends see a green dot)
+let onlineTimer = null;
+function startOnline() {
+  stopOnline();
+  imHere();
+  onlineTimer = setInterval(imHere, 60000);
+}
+function stopOnline() {
+  clearInterval(onlineTimer);
+  onlineTimer = null;
+}
+function imHere() {
+  if (currentUser === null || document.visibilityState !== "visible") return;
+  Server.iAmOnline().catch(function () {});
+}
+document.addEventListener("visibilitychange", imHere);
+// Closing Sunrise: say "I'm leaving" (if there's time before it closes)
+window.addEventListener("pagehide", function () {
+  if (currentUser !== null) Server.iAmOffline().catch(function () {});
+});
+
+// The name to show for someone: your nickname for them, or their name
+function nameOf(id, fallback) {
+  if (nicknames[id]) return nicknames[id];
+  if (people[id]) return people[id].display_name;
+  return fallback || "Someone";
+}
+
+// A round profile picture. No picture? Their first letter on a colour
+// (the same colour every time for the same person)
+function avatarElement(id, size) {
+  const person = people[id];
+  const picture = person && person.avatar;
+  let element;
+  if (picture && picture.startsWith("data:image/")) {
+    element = document.createElement("img");
+    element.src = picture;
+    element.alt = "";
+    element.style.objectFit = "cover";
+  } else {
+    element = document.createElement("span");
+    const name = (person && person.display_name) || "?";
+    element.textContent = name[0].toUpperCase();
+    let number = 0;
+    for (const letter of (person && person.username) || name)
+      number = (number * 31 + letter.charCodeAt(0)) % 360;
+    element.style.background = "hsl(" + number + ", 55%, 55%)";
+    element.style.color = "white";
+    element.style.display = "inline-flex";
+    element.style.alignItems = "center";
+    element.style.justifyContent = "center";
+    element.style.fontWeight = "bold";
+    element.style.fontSize = Math.round(size * 0.5) + "px";
+    element.style.fontFamily = "Arial";
+  }
+  element.style.width = size + "px";
+  element.style.height = size + "px";
+  element.style.borderRadius = "50%";
+  element.style.flexShrink = "0";
+  element.style.verticalAlign = "middle";
+  return element;
+}
+
+// ===== Friends and chat (the bottom panel) =====
+let friends = []; // your friends and friend requests, from the server
+let blocked = []; // people you blocked
+let chats = []; // your chats, newest first
+let openChatId = null; // the chat showing on the right
+let shownMessages = new Set(); // ids of the messages showing, so none show twice
+let stopListening = null; // stops the live updates
+let checkTimer = null; // checks for news every 30 seconds, just in case
+let chatHeaderKey = ""; // what the chat's top line shows, to only redraw it when it changes
+const soonTimers = {};
+
+// Phones: a thinner chat list, so there's room for the messages
+if (window.innerWidth < 700)
+  document.getElementById("chatListBox").style.width = "110px";
+
+async function startChat() {
+  stopChat();
+  showChatTab("chats");
+  try {
+    nicknames = await Server.myNicknames();
+  } catch (problem) {
+    nicknames = {};
+  }
+  startOnline();
+  refreshFriends();
+  refreshChats().then(cleanOldChatFiles);
+  stopListening = Server.listen({
+    message: onNewMessage,
+    unsent: onUnsentMessage,
+    edited: applyEdit,
+    friendship: function () {
+      soon(refreshFriends);
+    },
+    chatMember: function () {
+      soon(refreshChats);
+    },
+    share: function () {
+      soon(refreshInbox);
+    },
+    status: function (status) {
+      setChatStatus(
+        status === "CHANNEL_ERROR" || status === "TIMED_OUT"
+          ? "Live updates paused. Checking every 30 seconds."
+          : "",
+        true,
+      );
+    },
+  });
+  // Live updates can stop (like when a phone sleeps), so also check
+  // every 30 seconds while the page is showing
+  checkTimer = setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    refreshFriends();
+    refreshChats();
+    if (currentScreen === "home") refreshInbox();
+  }, 30000);
+}
+
+function stopChat() {
+  stopOnline();
+  for (const id in onlineNow) delete onlineNow[id];
+  if (stopListening) stopListening();
+  stopListening = null;
+  leaveChatChannel();
+  closeMenu();
+  stopEditing();
+  clearInterval(checkTimer);
+  friends = [];
+  blocked = [];
+  chats = [];
+  nicknames = {};
+  openChatId = null;
+  chatHeaderKey = "";
+  document.getElementById("chatList").innerHTML = "";
+  document.getElementById("friendList").innerHTML = "";
+  document.getElementById("messageList").innerHTML = "";
+  document.getElementById("chatsBadge").textContent = "";
+  document.getElementById("friendsBadge").textContent = "";
+  document.getElementById("messageForm").style.display = "none";
+  const header = document.getElementById("chatHeader");
+  header.textContent = "Log in to chat with your friends.";
+  header.style.color = "#777";
+}
+
+// Messages are deleted after 7 days (the server does that). Their
+// photos and videos are deleted here, because the server isn't allowed
+// to delete stored files. Once a day is enough. (The server only lets
+// you delete your own files, or every file in a chat you could delete)
+async function cleanOldChatFiles() {
+  const last = Number(localStorage.getItem("drawlab.filesCleaned") || 0);
+  if (Date.now() - last < 24 * 60 * 60 * 1000) return;
+  localStorage.setItem("drawlab.filesCleaned", String(Date.now()));
+  for (const chat of chats) {
+    try {
+      await Server.removeChatFiles(await Server.oldChatFiles(chat.id));
+    } catch (problem) {
+      // Try again tomorrow
+    }
+  }
+  forgetOldSavedFiles(); // and the copies kept in this browser
+}
+
+// ----- Photos and videos kept in this browser -----
+// The server deletes a chat photo or video once everyone in the chat
+// has it. So each browser keeps its own copy, in its built-in
+// database (IndexedDB), like the old accounts used to.
+let savedFiles = null; // the database, once it's open
+function openSavedFiles() {
+  if (savedFiles) return savedFiles;
+  savedFiles = new Promise(function (resolve, reject) {
+    const request = indexedDB.open("drawlab-files", 1);
+    request.onupgradeneeded = function () {
+      request.result.createObjectStore("files", { keyPath: "path" });
+    };
+    request.onsuccess = function () {
+      resolve(request.result);
+    };
+    request.onerror = function () {
+      reject(request.error);
+    };
+  });
+  return savedFiles;
+}
+// Do something with the store of saved files, and wait for the answer
+async function savedFilesAsk(mode, ask) {
+  const db = await openSavedFiles();
+  return new Promise(function (resolve, reject) {
+    const request = ask(db.transaction("files", mode).objectStore("files"));
+    request.onsuccess = function () {
+      resolve(request.result);
+    };
+    request.onerror = function () {
+      reject(request.error);
+    };
+  });
+}
+// Each account keeps its own copies (two accounts in one browser
+// shouldn't share them, or the server never hears you got the file)
+function savedName(path) {
+  return currentUser.id + "/" + path;
+}
+async function keepFile(path, file) {
+  try {
+    await savedFilesAsk("readwrite", function (store) {
+      return store.put({ path: savedName(path), file, savedAt: Date.now() });
+    });
+  } catch (problem) {
+    // No room, or a private window: it just won't be kept
+  }
+}
+async function keptFile(path) {
+  try {
+    const saved = await savedFilesAsk("readonly", function (store) {
+      return store.get(savedName(path));
+    });
+    return saved ? saved.file : null;
+  } catch (problem) {
+    return null;
+  }
+}
+async function forgetFile(path) {
+  try {
+    await savedFilesAsk("readwrite", function (store) {
+      return store.delete(savedName(path));
+    });
+  } catch (problem) {
+    // nothing to do
+  }
+}
+// Messages are deleted after 7 days, so their files aren't needed
+async function forgetOldSavedFiles() {
+  try {
+    const all = await savedFilesAsk("readonly", function (store) {
+      return store.getAll();
+    });
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    for (const saved of all) {
+      if (saved.savedAt < weekAgo)
+        await savedFilesAsk("readwrite", function (store) {
+          return store.delete(saved.path);
+        });
+    }
+  } catch (problem) {
+    // nothing to do
+  }
+}
+
+// Do something in a moment, once (lots of news at once = one refresh)
+function soon(what) {
+  clearTimeout(soonTimers[what.name]);
+  soonTimers[what.name] = setTimeout(what, 300);
+}
+
+// The grey note in the top right of the chat panel
+let chatStatusTimer = null;
+function setChatStatus(text, stay) {
+  document.getElementById("chatStatus").textContent = text;
+  clearTimeout(chatStatusTimer);
+  if (text && !stay)
+    chatStatusTimer = setTimeout(function () {
+      document.getElementById("chatStatus").textContent = "";
+    }, 6000);
+}
+
+function showChatTab(name) {
+  document.getElementById("chatsView").style.display =
+    name === "chats" ? "flex" : "none";
+  document.getElementById("friendsView").style.display =
+    name === "friends" ? "block" : "none";
+  document.getElementById("chatsTab").style.fontWeight =
+    name === "chats" ? "bold" : "normal";
+  document.getElementById("friendsTab").style.fontWeight =
+    name === "friends" ? "bold" : "normal";
+}
+
+// The "muted" bell (with a line through it)
+function mutedIcon() {
+  const bell = iconElement("bell-off");
+  bell.setAttribute("aria-label", "Muted");
+  bell.style.color = "var(--sr-muted)";
+  return bell;
+}
+
+// A small button, for the friend and chat lists
+function smallButton(label, action, red, iconName) {
+  const button = document.createElement("button");
+  setIconLabel(button, iconName, label);
+  button.style.marginLeft = "6px";
+  if (red) button.style.color = "#cc0000";
+  button.addEventListener("click", action);
+  return button;
+}
+
+// Do something on the server, show any problem, then refresh the lists
+async function friendJob(job) {
+  try {
+    await job();
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+  }
+  refreshFriends();
+  refreshChats();
+}
+
+// ----- The ⋮ menu: a small panel of options next to a button -----
+let openMenuBox = null;
+function closeMenu() {
+  if (openMenuBox) openMenuBox.remove();
+  openMenuBox = null;
+}
+// items = [{ label, action, red }]
+function showMenu(anchor, items) {
+  closeMenu();
+  const box = document.createElement("div");
+  box.className = "popMenu";
+  for (const item of items) {
+    const button = document.createElement("button");
+    setIconLabel(button, item.icon, item.label);
+    if (item.red) button.style.color = "#cc0000";
+    button.addEventListener("click", function () {
+      closeMenu();
+      item.action();
+    });
+    box.appendChild(button);
+  }
+  document.body.appendChild(box);
+  openMenuBox = box;
+  // Next to the button: on its right, or on its left if there's no room
+  const spot = anchor.getBoundingClientRect();
+  let left = spot.right + 4;
+  if (left + box.offsetWidth > window.innerWidth - 4)
+    left = Math.max(4, spot.left - box.offsetWidth - 4);
+  let top = spot.top;
+  if (top + box.offsetHeight > window.innerHeight - 4)
+    top = Math.max(4, window.innerHeight - box.offsetHeight - 4);
+  box.style.left = left + "px";
+  box.style.top = top + "px";
+}
+// Clicking anywhere else, or Escape, closes it
+document.addEventListener(
+  "pointerdown",
+  function (event) {
+    if (openMenuBox && !openMenuBox.contains(event.target)) closeMenu();
+  },
+  true,
+);
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeMenu();
+});
+
+// A ⋮ button. getItems() makes the list when it's pressed (so it's
+// always up to date)
+function dotsButton(getItems) {
+  const button = document.createElement("button");
+  button.className = "dotsButton";
+  setIconLabel(button, "ellipsis-vertical");
+  button.title = "More options";
+  button.addEventListener("click", function (event) {
+    event.stopPropagation(); // don't open the chat behind it
+    if (openMenuBox) {
+      closeMenu();
+      return;
+    }
+    showMenu(button, getItems());
+  });
+  // (pressing it while a menu is open shouldn't close-then-reopen)
+  button.addEventListener("pointerdown", function (event) {
+    event.stopPropagation();
+  });
+  return button;
+}
+
+// The 1-to-1 chat with someone (if there is one yet)
+function directChatWith(id) {
+  return chats.find(function (c) {
+    return (
+      !c.is_group &&
+      c.members.some(function (m) {
+        return m.id === id;
+      })
+    );
+  });
+}
+
+// Mute or unmute a chat (no red number when it's muted)
+async function setChatMuted(chatId, mute) {
+  try {
+    await Server.setMuted(chatId, mute);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+  }
+  await refreshChats();
+}
+// Mute a friend = mute your 1-to-1 chat with them (making it if needed)
+async function toggleMuteFriend(id) {
+  let chat = directChatWith(id);
+  try {
+    if (!chat) {
+      await Server.startDirectChat(id);
+      await refreshChats();
+      chat = directChatWith(id);
+    }
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  if (chat) setChatMuted(chat.id, !chat.muted);
+}
+
+// The options for a friend
+function friendMenuItems(id) {
+  const chat = directChatWith(id);
+  return [
+    { icon: "message-circle", label: "Message", action: function () { messageFriend(id); } },
+    { icon: "pencil", label: "Nickname", action: function () { editNickname(id); } },
+    {
+      icon: chat && chat.muted ? "bell" : "bell-off",
+      label: chat && chat.muted ? "Unmute" : "Mute",
+      action: function () { toggleMuteFriend(id); },
+    },
+    { icon: "user-minus", label: "Unfriend", red: true, action: function () { unfriend(id); } },
+    { icon: "ban", label: "Block", red: true, action: function () { block(id); } },
+  ];
+}
+
+// The options for a chat (in the chat list and at the top of the chat)
+function chatMenuItems(chat) {
+  const mute = {
+    icon: chat.muted ? "bell" : "bell-off",
+    label: chat.muted ? "Unmute" : "Mute",
+    action: function () { setChatMuted(chat.id, !chat.muted); },
+  };
+  if (chat.is_group) {
+    const items = [
+      mute,
+      { icon: "log-out", label: "Leave group", red: true, action: function () { leaveGroup(chat); } },
+    ];
+    // Only the person who made the group can delete it
+    if (chat.created_by === currentUser.id)
+      items.push({
+        icon: "trash-2",
+        label: "Delete group",
+        red: true,
+        action: function () { deleteWholeChat(chat); },
+      });
+    return items;
+  }
+  const other = otherPerson(chat);
+  let items = [mute];
+  if (other && isFriend(other.id))
+    items = friendMenuItems(other.id).filter(function (item) {
+      return item.icon !== "message-circle"; // you're already in the chat
+    });
+  items.push({
+    icon: "trash-2",
+    label: "Delete chat",
+    red: true,
+    action: function () { deleteWholeChat(chat); },
+  });
+  return items;
+}
+
+// ----- Things you can do to a person -----
+function isFriend(id) {
+  return friends.some(function (f) {
+    return f.id === id && f.state === "friends";
+  });
+}
+async function editNickname(id) {
+  const typed = prompt(
+    "Your own name for " +
+      nameOf(id) +
+      " (only you see it). Leave it empty to use their real name:",
+    nicknames[id] || "",
+  );
+  if (typed === null) return; // Cancel
+  const nickname = typed.trim().slice(0, 30);
+  try {
+    await Server.setNickname(id, nickname === "" ? null : nickname);
+    if (nickname === "") delete nicknames[id];
+    else nicknames[id] = nickname;
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+  }
+  chatHeaderKey = ""; // redraw the chat's top line too
+  refreshFriends();
+  renderChatList();
+  renderChatHeader();
+}
+function unfriend(id) {
+  if (
+    confirm(
+      "Unfriend " +
+        nameOf(id) +
+        "? You won't be able to message each other any more.",
+    )
+  )
+    friendJob(function () {
+      return Server.removeFriend(id);
+    });
+}
+function block(id) {
+  if (
+    confirm(
+      "Block " +
+        nameOf(id) +
+        "? You stop being friends, and they can't message you or send you friend requests. They won't be told.",
+    )
+  )
+    friendJob(function () {
+      return Server.blockUser(id);
+    });
+}
+
+// ----- Friends tab -----
+async function refreshFriends() {
+  if (currentUser === null) return;
+  try {
+    friends = await Server.myFriends();
+    blocked = await Server.myBlocked();
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  await learnPeople(
+    friends.map(function (f) {
+      return f.id;
+    }),
+  );
+  for (const f of friends) {
+    if (f.state === "friends") onlineNow[f.id] = Boolean(f.online);
+    else delete onlineNow[f.id];
+  }
+  const incoming = friends.filter(function (f) {
+    return f.state === "incoming";
+  });
+  document.getElementById("friendsBadge").textContent =
+    incoming.length || "";
+
+  const list = document.getElementById("friendList");
+  list.innerHTML = "";
+  const groups = [
+    ["incoming", "Friend requests"],
+    ["friends", "Your friends"],
+    ["outgoing", "Waiting for them to accept"],
+  ];
+  for (const [state, heading] of groups) {
+    const group = friends.filter(function (f) {
+      return f.state === state;
+    });
+    if (group.length === 0) continue;
+    list.appendChild(sectionTitle(heading));
+    for (const person of group) list.appendChild(friendRow(person));
+  }
+  if (blocked.length > 0) {
+    list.appendChild(sectionTitle("Blocked"));
+    for (const person of blocked) {
+      const row = personLine(person.id, person.display_name, person.username);
+      row.appendChild(
+        smallButton("Unblock", function () {
+          friendJob(function () {
+            return Server.unblockUser(person.id);
+          });
+        }),
+      );
+      list.appendChild(row);
+    }
+  }
+  if (friends.length === 0 && blocked.length === 0)
+    list.textContent =
+      "No friends yet. Type a friend's username above to send them a friend request.";
+  renderChatHeader(); // the "Add a friend" list there might change
+}
+
+function sectionTitle(text) {
+  const title = document.createElement("div");
+  title.textContent = text;
+  title.style.cssText = "font-weight: bold; margin: 8px 0 2px 0";
+  return title;
+}
+
+// A person's picture, name (or nickname) and @username
+function personLine(id, displayName, username) {
+  const row = document.createElement("div");
+  row.style.cssText =
+    "display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 0";
+  row.appendChild(avatarWithDot(id, 22));
+  const name = document.createElement("span");
+  name.textContent = nameOf(id, displayName);
+  row.appendChild(name);
+  const at = document.createElement("span");
+  at.textContent = "@" + username;
+  at.style.color = "#777";
+  row.appendChild(at);
+  return row;
+}
+
+// One person in the Friends tab, with their buttons
+function friendRow(person) {
+  const row = personLine(person.id, person.display_name, person.username);
+  if (person.state === "incoming") {
+    row.appendChild(
+      smallButton(
+        "Accept",
+        function () {
+          friendJob(function () {
+            return Server.acceptFriend(person.id);
+          });
+        },
+        false,
+        "check",
+      ),
+    );
+    row.appendChild(
+      smallButton("Decline", function () {
+        friendJob(function () {
+          return Server.removeFriend(person.id);
+        });
+      }),
+    );
+    row.appendChild(
+      smallButton(
+        "Block",
+        function () {
+          block(person.id);
+        },
+        true,
+        "ban",
+      ),
+    );
+  } else if (person.state === "friends") {
+    const chat = directChatWith(person.id);
+    if (chat && chat.muted) row.appendChild(mutedIcon());
+    row.appendChild(
+      dotsButton(function () {
+        return friendMenuItems(person.id);
+      }),
+    );
+  } else {
+    row.appendChild(
+      smallButton("Cancel request", function () {
+        friendJob(function () {
+          return Server.removeFriend(person.id);
+        });
+      }),
+    );
+  }
+  return row;
+}
+
+async function messageFriend(id) {
+  // No chat with them yet, and you already have 10? Say so
+  if (!directChatWith(id) && tooManyChats()) return;
+  try {
+    const chatId = await Server.startDirectChat(id);
+    await refreshChats();
+    showChatTab("chats");
+    openChat(chatId);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+  }
+}
+
+// Add a friend: send a request by username
+document
+  .getElementById("addFriendForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const box = document.getElementById("friendName");
+    const message = document.getElementById("friendMessage");
+    const name = box.value.trim();
+    if (name === "") return;
+    let result;
+    try {
+      result = await Server.sendFriendRequest(name);
+    } catch (problem) {
+      message.textContent = friendlyError(problem);
+      return;
+    }
+    message.textContent = {
+      sent: "Request sent! " + name + " will see it in their Friends tab.",
+      accepted: "You're now friends with " + name + "!",
+      already:
+        "You've already asked " + name + ", or you're already friends.",
+      "not-found": "Nobody has the username " + name + ".",
+      yourself: "That's you!",
+      blocked: "You blocked " + name + ". Unblock them first (below).",
+      "too-many": "You've sent lots of requests. Try again later.",
+    }[result];
+    if (result === "sent" || result === "accepted") box.value = "";
+    refreshFriends();
+  });
+
+// ----- Chats tab -----
+// The other person in a 1-to-1 chat
+function otherPerson(chat) {
+  return (chat.members || []).find(function (m) {
+    return m.id !== currentUser.id;
+  });
+}
+function chatTitle(chat) {
+  if (chat.is_group) return chat.name;
+  const other = otherPerson(chat);
+  return other ? nameOf(other.id, other.display_name) : "(nobody)";
+}
+
+// How many messages you haven't read (none for the open chat)
+function unreadCount(chat) {
+  if (chat.id === openChatId) return 0;
+  return Number(chat.unread_count) || 0;
+}
+
+// What the last message was, in a few words
+function lastMessageText(chat) {
+  if (chat.last_at === null) return "No messages yet";
+  const what =
+    chat.last_body ||
+    (chat.last_kind === "video" ? "Video" : "Photo");
+  return (chat.last_sender === currentUser.id ? "You: " : "") + what;
+}
+
+async function refreshChats() {
+  if (currentUser === null) return;
+  try {
+    chats = await Server.myChats();
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  const ids = [];
+  for (const chat of chats)
+    for (const member of chat.members || []) {
+      ids.push(member.id);
+      if (member.id !== currentUser.id && typeof member.online === "boolean")
+        onlineNow[member.id] = member.online;
+    }
+  await learnPeople(ids);
+  // Left the open chat, or it was deleted? Close it
+  if (
+    openChatId !== null &&
+    !chats.some(function (c) {
+      return c.id === openChatId;
+    })
+  ) {
+    openChatId = null;
+    document.getElementById("messageList").innerHTML = "";
+  }
+  // New messages this device hasn't said it got yet? Say so now
+  // (that's what makes "Delivered" show for the sender)
+  for (const chat of chats) {
+    if (
+      chat.last_at !== null &&
+      chat.last_sender !== currentUser.id &&
+      new Date(chat.last_at) > new Date(chat.last_delivered_at)
+    ) {
+      chat.last_delivered_at = new Date().toISOString();
+      Server.markDelivered(chat.id).catch(function () {});
+    }
+  }
+  renderChatList();
+  renderChatHeader();
+  updateMessageMeta();
+}
+
+// You can be in up to 10 chats (the server checks this too)
+const mostChats = 10;
+function tooManyChats() {
+  if (chats.length < mostChats) return false;
+  setChatStatus(
+    "You can have up to " + mostChats + " chats. Delete or leave one first.",
+  );
+  return true;
+}
+
+function renderChatList() {
+  const count = document.getElementById("chatCount");
+  count.textContent = chats.length + " of " + mostChats + " chats";
+  count.style.color = chats.length >= mostChats ? "#cc0000" : "#777";
+  const list = document.getElementById("chatList");
+  list.innerHTML = "";
+  let unread = 0;
+  for (const chat of chats) {
+    const row = document.createElement("div");
+    row.className = "chatRow";
+    row.style.display = "flex";
+    row.style.gap = "6px";
+    row.style.alignItems = "center";
+    if (chat.id === openChatId) row.style.background = "#ffe6d8";
+    const other = otherPerson(chat);
+    if (!chat.is_group && other) row.appendChild(avatarWithDot(other.id, 26));
+    const words = document.createElement("div");
+    words.style.cssText = "min-width: 0; flex: 1";
+    const title = document.createElement("div");
+    title.style.cssText = "overflow: hidden; text-overflow: ellipsis";
+    setIconLabel(title, chat.is_group ? "users" : null, chatTitle(chat));
+    if (chat.muted) title.append(" ", mutedIcon());
+    const count = unreadCount(chat);
+    if (count > 0 && !chat.muted) {
+      unread += count;
+      title.style.fontWeight = "bold";
+    }
+    words.appendChild(title);
+    // The last message, small and grey
+    const last = document.createElement("div");
+    last.style.cssText =
+      "color: #777; font-size: 12px; overflow: hidden; text-overflow: ellipsis";
+    last.textContent = lastMessageText(chat);
+    words.appendChild(last);
+    row.appendChild(words);
+    // The red circle (muted chats never get one)
+    if (count > 0 && !chat.muted) {
+      const circle = document.createElement("span");
+      circle.className = "unreadCount";
+      circle.textContent = count > 99 ? "99+" : String(count);
+      row.appendChild(circle);
+    }
+    row.appendChild(
+      dotsButton(function () {
+        return chatMenuItems(chat);
+      }),
+    );
+    row.addEventListener("click", function () {
+      openChat(chat.id);
+    });
+    list.appendChild(row);
+  }
+  if (chats.length === 0)
+    list.innerHTML =
+      '<div style="padding: 8px; color: #777">No chats yet.</div>';
+  document.getElementById("chatsBadge").textContent =
+    unread > 99 ? "99+" : unread || "";
+}
+
+// The open chat's top line: its name, who's in it, and buttons
+function renderChatHeader() {
+  if (currentUser === null) return;
+  const header = document.getElementById("chatHeader");
+  const form = document.getElementById("messageForm");
+  const chat = chats.find(function (c) {
+    return c.id === openChatId;
+  });
+  const other = chat && !chat.is_group ? otherPerson(chat) : null;
+  const isBlocked =
+    other &&
+    blocked.some(function (b) {
+      return b.id === other.id;
+    });
+  // 1-to-1 chats only work while you're friends
+  const canSend = chat && (chat.is_group || (other && isFriend(other.id)));
+  form.style.display = canSend ? "flex" : "none";
+  // Friends who could be added to this group
+  const canAdd =
+    !chat || !chat.is_group
+      ? []
+      : friends.filter(function (f) {
+          return (
+            f.state === "friends" &&
+            !chat.members.some(function (m) {
+              return m.id === f.id;
+            })
+          );
+        });
+  // Nothing changed? Leave it alone (so an open list doesn't snap shut)
+  const key = JSON.stringify([
+    chat && chat.id,
+    chat && chat.muted,
+    other && onlineNow[other.id],
+    chat &&
+      chat.members.map(function (m) {
+        return m.id;
+      }),
+    canAdd,
+    canSend,
+    isBlocked,
+    nicknames,
+  ]);
+  if (key === chatHeaderKey) return;
+  chatHeaderKey = key;
+  header.innerHTML = "";
+
+  if (!chat) {
+    header.textContent =
+      "Pick a chat on the left, or go to Friends and press Message.";
+    header.style.color = "#777";
+    return;
+  }
+  header.style.color = "";
+  if (other) header.appendChild(avatarWithDot(other.id, 24));
+  const title = document.createElement("b");
+  title.textContent = chatTitle(chat);
+  header.appendChild(title);
+
+  if (chat.muted) header.appendChild(mutedIcon());
+  if (!chat.is_group) {
+    if (!(other && isFriend(other.id))) {
+      const note = document.createElement("span");
+      note.style.cssText = "color: #777; font-size: 12px";
+      note.textContent = isBlocked
+        ? "You blocked them, so you can't send messages here."
+        : "You're not friends any more, so you can't send messages here.";
+      header.appendChild(note);
+    }
+    const dots = dotsButton(function () {
+      return chatMenuItems(chat);
+    });
+    dots.style.marginLeft = "auto";
+    header.appendChild(dots);
+    return;
+  }
+
+  // Groups: who's in it, add a friend, leave, delete
+  const who = document.createElement("span");
+  who.style.cssText = "color: #777; font-size: 12px";
+  who.textContent =
+    "(" +
+    chat.members
+      .map(function (m) {
+        return m.id === currentUser.id
+          ? "you"
+          : nameOf(m.id, m.display_name);
+      })
+      .join(", ") +
+    ")";
+  header.appendChild(who);
+
+  if (canAdd.length > 0) {
+    const add = document.createElement("select");
+    const first = document.createElement("option");
+    first.textContent = "Add a friend…";
+    first.value = "";
+    add.appendChild(first);
+    for (const f of canAdd) {
+      const option = document.createElement("option");
+      option.value = f.id;
+      option.textContent = nameOf(f.id, f.display_name);
+      add.appendChild(option);
+    }
+    add.addEventListener("change", async function () {
+      if (add.value === "") return;
+      try {
+        await Server.addToGroup(chat.id, add.value);
+      } catch (problem) {
+        setChatStatus(friendlyError(problem));
+      }
+      refreshChats();
+    });
+    header.appendChild(add);
+  }
+  const dots = dotsButton(function () {
+    return chatMenuItems(chat);
+  });
+  dots.style.marginLeft = "auto";
+  header.appendChild(dots);
+}
+
+// Close the open chat (it was left or deleted)
+function closeOpenChat() {
+  openChatId = null;
+  leaveChatChannel();
+  stopEditing();
+  document.getElementById("messageList").innerHTML = "";
+  refreshChats();
+}
+
+// Delete a chat with everything in it: its photos and videos first,
+// then the chat (the database deletes its messages with it)
+async function deleteWholeChat(chat) {
+  const what = chat.is_group ? "group" : "chat";
+  if (
+    !confirm(
+      "Delete this " +
+        what +
+        " and all its messages, photos and videos, for everyone in it? This can't be undone.",
+    )
+  )
+    return;
+  try {
+    await Server.removeChatFiles(await Server.chatFiles(chat.id));
+    await Server.deleteChat(chat.id);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  closeOpenChat();
+}
+
+// Leave a group. The last one out deletes it (and everything in it)
+async function leaveGroup(chat) {
+  const last = chat.members.length === 1;
+  if (
+    !confirm(
+      last
+        ? 'You\'re the last one in "' +
+            chat.name +
+            '". Leaving deletes the group and all its messages. Leave?'
+        : 'Leave "' + chat.name + '"?',
+    )
+  )
+    return;
+  try {
+    if (last) await Server.removeChatFiles(await Server.chatFiles(chat.id));
+    await Server.leaveGroup(chat.id);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  closeOpenChat();
+}
+
+async function openChat(chatId) {
+  if (openChatId !== chatId) stopEditing();
+  openChatId = chatId;
+  shownMessages = new Set();
+  joinChatChannel(chatId);
+  const list = document.getElementById("messageList");
+  list.innerHTML = "";
+  // A reminder at the top of every chat
+  const note = document.createElement("div");
+  setIconLabel(note, "clock", "Messages are deleted after 7 days.");
+  note.style.cssText =
+    "align-self: center; color: #999; font-size: 11px; margin: 2px 0 6px 0";
+  list.appendChild(note);
+  renderChatList();
+  renderChatHeader();
+  let messages;
+  try {
+    messages = await Server.messages(chatId);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  if (openChatId !== chatId) return; // picked another chat while waiting
+  for (const message of messages) showMessage(message);
+  list.scrollTop = list.scrollHeight; // show the newest
+  markRead(chatId);
+  if (!touchScreen) document.getElementById("messageInput").focus();
+}
+
+async function markRead(chatId) {
+  try {
+    await Server.markRead(chatId);
+  } catch (problem) {
+    return; // not important enough to show a message
+  }
+  const chat = chats.find(function (c) {
+    return c.id === chatId;
+  });
+  if (chat) chat.last_read_at = new Date().toISOString();
+}
+
+// A photo or video in a message
+function mediaElement(message) {
+  const holder = document.createElement("div");
+  holder.textContent =
+    message.file_kind === "video" ? "Loading video…" : "Loading photo…";
+  holder.style.cssText =
+    "font-size: 12px; color: #777; padding: 4px 0; max-width: 260px";
+  const mine = message.sender === currentUser.id;
+  getChatFile(message, mine).then(
+    function (address) {
+      let media;
+      if (message.file_kind === "video") {
+        media = document.createElement("video");
+        media.controls = true;
+        media.preload = "metadata";
+        media.playsInline = true;
+      } else {
+        media = document.createElement("img");
+        media.alt = "Photo";
+        media.style.cursor = "zoom-in";
+        media.title = "Open it full size";
+        media.addEventListener("click", function () {
+          window.open(address, "_blank", "noopener");
+        });
+      }
+      media.src = address;
+      media.style.display = "block";
+      media.style.maxWidth = "100%";
+      media.style.maxHeight = "220px";
+      media.style.borderRadius = "8px";
+      holder.textContent = "";
+      holder.appendChild(media);
+    },
+    function () {
+      holder.textContent =
+        (message.file_kind === "video" ? "Video" : "Photo") +
+        " no longer available (it was only kept on the device that received it).";
+    },
+  );
+  return holder;
+}
+
+// The photo or video for a message, as an address the page can show.
+// Uses the copy saved in this browser if there is one. Otherwise it
+// downloads it, saves a copy, and tells the server you've got it.
+// When everyone has it, it's deleted from the server.
+async function getChatFile(message, mine) {
+  const path = message.file_path;
+  let file = await keptFile(path);
+  if (!file) {
+    file = await Server.downloadChatFile(path);
+    await keepFile(path, file);
+    if (!mine) {
+      try {
+        if (await Server.fileReceived(message.id))
+          await Server.removeChatFiles([path]);
+      } catch (problem) {
+        // It'll be deleted after 7 days anyway
+      }
+    }
+  }
+  return URL.createObjectURL(file);
+}
+
+// Add one message to the open chat.
+// textContent (not innerHTML) means a message is only ever shown as
+// text, so nobody can send a message that runs code on your computer
+function showMessage(message) {
+  if (shownMessages.has(message.id)) return;
+  shownMessages.add(message.id);
+  const list = document.getElementById("messageList");
+  // Were you looking at the newest messages? Then keep showing them
+  const atBottom =
+    list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  const mine = message.sender === currentUser.id;
+  const chat = chats.find(function (c) {
+    return c.id === message.chat_id;
+  });
+
+  const holder = document.createElement("div");
+  holder.dataset.messageId = message.id;
+  holder.style.cssText =
+    "display: flex; flex-direction: column; align-items: " +
+    (mine ? "flex-end" : "flex-start");
+  // In groups, say who sent it (with their picture)
+  if (!mine && chat && chat.is_group) {
+    const from = document.createElement("div");
+    from.style.cssText =
+      "display: flex; align-items: center; gap: 4px; font-size: 11px; color: #777; margin-top: 4px";
+    from.appendChild(avatarElement(message.sender, 16));
+    from.appendChild(document.createTextNode(nameOf(message.sender)));
+    holder.appendChild(from);
+  }
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.style.background = mine
+    ? "linear-gradient(135deg, #ff7e5f, #ff9f43)"
+    : "#fff0e6";
+  bubble.style.color = mine ? "white" : "black";
+  bubble.title = new Date(message.created_at).toLocaleString();
+  if (message.file_path) {
+    filesOfMessages[message.id] = message.file_path;
+    bubble.appendChild(mediaElement(message));
+  }
+  if (message.body) {
+    const words = document.createElement("div");
+    words.className = "words";
+    words.textContent = message.body;
+    bubble.appendChild(words);
+  }
+  holder.appendChild(bubble);
+  // Small grey words under it: "Delivered", "Read", "Edited"
+  const meta = document.createElement("div");
+  meta.className = "metaLine";
+  holder.appendChild(meta);
+  holder.dataset.mine = mine ? "1" : "";
+  holder.dataset.time = message.created_at;
+  holder.dataset.edited = message.edited_at ? "1" : "";
+  shownMessageData[message.id] = message;
+  // Your own messages: hold down (or right-click) for Edit and Unsend
+  if (mine) addHoldMenu(bubble, message.id);
+  list.appendChild(holder);
+  delete typingPeople[message.sender]; // they've sent it
+  showTyping();
+  updateMessageMeta();
+  if (atBottom || mine) list.scrollTop = list.scrollHeight;
+}
+
+const shownMessageData = {}; // message id → the message (kept up to date)
+
+// The grey words under messages. Your newest message says Sent,
+// Delivered or Read (and "Edited" if you changed it). Any other
+// message that was changed says "Edited"
+function updateMessageMeta() {
+  const chat = chats.find(function (c) {
+    return c.id === openChatId;
+  });
+  const holders = Array.from(
+    document.querySelectorAll("#messageList [data-message-id]"),
+  );
+  const mine = holders.filter(function (h) {
+    return h.dataset.mine === "1";
+  });
+  const lastMine = mine[mine.length - 1];
+  for (const holder of holders) {
+    const parts = [];
+    if (holder === lastMine && chat) parts.push(deliveryStatus(chat, holder.dataset.time));
+    if (holder.dataset.edited === "1") parts.push("Edited");
+    holder.querySelector(".metaLine").textContent = parts.join(" · ");
+  }
+}
+
+// Has everyone else got / read a message sent at this time?
+function deliveryStatus(chat, time) {
+  const sent = new Date(time);
+  const others = chat.members.filter(function (m) {
+    return m.id !== currentUser.id;
+  });
+  if (others.length === 0) return "Sent";
+  const readBy = others.filter(function (m) {
+    return new Date(m.last_read_at) >= sent;
+  }).length;
+  if (readBy === others.length) return "Read";
+  if (chat.is_group && readBy > 0) return "Read by " + readBy;
+  const gotIt = others.every(function (m) {
+    return new Date(m.last_delivered_at) >= sent;
+  });
+  return gotIt ? "Delivered" : "Sent";
+}
+
+// Hold down on your message (or right-click it) to get Edit and Unsend
+function addHoldMenu(bubble, messageId) {
+  // Stop phones selecting the words or showing their own menu
+  bubble.style.userSelect = "none";
+  bubble.style.webkitUserSelect = "none";
+  bubble.style.webkitTouchCallout = "none";
+  bubble.style.cursor = "pointer";
+  let timer = null;
+  let startX = 0;
+  let startY = 0;
+  function open() {
+    const message = shownMessageData[messageId];
+    if (!message) return;
+    const items = [];
+    if (message.body)
+      items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
+    items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
+    showMenu(bubble, items);
+  }
+  bubble.addEventListener("pointerdown", function (event) {
+    startX = event.clientX;
+    startY = event.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(open, 500); // held for half a second
+  });
+  bubble.addEventListener("pointermove", function (event) {
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 8)
+      clearTimeout(timer); // it's a scroll, not a hold
+  });
+  for (const what of ["pointerup", "pointerleave", "pointercancel"])
+    bubble.addEventListener(what, function () {
+      clearTimeout(timer);
+    });
+  bubble.addEventListener("contextmenu", function (event) {
+    event.preventDefault(); // our menu instead of the browser's
+    open();
+  });
+}
+
+// ----- Editing a message -----
+let editingMessage = null; // the message being edited (or null)
+function startEditing(message) {
+  editingMessage = message;
+  const box = document.getElementById("messageInput");
+  box.value = message.body;
+  document.getElementById("editBar").style.display = "flex";
+  box.focus();
+  sendTyping();
+}
+function stopEditing() {
+  if (editingMessage === null) return;
+  editingMessage = null;
+  document.getElementById("editBar").style.display = "none";
+  document.getElementById("messageInput").value = "";
+  sendTyping();
+}
+// A message was edited (by you, or the server told us)
+function applyEdit(message) {
+  const known = shownMessageData[message.id];
+  if (known) {
+    known.body = message.body;
+    known.edited_at = message.edited_at;
+    const holder = document.querySelector(
+      '#messageList [data-message-id="' + Number(message.id) + '"]',
+    );
+    if (holder) {
+      const words = holder.querySelector(".words");
+      if (words) words.textContent = message.body;
+      holder.dataset.edited = "1";
+    }
+    updateMessageMeta();
+  }
+  soon(refreshChats); // the chat list shows the newest words
+}
+
+// ----- "Alex is typing…" -----
+let chatLink = null; // the open chat's typing channel
+const typingPeople = {}; // who's typing: id → { mode, until }
+let lastTypingSent = 0;
+let typingSentMode = "stopped";
+
+function joinChatChannel(chatId) {
+  leaveChatChannel();
+  try {
+    chatLink = Server.joinChat(chatId, {
+      typing: function (payload) {
+        if (!payload || typeof payload.id !== "string") return;
+        if (payload.mode === "typing" || payload.mode === "editing")
+          typingPeople[payload.id] = { mode: payload.mode, until: Date.now() + 5000 };
+        else delete typingPeople[payload.id];
+        showTyping();
+      },
+    });
+  } catch (problem) {
+    chatLink = null; // no typing signs, but chat still works
+  }
+}
+function leaveChatChannel() {
+  if (chatLink) chatLink.stop();
+  chatLink = null;
+  for (const id in typingPeople) delete typingPeople[id];
+  lastTypingSent = 0;
+  typingSentMode = "stopped";
+  showTyping();
+}
+
+// Tell the others what you're doing: "typing", "editing" or "stopped".
+// While you type, it's sent every 2 seconds at most
+function sendTyping() {
+  if (!chatLink || currentUser === null) return;
+  const box = document.getElementById("messageInput");
+  const mode =
+    box.value.trim() === "" ? "stopped" : editingMessage ? "editing" : "typing";
+  const now = Date.now();
+  if (mode === typingSentMode && (mode === "stopped" || now - lastTypingSent < 2000))
+    return;
+  typingSentMode = mode;
+  lastTypingSent = now;
+  chatLink.send({ id: currentUser.id, mode });
+}
+document.getElementById("messageInput").addEventListener("input", sendTyping);
+document.getElementById("messageInput").addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && editingMessage) stopEditing();
+});
+
+// Show who's typing, right above the message box
+function showTyping() {
+  const now = Date.now();
+  const typing = [];
+  const editing = [];
+  for (const id in typingPeople) {
+    if (typingPeople[id].until < now) {
+      delete typingPeople[id];
+      continue;
+    }
+    (typingPeople[id].mode === "editing" ? editing : typing).push(nameOf(id));
+  }
+  function say(names, doing) {
+    if (names.length === 0) return "";
+    if (names.length === 1) return names[0] + " is " + doing + "…";
+    return names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " are " + doing + "…";
+  }
+  document.getElementById("typingNote").textContent = [say(typing, "typing"), say(editing, "editing")]
+    .filter(Boolean)
+    .join(" · ");
+}
+setInterval(showTyping, 1000); // so it goes away when they stop
+
+const filesOfMessages = {}; // message id → its file's path (for unsending)
+
+// Unsend: delete your message (and its photo or video) for everyone
+async function unsendMessage(message) {
+  if (!confirm("Unsend this message? It disappears for everyone.")) return;
+  try {
+    if (message.file_path) {
+      // (It might already be gone from the server, if everyone has it)
+      await Server.removeChatFiles([message.file_path]).catch(function () {});
+    }
+    await Server.unsendMessage(message.id);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  onUnsentMessage({ id: message.id });
+}
+
+// A message was unsent (by you, or someone else)
+function onUnsentMessage(old) {
+  const shown = document.querySelector(
+    '#messageList [data-message-id="' + Number(old.id) + '"]',
+  );
+  if (shown) shown.remove();
+  delete shownMessageData[Number(old.id)];
+  if (editingMessage && editingMessage.id === Number(old.id)) stopEditing();
+  updateMessageMeta();
+  const path = filesOfMessages[Number(old.id)];
+  if (path) forgetFile(path); // and the copy saved in this browser
+  soon(refreshChats);
+}
+
+// The server told us about a new message
+function onNewMessage(message) {
+  if (message.chat_id === openChatId) {
+    showMessage(message);
+    markRead(message.chat_id);
+  }
+  soon(refreshChats); // update the list (and the unread dots)
+}
+
+// Send a message (Send button or Enter)
+document
+  .getElementById("messageForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const box = document.getElementById("messageInput");
+    const body = box.value.trim();
+    if (body === "" || openChatId === null) return;
+    // Editing a message? Save the new words instead of sending
+    if (editingMessage) {
+      const message = editingMessage;
+      if (body !== message.body) {
+        try {
+          await Server.editMessage(message.id, body);
+        } catch (problem) {
+          setChatStatus(friendlyError(problem));
+          return;
+        }
+        applyEdit({ id: message.id, body, edited_at: new Date().toISOString() });
+      }
+      stopEditing();
+      return;
+    }
+    box.value = "";
+    sendTyping(); // "stopped"
+    try {
+      showMessage(await Server.sendMessage(openChatId, body, null));
+      soon(refreshChats);
+    } catch (problem) {
+      box.value = body; // put it back, so it isn't lost
+      setChatStatus(friendlyError(problem));
+    }
+  });
+
+// ----- Sending photos and videos -----
+const videoEndings = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+const biggestVideo = 5 * 1024 * 1024; // 5 MB
+const biggestPhoto = 1024 * 1024; // 1 MB
+
+// Shrink a photo so it's at most 1 MB: at most 1280 pixels across,
+// saved as JPG (see-through parts become white). If it's still too
+// big, try lower quality, then smaller. Gives back { file, ending }
+function shrinkPhoto(file) {
+  return new Promise(function (resolve, reject) {
+    const address = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async function () {
+      URL.revokeObjectURL(address);
+      const tries = [
+        [1280, 0.85],
+        [1280, 0.7],
+        [1024, 0.7],
+        [800, 0.65],
+        [600, 0.6],
+      ];
+      for (const [longest, quality] of tries) {
+        const scale = Math.min(1, longest / Math.max(img.width, img.height));
+        const small = document.createElement("canvas");
+        small.width = Math.max(1, Math.round(img.width * scale));
+        small.height = Math.max(1, Math.round(img.height * scale));
+        const p = small.getContext("2d");
+        p.fillStyle = "white"; // JPG can't be see-through
+        p.fillRect(0, 0, small.width, small.height);
+        p.drawImage(img, 0, 0, small.width, small.height);
+        const blob = await new Promise(function (done) {
+          small.toBlob(done, "image/jpeg", quality);
+        });
+        if (blob && blob.size <= biggestPhoto) {
+          resolve({ file: blob, ending: "jpg" });
+          return;
+        }
+      }
+      reject(new Error("Sorry, that photo is too big to send, even after shrinking it."));
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(address);
+      reject(new Error("Sorry, that photo can't be opened. Try a JPG or PNG."));
+    };
+    img.src = address;
+  });
+}
+
+async function sendChatFile(file) {
+  if (openChatId === null) {
+    setChatStatus("Open a chat first, then send the photo or video.");
+    return;
+  }
+  const chatId = openChatId;
+  let upload = file;
+  let ending;
+  let kind;
+  if (file.type.startsWith("image/")) {
+    kind = "image";
+  } else if (videoEndings[file.type]) {
+    kind = "video";
+    ending = videoEndings[file.type];
+    if (file.size > biggestVideo) {
+      setChatStatus("Videos can be up to 5 MB. That one is too big.");
+      return;
+    }
+  } else {
+    setChatStatus("You can send photos, and videos that are MP4, WebM or MOV.");
+    return;
+  }
+  setChatStatus(kind === "video" ? "Sending video…" : "Sending photo…", true);
+  try {
+    if (kind === "image") {
+      const shrunk = await shrinkPhoto(file);
+      upload = shrunk.file;
+      ending = shrunk.ending;
+    }
+    const path = await Server.uploadChatFile(chatId, upload, ending);
+    await keepFile(path, upload); // your own copy, in this browser
+    try {
+      showMessage(await Server.sendMessage(chatId, "", { path, kind }));
+    } catch (problem) {
+      Server.removeChatFiles([path]).catch(function () {}); // don't leave it lying around
+      throw problem;
+    }
+    setChatStatus("");
+    soon(refreshChats);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+  }
+}
+
+// 📎 button
+document
+  .getElementById("chatFileInput")
+  .addEventListener("change", function () {
+    const file = this.files[0];
+    this.value = ""; // so picking the same file again still works
+    if (file) sendChatFile(file);
+  });
+
+// A picture from a website, as a file we can send
+function webPictureToFile(address) {
+  return new Promise(function (resolve, reject) {
+    const img = new Image();
+    if (!address.startsWith("data:")) img.crossOrigin = "anonymous";
+    img.onload = function () {
+      const copy = document.createElement("canvas");
+      copy.width = img.naturalWidth;
+      copy.height = img.naturalHeight;
+      copy.getContext("2d").drawImage(img, 0, 0);
+      copy.toBlob(function (blob) {
+        if (blob) resolve(new File([blob], "picture.png", { type: "image/png" }));
+        else reject(new Error("web-picture"));
+      }, "image/png");
+    };
+    img.onerror = function () {
+      reject(new Error("web-picture"));
+    };
+    img.src = address;
+  });
+}
+
+// Drag a photo or video into the chat (from your computer or a website)
+const chatDropBox = document.getElementById("chatsView");
+chatDropBox.addEventListener("dragover", function (event) {
+  if (!isDraggingPicture(event)) return;
+  event.preventDefault(); // = "yes, you can drop here"
+  event.dataTransfer.dropEffect = "copy";
+  chatDropBox.style.outline = "3px dashed #ff7e5f";
+  chatDropBox.style.outlineOffset = "-4px";
+});
+chatDropBox.addEventListener("dragleave", function (event) {
+  if (!chatDropBox.contains(event.relatedTarget))
+    chatDropBox.style.outline = "";
+});
+chatDropBox.addEventListener("drop", async function (event) {
+  if (!isDraggingPicture(event)) return;
+  event.preventDefault();
+  chatDropBox.style.outline = "";
+  const file = Array.from(event.dataTransfer.files).find(function (f) {
+    return f.type.startsWith("image/") || f.type.startsWith("video/");
+  });
+  if (file) {
+    sendChatFile(file);
+    return;
+  }
+  const address = droppedPictureAddress(event.dataTransfer);
+  if (!address) {
+    setChatStatus("That isn't a photo or video.");
+    return;
+  }
+  try {
+    sendChatFile(await webPictureToFile(address));
+  } catch (problem) {
+    setChatStatus(
+      "That website won't let Sunrise copy its picture. Save it first, then drag the saved file in.",
+    );
+  }
+});
+
+// ＋ New group
+function openGroupDialog() {
+  if (tooManyChats()) return;
+  const list = document.getElementById("groupFriends");
+  list.innerHTML = "";
+  const myFriends = friends.filter(function (f) {
+    return f.state === "friends";
+  });
+  if (myFriends.length === 0)
+    list.textContent = "Add some friends first (in the Friends tab).";
+  for (const f of myFriends) {
+    const label = document.createElement("label");
+    label.style.cssText =
+      "display: flex; align-items: center; gap: 6px; padding: 3px 0";
+    const tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.value = f.id;
+    label.appendChild(tick);
+    label.appendChild(avatarElement(f.id, 20));
+    label.appendChild(document.createTextNode(nameOf(f.id, f.display_name)));
+    list.appendChild(label);
+  }
+  document.getElementById("groupName").value = "";
+  document.getElementById("groupMessage").textContent = "";
+  document.getElementById("groupDialog").showModal();
+}
+
+document
+  .getElementById("groupForm")
+  .addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const message = document.getElementById("groupMessage");
+    const name = document.getElementById("groupName").value.trim();
+    const ids = Array.from(
+      document.querySelectorAll("#groupFriends input:checked"),
+      function (tick) {
+        return tick.value;
+      },
+    );
+    if (name === "") {
+      message.textContent = "Give the group a name.";
+      return;
+    }
+    if (ids.length === 0) {
+      message.textContent = "Tick at least one friend.";
+      return;
+    }
+    let chatId;
+    try {
+      chatId = await Server.createGroup(name, ids);
+    } catch (problem) {
+      message.textContent = friendlyError(problem);
+      return;
+    }
+    document.getElementById("groupDialog").close();
+    await refreshChats();
+    showChatTab("chats");
+    openChat(chatId);
+  });

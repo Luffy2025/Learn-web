@@ -1,0 +1,29 @@
+/* The Draw home page (templates, your drawings, chat on the left) */
+
+/* On the home page the chat panel is narrow and tall, so the list
+   of chats goes above the messages instead of beside them */
+#homeChat #chatsView {
+  flex-direction: column;
+}
+#homeChat #chatListBox {
+  width: auto !important;
+  max-height: 40%;
+  border-right: none !important;
+  border-bottom: 1px solid #ccc;
+}
+/* Phones: the chat goes above your drawings */
+@media (max-width: 700px) {
+  #homeBody {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  #homeChat {
+    width: auto !important;
+    height: 60vh;
+    border-right: none !important;
+    border-bottom: 2px solid var(--sr-line);
+  }
+  #homeMain {
+    overflow: visible !important;
+  }
+}

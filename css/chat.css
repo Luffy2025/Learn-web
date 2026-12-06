@@ -1,0 +1,96 @@
+/* The chat panel: tabs, badges, chat list, message bubbles */
+
+/* The little red number on a tab */
+.badge:not(:empty) {
+  background: #cc0000;
+  color: white;
+  border-radius: 9px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+/* One chat in the list on the left */
+.chatRow {
+  padding: 6px 8px;
+  cursor: pointer;
+  border-bottom: 1px solid #f8e7dd;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chatRow:hover {
+  background: var(--sr-soft);
+}
+/* The red circle with how many messages you haven't read */
+.unreadCount {
+  margin-left: auto;
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #f03e3e;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The ⋮ button */
+.dotsButton {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dotsButton:hover {
+  background: #ffe4d6;
+}
+/* The small panel that opens from ⋮ (or holding a message) */
+.popMenu {
+  position: fixed;
+  z-index: 100;
+  min-width: 150px;
+  background: white;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0003;
+  padding: 4px 0;
+  font-family: Arial;
+  font-size: 14px;
+}
+.popMenu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 14px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+.popMenu button:hover {
+  background: var(--sr-soft);
+}
+/* Small grey words under a message, like "Read · Edited" */
+.metaLine {
+  font-size: 11px;
+  color: #777;
+  margin: 0 4px 2px 4px;
+}
+/* One message bubble */
+.bubble {
+  max-width: 75%;
+  padding: 5px 9px;
+  border-radius: 12px;
+  margin: 3px 0;
+  white-space: pre-wrap; /* keep the lines you typed */
+  overflow-wrap: anywhere; /* break very long words */
+}

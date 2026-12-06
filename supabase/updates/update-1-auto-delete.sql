@@ -3,7 +3,7 @@
 -- =====================================================================
 -- Run this ONCE in Supabase: SQL Editor -> New query -> paste -> Run.
 -- It does NOT delete your drawings, friends or accounts. (It's already
--- part of supabase-setup.sql, so new projects don't need it.)
+-- part of supabase/setup.sql, so new projects don't need it.)
 --
 -- How it works:
 --   1. A rule hides messages as soon as they're 7 days old.

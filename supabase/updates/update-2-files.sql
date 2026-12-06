@@ -6,7 +6,7 @@
 -- =====================================================================
 -- Run this ONCE in Supabase: SQL Editor -> New query -> paste -> Run.
 -- It does NOT delete your drawings, friends, chats or accounts. (It's
--- already part of supabase-setup.sql, so new projects don't need it.)
+-- already part of supabase/setup.sql, so new projects don't need it.)
 -- Running it twice is safe.
 -- =====================================================================
 

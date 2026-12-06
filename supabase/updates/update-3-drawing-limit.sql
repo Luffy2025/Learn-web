@@ -2,7 +2,7 @@
 -- Sunrise update 3: each person can own up to 20 drawings
 -- =====================================================================
 -- Run this ONCE in Supabase: SQL Editor -> New query -> paste -> Run.
--- It does NOT delete anything. (It's already part of supabase-setup.sql,
+-- It does NOT delete anything. (It's already part of supabase/setup.sql,
 -- so new projects don't need it.) Running it twice is safe.
 -- Drawings friends shared with you don't count. People who already have
 -- more than 20 keep them, but can't make new ones until they're under 20.

@@ -1,0 +1,678 @@
+// Online settings, and every conversation with the Supabase server
+
+// ===== Online settings =====
+// Paste your Supabase project's two details here (docs/SETUP-ONLINE.md
+// shows where to find them). Both are meant to be public: they only
+// say WHERE the database is. What anyone can see or change is decided
+// by the rules in supabase/setup.sql, which the database checks every
+// single time, so nobody can get round them by changing this code.
+const SUPABASE_URL = "https://ejlgrhqjxvkcekfuepjb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zY8RH3cIz8k7iFCww3mJWA_56TX0K7g"; // the public key (never the secret one)
+
+let currentScreen = "editor"; // "login", "home", "editor" or "chat"
+// Sunrise has two apps in this one file: Draw (the normal one) and
+// Chat (hello.html?app=chat). You pick one on the apps page, after logging in
+// The address remembers which app you're in (?app=draw or ?app=chat),
+// so refreshing keeps you there. No ?app = the apps page
+let appMode = ["draw", "chat"].includes(new URLSearchParams(location.search).get("app"))
+  ? new URLSearchParams(location.search).get("app")
+  : "apps";
+function setAppMode(mode) {
+  appMode = mode;
+  document.title = { apps: "Sunrise", draw: "Sunrise Draw", chat: "Sunrise Chat" }[mode];
+  // (keep the part after # : links in emails, like "choose a new password", use it)
+  history.replaceState(null, "", pageAddress() + (mode === "apps" ? "" : "?app=" + mode) + location.hash);
+}
+setAppMode(appMode);
+let currentUser = null; // { id, username, displayName, email } of whoever is logged in
+let currentDrawing = null; // { id, title, savedPictures } of the open drawing
+
+// ===== Talking to the server =====
+// Everything that goes to or from the internet is in here, in one
+// place. Each one waits for the server's answer ("await"), and if the
+// server says something went wrong, it "throws" the problem so the
+// code that asked can show a message.
+function answer(result) {
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+// The address of this page, for the links in emails
+function pageAddress() {
+  return location.origin + location.pathname;
+}
+
+const Server = {
+  client: null,
+
+  isSetUp() {
+    return (
+      SUPABASE_URL !== "" &&
+      SUPABASE_KEY !== "" &&
+      window.supabase !== undefined
+    );
+  },
+  start(onAuthChange) {
+    this.client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    this.client.auth.onAuthStateChange(function (event) {
+      // setTimeout: Supabase asks us not to talk to the server
+      // from inside this, so do it a moment later
+      setTimeout(function () {
+        onAuthChange(event);
+      }, 0);
+    });
+  },
+
+  // ----- Logging in -----
+  async currentAuthUser() {
+    const data = answer(await this.client.auth.getSession());
+    return data.session ? data.session.user : null;
+  },
+  async usernameAvailable(name) {
+    return answer(await this.client.rpc("username_available", { name }));
+  },
+  // Gives back true if you're logged in straight away, or false if
+  // Supabase is waiting for you to click a link in an email
+  async signUp(email, password, username) {
+    const data = answer(
+      await this.client.auth.signUp({
+        email,
+        password,
+        options: { data: { username }, emailRedirectTo: pageAddress() },
+      }),
+    );
+    return data.session !== null;
+  },
+  async logIn(email, password) {
+    answer(
+      await this.client.auth.signInWithPassword({ email, password }),
+    );
+  },
+  async logOut() {
+    await this.client.auth.signOut();
+  },
+  // Add or change your email. Gives back true if it changed straight
+  // away, or false if you need to click a link in an email first
+  async changeEmail(email) {
+    const data = answer(
+      await this.client.auth.updateUser(
+        { email },
+        { emailRedirectTo: pageAddress() },
+      ),
+    );
+    return data.user.email === email;
+  },
+  async sendPasswordReset(email) {
+    answer(
+      await this.client.auth.resetPasswordForEmail(email, {
+        redirectTo: pageAddress(),
+      }),
+    );
+  },
+  async changePassword(password) {
+    answer(await this.client.auth.updateUser({ password }));
+  },
+  async deleteAccount() {
+    answer(await this.client.rpc("delete_my_account"));
+    await this.client.auth.signOut();
+  },
+
+  // ----- Profiles -----
+  async myProfile() {
+    const user = await this.currentAuthUser();
+    if (!user) return null;
+    const rows = answer(
+      await this.client
+        .from("profiles")
+        .select("id, username, display_name, avatar")
+        .eq("id", user.id),
+    );
+    if (!rows[0]) return null;
+    return {
+      id: rows[0].id,
+      username: rows[0].username,
+      displayName: rows[0].display_name,
+      avatar: rows[0].avatar,
+      email: user.email,
+    };
+  },
+  // Names and pictures of some people
+  async profiles(ids) {
+    return answer(
+      await this.client
+        .from("profiles")
+        .select("id, username, display_name, avatar")
+        .in("id", ids),
+    );
+  },
+  async setAvatar(avatar) {
+    answer(
+      await this.client
+        .from("profiles")
+        .update({ avatar })
+        .eq("id", currentUser.id),
+    );
+  },
+
+  // ----- Drawings -----
+  // The list leaves out the big parts (the drawing itself and its
+  // photos), so the home page loads fast. It has your own drawings
+  // and the ones friends shared with you.
+  async listDrawings() {
+    return answer(
+      await this.client
+        .from("drawings")
+        .select("id, owner, title, thumbnail, updated_at")
+        .order("updated_at", { ascending: false }),
+    );
+  },
+  async getDrawing(id) {
+    const rows = answer(
+      await this.client.from("drawings").select("*").eq("id", id),
+    );
+    return rows[0] || null;
+  },
+  async addDrawing(record) {
+    answer(await this.client.from("drawings").insert(record));
+  },
+  // Gives back false if the drawing wasn't there to change (it was
+  // deleted, or isn't shared with you any more)
+  async updateDrawing(id, changes) {
+    const rows = answer(
+      await this.client
+        .from("drawings")
+        .update(changes)
+        .eq("id", id)
+        .select("id"),
+    );
+    return rows.length > 0;
+  },
+  async renameDrawing(id, title) {
+    answer(
+      await this.client.from("drawings").update({ title }).eq("id", id),
+    );
+  },
+  async deleteDrawing(id) {
+    answer(await this.client.from("drawings").delete().eq("id", id));
+  },
+
+  // ----- Sharing drawings -----
+  async shareDrawing(drawingId, friendIds) {
+    answer(
+      await this.client.rpc("share_drawing", {
+        drawing: drawingId,
+        friend_ids: friendIds,
+      }),
+    );
+  },
+  // Who a drawing is shared with: [{ user_id, status }]
+  async drawingMembers(drawingId) {
+    return answer(
+      await this.client
+        .from("drawing_members")
+        .select("user_id, status")
+        .eq("drawing_id", drawingId),
+    );
+  },
+  // Stop sharing with someone (owner), or leave (yourself)
+  async removeDrawingMember(drawingId, userId) {
+    answer(
+      await this.client
+        .from("drawing_members")
+        .delete()
+        .eq("drawing_id", drawingId)
+        .eq("user_id", userId),
+    );
+  },
+  async myInbox() {
+    return answer(await this.client.rpc("my_inbox"));
+  },
+  async answerShare(drawingId, accept) {
+    answer(
+      await this.client.rpc("answer_share", {
+        drawing: drawingId,
+        accept,
+      }),
+    );
+  },
+
+  // ----- Friends -----
+  async myFriends() {
+    return answer(await this.client.rpc("my_friends"));
+  },
+  async sendFriendRequest(name) {
+    return answer(
+      await this.client.rpc("send_friend_request", { name }),
+    );
+  },
+  async acceptFriend(friendId) {
+    answer(
+      await this.client
+        .from("friendships")
+        .update({ status: "accepted" })
+        .eq("requester", friendId)
+        .eq("addressee", currentUser.id),
+    );
+  },
+  // Decline, cancel or unfriend: whoever asked first
+  async removeFriend(friendId) {
+    for (const [a, b] of [
+      [friendId, currentUser.id],
+      [currentUser.id, friendId],
+    ]) {
+      answer(
+        await this.client
+          .from("friendships")
+          .delete()
+          .eq("requester", a)
+          .eq("addressee", b),
+      );
+    }
+  },
+  async blockUser(personId) {
+    answer(await this.client.rpc("block_user", { person: personId }));
+  },
+  async unblockUser(personId) {
+    answer(
+      await this.client
+        .from("blocks")
+        .delete()
+        .eq("blocker", currentUser.id)
+        .eq("blocked", personId),
+    );
+  },
+  async myBlocked() {
+    return answer(await this.client.rpc("my_blocked"));
+  },
+  // Your private names for people: { personId: "nickname" }
+  async myNicknames() {
+    const rows = answer(
+      await this.client.from("nicknames").select("target, nickname"),
+    );
+    const names = {};
+    for (const row of rows) names[row.target] = row.nickname;
+    return names;
+  },
+  // nickname = null removes it
+  async setNickname(personId, nickname) {
+    if (nickname === null) {
+      answer(
+        await this.client
+          .from("nicknames")
+          .delete()
+          .eq("owner", currentUser.id)
+          .eq("target", personId),
+      );
+    } else {
+      answer(
+        await this.client
+          .from("nicknames")
+          .upsert({ owner: currentUser.id, target: personId, nickname }),
+      );
+    }
+  },
+
+  // ----- Chats -----
+  async myChats() {
+    return answer(await this.client.rpc("my_chats"));
+  },
+  async startDirectChat(friendId) {
+    return answer(
+      await this.client.rpc("start_direct_chat", { friend: friendId }),
+    );
+  },
+  async createGroup(name, friendIds) {
+    return answer(
+      await this.client.rpc("create_group_chat", {
+        chat_name: name,
+        friend_ids: friendIds,
+      }),
+    );
+  },
+  async addToGroup(chatId, friendId) {
+    answer(
+      await this.client.rpc("add_to_group", {
+        chat: chatId,
+        friend: friendId,
+      }),
+    );
+  },
+  async leaveGroup(chatId) {
+    answer(await this.client.rpc("leave_group", { chat: chatId }));
+  },
+  async deleteChat(chatId) {
+    answer(await this.client.rpc("delete_chat", { chat: chatId }));
+  },
+  // The newest 100 messages, oldest first
+  async messages(chatId) {
+    const rows = answer(
+      await this.client
+        .from("messages")
+        .select("id, chat_id, sender, body, file_path, file_kind, created_at, edited_at")
+        .eq("chat_id", chatId)
+        .order("id", { ascending: false })
+        .limit(100),
+    );
+    return rows.reverse();
+  },
+  // file = { path, kind } of an uploaded photo or video (or null)
+  async sendMessage(chatId, body, file) {
+    const message = { chat_id: chatId, body };
+    if (file) {
+      message.file_path = file.path;
+      message.file_kind = file.kind;
+    }
+    const rows = answer(
+      await this.client.from("messages").insert(message).select(),
+    );
+    return rows[0];
+  },
+  async unsendMessage(messageId) {
+    answer(
+      await this.client.from("messages").delete().eq("id", messageId),
+    );
+  },
+  async markRead(chatId) {
+    answer(await this.client.rpc("mark_read", { chat: chatId }));
+  },
+  // "My device has got this chat's messages" (for "Delivered")
+  // "I'm here" (every minute while Sunrise is open) / "I'm leaving"
+  async iAmOnline() {
+    answer(await this.client.rpc("i_am_online"));
+  },
+  async iAmOffline() {
+    answer(await this.client.rpc("i_am_offline"));
+  },
+  async markDelivered(chatId) {
+    answer(await this.client.rpc("mark_delivered", { chat: chatId }));
+  },
+  async setMuted(chatId, mute) {
+    answer(await this.client.rpc("set_muted", { chat: chatId, mute }));
+  },
+  async editMessage(messageId, body) {
+    answer(
+      await this.client.rpc("edit_message", {
+        message: messageId,
+        new_body: body,
+      }),
+    );
+  },
+
+  // ----- Chat photos and videos (Supabase Storage) -----
+  // Each chat's files are in a folder named after the chat
+  async uploadChatFile(chatId, file, ending) {
+    const path = chatId + "/" + newDrawingId() + "." + ending;
+    answer(
+      await this.client.storage
+        .from("chat-files")
+        .upload(path, file, { contentType: file.type }),
+    );
+    return path;
+  },
+  // Download a chat file (gives back the file itself)
+  async downloadChatFile(path) {
+    return answer(
+      await this.client.storage.from("chat-files").download(path),
+    );
+  },
+  // "I've got this photo or video now". Gives back true when everyone
+  // in the chat has it, so it can be deleted from the server
+  async fileReceived(messageId) {
+    return answer(
+      await this.client.rpc("file_received", { message: messageId }),
+    );
+  },
+  // A web address for a file, that works for an hour
+  async chatFileAddress(path) {
+    const data = answer(
+      await this.client.storage
+        .from("chat-files")
+        .createSignedUrl(path, 3600),
+    );
+    return data.signedUrl;
+  },
+  async removeChatFiles(paths) {
+    if (paths.length === 0) return;
+    answer(await this.client.storage.from("chat-files").remove(paths));
+  },
+  // A chat's photos and videos that are over 7 days old (their
+  // messages have been deleted, so the files aren't needed any more)
+  async oldChatFiles(chatId) {
+    const files = answer(
+      await this.client.storage
+        .from("chat-files")
+        .list(chatId, { limit: 1000 }),
+    );
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return files
+      .filter(function (file) {
+        return file.created_at && new Date(file.created_at).getTime() < weekAgo;
+      })
+      .map(function (file) {
+        return chatId + "/" + file.name;
+      });
+  },
+  // Every file in a chat's folder (to delete them with the chat)
+  async chatFiles(chatId) {
+    const files = answer(
+      await this.client.storage
+        .from("chat-files")
+        .list(chatId, { limit: 1000 }),
+    );
+    return files.map(function (file) {
+      return chatId + "/" + file.name;
+    });
+  },
+
+  // Live updates: the server tells us straight away about new and
+  // unsent messages, friend requests, chats and shared drawings.
+  // Gives back a function that stops listening.
+  listen(handlers) {
+    const channel = this.client
+      .channel("drawlab-live")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        function (change) {
+          handlers.message(change.new);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "messages" },
+        function (change) {
+          handlers.unsent(change.old);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "friendships" },
+        handlers.friendship,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "friendships" },
+        handlers.friendship,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages" },
+        function (change) {
+          handlers.edited(change.new);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_members" },
+        handlers.chatMember,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chat_members" },
+        handlers.chatMember, // someone got or read messages
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "drawing_members" },
+        handlers.share,
+      )
+      .subscribe(handlers.status);
+    const client = this.client;
+    return function () {
+      client.removeChannel(channel);
+    };
+  },
+
+  // ----- Comments on a drawing -----
+  async listComments(drawingId) {
+    return answer(
+      await this.client
+        .from("drawing_comments")
+        .select("id, author, x, y, body, created_at")
+        .eq("drawing_id", drawingId)
+        .order("id"),
+    );
+  },
+  async addComment(drawingId, x, y, body) {
+    answer(await this.client.from("drawing_comments").insert({ drawing_id: drawingId, x, y, body }));
+  },
+  async deleteComment(id) {
+    answer(await this.client.from("drawing_comments").delete().eq("id", id));
+  },
+  // ----- Version history -----
+  async listVersions(drawingId) {
+    return answer(
+      await this.client
+        .from("drawing_versions")
+        .select("id, saved_by, thumbnail, created_at")
+        .eq("drawing_id", drawingId)
+        .order("id", { ascending: false }),
+    );
+  },
+  async getVersion(id) {
+    const rows = answer(
+      await this.client.from("drawing_versions").select("state, pictures").eq("id", id),
+    );
+    return rows[0] || null;
+  },
+  async addVersion(record) {
+    answer(await this.client.from("drawing_versions").insert(record));
+  },
+
+  // "Alex is typing…": a private channel for one chat. Only people in
+  // the chat can join (the database checks). Gives back { send, stop }
+  joinChat(chatId, handlers) {
+    const client = this.client;
+    const channel = client.channel("chat:" + chatId, {
+      config: { private: true, broadcast: { self: false } },
+    });
+    channel
+      .on("broadcast", { event: "typing" }, function (message) {
+        handlers.typing(message.payload);
+      })
+      .subscribe();
+    return {
+      send(payload) {
+        return channel.send({ type: "broadcast", event: "typing", payload });
+      },
+      stop() {
+        client.removeChannel(channel);
+      },
+    };
+  },
+
+  // Drawing together: a private channel for one drawing. Only people
+  // who can edit the drawing can join (the database checks).
+  //   handlers.change(payload) = someone changed the drawing
+  //   handlers.people(list)    = who has it open changed
+  // Gives back { send(payload), stop() }
+  joinDrawing(drawingId, me, handlers) {
+    const client = this.client;
+    const channel = client.channel("drawing:" + drawingId, {
+      config: {
+        private: true,
+        broadcast: { self: false },
+        presence: { key: me.id },
+      },
+    });
+    channel
+      .on("broadcast", { event: "change" }, function (message) {
+        handlers.change(message.payload);
+      })
+      // Where a friend's pointer is (live cursors)
+      .on("broadcast", { event: "cursor" }, function (message) {
+        if (handlers.cursor) handlers.cursor(message.payload);
+      })
+      // "The comments changed, load them again"
+      .on("broadcast", { event: "comments" }, function () {
+        if (handlers.comments) handlers.comments();
+      })
+      .on("presence", { event: "sync" }, function () {
+        const state = channel.presenceState();
+        const people = [];
+        for (const key in state) {
+          if (key !== me.id && state[key][0]) people.push(state[key][0]);
+        }
+        handlers.people(people);
+      })
+      .subscribe(function (status) {
+        if (status === "SUBSCRIBED")
+          channel.track({ id: me.id, name: me.displayName });
+        handlers.status(status);
+      });
+    return {
+      send(payload) {
+        return channel.send({
+          type: "broadcast",
+          event: "change",
+          payload,
+        });
+      },
+      sendCursor(payload) {
+        return channel.send({ type: "broadcast", event: "cursor", payload });
+      },
+      sendCommentsChanged() {
+        return channel.send({ type: "broadcast", event: "comments", payload: {} });
+      },
+      stop() {
+        client.removeChannel(channel);
+      },
+    };
+  },
+};
+
+// Turn the server's problems into words a person understands
+function friendlyError(problem) {
+  const text = String((problem && problem.message) || problem);
+  // Our own messages from supabase/setup.sql are already friendly
+  if (/^(You |Too many messages|Group|Pick |Not logged in|Only |Sorry|Photos can|Videos can|Upload the|This drawing has)/.test(text))
+    return text;
+  if (/already has 10 chats/.test(text)) return text;
+  if (/maximum allowed size|too large|Payload too large/i.test(text))
+    return "That file is too big. Videos can be up to 5 MB.";
+  if (/mime type/i.test(text))
+    return "That kind of file can't be sent. Try a JPG or PNG photo, or an MP4 video.";
+  // The server is missing something this version of Sunrise needs
+  if (/Could not find the function|schema cache|does not exist/i.test(text))
+    return "The server needs updating: run the newest update file (in supabase/updates) in Supabase (see docs/SETUP-ONLINE.md).";
+  if (/fetch|network|Load failed/i.test(text))
+    return "Can't reach the server. Check your internet connection.";
+  if (/Invalid login credentials/i.test(text))
+    return "Wrong username or password. (If you added an email to your account, log in with your email instead.)";
+  if (/Email not confirmed/i.test(text))
+    return "Please click the link in the email we sent you first, then log in.";
+  if (/already registered|already been registered|email_exists/i.test(text))
+    return "Another account already uses that email.";
+  if (/invalid/i.test(text) && /email/i.test(text))
+    return "That email doesn't look right. Check it and try again.";
+  if (/Database error saving new user/i.test(text))
+    return "That username is taken. Pick another.";
+  if (/rate limit|too many/i.test(text))
+    return "Too many tries. Wait a minute, then try again.";
+  if (/row-level security/i.test(text))
+    return "You're not allowed to do that. (Are you still friends?)";
+  if (/JWT|session/i.test(text))
+    return "You've been logged out. Please log in again.";
+  if (/password/i.test(text)) return text; // like "Password should be..."
+  return "Something went wrong: " + text;
+}

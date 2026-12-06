@@ -17,12 +17,61 @@ _Last updated: 15 November 2026_
   project files. See [Accounts and the home page](#accounts-and-the-home-page).
 - **New (15 November 2026, later):** real **online accounts** (Supabase), so your account and drawings work on any device; **friends**; and **chat** (1-to-1 and groups) in the bottom panel. See [Online accounts, friends and chat](#online-accounts-friends-and-chat). Before it works, follow [SETUP-ONLINE.md](SETUP-ONLINE.md) once.
 - **Newest:** drawing together live with friends (share through a 📥 Inbox, with a "who's editing" sign), photos and videos in the chat, unsend, deleting chats and groups, nicknames, blocking, and profile pictures. Project files were removed. See [Sharing: drawing together with friends](#extra-features-already-built) and [Online accounts, friends and chat](#online-accounts-friends-and-chat).
-- **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase-update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
+- **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase/updates/update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
   3. Answer the **TO DECIDE** questions below (who it's for, purpose, what goes in the Tools tab).
   4. Finish the toolbar and layout.
+
+## How the files are organised
+
+Split up on 6 December 2026, the way professional websites are: one job per
+file. Nothing about how Sunrise works changed. There are no build tools: the
+browser loads the files as they are, so GitHub Pages hosts them as before.
+
+```
+hello.html            the page: just its HTML (the buttons, panels, windows)
+index.html            sends you on to hello.html (GitHub Pages opens it first)
+css/                  the look
+  base.css            Sunrise colours, buttons, inputs, panels
+  studio-theme.css    the "Sunrise Studio" redesign
+  chat.css, login.css, apps.css, chat-app.css, home.css
+js/                   what the buttons do (they load in the order in hello.html)
+  icons.js            the icons (loaded first)
+  editor/             the drawing editor
+    canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
+    undo.js           Undo and Redo
+    items.js          text boxes, shapes, handles, dragging, snap guides
+    properties.js     the Properties panel and the Cursor/Brush/Eraser tools
+    layers.js         the Layers list
+    export.js         Save Picture (PNG, JPG, PDF, SVG)
+    photos.js         photos, stickers, Edit photo, filters
+    shortcuts.js      keyboard shortcuts
+    history.js        version history and the time-lapse
+    templates.js      templates
+  online/             accounts, saving and everything shared with friends
+    server.js         every conversation with Supabase (and the two keys)
+    accounts.js       log in, sign up, Account window
+    screens.js        screens, the home page, opening and saving drawings
+    chat.js           people, friends and chat
+    sharing.js        sharing drawings
+    live.js           drawing together, live cursors, comments
+    old-accounts.js   moving drawings from the old browser-only accounts
+  start.js            starts the app (always loaded last)
+supabase/setup.sql    the whole database, for a new project
+supabase/updates/     changes for an existing database (run each once)
+docs/                 this file and SETUP-ONLINE.md
+```
+
+- **Something that runs by itself** (like the canvas resizing) is started in `start.js`, once every file has loaded, because the browser can resize things while the files are still arriving.
+- **Order matters:** the files share their functions with each other, and
+  some code runs as soon as its file loads, so it can only use files loaded
+  before it. `undo.js` loads early because other files need `saveState` at
+  once. A new file goes in the list in hello.html, before `start.js`.
+- **Testing on your computer:** double-clicking hello.html still works. Or run
+  `python -m http.server 8000` in the folder and open
+  `http://localhost:8000/hello.html`.
 
 ## The apps page
 
@@ -31,7 +80,7 @@ _Last updated: 15 November 2026_
 - **Draw** opens the drawing app, exactly as before. **Chat** opens **Sunrise Chat**: the same chat as in Draw, but full screen (chat list on the left, messages on the right). Everything works the same: friends, groups, photos, videos, unsend, edit, typing, mute, online dots.
 - Both apps have a **⌂ Apps** button, and their logo ("🎨 Sunrise" or "💬 Sunrise Chat") also goes back to the apps page. Switching is instant (no reload), so chats stay connected.
 - The address remembers which app you're in (`hello.html?app=draw` or `?app=chat`), so refreshing keeps you there. Logging out (and back in) starts again from the apps page.
-- It's all one file (hello.html), so the chat code is shared, not copied: a fix or new chat feature reaches both apps. One account for both.
+- Both apps are the same page (hello.html) using the same chat code (`js/online/chat.js`), so the chat code is shared, not copied: a fix or new chat feature reaches both apps. One account for both.
 - **Loading screen:** a short sunrise "Loading…" screen shows while Sunrise checks if you're logged in, so the log-in screen never flashes up when you already are.
 
 ## The basics
@@ -41,7 +90,7 @@ _Last updated: 15 November 2026_
 | **App name**     | **Sunrise** (decided, 15 November 2026; it was called Drawlab before). A few hidden names inside still say "drawlab" (like the pretend `@drawlab.invalid` emails), because changing them would break existing accounts and saved data. Nobody sees them. |
 | **Who it's for** | **TO DECIDE.** For example: kids, students, or anyone who wants to sketch quickly.                                                           |
 | **Purpose**      | **TO DECIDE.** Fill in: "My app lets **_ draw _** so that \_\_\_."                                                                           |
-| **Runs on**      | A web browser. It's one file, `hello.html`, with nothing to install. It needs the internet: accounts, drawings, friends and chats are saved online (Supabase). The website is on GitHub Pages. |
+| **Runs on**      | A web browser, with nothing to install. The page is `hello.html`, with its look in `css/` and its code in `js/` (see [How the files are organised](#how-the-files-are-organised)). It needs the internet: accounts, drawings, friends and chats are saved online (Supabase). The website is on GitHub Pages. |
 | **Devices**      | Phone, iPad, laptop and PC (decided)                                                                                                         |
 
 ## Expected behaviour (decided)
@@ -150,7 +199,12 @@ These aren't on the must-have list.
 **Phase 3 tools**
 
 - **Tools tab** (it was empty before): **Brush** type, **Smoothing**, **Pen pressure**, **Mirror** and **Snap guides**.
-- **Brushes:** 🖊 Pen (the normal one), ✏ Pencil (thin and grainy), 🖍 Marker (wide, square ends), 💨 Airbrush (soft spray), 🖋 Calligraphy (slanted nib) and 🟨 Highlighter (wide and see-through).
+- **Brushes** (17, in three groups in the Brush list):
+  - **Drawing:** 🖊 Pen (the normal one), ✏ Pencil (thin and grainy), ✒ Ink pen (thinner when you draw fast, thicker when slow: good for outlines), 🟦 Marker (wide, square ends), 🖋 Calligraphy (slanted nib), 🟨 Highlighter (wide and see-through), 🪨 Charcoal (rough and dusty; go over it again for darker) and 🖍 Crayon (waxy, with little gaps where the paper shows).
+  - **Painting:** 🖌 Paintbrush (bristle streaks in lighter and darker shades of your colour; on a long stroke the bristles run dry one by one), 🧹 Dry brush (a brush with not much ink: long dry streaks and broken edges), ✍ Rough ink (a bold ink brush stroke: solid, with rough edges and a streaky tail; the end thins out when you let go), 💧 Watercolour (a soft, see-through wash with blurry edges that gets darker where strokes overlap) and 💨 Airbrush (soft spray).
+  - **Fun:** 💡 Neon (a glowing tube with a bright white middle), 🌈 Rainbow (the colour changes as you draw; the colour box isn't used), ✨ Sparkles (stars in your colour and gold) and ⋯ Dots (a dotted line).
+  - Crayon and Charcoal use a "paper grain" that stays fixed to the page, like real paper. All of them work with mirror, smoothing, opacity, pen pressure, Undo and drawing together with friends.
+  - Picked from the brushes artists use most in apps like Procreate (pencil, ink, round paint brush, airbrush, charcoal), plus fun ones.
 - **Smoothing** (0 to 10, starts at 2): evens out shaky lines; the line follows a little behind the mouse, and finishes where you let go.
 - **Pen pressure:** with a stylus (Apple Pencil, Surface Pen…), pressing harder draws thicker. A mouse always draws at the normal size.
 - **Mirror:** ↔ left and right, ↕ top and bottom, or ✚ all four ways, across the middle of the drawing (a dashed line shows it). Works for the brush and the eraser.
@@ -264,7 +318,7 @@ These aren't on the must-have list.
 **How it's kept safe**
 
 - Passwords are handled by Supabase, which keeps them scrambled (bcrypt). Sunrise never stores them.
-- The database checks every read and write against the rules in [supabase-setup.sql](supabase-setup.sql) ("Row Level Security"). For example: only you can see your drawings; only people in a chat can read it; you can only send messages as yourself; only the person asked can accept a friend request. Changing Sunrise's code in a browser can't get round these, because the database does the checking.
+- The database checks every read and write against the rules in [supabase/setup.sql](../supabase/setup.sql) ("Row Level Security"). For example: only you can see your drawings; only people in a chat can read it; you can only send messages as yourself; only the person asked can accept a friend request. Changing Sunrise's code in a browser can't get round these, because the database does the checking.
 - Emails are private: other people only see your username.
 - Messages and names are always shown as plain text, so nobody can send something that runs code on your computer.
 - Whether you're online is private: only your friends can find out (the time you were last seen can't be read by anyone directly).
@@ -507,6 +561,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Shift+click two shapes: both blue, Properties says 2 selected. Drag one: both move. Arrow keys nudge both. Shift+drag a box over shapes: they're selected. Ctrl+A, then Delete.
 - [ ] Text: B, I, U on a whole box, and on highlighted words. Save Picture keeps them. Open the drawing again: still there.
 - [ ] Tools tab: try every brush. Smoothing 10: draw a wobbly line, it comes out smooth. With a stylus, press harder: thicker.
+- [ ] New brushes: draw with each one. Ink pen: draw fast then slow, the line gets thinner then thicker. Paintbrush: a long line shows streaks that fade out. Dry brush and Rough ink: they look like real ink brush strokes (rough edges, dry streaks), and the end of a Rough ink line gets thinner when you let go. Watercolour: go over a line again, it gets darker. Neon on a dark photo or dark background looks like a glowing sign. Rainbow ignores the colour box. Phone/iPad: drawing with Paintbrush still feels smooth on a long line.
 - [ ] Mirror ↔ / ↕ / ✚: draw on one side, it's copied across the dashed line(s).
 - [ ] Drag a shape near the middle of the page: it snaps there with a pink line. Hold Alt: no snapping.
 - [ ] Select 2 shapes, 🔗 Group: clicking one selects both, dragging moves both. ⛓ Ungroup.
@@ -517,6 +572,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] 📌 Comment, click a spot, type a note: a numbered pin appears for both. The friend clicks it: they see your name, the time and the note, but no Delete. The owner can delete anyone's. Untick Comments: pins hide. Save Picture: no pins in it.
 - [ ] 🕘 Version history → 💾 Save a version now: it's listed with a little picture. Clear the drawing, then ↺ Restore: it's back, for the friend too. Undo takes it back. Leave the drawing and open it again: a new version is listed.
 - [ ] 🎬 Time-lapse after drawing a few lines: ▶ Play shows it being drawn. ⬇ Save video downloads a .webm that plays (try Chrome/Edge and an iPhone).
+- [ ] New look: log in page (computer: picture on the left, form in the middle of the right half; tablet: thinner picture; phone: picture banner on top, form below; a short window scrolls to the whole form), apps page, home page (chat on the left), editor. Click the "sunrise." logo in the editor: the drawing is saved and you're on the apps page.
 - [ ] Unsend a message and a photo. They disappear for both people.
 - [ ] Delete a 1-to-1 chat. It's gone for both people, with all its messages and photos.
 - [ ] Make a group. Others don't have 🗑 Delete group; the maker does. Delete it: gone for everyone.
@@ -606,8 +662,8 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - **Accounts are online, with Supabase** (product owner's choice, replacing
   the earlier "kept in the browser" accounts). Supabase gives free logins, a
   database, and live updates for chat, with no server program to write or look
-  after, so Sunrise stays one HTML file. The safety rules live in the database
-  ([supabase-setup.sql](supabase-setup.sql)), not in the page, because anyone
+  after, so Sunrise stays a plain website (no server code of our own). The safety rules live in the database
+  ([supabase/setup.sql](../supabase/setup.sql)), not in the page, because anyone
   can change the page's code in their own browser.
 - **The website is on GitHub Pages** (product owner's choice): free, uses the
   Learn-web repository, and updates by itself after every push.
@@ -648,7 +704,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
   week per person.
 - **Export quality ("Graphic")** (product owner's choice): Normal (same size as the screen), **High** (2× sharper, the default) and Best (3× sharper). High and Best draw everything again at that size, so text, shapes and photos come out crisp. The brush drawing is made of dots, so it gets bigger but not sharper. PDFs print the same size whatever you pick, just sharper; SVG is sharp anyway.
 - **Zoom works on a "stage"**: the canvas and every item sit on one box that's scaled up or down, so they always zoom together. Mouse movements are divided by the zoom, so dragging and drawing land in the right place.
-- **Sunrise theme** (product owner's choice): warm sunrise colours (coral, orange, peach, gold) with a soft, rounded, modern look (inspired by apps like Canva, but our own design). Only colours, corners, shadows and the font changed; **nothing moved**. Borders kept their thickness, so every panel is exactly where it was. All the colours are in one list at the top of hello.html (the `--sr-...` names), so the theme can be tuned in one place. The colours you draw with aren't affected.
+- **Sunrise theme** (product owner's choice): warm sunrise colours (coral, orange, peach, gold) with a soft, rounded, modern look (inspired by apps like Canva, but our own design). Only colours, corners, shadows and the font changed; **nothing moved**. Borders kept their thickness, so every panel is exactly where it was. All the colours are in one list at the top of `css/base.css` (the `--sr-...` names; `css/studio-theme.css` changes them for the redesign), so the theme can be tuned in one place. The colours you draw with aren't affected.
 - **Up to 10 chats each** (product owner's choice). It counts every chat
   you're in, so it's checked for everyone being added, not just the person
   making the chat.
@@ -664,6 +720,20 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
   privacy. Supabase doesn't let the database delete stored files, so old
   photos and videos are deleted by Sunrise itself, once a day, when someone
   logs in.
+- **"Sunrise Studio" look (6 December 2026):** a lighter purple-and-peach theme,
+  Inter font, white panels, a "sunrise." logo, and welcome text on the log in
+  and home pages. The log in page adjusts to any screen size (two columns on
+  computers and tablets, a banner and the form on phones). It's in `css/studio-theme.css`. Places stay the same as before (product owner's
+  rule): the home page chat is still on the left, and above your drawings on
+  phones. The "sunrise." logo in the editor saves and goes back to the apps page.
+- **Icons, not emoji** (product owner's choice, 6 December 2026): every button,
+  tab, menu and list uses line icons from Lucide (lucide.dev, free, ISC
+  licence), like professional apps. They're copied into `js/icons.js` (only
+  the 75 we use), so Sunrise doesn't depend on another website. They take
+  the colour of the text, so they suit every button. Dropdown lists (Brush,
+  Mirror) are plain words, because a dropdown can't show pictures. Stickers
+  are still emoji: they're pictures you put in a drawing, not buttons.
+  The logo's sun is drawn into the page, so it shows on the loading screen.
 - **Comments are a separate list, not part of the drawing**, so they never end
   up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
 - **Version history keeps the last 10 versions** (product owner's choice), at
@@ -739,7 +809,8 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Filters only work on photos and stickers, not on the brush drawing.
 - Dragging pictures from websites only works when the website allows copying its pictures. Many do (like Wikipedia); some don't. Dragging only works with a mouse on a computer, not on phones or iPads.
 - Saved picture file names don't use the drawing's name yet.
-- Comments and version history need `supabase-update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
+- The Paintbrush, Dry brush and Rough ink draw their whole line again each time you move, so on a slow phone a very long line with them might feel a little slow. Lift and start a new line if it does. Neon glows best on dark colours (on white paper the glow is soft).
+- Comments and version history need `supabase/updates/update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
 - Comments are written in a simple pop-up box, and can't be edited (delete and write it again).
 - A version is a whole copy of the drawing, so a drawing with big photos makes big versions (10 of them). Versions older than the newest 10 are deleted for good.
 - The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.

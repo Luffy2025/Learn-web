@@ -24,7 +24,7 @@ You only need to do this once. It takes about 15 minutes.
 ## 2. Make the tables and safety rules
 
 1. In the left menu, open **SQL Editor**, then press **New query**.
-2. Open [supabase-setup.sql](supabase-setup.sql), copy **all** of it and
+2. Open [supabase/setup.sql](../supabase/setup.sql), copy **all** of it and
    paste it in.
 3. Press **Run**. It should say *Success. No rows returned*.
 
@@ -40,18 +40,18 @@ and videos (you can see it under **Storage**).
 ### Updates
 
 Some new Sunrise features need a small database change. Those come as
-`supabase-update-N-....sql` files. Run each one once, the same way (SQL
+`supabase/updates/update-N-....sql` files. Run each one once, the same way (SQL
 Editor → New query → paste → Run). Unlike the full setup, **updates keep all
-your data**. If you set up a brand new project with `supabase-setup.sql`,
+your data**. If you set up a brand new project with `supabase/setup.sql`,
 you don't need them, because it already includes them.
 
-- `supabase-update-1-auto-delete.sql`: chat messages are deleted after 7 days.
-- `supabase-update-2-files.sql`: chat photos and videos are deleted once everyone has them; photos up to 1 MB, videos up to 5 MB, 50 MB a week each.
-- `supabase-update-3-drawing-limit.sql`: each person can own up to 20 drawings.
-- `supabase-update-4-chat-extras.sql`: Delivered/Read, unread numbers, Mute, editing messages, and "typing…".
-- `supabase-update-5-online.sql`: green (online) and grey (offline) dots, only for friends.
-- `supabase-update-6-chat-limit.sql`: each person can be in up to 10 chats.
-- `supabase-update-7-comments-history.sql`: 📌 comments on drawings, and 🕘 version history (the last 10 versions).
+- `supabase/updates/update-1-auto-delete.sql`: chat messages are deleted after 7 days.
+- `supabase/updates/update-2-files.sql`: chat photos and videos are deleted once everyone has them; photos up to 1 MB, videos up to 5 MB, 50 MB a week each.
+- `supabase/updates/update-3-drawing-limit.sql`: each person can own up to 20 drawings.
+- `supabase/updates/update-4-chat-extras.sql`: Delivered/Read, unread numbers, Mute, editing messages, and "typing…".
+- `supabase/updates/update-5-online.sql`: green (online) and grey (offline) dots, only for friends.
+- `supabase/updates/update-6-chat-limit.sql`: each person can be in up to 10 chats.
+- `supabase/updates/update-7-comments-history.sql`: 📌 comments on drawings, and 🕘 version history (the last 10 versions).
 
 ## 3. Connect Sunrise to your project
 
