@@ -11,8 +11,9 @@
 //   VAPID_PRIVATE_KEY  the private half (keep it secret!)
 //   WEBHOOK_SECRET     a long random password; the webhook sends it, so
 //                      nobody else can make this function run
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are given to every Edge
-// Function automatically (you don't add them).
+// SUPABASE_URL and the project's secret key (SUPABASE_SECRET_KEYS on
+// newer projects, SUPABASE_SERVICE_ROLE_KEY on older ones) are given to
+// every Edge Function automatically (you don't add them).
 
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -42,6 +43,17 @@ function isPushService(address: string) {
 
 const reply = (text: string, status = 200) => new Response(text, { status });
 
+// The project's secret key (lets this function read the database)
+function serverKey() {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    if (keys.default) return keys.default as string; // newer projects
+  } catch {
+    // not there: use the older one
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!; // older projects
+}
+
 Deno.serve(async (request) => {
   const secret = Deno.env.get("WEBHOOK_SECRET");
   if (request.method !== "POST" || !secret || request.headers.get("x-sunrise-secret") !== secret)
@@ -53,7 +65,7 @@ Deno.serve(async (request) => {
   const sent = await request.json().catch(() => null);
   const id = Number(sent?.record?.id);
   if (!Number.isInteger(id)) return reply("No message", 400);
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), {
     auth: { persistSession: false },
   });
   const { data: message } = await db

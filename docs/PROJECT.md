@@ -239,7 +239,7 @@ These aren't on the must-have list.
 
 - **Live cursors:** when friends are drawing with you, you see their pointer as a coloured arrow with their name, and they see yours. Each person always has the same colour. A cursor hides when the pointer leaves the canvas, after 5 seconds without moving, or when they leave the drawing.
 - **📌 Comment** (Insert tab): click it, then click a spot on the drawing and type a note (up to 500 letters). It shows as a numbered pin in the writer's colour, and friends drawing with you see it straight away. Click a pin to read who wrote it and when. You can delete your own comments; the drawing's owner can delete any. Untick **Comments** to hide the pins. Pins are never part of the drawing or saved pictures, and stay the same size when you zoom. Up to 100 comments per drawing.
-- **🕘 Version history** (Tools tab): a version is saved by itself every 10 minutes while you draw, and when you leave a drawing you changed. **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 10 for each drawing (at most one a minute). Friends it's shared with can see and restore them.
+- **🕘 Version history** (Tools tab): a version is saved by itself after every 50 changes you make (strokes, shapes, fills, frames…), and when you leave a drawing you changed. Fast drawing: it waits until a minute has passed since the last one (the server only takes one a minute). **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 10 for each drawing (at most one a minute). Friends it's shared with can see and restore them.
 - **🎬 Time-lapse** (Tools tab): a small picture is taken after every change (yours and friends') since you opened the drawing. Press ▶ Play to watch it being made (Slow / Normal / Fast), or **⬇ Save video** to download it as a `.webm` video. It's only kept until you leave the drawing or refresh (nothing is stored on the server).
 
 **New canvas size** (Blank canvas on the home page)
@@ -909,7 +909,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - **Comments are a separate list, not part of the drawing**, so they never end
   up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
 - **Version history keeps the last 10 versions** (product owner's choice), at
-  most one a minute, made every 10 minutes and when you leave. A version is a
+  most one a minute, made every 50 changes and when you leave. A version is a
   whole copy of the drawing (photos too), so keeping more would fill the free
   500 MB database fast.
 - **The time-lapse is only kept while the drawing is open** (product owner's

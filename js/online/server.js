@@ -11,7 +11,7 @@ const SUPABASE_KEY = "sb_publishable_zY8RH3cIz8k7iFCww3mJWA_56TX0K7g"; // the pu
 // For notifications: the PUBLIC notification key (docs/SETUP-ONLINE.md,
 // step 6). Empty = notifications aren't set up yet. (Its private half is
 // only ever in Supabase's secrets, never here.)
-const PUSH_PUBLIC_KEY = "";
+const PUSH_PUBLIC_KEY = "BNb3wLS3vxA-TFEZ8-mkdfEPMPxL15TmySJJ_tWABeJZSEFZSBW4GYipa5Vk9x_c_xzDaDCabljoDEnbG8oRPKg";
 
 let currentScreen = "editor"; // "login", "home", "editor" or "chat"
 // Sunrise has two apps in this one file: Draw (the normal one) and

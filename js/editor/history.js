@@ -1,9 +1,11 @@
 // Version history and the time-lapse
 
 // ===== Version history =====
-// A version is saved every 10 minutes while you draw, and when you
-// leave the drawing (if it changed). The server keeps the newest 10.
-const versionEvery = 10 * 60 * 1000;
+// A version is saved after every 50 changes (strokes, shapes, fills…),
+// and when you leave the drawing (if it changed). The server keeps the
+// newest 10, and only takes one a minute.
+const versionActions = 50;
+const versionGap = 60 * 1000; // (the server's "one a minute")
 async function saveVersion() {
   const drawing = currentDrawing;
   if (!drawing || !drawing.onServer) return;
@@ -11,6 +13,7 @@ async function saveVersion() {
   if (!state) return;
   drawing.versionedAt = Date.now();
   drawing.changedSinceVersion = false;
+  drawing.actionsSinceVersion = 0;
   try {
     await Server.addVersion({
       drawing_id: drawing.id,
@@ -22,10 +25,17 @@ async function saveVersion() {
     // not important enough to bother you about
   }
 }
-// After each save: time for a version?
+// Each change you make (see saveState) counts towards the next version
+function countVersionAction() {
+  if (currentDrawing) currentDrawing.actionsSinceVersion = (currentDrawing.actionsSinceVersion || 0) + 1;
+}
+// After each save: time for a version? (50 changes, and a minute since
+// the last one: a quicker one would be skipped by the server, so it waits
+// and is saved with the next save after that)
 function maybeSaveVersion(drawing) {
   drawing.changedSinceVersion = true;
-  if (Date.now() - (drawing.versionedAt || drawing.openedAt || 0) > versionEvery) saveVersion();
+  if ((drawing.actionsSinceVersion || 0) >= versionActions && Date.now() - (drawing.versionedAt || 0) > versionGap)
+    saveVersion();
 }
 async function saveVersionNow() {
   await saveNow();
@@ -47,7 +57,7 @@ async function openHistory() {
   }
   await learnPeople(versions.map((v) => v.saved_by));
   list.innerHTML = "";
-  if (versions.length === 0) list.textContent = "No versions yet. One is saved every 10 minutes while you draw.";
+  if (versions.length === 0) list.textContent = "No versions yet. One is saved after every 50 changes you make.";
   for (const version of versions) {
     const row = document.createElement("div");
     row.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--sr-line); border-radius: 10px";

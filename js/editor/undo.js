@@ -88,6 +88,7 @@ function saveState() {
   showLayers();
   refreshFrameChip(); // (the animation frame's little picture)
   recordFrame(); // for the time-lapse
+  countVersionAction(); // a version every 50 changes (see history.js)
   scheduleAutosave(); // save it to your account in a moment
   sendLiveChanges(); // and show it to friends drawing with you
 }

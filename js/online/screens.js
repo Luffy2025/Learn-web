@@ -528,7 +528,7 @@ async function saveToServer() {
     }
     drawing.savedPictures = pictureNames;
     if (currentDrawing === drawing) setSaveStatus("Saved");
-    maybeSaveVersion(drawing); // every 10 minutes, a version for the history
+    maybeSaveVersion(drawing); // every 50 changes, a version for the history
   } catch (problem) {
     if (currentDrawing !== drawing) return;
     // Already have 20 drawings? Trying again won't help

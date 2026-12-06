@@ -10,6 +10,7 @@
       textarea { width: 100%; box-sizing: border-box; font-family: Consolas, monospace; font-size: 13px; padding: 8px; height: 46px; }
       .secret { background: #fff4f4; border: 1px solid #e8a0a0; }
       button { font-size: 15px; padding: 8px 16px; cursor: pointer; }
+      .copy { font-size: 13px; padding: 4px 12px; margin-top: 4px; }
       .note { color: #555; font-size: 13px; margin: 2px 0 0 0; }
     </style>
   </head>
@@ -24,14 +25,17 @@
 
     <label>1. VAPID_PUBLIC_KEY (public: goes in the app AND in Supabase secrets)</label>
     <textarea id="public" readonly></textarea>
+    <button class="copy" data-box="public">Copy key 1</button>
     <p class="note">Paste it into js/online/server.js (PUSH_PUBLIC_KEY), and into Supabase as the secret VAPID_PUBLIC_KEY.</p>
 
     <label>2. VAPID_PRIVATE_KEY (SECRET: only in Supabase secrets)</label>
     <textarea id="private" class="secret" readonly></textarea>
+    <button class="copy" data-box="private">Copy key 2</button>
     <p class="note">⛔ Never put this in the app, on GitHub, or in a chat. Only in Supabase → Edge Functions → Secrets.</p>
 
     <label>3. WEBHOOK_SECRET (SECRET: Supabase secrets and the webhook)</label>
     <textarea id="webhook" class="secret" readonly></textarea>
+    <button class="copy" data-box="webhook">Copy key 3</button>
     <p class="note">⛔ Also secret. It goes in the secrets, and in the webhook's x-sunrise-secret header.</p>
 
     <script>
@@ -44,6 +48,28 @@
       function fromBase64url(text) {
         const raw = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4));
         return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      // The Copy buttons: copy that box's key (then paste it with Ctrl+V)
+      for (const button of document.querySelectorAll(".copy")) {
+        button.onclick = async function () {
+          const box = document.getElementById(button.dataset.box);
+          if (!box.value) {
+            alert("Press Make new keys first.");
+            return;
+          }
+          box.focus();
+          box.select();
+          try {
+            await navigator.clipboard.writeText(box.value);
+          } catch (problem) {
+            document.execCommand("copy"); // (older way, for when the new one isn't allowed)
+          }
+          const words = button.textContent;
+          button.textContent = "Copied ✓";
+          setTimeout(function () {
+            button.textContent = words;
+          }, 1500);
+        };
       }
       document.getElementById("make").onclick = async function () {
         // A P-256 key pair (the kind web notifications use)
