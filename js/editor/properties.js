@@ -613,6 +613,12 @@ function setTool(name) {
     name === "picker" ? "bold" : "normal";
   document.getElementById("curveTool").style.fontWeight =
     name === "curve" ? "bold" : "normal";
+  document.getElementById("smudgeTool").style.fontWeight =
+    name === "smudge" ? "bold" : "normal";
+  document.getElementById("blurTool").style.fontWeight =
+    name === "blur" ? "bold" : "normal";
+  // The paint bucket's own options (Gradient) only show when it's picked
+  document.getElementById("bucketOptions").style.display = name === "fill" ? "inline-flex" : "none";
   showCurve(); // (the Curve tool's preview and its bar)
 
   // Brush and Eraser show a crosshair, Cursor shows the normal arrow

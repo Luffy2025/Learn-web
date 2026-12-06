@@ -583,7 +583,8 @@ function addRotating(item, rotator) {
 
     function onMove(e) {
       // Turn the item by however much the mouse has turned
-      let angle = startAngle + (mouseAngle(e) - startMouse);
+      // (a flipped view turns the other way)
+      let angle = startAngle + (mouseAngle(e) - startMouse) * (viewFlip ? -1 : 1);
       // Shift held: snap to steps of 15 degrees
       if (e.shiftKey) angle = Math.round(angle / 15) * 15;
       setAngle(item, angle);
@@ -692,8 +693,8 @@ function addDragging(item) {
 
     function onMove(e) {
       // How far the mouse moved (in canvas pixels, so it's right at any zoom)
-      const dx = (e.clientX - startMouseX) / zoom;
-      const dy = (e.clientY - startMouseY) / zoom;
+      // (canvasDelta: right even when the view is turned or flipped)
+      const { x: dx, y: dy } = canvasDelta(e.clientX - startMouseX, e.clientY - startMouseY);
       // Ignore tiny wobbles, so a click doesn't count as a drag
       if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
       moved = true;
@@ -847,8 +848,7 @@ function addResizing(item, handle, corner) {
     const anchorY = startMiddleY + (cornerX * sin + cornerY * cos);
 
     function onMove(e) {
-      const screenDx = (e.clientX - startMouseX) / zoom; // in canvas pixels
-      const screenDy = (e.clientY - startMouseY) / zoom;
+      const { x: screenDx, y: screenDy } = canvasDelta(e.clientX - startMouseX, e.clientY - startMouseY); // in canvas pixels
       // Turn the mouse movement into the item's own directions
       let dx = screenDx * cos + screenDy * sin;
       let dy = -screenDx * sin + screenDy * cos;

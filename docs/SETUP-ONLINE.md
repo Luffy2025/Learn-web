@@ -52,6 +52,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-5-online.sql`: green (online) and grey (offline) dots, only for friends.
 - `supabase/updates/update-6-chat-limit.sql`: each person can be in up to 10 chats.
 - `supabase/updates/update-7-comments-history.sql`: 📌 comments on drawings, and 🕘 version history (the last 10 versions).
+- `supabase/updates/update-8-folders-palettes-replies.sql`: folders for your drawings, your colour palettes (on every device), and replies and reactions in chats. Needs update 7 first.
 
 ## 3. Connect Sunrise to your project
 

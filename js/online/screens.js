@@ -57,16 +57,19 @@ const mostDrawings = 20;
 let myDrawingCount = 0;
 
 // Show your drawings, newest first (the server sorts them)
+let allDrawings = []; // every drawing you can open (yours and shared)
+let myFolders = {}; // drawing id → the folder you put it in
+let pickedFolder = "all"; // which folder tab is showing ("all", "shared", or a name)
 async function refreshDrawingList() {
-  const list = document.getElementById("drawingList");
   const message = document.getElementById("homeMessage");
   let drawings;
   try {
-    drawings = await Server.listDrawings();
+    [drawings, myFolders] = await Promise.all([Server.listDrawings(), Server.listFolders()]);
   } catch (problem) {
     message.textContent = friendlyError(problem);
     return;
   }
+  allDrawings = drawings;
   await learnPeople(
     drawings.map(function (d) {
       return d.owner;
@@ -78,13 +81,117 @@ async function refreshDrawingList() {
   const count = document.getElementById("drawingCount");
   count.textContent = "(" + myDrawingCount + " of " + mostDrawings + ")";
   count.style.color = myDrawingCount >= mostDrawings ? "#cc0000" : "#777";
-  list.innerHTML = "";
   message.style.color = "";
+  showDrawingList();
+}
+
+// ----- Folders and search -----
+// The folder tabs (All, your folders, Shared with me), and the drawings
+// that match the tab and what's typed in the search box
+function showDrawingList() {
+  const list = document.getElementById("drawingList");
+  const message = document.getElementById("homeMessage");
+  const folderNames = [...new Set(Object.values(myFolders))].sort((a, b) => a.localeCompare(b));
+  const anyShared = allDrawings.some((d) => d.owner !== currentUser.id);
+  if (pickedFolder !== "all" && pickedFolder !== "shared" && !folderNames.includes(pickedFolder)) pickedFolder = "all";
+  // The tabs
+  const tabs = document.getElementById("folderTabs");
+  tabs.textContent = "";
+  const tab = function (value, iconName, words) {
+    const button = document.createElement("button");
+    setIconLabel(button, iconName, words); // (folder names are text, never HTML)
+    button.className = "folderTab";
+    button.style.cssText = "border-radius: 999px; font-size: 13px" + (pickedFolder === value ? "; background: var(--sr-soft); color: var(--sr-deep); border-color: var(--sr-coral); font-weight: 600" : "");
+    button.addEventListener("click", function () {
+      pickedFolder = value;
+      showDrawingList();
+    });
+    tabs.appendChild(button);
+  };
+  if (folderNames.length > 0 || anyShared) {
+    tab("all", null, "All");
+    for (const name of folderNames) tab(name, "folder", name);
+    if (anyShared) tab("shared", "users", "Shared with me");
+  }
+  // The drawings
+  const words = document.getElementById("drawingSearch").value.trim().toLowerCase();
+  const shown = allDrawings.filter(function (d) {
+    if (pickedFolder === "shared" && d.owner === currentUser.id) return false;
+    if (pickedFolder !== "all" && pickedFolder !== "shared" && myFolders[d.id] !== pickedFolder) return false;
+    return !words || String(d.title).toLowerCase().includes(words);
+  });
+  list.innerHTML = "";
   message.textContent =
-    drawings.length === 0
+    allDrawings.length === 0
       ? "No drawings yet. Pick a template above to start one."
-      : "";
-  for (const drawing of drawings) list.appendChild(drawingCard(drawing));
+      : shown.length === 0
+        ? words
+          ? 'No drawings called "' + words + '" here.'
+          : "Nothing in this folder yet."
+        : "";
+  for (const drawing of shown) list.appendChild(drawingCard(drawing));
+}
+// Put a drawing in a folder: one you have, a new one, or none
+function folderMenu(drawing, button) {
+  const now = myFolders[drawing.id] || null;
+  const names = [...new Set(Object.values(myFolders))].sort((a, b) => a.localeCompare(b));
+  const items = names
+    .filter((name) => name !== now)
+    .map((name) => ({ icon: "folder", label: name, action: () => moveToFolder(drawing, name) }));
+  items.push({
+    icon: "folder-plus",
+    label: "New folder…",
+    action: function () {
+      const name = prompt("Name for the new folder:");
+      if (name === null || !name.trim()) return;
+      moveToFolder(drawing, name.trim().slice(0, 40));
+    },
+  });
+  if (now) items.push({ icon: "x", label: "Take out of " + now, action: () => moveToFolder(drawing, null) });
+  showMenu(button, items);
+}
+async function moveToFolder(drawing, folder) {
+  try {
+    await Server.setFolder(drawing.id, folder);
+  } catch (problem) {
+    const message = document.getElementById("homeMessage");
+    message.textContent = /drawing_folders|schema cache|does not exist/.test(String(problem && problem.message))
+      ? "Folders need the newest server update (update 8, see docs/SETUP-ONLINE.md)."
+      : friendlyError(problem);
+    return;
+  }
+  if (folder === null) delete myFolders[drawing.id];
+  else myFolders[drawing.id] = folder;
+  showDrawingList();
+}
+
+// ----- Duplicate -----
+// A copy of a drawing (with its photos), as a new drawing of your own
+async function duplicateDrawing(drawing) {
+  const message = document.getElementById("homeMessage");
+  if (myDrawingCount >= mostDrawings) {
+    message.textContent = "You can have up to " + mostDrawings + " drawings. Delete one to make a copy.";
+    message.style.color = "#cc0000";
+    return;
+  }
+  try {
+    const original = await Server.getDrawing(drawing.id);
+    if (!original) return;
+    const copy = {
+      id: newDrawingId(),
+      title: ("Copy of " + original.title).slice(0, 60),
+      state: original.state,
+      pictures: original.pictures || {},
+      thumbnail: original.thumbnail,
+    };
+    await Server.addDrawing(copy);
+    if (myFolders[drawing.id]) await Server.setFolder(copy.id, myFolders[drawing.id]).catch(() => {});
+  } catch (problem) {
+    message.textContent = friendlyError(problem);
+    message.style.color = "#cc0000";
+    return;
+  }
+  await refreshDrawingList();
 }
 
 // One drawing on the home page: its picture, name, when it was last
@@ -126,6 +233,13 @@ function drawingCard(drawing) {
   when.style.cssText = "color: #777; font-size: 12px; padding: 0 8px";
   card.appendChild(when);
 
+  // In a folder? Say which
+  if (myFolders[drawing.id]) {
+    const inFolder = document.createElement("div");
+    setIconLabel(inFolder, "folder", myFolders[drawing.id]);
+    inFolder.style.cssText = "color: var(--sr-deep); font-size: 12px; padding: 2px 8px 0 8px";
+    card.appendChild(inFolder);
+  }
   // Shared with you by a friend? Say who
   const mine = drawing.owner === currentUser.id;
   if (!mine) {
@@ -161,6 +275,18 @@ function drawingCard(drawing) {
         openShareDialog(drawing.id);
       },
     ],
+    [
+      "Duplicate",
+      function () {
+        duplicateDrawing(drawing);
+      },
+    ],
+    [
+      "Folder",
+      function (event) {
+        folderMenu(drawing, event.currentTarget);
+      },
+    ],
     // Your own drawings: Delete (for everyone). Shared with you: Leave
     mine
       ? [
@@ -176,7 +302,7 @@ function drawingCard(drawing) {
           },
         ],
   ];
-  const actionIcons = { Open: "folder-open", Rename: "pencil", Share: "share-2", Delete: "trash-2", Leave: "log-out" };
+  const actionIcons = { Open: "folder-open", Rename: "pencil", Share: "share-2", Duplicate: "copy-plus", Folder: "folder", Delete: "trash-2", Leave: "log-out" };
   for (const [label, action] of actions) {
     const button = document.createElement("button");
     setIconLabel(button, actionIcons[label], label);
@@ -270,6 +396,7 @@ async function openSavedDrawing(id) {
 async function openDrawing(record) {
   stopLive();
   cancelCurve(); // (a half-made curve belongs to the last drawing)
+  showRecentColours();
   timelapseFrames.length = 0; // a new time-lapse for this drawing
   comments = [];
   showCommentPins();

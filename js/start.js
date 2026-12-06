@@ -40,6 +40,9 @@ new ResizeObserver(function () {
   fitCanvas();
 }).observe(document.getElementById("canvasBox"));
 
+// Keep an offline copy of Sunrise's files (see sw.js)
+startOffline();
+
 // Start with the Home tab open (this also sizes the canvas to fit)
 toggleMenu("home");
 // Start with the Brush tool picked

@@ -40,4 +40,9 @@ document.addEventListener("keydown", function (event) {
   else if (key === "g") setTool("fill");
   else if (key === "i") setTool("picker");
   else if (key === "p") setTool("curve"); // (P for pen, like Photoshop)
+  else if (key === "s") setTool("smudge");
+  else if (key === "u") setTool("blur");
+  else if (key === "r") turnView(event.shiftKey ? -15 : 15); // turn the view
+  else if (key === "f") flipView(); // flip the view
+  else if (key === "0") resetView(); // straight again
 });

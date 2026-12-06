@@ -9,18 +9,32 @@ const stage = document.getElementById("stage");
 const scroller = document.getElementById("canvasScroller");
 const stageSizer = document.getElementById("stageSizer");
 let zoom = 1; // 1 = 100%, 2 = 200%...
+// Turning and flipping the view (only how you see it, never the drawing)
+let viewAngle = 0; // degrees, clockwise
+let viewFlip = false; // true = mirrored left to right
 // A fixed page (like a vertical phone page): { w, h } in pixels.
 // null = no page: the canvas just fills the space, like before
 let currentPage = null;
 
 // Where the mouse or finger is on the canvas, in canvas pixels
 // (the same at any zoom)
+// (worked out from the middle of the drawing, so it's right even when the
+// view is turned or flipped)
 function canvasPoint(event) {
-  const place = canvas.getBoundingClientRect();
-  return {
-    x: (event.clientX - place.left) / zoom,
-    y: (event.clientY - place.top) / zoom,
-  };
+  const place = stage.getBoundingClientRect();
+  const d = canvasDelta(
+    event.clientX - (place.left + place.width / 2),
+    event.clientY - (place.top + place.height / 2),
+  );
+  return { x: canvas.width / 2 + d.x, y: canvas.height / 2 + d.y };
+}
+// A move on the screen (dx, dy) as a move on the drawing
+function canvasDelta(dx, dy) {
+  const a = (-viewAngle * Math.PI) / 180;
+  let x = dx * Math.cos(a) - dy * Math.sin(a);
+  const y = dx * Math.sin(a) + dy * Math.cos(a);
+  if (viewFlip) x = -x;
+  return { x: x / zoom, y: y / zoom };
 }
 
 // The size of the drawing (what gets saved): the page, or the space
@@ -43,7 +57,18 @@ function layoutStage() {
   stage.style.top = top + "px";
   stage.style.width = w + "px";
   stage.style.height = h + "px";
-  stage.style.transform = "scale(" + zoom + ")";
+  if (viewAngle === 0 && !viewFlip) {
+    stage.style.transformOrigin = "0 0";
+    stage.style.transform = "scale(" + zoom + ")";
+  } else {
+    // Turned or flipped: spin round the middle of the drawing (the
+    // translate keeps it where scale() alone would have put it)
+    stage.style.transformOrigin = "50% 50%";
+    stage.style.transform =
+      "translate(" + ((zoom - 1) * w) / 2 + "px, " + ((zoom - 1) * h) / 2 + "px) rotate(" + viewAngle + "deg) scale(" + (viewFlip ? -zoom : zoom) + ", " + zoom + ")";
+  }
+  showViewLabel();
+  showGuides();
   stageSizer.style.width = left + w * zoom + margin + "px";
   stageSizer.style.height = top + h * zoom + margin + "px";
   // Scroll bars only when there's more to see
@@ -109,6 +134,8 @@ function resizeLayer(layer, w, h, keep) {
 function setPage(page) {
   currentPage = page ? { w: Number(page.w), h: Number(page.h) } : null;
   zoom = 1;
+  viewAngle = 0; // (a new drawing: the view starts straight)
+  viewFlip = false;
   if (currentPage) {
     for (const layer of drawLayers()) resizeLayer(layer, currentPage.w, currentPage.h, false);
     zoom = fitZoom(); // the whole page fits on screen
@@ -380,6 +407,13 @@ stage.addEventListener("pointerdown", function (event) {
   // Paint bucket and colour picker: one click does it
   if (tool === "fill") {
     const spot = canvasPoint(event);
+    rememberColour();
+    // Gradient: drag to say which way it goes (see gradientDrag)
+    if (document.getElementById("bucketGradient").checked) {
+      gradientDrag = { from: spot, to: spot, pointer: event.pointerId };
+      showGradientGuide();
+      return;
+    }
     paintBucket(Math.floor(spot.x), Math.floor(spot.y));
     return;
   }
@@ -388,13 +422,14 @@ stage.addEventListener("pointerdown", function (event) {
     pickColour(Math.floor(spot.x), Math.floor(spot.y));
     return;
   }
+  if (tool === "brush") rememberColour(); // (for Recent colours)
   // Curve tool: add or move a point (see curve.js)
   if (tool === "curve") {
     curvePointerDown(event);
     return;
   }
   // Only draw when the Brush or Eraser tool is picked
-  if (tool !== "brush" && tool !== "eraser") return;
+  if (tool !== "brush" && tool !== "eraser" && tool !== "smudge" && tool !== "blur") return;
   // Already drawing with one finger? Ignore a second finger
   if (drawing) return;
   // The picked layer is hidden: drawing on it would be invisible
@@ -680,7 +715,41 @@ function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-function paintBucket(x, y) {
+// ----- Gradient fill: press in the area, drag the way it should go -----
+let gradientDrag = null; // { from, to } while dragging
+const gradientGuide = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+gradientGuide.style.cssText = "position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; overflow: visible";
+function showGradientGuide() {
+  if (!gradientDrag) {
+    gradientGuide.remove();
+    return;
+  }
+  const { from, to } = gradientDrag;
+  gradientGuide.setAttribute("width", canvas.width);
+  gradientGuide.setAttribute("height", canvas.height);
+  const r = 5 / zoom;
+  gradientGuide.innerHTML =
+    '<line x1="' + from.x + '" y1="' + from.y + '" x2="' + to.x + '" y2="' + to.y + '" stroke="#7860d8" stroke-width="' + 2 / zoom + '" stroke-dasharray="' + 6 / zoom + '"/>' +
+    '<circle cx="' + from.x + '" cy="' + from.y + '" r="' + r + '" fill="' + document.getElementById("brushColour").value + '" stroke="white" stroke-width="' + 2 / zoom + '"/>' +
+    '<circle cx="' + to.x + '" cy="' + to.y + '" r="' + r + '" fill="' + document.getElementById("bucketColour2").value + '" stroke="white" stroke-width="' + 2 / zoom + '"/>';
+  stage.appendChild(gradientGuide);
+}
+stage.addEventListener("pointermove", function (event) {
+  if (!gradientDrag || event.pointerId !== gradientDrag.pointer) return;
+  gradientDrag.to = canvasPoint(event);
+  showGradientGuide();
+});
+document.addEventListener("pointerup", function (event) {
+  if (!gradientDrag || event.pointerId !== gradientDrag.pointer) return;
+  const { from, to } = gradientDrag;
+  gradientDrag = null;
+  showGradientGuide();
+  paintBucket(Math.floor(from.x), Math.floor(from.y), to);
+});
+
+// gradientTo (optional): fill with a gradient from (x, y) to there, from
+// your colour to the second colour. A tiny drag: top to bottom of the area
+function paintBucket(x, y, gradientTo) {
   if (canvas.dataset.hidden === "yes") return;
   const w = canvas.width;
   const h = canvas.height;
@@ -691,7 +760,7 @@ function paintBucket(x, y) {
   const from = [dots[start], dots[start + 1], dots[start + 2], dots[start + 3]];
   const rgb = hexToRgb(document.getElementById("brushColour").value);
   const to = [rgb[0], rgb[1], rgb[2], Math.round(brushOpacity() * 255)];
-  if (from.every(function (v, i) { return v === to[i]; })) return; // already that colour
+  if (!gradientTo && from.every(function (v, i) { return v === to[i]; })) return; // already that colour
   // Is this dot close to the colour we started on?
   function same(i) {
     // see-through dots all count as "empty", whatever their colour
@@ -704,8 +773,9 @@ function paintBucket(x, y) {
       fillTolerance * 2
     );
   }
-  // Fill row by row ("scanline"): fast enough for big pictures
+  // Find the area row by row ("scanline"): fast enough for big pictures
   const done = new Uint8Array(w * h);
+  const areaBox = { left: x, right: x, top: y, bottom: y };
   const todo = [[x, y]];
   while (todo.length > 0) {
     const [px, py] = todo.pop();
@@ -717,11 +787,10 @@ function paintBucket(x, y) {
       const n = py * w + cx;
       if (done[n]) continue;
       done[n] = 1;
-      const i = n * 4;
-      dots[i] = to[0];
-      dots[i + 1] = to[1];
-      dots[i + 2] = to[2];
-      dots[i + 3] = to[3];
+      areaBox.left = Math.min(areaBox.left, cx);
+      areaBox.right = Math.max(areaBox.right, cx);
+      areaBox.top = Math.min(areaBox.top, py);
+      areaBox.bottom = Math.max(areaBox.bottom, py);
       for (const ny of [py - 1, py + 1]) {
         if (ny < 0 || ny >= h) continue;
         const m = ny * w + cx;
@@ -729,6 +798,34 @@ function paintBucket(x, y) {
       }
     }
   }
+  // Colour it in: one colour, or a gradient
+  let ax = x, ay = y, bx = x, by = y;
+  let colour2 = to;
+  if (gradientTo) {
+    const rgb2 = hexToRgb(document.getElementById("bucketColour2").value);
+    colour2 = [rgb2[0], rgb2[1], rgb2[2], to[3]];
+    if (Math.hypot(gradientTo.x - x, gradientTo.y - y) < 5) {
+      // (just a click: top to bottom of the area)
+      ax = bx = (areaBox.left + areaBox.right) / 2;
+      ay = areaBox.top;
+      by = areaBox.bottom;
+    } else {
+      bx = gradientTo.x;
+      by = gradientTo.y;
+    }
+  }
+  const gx = bx - ax;
+  const gy = by - ay;
+  const across = gx * gx + gy * gy || 1;
+  for (let py = areaBox.top; py <= areaBox.bottom; py++)
+    for (let px = areaBox.left; px <= areaBox.right; px++) {
+      const n = py * w + px;
+      if (!done[n]) continue;
+      // How far along the gradient this dot is (0 = start, 1 = end)
+      const t = gradientTo ? Math.max(0, Math.min(1, ((px - ax) * gx + (py - ay) * gy) / across)) : 0;
+      const i = n * 4;
+      for (let c = 0; c < 4; c++) dots[i + c] = Math.round(to[c] + (colour2[c] - to[c]) * t);
+    }
   pen.putImageData(image, 0, 0);
   layerChanged(canvas);
   saveState();
@@ -897,6 +994,7 @@ function brushWidth(event) {
   return size;
 }
 function brushType() {
+  if (tool === "smudge" || tool === "blur") return tool; // (tools that work like brushes)
   return tool === "eraser" ? "pen" : document.getElementById("brushType").value;
 }
 // What the brushes remember about the line being drawn right now
@@ -909,6 +1007,7 @@ function startStroke(w) {
   stroke.copyIndex = 0; // which mirror copy is being painted
   stroke.wet = null; // Wet paint: what's on the brush (see wetPaint)
   stroke.wetGaps = []; // Wet paint: how far since the last dab
+  stroke.smudgeAt = []; // Smudge: where the last dab was (for each mirror copy)
   stroke.frozen = null; // the part of the line that can't change any more (a picture)
   stroke.frozenAt = []; // ...up to which point (for each mirror copy)
   stroke.seed = Math.random() * 1000; // so this line's roughness stays the same as it grows
@@ -1152,6 +1251,87 @@ function wetPaint(p, x, y, w) {
   p.beginPath();
   p.arc(x, y, w / 2, 0, Math.PI * 2);
   p.fill();
+  p.restore();
+}
+
+// ----- Smudge and Blur -----
+// Call do(x, y) every `gap` pixels along a piece of line (carrying on
+// evenly from the last piece, for each mirror copy)
+function everyFewPixels(x0, y0, x1, y1, gap, action) {
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const gaps = stroke.wetGaps || (stroke.wetGaps = []);
+  let at = gap - (gaps[stroke.copyIndex] || 0);
+  for (; at <= length; at += gap) action(x0 + ((x1 - x0) * at) / length, y0 + ((y1 - y0) * at) / length);
+  gaps[stroke.copyIndex] = length - (at - gap);
+}
+// Can this browser blur a picture as it draws it? (Safari only learned in 2024)
+const canvasCanBlur = (function () {
+  const test = document.createElement("canvas").getContext("2d");
+  test.filter = "blur(2px)";
+  return test.filter === "blur(2px)";
+})();
+// Two small sheets, used again and again (no new ones while you draw)
+const patchA = document.createElement("canvas");
+const patchB = document.createElement("canvas");
+// Make a round, soft-edged copy of a square of the layer (on patchA).
+// blurry = make it blurry first (shrink it, then stretch it back)
+function softPatch(source, left, top, size, blurry) {
+  if (patchA.width !== size) patchA.width = patchA.height = size;
+  const a = patchA.getContext("2d");
+  a.globalCompositeOperation = "source-over";
+  a.clearRect(0, 0, size, size);
+  if (blurry && canvasCanBlur) {
+    // The browser's own blur (smooth and strong)
+    a.filter = "blur(" + Math.max(1, size / 10) + "px)";
+    a.drawImage(source, left, top, size, size, 0, 0, size, size);
+    a.filter = "none";
+  } else if (blurry) {
+    // Older browsers: shrink it a lot, then stretch it back (blurry)
+    const small = Math.max(2, Math.round(size / 10));
+    if (patchB.width !== small) patchB.width = patchB.height = small;
+    const b = patchB.getContext("2d");
+    b.clearRect(0, 0, small, small);
+    b.imageSmoothingQuality = "high";
+    b.drawImage(source, left, top, size, size, 0, 0, small, small);
+    a.imageSmoothingQuality = "high";
+    a.drawImage(patchB, 0, 0, small, small, 0, 0, size, size);
+  } else {
+    a.drawImage(source, left, top, size, size, 0, 0, size, size);
+  }
+  // Round, with a soft edge
+  a.globalCompositeOperation = "destination-in";
+  const r = size / 2;
+  const edge = a.createRadialGradient(r, r, 0, r, r, r);
+  edge.addColorStop(0, "rgba(0,0,0,1)");
+  edge.addColorStop(0.55, "rgba(0,0,0,0.85)");
+  edge.addColorStop(1, "rgba(0,0,0,0)");
+  a.fillStyle = edge;
+  a.fillRect(0, 0, size, size);
+  return patchA;
+}
+// Smudge: pick up the paint where the brush was, put it down where it is
+function smudgeDab(p, x, y, w) {
+  const before = stroke.smudgeAt[stroke.copyIndex];
+  stroke.smudgeAt[stroke.copyIndex] = { x, y };
+  if (!before) return;
+  const size = Math.max(4, Math.round(w));
+  const patch = softPatch(p.canvas, Math.round(before.x - size / 2), Math.round(before.y - size / 2), size, false);
+  p.save();
+  p.globalCompositeOperation = "source-over";
+  p.globalAlpha = 0.75 * brushOpacity(); // (Opacity = how strong)
+  p.drawImage(patch, Math.round(x - size / 2), Math.round(y - size / 2));
+  p.restore();
+}
+// Blur: put a blurry copy of what's here back on top
+function blurDab(p, x, y, w) {
+  const size = Math.max(4, Math.round(w));
+  const left = Math.round(x - size / 2);
+  const top = Math.round(y - size / 2);
+  const patch = softPatch(p.canvas, left, top, size, true);
+  p.save();
+  p.globalCompositeOperation = "source-over";
+  p.globalAlpha = 0.5 * brushOpacity();
+  p.drawImage(patch, left, top);
   p.restore();
 }
 
@@ -1399,6 +1579,26 @@ const brushes = {
     },
     dab: function (p, x, y, w) {
       brushes.paint.segment(p, x, y, x + 0.1, y, w);
+    },
+  },
+  // ----- Smudge and Blur (tools, see brushType) -----
+  // Smudge: drags the paint along, like a finger in wet paint
+  smudge: {
+    segment: function (p, x0, y0, x1, y1, w) {
+      everyFewPixels(x0, y0, x1, y1, Math.max(1, w / 6), (x, y) => smudgeDab(p, x, y, w));
+    },
+    dab: function (p, x, y, w) {
+      stroke.smudgeAt[stroke.copyIndex] = { x, y };
+    },
+  },
+  // Blur: softens what's under it (go over it again for more)
+  blur: {
+    segment: function (p, x0, y0, x1, y1, w) {
+      everyFewPixels(x0, y0, x1, y1, Math.max(1, w / 4), (x, y) => blurDab(p, x, y, w));
+    },
+    dab: function (p, x, y, w) {
+      (stroke.wetGaps || (stroke.wetGaps = []))[stroke.copyIndex] = 0;
+      blurDab(p, x, y, w);
     },
   },
   // Wet paint: soft, see-through paint that blends with the colours

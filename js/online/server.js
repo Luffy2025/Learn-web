@@ -145,6 +145,14 @@ const Server = {
         .in("id", ids),
     );
   },
+  // Your colour palettes (needs update 8: until then this fails, and
+  // Sunrise keeps them in the browser instead)
+  async getPalettes() {
+    return answer(await this.client.rpc("my_palettes")) || [];
+  },
+  async savePalettes(palettes) {
+    answer(await this.client.rpc("save_palettes", { list: palettes }));
+  },
   async setAvatar(avatar) {
     answer(
       await this.client
@@ -165,6 +173,27 @@ const Server = {
         .select("id, owner, title, thumbnail, updated_at")
         .order("updated_at", { ascending: false }),
     );
+  },
+  // Your folders: drawing id → folder name (needs update 8: until then, no
+  // folders, and nothing else breaks)
+  async listFolders() {
+    const result = await this.client.from("drawing_folders").select("drawing_id, folder");
+    if (result.error) return {};
+    const folders = {};
+    for (const row of result.data) folders[row.drawing_id] = row.folder;
+    return folders;
+  },
+  // folder = null: take it out of its folder
+  async setFolder(drawingId, folder) {
+    if (folder === null) {
+      answer(await this.client.from("drawing_folders").delete().eq("drawing_id", drawingId).eq("user_id", currentUser.id));
+    } else {
+      answer(
+        await this.client
+          .from("drawing_folders")
+          .upsert({ user_id: currentUser.id, drawing_id: drawingId, folder }, { onConflict: "user_id,drawing_id" }),
+      );
+    }
   },
   async getDrawing(id) {
     const rows = answer(
@@ -348,7 +377,7 @@ const Server = {
     const rows = answer(
       await this.client
         .from("messages")
-        .select("id, chat_id, sender, body, file_path, file_kind, created_at, edited_at")
+        .select("*") // (every column: so newer ones, like reply_to, come too)
         .eq("chat_id", chatId)
         .order("id", { ascending: false })
         .limit(100),
@@ -356,8 +385,10 @@ const Server = {
     return rows.reverse();
   },
   // file = { path, kind } of an uploaded photo or video (or null)
-  async sendMessage(chatId, body, file) {
+  // replyTo = the message it answers (or nothing)
+  async sendMessage(chatId, body, file, replyTo) {
     const message = { chat_id: chatId, body };
+    if (replyTo) message.reply_to = replyTo; // (only when replying: needs update 8)
     if (file) {
       message.file_path = file.path;
       message.file_kind = file.kind;
@@ -366,6 +397,26 @@ const Server = {
       await this.client.from("messages").insert(message).select(),
     );
     return rows[0];
+  },
+  // Reactions (👍 ❤️ 😂 😮 😢 🎉) on messages (needs update 8)
+  async listReactions(messageIds) {
+    if (messageIds.length === 0) return [];
+    return answer(
+      await this.client.from("message_reactions").select("message_id, user_id, emoji").in("message_id", messageIds),
+    );
+  },
+  async addReaction(messageId, emoji) {
+    answer(await this.client.from("message_reactions").insert({ message_id: messageId, emoji }));
+  },
+  async removeReaction(messageId, emoji) {
+    answer(
+      await this.client
+        .from("message_reactions")
+        .delete()
+        .eq("message_id", messageId)
+        .eq("emoji", emoji)
+        .eq("user_id", currentUser.id),
+    );
   },
   async unsendMessage(messageId) {
     answer(
@@ -570,10 +621,17 @@ const Server = {
       .on("broadcast", { event: "typing" }, function (message) {
         handlers.typing(message.payload);
       })
+      // "Reactions changed: load them again"
+      .on("broadcast", { event: "reactions" }, function () {
+        if (handlers.reactions) handlers.reactions();
+      })
       .subscribe();
     return {
       send(payload) {
         return channel.send({ type: "broadcast", event: "typing", payload });
+      },
+      sendReactionsChanged() {
+        return channel.send({ type: "broadcast", event: "reactions", payload: {} });
       },
       stop() {
         client.removeChannel(channel);

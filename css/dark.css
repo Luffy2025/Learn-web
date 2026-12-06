@@ -1,0 +1,151 @@
+/* Dark mode: only when the page says data-theme="dark" (see js/theme.js).
+   The drawing itself (the white paper and your colours) never changes:
+   only Sunrise around it gets dark */
+
+html[data-theme="dark"] {
+  color-scheme: dark; /* (dark scroll bars, date pickers…) */
+  --sr-text: #ecebf5;
+  --sr-muted: #a9a8bd;
+  --sr-line: #36344d;
+  --sr-soft: #2f2a52;
+  --sr-bg: #14131d;
+  --sr-deep: #b9a8ff;
+  --sr-coral: #8f7ae8;
+  --sr-shadow: 0 2px 8px #00000066;
+  --sr-shadow-big: 0 12px 32px #00000088;
+  --dark-panel: #1d1c2a;
+  --dark-raised: #272639;
+}
+html[data-theme="dark"] body {
+  background: var(--sr-bg) !important;
+  color: var(--sr-text);
+}
+
+/* Buttons, boxes you type in, lists */
+html[data-theme="dark"] button:not(.swatch):not([onclick^="setColour"]):not(.reactionPick) {
+  background-color: var(--dark-raised);
+  color: var(--sr-text);
+  border-color: var(--sr-line);
+}
+html[data-theme="dark"] button:hover:not(:disabled):not(.swatch):not([onclick^="setColour"]) {
+  background-color: var(--sr-soft);
+}
+html[data-theme="dark"] input:not([type="color"]):not([type="range"]):not([type="checkbox"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--dark-raised);
+  color: var(--sr-text);
+  border-color: var(--sr-line);
+}
+html[data-theme="dark"] .linkButton {
+  background: none !important;
+  color: var(--sr-deep) !important;
+}
+
+/* Panels, windows and menus */
+html[data-theme="dark"] .studio-top,
+html[data-theme="dark"] #leftPanel,
+html[data-theme="dark"] #bottomPanel,
+html[data-theme="dark"] #homePage > div:first-of-type,
+html[data-theme="dark"] #chatApp > div:first-of-type,
+html[data-theme="dark"] #appsPage .appsTop {
+  background: var(--dark-panel) !important;
+  color: var(--sr-text) !important;
+}
+html[data-theme="dark"] dialog,
+html[data-theme="dark"] .popMenu {
+  background: var(--dark-panel);
+  color: var(--sr-text);
+  border-color: var(--sr-line) !important;
+}
+html[data-theme="dark"] #propsNothing {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] #canvasBox {
+  background: #0e0d16 !important; /* round the paper */
+}
+html[data-theme="dark"] #leftSplitter,
+html[data-theme="dark"] #bottomSplitter {
+  background: var(--sr-line) !important;
+}
+html[data-theme="dark"] #chatPanel > div:first-of-type {
+  background: var(--dark-raised) !important;
+}
+
+/* Things with a light background written straight on them (not the
+   paper, colour swatches or template pictures) */
+html[data-theme="dark"] [style*="background: white"]:not(#stage):not(.swatch):not(#templateList *),
+html[data-theme="dark"] [style*="background:white"]:not(#stage):not(.swatch):not(#templateList *),
+html[data-theme="dark"] [style*="background: #fff;"]:not(#stage):not(.swatch),
+html[data-theme="dark"] [style*="background: #fff7d6"],
+html[data-theme="dark"] [style*="background: #eee"]:not(img),
+html[data-theme="dark"] [style*="background: #f7f6fb"] {
+  background: var(--dark-raised) !important;
+  color: var(--sr-text);
+}
+html[data-theme="dark"] [style*="background: #ffe6d8"] {
+  background: var(--sr-soft) !important; /* (the picked layer) */
+}
+html[data-theme="dark"] [style*="color: #777"],
+html[data-theme="dark"] [style*="color: #555"],
+html[data-theme="dark"] [style*="color: #999"],
+html[data-theme="dark"] [style*="color: #666"] {
+  color: var(--sr-muted) !important;
+}
+
+/* Chat: other people's bubbles */
+html[data-theme="dark"] .bubble[style*="#fff0e6"] {
+  background: var(--dark-raised) !important;
+  color: var(--sr-text) !important;
+}
+html[data-theme="dark"] .chatRow[style*="background"] {
+  background: var(--sr-soft) !important;
+}
+
+/* Log in, apps page and home page */
+html[data-theme="dark"] #loginPage,
+html[data-theme="dark"] #appsPage,
+html[data-theme="dark"] #homeMain {
+  background: var(--sr-bg) !important;
+}
+html[data-theme="dark"] #loginForm,
+html[data-theme="dark"] #appsPage .app,
+html[data-theme="dark"] #templateList > button,
+html[data-theme="dark"] #drawingList > div {
+  background: var(--dark-panel) !important;
+  color: var(--sr-text) !important;
+  border-color: var(--sr-line) !important;
+}
+html[data-theme="dark"] #loginForm h1,
+html[data-theme="dark"] #appsPage h1,
+html[data-theme="dark"] #appsPage .name {
+  color: var(--sr-text) !important;
+}
+html[data-theme="dark"] #loginTabs {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] #loginTabs button[style*="bold"] {
+  background: var(--sr-soft) !important;
+}
+html[data-theme="dark"] .studio-hero {
+  background: radial-gradient(circle at 88% 25%, #6b4f2a 0 12%, transparent 12.3%), linear-gradient(110deg, #2c2552, #3a2733);
+  color: var(--sr-text);
+}
+html[data-theme="dark"] #appsPage .app .icon {
+  background: linear-gradient(135deg, #2c2552, #3a2733);
+}
+html[data-theme="dark"] .studio-brand {
+  color: var(--sr-text);
+}
+html[data-theme="dark"] #splash {
+  color: var(--sr-text) !important;
+}
+
+/* The little bars over the drawing (zoom, Curve tool) */
+html[data-theme="dark"] #zoomBar {
+  background: var(--dark-panel) !important;
+}
+html[data-theme="dark"] .studio-top #homePageButton {
+  background: var(--sr-soft) !important;
+  color: var(--sr-deep) !important;
+}

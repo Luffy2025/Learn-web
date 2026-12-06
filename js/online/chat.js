@@ -1064,7 +1064,10 @@ async function leaveGroup(chat) {
 }
 
 async function openChat(chatId) {
-  if (openChatId !== chatId) stopEditing();
+  if (openChatId !== chatId) {
+    stopEditing();
+    stopReplying();
+  }
   openChatId = chatId;
   shownMessages = new Set();
   joinChatChannel(chatId);
@@ -1088,6 +1091,7 @@ async function openChat(chatId) {
   if (openChatId !== chatId) return; // picked another chat while waiting
   for (const message of messages) showMessage(message);
   list.scrollTop = list.scrollHeight; // show the newest
+  loadReactions();
   markRead(chatId);
   if (!touchScreen) document.getElementById("messageInput").focus();
 }
@@ -1204,6 +1208,8 @@ function showMessage(message) {
     : "#fff0e6";
   bubble.style.color = mine ? "white" : "black";
   bubble.title = new Date(message.created_at).toLocaleString();
+  // A reply: a small quote of the message it answers (click to go there)
+  if (message.reply_to) bubble.appendChild(replyQuote(message.reply_to, mine));
   if (message.file_path) {
     filesOfMessages[message.id] = message.file_path;
     bubble.appendChild(mediaElement(message));
@@ -1215,6 +1221,11 @@ function showMessage(message) {
     bubble.appendChild(words);
   }
   holder.appendChild(bubble);
+  // Reactions (👍 2, ❤️ 1…) under it
+  const reactionRow = document.createElement("div");
+  reactionRow.className = "reactionRow";
+  reactionRow.style.cssText = "display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px";
+  holder.appendChild(reactionRow);
   // Small grey words under it: "Delivered", "Read", "Edited"
   const meta = document.createElement("div");
   meta.className = "metaLine";
@@ -1223,9 +1234,11 @@ function showMessage(message) {
   holder.dataset.time = message.created_at;
   holder.dataset.edited = message.edited_at ? "1" : "";
   shownMessageData[message.id] = message;
-  // Your own messages: hold down (or right-click) for Edit and Unsend
-  if (mine) addHoldMenu(bubble, message.id);
+  // Hold down (or right-click) any message: react or reply
+  // (and Edit and Unsend, on your own)
+  addHoldMenu(bubble, message.id);
   list.appendChild(holder);
+  showReactions(message.id);
   delete typingPeople[message.sender]; // they've sent it
   showTyping();
   updateMessageMeta();
@@ -1287,11 +1300,28 @@ function addHoldMenu(bubble, messageId) {
   function open() {
     const message = shownMessageData[messageId];
     if (!message) return;
-    const items = [];
-    if (message.body)
+    const mine = message.sender === currentUser.id;
+    const items = [{ icon: "reply", label: "Reply", action: function () { startReplying(message); } }];
+    if (mine && message.body)
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
-    items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
+    if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
     showMenu(bubble, items);
+    // A row of reactions at the top of the menu
+    const row = document.createElement("div");
+    row.style.cssText = "display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--sr-line)";
+    for (const emoji of reactionChoices) {
+      const pick = document.createElement("button");
+      pick.textContent = emoji;
+      pick.title = "React with " + emoji;
+      pick.className = "reactionPick";
+      pick.style.cssText = "font-size: 18px; padding: 2px 4px; border: none; background: none; min-height: 0";
+      pick.addEventListener("click", function () {
+        closeMenu();
+        toggleReaction(message.id, emoji);
+      });
+      row.appendChild(pick);
+    }
+    openMenuBox.insertBefore(row, openMenuBox.firstChild);
   }
   bubble.addEventListener("pointerdown", function (event) {
     startX = event.clientX;
@@ -1359,6 +1389,9 @@ function joinChatChannel(chatId) {
   leaveChatChannel();
   try {
     chatLink = Server.joinChat(chatId, {
+      reactions: function () {
+        loadReactions();
+      },
       typing: function (payload) {
         if (!payload || typeof payload.id !== "string") return;
         if (payload.mode === "typing" || payload.mode === "editing")
@@ -1488,11 +1521,14 @@ document
     }
     box.value = "";
     sendTyping(); // "stopped"
+    const answering = replyingTo; // (the message this replies to, if any)
+    stopReplying();
     try {
-      showMessage(await Server.sendMessage(openChatId, body, null));
+      showMessage(await Server.sendMessage(openChatId, body, null, answering ? answering.id : null));
       soon(refreshChats);
     } catch (problem) {
       box.value = body; // put it back, so it isn't lost
+      if (answering) startReplying(answering);
       setChatStatus(friendlyError(problem));
     }
   });
@@ -1721,3 +1757,145 @@ document
     showChatTab("chats");
     openChat(chatId);
   });
+
+// ===== Replies =====
+let replyingTo = null; // the message you're answering (or null)
+function startReplying(message) {
+  stopEditing();
+  replyingTo = message;
+  document.getElementById("replyBar").style.display = "flex";
+  document.getElementById("replyBarText").textContent =
+    "Replying to " + (message.sender === currentUser.id ? "yourself" : nameOf(message.sender)) + ": " + messageSnippet(message);
+  document.getElementById("messageInput").focus();
+}
+function stopReplying() {
+  replyingTo = null;
+  const bar = document.getElementById("replyBar");
+  if (bar) bar.style.display = "none";
+}
+// A few words of a message (for quotes)
+function messageSnippet(message) {
+  if (message.body) return message.body.length > 60 ? message.body.slice(0, 60) + "…" : message.body;
+  return message.file_kind === "video" ? "Video" : "Photo";
+}
+// The quote at the top of a reply. Click it to go to the message it answers
+function replyQuote(messageId, mine) {
+  const quote = document.createElement("div");
+  quote.className = "replyQuote";
+  quote.style.cssText =
+    "font-size: 12px; padding: 3px 8px; margin-bottom: 4px; border-left: 3px solid " + (mine ? "rgba(255,255,255,0.8)" : "var(--sr-coral)") + "; background: " + (mine ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.05)") + "; border-radius: 6px; cursor: pointer; max-width: 260px";
+  const original = shownMessageData[messageId];
+  const who = document.createElement("b");
+  who.textContent = original ? (original.sender === currentUser.id ? "You" : nameOf(original.sender)) : "";
+  const words = document.createElement("div");
+  words.style.cssText = "overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85";
+  words.textContent = original ? messageSnippet(original) : "An earlier message";
+  quote.append(who, words);
+  quote.addEventListener("click", function (event) {
+    event.stopPropagation();
+    const target = document.querySelector('#messageList [data-message-id="' + Number(messageId) + '"]');
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.animate([{ background: "var(--sr-soft)" }, { background: "transparent" }], 1200);
+  });
+  return quote;
+}
+
+// ===== Reactions =====
+const reactionChoices = ["👍", "❤️", "😂", "😮", "😢", "🎉"];
+const reactionsOf = {}; // message id → [{ user_id, emoji }]
+// Load the reactions for the messages in the open chat
+async function loadReactions() {
+  const chatId = openChatId;
+  if (chatId === null) return;
+  const ids = [...document.querySelectorAll("#messageList [data-message-id]")].map((el) => Number(el.dataset.messageId));
+  let rows;
+  try {
+    rows = await Server.listReactions(ids);
+  } catch (problem) {
+    return; // (the server doesn't have reactions yet: just none showing)
+  }
+  if (openChatId !== chatId) return;
+  for (const id of ids) reactionsOf[id] = [];
+  for (const row of rows) (reactionsOf[row.message_id] = reactionsOf[row.message_id] || []).push(row);
+  for (const id of ids) showReactions(id);
+}
+// The little chips under a message: "👍 2". Yours are highlighted;
+// click one to add or take back yours
+function showReactions(messageId) {
+  const holder = document.querySelector('#messageList [data-message-id="' + Number(messageId) + '"]');
+  if (!holder) return;
+  const row = holder.querySelector(".reactionRow");
+  if (!row) return;
+  row.textContent = "";
+  const list = reactionsOf[messageId] || [];
+  for (const emoji of reactionChoices) {
+    const people = list.filter((r) => r.emoji === emoji);
+    if (people.length === 0) continue;
+    const mineToo = people.some((r) => r.user_id === currentUser.id);
+    const chip = document.createElement("button");
+    chip.className = "reactionChip";
+    chip.textContent = emoji + " " + people.length;
+    chip.title = people.map((r) => (r.user_id === currentUser.id ? "You" : nameOf(r.user_id))).join(", ");
+    chip.style.cssText =
+      "font-size: 12px; padding: 1px 7px; min-height: 0; border-radius: 999px; " +
+      (mineToo ? "background: var(--sr-soft); border-color: var(--sr-coral); color: var(--sr-deep)" : "background: white");
+    chip.addEventListener("click", function () {
+      toggleReaction(messageId, emoji);
+    });
+    row.appendChild(chip);
+  }
+}
+// Add your reaction, or take it back if it's already there
+async function toggleReaction(messageId, emoji) {
+  const list = (reactionsOf[messageId] = reactionsOf[messageId] || []);
+  const already = list.some((r) => r.user_id === currentUser.id && r.emoji === emoji);
+  try {
+    if (already) await Server.removeReaction(messageId, emoji);
+    else await Server.addReaction(messageId, emoji);
+  } catch (problem) {
+    setChatStatus(friendlyError(problem));
+    return;
+  }
+  // Show it straight away, then tell the others
+  if (already) reactionsOf[messageId] = list.filter((r) => !(r.user_id === currentUser.id && r.emoji === emoji));
+  else list.push({ message_id: messageId, user_id: currentUser.id, emoji });
+  showReactions(messageId);
+  if (chatLink && chatLink.sendReactionsChanged) chatLink.sendReactionsChanged();
+}
+
+// ===== Send a drawing to a chat =====
+// A picture of the drawing (like Save Picture makes), sent as a photo
+function openSendToChat() {
+  if (document.getElementById("exportDialog").open) closeExportDialog(false);
+  if (document.getElementById("shareDialog").open) document.getElementById("shareDialog").close();
+  const list = document.getElementById("sendChatList");
+  list.textContent = "";
+  if (chats.length === 0) list.textContent = "You don't have any chats yet. Add a friend in the Friends tab and message them first.";
+  for (const chat of chats) {
+    const button = document.createElement("button");
+    button.style.cssText = "display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px";
+    const other = otherPerson(chat);
+    if (!chat.is_group && other) button.appendChild(avatarElement(other.id, 26));
+    else button.appendChild(iconElement("users"));
+    const name = document.createElement("span");
+    name.textContent = chatTitle(chat); // (text, never HTML)
+    button.appendChild(name);
+    button.addEventListener("click", function () {
+      document.getElementById("sendChatDialog").close();
+      sendDrawingToChat(chat);
+    });
+    list.appendChild(button);
+  }
+  document.getElementById("sendChatDialog").showModal();
+}
+async function sendDrawingToChat(chat) {
+  setChatStatus("Sending your drawing…", true);
+  await picturesReady();
+  const picture = makePicture(1);
+  const blob = await new Promise((done) => picture.toBlob(done, "image/png"));
+  const name = ((currentDrawing && currentDrawing.title) || "drawing").replace(/[^\w -]/g, "") + ".png";
+  const file = new File([blob], name, { type: "image/png" });
+  await openChat(chat.id); // show it arriving in the chat panel
+  await sendChatFile(file); // (it's shrunk to fit the 1 MB photo limit)
+}

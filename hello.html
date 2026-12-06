@@ -8,19 +8,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- The title shows on the browser tab -->
     <title>Sunrise</title>
+    <!-- Dark mode: set before anything shows, so it never flashes light first
+         (the rest is in js/theme.js) -->
+    <script>
+      try {
+        var savedTheme = localStorage.getItem("sunrise-theme");
+        document.documentElement.dataset.theme =
+          savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      } catch (problem) {}
+    </script>
+    <!-- Installing Sunrise as an app (on a home screen): its name and icons -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#7860d8" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Sunrise" />
     <!-- ?v=... is the version. Browsers keep copies of these files, so when
          you change any css or js file, change the date here (in every
          line, with Find and Replace) and everyone gets the new files -->
     <!-- The look of the page (the css folder). They're loaded in this order,
          so a later file can change something an earlier one set.
          base.css has the Sunrise colours; studio-theme.css is the redesign -->
-    <link rel="stylesheet" href="css/base.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-06d" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-06d" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-07c" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-07c" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -215,7 +233,14 @@
               Eraser
             </button>
             <button id="curveTool" onclick="setTool('curve')" title="Curve (P): click to add points and the line bends smoothly through them. Drag a point to move it. Double-click or Enter to finish"><i data-icon="spline"></i> Curve</button>
+            <button id="smudgeTool" onclick="setTool('smudge')" title="Smudge (S): drag the paint along, like a finger in wet paint. Opacity sets how strong"><i data-icon="pointer"></i> Smudge</button>
+            <button id="blurTool" onclick="setTool('blur')" title="Blur (U): soften what's under it. Go over it again for more"><i data-icon="droplet"></i> Blur</button>
             <button id="fillTool" onclick="setTool('fill')" title="Paint bucket: fill an area with colour (G)"><i data-icon="paint-bucket"></i></button>
+            <!-- The paint bucket's options: a gradient (drag the way it goes) -->
+            <span id="bucketOptions" style="display: none; align-items: center; gap: 4px; font-size: 13px">
+              <label title="Fill with a gradient: press in the area and drag the way it should go"><input type="checkbox" id="bucketGradient" /> Gradient to</label>
+              <input type="color" id="bucketColour2" value="#ffd166" title="The gradient's second colour" />
+            </span>
             <button id="pickerTool" onclick="setTool('picker')" title="Colour picker: click the drawing to pick its colour (I)"><i data-icon="pipette"></i></button>
           </span>
 
@@ -244,6 +269,9 @@
               onclick="setColour('#00aa00')"
               style="background: green; width: 30px; height: 30px"
             ></button>
+            <!-- The colours you used last (filled in by view.js) -->
+            <span id="recentColours" title="Colours you used recently" style="display: none; align-items: center; gap: 3px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--sr-line)"></span>
+            <button onclick="openPalettes()" title="Palettes: sets of colours (ready-made, or save your own)"><i data-icon="palette"></i> Palettes</button>
           </span>
 
           <!-- ===== Brush size =====
@@ -388,11 +416,24 @@
           <label title="When you drag an item, it snaps to the middle and edges of the page and of other items (hold Alt to stop it)">
             <input type="checkbox" id="snapOn" checked /> Snap guides
           </label>
+          <label title="Lines over the drawing to help you line things up (they're never in saved pictures)">
+            Guides:
+            <select id="guideMode" onchange="showGuides()">
+              <option value="off">Off</option>
+              <option value="grid25">Small grid</option>
+              <option value="grid50">Grid</option>
+              <option value="grid100">Big grid</option>
+              <option value="thirds">Thirds</option>
+              <option value="centre">Centre lines</option>
+            </select>
+          </label>
           <label title="Draw a shape and hold still for 2 seconds: wobbly circles, boxes, triangles and curves become perfect (turn it off to only make straight lines)">
             <input type="checkbox" id="perfectShapes" checked /> Perfect shapes
           </label>
           <button onclick="openHistory()" title="Go back to an earlier saved version"><i data-icon="history"></i> Version history</button>
           <button onclick="openTimelapse()" title="Watch this drawing being made (since you opened it)"><i data-icon="clapperboard"></i> Time-lapse</button>
+          <button onclick="openShortcuts()" title="Every keyboard shortcut (or press ?)"><i data-icon="keyboard"></i> Shortcuts</button>
+          <button class="themeButton" data-words="yes" onclick="toggleTheme()"></button>
         </div>
 
         <!-- Row 2 (Insert): the Insert options. Also hidden at the start -->
@@ -906,6 +947,12 @@
               <button onclick="zoomBy(1 / 1.25)" title="Zoom out" style="border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 18px; padding: 0"><i data-icon="minus"></i></button>
               <button id="zoomLabel" onclick="zoomToFit()" title="Fit the drawing on screen" style="border: none; min-width: 52px; font-size: 13px">100%</button>
               <button onclick="zoomBy(1.25)" title="Zoom in" style="border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 18px; padding: 0"><i data-icon="plus"></i></button>
+              <!-- Turn and flip the view (only how you see it) -->
+              <span style="width: 1px; height: 20px; background: var(--sr-line); margin: 0 2px"></span>
+              <button onclick="turnView(-15)" title="Turn the view left (Shift+R)" style="border: none; border-radius: 50%; width: 28px; height: 28px; padding: 0"><i data-icon="rotate-ccw"></i></button>
+              <button onclick="turnView(15)" title="Turn the view right (R)" style="border: none; border-radius: 50%; width: 28px; height: 28px; padding: 0"><i data-icon="rotate-cw"></i></button>
+              <button id="flipButton" onclick="flipView()" title="Flip the view left to right (F), a trick for spotting mistakes" style="border: none; border-radius: 50%; width: 28px; height: 28px; padding: 0"><i data-icon="flip-horizontal-2"></i></button>
+              <button id="viewLabel" onclick="resetView()" title="Put the view straight again (0)" style="display: none; border: none; font-size: 12px; color: var(--sr-deep)"></button>
             </div>
           </div>
 
@@ -1047,6 +1094,15 @@
                 >
                   <i data-icon="pencil"></i> Editing your message
                   <button type="button" class="linkButton" onclick="stopEditing()">Cancel</button>
+                </div>
+                <!-- Shows while you're replying to a message -->
+                <div
+                  id="replyBar"
+                  style="display: none; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; background: var(--sr-soft); flex-shrink: 0; min-width: 0"
+                >
+                  <i data-icon="reply"></i>
+                  <span id="replyBarText" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"></span>
+                  <button type="button" class="linkButton" onclick="stopReplying()">Cancel</button>
                 </div>
                 <form
                   id="messageForm"
@@ -1234,6 +1290,8 @@
         >
           Discard
         </button>
+        <!-- Send the picture to one of your chats instead -->
+        <button onclick="openSendToChat()" title="Send this picture to one of your chats"><i data-icon="send"></i> Send to a chat</button>
         <button
           id="exportButton"
           autofocus
@@ -1421,6 +1479,8 @@
         <span style="display: inline-flex; align-items: center; gap: 6px"
           ><span id="appsAvatar"></span> Hi, <b id="appsUserName"></b
         ></span>
+        <button class="installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i> Install</button>
+        <button class="themeButton" onclick="toggleTheme()"></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
@@ -1487,6 +1547,7 @@
           style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
           ><span id="chatAppAvatar"></span> Hi, <b id="chatAppUserName"></b
         ></span>
+        <button class="themeButton" onclick="toggleTheme()"></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
@@ -1552,6 +1613,7 @@
           style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
           ><span id="homeAvatar"></span> Hi, <b id="homeUserName"></b
         ></span>
+        <button class="themeButton" onclick="toggleTheme()"></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
@@ -1614,6 +1676,14 @@
               style="font-size: 15px; font-weight: normal; color: #777"
             ></span>
           </h2>
+          <!-- Search your drawings, and pick a folder to see (filled in by screens.js) -->
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px 0">
+            <label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: white; border: 1px solid var(--sr-line); border-radius: 999px; color: var(--sr-muted)">
+              <i data-icon="search"></i>
+              <input id="drawingSearch" type="search" placeholder="Search your drawings" oninput="showDrawingList()" style="border: none; outline: none; background: transparent; width: 180px; font-size: 14px" />
+            </label>
+            <span id="folderTabs" style="display: flex; flex-wrap: wrap; gap: 6px"></span>
+          </div>
 
           <!-- Only shows if this browser still has drawings from the old
                "this browser only" accounts -->
@@ -1868,6 +1938,7 @@
         ></div>
         <p id="shareMessage" role="alert" style="min-height: 1.2em"></p>
         <div style="display: flex; justify-content: flex-end; gap: 10px">
+          <button type="button" onclick="openSendToChat()" title="Send a picture of it to one of your chats" style="margin-right: auto"><i data-icon="send"></i> Send to a chat</button>
           <button
             type="button"
             onclick="document.getElementById('shareDialog').close()"
@@ -1888,6 +1959,42 @@
           </button>
         </div>
       </form>
+    </dialog>
+
+    <!-- Keyboard shortcuts (and how to install Sunrise as an app) -->
+    <dialog id="shortcutDialog" style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box">
+      <h3 style="margin: 0 0 4px 0"><i data-icon="keyboard"></i> Keyboard shortcuts</h3>
+      <p style="margin: 0; font-size: 13px; color: var(--sr-muted)">On a Mac, use Cmd instead of Ctrl. Press ? any time to see this.</p>
+      <div id="shortcutList" style="max-height: 55vh; overflow-y: auto"></div>
+      <h4 style="margin: 14px 0 4px 0; color: var(--sr-deep)">Put Sunrise on your home screen</h4>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5">
+        <b>iPhone / iPad (Safari):</b> press Share, then <b>Add to Home Screen</b>.<br />
+        <b>Android, Chrome, Edge:</b> press <b>Install</b> on the apps page (or the install icon in the address bar).
+      </p>
+      <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+        <button onclick="document.getElementById('shortcutDialog').close()">Close</button>
+      </div>
+    </dialog>
+
+    <!-- Send a picture of the drawing to a chat -->
+    <dialog id="sendChatDialog" style="padding: 18px; width: 380px; max-width: 94vw; box-sizing: border-box">
+      <h3 style="margin: 0 0 4px 0">Send to a chat</h3>
+      <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">A picture of your drawing is sent as a photo.</p>
+      <div id="sendChatList" style="max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px"></div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+        <button onclick="document.getElementById('sendChatDialog').close()">Cancel</button>
+      </div>
+    </dialog>
+
+    <!-- Palettes: sets of colours (ready-made, and your own) -->
+    <dialog id="paletteDialog" style="padding: 18px; width: 480px; max-width: 94vw; box-sizing: border-box">
+      <h3 style="margin: 0 0 4px 0">Palettes</h3>
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: var(--sr-muted)">Click a colour to draw with it.</p>
+      <div id="paletteList" style="max-height: 55vh; overflow-y: auto"></div>
+      <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 12px">
+        <button onclick="saveRecentAsPalette()"><i data-icon="plus"></i> Save my recent colours as a palette</button>
+        <button onclick="document.getElementById('paletteDialog').close()">Close</button>
+      </div>
     </dialog>
 
     <!-- New canvas: pick how big it is (for Blank canvas) -->
@@ -2049,26 +2156,28 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-06d"></script>
-    <script src="js/editor/canvas.js?v=2026-12-06d"></script>
-    <script src="js/editor/undo.js?v=2026-12-06d"></script>
-    <script src="js/editor/perfect.js?v=2026-12-06d"></script>
-    <script src="js/editor/curve.js?v=2026-12-06d"></script>
-    <script src="js/editor/items.js?v=2026-12-06d"></script>
-    <script src="js/editor/properties.js?v=2026-12-06d"></script>
-    <script src="js/editor/layers.js?v=2026-12-06d"></script>
-    <script src="js/editor/export.js?v=2026-12-06d"></script>
-    <script src="js/editor/photos.js?v=2026-12-06d"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-06d"></script>
-    <script src="js/online/server.js?v=2026-12-06d"></script>
-    <script src="js/online/accounts.js?v=2026-12-06d"></script>
-    <script src="js/online/screens.js?v=2026-12-06d"></script>
-    <script src="js/online/chat.js?v=2026-12-06d"></script>
-    <script src="js/online/sharing.js?v=2026-12-06d"></script>
-    <script src="js/online/live.js?v=2026-12-06d"></script>
-    <script src="js/editor/history.js?v=2026-12-06d"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-06d"></script>
-    <script src="js/editor/templates.js?v=2026-12-06d"></script>
-    <script src="js/start.js?v=2026-12-06d"></script>
+    <script src="js/icons.js?v=2026-12-07c"></script>
+    <script src="js/theme.js?v=2026-12-07c"></script>
+    <script src="js/editor/canvas.js?v=2026-12-07c"></script>
+    <script src="js/editor/view.js?v=2026-12-07c"></script>
+    <script src="js/editor/undo.js?v=2026-12-07c"></script>
+    <script src="js/editor/perfect.js?v=2026-12-07c"></script>
+    <script src="js/editor/curve.js?v=2026-12-07c"></script>
+    <script src="js/editor/items.js?v=2026-12-07c"></script>
+    <script src="js/editor/properties.js?v=2026-12-07c"></script>
+    <script src="js/editor/layers.js?v=2026-12-07c"></script>
+    <script src="js/editor/export.js?v=2026-12-07c"></script>
+    <script src="js/editor/photos.js?v=2026-12-07c"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-07c"></script>
+    <script src="js/online/server.js?v=2026-12-07c"></script>
+    <script src="js/online/accounts.js?v=2026-12-07c"></script>
+    <script src="js/online/screens.js?v=2026-12-07c"></script>
+    <script src="js/online/chat.js?v=2026-12-07c"></script>
+    <script src="js/online/sharing.js?v=2026-12-07c"></script>
+    <script src="js/online/live.js?v=2026-12-07c"></script>
+    <script src="js/editor/history.js?v=2026-12-07c"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-07c"></script>
+    <script src="js/editor/templates.js?v=2026-12-07c"></script>
+    <script src="js/start.js?v=2026-12-07c"></script>
   </body>
 </html>

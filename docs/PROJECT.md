@@ -39,10 +39,12 @@ css/                  the look
   chat.css, login.css, apps.css, chat-app.css, home.css
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
+  theme.js            dark mode, installing as an app, the shortcuts page
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
     undo.js           Undo and Redo
     perfect.js        Perfect shapes (hold still: circles, boxes, curves)
+    view.js           turning/flipping the view, guides, recent colours, palettes
     curve.js          the Curve tool
     items.js          text boxes, shapes, handles, dragging, snap guides
     properties.js     the Properties panel and the Cursor/Brush/Eraser tools
@@ -63,6 +65,10 @@ js/                   what the buttons do (they load in the order in hello.html)
   start.js            starts the app (always loaded last)
 supabase/setup.sql    the whole database, for a new project
 supabase/updates/     changes for an existing database (run each once)
+sw.js                 the offline helper (keeps a copy of Sunrise's files)
+manifest.webmanifest  Sunrise's name and icons, for installing it as an app
+icons/                the app icons (made from the logo)
+css/dark.css          dark mode's colours
 docs/                 this file and SETUP-ONLINE.md
 ```
 
@@ -229,6 +235,43 @@ These aren't on the must-have list.
 
 - Blank canvas asks how big: **Fit my screen** (fills the space, like before), Square 1080 × 1080, Landscape (HD) 1920 × 1080, Portrait (phone) 1080 × 1920, A4 portrait 1240 × 1754, A4 landscape 1754 × 1240, or type your own width and height (50 to 4000 pixels).
 - A fixed size is a page, like the Vertical templates: Save Picture is exactly that size, and big pages zoom out to fit.
+
+**Turn and flip the view** (buttons by the zoom, or R / Shift+R / F)
+
+- Turn the view 15° at a time, or flip it left to right (a well-known trick for spotting mistakes). Only how you see it changes: the drawing, saved pictures and what friends see stay the same. The angle shows by the zoom; press it (or 0) to put it straight. Drawing, dragging, resizing and dropping photos all land in the right place on a turned or flipped view.
+
+**Smudge (S) and Blur (U)** (Home tab, next to Curve)
+
+- Smudge drags the paint along, like a finger in wet paint. Blur softens what's under it (go over it again for more). Opacity sets how strong. They work on the layer you're drawing on, with mirror, as one Undo step.
+
+**Gradient fill** (paint bucket → Gradient to)
+
+- Tick **Gradient to** and pick a second colour. Press in an area and drag the way the gradient should go (a dotted line shows it); let go to fill it from your colour to the second one. A click with no drag goes top to bottom.
+
+**Recent colours and palettes** (Home tab, after the quick colours)
+
+- The last 10 colours you drew or filled with show as round swatches. **Palettes** has ready-made sets (Sunrise, Pastel, Bright, Skin tones, Nature, Greys), and **Save my recent colours as a palette** keeps your own (with your account, so they're on every device, after update 8; before that, in this browser).
+
+**Guides** (Tools tab)
+
+- Small grid, Grid, Big grid, Thirds or Centre lines over the drawing, to line things up. They're only on the screen, never in saved pictures.
+
+**Your drawings: duplicate, folders, search** (home page)
+
+- **Duplicate** makes a copy (with its photos) called "Copy of …".
+- **Folder**: put a drawing in one of your folders, a **New folder…**, or take it out. Tabs above your drawings (All, each folder, Shared with me) show just those. Folders are yours: putting a friend's shared drawing in a folder doesn't move it for them. (Needs update 8.)
+- The **search** box finds drawings by name as you type.
+
+**Chat: send a drawing, reactions, replies**
+
+- **Send to a chat** (in the Save Picture and Share windows): pick a chat, and a picture of the drawing is sent as a photo.
+- Hold down (or right-click) **any** message: react with 👍 ❤️ 😂 😮 😢 🎉, or **Reply**. Reactions show under the message (click one to add or take back yours); everyone in the chat sees them straight away. A reply shows a small quote of the message it answers (click it to go there). Your own messages still have Edit and Unsend. (Needs update 8.)
+
+**Dark mode, install as an app, shortcuts**
+
+- **Dark mode**: the moon/sun button (apps page, home page, Chat, and the Tools tab). It follows your device until you pick, and remembers your choice. The drawing paper stays white.
+- **Install**: Sunrise can go on a home screen and open full screen, like an app. Chrome, Edge and Android show an **Install** button on the apps page; on iPhone/iPad it's Share → Add to Home Screen. Once opened from the website, it keeps a copy of its files (sw.js), so it opens quickly and even starts offline (but drawings, friends and chat need the internet).
+- **Shortcuts**: press **?** (or Tools → Shortcuts) for every keyboard shortcut, and how to install Sunrise.
 
 **Curve tool** (Home tab, or press **P**), like Photoshop's Curvature Pen
 
@@ -595,6 +638,16 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Blank canvas: the New canvas window shows 6 sizes. Pick Landscape (HD): a 1920 × 1080 page; Save Picture is 1920 × 1080. Type 800 × 600: an 800 × 600 page. Type 10: it says 50 to 4000.
 - [ ] Curve tool (P): click 4 points, drag one, press Enter: a smooth curve through them. Click the first point to close a shape. Esc throws one away. Works with a finger (Finish / Cancel).
 - [ ] Smoothing 10: draw fast and stop (keep holding): the line catches up to the pointer.
+- [ ] Turn the view (R or the buttons) and flip it (F): draw, drag a shape and drop a photo; they land under the pointer. Save Picture isn't turned. 0 puts it straight.
+- [ ] Smudge a stripe of colour into an empty area; Blur a hard edge (go over it a few times).
+- [ ] Paint bucket → Gradient to: drag across a closed shape; it fills from one colour to the other.
+- [ ] Draw with a few colours: they appear as recent swatches. Palettes → Save my recent colours as a palette. Log in on another device: it's there (after update 8).
+- [ ] Tools → Guides → Grid / Thirds: lines over the drawing, not in Save Picture.
+- [ ] Home page: Duplicate a drawing; put it in a New folder; the folder tab shows just it; search by name; take it out.
+- [ ] Save Picture → Send to a chat: the friend gets the picture. Hold a message: react 👍 (the friend sees it), Reply (they see the quote).
+- [ ] Dark mode button: everything goes dark except the drawing paper. Refresh: still dark.
+- [ ] On the GitHub Pages site (not a double-clicked file): Chrome/Edge shows Install on the apps page; iPhone: Share → Add to Home Screen. Open it from the home screen: full screen, with the sunrise icon. Turn off Wi-Fi and open it: it still starts.
+- [ ] Press ?: the shortcuts page.
 - [ ] Perfect shapes: draw a wobbly circle and hold still for 2 seconds: it becomes a perfect circle. Try an oval, a square, a triangle, a curved arc and a wavy line. Untick Perfect shapes in Tools: holding still only makes straight lines again. Phone/iPad: hold your finger still.
 - [ ] Wet paint: paint stripes of red, yellow and blue with the Pen, then drag Wet paint (white) across them: the colours smear along with it. Wet blue over orange makes a muddy mix where they meet.
 - [ ] New brushes: draw with each one. Ink pen: draw fast then slow, the line gets thinner then thicker. Paintbrush: a long line shows streaks that fade out. Dry brush and Rough ink: they look like real ink brush strokes (rough edges, dry streaks), and the end of a Rough ink line gets thinner when you let go. Watercolour: go over a line again, it gets darker. Neon on a dark photo or dark background looks like a glowing sign. Rainbow ignores the colour box. Phone/iPad: drawing with Paintbrush still feels smooth on a long line.
@@ -788,6 +841,17 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
     quick copy, not a read of every pixel.
   - When nobody else is in the drawing, Sunrise doesn't work out what to send
     to friends (it starts again from the saved drawing when someone joins).
+- **Folders are each person's own** (a small `drawing_folders` table), so
+  filing a friend's shared drawing doesn't move it for them.
+- **Palettes are private**: they're read and saved through two small server
+  functions, not a column other people could read.
+- **Reactions are a fixed set of six** (👍 ❤️ 😂 😮 😢 🎉), checked by the
+  database, and friends are told about changes through the chat's private
+  live channel (only members can join it).
+- **The offline copy only keeps Sunrise's own files**, never account data.
+  The page is always fetched fresh first (so updates show), and the other
+  files are saved by version (`?v=`), so a new version is fetched once.
+- **Dark mode never changes the drawing**: only Sunrise around it.
 - **Comments are a separate list, not part of the drawing**, so they never end
   up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
 - **Version history keeps the last 10 versions** (product owner's choice), at
@@ -863,6 +927,11 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - Filters only work on photos and stickers, not on the brush drawing.
 - Dragging pictures from websites only works when the website allows copying its pictures. Many do (like Wikipedia); some don't. Dragging only works with a mouse on a computer, not on phones or iPads.
 - Saved picture file names don't use the drawing's name yet.
+- Turning the view can hide the corners of a big page until you zoom out (the view turns round the middle of the page).
+- Smudge and Blur only work on the layer you're drawing on (not photos, stickers or text). Blur is softer in older Safari (before 2024).
+- Gradient fill uses two colours, in a straight line (no round gradients).
+- Folders, palettes on every device, replies and reactions need update 8. Before it's run: no folders, palettes stay in this browser, and replies/reactions say the server needs updating.
+- The offline copy only works on the real website (GitHub Pages), not on a hello.html opened by double-clicking. Offline, you can open Sunrise, but saving, friends and chat wait for the internet.
 - Wet paint only mixes with paint on the layer you're drawing on (not photos, stickers or other layers). It reads that layer once as you press down, which can take a moment on a very big page.
 - A very big Watercolour stroke across a large page can still pause for about a tenth of a second when you let go (its soft edges are blurred then). Making the Undo picture takes about 30 ms on a 1920 × 1080 page.
 - Perfect shapes only knows circles, ovals, triangles, 4-sided shapes, arcs, straight lines and curves. Stars, hearts and other shapes become smooth curves instead. A very squashed oval can sometimes be taken for a 4-sided shape.

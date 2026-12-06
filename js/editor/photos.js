@@ -358,9 +358,7 @@ dropBox.addEventListener("drop", function (event) {
   event.preventDefault(); // don't let the browser open the picture
   endDropLook();
   // Where it was dropped, measured from the canvas's top-left corner
-  const place = canvas.getBoundingClientRect();
-  const dropX = (event.clientX - place.left) / zoom;
-  const dropY = (event.clientY - place.top) / zoom;
+  const { x: dropX, y: dropY } = canvasPoint(event); // (right even if the view is turned)
   const data = event.dataTransfer;
 
   // 1. A picture file (from your computer. Some browsers also send

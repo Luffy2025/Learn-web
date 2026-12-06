@@ -18,6 +18,7 @@ saved to your account, drawing together live, and chat.
 | `js/start.js` | Starts the app (loaded last) |
 | `supabase/` | The database: `setup.sql` for a new project, `updates/` for an existing one |
 | `docs/` | Project notes |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Installing Sunrise as an app, and its offline copy |
 
 More detail: [How the files are organised](docs/PROJECT.md#how-the-files-are-organised).
 
