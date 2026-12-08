@@ -358,6 +358,10 @@ const Server = {
   async myChats() {
     return answer(await this.client.rpc("my_chats"));
   },
+  // A group's description (anyone in the group can change it)
+  async setChatDescription(chatId, words) {
+    answer(await this.client.rpc("set_chat_description", { chat: chatId, words }));
+  },
   async startDirectChat(friendId) {
     return answer(
       await this.client.rpc("start_direct_chat", { friend: friendId }),
@@ -594,6 +598,53 @@ const Server = {
         handlers.share,
       )
       .subscribe(handlers.status);
+    const client = this.client;
+    return function () {
+      client.removeChannel(channel);
+    };
+  },
+
+  // ----- Fun: streaks and badges (update 10) -----
+  // "I drew today" (today = the date where you are)
+  async iDrewToday(day, challenge) {
+    answer(await this.client.rpc("i_drew_today", { today: day, challenge }));
+  },
+  // Your numbers: messages sent, friends, the days you drew, your badges
+  async myFunStats() {
+    return answer(await this.client.rpc("my_fun_stats"));
+  },
+  async earnBadge(badge) {
+    const { error } = await this.client.from("badges").insert({ badge });
+    if (error && error.code !== "23505") throw error; // (23505 = you already have it)
+  },
+
+  // ----- Calls -----
+  // The short notes two browsers swap to connect a call ("ring",
+  // "answer", "ice"...). Only to a friend, in your 1-to-1 chat
+  async sendCallSignal(chatId, receiver, callId, kind, data) {
+    answer(
+      await this.client.from("call_signals").insert({
+        chat_id: chatId,
+        receiver,
+        call_id: callId,
+        kind,
+        data: data || null,
+      }),
+    );
+  },
+  // Hear call notes sent to you. (Its own channel: if the server doesn't
+  // have calls yet, everything else still works)
+  listenCalls(myId, onSignal) {
+    const channel = this.client
+      .channel("sunrise-calls")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "call_signals", filter: "receiver=eq." + myId },
+        function (change) {
+          onSignal(change.new);
+        },
+      )
+      .subscribe();
     const client = this.client;
     return function () {
       client.removeChannel(channel);

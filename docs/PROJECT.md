@@ -4,7 +4,7 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 6 December 2026_
+_Last updated: 9 December 2026_
 
 ## Where we are now
 
@@ -19,6 +19,7 @@ _Last updated: 6 December 2026_
 - **Newest:** drawing together live with friends (share through a 📥 Inbox, with a "who's editing" sign), photos and videos in the chat, unsend, deleting chats and groups, nicknames, blocking, and profile pictures. Project files were removed. See [Sharing: drawing together with friends](#extra-features-already-built) and [Online accounts, friends and chat](#online-accounts-friends-and-chat).
 - **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase/updates/update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
+- **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
@@ -58,7 +59,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     layers.js         the Layers list
     export.js         Save Picture (PNG, JPG, PDF, SVG)
     photos.js         photos, stickers, Edit photo, filters
-    shortcuts.js      keyboard shortcuts
+    shortcuts.js      keyboard shortcuts (and changing them)
     history.js        version history and the time-lapse
     templates.js      templates
   online/             accounts, saving and everything shared with friends
@@ -66,6 +67,9 @@ js/                   what the buttons do (they load in the order in hello.html)
     accounts.js       log in, sign up, Account window
     screens.js        screens, the home page, opening and saving drawings
     chat.js           people, friends and chat (and search, voice messages)
+    chatinfo.js       the chat's details panel, group descriptions, the emoji picker
+    calls.js          voice and video calls
+    fun.js            the daily challenge, drawing streaks and badges
     notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
@@ -319,6 +323,46 @@ These aren't on the must-have list.
 - On iPhone and iPad it only works once Sunrise is added to the Home Screen (Share → Add to Home Screen) and opened from there (iOS 16.4 or newer).
 - It needs update 9 and the server part (step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md)). Until then, Account says notifications aren't set up yet. (The code is in `js/online/notify.js`, `sw.js` and `supabase/functions/send-notifications/`.)
 
+**The chat's new look** (9 December 2026, from the product owner's picture)
+
+- In the Chat app: three columns. On the left, the tabs (**Chats**, **Groups**, **Friends**, **Search**) as tiles, then your list; in the middle, the open chat; on the right, its **details** (ⓘ shows or hides them; Sunrise remembers).
+- Each chat in the list has its picture (a group gets its first emoji or letter on a soft colour), when the last message was ("10:24 am", "Yesterday", "Mon"), the last message and how many you haven't read.
+- The open chat's top line has its picture, its name and "Group chat · 5 members" (or Online / Offline), and round buttons (calls, details, ⋮).
+- Messages: a "Today" / "Yesterday" divider, the sender's picture, name and time in groups (only once when they send several in a row), your messages on the right in lilac. Reactions are little pills, with a ☺+ button to add one.
+- "Alex is typing…" has three dots. The message box has 📎 (photo or video), 🖼 (photo), 🙂 (emoji), 🎤 (voice) and a round send button.
+- The same chat is used under the drawing and on the Draw home page, smaller. Everything that worked before still works the same (all the old tests pass).
+
+**Groups tab, and search boxes**
+
+- **Groups** shows only your groups. The search box above the list finds a chat by its name; the Friends tab has one to find a friend.
+
+**Emoji picker** (🙂 in the message box)
+
+- Click emoji to add them where you're typing (it stays open for more). The ones you use most come first. Esc or clicking somewhere else closes it.
+
+**Details panel** (Chat app, on a wide screen)
+
+- The chat's picture and name; for a group, its **description** (anyone in the group can add or change it, up to 300 letters), the **members** (click a friend to message them) and for a 1-to-1 chat, their @username.
+- **Shared files**: the photos, videos and voice messages from the last 7 days, with Download.
+- **Quick actions**: Add members (groups), Nickname (1-to-1), Mute, Notification settings, and **Group drawing** / **Draw together**: starts a new drawing, shares it with your friends in the chat, and says so in the chat (they accept it from their 📥 Inbox).
+
+**Voice and video calls** (📞 and 🎥 at the top of a 1-to-1 chat with a friend)
+
+- The friend sees who's calling with **Answer** and **Decline** (and hears a ring). In a call: mute, camera on/off and hang up; in a video call their video is big and yours is small in the corner.
+- Afterwards the chat says "📞 Voice call · 3 min", or "📞 Missed voice call" (so a missed call also sends a notification).
+- The call goes straight between the two browsers (it never goes through the server and isn't recorded). Only friends can call each other, only in their 1-to-1 chat (not in groups). (The code is in `js/online/calls.js`.)
+
+**Changing keyboard shortcuts** (press **?**)
+
+- Click a key in the list, then press the new one (Esc: keep it, Backspace: no key). If another tool had that key, it loses it, and Sunrise says so. **Reset keys** goes back to the usual ones. They're kept on that device. The buttons' tips show your keys ("Brush (K)").
+- New: **[** and **]** make the brush smaller and bigger.
+
+**Daily challenge, streaks and badges** (on the Draw home page)
+
+- **Today's challenge**: something to draw (the same for everyone, it changes at midnight). **Start drawing** opens a new drawing called "Challenge: …".
+- **Streak**: how many days in a row you've drawn (a day counts when you change a drawing, not just open it). It waits for you until the end of the day.
+- **12 badges**: First drawing, On fire (3 days in a row), A whole week, Unstoppable (30 days), Challenge accepted, Challenge champion (10), Fifty days, Animator, Team player (draw together), Let's talk (a call), Chatty (100 messages) and Friendly (5 friends). A "New badge!" pops up when you earn one. See them all from the home page or Account → Badges. Only you can see your badges and days.
+
 **Curve tool** (Home tab, or press **P**), like Photoshop's Curvature Pen
 
 - Click to add points: the line bends smoothly through every point. Drag a point to move it. **Backspace** takes the last point away.
@@ -450,7 +494,9 @@ These aren't on the must-have list.
 - Changes from friends are checked before they're shown (for example, pictures must really be pictures, and text boxes only keep text and styles).
 - The Supabase helper file is checked with a fingerprint ("integrity"), so a changed copy won't run.
 - Notifications: a device's address is only added through a server function, and only its owner can see or remove it. The alerts are sent by a server function using a private key that's only in Supabase's secrets (never in Sunrise's code or on GitHub). It only runs when the database webhook gives it a secret password, it reads the message again from the database (so it can't be tricked into announcing a fake one), and it only sends to the real notification services of browsers (Google, Mozilla, Apple, Microsoft). The alert itself is encrypted so only that device can read it.
-- These rules were tested on a real Postgres database (209 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing).
+- Calls: the browsers swap a few short notes through the database to find each other (never the call itself). Only friends, in their 1-to-1 chat, can send them; only the two people can read them; at most 5 rings a minute; they're deleted after 2 minutes.
+- Streaks and badges: only you can see your drawing days and badges. Days can only be added for today (through a server function), and the messages-sent count is kept by the server.
+- These rules were tested on a real Postgres database (246 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
 
 ## Saved for version 2
 
@@ -714,6 +760,12 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] Two friends in the same shared drawing: each sees the other's arrow and name moving over the canvas. Move off the canvas: it goes.
 - [ ] 📌 Comment, click a spot, type a note: a numbered pin appears for both. The friend clicks it: they see your name, the time and the note, but no Delete. The owner can delete anyone's. Untick Comments: pins hide. Save Picture: no pins in it.
 - [ ] 🕘 Version history → 💾 Save a version now: it's listed with a little picture. Clear the drawing, then ↺ Restore: it's back, for the friend too. Undo takes it back. Leave the drawing and open it again: a new version is listed.
+- [ ] Chat app on a computer: tiles at the top left, details on the right. Groups tab shows only groups; the search boxes find chats and friends; 🙂 adds emoji; ☺+ adds a reaction.
+- [ ] A group's details → Add a description: a friend sees it. Group drawing: the friends get it in their 📥 Inbox, and the chat says so.
+- [ ] 📞 Voice call between two devices on the same Wi-Fi, then on different networks (Wi-Fi and phone data): the other device rings, Answer, you hear each other, mute works, hang up ends it for both, the chat says "📞 Voice call · 1 min".
+- [ ] 🎥 Video call: both see each other; camera off hides yours. Decline: the caller is told, the chat says "Missed video call".
+- [ ] Press ?, click Brush's key and press K: K picks the Brush, B doesn't. Reset keys. [ and ] change the brush size.
+- [ ] Draw home page: Today's challenge → Start drawing → draw a line: a "New badge!" pops up, the streak says 1 day. Account → Badges shows them.
 - [ ] 🎬 Time-lapse after drawing a few lines: ▶ Play shows it being drawn. ⬇ Save video downloads a .webm that plays (try Chrome/Edge and an iPhone).
 - [ ] New look: log in page (computer: picture on the left, form in the middle of the right half; tablet: thinner picture; phone: picture banner on top, form below; a short window scrolls to the whole form), apps page, home page (chat on the left), editor. Click the "sunrise." logo in the editor: the drawing is saved and you're on the apps page.
 - [ ] Unsend a message and a photo. They disappear for both people.
@@ -999,4 +1051,8 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - The new fonts need the internet the first time (then the browser keeps them).
 - Voice messages need update 9. Some older browsers can't record sound; iPhones record .m4a, which some older computers can't play.
 - Notifications can't be fully tested on your own computer: they need the real website (https), update 9, the Edge Function and the webhook (step 6 in SETUP-ONLINE.md). A device that's off for over an hour misses the alert (the message is still in the chat). Browsers always show the alert, even when Sunrise is open on that chat.
+- The chat's new look, calls and badges need update 10 for group descriptions, calls, streaks and badges (until then those parts are hidden or say the server needs updating).
+- Calls are 1-to-1 only (not groups). They connect straight between the two browsers using free "STUN" servers. On some networks (some schools and offices, some phone networks) a direct connection is blocked and the call can't connect (Sunrise says so). Fixing that needs a paid relay ("TURN") server. If Sunrise is closed, a call isn't heard: the "Missed call" message (and its notification) tells you.
+- Changed keyboard shortcuts are kept on that device only (not your account).
+- Badges for an animation, drawing together and calls are noticed when they happen (on that device). Someone could give themselves a badge by changing Sunrise's code; it only affects their own badges.
 - The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.

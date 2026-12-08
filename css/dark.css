@@ -103,14 +103,42 @@ html[data-theme="dark"] [style*="color: #666"] {
   color: var(--sr-muted) !important;
 }
 
-/* Chat: other people's bubbles */
-html[data-theme="dark"] .bubble[style*="#fff0e6"],
-html[data-theme="dark"] .bubble[style*="rgb(255, 240, 230)"] {
-  background: var(--dark-raised) !important;
-  color: var(--sr-text) !important;
+/* Chat */
+html[data-theme="dark"] #chatListBox,
+html[data-theme="dark"] #chatInfo,
+html[data-theme="dark"] #messageForm,
+html[data-theme="dark"] .emojiPicker,
+html[data-theme="dark"] #chatAppBody,
+html[data-theme="dark"] #chatAppBody #chatTabs {
+  background: var(--dark-panel) !important;
+  color: var(--sr-text);
 }
-html[data-theme="dark"] .chatRow[style*="background"] {
-  background: var(--sr-soft) !important;
+html[data-theme="dark"] .bubble {
+  background: #2f2d47;
+}
+html[data-theme="dark"] .mine .bubble {
+  background: #3a3366;
+}
+html[data-theme="dark"] .replyQuote {
+  background: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] .reactionChip,
+html[data-theme="dark"] .reactAdd {
+  background-color: var(--dark-raised) !important;
+}
+html[data-theme="dark"] .chatRow:hover,
+html[data-theme="dark"] .personRow:hover {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .chatRow.open {
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] #editBar {
+  background: #4a4020;
+}
+html[data-theme="dark"] .composeButton,
+html[data-theme="dark"] .chatTab {
+  background-color: transparent !important;
 }
 
 /* Log in, apps page and home page */

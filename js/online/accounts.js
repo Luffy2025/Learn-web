@@ -193,6 +193,7 @@ async function afterLogIn() {
   setLoginMessage("");
   startChat();
   refreshNotifications();
+  checkBadges(false); // your streak and badges (fun.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();
@@ -230,6 +231,7 @@ async function logOut() {
   stopLive();
   stopChat();
   await notificationsLogOut(); // (no alerts for this account here any more)
+  funStats = null;
   currentUser = null; // first, so onAuthChange doesn't say "You've been logged out"
   currentDrawing = null;
   try {

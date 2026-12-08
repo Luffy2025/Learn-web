@@ -23,6 +23,8 @@ function showScreen(name) {
   );
   if (panel.parentElement !== place) {
     place.appendChild(panel);
+    if (currentUser) showChatTab(currentChatTab); // (the Chat app lays it out differently)
+    showChatInfo();
     const list = document.getElementById("messageList");
     list.scrollTop = list.scrollHeight; // show the newest messages
   }
@@ -35,6 +37,8 @@ async function showHome() {
     currentUser.displayName;
   showMyAvatar();
   showScreen("home");
+  showFunBar(); // today's challenge, your streak and badges
+  checkBadges(true);
   refreshInbox();
   await refreshDrawingList();
   checkLocalDrawings();

@@ -1,26 +1,201 @@
-/* The chat panel: tabs, badges, chat list, message bubbles */
+/* The chat panel: tabs, chat list, the open chat, message bubbles,
+   the message box. (The same panel is used in three places: under the
+   drawing, on the Draw home page, and in the Chat app, see chat-app.css) */
 
-/* The little red number on a tab */
-.badge:not(:empty) {
-  background: #cc0000;
-  color: white;
-  border-radius: 9px;
-  padding: 0 6px;
+/* ===== Tabs: Chats, Groups, Friends, Search ===== */
+#chatTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--sr-line);
+  background: var(--sr-bg);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.chatTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chatTab:hover {
+  background: var(--sr-soft) !important;
+}
+.chatTab.on {
+  background: var(--sr-soft) !important;
+  color: var(--sr-deep);
+}
+#searchTab .tabWords {
+  display: none; /* (just the magnifying glass, when there's little room) */
+}
+#chatStatus {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--sr-muted);
   font-size: 12px;
 }
-/* One chat in the list on the left */
-.chatRow {
-  padding: 6px 8px;
-  cursor: pointer;
-  border-bottom: 1px solid #f8e7dd;
+/* The little number on a tab */
+.badge:not(:empty) {
+  min-width: 18px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--sr-coral);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ===== The list of chats (left) ===== */
+#chatListBox {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--sr-line);
+  background: white;
+}
+.listTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 4px 10px;
+}
+.listTop b {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+/* A round button with just an icon (＋, ⓘ, calls…) */
+.roundButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50% !important;
+}
+.roundButton.on {
+  background: var(--sr-soft) !important;
+  color: var(--sr-deep);
+  border-color: var(--sr-coral) !important;
+}
+/* A search box with a magnifying glass in it */
+.filterBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 8px 4px 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  background: var(--sr-bg);
+  color: var(--sr-muted);
+}
+.filterBox input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0 !important;
+  border: none !important;
+  outline: none;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+}
+#chatCount {
+  margin-bottom: 2px;
+  color: var(--sr-muted);
+  font-size: 11px;
+  text-align: center;
+}
+/* One chat in the list: picture, name, when, last message, number */
+.chatRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1px 6px;
+  padding: 8px;
+  border-radius: 12px;
+  cursor: pointer;
 }
 .chatRow:hover {
+  background: var(--sr-bg);
+}
+.chatRow.open {
   background: var(--sr-soft);
 }
-/* The red circle with how many messages you haven't read */
+.chatRowWords {
+  flex: 1;
+  min-width: 0;
+}
+.chatRowTop,
+.chatRowBottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chatRowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.chatRowWhen {
+  flex-shrink: 0;
+  color: var(--sr-muted);
+  font-size: 11px;
+}
+.chatRowLast {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.chatRow .dotsButton {
+  opacity: 0.55;
+}
+.chatRow:hover .dotsButton,
+.chatRow.open .dotsButton {
+  opacity: 1;
+}
+.emptyNote {
+  padding: 10px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+/* A group's round picture (its first emoji or letter) */
+.groupAvatar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+/* The number in a circle: messages you haven't read */
 .unreadCount {
   margin-left: auto;
   flex-shrink: 0;
@@ -29,7 +204,7 @@
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 9px;
-  background: #f03e3e;
+  background: var(--sr-coral);
   color: white;
   font-size: 11px;
   font-weight: bold;
@@ -37,11 +212,391 @@
   align-items: center;
   justify-content: center;
 }
-/* The ⋮ button */
+
+/* ===== The open chat (middle) ===== */
+#chatMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#chatHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--sr-line);
+  flex-shrink: 0;
+}
+.chatHeaderWords {
+  flex: 1;
+  min-width: 120px;
+}
+.chatHeaderName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.chatHeaderSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.chatHeaderSub.online {
+  color: #1fa35b;
+}
+.chatHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+/* ⓘ only shows in the Chat app (chat-app.css) */
+#chatInfoButton {
+  display: none;
+}
+.addMemberPick {
+  max-width: 150px;
+  font-size: 12px !important;
+  padding: 4px 8px !important;
+  border-radius: 999px !important;
+}
+#chatHeader .roundButton {
+  width: 30px;
+  height: 30px;
+}
+
+/* The messages */
+#messageList {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+}
+.keptNote {
+  align-self: center;
+  margin: 2px 0 6px 0;
+  color: var(--sr-muted);
+  font-size: 11px;
+}
+/* "Today" */
+.dayDivider {
+  align-self: center;
+  margin: 8px 0 4px 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--sr-bg);
+  border: 1px solid var(--sr-line);
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+/* One message: (their picture,) name and time, the bubble, reactions */
+.messageHolder {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.messageHolder.sameRun {
+  margin-top: 2px;
+}
+.messageHolder.mine {
+  justify-content: flex-end;
+}
+.messageFace {
+  width: 34px;
+  flex-shrink: 0;
+}
+.messageColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 75%;
+}
+.mine .messageColumn {
+  align-items: flex-end;
+}
+.messageFrom {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 4px 2px 4px;
+  color: var(--sr-muted);
+  font-size: 11px;
+}
+.messageFrom b {
+  color: var(--sr-text);
+  font-size: 12px;
+}
+/* One message bubble */
+.bubble {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #f3f1f8;
+  color: var(--sr-text);
+  white-space: pre-wrap; /* keep the lines you typed */
+  overflow-wrap: anywhere; /* break very long words */
+  line-height: 1.4;
+}
+.theirs .bubble {
+  border-top-left-radius: 6px;
+}
+.mine .bubble {
+  background: #ebe5ff;
+  border-top-right-radius: 6px;
+}
+.sameRun .bubble {
+  border-radius: 16px;
+}
+/* Photos and videos in a bubble: a rounded card */
+.bubble img,
+.bubble video {
+  border-radius: 12px !important;
+}
+/* A reply: a small quote of the message it answers */
+.replyQuote {
+  max-width: 260px;
+  margin-bottom: 4px;
+  padding: 3px 8px;
+  border-left: 3px solid var(--sr-coral);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 12px;
+  cursor: pointer;
+}
+/* Reactions under a message: "❤️ 5" */
+.reactionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.reactionRow.has {
+  margin-top: 4px;
+}
+.reactionChip {
+  min-height: 0;
+  padding: 2px 9px;
+  border-radius: 999px !important;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  font-size: 12px;
+}
+.reactionChip.mineToo {
+  background: var(--sr-soft) !important;
+  border-color: var(--sr-coral) !important;
+  color: var(--sr-deep);
+}
+/* ☺+ : always there when there are reactions, otherwise when you point */
+.reactAdd {
+  display: none;
+  min-height: 0;
+  padding: 2px 7px;
+  border-radius: 999px !important;
+  background: white;
+  color: var(--sr-muted);
+}
+.reactionRow.has .reactAdd,
+.messageHolder:hover .reactAdd {
+  display: inline-flex;
+}
+.messageHolder:hover .reactionRow:not(.has) {
+  margin-top: 4px;
+}
+.reactionPicks {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+}
+.popMenu .reactionPicks + button,
+.reactionPicks:not(:last-child) {
+  border-bottom: 1px solid var(--sr-line);
+}
+.reactionPick {
+  min-height: 0;
+  width: auto !important;
+  padding: 2px 4px !important;
+  border: none !important;
+  background: none !important;
+  font-size: 20px !important;
+  transition: transform 0.12s;
+}
+.reactionPick:hover {
+  transform: scale(1.25);
+}
+/* Small grey words under a message, like "Read · Edited" */
+.metaLine {
+  margin: 0 4px 2px 4px;
+  color: var(--sr-muted);
+  font-size: 11px;
+}
+.metaLine:empty {
+  display: none;
+}
+
+/* "Emily is typing…", with three bouncing dots */
+#typingNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+  padding: 0 14px;
+  color: var(--sr-muted);
+  font-size: 12px;
+  font-style: italic;
+  flex-shrink: 0;
+}
+#typingNote:not(:empty)::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin: 0 14px 0 8px;
+  border-radius: 50%;
+  background: var(--sr-muted);
+  box-shadow: -7px 0 0 var(--sr-muted), 7px 0 0 var(--sr-muted);
+  animation: typingDots 1.2s infinite;
+}
+@keyframes typingDots {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Editing / replying bars above the message box */
+.composeBar {
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 10px;
+  padding: 4px 10px;
+  border-radius: 10px 10px 0 0;
+  background: var(--sr-soft);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+#editBar {
+  background: #fff7d6;
+}
+#replyBarText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== The message box ===== */
+#messageForm {
+  align-items: center;
+  gap: 2px;
+  margin: 4px 8px 8px 8px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  flex-shrink: 0;
+}
+.composeButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0 6px;
+  border: none !important;
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--sr-muted);
+}
+.composeButton:hover {
+  background: var(--sr-soft) !important;
+  color: var(--sr-deep);
+}
+#messageInput {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+  padding: 7px 6px !important;
+  border: none !important;
+  outline: none;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+}
+#sendButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  border: none !important;
+  border-radius: 50% !important;
+  background: var(--sr-grad) !important;
+  color: white !important;
+  box-shadow: var(--sr-shadow);
+}
+#sendButton:hover {
+  filter: brightness(1.07);
+}
+
+/* ===== Friends tab ===== */
+#friendsView .filterBox {
+  margin: 0 0 8px 0;
+  max-width: 360px;
+}
+.sectionTitle {
+  margin: 12px 0 4px 0;
+  color: var(--sr-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.personRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+.personRow:hover {
+  background: var(--sr-bg);
+}
+.personName {
+  font-weight: 600;
+}
+.personAt {
+  margin-right: auto; /* (the buttons go on the right) */
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+
+/* ===== ⋮ and its menu ===== */
 .dotsButton {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -51,46 +606,311 @@
   cursor: pointer;
 }
 .dotsButton:hover {
-  background: #ffe4d6;
+  background: var(--sr-soft);
+}
+.dotsButton.roundButton {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--sr-line);
 }
 /* The small panel that opens from ⋮ (or holding a message) */
 .popMenu {
   position: fixed;
   z-index: 100;
   min-width: 150px;
-  background: white;
-  border: 1px solid #bbb;
-  border-radius: 8px;
-  box-shadow: 0 4px 14px #0003;
+  max-height: 70vh;
+  overflow-y: auto;
   padding: 4px 0;
-  font-family: Arial;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 8px 24px #2a205a26;
+  font-family: inherit;
   font-size: 14px;
 }
-.popMenu button {
-  display: block;
+.popMenu > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  text-align: left;
   padding: 7px 14px;
   border: none;
+  border-radius: 0;
   background: none;
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
-.popMenu button:hover {
+.popMenu > button:hover {
   background: var(--sr-soft);
 }
-/* Small grey words under a message, like "Read · Edited" */
-.metaLine {
-  font-size: 11px;
-  color: #777;
-  margin: 0 4px 2px 4px;
+
+/* ===== Emoji picker ===== */
+.emojiPicker {
+  position: fixed;
+  z-index: 100;
+  width: 300px;
+  max-width: calc(100vw - 12px);
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 8px 24px #2a205a26;
 }
-/* One message bubble */
-.bubble {
-  max-width: 75%;
-  padding: 5px 9px;
+.emojiHeading {
+  margin: 2px 4px 4px 4px;
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.emojiGrid button {
+  min-height: 0;
+  padding: 3px 0;
+  border: none !important;
+  border-radius: 8px;
+  background: none !important;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.emojiGrid button:hover {
+  background: var(--sr-soft) !important;
+}
+
+/* The details panel only shows in the Chat app (chat-app.css) */
+#chatInfo {
+  display: none;
+}
+
+/* ===== Small places: under the drawing (and the home page) ===== */
+#chatTabs {
+  scrollbar-width: none;
+}
+#homeChat .chatTab,
+#bottomPanel .chatTab {
+  padding: 4px 8px;
+}
+#bottomPanel #chatTabs {
+  padding: 3px 6px;
+}
+#bottomPanel .listTop {
+  padding: 3px 4px 2px 8px;
+}
+#bottomPanel .listTop b {
+  font-size: 12px;
+}
+#bottomPanel .listTop .roundButton {
+  width: 24px;
+  height: 24px;
+}
+#bottomPanel .filterBox {
+  display: none; /* (no room: the Chat app has it) */
+}
+#bottomPanel .chatRow {
+  gap: 6px;
+  margin: 0 4px;
+  padding: 4px 6px;
+}
+#bottomPanel .chatRow > :first-child,
+#bottomPanel .chatRow > :first-child > :first-child,
+#bottomPanel #chatHeader > :first-child,
+#bottomPanel #chatHeader > :first-child > :first-child {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 13px !important;
+}
+#bottomPanel #chatHeader {
+  padding: 3px 8px;
+}
+#bottomPanel .chatHeaderWords {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+#bottomPanel .chatHeaderName {
+  font-size: 14px;
+}
+#bottomPanel #chatHeader .roundButton {
+  width: 26px;
+  height: 26px;
+}
+#bottomPanel #messageList {
+  padding: 2px 8px;
+}
+#bottomPanel .messageHolder {
+  margin-top: 4px;
+}
+#bottomPanel .messageFace {
+  width: 24px;
+}
+#bottomPanel .messageFace > * {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 12px !important;
+}
+#bottomPanel .bubble {
+  padding: 5px 10px;
+}
+#bottomPanel #typingNote {
+  min-height: 14px;
+}
+#bottomPanel #messageForm {
+  margin: 2px 6px 4px 6px;
+  padding: 2px 2px 2px 4px;
   border-radius: 12px;
-  margin: 3px 0;
-  white-space: pre-wrap; /* keep the lines you typed */
-  overflow-wrap: anywhere; /* break very long words */
+}
+#bottomPanel .composeButton {
+  min-width: 28px;
+  height: 28px;
+}
+#bottomPanel #messageInput {
+  padding: 4px 6px !important;
+}
+#bottomPanel #sendButton {
+  width: 30px;
+  height: 30px;
+}
+
+/* ===== Calls (js/online/calls.js) ===== */
+#callBox {
+  position: fixed;
+  z-index: 200;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 300px;
+  max-width: calc(100vw - 36px);
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 22px;
+  background: #221d3a;
+  color: white;
+  box-shadow: 0 18px 50px #1a123d66;
+  font-family: inherit;
+}
+#callBox.video.connected,
+#callBox.video.connecting {
+  width: 520px;
+}
+.callTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.callName {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.callState {
+  color: #c9c3ea;
+  font-size: 13px;
+}
+#callBox.ringing .callTop > :first-child,
+#callBox.incoming .callTop > :first-child {
+  animation: callPulse 1.4s infinite;
+}
+@keyframes callPulse {
+  50% {
+    box-shadow: 0 0 0 10px #8f7ae833;
+  }
+}
+/* In a video call: their video big, yours small in the corner */
+#callBox video.remote {
+  order: 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #000;
+}
+#callBox video.local {
+  position: absolute;
+  right: 30px;
+  bottom: 92px;
+  width: 120px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 2px solid #ffffffaa;
+  border-radius: 10px;
+  background: #000;
+  transform: scaleX(-1); /* (like a mirror) */
+}
+#callBox.video.connected .callTop,
+#callBox.video.connecting .callTop {
+  flex-direction: row;
+  gap: 10px;
+  align-self: flex-start;
+}
+#callBox.video.connected .callTop > :first-child,
+#callBox.video.connecting .callTop > :first-child {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 16px !important;
+}
+#callBox.video.connected .callName,
+#callBox.video.connecting .callName {
+  margin: 0;
+  font-size: 15px;
+}
+.callButtons {
+  order: 2;
+  display: flex;
+  gap: 16px;
+}
+.callButtons .roundButton {
+  width: 52px;
+  height: 52px;
+  border: none !important;
+  background: #3a3360 !important;
+  color: white !important;
+}
+.callButtons .roundButton:hover {
+  filter: brightness(1.2);
+}
+.callButtons .roundButton.off {
+  background: white !important;
+  color: #221d3a !important;
+}
+.callButtons .roundButton.hangUp {
+  background: #ef4444 !important;
+}
+.callButtons .roundButton.answer {
+  background: #22c55e !important;
+}
+.callButtons .ic {
+  width: 22px;
+  height: 22px;
+}
+/* After a call: a short note */
+#callBox.callEnded {
+  flex-direction: row;
+  gap: 10px;
+  padding: 12px 12px 12px 18px;
+  border-radius: 16px;
+}
+.callMessage {
+  flex: 1;
+  font-size: 14px;
+}
+#callBox.callEnded .roundButton {
+  border: none !important;
+  background: #3a3360 !important;
+  color: white !important;
+}
+.callButton {
+  color: var(--sr-deep);
 }

@@ -162,6 +162,7 @@ async function startChat() {
       );
     },
   });
+  startCallListening(); // (calls.js)
   // Live updates can stop (like when a phone sleeps), so also check
   // every 30 seconds while the page is showing
   checkTimer = setInterval(function () {
@@ -173,6 +174,7 @@ async function startChat() {
 }
 
 function stopChat() {
+  stopCallListening(); // (and hangs up any call)
   stopOnline();
   for (const id in onlineNow) delete onlineNow[id];
   if (stopListening) stopListening();
@@ -192,7 +194,9 @@ function stopChat() {
   document.getElementById("messageList").innerHTML = "";
   document.getElementById("chatsBadge").textContent = "";
   document.getElementById("friendsBadge").textContent = "";
+  document.getElementById("groupsBadge").textContent = "";
   document.getElementById("messageForm").style.display = "none";
+  closeEmojiPicker();
   const header = document.getElementById("chatHeader");
   header.textContent = "Log in to chat with your friends.";
   header.style.color = "#777";
@@ -318,18 +322,30 @@ function setChatStatus(text, stay) {
     }, 6000);
 }
 
+// The tabs: "chats" (all your chats), "groups" (only groups), "friends"
+// or "search". Chats and Groups show the same place, with a different list
+let chatListMode = "chats";
+let currentChatTab = "chats";
 function showChatTab(name) {
-  document.getElementById("chatsView").style.display =
-    name === "chats" ? "flex" : "none";
+  currentChatTab = name;
+  const list = name === "chats" || name === "groups";
+  // In the Chat app (not on a phone), the open chat stays in the middle,
+  // and Friends and Search take the list's place on the left
+  const panel = document.getElementById("chatPanel");
+  const wide = panel.parentElement && panel.parentElement.id === "chatAppBody" && window.innerWidth > 700;
+  document.getElementById("chatsView").style.display = list || wide ? "flex" : "none";
+  document.getElementById("chatListBox").style.display = list ? "" : "none";
   document.getElementById("friendsView").style.display =
     name === "friends" ? "block" : "none";
   document.getElementById("searchView").style.display = name === "search" ? "block" : "none";
-  document.getElementById("searchTab").style.background = name === "search" ? "var(--sr-soft)" : "";
   if (name === "search") document.getElementById("messageSearch").focus();
-  document.getElementById("chatsTab").style.fontWeight =
-    name === "chats" ? "bold" : "normal";
-  document.getElementById("friendsTab").style.fontWeight =
-    name === "friends" ? "bold" : "normal";
+  for (const tab of ["chats", "groups", "friends", "search"])
+    document.getElementById(tab + "Tab").classList.toggle("on", tab === name);
+  if (list && chatListMode !== name) {
+    chatListMode = name;
+    document.getElementById("chatListTitle").textContent = name === "groups" ? "Your groups" : "Recent conversations";
+    renderChatList();
+  }
 }
 
 // The "muted" bell (with a line through it)
@@ -595,7 +611,16 @@ async function refreshFriends() {
   });
   document.getElementById("friendsBadge").textContent =
     incoming.length || "";
+  renderFriends();
+  renderChatHeader(); // the "Add a friend" list there might change
+}
 
+// The Friends tab's list (the search box above it finds people by name)
+function renderFriends() {
+  const find = document.getElementById("friendFilter").value.trim().toLowerCase();
+  const matches = function (person) {
+    return !find || nameOf(person.id, person.display_name).toLowerCase().includes(find) || String(person.username).toLowerCase().includes(find);
+  };
   const list = document.getElementById("friendList");
   list.innerHTML = "";
   const groups = [
@@ -605,15 +630,15 @@ async function refreshFriends() {
   ];
   for (const [state, heading] of groups) {
     const group = friends.filter(function (f) {
-      return f.state === state;
+      return f.state === state && matches(f);
     });
     if (group.length === 0) continue;
     list.appendChild(sectionTitle(heading));
     for (const person of group) list.appendChild(friendRow(person));
   }
-  if (blocked.length > 0) {
+  if (blocked.some(matches)) {
     list.appendChild(sectionTitle("Blocked"));
-    for (const person of blocked) {
+    for (const person of blocked.filter(matches)) {
       const row = personLine(person.id, person.display_name, person.username);
       row.appendChild(
         smallButton("Unblock", function () {
@@ -628,28 +653,28 @@ async function refreshFriends() {
   if (friends.length === 0 && blocked.length === 0)
     list.textContent =
       "No friends yet. Type a friend's username above to send them a friend request.";
-  renderChatHeader(); // the "Add a friend" list there might change
+  else if (list.childElementCount === 0) list.textContent = 'Nobody called "' + find + '".';
 }
 
 function sectionTitle(text) {
   const title = document.createElement("div");
   title.textContent = text;
-  title.style.cssText = "font-weight: bold; margin: 8px 0 2px 0";
+  title.className = "sectionTitle";
   return title;
 }
 
 // A person's picture, name (or nickname) and @username
 function personLine(id, displayName, username) {
   const row = document.createElement("div");
-  row.style.cssText =
-    "display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 0";
-  row.appendChild(avatarWithDot(id, 22));
+  row.className = "personRow";
+  row.appendChild(avatarWithDot(id, 34));
   const name = document.createElement("span");
   name.textContent = nameOf(id, displayName);
   row.appendChild(name);
+  name.className = "personName";
   const at = document.createElement("span");
   at.textContent = "@" + username;
-  at.style.color = "#777";
+  at.className = "personAt";
   row.appendChild(at);
   return row;
 }
@@ -831,48 +856,96 @@ function tooManyChats() {
   return true;
 }
 
+// When something happened, in a few characters: "10:24 AM" today,
+// "Yesterday", "Mon" this week, or "3 Dec"
+function shortWhen(time) {
+  if (!time) return "";
+  const when = new Date(time);
+  const days = Math.round((startOfDay(new Date()) - startOfDay(when)) / 86400000);
+  if (days <= 0) return when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (days === 1) return "Yesterday";
+  if (days < 7) return when.toLocaleDateString([], { weekday: "short" });
+  return when.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+// A group's round picture: its first emoji (if its name starts with one)
+// or its first letter, on a soft colour (the same colour every time)
+function chatAvatar(chat, size) {
+  if (!chat.is_group) {
+    const other = otherPerson(chat);
+    if (other) return avatarWithDot(other.id, size);
+  }
+  const name = chat.name || "?";
+  const first = Array.from(name)[0];
+  const circle = document.createElement("span");
+  circle.className = "groupAvatar";
+  circle.textContent = /\p{Extended_Pictographic}/u.test(first) ? first : first.toUpperCase();
+  let number = 0;
+  for (const letter of name) number = (number * 31 + letter.charCodeAt(0)) % 360;
+  circle.style.cssText =
+    "width: " + size + "px; height: " + size + "px; font-size: " + Math.round(size * 0.45) + "px; background: hsl(" + number + ", 80%, 90%); color: hsl(" + number + ", 45%, 35%)";
+  return circle;
+}
+
 function renderChatList() {
   const count = document.getElementById("chatCount");
   count.textContent = chats.length + " of " + mostChats + " chats";
-  count.style.color = chats.length >= mostChats ? "#cc0000" : "#777";
+  count.style.color = chats.length >= mostChats ? "#cc0000" : "";
   const list = document.getElementById("chatList");
   list.innerHTML = "";
+  // The Groups tab only shows groups. The search box finds chats by name
+  const find = document.getElementById("chatFilter").value.trim().toLowerCase();
   let unread = 0;
+  let groupUnread = 0;
+  let shown = 0;
   for (const chat of chats) {
-    const row = document.createElement("div");
-    row.className = "chatRow";
-    row.style.display = "flex";
-    row.style.gap = "6px";
-    row.style.alignItems = "center";
-    if (chat.id === openChatId) row.style.background = "#ffe6d8";
-    const other = otherPerson(chat);
-    if (!chat.is_group && other) row.appendChild(avatarWithDot(other.id, 26));
-    const words = document.createElement("div");
-    words.style.cssText = "min-width: 0; flex: 1";
-    const title = document.createElement("div");
-    title.style.cssText = "overflow: hidden; text-overflow: ellipsis";
-    setIconLabel(title, chat.is_group ? "users" : null, chatTitle(chat));
-    if (chat.muted) title.append(" ", mutedIcon());
     const count = unreadCount(chat);
     if (count > 0 && !chat.muted) {
       unread += count;
-      title.style.fontWeight = "bold";
+      if (chat.is_group) groupUnread += count;
     }
-    words.appendChild(title);
-    // The last message, small and grey
-    const last = document.createElement("div");
-    last.style.cssText =
-      "color: #777; font-size: 12px; overflow: hidden; text-overflow: ellipsis";
+    if (chatListMode === "groups" && !chat.is_group) continue;
+    if (find && !chatTitle(chat).toLowerCase().includes(find)) continue;
+    shown++;
+    const row = document.createElement("div");
+    row.className = "chatRow";
+    if (chat.id === openChatId) row.classList.add("open");
+    row.appendChild(chatAvatar(chat, 40));
+    const words = document.createElement("div");
+    words.className = "chatRowWords";
+    // Top line: the name, and when the last message was
+    const top = document.createElement("div");
+    top.className = "chatRowTop";
+    const title = document.createElement("span");
+    title.className = "chatRowName";
+    title.textContent = chatTitle(chat);
+    if (count > 0 && !chat.muted) title.style.fontWeight = "bold";
+    top.appendChild(title);
+    if (chat.muted) top.appendChild(mutedIcon());
+    const when = document.createElement("span");
+    when.className = "chatRowWhen";
+    when.textContent = shortWhen(chat.last_at);
+    top.appendChild(when);
+    words.appendChild(top);
+    // Bottom line: the last message, and the number you haven't read
+    const bottom = document.createElement("div");
+    bottom.className = "chatRowBottom";
+    const last = document.createElement("span");
+    last.className = "chatRowLast";
     last.textContent = lastMessageText(chat);
-    words.appendChild(last);
-    row.appendChild(words);
-    // The red circle (muted chats never get one)
+    bottom.appendChild(last);
+    // The number in a circle (muted chats never get one)
     if (count > 0 && !chat.muted) {
       const circle = document.createElement("span");
       circle.className = "unreadCount";
       circle.textContent = count > 99 ? "99+" : String(count);
-      row.appendChild(circle);
+      bottom.appendChild(circle);
     }
+    words.appendChild(bottom);
+    row.appendChild(words);
     row.appendChild(
       dotsButton(function () {
         return chatMenuItems(chat);
@@ -883,11 +956,20 @@ function renderChatList() {
     });
     list.appendChild(row);
   }
-  if (chats.length === 0)
-    list.innerHTML =
-      '<div style="padding: 8px; color: #777">No chats yet.</div>';
+  if (shown === 0) {
+    const empty = document.createElement("div");
+    empty.className = "emptyNote";
+    empty.textContent = find
+      ? 'No chats called "' + find + '".'
+      : chatListMode === "groups"
+        ? "No groups yet. Press ＋ to make one."
+        : "No chats yet.";
+    list.appendChild(empty);
+  }
   document.getElementById("chatsBadge").textContent =
     unread > 99 ? "99+" : unread || "";
+  document.getElementById("groupsBadge").textContent =
+    groupUnread > 99 ? "99+" : groupUnread || "";
 }
 
 // The open chat's top line: its name, who's in it, and buttons
@@ -923,6 +1005,7 @@ function renderChatHeader() {
   const key = JSON.stringify([
     chat && chat.id,
     chat && chat.muted,
+    chat && chat.description,
     other && onlineNow[other.id],
     chat &&
       chat.members.map(function (m) {
@@ -937,51 +1020,74 @@ function renderChatHeader() {
   chatHeaderKey = key;
   header.innerHTML = "";
 
+  document.getElementById("messageInput").placeholder = chat
+    ? "Type a message to " + chatTitle(chat) + "…"
+    : "Type a message…";
   if (!chat) {
     header.textContent =
       "Pick a chat on the left, or go to Friends and press Message.";
     header.style.color = "#777";
+    showChatInfo();
     return;
   }
   header.style.color = "";
-  if (other) header.appendChild(avatarWithDot(other.id, 24));
+  header.appendChild(chatAvatar(chat, 44));
+  // The name, and a line under it: "Group chat · 5 members" or "Online"
+  const words = document.createElement("div");
+  words.className = "chatHeaderWords";
   const title = document.createElement("b");
+  title.className = "chatHeaderName";
   title.textContent = chatTitle(chat);
-  header.appendChild(title);
-
-  if (chat.muted) header.appendChild(mutedIcon());
-  if (!chat.is_group) {
-    if (!(other && isFriend(other.id))) {
-      const note = document.createElement("span");
-      note.style.cssText = "color: #777; font-size: 12px";
-      note.textContent = isBlocked
-        ? "You blocked them, so you can't send messages here."
-        : "You're not friends any more, so you can't send messages here.";
-      header.appendChild(note);
-    }
-    const dots = dotsButton(function () {
-      return chatMenuItems(chat);
-    });
-    dots.style.marginLeft = "auto";
-    header.appendChild(dots);
-    return;
-  }
-
-  // Groups: who's in it, add a friend, leave, delete
-  const who = document.createElement("span");
-  who.style.cssText = "color: #777; font-size: 12px";
-  who.textContent =
-    "(" +
-    chat.members
+  if (chat.muted) title.append(" ", mutedIcon());
+  const under = document.createElement("div");
+  under.className = "chatHeaderSub";
+  if (chat.is_group) {
+    // (who's in it shows when you point at it, and in the details panel)
+    under.textContent = "Group chat · " + chat.members.length + (chat.members.length === 1 ? " member" : " members");
+    under.title = chat.members
       .map(function (m) {
-        return m.id === currentUser.id
-          ? "you"
-          : nameOf(m.id, m.display_name);
+        return m.id === currentUser.id ? "you" : nameOf(m.id, m.display_name);
       })
-      .join(", ") +
-    ")";
-  header.appendChild(who);
+      .join(", ");
+  } else if (!(other && isFriend(other.id))) {
+    under.textContent = isBlocked
+      ? "You blocked them, so you can't send messages here."
+      : "You're not friends any more, so you can't send messages here.";
+  } else {
+    under.textContent = onlineNow[other.id] ? "Online" : "Offline";
+    if (onlineNow[other.id]) under.classList.add("online");
+  }
+  words.append(title, under);
+  header.appendChild(words);
 
+  // Round buttons on the right: (calls,) details, ⋮
+  const actions = document.createElement("div");
+  actions.className = "chatHeaderActions";
+  if (typeof callButtons === "function") for (const button of callButtons(chat, other)) actions.appendChild(button);
+  const info = document.createElement("button");
+  info.id = "chatInfoButton";
+  info.className = "roundButton";
+  info.title = "Details";
+  info.setAttribute("aria-label", "Details");
+  info.appendChild(iconElement("info"));
+  info.classList.toggle("on", chatInfoOpen);
+  info.addEventListener("click", function () {
+    chatInfoOpen = !chatInfoOpen;
+    localStorage.setItem("sunrise-chat-info", chatInfoOpen ? "open" : "closed");
+    info.classList.toggle("on", chatInfoOpen);
+    showChatInfo();
+  });
+  actions.appendChild(info);
+  const dots = dotsButton(function () {
+    return chatMenuItems(chat);
+  });
+  dots.classList.add("roundButton");
+  actions.appendChild(dots);
+  header.appendChild(actions);
+  showChatInfo();
+  if (!chat.is_group) return;
+
+  // Groups: add a friend
   if (canAdd.length > 0) {
     const add = document.createElement("select");
     const first = document.createElement("option");
@@ -1003,13 +1109,9 @@ function renderChatHeader() {
       }
       refreshChats();
     });
-    header.appendChild(add);
+    add.className = "addMemberPick";
+    header.insertBefore(add, actions);
   }
-  const dots = dotsButton(function () {
-    return chatMenuItems(chat);
-  });
-  dots.style.marginLeft = "auto";
-  header.appendChild(dots);
 }
 
 // Close the open chat (it was left or deleted)
@@ -1073,14 +1175,14 @@ async function openChat(chatId) {
   }
   openChatId = chatId;
   shownMessages = new Set();
+  lastShownMessage = null;
   joinChatChannel(chatId);
   const list = document.getElementById("messageList");
   list.innerHTML = "";
   // A reminder at the top of every chat
   const note = document.createElement("div");
   setIconLabel(note, "clock", "Messages are deleted after 7 days.");
-  note.style.cssText =
-    "align-self: center; color: #999; font-size: 11px; margin: 2px 0 6px 0";
+  note.className = "keptNote";
   list.appendChild(note);
   renderChatList();
   renderChatHeader();
@@ -1094,6 +1196,7 @@ async function openChat(chatId) {
   if (openChatId !== chatId) return; // picked another chat while waiting
   for (const message of messages) showMessage(message);
   list.scrollTop = list.scrollHeight; // show the newest
+  showChatInfo(); // (its list of shared files)
   loadReactions();
   markRead(chatId);
   if (!touchScreen) document.getElementById("messageInput").focus();
@@ -1196,27 +1299,58 @@ function showMessage(message) {
     return c.id === message.chat_id;
   });
 
+  // A new day? A divider first: "Today", "Yesterday" or the date
+  const sent = new Date(message.created_at);
+  const day = startOfDay(sent).getTime();
+  const before = lastShownMessage;
+  if (!before || startOfDay(new Date(before.created_at)).getTime() !== day) {
+    const divider = document.createElement("div");
+    divider.className = "dayDivider";
+    const days = Math.round((startOfDay(new Date()) - day) / 86400000);
+    divider.textContent =
+      days <= 0 ? "Today" : days === 1 ? "Yesterday" : sent.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+    list.appendChild(divider);
+  }
+  // Several messages from the same person, close together: only the first
+  // shows their picture, name and the time
+  const sameRun =
+    before &&
+    before.sender === message.sender &&
+    sent - new Date(before.created_at) < 5 * 60 * 1000 &&
+    startOfDay(new Date(before.created_at)).getTime() === day;
+  lastShownMessage = message;
+
   const holder = document.createElement("div");
   holder.dataset.messageId = message.id;
-  holder.style.cssText =
-    "display: flex; flex-direction: column; align-items: " +
-    (mine ? "flex-end" : "flex-start");
-  // In groups, say who sent it (with their picture)
-  if (!mine && chat && chat.is_group) {
+  holder.className = "messageHolder " + (mine ? "mine" : "theirs") + (sameRun ? " sameRun" : "");
+  // Their picture on the left (in a group, so you know who it is)
+  const showFace = !mine && chat && chat.is_group;
+  if (showFace) {
+    const face = document.createElement("div");
+    face.className = "messageFace";
+    if (!sameRun) face.appendChild(avatarElement(message.sender, 34));
+    holder.appendChild(face);
+  }
+  const column = document.createElement("div");
+  column.className = "messageColumn";
+  holder.appendChild(column);
+  // "Alex 9:30 AM" (or just the time, for yours)
+  if (!sameRun) {
     const from = document.createElement("div");
-    from.style.cssText =
-      "display: flex; align-items: center; gap: 4px; font-size: 11px; color: #777; margin-top: 4px";
-    from.appendChild(avatarElement(message.sender, 16));
-    from.appendChild(document.createTextNode(nameOf(message.sender)));
-    holder.appendChild(from);
+    from.className = "messageFrom";
+    if (showFace) {
+      const who = document.createElement("b");
+      who.textContent = nameOf(message.sender);
+      from.appendChild(who);
+    }
+    const when = document.createElement("span");
+    when.textContent = sent.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    from.appendChild(when);
+    column.appendChild(from);
   }
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.style.background = mine
-    ? "linear-gradient(135deg, #ff7e5f, #ff9f43)"
-    : "#fff0e6";
-  bubble.style.color = mine ? "white" : "black";
-  bubble.title = new Date(message.created_at).toLocaleString();
+  bubble.title = sent.toLocaleString();
   // A reply: a small quote of the message it answers (click to go there)
   if (message.reply_to) bubble.appendChild(replyQuote(message.reply_to, mine));
   if (message.file_path) {
@@ -1229,16 +1363,15 @@ function showMessage(message) {
     words.textContent = message.body;
     bubble.appendChild(words);
   }
-  holder.appendChild(bubble);
+  column.appendChild(bubble);
   // Reactions (👍 2, ❤️ 1…) under it
   const reactionRow = document.createElement("div");
   reactionRow.className = "reactionRow";
-  reactionRow.style.cssText = "display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px";
-  holder.appendChild(reactionRow);
+  column.appendChild(reactionRow);
   // Small grey words under it: "Delivered", "Read", "Edited"
   const meta = document.createElement("div");
   meta.className = "metaLine";
-  holder.appendChild(meta);
+  column.appendChild(meta);
   holder.dataset.mine = mine ? "1" : "";
   holder.dataset.time = message.created_at;
   holder.dataset.edited = message.edited_at ? "1" : "";
@@ -1255,6 +1388,7 @@ function showMessage(message) {
 }
 
 const shownMessageData = {}; // message id → the message (kept up to date)
+let lastShownMessage = null; // the newest message showing (for dividers and runs)
 
 // The grey words under messages. Your newest message says Sent,
 // Delivered or Read (and "Edited" if you changed it). Any other
@@ -1317,13 +1451,12 @@ function addHoldMenu(bubble, messageId) {
     showMenu(bubble, items);
     // A row of reactions at the top of the menu
     const row = document.createElement("div");
-    row.style.cssText = "display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--sr-line)";
+    row.className = "reactionPicks";
     for (const emoji of reactionChoices) {
       const pick = document.createElement("button");
       pick.textContent = emoji;
       pick.title = "React with " + emoji;
       pick.className = "reactionPick";
-      pick.style.cssText = "font-size: 18px; padding: 2px 4px; border: none; background: none; min-height: 0";
       pick.addEventListener("click", function () {
         closeMenu();
         toggleReaction(message.id, emoji);
@@ -1501,6 +1634,7 @@ function onNewMessage(message) {
   if (message.chat_id === openChatId) {
     showMessage(message);
     markRead(message.chat_id);
+    if (message.file_path) showChatInfo();
   }
   soon(refreshChats); // update the list (and the unread dots)
 }
@@ -1665,6 +1799,13 @@ document
     if (file) sendChatFile(file);
   });
 
+// 🖼 button (photos only)
+document.getElementById("chatPhotoInput").addEventListener("change", function () {
+  const file = this.files[0];
+  this.value = "";
+  if (file) sendChatFile(file);
+});
+
 // A picture from a website, as a file we can send
 function webPictureToFile(address) {
   return new Promise(function (resolve, reject) {
@@ -1809,8 +1950,7 @@ function messageSnippet(message) {
 function replyQuote(messageId, mine) {
   const quote = document.createElement("div");
   quote.className = "replyQuote";
-  quote.style.cssText =
-    "font-size: 12px; padding: 3px 8px; margin-bottom: 4px; border-left: 3px solid " + (mine ? "rgba(255,255,255,0.8)" : "var(--sr-coral)") + "; background: " + (mine ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.05)") + "; border-radius: 6px; cursor: pointer; max-width: 260px";
+  // (the same for yours and theirs: every bubble is light)
   const original = shownMessageData[messageId];
   const who = document.createElement("b");
   who.textContent = original ? (original.sender === currentUser.id ? "You" : nameOf(original.sender)) : "";
@@ -1864,14 +2004,50 @@ function showReactions(messageId) {
     chip.className = "reactionChip";
     chip.textContent = emoji + " " + people.length;
     chip.title = people.map((r) => (r.user_id === currentUser.id ? "You" : nameOf(r.user_id))).join(", ");
-    chip.style.cssText =
-      "font-size: 12px; padding: 1px 7px; min-height: 0; border-radius: 999px; " +
-      (mineToo ? "background: var(--sr-soft); border-color: var(--sr-coral); color: var(--sr-deep)" : "background: white");
+    chip.classList.toggle("mineToo", mineToo);
     chip.addEventListener("click", function () {
       toggleReaction(messageId, emoji);
     });
     row.appendChild(chip);
   }
+  // ☺+ : pick a reaction (it's there all the time when there are some,
+  // otherwise when you point at the message)
+  const add = document.createElement("button");
+  add.className = "reactAdd";
+  add.title = "Add a reaction";
+  add.setAttribute("aria-label", "Add a reaction");
+  add.appendChild(iconElement("smile-plus"));
+  add.addEventListener("click", function (event) {
+    event.stopPropagation();
+    showReactionPicker(add, messageId);
+  });
+  add.addEventListener("pointerdown", function (event) {
+    event.stopPropagation(); // (so it doesn't close the picker and open it again)
+  });
+  row.appendChild(add);
+  row.classList.toggle("has", list.length > 0);
+}
+// A small row of reactions to pick from
+function showReactionPicker(anchor, messageId) {
+  if (openMenuBox) {
+    closeMenu();
+    return;
+  }
+  showMenu(anchor, []);
+  const row = document.createElement("div");
+  row.className = "reactionPicks";
+  for (const emoji of reactionChoices) {
+    const pick = document.createElement("button");
+    pick.textContent = emoji;
+    pick.title = "React with " + emoji;
+    pick.className = "reactionPick";
+    pick.addEventListener("click", function () {
+      closeMenu();
+      toggleReaction(messageId, emoji);
+    });
+    row.appendChild(pick);
+  }
+  openMenuBox.appendChild(row);
 }
 // Add your reaction, or take it back if it's already there
 async function toggleReaction(messageId, emoji) {

@@ -35,14 +35,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-09c" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-09c" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-09e" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -1059,139 +1059,89 @@
               style="flex: 1; display: flex; flex-direction: column; min-height: 0"
             >
             <!-- The tabs. The badges show how many things are new -->
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                gap: 4px;
-                padding: 4px 6px;
-                background: var(--sr-soft);
-                border-bottom: 1px solid #ccc;
-                flex-shrink: 0;
-              "
-            >
-              <button id="chatsTab" onclick="showChatTab('chats')">
-                <i data-icon="message-circle"></i> Chats <span id="chatsBadge" class="badge"></span>
+            <div id="chatTabs">
+              <button id="chatsTab" class="chatTab" onclick="showChatTab('chats')">
+                <i data-icon="message-circle"></i><span class="tabWords">Chats</span><span id="chatsBadge" class="badge"></span>
               </button>
-              <button id="friendsTab" onclick="showChatTab('friends')">
-                <i data-icon="users"></i> Friends <span id="friendsBadge" class="badge"></span>
+              <button id="groupsTab" class="chatTab" onclick="showChatTab('groups')">
+                <i data-icon="users"></i><span class="tabWords">Groups</span><span id="groupsBadge" class="badge"></span>
               </button>
-              <button id="searchTab" onclick="showChatTab('search')" title="Search your messages"><i data-icon="search"></i></button>
-              <span
-                id="chatStatus"
-                style="margin-left: auto; color: #777; font-size: 12px"
-              ></span>
+              <button id="friendsTab" class="chatTab" onclick="showChatTab('friends')">
+                <i data-icon="user"></i><span class="tabWords">Friends</span><span id="friendsBadge" class="badge"></span>
+              </button>
+              <button id="searchTab" class="chatTab" onclick="showChatTab('search')" title="Search your messages"><i data-icon="search"></i><span class="tabWords">Search</span></button>
+              <span id="chatStatus"></span>
             </div>
 
             <!-- Chats tab: the list of chats (left) and the open chat (right) -->
             <div id="chatsView" style="flex: 1; display: flex; min-height: 0">
-              <div
-                id="chatListBox"
-                style="
-                  width: 190px;
-                  flex-shrink: 0;
-                  border-right: 1px solid #ccc;
-                  display: flex;
-                  flex-direction: column;
-                  min-height: 0;
-                  background: white;
-                "
-              >
-                <button onclick="openGroupDialog()" style="margin: 4px">
-                  <i data-icon="plus"></i> New group
-                </button>
+              <div id="chatListBox" style="width: 190px">
+                <!-- "Recent conversations", and ＋ to make a new group -->
+                <div class="listTop">
+                  <b id="chatListTitle">Recent conversations</b>
+                  <button id="newGroupButton" class="roundButton" onclick="openGroupDialog()" title="New group" aria-label="New group"><i data-icon="plus"></i></button>
+                </div>
+                <!-- Find a chat by its name -->
+                <label class="filterBox">
+                  <i data-icon="search"></i>
+                  <input id="chatFilter" type="search" placeholder="Search chats" autocomplete="off" oninput="renderChatList()" />
+                </label>
                 <!-- like "3 of 10 chats": you can be in up to 10 -->
-                <div
-                  id="chatCount"
-                  style="font-size: 11px; color: #777; text-align: center; margin-bottom: 2px"
-                ></div>
+                <div id="chatCount"></div>
                 <div id="chatList" style="flex: 1; overflow-y: auto"></div>
               </div>
-              <div
-                style="
-                  flex: 1;
-                  display: flex;
-                  flex-direction: column;
-                  min-width: 0;
-                  min-height: 0;
-                "
-              >
+              <div id="chatMain">
                 <!-- The open chat's name and buttons -->
-                <div
-                  id="chatHeader"
-                  style="
-                    display: flex;
-                    flex-wrap: wrap;
-                    align-items: center;
-                    gap: 6px;
-                    padding: 4px 8px;
-                    border-bottom: 1px solid #ddd;
-                    flex-shrink: 0;
-                  "
-                ></div>
-                <div
-                  id="messageList"
-                  style="
-                    flex: 1;
-                    overflow-y: auto;
-                    padding: 4px 8px;
-                    display: flex;
-                    flex-direction: column;
-                  "
-                ></div>
+                <div id="chatHeader"></div>
+                <div id="messageList"></div>
                 <!-- "Alex is typing…" (only the others see it) -->
-                <div
-                  id="typingNote"
-                  style="min-height: 15px; padding: 0 8px; font-size: 12px; color: #1a7f37; font-style: italic; flex-shrink: 0"
-                ></div>
+                <div id="typingNote"></div>
                 <!-- Shows while you're editing one of your messages -->
-                <div
-                  id="editBar"
-                  style="display: none; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; background: #fff7d6; flex-shrink: 0"
-                >
+                <div id="editBar" class="composeBar" style="display: none">
                   <i data-icon="pencil"></i> Editing your message
                   <button type="button" class="linkButton" onclick="stopEditing()">Cancel</button>
                 </div>
                 <!-- Shows while you're replying to a message -->
-                <div
-                  id="replyBar"
-                  style="display: none; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; background: var(--sr-soft); flex-shrink: 0; min-width: 0"
-                >
+                <div id="replyBar" class="composeBar" style="display: none">
                   <i data-icon="reply"></i>
                   <span id="replyBarText" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"></span>
                   <button type="button" class="linkButton" onclick="stopReplying()">Cancel</button>
                 </div>
-                <form
-                  id="messageForm"
-                  style="display: none; gap: 4px; padding: 4px; flex-shrink: 0"
-                >
+                <form id="messageForm" style="display: none">
                   <!-- 📎 Send a photo or video (you can also drag one in) -->
                   <button
                     type="button"
+                    class="composeButton"
                     title="Send a photo or video"
                     onclick="document.getElementById('chatFileInput').click()"
                   >
                     <i data-icon="paperclip"></i>
                   </button>
+                  <!-- 🖼 Send a photo -->
+                  <button type="button" class="composeButton" title="Send a photo" onclick="document.getElementById('chatPhotoInput').click()"><i data-icon="image"></i></button>
+                  <!-- 🙂 Add an emoji -->
+                  <button type="button" id="emojiButton" class="composeButton" title="Add an emoji" onclick="toggleEmojiPicker()"><i data-icon="smile"></i></button>
                   <!-- Voice message: tap to record, tap again to send -->
-                  <button type="button" id="voiceButton" onclick="toggleVoice()" title="Record a voice message"><i data-icon="mic"></i></button>
-                  <button type="button" id="voiceCancel" onclick="stopVoice(true)" title="Throw the recording away" style="display: none"><i data-icon="trash-2"></i></button>
+                  <button type="button" id="voiceButton" class="composeButton" onclick="toggleVoice()" title="Record a voice message"><i data-icon="mic"></i></button>
+                  <button type="button" id="voiceCancel" class="composeButton" onclick="stopVoice(true)" title="Throw the recording away" style="display: none"><i data-icon="trash-2"></i></button>
                   <input
                     type="file"
                     id="chatFileInput"
                     accept="image/*,video/mp4,video/webm,video/quicktime"
                     hidden
                   />
+                  <input type="file" id="chatPhotoInput" accept="image/*" hidden />
                   <input
                     id="messageInput"
                     maxlength="2000"
                     autocomplete="off"
-                    placeholder="Type a message, then press Enter"
-                    style="flex: 1; min-width: 0; font-size: 16px"
+                    placeholder="Type a message…"
                   />
-                  <button type="submit">Send</button>
+                  <button type="submit" id="sendButton" title="Send" aria-label="Send"><i data-icon="send"></i></button>
                 </form>
               </div>
+              <!-- Chat app (wide screens): details about the open chat -->
+              <aside id="chatInfo" style="display: none"></aside>
             </div>
 
             <!-- Friends tab -->
@@ -1208,6 +1158,11 @@
               id="friendsView"
               style="display: none; flex: 1; overflow-y: auto; padding: 6px 8px"
             >
+              <!-- Find a friend by name -->
+              <label class="filterBox" style="margin-bottom: 8px">
+                <i data-icon="search"></i>
+                <input id="friendFilter" type="search" placeholder="Search friends" autocomplete="off" oninput="renderFriends()" />
+              </label>
               <form
                 id="addFriendForm"
                 style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"
@@ -1717,6 +1672,8 @@
         </div>
 
         <section class="studio-hero"><small>THE CREATIVE STUDIO</small><h2>Every idea starts here.</h2><p>Pick a template, make something new, or keep creating.</p></section>
+        <!-- Today's challenge, your drawing streak, your badges (fun.js) -->
+        <div id="funBar"></div>
         <h2>Start something new</h2>
         <!-- The template cards get added in here by the JavaScript -->
         <div
@@ -1855,6 +1812,13 @@
         <b>Notifications</b>
         <p id="notifyStatus" style="margin: 4px 0; font-size: 13px; color: #555"></p>
         <button id="notifyButton" onclick="toggleNotifications()">Turn on</button>
+      </div>
+
+      <!-- Badges you've earned -->
+      <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd">
+        <b>Badges</b>
+        <p style="margin: 4px 0; font-size: 13px; color: #555">Earn them by drawing, keeping a streak, doing challenges and chatting.</p>
+        <button onclick="document.getElementById('accountDialog').close(); checkBadges(false).then(openBadges)"><i data-icon="award"></i> See your badges</button>
       </div>
 
       <!-- Email is optional. With one, "Forgot your password?" works -->
@@ -2044,6 +2008,10 @@
       <h3 style="margin: 0 0 4px 0"><i data-icon="keyboard"></i> Keyboard shortcuts</h3>
       <p style="margin: 0; font-size: 13px; color: var(--sr-muted)">On a Mac, use Cmd instead of Ctrl. Press ? any time to see this.</p>
       <div id="shortcutList" style="max-height: 55vh; overflow-y: auto"></div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px">
+        <span id="hotkeyNote" style="flex: 1; font-size: 13px; color: var(--sr-deep)"></span>
+        <button onclick="resetHotkeys(); openShortcuts(); document.getElementById('hotkeyNote').textContent = 'Back to the usual keys.'"><i data-icon="rotate-ccw"></i> Reset keys</button>
+      </div>
       <h4 style="margin: 14px 0 4px 0; color: var(--sr-deep)">Put Sunrise on your home screen</h4>
       <p style="margin: 0; font-size: 13px; line-height: 1.5">
         <b>iPhone / iPad (Safari):</b> press Share, then <b>Add to Home Screen</b>.<br />
@@ -2051,6 +2019,16 @@
       </p>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px">
         <button onclick="document.getElementById('shortcutDialog').close()">Close</button>
+      </div>
+    </dialog>
+
+    <!-- Your badges (fun.js) -->
+    <dialog id="badgeDialog" style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box">
+      <h3 style="margin: 0 0 4px 0"><i data-icon="award"></i> Badges</h3>
+      <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--sr-muted)">The ones in colour are yours. Only you can see them.</p>
+      <div id="badgeList"></div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+        <button onclick="document.getElementById('badgeDialog').close()">Close</button>
       </div>
     </dialog>
 
@@ -2267,35 +2245,38 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-09c"></script>
-    <script src="js/theme.js?v=2026-12-09c"></script>
-    <script src="js/editor/canvas.js?v=2026-12-09c"></script>
-    <script src="js/editor/view.js?v=2026-12-09c"></script>
-    <script src="js/editor/undo.js?v=2026-12-09c"></script>
-    <script src="js/editor/perfect.js?v=2026-12-09c"></script>
-    <script src="js/editor/curve.js?v=2026-12-09c"></script>
-    <script src="js/editor/select.js?v=2026-12-09c"></script>
-    <script src="js/editor/textfx.js?v=2026-12-09c"></script>
-    <script src="js/editor/adjust.js?v=2026-12-09c"></script>
-    <script src="js/editor/gif.js?v=2026-12-09c"></script>
-    <script src="js/editor/animate.js?v=2026-12-09c"></script>
-    <script src="js/editor/items.js?v=2026-12-09c"></script>
-    <script src="js/editor/properties.js?v=2026-12-09c"></script>
-    <script src="js/editor/layers.js?v=2026-12-09c"></script>
-    <script src="js/editor/export.js?v=2026-12-09c"></script>
-    <script src="js/editor/photos.js?v=2026-12-09c"></script>
-    <script src="js/editor/enhance.js?v=2026-12-09c"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-09c"></script>
-    <script src="js/online/server.js?v=2026-12-09c"></script>
-    <script src="js/online/accounts.js?v=2026-12-09c"></script>
-    <script src="js/online/screens.js?v=2026-12-09c"></script>
-    <script src="js/online/chat.js?v=2026-12-09c"></script>
-    <script src="js/online/notify.js?v=2026-12-09c"></script>
-    <script src="js/online/sharing.js?v=2026-12-09c"></script>
-    <script src="js/online/live.js?v=2026-12-09c"></script>
-    <script src="js/editor/history.js?v=2026-12-09c"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-09c"></script>
-    <script src="js/editor/templates.js?v=2026-12-09c"></script>
-    <script src="js/start.js?v=2026-12-09c"></script>
+    <script src="js/icons.js?v=2026-12-09e"></script>
+    <script src="js/theme.js?v=2026-12-09e"></script>
+    <script src="js/editor/canvas.js?v=2026-12-09e"></script>
+    <script src="js/editor/view.js?v=2026-12-09e"></script>
+    <script src="js/editor/undo.js?v=2026-12-09e"></script>
+    <script src="js/editor/perfect.js?v=2026-12-09e"></script>
+    <script src="js/editor/curve.js?v=2026-12-09e"></script>
+    <script src="js/editor/select.js?v=2026-12-09e"></script>
+    <script src="js/editor/textfx.js?v=2026-12-09e"></script>
+    <script src="js/editor/adjust.js?v=2026-12-09e"></script>
+    <script src="js/editor/gif.js?v=2026-12-09e"></script>
+    <script src="js/editor/animate.js?v=2026-12-09e"></script>
+    <script src="js/editor/items.js?v=2026-12-09e"></script>
+    <script src="js/editor/properties.js?v=2026-12-09e"></script>
+    <script src="js/editor/layers.js?v=2026-12-09e"></script>
+    <script src="js/editor/export.js?v=2026-12-09e"></script>
+    <script src="js/editor/photos.js?v=2026-12-09e"></script>
+    <script src="js/editor/enhance.js?v=2026-12-09e"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-09e"></script>
+    <script src="js/online/server.js?v=2026-12-09e"></script>
+    <script src="js/online/accounts.js?v=2026-12-09e"></script>
+    <script src="js/online/screens.js?v=2026-12-09e"></script>
+    <script src="js/online/chat.js?v=2026-12-09e"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-09e"></script>
+    <script src="js/online/calls.js?v=2026-12-09e"></script>
+    <script src="js/online/fun.js?v=2026-12-09e"></script>
+    <script src="js/online/notify.js?v=2026-12-09e"></script>
+    <script src="js/online/sharing.js?v=2026-12-09e"></script>
+    <script src="js/online/live.js?v=2026-12-09e"></script>
+    <script src="js/editor/history.js?v=2026-12-09e"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-09e"></script>
+    <script src="js/editor/templates.js?v=2026-12-09e"></script>
+    <script src="js/start.js?v=2026-12-09e"></script>
   </body>
 </html>

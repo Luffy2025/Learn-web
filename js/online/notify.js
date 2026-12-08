@@ -90,10 +90,31 @@ async function turnOnNotifications() {
     await device.unsubscribe();
     device = null;
   }
-  if (!device) device = await helper.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes() });
+  if (!device) device = await subscribeThisDevice(helper);
   await Server.savePushDevice(device.toJSON());
   localStorage.setItem(PUSH_USER, currentUser.id);
   await showNotifyState();
+}
+
+// Ask the browser's notification service for this device's address.
+// Sometimes it can't reach it ("push service error"): wait a moment and
+// try once more, then explain
+async function subscribeThisDevice(helper) {
+  const options = { userVisibleOnly: true, applicationServerKey: pushKeyBytes() };
+  try {
+    return await helper.pushManager.subscribe(options);
+  } catch (problem) {
+    if (!/push service|AbortError/i.test(String(problem && (problem.message || problem.name)))) throw problem;
+    await new Promise((r) => setTimeout(r, 1500));
+    try {
+      return await helper.pushManager.subscribe(options);
+    } catch (again) {
+      throw new Error(
+        "Sorry, this browser couldn't reach its notification service. Try again in a minute, or try Chrome " +
+          "(Edge and Opera sometimes have this problem). Private (InPrivate / Incognito) windows can't have notifications.",
+      );
+    }
+  }
 }
 
 async function turnOffNotifications() {

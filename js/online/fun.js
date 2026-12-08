@@ -1,0 +1,261 @@
+// Fun: the daily drawing challenge, your drawing streak, and badges.
+// (The days you drew and your badges are kept on the server, so they're
+// the same on every device: update 10 in supabase/updates)
+
+// ===== Daily challenge =====
+// Everyone gets the same one each day (it changes at midnight where you are)
+const challengePrompts = [
+  "a dragon 🐉", "your dream treehouse 🌳", "a robot pet 🤖", "a monster under the bed 👾", "a city on the moon 🌙",
+  "your favourite food with a face 🍕", "an underwater castle 🏰", "a superhero cat 🐱", "a rocket ship 🚀", "a magic potion 🧪",
+  "a giant flower 🌻", "a friendly ghost 👻", "the view from your window 🪟", "a dinosaur at the beach 🦖", "a flying car 🚗",
+  "your shoes 👟", "a secret door 🚪", "a rainy day ☔", "a mermaid 🧜", "a volcano 🌋",
+  "an owl at night 🦉", "your dream bedroom 🛏️", "a pirate ship 🏴‍☠️", "a snowman on holiday ⛄", "a tiny house in a teacup ☕",
+  "an alien's selfie 👽", "a jungle 🌴", "a self-portrait 🙂", "a sandwich tower 🥪", "a bird's nest 🐣",
+  "a wizard's hat 🎩", "a crazy hairstyle 💇", "a hot air balloon 🎈", "a castle made of sweets 🍭", "a whale in the sky 🐋",
+  "a musical instrument 🎸", "a bug's world 🐞", "a treasure map 🗺️", "a sunset 🌅", "a train 🚂",
+  "your favourite animal as a person 🦊", "a spooky forest 🌲", "a fruit with legs 🍓", "a lighthouse 🏠", "a dragon's egg 🥚",
+  "a time machine ⏰", "a cloud animal ☁️", "an ice cream shop 🍦", "a knight 🛡️", "a garden 🌷",
+  "a planet nobody has found 🪐", "a mask 🎭", "a dancing robot 💃", "a penguin party 🐧", "a bridge 🌉",
+  "a monster truck 🛻", "a unicorn 🦄", "a tree house village 🏘️", "the best birthday cake 🎂", "a sea turtle 🐢",
+];
+function dayKey(date) {
+  const d = date || new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function todaysChallenge() {
+  const days = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000);
+  return challengePrompts[(days * 37) % challengePrompts.length]; // (a jumbled order)
+}
+const challengeTitle = "Challenge: ";
+async function startChallenge() {
+  const before = currentDrawing;
+  await startFromTemplate(templates[0], null);
+  if (!currentDrawing || currentDrawing === before) return; // (too many drawings: the home page says so)
+  const title = (challengeTitle + todaysChallenge()).slice(0, 60);
+  currentDrawing.title = title;
+  document.getElementById("drawingTitle").value = title;
+  scheduleAutosave();
+}
+
+// ===== Days you drew (streaks) =====
+// Called for every change you make in a drawing (see saveState). Tells
+// the server once a day (or again, the first time you draw the challenge)
+function noteDrawingDay() {
+  if (!currentUser || !currentDrawing || undoHistory.length < 2) return; // (just opening one doesn't count)
+  const today = dayKey();
+  const challenge = currentDrawing.title === challengeTitle + todaysChallenge();
+  const told = "sunrise-drew-" + currentUser.id;
+  const already = localStorage.getItem(told) || "";
+  const want = today + (challenge ? "c" : "");
+  if (already === want || already === today + "c") {
+    noteSpecialBadges();
+    return;
+  }
+  localStorage.setItem(told, want);
+  Server.iDrewToday(today, challenge)
+    .then(function () {
+      return checkBadges(true);
+    })
+    .catch(function () {
+      localStorage.setItem(told, already); // (try again next time)
+    });
+  noteSpecialBadges();
+}
+// Badges you can only see happening here: an animation, drawing together
+function noteSpecialBadges() {
+  if (typeof animFrames !== "undefined" && animFrames && animFrames.length >= 2) earnBadge("animator");
+  if (typeof drawingTogether === "function" && drawingTogether()) earnBadge("team");
+}
+
+// The streak: days in a row up to today (or yesterday, if you haven't
+// drawn yet today). Also the longest one ever
+function streaks(days) {
+  const set = new Set(days.map((d) => d.day));
+  const back = (date, n) => {
+    const d = new Date(date);
+    d.setDate(d.getDate() - n);
+    return d;
+  };
+  let start = new Date();
+  if (!set.has(dayKey(start))) start = back(start, 1);
+  let now = 0;
+  while (set.has(dayKey(back(start, now)))) now++;
+  let best = 0;
+  let run = 0;
+  let last = null;
+  for (const day of [...set].sort()) {
+    const d = new Date(day + "T12:00:00");
+    run = last && Math.round((d - last) / 86400000) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    last = d;
+  }
+  return { now, best, drewToday: set.has(dayKey()) };
+}
+
+// ===== Badges =====
+const badgeList = [
+  { id: "first-drawing", icon: "🖌️", name: "First drawing", how: "Draw something.", met: (s) => s.days.length >= 1 },
+  { id: "streak-3", icon: "🔥", name: "On fire", how: "Draw 3 days in a row.", met: (s) => s.streak.best >= 3 },
+  { id: "streak-7", icon: "⚡", name: "A whole week", how: "Draw 7 days in a row.", met: (s) => s.streak.best >= 7 },
+  { id: "streak-30", icon: "🏆", name: "Unstoppable", how: "Draw 30 days in a row.", met: (s) => s.streak.best >= 30 },
+  { id: "challenge-1", icon: "🎯", name: "Challenge accepted", how: "Draw a daily challenge.", met: (s) => s.challenges >= 1 },
+  { id: "challenge-10", icon: "🥇", name: "Challenge champion", how: "Draw 10 daily challenges.", met: (s) => s.challenges >= 10 },
+  { id: "days-50", icon: "📅", name: "Fifty days", how: "Draw on 50 different days.", met: (s) => s.days.length >= 50 },
+  { id: "animator", icon: "🎬", name: "Animator", how: "Make an animation with 2 or more frames." },
+  { id: "team", icon: "🤝", name: "Team player", how: "Draw together with a friend." },
+  { id: "caller", icon: "📞", name: "Let's talk", how: "Have a call with a friend." },
+  { id: "chatty", icon: "💬", name: "Chatty", how: "Send 100 messages.", met: (s) => s.messagesSent >= 100 },
+  { id: "friendly", icon: "👋", name: "Friendly", how: "Have 5 friends.", met: (s) => s.friends >= 5 },
+];
+let funStats = null; // { days, challenges, streak, messagesSent, friends, earned: { id: date } }
+let funWorks = true; // false = the server doesn't have update 10 yet
+
+// Load your numbers, and give any badges you've just earned.
+// (announce = say "New badge!")
+async function checkBadges(announce) {
+  if (!currentUser) return;
+  let row;
+  try {
+    row = (await Server.myFunStats())[0];
+  } catch (problem) {
+    funWorks = false;
+    showFunBar();
+    return;
+  }
+  funWorks = true;
+  const days = row.days || [];
+  funStats = {
+    days,
+    challenges: days.filter((d) => d.challenge).length,
+    streak: streaks(days),
+    messagesSent: row.messages_sent || 0,
+    friends: Number(row.friends) || 0,
+    earned: {},
+  };
+  for (const b of row.badges || []) funStats.earned[b.badge] = b.earned_at;
+  for (const badge of badgeList)
+    if (badge.met && !funStats.earned[badge.id] && badge.met(funStats)) await earnBadge(badge.id, announce);
+  showFunBar();
+}
+const badgesAsked = new Set(); // (so the same one isn't sent twice at once)
+async function earnBadge(id, announce = true) {
+  if (!currentUser || !funWorks || badgesAsked.has(id) || (funStats && funStats.earned[id])) return;
+  badgesAsked.add(id);
+  try {
+    await Server.earnBadge(id);
+  } catch (problem) {
+    badgesAsked.delete(id);
+    return;
+  }
+  if (funStats) funStats.earned[id] = new Date().toISOString();
+  const badge = badgeList.find((b) => b.id === id);
+  if (announce && badge) showBadgeToast(badge);
+  showFunBar();
+}
+
+// "🏅 New badge: Animator!" for a few seconds
+function showBadgeToast(badge) {
+  const toast = document.createElement("div");
+  toast.className = "badgeToast";
+  const icon = document.createElement("span");
+  icon.className = "badgeToastIcon";
+  icon.textContent = badge.icon;
+  const words = document.createElement("div");
+  const top = document.createElement("small");
+  top.textContent = "New badge!";
+  const name = document.createElement("b");
+  name.textContent = badge.name;
+  words.append(top, name);
+  toast.append(icon, words);
+  toast.addEventListener("click", openBadges);
+  document.body.appendChild(toast);
+  setTimeout(function () {
+    toast.classList.add("going");
+  }, 4000);
+  setTimeout(function () {
+    toast.remove();
+  }, 4600);
+}
+
+// ===== On the Draw home page: today's challenge, streak, badges =====
+function showFunBar() {
+  const bar = document.getElementById("funBar");
+  if (!bar) return;
+  bar.textContent = "";
+  // Today's challenge
+  const card = document.createElement("div");
+  card.className = "funCard challengeCard";
+  const label = document.createElement("small");
+  label.textContent = "TODAY'S CHALLENGE";
+  const what = document.createElement("b");
+  what.textContent = "Draw " + todaysChallenge();
+  const go = document.createElement("button");
+  go.id = "challengeButton";
+  const doneToday = funStats && funStats.days.some((d) => d.day === dayKey() && d.challenge);
+  setIconLabel(go, doneToday ? "check" : "pencil", doneToday ? "Done! Draw another" : "Start drawing");
+  go.addEventListener("click", startChallenge);
+  card.append(label, what, go);
+  bar.appendChild(card);
+  if (!funWorks) return; // (no streaks or badges until the server has update 10)
+  // Streak
+  const streak = document.createElement("div");
+  streak.className = "funCard streakCard";
+  const flame = document.createElement("span");
+  flame.className = "bigEmoji";
+  const now = funStats ? funStats.streak.now : 0;
+  flame.textContent = now > 0 ? "🔥" : "🌱";
+  const streakWords = document.createElement("div");
+  const count = document.createElement("b");
+  count.id = "streakCount";
+  count.textContent = now === 1 ? "1 day" : now + " days";
+  const streakNote = document.createElement("small");
+  streakNote.textContent =
+    now === 0
+      ? "Draw today to start a streak!"
+      : funStats.streak.drewToday
+        ? "in a row. Best: " + funStats.streak.best
+        : "in a row. Draw today to keep it going!";
+  streakWords.append(count, streakNote);
+  streak.append(flame, streakWords);
+  bar.appendChild(streak);
+  // Badges
+  const badges = document.createElement("button");
+  badges.className = "funCard badgeCard";
+  badges.id = "badgeButton";
+  const earned = badgeList.filter((b) => funStats && funStats.earned[b.id]);
+  const shelf = document.createElement("span");
+  shelf.className = "badgeShelf";
+  shelf.textContent = earned.length ? earned.slice(-4).map((b) => b.icon).join("") : "🏅";
+  const badgeWords = document.createElement("div");
+  const n = document.createElement("b");
+  n.textContent = earned.length + " of " + badgeList.length + " badges";
+  const see = document.createElement("small");
+  see.textContent = "See them all";
+  badgeWords.append(n, see);
+  badges.append(shelf, badgeWords);
+  badges.addEventListener("click", openBadges);
+  bar.appendChild(badges);
+}
+
+// The Badges window: every badge, earned ones in colour
+function openBadges() {
+  const dialog = document.getElementById("badgeDialog");
+  const list = document.getElementById("badgeList");
+  list.textContent = "";
+  if (!funWorks) list.textContent = "Badges need the newest server update (update 10 in supabase/updates).";
+  for (const badge of badgeList) {
+    const when = funStats && funStats.earned[badge.id];
+    const tile = document.createElement("div");
+    tile.className = "badgeTile" + (when ? " earned" : "");
+    const icon = document.createElement("span");
+    icon.className = "badgeIcon";
+    icon.textContent = badge.icon;
+    const name = document.createElement("b");
+    name.textContent = badge.name;
+    const how = document.createElement("small");
+    how.textContent = when ? "Earned " + new Date(when).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : badge.how;
+    tile.append(icon, name, how);
+    list.appendChild(tile);
+  }
+  if (!dialog.open) dialog.showModal();
+}

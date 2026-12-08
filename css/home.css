@@ -27,3 +27,164 @@
     overflow: visible !important;
   }
 }
+
+/* Today's challenge, your streak and badges (js/online/fun.js) */
+#funBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: -12px 0 26px 0;
+}
+#funBar:empty {
+  display: none;
+}
+.funCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 1px solid var(--sr-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  text-align: left;
+}
+.funCard small {
+  display: block;
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.funCard b {
+  display: block;
+  font-size: 15px;
+}
+.challengeCard {
+  flex: 2 1 320px;
+  flex-wrap: wrap;
+  background: linear-gradient(110deg, #fff3e3, #ffe6ef);
+}
+.challengeCard small {
+  flex-basis: 100%;
+  margin-bottom: -6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.challengeCard b {
+  flex: 1;
+  font-size: 18px;
+}
+#challengeButton {
+  padding: 8px 14px;
+  border: none;
+  background: var(--sr-grad);
+  color: white;
+  font-weight: 600;
+}
+.streakCard,
+.badgeCard {
+  flex: 1 1 200px;
+}
+.badgeCard {
+  cursor: pointer;
+  font: inherit;
+}
+.badgeCard:hover {
+  border-color: var(--sr-coral);
+}
+.bigEmoji,
+.badgeShelf {
+  font-size: 30px;
+  line-height: 1;
+}
+.badgeShelf {
+  font-size: 22px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+html[data-theme="dark"] .funCard {
+  background: var(--dark-panel) !important;
+}
+html[data-theme="dark"] .challengeCard {
+  background: linear-gradient(110deg, #3a2a20, #3a2233) !important;
+}
+
+/* The Badges window */
+#badgeList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.badgeTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px dashed var(--sr-line);
+  border-radius: 14px;
+  text-align: center;
+  opacity: 0.6;
+}
+.badgeTile .badgeIcon {
+  font-size: 34px;
+  filter: grayscale(1);
+}
+.badgeTile small {
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.badgeTile.earned {
+  border-style: solid;
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  opacity: 1;
+}
+.badgeTile.earned .badgeIcon {
+  filter: none;
+}
+
+/* "New badge!" */
+.badgeToast {
+  position: fixed;
+  z-index: 300;
+  left: 50%;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px 12px 14px;
+  border-radius: 18px;
+  background: #221d3a;
+  color: white;
+  box-shadow: 0 14px 40px #1a123d55;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: badgeIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+  transition: opacity 0.5s, transform 0.5s;
+}
+.badgeToast.going {
+  opacity: 0;
+  transform: translate(-50%, 20px);
+}
+.badgeToast small {
+  display: block;
+  color: #ffd166;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.badgeToastIcon {
+  font-size: 34px;
+}
+@keyframes badgeIn {
+  from {
+    transform: translate(-50%, 40px) scale(0.7);
+    opacity: 0;
+  }
+}

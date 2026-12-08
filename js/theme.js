@@ -75,10 +75,6 @@ function startOffline() {
 // ===== Keyboard shortcuts =====
 // The list on the help page (press ? to open it)
 const shortcutList = [
-  ["Tools", [
-    ["B", "Brush"], ["E", "Eraser"], ["V", "Cursor (select and move items)"], ["L", "Select part of the drawing (lasso)"], ["P", "Curve"],
-    ["S", "Smudge"], ["U", "Blur"], ["G", "Paint bucket"], ["I", "Colour picker"],
-  ]],
   ["Drawing", [
     ["Hold still 2 seconds", "Straight line, or a perfect shape (Perfect shapes)"],
     ["Ctrl + Z", "Undo"], ["Ctrl + Y  or  Ctrl + Shift + Z", "Redo"],
@@ -100,7 +96,6 @@ const shortcutList = [
     ["Enter  or  double-click", "Finish"], ["Esc", "Throw it away"], ["Backspace", "Take the last point away"],
   ]],
   ["View", [
-    ["R  /  Shift + R", "Turn the view right / left"], ["F", "Flip the view"], ["0", "Straight again"],
     ["Ctrl + mouse wheel  or  pinch", "Zoom"],
   ]],
   ["Chat", [
@@ -111,6 +106,30 @@ const shortcutList = [
 function openShortcuts() {
   const list = document.getElementById("shortcutList");
   list.textContent = "";
+  // The ones you can change (see shortcuts.js): click the key
+  const head = document.createElement("h4");
+  head.textContent = "Tools and view (click a key to change it)";
+  head.style.cssText = "margin: 12px 0 4px 0; color: var(--sr-deep)";
+  list.appendChild(head);
+  for (const action of hotkeyActions) {
+    const row = document.createElement("div");
+    row.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--sr-line); font-size: 13px";
+    const cell = document.createElement("span");
+    cell.style.cssText = "flex: 0 0 210px";
+    const key = document.createElement("button");
+    key.className = "keycap";
+    key.dataset.hotkey = action.id;
+    key.textContent = keyName(hotkeyOf(action));
+    key.title = "Change the key for " + action.label;
+    key.addEventListener("click", function () {
+      waitForHotkey(action.id, key);
+    });
+    cell.appendChild(key);
+    const w = document.createElement("span");
+    w.textContent = action.label;
+    row.append(cell, w);
+    list.appendChild(row);
+  }
   for (const [group, rows] of shortcutList) {
     const head = document.createElement("h4");
     head.textContent = group;
@@ -128,7 +147,8 @@ function openShortcuts() {
       list.appendChild(row);
     }
   }
-  document.getElementById("shortcutDialog").showModal();
+  const dialog = document.getElementById("shortcutDialog");
+  if (!dialog.open) dialog.showModal();
 }
 // ? (Shift + /) opens it, anywhere (but not while you're typing)
 document.addEventListener("keydown", function (event) {

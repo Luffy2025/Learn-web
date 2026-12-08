@@ -1,11 +1,332 @@
-/* Sunrise Chat, the full-screen chat app */
+/* Sunrise Chat, the full-screen chat app.
+   Three columns: the tabs and your list on the left, the open chat in the
+   middle, and its details on the right (when there's room) */
 
-/* A full screen has room for a wider list of chats */
-#chatAppBody #chatListBox {
-  width: 300px !important;
+#chatAppBody #chatPanel {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 320px minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
 }
+/* (The chats view's parts go straight into the columns) */
+#chatAppBody #chatsView[style*="flex"] {
+  display: contents !important;
+}
+
+/* Left: the tabs, as tiles with the icon above the word */
+#chatAppBody #chatTabs {
+  grid-column: 1;
+  grid-row: 1;
+  gap: 8px;
+  padding: 12px 12px 6px 12px;
+  border-bottom: none;
+  border-right: 1px solid var(--sr-line);
+  background: white;
+  overflow: visible;
+}
+#chatAppBody .chatTab {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 2px;
+  border: 1px solid var(--sr-line) !important;
+  border-radius: 14px;
+  font-size: 12px;
+}
+#chatAppBody .chatTab.on {
+  border-color: transparent !important;
+}
+#chatAppBody .chatTab .ic {
+  width: 22px;
+  height: 22px;
+}
+#chatAppBody #searchTab .tabWords {
+  display: inline;
+}
+#chatAppBody .chatTab .badge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+/* Short notes ("Sending photo…") pop up at the bottom, in the middle */
+#chatAppBody #chatStatus {
+  position: absolute;
+  z-index: 5;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 70%;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--sr-text);
+  color: white;
+  font-size: 13px;
+  box-shadow: var(--sr-shadow-big);
+}
+#chatAppBody #chatStatus:empty {
+  display: none;
+}
+
+/* Left: your chats (or friends, or search) under the tabs */
+#chatAppBody #chatListBox,
+#chatAppBody #friendsView,
+#chatAppBody #searchView {
+  grid-column: 1;
+  grid-row: 2;
+  width: auto !important;
+  min-height: 0;
+  border-right: 1px solid var(--sr-line);
+}
+#chatAppBody #friendsView,
+#chatAppBody #searchView {
+  padding: 8px 12px !important;
+}
+#chatAppBody .listTop {
+  padding: 10px 12px 6px 14px;
+}
+#chatAppBody .listTop b {
+  font-size: 14px;
+}
+#chatAppBody .filterBox {
+  margin: 2px 12px 6px 12px;
+}
+#chatAppBody #friendsView .filterBox {
+  margin: 0 0 8px 0;
+}
+#chatAppBody .chatRow {
+  margin: 2px 8px;
+  padding: 10px;
+}
+
+/* Middle: the open chat */
+#chatAppBody #chatMain {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+#chatAppBody #chatHeader {
+  padding: 14px 20px;
+}
+#chatAppBody .chatHeaderName {
+  font-size: 18px;
+}
+#chatAppBody .chatHeaderActions {
+  gap: 8px;
+}
+#chatAppBody .chatHeaderActions .roundButton {
+  width: 40px;
+  height: 40px;
+}
+#chatAppBody #messageList {
+  padding: 10px 24px;
+}
+#chatAppBody .bubble {
+  font-size: 15px;
+}
+#chatAppBody #typingNote {
+  padding: 0 26px;
+}
+#chatAppBody #messageForm {
+  margin: 6px 20px 16px 20px;
+  padding: 6px 6px 6px 10px;
+}
+#chatAppBody #sendButton {
+  width: 44px;
+  height: 44px;
+}
+#chatAppBody .composeBar {
+  margin: 0 30px;
+}
+
+/* Right: the details panel */
+#chatAppBody #chatInfo {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  position: relative;
+  width: 300px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 18px 20px 18px;
+  overflow-y: auto;
+  border-left: 1px solid var(--sr-line);
+  background: white;
+}
+@media (min-width: 1100px) {
+  #chatAppBody #chatInfoButton {
+    display: inline-flex;
+  }
+}
+.infoClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: none !important;
+  background: transparent !important;
+}
+.infoTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 16px 0;
+  border-bottom: 1px solid var(--sr-line);
+  text-align: center;
+}
+.infoName {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+.infoAbout {
+  color: var(--sr-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.infoAbout.empty {
+  font-style: italic;
+}
+.infoHeading {
+  margin: 14px 0 6px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.infoMembers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+}
+.infoMember {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 0;
+  border: none !important;
+  background: none !important;
+  font-size: 12px;
+}
+.infoMember span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.infoMember:hover {
+  background: var(--sr-soft) !important;
+}
+.infoFiles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.infoFile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+}
+.infoThumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 36px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.infoThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.infoFileWords {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: var(--sr-muted);
+}
+.infoFileWords b {
+  color: var(--sr-text);
+  font-size: 13px;
+}
+.infoActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.infoAction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 13px;
+}
+
+/* Smaller screens: a narrower list, no details panel */
+@media (max-width: 900px) {
+  #chatAppBody #chatPanel {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+  #chatAppBody .chatTab .tabWords {
+    font-size: 11px;
+  }
+}
+/* Phones: just the pictures in the list */
 @media (max-width: 700px) {
-  #chatAppBody #chatListBox {
-    width: 120px !important;
+  #chatAppBody #chatPanel {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  #chatAppBody #chatTabs {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px;
+  }
+  #chatAppBody .chatTab {
+    flex: 1 1 40%;
+    padding: 6px 2px;
+  }
+  #chatAppBody .chatTab .tabWords,
+  #chatAppBody .listTop b,
+  #chatAppBody .filterBox,
+  #chatAppBody #chatCount,
+  #chatAppBody .chatRowWords,
+  #chatAppBody .chatRow .dotsButton {
+    display: none;
+  }
+  #chatAppBody .chatRow {
+    justify-content: center;
+    margin: 2px 4px;
+    padding: 6px 0;
+  }
+  #chatAppBody .listTop {
+    justify-content: center;
+    padding: 6px 0;
+  }
+  #chatAppBody #friendsView,
+  #chatAppBody #searchView {
+    grid-column: 1 / -1;
+  }
+  #chatAppBody #chatHeader {
+    padding: 8px 10px;
+  }
+  #chatAppBody #messageList {
+    padding: 6px 10px;
+  }
+  #chatAppBody #messageForm {
+    margin: 4px 6px 8px 6px;
   }
 }
