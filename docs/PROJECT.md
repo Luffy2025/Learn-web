@@ -21,6 +21,7 @@ _Last updated: 11 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
+- **Newest (after 11 December 2026):** calls ring when Sunrise is closed (with Answer and Decline, and a full-screen incoming call); calls keep going on the lock screen; the call window moves, resizes and shrinks; new messages pop up wherever you are in Sunrise; Draw & Guess gets 3 guesses, harder words, 5 rounds and a winner screen; a new multiplayer game, **Stick Brawl**; lessons with "Try it" steps and a Help centre; accepting a shared drawing opens it. See [Update: calls everywhere, Stick Brawl, lessons](#update-calls-everywhere-stick-brawl-lessons). No database update, but calls need the new function and a second webhook: [SETUP-ONLINE.md](SETUP-ONLINE.md), step 6g.
 - **Newest (11 December 2026):** a big update. Layers get opacity, blend modes, alpha lock, Duplicate, Merge down and small pictures. A ruler and a reference picture (Tools). A welcome tour and "What's new". Two new games: Finish the Drawing and Pass the Picture. Offline saving. **Report** a message or person, and the **weekly challenge** with voting (update 14). Every screen fits phones and tablets. See [Update: 11 December 2026](#update-11-december-2026). Run `supabase/updates/update-14-reports-weekly.sql`.
 - **Newest (10 December 2026, last):** icons instead of emoji for badges, the streak, the games and Sunrise's own chat messages.
 - **Newest (10 December 2026, later still):** no more plain browser pop-ups. Renaming, naming folders and palettes, comments, nicknames, group descriptions and every "are you sure?" now use Sunrise's own panel (see [Design decisions](#design-decisions)).
@@ -50,7 +51,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
-  tour.js             the welcome tour and "What's new"
+  tour.js             the tours and lessons, the Help centre, and "What's new"
   sharesite.js        Share Sunrise: the QR code
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
@@ -89,7 +90,9 @@ js/                   what the buttons do (they load in the order in hello.html)
     weekly.js         the weekly challenge (post a drawing, vote for friends')
     games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
     pass.js           Pass the Picture (a game with friends)
+    stickman.js       Stick Brawl (stick people fight, 2 to 4 players or practice)
     invites.js        game invites: the Join button in the chat, and the pop-up
+    msgalert.js       a note at the top for new messages, and the unread numbers
     pickmessages.js   picking several of your messages to delete
     safety.js         safety blocks after many reports, and the admin's alerts
     notify.js         notifications for new messages (Account → Notifications)
@@ -182,6 +185,64 @@ docs/                 this file and SETUP-ONLINE.md
 
 **Fixed:** a test of Draw & Guess sometimes failed (it read the game from the player who had just left). It was the test, not Sunrise.
 
+## Update: calls everywhere, Stick Brawl, lessons
+
+Some people tried Sunrise and found the features hard to use, even with the short tour. Calls only rang while Sunrise was open, and new messages were easy to miss. This update deals with all of that.
+
+**Lessons and the Help centre** (`js/tour.js`)
+- Every part of Sunrise has a tour the first time you open it: the apps page (7 steps), the Draw home page (5), a drawing (the **Drawing lesson**, 14), Chat (7) and Games (4). Each shows how far along you are.
+- **"Try it" steps:** the bubble asks you to do the thing (draw a line, pick a colour, change the size, press Undo, open Insert, open Friends...). The spotlight glows green; when you do it, it says "Nice! You did it." and moves on by itself. **Skip this** skips one step; **End tour** stops.
+- One tour leads into the next: the apps tour ends with "Open Draw", the home page tour with "pick a card", and then the drawing lesson starts.
+- **Help** (a ? button in every app's top bar, **Help** on the apps page, Account → Help → **Lessons and help**, and the keyboard shortcuts window): all 5 lessons to play again (with a tick for ones you've done), 9 answers to "How do I…?", What's new and the keyboard shortcuts. Starting a lesson goes to its part of Sunrise first. (The Drawing lesson asks you to open a drawing, then starts.)
+
+**Calls when Sunrise is closed** (`sw.js`, `js/online/calls.js`, the `send-notifications` function)
+- With notifications on (Account → Notifications), a call **rings on the phone or computer even when Sunrise is closed** or in the background, including the lock screen: the device's notification sound and buzzing, again every 4 seconds for up to 40 seconds, like a phone call. It has **Answer** and **Decline** buttons.
+  - **Answer** opens Sunrise and connects the call straight away.
+  - **Decline** tells the caller "can't talk right now" without opening Sunrise.
+  - **Tapping the notification itself** opens Sunrise with the incoming call screen.
+  - If the caller hangs up first, the notification changes to **Missed call**.
+  - Answering or declining on one device stops the ringing on your other devices.
+  - When Sunrise is open in front of you, Sunrise rings by itself instead (no notification).
+- **Limits of websites (iPhone especially):** a website can't show the real full-screen phone call screen (that's only for apps from the App Store or Play Store), and it can't choose its own ringtone: it uses the device's notification sound. On **iPhone and iPad**, Sunrise must be added to the Home Screen with notifications on; Apple shows no Answer/Decline buttons and rings once, so tap the notification to see the call. Android, Windows and Mac show the buttons and ring repeatedly. Do Not Disturb / Focus can silence it, like any notification.
+- **How it works:** a second webhook sends each new call note to the same `send-notifications` function. For "ring" it sends a call alert (it only lasts 45 seconds, and is marked urgent so phones wake up). "Hangup" before anyone answered becomes Missed call; "answer" and "decline" stop the ringing elsewhere. The Decline button carries a one-off pass the function makes with the webhook secret, which only works for that one call. The calls themselves still go straight between the two devices.
+- **The incoming call screen** (in Sunrise) now fills the whole screen like a phone: a big picture, the name, "Sunrise voice call…", and big round **Decline** and **Accept** buttons with their names under them.
+
+**Calls keep going on the lock screen and home screen** (`js/online/calls.js`)
+- During a call the screen doesn't turn off by itself (a "wake lock"), and the phone is told a call is playing (the "media session"): Android shows it on the lock screen with Hang up and Mute.
+- If the phone pauses the microphone, camera or sound anyway while it's locked or Sunrise is in the background, they start again by themselves when you come back (the new microphone is swapped into the call, so nobody has to call again).
+- A call that loses its connection while the phone is locked waits up to 45 seconds to come back (10 seconds when Sunrise is on the screen) before it hangs up.
+- **Limit:** iPhones pause a website's microphone while the screen is locked (only App Store apps can keep it). Pressing the lock button mid-call on an iPhone pauses your voice until you unlock; it then comes back by itself.
+
+**The call window** (`js/online/calls.js`)
+- **Move it:** drag the bar at its top.
+- **Resize it:** drag its bottom-right corner (video calls get a bigger video).
+- **Shrink it:** the small button at its top right makes it one line (who, the time, mute and hang up). Press it again for the big window.
+- Where it is, its size and small-or-big are remembered on that device, and it always stays on the screen.
+
+**New messages while you're elsewhere in Sunrise** (`js/online/msgalert.js`)
+- A note slides down at the top with the person's picture, name and message (and a soft ding), wherever you are in Sunrise (drawing, games, the apps page...). Tap it to open the chat: in a drawing or on the Draw home page the chat opens in its panel (your drawing stays open); anywhere else, the Chat app opens. It goes away after 7 seconds. Muted chats don't get one, and neither does the chat you're looking at.
+- A red number on the **Apps** buttons (Games, the Draw home page), the drawing's **Home page** button, and the Chat card on the apps page says how many messages you haven't read.
+- **Fixed:** a message in the chat that was open was marked as read even when you were somewhere else (like in Games), so it never showed as new. Now it's read only when you can see it, and it's marked read when you come back.
+
+**Draw & Guess: harder and more fun** (`js/online/games.js`)
+- **3 guesses each turn:** three dots under the guess box show how many you have left. After 3 wrong guesses you can only chat until the next word. The turn ends when everyone has guessed it or run out of guesses ("Nobody got it!"), or the time is up.
+- **Easy, Medium or Hard:** the drawer picks one word of each. Medium words are worth ×1.5 points, Hard ×2 (for the guessers and the drawer). The guessers see "×2 points" on the word line.
+- **1 to 5 rounds** (3 to start with).
+- **The winner screen** at the end: a trophy, the winner's picture (or "It's a tie!"), their points, and everyone's scores.
+- If you've guessed it, you can't type the word to the others either.
+- **Phones:** the guess box is now right under the drawing (it was at the very bottom of the page), with a green outline while you can guess.
+
+**Stick Brawl** (new game, `js/online/stickman.js`)
+- Stick people fight on floating islands. **2 to 4 players** from one of your chats (with Invite the chat, a Join button and the pop-up, like the other games), or **Practise against Sunrise** on your own.
+- **Keys:** A/D or the arrows to run; W, Up or Space to jump (jump again in the air); S or Down to drop through a thin platform (or fall faster); **J** to punch (quick), **K** to kick (slower, much stronger). Phones and tablets get 6 big buttons.
+- Each hit adds **damage %** (shown above each player): the more damage, the further you fly. Fall off the island and you lose one of your **3 lives** (whoever hit you last gets the KO). You come back from the sky, blinking (can't be hit) for 2 seconds. The last one standing wins; after 3 minutes, the most lives (then the least damage) wins. The end shows the winner and everyone's KOs. Your wins are counted on the game card.
+- 3 islands: Sky Island, Twin Peaks and Night Bridge.
+- **How it works:** each device runs its own stick person and sends where it is about 12 times a second (less when standing still) through the chat's game channel (no database update). When your punch touches someone, their device is told and they fly. 4 players send at most about 48 messages a second, inside the free plan's limit.
+
+**Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
+
+**For testing:** `run1.ps1 -names steps33` (lessons, Help, Stick Brawl practice) and `two34` (Draw & Guess, Stick Brawl with 2 players, the message note, shared drawings, calls from a notification, the call window).
+
 ## The apps page
 
 - **You have to log in first** (product owner's choice). Opening Sunrise (or index.html, which just sends you to hello.html) shows a short loading screen, then the **log in / sign up** page if you're not logged in.
@@ -209,7 +270,7 @@ docs/                 this file and SETUP-ONLINE.md
 
 Small drawing games (product owner's choice: drawing games only, no board games). Each game has its own drawing board (800 × 600, always white) with 10 colours (white is a rubber), 3 sizes, Undo and Clear. Your best scores are kept on that device and show on the game cards. (The code is in `js/online/games.js` and `css/games.css`.)
 
-- **🎨 Draw & Guess** (with friends): pick one of your chats; everyone in it who opens Draw & Guess and picks the same chat is in the room (Invite the chat sends a message telling them). Anyone can **Start** (1, 2 or 3 rounds; 2 to 10 players: an 11th is told the game is full, so a full game stays inside the free plan's live-message limit). Everyone takes turns to draw: the drawer picks one of 3 words (15 seconds, or the first one is picked), then has 80 seconds. The others see the drawing live and blanks for the word (a letter is given away halfway), and type guesses. Wrong guesses and chat show for everyone; a right guess only says who got it (so it doesn't give it away), and the drawer can't type the word. Points: 50 + up to 100 for guessing fast, and 25 to the drawer for each person who guesses. The turn ends when everyone has guessed or the time runs out, then the word is shown. At the end: the scores and 🏆 the winner, and Play again. If the drawer leaves, the turn ends; with only one person left, the game ends.
+- **🎨 Draw & Guess** (with friends): pick one of your chats; everyone in it who opens Draw & Guess and picks the same chat is in the room (Invite the chat sends a message telling them). (Since the later update: 3 guesses each turn, Easy/Medium/Hard words, up to 5 rounds and a winner screen: see [Update: calls everywhere, Stick Brawl, lessons](#update-calls-everywhere-stick-brawl-lessons).) Anyone can **Start** (1, 2 or 3 rounds; 2 to 10 players: an 11th is told the game is full, so a full game stays inside the free plan's live-message limit). Everyone takes turns to draw: the drawer picks one of 3 words (15 seconds, or the first one is picked), then has 80 seconds. The others see the drawing live and blanks for the word (a letter is given away halfway), and type guesses. Wrong guesses and chat show for everyone; a right guess only says who got it (so it doesn't give it away), and the drawer can't type the word. Points: 50 + up to 100 for guessing fast, and 25 to the drawer for each person who guesses. The turn ends when everyone has guessed or the time runs out, then the word is shown. At the end: the scores and 🏆 the winner, and Play again. If the drawer leaves, the turn ends; with only one person left, the game ends.
 - **⏱️ Speed Sketch**: a prompt (from the daily challenge list) and 30, 60 or 90 seconds. 3, 2, 1, Go! When the time's up (or "I'm done") the board stops. **Save to my drawings** opens it in Draw as a new drawing called "Speed sketch: …" (it counts for your streak).
 - **✏️ Trace It**: a faint shape (12 to choose from: circle, star, heart, spiral, house, lightning, wave, fish, tree, sun, smiley, flower). Trace it, press Done: a score out of 100 (how much of the shape you went over, and how much of your ink was on it), up to 3 stars, and your best for that shape. The shape shows in green on top.
 - **🧠 Memory Draw**: a shape shows for 5 seconds (Easy) or 3 (Hard), then disappears. Draw it from memory, press Done: it's scored like Trace It, but your drawing is first stretched to the shape's size and place (so only the shape matters).

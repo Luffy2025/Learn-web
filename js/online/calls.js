@@ -12,6 +12,14 @@ const callRingTime = 45000; // stop ringing after 45 seconds
 
 let call = null; // the call now: { id, chatId, otherId, video, role, state, pc, local, pendingIce, ... }
 let stopCallListen = null;
+// Opened from a call notification? (hello.html?app=chat&call=…&answer=1)
+// Then show that call (and answer it, if you pressed Answer)
+let callFromAlert = (function () {
+  const here = new URLSearchParams(location.search);
+  const id = here.get("call");
+  return id && /^[A-Za-z0-9-]{8,40}$/.test(id) ? { id, answer: here.get("answer") === "1" } : null;
+})();
+const seenCallNotes = new Set(); // (a note can arrive twice: live, and read from the server)
 
 function callsPossible() {
   return Boolean(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -127,17 +135,24 @@ function makePeer() {
         me.state = "connected";
         me.connectedAt = Date.now();
         earnBadge("caller"); // (fun.js)
+        keepCallGoing(me);
         stopRingtone();
         showCallBox();
       }
     } else if (state === "failed") {
       endCall("hangup", true, "The call couldn't connect. (Some networks, like some schools, block calls.)");
     } else if (state === "disconnected") {
-      // Often it comes back by itself: wait a little
+      // Often it comes back by itself: wait a little (longer while the
+      // phone is locked or Sunrise is in the background: phones slow
+      // pages down there)
       clearTimeout(me.lostTimer);
-      me.lostTimer = setTimeout(function () {
-        if (call === me && pc.connectionState !== "connected") endCall("hangup", true, "The call was lost.");
-      }, 10000);
+      const lost = function () {
+        if (call !== me || pc.connectionState === "connected") return;
+        if (document.hidden && Date.now() - me.lostAt < 45000) me.lostTimer = setTimeout(lost, 5000);
+        else endCall("hangup", true, "The call was lost.");
+      };
+      me.lostAt = Date.now();
+      me.lostTimer = setTimeout(lost, 10000);
     }
   };
 }
@@ -145,6 +160,10 @@ function makePeer() {
 // ----- Notes from the other person -----
 async function onCallSignal(note) {
   if (!note || !currentUser || note.receiver !== currentUser.id) return;
+  if (note.id !== undefined) {
+    if (seenCallNotes.has(note.id)) return;
+    seenCallNotes.add(note.id);
+  }
   // Old notes (sent more than a minute ago) don't count
   if (Date.now() - Date.parse(note.created_at) > 60000) return;
   const data = note.data || {};
@@ -203,6 +222,40 @@ async function addPendingIce() {
   for (const candidate of list) await call.pc.addIceCandidate(candidate).catch(function () {});
 }
 
+// ----- A call from a notification -----
+// You tapped a call notification (Sunrise was closed, or in the
+// background): read that call's notes from the server, show the call,
+// and answer it straight away if you pressed Answer
+async function pickUpCallFromAlert(id, answer) {
+  if (!currentUser || !id) return;
+  if (call && call.id === id) {
+    if (answer && call.state === "incoming") acceptCall();
+    return;
+  }
+  let notes = [];
+  try {
+    notes = await Server.callNotes(id);
+  } catch (problem) {
+    showCallBox("Couldn't reach the call: " + friendlyError(problem));
+    return;
+  }
+  const ring = notes.find((n) => n.kind === "ring");
+  const over = notes.some((n) => ["hangup", "decline"].includes(n.kind) && n.created_at >= (ring ? ring.created_at : ""));
+  if (!ring || over || Date.now() - Date.parse(ring.created_at) > 60000) {
+    if (ring) await learnPeople([ring.sender]);
+    showCallBox(ring ? "You missed a call from " + nameOf(ring.sender) + "." : "That call has ended.");
+    return;
+  }
+  await onCallSignal(ring);
+  for (const note of notes) if (note !== ring && note.kind === "ice") await onCallSignal(note);
+  if (answer && call && call.id === id) acceptCall();
+}
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.addEventListener("message", function (event) {
+    const news = event.data || {};
+    if (typeof news.openCall === "string") pickUpCallFromAlert(news.openCall, Boolean(news.answer));
+  });
+
 // ----- Answering -----
 async function acceptCall() {
   if (!call || call.state !== "incoming") return;
@@ -250,6 +303,7 @@ function endCall(tell, logIt, message) {
   call = null;
   clearTimeout(ended.ringTimer);
   clearTimeout(ended.lostTimer);
+  stopKeepingCallGoing();
   stopRingtone();
   if (tell) Server.sendCallSignal(ended.chatId, ended.otherId, ended.id, tell).catch(function () {});
   if (ended.pc) ended.pc.close();
@@ -310,6 +364,7 @@ function showCallBox(message) {
       return;
     }
     box.className = "callEnded";
+    box.style.width = "";
     box.textContent = "";
     const words = document.createElement("div");
     words.className = "callMessage";
@@ -328,7 +383,8 @@ function showCallBox(message) {
     return;
   }
   const c = call;
-  box.className = "call " + c.state + (c.video ? " video" : " voice");
+  box.className = "call " + c.state + (c.video ? " video" : " voice") + (callLayout.small && c.state !== "incoming" ? " small" : "");
+  placeCallBox(box);
   // Keep the video elements (so they don't flicker), redo the rest
   let remoteVideo = box.querySelector("video.remote");
   let localVideo = box.querySelector("video.local");
@@ -361,6 +417,35 @@ function showCallBox(message) {
   }
   top.append(name, state);
   box.insertBefore(top, box.firstChild);
+  // The bar along the top: drag it to move the window; make it small
+  if (c.state !== "incoming") {
+    const bar = document.createElement("div");
+    bar.className = "callBar";
+    bar.title = "Drag to move";
+    bar.appendChild(iconElement("grip-horizontal"));
+    const shrink = document.createElement("button");
+    shrink.className = "callShrink";
+    const small = callLayout.small;
+    shrink.title = small ? "Make the call window bigger" : "Make the call window small";
+    shrink.setAttribute("aria-label", shrink.title);
+    shrink.appendChild(iconElement(small ? "maximize-2" : "minimize-2"));
+    shrink.addEventListener("click", function () {
+      callLayout.small = !callLayout.small;
+      keepCallLayout();
+      showCallBox();
+    });
+    bar.appendChild(shrink);
+    startCallBoxDrag(bar, box, "move");
+    box.insertBefore(bar, box.firstChild);
+    // The corner: drag it to make the window bigger or smaller
+    if (!small) {
+      const corner = document.createElement("div");
+      corner.className = "callResize";
+      corner.title = "Drag to resize";
+      startCallBoxDrag(corner, box, "size");
+      box.appendChild(corner);
+    }
+  }
 
   // The other person's video (big) and yours (small); or their voice
   if (c.remote) {
@@ -409,8 +494,19 @@ function showCallBox(message) {
     return button;
   };
   if (c.state === "incoming") {
-    round("phone-off", "Decline", declineCall, "hangUp");
-    round(c.video ? "video" : "phone", "Answer", acceptCall, "answer");
+    // Like a phone: big round buttons with their names underneath
+    for (const [iconName, label, action, kind] of [
+      ["phone-off", "Decline", declineCall, "hangUp"],
+      [c.video ? "video" : "phone", "Accept", acceptCall, "answer"],
+    ]) {
+      const spot = document.createElement("div");
+      spot.className = "callAction";
+      const words = document.createElement("span");
+      words.textContent = label;
+      spot.append(round(iconName, label, action, kind), words);
+      buttons.appendChild(spot);
+    }
+    top.querySelector(".callState").textContent = "Sunrise " + (c.video ? "video" : "voice") + " call…";
   } else {
     if (c.local) {
       round(c.micOff ? "mic-off" : "mic", c.micOff ? "Turn your microphone on" : "Mute your microphone", toggleCallMic, c.micOff ? "off" : "");
@@ -456,3 +552,188 @@ function stopRingtone() {
   ringtone.sound.close().catch(function () {});
   ringtone = null;
 }
+
+// ----- Moving, resizing and shrinking the call window -----
+// (so it never has to cover what you're doing). Kept on this device
+let callLayout = (function () {
+  try {
+    const saved = JSON.parse(localStorage.getItem("sunrise-call-window") || "{}");
+    return {
+      x: Number.isFinite(saved.x) ? saved.x : null, // (null = top right)
+      y: Number.isFinite(saved.y) ? saved.y : null,
+      w: Number.isFinite(saved.w) ? saved.w : null, // (null = the normal size)
+      small: Boolean(saved.small),
+    };
+  } catch (problem) {
+    return { x: null, y: null, w: null, small: false };
+  }
+})();
+function keepCallLayout() {
+  try {
+    localStorage.setItem("sunrise-call-window", JSON.stringify(callLayout));
+  } catch (problem) {
+    // (no room: it just isn't remembered)
+  }
+}
+// Put the window where you left it (always fully on the screen)
+function placeCallBox(box) {
+  if (!box.classList.contains("call") || box.classList.contains("incoming")) {
+    box.style.left = box.style.top = box.style.width = "";
+    return;
+  }
+  const small = box.classList.contains("small");
+  box.style.width = !small && callLayout.w ? Math.max(240, Math.min(callLayout.w, window.innerWidth - 16)) + "px" : "";
+  if (callLayout.x === null || callLayout.y === null) {
+    box.style.left = box.style.top = "";
+    return;
+  }
+  const w = box.offsetWidth || 300;
+  const h = box.offsetHeight || 200;
+  box.style.left = Math.max(8, Math.min(callLayout.x, window.innerWidth - w - 8)) + "px";
+  box.style.top = Math.max(8, Math.min(callLayout.y, window.innerHeight - Math.min(h, 80) - 8)) + "px";
+}
+window.addEventListener("resize", function () {
+  const box = document.getElementById("callBox");
+  if (box && call) placeCallBox(box);
+});
+// Drag the bar (what = "move") or the corner (what = "size")
+function startCallBoxDrag(handle, box, what) {
+  handle.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0 || event.target.closest("button")) return;
+    event.preventDefault();
+    const start = box.getBoundingClientRect();
+    const fromX = event.clientX;
+    const fromY = event.clientY;
+    box.classList.add("dragging");
+    const move = function (e) {
+      if (what === "move") {
+        callLayout.x = start.left + e.clientX - fromX;
+        callLayout.y = start.top + e.clientY - fromY;
+      } else {
+        callLayout.x = start.left;
+        callLayout.y = start.top;
+        callLayout.w = Math.max(240, Math.min(window.innerWidth - start.left - 8, start.width + e.clientX - fromX));
+      }
+      const now = document.getElementById("callBox");
+      if (now) placeCallBox(now);
+    };
+    const done = function () {
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", done, true);
+      window.removeEventListener("pointercancel", done, true);
+      const now = document.getElementById("callBox");
+      if (now) now.classList.remove("dragging");
+      keepCallLayout();
+    };
+    // (on the window: the call window is sometimes redrawn while you drag)
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", done, true);
+    window.addEventListener("pointercancel", done, true);
+  });
+}
+
+// ----- Keeping a call going on the lock screen and home screen -----
+// Phones like to pause a web page when the screen locks or you go to the
+// home screen, which would cut your microphone (or your friend's voice).
+// So during a call Sunrise:
+//   - keeps the screen from turning off by itself (a "wake lock"),
+//   - tells the phone a call is playing (the "media session": Android
+//     shows it on the lock screen, with Hang up and Mute),
+//   - and if the phone paused the microphone, camera or sound anyway, it
+//     starts them again by itself when you come back.
+let callWakeLock = null;
+async function holdCallWakeLock() {
+  try {
+    if (!call || call.state !== "connected" || document.hidden || !navigator.wakeLock) return;
+    if (callWakeLock && !callWakeLock.released) return;
+    callWakeLock = await navigator.wakeLock.request("screen");
+  } catch (problem) {
+    callWakeLock = null; // (not allowed here, or low battery: never mind)
+  }
+}
+function keepCallGoing(me) {
+  holdCallWakeLock();
+  const session = navigator.mediaSession;
+  if (!session) return;
+  try {
+    if (window.MediaMetadata)
+      session.metadata = new MediaMetadata({
+        title: (me.video ? "Video call" : "Voice call") + " with " + nameOf(me.otherId),
+        artist: "Sunrise",
+        artwork: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      });
+    session.playbackState = "playing";
+  } catch (problem) {
+    // (fine)
+  }
+  // The lock screen's buttons (each one only where the browser has it)
+  const handlers = {
+    hangup: () => call === me && endCall("hangup", true),
+    togglemicrophone: () => call === me && toggleCallMic(),
+    togglecamera: () => call === me && me.video && toggleCallCamera(),
+    pause: () => {}, // (pausing a call isn't a thing: ignore it)
+  };
+  for (const [action, handler] of Object.entries(handlers)) {
+    try {
+      session.setActionHandler(action, handler);
+    } catch (problem) {
+      // (this browser doesn't have that button)
+    }
+  }
+}
+function stopKeepingCallGoing() {
+  if (callWakeLock) callWakeLock.release().catch(function () {});
+  callWakeLock = null;
+  const session = navigator.mediaSession;
+  if (!session) return;
+  try {
+    session.playbackState = "none";
+    session.metadata = null;
+    for (const action of ["hangup", "togglemicrophone", "togglecamera", "pause"]) {
+      try {
+        session.setActionHandler(action, null);
+      } catch (problem) {
+        // (fine)
+      }
+    }
+  } catch (problem) {
+    // (fine)
+  }
+}
+// Back from the lock screen or home screen: start again anything the
+// phone paused (your microphone or camera, their sound or video)
+async function wakeCallUp() {
+  const me = call;
+  if (!me || me.state !== "connected" || !me.pc || !me.local) return;
+  holdCallWakeLock();
+  for (const media of document.querySelectorAll("#callBox video, #callBox audio")) {
+    if (media.paused) media.play().catch(function () {});
+  }
+  for (const track of me.local.getTracks()) {
+    if (track.readyState !== "ended") continue;
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia(
+        track.kind === "audio"
+          ? { audio: { echoCancellation: true, noiseSuppression: true } }
+          : { video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" } },
+      );
+      const newTrack = fresh.getTracks()[0];
+      if (call !== me) {
+        newTrack.stop();
+        return;
+      }
+      newTrack.enabled = track.kind === "audio" ? !me.micOff : !me.cameraOff;
+      // (the sender still holds the stopped track: swap the new one in)
+      const sender = me.pc.getSenders().find((x) => x.track === track) || me.pc.getSenders().find((x) => x.track && x.track.kind === track.kind);
+      if (sender) await sender.replaceTrack(newTrack);
+      me.local.removeTrack(track);
+      me.local.addTrack(newTrack);
+    } catch (problem) {
+      // (not allowed right now: try again next time you come back)
+    }
+  }
+  showCallBox();
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) wakeCallUp();
+});

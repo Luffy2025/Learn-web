@@ -601,3 +601,291 @@ html[data-theme="dark"] .passForm input {
   background: var(--dark-raised);
   color: var(--sr-text);
 }
+
+/* ===== Draw & Guess: harder words, 3 guesses, the winner ===== */
+.wordPicks button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.wordPicks button small {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  opacity: 0.9;
+}
+.wordPicks button.levelMedium {
+  background: linear-gradient(135deg, #f08c00, #e8590c);
+}
+.wordPicks button.levelHard {
+  background: linear-gradient(135deg, #c2255c, #7048e8);
+}
+.guessForm {
+  flex-wrap: wrap;
+}
+.guessChances {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.guessChances:empty {
+  display: none;
+}
+.chanceDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sr-line);
+}
+.chanceDot.on {
+  background: #1f9d55;
+}
+.guessForm.noChances input {
+  opacity: 0.6;
+}
+.guessForm.noChances .guessChances {
+  color: #d9480f;
+}
+.feedLine.miss {
+  color: var(--sr-muted);
+}
+.feedLine.miss .ic {
+  color: #e03131;
+}
+.guessWinners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 26px;
+  border-radius: 20px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  font-size: 16px;
+  font-weight: 600;
+  animation: winnerPop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes winnerPop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.guessWinners h3 {
+  margin: 4px 0 0;
+  font-size: 26px;
+}
+.winnerCup .ic {
+  width: 44px;
+  height: 44px;
+  color: #f59f00;
+}
+.winnerFaces {
+  display: flex;
+  gap: 8px;
+}
+.winnerPoints {
+  color: var(--sr-muted);
+  font-size: 15px;
+}
+.winnerList {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  min-width: 220px;
+  font-size: 14px;
+  counter-reset: place;
+}
+.winnerList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  counter-increment: place;
+}
+.winnerList li::before {
+  content: counter(place) ".";
+  width: 20px;
+  color: var(--sr-muted);
+}
+.winnerList li .winnerName {
+  flex: 1;
+  text-align: left;
+}
+.winnerList li.me {
+  background: var(--sr-bg);
+}
+html[data-theme="dark"] .guessWinners {
+  background: var(--sr-card, #26273d);
+  color: white;
+}
+/* Phones: the guess box goes right under the board (not at the bottom) */
+@media (max-width: 800px) {
+  .guessSide .guessForm {
+    order: -2;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--sr-bg);
+  }
+  .guessSide .guessForm.canGuess {
+    outline: 2px solid #1f9d55;
+  }
+  .guessSide .guessFeed {
+    order: -1;
+    min-height: 0;
+    max-height: 140px;
+  }
+}
+
+/* ===== Stick Brawl (stickman.js) ===== */
+.gameLeft.stickLeft {
+  max-width: calc((100vh - 250px) * 16 / 9);
+}
+.stickBox {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--sr-shadow);
+}
+.stickCanvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  outline: none;
+  touch-action: none;
+}
+.stickCover {
+  background: rgba(255, 255, 255, 0.35);
+  font-size: 56px;
+}
+.stickCover .guessWinners {
+  font-size: 15px;
+}
+.stickPractice {
+  align-self: flex-start;
+  margin: 4px 0 14px;
+}
+.stickPads {
+  display: none;
+  justify-content: space-between;
+  gap: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stickPadGroup {
+  display: flex;
+  gap: 10px;
+}
+.stickPad {
+  display: grid;
+  place-items: center;
+  min-width: 62px;
+  height: 62px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 18px;
+  background: white;
+  color: var(--sr-deep);
+  box-shadow: var(--sr-shadow);
+  font-weight: 800;
+  font-size: 15px;
+  touch-action: none;
+}
+.stickPad .ic {
+  width: 28px;
+  height: 28px;
+}
+.stickPad.down {
+  background: var(--sr-deep);
+  color: white;
+  transform: scale(0.95);
+}
+.stickPad[data-key="punch"],
+.stickPad[data-key="kick"] {
+  background: var(--sr-grad);
+  color: white;
+}
+/* Buttons on touch screens (and small screens) */
+@media (pointer: coarse), (max-width: 800px) {
+  .stickPads {
+    display: flex;
+  }
+}
+.stickDot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.stickHearts {
+  display: flex;
+  gap: 1px;
+  color: #e03131;
+}
+.stickHearts .ic {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.stickHearts .ic.lost {
+  color: var(--sr-line);
+  fill: none;
+}
+html[data-theme="dark"] .stickPad:not([data-key="punch"]):not([data-key="kick"]) {
+  background: #26273d;
+  color: white;
+}
+.winnerList li .stickDot {
+  flex: none;
+}
+/* Phones: smaller buttons, so all 6 fit */
+@media (max-width: 520px) {
+  .stickPads {
+    gap: 6px;
+  }
+  .stickPadGroup {
+    gap: 5px;
+  }
+  .stickPad {
+    min-width: 0;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border-radius: 15px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 520px) {
+  .guessWinners {
+    gap: 2px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .guessWinners h3 {
+    font-size: 19px;
+  }
+  .winnerCup .ic {
+    width: 28px;
+    height: 28px;
+  }
+  .winnerFaces .avatar,
+  .winnerFaces > * {
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 18px !important;
+  }
+  .winnerList {
+    min-width: 180px;
+    margin-top: 2px;
+  }
+  .winnerList li {
+    padding: 2px 6px;
+  }
+}

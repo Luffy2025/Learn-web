@@ -194,6 +194,41 @@ from making the server send alerts.
 3. Close Sunrise, and have a friend send you a message. An alert should pop
    up within a few seconds. Tapping it opens the chat.
 
+**g. Calls that ring when Sunrise is closed**
+
+This makes a friend's call ring on your phone or computer (with Answer
+and Decline) even when Sunrise is closed. It uses the same function and
+the same webhook secret, so there are no new keys. Already did a to f
+before? Just do this part.
+
+1. **Update the function:** open **Edge Functions → send-notifications →
+   Code** (or **Edit**). Delete all of the code, then copy all of
+   `supabase/functions/send-notifications/index.ts` and paste it in. Press
+   **Deploy**. Check **Verify JWT** is still **off**. (The Decline button on
+   a call notification talks to this function straight from the phone,
+   with a one-off pass instead of a login.)
+2. **A second webhook**, for calls: **Database → Webhooks → Create a new
+   hook**:
+   - **Name:** `call-alert`
+   - **Table:** `call_signals`
+   - **Events:** tick **Insert** only
+   - **Type:** *Supabase Edge Functions*, and pick `send-notifications`
+     (method **POST**)
+   - **HTTP Headers:** add `x-sunrise-secret`, with the same webhook secret
+     (key 3) as the first webhook. You can copy it from the first one:
+     open `new-message-alert` → **Edit** → **HTTP Headers**. (Copy and
+     paste it straight across: don't save it anywhere else.)
+3. Press **Create webhook**.
+4. Try it: turn on notifications on your phone (Account → Notifications),
+   close Sunrise, and have a friend call you from their 1-to-1 chat with
+   you.
+
+The logs (below) say `Rang 1` for a call that rang one device, `Missed 1`
+when the caller hung up before you answered, `Stopped 1` when you
+answered or declined (the other devices stop ringing), and `Nothing to do`
+for the small "ways to connect" notes a call sends (that's normal: there
+are a few of them for each call).
+
 Not working? In Supabase, open **Edge Functions → send-notifications →
 Logs**. Each message shows what happened: `Sent 1` is good; `Not allowed`
 means the `x-sunrise-secret` header doesn't match `WEBHOOK_SECRET`;

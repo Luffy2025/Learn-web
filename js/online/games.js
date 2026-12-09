@@ -5,6 +5,7 @@
 //   Memory Draw   (a picture shows for a few seconds: draw it from memory)
 //   Finish the Drawing (turn a random squiggle into something)
 //   Pass the Picture   (with friends: write, draw, guess, pass it on; pass.js)
+//   Stick Brawl        (stick people knock each other off an island; stickman.js)
 
 // ===== The Games app =====
 function showGamesApp() {
@@ -29,6 +30,7 @@ const gameList = [
   { id: "memory", icon: "brain", name: "Memory Draw", about: "A picture shows for a few seconds. Draw it from memory!", start: openMemoryDraw },
   { id: "finish", icon: "spline", name: "Finish the Drawing", about: "You get a random squiggle. Turn it into something!", start: openFinishDrawing },
   { id: "pass", icon: "shuffle", name: "Pass the Picture", about: "With friends: write something, the next one draws it, the next guesses it… See how it changes!", start: () => openPassLobby() },
+  { id: "stick", icon: "swords", name: "Stick Brawl", about: "Stick people fight on floating islands: knock your friends off the edge! 2 to 4 players, or practise on your own.", start: () => openStickLobby() },
 ];
 
 function gamesBody() {
@@ -65,7 +67,7 @@ function showGameMenu() {
     if (record !== undefined) {
       const tag = document.createElement("span");
       tag.className = "gameBest";
-      tag.textContent = (game.id === "finish" ? "Finished: " : "Best: ") + record;
+      tag.textContent = (game.id === "finish" ? "Finished: " : game.id === "stick" ? "Wins: " : "Best: ") + record;
       card.appendChild(tag);
     }
     card.addEventListener("click", function () {
@@ -908,7 +910,27 @@ const guessWords = (
   "ball kite balloon present candle crown glasses hat shoe sock umbrella key clock phone computer guitar drum piano " +
   "camera book pencil scissors ladder hammer bucket chair bed lamp door window toothbrush"
 ).split(" ");
+// Harder words: worth more points (medium x1.5, hard x2)
+const guessWordsMedium = (
+  "waterfall snowman scarecrow sandcastle skeleton mermaid vampire superhero detective firefighter " +
+  "treasure compass telescope microscope backpack sunglasses headphones keyboard television fireworks " +
+  "windmill campfire hammock fountain rollercoaster carousel trampoline aquarium spaceship parachute " +
+  "jellyfish seahorse peacock flamingo hedgehog kangaroo squirrel caterpillar ladybug starfish"
+).split(" ");
+const guessWordsHard = (
+  "gravity echo shadow reflection earthquake tornado eclipse avalanche magnet electricity " +
+  "birthday homework vacation traffic sleepwalking hiccups sneeze yawn tickle nightmare " +
+  "library museum airport stadium restaurant laboratory orchestra graveyard jungle canyon " +
+  "invisible upside wifi password selfie recycling teamwork balance freedom"
+).split(" ");
+const guessLevels = [
+  { name: "Easy", words: guessWords, times: 1 },
+  { name: "Medium", words: guessWordsMedium, times: 1.5 },
+  { name: "Hard", words: guessWordsHard, times: 2 },
+];
 const guessTurnTime = 80;
+const guessChances = 3; // wrong guesses allowed in each turn
+const mostGuessRounds = 5;
 // Up to 10 people in a game. (Everyone's drawing is sent to everyone else
 // about 7 times a second: 10 players stays well inside the free plan's
 // 100 live messages a second)
@@ -918,7 +940,8 @@ let guess = null; // the Draw & Guess game you're in
 function openGuessLobby() {
   openChatPicker("Draw & Guess", [
     "Pick one of your chats. Everyone in it who opens Draw & Guess and picks the same chat joins in.",
-    "Take turns: the one drawing picks a secret word. Everyone else types guesses. Guess fast for more points!",
+    "Take turns: the one drawing picks a secret word (Easy, Medium or Hard: harder words are worth more). Everyone else types guesses.",
+    "You have " + guessChances + " guesses each turn, so think first! Guess fast for more points. Up to " + mostGuessRounds + " rounds: the most points wins.",
   ], joinGuessRoom);
 }
 // "Who do you want to play with?": pick one of your chats (games with friends)
@@ -951,6 +974,7 @@ function openChatPicker(gameName, howTo, join) {
     list.appendChild(b);
   }
   left.appendChild(list);
+  return screen;
 }
 
 function joinGuessRoom(chatId) {
@@ -990,7 +1014,10 @@ function joinGuessRoom(chatId) {
   const send = document.createElement("button");
   send.type = "submit";
   setIconLabel(send, "send", "Guess");
-  form.append(input, send);
+  const chances = document.createElement("div");
+  chances.className = "guessChances";
+  chances.id = "guessChances";
+  form.append(input, send, chances);
   const controls = document.createElement("div");
   controls.className = "guessControls";
   side.append(players, controls, feed, form);
@@ -1005,6 +1032,7 @@ function joinGuessRoom(chatId) {
     players,
     feed,
     input,
+    chances,
     controls,
     here: [], // who's in the room: [{ id, name }]
     game: null, // the game being played: { id, order, rounds, time, scores, turn }
@@ -1127,6 +1155,7 @@ function showGuessPlayers() {
     marks.className = "marks";
     if (g.turn && g.turn.drawer === id) marks.append(iconElement("pencil")), (marks.title = "Drawing");
     else if (g.turn && g.turn.right.has(id)) marks.append(iconElement("circle-check")), (marks.title = "Guessed it");
+    else if (g.turn && g.turn.out && g.turn.out.has(id)) marks.append(iconElement("circle-x")), (marks.title = "No guesses left");
     const points = document.createElement("b");
     points.textContent = g.game ? (g.game.scores[id] || 0) + " pts" : "";
     row.append(name, marks, points);
@@ -1140,12 +1169,13 @@ function showGuessLobbyControls() {
   if (!g) return;
   g.controls.textContent = "";
   if (g.game) return;
-  let rounds = 2;
+  let rounds = 3;
   const row = document.createElement("div");
   row.className = "choiceRow";
-  for (const n of [1, 2, 3]) {
+  for (let n = 1; n <= mostGuessRounds; n++) {
     const b = document.createElement("button");
-    b.textContent = n + (n === 1 ? " round" : " rounds");
+    b.textContent = String(n);
+    b.title = n + (n === 1 ? " round" : " rounds");
     b.classList.toggle("on", n === rounds);
     b.addEventListener("click", function () {
       rounds = n;
@@ -1153,7 +1183,9 @@ function showGuessLobbyControls() {
     });
     row.appendChild(b);
   }
-  g.controls.appendChild(row);
+  const roundsLabel = document.createElement("small");
+  roundsLabel.textContent = "Rounds:";
+  g.controls.append(roundsLabel, row);
   const invite = document.createElement("button");
   setIconLabel(invite, "send", "Invite the chat");
   invite.addEventListener("click", async function () {
@@ -1221,8 +1253,9 @@ function beginTurn(n) {
     endGuessGame();
     return;
   }
-  g.turn = { n: next.n, drawer: next.drawer, right: new Set(), hints: {}, len: 0, hash: "", endsAt: 0 };
+  g.turn = { n: next.n, drawer: next.drawer, right: new Set(), out: new Set(), misses: 0, hints: {}, len: 0, hash: "", endsAt: 0, times: 1 };
   g.pad.clear();
+  showChances();
   g.pad.locked = true;
   g.pad.onPoints = null;
   showGuessPlayers();
@@ -1247,26 +1280,27 @@ function beginTurn(n) {
 // Your turn: pick one of 3 words
 function chooseWord() {
   const g = guess;
-  const picks = [];
-  while (picks.length < 3) {
-    const w = guessWords[Math.floor(Math.random() * guessWords.length)];
-    if (!picks.includes(w)) picks.push(w);
-  }
+  const picks = guessLevels.map((level) => ({ ...level, word: level.words[Math.floor(Math.random() * level.words.length)] }));
   g.pad.say("");
   g.wordLine.textContent = "Your turn! Pick a word to draw:";
   const row = document.createElement("div");
   row.className = "wordPicks";
-  for (const word of picks) {
+  for (const pick of picks) {
     const b = document.createElement("button");
-    b.textContent = word;
-    b.addEventListener("click", () => drawWord(word));
+    b.className = "level" + pick.name;
+    const word = document.createElement("b");
+    word.textContent = pick.word;
+    const level = document.createElement("small");
+    level.textContent = pick.name + (pick.times > 1 ? " · ×" + pick.times + " points" : "");
+    b.append(word, level);
+    b.addEventListener("click", () => drawWord(pick.word, pick.times));
     row.appendChild(b);
   }
   g.pad.cover.textContent = "";
   g.pad.cover.appendChild(row);
   g.pad.cover.style.display = "flex";
   // (no choice in 15 seconds: the first one)
-  g.timers.push(setTimeout(() => guess === g && !g.turn.word && drawWord(picks[0]), 15000));
+  g.timers.push(setTimeout(() => guess === g && !g.turn.word && drawWord(picks[0].word, 1), 15000));
 }
 async function wordHash(gameId, n, word) {
   const bytes = new TextEncoder().encode(gameId + ":" + n + ":" + cleanGuess(word));
@@ -1276,10 +1310,11 @@ async function wordHash(gameId, n, word) {
 function cleanGuess(text) {
   return String(text).toLowerCase().replace(/[^a-z]/g, "");
 }
-async function drawWord(word) {
+async function drawWord(word, times) {
   const g = guess;
   if (!g || !g.turn || g.turn.word) return;
   g.turn.word = word;
+  g.turn.times = times || 1;
   clearGuessTimers();
   g.pad.say("");
   g.pad.locked = false;
@@ -1290,8 +1325,8 @@ async function drawWord(word) {
   const hash = await wordHash(g.game.id, g.turn.n, word);
   const endsAt = Date.now() + g.game.time * 1000;
   Object.assign(g.turn, { len: word.length, hash, endsAt });
-  guessSend({ t: "word", n: g.turn.n, drawer: currentUser.id, len: word.length, hash, left: g.game.time, game: guessGameSummary() });
-  g.wordLine.textContent = "Draw: " + word.toUpperCase();
+  guessSend({ t: "word", n: g.turn.n, drawer: currentUser.id, len: word.length, hash, left: g.game.time, x: g.turn.times, game: guessGameSummary() });
+  g.wordLine.textContent = "Draw: " + word.toUpperCase() + (g.turn.times > 1 ? "  (×" + g.turn.times + ")" : "");
   runTurnClock();
   // Halfway: give a letter away
   g.timers.push(
@@ -1327,7 +1362,41 @@ function showBlanks() {
   let blanks = "";
   for (let i = 0; i < t.len; i++) blanks += (t.hints[i] ? t.hints[i].toUpperCase() : "_") + " ";
   const gotIt = t.right.has(currentUser.id);
-  setIconLabel(g.wordLine, gotIt ? "circle-check" : null, (gotIt ? "You got it! " : "Guess: ") + blanks.trim() + "  (" + t.len + " letters)");
+  const extra = t.times > 1 ? ", ×" + t.times + " points" : "";
+  setIconLabel(g.wordLine, gotIt ? "circle-check" : null, (gotIt ? "You got it! " : "Guess: ") + blanks.trim() + "  (" + t.len + " letters" + extra + ")");
+  showChances();
+}
+// Your guesses left this turn (shown as 3 dots under the guess box)
+function showChances() {
+  const g = guess;
+  if (!g) return;
+  const t = g.turn;
+  const box = g.chances;
+  box.textContent = "";
+  g.input.placeholder = "Type your guess…";
+  g.input.closest("form").classList.remove("noChances", "canGuess");
+  if (!t || !t.len || t.done || t.drawer === currentUser.id) {
+    if (t && t.drawer === currentUser.id) g.input.placeholder = "Chat (don't say the word!)";
+    return;
+  }
+  if (t.right.has(currentUser.id)) {
+    g.input.placeholder = "You got it! Chat while the others guess";
+    return;
+  }
+  const left = guessChances - t.misses;
+  if (left <= 0) {
+    g.input.placeholder = "No guesses left: wait for the next word";
+    g.input.closest("form").classList.add("noChances");
+    box.textContent = "No guesses left this turn";
+    return;
+  }
+  g.input.closest("form").classList.add("canGuess");
+  for (let i = 0; i < guessChances; i++) {
+    const dot = document.createElement("span");
+    dot.className = "chanceDot" + (i < left ? " on" : "");
+    box.appendChild(dot);
+  }
+  box.appendChild(document.createTextNode(left + (left === 1 ? " guess left" : " guesses left")));
 }
 
 // Your guess
@@ -1336,11 +1405,32 @@ async function makeGuess(text) {
   const words = String(text).trim().slice(0, 40);
   if (!g || !words) return;
   const t = g.turn;
-  const canGuess = t && t.len && t.drawer !== currentUser.id && !t.right.has(currentUser.id) && Date.now() < t.endsAt;
+  const canGuess =
+    t && t.len && !t.done && t.drawer !== currentUser.id && !t.right.has(currentUser.id) && t.misses < guessChances && Date.now() < t.endsAt;
   if (canGuess && (await wordHash(g.game.id, t.n, words)) === t.hash) {
     const left = Math.max(0, Math.round((t.endsAt - Date.now()) / 1000));
+    t.myWord = cleanGuess(words);
     guessSend({ t: "right", n: t.n, by: currentUser.id, left });
     onRight(currentUser.id, left);
+    return;
+  }
+  // You already got it: don't tell the others the word
+  if (t && t.myWord && !t.done && cleanGuess(words).includes(t.myWord)) {
+    guessSay("Shh! Don't give the word away.", "bad");
+    return;
+  }
+  // A wrong guess: one chance gone
+  if (canGuess) {
+    t.misses++;
+    const out = t.misses >= guessChances;
+    guessSend({ t: "say", n: t.n, by: currentUser.id, text: words, miss: true, out });
+    guessSay(nameInGame(currentUser.id) + ": " + words, "miss", "x");
+    if (out) {
+      t.out.add(currentUser.id);
+      guessSay("That was your last guess this turn.", "bad");
+      showGuessPlayers();
+    }
+    showChances();
     return;
   }
   // The one drawing can chat, but not say the word
@@ -1357,15 +1447,23 @@ function onRight(by, left) {
   const t = g.turn;
   if (!t || t.right.has(by) || by === t.drawer) return;
   t.right.add(by);
-  const points = 50 + Math.round((100 * Math.min(left, g.game.time)) / g.game.time);
+  const times = t.times || 1;
+  const points = Math.round((50 + (100 * Math.min(left, g.game.time)) / g.game.time) * times);
   g.game.scores[by] = (g.game.scores[by] || 0) + points;
-  g.game.scores[t.drawer] = (g.game.scores[t.drawer] || 0) + 25;
+  g.game.scores[t.drawer] = (g.game.scores[t.drawer] || 0) + Math.round(25 * times);
   guessSay(nameInGame(by) + " guessed it! (+" + points + ")", "good", "circle-check");
   if (by === currentUser.id) showBlanks();
   showGuessPlayers();
-  // Everyone (still here) got it: the turn ends
+  checkTurnOver();
+}
+// The drawer ends the turn early when every guesser got it or has no guesses left
+function checkTurnOver() {
+  const g = guess;
+  const t = g.turn;
+  if (!t || t.done || t.drawer !== currentUser.id) return;
   const guessers = g.here.filter((p) => p.id !== t.drawer);
-  if (t.drawer === currentUser.id && guessers.length > 0 && guessers.every((p) => t.right.has(p.id))) revealWord("Everyone got it!");
+  if (guessers.length === 0 || !guessers.every((p) => t.right.has(p.id) || t.out.has(p.id))) return;
+  revealWord(guessers.every((p) => t.right.has(p.id)) ? "Everyone got it!" : t.right.size ? "Everyone's done!" : "Nobody got it!");
 }
 // The drawer ends the turn and says the word
 function revealWord(why) {
@@ -1385,6 +1483,7 @@ function showReveal(word, why) {
   g.pad.onPoints = null;
   g.tools.style.visibility = "hidden";
   g.screen.clock.classList.remove("hurry");
+  showChances();
   g.wordLine.textContent = word ? "The word was: " + word.toUpperCase() : "Turn over";
   g.pad.say((why ? why + " " : "") + (word ? "It was " + word.toUpperCase() + "!" : ""));
   guessSay((why ? why + " " : "") + (word ? "The word was " + word.toUpperCase() + "." : ""), "big");
@@ -1407,10 +1506,10 @@ function endGuessGame() {
   g.pad.locked = true;
   g.tools.style.visibility = "hidden";
   const ranked = Object.entries(g.game.scores).sort((a, b) => b[1] - a[1]);
-  const winner = ranked[0];
   g.wordLine.textContent = "Game over!";
   g.screen.clock.textContent = "";
-  g.pad.say(winner ? nameInGame(winner[0]) + (winner[0] === currentUser.id ? " win!" : " wins!") : "Game over!", winner ? "trophy" : null);
+  g.chances.textContent = "";
+  showGuessWinners(ranked);
   guessSay("Game over! " + ranked.map(([id, s], i) => i + 1 + ". " + nameInGame(id) + " " + s).join(", "), "big", "trophy");
   if (g.game.scores[currentUser.id] !== undefined) keepBest("guess-best", g.game.scores[currentUser.id]);
   showGuessPlayers();
@@ -1420,20 +1519,78 @@ function endGuessGame() {
   if (again) setIconLabel(again, "rotate-ccw", "Play again");
 }
 
+// The end: the winner (or winners, when it's a tie) and everyone's points
+function showGuessWinners(ranked) {
+  const g = guess;
+  const cover = g.pad.cover;
+  cover.textContent = "";
+  cover.style.display = "flex";
+  const card = document.createElement("div");
+  card.className = "guessWinners";
+  if (!ranked.length) {
+    card.textContent = "Game over!";
+    cover.appendChild(card);
+    return;
+  }
+  const top = ranked[0][1];
+  const winners = ranked.filter((r) => r[1] === top).map((r) => r[0]);
+  const cup = document.createElement("div");
+  cup.className = "winnerCup";
+  cup.appendChild(iconElement("trophy"));
+  const faces = document.createElement("div");
+  faces.className = "winnerFaces";
+  for (const id of winners) faces.appendChild(avatarElement(id, 64));
+  const title = document.createElement("h3");
+  title.textContent =
+    winners.length > 1
+      ? "It's a tie! " + winners.map(nameInGame).join(" & ")
+      : winners[0] === currentUser.id
+        ? "You win!"
+        : nameInGame(winners[0]) + " wins!";
+  const points = document.createElement("div");
+  points.className = "winnerPoints";
+  points.textContent = top + " points";
+  const list = document.createElement("ol");
+  list.className = "winnerList";
+  for (const [id, score] of ranked) {
+    const row = document.createElement("li");
+    if (id === currentUser.id) row.className = "me";
+    row.appendChild(avatarElement(id, 24));
+    const name = document.createElement("span");
+    name.className = "winnerName";
+    name.textContent = nameInGame(id);
+    const pts = document.createElement("b");
+    pts.textContent = String(score);
+    row.append(name, pts);
+    list.appendChild(row);
+  }
+  card.append(cup, faces, title, points, list);
+  cover.appendChild(card);
+}
+
 // News from the others
 async function onGuessNews(news) {
   const g = guess;
-  if (!g || !news || typeof news !== "object" || news.k === "pass") return; // (Pass the Picture's news is for pass.js)
+  if (!g || !news || typeof news !== "object" || news.k === "pass" || news.k === "stick") return; // (the other games' news is for pass.js and stickman.js)
   // Wrong guesses and chatting (also before a game starts)
   if (news.t === "say") {
-    guessSay(nameInGame(String(news.by)) + ": " + String(news.text || "").slice(0, 40));
+    const by = String(news.by);
+    const t = g.turn;
+    const miss = news.miss && g.game && news.g === g.game.id && t && news.n === t.n;
+    guessSay(nameInGame(by) + ": " + String(news.text || "").slice(0, 40), miss ? "miss" : "", miss ? "x" : null);
+    if (miss && news.out) {
+      t.out.add(by);
+      guessSay(nameInGame(by) + " has no guesses left.", "bad");
+      showGuessPlayers();
+      checkTurnOver();
+    }
     return;
   }
   if (news.t === "start" && news.game && Array.isArray(news.game.order)) {
     startGuessGame({
       id: String(news.game.id),
       order: news.game.order.map(String).slice(0, mostGuessPlayers),
-      rounds: Math.max(1, Math.min(3, Number(news.game.rounds) || 1)),
+      rounds: Math.max(1, Math.min(mostGuessRounds, Number(news.game.rounds) || 1)),
       time: guessTurnTime,
       by: String(news.game.by),
     });
@@ -1442,19 +1599,20 @@ async function onGuessNews(news) {
   // A turn started (someone joined late: they catch up from here)
   if (news.t === "word") {
     if (!g.game && news.game) {
-      g.game = { id: String(news.game.id), order: (news.game.order || []).map(String), rounds: Number(news.game.rounds) || 1, time: guessTurnTime, by: String(news.game.by), scores: { ...(news.game.scores || {}) } };
+      g.game = { id: String(news.game.id), order: (news.game.order || []).map(String), rounds: Math.max(1, Math.min(mostGuessRounds, Number(news.game.rounds) || 1)), time: guessTurnTime, by: String(news.game.by), scores: { ...(news.game.scores || {}) } };
       g.controls.textContent = "";
     }
     if (!g.game || news.g !== g.game.id) return;
     if (!g.turn || g.turn.n !== news.n) {
       clearGuessTimers();
-      g.turn = { n: Number(news.n), drawer: String(news.drawer), right: new Set(), hints: {} };
+      g.turn = { n: Number(news.n), drawer: String(news.drawer), right: new Set(), out: new Set(), misses: 0, hints: {} };
       g.pad.clear();
     }
     Object.assign(g.turn, {
       len: Math.min(30, Number(news.len) || 0),
       hash: String(news.hash || ""),
       endsAt: Date.now() + Math.min(guessTurnTime, Number(news.left) || guessTurnTime) * 1000,
+      times: [1, 1.5, 2].includes(Number(news.x)) ? Number(news.x) : 1,
     });
     g.pad.say("");
     g.tools.style.visibility = "hidden";

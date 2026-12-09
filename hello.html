@@ -35,16 +35,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-11d" />
-    <link rel="stylesheet" href="css/responsive.css?v=2026-12-11d" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-12a" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12a" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -107,7 +107,7 @@
             onclick="goHome()"
             title="Back to the home page"
           >
-            <i data-icon="house"></i> Home page
+            <i data-icon="house"></i> Home page<span class="appUnread"></span>
           </button>
 
           <!-- The drawing's name. Type to rename it -->
@@ -1573,6 +1573,7 @@
         ></span>
         <button class="installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i> Install</button>
         <button class="themeButton" onclick="toggleTheme()"></button>
+        <button id="appsHelpButton" onclick="openHelp()" title="Lessons and answers"><i data-icon="circle-help"></i> Help</button>
         <button id="appsShareButton" onclick="openShareSite()" title="A QR code friends can scan to open Sunrise"><i data-icon="qr-code"></i> Share</button>
         <button id="appsAccountButton" onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
@@ -1589,7 +1590,7 @@
           </div>
         </button>
         <button class="app" onclick="openApp('chat')">
-          <div class="icon"><i data-icon="messages-square"></i></div>
+          <div class="icon"><i data-icon="messages-square"></i><span class="appUnread"></span></div>
           <div class="name">Chat</div>
           <div class="about">
             Message your friends and groups, with photos and videos.
@@ -1610,10 +1611,11 @@
          Small drawing games. It covers the whole page, like the Chat app -->
     <div id="gamesApp" style="display: none">
       <div class="gamesTop">
-        <button onclick="leaveGame(); showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps</button>
+        <button onclick="leaveGame(); showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps<span class="appUnread"></span></button>
         <a href="#" onclick="leaveGame(); showApps(); return false" class="studio-brand" title="Back to the Sunrise apps"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise. <span class="appWord">games</span></a>
         <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"><span id="gamesAppAvatar"></span> Hi, <b id="gamesAppUserName"></b></span>
         <button class="themeButton" onclick="toggleTheme()"></button>
+        <button class="helpButton" onclick="openHelp()" title="Help: lessons and answers" aria-label="Help"><i data-icon="circle-help"></i></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="leaveGame(); logOut()">Log out</button>
       </div>
@@ -1663,6 +1665,7 @@
           ><span id="chatAppAvatar"></span> Hi, <b id="chatAppUserName"></b
         ></span>
         <button class="themeButton" onclick="toggleTheme()"></button>
+        <button class="helpButton" onclick="openHelp()" title="Help: lessons and answers" aria-label="Help"><i data-icon="circle-help"></i></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
@@ -1715,7 +1718,7 @@
         "
       >
         <!-- Back to the Sunrise apps (the logo goes there too) -->
-        <button onclick="showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps</button>
+        <button onclick="showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps<span class="appUnread"></span></button>
         <a
           href="#"
           onclick="showApps(); return false"
@@ -1729,6 +1732,7 @@
           ><span id="homeAvatar"></span> Hi, <b id="homeUserName"></b
         ></span>
         <button class="themeButton" onclick="toggleTheme()"></button>
+        <button class="helpButton" onclick="openHelp()" title="Help: lessons and answers" aria-label="Help"><i data-icon="circle-help"></i></button>
         <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
@@ -1932,6 +1936,7 @@
       <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd">
         <b>Help</b>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px">
+          <button id="helpCentreButton" onclick="document.getElementById('accountDialog').close(); openHelp()"><i data-icon="circle-help"></i> Lessons and help</button>
           <button id="replayTourButton" onclick="replayTour()"><i data-icon="map"></i> Show me around</button>
           <button onclick="document.getElementById('accountDialog').close(); openNews()"><i data-icon="sparkles"></i> What's new</button>
           <button onclick="document.getElementById('accountDialog').close(); openShareSite()"><i data-icon="qr-code"></i> Share Sunrise (QR code)</button>
@@ -2124,6 +2129,7 @@
     <dialog id="shortcutDialog" style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box">
       <h3 style="margin: 0 0 4px 0"><i data-icon="keyboard"></i> Keyboard shortcuts</h3>
       <p style="margin: 0; font-size: 13px; color: var(--sr-muted)">On a Mac, use Cmd instead of Ctrl. Press ? any time to see this.</p>
+      <button id="shortcutHelpButton" onclick="document.getElementById('shortcutDialog').close(); openHelp()" style="margin-top: 8px"><i data-icon="circle-help"></i> Lessons and help</button>
       <div id="shortcutList" style="max-height: 55vh; overflow-y: auto"></div>
       <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px">
         <span id="hotkeyNote" style="flex: 1; font-size: 13px; color: var(--sr-deep)"></span>
@@ -2363,53 +2369,55 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-11d"></script>
-    <script src="js/theme.js?v=2026-12-11d"></script>
-    <script src="js/ask.js?v=2026-12-11d"></script>
-    <script src="js/sharesite.js?v=2026-12-11d"></script>
-    <script src="js/editor/canvas.js?v=2026-12-11d"></script>
-    <script src="js/editor/view.js?v=2026-12-11d"></script>
-    <script src="js/editor/ruler.js?v=2026-12-11d"></script>
-    <script src="js/editor/paper.js?v=2026-12-11d"></script>
-    <script src="js/editor/moretools.js?v=2026-12-11d"></script>
-    <script src="js/editor/undo.js?v=2026-12-11d"></script>
-    <script src="js/editor/perfect.js?v=2026-12-11d"></script>
-    <script src="js/editor/curve.js?v=2026-12-11d"></script>
-    <script src="js/editor/select.js?v=2026-12-11d"></script>
-    <script src="js/editor/textfx.js?v=2026-12-11d"></script>
-    <script src="js/editor/adjust.js?v=2026-12-11d"></script>
-    <script src="js/editor/gif.js?v=2026-12-11d"></script>
-    <script src="js/editor/animate.js?v=2026-12-11d"></script>
-    <script src="js/editor/items.js?v=2026-12-11d"></script>
-    <script src="js/editor/properties.js?v=2026-12-11d"></script>
-    <script src="js/editor/layers.js?v=2026-12-11d"></script>
-    <script src="js/editor/export.js?v=2026-12-11d"></script>
-    <script src="js/editor/photos.js?v=2026-12-11d"></script>
-    <script src="js/editor/enhance.js?v=2026-12-11d"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-11d"></script>
-    <script src="js/online/server.js?v=2026-12-11d"></script>
-    <script src="js/online/files.js?v=2026-12-11d"></script>
-    <script src="js/online/offline.js?v=2026-12-11d"></script>
-    <script src="js/online/accounts.js?v=2026-12-11d"></script>
-    <script src="js/online/screens.js?v=2026-12-11d"></script>
-    <script src="js/online/chat.js?v=2026-12-11d"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-11d"></script>
-    <script src="js/online/report.js?v=2026-12-11d"></script>
-    <script src="js/online/pickmessages.js?v=2026-12-11d"></script>
-    <script src="js/online/safety.js?v=2026-12-11d"></script>
-    <script src="js/online/calls.js?v=2026-12-11d"></script>
-    <script src="js/online/fun.js?v=2026-12-11d"></script>
-    <script src="js/online/weekly.js?v=2026-12-11d"></script>
-    <script src="js/online/games.js?v=2026-12-11d"></script>
-    <script src="js/online/pass.js?v=2026-12-11d"></script>
-    <script src="js/online/invites.js?v=2026-12-11d"></script>
-    <script src="js/tour.js?v=2026-12-11d"></script>
-    <script src="js/online/notify.js?v=2026-12-11d"></script>
-    <script src="js/online/sharing.js?v=2026-12-11d"></script>
-    <script src="js/online/live.js?v=2026-12-11d"></script>
-    <script src="js/editor/history.js?v=2026-12-11d"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-11d"></script>
-    <script src="js/editor/templates.js?v=2026-12-11d"></script>
-    <script src="js/start.js?v=2026-12-11d"></script>
+    <script src="js/icons.js?v=2026-12-12a"></script>
+    <script src="js/theme.js?v=2026-12-12a"></script>
+    <script src="js/ask.js?v=2026-12-12a"></script>
+    <script src="js/sharesite.js?v=2026-12-12a"></script>
+    <script src="js/editor/canvas.js?v=2026-12-12a"></script>
+    <script src="js/editor/view.js?v=2026-12-12a"></script>
+    <script src="js/editor/ruler.js?v=2026-12-12a"></script>
+    <script src="js/editor/paper.js?v=2026-12-12a"></script>
+    <script src="js/editor/moretools.js?v=2026-12-12a"></script>
+    <script src="js/editor/undo.js?v=2026-12-12a"></script>
+    <script src="js/editor/perfect.js?v=2026-12-12a"></script>
+    <script src="js/editor/curve.js?v=2026-12-12a"></script>
+    <script src="js/editor/select.js?v=2026-12-12a"></script>
+    <script src="js/editor/textfx.js?v=2026-12-12a"></script>
+    <script src="js/editor/adjust.js?v=2026-12-12a"></script>
+    <script src="js/editor/gif.js?v=2026-12-12a"></script>
+    <script src="js/editor/animate.js?v=2026-12-12a"></script>
+    <script src="js/editor/items.js?v=2026-12-12a"></script>
+    <script src="js/editor/properties.js?v=2026-12-12a"></script>
+    <script src="js/editor/layers.js?v=2026-12-12a"></script>
+    <script src="js/editor/export.js?v=2026-12-12a"></script>
+    <script src="js/editor/photos.js?v=2026-12-12a"></script>
+    <script src="js/editor/enhance.js?v=2026-12-12a"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-12a"></script>
+    <script src="js/online/server.js?v=2026-12-12a"></script>
+    <script src="js/online/files.js?v=2026-12-12a"></script>
+    <script src="js/online/offline.js?v=2026-12-12a"></script>
+    <script src="js/online/accounts.js?v=2026-12-12a"></script>
+    <script src="js/online/screens.js?v=2026-12-12a"></script>
+    <script src="js/online/chat.js?v=2026-12-12a"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-12a"></script>
+    <script src="js/online/report.js?v=2026-12-12a"></script>
+    <script src="js/online/pickmessages.js?v=2026-12-12a"></script>
+    <script src="js/online/safety.js?v=2026-12-12a"></script>
+    <script src="js/online/calls.js?v=2026-12-12a"></script>
+    <script src="js/online/fun.js?v=2026-12-12a"></script>
+    <script src="js/online/weekly.js?v=2026-12-12a"></script>
+    <script src="js/online/games.js?v=2026-12-12a"></script>
+    <script src="js/online/pass.js?v=2026-12-12a"></script>
+    <script src="js/online/stickman.js?v=2026-12-12a"></script>
+    <script src="js/online/invites.js?v=2026-12-12a"></script>
+    <script src="js/online/msgalert.js?v=2026-12-12a"></script>
+    <script src="js/tour.js?v=2026-12-12a"></script>
+    <script src="js/online/notify.js?v=2026-12-12a"></script>
+    <script src="js/online/sharing.js?v=2026-12-12a"></script>
+    <script src="js/online/live.js?v=2026-12-12a"></script>
+    <script src="js/editor/history.js?v=2026-12-12a"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-12a"></script>
+    <script src="js/editor/templates.js?v=2026-12-12a"></script>
+    <script src="js/start.js?v=2026-12-12a"></script>
   </body>
 </html>

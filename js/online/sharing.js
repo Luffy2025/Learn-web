@@ -221,9 +221,13 @@ async function refreshInbox() {
       } catch (problem) {
         document.getElementById("homeMessage").textContent =
           friendlyError(problem);
+        refreshInbox();
+        return;
       }
       refreshInbox();
       refreshDrawingList();
+      // Said yes: open the drawing straight away
+      if (yes) await openSavedDrawing(invite.drawing_id);
     };
     card.appendChild(
       smallButton(

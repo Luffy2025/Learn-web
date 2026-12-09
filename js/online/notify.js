@@ -51,7 +51,9 @@ async function showNotifyState(message) {
   button.textContent = on ? "Turn off" : "Turn on";
   button.dataset.on = on ? "yes" : "no";
   status.textContent =
-    message || (on ? "On for this device: you'll get an alert for new messages (not for muted chats)." : "Off for this device.");
+    message || (on
+      ? "On for this device: you'll get an alert for new messages (not for muted chats), and calls ring here even when Sunrise is closed."
+      : "Off for this device. Turn them on to get messages and calls when Sunrise is closed.");
 }
 
 async function toggleNotifications() {

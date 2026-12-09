@@ -1,4 +1,4 @@
-// Game invites (Draw & Guess and Pass the Picture)
+// Game invites (Draw & Guess, Pass the Picture and Stick Brawl)
 //
 // "Invite the chat" sends a message to the chat. In the chat it has a
 // Join button: press it and you go straight into the game. It works
@@ -10,7 +10,7 @@
 // The message starts with 🎮 (so it reads well in notifications and
 // older versions of Sunrise); the chat shows it with an icon (chat.js).
 
-const gameNames = ["Draw & Guess", "Pass the Picture"];
+const gameNames = ["Draw & Guess", "Pass the Picture", "Stick Brawl"];
 const myInvites = {}; // "chat id|game" → the invite message's id (to end it later)
 
 function inviteText(game, chat) {
@@ -21,7 +21,7 @@ function endedText(game) {
 }
 // Is this message a game invite that's still on? Gives back the game's name
 function liveInviteGame(body) {
-  const found = /^🎮 Come and play (Draw & Guess|Pass the Picture) with me!/u.exec(body || "");
+  const found = /^🎮 Come and play (Draw & Guess|Pass the Picture|Stick Brawl) with me!/u.exec(body || "");
   return found ? found[1] : null;
 }
 
@@ -52,6 +52,7 @@ async function joinFromInvite(game, chatId) {
   leaveGame();
   await openApp("games");
   if (game === "Pass the Picture") joinPassRoom(chatId);
+  else if (game === "Stick Brawl") joinStickRoom(chatId);
   else joinGuessRoom(chatId);
 }
 // The Join button in a chat message
@@ -77,7 +78,7 @@ function maybeShowInvitePopup(message) {
   // Only fresh ones (not old messages loading)
   if (message.created_at && Date.now() - new Date(message.created_at).getTime() > 3 * 60 * 1000) return;
   // Already in that game?
-  if (gameNow && (gameNow.kind === "guess" || gameNow.kind === "pass") && ((guess && guess.chatId === message.chat_id) || (pass && pass.chatId === message.chat_id))) return;
+  if (gameNow && ((guess && guess.chatId === message.chat_id) || (pass && pass.chatId === message.chat_id) || (stick && stick.chatId === message.chat_id))) return;
   showInvitePopup(message.sender, game, message.chat_id);
 }
 function showInvitePopup(from, game, chatId) {

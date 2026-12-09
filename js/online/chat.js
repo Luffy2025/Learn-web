@@ -803,9 +803,10 @@ function chatTitle(chat) {
   return other ? nameOf(other.id, other.display_name) : "(nobody)";
 }
 
-// How many messages you haven't read (none for the open chat)
+// How many messages you haven't read (none for the open chat, while
+// it's on the screen)
 function unreadCount(chat) {
-  if (chat.id === openChatId) return 0;
+  if (chat.id === openChatId && chatShowing(chat.id)) return 0;
   return Number(chat.unread_count) || 0;
 }
 
@@ -985,6 +986,7 @@ function renderChatList() {
     unread > 99 ? "99+" : unread || "";
   document.getElementById("groupsBadge").textContent =
     groupUnread > 99 ? "99+" : groupUnread || "";
+  showAppUnread(unread); // (the Apps and Home page buttons, msgalert.js)
 }
 
 // The open chat's top line: its name, who's in it, and buttons
@@ -1535,8 +1537,8 @@ const messageIcons = [
   [/^📞 (?=(Voice call|Missed voice call)\b)/u, "phone"],
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
-  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture))/u, "gamepad-2"],
-  [/^🎮 (?=The (Draw & Guess|Pass the Picture) game has ended)/u, "gamepad-2"],
+  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl))/u, "gamepad-2"],
+  [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl) game has ended)/u, "gamepad-2"],
 ];
 // The words without that emoji (for the chat list and replies)
 function messageWithoutIcon(body) {
@@ -1687,10 +1689,12 @@ function onNewMessage(message) {
   maybeShowInvitePopup(message); // (a game invite from a friend: invites.js)
   if (message.chat_id === openChatId) {
     showMessage(message);
-    markRead(message.chat_id);
+    // (read only if you can see it: not while you're in Games, say)
+    if (chatShowing(message.chat_id)) markRead(message.chat_id);
     if (message.file_path) showChatInfo();
   }
   soon(refreshChats); // update the list (and the unread dots)
+  alertNewMessage(message); // (a note at the top when you're elsewhere in Sunrise: msgalert.js)
 }
 
 // Send a message (Send button or Enter)

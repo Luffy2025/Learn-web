@@ -203,6 +203,8 @@ async function afterLogIn() {
   else showApps();
   if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
   chatToOpen = null; // (only once)
+  if (callFromAlert) pickUpCallFromAlert(callFromAlert.id, callFromAlert.answer); // (tapped a call notification: calls.js)
+  callFromAlert = null;
 }
 
 // The apps page: pick Draw or Chat

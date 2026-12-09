@@ -1,32 +1,91 @@
-// The welcome tour and "What's new"
+// The welcome tour, lessons, the Help centre, and "What's new"
 //
-// Welcome tour: the first time you see the apps page (and the first time
-// you open a drawing) a few bubbles point at the main things. Each
-// account sees each tour once on each device. Account → "Show me around"
-// plays it again.
+// Tours: the first time you open each part of Sunrise (the apps page, the
+// Draw home page, a drawing, Chat, Games) a few bubbles point at the main
+// things. Some steps are "Try it" steps: the bubble waits for you to do
+// the thing (draw a line, pick a colour...) and then says "Nice!". Each
+// account sees each tour once on each device.
+// Help centre: every lesson, to play again any time, and answers to
+// "How do I…?" (the Help buttons, and Account → Help).
 //
 // What's new: after an update, a small window lists what's new (once).
 // People who are brand new get the tour instead.
 
-// ===== Welcome tour =====
+// ===== The tours =====
+// A step: target (what to point at), title, words. Optional:
+//   around: "parent"  point at the thing's box instead
+//   tryIt: { words, on: [event, selector] }  wait until you do it
 const tours = {
   apps: [
-    { title: "Welcome to Sunrise!", words: "A quick look around. It takes 20 seconds (press Skip any time)." },
+    { title: "Welcome to Sunrise!", words: "A quick look around (about a minute). Press Skip any time: you can play it again from Help." },
     { target: "#appsPage .app:nth-child(1)", title: "Draw", words: "Make drawings, start from a template, add photos and stickers, and draw together with friends." },
-    { target: "#appsPage .app:nth-child(2)", title: "Chat", words: "Message your friends and groups. Send photos, voice messages, and call each other." },
-    { target: "#gamesAppButton", title: "Games", words: "Quick drawing games: play Draw & Guess with friends, or practise on your own." },
-    { target: "#appsAccountButton", title: "Your account", words: "Your profile picture, notifications, drawing space and badges are here." },
+    { target: "#appsPage .app:nth-child(2)", title: "Chat", words: "Message your friends and groups. Send photos and voice messages, and call each other. A red number here means new messages." },
+    { target: "#gamesAppButton", title: "Games", words: "Drawing games and Stick Brawl: play with friends, or on your own." },
+    { target: "#appsAccountButton", title: "Your account", words: "Your profile picture, notifications (so messages and calls reach you when Sunrise is closed), drawing space and badges." },
+    { target: "#appsHelpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
+    { target: "#appsPage .app:nth-child(1)", title: "Let's start!", words: "", tryIt: { words: "Open Draw.", on: ["click", "#appsPage .app:nth-child(1)"] } },
+  ],
+  home: [
+    { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, or a template to colour in or finish." },
+    { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and open the ⋯ menu on a card to rename, copy or delete." },
+    { target: "#funBar", title: "Challenges and badges", words: "Today's challenge, the weekly challenge (post a drawing and vote), your drawing streak and your badges." },
+    { target: "#homeChat", title: "Your chats", words: "Your chats are on this page too, so you can talk while you pick a drawing." },
+    { target: "#templateList", around: "parent", title: "Your turn", words: "", tryIt: { words: "Pick any card to start a drawing. (Then the drawing lesson starts.)", on: ["click", "#templateList"] } },
   ],
   editor: [
-    { target: "#brushTool", around: "parent", title: "Your tools", words: "Brush, eraser, select, fill and more. Each has a key: press ? to see them all." },
-    { target: "#brushColour", around: "parent", title: "Colour and size", words: "Pick a colour and how thick the brush is." },
-    { target: "#toolsButton", title: "Menus", words: "Insert adds photos, stickers, shapes and text. Tools has brushes, the ruler, guides and animation." },
-    { target: "#layerList", around: "parent", title: "Layers", words: "Drag rows to put things in front or behind. Change how see-through a layer is underneath." },
-    { target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends and you can all draw on it at the same time." },
-    { target: "#bottomPanel", title: "Chat while you draw", words: "Your chats are right here, so you don't have to leave your drawing." },
+    { title: "Drawing lesson", words: "Let's try the main things, one at a time. You can't break anything: Undo fixes every mistake." },
+    { target: "#brushTool", title: "The brush", words: "The brush is picked already.", tryIt: { words: "Draw a line on the page.", on: ["pointerup", "#stage"] } },
+    { target: "#brushColour", title: "Colours", words: "", tryIt: { words: "Pick a new colour, then draw again.", on: ["input", "#brushColour"] } },
+    { target: "#brushSize", title: "Thick or thin", words: "", tryIt: { words: "Slide this to change how thick the brush is.", on: ["input", "#brushSize"] } },
+    { target: "#undoButton", title: "Undo", words: "Made a mistake? Undo takes back the last thing (Redo puts it back). Keys: Ctrl+Z and Ctrl+Y.", tryIt: { words: "Press Undo.", on: ["click", "#undoButton"] } },
+    { target: "#eraserTool", around: "parent", title: "More tools", words: "Eraser, Select (cut and move part of a drawing), Fill, Smudge, Blur, the colour picker and more. Point at a tool to see its name and its key." },
+    { target: "#insertButton", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Open Insert to see what's there.", on: ["click", "#insertButton"] } },
+    { target: "#cursorTool", title: "Move, resize, turn", words: "With the Cursor, tap something you inserted: drag it to move it, drag a round corner to resize it, and the top handle to turn it. Drag it right off the page to delete it." },
+    { target: "#layerList", around: "parent", title: "Layers", words: "Like see-through sheets on top of each other. Drag rows to put things in front or behind; the ⋯ on a layer changes how see-through it is." },
+    { target: "#toolsButton", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
+    { target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers." },
+    { target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG) to keep or send. Your drawing itself is saved in Sunrise by itself." },
+    { target: "#bottomPanel", title: "Chat while you draw", words: "Your chats are down here. Drag the bar above them to make them bigger or smaller." },
+    { target: "#homePageButton", title: "That's it!", words: "The Home page button takes you back to all your drawings. Press ? any time to see every keyboard shortcut." },
+  ],
+  chat: [
+    { target: "#chatsTab", title: "Your chats", words: "All your chats, newest first. A number means messages you haven't read." },
+    { target: "#friendsTab", title: "Friends", words: "Add friends by their username, and answer friend requests. You can only call friends.", tryIt: { words: "Open Friends.", on: ["click", "#friendsTab"] } },
+    { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Add. They get a request to say yes to." },
+    { target: "#groupsTab", title: "Groups", words: "Make a group to chat with several friends at once (the + button)." },
+    { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat, then type here. Next to it: emoji, photos and videos, and hold the microphone for a voice message." },
+    { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call. Turn on notifications (Account) so calls ring even when Sunrise is closed." },
+    { title: "More in each message", words: "Point at a message (or press and hold it on a phone) for ☺+ reactions, and its ⋯ menu: reply, copy, edit, delete, or report. \"Select messages\" deletes several at once." },
+  ],
+  games: [
+    { target: ".gameCards", title: "Pick a game", words: "Some you play on your own (Speed Sketch, Trace It, Memory Draw, Finish the Drawing), some with friends from one of your chats." },
+    { target: "#game-guess", title: "Draw & Guess", words: "Take turns: one draws, everyone else has 3 guesses. Harder words are worth more points. Up to 5 rounds, then the winner is shown." },
+    { target: "#game-stick", title: "Stick Brawl", words: "Stick people fight on floating islands. Knock your friends off the edge! Practise against Sunrise first." },
+    { title: "Playing with friends", words: "Pick a chat, then press \"Invite the chat\": your friends get a Join button (and a pop-up in 1-to-1 chats) that takes them straight into the game." },
   ],
 };
-let tourNow = null; // { name, steps, at, box, bubble }
+// The lessons in the Help centre (the same tours, with a name each)
+const lessons = [
+  { tour: "apps", icon: "map", name: "Welcome to Sunrise", about: "The apps, your account, and where help is.", screen: "apps" },
+  { tour: "home", icon: "palette", name: "Your drawings", about: "Templates, your saved drawings, challenges and badges.", screen: "home" },
+  { tour: "editor", icon: "pencil", name: "Drawing lesson", about: "Try the brush, colours, Undo, Insert, layers and more, step by step.", screen: "editor" },
+  { tour: "chat", icon: "messages-square", name: "Chat and calls", about: "Friends, groups, messages, voice messages and calls.", screen: "chat" },
+  { tour: "games", icon: "gamepad-2", name: "Games", about: "The games, and how to play with friends.", screen: "games" },
+];
+// "How do I…?" in the Help centre
+const helpAnswers = [
+  ["Undo a mistake", "Press Undo (the curved arrow at the top), or Ctrl+Z. Redo is Ctrl+Y."],
+  ["Move, resize or delete something I added", "Pick the Cursor tool and tap it. Drag to move, drag a round corner to resize, the top handle turns it. Delete: the Delete button, or drag it right off the page."],
+  ["Delete several things at once", "With the Cursor, press \"Pick several\", tap each thing, then Delete. In a chat: ⋯ → Select messages."],
+  ["Draw with a friend", "Open the drawing, press Share and pick your friend. When they accept, it opens for them and you draw together live."],
+  ["Get messages and calls when Sunrise is closed", "Account → Notifications → Turn on. On iPhone or iPad, first add Sunrise to your Home Screen (Share → Add to Home Screen) and open it from there."],
+  ["Move or hide the call window", "Drag the bar at its top to move it, drag its bottom-right corner to resize it, and press the small button at the top right to shrink it to one line."],
+  ["Play a game with friends", "Games → pick a game → pick a chat → Invite the chat. Everyone who joins the same chat plays together."],
+  ["Save my drawing as a picture", "In the drawing, press Save picture (the download button) and pick PNG, JPG, PDF or SVG."],
+  ["Share Sunrise with a friend", "Press Share on the apps page: they can scan the QR code with their phone camera."],
+];
+let tourNow = null; // { name, steps, at, box, bubble, stopTry }
+let tourAfterOpen = null; // a lesson waiting for its screen (like "open a drawing first")
 
 function tourKey(name) {
   return "sunrise-tour-" + name + "-" + (currentUser ? currentUser.id : "nobody");
@@ -47,8 +106,16 @@ function markTourSeen(name) {
 }
 // showScreen calls this: a tour the first time you see a screen
 function maybeShowTour(screen) {
-  if (window.sunriseNoTour || !currentUser || tourNow) return;
-  if (!tours[screen] || tourSeen(screen)) {
+  if (window.sunriseNoTour || !currentUser) return;
+  const wanted = tourAfterOpen === screen;
+  if (wanted) tourAfterOpen = null;
+  if (tourNow) {
+    if (tourNow.name === screen) return;
+    // Left that part of Sunrise: its tour stops. (The last step of a tour
+    // can lead to the next one, like "Open Draw": then it counts as done)
+    endTour(Boolean(tourNow.leading));
+  }
+  if (!tours[screen] || (tourSeen(screen) && !wanted)) {
     if (screen === "apps" || screen === "home") maybeShowNews();
     return;
   }
@@ -71,7 +138,7 @@ function startTour(name) {
   bubble.setAttribute("role", "dialog");
   bubble.setAttribute("aria-live", "polite");
   document.body.append(box, bubble);
-  tourNow = { name, steps, at: 0, box, bubble };
+  tourNow = { name, steps, at: 0, box, bubble, stopTry: null };
   showTourStep();
 }
 function visibleTarget(step) {
@@ -82,6 +149,14 @@ function visibleTarget(step) {
   // (it must be on the screen: not hidden, or slid away like the phone side panel)
   const onScreen = r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth && getComputedStyle(el).visibility !== "hidden";
   return onScreen ? el : null;
+}
+function goToTourStep(n) {
+  const t = tourNow;
+  if (!t) return;
+  if (t.stopTry) t.stopTry();
+  t.stopTry = null;
+  t.at = n;
+  showTourStep();
 }
 function showTourStep() {
   const t = tourNow;
@@ -101,47 +176,84 @@ function showTourStep() {
       height: r.height + pad * 2 + "px",
     });
   } else Object.assign(t.box.style, { display: "", left: "50%", top: "40%", width: "0px", height: "0px" });
+  t.box.classList.toggle("tryIt", Boolean(step.tryIt));
   // The bubble: words and buttons
   const b = t.bubble;
   b.textContent = "";
   const count = document.createElement("small");
   count.textContent = t.at + 1 + " of " + t.steps.length;
+  const progress = document.createElement("div");
+  progress.className = "tourProgress";
+  const bar = document.createElement("span");
+  bar.style.width = Math.round(((t.at + 1) / t.steps.length) * 100) + "%";
+  progress.appendChild(bar);
   const title = document.createElement("b");
   title.textContent = step.title;
   const words = document.createElement("p");
   words.textContent = step.words;
+  if (!step.words) words.style.display = "none";
+  b.append(count, progress, title, words);
+  const last = t.at === t.steps.length - 1;
+  // A "Try it" step: wait for you to do it
+  let tryLine = null;
+  if (step.tryIt) {
+    tryLine = document.createElement("div");
+    tryLine.className = "tourTry";
+    setIconLabel(tryLine, "pointer", "Try it: " + step.tryIt.words);
+    b.appendChild(tryLine);
+  }
   const buttons = document.createElement("div");
   buttons.className = "tourButtons";
   const skip = document.createElement("button");
-  skip.textContent = "Skip";
+  skip.textContent = "End tour";
   skip.className = "tourSkip";
   skip.addEventListener("click", () => endTour(true));
   buttons.appendChild(skip);
   if (t.at > 0) {
     const back = document.createElement("button");
     setIconLabel(back, "chevron-left", "Back");
-    back.addEventListener("click", function () {
-      t.at--;
-      showTourStep();
-    });
+    back.addEventListener("click", () => goToTourStep(t.at - 1));
     buttons.appendChild(back);
   }
-  const last = t.at === t.steps.length - 1;
   const next = document.createElement("button");
   next.className = "tourNext";
-  if (last) setIconLabel(next, "check", "Got it");
-  else next.append(document.createTextNode("Next "), iconElement("chevron-right"));
+  const nextWords = function (done) {
+    next.textContent = "";
+    if (last) setIconLabel(next, "check", step.tryIt && !done ? "Skip" : "Got it");
+    else if (step.tryIt && !done) next.textContent = "Skip this";
+    else next.append(document.createTextNode("Next "), iconElement("chevron-right"));
+    next.classList.toggle("tourNext", !step.tryIt || done);
+  };
+  nextWords(false);
   next.addEventListener("click", function () {
     if (last) endTour(true);
-    else {
-      t.at++;
-      showTourStep();
-    }
+    else goToTourStep(t.at + 1);
   });
   buttons.appendChild(next);
-  b.append(count, title, words, buttons);
+  b.appendChild(buttons);
+  if (step.tryIt) {
+    const [type, selector] = step.tryIt.on;
+    const watch = function (event) {
+      if (!event.target.closest || !event.target.closest(selector)) return;
+      if (t.stopTry) t.stopTry();
+      t.stopTry = null;
+      setIconLabel(tryLine, "circle-check", "Nice! You did it.");
+      tryLine.classList.add("done");
+      nextWords(true);
+      // (the last step of a tour that opens another part of Sunrise: that one's tour takes over)
+      if (last) {
+        t.leading = true;
+        setTimeout(() => tourNow === t && endTour(true), 1500);
+      } else
+        setTimeout(function () {
+          if (tourNow === t && t.steps[t.at] === step) goToTourStep(t.at + 1);
+        }, 1100);
+    };
+    document.addEventListener(type, watch, true);
+    t.stopTry = () => document.removeEventListener(type, watch, true);
+  }
   placeTourBubble(el);
-  next.focus();
+  if (!step.tryIt) next.focus({ preventScroll: true });
 }
 // Put the bubble under the thing (or above it, or beside it), on screen
 function placeTourBubble(el) {
@@ -171,6 +283,7 @@ function placeTourBubble(el) {
 function endTour(finished) {
   if (!tourNow) return;
   if (finished) markTourSeen(tourNow.name);
+  if (tourNow.stopTry) tourNow.stopTry();
   tourNow.box.remove();
   tourNow.bubble.remove();
   tourNow = null;
@@ -186,15 +299,128 @@ window.addEventListener("resize", function () {
 function replayTour() {
   const account = document.getElementById("accountDialog");
   if (account && account.open) account.close();
-  const name = currentScreen === "editor" ? "editor" : "apps";
+  const name = tours[currentScreen] ? currentScreen : "apps";
   if (name === "apps" && currentScreen !== "apps") showApps();
   setTimeout(() => startTour(name), 300);
 }
 
+// ===== The Help centre =====
+function openHelp() {
+  for (const open of document.querySelectorAll("dialog[open]")) if (open.id !== "helpDialog") open.close();
+  let dialog = document.getElementById("helpDialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "helpDialog";
+    document.body.appendChild(dialog);
+  }
+  dialog.textContent = "";
+  const top = document.createElement("div");
+  top.className = "helpTop";
+  const h = document.createElement("h3");
+  setIconLabel(h, "circle-help", "Help");
+  const close = document.createElement("button");
+  close.className = "roundButton";
+  close.title = "Close";
+  close.setAttribute("aria-label", "Close");
+  close.appendChild(iconElement("x"));
+  close.addEventListener("click", () => dialog.close());
+  top.append(h, close);
+  const lessonTitle = document.createElement("h4");
+  lessonTitle.textContent = "Lessons (they show you, step by step)";
+  const list = document.createElement("div");
+  list.className = "helpLessons";
+  for (const lesson of lessons) {
+    const card = document.createElement("button");
+    card.className = "helpLesson";
+    card.id = "lesson-" + lesson.tour;
+    const icon = document.createElement("span");
+    icon.className = "helpIcon";
+    icon.appendChild(iconElement(lesson.icon));
+    const words = document.createElement("span");
+    const name = document.createElement("b");
+    name.textContent = lesson.name;
+    const about = document.createElement("small");
+    about.textContent = lesson.about + " (" + tours[lesson.tour].length + " steps)";
+    words.append(name, about);
+    card.append(icon, words);
+    if (tourSeen(lesson.tour)) {
+      const done = iconElement("circle-check");
+      done.classList.add("helpDone");
+      card.appendChild(done);
+    }
+    card.addEventListener("click", function () {
+      dialog.close();
+      startLesson(lesson);
+    });
+    list.appendChild(card);
+  }
+  const askTitle = document.createElement("h4");
+  askTitle.textContent = "How do I…?";
+  const answers = document.createElement("div");
+  answers.className = "helpAnswers";
+  for (const [question, answer] of helpAnswers) {
+    const item = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = question;
+    const p = document.createElement("p");
+    p.textContent = answer;
+    item.append(summary, p);
+    answers.appendChild(item);
+  }
+  const more = document.createElement("div");
+  more.className = "helpMore";
+  const news = document.createElement("button");
+  setIconLabel(news, "sparkles", "What's new");
+  news.addEventListener("click", function () {
+    dialog.close();
+    openNews();
+  });
+  const keys = document.createElement("button");
+  setIconLabel(keys, "keyboard", "Keyboard shortcuts");
+  keys.addEventListener("click", function () {
+    dialog.close();
+    if (typeof openShortcuts === "function") openShortcuts();
+    else document.getElementById("shortcutDialog").showModal();
+  });
+  more.append(news, keys);
+  dialog.append(top, lessonTitle, list, askTitle, answers, more);
+  if (!dialog.open) dialog.showModal();
+}
+// Play a lesson: go to its part of Sunrise first
+async function startLesson(lesson) {
+  if (lesson.screen === currentScreen) {
+    startTour(lesson.tour);
+    return;
+  }
+  if (lesson.screen === "editor") {
+    // (a drawing has to be open: pick one, and the lesson starts)
+    tourAfterOpen = "editor";
+    if (currentScreen !== "home") await openApp("draw");
+    tellUser("Open a drawing (or start a new one), and the drawing lesson starts.");
+    return;
+  }
+  tourAfterOpen = lesson.screen;
+  if (lesson.screen === "apps") showApps();
+  else if (lesson.screen === "home") await openApp("draw");
+  else await openApp(lesson.screen);
+  if (tourAfterOpen === lesson.screen) {
+    // (already there: showScreen didn't ask)
+    tourAfterOpen = null;
+    setTimeout(() => startTour(lesson.tour), 400);
+  }
+}
+
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-11";
+const newsVersion = "2026-12-12";
 const newsItems = [
+  { icon: "phone-incoming", words: "Calls ring on your phone or computer even when Sunrise is closed (with notifications on), with Answer and Decline. A call coming in fills the screen, like a phone." },
+  { icon: "maximize-2", words: "The call window: drag it anywhere, resize it from the corner, or shrink it to one small line." },
+  { icon: "bell", words: "New messages pop up at the top wherever you are in Sunrise, and the Apps buttons show how many you haven't read." },
+  { icon: "swords", words: "New game: Stick Brawl! Knock your friends off the island (2 to 4 players), or practise against Sunrise." },
+  { icon: "palette", words: "Draw & Guess: 3 guesses each turn, Easy, Medium and Hard words (harder = more points), up to 5 rounds, and a winner screen." },
+  { icon: "circle-help", words: "Help: lessons that show you step by step (with \"Try it\" steps), and answers to \"How do I…?\"." },
+  { icon: "check", words: "Accept a shared drawing and it opens straight away." },
   { icon: "maximize-2", words: "Smoother moving, resizing and turning (like Canva): round handles that stay the same size, side handles to stretch shapes, and a turn handle that clicks to 45° and 90°." },
   { icon: "trash-2", words: "Drag something right off the page and let go to delete it (Undo brings it back)." },
   { icon: "eye", words: "See-through: a see-through background (Home → Background), and Transparency for photos, stickers, shapes and text." },

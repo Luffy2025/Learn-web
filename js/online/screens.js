@@ -31,6 +31,12 @@ function showScreen(name) {
     const list = document.getElementById("messageList");
     list.scrollTop = list.scrollHeight; // show the newest messages
   }
+  // Back where the open chat shows: its new messages are read now
+  const openOne = currentUser && openChatId && chats.find((c) => c.id === openChatId);
+  if (openOne && Number(openOne.unread_count) > 0 && chatShowing(openChatId)) {
+    markRead(openChatId);
+    soon(refreshChats);
+  }
   if (typeof maybeShowTour === "function") maybeShowTour(name); // (the welcome tour, tour.js)
 }
 

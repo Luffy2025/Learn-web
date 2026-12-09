@@ -68,9 +68,9 @@ self.addEventListener("fetch", function (event) {
 });
 
 // ===== Notifications =====
-// The server sent an alert (someone messaged you): show it. If you're
-// already looking at Sunrise, it's still shown (browsers insist), but
-// messages from the same chat replace each other instead of piling up.
+// The server sent an alert: a new message, or a call. If you're already
+// looking at Sunrise, it's still shown (browsers insist), but messages
+// from the same chat replace each other instead of piling up.
 self.addEventListener("push", function (event) {
   let alert = {};
   try {
@@ -79,6 +79,14 @@ self.addEventListener("push", function (event) {
     // (not ours, or garbled: show a plain one)
   }
   const chat = typeof alert.chat === "string" ? alert.chat : "";
+  if (alert.type === "call" && typeof alert.call === "string") {
+    event.waitUntil(ringForCall(alert, chat));
+    return;
+  }
+  if ((alert.type === "callEnd" || alert.type === "callStop") && typeof alert.call === "string") {
+    event.waitUntil(callIsOver(alert, chat));
+    return;
+  }
   event.waitUntil(
     self.registration.showNotification(String(alert.title || "Sunrise"), {
       body: String(alert.body || "New message"),
@@ -90,19 +98,114 @@ self.addEventListener("push", function (event) {
   );
 });
 
-// Tapping the alert: open that chat (in an open Sunrise window if there is one)
+// ----- Calls -----
+// A friend is calling: a notification with Answer and Decline that rings
+// (the phone's notification sound and buzzing) every few seconds, like a
+// phone call, until you answer, say no, swipe it away, or they hang up.
+// If Sunrise is open in front of you, Sunrise rings by itself instead.
+const ringing = new Map(); // call id -> still ringing?
+const apple = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Android/.test(self.navigator.userAgent);
+function wait(ms) {
+  return new Promise((done) => setTimeout(done, ms));
+}
+async function sunriseInFront() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.some((w) => w.focused && w.visibilityState === "visible");
+}
+async function ringForCall(alert, chat) {
+  if (await sunriseInFront()) return; // (Sunrise shows the call itself)
+  const id = alert.call;
+  const tag = "call-" + id;
+  const title = String(alert.title || "Sunrise call");
+  const options = {
+    body: String(alert.body || "Calling you…"),
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    tag: tag,
+    renotify: true, // (rings again each time)
+    requireInteraction: true, // (stays until you do something)
+    vibrate: [700, 300, 700, 300, 700, 300, 700],
+    actions: [
+      { action: "answer", title: alert.video ? "Answer (video)" : "Answer" },
+      { action: "decline", title: "Decline" },
+    ],
+    data: { chat: chat, call: id, decline: alert.decline || null },
+  };
+  ringing.set(id, true);
+  await self.registration.showNotification(title, options);
+  if (apple) return; // (iPhone and iPad ring once: they don't allow more)
+  // Ring again every 4 seconds, for up to 40 seconds
+  const until = Date.now() + 40000;
+  while (Date.now() < until) {
+    await wait(4000);
+    if (!ringing.get(id)) return;
+    const showing = await self.registration.getNotifications({ tag: tag });
+    if (showing.length === 0) break; // (swiped away)
+    await self.registration.showNotification(title, options);
+  }
+  ringing.delete(id);
+}
+// The call stopped ringing: they hung up (a "Missed call" note), or you
+// answered or said no on another device (the ringing just stops)
+async function callIsOver(alert, chat) {
+  ringing.delete(alert.call);
+  for (const note of await self.registration.getNotifications({ tag: "call-" + alert.call })) note.close();
+  if (alert.type === "callEnd")
+    await self.registration.showNotification(String(alert.title || "Missed call"), {
+      body: String(alert.body || "Missed call"),
+      icon: "icons/icon-192.png",
+      badge: "icons/icon-192.png",
+      tag: "chat-" + chat, // (the chat's "Missed call" message replaces it)
+      silent: true,
+      data: { chat: chat },
+    });
+}
+
+// Tapping an alert: open that chat (in an open Sunrise window if there is
+// one). For a call: Answer opens Sunrise and answers; Decline tells the
+// caller "can't talk right now"; tapping the alert itself shows the call
 self.addEventListener("notificationclick", function (event) {
-  event.notification.close();
-  const chat = (event.notification.data && event.notification.data.chat) || "";
+  const note = event.notification;
+  note.close();
+  const data = note.data || {};
+  const chat = data.chat || "";
+  if (data.call) ringing.delete(data.call);
+  if (data.call && event.action === "decline") {
+    event.waitUntil(declineCall(data.decline));
+    return;
+  }
+  const message = data.call ? { openCall: data.call, answer: event.action === "answer", openChat: chat } : { openChat: chat };
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (windows) {
       for (const window of windows) {
         if (new URL(window.url).origin !== self.location.origin) continue;
-        window.postMessage({ openChat: chat });
+        window.postMessage(message);
         return window.focus();
       }
-      const address = new URL("hello.html?app=chat" + (chat ? "&chat=" + encodeURIComponent(chat) : ""), self.registration.scope);
-      return self.clients.openWindow(address.href);
+      let address = "hello.html?app=chat" + (chat ? "&chat=" + encodeURIComponent(chat) : "");
+      if (data.call) address += "&call=" + encodeURIComponent(data.call) + (event.action === "answer" ? "&answer=1" : "");
+      return self.clients.openWindow(new URL(address, self.registration.scope).href);
     }),
   );
 });
+// Swiped the call away: it just stops ringing (like ignoring a call)
+self.addEventListener("notificationclose", function (event) {
+  const data = event.notification.data || {};
+  if (data.call) ringing.delete(data.call);
+});
+
+// "Decline" without opening Sunrise: the server tells the caller. (The
+// alert carries a one-off pass for this call only, made by the server)
+async function declineCall(decline) {
+  if (!decline || typeof decline.url !== "string" || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/send-notifications$/.test(decline.url)) return;
+  try {
+    await fetch(decline.url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ decline: decline }),
+    });
+  } catch (problem) {
+    // (offline: the caller hears "didn't answer" after a while instead)
+  }
+}

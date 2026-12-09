@@ -927,3 +927,236 @@ html[data-theme="dark"] #blockedNote {
   background: #3a2a1a;
   color: #ffc078;
 }
+
+/* ===== New messages while you're elsewhere in Sunrise (msgalert.js) ===== */
+.appUnread:not(:empty) {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #e03131;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: middle;
+}
+#appsPage .app .icon {
+  position: relative;
+}
+#appsPage .app .icon .appUnread:not(:empty) {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 28px;
+}
+#messageToast {
+  position: fixed;
+  z-index: 2147483000;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 34px rgba(30, 20, 60, 0.25);
+  transform: translate(-50%, -140%);
+  transition: transform 0.3s cubic-bezier(0.2, 1.2, 0.4, 1);
+  pointer-events: none;
+}
+#messageToast.show {
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+#messageToast .toastOpen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--sr-text, #222);
+  text-align: left;
+  cursor: pointer;
+}
+#messageToast .toastOpen:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+#messageToast .toastWords {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#messageToast .toastWords b,
+#messageToast .toastWords span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#messageToast .toastWords span {
+  font-size: 13px;
+  opacity: 0.75;
+}
+#messageToast .toastClose {
+  flex: none;
+  padding: 6px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+html[data-theme="dark"] #messageToast {
+  background: rgba(38, 39, 61, 0.97);
+}
+html[data-theme="dark"] #messageToast .toastOpen {
+  color: white;
+}
+
+/* ===== Lessons: "Try it" steps, and the Help centre (tour.js) ===== */
+#tourSpot.tryIt {
+  outline: 3px solid #51cf66;
+  animation: tryPulse 1.4s infinite;
+}
+@keyframes tryPulse {
+  50% {
+    outline-offset: 4px;
+  }
+}
+#tourBubble .tourProgress {
+  height: 4px;
+  margin: 0 0 10px;
+  border-radius: 2px;
+  background: var(--sr-line, #eee);
+  overflow: hidden;
+}
+#tourBubble .tourProgress span {
+  display: block;
+  height: 100%;
+  background: var(--sr-coral, #ff7a59);
+  transition: width 0.3s ease;
+}
+#tourBubble .tourTry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ebfbee;
+  color: #2b8a3e;
+  font-size: 13px;
+  font-weight: 700;
+}
+#tourBubble .tourTry.done {
+  background: #d3f9d8;
+}
+html[data-theme="dark"] #tourBubble .tourTry {
+  background: #1f3b2a;
+  color: #8ce99a;
+}
+#helpDialog {
+  width: 560px;
+  max-width: 94vw;
+  max-height: 88vh;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: none;
+  border-radius: 20px;
+  overflow-y: auto;
+}
+#helpDialog .helpTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#helpDialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+#helpDialog h4 {
+  margin: 16px 0 8px;
+  color: var(--sr-muted);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.helpLessons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.helpLesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sr-line, #ddd);
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.helpLesson:hover {
+  background: var(--sr-bg, #f7f7fb);
+}
+.helpLesson > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.helpLesson small {
+  color: var(--sr-muted);
+}
+.helpIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--sr-grad, #ff7a59);
+  color: white;
+}
+.helpDone {
+  color: #2b8a3e;
+}
+.helpAnswers details {
+  border-bottom: 1px solid var(--sr-line, #eee);
+}
+.helpAnswers summary {
+  padding: 9px 2px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.helpAnswers p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sr-muted);
+}
+.helpMore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}

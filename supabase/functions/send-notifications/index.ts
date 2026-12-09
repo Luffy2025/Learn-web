@@ -1,8 +1,10 @@
 // Sunrise: send a "new message" notification to everyone in the chat
-// (except the sender, and anyone who muted the chat or blocked the sender).
+// (except the sender, and anyone who muted the chat or blocked the sender),
+// and a ringing "call" notification when a friend calls you.
 //
 // This runs on Supabase's servers (an "Edge Function"), not in the app.
-// A Database Webhook calls it each time a message is added.
+// Two Database Webhooks call it: one each time a message is added, one
+// each time a call note is added (call_signals).
 // docs/SETUP-ONLINE.md, step 6, shows how to set it up.
 //
 // It uses these secrets (Edge Functions → Secrets). None of them are ever
@@ -54,20 +56,172 @@ function serverKey() {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!; // older projects
 }
 
+// Send one alert to each of these people's devices. Gives back how many went
+// deno-lint-ignore no-explicit-any
+async function sendTo(db: any, people: string[], payload: string, options: Record<string, unknown>) {
+  if (people.length === 0) return 0;
+  const { data: devices } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", people);
+  let count = 0;
+  await Promise.all(
+    // deno-lint-ignore no-explicit-any
+    (devices ?? []).map(async (device: any) => {
+      if (!isPushService(device.endpoint)) return;
+      try {
+        await webpush.sendNotification(
+          { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+          payload,
+          options,
+        );
+        count++;
+      } catch (problem) {
+        // 404 / 410: that device turned notifications off: forget it
+        const status = (problem as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) await db.from("push_subscriptions").delete().eq("endpoint", device.endpoint);
+      }
+    }),
+  );
+  return count;
+}
+
+// ----- The pass for "Decline" on a call notification -----
+// Made from the webhook secret, so only this function can make one, and
+// each one only works for one call, from one person to one person
+async function declinePass(call: string, chat: string, from: string, to: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(Deno.env.get("WEBHOOK_SECRET")!),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signed = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode([call, chat, from, to].join(":")));
+  return Array.from(new Uint8Array(signed), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ----- Calls -----
+// A call note was added. "ring": ring the friend's devices. "hangup"
+// before anyone answered: "Missed call". "answer" or "decline": stop the
+// ringing on the friend's other devices
+// deno-lint-ignore no-explicit-any
+async function callAlert(db: any, id: number) {
+  const { data: note } = await db
+    .from("call_signals")
+    .select("id, chat_id, sender, receiver, call_id, kind, data, created_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!note || Date.now() - Date.parse(note.created_at) > 60 * 1000) return reply("Old or gone");
+  if (note.kind === "ring") {
+    const [{ data: caller }, { data: blocked }] = await Promise.all([
+      db.from("profiles").select("display_name").eq("id", note.sender).single(),
+      db.from("blocks").select("blocker").eq("blocker", note.receiver).eq("blocked", note.sender).maybeSingle(),
+    ]);
+    if (blocked) return reply("Blocked");
+    const video = Boolean(note.data?.video);
+    const decline = {
+      url: Deno.env.get("SUPABASE_URL") + "/functions/v1/send-notifications",
+      call: note.call_id,
+      chat: note.chat_id,
+      from: note.sender,
+      to: note.receiver,
+      pass: await declinePass(note.call_id, note.chat_id, note.sender, note.receiver),
+    };
+    const payload = JSON.stringify({
+      type: "call",
+      call: note.call_id,
+      chat: note.chat_id,
+      video,
+      title: caller?.display_name ?? "Someone",
+      body: (video ? "Video call" : "Voice call") + " on Sunrise",
+      decline,
+    });
+    // (a call is only worth ringing for 45 seconds; "high" = wake the phone now)
+    return reply("Rang " + (await sendTo(db, [note.receiver], payload, { TTL: 45, urgency: "high" })));
+  }
+  if (note.kind === "hangup" || note.kind === "answer" || note.kind === "decline") {
+    // Who was being called, and did they answer?
+    const callee = note.kind === "hangup" ? note.receiver : note.sender;
+    const { data: ring } = await db
+      .from("call_signals")
+      .select("sender, receiver, data")
+      .eq("call_id", note.call_id)
+      .eq("kind", "ring")
+      .maybeSingle();
+    if (!ring || ring.receiver !== callee) return reply("Not a ringing call");
+    if (note.kind === "hangup") {
+      const { data: answered } = await db
+        .from("call_signals")
+        .select("id")
+        .eq("call_id", note.call_id)
+        .eq("kind", "answer")
+        .limit(1);
+      if (answered && answered.length) return reply("Answered");
+      const { data: caller } = await db.from("profiles").select("display_name").eq("id", ring.sender).single();
+      const payload = JSON.stringify({
+        type: "callEnd",
+        call: note.call_id,
+        chat: note.chat_id,
+        title: caller?.display_name ?? "Someone",
+        body: ring.data?.video ? "Missed video call" : "Missed voice call",
+      });
+      return reply("Missed " + (await sendTo(db, [callee], payload, { TTL: 600 })));
+    }
+    const payload = JSON.stringify({ type: "callStop", call: note.call_id, chat: note.chat_id });
+    return reply("Stopped " + (await sendTo(db, [callee], payload, { TTL: 45, urgency: "high" })));
+  }
+  return reply("Nothing to do");
+}
+
+// Decline pressed on a call notification (sent by the phone itself, not
+// a webhook): check the pass, then tell the caller "can't talk right now"
+// deno-lint-ignore no-explicit-any
+async function declineFromAlert(db: any, decline: any) {
+  const call = String(decline?.call ?? "");
+  const chat = String(decline?.chat ?? "");
+  const from = String(decline?.from ?? "");
+  const to = String(decline?.to ?? "");
+  if (!/^[A-Za-z0-9-]{8,40}$/.test(call) || typeof decline?.pass !== "string") return reply("No", 400);
+  if (decline.pass !== (await declinePass(call, chat, from, to))) return reply("Not allowed", 401);
+  const { data: ring } = await db
+    .from("call_signals")
+    .select("id, created_at")
+    .eq("call_id", call)
+    .eq("kind", "ring")
+    .eq("sender", from)
+    .eq("receiver", to)
+    .eq("chat_id", chat)
+    .maybeSingle();
+  if (!ring || Date.now() - Date.parse(ring.created_at) > 90 * 1000) return reply("Over");
+  await db.from("call_signals").insert({ chat_id: chat, sender: to, receiver: from, call_id: call, kind: "decline" });
+  return reply("Declined");
+}
+
 Deno.serve(async (request) => {
   const secret = Deno.env.get("WEBHOOK_SECRET");
-  if (request.method !== "POST" || !secret || request.headers.get("x-sunrise-secret") !== secret)
-    return reply("Not allowed", 401);
+  if (request.method !== "POST" || !secret) return reply("Not allowed", 401);
   webpush.setVapidDetails(SUBJECT, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
-
-  // The webhook says which message was added. Read it again from the
-  // database (so only real, new messages are ever announced)
-  const sent = await request.json().catch(() => null);
-  const id = Number(sent?.record?.id);
-  if (!Number.isInteger(id)) return reply("No message", 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), {
     auth: { persistSession: false },
   });
+  const sent = await request.json().catch(() => null);
+
+  // "Decline" from a call notification: it has its own pass instead of
+  // the webhook secret
+  if (sent?.decline && request.headers.get("x-sunrise-secret") === null) return declineFromAlert(db, sent.decline);
+  if (request.headers.get("x-sunrise-secret") !== secret) return reply("Not allowed", 401);
+
+  // A call note (the second webhook)
+  if (sent?.table === "call_signals") {
+    const noteId = Number(sent?.record?.id);
+    if (!Number.isInteger(noteId)) return reply("No note", 400);
+    // (most call notes are "ice" ways-to-connect: nothing to send)
+    if (!["ring", "hangup", "answer", "decline"].includes(String(sent?.record?.kind))) return reply("Nothing to do");
+    return callAlert(db, noteId);
+  }
+
+  // The webhook says which message was added. Read it again from the
+  // database (so only real, new messages are ever announced)
+  const id = Number(sent?.record?.id);
+  if (!Number.isInteger(id)) return reply("No message", 400);
   const { data: message } = await db
     .from("messages")
     .select("id, chat_id, sender, body, file_kind, created_at")
@@ -86,7 +240,6 @@ Deno.serve(async (request) => {
     .filter((m) => m.user_id !== message.sender && !m.muted && !blockedBy.has(m.user_id))
     .map((m) => m.user_id);
   if (people.length === 0) return reply("Nobody to tell");
-  const { data: devices } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", people);
 
   // What the notification says
   const name = sender?.display_name ?? "Someone";
@@ -96,23 +249,6 @@ Deno.serve(async (request) => {
   if (body.length > 120) body = body.slice(0, 117) + "…";
   const payload = JSON.stringify({ title, body, chat: message.chat_id });
 
-  let count = 0;
-  await Promise.all(
-    (devices ?? []).map(async (device) => {
-      if (!isPushService(device.endpoint)) return;
-      try {
-        await webpush.sendNotification(
-          { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
-          payload,
-          { TTL: 60 * 60 }, // (a device that's off gets it within an hour, or not at all)
-        );
-        count++;
-      } catch (problem) {
-        // 404 / 410: that device turned notifications off: forget it
-        const status = (problem as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await db.from("push_subscriptions").delete().eq("endpoint", device.endpoint);
-      }
-    }),
-  );
-  return reply("Sent " + count);
+  // (a device that's off gets it within an hour, or not at all)
+  return reply("Sent " + (await sendTo(db, people, payload, { TTL: 60 * 60 })));
 });

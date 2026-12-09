@@ -721,6 +721,18 @@ const Server = {
       }),
     );
   },
+  // All the notes sent to you for one call (opening Sunrise from a call
+  // notification: the call started before Sunrise was listening)
+  async callNotes(callId) {
+    return answer(
+      await this.client
+        .from("call_signals")
+        .select("id, chat_id, sender, receiver, call_id, kind, data, created_at")
+        .eq("call_id", callId)
+        .eq("receiver", currentUser.id)
+        .order("id"),
+    );
+  },
   // Hear call notes sent to you. (Its own channel: if the server doesn't
   // have calls yet, everything else still works)
   listenCalls(myId, onSignal) {
