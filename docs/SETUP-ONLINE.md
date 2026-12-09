@@ -57,6 +57,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-10-chat-calls-fun.sql`: group descriptions, voice and video calls (the notes the browsers swap to connect), drawing streaks and badges. Needs update 9 first.
 - `supabase/updates/update-11-games.sql`: lets the people in a chat play Draw & Guess together (a private game channel for each chat).
 - `supabase/updates/update-12-drawing-files.sql`: keeps drawings' pictures as files in storage instead of inside the database (much less space). It makes a private storage area called "drawing-files". Old drawings move over by themselves when they're next saved.
+- `supabase/updates/update-13-space.sql`: up to 200 MB of drawings for each person (with a meter on the home page and in Account), and version history keeps the newest 5 plus one from each of the 3 days before (instead of the newest 10). Needs update 12 first.
 
 ## 3. Connect Sunrise to your project
 

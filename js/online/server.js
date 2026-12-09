@@ -276,6 +276,12 @@ const Server = {
   async versionsAsSaved(drawingId) {
     return answer(await this.client.from("drawing_versions").select("state, pictures, thumbnail").eq("drawing_id", drawingId));
   },
+  // How much drawing space you're using, and how much you can (update 13):
+  // { used, most } in bytes
+  async myDrawingSpace() {
+    const rows = answer(await this.client.rpc("my_drawing_space"));
+    return rows[0] ? { used: Number(rows[0].used), most: Number(rows[0].most) } : null;
+  },
   // The drawings you own (when deleting your account)
   async myOwnDrawingIds() {
     const user = await this.currentAuthUser();

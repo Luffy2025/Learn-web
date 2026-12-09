@@ -188,3 +188,34 @@ html[data-theme="dark"] .challengeCard {
     opacity: 0;
   }
 }
+
+/* "45 MB of 200 MB used" (js/online/files.js) */
+.spaceMeter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.spaceBar {
+  display: inline-block;
+  width: 140px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sr-line);
+}
+.spaceBar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sr-grad);
+}
+.spaceMeter.nearlyFull {
+  color: #d9480f;
+  font-weight: 600;
+}
+.spaceMeter.nearlyFull .spaceBar span {
+  background: #f76707;
+}

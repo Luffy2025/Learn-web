@@ -3,14 +3,18 @@
 // ===== Version history =====
 // A version is saved after every 50 changes (strokes, shapes, fills…),
 // and when you leave the drawing (if it changed). The server keeps the
-// newest 10, and only takes one a minute.
+// newest 5 and the last one of each of the 3 days before (update 13),
+// and only takes one a minute.
 const versionActions = 50;
 const versionGap = 60 * 1000; // (the server's "one a minute")
 async function saveVersion() {
   const drawing = currentDrawing;
   if (!drawing || !drawing.onServer) return;
-  const state = undoHistory[undoHistory.length - 1];
+  let state = undoHistory[undoHistory.length - 1];
   if (!state) return;
+  // An animation: only the frame you're on is kept in the version (all
+  // the frames, in every version, would take up a lot of space)
+  if (state.frames) state = Object.assign({}, state, { frames: null, framesLeftOut: true });
   drawing.versionedAt = Date.now();
   drawing.changedSinceVersion = false;
   drawing.actionsSinceVersion = 0;
@@ -96,6 +100,10 @@ async function restoreVersion(id) {
   }
   if (!version) return;
   Object.assign(pictureStore, version.pictures || {});
+  // A version of an animation (it only kept one frame): it goes back into
+  // the frame you're on, and the other frames stay as they are
+  if (version.state.framesLeftOut && animFrames)
+    version.state = Object.assign({}, version.state, { frames: framesForState(), frameAt: animAt, fps: animFps });
   const first = stateLayers(version.state)[0];
   if (first && first.image) {
     const img = await loadPicture(first.image);

@@ -243,10 +243,8 @@ function applyPhotoEdit() {
   out.width = Math.max(1, Math.round(crop.w));
   out.height = Math.max(1, Math.round(crop.h));
   out.getContext("2d").drawImage(work, crop.x, crop.y, crop.w, crop.h, 0, 0, out.width, out.height);
-  // See-through parts need PNG; otherwise JPG is smaller
-  const picture = photoEdit.changedBg || pictureStore[item.dataset.picture].startsWith("data:image/png")
-    ? out.toDataURL("image/png")
-    : out.toDataURL("image/jpeg", 0.9);
+  // See-through parts need PNG; otherwise WebP (or JPG) is smaller
+  const picture = photoPicture(out, photoEdit.changedBg || pictureStore[item.dataset.picture].startsWith("data:image/png"));
   const name = storePicture(picture);
   item.dataset.picture = name;
   item.querySelector("img").src = picture;
@@ -293,6 +291,15 @@ function addPhotoFile(file, dropX, dropY) {
 // Load a picture from an address (a file we read, or a picture
 // from a website), make it a photo item, and put it on the canvas.
 //   fromWeb = true when it's on another website
+// A photo as a picture: PNG if it has see-through parts, otherwise WebP
+// (a third smaller than JPG, and it looks the same), or JPG if this
+// browser can't make WebP
+function photoPicture(canvas, seeThrough) {
+  if (seeThrough) return canvas.toDataURL("image/png");
+  const webp = canvas.toDataURL("image/webp", 0.85);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.9);
+}
+
 function addPhotoFromAddress(address, fileType, dropX, dropY, fromWeb) {
   const img = new Image();
   // Ask the website for permission to copy the picture's pixels.
@@ -301,8 +308,8 @@ function addPhotoFromAddress(address, fileType, dropX, dropY, fromWeb) {
   if (fromWeb) img.crossOrigin = "anonymous";
   img.onload = function () {
     // Big photos (like 4000 pixels across from a phone camera) are
-    // shrunk to at most 1600 pixels, so they don't fill up your storage
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    // shrunk to at most 1280 pixels, so they don't fill up your storage
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
     const small = document.createElement("canvas");
     small.width = Math.max(1, Math.round(img.width * scale));
     small.height = Math.max(1, Math.round(img.height * scale));
@@ -323,9 +330,7 @@ function addPhotoFromAddress(address, fileType, dropX, dropY, fromWeb) {
         }
       }
     }
-    const dataUrl = keepSeeThrough
-      ? small.toDataURL("image/png")
-      : small.toDataURL("image/jpeg", 0.9);
+    const dataUrl = photoPicture(small, keepSeeThrough);
     document.getElementById("insertHint").textContent = "";
     addPhoto(storePicture(dataUrl), small.width, small.height, dropX, dropY);
   };

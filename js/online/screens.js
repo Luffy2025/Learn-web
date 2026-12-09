@@ -93,6 +93,7 @@ async function refreshDrawingList() {
   count.style.color = myDrawingCount >= mostDrawings ? "#cc0000" : "#777";
   message.style.color = "";
   showDrawingList();
+  showDrawingSpace(); // "45 MB of 200 MB used" (files.js)
 }
 
 // ----- Folders and search -----
@@ -538,6 +539,14 @@ async function saveToServer() {
     maybeSaveVersion(drawing); // every 50 changes, a version for the history
   } catch (problem) {
     if (currentDrawing !== drawing) return;
+    // Your drawing space is full: say so (and try again in a minute, in
+    // case you've deleted something)
+    if (problem && problem.spaceFull) {
+      setSaveStatus("Not saved: your drawing space is full. Delete some drawings on the home page.", true);
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(saveNow, 60000);
+      return;
+    }
     // Already have 20 drawings? Trying again won't help
     if (/up to 20 drawings/.test(String(problem && problem.message))) {
       setSaveStatus("Not saved: you already have 20 drawings. Delete one on the home page.", true);
@@ -570,7 +579,9 @@ function makeThumbnail() {
   small
     .getContext("2d")
     .drawImage(picture, 0, 0, small.width, small.height);
-  return small.toDataURL("image/jpeg", 0.8);
+  // WebP if this browser can make it (smaller), otherwise JPG
+  const webp = small.toDataURL("image/webp", 0.75);
+  return webp.startsWith("data:image/webp") ? webp : small.toDataURL("image/jpeg", 0.8);
 }
 
 // warn = something's wrong (shown with a warning sign)

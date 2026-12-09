@@ -251,6 +251,7 @@ function openAccountDialog() {
   document.getElementById("accountWho").textContent =
     currentUser.displayName + " (username: " + currentUser.username + ")";
   showEmailNow();
+  showDrawingSpace(); // (files.js)
   document.getElementById("newEmail").value = "";
   document.getElementById("accountMessage").textContent = "";
   document.getElementById("newPassword").value = "";

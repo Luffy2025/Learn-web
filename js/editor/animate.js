@@ -13,7 +13,7 @@ let animAt = 0; // the frame you're on (0 = the first)
 let animFps = 8; // frames a second
 let animOnion = true; // see the frames before and after, faintly
 let animBarOpen = false;
-const maxFrames = 48;
+const maxFrames = 24; // (more frames = a lot more space on the server)
 
 function frameCount() {
   return animFrames ? animFrames.length : 1;

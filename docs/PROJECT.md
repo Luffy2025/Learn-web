@@ -21,7 +21,7 @@ _Last updated: 10 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
-- **Newest (10 December 2026):** drawings take much less space on the server: their pictures are kept as files (not text in the database), empty layers aren't saved, empty edges are cut off, and a picture that's the same in many versions or animation frames is kept once. See [Saving space](#saving-space). Run `supabase/updates/update-12-drawing-files.sql`.
+- **Newest (10 December 2026):** a 200 MB space limit for each person with a meter, smarter version history, WebP photos, and 24-frame animations (update 13). Before that, the same day: drawings take much less space on the server: their pictures are kept as files (not text in the database), empty layers aren't saved, empty edges are cut off, and a picture that's the same in many versions or animation frames is kept once. See [Saving space](#saving-space). Run `supabase/updates/update-12-drawing-files.sql`, then `update-13-space.sql`.
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
@@ -120,6 +120,9 @@ docs/                 this file and SETUP-ONLINE.md
 - **Tidying:** when you leave a drawing (at most once an hour), files nothing uses any more (older copies of a layer you changed) are deleted, if they're over 30 minutes old (so a friend drawing with you never loses one they just added). Deleting a drawing, or your account, deletes its files.
 - **Old drawings** move over by themselves the next time they're changed and saved. Old versions stay as they were until newer ones replace them.
 - **Without update 12** (or if something goes wrong with the files), drawings are saved the old way, inside the database, so nothing is ever lost.
+- **Up to 200 MB each** (update 13): everything in the drawings you own counts (their layers, photos, frames and versions, even what friends drawing with you add). The home page and Account → Drawing space show a meter ("45 MB of 200 MB used"; orange from 85%). When it's full, a drawing isn't saved and says "your drawing space is full"; deleting drawings makes room. One drawing can have up to 100 MB.
+- **Photos** are saved as WebP (about a third smaller than JPG, and it looks the same: photos already lose a tiny bit of detail as JPG), at most 1280 pixels across. Photos with see-through parts stay PNG. The small pictures for the home page and versions are WebP too. (Browsers that can't make WebP use JPG.)
+- **Animations**: up to 24 frames, and versions of an animation keep only the frame you were on.
 
 ## The Games app
 
@@ -269,7 +272,7 @@ These aren't on the must-have list.
 
 - **Live cursors:** when friends are drawing with you, you see their pointer as a coloured arrow with their name, and they see yours. Each person always has the same colour. A cursor hides when the pointer leaves the canvas, after 5 seconds without moving, or when they leave the drawing.
 - **📌 Comment** (Insert tab): click it, then click a spot on the drawing and type a note (up to 500 letters). It shows as a numbered pin in the writer's colour, and friends drawing with you see it straight away. Click a pin to read who wrote it and when. You can delete your own comments; the drawing's owner can delete any. Untick **Comments** to hide the pins. Pins are never part of the drawing or saved pictures, and stay the same size when you zoom. Up to 100 comments per drawing.
-- **🕘 Version history** (Tools tab): a version is saved by itself after every 50 changes you make (strokes, shapes, fills, frames…), and when you leave a drawing you changed. Fast drawing: it waits until a minute has passed since the last one (the server only takes one a minute). **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 10 for each drawing (at most one a minute). Friends it's shared with can see and restore them.
+- **🕘 Version history** (Tools tab): a version is saved by itself after every 50 changes you make (strokes, shapes, fills, frames…), and when you leave a drawing you changed. Fast drawing: it waits until a minute has passed since the last one (the server only takes one a minute). **💾 Save a version now** makes one straight away. The list shows a little picture, when and who. **↺ Restore** goes back to it (for friends drawing with you too), and Undo takes the restore back. The server keeps the newest 5 for each drawing, and the last one of each of the 3 days before those (at most one a minute; update 13: it used to be the newest 10). Friends it's shared with can see and restore them.
 - **🎬 Time-lapse** (Tools tab): a small picture is taken after every change (yours and friends') since you opened the drawing. Press ▶ Play to watch it being made (Slow / Normal / Fast), or **⬇ Save video** to download it as a `.webm` video. It's only kept until you leave the drawing or refresh (nothing is stored on the server).
 
 **New canvas size** (Blank canvas on the home page)
@@ -333,7 +336,7 @@ These aren't on the must-have list.
 - A bar of frames appears under the drawing. **＋** adds an empty frame after this one; the copy button adds a copy of this frame (to change a little). Click a frame to draw on it. ‹ › move a frame earlier or later; the bin deletes it (down to one frame, it's a normal drawing again).
 - **Onion skin**: the frame before shows faintly in red and the frame after in green, so you can draw the next step in the right place.
 - **Play** shows the frames one after another at 2 to 24 frames a second (touch the drawing to stop). **GIF** saves a moving picture (up to 640 pixels across, so the file stays small); **Video** saves an .mp4 or .webm (at least 3 seconds long: short animations play a few times).
-- Each frame has its own drawing on every layer. Text, shapes, photos and stickers are the same in every frame (like a background). Changing frame is an Undo step. The frames save with the drawing. Up to 48 frames. (The code is in `js/editor/animate.js` and `js/editor/gif.js`.)
+- Each frame has its own drawing on every layer. Text, shapes, photos and stickers are the same in every frame (like a background). Changing frame is an Undo step. The frames save with the drawing. Up to 24 frames (to save space; older animations with more still open). Version history keeps only the frame you were on: restoring a version puts that picture back into the frame you're on, and the other frames stay as they are. (The code is in `js/editor/animate.js` and `js/editor/gif.js`.)
 
 **Search your messages** (Chat → the magnifying glass tab)
 
@@ -990,10 +993,11 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - **Dark mode never changes the drawing**: only Sunrise around it.
 - **Comments are a separate list, not part of the drawing**, so they never end
   up in saved pictures, Undo or Clear, and deleting the drawing deletes them.
-- **Version history keeps the last 10 versions** (product owner's choice), at
-  most one a minute, made every 50 changes and when you leave. A version is a
-  whole copy of the drawing (photos too), so keeping more would fill the free
-  500 MB database fast.
+- **Version history keeps the newest 5 versions, and the last one of each of
+  the 3 days before** (product owner's choice, 10 December 2026; it was the
+  newest 10), at most one a minute, made every 50 changes and when you leave.
+  Versions share pictures with the drawing, but a layer that changed is a new
+  file, so keeping fewer saves space.
 - **The time-lapse is only kept while the drawing is open** (product owner's
   choice), so it costs no server space. Its pictures are small JPGs.
 - **Live cursors are sent about 12 times a second** over the drawing's private
@@ -1075,7 +1079,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - The Paintbrush, Dry brush and Rough ink draw their whole line again each time you move, so on a slow phone a very long line with them might feel a little slow. Lift and start a new line if it does. Neon glows best on dark colours (on white paper the glow is soft).
 - Comments and version history need `supabase/updates/update-7-comments-history.sql`. Comments can only be added once the drawing has saved once (a few seconds after starting it).
 - Comments are written in a simple pop-up box, and can't be edited (delete and write it again).
-- A version is a whole copy of the drawing, so a drawing with big photos makes big versions (10 of them). Versions older than the newest 10 are deleted for good.
+- Versions older than the ones kept (the newest 5, and one from each of the 3 days before) are deleted for good.
 - Select only lifts from the layer you're drawing on (not photos, stickers, text or other layers).
 - Animation frames are for the brush drawing only: text, shapes, photos and stickers are the same in every frame. Every frame is saved as a picture of every layer, so a big page with lots of frames makes a big drawing (the server allows 30 MB a drawing). While a friend is drawing with you, frames can't be changed (everyone stays on the same frame). Videos are recorded in real time, so saving one takes as long as it plays (at least 3 seconds). GIFs can only have 256 colours, so smooth colour fades can look a bit stripy.
 - The new fonts need the internet the first time (then the browser keeps them).

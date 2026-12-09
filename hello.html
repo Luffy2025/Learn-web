@@ -35,15 +35,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-10a" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-10a" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-10c" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-10c" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -1725,6 +1725,8 @@
               style="font-size: 15px; font-weight: normal; color: #777"
             ></span>
           </h2>
+          <!-- How much space your drawings use: "45 MB of 200 MB" (files.js) -->
+          <div id="homeSpace" class="spaceMeter" style="display: none"><span class="spaceBar"><span></span></span> <span class="spaceWords"></span></div>
           <!-- Search your drawings, and pick a folder to see (filled in by screens.js) -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px 0">
             <label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: white; border: 1px solid var(--sr-line); border-radius: 999px; color: var(--sr-muted)">
@@ -1835,6 +1837,13 @@
         <b>Notifications</b>
         <p id="notifyStatus" style="margin: 4px 0; font-size: 13px; color: #555"></p>
         <button id="notifyButton" onclick="toggleNotifications()">Turn on</button>
+      </div>
+
+      <!-- How much space your drawings use (files.js) -->
+      <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd">
+        <b>Drawing space</b>
+        <div id="accountSpace" class="spaceMeter" style="display: none; margin-top: 6px"><span class="spaceBar"><span></span></span> <span class="spaceWords"></span></div>
+        <p style="margin: 4px 0 0 0; font-size: 13px; color: #555">Your drawings (with their photos, animation frames and versions) can take up to 200 MB. Deleting drawings makes room.</p>
       </div>
 
       <!-- Badges you've earned -->
@@ -2117,7 +2126,7 @@
       </div>
     </dialog>
 
-    <!-- 🕘 Version history: the last 10 saved versions -->
+    <!-- 🕘 Version history: the saved versions -->
     <dialog
       id="historyDialog"
       style="padding: 18px; width: 520px; max-width: 94vw; box-sizing: border-box; font-family: Arial"
@@ -2125,7 +2134,8 @@
       <h3 style="margin: 0 0 4px 0">Version history</h3>
       <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">
         A version is saved after every 50 changes you make, and when you
-        leave the drawing. The last 10 are kept.
+        leave the drawing. The newest 5 are kept, and the last one of each of
+        the 3 days before.
       </p>
       <div id="historyList" style="max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px"></div>
       <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px">
@@ -2268,40 +2278,40 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-10a"></script>
-    <script src="js/theme.js?v=2026-12-10a"></script>
-    <script src="js/editor/canvas.js?v=2026-12-10a"></script>
-    <script src="js/editor/view.js?v=2026-12-10a"></script>
-    <script src="js/editor/undo.js?v=2026-12-10a"></script>
-    <script src="js/editor/perfect.js?v=2026-12-10a"></script>
-    <script src="js/editor/curve.js?v=2026-12-10a"></script>
-    <script src="js/editor/select.js?v=2026-12-10a"></script>
-    <script src="js/editor/textfx.js?v=2026-12-10a"></script>
-    <script src="js/editor/adjust.js?v=2026-12-10a"></script>
-    <script src="js/editor/gif.js?v=2026-12-10a"></script>
-    <script src="js/editor/animate.js?v=2026-12-10a"></script>
-    <script src="js/editor/items.js?v=2026-12-10a"></script>
-    <script src="js/editor/properties.js?v=2026-12-10a"></script>
-    <script src="js/editor/layers.js?v=2026-12-10a"></script>
-    <script src="js/editor/export.js?v=2026-12-10a"></script>
-    <script src="js/editor/photos.js?v=2026-12-10a"></script>
-    <script src="js/editor/enhance.js?v=2026-12-10a"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-10a"></script>
-    <script src="js/online/server.js?v=2026-12-10a"></script>
-    <script src="js/online/files.js?v=2026-12-10a"></script>
-    <script src="js/online/accounts.js?v=2026-12-10a"></script>
-    <script src="js/online/screens.js?v=2026-12-10a"></script>
-    <script src="js/online/chat.js?v=2026-12-10a"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-10a"></script>
-    <script src="js/online/calls.js?v=2026-12-10a"></script>
-    <script src="js/online/fun.js?v=2026-12-10a"></script>
-    <script src="js/online/games.js?v=2026-12-10a"></script>
-    <script src="js/online/notify.js?v=2026-12-10a"></script>
-    <script src="js/online/sharing.js?v=2026-12-10a"></script>
-    <script src="js/online/live.js?v=2026-12-10a"></script>
-    <script src="js/editor/history.js?v=2026-12-10a"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-10a"></script>
-    <script src="js/editor/templates.js?v=2026-12-10a"></script>
-    <script src="js/start.js?v=2026-12-10a"></script>
+    <script src="js/icons.js?v=2026-12-10c"></script>
+    <script src="js/theme.js?v=2026-12-10c"></script>
+    <script src="js/editor/canvas.js?v=2026-12-10c"></script>
+    <script src="js/editor/view.js?v=2026-12-10c"></script>
+    <script src="js/editor/undo.js?v=2026-12-10c"></script>
+    <script src="js/editor/perfect.js?v=2026-12-10c"></script>
+    <script src="js/editor/curve.js?v=2026-12-10c"></script>
+    <script src="js/editor/select.js?v=2026-12-10c"></script>
+    <script src="js/editor/textfx.js?v=2026-12-10c"></script>
+    <script src="js/editor/adjust.js?v=2026-12-10c"></script>
+    <script src="js/editor/gif.js?v=2026-12-10c"></script>
+    <script src="js/editor/animate.js?v=2026-12-10c"></script>
+    <script src="js/editor/items.js?v=2026-12-10c"></script>
+    <script src="js/editor/properties.js?v=2026-12-10c"></script>
+    <script src="js/editor/layers.js?v=2026-12-10c"></script>
+    <script src="js/editor/export.js?v=2026-12-10c"></script>
+    <script src="js/editor/photos.js?v=2026-12-10c"></script>
+    <script src="js/editor/enhance.js?v=2026-12-10c"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-10c"></script>
+    <script src="js/online/server.js?v=2026-12-10c"></script>
+    <script src="js/online/files.js?v=2026-12-10c"></script>
+    <script src="js/online/accounts.js?v=2026-12-10c"></script>
+    <script src="js/online/screens.js?v=2026-12-10c"></script>
+    <script src="js/online/chat.js?v=2026-12-10c"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-10c"></script>
+    <script src="js/online/calls.js?v=2026-12-10c"></script>
+    <script src="js/online/fun.js?v=2026-12-10c"></script>
+    <script src="js/online/games.js?v=2026-12-10c"></script>
+    <script src="js/online/notify.js?v=2026-12-10c"></script>
+    <script src="js/online/sharing.js?v=2026-12-10c"></script>
+    <script src="js/online/live.js?v=2026-12-10c"></script>
+    <script src="js/editor/history.js?v=2026-12-10c"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-10c"></script>
+    <script src="js/editor/templates.js?v=2026-12-10c"></script>
+    <script src="js/start.js?v=2026-12-10c"></script>
   </body>
 </html>

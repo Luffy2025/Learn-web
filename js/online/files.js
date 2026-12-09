@@ -57,6 +57,8 @@ async function packDrawing(drawingId, record) {
     const why = String(problem && (problem.message || problem.error));
     // No internet: the save tries again soon
     if (/fetch|network|Load failed/i.test(why)) throw problem;
+    // Not allowed to add the file: your space is full (update 13)
+    if (/row-level security|violates|policy/i.test(why)) throw spaceFullProblem();
     // No "drawing-files" storage yet (update 12): keep pictures inside, as before
     if (/bucket/i.test(why)) filesWork = false;
     // Anything else: this time, save the pictures inside (never lose a save)
@@ -317,8 +319,8 @@ async function fetchPicture(drawingId, key) {
   const fileName = key.split("@")[0];
   const file = await Server.downloadDrawingFile(drawingId, fileName);
   const crop = cropOf(key);
-  if (!crop && !fileName.endsWith(".webp")) return blobToData(file); // (exactly as it was)
-  // A cut-off (or WebP) layer: put it back at full size, as PNG
+  if (!crop) return blobToData(file); // (exactly as it was)
+  // A cut-off layer: put it back at full size, as PNG
   const address = URL.createObjectURL(file);
   try {
     const img = await loadPicture(address);
@@ -390,6 +392,42 @@ async function loadDrawingRecord(id) {
   const record = await Server.getDrawing(id);
   if (!record) return record;
   return unpackDrawing(id, record);
+}
+
+// ----- Your space (update 13: up to 200 MB of drawings each) -----
+function spaceFullProblem() {
+  return Object.assign(
+    new Error("Sorry, your drawing space is full. Delete some drawings you don't need (on the home page), then it saves again."),
+    { spaceFull: true },
+  );
+}
+// "45 MB of 200 MB", with a bar, in the places that show it
+async function showDrawingSpace() {
+  const spots = [document.getElementById("homeSpace"), document.getElementById("accountSpace")].filter(Boolean);
+  if (!canPackFiles() || typeof Server.myDrawingSpace !== "function") {
+    for (const spot of spots) spot.style.display = "none";
+    return;
+  }
+  let space;
+  try {
+    space = await Server.myDrawingSpace();
+  } catch (problem) {
+    space = null; // (no update 13 yet: no meter)
+  }
+  for (const spot of spots) {
+    spot.style.display = space ? "" : "none";
+    if (!space) continue;
+    const part = Math.min(1, space.used / space.most);
+    spot.title = "Your drawings (with their photos, frames and versions) can take up to " + Math.round(space.most / 1e6) + " MB";
+    spot.querySelector(".spaceWords").textContent = megabytes(space.used) + " of " + Math.round(space.most / 1e6) + " MB used";
+    const bar = spot.querySelector(".spaceBar span");
+    bar.style.width = Math.max(2, Math.round(part * 100)) + "%";
+    spot.classList.toggle("nearlyFull", part >= 0.85);
+  }
+}
+function megabytes(bytes) {
+  const mb = bytes / 1e6;
+  return mb < 10 ? (Math.round(mb * 10) / 10 || (bytes ? 0.1 : 0)) + " MB" : Math.round(mb) + " MB";
 }
 
 // ----- Tidying up -----
