@@ -194,6 +194,7 @@ async function afterLogIn() {
   startChat();
   refreshNotifications();
   checkBadges(false); // your streak and badges (fun.js)
+  setTimeout(uploadDrafts, 1500); // drawings kept on this device while offline (offline.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();

@@ -362,6 +362,23 @@ const Server = {
       );
     }
   },
+  // The weekly challenge (update 14)
+  async challengeBoard(week) {
+    return answer(await this.client.rpc("challenge_board", { which_week: week || null })) || [];
+  },
+  async enterChallenge(title, picture) {
+    answer(await this.client.rpc("enter_challenge", { entry_title: title, entry_picture: picture }));
+  },
+  async voteFor(entryId) {
+    answer(await this.client.rpc("vote_for", { entry: entryId }));
+  },
+  async takeOutEntry() {
+    answer(await this.client.from("challenge_entries").delete().eq("author", currentUser.id));
+  },
+  // Report someone (and maybe one of their messages): update 14
+  async report(personId, messageId, reason, details) {
+    answer(await this.client.rpc("report", { person: personId, message: messageId, why: reason, more: details }));
+  },
   async blockUser(personId) {
     answer(await this.client.rpc("block_user", { person: personId }));
   },
@@ -785,11 +802,11 @@ const Server = {
       .on("presence", { event: "sync" }, function () {
         const here = [];
         for (const [id, list] of Object.entries(channel.presenceState()))
-          here.push({ id, name: (list[0] && list[0].name) || "Someone", at: (list[0] && list[0].at) || 0 });
+          here.push({ id, name: (list[0] && list[0].name) || "Someone", at: (list[0] && list[0].at) || 0, kind: (list[0] && list[0].kind) || "" });
         handlers.people(here);
       })
       .subscribe(function (status) {
-        if (status === "SUBSCRIBED") channel.track({ name: me.name, at: me.at || Date.now() });
+        if (status === "SUBSCRIBED") channel.track({ name: me.name, at: me.at || Date.now(), kind: me.kind || "" });
         handlers.status(status);
       });
     return {

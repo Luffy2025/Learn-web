@@ -105,6 +105,7 @@ const badgeList = [
   { id: "team", icon: "handshake", colour: "#12b886", name: "Team player", how: "Draw together with a friend." },
   { id: "caller", icon: "phone", colour: "#2f9e44", name: "Let's talk", how: "Have a call with a friend." },
   { id: "chatty", icon: "message-circle", colour: "#1c7ed6", name: "Chatty", how: "Send 100 messages.", met: (s) => s.messagesSent >= 100 },
+  { id: "weekly-winner", icon: "crown", colour: "#e8a400", name: "Weekly winner", how: "Get the most votes in a weekly challenge." },
   { id: "friendly", icon: "hand", colour: "#f08c00", name: "Friendly", how: "Have 5 friends.", met: (s) => s.friends >= 5 },
 ];
 let funStats = null; // { days, challenges, streak, messagesSent, friends, earned: { id: date } }
@@ -244,6 +245,7 @@ function showFunBar() {
   badges.append(shelf, badgeWords);
   badges.addEventListener("click", openBadges);
   bar.appendChild(badges);
+  bar.appendChild(weeklyCard()); // the weekly challenge (weekly.js)
 }
 
 // The Badges window: every badge, earned ones in colour

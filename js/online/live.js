@@ -58,7 +58,7 @@ function canvasPixels(layer) {
 function layersKey() {
   return JSON.stringify(
     drawLayers().map(function (l) {
-      return [l.dataset.id, l.dataset.name, l.dataset.hidden === "yes"];
+      return [l.dataset.id, l.dataset.name, l.dataset.hidden === "yes", lookForState(l)];
     }),
   );
 }
@@ -137,6 +137,7 @@ function rememberLiveState() {
     live.lastImages[layer.dataset.id] = layerPicture(layer);
   }
   live.lastLineEnds = JSON.stringify(lineEnds);
+  live.lastPaper = paperColour;
   live.lastTitle = currentDrawing ? currentDrawing.title : "";
 }
 
@@ -230,6 +231,8 @@ function sendLiveChanges() {
   }
   const ends = JSON.stringify(lineEnds);
   if (ends !== live.lastLineEnds) payload.lineEnds = ends;
+  if (paperColour !== live.lastPaper) payload.paper = paperColour; // (the background, paper.js)
+  live.lastPaper = paperColour;
   // The part of each drawing layer that changed
   const patches = [];
   for (const layer of drawLayers()) {
@@ -347,6 +350,7 @@ async function applyChange(payload) {
       await applyPatch(patch);
     if (payload.items && typeof payload.items === "object")
       applyItems(payload.items, payload.order);
+    if (typeof payload.paper === "string") setPaper(payload.paper);
     if (typeof payload.lineEnds === "string") {
       try {
         const ends = JSON.parse(payload.lineEnds);
@@ -385,6 +389,8 @@ function applyLayers(list) {
     }
     layer.dataset.name = String(entry[1]).slice(0, 30) || layer.dataset.name;
     setLayerHidden(layer, Boolean(entry[2]));
+    if (entry[3] && typeof entry[3] === "object") setLayerLook(layer, entry[3]);
+    else setLayerLook(layer, {});
   }
   for (const layer of drawLayers()) {
     if (!wanted.has(layer.dataset.id) && drawLayers().length > 1) {

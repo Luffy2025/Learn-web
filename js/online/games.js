@@ -3,6 +3,8 @@
 //   Speed Sketch  (draw a prompt before the time runs out)
 //   Trace It      (trace a faint shape: how close did you get?)
 //   Memory Draw   (a picture shows for a few seconds: draw it from memory)
+//   Finish the Drawing (turn a random squiggle into something)
+//   Pass the Picture   (with friends: write, draw, guess, pass it on; pass.js)
 
 // ===== The Games app =====
 function showGamesApp() {
@@ -25,6 +27,8 @@ const gameList = [
   { id: "speed", icon: "timer", name: "Speed Sketch", about: "Draw the prompt before the time runs out.", start: openSpeedSketch },
   { id: "trace", icon: "pencil", name: "Trace It", about: "Trace the faint shape. How close can you get?", start: openTraceIt },
   { id: "memory", icon: "brain", name: "Memory Draw", about: "A picture shows for a few seconds. Draw it from memory!", start: openMemoryDraw },
+  { id: "finish", icon: "spline", name: "Finish the Drawing", about: "You get a random squiggle. Turn it into something!", start: openFinishDrawing },
+  { id: "pass", icon: "shuffle", name: "Pass the Picture", about: "With friends: write something, the next one draws it, the next guesses it… See how it changes!", start: () => openPassLobby() },
 ];
 
 function gamesBody() {
@@ -61,7 +65,7 @@ function showGameMenu() {
     if (record !== undefined) {
       const tag = document.createElement("span");
       tag.className = "gameBest";
-      tag.textContent = "Best: " + record;
+      tag.textContent = (game.id === "finish" ? "Finished: " : "Best: ") + record;
       card.appendChild(tag);
     }
     card.addEventListener("click", function () {
@@ -171,6 +175,7 @@ function makePad(holder) {
       const o = out.getContext("2d");
       o.fillStyle = "white";
       o.fillRect(0, 0, padW, padH);
+      if (pad.guideInPicture) o.drawImage(guide, 0, 0); // (Finish the Drawing: the squiggle is part of it)
       o.drawImage(ink, 0, 0);
       return out;
     },
@@ -819,6 +824,73 @@ function openMemoryDraw(level) {
   }, true).id = "memoryShow";
 }
 
+// ===== Finish the Drawing =====
+// A random squiggle appears. Turn it into something: a face, an animal,
+// a car… There's no score: just fun (and you can save it)
+function randomSquiggle() {
+  const n = 4 + Math.floor(Math.random() * 3);
+  const points = [];
+  for (let i = 0; i < n; i++) points.push([180 + Math.random() * 440, 130 + Math.random() * 340]);
+  const closed = Math.random() < 0.35;
+  if (closed) points.push(points[0]);
+  // A smooth curve through the middles of the points
+  const line = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [ax, ay] = i === 1 ? points[0] : [(points[i - 1][0] + points[i][0]) / 2, (points[i - 1][1] + points[i][1]) / 2];
+    const [cx, cy] = points[i];
+    const [bx, by] = i === points.length - 2 ? points[i + 1] : [(points[i][0] + points[i + 1][0]) / 2, (points[i][1] + points[i + 1][1]) / 2];
+    for (let k = 1; k <= 16; k++) {
+      const t = k / 16;
+      line.push([(1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by]);
+    }
+  }
+  return line;
+}
+function openFinishDrawing() {
+  const screen = gameScreen("Finish the Drawing");
+  const pad = makePad(screen.left);
+  padTools(pad, screen.left);
+  pad.guideInPicture = true;
+  gameNow = { kind: "finish", pad, stop() {} };
+  const fresh = function () {
+    pad.clear();
+    pad.locked = false;
+    const squiggle = randomSquiggle();
+    pad.squiggle = squiggle;
+    clearGuide(pad);
+    drawShape(pad.guide, [squiggle], "#26273d", 6, false);
+    const side = screen.side;
+    side.textContent = "";
+    sideTitle(side, "What could it be?", "spline");
+    sideText(side, "Turn this squiggle into a drawing: a face, an animal, a monster, a car… anything you like!", "small");
+    sideText(side, "Stuck? Try turning your head sideways.", "small");
+    sideButton(side, "check", "I'm done", done, true).id = "finishDone";
+    sideButton(side, "shuffle", "Another squiggle", fresh).id = "finishNew";
+  };
+  const done = async function () {
+    if (pad.strokes.length === 0) {
+      pad.say("Draw something first!");
+      setTimeout(() => pad.say(""), 1200);
+      return;
+    }
+    pad.locked = true;
+    const side = screen.side;
+    side.textContent = "";
+    sideTitle(side, "Lovely!", "party-popper");
+    const what = await askText("What did you draw?", { placeholder: "A grumpy cat", most: 40, yes: "OK", allowEmpty: true });
+    if (gameNow === null || gameNow.pad !== pad) return; // (left the game)
+    const name = what || "My squiggle";
+    sideText(side, name, "bigPrompt");
+    keepBest("finish-best", (gameBests()["finish-best"] || 0) + 1); // (how many you've finished)
+    sideText(side, "You've finished " + gameBests()["finish-best"] + (gameBests()["finish-best"] === 1 ? " squiggle." : " squiggles."), "small");
+    sideButton(side, "save", "Save to my drawings", function () {
+      saveGameDrawing(pad, "Squiggle: " + name);
+    }, true).id = "finishSave";
+    sideButton(side, "shuffle", "Another squiggle", fresh);
+  };
+  fresh();
+}
+
 // ===== Draw & Guess (with friends) =====
 // Played in a chat's game channel. Everyone takes turns to draw. The one
 // drawing picks a secret word; the others type guesses. A right guess
@@ -844,17 +916,23 @@ const mostGuessPlayers = 10;
 let guess = null; // the Draw & Guess game you're in
 
 function openGuessLobby() {
-  const screen = gameScreen("Draw & Guess");
+  openChatPicker("Draw & Guess", [
+    "Pick one of your chats. Everyone in it who opens Draw & Guess and picks the same chat joins in.",
+    "Take turns: the one drawing picks a secret word. Everyone else types guesses. Guess fast for more points!",
+  ], joinGuessRoom);
+}
+// "Who do you want to play with?": pick one of your chats (games with friends)
+function openChatPicker(gameName, howTo, join) {
+  const screen = gameScreen(gameName);
   screen.left.classList.add("lobby");
   const side = screen.side;
   const left = screen.left;
-  gameNow = { kind: "guess-lobby", stop() {} };
+  gameNow = { kind: "lobby", stop() {} };
   const title = document.createElement("h3");
   title.textContent = "Who do you want to play with?";
   left.appendChild(title);
   sideTitle(side, "How to play");
-  sideText(side, "Pick one of your chats. Everyone in it who opens Draw & Guess and picks the same chat joins in.", "small");
-  sideText(side, "Take turns: the one drawing picks a secret word. Everyone else types guesses. Guess fast for more points!", "small");
+  for (const words of howTo) sideText(side, words, "small");
   const list = document.createElement("div");
   list.className = "guessChats";
   if (chats.length === 0) sideText(left, "You don't have any chats yet. Add a friend in the Chat app first.", "small");
@@ -869,7 +947,7 @@ function openGuessLobby() {
     who.textContent = chat.is_group ? chat.members.length + " people" : "1-to-1";
     words.append(name, who);
     b.appendChild(words);
-    b.addEventListener("click", () => joinGuessRoom(chat.id));
+    b.addEventListener("click", () => join(chat.id));
     list.appendChild(b);
   }
   left.appendChild(list);
@@ -952,11 +1030,12 @@ function joinGuessRoom(chatId) {
   });
   try {
     const joinedAt = Date.now();
-    me.link = Server.joinGame(chatId, { id: currentUser.id, name: currentUser.displayName, at: joinedAt }, {
+    me.link = Server.joinGame(chatId, { id: currentUser.id, name: currentUser.displayName, at: joinedAt, kind: "guess" }, {
       news: onGuessNews,
       people: function (list) {
         if (guess !== me) return;
         // The first 10 to come are in. Anyone after that: it's full
+        list = list.filter((p) => !p.kind || p.kind === "guess"); // (not people playing another game in this chat)
         const inOrder = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
         if (inOrder.findIndex((p) => p.id === currentUser.id) >= mostGuessPlayers) {
           gameIsFull(me);
@@ -1342,7 +1421,7 @@ function endGuessGame() {
 // News from the others
 async function onGuessNews(news) {
   const g = guess;
-  if (!g || !news || typeof news !== "object") return;
+  if (!g || !news || typeof news !== "object" || news.k === "pass") return; // (Pass the Picture's news is for pass.js)
   // Wrong guesses and chatting (also before a game starts)
   if (news.t === "say") {
     guessSay(nameInGame(String(news.by)) + ": " + String(news.text || "").slice(0, 40));

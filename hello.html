@@ -35,15 +35,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-10e" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-10e" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-11b" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-11b" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -125,6 +126,8 @@
             style="display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #1a7f37"
           ></span>
 
+          <!-- Phones: the Properties and Layers panel slides in (responsive.css) -->
+          <button id="panelButton" class="phoneOnly" onclick="toggleSidePanel()" title="Properties and layers" aria-label="Properties and layers"><i data-icon="layers"></i></button>
           <!-- Menu buttons. Each one shows/hides its own options row below -->
           <button id="homeButton" onclick="toggleMenu('home')">Home</button>
           <button id="insertButton" onclick="toggleMenu('insert')">
@@ -169,6 +172,7 @@
           <!-- Share: pick friends to draw this with you. They get it in
              the inbox on their home page -->
           <button
+            id="shareDrawingButton"
             onclick="openShareDialog(currentDrawing && currentDrawing.id)"
             title="Draw this together with your friends"
           >
@@ -179,7 +183,7 @@
              button without pushing any other buttons around -->
           <span style="position: relative; display: inline-block">
             <!-- Opens the Export panel (see exportDialog below) -->
-            <button onclick="savePicture()">Save Picture</button>
+            <button id="savePictureButton" onclick="savePicture()">Save Picture</button>
             <span
               id="savedMessage"
               style="
@@ -241,6 +245,13 @@
             <button id="selectTool" onclick="setTool('select')" title="Select (L): draw a loop round part of your drawing, then move, resize, turn, flip, copy or delete it"><i data-icon="lasso-select"></i> Select</button>
             <button id="smudgeTool" onclick="setTool('smudge')" title="Smudge (S): drag the paint along, like a finger in wet paint. Opacity sets how strong"><i data-icon="pointer"></i> Smudge</button>
             <button id="blurTool" onclick="setTool('blur')" title="Blur (U): soften what's under it. Go over it again for more"><i data-icon="droplet"></i> Blur</button>
+            <button id="lassoFillTool" onclick="setTool('lassofill')" title="Lasso fill (K): draw round an area; let go and it's filled with the colour"><i data-icon="lasso"></i> Lasso fill</button>
+            <button id="cloneTool" onclick="setTool('clone')" title="Clone (C): Alt+click where to copy from, then paint somewhere else to copy it there"><i data-icon="stamp"></i> Clone</button>
+            <button id="lightenTool" onclick="setTool('lighten')" title="Lighten (O): brush over what's drawn to make it lighter (highlights)"><i data-icon="sun"></i> Lighten</button>
+            <button id="darkenTool" onclick="setTool('darken')" title="Darken (D): brush over what's drawn to make it darker (shadows)"><i data-icon="moon"></i> Darken</button>
+            <span id="cloneOptions" style="display: none; align-items: center; gap: 4px; font-size: 13px">
+              <button id="clonePickButton" onclick="startClonePicking()" title="Then tap where to copy from"><i data-icon="crosshair"></i> Pick where to copy from</button>
+            </span>
             <button id="fillTool" onclick="setTool('fill')" title="Paint bucket: fill an area with colour (G)"><i data-icon="paint-bucket"></i></button>
             <!-- The paint bucket's options: a gradient (drag the way it goes) -->
             <span id="bucketOptions" style="display: none; align-items: center; gap: 4px; font-size: 13px">
@@ -355,6 +366,17 @@
             />
           </span>
 
+          <!-- The drawing's background: white, see-through or a colour (paper.js) -->
+          <span style="display: inline-flex; align-items: center; gap: 6px" title="The drawing's background. See-through: PNG, WebP and SVG pictures have no background">
+            Background:
+            <select id="paperPick">
+              <option value="white">White</option>
+              <option value="transparent">See-through</option>
+              <option value="colour">Colour…</option>
+            </select>
+            <input type="color" id="paperColour" value="#fff3e0" style="display: none" title="The background colour" />
+          </span>
+
           <!-- A hint that tells you what to do next -->
           <span id="homeHint" style="color: #555"></span>
         </div>
@@ -433,6 +455,10 @@
               <option value="centre">Centre lines</option>
             </select>
           </label>
+          <button id="rulerButton" onclick="toggleRuler()" title="A straight edge: start a line on it and the line follows it. Drag the middle to move it, drag an end to turn it"><i data-icon="ruler"></i> Ruler</button>
+          <button id="weeklyToolButton" onclick="openWeekly('this')" title="This week's challenge: post this drawing, and vote for your friends' ones"><i data-icon="trophy"></i> Weekly challenge</button>
+          <button onclick="openReference()" title="A picture to look at while you draw (only on your screen, never saved)"><i data-icon="image"></i> Reference</button>
+          <input type="file" id="referenceInput" accept="image/*" hidden />
           <label title="Draw a shape and hold still for 2 seconds: wobbly circles, boxes, triangles and curves become perfect (turn it off to only make straight lines)">
             <input type="checkbox" id="perfectShapes" checked /> Perfect shapes
           </label>
@@ -534,6 +560,7 @@
             box-shadow: var(--sr-shadow);
           "
         >
+          <button class="phoneOnly sidePanelClose roundButton" onclick="toggleSidePanel(false)" title="Close" aria-label="Close"><i data-icon="x"></i></button>
           <h4 style="margin: 0 0 8px 0">Properties</h4>
 
           <!-- Shown when nothing is selected -->
@@ -723,6 +750,15 @@
             </div>
           </div>
 
+          <!-- How see-through the selected things are (paper.js) -->
+          <div id="itemOpacityRow" style="display: none; margin-top: 14px">
+            <div style="font-weight: bold; margin-bottom: 4px">Transparency</div>
+            <label style="display: flex; align-items: center; gap: 6px" title="100% = solid. Lower = you can see through it">
+              <input type="range" id="itemOpacity" min="0" max="100" value="100" style="flex: 1; min-width: 50px" />
+              <span id="itemOpacityShow" style="width: 36px; text-align: right">100%</span>
+            </label>
+          </div>
+
           <!-- Rotation: type an angle in degrees, like 90 -->
           <div id="propsRotation" style="display: none; margin-top: 14px">
             <div style="font-weight: bold; margin-bottom: 4px">Rotation</div>
@@ -879,6 +915,32 @@
             </div>
             <div style="font-size: 11px; color: var(--sr-muted); margin-bottom: 4px">Top of the list = in front</div>
             <div id="layerList"></div>
+            <!-- The layer you're drawing on: how see-through it is, how it
+                 mixes with what's under it, and more (layers.js) -->
+            <div id="layerSettings">
+              <label title="How see-through this layer is">
+                <span>Opacity</span>
+                <input type="range" id="layerOpacity" min="0" max="100" value="100" />
+                <span id="layerOpacityShow">100%</span>
+              </label>
+              <label title="How this layer mixes with what's under it">
+                <span>Blend</span>
+                <select id="layerBlend">
+                  <option value="normal">Normal</option>
+                  <option value="multiply">Multiply (shadows)</option>
+                  <option value="screen">Screen (glow)</option>
+                  <option value="overlay">Overlay</option>
+                </select>
+              </label>
+              <label class="lockRow" title="Paint only on what's already drawn on this layer (great for shading)">
+                <input type="checkbox" id="layerAlphaLock" />
+                <span>Alpha lock: paint only on what's drawn</span>
+              </label>
+              <div class="layerActions">
+                <button id="duplicateLayerButton" onclick="duplicateDrawingLayer()" title="Make a copy of this layer"><i data-icon="copy-plus"></i> Duplicate</button>
+                <button id="mergeDownButton" onclick="mergeLayerDown()" title="Join this layer with the drawing layer under it"><i data-icon="arrow-down"></i> Merge down</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1506,7 +1568,7 @@
         ></span>
         <button class="installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i> Install</button>
         <button class="themeButton" onclick="toggleTheme()"></button>
-        <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
+        <button id="appsAccountButton" onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
         <button onclick="logOut()">Log out</button>
       </div>
       <h1 class="studio-brand big"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</h1>
@@ -1531,8 +1593,8 @@
           <div class="icon"><i data-icon="gamepad-2"></i></div>
           <div class="name">Games</div>
           <div class="about">
-            Quick drawing games: Draw &amp; Guess with friends, Speed Sketch,
-            Trace It and Memory Draw.
+            Quick drawing games: Draw &amp; Guess and Pass the Picture with
+            friends, and more to play on your own.
           </div>
         </button>
       </div>
@@ -1851,6 +1913,15 @@
         <b>Badges</b>
         <p style="margin: 4px 0; font-size: 13px; color: #555">Earn them by drawing, keeping a streak, doing challenges and chatting.</p>
         <button onclick="document.getElementById('accountDialog').close(); checkBadges(false).then(openBadges)"><i data-icon="award"></i> See your badges</button>
+      </div>
+
+      <!-- Help: the welcome tour again, and what's new (tour.js) -->
+      <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd">
+        <b>Help</b>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px">
+          <button id="replayTourButton" onclick="replayTour()"><i data-icon="map"></i> Show me around</button>
+          <button onclick="document.getElementById('accountDialog').close(); openNews()"><i data-icon="sparkles"></i> What's new</button>
+        </div>
       </div>
 
       <!-- Email is optional. With one, "Forgot your password?" works -->
@@ -2278,41 +2349,49 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-10e"></script>
-    <script src="js/theme.js?v=2026-12-10e"></script>
-    <script src="js/ask.js?v=2026-12-10e"></script>
-    <script src="js/editor/canvas.js?v=2026-12-10e"></script>
-    <script src="js/editor/view.js?v=2026-12-10e"></script>
-    <script src="js/editor/undo.js?v=2026-12-10e"></script>
-    <script src="js/editor/perfect.js?v=2026-12-10e"></script>
-    <script src="js/editor/curve.js?v=2026-12-10e"></script>
-    <script src="js/editor/select.js?v=2026-12-10e"></script>
-    <script src="js/editor/textfx.js?v=2026-12-10e"></script>
-    <script src="js/editor/adjust.js?v=2026-12-10e"></script>
-    <script src="js/editor/gif.js?v=2026-12-10e"></script>
-    <script src="js/editor/animate.js?v=2026-12-10e"></script>
-    <script src="js/editor/items.js?v=2026-12-10e"></script>
-    <script src="js/editor/properties.js?v=2026-12-10e"></script>
-    <script src="js/editor/layers.js?v=2026-12-10e"></script>
-    <script src="js/editor/export.js?v=2026-12-10e"></script>
-    <script src="js/editor/photos.js?v=2026-12-10e"></script>
-    <script src="js/editor/enhance.js?v=2026-12-10e"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-10e"></script>
-    <script src="js/online/server.js?v=2026-12-10e"></script>
-    <script src="js/online/files.js?v=2026-12-10e"></script>
-    <script src="js/online/accounts.js?v=2026-12-10e"></script>
-    <script src="js/online/screens.js?v=2026-12-10e"></script>
-    <script src="js/online/chat.js?v=2026-12-10e"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-10e"></script>
-    <script src="js/online/calls.js?v=2026-12-10e"></script>
-    <script src="js/online/fun.js?v=2026-12-10e"></script>
-    <script src="js/online/games.js?v=2026-12-10e"></script>
-    <script src="js/online/notify.js?v=2026-12-10e"></script>
-    <script src="js/online/sharing.js?v=2026-12-10e"></script>
-    <script src="js/online/live.js?v=2026-12-10e"></script>
-    <script src="js/editor/history.js?v=2026-12-10e"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-10e"></script>
-    <script src="js/editor/templates.js?v=2026-12-10e"></script>
-    <script src="js/start.js?v=2026-12-10e"></script>
+    <script src="js/icons.js?v=2026-12-11b"></script>
+    <script src="js/theme.js?v=2026-12-11b"></script>
+    <script src="js/ask.js?v=2026-12-11b"></script>
+    <script src="js/editor/canvas.js?v=2026-12-11b"></script>
+    <script src="js/editor/view.js?v=2026-12-11b"></script>
+    <script src="js/editor/ruler.js?v=2026-12-11b"></script>
+    <script src="js/editor/paper.js?v=2026-12-11b"></script>
+    <script src="js/editor/moretools.js?v=2026-12-11b"></script>
+    <script src="js/editor/undo.js?v=2026-12-11b"></script>
+    <script src="js/editor/perfect.js?v=2026-12-11b"></script>
+    <script src="js/editor/curve.js?v=2026-12-11b"></script>
+    <script src="js/editor/select.js?v=2026-12-11b"></script>
+    <script src="js/editor/textfx.js?v=2026-12-11b"></script>
+    <script src="js/editor/adjust.js?v=2026-12-11b"></script>
+    <script src="js/editor/gif.js?v=2026-12-11b"></script>
+    <script src="js/editor/animate.js?v=2026-12-11b"></script>
+    <script src="js/editor/items.js?v=2026-12-11b"></script>
+    <script src="js/editor/properties.js?v=2026-12-11b"></script>
+    <script src="js/editor/layers.js?v=2026-12-11b"></script>
+    <script src="js/editor/export.js?v=2026-12-11b"></script>
+    <script src="js/editor/photos.js?v=2026-12-11b"></script>
+    <script src="js/editor/enhance.js?v=2026-12-11b"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-11b"></script>
+    <script src="js/online/server.js?v=2026-12-11b"></script>
+    <script src="js/online/files.js?v=2026-12-11b"></script>
+    <script src="js/online/offline.js?v=2026-12-11b"></script>
+    <script src="js/online/accounts.js?v=2026-12-11b"></script>
+    <script src="js/online/screens.js?v=2026-12-11b"></script>
+    <script src="js/online/chat.js?v=2026-12-11b"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-11b"></script>
+    <script src="js/online/report.js?v=2026-12-11b"></script>
+    <script src="js/online/calls.js?v=2026-12-11b"></script>
+    <script src="js/online/fun.js?v=2026-12-11b"></script>
+    <script src="js/online/weekly.js?v=2026-12-11b"></script>
+    <script src="js/online/games.js?v=2026-12-11b"></script>
+    <script src="js/online/pass.js?v=2026-12-11b"></script>
+    <script src="js/tour.js?v=2026-12-11b"></script>
+    <script src="js/online/notify.js?v=2026-12-11b"></script>
+    <script src="js/online/sharing.js?v=2026-12-11b"></script>
+    <script src="js/online/live.js?v=2026-12-11b"></script>
+    <script src="js/editor/history.js?v=2026-12-11b"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-11b"></script>
+    <script src="js/editor/templates.js?v=2026-12-11b"></script>
+    <script src="js/start.js?v=2026-12-11b"></script>
   </body>
 </html>

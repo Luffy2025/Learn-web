@@ -480,157 +480,152 @@ function applyLook(item) {
 // the main way to point is something big, like a finger.
 // Then the handles are made bigger so they're easy to grab.
 const touchScreen = window.matchMedia("(pointer: coarse)").matches;
-const handleSize = touchScreen ? 18 : 8; // corner squares
-const rotatorSize = touchScreen ? 24 : 12; // round rotate handle
-const stemLength = touchScreen ? 28 : 22; // line up to the rotate handle
 
-// Add a little white square on each corner of an item
+// ===== Moving, resizing and turning items (like Canva) =====
+// A selected item gets:
+//   4 round corner handles: make it bigger or smaller (it keeps its shape;
+//     hold Shift to stretch a shape freely)
+//   side handles (shapes): stretch it wider or taller
+//   a round turn handle under it: turn it (it clicks to 0°, 45°, 90°…
+//     when it's close; hold Shift for steps of 15°)
+// The handles stay the same size on the screen at any zoom (the stage
+// sets --iz = 1 / zoom, see layoutStage). While you move, resize or turn
+// something, a little label shows its size or angle, and the screen is
+// only redrawn once per frame (smooth, even on slow computers).
+// Drag something right off the page and let go: it's deleted (Undo
+// brings it back).
+
+// Run fn at most once per frame, with the newest event
+function oncePerFrame(fn) {
+  let waiting = null;
+  let frame = 0;
+  const run = function (event) {
+    waiting = event;
+    if (frame) return;
+    frame = requestAnimationFrame(function () {
+      frame = 0;
+      const e = waiting;
+      waiting = null;
+      if (e) fn(e);
+    });
+  };
+  // (let go: do the last one straight away)
+  run.flush = function () {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (waiting) {
+      const e = waiting;
+      waiting = null;
+      fn(e);
+    }
+  };
+  return run;
+}
+
 function addCornerHandles(item) {
-  for (const corner of [
-    "top-left",
-    "top-right",
-    "bottom-left",
-    "bottom-right",
-  ]) {
+  for (const corner of ["top-left", "top-right", "bottom-left", "bottom-right"]) {
     const handle = document.createElement("div");
-    handle.className = "handle";
-    handle.style.position = "absolute";
-    handle.style.width = handleSize + "px";
-    handle.style.height = handleSize + "px";
-    handle.style.background = "white";
-    handle.style.border = "1px solid #333";
+    handle.className = "handle cornerHandle " + corner;
     handle.style.touchAction = "none"; // let a finger drag it
-    // Put it on its corner, poking half outside the box
-    const offset = -(handleSize / 2 + 1) + "px";
-    if (corner.includes("top")) handle.style.top = offset;
-    else handle.style.bottom = offset;
-    if (corner.includes("left")) handle.style.left = offset;
-    else handle.style.right = offset;
-    // Diagonal arrow pointer, pointing the right way for each corner
-    handle.style.cursor =
-      corner === "top-left" || corner === "bottom-right"
-        ? "nwse-resize"
-        : "nesw-resize";
+    handle.style.cursor = corner === "top-left" || corner === "bottom-right" ? "nwse-resize" : "nesw-resize";
     item.appendChild(handle);
     addResizing(item, handle, corner);
   }
-
-  // The rotate handle: a round dot above the middle of the top edge,
-  // joined to the item by a short line (the "stem")
-  const stem = document.createElement("div");
-  stem.className = "handle";
-  stem.style.position = "absolute";
-  stem.style.left = "50%";
-  stem.style.top = -stemLength + "px";
-  stem.style.width = "1px";
-  stem.style.height = stemLength + "px";
-  stem.style.background = "#0078d7";
-  stem.style.pointerEvents = "none"; // just for show
-  item.appendChild(stem);
-
+  // Side handles: stretch one way (shapes only, see updateBorder)
+  for (const side of ["top", "bottom", "left", "right"]) {
+    const handle = document.createElement("div");
+    handle.className = "handle sideHandle " + side;
+    handle.style.touchAction = "none";
+    handle.style.cursor = side === "left" || side === "right" ? "ew-resize" : "ns-resize";
+    item.appendChild(handle);
+    addResizing(item, handle, side);
+  }
+  // The turn handle, under the item
   const rotator = document.createElement("div");
-  rotator.className = "handle";
-  rotator.title = "Drag to rotate (hold Shift to snap)";
-  rotator.style.position = "absolute";
-  rotator.style.left = "50%";
-  rotator.style.top = -(stemLength + rotatorSize) + "px";
-  rotator.style.width = rotatorSize + "px";
-  rotator.style.height = rotatorSize + "px";
-  rotator.style.marginLeft = -rotatorSize / 2 + "px"; // centre it
-  rotator.style.touchAction = "none"; // let a finger drag it
-  rotator.style.borderRadius = "50%"; // round
-  rotator.style.background = "white";
-  rotator.style.border = "2px solid #0078d7";
-  rotator.style.boxSizing = "border-box";
-  rotator.style.cursor = "grab";
+  rotator.className = "handle rotateHandle";
+  rotator.title = "Drag to turn (it clicks to 0°, 45°, 90°…; hold Shift for steps of 15°)";
+  rotator.style.touchAction = "none";
+  rotator.appendChild(iconElement("rotate-cw"));
   item.appendChild(rotator);
   addRotating(item, rotator);
 }
 
-// ===== Rotating =====
-// Drag the round handle around the item to spin it.
-// The angle is stored in item.dataset.angle (in degrees)
-// and shown with the CSS "transform: rotate(...)".
+// ===== The label (size, angle, "Let go to delete") =====
+// position: fixed places it by screen position, so it doesn't turn with
+// the item. It can't be clicked
+const angleLabel = document.createElement("div");
+angleLabel.id = "transformLabel";
+angleLabel.style.display = "none";
+document.body.appendChild(angleLabel);
+function showTransformLabel(text, mouseX, mouseY, warn) {
+  angleLabel.textContent = text;
+  angleLabel.classList.toggle("warn", !!warn);
+  // Below and to the right of the pointer (further on touch screens, so
+  // a finger doesn't cover it)
+  const gap = touchScreen ? 44 : 18;
+  angleLabel.style.left = Math.min(window.innerWidth - 120, mouseX + gap) + "px";
+  angleLabel.style.top = Math.min(window.innerHeight - 40, mouseY + gap) + "px";
+  angleLabel.style.display = "block";
+}
+function hideTransformLabel() {
+  angleLabel.style.display = "none";
+}
+// (the old name, for the angle)
+function showAngleLabel(angle, mouseX, mouseY) {
+  showTransformLabel((Math.round(angle) % 360) + "°", mouseX, mouseY);
+}
+
+// ===== Turning =====
 function addRotating(item, rotator) {
   rotator.addEventListener("mousedown", function (event) {
     event.preventDefault(); // don't stop your typing
   });
-
   rotator.addEventListener("pointerdown", function (event) {
-    if (tool !== "cursor") return;
+    if (tool !== "cursor" || isLocked(item)) return;
     event.preventDefault();
     event.stopPropagation(); // don't also start dragging the item
     selectItem(item);
     rotator.setPointerCapture(event.pointerId);
-    rotator.style.cursor = "grabbing";
-
-    // The middle of the item, on the screen. Things spin around this
+    item.classList.add("transforming");
+    // The middle of the item, on the screen. It turns round this
     const box = item.getBoundingClientRect();
     const centreX = box.left + box.width / 2;
     const centreY = box.top + box.height / 2;
-
-    // Which way the mouse is from the middle, as an angle.
-    // atan2 turns "how far across, how far down" into an angle
     function mouseAngle(e) {
-      return (
-        (Math.atan2(e.clientY - centreY, e.clientX - centreX) * 180) /
-        Math.PI
-      );
+      return (Math.atan2(e.clientY - centreY, e.clientX - centreX) * 180) / Math.PI;
     }
     const startMouse = mouseAngle(event);
     const startAngle = Number(item.dataset.angle || 0);
     showAngleLabel(startAngle, event.clientX, event.clientY);
-
-    function onMove(e) {
-      // Turn the item by however much the mouse has turned
-      // (a flipped view turns the other way)
+    const move = oncePerFrame(function (e) {
+      // Turn it by however much the pointer has turned (a flipped view
+      // turns the other way)
       let angle = startAngle + (mouseAngle(e) - startMouse) * (viewFlip ? -1 : 1);
-      // Shift held: snap to steps of 15 degrees
       if (e.shiftKey) angle = Math.round(angle / 15) * 15;
+      else {
+        // Close to 0°, 45°, 90°…? It clicks to it
+        const nearest = Math.round(angle / 45) * 45;
+        if (Math.abs(angle - nearest) <= 4) angle = nearest;
+      }
       setAngle(item, angle);
       showAngleLabel(Number(item.dataset.angle), e.clientX, e.clientY);
-    }
-
+    });
     function onUp() {
-      angleLabel.style.display = "none"; // done rotating, hide the degrees
-      rotator.style.cursor = "grab";
-      rotator.removeEventListener("pointermove", onMove);
+      move.flush();
+      hideTransformLabel();
+      item.classList.remove("transforming");
+      rotator.removeEventListener("pointermove", move);
       rotator.removeEventListener("pointerup", onUp);
+      rotator.removeEventListener("pointercancel", onUp);
       saveState(); // remember the new angle for Undo
     }
-
-    rotator.addEventListener("pointermove", onMove);
+    rotator.addEventListener("pointermove", move);
     rotator.addEventListener("pointerup", onUp);
+    rotator.addEventListener("pointercancel", onUp);
   });
 }
 
-// The little label that shows the degrees while you rotate.
-// position: fixed places it by screen position, so it doesn't spin
-// with the item. pointerEvents "none" means it can't be clicked
-const angleLabel = document.createElement("div");
-angleLabel.style.position = "fixed";
-angleLabel.style.zIndex = "20"; // on top of everything
-angleLabel.style.padding = "2px 6px";
-angleLabel.style.borderRadius = "4px";
-angleLabel.style.background = "#0078d7";
-angleLabel.style.color = "white";
-angleLabel.style.font = "bold 14px Arial";
-angleLabel.style.pointerEvents = "none";
-angleLabel.style.display = "none";
-document.body.appendChild(angleLabel);
-
-// Show the angle next to the mouse (or finger)
-function showAngleLabel(angle, mouseX, mouseY) {
-  angleLabel.textContent = (Math.round(angle) % 360) + "°";
-  // Up and to the right of the mouse. On touch screens, further
-  // away, so your finger doesn't cover it
-  const gap = touchScreen ? 40 : 15;
-  angleLabel.style.left = mouseX + gap + "px";
-  angleLabel.style.top = mouseY - gap - 20 + "px";
-  angleLabel.style.display = "block";
-}
-
-// Turn an item to an angle (in degrees). It spins around its middle
+// Turn an item to an angle (in degrees). It turns round its middle
 function setAngle(item, angle) {
   angle = ((angle % 360) + 360) % 360; // keep it between 0 and 359
   item.dataset.angle = angle;
@@ -638,31 +633,47 @@ function setAngle(item, angle) {
   if (item === selectedItem) showItemNumbers(); // keep the Rotation box up to date
 }
 
-// ===== Dragging =====
-// Press on an item and move the mouse = drag it.
-// For text boxes: press and let go without moving = click into it to
-// edit the text. (If you're already typing in it, the mouse selects
-// text instead of dragging.)
+// ===== Off the page? =====
+// The box round an item (turned too), in drawing pixels
+function itemCorners(item) {
+  const w = item.offsetWidth;
+  const h = item.offsetHeight;
+  const middleX = parseFloat(item.style.left) + w / 2;
+  const middleY = parseFloat(item.style.top) + h / 2;
+  const a = (Number(item.dataset.angle || 0) * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => [middleX + x * cos - y * sin, middleY + x * sin + y * cos]);
+}
+// Is it right off the drawing (not even a little bit on it)?
+function itemOffPage(item) {
+  const area = areaSize();
+  const corners = itemCorners(item);
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  return Math.max(...xs) <= 0 || Math.min(...xs) >= area.w || Math.max(...ys) <= 0 || Math.min(...ys) >= area.h;
+}
+
+// ===== Moving =====
+// Press on an item and move = drag it. For text boxes: press and let go
+// without moving = click into it to type. (If you're already typing in
+// it, the pointer selects text instead of dragging.)
 function addDragging(item) {
   // Stop the browser starting to edit text the moment you press,
-  // because we don't know yet if you want to drag or edit
+  // because we don't know yet if you want to drag or type
   item.addEventListener("mousedown", function (event) {
     const text = item.querySelector(".textInside");
-    if (text === null || document.activeElement !== text) {
-      event.preventDefault();
-    }
+    if (text === null || document.activeElement !== text) event.preventDefault();
   });
 
   item.addEventListener("pointerdown", function (event) {
     if (tool !== "cursor") return;
+    if (event.target.classList && event.target.classList.contains("handle")) return;
     const text = item.querySelector(".textInside"); // null for shapes
     if (text !== null && document.activeElement === text) return; // typing
     event.preventDefault();
-
     // Stop typing in any other text box, and select this item
-    if (document.activeElement.className === "textInside") {
-      document.activeElement.blur();
-    }
+    if (document.activeElement.className === "textInside") document.activeElement.blur();
     // Shift+click: add it to (or take it out of) the selection
     if (event.shiftKey) {
       toggleInSelection(item);
@@ -678,7 +689,6 @@ function addDragging(item) {
     // Locked: it can be selected, but not moved
     if (isLocked(item)) return;
 
-    // Remember where the mouse and items started
     const startMouseX = event.clientX;
     const startMouseY = event.clientY;
     const startLeft = parseFloat(item.style.left);
@@ -687,48 +697,65 @@ function addDragging(item) {
       return { el: other, left: parseFloat(other.style.left), top: parseFloat(other.style.top) };
     });
     let moved = false;
-
-    // Keep getting mouse moves even if the mouse leaves the item
     item.setPointerCapture(event.pointerId);
 
-    function onMove(e) {
-      // How far the mouse moved (in canvas pixels, so it's right at any zoom)
-      // (canvasDelta: right even when the view is turned or flipped)
+    const move = oncePerFrame(function (e) {
+      // How far the pointer moved (in drawing pixels, right at any zoom,
+      // even with the view turned or flipped)
       const { x: dx, y: dy } = canvasDelta(e.clientX - startMouseX, e.clientY - startMouseY);
       // Ignore tiny wobbles, so a click doesn't count as a drag
       if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      if (!moved) for (const one of together) one.el.classList.add("transforming");
       moved = true;
-
-      // Move the item, but keep it inside the drawing
-      const area = areaSize();
-      const maxLeft = Math.max(canvas.width, area.w) - item.offsetWidth;
-      const maxTop = Math.max(canvas.height, area.h) - item.offsetHeight;
       if (together.length > 1) {
         // Several selected: move them all the same amount
         for (const one of together) {
           one.el.style.left = one.left + dx + "px";
           one.el.style.top = one.top + dy + "px";
         }
-        return;
+      } else {
+        // (it can go off the page now: see itemOffPage)
+        const snapped = snapPosition(item, startLeft + dx, startTop + dy, e.altKey);
+        item.style.left = snapped.left + "px";
+        item.style.top = snapped.top + "px";
       }
-      const snapped = snapPosition(
-        item,
-        Math.max(0, Math.min(maxLeft, startLeft + dx)),
-        Math.max(0, Math.min(maxTop, startTop + dy)),
-        e.altKey,
-      );
-      item.style.left = snapped.left + "px";
-      item.style.top = snapped.top + "px";
-    }
+      // Right off the page: it goes faint, and lets you know
+      let off = 0;
+      for (const one of together) {
+        const isOff = itemOffPage(one.el);
+        one.el.classList.toggle("willDelete", isOff);
+        if (isOff) off++;
+      }
+      if (off) showTransformLabel(off === together.length ? "Let go to delete" + (off > 1 ? " them" : "") : "Let go to delete " + off, e.clientX, e.clientY, true);
+      else hideTransformLabel();
+    });
 
     function onUp() {
-      item.removeEventListener("pointermove", onMove);
+      move.flush();
+      item.removeEventListener("pointermove", move);
       item.removeEventListener("pointerup", onUp);
+      item.removeEventListener("pointercancel", onUp);
       hideSnapGuides();
-      if (moved) saveState(); // remember the new place for Undo
-      // A text box that was clicked (not dragged): start editing,
-      // with the typing cursor at the end of the text
-      if (!moved && text !== null) {
+      hideTransformLabel();
+      for (const one of together) one.el.classList.remove("transforming");
+      if (moved) {
+        // Let go right off the page: delete it (Undo brings it back)
+        const gone = together.filter((one) => one.el.classList.contains("willDelete"));
+        for (const one of gone) {
+          one.el.remove();
+          selectedSet.delete(one.el);
+        }
+        if (gone.length) {
+          if (gone.some((one) => one.el === selectedItem)) selectedItem = Array.from(selectedSet).pop() || null;
+          updateAllBorders();
+          document.getElementById("homeHint").textContent = (gone.length === 1 ? "Deleted" : "Deleted " + gone.length) + " (dragged off the page). Undo brings it back.";
+        }
+        saveState(); // remember it for Undo
+        return;
+      }
+      // A text box that was clicked (not dragged): start typing, with the
+      // typing cursor at the end of the text
+      if (text !== null) {
         text.focus();
         const range = document.createRange();
         range.selectNodeContents(text);
@@ -737,9 +764,9 @@ function addDragging(item) {
         window.getSelection().addRange(range);
       }
     }
-
-    item.addEventListener("pointermove", onMove);
+    item.addEventListener("pointermove", move);
     item.addEventListener("pointerup", onUp);
+    item.addEventListener("pointercancel", onUp);
   });
 }
 
@@ -769,8 +796,7 @@ function snapPosition(item, left, top, freely) {
     for (const part of [0, size / 2, size]) {
       for (const target of targets) {
         const gap = target - (start + part);
-        if (Math.abs(gap) <= near && (!found || Math.abs(gap) < Math.abs(found.gap)))
-          found = { gap, line: target };
+        if (Math.abs(gap) <= near && (!found || Math.abs(gap) < Math.abs(found.gap))) found = { gap, line: target };
       }
     }
     return found;
@@ -799,25 +825,25 @@ function hideSnapGuides() {
 }
 
 // ===== Resizing =====
-// Pulling a corner handle makes the item bigger or smaller.
-// The corner on the opposite side stays where it is.
+// Corner handles: bigger or smaller, keeping its shape (shapes: hold
+// Shift to stretch freely; lines always stretch freely). Side handles
+// (shapes): wider or taller. The opposite corner or side stays put.
 //   Text boxes: the text size changes
-//   Shapes: the width and height change (so you can stretch them)
+//   Photos and stickers: they keep their shape
 function addResizing(item, handle, corner) {
   // Don't let pressing a handle start editing or stop your typing
   handle.addEventListener("mousedown", function (event) {
     event.preventDefault();
   });
-
   handle.addEventListener("pointerdown", function (event) {
     if (tool !== "cursor" || isLocked(item)) return;
     event.preventDefault();
     event.stopPropagation(); // don't also start dragging the item
     selectItem(item);
-
+    item.classList.add("transforming");
     const text = item.querySelector(".textInside"); // null for shapes
-
-    // Remember how things were when you started pulling
+    const isImage = item.classList.contains("imageItem");
+    const isLine = item.classList.contains("shapeItem") && isLineShape(item);
     const startMouseX = event.clientX;
     const startMouseY = event.clientY;
     const startSize = Number(item.dataset.size);
@@ -825,88 +851,83 @@ function addResizing(item, handle, corner) {
     const startHeight = item.offsetHeight;
     const startLeft = parseFloat(item.style.left);
     const startTop = parseFloat(item.style.top);
-    const isRight = corner.includes("right");
-    const isBottom = corner.includes("bottom");
-
+    // Which way this handle pulls: -1, 0 (not this way) or 1
+    const sx = corner.includes("right") ? 1 : corner.includes("left") ? -1 : 0;
+    const sy = corner.includes("bottom") ? 1 : corner.includes("top") ? -1 : 0;
+    const onSide = sx === 0 || sy === 0;
     handle.setPointerCapture(event.pointerId);
 
-    // Rotation maths. If the item is rotated, "right" for the item
-    // isn't "right" on the screen, so we use sin and cos to turn
-    // directions between the two.
-    const angle = (Number(item.dataset.angle || 0) * Math.PI) / 180; // in radians
+    // If the item is turned, "right" for the item isn't "right" on the
+    // screen: sin and cos turn directions between the two
+    const angle = (Number(item.dataset.angle || 0) * Math.PI) / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const sx = isRight ? 1 : -1; // which side the pulled corner is on
-    const sy = isBottom ? 1 : -1;
-
-    // Where the opposite corner is on the screen. It must stay there
+    // The point that stays put: the opposite corner (or the middle of the
+    // opposite side), on the drawing
     const startMiddleX = startLeft + startWidth / 2;
     const startMiddleY = startTop + startHeight / 2;
-    const cornerX = (-sx * startWidth) / 2; // opposite corner, from the middle
-    const cornerY = (-sy * startHeight) / 2;
-    const anchorX = startMiddleX + (cornerX * cos - cornerY * sin);
-    const anchorY = startMiddleY + (cornerX * sin + cornerY * cos);
+    const fixX = (-sx * startWidth) / 2;
+    const fixY = (-sy * startHeight) / 2;
+    const anchorX = startMiddleX + (fixX * cos - fixY * sin);
+    const anchorY = startMiddleY + (fixX * sin + fixY * cos);
 
-    function onMove(e) {
-      const { x: screenDx, y: screenDy } = canvasDelta(e.clientX - startMouseX, e.clientY - startMouseY); // in canvas pixels
-      // Turn the mouse movement into the item's own directions
-      let dx = screenDx * cos + screenDy * sin;
-      let dy = -screenDx * sin + screenDy * cos;
-      // Pulling a left or top corner outwards means moving left/up,
-      // so flip those so "outwards" is always positive
-      dx = dx * sx;
-      dy = dy * sy;
-
+    const move = oncePerFrame(function (e) {
+      const { x: screenDx, y: screenDy } = canvasDelta(e.clientX - startMouseX, e.clientY - startMouseY);
+      // The pointer's move in the item's own directions, with "outwards"
+      // always positive
+      const dx = (screenDx * cos + screenDy * sin) * (sx || 0);
+      const dy = (-screenDx * sin + screenDy * cos) * (sy || 0);
+      // How much bigger (1 = the same)
+      const scaleX = (startWidth + dx) / startWidth;
+      const scaleY = (startHeight + dy) / startHeight;
+      const scale = Math.max(sx ? scaleX : 0, sy ? scaleY : 0);
       if (text !== null) {
-        // Text box: how much bigger should it be? (1 = same, 2 = double)
-        const scale = Math.max(
-          (startWidth + dx) / startWidth,
-          (startHeight + dy) / startHeight,
-        );
-        // New text size, kept between 8 and 300
-        const newSize = Math.round(
-          Math.max(8, Math.min(300, startSize * scale)),
-        );
+        // Text box: a new text size, between 8 and 300
+        const newSize = Math.round(Math.max(8, Math.min(300, startSize * scale)));
         item.dataset.size = newSize;
         text.style.fontSize = newSize + "px";
-      } else if (item.classList.contains("imageItem")) {
-        // Photo or sticker: grow both ways by the same amount, so it
-        // keeps its shape (at least 10px across)
-        const scale = Math.max(
-          (startWidth + dx) / startWidth,
-          (startHeight + dy) / startHeight,
-        );
+      } else if (isImage) {
+        // Photo or sticker: grow both ways the same (at least 10 px across)
         const newWidth = Math.max(10, (startWidth - 2) * scale);
         item.style.width = newWidth + "px";
-        item.style.height =
-          (newWidth * (startHeight - 2)) / (startWidth - 2) + "px";
+        item.style.height = (newWidth * (startHeight - 2)) / (startWidth - 2) + "px";
+      } else if (onSide || isLine || e.shiftKey) {
+        // A side (or Shift, or a line): stretch it (at least 10 px)
+        if (sx) item.style.width = Math.max(10, startWidth - 2 + dx) + "px";
+        if (sy) item.style.height = Math.max(10, startHeight - 2 + dy) + "px";
       } else {
-        // Shape: just change the width and height (at least 10px)
-        // (-2 because offsetWidth includes the 1px border on each side)
-        item.style.width = Math.max(10, startWidth - 2 + dx) + "px";
-        item.style.height = Math.max(10, startHeight - 2 + dy) + "px";
+        // A shape's corner: keep its shape
+        const k = Math.max(10 / Math.max(1, startWidth - 2), 10 / Math.max(1, startHeight - 2), scale);
+        item.style.width = (startWidth - 2) * k + "px";
+        item.style.height = (startHeight - 2) * k + "px";
       }
-
-      // Keep the opposite corner still on the screen (even if the
-      // item is rotated): work out where the middle needs to go
+      // Keep the anchor still (even if it's turned): where the middle goes
       const newWidth = item.offsetWidth;
       const newHeight = item.offsetHeight;
-      const x = (-sx * newWidth) / 2; // opposite corner, from the new middle
+      const x = (-sx * newWidth) / 2;
       const y = (-sy * newHeight) / 2;
       const middleX = anchorX - (x * cos - y * sin);
       const middleY = anchorY - (x * sin + y * cos);
       item.style.left = middleX - newWidth / 2 + "px";
       item.style.top = middleY - newHeight / 2 + "px";
       showItemNumbers(); // keep the Size boxes up to date
-    }
-
+      showTransformLabel(
+        text !== null ? "Text " + item.dataset.size : Math.round(newWidth - 2) + " × " + Math.round(newHeight - 2),
+        e.clientX,
+        e.clientY,
+      );
+    });
     function onUp() {
-      handle.removeEventListener("pointermove", onMove);
+      move.flush();
+      hideTransformLabel();
+      item.classList.remove("transforming");
+      handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
       saveState(); // remember the new size for Undo
     }
-
-    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
   });
 }

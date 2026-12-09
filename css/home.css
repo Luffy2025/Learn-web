@@ -266,3 +266,260 @@ html[data-theme="dark"] .challengeCard {
 html[data-theme="dark"] .badgeIcon {
   background: var(--dark-raised);
 }
+
+/* ===== The weekly challenge (weekly.js) ===== */
+.weeklyCard {
+  flex: 2 1 280px;
+  cursor: pointer;
+  font: inherit;
+  background: linear-gradient(110deg, #fff8dc, #f1ecff);
+}
+.weeklyCard:hover {
+  border-color: var(--sr-coral);
+}
+.weeklyCard small:first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.weeklyIcon {
+  color: #e8a400;
+}
+html[data-theme="dark"] .weeklyCard {
+  background: linear-gradient(110deg, #3a3320, #2a2540) !important;
+}
+#weeklyDialog {
+  width: 760px;
+  max-width: 94vw;
+  max-height: 88vh;
+  box-sizing: border-box;
+  padding: 20px;
+}
+#weeklyDialog .weeklyTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#weeklyDialog .weeklyTop > div {
+  flex: 1;
+  min-width: 0;
+}
+#weeklyDialog .weeklyTop small {
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+#weeklyTheme {
+  margin: 2px 0 4px;
+  font-size: 22px;
+}
+#weeklyTheme .ic {
+  color: #e8a400;
+}
+#weeklyWhen {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#weeklyDialog .weeklyClose {
+  border: none;
+  background: none;
+}
+#weeklyDialog .weeklyTabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 10px;
+}
+#weeklyDialog .weeklyTabs button.on {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  border-color: #cbbdf5;
+  font-weight: 600;
+}
+.weeklyEnter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sr-bg);
+}
+.weeklyEnter p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 13px;
+}
+.weeklyGo {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+#weeklyNote {
+  min-height: 1em;
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--sr-muted);
+}
+#weeklyEntries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.weeklyEntry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+}
+.weeklyEntry.mine {
+  border-color: #cbbdf5;
+}
+.weeklyEntry.winner {
+  border: 2px solid #e8a400;
+  box-shadow: 0 6px 20px rgba(232, 164, 0, 0.25);
+}
+.weeklyEntry img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 8px;
+  background: white;
+}
+.weeklyWho {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.weeklyCrown {
+  color: #e8a400;
+  width: 18px;
+  height: 18px;
+}
+.weeklyFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+}
+.weeklyVotes {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.weeklyVote.on {
+  background: #ffe3ec;
+  border-color: #f4a3bf;
+  color: #c2255c;
+}
+.weeklyVote.on .ic {
+  fill: currentColor;
+}
+html[data-theme="dark"] .weeklyEntry {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .weeklyEnter {
+  background: var(--dark-raised);
+}
+
+/* ===== Report (report.js) ===== */
+#reportDialog {
+  width: 420px;
+  max-width: 92vw;
+  box-sizing: border-box;
+  padding: 20px;
+}
+#reportDialog form {
+  margin: 0;
+}
+#reportTitle {
+  margin: 0 0 4px;
+}
+#reportTitle .ic {
+  color: #cc0000;
+}
+#reportDialog .reportWords {
+  margin: 0 0 10px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+#reportQuote {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--sr-line);
+  border-radius: 6px;
+  background: var(--sr-bg);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#reportReasons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: none;
+}
+#reportReasons legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+#reportReasons label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+#reportDialog .reportMore {
+  display: block;
+  font-size: 13px;
+}
+#reportDetails {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--sr-line);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+#reportDialog .reportBlock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+#reportMessage {
+  min-height: 1em;
+  margin: 8px 0 0;
+  color: #b9424d;
+  font-size: 13px;
+}
+#reportDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.reportSend {
+  background: #cc0000;
+  border-color: #cc0000;
+  color: white;
+}
+html[data-theme="dark"] #reportQuote {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] #reportDetails {
+  background: var(--dark-raised);
+  color: var(--sr-text);
+}

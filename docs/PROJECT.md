@@ -4,7 +4,7 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 10 December 2026_
+_Last updated: 11 December 2026_
 
 ## Where we are now
 
@@ -21,6 +21,7 @@ _Last updated: 10 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
+- **Newest (11 December 2026):** a big update. Layers get opacity, blend modes, alpha lock, Duplicate, Merge down and small pictures. A ruler and a reference picture (Tools). A welcome tour and "What's new". Two new games: Finish the Drawing and Pass the Picture. Offline saving. **Report** a message or person, and the **weekly challenge** with voting (update 14). Every screen fits phones and tablets. See [Update: 11 December 2026](#update-11-december-2026). Run `supabase/updates/update-14-reports-weekly.sql`.
 - **Newest (10 December 2026, last):** icons instead of emoji for badges, the streak, the games and Sunrise's own chat messages.
 - **Newest (10 December 2026, later still):** no more plain browser pop-ups. Renaming, naming folders and palettes, comments, nicknames, group descriptions and every "are you sure?" now use Sunrise's own panel (see [Design decisions](#design-decisions)).
 - **Newest (10 December 2026, later):** drag rows in the Layers list to put things in front or behind; several selected items move together. See [Drawing layers and the Layers list](#extra-features-already-built).
@@ -44,15 +45,20 @@ css/                  the look
   base.css            Sunrise colours, buttons, inputs, panels
   studio-theme.css    the "Sunrise Studio" redesign
   chat.css, login.css, apps.css, chat-app.css, games.css, home.css
+  responsive.css      phones, tablets and small laptops (loaded last)
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
+  tour.js             the welcome tour and "What's new"
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
     undo.js           Undo and Redo
     perfect.js        Perfect shapes (hold still: circles, boxes, curves)
     view.js           turning/flipping the view, guides, recent colours, palettes
+    ruler.js          the ruler and the reference picture
+    paper.js          the see-through (or coloured) background, and items' transparency
+    moretools.js      Lasso fill, Clone, Lighten and Darken
     enhance.js        Enhance (make a photo look better)
     curve.js          the Curve tool
     select.js         the Select tool (lasso): lift part of a drawing and move it
@@ -62,7 +68,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     animate.js        animation: frames, onion skin, play, GIF and video
     items.js          text boxes, shapes, handles, dragging, snap guides
     properties.js     the Properties panel and the Cursor/Brush/Eraser tools
-    layers.js         the Layers list
+    layers.js         the Layers list, layer opacity/blend/alpha lock, Duplicate, Merge down
     export.js         Save Picture (PNG, JPG, PDF, SVG)
     photos.js         photos, stickers, Edit photo, filters
     shortcuts.js      keyboard shortcuts (and changing them)
@@ -71,13 +77,17 @@ js/                   what the buttons do (they load in the order in hello.html)
   online/             accounts, saving and everything shared with friends
     server.js         every conversation with Supabase (and the two keys)
     files.js          a drawing's pictures kept as files (saving space)
+    offline.js        offline saving: drawings kept on the device until you're back online
     accounts.js       log in, sign up, Account window
     screens.js        screens, the home page, opening and saving drawings
     chat.js           people, friends and chat (and search, voice messages)
     chatinfo.js       the chat's details panel, group descriptions, the emoji picker
+    report.js         reporting a message or a person
     calls.js          voice and video calls
     fun.js            the daily challenge, drawing streaks and badges
-    games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw)
+    weekly.js         the weekly challenge (post a drawing, vote for friends')
+    games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
+    pass.js           Pass the Picture (a game with friends)
     notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
@@ -104,6 +114,55 @@ docs/                 this file and SETUP-ONLINE.md
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: 11 December 2026
+
+**Layers** (the box under the Layers list, for the layer you're drawing on)
+- **Opacity:** how see-through the layer is (0–100%).
+- **Blend:** Normal, Multiply (good for shadows), Screen (glow) or Overlay. It mixes the layer with what's under it, on screen and in saved pictures (PNG, JPG, PDF, SVG, GIF).
+- **Alpha lock:** paint only on what's already drawn on that layer (shading inside a shape without going over the edge). Marked with a small lock in the list.
+- **Duplicate** (a copy, just above) and **Merge down** (joins it, with its opacity and blend, onto the drawing layer under it).
+- Each drawing layer has a small picture in the list. Undo, saving and drawing together all keep these.
+
+**Ruler and reference picture** (Tools)
+- **Ruler:** a straight edge over the drawing. Start a line on it (or near it) and the line follows it perfectly straight, even if your hand wobbles. Drag its middle to move it, drag an end to turn it or make it longer (hold Shift for steps of 15°). It shows its angle and length. It's never in the picture.
+- **Reference:** pick a picture from your device. It shows in a little window you can move, resize and make see-through. It's only on your screen: never saved or shared.
+- (The grid was already there: Tools → Guides.)
+
+**Welcome tour and What's new** (`js/tour.js`)
+- The first time someone sees the apps page, and the first time they open a drawing, a few bubbles point at the main things (Skip, Back, Next; Escape skips). Each account sees each tour once on each device. Account → **Help** → **Show me around** plays it again.
+- After an update, a small **What's new** window lists what changed (once). To add news: put new lines at the top of `newsItems` in tour.js and change `newsVersion`. Brand-new people get the tour instead.
+
+**New games**
+- **Finish the Drawing** (on your own): a random squiggle appears; turn it into something. Then say what it is and save it to your drawings. "Another squiggle" for a new one.
+- **Pass the Picture** (with friends, `js/online/pass.js`): pick a chat; 2 to 8 players. Everyone writes something; it's passed on: the next one draws it, the next one writes what they think the drawing is, and so on (one step for each player, at least 3). 45 seconds to write, 90 to draw (whatever you have is handed in when the time's up). The end shows how each one changed. If someone leaves, the game carries on without them. It uses the chat's game channel like Draw & Guess (no new database update); the two games never mix.
+
+**Offline saving** (`js/online/offline.js`)
+- If the internet goes, the drawing is kept on the device (the browser's IndexedDB) and the status says "Offline: kept on this device". A note shows at the bottom. When you're back online, it's saved to your account and taken off the device. If Sunrise was closed while offline, it's saved the next time you log in. (If a friend changed the same drawing meanwhile, the offline copy wins.)
+
+**Report** (update 14, `js/online/report.js`)
+- Report a message (hold it down or right-click it → Report), a friend (their ⋮ menu) or a friend request. Pick what's wrong (bullying, rude, spam, pretending to be someone else, something else), add words if you like, and optionally block them too.
+- **Only you (the admin) can read reports:** Supabase → Table Editor → `reports`. Each has who reported, who was reported, a copy of the message (kept even if it's unsent), the reason and the words. Tick `handled` when you've dealt with it. Nobody is told, not even the person reported. Up to 10 reports a day each; the same message only once.
+
+**Weekly challenge** (update 14, `js/online/weekly.js`)
+- Each week (Monday to Sunday) has a theme (the same for everyone). A card on the home page shows it; Tools → **Weekly challenge** in the editor too.
+- **Post** the drawing you're on (a small picture of it is posted; one a week, posting again replaces it), or "Start a drawing for it" from the home page. **Take it out** if you change your mind.
+- **Vote** for your favourite of your friends' drawings: one vote a week (press again to take it back, or vote for another). You can't vote for your own.
+- Only you and your friends see your drawing. **Last week's results** show the drawing with the most votes first, with a crown; its artist gets the **Weekly winner** badge (13 badges now). Older weeks are deleted.
+
+**Every screen size** (`css/responsive.css`)
+- **Phones:** the editor's top buttons become icons and each options row is one line you can scroll sideways. The Properties and Layers panel slides in from the layers button (×  to close), so the drawing gets the whole width. The Chat app shows the list of chats, then the open chat full screen with a **Back** button; its details slide over the chat. On the Draw home page your drawings come first, then the chat.
+- **Tablets:** the chat details slide over the chat (they sit beside it on big screens). The editor hides its small logo to keep the buttons on fewer lines.
+- Pop-up windows never go off the screen (they scroll inside).
+
+**Later the same day: see-through, dragging off the page, smoother handles, more tools**
+- **See-through background:** Home row → **Background**: White, **See-through** (a checkerboard shows where nothing is drawn; PNG, WebP and SVG pictures have no background there) or any **Colour**. JPG and PDF get white behind (they can't be see-through); the home-page picture too. Saved with the drawing; Undo and drawing together keep it (`js/editor/paper.js`).
+- **Transparency for items:** select a photo, sticker, shape or text box (or several): Properties → **Transparency** (0–100%). Only the item fades, not its selection box. Saved pictures (and SVG) keep it.
+- **Drag off the page to delete:** items can now go past the edge of the page. Drag one right off (not even a corner left on the page): it goes faint with a red outline and "Let go to delete". Let go and it's deleted (Undo brings it back). Partly on the page: it stays. Works for several selected at once.
+- **Moving, resizing and turning, like Canva** (`js/editor/items.js`): round corner handles that stay the same size on the screen at any zoom; corners keep the shape (hold Shift to stretch a shape freely); pill-shaped **side handles** stretch a shape wider or taller; the round **turn handle** is under the item and clicks to 0°, 45°, 90°… when it's close (Shift: steps of 15°). A dark label shows the size or angle. While you move, resize or turn, the handles hide (just the purple outline), and the screen updates once per frame, so it's smooth. Pointing at an item shows a faint outline.
+- **New tools** (Home row, `js/editor/moretools.js`): **Lasso fill** (K: draw round an area, let go and it's filled with the colour), **Clone** (C: Alt+click, or "Pick where to copy from" on touch screens, then paint to copy that part; a + shows where it copies from), **Lighten** (O) and **Darken** (D) (brush over what's drawn for highlights and shadows; only on what's drawn on that layer). They all respect alpha lock, Undo and drawing together.
+
+**Fixed:** a test of Draw & Guess sometimes failed (it read the game from the player who had just left). It was the test, not Sunrise.
 
 ## The apps page
 
@@ -532,7 +591,7 @@ These aren't on the must-have list.
 - Streaks and badges: only you can see your drawing days and badges. Days can only be added for today (through a server function), and the messages-sent count is kept by the server.
 - Games: Draw & Guess uses a private live channel for the chat ("game:<chat>"): only people in that chat can join, listen or send. Nothing about a game is kept on the server.
 - Drawing files: only people who can edit a drawing can see, add or delete its files. Someone invited (who hasn't said yes yet) can only see its small picture, for their Inbox. A drawing's files can be up to 100 MB, and each file up to 15 MB (photos, PNG, WebP or GIF only).
-- These rules were tested on a real Postgres database (267 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
+- These rules were tested on a real Postgres database (310 checks, all passing, including reports and the weekly challenge), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
 
 ## Saved for version 2
 

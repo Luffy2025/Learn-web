@@ -31,6 +31,7 @@ function showScreen(name) {
     const list = document.getElementById("messageList");
     list.scrollTop = list.scrollHeight; // show the newest messages
   }
+  if (typeof maybeShowTour === "function") maybeShowTour(name); // (the welcome tour, tour.js)
 }
 
 // ===== Home page =====
@@ -463,6 +464,7 @@ function resetEditor() {
   for (const item of document.querySelectorAll(".canvasItem"))
     item.remove();
   resetLayers(); // one empty drawing layer
+  setPaper("white"); // (a white background, until a saved drawing says otherwise)
   lineEnds.length = 0;
   hideDot();
   undoHistory.length = 0;
@@ -535,9 +537,19 @@ async function saveToServer() {
       return;
     }
     drawing.savedPictures = pictureNames;
+    dropDraft(drawing.id); // (saved: no need to keep it on the device, offline.js)
     if (currentDrawing === drawing) setSaveStatus("Saved");
     maybeSaveVersion(drawing); // every 50 changes, a version for the history
   } catch (problem) {
+    // No internet: keep it on this device, and save it when you're back (offline.js)
+    if (isOfflineProblem(problem)) {
+      const kept = await keepDraft(drawing, changes, pictures);
+      if (currentDrawing !== drawing) return;
+      setSaveStatus(kept ? "Offline: kept on this device. It saves when you're back online." : "Not saved yet: no internet. Trying again soon…", true);
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(saveNow, 10000);
+      return;
+    }
     if (currentDrawing !== drawing) return;
     // Your drawing space is full: say so (and try again in a minute, in
     // case you've deleted something)

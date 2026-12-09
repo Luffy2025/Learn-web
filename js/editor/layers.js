@@ -55,6 +55,124 @@ function setLayerHidden(layer, hidden) {
   layer.dataset.hidden = hidden ? "yes" : "";
   layer.style.display = hidden ? "none" : "";
 }
+// ----- How a layer looks: opacity, blend mode, alpha lock -----
+// Kept on the layer (data-opacity, data-blend, data-alpha-lock), shown on
+// screen with CSS, and used the same way when the picture is made
+const blendModes = ["normal", "multiply", "screen", "overlay"];
+function layerLook(layer) {
+  const opacity = Number(layer.dataset.opacity);
+  return {
+    opacity: layer.dataset.opacity && opacity >= 0 && opacity <= 100 ? opacity : 100,
+    blend: blendModes.includes(layer.dataset.blend) ? layer.dataset.blend : "normal",
+    alphaLock: layer.dataset.alphaLock === "yes",
+  };
+}
+function setLayerLook(layer, look) {
+  look = look || {};
+  const opacity = Math.max(0, Math.min(100, Math.round(Number(look.opacity === undefined ? 100 : look.opacity)) || 0));
+  const blend = blendModes.includes(look.blend) ? look.blend : "normal";
+  layer.dataset.opacity = opacity === 100 ? "" : String(opacity);
+  layer.dataset.blend = blend === "normal" ? "" : blend;
+  layer.dataset.alphaLock = look.alphaLock ? "yes" : "";
+  layer.style.opacity = opacity === 100 ? "" : String(opacity / 100);
+  layer.style.mixBlendMode = blend === "normal" ? "" : blend;
+}
+// Draw a layer (or a picture of it) with its look onto a picture
+function drawLayerWithLook(p, source, layer, ...where) {
+  const look = layerLook(layer);
+  p.save();
+  p.globalAlpha *= look.opacity / 100;
+  p.globalCompositeOperation = look.blend === "normal" ? "source-over" : look.blend;
+  p.drawImage(source, ...(where.length ? where : [0, 0]));
+  p.restore();
+}
+
+// The settings box under the Layers list (for the layer you're drawing on)
+function showLayerSettings() {
+  const box = document.getElementById("layerSettings");
+  if (!box || !canvas || !canvas.classList || !canvas.classList.contains("drawLayer")) return;
+  const look = layerLook(canvas);
+  document.getElementById("layerOpacity").value = look.opacity;
+  document.getElementById("layerOpacityShow").textContent = look.opacity + "%";
+  document.getElementById("layerBlend").value = look.blend;
+  document.getElementById("layerAlphaLock").checked = look.alphaLock;
+  document.getElementById("mergeDownButton").disabled = !layerBelow(canvas);
+}
+function changeLayerLook(change, done) {
+  const layer = canvas;
+  if (!layer || !layer.classList.contains("drawLayer")) return;
+  setLayerLook(layer, Object.assign(layerLook(layer), change));
+  showLayerSettings();
+  if (done) {
+    saveState(); // for Undo (and friends drawing with you)
+    showLayers();
+  }
+}
+document.getElementById("layerOpacity").addEventListener("input", function () {
+  changeLayerLook({ opacity: Number(this.value) }, false);
+});
+document.getElementById("layerOpacity").addEventListener("change", function () {
+  changeLayerLook({ opacity: Number(this.value) }, true);
+});
+document.getElementById("layerBlend").addEventListener("change", function () {
+  changeLayerLook({ blend: this.value }, true);
+});
+document.getElementById("layerAlphaLock").addEventListener("change", function () {
+  changeLayerLook({ alphaLock: this.checked }, true);
+});
+
+// The drawing layer just under this one (or null)
+function layerBelow(layer) {
+  const layers = drawLayers();
+  const i = layers.indexOf(layer);
+  return i > 0 ? layers[i - 1] : null;
+}
+// Duplicate: a copy of the layer you're drawing on, just above it
+function duplicateDrawingLayer() {
+  const from = canvas;
+  if (!from || !from.classList.contains("drawLayer")) return;
+  const copy = makeLayerCanvas(null, (from.dataset.name + " copy").slice(0, 30), from.width, from.height);
+  copy.getContext("2d").drawImage(from, 0, 0);
+  setLayerLook(copy, layerLook(from));
+  setLayerHidden(copy, from.dataset.hidden === "yes");
+  from.after(copy);
+  setActiveLayer(copy);
+  saveState();
+  showLayers();
+}
+// Merge down: put this layer (with its opacity and blend) onto the one
+// under it, then remove it
+function mergeLayerDown() {
+  const top = canvas;
+  const under = top && layerBelow(top);
+  if (!under) return;
+  if (top.dataset.hidden !== "yes") drawLayerWithLook(under.getContext("2d"), top, top);
+  layerChanged(under);
+  top.remove();
+  layerPictures.delete(top.dataset.id);
+  setActiveLayer(under);
+  saveState();
+  showLayers();
+}
+
+// A small picture of a layer, for the Layers list
+function layerThumbnail(layer) {
+  const thumb = document.createElement("canvas");
+  const h = 22;
+  const w = Math.max(14, Math.min(40, Math.round((h * layer.width) / Math.max(1, layer.height))));
+  thumb.width = w * 2;
+  thumb.height = h * 2;
+  thumb.className = "layerThumb";
+  thumb.style.width = w + "px";
+  thumb.style.height = h + "px";
+  try {
+    thumb.getContext("2d").drawImage(layer, 0, 0, thumb.width, thumb.height);
+  } catch (problem) {
+    // (a picture that isn't ready yet: the thumbnail stays empty)
+  }
+  return thumb;
+}
+
 // Back to one empty drawing layer (a new drawing, or Clear)
 function resetLayers() {
   const w = canvas.width;
@@ -161,13 +279,15 @@ function showLayers() {
     row.style.touchAction = "none"; // so dragging on a tablet moves the row, not the page
     startRowDrag(row, el);
     const name = document.createElement("span");
-    setIconLabel(name, stackIcon(el), stackLabel(el)); // (the name is text, never HTML)
+    setIconLabel(name, isLayer ? null : stackIcon(el), stackLabel(el)); // (the name is text, never HTML)
+    if (isLayer) row.appendChild(layerThumbnail(el));
     name.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap";
     row.appendChild(name);
     // Locked / grouped: shown after the name (so a long name can't hide them)
     for (const [on, iconName, words] of [
       [el.dataset.locked === "yes", "lock", "Locked"],
       [el.dataset.group, "group", "Grouped"],
+      [isLayer && el.dataset.alphaLock === "yes", "lock-keyhole", "Alpha lock"],
     ])
       if (on) {
         const mark = iconElement(iconName);
@@ -220,6 +340,7 @@ function showLayers() {
     });
     list.appendChild(row);
   }
+  showLayerSettings();
 }
 
 // ----- Dragging rows in the Layers list -----
@@ -343,6 +464,7 @@ function showLayer() {
 }
 
 function updatePropertiesPanel() {
+  showItemOpacity(); // (paper.js)
   const isText =
     selectedItem !== null && selectedItem.classList.contains("textItem");
   const isShape =

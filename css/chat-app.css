@@ -151,9 +151,20 @@
   border-left: 1px solid var(--sr-line);
   background: white;
 }
-@media (min-width: 1100px) {
-  #chatAppBody #chatInfoButton {
-    display: inline-flex;
+#chatAppBody #chatInfoButton {
+  display: inline-flex;
+}
+/* Smaller screens: the details slide over the right of the chat */
+@media (max-width: 1099px) {
+  #chatAppBody #chatInfo {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 100%);
+    box-sizing: border-box;
+    box-shadow: -12px 0 40px rgba(30, 20, 70, 0.18);
   }
 }
 .infoClose {
@@ -285,48 +296,72 @@
     font-size: 11px;
   }
 }
-/* Phones: just the pictures in the list */
+/* Phones: one thing at a time. The list of chats fills the screen; open
+   a chat and it fills the screen, with a Back button (chat.js) */
+#chatPanel .chatBack {
+  display: none;
+}
 @media (max-width: 700px) {
   #chatAppBody #chatPanel {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   #chatAppBody #chatTabs {
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px;
+    padding: 8px 8px 4px 8px;
+    gap: 6px;
+    border-right: none;
   }
   #chatAppBody .chatTab {
-    flex: 1 1 40%;
     padding: 6px 2px;
+    border-radius: 12px;
   }
-  #chatAppBody .chatTab .tabWords,
-  #chatAppBody .listTop b,
-  #chatAppBody .filterBox,
-  #chatAppBody #chatCount,
-  #chatAppBody .chatRowWords,
-  #chatAppBody .chatRow .dotsButton {
-    display: none;
+  #chatAppBody .chatTab .ic {
+    width: 20px;
+    height: 20px;
   }
-  #chatAppBody .chatRow {
-    justify-content: center;
-    margin: 2px 4px;
-    padding: 6px 0;
-  }
-  #chatAppBody .listTop {
-    justify-content: center;
-    padding: 6px 0;
-  }
+  #chatAppBody #chatListBox,
   #chatAppBody #friendsView,
   #chatAppBody #searchView {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    border-right: none;
+  }
+  /* No chat open: just the list */
+  #chatAppBody #chatPanel:not(.chatIsOpen) #chatMain {
+    display: none !important;
+  }
+  /* A chat open: just the chat */
+  #chatAppBody #chatPanel.chatIsOpen #chatTabs,
+  #chatAppBody #chatPanel.chatIsOpen #chatListBox {
+    display: none !important;
+  }
+  #chatAppBody #chatMain {
+    grid-column: 1;
+  }
+  #chatAppBody #chatPanel .chatBack {
+    display: inline-flex;
+    flex-shrink: 0;
   }
   #chatAppBody #chatHeader {
+    gap: 8px;
     padding: 8px 10px;
+  }
+  #chatAppBody .chatHeaderActions {
+    gap: 4px;
+  }
+  #chatAppBody .chatHeaderActions .roundButton {
+    width: 36px;
+    height: 36px;
   }
   #chatAppBody #messageList {
     padding: 6px 10px;
   }
   #chatAppBody #messageForm {
     margin: 4px 6px 8px 6px;
+  }
+  #chatAppBody .composeBar {
+    margin: 0 8px;
+  }
+  /* The details panel covers the whole chat */
+  #chatAppBody #chatInfo {
+    width: 100%;
   }
 }

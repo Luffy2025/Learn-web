@@ -299,3 +299,418 @@ dialog::backdrop {
   background: #cc0000;
   border-color: #cc0000;
 }
+
+/* The Layers list: small pictures of drawing layers */
+.layerThumb {
+  flex-shrink: 0;
+  margin-right: 5px;
+  border: 1px solid var(--sr-line);
+  border-radius: 4px;
+  /* a checkerboard behind, so see-through parts show */
+  background: repeating-conic-gradient(#e9e7f0 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+/* The settings for the layer you're drawing on */
+#layerSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--sr-bg);
+  font-size: 12px;
+}
+#layerSettings label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#layerSettings label > span:first-child {
+  width: 46px;
+  flex-shrink: 0;
+  color: var(--sr-muted);
+}
+#layerSettings input[type="range"] {
+  flex: 1;
+  min-width: 40px;
+}
+#layerSettings select {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+#layerOpacityShow {
+  width: 34px;
+  text-align: right;
+}
+#layerSettings .lockRow span {
+  color: var(--sr-text);
+}
+#layerSettings .layerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#layerSettings .layerActions button {
+  flex: 1;
+  font-size: 12px;
+  padding: 4px 6px;
+  min-height: 28px;
+}
+html[data-theme="dark"] #layerSettings {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .layerThumb {
+  background: repeating-conic-gradient(#3a3850 0% 25%, #4a4862 0% 50%) 0 0 / 8px 8px;
+}
+
+/* The ruler (ruler.js) */
+#rulerLayer .rulerBody {
+  fill: rgba(255, 255, 255, 0.72);
+  stroke: rgba(96, 70, 189, 0.55);
+  stroke-width: inherit;
+  pointer-events: all;
+  cursor: move;
+}
+#rulerLayer .rulerTicks line {
+  stroke: rgba(60, 50, 110, 0.7);
+}
+#rulerLayer .rulerEdge {
+  stroke: #6046bd;
+}
+#rulerLayer .rulerAngle {
+  fill: #4a3a8f;
+  text-anchor: middle;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+#rulerLayer .rulerEnd {
+  fill: white;
+  stroke: #6046bd;
+  pointer-events: all;
+  cursor: grab;
+}
+#rulerButton.on {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  border-color: #cbbdf5;
+}
+
+/* The reference image window (ruler.js) */
+#referenceBox {
+  position: fixed;
+  z-index: 60;
+  top: 140px;
+  right: 24px;
+  width: 260px;
+  min-width: 140px;
+  max-width: 90vw;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--sr-shadow-big);
+}
+#referenceBox .referenceTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border-bottom: 1px solid var(--sr-line);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+#referenceBox .referenceSee {
+  flex: 1;
+  min-width: 40px;
+}
+#referenceBox .referenceClose {
+  min-height: 26px;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+}
+#referenceBox img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  background: repeating-conic-gradient(#f1eff6 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
+}
+html[data-theme="dark"] #referenceBox {
+  background: var(--dark-panel);
+}
+
+/* The welcome tour (tour.js): a spotlight and a bubble */
+#tourSpot {
+  position: fixed;
+  z-index: 900;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(28, 20, 60, 0.55);
+  outline: 2px solid #ffd166;
+  pointer-events: none;
+  transition: all 0.25s ease;
+}
+#tourBubble {
+  position: fixed;
+  z-index: 901;
+  box-sizing: border-box;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+  background: white;
+  color: var(--sr-text);
+  box-shadow: 0 18px 50px rgba(20, 10, 60, 0.35);
+  transition: left 0.25s ease, top 0.25s ease;
+}
+#tourBubble small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+#tourBubble b {
+  font-size: 16px;
+}
+#tourBubble p {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#tourBubble .tourButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+#tourBubble .tourSkip {
+  margin-right: auto;
+  border: none;
+  background: none;
+  color: var(--sr-muted);
+}
+#tourBubble .tourNext {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+html[data-theme="dark"] #tourBubble {
+  background: var(--dark-panel);
+}
+
+/* What's new (tour.js) */
+#newsDialog {
+  width: 440px;
+  max-width: 92vw;
+  box-sizing: border-box;
+  padding: 20px;
+}
+#newsDialog h3 {
+  margin: 0 0 10px;
+}
+#newsDialog .newsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#newsDialog .newsList li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#newsDialog .newsList .ic {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--sr-coral);
+}
+#newsDialog .newsButtons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+#newsDialog .newsOk {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+
+/* "You're offline" (offline.js) */
+#offlineNote {
+  position: fixed;
+  z-index: 800;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #2a2340;
+  color: white;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(20, 10, 60, 0.3);
+  pointer-events: none;
+}
+
+/* See-through things (paper.js) */
+#stage.seeThroughPaper {
+  background: repeating-conic-gradient(#e7e5ee 0% 25%, #ffffff 0% 50%) 0 0 / 24px 24px !important;
+}
+/* An item's own transparency: only the item fades, not its selection box */
+.canvasItem > :not(.handle) {
+  opacity: var(--item-opacity, 1);
+}
+
+/* ===== Selected items: Canva-style handles (items.js) =====
+   --iz = 1 / zoom (set on the stage), so these stay the same size on
+   the screen at any zoom */
+.canvasItem.isSelected {
+  outline: calc(2px * var(--iz, 1)) solid #8b3dff;
+  outline-offset: calc(1px * var(--iz, 1));
+}
+#stage .canvasItem:not(.isSelected):hover {
+  outline: calc(1.5px * var(--iz, 1)) solid rgba(139, 61, 255, 0.55);
+  outline-offset: calc(1px * var(--iz, 1));
+}
+.canvasItem .handle {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  background: white;
+  border: calc(1px * var(--iz, 1)) solid rgba(40, 30, 80, 0.18);
+  box-shadow: 0 calc(1px * var(--iz, 1)) calc(4px * var(--iz, 1)) rgba(30, 20, 70, 0.3);
+  transition: transform 0.12s ease;
+}
+.canvasItem .handle:hover {
+  transform: scale(1.2);
+}
+/* Corners: round */
+.canvasItem .cornerHandle {
+  --h: calc(var(--hs, 12px) * var(--iz, 1));
+  width: var(--h);
+  height: var(--h);
+  border-radius: 50%;
+}
+.canvasItem .cornerHandle.top-left { left: calc(var(--h) / -2); top: calc(var(--h) / -2); }
+.canvasItem .cornerHandle.top-right { right: calc(var(--h) / -2); top: calc(var(--h) / -2); }
+.canvasItem .cornerHandle.bottom-left { left: calc(var(--h) / -2); bottom: calc(var(--h) / -2); }
+.canvasItem .cornerHandle.bottom-right { right: calc(var(--h) / -2); bottom: calc(var(--h) / -2); }
+/* Sides: little pills in the middle of each side */
+.canvasItem .sideHandle {
+  --long: calc(var(--hs, 12px) * 1.6 * var(--iz, 1));
+  --short: calc(var(--hs, 12px) * 0.55 * var(--iz, 1));
+  border-radius: 999px;
+}
+.canvasItem .sideHandle.top,
+.canvasItem .sideHandle.bottom {
+  width: var(--long);
+  height: var(--short);
+  left: calc(50% - var(--long) / 2);
+}
+.canvasItem .sideHandle.top { top: calc(var(--short) / -2); }
+.canvasItem .sideHandle.bottom { bottom: calc(var(--short) / -2); }
+.canvasItem .sideHandle.left,
+.canvasItem .sideHandle.right {
+  width: var(--short);
+  height: var(--long);
+  top: calc(50% - var(--long) / 2);
+}
+.canvasItem .sideHandle.left { left: calc(var(--short) / -2); }
+.canvasItem .sideHandle.right { right: calc(var(--short) / -2); }
+/* Turning: a round button under the item */
+.canvasItem .rotateHandle {
+  --r: calc(var(--hs, 12px) * 2.2 * var(--iz, 1));
+  width: var(--r);
+  height: var(--r);
+  left: calc(50% - var(--r) / 2);
+  bottom: calc(var(--r) * -1 - 14px * var(--iz, 1));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3b2a7a;
+  cursor: grab;
+}
+.canvasItem .rotateHandle:active {
+  cursor: grabbing;
+}
+.canvasItem .rotateHandle .ic {
+  width: 58%;
+  height: 58%;
+  pointer-events: none;
+}
+.canvasItem .rotateHandle[style*="display: none"],
+.canvasItem .handle[style*="display: none"] {
+  display: none !important;
+}
+/* Bigger handles for fingers */
+@media (pointer: coarse) {
+  #stage {
+    --hs: 20px;
+  }
+}
+/* While moving, resizing or turning: just the outline (no handles), and
+   no slow animations */
+.canvasItem.transforming .handle {
+  visibility: hidden;
+}
+.canvasItem.transforming {
+  transition: none !important;
+}
+/* Dragged right off the page: it'll be deleted when you let go */
+.canvasItem.willDelete {
+  opacity: 0.4;
+  outline: calc(2px * var(--iz, 1)) dashed #e03131 !important;
+}
+/* The size / angle label */
+#transformLabel {
+  position: fixed;
+  z-index: 950;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #1e1b2e;
+  color: white;
+  font: 600 12px system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(20, 10, 60, 0.3);
+}
+#transformLabel.warn {
+  background: #e03131;
+}
+
+/* Clone: where it copies from (moretools.js) */
+#cloneMark {
+  position: absolute;
+  z-index: 6;
+  width: calc(22px * var(--iz, 1));
+  height: calc(22px * var(--iz, 1));
+  margin: calc(-11px * var(--iz, 1)) 0 0 calc(-11px * var(--iz, 1));
+  pointer-events: none;
+  background:
+    linear-gradient(#6046bd, #6046bd) center / 100% calc(2px * var(--iz, 1)) no-repeat,
+    linear-gradient(#6046bd, #6046bd) center / calc(2px * var(--iz, 1)) 100% no-repeat;
+  border-radius: 50%;
+  outline: calc(1.5px * var(--iz, 1)) solid white;
+}
+#clonePickButton.on {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  border-color: #cbbdf5;
+}

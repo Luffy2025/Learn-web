@@ -624,6 +624,12 @@ function setTool(name) {
     name === "smudge" ? "bold" : "normal";
   document.getElementById("blurTool").style.fontWeight =
     name === "blur" ? "bold" : "normal";
+  // (the new tools, moretools.js)
+  for (const [id, toolName] of [["lassoFillTool", "lassofill"], ["cloneTool", "clone"], ["lightenTool", "lighten"], ["darkenTool", "darken"]])
+    document.getElementById(id).style.fontWeight = name === toolName ? "bold" : "normal";
+  document.getElementById("cloneOptions").style.display = name === "clone" ? "inline-flex" : "none";
+  if (name !== "clone") clonePicking = false;
+  showCloneMark(cloneSource ? cloneSource.x : 0, cloneSource ? cloneSource.y : 0);
   // The paint bucket's own options (Gradient) only show when it's picked
   document.getElementById("bucketOptions").style.display = name === "fill" ? "inline-flex" : "none";
   showCurve(); // (the Curve tool's preview and its bar)
@@ -672,7 +678,7 @@ function selectItem(item) {
   // Small screens start with a narrow panel. When you select
   // something, open it up so you can see the Properties
   const panel = document.getElementById("leftPanel");
-  if (item !== null && panel.offsetWidth < 150)
+  if (item !== null && panel.offsetWidth < 150 && window.innerWidth >= 700)
     panel.style.width = "180px";
 }
 

@@ -67,8 +67,10 @@ function layoutStage() {
     stage.style.transform =
       "translate(" + ((zoom - 1) * w) / 2 + "px, " + ((zoom - 1) * h) / 2 + "px) rotate(" + viewAngle + "deg) scale(" + (viewFlip ? -zoom : zoom) + ", " + zoom + ")";
   }
+  stage.style.setProperty("--iz", String(1 / zoom)); // (handles stay the same size on screen, items.js)
   showViewLabel();
   showGuides();
+  if (typeof showRuler === "function") showRuler(); // (ruler.js loads later)
   showFloating(); // (a lifted part's handles stay the same size)
   stageSizer.style.width = left + w * zoom + margin + "px";
   stageSizer.style.height = top + h * zoom + margin + "px";
@@ -369,11 +371,18 @@ if (window.matchMedia("(pointer: coarse)").matches) {
     "linear-gradient(to bottom, transparent 8px, #f3c9b2 8px, #f3c9b2 12px, transparent 12px)";
 }
 
-// Small screens (like phones): start the panels small,
-// so there's more room to draw. You can still drag them bigger
+// Small screens (like phones): start the chat panel small, so there's
+// more room to draw (you can still drag it bigger). The left panel
+// slides in from the side instead (the layers button, responsive.css)
 if (window.innerWidth < 700) {
-  document.getElementById("leftPanel").style.width = "50px";
   document.getElementById("bottomPanel").style.height = "50px";
+}
+// Phones: show or hide the Properties and Layers panel (show = true/false,
+// or leave it out to swap)
+function toggleSidePanel(show) {
+  const open = show === undefined ? !document.body.classList.contains("sidePanelOpen") : show;
+  document.body.classList.toggle("sidePanelOpen", open);
+  document.getElementById("panelButton").classList.toggle("on", open);
 }
 
 // Presses on an item (with the Cursor tool) are the item's, not ours
@@ -434,8 +443,15 @@ stage.addEventListener("pointerdown", function (event) {
     curvePointerDown(event);
     return;
   }
-  // Only draw when the Brush or Eraser tool is picked
-  if (tool !== "brush" && tool !== "eraser" && tool !== "smudge" && tool !== "blur") return;
+  // Lasso fill: draw round an area to fill it (see moretools.js)
+  if (tool === "lassofill") {
+    lassoFillDown(event);
+    return;
+  }
+  // Clone: Alt+click picks where to copy from (see moretools.js)
+  if (tool === "clone" && clonePickSource(event, canvasPoint(event))) return;
+  // Only draw with the tools that work like brushes
+  if (!["brush", "eraser", "smudge", "blur", "lighten", "darken", "clone"].includes(tool)) return;
   // Already drawing with one finger? Ignore a second finger
   if (drawing) return;
   // The picked layer is hidden: drawing on it would be invisible
@@ -456,7 +472,7 @@ stage.addEventListener("pointerdown", function (event) {
   drawingPointer = event.pointerId; // remember which finger/mouse this is
   startGlass(); // (only if the brush is see-through)
   straight = false;
-  const spot = canvasPoint(event);
+  const spot = rulerPoint(canvasPoint(event), true); // (along the ruler, if you start on it)
   startX = spot.x;
   startY = spot.y;
   // Touch screens can't hover, so the blue dot never showed.
@@ -512,7 +528,7 @@ stage.addEventListener("pointermove", function (event) {
   // right where the mouse is). Fewer, slightly longer pieces = much faster
   const tiny = Math.max(1, Number(document.getElementById("brushSize").value) * 0.1);
   list.forEach(function (one, k) {
-    const spot = canvasPoint(one);
+    const spot = rulerPoint(canvasPoint(one), false);
     if (k < list.length - 1 && Math.hypot(spot.x - rawX, spot.y - rawY) < tiny) return;
     moveLineTo(spot, one);
   });
@@ -620,7 +636,10 @@ function startGlass() {
   if (tool === "brush" && brushType() === "highlighter") opacity = opacity * 0.4;
   if (tool === "brush" && brushType() === "watercolour") opacity = opacity * 0.5;
   const glows = tool === "brush" && (brushes[brushType()] || {}).glow;
-  const needsSheet = tool === "brush" && (brushes[brushType()] || {}).glass;
+  // Alpha lock: paint on a sheet, then put it down only where the
+  // layer already has paint ("source-atop")
+  const locked = canvas.dataset.alphaLock === "yes";
+  const needsSheet = (tool === "brush" && (brushes[brushType()] || {}).glass) || locked;
   if (tool !== "brush" || (opacity >= 1 && !needsSheet && !glows)) return;
   const sheet = document.createElement("canvas");
   sheet.width = canvas.width;
@@ -629,7 +648,7 @@ function startGlass() {
     "position: absolute; left: 0; top: 0; pointer-events: none; width: " +
     canvas.width + "px; height: " + canvas.height + "px; opacity: " + opacity;
   canvas.after(sheet); // just above the layer you're drawing on
-  glass = { canvas: sheet, layer: canvas, opacity };
+  glass = { canvas: sheet, layer: canvas, opacity, locked };
   // Glowing brushes: the glow is added once, when you let go (blurring
   // every little piece as you draw is very slow). While you draw, the
   // browser shows it cheaply on the sheet
@@ -650,7 +669,7 @@ function endGlass(keep) {
   if (keep) {
     const layerPen = layer.getContext("2d");
     layerPen.save();
-    layerPen.globalCompositeOperation = "source-over";
+    layerPen.globalCompositeOperation = glass.locked ? "source-atop" : "source-over";
     layerPen.globalAlpha = glass.opacity;
     if (glass.glow) {
       // (the glow is a blurred copy underneath, in the brush colour)
@@ -1000,7 +1019,7 @@ function brushWidth(event) {
   return size;
 }
 function brushType() {
-  if (tool === "smudge" || tool === "blur") return tool; // (tools that work like brushes)
+  if (["smudge", "blur", "lighten", "darken", "clone"].includes(tool)) return tool; // (tools that work like brushes)
   return tool === "eraser" ? "pen" : document.getElementById("brushType").value;
 }
 // What the brushes remember about the line being drawn right now

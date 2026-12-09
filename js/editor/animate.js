@@ -247,14 +247,14 @@ function drawChip(preview, i) {
   p.fillStyle = "white";
   p.fillRect(0, 0, preview.width, preview.height);
   if (i === animAt) {
-    for (const layer of drawLayers()) if (layer.dataset.hidden !== "yes") p.drawImage(layer, 0, 0, preview.width, preview.height);
+    for (const layer of drawLayers()) if (layer.dataset.hidden !== "yes") drawLayerWithLook(p, layer, layer, 0, 0, preview.width, preview.height);
     return;
   }
   const pictures = animFrames[i].pictures;
   framePicturesReady(pictures).then(function () {
     for (const layer of drawLayers()) {
       const picture = pictures[layer.dataset.id];
-      if (picture && layer.dataset.hidden !== "yes") p.drawImage(frameImage(picture), 0, 0, preview.width, preview.height);
+      if (picture && layer.dataset.hidden !== "yes") drawLayerWithLook(p, frameImage(picture), layer, 0, 0, preview.width, preview.height);
     }
   });
 }

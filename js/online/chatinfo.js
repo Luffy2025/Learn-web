@@ -4,12 +4,32 @@
 // ===== Details panel =====
 // Shows the open chat's picture and name, a group's description, who's
 // in it, the photos, videos and voice messages sent in it, and buttons.
-// Only in the Chat app, on a wide screen. The ⓘ button shows or hides it
+// Only in the Chat app. The ⓘ button shows or hides it. On a wide screen
+// it sits beside the chat (and stays open, if you like it open); on
+// smaller screens it slides over the chat until you close it
 let chatInfoOpen = localStorage.getItem("sunrise-chat-info") !== "closed";
+let chatInfoOver = false; // (smaller screens: open over the chat)
 
 function chatInfoFits() {
   const panel = document.getElementById("chatPanel");
-  return panel.parentElement && panel.parentElement.id === "chatAppBody" && window.innerWidth >= 1100;
+  return panel.parentElement && panel.parentElement.id === "chatAppBody";
+}
+function chatInfoWide() {
+  return window.innerWidth >= 1100;
+}
+// Is it showing (on this size of screen)?
+function chatInfoShowing() {
+  return chatInfoWide() ? chatInfoOpen : chatInfoOver;
+}
+// The ⓘ button and ×
+function setChatInfoShowing(show) {
+  if (chatInfoWide()) {
+    chatInfoOpen = show;
+    localStorage.setItem("sunrise-chat-info", show ? "open" : "closed");
+  } else chatInfoOver = show;
+  const button = document.getElementById("chatInfoButton");
+  if (button) button.classList.toggle("on", show);
+  showChatInfo();
 }
 window.addEventListener("resize", function () {
   showChatInfo();
@@ -20,7 +40,7 @@ function showChatInfo() {
   const chat = chats.find(function (c) {
     return c.id === openChatId;
   });
-  const show = Boolean(chat && chatInfoOpen && chatInfoFits() && currentUser);
+  const show = Boolean(chat && chatInfoShowing() && chatInfoFits() && currentUser);
   box.style.display = show ? "flex" : "none";
   if (!show) return;
   box.textContent = "";
@@ -32,11 +52,7 @@ function showChatInfo() {
   close.setAttribute("aria-label", "Hide the details");
   close.appendChild(iconElement("x"));
   close.addEventListener("click", function () {
-    chatInfoOpen = false;
-    localStorage.setItem("sunrise-chat-info", "closed");
-    const button = document.getElementById("chatInfoButton");
-    if (button) button.classList.remove("on");
-    showChatInfo();
+    setChatInfoShowing(false);
   });
   box.appendChild(close);
 

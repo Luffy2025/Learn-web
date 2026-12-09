@@ -486,3 +486,118 @@ html[data-theme="dark"] .gameIcon .ic {
 .feedLine.good .ic {
   color: #2f9e44;
 }
+
+/* ===== Pass the Picture (pass.js) ===== */
+.gameLeft.passLeft {
+  max-width: calc((100vh - 280px) * 4 / 3);
+}
+.passCard {
+  padding: 40px 24px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  text-align: center;
+}
+.passCard h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.passCard p {
+  margin: 0;
+  color: var(--sr-muted);
+}
+.passHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.passHead small {
+  color: var(--sr-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.passHead b {
+  font-size: 18px;
+}
+.passPrompt {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 20px;
+  font-weight: 700;
+}
+.passShow .passPicture {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: var(--sr-shadow);
+}
+.passForm {
+  display: flex;
+  gap: 8px;
+}
+.passForm input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.passAlbum {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.passChain {
+  flex: 0 0 min(260px, 80%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-snap-align: start;
+}
+.passEntry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.passEntry small {
+  color: var(--sr-muted);
+  font-size: 11px;
+}
+.passEntry b {
+  font-size: 15px;
+}
+.passEntry i {
+  color: var(--sr-muted);
+}
+.passEntry .passPicture {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--sr-line);
+}
+.passEntry.write {
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] .passCard,
+html[data-theme="dark"] .passEntry {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .passEntry.write {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .passForm input {
+  background: var(--dark-raised);
+  color: var(--sr-text);
+}

@@ -1,0 +1,190 @@
+/* Every screen size: phones, tablets and small laptops.
+   (Loaded last, so these win. Big screens look the same as before.) */
+
+/* Things only for phones (like the Layers button in the editor) */
+.phoneOnly {
+  display: none !important;
+}
+
+/* Pop-up windows never go off the screen: they scroll inside instead */
+dialog {
+  max-width: calc(100vw - 16px) !important;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Long words and links never push things off the side */
+.bubble,
+.weeklyEntry b,
+.passEntry b,
+#tourBubble p {
+  overflow-wrap: anywhere;
+}
+
+/* ===== Tablets and small laptops: room for the editor's buttons ===== */
+@media (max-width: 1100px) {
+  .studio-top .studio-brand {
+    display: none !important; /* (the Home page button is there) */
+  }
+}
+
+/* ===== Phones: the editor's options rows ===== */
+@media (max-width: 700px) {
+  /* One line you can scroll sideways, so the drawing keeps its room */
+  #homeOptions,
+  #toolsOptions,
+  #insertOptions {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+  #homeOptions > *,
+  #toolsOptions > *,
+  #insertOptions > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* ===== Phones (up to 700 pixels) ===== */
+@media (max-width: 700px) {
+  button.phoneOnly {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* --- The editor's top bar: icons instead of words --- */
+  .studio-top {
+    padding: 6px !important;
+  }
+  .studio-top > div:first-child {
+    gap: 6px !important;
+  }
+  #homePageButton,
+  #undoButton,
+  #redoButton,
+  #deleteButton,
+  #shareDrawingButton,
+  #panelButton {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 6px !important;
+    font-size: 0 !important; /* (only the icon shows) */
+  }
+  #homePageButton .ic,
+  #undoButton .ic,
+  #redoButton .ic,
+  #deleteButton .ic,
+  #shareDrawingButton .ic,
+  #panelButton .ic {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+  #panelButton.on {
+    background: var(--sr-soft);
+    color: var(--sr-deep);
+  }
+  #drawingTitle {
+    width: 120px !important;
+    min-width: 0;
+    font-size: 14px !important;
+  }
+  #saveStatus {
+    font-size: 11px !important;
+  }
+  #homeButton,
+  #insertButton,
+  #toolsButton,
+  #clearButton,
+  #savePictureButton {
+    padding: 6px 9px;
+  }
+  #homeOptions,
+  #toolsOptions,
+  #insertOptions {
+    gap: 8px 12px !important;
+    margin-top: 6px !important;
+    padding-top: 6px !important;
+  }
+
+  /* --- The Properties and Layers panel: slides in from the left --- */
+  #leftPanel {
+    position: fixed !important;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(300px, 86vw) !important;
+    border-radius: 0 18px 18px 0 !important;
+    padding: 14px 12px !important;
+    box-shadow: 0 0 60px rgba(20, 10, 60, 0.35) !important;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    visibility: hidden;
+  }
+  body.sidePanelOpen #leftPanel {
+    transform: none;
+    visibility: visible;
+  }
+  #leftPanel .sidePanelClose {
+    display: inline-flex !important;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+  }
+  #leftSplitter {
+    display: none !important;
+  }
+
+  /* --- The Draw home page: your drawings first, then the chat --- */
+  #homeMain {
+    order: -1;
+  }
+  #homeChat {
+    height: 75vh !important;
+    border-top: 2px solid var(--sr-line);
+    border-bottom: none !important;
+  }
+
+  /* --- Games: a bit less space round the edges --- */
+  .gameMain {
+    gap: 10px;
+  }
+  .gameSide {
+    padding: 14px !important;
+  }
+
+  /* --- Bigger tap targets in lists and menus --- */
+  .popMenu button {
+    min-height: 40px;
+  }
+}
+
+/* ===== Very small phones (up to 380 pixels) ===== */
+@media (max-width: 380px) {
+  #drawingTitle {
+    width: 96px !important;
+  }
+  .studio-top button {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+
+/* ===== Short screens (a phone on its side, or a small laptop) ===== */
+@media (max-height: 520px) {
+  #appsPage h1 {
+    margin-top: 12px !important;
+  }
+  #tourBubble {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+}

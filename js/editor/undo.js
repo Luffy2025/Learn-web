@@ -34,6 +34,7 @@ function makeState() {
         name: layer.dataset.name,
         hidden: layer.dataset.hidden === "yes",
         image: layerPicture(layer),
+        ...lookForState(layer),
       };
     }),
     // JSON.stringify turns the list into text, so we can easily
@@ -50,6 +51,7 @@ function makeState() {
     active: canvas.dataset.id, // the layer you're drawing on
     lineEnds: JSON.stringify(lineEnds),
     page: currentPage, // the page size (null = no page)
+    paper: paperColour, // the background: "white", "transparent" or a colour (paper.js)
     // Animation: the other frames (null = not an animation), see animate.js
     frames: framesForState(),
     frameAt: animAt,
@@ -62,13 +64,30 @@ function makeState() {
 function sameState(a, b) {
   if (!a || !b || a.items !== b.items || !a.layers || !b.layers) return false;
   if (String(a.order) !== String(b.order)) return false;
+  if ((a.paper || "white") !== (b.paper || "white")) return false;
   if (a.layers.length !== b.layers.length || !sameFrames(a, b)) return false;
   return a.layers.every(function (layer, i) {
     const other = b.layers[i];
-    return layer.image === other.image && layer.name === other.name && layer.hidden === other.hidden;
+    return (
+      layer.image === other.image &&
+      layer.name === other.name &&
+      layer.hidden === other.hidden &&
+      (layer.opacity || 100) === (other.opacity || 100) &&
+      (layer.blend || "normal") === (other.blend || "normal") &&
+      !layer.alphaLock === !other.alphaLock
+    );
   });
 }
 
+// A layer's look, for a snapshot (only what isn't the usual, to keep it small)
+function lookForState(layer) {
+  const look = layerLook(layer);
+  const out = {};
+  if (look.opacity !== 100) out.opacity = look.opacity;
+  if (look.blend !== "normal") out.blend = look.blend;
+  if (look.alphaLock) out.alphaLock = true;
+  return out;
+}
 // The drawing layers in a snapshot (old snapshots had just one picture)
 function stateLayers(state) {
   return state.layers || [{ id: "L1", name: "Layer 1", hidden: false, image: state.image }];
@@ -132,6 +151,7 @@ function restoreState(state) {
   const w = canvas.width;
   const h = canvas.height;
   // Take everything off the stage, then build it again
+  setPaper(state.paper || "white");
   selectedItem = null;
   for (const el of stackItems()) el.remove();
   // The drawing layers: make each one, and paint its picture onto it.
@@ -140,6 +160,7 @@ function restoreState(state) {
   for (const data of stateLayers(state)) {
     const layer = makeLayerCanvas(data.id, data.name, w, h);
     setLayerHidden(layer, data.hidden);
+    setLayerLook(layer, data);
     stage.appendChild(layer);
     if (data.image) {
       layerPictures.set(layer.dataset.id, data.image); // it's the same picture
@@ -198,6 +219,7 @@ function itemToData(item) {
     group: item.dataset.group || "", // items grouped together share this
     locked: item.dataset.locked || "", // "yes" = can't be moved or deleted
   };
+  if (itemOpacity(item) !== 100) data.opacity = itemOpacity(item); // (see paper.js)
   if (item.classList.contains("imageItem")) {
     // Only the picture's number is written down, not the picture itself,
     // so Undo snapshots stay small (the pictures live in pictureStore)
@@ -293,6 +315,7 @@ function dataToItem(data) {
   item.dataset.fill2 = data.fill2 || "";
   item.dataset.group = data.group || "";
   item.dataset.locked = data.locked || "";
+  setItemOpacity(item, data.opacity === undefined ? 100 : data.opacity);
   if (data.kind === "shape") item.dataset.outline = data.outline || "on";
   applyLook(item);
   // applyLook keeps the middle still, which can nudge the box,
@@ -329,18 +352,19 @@ document.addEventListener("keydown", function (event) {
 // Only the selected item shows its corner and rotate handles.
 function updateBorder(item) {
   const text = item.querySelector(".textInside");
-  if (document.activeElement === text) {
-    item.style.border = "1px dashed #333";
-  } else if (item === selectedItem || selectedSet.has(item)) {
-    item.style.border = "1px solid #0078d7";
-  } else {
-    item.style.border = "1px dashed transparent";
-  }
+  const picked = item === selectedItem || selectedSet.has(item);
+  // Selected: a purple outline that stays the same thickness at any zoom
+  // (CSS: .isSelected). Typing in it: a dark dashed border
+  item.classList.toggle("isSelected", picked && document.activeElement !== text);
+  item.style.border = document.activeElement === text ? "1px dashed #333" : "1px dashed transparent";
 
   const showHandles =
     item === selectedItem && selectedSet.size <= 1 && tool === "cursor" && !isLocked(item);
+  // Side handles (stretch one way) only for shapes that aren't lines
+  const stretchy = item.classList.contains("shapeItem") && !isLineShape(item);
   for (const handle of item.querySelectorAll(".handle")) {
-    handle.style.display = showHandles ? "block" : "none";
+    const show = showHandles && (!handle.classList.contains("sideHandle") || stretchy);
+    handle.style.display = show ? "" : "none";
   }
 }
 

@@ -10,7 +10,7 @@ async function savePicture() {
   if (document.getElementById("exportDialog").open) return; // already open
   await picturesReady();
   if (document.getElementById("exportDialog").open) return; // opened while we waited
-  exportPicture = makePicture(exportSharpness());
+  exportPicture = makePicture(exportSharpness(), null, true);
   updateExportPreview();
   document.getElementById("exportDialog").showModal();
   document.getElementById("exportButton").focus();
@@ -53,7 +53,7 @@ function exportSharpness() {
 // Picking a different Graphic makes the picture again at that size
 document.getElementById("saveQuality").addEventListener("change", function () {
   if (!document.getElementById("exportDialog").open) return;
-  exportPicture = makePicture(exportSharpness());
+  exportPicture = makePicture(exportSharpness(), null, true);
   updateExportPreview();
 });
 
@@ -133,7 +133,9 @@ function picturesReady() {
 //           3 = Best). Everything is drawn again at that size, so text,
 //           shapes and photos stay crisp
 // (layerFor: for animation frames, what to draw for each layer instead)
-function makePicture(sharp, layerFor) {
+//   seeThrough = keep a see-through background see-through (PNG, WebP,
+//           SVG). Without it, a see-through drawing gets white behind
+function makePicture(sharp, layerFor, seeThrough) {
   sharp = sharp || 1;
   // Only save the drawing's area: the page, or the part of the canvas
   // you can see (the canvas can be bigger than its box, see fitCanvas)
@@ -147,20 +149,26 @@ function makePicture(sharp, layerFor) {
   copyPen.scale(sharp, sharp); // draw everything that many times bigger
   copyPen.imageSmoothingQuality = "high";
   // The drawing is see-through where nothing is drawn (or where it was
-  // erased), so give the saved picture a white background first
-  copyPen.fillStyle = "white";
-  copyPen.fillRect(0, 0, area.w, area.h);
+  // erased), so give the saved picture its background first (the paper's
+  // colour; none for a see-through drawing, see paperColour)
+  const paper = paperColour === "transparent" ? (seeThrough ? null : "white") : paperColour;
+  if (paper) {
+    copyPen.fillStyle = paper;
+    copyPen.fillRect(0, 0, area.w, area.h);
+  }
+  copy.seeThrough = !paper;
 
   // Go through layers and items in order, so ones on top stay on top
   for (const item of stackItems()) {
     if (item.classList.contains("drawLayer")) {
       const source = layerFor ? layerFor(item) : item;
-      if (item.dataset.hidden !== "yes" && source) copyPen.drawImage(source, 0, 0);
+      if (item.dataset.hidden !== "yes" && source) drawLayerWithLook(copyPen, source, item);
       continue;
     }
     // If the item is rotated, rotate the pen the same way around the
     // item's middle. save() and restore() put the pen back after
     copyPen.save();
+    copyPen.globalAlpha = itemOpacity(item) / 100; // (an item's own see-through-ness)
     const middleX = parseFloat(item.style.left) + item.offsetWidth / 2;
     const middleY = parseFloat(item.style.top) + item.offsetHeight / 2;
     copyPen.translate(middleX, middleY);
@@ -205,7 +213,7 @@ const saveFormats = {
   jpg: {
     ending: ".jpg",
     make: function (p) {
-      return dataUrlToBlob(p.toDataURL("image/jpeg", 0.92));
+      return dataUrlToBlob(onWhite(p).toDataURL("image/jpeg", 0.92)); // (JPG can't be see-through)
     },
   },
   webp: {
@@ -218,7 +226,7 @@ const saveFormats = {
     ending: ".pdf",
     make: makePdf,
     preview: function (p) {
-      return p.toDataURL("image/jpeg", 0.92);
+      return onWhite(p).toDataURL("image/jpeg", 0.92);
     },
   },
   svg: { ending: ".svg", make: makeSvg },
@@ -232,7 +240,22 @@ const saveFormats = {
 // file (counted in bytes), so PDF readers can jump straight to it.
 // The page is sized so it prints the same size it looks on screen:
 // screens use 96 dots per inch, PDFs use 72 points per inch.
+// A see-through picture with white behind it (for JPG and PDF)
+function onWhite(picture) {
+  if (!picture.seeThrough) return picture;
+  const out = document.createElement("canvas");
+  out.width = picture.width;
+  out.height = picture.height;
+  out.logicalWidth = picture.logicalWidth;
+  out.logicalHeight = picture.logicalHeight;
+  const p = out.getContext("2d");
+  p.fillStyle = "white";
+  p.fillRect(0, 0, out.width, out.height);
+  p.drawImage(picture, 0, 0);
+  return out;
+}
 function makePdf(picture) {
+  picture = onWhite(picture);
   const jpg = base64ToBytes(
     picture.toDataURL("image/jpeg", 0.92).split(",")[1],
   );
@@ -331,13 +354,19 @@ function makeSvg(picture) {
     " " +
     h +
     '">\n';
-  svg += '<rect width="' + w + '" height="' + h + '" fill="white"/>\n';
+  if (!picture.seeThrough) svg += '<rect width="' + w + '" height="' + h + '" fill="' + (paperColour === "transparent" ? "white" : paperColour) + '"/>\n';
 
   // Layers and items in order, back first
   for (const item of stackItems()) {
     if (item.classList.contains("drawLayer")) {
-      if (item.dataset.hidden !== "yes")
-        svg += '<image href="' + layerAsPicture(item) + '" width="' + w + '" height="' + h + '"/>\n';
+      if (item.dataset.hidden !== "yes") {
+        const look = layerLook(item);
+        svg +=
+          '<image href="' + layerAsPicture(item) + '" width="' + w + '" height="' + h + '"' +
+          (look.opacity !== 100 ? ' opacity="' + look.opacity / 100 + '"' : "") +
+          (look.blend !== "normal" ? ' style="mix-blend-mode: ' + look.blend + '"' : "") +
+          "/>\n";
+      }
       continue;
     }
     // Rotated items spin around their middle, like on screen
@@ -350,7 +379,9 @@ function makeSvg(picture) {
       middleX +
       " " +
       middleY +
-      ')">\n';
+      ')"' +
+      (itemOpacity(item) !== 100 ? ' opacity="' + itemOpacity(item) / 100 + '"' : "") +
+      '>\n';
     if (item.classList.contains("shapeItem")) svg += shapeToSvg(item);
     else if (item.classList.contains("imageItem"))
       svg += imageToSvg(item);

@@ -494,6 +494,7 @@ function friendMenuItems(id) {
       action: function () { toggleMuteFriend(id); },
     },
     { icon: "user-minus", label: "Unfriend", red: true, action: function () { unfriend(id); } },
+    { icon: "flag", label: "Report", red: true, action: function () { openReport(id, null); } },
     { icon: "ban", label: "Block", red: true, action: function () { block(id); } },
   ];
 }
@@ -711,6 +712,16 @@ function friendRow(person) {
         },
         true,
         "ban",
+      ),
+    );
+    row.appendChild(
+      smallButton(
+        "Report",
+        function () {
+          openReport(person.id, null);
+        },
+        true,
+        "flag",
       ),
     );
   } else if (person.state === "friends") {
@@ -982,6 +993,8 @@ function renderChatHeader() {
     return c.id === openChatId;
   });
   const other = chat && !chat.is_group ? otherPerson(chat) : null;
+  // (on phones, the Chat app shows the list or the open chat, not both)
+  document.getElementById("chatPanel").classList.toggle("chatIsOpen", !!chat);
   const isBlocked =
     other &&
     blocked.some(function (b) {
@@ -1032,6 +1045,14 @@ function renderChatHeader() {
     return;
   }
   header.style.color = "";
+  // Back to the list (only shows on phones, in the Chat app)
+  const back = document.createElement("button");
+  back.className = "roundButton chatBack";
+  back.title = "Back to your chats";
+  back.setAttribute("aria-label", "Back to your chats");
+  back.appendChild(iconElement("chevron-left"));
+  back.addEventListener("click", closeOpenChat);
+  header.appendChild(back);
   header.appendChild(chatAvatar(chat, 44));
   // The name, and a line under it: "Group chat · 5 members" or "Online"
   const words = document.createElement("div");
@@ -1071,12 +1092,9 @@ function renderChatHeader() {
   info.title = "Details";
   info.setAttribute("aria-label", "Details");
   info.appendChild(iconElement("info"));
-  info.classList.toggle("on", chatInfoOpen);
+  info.classList.toggle("on", chatInfoShowing());
   info.addEventListener("click", function () {
-    chatInfoOpen = !chatInfoOpen;
-    localStorage.setItem("sunrise-chat-info", chatInfoOpen ? "open" : "closed");
-    info.classList.toggle("on", chatInfoOpen);
-    showChatInfo();
+    setChatInfoShowing(!chatInfoShowing());
   });
   actions.appendChild(info);
   const dots = dotsButton(function () {
@@ -1172,6 +1190,7 @@ async function openChat(chatId) {
     stopEditing();
     stopReplying();
   }
+  if (openChatId !== chatId) chatInfoOver = false; // (a different chat: its details start closed on small screens)
   openChatId = chatId;
   shownMessages = new Set();
   lastShownMessage = null;
@@ -1447,6 +1466,7 @@ function addHoldMenu(bubble, messageId) {
     if (mine && message.body)
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
     if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
+    else items.push({ icon: "flag", label: "Report", red: true, action: function () { openReport(message.sender, message); } });
     showMenu(bubble, items);
     // A row of reactions at the top of the menu
     const row = document.createElement("div");
