@@ -21,6 +21,8 @@ _Last updated: 10 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
+- **Newest (10 December 2026, later still):** no more plain browser pop-ups. Renaming, naming folders and palettes, comments, nicknames, group descriptions and every "are you sure?" now use Sunrise's own panel (see [Design decisions](#design-decisions)).
+- **Newest (10 December 2026, later):** drag rows in the Layers list to put things in front or behind; several selected items move together. See [Drawing layers and the Layers list](#extra-features-already-built).
 - **Newest (10 December 2026):** a 200 MB space limit for each person with a meter, smarter version history, WebP photos, and 24-frame animations (update 13). Before that, the same day: drawings take much less space on the server: their pictures are kept as files (not text in the database), empty layers aren't saved, empty edges are cut off, and a picture that's the same in many versions or animation frames is kept once. See [Saving space](#saving-space). Run `supabase/updates/update-12-drawing-files.sql`, then `update-13-space.sql`.
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
@@ -44,6 +46,7 @@ css/                  the look
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
+  ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
     undo.js           Undo and Redo
@@ -418,6 +421,7 @@ These aren't on the must-have list.
 
 - Everything on the canvas is in **one stack**: drawing layers (✏), photos, stickers, shapes and text. The **Layers** list shows it with the front at the top.
 - **＋ New layer** adds an empty drawing layer above the one you're drawing on. Click a ✏ layer to draw on it (it's highlighted). Each layer has ▲ ▼ (move), 👁 (hide/show), ✏ (rename) and 🗑 (delete, when there's more than one).
+- **Drag to reorder:** drag any row up (in front) or down (behind); a line shows where it will go. **Shift+click** (or Ctrl+click) items in the list to select several, then drag one of them and they all move together, keeping their order. Things selected on the canvas are highlighted in the list too. Undo puts it back. (A tiny wobble still counts as a click.)
 - **Drawing over pictures:** send a photo to the back and your drawing goes over it; move it forward past a drawing layer and it covers that drawing.
 - The eraser only rubs out the layer you're drawing on. Hidden layers aren't in saved pictures. Undo, saving, exporting (PNG, JPG, PDF, SVG…) and drawing together with friends all keep the layers and their order.
 - The white paper is behind every layer. Drawings made before layers open as one layer.
@@ -816,6 +820,15 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 
 ## Design decisions
 
+- **No browser pop-ups.** The browser's own `prompt`, `confirm` and `alert`
+  boxes look plain and out of place, so Sunrise asks with its own panel
+  (`js/ask.js`): `askText` (a box to type in, with the old name ready to
+  change), `askYesNo` ("are you sure?") and `tellUser` (a message with OK).
+  It follows light and dark mode. Enter = OK, Escape or clicking outside =
+  Cancel. For deleting or leaving things the button is red and Cancel is
+  picked first, so pressing Enter by accident is safe. OK is greyed out while
+  a name box is empty. Comments and group descriptions get a bigger box
+  (Ctrl+Enter to post).
 - **The eraser only erases the brush drawing.** Text boxes and shapes are
   separate objects that sit on top of the drawing. To remove one, select it and
   press Delete. This is how most apps with separate objects work, like

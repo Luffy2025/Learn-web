@@ -178,7 +178,7 @@ function showPalettes() {
       setIconLabel(remove, "trash-2");
       remove.title = "Delete this palette";
       remove.addEventListener("click", async function () {
-        if (!confirm('Delete the palette "' + palette.name + '"?')) return;
+        if (!(await askYesNo('Delete the palette "' + palette.name + '"?', { yes: "Delete", danger: true }))) return;
         myPalettes.splice(index, 1);
         await savePalettes();
         showPalettes();
@@ -204,12 +204,12 @@ function showPalettes() {
 async function saveRecentAsPalette() {
   const colours = recentColours();
   if (colours.length < 2) {
-    alert("Draw with a few colours first: your recent colours become the palette.");
+    tellUser("Draw with a few colours first", { words: "Your recent colours become the palette." });
     return;
   }
-  const name = prompt("Name for this palette:", "My colours");
-  if (name === null || !name.trim()) return;
-  myPalettes.unshift({ name: name.trim().slice(0, 30), colours: colours.slice(0, 12) });
+  const name = await askText("Name your palette", { value: "My colours", most: 30, yes: "Save" });
+  if (!name) return;
+  myPalettes.unshift({ name: name.slice(0, 30), colours: colours.slice(0, 12) });
   myPalettes = myPalettes.slice(0, 20);
   await savePalettes();
   showPalettes();

@@ -90,12 +90,12 @@ async function openHistory() {
 }
 // Go back to a version. (It's a normal change: Undo takes it back)
 async function restoreVersion(id) {
-  if (!confirm("Go back to this version? (You can Undo it.)")) return;
+  if (!(await askYesNo("Go back to this version?", { words: "You can Undo it.", yes: "Go back" }))) return;
   let version;
   try {
     version = await unpackDrawing(currentDrawing.id, await Server.getVersion(id));
   } catch (problem) {
-    alert(friendlyError(problem));
+    tellUser("Couldn't open that version", { words: friendlyError(problem) });
     return;
   }
   if (!version) return;

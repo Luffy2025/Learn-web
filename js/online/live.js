@@ -661,8 +661,14 @@ async function addCommentAt(x, y) {
     document.getElementById("insertHint").textContent = "Wait a moment for the drawing to save, then try again.";
     return;
   }
-  const body = prompt("Your comment (friends drawing with you will see it):");
-  if (body === null || body.trim() === "") return;
+  const body = await askText("Add a comment", {
+    words: "Friends drawing with you will see it.",
+    placeholder: "Write your comment…",
+    most: 500,
+    lines: 3,
+    yes: "Post",
+  });
+  if (!body) return;
   try {
     await Server.addComment(currentDrawing.id, Math.round(x), Math.round(y), body.trim().slice(0, 500));
   } catch (problem) {

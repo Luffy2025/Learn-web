@@ -356,6 +356,7 @@ function updateAllBorders() {
   document.getElementById("deleteButton").disabled =
     selectedItem === null;
   updatePropertiesPanel();
+  showLayers(); // the Layers list shows what's selected too
 }
 
 // Quick colour buttons: change the colour picker's value.

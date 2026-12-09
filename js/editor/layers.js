@@ -76,10 +76,15 @@ function addDrawingLayer() {
   if (tool !== "eraser") setTool("brush");
   saveState();
 }
-function deleteDrawingLayer(layer) {
-  const layers = drawLayers();
-  if (layers.length <= 1) return; // there's always at least one
-  if (!confirm('Delete "' + layer.dataset.name + '" and everything drawn on it?')) return;
+async function deleteDrawingLayer(layer) {
+  if (drawLayers().length <= 1) return; // there's always at least one
+  const sure = await askYesNo('Delete "' + layer.dataset.name + '"?', {
+    words: "Everything drawn on it goes too. (You can Undo it.)",
+    yes: "Delete",
+    danger: true,
+  });
+  const layers = drawLayers(); // (look again: things may have changed while asking)
+  if (!sure || layers.length <= 1 || !layer.isConnected) return;
   const index = layers.indexOf(layer);
   layer.remove();
   layerPictures.delete(layer.dataset.id);
@@ -87,10 +92,10 @@ function deleteDrawingLayer(layer) {
   saveState();
   showLayers();
 }
-function renameDrawingLayer(layer) {
-  const name = prompt("Name for this layer:", layer.dataset.name);
-  if (name === null || name.trim() === "") return;
-  layer.dataset.name = name.trim().slice(0, 30);
+async function renameDrawingLayer(layer) {
+  const name = await askText("Rename layer", { value: layer.dataset.name, most: 30, yes: "Rename" });
+  if (!name || !layer.isConnected) return;
+  layer.dataset.name = name.slice(0, 30);
   saveState();
   showLayers();
 }
@@ -146,12 +151,15 @@ function showLayers() {
   for (const el of stack) {
     const isLayer = el.classList.contains("drawLayer");
     const row = document.createElement("div");
-    const picked = isLayer ? el === canvas : el === selectedItem;
+    const picked = isLayer ? el === canvas : selectedSet.has(el);
     row.style.cssText =
       "display: flex; align-items: center; gap: 2px; padding: 2px 4px; margin: 1px 0; border-radius: 6px; cursor: pointer; font-size: 12px;" +
       (picked ? "background: var(--sr-soft); color: var(--sr-deep); font-weight: bold;" : "") +
       (isLayer && el.dataset.hidden === "yes" ? "opacity: 0.5;" : "");
-    row.title = isLayer ? "Draw on this layer" : "Select it";
+    row.title = (isLayer ? "Draw on this layer" : "Select it (Shift+click: add to the selection)") + ". Drag to move it in front or behind";
+    row.dataset.id = el.dataset.id;
+    row.style.touchAction = "none"; // so dragging on a tablet moves the row, not the page
+    startRowDrag(row, el);
     const name = document.createElement("span");
     setIconLabel(name, stackIcon(el), stackLabel(el)); // (the name is text, never HTML)
     name.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap";
@@ -196,8 +204,12 @@ function showLayers() {
           deleteDrawingLayer(el);
         });
     }
-    row.addEventListener("click", function () {
-      if (isLayer) {
+    row.addEventListener("click", function (event) {
+      if (justDraggedRow) return; // the end of a drag isn't a click
+      if (!isLayer && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+        if (tool !== "cursor") setTool("cursor");
+        toggleInSelection(el);
+      } else if (isLayer) {
         setActiveLayer(el);
         if (tool === "cursor") setTool("brush");
       } else {
@@ -209,6 +221,109 @@ function showLayers() {
     list.appendChild(row);
   }
 }
+
+// ----- Dragging rows in the Layers list -----
+// Drag a row up (in front) or down (behind). If it's one of several
+// selected items, they all move together and keep their order.
+let justDraggedRow = false;
+function startRowDrag(row, el) {
+  row.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0 || event.target.closest("button")) return;
+    const list = row.parentElement;
+    const startY = event.clientY;
+    let dragging = false;
+    let line = null;
+    let drop = null; // { el, before }
+    function onMove(e) {
+      if (!dragging) {
+        if (Math.abs(e.clientY - startY) < 6) return;
+        dragging = true;
+        row.style.opacity = "0.5";
+        line = document.createElement("div");
+        line.className = "layerDropLine";
+        line.style.cssText =
+          "height: 3px; margin: -1.5px 4px; border-radius: 2px; background: var(--sr-deep, #e06b2d); pointer-events: none; position: relative; z-index: 1";
+      }
+      // Which row is the pointer over, and its top or bottom half?
+      const rows = Array.from(list.children).filter(function (r) {
+        return r !== line;
+      });
+      let target = rows[rows.length - 1];
+      let before = false;
+      for (const r of rows) {
+        const box = r.getBoundingClientRect();
+        if (e.clientY < box.top + box.height / 2) {
+          target = r;
+          before = true;
+          break;
+        }
+      }
+      if (!target) return;
+      drop = { id: target.dataset.id, before };
+      if (before) list.insertBefore(line, target);
+      else list.appendChild(line);
+      // Scroll the list when dragging near its top or bottom
+      const box = list.getBoundingClientRect();
+      if (e.clientY < box.top + 16) list.scrollTop -= 8;
+      else if (e.clientY > box.bottom - 16) list.scrollTop += 8;
+    }
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (!dragging) return;
+      justDraggedRow = true;
+      setTimeout(function () {
+        justDraggedRow = false;
+      }, 0);
+      if (line) line.remove();
+      row.style.opacity = "";
+      if (drop) dropRows(el, drop.id, drop.before);
+      else showLayers();
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+}
+// Put the dragged thing (or the whole selection) just above (before) or
+// below the row with this id in the Layers list
+function dropRows(el, targetId, before) {
+  const moving =
+    !el.classList.contains("drawLayer") && selectedSet.has(el) && selectedSet.size > 1
+      ? selectedItems()
+      : [el];
+  const list = stackItems().reverse(); // the list's order: front first
+  const target = list.find(function (x) {
+    return x.dataset.id === targetId;
+  });
+  if (!target) return showLayers();
+  const rest = list.filter(function (x) {
+    return !moving.includes(x);
+  });
+  // Dropped on itself: put it next to the nearest row that isn't moving
+  let at;
+  if (!moving.includes(target)) at = rest.indexOf(target) + (before ? 0 : 1);
+  else {
+    const i = list.indexOf(target);
+    const above = list.slice(0, i).filter((x) => !moving.includes(x)).length;
+    at = above;
+  }
+  const inList = moving.slice().reverse(); // front first, like the list
+  rest.splice(at, 0, ...inList);
+  const order = rest.reverse().map(function (x) {
+    return x.dataset.id;
+  });
+  const old = stackItems().map(function (x) {
+    return x.dataset.id;
+  });
+  if (order.join() === old.join()) return showLayers(); // nothing moved
+  putInOrder(order);
+  saveState(); // for Undo (and friends drawing with you)
+  showLayers();
+  showLayer();
+}
+
 // Move the selected item forward (steps > 0) or back (steps < 0).
 // Infinity = all the way to the front, -Infinity = all the way back
 function moveLayer(steps) {

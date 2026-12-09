@@ -237,3 +237,65 @@ dialog::backdrop {
   font-family: inherit;
   font-weight: 600;
 }
+
+/* The Ask panel (ask.js): Sunrise's own boxes instead of the browser's
+   prompt / confirm / alert */
+#askDialog {
+  padding: 22px 22px 18px;
+  width: 380px;
+  max-width: 92vw;
+  box-sizing: border-box;
+}
+#askDialog form {
+  margin: 0;
+}
+#askTitle {
+  margin: 0 0 6px 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+#askWords {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sr-muted);
+}
+#askInput,
+#askArea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  font: inherit;
+}
+#askArea {
+  resize: vertical;
+  min-height: 70px;
+}
+#askCount {
+  font-size: 11px;
+  color: var(--sr-muted);
+  text-align: right;
+  min-height: 14px;
+}
+#askDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+#askYes {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+#askYes:hover:not(:disabled) {
+  background: var(--sr-deep);
+  border-color: var(--sr-deep);
+  color: white;
+}
+#askYes.askDanger,
+#askYes.askDanger:hover:not(:disabled) {
+  background: #cc0000;
+  border-color: #cc0000;
+}

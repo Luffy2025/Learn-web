@@ -152,10 +152,10 @@ function folderMenu(drawing, button) {
   items.push({
     icon: "folder-plus",
     label: "New folder…",
-    action: function () {
-      const name = prompt("Name for the new folder:");
-      if (name === null || !name.trim()) return;
-      moveToFolder(drawing, name.trim().slice(0, 40));
+    action: async function () {
+      const name = await askText("New folder", { placeholder: "Folder name", most: 40, yes: "Create" });
+      if (!name) return;
+      moveToFolder(drawing, name.slice(0, 40));
     },
   });
   if (now) items.push({ icon: "x", label: "Take out of " + now, action: () => moveToFolder(drawing, null) });
@@ -327,10 +327,10 @@ function drawingCard(drawing) {
 }
 
 async function renameDrawing(drawing) {
-  const name = prompt("New name for this drawing:", drawing.title);
-  if (name === null || name.trim() === "") return; // pressed Cancel, or left it empty
+  const name = await askText("Rename drawing", { value: drawing.title, most: 60, yes: "Rename" });
+  if (!name) return; // pressed Cancel
   try {
-    await Server.renameDrawing(drawing.id, name.trim().slice(0, 60));
+    await Server.renameDrawing(drawing.id, name.slice(0, 60));
   } catch (problem) {
     document.getElementById("homeMessage").textContent =
       friendlyError(problem);

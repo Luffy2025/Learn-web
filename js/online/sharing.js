@@ -151,9 +151,11 @@ document
 // Leave a drawing someone shared with you
 async function leaveDrawing(drawingId) {
   if (
-    !confirm(
-      "Leave this drawing? It goes from your drawings. The owner can share it with you again.",
-    )
+    !(await askYesNo("Leave this drawing?", {
+      words: "It goes from your drawings. The owner can share it with you again.",
+      yes: "Leave",
+      danger: true,
+    }))
   )
     return;
   try {

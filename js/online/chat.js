@@ -542,12 +542,13 @@ function isFriend(id) {
   });
 }
 async function editNickname(id) {
-  const typed = prompt(
-    "Your own name for " +
-      nameOf(id) +
-      " (only you see it). Leave it empty to use their real name:",
-    nicknames[id] || "",
-  );
+  const typed = await askText("Nickname for " + nameOf(id), {
+    words: "Only you see it. Leave it empty to use their real name.",
+    value: nicknames[id] || "",
+    most: 30,
+    yes: "Save",
+    allowEmpty: true,
+  });
   if (typed === null) return; // Cancel
   const nickname = typed.trim().slice(0, 30);
   try {
@@ -562,25 +563,25 @@ async function editNickname(id) {
   renderChatList();
   renderChatHeader();
 }
-function unfriend(id) {
+async function unfriend(id) {
   if (
-    confirm(
-      "Unfriend " +
-        nameOf(id) +
-        "? You won't be able to message each other any more.",
-    )
+    await askYesNo("Unfriend " + nameOf(id) + "?", {
+      words: "You won't be able to message each other any more.",
+      yes: "Unfriend",
+      danger: true,
+    })
   )
     friendJob(function () {
       return Server.removeFriend(id);
     });
 }
-function block(id) {
+async function block(id) {
   if (
-    confirm(
-      "Block " +
-        nameOf(id) +
-        "? You stop being friends, and they can't message you or send you friend requests. They won't be told.",
-    )
+    await askYesNo("Block " + nameOf(id) + "?", {
+      words: "You stop being friends, and they can't message you or send you friend requests. They won't be told.",
+      yes: "Block",
+      danger: true,
+    })
   )
     friendJob(function () {
       return Server.blockUser(id);
@@ -1128,11 +1129,11 @@ function closeOpenChat() {
 async function deleteWholeChat(chat) {
   const what = chat.is_group ? "group" : "chat";
   if (
-    !confirm(
-      "Delete this " +
-        what +
-        " and all its messages, photos and videos, for everyone in it? This can't be undone.",
-    )
+    !(await askYesNo("Delete this " + what + "?", {
+      words: "All its messages, photos and videos go, for everyone in it. This can't be undone.",
+      yes: "Delete",
+      danger: true,
+    }))
   )
     return;
   try {
@@ -1149,13 +1150,11 @@ async function deleteWholeChat(chat) {
 async function leaveGroup(chat) {
   const last = chat.members.length === 1;
   if (
-    !confirm(
-      last
-        ? 'You\'re the last one in "' +
-            chat.name +
-            '". Leaving deletes the group and all its messages. Leave?'
-        : 'Leave "' + chat.name + '"?',
-    )
+    !(await askYesNo('Leave "' + chat.name + '"?', {
+      words: last ? "You're the last one in it, so leaving deletes the group and all its messages." : "",
+      yes: "Leave",
+      danger: true,
+    }))
   )
     return;
   try {
@@ -1601,7 +1600,7 @@ const filesOfMessages = {}; // message id → its file's path (for unsending)
 
 // Unsend: delete your message (and its photo or video) for everyone
 async function unsendMessage(message) {
-  if (!confirm("Unsend this message? It disappears for everyone.")) return;
+  if (!(await askYesNo("Unsend this message?", { words: "It disappears for everyone.", yes: "Unsend", danger: true }))) return;
   try {
     if (message.file_path) {
       // (It might already be gone from the server, if everyone has it)

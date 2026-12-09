@@ -326,10 +326,15 @@ document.getElementById("messageForm").addEventListener("submit", closeEmojiPick
 
 // ===== Group description =====
 async function editGroupDescription(chat) {
-  const typed = prompt(
-    'A few words about "' + chat.name + '" (everyone in the group sees it, and can change it). Leave it empty for none:',
-    chat.description || "",
-  );
+  const typed = await askText("About " + chat.name, {
+    words: "Everyone in the group sees this, and can change it. Leave it empty for none.",
+    value: chat.description || "",
+    placeholder: "What's this group for?",
+    most: 300,
+    lines: 3,
+    yes: "Save",
+    allowEmpty: true,
+  });
   if (typed === null) return; // Cancel
   try {
     await Server.setChatDescription(chat.id, typed.trim().slice(0, 300));
@@ -357,12 +362,15 @@ async function startChatDrawing(chat) {
   }
   const others = chat.members.length - 1 - friendIds.length;
   if (
-    !confirm(
-      "Start a new drawing and share it with " +
-        (chat.is_group ? "your friends in " + chat.name : nameOf(friendIds[0])) +
-        "?" +
-        (others > 0 ? " (" + others + " " + (others === 1 ? "person isn't" : "people aren't") + " your friend, so they won't get it.)" : ""),
-    )
+    !(await askYesNo(
+      "Draw together with " + (chat.is_group ? "your friends in " + chat.name : nameOf(friendIds[0])) + "?",
+      {
+        words:
+          "This starts a new drawing and shares it with them." +
+          (others > 0 ? " (" + others + " " + (others === 1 ? "person isn't" : "people aren't") + " your friend, so they won't get it.)" : ""),
+        yes: "Start drawing",
+      },
+    ))
   )
     return;
   const title = (chatTitle(chat) + " drawing").slice(0, 60);
