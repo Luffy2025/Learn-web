@@ -192,14 +192,14 @@ async function refreshInbox() {
   document.getElementById("inboxBox").style.display =
     invites.length > 0 ? "" : "none";
   document.getElementById("inboxBadge").textContent = invites.length || "";
+  await thumbnailAddresses(null, invites); // (the small pictures, see files.js)
   for (const invite of invites) {
     const card = document.createElement("div");
     card.style.cssText =
       "display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; padding: 8px";
     const picture = document.createElement("img");
     picture.alt = "";
-    if (String(invite.thumbnail).startsWith("data:image/"))
-      picture.src = invite.thumbnail;
+    if (safePicture(invite.picture)) picture.src = invite.picture;
     picture.style.cssText =
       "width: 80px; height: 56px; object-fit: contain; background: #eee; border-radius: 4px";
     card.appendChild(picture);

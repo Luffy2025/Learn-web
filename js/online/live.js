@@ -472,7 +472,7 @@ async function fetchMissingPictures() {
   if (!live) return;
   let record;
   try {
-    record = await Server.getDrawing(live.drawingId);
+    record = await loadDrawingRecord(live.drawingId);
   } catch (problem) {
     return;
   }
@@ -495,7 +495,7 @@ async function catchUp() {
   catchingUp = true;
   const drawingId = live.drawingId;
   try {
-    const record = await Server.getDrawing(drawingId);
+    const record = await loadDrawingRecord(drawingId);
     if (!live || live.drawingId !== drawingId) return;
     if (!record) {
       setSaveStatus("This drawing was deleted, or isn't shared with you any more.", true);

@@ -215,7 +215,7 @@ document
         message.textContent =
           "Moving drawing " + (moved + 1) + " of " + drawings.length + "…";
         if (old.state)
-          await Server.addDrawing({
+          await addDrawingPacked({
             id: newDrawingId(),
             title: String(old.title || "Untitled drawing").slice(0, 60),
             state: old.state,

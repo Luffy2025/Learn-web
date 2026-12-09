@@ -56,6 +56,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-9-voice-notifications.sql`: voice messages (up to 2 MB, about 2 minutes), and the list of devices that want notifications. Needs update 8 first. Notifications also need [step 6](#6-notifications-optional).
 - `supabase/updates/update-10-chat-calls-fun.sql`: group descriptions, voice and video calls (the notes the browsers swap to connect), drawing streaks and badges. Needs update 9 first.
 - `supabase/updates/update-11-games.sql`: lets the people in a chat play Draw & Guess together (a private game channel for each chat).
+- `supabase/updates/update-12-drawing-files.sql`: keeps drawings' pictures as files in storage instead of inside the database (much less space). It makes a private storage area called "drawing-files". Old drawings move over by themselves when they're next saved.
 
 ## 3. Connect Sunrise to your project
 
@@ -200,9 +201,7 @@ they muted it).
 
 ## Good to know
 
-- **Free plan limits:** 500 MB of database storage. That's roughly a few
-  hundred drawings with photos. You can see how much you're using on the
-  Supabase dashboard.
+- **Free plan limits:** 500 MB of database and 1 GB of file storage. Since update 12, drawings' pictures are files, so the database stays small and drawings take much less space. You can see how much you're using on the Supabase dashboard (Reports, or Storage). The Pro plan has 8 GB of database and 100 GB of files.
 - **Paused projects:** free projects are paused after a week with nobody
   using them. If Sunrise says it can't reach the server, log in to
   supabase.com and press **Restore project**.

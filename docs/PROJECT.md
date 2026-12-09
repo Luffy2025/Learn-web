@@ -4,7 +4,7 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 9 December 2026_
+_Last updated: 10 December 2026_
 
 ## Where we are now
 
@@ -21,6 +21,7 @@ _Last updated: 9 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
+- **Newest (10 December 2026):** drawings take much less space on the server: their pictures are kept as files (not text in the database), empty layers aren't saved, empty edges are cut off, and a picture that's the same in many versions or animation frames is kept once. See [Saving space](#saving-space). Run `supabase/updates/update-12-drawing-files.sql`.
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
@@ -65,6 +66,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     templates.js      templates
   online/             accounts, saving and everything shared with friends
     server.js         every conversation with Supabase (and the two keys)
+    files.js          a drawing's pictures kept as files (saving space)
     accounts.js       log in, sign up, Account window
     screens.js        screens, the home page, opening and saving drawings
     chat.js           people, friends and chat (and search, voice messages)
@@ -107,11 +109,23 @@ docs/                 this file and SETUP-ONLINE.md
 - Both apps have a **⌂ Apps** button, and their logo ("🎨 Sunrise" or "💬 Sunrise Chat") also goes back to the apps page. Switching is instant (no reload), so chats stay connected.
 - The address remembers which app you're in (`hello.html?app=draw`, `?app=chat` or `?app=games`), so refreshing keeps you there. Logging out (and back in) starts again from the apps page.
 
+## Saving space
+
+(10 December 2026.) A drawing's pictures (each layer, photos and stickers, animation frames, its versions and the small picture for the home page) are kept as **files** in a private storage area ("drawing-files"), in a folder for each drawing, instead of as text inside the database. Only a short name for each one stays in the database. Nothing changes for anyone using Sunrise. (The code is in `js/online/files.js`.)
+
+- **Files, not text:** text in the database is a third bigger, and database space is the expensive kind (Pro: 8 GB database, but 100 GB of files).
+- **Empty layers** aren't saved at all, and the **empty edges** round a drawing are cut off (and put back when it's opened). On a test sketch the layer went from 36,910 bytes (as text) to 4,883 (87% less).
+- **Kept once:** a file is named after what's in it, so a photo that's in the drawing and all 10 versions, or a background that's the same in 20 animation frames, is only stored once. A version now takes about 1,200 characters in the database.
+- **WebP or PNG:** layers are saved as WebP when the browser can do it without changing a single pixel (checked once, when Sunrise starts), otherwise PNG. Chrome and Edge change the soft edges of strokes very slightly in WebP (by up to 2 out of 255, a little more every time it's saved), so they use PNG, which is always exact. (WebP would have been about 30% smaller again.)
+- **Tidying:** when you leave a drawing (at most once an hour), files nothing uses any more (older copies of a layer you changed) are deleted, if they're over 30 minutes old (so a friend drawing with you never loses one they just added). Deleting a drawing, or your account, deletes its files.
+- **Old drawings** move over by themselves the next time they're changed and saved. Old versions stay as they were until newer ones replace them.
+- **Without update 12** (or if something goes wrong with the files), drawings are saved the old way, inside the database, so nothing is ever lost.
+
 ## The Games app
 
 Small drawing games (product owner's choice: drawing games only, no board games). Each game has its own drawing board (800 × 600, always white) with 10 colours (white is a rubber), 3 sizes, Undo and Clear. Your best scores are kept on that device and show on the game cards. (The code is in `js/online/games.js` and `css/games.css`.)
 
-- **🎨 Draw & Guess** (with friends): pick one of your chats; everyone in it who opens Draw & Guess and picks the same chat is in the room (Invite the chat sends a message telling them). Anyone can **Start** (1, 2 or 3 rounds; at least 2 players). Everyone takes turns to draw: the drawer picks one of 3 words (15 seconds, or the first one is picked), then has 80 seconds. The others see the drawing live and blanks for the word (a letter is given away halfway), and type guesses. Wrong guesses and chat show for everyone; a right guess only says who got it (so it doesn't give it away), and the drawer can't type the word. Points: 50 + up to 100 for guessing fast, and 25 to the drawer for each person who guesses. The turn ends when everyone has guessed or the time runs out, then the word is shown. At the end: the scores and 🏆 the winner, and Play again. If the drawer leaves, the turn ends; with only one person left, the game ends.
+- **🎨 Draw & Guess** (with friends): pick one of your chats; everyone in it who opens Draw & Guess and picks the same chat is in the room (Invite the chat sends a message telling them). Anyone can **Start** (1, 2 or 3 rounds; 2 to 10 players: an 11th is told the game is full, so a full game stays inside the free plan's live-message limit). Everyone takes turns to draw: the drawer picks one of 3 words (15 seconds, or the first one is picked), then has 80 seconds. The others see the drawing live and blanks for the word (a letter is given away halfway), and type guesses. Wrong guesses and chat show for everyone; a right guess only says who got it (so it doesn't give it away), and the drawer can't type the word. Points: 50 + up to 100 for guessing fast, and 25 to the drawer for each person who guesses. The turn ends when everyone has guessed or the time runs out, then the word is shown. At the end: the scores and 🏆 the winner, and Play again. If the drawer leaves, the turn ends; with only one person left, the game ends.
 - **⏱️ Speed Sketch**: a prompt (from the daily challenge list) and 30, 60 or 90 seconds. 3, 2, 1, Go! When the time's up (or "I'm done") the board stops. **Save to my drawings** opens it in Draw as a new drawing called "Speed sketch: …" (it counts for your streak).
 - **✏️ Trace It**: a faint shape (12 to choose from: circle, star, heart, spiral, house, lightning, wave, fish, tree, sun, smiley, flower). Trace it, press Done: a score out of 100 (how much of the shape you went over, and how much of your ink was on it), up to 3 stars, and your best for that shape. The shape shows in green on top.
 - **🧠 Memory Draw**: a shape shows for 5 seconds (Easy) or 3 (Hard), then disappears. Draw it from memory, press Done: it's scored like Trace It, but your drawing is first stretched to the shape's size and place (so only the shape matters).
@@ -509,7 +523,8 @@ These aren't on the must-have list.
 - Calls: the browsers swap a few short notes through the database to find each other (never the call itself). Only friends, in their 1-to-1 chat, can send them; only the two people can read them; at most 5 rings a minute; they're deleted after 2 minutes.
 - Streaks and badges: only you can see your drawing days and badges. Days can only be added for today (through a server function), and the messages-sent count is kept by the server.
 - Games: Draw & Guess uses a private live channel for the chat ("game:<chat>"): only people in that chat can join, listen or send. Nothing about a game is kept on the server.
-- These rules were tested on a real Postgres database (252 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
+- Drawing files: only people who can edit a drawing can see, add or delete its files. Someone invited (who hasn't said yes yet) can only see its small picture, for their Inbox. A drawing's files can be up to 100 MB, and each file up to 15 MB (photos, PNG, WebP or GIF only).
+- These rules were tested on a real Postgres database (267 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
 
 ## Saved for version 2
 
@@ -1069,6 +1084,7 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - The chat's new look, calls and badges need update 10 for group descriptions, calls, streaks and badges (until then those parts are hidden or say the server needs updating).
 - Calls are 1-to-1 only (not groups). They connect straight between the two browsers using free "STUN" servers. On some networks (some schools and offices, some phone networks) a direct connection is blocked and the call can't connect (Sunrise says so). Fixing that needs a paid relay ("TURN") server. If Sunrise is closed, a call isn't heard: the "Missed call" message (and its notification) tells you.
 - Changed keyboard shortcuts are kept on that device only (not your account).
-- Draw & Guess needs update 11 (until then it says it can't join). Everyone in the chat who opens the same game is in the same room (one game per chat at a time). Someone who joins in the middle can guess from the next turn, but only draws in the next game. Points are worked out on each device; someone who changes Sunrise's code could cheat (it's a game between friends). Best scores in the Games app are kept on that device.
+- Drawing files: if Sunrise is closed in the middle of deleting a drawing (or an account), some of its files can be left behind in storage (they take space but nobody can see them). Opening a drawing downloads its pictures one file each (it's quick, but a drawing with many layers and frames makes many small downloads).
+- Draw & Guess needs update 11 (until then it says it can't join). Everyone in the chat who opens the same game is in the same room (one game per chat at a time, up to 10 people; the drawing is sent about 7 times a second, so a full game uses about 60 of the free plan's 100 live messages a second). Someone who joins in the middle can guess from the next turn, but only draws in the next game. Points are worked out on each device; someone who changes Sunrise's code could cheat (it's a game between friends). Best scores in the Games app are kept on that device.
 - Badges for an animation, drawing together and calls are noticed when they happen (on that device). Someone could give themselves a badge by changing Sunrise's code; it only affects their own badges.
 - The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.

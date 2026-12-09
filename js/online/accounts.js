@@ -418,6 +418,8 @@ document
       return;
     }
     try {
+      // Your drawings' files first (after this, nobody is allowed to)
+      for (const id of await Server.myOwnDrawingIds().catch(() => [])) await deleteDrawingFiles(id);
       await Server.deleteAccount();
     } catch (problem) {
       setAccountMessage(friendlyError(problem));

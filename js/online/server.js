@@ -238,6 +238,51 @@ const Server = {
     answer(await this.client.from("drawings").delete().eq("id", id));
   },
 
+  // ----- A drawing's pictures, kept as files (update 12, see files.js) -----
+  // "<drawing id>/<name>" in the private "drawing-files" storage
+  async uploadDrawingFile(drawingId, name, file) {
+    const { error } = await this.client.storage
+      .from("drawing-files")
+      .upload(drawingId + "/" + name, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+    // (already there = fine: the same name always means the same picture)
+    if (error && !/exists|duplicate/i.test(String(error.message)) && String(error.statusCode) !== "409") throw error;
+  },
+  // Download one
+  async downloadDrawingFile(drawingId, name) {
+    return answer(await this.client.storage.from("drawing-files").download(drawingId + "/" + name));
+  },
+  // Web addresses (that work for an hour) for some files: path → address
+  async drawingFileAddresses(paths) {
+    if (paths.length === 0) return {};
+    const rows = answer(await this.client.storage.from("drawing-files").createSignedUrls(paths, 3600));
+    const addresses = {};
+    for (const row of rows) if (row.signedUrl && !row.error) addresses[row.path] = row.signedUrl;
+    return addresses;
+  },
+  // All of a drawing's files: [{ name, created_at }]
+  async listDrawingFiles(drawingId) {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const page = answer(await this.client.storage.from("drawing-files").list(drawingId, { limit: 1000, offset: from }));
+      all.push(...page);
+      if (page.length < 1000) return all;
+    }
+  },
+  async removeDrawingFiles(drawingId, names) {
+    for (let i = 0; i < names.length; i += 100)
+      answer(await this.client.storage.from("drawing-files").remove(names.slice(i, i + 100).map((n) => drawingId + "/" + n)));
+  },
+  // A drawing's versions, as saved (to see which files they use)
+  async versionsAsSaved(drawingId) {
+    return answer(await this.client.from("drawing_versions").select("state, pictures, thumbnail").eq("drawing_id", drawingId));
+  },
+  // The drawings you own (when deleting your account)
+  async myOwnDrawingIds() {
+    const user = await this.currentAuthUser();
+    if (!user) return [];
+    return answer(await this.client.from("drawings").select("id").eq("owner", user.id)).map((r) => r.id);
+  },
+
   // ----- Sharing drawings -----
   async shareDrawing(drawingId, friendIds) {
     answer(
@@ -734,11 +779,11 @@ const Server = {
       .on("presence", { event: "sync" }, function () {
         const here = [];
         for (const [id, list] of Object.entries(channel.presenceState()))
-          here.push({ id, name: (list[0] && list[0].name) || "Someone" });
+          here.push({ id, name: (list[0] && list[0].name) || "Someone", at: (list[0] && list[0].at) || 0 });
         handlers.people(here);
       })
       .subscribe(function (status) {
-        if (status === "SUBSCRIBED") channel.track({ name: me.name });
+        if (status === "SUBSCRIBED") channel.track({ name: me.name, at: me.at || Date.now() });
         handlers.status(status);
       });
     return {

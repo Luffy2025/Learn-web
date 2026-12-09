@@ -218,7 +218,7 @@ function makePad(holder) {
     clearInterval(sendTimer);
     sendTimer = setInterval(function () {
       sendNew(false);
-    }, 90);
+    }, 150);
   });
   ink.addEventListener("pointermove", function (event) {
     if (!stroke) return;
@@ -833,6 +833,10 @@ const guessWords = (
   "camera book pencil scissors ladder hammer bucket chair bed lamp door window toothbrush"
 ).split(" ");
 const guessTurnTime = 80;
+// Up to 10 people in a game. (Everyone's drawing is sent to everyone else
+// about 7 times a second: 10 players stays well inside the free plan's
+// 100 live messages a second)
+const mostGuessPlayers = 10;
 let guess = null; // the Draw & Guess game you're in
 
 function openGuessLobby() {
@@ -943,11 +947,18 @@ function joinGuessRoom(chatId) {
     input.value = "";
   });
   try {
-    me.link = Server.joinGame(chatId, { id: currentUser.id, name: currentUser.displayName }, {
+    const joinedAt = Date.now();
+    me.link = Server.joinGame(chatId, { id: currentUser.id, name: currentUser.displayName, at: joinedAt }, {
       news: onGuessNews,
       people: function (list) {
         if (guess !== me) return;
-        me.here = list;
+        // The first 10 to come are in. Anyone after that: it's full
+        const inOrder = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
+        if (inOrder.findIndex((p) => p.id === currentUser.id) >= mostGuessPlayers) {
+          gameIsFull(me);
+          return;
+        }
+        me.here = inOrder.slice(0, mostGuessPlayers);
         showGuessPlayers();
         if (me.turn && !me.here.some((p) => p.id === me.turn.drawer)) drawerLeft();
       },
@@ -966,6 +977,23 @@ function joinGuessRoom(chatId) {
   showGuessLobbyControls();
   wordLine.textContent = "Waiting to start";
   pad.say("Waiting to start");
+}
+
+// More than 10 here, and you came last: leave (and say why)
+function gameIsFull(me) {
+  me.full = true;
+  clearGuessTimers();
+  if (me.link) me.link.stop();
+  me.link = null;
+  me.pad.locked = true;
+  me.pad.say("This game is full");
+  me.wordLine.textContent = "Full: " + mostGuessPlayers + " players at most";
+  me.controls.textContent = "";
+  guessSay("Sorry, this game already has " + mostGuessPlayers + " players. Try again when someone leaves.", "bad");
+  const again = document.createElement("button");
+  setIconLabel(again, "rotate-ccw", "Try again");
+  again.addEventListener("click", () => joinGuessRoom(me.chatId));
+  me.controls.appendChild(again);
 }
 
 function guessSend(payload) {
@@ -1065,7 +1093,7 @@ function showGuessLobbyControls() {
     }
     const game = {
       id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      order: g.here.map((p) => p.id).sort(() => Math.random() - 0.5),
+      order: g.here.map((p) => p.id).sort(() => Math.random() - 0.5).slice(0, mostGuessPlayers),
       rounds,
       time: guessTurnTime,
       by: currentUser.id,
@@ -1318,7 +1346,7 @@ async function onGuessNews(news) {
   if (news.t === "start" && news.game && Array.isArray(news.game.order)) {
     startGuessGame({
       id: String(news.game.id),
-      order: news.game.order.map(String).slice(0, 20),
+      order: news.game.order.map(String).slice(0, mostGuessPlayers),
       rounds: Math.max(1, Math.min(3, Number(news.game.rounds) || 1)),
       time: guessTurnTime,
       by: String(news.game.by),

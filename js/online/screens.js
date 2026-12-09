@@ -55,6 +55,7 @@ async function goHome() {
   await saveNow();
   if (currentDrawing && currentDrawing.changedSinceVersion) await saveVersion();
   stopLive();
+  if (currentDrawing && currentDrawing.onServer) tidyDrawingFiles(currentDrawing.id); // (old pictures nothing uses)
   currentDrawing = null;
   await showHome();
 }
@@ -77,6 +78,7 @@ async function refreshDrawingList() {
     message.textContent = friendlyError(problem);
     return;
   }
+  await thumbnailAddresses(null, drawings); // (the small pictures, see files.js)
   allDrawings = drawings;
   await learnPeople(
     drawings.map(function (d) {
@@ -183,7 +185,7 @@ async function duplicateDrawing(drawing) {
     return;
   }
   try {
-    const original = await Server.getDrawing(drawing.id);
+    const original = await loadDrawingRecord(drawing.id);
     if (!original) return;
     const copy = {
       id: newDrawingId(),
@@ -192,7 +194,7 @@ async function duplicateDrawing(drawing) {
       pictures: original.pictures || {},
       thumbnail: original.thumbnail,
     };
-    await Server.addDrawing(copy);
+    await addDrawingPacked(copy);
     if (myFolders[drawing.id]) await Server.setFolder(copy.id, myFolders[drawing.id]).catch(() => {});
   } catch (problem) {
     message.textContent = friendlyError(problem);
@@ -212,9 +214,8 @@ function drawingCard(drawing) {
 
   const picture = document.createElement("img");
   picture.alt = "";
-  // Only show pictures we made (data: addresses), never a web address
-  if (String(drawing.thumbnail).startsWith("data:image/"))
-    picture.src = drawing.thumbnail;
+  // Only show pictures we made, or our own server's files (never any other web address)
+  if (safePicture(drawing.picture)) picture.src = drawing.picture;
   picture.style.cssText =
     "display: block; width: 100%; height: 130px; object-fit: contain; background: #eee; cursor: pointer";
   picture.addEventListener("click", function () {
@@ -350,6 +351,7 @@ function deleteDrawing(drawing) {
     async function () {
       if (dialog.returnValue !== "delete") return; // Keep it, or Escape
       try {
+        await deleteDrawingFiles(drawing.id); // (first: afterwards nobody is allowed to)
         await Server.deleteDrawing(drawing.id);
       } catch (problem) {
         document.getElementById("homeMessage").textContent =
@@ -387,7 +389,7 @@ function newDrawingId() {
 async function openSavedDrawing(id) {
   let record;
   try {
-    record = await Server.getDrawing(id);
+    record = await loadDrawingRecord(id); // (with its pictures, see files.js)
   } catch (problem) {
     document.getElementById("homeMessage").textContent =
       friendlyError(problem);
@@ -522,12 +524,10 @@ async function saveToServer() {
   try {
     if (!drawing.onServer) {
       // The first save adds it to your account
-      await Server.addDrawing(
-        Object.assign({ id: drawing.id, pictures: pictures }, changes),
-      );
+      await addDrawingPacked(Object.assign({ id: drawing.id, pictures: pictures }, changes));
       drawing.onServer = true;
       if (currentDrawing === drawing && !live) startLive(drawing.id);
-    } else if (!(await Server.updateDrawing(drawing.id, changes))) {
+    } else if (!(await Server.updateDrawing(drawing.id, await packDrawing(drawing.id, changes)))) {
       // Nothing there to change: deleted, or not shared with you any more
       if (currentDrawing === drawing)
         setSaveStatus("Not saved: this drawing was deleted, or isn't shared with you any more.", true);

@@ -15,12 +15,14 @@ async function saveVersion() {
   drawing.changedSinceVersion = false;
   drawing.actionsSinceVersion = 0;
   try {
-    await Server.addVersion({
-      drawing_id: drawing.id,
+    // (its pictures as files: a picture that's the same as in the
+    // drawing or another version is only kept once, see files.js)
+    const packed = await packDrawing(drawing.id, {
       state: state,
       pictures: picturesUsedBy(state),
       thumbnail: makeThumbnail(),
     });
+    await Server.addVersion(Object.assign({ drawing_id: drawing.id }, packed));
   } catch (problem) {
     // not important enough to bother you about
   }
@@ -56,6 +58,7 @@ async function openHistory() {
     return;
   }
   await learnPeople(versions.map((v) => v.saved_by));
+  await thumbnailAddresses(currentDrawing.id, versions);
   list.innerHTML = "";
   if (versions.length === 0) list.textContent = "No versions yet. One is saved after every 50 changes you make.";
   for (const version of versions) {
@@ -63,7 +66,7 @@ async function openHistory() {
     row.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--sr-line); border-radius: 10px";
     const picture = document.createElement("img");
     picture.alt = "";
-    if (String(version.thumbnail).startsWith("data:image/")) picture.src = version.thumbnail;
+    if (safePicture(version.picture)) picture.src = version.picture;
     picture.style.cssText = "width: 90px; height: 60px; object-fit: contain; background: #eee; border-radius: 6px";
     row.appendChild(picture);
     const words = document.createElement("div");
@@ -86,7 +89,7 @@ async function restoreVersion(id) {
   if (!confirm("Go back to this version? (You can Undo it.)")) return;
   let version;
   try {
-    version = await Server.getVersion(id);
+    version = await unpackDrawing(currentDrawing.id, await Server.getVersion(id));
   } catch (problem) {
     alert(friendlyError(problem));
     return;
