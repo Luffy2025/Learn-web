@@ -23,7 +23,7 @@ function openReport(person, message) {
     dialog.innerHTML =
       '<form method="dialog">' +
       '<h3 id="reportTitle"></h3>' +
-      '<p class="reportWords">Only the person who runs Sunrise sees reports. Nobody else is told, not even them.</p>' +
+      '<p class="reportWords">Nobody is told who reported. If several people report the same person, Sunrise stops them sending messages and tells the person who runs Sunrise.</p>' +
       '<blockquote id="reportQuote"></blockquote>' +
       '<fieldset id="reportReasons"><legend>What\'s wrong?</legend></fieldset>' +
       '<label class="reportMore">Anything else? (optional)<textarea id="reportDetails" maxlength="500" rows="3"></textarea></label>' +

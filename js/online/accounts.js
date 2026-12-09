@@ -195,6 +195,7 @@ async function afterLogIn() {
   refreshNotifications();
   checkBadges(false); // your streak and badges (fun.js)
   setTimeout(uploadDrafts, 1500); // drawings kept on this device while offline (offline.js)
+  checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();
@@ -235,6 +236,11 @@ async function logOut() {
   stopChat();
   await notificationsLogOut(); // (no alerts for this account here any more)
   funStats = null;
+  safetyAdmin = false; // (safety.js)
+  myBlock = null;
+  showBlockedNote();
+  closeSafetyPopup();
+  showSafetyButton(0);
   currentUser = null; // first, so onAuthChange doesn't say "You've been logged out"
   currentDrawing = null;
   try {

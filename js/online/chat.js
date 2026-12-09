@@ -501,6 +501,7 @@ function friendMenuItems(id) {
 
 // The options for a chat (in the chat list and at the top of the chat)
 function chatMenuItems(chat) {
+  const pick = { icon: "check", label: "Select messages", action: function () { startPickingMessages(); } };
   const mute = {
     icon: chat.muted ? "bell" : "bell-off",
     label: chat.muted ? "Unmute" : "Mute",
@@ -508,6 +509,7 @@ function chatMenuItems(chat) {
   };
   if (chat.is_group) {
     const items = [
+      pick,
       mute,
       { icon: "log-out", label: "Leave group", red: true, action: function () { leaveGroup(chat); } },
     ];
@@ -527,6 +529,7 @@ function chatMenuItems(chat) {
     items = friendMenuItems(other.id).filter(function (item) {
       return item.icon !== "message-circle"; // you're already in the chat
     });
+  items.unshift(pick);
   items.push({
     icon: "trash-2",
     label: "Delete chat",
@@ -1135,6 +1138,7 @@ function renderChatHeader() {
 
 // Close the open chat (it was left or deleted)
 function closeOpenChat() {
+  stopPickingMessages();
   openChatId = null;
   leaveChatChannel();
   stopEditing();
@@ -1189,6 +1193,7 @@ async function openChat(chatId) {
   if (openChatId !== chatId) {
     stopEditing();
     stopReplying();
+    stopPickingMessages(); // (picking messages to delete: pickmessages.js)
   }
   if (openChatId !== chatId) chatInfoOver = false; // (a different chat: its details start closed on small screens)
   openChatId = chatId;
@@ -1378,7 +1383,7 @@ function showMessage(message) {
   if (message.body) {
     const words = document.createElement("div");
     words.className = "words";
-    showMessageWords(words, message.body);
+    showMessageWords(words, message.body, message);
     bubble.appendChild(words);
   }
   column.appendChild(bubble);
@@ -1466,6 +1471,7 @@ function addHoldMenu(bubble, messageId) {
     if (mine && message.body)
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
     if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
+    if (mine) items.push({ icon: "check", label: "Select (to delete several)", action: function () { startPickingMessages(message.id); } });
     else items.push({ icon: "flag", label: "Report", red: true, action: function () { openReport(message.sender, message); } });
     showMenu(bubble, items);
     // A row of reactions at the top of the menu
@@ -1529,18 +1535,22 @@ const messageIcons = [
   [/^📞 (?=(Voice call|Missed voice call)\b)/u, "phone"],
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
-  [/^🎮 (?=Come and play Draw & Guess)/u, "gamepad-2"],
+  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture))/u, "gamepad-2"],
+  [/^🎮 (?=The (Draw & Guess|Pass the Picture) game has ended)/u, "gamepad-2"],
 ];
 // The words without that emoji (for the chat list and replies)
 function messageWithoutIcon(body) {
   for (const [pattern] of messageIcons) if (pattern.test(body)) return body.replace(pattern, "");
   return body;
 }
-function showMessageWords(el, body) {
+// (message: for a game invite's Join button, invites.js)
+function showMessageWords(el, body, message) {
   for (const [pattern, iconName] of messageIcons)
     if (pattern.test(body)) {
       el.classList.add("autoMessage");
       setIconLabel(el, iconName, body.replace(pattern, ""));
+      const game = liveInviteGame(body);
+      if (game && message) el.appendChild(inviteJoinButton(game, message.chat_id, message.sender === currentUser.id));
       return;
     }
   el.classList.remove("autoMessage");
@@ -1556,7 +1566,7 @@ function applyEdit(message) {
     );
     if (holder) {
       const words = holder.querySelector(".words");
-      if (words) showMessageWords(words, message.body);
+      if (words) showMessageWords(words, message.body, known);
       holder.dataset.edited = "1";
     }
     updateMessageMeta();
@@ -1674,6 +1684,7 @@ function onUnsentMessage(old) {
 
 // The server told us about a new message
 function onNewMessage(message) {
+  maybeShowInvitePopup(message); // (a game invite from a friend: invites.js)
   if (message.chat_id === openChatId) {
     showMessage(message);
     markRead(message.chat_id);

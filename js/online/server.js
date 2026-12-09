@@ -362,6 +362,27 @@ const Server = {
       );
     }
   },
+  // Safety (update 15): automatic blocks after many reports, and the
+  // admin's alerts. (The database decides who the admin is: the first account)
+  async amIAdmin() {
+    return answer(await this.client.rpc("am_i_admin")) === true;
+  },
+  async myRestriction() {
+    const rows = answer(await this.client.from("restrictions").select("until, times").eq("user_id", currentUser.id));
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async adminAlerts() {
+    return answer(await this.client.from("admin_alerts").select("*").order("created_at", { ascending: false }).limit(50)) || [];
+  },
+  async adminRestrictions() {
+    return answer(await this.client.from("restrictions").select("*")) || [];
+  },
+  async adminUnblock(personId) {
+    answer(await this.client.rpc("admin_unblock", { person: personId }));
+  },
+  async adminAlertsSeen() {
+    answer(await this.client.rpc("admin_alerts_seen"));
+  },
   // The weekly challenge (update 14)
   async challengeBoard(week) {
     return answer(await this.client.rpc("challenge_board", { which_week: week || null })) || [];

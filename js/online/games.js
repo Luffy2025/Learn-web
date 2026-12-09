@@ -1018,6 +1018,7 @@ function joinGuessRoom(chatId) {
     stop() {
       if (guess === me) {
         clearGuessTimers();
+        endGameInvite(me.chatId, "Draw & Guess"); // (you left: your invite stops)
         if (me.link) me.link.stop();
         guess = null;
       }
@@ -1158,7 +1159,7 @@ function showGuessLobbyControls() {
   invite.addEventListener("click", async function () {
     invite.disabled = true;
     try {
-      await Server.sendMessage(g.chatId, "🎮 Come and play Draw & Guess with me! Open Games → Draw & Guess → " + chatTitle(g.chat) + ".");
+      await sendGameInvite(g.chatId, "Draw & Guess"); // (invites.js)
       guessSay("Invite sent to " + chatTitle(g.chat) + ".");
     } catch (problem) {
       guessSay(friendlyError(problem), "bad");
@@ -1400,6 +1401,7 @@ function drawerLeft() {
 }
 function endGuessGame() {
   const g = guess;
+  endGameInvite(g.chatId, "Draw & Guess"); // (the invite's Join button stops, invites.js)
   clearGuessTimers();
   g.turn = null;
   g.pad.locked = true;

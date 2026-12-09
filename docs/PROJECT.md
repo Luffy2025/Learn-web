@@ -51,6 +51,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
   tour.js             the welcome tour and "What's new"
+  sharesite.js        Share Sunrise: the QR code
   editor/             the drawing editor
     canvas.js         layers, pages, zoom, brushes, paint bucket, mirror
     undo.js           Undo and Redo
@@ -88,6 +89,9 @@ js/                   what the buttons do (they load in the order in hello.html)
     weekly.js         the weekly challenge (post a drawing, vote for friends')
     games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
     pass.js           Pass the Picture (a game with friends)
+    invites.js        game invites: the Join button in the chat, and the pop-up
+    pickmessages.js   picking several of your messages to delete
+    safety.js         safety blocks after many reports, and the admin's alerts
     notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
@@ -161,6 +165,20 @@ docs/                 this file and SETUP-ONLINE.md
 - **Drag off the page to delete:** items can now go past the edge of the page. Drag one right off (not even a corner left on the page): it goes faint with a red outline and "Let go to delete". Let go and it's deleted (Undo brings it back). Partly on the page: it stays. Works for several selected at once.
 - **Moving, resizing and turning, like Canva** (`js/editor/items.js`): round corner handles that stay the same size on the screen at any zoom; corners keep the shape (hold Shift to stretch a shape freely); pill-shaped **side handles** stretch a shape wider or taller; the round **turn handle** is under the item and clicks to 0°, 45°, 90°… when it's close (Shift: steps of 15°). A dark label shows the size or angle. While you move, resize or turn, the handles hide (just the purple outline), and the screen updates once per frame, so it's smooth. Pointing at an item shows a faint outline.
 - **New tools** (Home row, `js/editor/moretools.js`): **Lasso fill** (K: draw round an area, let go and it's filled with the colour), **Clone** (C: Alt+click, or "Pick where to copy from" on touch screens, then paint to copy that part; a + shows where it copies from), **Lighten** (O) and **Darken** (D) (brush over what's drawn for highlights and shadows; only on what's drawn on that layer). They all respect alpha lock, Undo and drawing together.
+
+**Fixes and game invites (later still)**
+- **Ruler:** it couldn't really be moved. It's drawn again as it moves, which threw away the bit you'd pressed (and with it, the drag). Now the drag follows the pointer on the ruler's own layer, which stays.
+- **Reactions:** the ☺+ button only shows when you point at the message itself (not anywhere along its row).
+- **Game invites** (`js/online/invites.js`): "Invite the chat" (Draw & Guess and Pass the Picture, before or after a game) sends a message with a **Join** button: press it and you go straight into the game (a drawing you're on is saved first). It works until the game ends, or the person who invited leaves: then the message changes to "The … game has ended" and the button goes. In a **1-to-1 chat**, your friend also gets a **pop-up** straight away, on any Sunrise screen: Join or Not now (it goes away after a minute; the Join button stays in the chat).
+- **Pass the Picture with 2 players:** before, you'd write something, your partner drew it, and then you guessed a drawing of your own words. Now, with just 2 players, Sunrise picks a secret thing for each of you to draw, and you guess each other's drawings. With 3 or more, it's the same as before (nobody ever sees their own chain until the end).
+
+**Safety, picking several, and a QR code (later still)**
+- **Reports last 3 days at most**, then they're deleted (an hourly job, and old ones go whenever a new report comes in).
+- **Automatic safety blocks** (update 15, `js/online/safety.js`): when **5 different people** report the same person, Sunrise stops them sending messages, friend requests and calls: for **7 days** the first time; if 5 people report them again after that, **until the admin unblocks them**. They can still draw, play on their own and read messages, and a note in their chats says why (and until when). The same person reporting twice counts once; reports from before their last block ended don't count again.
+- **The admin** is the first account ever made on Sunrise (the product owner). The admin can't be blocked this way. When someone is blocked, the admin gets a pop-up when they log in and a red number on Account; **Account → Safety** shows who, until when, the reasons, copies of the reported messages, and **Unblock now**. Nobody else can see reports, blocks or alerts (the database checks).
+- **Pick several on the canvas:** the **Pick several** button (next to Cursor): tap things to pick them, tap again to un-pick (like Shift+click, for touch screens too). Drag one to move them all; **Delete** says how many ("Delete 3"). **All** picks everything (Ctrl+A).
+- **Pick several messages:** the chat's ⋮ menu → **Select messages** (or "Select" on one of your messages): tap your messages to tick them, then **Delete** (they're unsent for everyone). Only your own can be picked. **All mine** ticks all of yours; Cancel stops.
+- **Share Sunrise with a QR code** (`js/sharesite.js`): the **Share** button on the apps page (and on the login page, and Account → Help) shows a QR code that opens https://luffy2025.github.io/Learn-web/ when scanned with a phone camera, the link with **Copy link**, **Send the link** (phones), and a **poster to print** (`icons/sunrise-qr-poster.png`). The QR code is `icons/sunrise-qr.svg` (checked: it reads back as the exact address). If the address ever changes, the QR code and poster must be made again.
 
 **Fixed:** a test of Draw & Guess sometimes failed (it read the game from the player who had just left). It was the test, not Sunrise.
 

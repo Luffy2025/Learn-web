@@ -23,6 +23,7 @@ let pass = null; // the game you're in
 function openPassLobby() {
   openChatPicker("Pass the Picture", [
     "Pick one of your chats. Everyone in it who opens Pass the Picture and picks the same chat joins in (2 to 8 players).",
+    "Just 2 of you? Sunrise picks a secret thing for each of you to draw, then you guess each other's.",
     "Everyone writes something. It's passed on: the next one draws it, the next one guesses what the drawing is, and so on.",
     "At the end, see how each one changed!",
   ], joinPassRoom);
@@ -66,6 +67,7 @@ function joinPassRoom(chatId) {
     stop() {
       if (pass === me) {
         clearPassTimers();
+        endGameInvite(me.chatId, "Pass the Picture"); // (you left: your invite stops)
         if (me.link) me.link.stop();
         pass = null;
       }
@@ -121,6 +123,7 @@ function passSay(text, kind, iconName) {
   pass.feed.scrollTop = pass.feed.scrollHeight;
 }
 function nameInPass(id) {
+  if (id === "sunrise") return "Sunrise";
   if (currentUser && id === currentUser.id) return "You";
   const here = pass && pass.here.find((p) => p.id === id);
   return nameOf(id, here && here.name);
@@ -153,6 +156,22 @@ function showPassPlayers() {
 }
 
 // Before a game: Invite and Start
+// "Invite the chat" (a Join button for them, and a pop-up in 1-to-1 chats: invites.js)
+function passInviteButton(p) {
+  const invite = document.createElement("button");
+  setIconLabel(invite, "send", "Invite the chat");
+  invite.addEventListener("click", async function () {
+    invite.disabled = true;
+    try {
+      await sendGameInvite(p.chatId, "Pass the Picture");
+      passSay("Invite sent to " + chatTitle(p.chat) + ".");
+    } catch (problem) {
+      passSay(friendlyError(problem), "bad");
+      invite.disabled = false;
+    }
+  });
+  return invite;
+}
 function showPassLobby() {
   const p = pass;
   if (!p) return;
@@ -167,18 +186,7 @@ function showPassLobby() {
   words.textContent = "Wait for your friends to join, then press Start. You need at least 2 players (3 or more is the most fun).";
   card.append(h, words);
   left.appendChild(card);
-  const invite = document.createElement("button");
-  setIconLabel(invite, "send", "Invite the chat");
-  invite.addEventListener("click", async function () {
-    invite.disabled = true;
-    try {
-      await Server.sendMessage(p.chatId, "🎮 Come and play Pass the Picture with me! Open Games → Pass the Picture → " + chatTitle(p.chat) + ".");
-      passSay("Invite sent to " + chatTitle(p.chat) + ".");
-    } catch (problem) {
-      passSay(friendlyError(problem), "bad");
-      invite.disabled = false;
-    }
-  });
+  const invite = passInviteButton(p);
   const start = document.createElement("button");
   start.className = "gameGo";
   start.id = "passStart";
@@ -188,11 +196,7 @@ function showPassLobby() {
       passSay("You need at least 2 players. Invite the chat!", "bad");
       return;
     }
-    const game = {
-      id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      order: p.here.map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, mostPassPlayers),
-      by: currentUser.id,
-    };
+    const game = newPassGame(p);
     passSend({ t: "start", game });
     startPassGame(game);
   });
@@ -214,6 +218,20 @@ function passChainFor(game, id, r) {
   const i = game.order.indexOf(id);
   return (((i - r) % n) + n) % n;
 }
+// A new game: who's playing (in a random order). With just 2 players,
+// Sunrise also picks a secret thing for each to draw (see startPassGame)
+function newPassGame(p) {
+  const game = {
+    id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    order: p.here.map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, mostPassPlayers),
+    by: currentUser.id,
+  };
+  if (game.order.length === 2) {
+    const words = guessWords.slice().sort(() => Math.random() - 0.5);
+    game.prompts = [words[0], words[1]];
+  }
+  return game;
+}
 function startPassGame(game) {
   const p = pass;
   if (!p) return;
@@ -225,6 +243,16 @@ function startPassGame(game) {
     entries: {},
   };
   p.game.steps = passSteps(p.game.order);
+  // Just 2 players: if you wrote something, your partner would draw it and
+  // then you'd be guessing a drawing of your own words. So Sunrise picks a
+  // secret thing for each of you to draw instead: you each draw one, and
+  // guess the other's
+  const twoPlayers = p.game.order.length === 2;
+  if (twoPlayers) {
+    const prompts = Array.isArray(game.prompts) ? game.prompts : [];
+    for (let chain = 0; chain < 2; chain++)
+      p.game.entries["0/" + chain] = { by: "sunrise", text: String(prompts[chain] || guessWords[chain]).slice(0, 40) };
+  }
   p.done = {};
   p.controls.textContent = "";
   passSay(nameInPass(p.game.by) + " started a game with " + p.game.order.length + " players.", "big", "gamepad-2");
@@ -233,7 +261,8 @@ function startPassGame(game) {
     showPassWatching();
     return;
   }
-  beginPassStep(0);
+  if (twoPlayers) passSay("With 2 players, Sunrise picks a secret thing for each of you to draw. Then guess each other's!");
+  beginPassStep(twoPlayers ? 1 : 0);
 }
 // (joined after it started: watch until the next one)
 function showPassWatching() {
@@ -458,6 +487,7 @@ function passPicture(ink) {
 // The end: every chain, from the first writing to the last guess
 function showPassAlbum() {
   const p = pass;
+  endGameInvite(p.chatId, "Pass the Picture"); // (the game's over: the invite's Join button stops)
   clearPassTimers();
   p.screen.clock.textContent = "";
   const left = p.screen.left;
@@ -477,7 +507,7 @@ function showPassAlbum() {
       const card = document.createElement("div");
       card.className = "passEntry " + passKind(r);
       const who = document.createElement("small");
-      who.textContent = (entry.by ? nameInPass(entry.by) : "Someone") + (r === 0 ? " wrote" : passKind(r) === "draw" ? " drew" : " guessed");
+      who.textContent = entry.by === "sunrise" ? "Sunrise picked (secret)" : (entry.by ? nameInPass(entry.by) : "Someone") + (r === 0 ? " wrote" : passKind(r) === "draw" ? " drew" : " guessed");
       card.appendChild(who);
       if (entry.missing || (passKind(r) !== "draw" && !entry.text) || (passKind(r) === "draw" && !(entry.ink && entry.ink.length))) {
         const none = document.createElement("i");
@@ -509,15 +539,11 @@ function showPassAlbum() {
       passSay("You need at least 2 players.", "bad");
       return;
     }
-    const game = {
-      id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      order: p.here.map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, mostPassPlayers),
-      by: currentUser.id,
-    };
+    const game = newPassGame(p);
     passSend({ t: "start", game });
     startPassGame(game);
   });
-  p.controls.appendChild(again);
+  p.controls.append(passInviteButton(p), again);
   showPassPlayers();
 }
 

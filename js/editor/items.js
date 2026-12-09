@@ -658,6 +658,20 @@ function itemOffPage(item) {
 // Press on an item and move = drag it. For text boxes: press and let go
 // without moving = click into it to type. (If you're already typing in
 // it, the pointer selects text instead of dragging.)
+// ===== Pick several =====
+// While it's on (the "Pick several" button), tapping an item adds it to
+// what's picked, or takes it out: like Shift+click, for touch screens too.
+// Then Delete, move, group or lock them all at once.
+let pickSeveral = false;
+function togglePickSeveral(on) {
+  pickSeveral = on === undefined ? !pickSeveral : on;
+  if (pickSeveral && tool !== "cursor") setTool("cursor");
+  document.getElementById("pickSeveralButton").classList.toggle("on", pickSeveral);
+  document.getElementById("homeHint").textContent = pickSeveral
+    ? "Tap things to pick them (tap again to un-pick). Then press Delete, or drag one to move them all."
+    : "";
+}
+
 function addDragging(item) {
   // Stop the browser starting to edit text the moment you press,
   // because we don't know yet if you want to drag or type
@@ -674,8 +688,9 @@ function addDragging(item) {
     event.preventDefault();
     // Stop typing in any other text box, and select this item
     if (document.activeElement.className === "textInside") document.activeElement.blur();
-    // Shift+click: add it to (or take it out of) the selection
-    if (event.shiftKey) {
+    // Shift+click (or "Pick several"): add it to (or take it out of) the
+    // selection. (Picked already, and you drag: they all move together)
+    if (event.shiftKey || (pickSeveral && !selectedSet.has(item))) {
       toggleInSelection(item);
       return;
     }
@@ -751,6 +766,11 @@ function addDragging(item) {
           document.getElementById("homeHint").textContent = (gone.length === 1 ? "Deleted" : "Deleted " + gone.length) + " (dragged off the page). Undo brings it back.";
         }
         saveState(); // remember it for Undo
+        return;
+      }
+      // Pick several: a tap (not a drag) on a picked thing un-picks it
+      if (pickSeveral) {
+        toggleInSelection(item);
         return;
       }
       // A text box that was clicked (not dragged): start typing, with the

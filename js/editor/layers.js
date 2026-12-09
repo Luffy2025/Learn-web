@@ -465,6 +465,9 @@ function showLayer() {
 
 function updatePropertiesPanel() {
   showItemOpacity(); // (paper.js)
+  // Delete says how many (several picked: Shift+click or Pick several)
+  const howMany = selectedSet.size;
+  setIconLabel(document.getElementById("deleteButton"), "trash-2", howMany > 1 ? "Delete " + howMany : "Delete");
   const isText =
     selectedItem !== null && selectedItem.classList.contains("textItem");
   const isShape =

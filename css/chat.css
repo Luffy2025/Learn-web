@@ -397,7 +397,8 @@
   border-color: var(--sr-coral) !important;
   color: var(--sr-deep);
 }
-/* ☺+ : always there when there are reactions, otherwise when you point */
+/* ☺+ : always there when there are reactions, otherwise when you point
+   at the message */
 .reactAdd {
   display: none;
   min-height: 0;
@@ -406,12 +407,16 @@
   background: white;
   color: var(--sr-muted);
 }
+/* (only when you point at the message itself, or at the ☺+ button:
+   padding, not margin, so there's no gap to lose it in on the way down) */
 .reactionRow.has .reactAdd,
-.messageHolder:hover .reactAdd {
+.messageColumn:has(> .bubble:hover) .reactAdd,
+.messageColumn:has(> .reactionRow:hover) .reactAdd {
   display: inline-flex;
 }
-.messageHolder:hover .reactionRow:not(.has) {
-  margin-top: 4px;
+.messageColumn:has(> .bubble:hover) .reactionRow:not(.has),
+.messageColumn:has(> .reactionRow:hover) .reactionRow:not(.has) {
+  padding-top: 4px;
 }
 .reactionPicks {
   display: flex;
@@ -913,4 +918,128 @@
 }
 .callButton {
   color: var(--sr-deep);
+}
+
+/* Game invites (invites.js): a Join button in the message, and a pop-up */
+.words .inviteJoin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: none !important;
+  border-radius: 10px !important;
+  background: var(--sr-grad) !important;
+  color: white !important;
+  font-weight: 600;
+}
+#invitePopup {
+  position: fixed;
+  z-index: 880;
+  top: 16px;
+  right: 16px;
+  width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 16px;
+  background: white;
+  color: var(--sr-text);
+  box-shadow: 0 18px 50px rgba(20, 10, 60, 0.3);
+  animation: invitePop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes invitePop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.95);
+  }
+}
+#invitePopup .invitePopupTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#invitePopup .invitePopupTop b {
+  display: block;
+}
+#invitePopup .invitePopupTop span {
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+#invitePopup .invitePopupButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+#invitePopup .inviteYes {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+html[data-theme="dark"] #invitePopup {
+  background: var(--dark-panel);
+}
+
+/* Picking messages to delete (pickmessages.js) */
+#messageList.picking .messageHolder {
+  cursor: pointer;
+}
+#messageList.picking .messageHolder[data-mine="1"] {
+  position: relative;
+  padding-left: 34px;
+}
+#messageList.picking .messageHolder[data-mine="1"]::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  box-sizing: border-box;
+  border: 2px solid var(--sr-muted);
+  border-radius: 50%;
+  background: white;
+}
+#messageList.picking .messageHolder.picked::before {
+  border-color: var(--sr-coral);
+  background: var(--sr-coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+#messageList.picking .messageHolder.picked .bubble {
+  outline: 2px solid var(--sr-coral);
+  outline-offset: 2px;
+}
+#messageList.picking .messageHolder:not([data-mine="1"]) {
+  opacity: 0.5;
+}
+#pickBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 10px 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--sr-soft);
+}
+#pickBar .pickCount {
+  flex: 1 1 140px;
+  font-weight: 600;
+  color: var(--sr-deep);
+}
+#pickBar .pickDelete {
+  background: #cc0000;
+  border-color: #cc0000;
+  color: white;
+}
+html[data-theme="dark"] #pickBar {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] #messageList.picking .messageHolder[data-mine="1"]::before {
+  background-color: var(--dark-panel);
+}
+#messageForm.hiddenWhilePicking {
+  display: none !important;
 }

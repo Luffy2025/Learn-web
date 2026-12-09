@@ -604,6 +604,7 @@ function setTool(name) {
   if (tool === "curve" && name !== "curve" && curve.points.length >= 2) finishCurve(false);
   if (name !== "curve") curve.points = [];
   tool = name;
+  if (name !== "cursor" && typeof pickSeveral !== "undefined" && pickSeveral) togglePickSeveral(false); // (items.js)
 
   // Make the picked tool's button bold
   document.getElementById("cursorTool").style.fontWeight =

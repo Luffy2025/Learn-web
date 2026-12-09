@@ -99,9 +99,16 @@ rulerLayer.addEventListener("pointerdown", function (event) {
   event.preventDefault();
   const from = canvasPoint(event);
   const start = Object.assign({}, ruler);
-  const target = event.target;
-  target.setPointerCapture(event.pointerId);
+  // (the ruler is drawn again as it moves, which throws away the piece you
+  // pressed, so the moves are followed on the ruler's own layer, which stays)
+  const pointer = event.pointerId;
+  try {
+    rulerLayer.setPointerCapture(pointer);
+  } catch (problem) {
+    // (fine: the window still hears the moves)
+  }
   const move = function (e) {
+    if (e.pointerId !== pointer) return;
     const now = canvasPoint(e);
     if (end) {
       let x = now.x;
@@ -124,14 +131,15 @@ rulerLayer.addEventListener("pointerdown", function (event) {
     }
     showRuler();
   };
-  const up = function () {
-    target.removeEventListener("pointermove", move);
-    target.removeEventListener("pointerup", up);
-    target.removeEventListener("pointercancel", up);
+  const up = function (e) {
+    if (e.pointerId !== pointer) return;
+    window.removeEventListener("pointermove", move, true);
+    window.removeEventListener("pointerup", up, true);
+    window.removeEventListener("pointercancel", up, true);
   };
-  target.addEventListener("pointermove", move);
-  target.addEventListener("pointerup", up);
-  target.addEventListener("pointercancel", up);
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
 });
 
 // ===== Reference image =====

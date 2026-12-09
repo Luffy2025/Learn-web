@@ -11,6 +11,7 @@
 -- Anyone can report a message or a person. Nobody can read reports from
 -- Sunrise (not even the person who sent one): only you, the admin, in
 -- the Supabase dashboard (Table Editor -> reports).
+-- Reports are kept for 3 days at most, then deleted (see below).
 create table if not exists reports (
   id bigint generated always as identity primary key,
   reporter uuid default auth.uid() references profiles (id) on delete set null,
@@ -32,6 +33,16 @@ alter table reports enable row level security;
 -- Reporting goes through report() below.)
 revoke all on reports from anon, authenticated;
 
+-- Every hour, delete reports older than 3 days (pg_cron, like the
+-- 7-day messages in update 1)
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'sunrise-delete-old-reports';
+select cron.schedule(
+  'sunrise-delete-old-reports',
+  '15 * * * *', -- a quarter past every hour
+  $$ delete from public.reports where created_at < now() - interval '3 days' $$
+);
+
 -- Report a person (and maybe one of their messages)
 create or replace function report(person uuid, message bigint, why text, more text)
 returns void
@@ -48,6 +59,8 @@ begin
   if why not in ('bullying', 'inappropriate', 'spam', 'pretending', 'other') then
     raise exception 'Pick a reason.';
   end if;
+  -- (old reports go now too, in case the hourly job hasn't run yet)
+  delete from reports where created_at < now() - interval '3 days';
   -- Up to 10 reports a day (so it can't be used to spam you, the admin)
   if (select count(*) from reports
       where reporter = auth.uid() and created_at > now() - interval '1 day') >= 10 then
