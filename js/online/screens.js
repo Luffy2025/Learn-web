@@ -14,6 +14,9 @@ function showScreen(name) {
     name === "chat" ? "flex" : "none";
   document.getElementById("appsPage").style.display =
     name === "apps" ? "flex" : "none";
+  document.getElementById("gamesApp").style.display =
+    name === "games" ? "flex" : "none";
+  if (name !== "games") leaveGame(); // (games stop when you go somewhere else)
   // The chat panel: on the left of the home page, filling the Chat
   // app, or in the editor's bottom panel. It's the same panel, so an
   // open chat stays open

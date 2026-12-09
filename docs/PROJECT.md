@@ -20,6 +20,7 @@ _Last updated: 9 December 2026_
 - **Newest (6 December 2026):** live cursors, 📌 comments, 🕘 version history (last 10) and a 🎬 time-lapse. See [Phase 4](#extra-features-already-built). Run `supabase/updates/update-7-comments-history.sql` first (see [SETUP-ONLINE.md](SETUP-ONLINE.md)).
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
+- **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
 - **Next steps:**
   1. Follow [SETUP-ONLINE.md](SETUP-ONLINE.md) to connect Supabase and put the site on GitHub Pages.
   2. Run the [device tests](#device-tests) on a phone, iPad, laptop and PC.
@@ -38,7 +39,7 @@ index.html            sends you on to hello.html (GitHub Pages opens it first)
 css/                  the look
   base.css            Sunrise colours, buttons, inputs, panels
   studio-theme.css    the "Sunrise Studio" redesign
-  chat.css, login.css, apps.css, chat-app.css, home.css
+  chat.css, login.css, apps.css, chat-app.css, games.css, home.css
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
@@ -70,6 +71,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     chatinfo.js       the chat's details panel, group descriptions, the emoji picker
     calls.js          voice and video calls
     fun.js            the daily challenge, drawing streaks and badges
+    games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw)
     notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
@@ -100,10 +102,20 @@ docs/                 this file and SETUP-ONLINE.md
 ## The apps page
 
 - **You have to log in first** (product owner's choice). Opening Sunrise (or index.html, which just sends you to hello.html) shows a short loading screen, then the **log in / sign up** page if you're not logged in.
-- After logging in you land on the **apps page**: **🌅 Sunrise** with two big cards, **🎨 Draw** and **💬 Chat**, and your picture, ⚙ Account and Log out at the top.
+- After logging in you land on the **apps page**: **🌅 Sunrise** with three big cards, **🎨 Draw**, **💬 Chat** and **🎮 Games**, and your picture, ⚙ Account and Log out at the top.
 - **Draw** opens the drawing app, exactly as before. **Chat** opens **Sunrise Chat**: the same chat as in Draw, but full screen (chat list on the left, messages on the right). Everything works the same: friends, groups, photos, videos, unsend, edit, typing, mute, online dots.
 - Both apps have a **⌂ Apps** button, and their logo ("🎨 Sunrise" or "💬 Sunrise Chat") also goes back to the apps page. Switching is instant (no reload), so chats stay connected.
-- The address remembers which app you're in (`hello.html?app=draw` or `?app=chat`), so refreshing keeps you there. Logging out (and back in) starts again from the apps page.
+- The address remembers which app you're in (`hello.html?app=draw`, `?app=chat` or `?app=games`), so refreshing keeps you there. Logging out (and back in) starts again from the apps page.
+
+## The Games app
+
+Small drawing games (product owner's choice: drawing games only, no board games). Each game has its own drawing board (800 × 600, always white) with 10 colours (white is a rubber), 3 sizes, Undo and Clear. Your best scores are kept on that device and show on the game cards. (The code is in `js/online/games.js` and `css/games.css`.)
+
+- **🎨 Draw & Guess** (with friends): pick one of your chats; everyone in it who opens Draw & Guess and picks the same chat is in the room (Invite the chat sends a message telling them). Anyone can **Start** (1, 2 or 3 rounds; at least 2 players). Everyone takes turns to draw: the drawer picks one of 3 words (15 seconds, or the first one is picked), then has 80 seconds. The others see the drawing live and blanks for the word (a letter is given away halfway), and type guesses. Wrong guesses and chat show for everyone; a right guess only says who got it (so it doesn't give it away), and the drawer can't type the word. Points: 50 + up to 100 for guessing fast, and 25 to the drawer for each person who guesses. The turn ends when everyone has guessed or the time runs out, then the word is shown. At the end: the scores and 🏆 the winner, and Play again. If the drawer leaves, the turn ends; with only one person left, the game ends.
+- **⏱️ Speed Sketch**: a prompt (from the daily challenge list) and 30, 60 or 90 seconds. 3, 2, 1, Go! When the time's up (or "I'm done") the board stops. **Save to my drawings** opens it in Draw as a new drawing called "Speed sketch: …" (it counts for your streak).
+- **✏️ Trace It**: a faint shape (12 to choose from: circle, star, heart, spiral, house, lightning, wave, fish, tree, sun, smiley, flower). Trace it, press Done: a score out of 100 (how much of the shape you went over, and how much of your ink was on it), up to 3 stars, and your best for that shape. The shape shows in green on top.
+- **🧠 Memory Draw**: a shape shows for 5 seconds (Easy) or 3 (Hard), then disappears. Draw it from memory, press Done: it's scored like Trace It, but your drawing is first stretched to the shape's size and place (so only the shape matters).
+
 - Both apps are the same page (hello.html) using the same chat code (`js/online/chat.js`), so the chat code is shared, not copied: a fix or new chat feature reaches both apps. One account for both.
 - **Loading screen:** a short sunrise "Loading…" screen shows while Sunrise checks if you're logged in, so the log-in screen never flashes up when you already are.
 
@@ -496,7 +508,8 @@ These aren't on the must-have list.
 - Notifications: a device's address is only added through a server function, and only its owner can see or remove it. The alerts are sent by a server function using a private key that's only in Supabase's secrets (never in Sunrise's code or on GitHub). It only runs when the database webhook gives it a secret password, it reads the message again from the database (so it can't be tricked into announcing a fake one), and it only sends to the real notification services of browsers (Google, Mozilla, Apple, Microsoft). The alert itself is encrypted so only that device can read it.
 - Calls: the browsers swap a few short notes through the database to find each other (never the call itself). Only friends, in their 1-to-1 chat, can send them; only the two people can read them; at most 5 rings a minute; they're deleted after 2 minutes.
 - Streaks and badges: only you can see your drawing days and badges. Days can only be added for today (through a server function), and the messages-sent count is kept by the server.
-- These rules were tested on a real Postgres database (246 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
+- Games: Draw & Guess uses a private live channel for the chat ("game:<chat>"): only people in that chat can join, listen or send. Nothing about a game is kept on the server.
+- These rules were tested on a real Postgres database (252 checks, all passing), and the website was tested with two Sunrise windows side by side (49 checks, all passing; calls: 44 checks with a real video call between two windows).
 
 ## Saved for version 2
 
@@ -766,6 +779,8 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - [ ] 🎥 Video call: both see each other; camera off hides yours. Decline: the caller is told, the chat says "Missed video call".
 - [ ] Press ?, click Brush's key and press K: K picks the Brush, B doesn't. Reset keys. [ and ] change the brush size.
 - [ ] Draw home page: Today's challenge → Start drawing → draw a line: a "New badge!" pops up, the streak says 1 day. Account → Badges shows them.
+- [ ] Apps page → Games. Speed Sketch: Start, draw, Save to my drawings opens it in Draw. Trace It: a neat trace gets 3 stars. Memory Draw: the picture goes after 5 seconds.
+- [ ] Draw & Guess on two devices (one a phone), both picking the same chat: Start, the drawer picks a word, the other sees the drawing live and guesses it, scores match, Game over shows the winner.
 - [ ] 🎬 Time-lapse after drawing a few lines: ▶ Play shows it being drawn. ⬇ Save video downloads a .webm that plays (try Chrome/Edge and an iPhone).
 - [ ] New look: log in page (computer: picture on the left, form in the middle of the right half; tablet: thinner picture; phone: picture banner on top, form below; a short window scrolls to the whole form), apps page, home page (chat on the left), editor. Click the "sunrise." logo in the editor: the drawing is saved and you're on the apps page.
 - [ ] Unsend a message and a photo. They disappear for both people.
@@ -1054,5 +1069,6 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 - The chat's new look, calls and badges need update 10 for group descriptions, calls, streaks and badges (until then those parts are hidden or say the server needs updating).
 - Calls are 1-to-1 only (not groups). They connect straight between the two browsers using free "STUN" servers. On some networks (some schools and offices, some phone networks) a direct connection is blocked and the call can't connect (Sunrise says so). Fixing that needs a paid relay ("TURN") server. If Sunrise is closed, a call isn't heard: the "Missed call" message (and its notification) tells you.
 - Changed keyboard shortcuts are kept on that device only (not your account).
+- Draw & Guess needs update 11 (until then it says it can't join). Everyone in the chat who opens the same game is in the same room (one game per chat at a time). Someone who joins in the middle can guess from the next turn, but only draws in the next game. Points are worked out on each device; someone who changes Sunrise's code could cheat (it's a game between friends). Best scores in the Games app are kept on that device.
 - Badges for an animation, drawing together and calls are noticed when they happen (on that device). Someone could give themselves a badge by changing Sunrise's code; it only affects their own badges.
 - The time-lapse starts again when you refresh or leave the drawing. Saved videos are `.webm`, which some older iPhones and Macs can't play. Very long sessions keep every other picture, so the video stays a sensible length.

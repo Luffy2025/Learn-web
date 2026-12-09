@@ -55,6 +55,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-8-folders-palettes-replies.sql`: folders for your drawings, your colour palettes (on every device), and replies and reactions in chats. Needs update 7 first.
 - `supabase/updates/update-9-voice-notifications.sql`: voice messages (up to 2 MB, about 2 minutes), and the list of devices that want notifications. Needs update 8 first. Notifications also need [step 6](#6-notifications-optional).
 - `supabase/updates/update-10-chat-calls-fun.sql`: group descriptions, voice and video calls (the notes the browsers swap to connect), drawing streaks and badges. Needs update 9 first.
+- `supabase/updates/update-11-games.sql`: lets the people in a chat play Draw & Guess together (a private game channel for each chat).
 
 ## 3. Connect Sunrise to your project
 

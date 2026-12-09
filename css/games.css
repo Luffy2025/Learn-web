@@ -1,0 +1,461 @@
+/* The Games app (js/online/games.js) */
+
+#gamesApp {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  flex-direction: column;
+  background: var(--sr-bg);
+}
+.gamesTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--sr-line);
+  background: white;
+  color: var(--sr-text);
+}
+.gamesTop a.studio-brand {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  color: var(--sr-text);
+  text-decoration: none;
+}
+.gamesTop .studio-logo {
+  color: white;
+}
+.appWord {
+  font-weight: 500;
+  color: var(--sr-muted);
+}
+#gamesBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 18px 24px;
+}
+
+/* The list of games */
+.gameMenuTop {
+  margin: 8px auto 18px auto;
+  text-align: center;
+}
+.gameMenuTop h2 {
+  margin: 0 0 4px 0;
+  font-size: 30px;
+  letter-spacing: -0.8px;
+}
+.gameMenuTop p {
+  margin: 0;
+  color: var(--sr-muted);
+}
+.gameCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.gameCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 20px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  text-align: left;
+  transition: transform 0.16s, box-shadow 0.16s;
+}
+.gameCard:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sr-shadow-big);
+}
+.gameIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f0ecff, #ffe8db);
+  font-size: 32px;
+}
+.gameCard b {
+  font-size: 18px;
+}
+.gameCard small {
+  color: var(--sr-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.gameBest {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* A game: the bar at the top, the board on the left, a panel on the right */
+.gameBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.gameTitle {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+.gameInfo {
+  margin-left: auto;
+}
+.gameClock {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gameClock.hurry {
+  color: #e03131;
+}
+.gameMain {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gameLeft {
+  flex: 1;
+  min-width: 0;
+  max-width: calc((100vh - 230px) * 4 / 3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gameLeft.lobby {
+  max-width: none;
+}
+.gameSide {
+  flex: 0 0 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.gameSide h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.gameSide p {
+  margin: 0;
+  line-height: 1.45;
+}
+.gameSide p.small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.gameSide .bigPrompt {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.gameSide button {
+  padding: 9px 14px;
+}
+.gameGo {
+  border: none !important;
+  background: var(--sr-grad) !important;
+  color: white !important;
+  font-weight: 600;
+}
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choiceRow button {
+  flex: 1;
+  padding: 6px 8px;
+}
+.choiceRow button.on,
+.shapePicks button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+.shapePicks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.shapePicks button {
+  padding: 4px 0;
+  font-size: 20px;
+}
+.scoreBig {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  background: var(--sr-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gameSide .stars {
+  font-size: 24px;
+  text-align: center;
+}
+
+/* The drawing board: 4 × 3, the guide under the ink */
+.padBox {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 5px 24px #32285c18;
+  touch-action: none;
+}
+.padBox canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.padInk {
+  cursor: crosshair;
+}
+.padCover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--sr-deep);
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+}
+.padCover:has(button) {
+  pointer-events: auto;
+}
+.wordPicks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.wordPicks button {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 14px;
+  background: var(--sr-grad);
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.padTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.padSwatch {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid white !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 1px var(--sr-line);
+}
+.padSwatch.on {
+  box-shadow: 0 0 0 3px var(--sr-coral);
+}
+.padSize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+}
+.padSize span {
+  border-radius: 50%;
+  background: var(--sr-text);
+}
+.padSize.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+}
+.padTools > button:nth-last-child(2) {
+  margin-left: auto;
+}
+
+/* Draw & Guess */
+.guessChats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.guessChat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+.guessChat span {
+  display: flex;
+  flex-direction: column;
+}
+.guessChat small {
+  color: var(--sr-muted);
+}
+.guessWord {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+}
+.guessSide {
+  align-self: stretch;
+  max-height: calc(100vh - 170px);
+  box-sizing: border-box;
+}
+.guessPlayers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.guessPlayer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--sr-bg);
+}
+.guessName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guessPlayer.gone {
+  opacity: 0.45;
+}
+.guessControls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.guessControls:empty {
+  display: none;
+}
+.guessFeed {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.feedLine.good {
+  color: #1f9d55;
+  font-weight: 700;
+}
+.feedLine.bad {
+  color: #d9480f;
+}
+.feedLine.big {
+  font-weight: 700;
+  color: var(--sr-deep);
+}
+.guessForm {
+  display: flex;
+  gap: 6px;
+}
+.guessForm input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Phones: the panel goes under the board */
+@media (max-width: 800px) {
+  #gamesBody {
+    padding: 12px;
+  }
+  .gameMain {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gameLeft {
+    max-width: none;
+  }
+  .gameSide {
+    flex-basis: auto;
+  }
+  .guessSide {
+    max-height: none;
+  }
+}
+
+/* Dark mode (the board stays white, like paper) */
+html[data-theme="dark"] .gamesTop,
+html[data-theme="dark"] .gameCard,
+html[data-theme="dark"] .gameSide,
+html[data-theme="dark"] .guessWord {
+  background: var(--dark-panel) !important;
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .gameIcon {
+  background: linear-gradient(135deg, #2c2552, #3a2733);
+}
+html[data-theme="dark"] .guessPlayer {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .padCover {
+  background: rgba(20, 19, 29, 0.6);
+  color: white;
+}
+html[data-theme="dark"] .padSize span {
+  background: var(--sr-text);
+}

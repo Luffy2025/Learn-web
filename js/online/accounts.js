@@ -197,6 +197,7 @@ async function afterLogIn() {
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();
+  else if (appMode === "games") showGamesApp();
   else showApps();
   if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
   chatToOpen = null; // (only once)
@@ -214,6 +215,7 @@ function showApps() {
 async function openApp(mode) {
   setAppMode(mode);
   if (mode === "chat") showChatApp();
+  else if (mode === "games") showGamesApp();
   else await showHome();
 }
 
@@ -266,6 +268,7 @@ function showMyAvatar() {
     ["homeAvatar", 28],
     ["chatAppAvatar", 28],
     ["appsAvatar", 28],
+    ["gamesAppAvatar", 28],
   ]) {
     const spot = document.getElementById(id);
     spot.innerHTML = "";

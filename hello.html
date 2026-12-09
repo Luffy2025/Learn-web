@@ -35,14 +35,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-09e" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-09e" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-09f" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-09f" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -1526,7 +1527,29 @@
             Message your friends and groups, with photos and videos.
           </div>
         </button>
+        <button class="app" id="gamesAppButton" onclick="openApp('games')">
+          <div class="icon"><i data-icon="gamepad-2"></i></div>
+          <div class="name">Games</div>
+          <div class="about">
+            Quick drawing games: Draw &amp; Guess with friends, Speed Sketch,
+            Trace It and Memory Draw.
+          </div>
+        </button>
       </div>
+    </div>
+
+    <!-- ===== Games app (js/online/games.js) =====
+         Small drawing games. It covers the whole page, like the Chat app -->
+    <div id="gamesApp" style="display: none">
+      <div class="gamesTop">
+        <button onclick="leaveGame(); showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps</button>
+        <a href="#" onclick="leaveGame(); showApps(); return false" class="studio-brand" title="Back to the Sunrise apps"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise. <span class="appWord">games</span></a>
+        <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"><span id="gamesAppAvatar"></span> Hi, <b id="gamesAppUserName"></b></span>
+        <button class="themeButton" onclick="toggleTheme()"></button>
+        <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
+        <button onclick="leaveGame(); logOut()">Log out</button>
+      </div>
+      <div id="gamesBody"></div>
     </div>
 
     <!-- ===== Chat app =====
@@ -2245,38 +2268,39 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-09e"></script>
-    <script src="js/theme.js?v=2026-12-09e"></script>
-    <script src="js/editor/canvas.js?v=2026-12-09e"></script>
-    <script src="js/editor/view.js?v=2026-12-09e"></script>
-    <script src="js/editor/undo.js?v=2026-12-09e"></script>
-    <script src="js/editor/perfect.js?v=2026-12-09e"></script>
-    <script src="js/editor/curve.js?v=2026-12-09e"></script>
-    <script src="js/editor/select.js?v=2026-12-09e"></script>
-    <script src="js/editor/textfx.js?v=2026-12-09e"></script>
-    <script src="js/editor/adjust.js?v=2026-12-09e"></script>
-    <script src="js/editor/gif.js?v=2026-12-09e"></script>
-    <script src="js/editor/animate.js?v=2026-12-09e"></script>
-    <script src="js/editor/items.js?v=2026-12-09e"></script>
-    <script src="js/editor/properties.js?v=2026-12-09e"></script>
-    <script src="js/editor/layers.js?v=2026-12-09e"></script>
-    <script src="js/editor/export.js?v=2026-12-09e"></script>
-    <script src="js/editor/photos.js?v=2026-12-09e"></script>
-    <script src="js/editor/enhance.js?v=2026-12-09e"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-09e"></script>
-    <script src="js/online/server.js?v=2026-12-09e"></script>
-    <script src="js/online/accounts.js?v=2026-12-09e"></script>
-    <script src="js/online/screens.js?v=2026-12-09e"></script>
-    <script src="js/online/chat.js?v=2026-12-09e"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-09e"></script>
-    <script src="js/online/calls.js?v=2026-12-09e"></script>
-    <script src="js/online/fun.js?v=2026-12-09e"></script>
-    <script src="js/online/notify.js?v=2026-12-09e"></script>
-    <script src="js/online/sharing.js?v=2026-12-09e"></script>
-    <script src="js/online/live.js?v=2026-12-09e"></script>
-    <script src="js/editor/history.js?v=2026-12-09e"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-09e"></script>
-    <script src="js/editor/templates.js?v=2026-12-09e"></script>
-    <script src="js/start.js?v=2026-12-09e"></script>
+    <script src="js/icons.js?v=2026-12-09f"></script>
+    <script src="js/theme.js?v=2026-12-09f"></script>
+    <script src="js/editor/canvas.js?v=2026-12-09f"></script>
+    <script src="js/editor/view.js?v=2026-12-09f"></script>
+    <script src="js/editor/undo.js?v=2026-12-09f"></script>
+    <script src="js/editor/perfect.js?v=2026-12-09f"></script>
+    <script src="js/editor/curve.js?v=2026-12-09f"></script>
+    <script src="js/editor/select.js?v=2026-12-09f"></script>
+    <script src="js/editor/textfx.js?v=2026-12-09f"></script>
+    <script src="js/editor/adjust.js?v=2026-12-09f"></script>
+    <script src="js/editor/gif.js?v=2026-12-09f"></script>
+    <script src="js/editor/animate.js?v=2026-12-09f"></script>
+    <script src="js/editor/items.js?v=2026-12-09f"></script>
+    <script src="js/editor/properties.js?v=2026-12-09f"></script>
+    <script src="js/editor/layers.js?v=2026-12-09f"></script>
+    <script src="js/editor/export.js?v=2026-12-09f"></script>
+    <script src="js/editor/photos.js?v=2026-12-09f"></script>
+    <script src="js/editor/enhance.js?v=2026-12-09f"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-09f"></script>
+    <script src="js/online/server.js?v=2026-12-09f"></script>
+    <script src="js/online/accounts.js?v=2026-12-09f"></script>
+    <script src="js/online/screens.js?v=2026-12-09f"></script>
+    <script src="js/online/chat.js?v=2026-12-09f"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-09f"></script>
+    <script src="js/online/calls.js?v=2026-12-09f"></script>
+    <script src="js/online/fun.js?v=2026-12-09f"></script>
+    <script src="js/online/games.js?v=2026-12-09f"></script>
+    <script src="js/online/notify.js?v=2026-12-09f"></script>
+    <script src="js/online/sharing.js?v=2026-12-09f"></script>
+    <script src="js/online/live.js?v=2026-12-09f"></script>
+    <script src="js/editor/history.js?v=2026-12-09f"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-09f"></script>
+    <script src="js/editor/templates.js?v=2026-12-09f"></script>
+    <script src="js/start.js?v=2026-12-09f"></script>
   </body>
 </html>

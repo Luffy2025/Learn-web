@@ -20,12 +20,12 @@ let currentScreen = "editor"; // "login", "home", "editor" or "chat"
 // so refreshing keeps you there. No ?app = the apps page
 // Opened by tapping a notification? (hello.html?app=chat&chat=…): that chat
 let chatToOpen = new URLSearchParams(location.search).get("chat");
-let appMode = ["draw", "chat"].includes(new URLSearchParams(location.search).get("app"))
+let appMode = ["draw", "chat", "games"].includes(new URLSearchParams(location.search).get("app"))
   ? new URLSearchParams(location.search).get("app")
   : "apps";
 function setAppMode(mode) {
   appMode = mode;
-  document.title = { apps: "Sunrise", draw: "Sunrise Draw", chat: "Sunrise Chat" }[mode];
+  document.title = { apps: "Sunrise", draw: "Sunrise Draw", chat: "Sunrise Chat", games: "Sunrise Games" }[mode];
   // (keep the part after # : links in emails, like "choose a new password", use it)
   history.replaceState(null, "", pageAddress() + (mode === "apps" ? "" : "?app=" + mode) + location.hash);
 }
@@ -709,6 +709,41 @@ const Server = {
       },
       sendReactionsChanged() {
         return channel.send({ type: "broadcast", event: "reactions", payload: {} });
+      },
+      stop() {
+        client.removeChannel(channel);
+      },
+    };
+  },
+
+  // Games: a private channel for a chat, "game:<chat id>" (update 11).
+  // Only people in the chat can join. Everyone says who they are
+  // (presence), and sends game news to the others.
+  //   handlers.news(payload) = something happened in the game
+  //   handlers.people(list)  = who's here changed: [{ id, name }]
+  //   handlers.status(text)  = "SUBSCRIBED", "CHANNEL_ERROR"...
+  joinGame(chatId, me, handlers) {
+    const client = this.client;
+    const channel = client.channel("game:" + chatId, {
+      config: { private: true, broadcast: { self: false }, presence: { key: me.id } },
+    });
+    channel
+      .on("broadcast", { event: "g" }, function (message) {
+        handlers.news(message.payload);
+      })
+      .on("presence", { event: "sync" }, function () {
+        const here = [];
+        for (const [id, list] of Object.entries(channel.presenceState()))
+          here.push({ id, name: (list[0] && list[0].name) || "Someone" });
+        handlers.people(here);
+      })
+      .subscribe(function (status) {
+        if (status === "SUBSCRIBED") channel.track({ name: me.name });
+        handlers.status(status);
+      });
+    return {
+      send(payload) {
+        return channel.send({ type: "broadcast", event: "g", payload });
       },
       stop() {
         client.removeChannel(channel);
