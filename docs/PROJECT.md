@@ -21,6 +21,7 @@ _Last updated: 10 December 2026_
 - **Newest (6 December 2026, later):** Select (lasso) to move part of a drawing, Adjust colours for a layer, more fonts and text effects (outline, shadow, curved), search your messages, voice messages, animation (frames, onion skin, GIF and video) and notifications for new messages. See [Select, text, animation, search, voice, notifications](#extra-features-already-built). Run `supabase/updates/update-9-voice-notifications.sql` first. Notifications also need step 6 in [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Newest (9 December 2026):** a new look for the chat (from the product owner's picture), a Groups tab, chat and friend search, an emoji picker, a details panel (members, shared files, a group description, quick actions), **voice and video calls**, changeable keyboard shortcuts, a daily drawing challenge, drawing streaks and 12 badges. Versions are now saved every 50 changes. See [Chat redesign, calls, hotkeys and fun](#extra-features-already-built). Run `supabase/updates/update-10-chat-calls-fun.sql` first.
 - **Newest (9 December 2026, later):** a third app, **🎮 Games**: Draw & Guess (with friends, live), Speed Sketch, Trace It and Memory Draw. See [The Games app](#the-games-app). Draw & Guess needs `supabase/updates/update-11-games.sql`.
+- **Newest (10 December 2026, last):** icons instead of emoji for badges, the streak, the games and Sunrise's own chat messages.
 - **Newest (10 December 2026, later still):** no more plain browser pop-ups. Renaming, naming folders and palettes, comments, nicknames, group descriptions and every "are you sure?" now use Sunrise's own panel (see [Design decisions](#design-decisions)).
 - **Newest (10 December 2026, later):** drag rows in the Layers list to put things in front or behind; several selected items move together. See [Drawing layers and the Layers list](#extra-features-already-built).
 - **Newest (10 December 2026):** a 200 MB space limit for each person with a meter, smarter version history, WebP photos, and 24-frame animations (update 13). Before that, the same day: drawings take much less space on the server: their pictures are kept as files (not text in the database), empty layers aren't saved, empty edges are cut off, and a picture that's the same in many versions or animation frames is kept once. See [Saving space](#saving-space). Run `supabase/updates/update-12-drawing-files.sql`, then `update-13-space.sql`.
@@ -820,6 +821,13 @@ Tick each test on each device: Phone, iPad, Laptop, PC.
 
 ## Design decisions
 
+- **Icons, not emoji, in the app itself.** Buttons, badges, the streak, the
+  games (cards, shapes, clocks, stars, the Draw & Guess feed) all use the
+  line icons in `js/icons.js`, so they look the same on every device.
+  Emoji stay only where they *are* the content: stickers, the emoji picker,
+  message reactions and what people type. The messages Sunrise sends for
+  you (calls, "I started a drawing", game invites) still start with an
+  emoji (so notifications read well), but the chat shows it as an icon.
 - **No browser pop-ups.** The browser's own `prompt`, `confirm` and `alert`
   boxes look plain and out of place, so Sunrise asks with its own panel
   (`js/ask.js`): `askText` (a box to type in, with the old name ready to

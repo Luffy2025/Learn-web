@@ -21,10 +21,10 @@ function leaveGame() {
 }
 
 const gameList = [
-  { id: "guess", icon: "🎨", name: "Draw & Guess", about: "Take turns: one draws a secret word, the others guess it. With friends, live.", start: openGuessLobby },
-  { id: "speed", icon: "⏱️", name: "Speed Sketch", about: "Draw the prompt before the time runs out.", start: openSpeedSketch },
-  { id: "trace", icon: "✏️", name: "Trace It", about: "Trace the faint shape. How close can you get?", start: openTraceIt },
-  { id: "memory", icon: "🧠", name: "Memory Draw", about: "A picture shows for a few seconds. Draw it from memory!", start: openMemoryDraw },
+  { id: "guess", icon: "palette", name: "Draw & Guess", about: "Take turns: one draws a secret word, the others guess it. With friends, live.", start: openGuessLobby },
+  { id: "speed", icon: "timer", name: "Speed Sketch", about: "Draw the prompt before the time runs out.", start: openSpeedSketch },
+  { id: "trace", icon: "pencil", name: "Trace It", about: "Trace the faint shape. How close can you get?", start: openTraceIt },
+  { id: "memory", icon: "brain", name: "Memory Draw", about: "A picture shows for a few seconds. Draw it from memory!", start: openMemoryDraw },
 ];
 
 function gamesBody() {
@@ -51,7 +51,7 @@ function showGameMenu() {
     card.id = "game-" + game.id;
     const icon = document.createElement("span");
     icon.className = "gameIcon";
-    icon.textContent = game.icon;
+    icon.appendChild(iconElement(game.icon));
     const name = document.createElement("b");
     name.textContent = game.name;
     const words = document.createElement("small");
@@ -174,8 +174,8 @@ function makePad(holder) {
       o.drawImage(ink, 0, 0);
       return out;
     },
-    say(words) {
-      cover.textContent = words || "";
+    say(words, iconName) {
+      setIconLabel(cover, words ? iconName : null, words || "");
       cover.style.display = words ? "flex" : "none";
     },
     // A stroke someone else is drawing (Draw & Guess)
@@ -321,7 +321,7 @@ function countdown(seconds, clock, done) {
   const end = Date.now() + seconds * 1000;
   const tick = function () {
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-    clock.textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    setIconLabel(clock, "timer", Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"));
     clock.classList.toggle("hurry", left <= 10);
     if (left <= 0) {
       clearInterval(timer);
@@ -357,15 +357,16 @@ function readySetGo(pad, go) {
   };
 }
 
-function sideTitle(side, text) {
+// (iconName: an icon before the words)
+function sideTitle(side, text, iconName) {
   const h = document.createElement("h3");
-  h.textContent = text;
+  setIconLabel(h, iconName, text);
   side.appendChild(h);
   return h;
 }
-function sideText(side, text, className) {
+function sideText(side, text, className, iconName) {
   const p = document.createElement("p");
-  p.textContent = text;
+  setIconLabel(p, iconName, text);
   if (className) p.className = className;
   side.appendChild(p);
   return p;
@@ -441,7 +442,7 @@ function openSpeedSketch() {
     screen.clock.textContent = "Time's up!";
     const side = screen.side;
     side.textContent = "";
-    sideTitle(side, pad.strokes.length ? "Nice! 🎉" : "Time's up!");
+    sideTitle(side, pad.strokes.length ? "Nice!" : "Time's up!", pad.strokes.length ? "party-popper" : "timer");
     sideText(side, "You drew: " + prompt, "small");
     const save = sideButton(side, "save", "Save to my drawings", function () {
       saveGameDrawing(pad, "Speed sketch: " + prompt);
@@ -482,11 +483,11 @@ function circlePoints(cx, cy, rx, ry, from, to, steps) {
 }
 const TAU = Math.PI * 2;
 const gameShapes = [
-  { id: "circle", name: "Circle", icon: "⭕", lines: () => [circlePoints(400, 300, 190, 190, 0, TAU, 80)] },
+  { id: "circle", name: "Circle", icon: "circle", lines: () => [circlePoints(400, 300, 190, 190, 0, TAU, 80)] },
   {
     id: "star",
     name: "Star",
-    icon: "⭐",
+    icon: "star",
     lines: () => {
       const pts = [];
       for (let i = 0; i <= 10; i++) {
@@ -500,7 +501,7 @@ const gameShapes = [
   {
     id: "heart",
     name: "Heart",
-    icon: "❤️",
+    icon: "heart",
     lines: () => {
       const pts = [];
       for (let i = 0; i <= 80; i++) {
@@ -513,7 +514,7 @@ const gameShapes = [
   {
     id: "spiral",
     name: "Spiral",
-    icon: "🌀",
+    icon: "shell",
     lines: () => {
       const pts = [];
       for (let i = 0; i <= 160; i++) {
@@ -527,18 +528,18 @@ const gameShapes = [
   {
     id: "house",
     name: "House",
-    icon: "🏠",
+    icon: "house",
     lines: () => [
       [[250, 300], [250, 500], [550, 500], [550, 300], [250, 300]],
       [[220, 310], [400, 140], [580, 310]],
       [[370, 500], [370, 410], [430, 410], [430, 500]],
     ],
   },
-  { id: "lightning", name: "Lightning", icon: "⚡", lines: () => [[[450, 80], [300, 320], [410, 320], [340, 520], [520, 250], [410, 250], [480, 80], [450, 80]]] },
+  { id: "lightning", name: "Lightning", icon: "zap", lines: () => [[[450, 80], [300, 320], [410, 320], [340, 520], [520, 250], [410, 250], [480, 80], [450, 80]]] },
   {
     id: "wave",
     name: "Wave",
-    icon: "🌊",
+    icon: "waves",
     lines: () => {
       const pts = [];
       for (let x = 100; x <= 700; x += 8) pts.push([x, 300 + 110 * Math.sin(((x - 100) / 600) * 2 * TAU)]);
@@ -548,13 +549,13 @@ const gameShapes = [
   {
     id: "fish",
     name: "Fish",
-    icon: "🐟",
+    icon: "fish",
     lines: () => [circlePoints(370, 300, 190, 110, 0, TAU, 70), [[555, 300], [680, 200], [680, 400], [555, 300]], circlePoints(270, 280, 14, 14, 0, TAU, 16)],
   },
   {
     id: "tree",
     name: "Tree",
-    icon: "🌲",
+    icon: "tree-pine",
     lines: () => [
       [[400, 90], [240, 380], [560, 380], [400, 90]],
       [[370, 380], [370, 510], [430, 510], [430, 380]],
@@ -563,7 +564,7 @@ const gameShapes = [
   {
     id: "sun",
     name: "Sun",
-    icon: "☀️",
+    icon: "sun",
     lines: () => {
       const lines = [circlePoints(400, 300, 95, 95, 0, TAU, 50)];
       for (let i = 0; i < 8; i++) {
@@ -579,7 +580,7 @@ const gameShapes = [
   {
     id: "smiley",
     name: "Smiley",
-    icon: "🙂",
+    icon: "smile",
     lines: () => [
       circlePoints(400, 300, 190, 190, 0, TAU, 80),
       circlePoints(335, 250, 22, 22, 0, TAU, 16),
@@ -590,7 +591,7 @@ const gameShapes = [
   {
     id: "flower",
     name: "Flower",
-    icon: "🌼",
+    icon: "flower",
     lines: () => {
       const lines = [circlePoints(400, 260, 45, 45, 0, TAU, 30)];
       for (let i = 0; i < 6; i++) {
@@ -678,8 +679,9 @@ function scoreDrawing(shapeLines, strokes, tolerance, fit) {
   const coverage = shapePoints.filter(([x, y]) => nearInk(x, y)).length / shapePoints.length;
   return { score: Math.round(100 * (0.55 * coverage + 0.45 * accuracy)), accuracy, coverage, ink };
 }
+// How many stars (0 to 3)
 function starsFor(score) {
-  return score >= 85 ? "⭐⭐⭐" : score >= 65 ? "⭐⭐" : score >= 40 ? "⭐" : "";
+  return score >= 85 ? 3 : score >= 65 ? 2 : score >= 40 ? 1 : 0;
 }
 // Draw a shape's lines on a board's guide layer
 function drawShape(canvas, lines, colour, width, dashed) {
@@ -713,10 +715,12 @@ function showScore(side, result, bestKey, again, next) {
   big.id = "gameScore";
   big.textContent = result.score;
   side.appendChild(big);
-  sideText(side, starsFor(result.score) || "Keep practising!", "stars");
+  const stars = sideText(side, starsFor(result.score) ? "" : "Keep practising!", "stars");
+  stars.dataset.stars = starsFor(result.score);
+  for (let i = 0; i < starsFor(result.score); i++) stars.appendChild(iconElement("star"));
   const newBest = keepBest(bestKey, result.score);
   const best = gameBests()[bestKey];
-  sideText(side, newBest ? "🎉 Your best yet!" : "Your best: " + best, "small");
+  sideText(side, newBest ? "Your best yet!" : "Your best: " + best, "small", newBest ? "party-popper" : null);
   sideText(side, "You covered " + Math.round((result.coverage || 0) * 100) + "% of the lines, and " + Math.round((result.accuracy || 0) * 100) + "% of your lines were on them.", "small");
   sideButton(side, "rotate-ccw", "Try again", again);
   sideButton(side, "chevron-right", "Next shape", next, true);
@@ -731,7 +735,7 @@ function openTraceIt(shapeId) {
   gameNow = { kind: "trace", pad, shape, stop() {} };
   drawShape(pad.guide, shape.lines(), "rgba(120, 96, 216, 0.28)", 16, false);
   const side = screen.side;
-  sideTitle(side, shape.icon + " " + shape.name);
+  sideTitle(side, shape.name, shape.icon);
   sideText(side, "Trace over the faint shape as neatly as you can. Then press Done.", "small");
   const best = gameBests()["trace-" + shape.id];
   if (best !== undefined) sideText(side, "Your best: " + best, "small");
@@ -747,7 +751,7 @@ function openTraceIt(shapeId) {
   others.className = "shapePicks";
   for (const s of gameShapes) {
     const b = document.createElement("button");
-    b.textContent = s.icon;
+    b.appendChild(iconElement(s.icon));
     b.title = s.name;
     b.classList.toggle("on", s === shape);
     b.addEventListener("click", () => openTraceIt(s.id));
@@ -805,7 +809,7 @@ function openMemoryDraw(level) {
           pad.locked = true;
           const result = scoreDrawing(shape.lines(), pad.strokes, 24, true);
           drawShape(pad.guide, shape.lines(), "rgba(47, 158, 68, 0.6)", 5, false);
-          sideText(side, "It was: " + shape.icon + " " + shape.name);
+          sideText(side, "It was: " + shape.name, null, shape.icon);
           const words = side.lastChild;
           showScore(side, result, "memory-best", () => openMemoryDraw(level), () => openMemoryDraw(level));
           side.insertBefore(words, side.children[2]);
@@ -1009,11 +1013,11 @@ function clearGuessTimers() {
   }
   guess.timers = [];
 }
-function guessSay(text, kind) {
+function guessSay(text, kind, iconName) {
   if (!guess) return;
   const line = document.createElement("div");
   line.className = "feedLine " + (kind || "");
-  line.textContent = text;
+  setIconLabel(line, iconName, text);
   guess.feed.appendChild(line);
   guess.feed.scrollTop = guess.feed.scrollHeight;
 }
@@ -1041,8 +1045,8 @@ function showGuessPlayers() {
     name.textContent = nameInGame(id);
     const marks = document.createElement("span");
     marks.className = "marks";
-    if (g.turn && g.turn.drawer === id) marks.textContent = "✏️";
-    else if (g.turn && g.turn.right.has(id)) marks.textContent = "✅";
+    if (g.turn && g.turn.drawer === id) marks.append(iconElement("pencil")), (marks.title = "Drawing");
+    else if (g.turn && g.turn.right.has(id)) marks.append(iconElement("circle-check")), (marks.title = "Guessed it");
     const points = document.createElement("b");
     points.textContent = g.game ? (g.game.scores[id] || 0) + " pts" : "";
     row.append(name, marks, points);
@@ -1113,7 +1117,7 @@ function startGuessGame(game) {
   for (const id of game.order) g.game.scores[id] = 0;
   g.turn = null;
   g.controls.textContent = "";
-  guessSay("🎮 " + nameInGame(game.by) + " started a game: " + game.rounds + (game.rounds === 1 ? " round." : " rounds."), "big");
+  guessSay(nameInGame(game.by) + " started a game: " + game.rounds + (game.rounds === 1 ? " round." : " rounds."), "big", "gamepad-2");
   beginTurn(0);
 }
 
@@ -1230,7 +1234,7 @@ function runTurnClock() {
   const tick = function () {
     if (guess !== g || g.turn !== turn) return;
     const left = Math.max(0, Math.ceil((turn.endsAt - Date.now()) / 1000));
-    g.screen.clock.textContent = "⏱ " + left + " s";
+    setIconLabel(g.screen.clock, "timer", left + " s");
     g.screen.clock.classList.toggle("hurry", left <= 10);
     if (left <= 0 && turn.drawer === currentUser.id) revealWord("Time's up!");
   };
@@ -1242,7 +1246,8 @@ function showBlanks() {
   const t = g.turn;
   let blanks = "";
   for (let i = 0; i < t.len; i++) blanks += (t.hints[i] ? t.hints[i].toUpperCase() : "_") + " ";
-  g.wordLine.textContent = (t.right.has(currentUser.id) ? "✅ You got it! " : "Guess: ") + blanks.trim() + "  (" + t.len + " letters)";
+  const gotIt = t.right.has(currentUser.id);
+  setIconLabel(g.wordLine, gotIt ? "circle-check" : null, (gotIt ? "You got it! " : "Guess: ") + blanks.trim() + "  (" + t.len + " letters)");
 }
 
 // Your guess
@@ -1275,7 +1280,7 @@ function onRight(by, left) {
   const points = 50 + Math.round((100 * Math.min(left, g.game.time)) / g.game.time);
   g.game.scores[by] = (g.game.scores[by] || 0) + points;
   g.game.scores[t.drawer] = (g.game.scores[t.drawer] || 0) + 25;
-  guessSay("✅ " + nameInGame(by) + " guessed it! (+" + points + ")", "good");
+  guessSay(nameInGame(by) + " guessed it! (+" + points + ")", "good", "circle-check");
   if (by === currentUser.id) showBlanks();
   showGuessPlayers();
   // Everyone (still here) got it: the turn ends
@@ -1324,8 +1329,8 @@ function endGuessGame() {
   const winner = ranked[0];
   g.wordLine.textContent = "Game over!";
   g.screen.clock.textContent = "";
-  g.pad.say(winner ? "🏆 " + nameInGame(winner[0]) + (winner[0] === currentUser.id ? " win!" : " wins!") : "Game over!");
-  guessSay("🏆 Game over! " + ranked.map(([id, s], i) => i + 1 + ". " + nameInGame(id) + " " + s).join(", "), "big");
+  g.pad.say(winner ? nameInGame(winner[0]) + (winner[0] === currentUser.id ? " win!" : " wins!") : "Game over!", winner ? "trophy" : null);
+  guessSay("Game over! " + ranked.map(([id, s], i) => i + 1 + ". " + nameInGame(id) + " " + s).join(", "), "big", "trophy");
   if (g.game.scores[currentUser.id] !== undefined) keepBest("guess-best", g.game.scores[currentUser.id]);
   showGuessPlayers();
   g.game = null;

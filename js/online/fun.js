@@ -5,18 +5,18 @@
 // ===== Daily challenge =====
 // Everyone gets the same one each day (it changes at midnight where you are)
 const challengePrompts = [
-  "a dragon 🐉", "your dream treehouse 🌳", "a robot pet 🤖", "a monster under the bed 👾", "a city on the moon 🌙",
-  "your favourite food with a face 🍕", "an underwater castle 🏰", "a superhero cat 🐱", "a rocket ship 🚀", "a magic potion 🧪",
-  "a giant flower 🌻", "a friendly ghost 👻", "the view from your window 🪟", "a dinosaur at the beach 🦖", "a flying car 🚗",
-  "your shoes 👟", "a secret door 🚪", "a rainy day ☔", "a mermaid 🧜", "a volcano 🌋",
-  "an owl at night 🦉", "your dream bedroom 🛏️", "a pirate ship 🏴‍☠️", "a snowman on holiday ⛄", "a tiny house in a teacup ☕",
-  "an alien's selfie 👽", "a jungle 🌴", "a self-portrait 🙂", "a sandwich tower 🥪", "a bird's nest 🐣",
-  "a wizard's hat 🎩", "a crazy hairstyle 💇", "a hot air balloon 🎈", "a castle made of sweets 🍭", "a whale in the sky 🐋",
-  "a musical instrument 🎸", "a bug's world 🐞", "a treasure map 🗺️", "a sunset 🌅", "a train 🚂",
-  "your favourite animal as a person 🦊", "a spooky forest 🌲", "a fruit with legs 🍓", "a lighthouse 🏠", "a dragon's egg 🥚",
-  "a time machine ⏰", "a cloud animal ☁️", "an ice cream shop 🍦", "a knight 🛡️", "a garden 🌷",
-  "a planet nobody has found 🪐", "a mask 🎭", "a dancing robot 💃", "a penguin party 🐧", "a bridge 🌉",
-  "a monster truck 🛻", "a unicorn 🦄", "a tree house village 🏘️", "the best birthday cake 🎂", "a sea turtle 🐢",
+  "a dragon", "your dream treehouse", "a robot pet", "a monster under the bed", "a city on the moon",
+  "your favourite food with a face", "an underwater castle", "a superhero cat", "a rocket ship", "a magic potion",
+  "a giant flower", "a friendly ghost", "the view from your window", "a dinosaur at the beach", "a flying car",
+  "your shoes", "a secret door", "a rainy day", "a mermaid", "a volcano",
+  "an owl at night", "your dream bedroom", "a pirate ship", "a snowman on holiday", "a tiny house in a teacup",
+  "an alien's selfie", "a jungle", "a self-portrait", "a sandwich tower", "a bird's nest",
+  "a wizard's hat", "a crazy hairstyle", "a hot air balloon", "a castle made of sweets", "a whale in the sky",
+  "a musical instrument", "a bug's world", "a treasure map", "a sunset", "a train",
+  "your favourite animal as a person", "a spooky forest", "a fruit with legs", "a lighthouse", "a dragon's egg",
+  "a time machine", "a cloud animal", "an ice cream shop", "a knight", "a garden",
+  "a planet nobody has found", "a mask", "a dancing robot", "a penguin party", "a bridge",
+  "a monster truck", "a unicorn", "a tree house village", "the best birthday cake", "a sea turtle",
 ];
 function dayKey(date) {
   const d = date || new Date();
@@ -94,18 +94,18 @@ function streaks(days) {
 
 // ===== Badges =====
 const badgeList = [
-  { id: "first-drawing", icon: "🖌️", name: "First drawing", how: "Draw something.", met: (s) => s.days.length >= 1 },
-  { id: "streak-3", icon: "🔥", name: "On fire", how: "Draw 3 days in a row.", met: (s) => s.streak.best >= 3 },
-  { id: "streak-7", icon: "⚡", name: "A whole week", how: "Draw 7 days in a row.", met: (s) => s.streak.best >= 7 },
-  { id: "streak-30", icon: "🏆", name: "Unstoppable", how: "Draw 30 days in a row.", met: (s) => s.streak.best >= 30 },
-  { id: "challenge-1", icon: "🎯", name: "Challenge accepted", how: "Draw a daily challenge.", met: (s) => s.challenges >= 1 },
-  { id: "challenge-10", icon: "🥇", name: "Challenge champion", how: "Draw 10 daily challenges.", met: (s) => s.challenges >= 10 },
-  { id: "days-50", icon: "📅", name: "Fifty days", how: "Draw on 50 different days.", met: (s) => s.days.length >= 50 },
-  { id: "animator", icon: "🎬", name: "Animator", how: "Make an animation with 2 or more frames." },
-  { id: "team", icon: "🤝", name: "Team player", how: "Draw together with a friend." },
-  { id: "caller", icon: "📞", name: "Let's talk", how: "Have a call with a friend." },
-  { id: "chatty", icon: "💬", name: "Chatty", how: "Send 100 messages.", met: (s) => s.messagesSent >= 100 },
-  { id: "friendly", icon: "👋", name: "Friendly", how: "Have 5 friends.", met: (s) => s.friends >= 5 },
+  { id: "first-drawing", icon: "brush", colour: "#7860d8", name: "First drawing", how: "Draw something.", met: (s) => s.days.length >= 1 },
+  { id: "streak-3", icon: "flame", colour: "#f76707", name: "On fire", how: "Draw 3 days in a row.", met: (s) => s.streak.best >= 3 },
+  { id: "streak-7", icon: "zap", colour: "#f59f00", name: "A whole week", how: "Draw 7 days in a row.", met: (s) => s.streak.best >= 7 },
+  { id: "streak-30", icon: "trophy", colour: "#e8a400", name: "Unstoppable", how: "Draw 30 days in a row.", met: (s) => s.streak.best >= 30 },
+  { id: "challenge-1", icon: "target", colour: "#e03131", name: "Challenge accepted", how: "Draw a daily challenge.", met: (s) => s.challenges >= 1 },
+  { id: "challenge-10", icon: "medal", colour: "#f59f00", name: "Challenge champion", how: "Draw 10 daily challenges.", met: (s) => s.challenges >= 10 },
+  { id: "days-50", icon: "calendar", colour: "#1c7ed6", name: "Fifty days", how: "Draw on 50 different days.", met: (s) => s.days.length >= 50 },
+  { id: "animator", icon: "clapperboard", colour: "#ae3ec9", name: "Animator", how: "Make an animation with 2 or more frames." },
+  { id: "team", icon: "handshake", colour: "#12b886", name: "Team player", how: "Draw together with a friend." },
+  { id: "caller", icon: "phone", colour: "#2f9e44", name: "Let's talk", how: "Have a call with a friend." },
+  { id: "chatty", icon: "message-circle", colour: "#1c7ed6", name: "Chatty", how: "Send 100 messages.", met: (s) => s.messagesSent >= 100 },
+  { id: "friendly", icon: "hand", colour: "#f08c00", name: "Friendly", how: "Have 5 friends.", met: (s) => s.friends >= 5 },
 ];
 let funStats = null; // { days, challenges, streak, messagesSent, friends, earned: { id: date } }
 let funWorks = true; // false = the server doesn't have update 10 yet
@@ -153,13 +153,20 @@ async function earnBadge(id, announce = true) {
   showFunBar();
 }
 
-// "🏅 New badge: Animator!" for a few seconds
+// A badge's icon, in its own colour
+function badgeIcon(badge) {
+  const pic = iconElement(badge.icon);
+  pic.style.color = badge.colour;
+  return pic;
+}
+
+// "New badge: Animator!" for a few seconds
 function showBadgeToast(badge) {
   const toast = document.createElement("div");
   toast.className = "badgeToast";
   const icon = document.createElement("span");
   icon.className = "badgeToastIcon";
-  icon.textContent = badge.icon;
+  icon.appendChild(badgeIcon(badge));
   const words = document.createElement("div");
   const top = document.createElement("small");
   top.textContent = "New badge!";
@@ -203,7 +210,8 @@ function showFunBar() {
   const flame = document.createElement("span");
   flame.className = "bigEmoji";
   const now = funStats ? funStats.streak.now : 0;
-  flame.textContent = now > 0 ? "🔥" : "🌱";
+  flame.classList.add(now > 0 ? "lit" : "sprout");
+  flame.appendChild(iconElement(now > 0 ? "flame" : "sprout"));
   const streakWords = document.createElement("div");
   const count = document.createElement("b");
   count.id = "streakCount";
@@ -225,7 +233,8 @@ function showFunBar() {
   const earned = badgeList.filter((b) => funStats && funStats.earned[b.id]);
   const shelf = document.createElement("span");
   shelf.className = "badgeShelf";
-  shelf.textContent = earned.length ? earned.slice(-4).map((b) => b.icon).join("") : "🏅";
+  if (earned.length) for (const b of earned.slice(-4)) shelf.appendChild(badgeIcon(b));
+  else shelf.appendChild(iconElement("award"));
   const badgeWords = document.createElement("div");
   const n = document.createElement("b");
   n.textContent = earned.length + " of " + badgeList.length + " badges";
@@ -249,7 +258,7 @@ function openBadges() {
     tile.className = "badgeTile" + (when ? " earned" : "");
     const icon = document.createElement("span");
     icon.className = "badgeIcon";
-    icon.textContent = badge.icon;
+    icon.appendChild(badgeIcon(badge));
     const name = document.createElement("b");
     name.textContent = badge.name;
     const how = document.createElement("small");

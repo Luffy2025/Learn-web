@@ -459,3 +459,30 @@ html[data-theme="dark"] .padCover {
 html[data-theme="dark"] .padSize span {
   background: var(--sr-text);
 }
+
+/* Icons instead of emoji */
+.gameIcon .ic {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.8;
+  color: var(--sr-deep);
+}
+html[data-theme="dark"] .gameIcon .ic {
+  color: #c9bbff;
+}
+.gameSide .stars .ic {
+  width: 30px;
+  height: 30px;
+  margin: 0 2px;
+  color: #e8a400;
+  fill: #ffd43b;
+  stroke-width: 1.5;
+}
+.gameSide h3 .ic,
+.feedLine .ic,
+.guessPlayer .marks .ic {
+  color: var(--sr-coral);
+}
+.feedLine.good .ic {
+  color: #2f9e44;
+}

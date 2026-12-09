@@ -219,3 +219,50 @@ html[data-theme="dark"] .challengeCard {
 .spaceMeter.nearlyFull .spaceBar span {
   background: #f76707;
 }
+
+/* Icons instead of emoji: the streak flame, badges */
+.bigEmoji .ic {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+  vertical-align: middle;
+}
+.bigEmoji.lit {
+  color: #f76707;
+}
+.bigEmoji.sprout {
+  color: #2f9e44;
+}
+.badgeShelf {
+  display: inline-flex;
+  gap: 3px;
+  color: var(--sr-coral);
+}
+.badgeShelf .ic {
+  width: 24px;
+  height: 24px;
+}
+.badgeIcon,
+.badgeToastIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.badgeIcon .ic,
+.badgeToastIcon .ic {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.8;
+}
+.badgeToastIcon {
+  width: 48px;
+  height: 48px;
+}
+html[data-theme="dark"] .badgeIcon {
+  background: var(--dark-raised);
+}

@@ -799,7 +799,7 @@ function unreadCount(chat) {
 function lastMessageText(chat) {
   if (chat.last_at === null) return "No messages yet";
   const what =
-    chat.last_body ||
+    (chat.last_body && messageWithoutIcon(chat.last_body)) ||
     kindName(chat.last_kind);
   return (chat.last_sender === currentUser.id ? "You: " : "") + what;
 }
@@ -1359,7 +1359,7 @@ function showMessage(message) {
   if (message.body) {
     const words = document.createElement("div");
     words.className = "words";
-    words.textContent = message.body;
+    showMessageWords(words, message.body);
     bubble.appendChild(words);
   }
   column.appendChild(bubble);
@@ -1502,6 +1502,30 @@ function stopEditing() {
   sendTyping();
 }
 // A message was edited (by you, or the server told us)
+// A message's words. The messages Sunrise sends for you (calls, drawing
+// together, game invites) start with an emoji (so they read well in
+// notifications too); in the chat that emoji is shown as an icon
+const messageIcons = [
+  [/^📞 (?=(Voice call|Missed voice call)\b)/u, "phone"],
+  [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
+  [/^🎨 (?=I started a drawing for us)/u, "palette"],
+  [/^🎮 (?=Come and play Draw & Guess)/u, "gamepad-2"],
+];
+// The words without that emoji (for the chat list and replies)
+function messageWithoutIcon(body) {
+  for (const [pattern] of messageIcons) if (pattern.test(body)) return body.replace(pattern, "");
+  return body;
+}
+function showMessageWords(el, body) {
+  for (const [pattern, iconName] of messageIcons)
+    if (pattern.test(body)) {
+      el.classList.add("autoMessage");
+      setIconLabel(el, iconName, body.replace(pattern, ""));
+      return;
+    }
+  el.classList.remove("autoMessage");
+  el.textContent = body;
+}
 function applyEdit(message) {
   const known = shownMessageData[message.id];
   if (known) {
@@ -1512,7 +1536,7 @@ function applyEdit(message) {
     );
     if (holder) {
       const words = holder.querySelector(".words");
-      if (words) words.textContent = message.body;
+      if (words) showMessageWords(words, message.body);
       holder.dataset.edited = "1";
     }
     updateMessageMeta();
@@ -1942,7 +1966,10 @@ function stopReplying() {
 }
 // A few words of a message (for quotes)
 function messageSnippet(message) {
-  if (message.body) return message.body.length > 60 ? message.body.slice(0, 60) + "…" : message.body;
+  if (message.body) {
+    const body = messageWithoutIcon(message.body);
+    return body.length > 60 ? body.slice(0, 60) + "…" : body;
+  }
   return kindName(message.file_kind);
 }
 // The quote at the top of a reply. Click it to go to the message it answers
