@@ -1,0 +1,721 @@
+/* ===== Stick Brawl (js/online/stickman.js and stickdraw.js) =====
+   On the left: one big card (title and chips, the arena, the buttons).
+   On the right: three cards (Players, Controls, Game status).
+   Phones: everything in one column. These rules are more exact than the
+   older Stick Brawl ones in games.css, so they win. */
+
+/* The bar at the top (from gameScreen): only the "Games" button; the
+   title and the clock are in the big card */
+.gameBar.stickTopBar .gameTitle,
+.gameBar.stickTopBar .gameInfo {
+  display: none;
+}
+
+/* ----- The big card on the left ----- */
+.gameLeft.stickLeft {
+  max-width: max(560px, calc((100vh - 330px) * 16 / 9 + 40px));
+}
+.stickCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 22px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+
+/* The header: picture, name, chips */
+.stickHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.stickLogo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #f6f2ff, #ebe4ff);
+}
+.stickLogo svg {
+  width: 50px;
+  height: 50px;
+}
+.stickTitles {
+  flex: 1;
+  min-width: 180px;
+}
+.stickTitles h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.stickWhere {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.stickTitles p {
+  margin: 2px 0 0;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.stickChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.stickChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stickGoal .ic {
+  color: #f59f00;
+}
+.stickRoundChip {
+  border-color: transparent;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.stickChip.stickClock {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.stickChip.stickClock.hurry {
+  border-color: #ffc9c9;
+  background: #fff5f5;
+  color: #e03131;
+}
+
+/* The arena */
+.stickCard .stickBox {
+  position: relative;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: none;
+  background: #f3efff;
+}
+.stickCard .stickCanvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  outline: none;
+  touch-action: none;
+  cursor: crosshair;
+}
+.stickCard .stickCanvas:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--sr-coral);
+}
+
+/* The score chips, bottom left on the arena */
+.stickScores {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px #4c389622;
+  color: #26273d;
+  font-size: 15px;
+  pointer-events: none;
+}
+.stickScores:empty {
+  display: none;
+}
+.stickScore {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.stickScore i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.stickScore .ic {
+  width: 16px;
+  height: 16px;
+  color: #f59f00;
+  fill: #ffd43b;
+}
+
+/* The cover: "3, 2, 1", "Round 2", round results, the winner card */
+.stickCard .stickCover {
+  background: rgba(246, 242, 255, 0.45);
+  color: var(--sr-deep);
+  font-size: 56px;
+  text-shadow: 0 2px 0 white;
+}
+.stickRoundCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 30px;
+  border-radius: 20px;
+  background: white;
+  box-shadow: var(--sr-shadow-big, var(--sr-shadow));
+  color: var(--sr-text);
+  text-shadow: none;
+  animation: winnerPop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.stickRoundCard b {
+  font-size: 28px;
+  letter-spacing: -0.5px;
+}
+.stickRoundCard small {
+  color: var(--sr-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.stickRoundBadge {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 18%, white);
+  color: var(--c);
+}
+.stickRoundBadge .ic {
+  width: 28px;
+  height: 28px;
+}
+.stickCover .guessWinners {
+  font-size: 15px;
+  text-shadow: none;
+}
+.stickCardWins {
+  color: var(--sr-muted);
+  font-weight: 600;
+}
+
+/* The buttons under the arena */
+.stickBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sr-line);
+}
+.stickBottom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.stickBottom .stickOutline {
+  border: 1px solid var(--sr-line);
+  background: white;
+  color: var(--sr-text);
+}
+.stickBottom .stickOutline .ic {
+  color: var(--sr-deep);
+}
+.stickGap {
+  flex: 1;
+}
+.stickBottom .stickGo {
+  min-width: 170px;
+  box-shadow: 0 6px 18px #6b4de633;
+}
+.stickBottom .stickGo:disabled {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+/* The 6 buttons for touch screens (and small screens) */
+.stickCard .stickPads {
+  display: none;
+  justify-content: space-between;
+  gap: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  .stickCard .stickPads {
+    display: flex;
+  }
+}
+.stickCard .stickPadGroup {
+  display: flex;
+  gap: 10px;
+}
+.stickCard .stickPad {
+  display: grid;
+  place-items: center;
+  min-width: 62px;
+  height: 62px;
+  padding: 0 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  background: white;
+  color: var(--sr-deep);
+  box-shadow: var(--sr-shadow);
+  font-weight: 800;
+  font-size: 15px;
+  touch-action: none;
+}
+.stickCard .stickPad[data-key="punch"],
+.stickCard .stickPad[data-key="kick"] {
+  border: none;
+  background: var(--sr-grad);
+  color: white;
+}
+.stickCard .stickPad.down {
+  background: var(--sr-deep);
+  color: white;
+  transform: scale(0.95);
+}
+
+/* ----- The cards on the right ----- */
+.gameSide.stickSide {
+  flex: 0 0 330px;
+  gap: 14px;
+  padding: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+.stickPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--sr-line);
+  border-radius: 20px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.stickPanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.stickPanel h3 .ic {
+  width: 22px;
+  height: 22px;
+  color: var(--sr-deep);
+}
+
+/* Players */
+.stickPlayerList {
+  display: flex;
+  flex-direction: column;
+}
+.stickPlayer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--sr-line);
+}
+.stickPlayer:last-child {
+  border-bottom: none;
+}
+.stickPlayer.gone,
+.stickPlayer.out {
+  opacity: 0.5;
+}
+.stickFace {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 16%, white);
+  color: var(--c);
+}
+.stickFace .ic {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+.stickName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.stickPlayer.me .stickName {
+  color: var(--sr-deep);
+}
+.stickDmg {
+  color: var(--sr-muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stickWins {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sr-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.stickWins.stickLeadPill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.stickLeadPill .ic {
+  color: #f59f00;
+  fill: #ffd43b;
+}
+
+/* Controls (stickdraw.js) */
+.stickPanel.stickKeys {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  color: var(--sr-text);
+  font-size: 14px;
+}
+.stickPanel.stickKeys h3 {
+  margin-bottom: 8px;
+}
+.stickPanel .stickKey {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--sr-line);
+  white-space: normal;
+}
+.stickPanel .stickKey:last-of-type {
+  border-bottom: none;
+}
+.stickCaps {
+  display: flex;
+  gap: 6px;
+}
+.stickPanel .stickKey kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--sr-line);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--sr-bg);
+  color: var(--sr-deep);
+  font: 700 13px/1 ui-monospace, Consolas, monospace;
+}
+.stickPanel .stickDrawHelp {
+  flex-basis: auto;
+  color: var(--sr-text);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.stickDrawHelp .stickCaps .ic {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.stickPadNote {
+  margin: 6px 0 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+
+/* Game status */
+.stickRoundBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--sr-soft);
+}
+.stickRoundBox b {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.stickRoundBox small {
+  color: var(--sr-muted);
+  font-size: 15px;
+}
+.stickWinRows {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+.stickWinCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.stickWinCol .stickFace {
+  background: none;
+}
+.stickWinDots {
+  display: flex;
+  gap: 4px;
+}
+.stickWinDot {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--sr-line);
+  border-radius: 50%;
+}
+.stickWinDot.won {
+  border-color: var(--c);
+  background: var(--c);
+}
+.stickIslands {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stickIslands:empty {
+  display: none;
+}
+.stickIslands small {
+  color: var(--sr-muted);
+  font-weight: 600;
+}
+.stickFeed {
+  max-height: 130px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--sr-bg);
+  font-size: 13px;
+}
+.stickFeed:empty {
+  display: none;
+}
+
+/* ----- Phones and small screens: one column ----- */
+@media (max-width: 800px) {
+  .gameLeft.stickLeft {
+    max-width: none;
+  }
+  .gameSide.stickSide {
+    flex-basis: auto;
+  }
+  .stickCard {
+    gap: 10px;
+    padding: 10px;
+    border-radius: 18px;
+  }
+  .stickHead {
+    gap: 10px;
+  }
+  .stickLogo {
+    width: 46px;
+    height: 46px;
+  }
+  .stickLogo svg {
+    width: 38px;
+    height: 38px;
+  }
+  .stickTitles h2 {
+    font-size: 20px;
+  }
+  .stickTitles p {
+    font-size: 13px;
+  }
+  .stickChips {
+    width: 100%;
+  }
+  .stickChip {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  .stickChip.stickClock {
+    margin-left: auto;
+    font-size: 15px;
+  }
+  .stickScores {
+    left: 8px;
+    bottom: 8px;
+    gap: 9px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .stickCard .stickCover {
+    font-size: 40px;
+  }
+  .stickRoundCard {
+    padding: 10px 18px;
+  }
+  .stickRoundCard b {
+    font-size: 20px;
+  }
+  .stickRoundBadge {
+    width: 36px;
+    height: 36px;
+  }
+  .stickBottom {
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .stickBottom button {
+    min-height: 42px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .stickCard .stickPads {
+    gap: 6px;
+  }
+  .stickCard .stickPadGroup {
+    gap: 5px;
+  }
+  .stickCard .stickPad {
+    min-width: 0;
+    width: 52px;
+    height: 54px;
+    padding: 0;
+    border-radius: 15px;
+    font-size: 12px;
+  }
+  .stickBottom .stickOutline {
+    flex: 1;
+  }
+  .stickBottom .stickGap {
+    display: none;
+  }
+  .stickBottom .stickGo {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .stickPanel .stickKey {
+    grid-template-columns: 116px 1fr;
+  }
+  .stickRoundCard small {
+    font-size: 12px;
+  }
+}
+
+/* ----- Dark mode (the arena keeps its light, pastel sky) ----- */
+html[data-theme="dark"] .gameSide.stickSide {
+  background: transparent !important;
+}
+html[data-theme="dark"] .stickCard,
+html[data-theme="dark"] .stickPanel,
+html[data-theme="dark"] .stickPanel.stickKeys {
+  background: var(--dark-panel) !important;
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .stickChip,
+html[data-theme="dark"] .stickBottom .stickOutline,
+html[data-theme="dark"] .stickCard .stickPad:not([data-key="punch"]):not([data-key="kick"]) {
+  background: var(--dark-raised);
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .stickRoundChip,
+html[data-theme="dark"] .stickRoundBox,
+html[data-theme="dark"] .stickWhere,
+html[data-theme="dark"] .stickWins.stickLeadPill {
+  background: var(--dark-raised);
+  color: #c9bbff;
+}
+html[data-theme="dark"] .stickChip.stickClock.hurry {
+  background: #3a1f24;
+  color: #ff8787;
+}
+html[data-theme="dark"] .stickLogo {
+  background: radial-gradient(circle at 50% 40%, #3a3360, #2a2545);
+}
+html[data-theme="dark"] .stickFace {
+  background: color-mix(in srgb, var(--c) 22%, var(--dark-raised));
+}
+html[data-theme="dark"] .stickWinCol .stickFace {
+  background: none;
+}
+html[data-theme="dark"] .stickPanel h3 .ic,
+html[data-theme="dark"] .stickPlayer.me .stickName,
+html[data-theme="dark"] .stickBottom .stickOutline .ic {
+  color: #c9bbff;
+}
+html[data-theme="dark"] .stickPanel .stickKey kbd {
+  background: var(--dark-raised);
+  color: #c9bbff;
+}
+html[data-theme="dark"] .stickFeed {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .stickDrawHelp .stickCaps .ic {
+  background: var(--dark-raised);
+  color: #c9bbff;
+}
+html[data-theme="dark"] .stickRoundCard {
+  background: var(--dark-panel);
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .stickRoundBadge {
+  background: color-mix(in srgb, var(--c) 25%, var(--dark-raised));
+}
+html[data-theme="dark"] .stickCard .stickCover {
+  background: rgba(246, 242, 255, 0.35);
+  color: #5b3fd0;
+}
+html[data-theme="dark"] .stickCard .stickPad.down {
+  background: var(--sr-deep) !important;
+  color: white;
+}

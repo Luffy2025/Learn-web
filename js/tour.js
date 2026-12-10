@@ -426,8 +426,11 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-12e";
+const newsVersion = "2026-12-12h";
 const newsItems = [
+  { icon: "gamepad-2", words: "Games have a whole new look: a top bar with Home, Games and Friends, game cards with pictures, \"My Games\" with your wins and favourites, and a new screen for every game." },
+  { icon: "swords", words: "Stick Brawl: rounds (first to 3 wins), much smoother stick people, and draw on the arena to get things: a line is a sword, a zigzag lightning, a circle a bomb, a box in the sky drops a block." },
+  { icon: "shuffle", words: "Pass the Picture (3 or more players): see the chain as cards, Write → Draw → Guess, with a timeline beside it." },
   { icon: "user", words: "Change your display name (Account): it's what everyone sees. Your username stays the same." },
   { icon: "monitor-smartphone", words: "Your settings follow your account: log in on any device and it looks the way you set it. New: the background colour and the font." },
   { icon: "palette", words: "Settings (Account → Settings): pick Sunrise's main colour, your messages' colour, the chat's text size and background, light or dark, and turn message pop-ups, the message sound or animations off. Help has its own tab now." },

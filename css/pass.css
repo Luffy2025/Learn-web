@@ -1,0 +1,636 @@
+/* ===== Pass the Picture: the new look (js/online/pass.js) =====
+   Used for 3 or more players and the waiting room. A 1-on-1 game (just 2
+   players) keeps the old look from games.css: everything here only works
+   inside .passNew (the side panel) or .passNewLeft (the big left part), or
+   on things only the new look makes. */
+
+/* The old look: hide the new side panel bits */
+.passSide:not(.passNew) .passSideHead,
+.passSide:not(.passNew) .passTimelineBox,
+.passTimelineBox:empty,
+.passSideHead:empty {
+  display: none;
+}
+
+/* The two big parts: the left gets all the room, the side is a bit wider */
+.gameLeft.passLeft.passNewLeft {
+  max-width: none;
+  gap: 18px;
+}
+.gameSide.passSide.passNew {
+  flex: 0 0 340px;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+/* ----- The banner on top ----- */
+.passHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 34px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 88% 15%, var(--sr-soft), transparent 55%),
+    linear-gradient(120deg, var(--sr-soft), var(--sr-bg));
+  box-shadow: var(--sr-shadow);
+}
+.passHero h2 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  letter-spacing: -0.8px;
+  color: var(--sr-text);
+}
+.passHero p {
+  margin: 0;
+  max-width: 480px;
+  color: var(--sr-muted);
+  line-height: 1.45;
+}
+.passFlow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.passFlowTile {
+  width: 54px;
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+  color: var(--sr-coral);
+  font-size: 26px;
+}
+.passFlowTile b {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+.passArrow {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sr-coral);
+  font-size: 18px;
+}
+
+/* ----- The big card: "Step 2 of 4" and the bar in pieces ----- */
+.passMain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--sr-line);
+  border-radius: 22px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.passMainHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.passCount {
+  padding: 6px 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  background: var(--sr-bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+.passSegs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.passSeg {
+  width: 44px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--sr-line);
+}
+.passSeg.on {
+  background: var(--sr-grad);
+}
+.passSeg.pick {
+  height: 10px;
+  cursor: pointer;
+}
+.passSeg.pick:hover {
+  opacity: 0.75;
+}
+.passSeg.pick:focus-visible {
+  outline: 2px solid var(--sr-coral);
+  outline-offset: 2px;
+}
+.passChainNav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.passChainNav button {
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+.passAlbumTitle {
+  margin: 0;
+  font-size: 18px;
+}
+.passAlbumTitle .ic {
+  color: var(--sr-coral);
+}
+
+/* ----- The row of cards: Write → Draw → Guess → Pass ----- */
+.passRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+}
+.passStepCard {
+  flex: 0 0 210px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  background: white;
+}
+.passChainRow .passStepCard.draw {
+  flex-basis: 260px;
+}
+.passPill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.passWho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.passWho > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.passWho b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.passWho small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.passSunFace {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--sr-grad);
+  color: white;
+}
+.passQuote {
+  flex: 1;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--sr-soft);
+  color: var(--sr-text);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.passQuote.empty {
+  color: var(--sr-muted);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+}
+.passDrawing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.passDrawing .passPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+}
+.passBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.passBadge.good,
+.passBadge.good .ic {
+  color: #2f9e44;
+}
+.passBadge.good {
+  background: rgba(47, 158, 68, 0.12);
+}
+.passBadge.changed {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.passBadge.done {
+  background: var(--sr-bg);
+  color: var(--sr-muted);
+  font-weight: 600;
+}
+
+/* "Next up" and the waiting room's "how to play" cards */
+.passNext,
+.passHow {
+  align-items: center;
+  text-align: center;
+}
+.passNext .passPill,
+.passHow .passPill {
+  align-self: flex-start;
+}
+.passHowIcon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto 0;
+  border-radius: 50%;
+  background: var(--sr-soft);
+  color: var(--sr-coral);
+  font-size: 30px;
+}
+.passNext b {
+  font-size: 17px;
+}
+.passNext p,
+.passHow p {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Your turn: your card is bigger and has the box or the drawing pad in it */
+.passTaskRow {
+  overflow: visible;
+}
+.passTaskRow .passMine {
+  flex: 1 1 260px;
+  border: 2px solid var(--sr-coral);
+  box-shadow: var(--sr-shadow);
+}
+.passTaskRow.draw .passMine {
+  flex: 1 1 420px;
+}
+.passTaskRow.guess > .passStepCard.draw:first-child {
+  flex: 1 1 320px;
+}
+.passTaskRow .passNext {
+  flex: 0 0 180px;
+}
+.passTask {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.passTask .padBox {
+  align-self: center;
+  max-width: max(320px, calc((100vh - 430px) * 4 / 3));
+}
+.passTask .passForm input {
+  padding: 12px 14px;
+}
+.passTask .passDrawDone {
+  align-self: flex-end;
+  padding: 10px 18px;
+}
+
+/* The words under the cards */
+.passNote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px 4px;
+  text-align: center;
+}
+.passShine {
+  color: var(--sr-coral);
+  font-size: 24px;
+}
+.passNote b {
+  font-size: 20px;
+}
+.passNote p {
+  margin: 0;
+  color: var(--sr-muted);
+}
+
+/* ----- The side panel: players in a row ----- */
+.passNew .passSideHead {
+  margin: 0;
+}
+.passNew .guessPlayers {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sr-line);
+}
+.passNew .guessPlayer.passTile {
+  width: 64px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  text-align: center;
+}
+.passNew .passTile .guessName {
+  flex: none;
+  width: 100%;
+  font-size: 13px;
+  text-align: center;
+}
+.passFace {
+  position: relative;
+  display: inline-flex;
+}
+.passDot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #2f9e44;
+}
+.passNew .passTile .marks {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  line-height: 0;
+}
+.passNew .passTile .marks .ic {
+  border-radius: 50%;
+  background: white;
+  color: #2f9e44;
+}
+
+/* "Round progress": the timeline */
+.passTimelineHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.passTimelineHead small {
+  color: var(--sr-muted);
+}
+.passTimeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passTimeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 28px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "mark face name pill"
+    ". . what what";
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px;
+  border-radius: 12px;
+}
+/* (the line joining the circles) */
+.passTimeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: -16px;
+  left: 16px;
+  width: 2px;
+  background: var(--sr-line);
+}
+.passTimeline li.current {
+  background: var(--sr-soft);
+}
+.passMark {
+  grid-area: mark;
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--sr-line);
+  border-radius: 50%;
+  background: white;
+  font-size: 11px;
+}
+.passTimeline li.done .passMark {
+  border-color: #2f9e44;
+  background: #2f9e44;
+}
+.passTimeline .passMark .ic {
+  color: white;
+  stroke-width: 3;
+}
+.passTimeline li.current .passMark {
+  border: 3px solid var(--sr-coral);
+}
+.passTimeline li.current.done .passMark {
+  border-color: #2f9e44;
+}
+.passTlFace {
+  grid-area: face;
+  display: inline-flex;
+}
+.passTlName {
+  grid-area: name;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.passTimeline .passPill {
+  grid-area: pill;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.passTlWhat {
+  grid-area: what;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.passTlWhat.muted {
+  color: var(--sr-muted);
+  font-style: italic;
+}
+.passThumb {
+  display: block;
+  width: 96px;
+  height: auto;
+  border: 1px solid var(--sr-line);
+  border-radius: 8px;
+}
+
+/* The side panel's buttons, and what's been said */
+.passNew .guessControls {
+  gap: 8px;
+}
+.passNew .guessControls button {
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.passNew .guessControls .passOutline {
+  border: 1.5px solid var(--sr-line);
+  background: transparent;
+}
+.passNew .guessFeed {
+  flex: none;
+  min-height: 0;
+  max-height: 150px;
+}
+
+/* ----- Smaller screens ----- */
+/* Not much room: no "Next up" card while you play */
+@media (max-width: 1250px) {
+  .passTaskRow .passNext,
+  .passTaskRow .passToNext {
+    display: none;
+  }
+}
+/* Less room again: your turn's cards go one under the other */
+@media (max-width: 1050px) {
+  .passTaskRow {
+    flex-direction: column;
+  }
+  .passTaskRow > .passStepCard,
+  .passTaskRow.guess > .passStepCard.draw:first-child,
+  .passTaskRow.draw .passMine {
+    flex: none;
+  }
+  .passTaskRow > .passArrow {
+    transform: rotate(90deg);
+  }
+  .passTaskRow.guess > .passStepCard.draw:first-child .passPicture {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
+/* Phones: everything in one column (the chain rows scroll sideways) */
+@media (max-width: 800px) {
+  .gameSide.passSide.passNew {
+    flex-basis: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .passHero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+  }
+  .passHero h2 {
+    font-size: 26px;
+  }
+  .passFlowTile {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+  .passMain {
+    padding: 14px;
+  }
+  .passStepCard {
+    flex-basis: 190px;
+  }
+  .passChainRow .passStepCard.draw {
+    flex-basis: 230px;
+  }
+  .passRow {
+    scroll-snap-type: x proximity;
+  }
+  .passRow > .passStepCard {
+    scroll-snap-align: start;
+  }
+  .passTask .padBox {
+    max-width: none;
+  }
+}
+
+/* ----- Dark mode (the drawings stay white, like paper) ----- */
+html[data-theme="dark"] .passHero {
+  background:
+    radial-gradient(circle at 88% 15%, var(--sr-soft), transparent 55%),
+    linear-gradient(120deg, var(--sr-soft), var(--dark-panel));
+}
+html[data-theme="dark"] .passMain {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .passFlowTile,
+html[data-theme="dark"] .passStepCard,
+html[data-theme="dark"] .passCount,
+html[data-theme="dark"] .passBadge.done {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .passMark,
+html[data-theme="dark"] .passNew .passTile .marks .ic {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .passDot {
+  border-color: var(--dark-panel);
+}
+html[data-theme="dark"] .passNew .guessPlayer.passTile {
+  background: none;
+}

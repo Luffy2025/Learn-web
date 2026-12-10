@@ -92,6 +92,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
     pass.js           Pass the Picture (a game with friends)
     stickman.js       Stick Brawl (stick people fight, 2 to 4 players or practice)
+    stickdraw.js      Stick Brawl: draw a sword, lightning, a bomb or a falling block; the keys bar
     invites.js        game invites: the Join button in the chat, and the pop-up
     msgalert.js       a note at the top for new messages, and the unread numbers
     pickmessages.js   picking several of your messages to delete
@@ -253,8 +254,18 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 **Stick Brawl** (new game, `js/online/stickman.js`)
 - Stick people fight on floating islands. **2 to 4 players** from one of your chats (with Invite the chat, a Join button and the pop-up, like the other games), or **Practise against Sunrise** on your own.
 - **Keys:** A/D or the arrows to run; W, Up or Space to jump (jump again in the air); S or Down to drop through a thin platform (or fall faster); **J** to punch (quick), **K** to kick (slower, much stronger). Phones and tablets get 6 big buttons.
-- Each hit adds **damage %** (shown above each player): the more damage, the further you fly. Fall off the island and you lose one of your **3 lives** (whoever hit you last gets the KO). You come back from the sky, blinking (can't be hit) for 2 seconds. The last one standing wins; after 3 minutes, the most lives (then the least damage) wins. The end shows the winner and everyone's KOs. Your wins are counted on the game card.
+- Each hit adds **damage %** (shown above each player): the more damage, the further you fly. Fall off the island and you're out until the next round (whoever hit you last gets the KO). The game is played in rounds, first to 3 wins (see "The Games redesign" below). The end shows the winner and everyone's KOs. Your wins are counted on the game card.
 - 3 islands: Sky Island, Twin Peaks and Night Bridge.
+- **Drawing things** (`js/online/stickdraw.js`): draw on the arena with the mouse (or a finger) and Sunrise works out what you drew from its shape:
+  - **A straight line → a sword:** you hold your own drawing. Punch (J) swings it: it reaches further (56 instead of 34) and hits harder (10% instead of 7%). It lasts 12 seconds.
+  - **A zigzag → lightning:** punch to zap forward (about 420 game pixels, 9%). Once.
+  - **A circle → a bomb:** punch to throw it. It explodes when it hits someone, lands, or after about 1.7 seconds (15%, and it throws people far). Once.
+  - **A box, drawn in the sky → a falling block:** a wooden crate falls from where you drew it. It hurts whoever it lands on (12%), then it's a platform for 8 seconds. Drawn too low (near the island), Sunrise says to draw it up in the sky.
+  - Anything else: "Couldn't tell what that was" with what to try.
+  - **Ink:** you need a full ink bar (top left of the arena) to draw. It fills again in 5 seconds, so nobody can draw all the time. Falling off loses what you hold.
+  - **How it tells shapes apart:** a closed shape is a box if it fills more than 86% of the box round it, a circle if 45–86% (a circle fills about 79%). An open stroke is a line if its ends are nearly as far apart as its length, a zigzag if it has 2 or more sharp turns (over 65°).
+  - **Live games:** your weapon (and your drawing of it), blocks, bombs and lightning are sent to the others. Like punches, each device only works out what happens to its own stick person.
+- **Which key does what:** the Controls card (it was a bar under the arena) shows the keys (A D move, W jump, S drop, J punch, K kick) and what to draw. At the start of each game, a yellow bubble over your stick person says "J punch · K kick" (on touch screens: the buttons), and while you hold something it says what J does ("J: swing", "J: zap!", "J: throw").
 - **How it works:** each device runs its own stick person and sends where it is about 12 times a second (less when standing still) through the chat's game channel (no database update). When your punch touches someone, their device is told and they fly. 4 players send at most about 48 messages a second, inside the free plan's limit.
 
 **Settings: make Sunrise your own** (`js/settings.js`)
@@ -272,6 +283,23 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - **Settings follow your account** (update 16): they're kept in your account (the `user_settings` table, which only you can read or change), so they're the same on every device you log in on. Sunrise loads them when you log in, and again when you come back to it after a minute away (in case you changed them on another device). A copy stays on the device, so Sunrise shows your colours straight away, even on the login page. The sun/moon button counts as a setting too. Without update 16 they're just kept on each device.
 - **Display name** (Account tab): what everyone sees, 1 to 30 letters (extra spaces are tidied). The username never changes, so friends can still find you. Friends see the new name the next time their chat list updates (it now takes the newest names from it straight away).
 - **Names must be different in every file:** the first try at this used `applyLook`, which the drawing editor already had (for items). The editor's one silently replaced it, so the colours didn't change. Now it's `applySettingsLook`.
+
+**The Games redesign** (from the product owner's mockups)
+- **Top bar** (Games app): the logo, **Apps**, the game you're in, **Home** (your drawings) / **Games** / **Friends** (Chat → Friends), a **search** box (it narrows the games list; Enter with no game matching looks for a friend with that name), **Share**, **Save Picture** (shows while a game has a drawing to save), then light/dark, Help, your picture (Account) and Log out. On phones it's two rows (light/dark and Help are in Account there).
+- **The menu:** a "Pick a game" banner, a card for each game with a picture, labels (With friends or Solo, your best, New), a star to make it a favourite, and **Play**. Beside it, **My Games**: total wins (Draw & Guess and Stick Brawl), games played, friends, your best scores (View all), and your favourite games. All kept on the device (`sunrise-game-stats`, `sunrise-game-favourites`).
+- **Every game** has a header card (← Games, the game's picture, its name and a line about it, and chips like the timer, your best, the round), the board in a card, and cards on the right (`gameScreen`, `sideCard`, `statCards`, `gameChip` in games.js). The board's tools are one bar: pen and rubber, 3 sizes, 9 colours, Undo, **Redo** (new) and Clear.
+  - **Speed Sketch:** a "Quick!" banner over the board; the prompt card ("Draw… a bird's nest"), Time limit (30/60/90 s), Start, Another prompt, I'm done, Save to my drawings. The header counts your sketches.
+  - **Trace It:** the shape you're tracing with your best, **Accuracy** and **Coverage** cards (filled in after Done), and "Choose a shape" tiles.
+  - **Memory Draw:** "1 Memorize → 2 Draw" steps over the board with a filling line; the picture also shows small on the right with the seconds; **Similarity** and **Best** cards; Show me, Check my drawing, Show another, Save to my drawings.
+  - **Finish the Drawing:** the tools above the board; "Turn this random squiggle into something!", your progress (a tick for each one finished), New squiggle / I'm done, Save, and "Need inspiration?" pictures.
+  - **Draw & Guess:** the word banner with its **Category** (Animal, Person, Place, Vehicle, Nature, Food, Idea or Thing: a hint for the guessers); the tools in a column beside the board, colours and sizes under it, the guess box right under the board; on the right: whose turn it is, Players with scores, Chat (with pictures, names, times and a "Correct!" badge) and **Round info**; Invite friends and Start. Redo is shared with the others like Undo.
+- **Pass the Picture** (`js/online/pass.js`, `css/pass.css`), for 3 or more players: a banner, "Step N of M" with a bar, the chain as cards joined by arrows (**Write** → **Draw** → **Guess** → **Pass/Next up**), and on the right the players (green dot = still here) and a **Round progress** timeline. While playing you still only see the step before yours. The album shows each chain as cards ("Correct!" when a guess matches the first words, ignoring capitals and a/an/the; "Changed!" when the last one doesn't), with ‹ › to switch chains, and **Start new round** / **Play with friends**. With exactly **2 players it looks and works exactly as before** (the product owner's choice).
+- **Stick Brawl** (`js/online/stickman.js`, `css/stick.css`):
+  - **Rounds, first to 3 wins:** each round everyone has 1 life (damage still makes you fly further). Last one standing wins the round; after 90 seconds the lowest damage wins it (a tie: nobody). Then "X wins round N!", and the next round starts by itself (everyone back, no damage, ink full, blocks cleared). 3 round wins wins the game.
+  - In live games the one who pressed Start decides when a round ends and tells the others (if they leave, the next player does). If that message doesn't come, each device decides after 2.5 seconds, so a game can't get stuck. Every message says which round it's for.
+  - **The screen:** a header card (First to 3 wins, Round N, the clock), the arena with score chips, Practice solo / Invite friends / Play again under it; on the right **Players** (damage, wins, a crown for the leader), **Controls** (W jump, A S D move, J punch, K kick, and what to draw) and **Game status** (3 win dots each).
+  - **Smoother stick people:** arms and legs bend at elbows and knees; poses blend (standing, running with a lean, jumping, falling, punching, kicking, swinging a sword, getting hit and tumbling, landing); motion lines, hit sparks and a shadow. They're drawn from what each device sends (so the others look as smooth as you).
+  - The islands are faceted pastel rocks (lavender, pink, or dusk blue with stars).
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
 
