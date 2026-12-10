@@ -77,7 +77,9 @@ const helpAnswers = [
   ["Undo a mistake", "Press Undo (the curved arrow at the top), or Ctrl+Z. Redo is Ctrl+Y."],
   ["Move, resize or delete something I added", "Pick the Cursor tool and tap it. Drag to move, drag a round corner to resize, the top handle turns it. Delete: the Delete button, or drag it right off the page."],
   ["Delete several things at once", "With the Cursor, press \"Pick several\", tap each thing, then Delete. In a chat: ⋯ → Select messages."],
-  ["Draw with a friend", "Open the drawing, press Share and pick your friend. When they accept, it opens for them and you draw together live."],
+  ["Draw with a friend", "Open the drawing, press Share and pick your friend. They get a message (and a notification) to accept: then it opens for them and you draw together live."],
+  ["Stop someone's calls ringing", "In your chat with them, open ⋮ → Mute calls (or press the bell button on their call). Their calls don't ring for you on any device; they show in Notifications as missed. ⋮ → Unmute calls undoes it."],
+  ["See missed calls and invites", "Press the bell next to your picture. Missed calls, game invites, drawings shared with you and friend requests stay there for 3 days."],
   ["Get messages and calls when Sunrise is closed", "Account → Notifications → Turn on. On iPhone or iPad, first add Sunrise to your Home Screen (Share → Add to Home Screen) and open it from there."],
   ["Move or hide the call window", "Drag the bar at its top to move it, drag its bottom-right corner to resize it, and press the small button at the top right to shrink it to one line."],
   ["Play a game with friends", "Games → pick a game → pick a chat → Invite the chat. Everyone who joins the same chat plays together."],
@@ -426,8 +428,13 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-12h";
+const newsVersion = "2026-12-12m";
 const newsItems = [
+  { icon: "phone-off", words: "Mute someone's calls (in your chat's ⋮ menu, or the bell button on their call): they don't ring for you on any device, and show in Notifications as missed." },
+  { icon: "phone", words: "Calling someone and someone calling you now look the same: a slim bar at the top." },
+  { icon: "bell", words: "Notifications: the bell next to your picture keeps missed calls, calls, game invites, drawings shared with you and friend requests for 3 days." },
+  { icon: "phone-incoming", words: "A call coming in is now a slim bar at the top (with their picture, Decline and Accept), so it doesn't cover everything." },
+  { icon: "palette", words: "Sharing a drawing sends your friend a message to say yes to (the Inbox on the home page is gone)." },
   { icon: "gamepad-2", words: "Games have a whole new look: a top bar with Home, Games and Friends, game cards with pictures, \"My Games\" with your wins and favourites, and a new screen for every game." },
   { icon: "swords", words: "Stick Brawl: rounds (first to 3 wins), much smoother stick people, and draw on the arena to get things: a line is a sword, a zigzag lightning, a circle a bomb, a box in the sky drops a block." },
   { icon: "shuffle", words: "Pass the Picture (3 or more players): see the chain as cards, Write → Draw → Guess, with a timeline beside it." },

@@ -343,6 +343,20 @@ const Server = {
         .eq("user_id", userId),
     );
   },
+  // The call and game-invite messages of the last 3 days, in your chats
+  // (for the notifications: notices.js)
+  async recentNotices() {
+    const since = new Date(Date.now() - 3 * 86400000).toISOString();
+    return answer(
+      await this.client
+        .from("messages")
+        .select("id, chat_id, sender, body, created_at")
+        .gte("created_at", since)
+        .or("body.like.🎮*,body.like.📞*,body.like.🎥*")
+        .order("id", { ascending: false })
+        .limit(80),
+    );
+  },
   async myInbox() {
     return answer(await this.client.rpc("my_inbox"));
   },

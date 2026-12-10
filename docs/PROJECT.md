@@ -51,6 +51,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
+  online/notices.js   Notifications (the bell): calls, invites, shared drawings, friend requests
   sound.js            one sound player for the ding and ringtone (switched on by your first tap)
   settings.js         Account → Settings: your colours, the chat's look, pop-ups, sounds, animations
   tour.js             the tours and lessons, the Help centre, and "What's new"
@@ -310,6 +311,23 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - **Messages that came while you were away** (the phone locked, or in another app, where Sunrise is paused): coming back shows the note at the top for the newest one ("+N more") with the ding.
 - **The sound player** is switched on again with every tap (iPhones switch it off whenever Sunrise goes to the background).
 - **Notifications on iPhone's lock screen:** a website can't choose how the lock screen shows them, or their sound (Apple decides). What the phone's owner can set: Settings → Notifications → Sunrise → Allow Notifications, Lock Screen, Banners and **Sounds** on; Settings → Notifications → **Display As → List** (so new ones show in full instead of in a pile at the bottom); no Focus / Do Not Disturb / Scheduled Summary for Sunrise; the silent switch off. The screen lights up for a notification unless the phone is face down or in a Focus.
+
+**Notifications, a slimmer call, and no more Inbox**
+- **Notifications** (`js/online/notices.js`): a bell with a red number next to your picture in every top bar (the apps page, Draw, a drawing, Chat, Games). It opens a panel with, newest first:
+  - **Calls:** "Missed voice call from Alex" (with **Call back** and **Open chat**), "You called Alex: no answer", "Video call with Alex ended · 12 minutes".
+  - **Game invites:** "Alex invited you to play Stick Brawl" with **Join** while the game is on ("…game has ended" after).
+  - **Drawings shared with you:** **Accept** (it opens) / **Decline**.
+  - **Friend requests:** **See requests**.
+  - Not normal chat messages. Kept for 3 days. Opening the panel marks them seen (the red number goes; things waiting for your answer keep counting). The × clears one.
+  - Nothing new is stored on the server: calls and game invites are already chat messages ("📞 …", "🎮 …"), so Sunrise reads those from the last 3 days in your chats (`Server.recentNotices`); shared drawings and friend requests come from the server as before. So it's the same on every device. What you've seen and cleared is kept on the device.
+- **A call coming in** is a slim bar across the top (their picture, name, "Sunrise voice call…", and round Decline and Accept buttons), not the whole screen.
+- **The Inbox on the Draw home page is gone.** Sharing a drawing now also sends your friend a message in your chat: "🎨 Sam wants to draw "Bear" with you!", with **Accept** and **Decline** in the chat while it's waiting. They also get a pop-up (like a message, with Accept and Decline) and it's in their Notifications. Because it's a chat message, it also reaches them as a notification when Sunrise is closed.
+
+**Muting calls, one call bar, and every pop-up in one place**
+- **Mute calls from someone:** a friend's ⋮ menu (in the chat or the Friends list) has **Mute calls** / **Unmute calls**, and a call coming in has a small bell button to mute that person straight away (the ringing stops). Their calls then don't ring or pop up for you: they hear "didn't answer" after a while, and it's in your Notifications as "Missed voice call from Alex (muted)". The list is part of your settings, so it follows your account (update 16), and the `send-notifications` function checks it before ringing your phone or sending "Missed call" (deploy the function again: SETUP-ONLINE.md step 6g, part 1).
+- **One call bar:** calling someone and someone calling you look the same: the slim bar across the top with their picture and name ("Calling…" with Hang up, or "Sunrise voice call…" with Decline and Accept). Once it connects, it's the call window you can move, resize and shrink. (The old full-screen look is gone.)
+- **Every pop-up in the same place and style** as the share invite: a white card at the top middle (the game invite, "the call ended", the safety alert, "your phone turned off Sunrise's notifications").
+- **Settings is wider** on computers and iPads (two columns); the Account and Help tabs stay the same size.
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
 

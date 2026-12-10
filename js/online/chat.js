@@ -169,7 +169,7 @@ async function startChat() {
     if (document.visibilityState !== "visible") return;
     refreshFriends();
     refreshChats();
-    if (currentScreen === "home") refreshInbox();
+    refreshInbox(); // (drawings shared with you: Notifications)
   }, 30000);
 }
 
@@ -493,6 +493,15 @@ function friendMenuItems(id) {
       label: chat && chat.muted ? "Unmute" : "Mute",
       action: function () { toggleMuteFriend(id); },
     },
+    {
+      icon: callsMutedFrom(id) ? "phone" : "phone-off",
+      label: callsMutedFrom(id) ? "Unmute calls" : "Mute calls",
+      action: function () {
+        const muting = !callsMutedFrom(id);
+        setCallsMuted(id, muting); // (settings.js)
+        setChatStatus(muting ? nameOf(id) + "'s calls won't ring for you (you'll see them in Notifications)." : nameOf(id) + "'s calls ring again.");
+      },
+    },
     { icon: "user-minus", label: "Unfriend", red: true, action: function () { unfriend(id); } },
     { icon: "flag", label: "Report", red: true, action: function () { openReport(id, null); } },
     { icon: "ban", label: "Block", red: true, action: function () { block(id); } },
@@ -618,6 +627,7 @@ async function refreshFriends() {
     incoming.length || "";
   renderFriends();
   renderChatHeader(); // the "Add a friend" list there might change
+  showNotices(); // (friend requests are in Notifications: notices.js)
 }
 
 // The Friends tab's list (the search box above it finds people by name)
@@ -1541,6 +1551,7 @@ const messageIcons = [
   [/^📞 (?=(Voice call|Missed voice call)\b)/u, "phone"],
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
+  [/^🎨 (?=.+ wants to draw ".+" with you)/u, "palette"],
   [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl))/u, "gamepad-2"],
   [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl) game has ended)/u, "gamepad-2"],
 ];
@@ -1557,6 +1568,8 @@ function showMessageWords(el, body, message) {
       setIconLabel(el, iconName, body.replace(pattern, ""));
       const game = liveInviteGame(body);
       if (game && message) el.appendChild(inviteJoinButton(game, message.chat_id, message.sender === currentUser.id));
+      const share = message ? shareInviteButtons(message) : null; // (a drawing shared with you: notices.js)
+      if (share) el.appendChild(share);
       return;
     }
   el.classList.remove("autoMessage");
@@ -1698,6 +1711,8 @@ function onNewMessage(message) {
     if (message.file_path) showChatInfo();
   }
   soon(refreshChats); // update the list (and the unread dots)
+  if (isNoticeMessage(message.body)) soon(refreshNotices); // (a call or an invite: notices.js)
+  if (/^🎨 /u.test(message.body || "")) refreshInbox(); // (a drawing shared with you)
   alertNewMessage(message); // (a note at the top when you're elsewhere in Sunrise: msgalert.js)
 }
 

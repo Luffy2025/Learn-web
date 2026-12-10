@@ -1167,105 +1167,6 @@ html[data-theme="dark"] #messageList.picking .messageHolder[data-mine="1"]::befo
   width: 18px;
   height: 18px;
 }
-/* A call coming in: the whole screen, like a phone */
-#callBox.call.incoming {
-  inset: 0;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: auto !important;
-  max-width: none;
-  z-index: 2147483100;
-  justify-content: space-between;
-  padding: max(9vh, 40px) 24px max(8vh, 40px);
-  border-radius: 0;
-  background: linear-gradient(170deg, #3b2d6dee, #1b1530f5 55%, #0d0b18fa);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  animation: callSlideIn 0.35s ease-out;
-}
-@keyframes callSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-30px);
-  }
-}
-#callBox.incoming .callTop {
-  gap: 8px;
-}
-#callBox.incoming .callTop > :first-child {
-  width: 112px !important;
-  height: 112px !important;
-  font-size: 48px !important;
-}
-#callBox.incoming .callName {
-  margin-top: 14px;
-  font-size: 34px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-}
-#callBox.incoming .callState {
-  font-size: 16px;
-}
-#callBox.incoming .callButtons {
-  width: min(320px, 100%);
-  justify-content: space-between;
-}
-.callAction {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-}
-#callBox.incoming .callButtons .roundButton {
-  width: 76px;
-  height: 76px;
-}
-#callBox.incoming .callButtons .ic {
-  width: 32px;
-  height: 32px;
-}
-#callBox.incoming .roundButton.answer {
-  animation: answerWiggle 1.6s infinite;
-}
-@keyframes answerWiggle {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
-  }
-  70% {
-    transform: rotate(-12deg);
-  }
-  80% {
-    transform: rotate(12deg);
-  }
-  90% {
-    transform: rotate(-8deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #callBox.incoming .roundButton.answer,
-  #callBox.call.incoming {
-    animation: none;
-  }
-}
-/* Their microphone was paused by their phone (calls.js) */
-.callPaused {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 260px;
-  margin-top: 6px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: #3a3360;
-  color: #ffd8a8;
-  font-size: 12px;
-  text-align: left;
-}
 .callPaused .ic {
   flex: none;
   width: 14px;
@@ -1273,4 +1174,141 @@ html[data-theme="dark"] #messageList.picking .messageHolder[data-mine="1"]::befo
 }
 #callBox.small .callPaused {
   display: none;
+}
+
+/* A drawing shared with you, in the chat: Accept and Decline (notices.js) */
+.shareInviteButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+}
+.shareInviteButtons .inviteJoin {
+  margin: 0;
+}
+.words .shareDecline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px !important;
+  font-weight: 600;
+}
+
+/* ===== A call coming in, or one you're making: the same slim bar across
+   the top (their picture, name, and the buttons) ===== */
+#callBox.call.barCall {
+  inset: auto;
+  top: 12px;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: min(620px, calc(100vw - 20px)) !important;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 24px;
+  background: linear-gradient(110deg, #2c2450, #1d1830);
+  box-shadow: 0 14px 40px #1a123d80;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: translateX(-50%);
+  animation: callDrop 0.3s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+@keyframes callDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -30px);
+  }
+}
+#callBox.barCall .callTop {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 0;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+}
+#callBox.barCall .callTop > :first-child {
+  grid-row: span 2;
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 20px !important;
+}
+#callBox.barCall .callName {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#callBox.barCall .callState {
+  font-size: 13px;
+}
+#callBox.barCall .callButtons {
+  flex: none;
+  width: auto;
+  gap: 12px;
+}
+#callBox.barCall .callButtons .roundButton {
+  width: 50px;
+  height: 50px;
+}
+#callBox.barCall .callButtons .ic {
+  width: 24px;
+  height: 24px;
+}
+#callBox.barCall .callAction {
+  gap: 0;
+}
+/* (the names "Decline" and "Accept" are for screen readers here) */
+#callBox.barCall .callAction span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #callBox.call.barCall {
+    top: 8px;
+    padding: 8px 10px;
+  }
+  #callBox.barCall .callTop > :first-child {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  #callBox.barCall .callButtons .roundButton {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* The incoming bar's "mute calls from them" button (small, before Decline) */
+#callBox.barCall .callMute {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff1f;
+  color: #c9c3ea;
+  cursor: pointer;
+}
+#callBox.barCall .callMute .ic {
+  width: 18px;
+  height: 18px;
+}
+#callBox.barCall .callMute:hover {
+  background: #ffffff33;
+  color: white;
 }

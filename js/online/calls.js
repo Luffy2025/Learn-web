@@ -190,6 +190,9 @@ async function onCallSignal(note) {
       return;
     }
     if (!isFriend(note.sender) || typeof data.sdp !== "string") return;
+    // You muted their calls: it doesn't ring (they hear "didn't answer"
+    // after a while, and it's in your Notifications as a missed call)
+    if (callsMutedFrom(note.sender)) return;
     await learnPeople([note.sender]);
     call = {
       id: note.call_id,
@@ -284,7 +287,12 @@ async function checkForRingingCall() {
   } catch (problem) {
     return; // (offline: never mind)
   }
-  if (ring && !call) await pickUpCallFromAlert(ring.call_id, false, true);
+  if (ring && !call) {
+    const notes = await Server.callNotes(ring.call_id).catch(() => []);
+    const from = notes.find((n) => n.kind === "ring");
+    if (from && callsMutedFrom(from.sender)) return; // (muted)
+    await pickUpCallFromAlert(ring.call_id, false, true);
+  }
 }
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden) checkForRingingCall();
@@ -354,6 +362,7 @@ function endCall(tell, logIt, message) {
       .then(function (sent) {
         if (sent && ended.chatId === openChatId) showMessage(sent);
         soon(refreshChats);
+        soon(refreshNotices); // (the call is in your Notifications too: notices.js)
       })
       .catch(function () {});
   }
@@ -399,7 +408,7 @@ function showCallBox(message) {
       return;
     }
     box.className = "callEnded";
-    box.style.width = "";
+    box.style.width = box.style.left = box.style.top = "";
     box.textContent = "";
     const words = document.createElement("div");
     words.className = "callMessage";
@@ -418,7 +427,10 @@ function showCallBox(message) {
     return;
   }
   const c = call;
-  box.className = "call " + c.state + (c.video ? " video" : " voice") + (callLayout.small && c.state !== "incoming" ? " small" : "");
+  // Calling someone, or someone calling you: the same slim bar across the
+  // top. Once it's connecting: the call window (move it, resize it, shrink it)
+  const asBar = c.state === "incoming" || c.state === "ringing" || c.state === "starting";
+  box.className = "call " + c.state + (c.video ? " video" : " voice") + (asBar ? " barCall" : callLayout.small ? " small" : "");
   placeCallBox(box);
   // Keep the video elements (so they don't flicker), redo the rest
   let remoteVideo = box.querySelector("video.remote");
@@ -459,7 +471,7 @@ function showCallBox(message) {
   }
   box.insertBefore(top, box.firstChild);
   // The bar along the top: drag it to move the window; make it small
-  if (c.state !== "incoming") {
+  if (!asBar) {
     const bar = document.createElement("div");
     bar.className = "callBar";
     bar.title = "Drag to move";
@@ -551,6 +563,17 @@ function showCallBox(message) {
       buttons.appendChild(spot);
     }
     top.querySelector(".callState").textContent = "Sunrise " + (c.video ? "video" : "voice") + " call…";
+    // Mute their calls (from now on): this one stops ringing too
+    const silence = document.createElement("button");
+    silence.className = "callMute";
+    silence.title = "Mute calls from " + nameOf(c.otherId);
+    silence.setAttribute("aria-label", silence.title);
+    silence.appendChild(iconElement("bell-off"));
+    silence.addEventListener("click", function () {
+      setCallsMuted(c.otherId, true);
+      endCall(null, false, nameOf(c.otherId) + "'s calls are muted. Unmute them in your chat's ⋮ menu.");
+    });
+    buttons.insertBefore(silence, buttons.firstChild);
   } else {
     if (c.local) {
       round(c.micOff ? "mic-off" : "mic", c.micOff ? "Turn your microphone on" : "Mute your microphone", toggleCallMic, c.micOff ? "off" : "");
@@ -614,7 +637,7 @@ function keepCallLayout() {
 }
 // Put the window where you left it (always fully on the screen)
 function placeCallBox(box) {
-  if (!box.classList.contains("call") || box.classList.contains("incoming")) {
+  if (!box.classList.contains("call") || box.classList.contains("barCall")) {
     box.style.left = box.style.top = box.style.width = "";
     return;
   }

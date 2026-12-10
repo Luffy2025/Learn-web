@@ -18,6 +18,7 @@ const lookDefaults = {
   theme: "device", // light, dark, or device (like the device)
   page: "default", // the background behind everything: "default" or a colour
   font: "sunrise", // the font for Sunrise's words (not your drawings')
+  mutedCalls: [], // people whose calls don't ring for you (their ids)
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -73,6 +74,8 @@ function cleanLook(raw) {
   if (["light", "dark", "device"].includes(raw.theme)) look.theme = raw.theme;
   if (raw.page === "default" || hex(raw.page)) look.page = String(raw.page).toLowerCase();
   if (Object.prototype.hasOwnProperty.call(fontChoices, raw.font)) look.font = raw.font;
+  if (Array.isArray(raw.mutedCalls))
+    look.mutedCalls = raw.mutedCalls.filter((id) => typeof id === "string" && /^[0-9a-f-]{8,40}$/i.test(id)).slice(0, 100);
   return look;
 }
 function lookNow() {
@@ -244,6 +247,19 @@ function applySettingsLook(look) {
   style.textContent = css;
   // Animations
   document.documentElement.classList.toggle("calmMotion", look.motion === "calm");
+}
+
+// ----- Muting someone's calls -----
+// (kept with your account like the other settings, so their calls don't
+// ring on any of your devices: the server checks it before ringing them)
+function callsMutedFrom(id) {
+  return lookNow().mutedCalls.includes(id);
+}
+function setCallsMuted(id, muted) {
+  const look = lookNow();
+  look.mutedCalls = look.mutedCalls.filter((x) => x !== id);
+  if (muted) look.mutedCalls.push(id);
+  saveLook(look);
 }
 
 // ----- The Settings tab -----
@@ -448,6 +464,9 @@ function showAccountTab(name) {
     button.classList.toggle("on", tab === name);
     button.setAttribute("aria-selected", tab === name ? "true" : "false");
   }
+  // (Settings has lots in it: the window gets wider on bigger screens)
+  const dialog = document.getElementById("accountDialog");
+  if (dialog) dialog.classList.toggle("wide", name === "Settings");
   if (name === "Settings") showSettings();
   if (name === "Help" && typeof buildHelp === "function") {
     const body = document.getElementById("accountHelpBody");

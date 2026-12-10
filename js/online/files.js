@@ -342,7 +342,7 @@ function blobToData(file) {
   });
 }
 
-// ----- The small pictures on the home page, Inbox and history -----
+// ----- The small pictures on the home page and in history -----
 // Fills in .picture (an address you can show) for each one
 async function thumbnailAddresses(drawingId, list, key) {
   const paths = [];

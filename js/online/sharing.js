@@ -1,9 +1,11 @@
 // Sharing drawings with friends
 
 // ===== Sharing drawings with friends =====
-// 📤 Share: the owner picks friends. They get it in their 📥 Inbox
-// (on their home page). Once they say yes, you can draw it together.
+// Share: the owner picks friends. They get a message in your chat with
+// Accept and Decline (and it's in their Notifications). Once they say
+// yes, you can draw it together.
 let sharingId = null; // the drawing the Share panel is for
+let sharingTitle = ""; // (its name, for the message)
 async function openShareDialog(drawingId) {
   if (!drawingId) return;
   sharingId = drawingId;
@@ -34,11 +36,12 @@ async function openShareDialog(drawingId) {
       .concat([drawing.owner]),
   );
   const mine = drawing.owner === currentUser.id;
+  sharingTitle = drawing.title;
   document.getElementById("shareTitle").textContent =
     'Share "' + drawing.title + '"';
   document.getElementById("shareSubmit").style.display = mine ? "" : "none";
   document.getElementById("shareIntro").textContent = mine
-    ? "Tick friends to draw this together. They'll get it in their Inbox."
+    ? "Tick friends to draw this together. They'll get a message from you to say yes to."
     : "Shared with you by " +
       nameOf(drawing.owner) +
       ". Only they can share it with more people.";
@@ -142,10 +145,21 @@ document
       message.textContent = friendlyError(problem);
       return;
     }
+    // A message in your chat with each of them (with Accept and Decline
+    // for them; it also reaches them as a notification)
+    const title = sharingTitle;
+    for (const id of ids) {
+      try {
+        const chatId = await Server.startDirectChat(id);
+        await Server.sendMessage(chatId, "🎨 " + currentUser.displayName + ' wants to draw "' + title + '" with you!');
+      } catch (problem) {
+        // (no chat with them, or full: they still see it in Notifications)
+      }
+    }
+    soon(refreshChats);
     await openShareDialog(sharingId);
     message.style.color = "#1a7f37";
-    message.textContent =
-      "Sent! They'll see it in their Inbox on the home page.";
+    message.textContent = "Sent! They'll get a message to say yes to (and it's in their Notifications).";
   });
 
 // Leave a drawing someone shared with you
@@ -175,7 +189,10 @@ async function leaveDrawing(drawingId) {
   }
 }
 
-// ----- 📥 Inbox (on the home page) -----
+// ----- Drawings shared with you -----
+// (They used to be in an Inbox on the home page. Now they come as a
+// message in your chat with that friend, a pop-up, and in Notifications,
+// each with Accept and Decline: notices.js)
 async function refreshInbox() {
   if (currentUser === null) return;
   let invites;
@@ -184,66 +201,5 @@ async function refreshInbox() {
   } catch (problem) {
     return;
   }
-  await learnPeople(
-    invites.map(function (i) {
-      return i.from_id;
-    }),
-  );
-  const list = document.getElementById("inboxList");
-  list.innerHTML = "";
-  document.getElementById("inboxBox").style.display =
-    invites.length > 0 ? "" : "none";
-  document.getElementById("inboxBadge").textContent = invites.length || "";
-  await thumbnailAddresses(null, invites); // (the small pictures, see files.js)
-  for (const invite of invites) {
-    const card = document.createElement("div");
-    card.style.cssText =
-      "display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; padding: 8px";
-    const picture = document.createElement("img");
-    picture.alt = "";
-    if (safePicture(invite.picture)) picture.src = invite.picture;
-    picture.style.cssText =
-      "width: 80px; height: 56px; object-fit: contain; background: #eee; border-radius: 4px";
-    card.appendChild(picture);
-    if (invite.from_id) card.appendChild(avatarElement(invite.from_id, 28));
-    const words = document.createElement("div");
-    words.style.cssText = "flex: 1; min-width: 160px";
-    const who = document.createElement("b");
-    who.textContent = nameOf(invite.from_id, invite.from_name || "Someone");
-    words.appendChild(who);
-    words.appendChild(
-      document.createTextNode(' wants to draw "' + invite.title + '" with you.'),
-    );
-    card.appendChild(words);
-    const answer = async function (yes) {
-      try {
-        await Server.answerShare(invite.drawing_id, yes);
-      } catch (problem) {
-        document.getElementById("homeMessage").textContent =
-          friendlyError(problem);
-        refreshInbox();
-        return;
-      }
-      refreshInbox();
-      refreshDrawingList();
-      // Said yes: open the drawing straight away
-      if (yes) await openSavedDrawing(invite.drawing_id);
-    };
-    card.appendChild(
-      smallButton(
-        "Accept",
-        function () {
-          answer(true);
-        },
-        false,
-        "check",
-      ),
-    );
-    card.appendChild(
-      smallButton("Decline", function () {
-        answer(false);
-      }),
-    );
-    list.appendChild(card);
-  }
+  gotShareInvites(invites); // (notices.js)
 }

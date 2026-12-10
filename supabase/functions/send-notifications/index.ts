@@ -98,6 +98,14 @@ async function declinePass(call: string, chat: string, from: string, to: string)
   return Array.from(new Uint8Array(signed), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Did "who" mute calls from "caller"? (Account settings: update 16)
+// deno-lint-ignore no-explicit-any
+async function callsMuted(db: any, who: string, caller: string) {
+  const { data } = await db.from("user_settings").select("look").eq("user_id", who).maybeSingle();
+  const list = data?.look?.mutedCalls;
+  return Array.isArray(list) && list.includes(caller);
+}
+
 // ----- Calls -----
 // A call note was added. "ring": ring the friend's devices. "hangup"
 // before anyone answered: "Missed call". "answer" or "decline": stop the
@@ -116,6 +124,7 @@ async function callAlert(db: any, id: number) {
       db.from("blocks").select("blocker").eq("blocker", note.receiver).eq("blocked", note.sender).maybeSingle(),
     ]);
     if (blocked) return reply("Blocked");
+    if (await callsMuted(db, note.receiver, note.sender)) return reply("Muted");
     const video = Boolean(note.data?.video);
     const decline = {
       url: Deno.env.get("SUPABASE_URL") + "/functions/v1/send-notifications",
@@ -155,6 +164,7 @@ async function callAlert(db: any, id: number) {
         .eq("kind", "answer")
         .limit(1);
       if (answered && answered.length) return reply("Answered");
+      if (await callsMuted(db, callee, ring.sender)) return reply("Muted");
       const { data: caller } = await db.from("profiles").select("display_name").eq("id", ring.sender).single();
       const payload = JSON.stringify({
         type: "callEnd",
