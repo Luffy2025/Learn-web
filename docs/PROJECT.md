@@ -117,7 +117,7 @@ sw.js                 the offline helper (keeps a copy of Sunrise's files)
 manifest.webmanifest  Sunrise's name and icons, for installing it as an app
 icons/                the app icons (made from the logo)
 css/dark.css          dark mode's colours
-docs/                 this file, SETUP-ONLINE.md, RULES.md and TESTING.md (how we test)
+docs/                 this file, SETUP-ONLINE.md, RULES.md, TESTING.md (how we test) and UI.md (how screens look and work)
 tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TESTING.md)
 ```
 
@@ -180,6 +180,7 @@ Redesign" canvas (Claude artifact).
 - **Fixed: answering a call from its notification.** Tapping a call's notification opened the chat, but with no way to answer: Sunrise had only just started and your friends list hadn't arrived, so the call (only friends' calls ring) was ignored. Now it gets the list first (`pickUpCallFromAlert`, calls.js; checked in `two34`).
 - **Fixed: typing zoomed the page in on iPhones** (and it stayed zoomed in). Every box you type in is 16px on touch screens (`screens.css`), and iPhones and iPads are asked not to zoom in by themselves (`maximum-scale=1`, only for them: pinch zoom still works there).
 - **Closing windows on phones:** pull a window down to close it (a handle at the top shows it; `ask.js`), and the long windows (Account, Keyboard shortcuts, Badges, History, Time-lapse, Palettes) have a ✕ at the top that stays as you scroll.
+- **The drawing editor on computers and tablets** (from the design canvas; `css/editor.css`): the tools are a strip down the left (icons, the one you're using lit up), the options (colour, size, opacity, background) are a bar under the top bar, and the old Home tab is gone (the options are always there). Computers: a panel on the right with two tabs, **Layers** (Properties and Layers) and **Chat** (one thing at a time: your chats, or the open chat with Back); a new-message note opens the Chat tab. Tablets: the same top bar as phones (with Insert and Tools), and Layers slide in from the right. The tour points at the new places. Phones are as before.
 - **Testing:** the tests moved into the project (`tests`, see [TESTING.md](TESTING.md)), with a much faster runner (the full suite: about 2.5 minutes, was over 10).
 
 ## Update: 11 December 2026

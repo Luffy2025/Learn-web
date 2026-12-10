@@ -442,6 +442,29 @@ document.addEventListener(
 document.getElementById("editorMore").addEventListener("click", function (event) {
   if (event.target.closest("button")) toggleEditorMore(false);
 });
+// ===== Computers: the right-hand panel's tabs (css/editor.css) =====
+// Layers (the Properties and Layers panel) or Chat (the chat panel)
+function showSideTab(name) {
+  const chat = name === "chat";
+  document.body.classList.toggle("sideChat", chat);
+  document.getElementById("sideTabLayers").setAttribute("aria-selected", String(!chat));
+  document.getElementById("sideTabChat").setAttribute("aria-selected", String(chat));
+  if (chat) {
+    const list = document.getElementById("messageList");
+    if (list) list.scrollTop = list.scrollHeight; // (the newest messages)
+  }
+}
+
+// ===== Tablets and computers: the tool strip starts under the top bar =====
+// The tool strip on the left (css/editor.css) is stuck to the side of the
+// screen, starting just under the top bar and the options bar. Their height
+// changes (the Insert or Tools row opens, a narrow window wraps them), so
+// it's measured here
+new ResizeObserver(function () {
+  const bottom = document.querySelector(".studio-top").getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty("--editor-top", Math.max(0, Math.round(bottom)) + "px");
+}).observe(document.querySelector(".studio-top"));
+
 // The dock's colour button shows the colour you're drawing with
 function showDockColour() {
   document.getElementById("dockColourDot").style.background = document.getElementById("brushColour").value;

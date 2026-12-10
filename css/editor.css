@@ -1,34 +1,86 @@
-/* The drawing editor on phones and tablets (up to 1023 pixels wide).
-   Computers keep the editor as it was: everything here is inside the
-   @media rule, apart from a few things that are hidden on computers.
+/* The drawing editor's layout on every screen (see docs/UI.md).
+   The drawing gets as much of the screen as it can.
 
-   The idea: the drawing gets the screen.
+   Phones (under 600px):
      - The top bar is one row: Home, the name, Undo, Redo, Delete (only
        when something's picked), Layers and ⋯ More.
      - ⋯ More (#editorMore) opens Clear, Notifications, Chat, Share and
        Save Picture as a menu.
      - The tools are a dock at the bottom (#toolRow): icons only, and it
        scrolls sideways. Its first button is your colour: it opens the rest
-       of the Home options (colour, size, opacity, background) as a sheet.
-       Its last two open the Insert and Tools rows at the top.
+       of the options (colour, size, opacity, background) as a sheet. Its
+       last two open the Insert and Tools rows at the top.
      - Properties and Layers slide in from the left (the Layers button).
      - The chat is a sheet from the bottom (⋯ → Chat).
-   The JavaScript for the menus and sheets is in canvas.js
-   (toggleEditorMore, toggleToolSheet, toggleEditorChat). */
+   Tablets (600 to 1023px): the same top bar (with Insert and Tools), but
+     the tools are a strip down the left (#toolRow), the options are a bar
+     under the top bar (the rest of #homeOptions), and Properties and Layers
+     slide in from the right.
+   Computers (1024px and up): the top bar with every button, the options
+     bar, the tool strip on the left, and a panel on the right with two
+     tabs: Layers (Properties and Layers) and Chat (#sideTabs).
+   The JavaScript is in canvas.js (toggleEditorMore, toggleToolSheet,
+   toggleEditorChat, showSideTab, and --editor-top: where the tool strip
+   starts). */
 
 :root {
-  --dock-h: 60px; /* the tool dock's height (without the gap under it) */
+  --dock-h: 60px; /* phones: the tool dock's height (without the gap under it) */
+  --rail-w: 64px; /* tablets and computers: the tool strip's width */
+  --side-w: 320px; /* computers: the right-hand panel's width */
 }
 
-/* ----- Computers: these are only for phones and tablets ----- */
+/* ----- Every size ----- */
 #editorMore {
-  display: contents; /* (its buttons just sit in the top bar's row) */
+  display: contents; /* (computers: its buttons just sit in the top bar's row) */
 }
 .moreWord,
-.phoneOnlyBlock {
+.phoneOnlyBlock,
+#sideTabs {
   display: none;
 }
+/* The options are always showing (in the dock's sheet, or the options
+   bar), so the old Home tab isn't needed */
+#homeButton {
+  display: none !important;
+}
+/* The tool buttons: icons only (point at one, or hold it, to see its name) */
+#toolRow .toolWord {
+  display: none;
+}
+#toolRow > button {
+  flex-shrink: 0;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent;
+  color: var(--sr-text);
+  font-size: 0 !important;
+  justify-content: center;
+}
+#toolRow > button .ic {
+  width: 22px;
+  height: 22px;
+}
+/* The tool you're using (setTool makes its button bold) */
+#toolRow > button[style*="font-weight: bold"] {
+  background: var(--sr-coral) !important;
+  color: white !important;
+}
+/* Pick several and All: only with the Cursor, where they mean something */
+.studio-top:not(:has(#cursorTool[style*="font-weight: bold"])) :is(#pickSeveralButton, #selectAllButton) {
+  display: none;
+}
+/* (the tools only while the drawing is the page you're on: it stays
+   underneath the Home, Chat and Games pages, and the log-in page) */
+body:not(.inEditor) .studio-top #toolRow,
+body:not(.inEditor) .studio-top #homeOptions {
+  display: none !important;
+}
 
+/* ===================== Phones and tablets ===================== */
 @media (max-width: 1023px) {
   /* The phone-and-tablet buttons (Layers, ⋯, the dock's extra buttons) */
   button.phoneOnly {
@@ -37,7 +89,7 @@
     justify-content: center;
   }
 
-  /* ===== The top bar: one row ===== */
+  /* ----- The top bar: one row ----- */
   .studio-top {
     padding: 6px 8px !important;
   }
@@ -46,9 +98,6 @@
     gap: 2px !important;
   }
   .studio-top .studio-brand,
-  #homeButton,
-  #insertButton,
-  #toolsButton,
   #deleteButton:disabled {
     display: none !important;
   }
@@ -105,7 +154,7 @@
     flex-shrink: 0;
   }
 
-  /* ===== ⋯ More: a menu under the top bar's right side ===== */
+  /* ----- ⋯ More: a menu under the top bar's right side ----- */
   #editorMore {
     display: none;
   }
@@ -162,141 +211,7 @@
     height: 20px;
   }
 
-  /* ===== The tool dock (and the colour sheet above it) ===== */
-  /* (always there in a drawing: the Insert and Tools rows open at the top) */
-  .studio-top #homeOptions {
-    position: fixed;
-    z-index: 60;
-    left: calc(8px + var(--safe-left));
-    right: calc(8px + var(--safe-right));
-    bottom: calc(8px + var(--safe-bottom));
-    display: flex !important;
-    flex-direction: column;
-    flex-wrap: nowrap !important;
-    align-items: stretch;
-    gap: 12px !important;
-    margin: 0 !important;
-    padding: 6px !important;
-    border: 1px solid var(--sr-line) !important;
-    border-radius: 18px;
-    background: white;
-    box-shadow: var(--sr-shadow-big);
-    overflow: visible !important;
-  }
-  /* (only while the drawing is the page you're on: it stays underneath
-     the Home, Chat and Games pages, and the log-in page) */
-  body:not(.inEditor) .studio-top #homeOptions {
-    display: none !important;
-  }
-  /* Room under the drawing for the dock */
-  body .studio-shell {
-    padding-bottom: calc(var(--dock-h) + 16px + var(--safe-bottom)) !important;
-  }
-  .studio-top #toolRow {
-    order: 2; /* (the dock is at the bottom, under the sheet) */
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    align-items: center;
-    gap: 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  #toolRow::-webkit-scrollbar {
-    display: none;
-  }
-  #toolRow .toolWord {
-    display: none;
-  }
-  #toolRow > button {
-    flex-shrink: 0;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 12px !important;
-    background: transparent;
-    color: var(--sr-text);
-    font-size: 0 !important; /* (only the icon shows: hold a tool to see its name) */
-    justify-content: center;
-  }
-  #toolRow > button .ic {
-    width: 22px;
-    height: 22px;
-  }
-  /* The tool you're using (setTool makes its button bold) */
-  #toolRow > button[style*="font-weight: bold"] {
-    background: var(--sr-coral) !important;
-    color: white !important;
-  }
-  /* Pick several and All: only with the Cursor, where they mean something */
-  .studio-top:not(:has(#cursorTool[style*="font-weight: bold"])) :is(#pickSeveralButton, #selectAllButton) {
-    display: none;
-  }
-  /* Your colour */
-  #dockColour {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: white !important;
-  }
-  #dockColourDot {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px white, 0 0 0 4px var(--sr-text);
-  }
-  /* Insert and Tools: a thin line before them, lit up while their row is open */
-  #dockInsert {
-    margin-left: 6px;
-    border-left: 1px solid var(--sr-line) !important;
-    border-radius: 0 12px 12px 0 !important;
-  }
-  .studio-top:has(#insertOptions[style*="display: flex"]) #dockInsert,
-  .studio-top:has(#toolsOptions[style*="display: flex"]) #dockTools {
-    background: var(--sr-soft);
-    color: var(--sr-deep);
-  }
-  /* The Clone and Paint bucket options, when those tools are picked */
-  #cloneOptions,
-  #bucketOptions {
-    flex-shrink: 0;
-    white-space: nowrap;
-    padding: 0 6px;
-  }
-
-  /* The sheet: the rest of the Home options (colour, quick colours,
-     size, opacity, background, the hint). Hidden until you press your colour */
-  .studio-top #homeOptions > :not(#toolRow) {
-    display: none !important;
-  }
-  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow) {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start !important;
-    gap: 8px;
-    padding: 0 8px;
-    font-size: 14px;
-  }
-  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow):first-of-type {
-    padding-top: 8px;
-  }
-  body.toolSheetOpen .studio-top #homeOptions > #homeHint:empty {
-    display: none !important;
-  }
-  body.toolSheetOpen #homeOptions input[type="range"] {
-    flex: 1;
-    min-width: 120px;
-  }
-
-  /* The Insert and Tools rows: under the top bar, scrolling sideways */
+  /* ----- The Insert and Tools rows: under the top bar, scrolling sideways ----- */
   .studio-top #toolsOptions,
   .studio-top #insertOptions {
     flex-wrap: nowrap !important;
@@ -314,17 +229,8 @@
     white-space: nowrap;
   }
 
-  /* The zoom bar: top right of the drawing (the dock is at the bottom) */
-  #zoomBar {
-    top: 8px;
-    bottom: auto !important;
-    right: 8px !important;
-  }
-  #zoomBar button {
-    min-height: 36px;
-  }
-
-  /* ===== Properties and Layers: slide in from the left ===== */
+  /* ----- Properties and Layers: slide in (from the left on phones,
+     from the right on tablets) ----- */
   #leftPanel {
     position: fixed !important;
     z-index: 70;
@@ -355,7 +261,7 @@
     display: none !important;
   }
 
-  /* ===== The chat: a sheet from the bottom (⋯ → Chat) ===== */
+  /* ----- The chat: a sheet from the bottom (⋯ → Chat) ----- */
   #bottomSplitter {
     display: none !important;
   }
@@ -392,16 +298,328 @@
   }
 }
 
-/* ===== Dark mode ===== */
+/* ===================== Phones: the tool dock ===================== */
+@media (max-width: 599px) {
+  /* (Insert and Tools are the dock's last two buttons here) */
+  #insertButton,
+  #toolsButton {
+    display: none !important;
+  }
+
+  /* The dock (and the colour sheet above it). Always there in a drawing:
+     the Insert and Tools rows open at the top */
+  .studio-top #homeOptions {
+    position: fixed;
+    z-index: 60;
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    display: flex !important;
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 6px !important;
+    border: 1px solid var(--sr-line) !important;
+    border-radius: 18px;
+    background: white;
+    box-shadow: var(--sr-shadow-big);
+    overflow: visible !important;
+  }
+  /* Room under the drawing for the dock */
+  body .studio-shell {
+    padding-bottom: calc(var(--dock-h) + 16px + var(--safe-bottom)) !important;
+  }
+  .studio-top #toolRow {
+    order: 2; /* (the dock is at the bottom, under the sheet) */
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #toolRow::-webkit-scrollbar {
+    display: none;
+  }
+  /* Your colour */
+  #dockColour {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: white !important;
+  }
+  #dockColourDot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px var(--sr-text);
+  }
+  /* Insert and Tools: a thin line before them, lit up while their row is open */
+  #dockInsert {
+    margin-left: 6px;
+    border-left: 1px solid var(--sr-line) !important;
+    border-radius: 0 12px 12px 0 !important;
+  }
+  .studio-top:has(#insertOptions[style*="display: flex"]) #dockInsert,
+  .studio-top:has(#toolsOptions[style*="display: flex"]) #dockTools {
+    background: var(--sr-soft);
+    color: var(--sr-deep);
+  }
+  /* The Clone and Paint bucket options, when those tools are picked */
+  #cloneOptions,
+  #bucketOptions {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0 6px;
+  }
+
+  /* The sheet: the rest of the options (colour, quick colours, size,
+     opacity, background, the hint). Hidden until you press your colour */
+  .studio-top #homeOptions > :not(#toolRow) {
+    display: none !important;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow) {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow):first-of-type {
+    padding-top: 8px;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > #homeHint:empty {
+    display: none !important;
+  }
+  body.toolSheetOpen #homeOptions input[type="range"] {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  /* The zoom bar: top right of the drawing (the dock is at the bottom) */
+  #zoomBar {
+    top: 8px;
+    bottom: auto !important;
+    right: 8px !important;
+  }
+  #zoomBar button {
+    min-height: 36px;
+  }
+}
+
+/* ===================== Tablets and computers: the tool strip
+   and the options bar ===================== */
+@media (min-width: 600px) {
+  /* (the dock's own buttons are only for phones) */
+  #dockColour,
+  #dockInsert,
+  #dockTools {
+    display: none !important;
+  }
+
+  /* The options bar: under the top bar, always showing */
+  .studio-top #homeOptions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px 20px !important;
+    margin-top: 6px !important;
+    padding: 6px 0 4px !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  .studio-top #homeOptions > :not(#toolRow) {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .studio-top #homeOptions > #homeHint:empty {
+    display: none;
+  }
+
+  /* The tool strip: down the left side, under the top bar and the options
+   bar (--editor-top: canvas.js measures where they end) */
+  .studio-top #toolRow {
+    position: fixed;
+    z-index: 55;
+    top: var(--editor-top, 120px);
+    bottom: var(--safe-bottom);
+    left: var(--safe-left);
+    width: var(--rail-w);
+    display: flex !important;
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-right: 1px solid var(--sr-line);
+    background: white;
+  }
+  #toolRow::-webkit-scrollbar {
+    display: none;
+  }
+  /* The Clone and Paint bucket options (when those tools are picked): a
+     small card at the top left of the drawing, beside the strip */
+  #cloneOptions,
+  #bucketOptions {
+    position: fixed;
+    z-index: 56;
+    top: calc(var(--editor-top, 120px) + 10px);
+    left: calc(var(--rail-w) + 10px + var(--safe-left));
+    padding: 6px 10px;
+    white-space: nowrap;
+    border: 1px solid var(--sr-line);
+    border-radius: 12px;
+    background: white;
+    box-shadow: var(--sr-shadow-big);
+  }
+  /* Room for the strip beside the drawing */
+  #editorMain {
+    padding-left: var(--rail-w);
+  }
+}
+
+/* ===================== Tablets: Properties and Layers from the right ===================== */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #leftPanel {
+    left: auto;
+    right: 0;
+    border-radius: 18px 0 0 18px !important;
+    transform: translateX(105%);
+  }
+}
+
+/* ===================== Computers: the panel on the right ===================== */
+@media (min-width: 1024px) {
+  /* The drawing in the middle; the tabs and the panel on the right; the
+     animation bar under the drawing. (The canvas column's parts go straight
+     into the grid) */
+  #editorMain {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) var(--side-w);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "canvas tabs"
+      "canvas side"
+      "anim side";
+  }
+  #editorCanvasCol {
+    display: contents !important;
+  }
+  /* (a long options bar goes onto two lines here, instead of scrolling) */
+  .studio-top #homeOptions {
+    flex-wrap: wrap !important;
+    overflow: visible;
+  }
+  #canvasBox {
+    grid-area: canvas;
+    min-height: 0;
+  }
+  #animBar {
+    grid-area: anim;
+  }
+  #leftSplitter,
+  #bottomSplitter {
+    display: none !important;
+  }
+
+  /* The tabs: Layers or Chat */
+  #sideTabs {
+    grid-area: tabs;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 10px 12px;
+    border-left: 1px solid var(--sr-line);
+    background: white;
+  }
+  #sideTabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: var(--sr-bg);
+    color: var(--sr-muted);
+    font-weight: 600;
+  }
+  #sideTabs button[aria-selected="true"] {
+    background: var(--sr-soft) !important;
+    color: var(--sr-deep);
+  }
+  #sideTabs .ic {
+    width: 18px;
+    height: 18px;
+  }
+  #sideTabs .appUnread:not(:empty) {
+    margin-left: 2px;
+  }
+
+  /* Layers: the Properties and Layers panel */
+  #leftPanel {
+    grid-area: side;
+    width: auto !important;
+    min-height: 0;
+    border: 0 !important;
+    border-left: 1px solid var(--sr-line) !important;
+  }
+  /* Chat: the chat panel, one thing at a time (your chats, or the open
+     chat with a Back button), like on a phone */
+  #bottomPanel {
+    grid-area: side;
+    height: auto !important;
+    min-height: 0;
+    display: none !important;
+    border: 0 !important;
+    border-left: 1px solid var(--sr-line) !important;
+  }
+  body.sideChat #leftPanel {
+    display: none !important;
+  }
+  body.sideChat #bottomPanel {
+    display: flex !important;
+  }
+  #bottomPanel #chatListBox {
+    flex: 1 1 auto;
+    width: auto !important;
+  }
+  #bottomPanel #chatPanel:not(.chatIsOpen) #chatMain {
+    display: none !important;
+  }
+  #bottomPanel #chatPanel.chatIsOpen #chatListBox {
+    display: none !important;
+  }
+  #bottomPanel #chatPanel .chatBack {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+}
+
+/* ===================== Dark mode ===================== */
 @media (max-width: 1023px) {
-  html[data-theme="dark"] body.editorMoreOpen #editorMore,
-  html[data-theme="dark"] .studio-top #homeOptions {
+  html[data-theme="dark"] body.editorMoreOpen #editorMore {
     background: var(--dark-panel);
     border-color: var(--sr-line) !important;
   }
   html[data-theme="dark"] #editorMore > button,
   html[data-theme="dark"] #editorMore > span > button,
-  html[data-theme="dark"] #toolRow > button:not([style*="font-weight: bold"]),
   html[data-theme="dark"] .studio-top #homePageButton,
   html[data-theme="dark"] .studio-top #undoButton,
   html[data-theme="dark"] .studio-top #redoButton,
@@ -410,13 +628,42 @@
   html[data-theme="dark"] .studio-top #editorMoreButton[aria-expanded="false"] {
     background: transparent !important;
   }
+  html[data-theme="dark"] #editorMore #clearButton {
+    color: #ff8787 !important;
+  }
+}
+@media (max-width: 599px) {
+  html[data-theme="dark"] .studio-top #homeOptions {
+    background: var(--dark-panel);
+    border-color: var(--sr-line) !important;
+  }
   html[data-theme="dark"] #dockColour {
     background: var(--dark-panel) !important;
   }
   html[data-theme="dark"] #dockColourDot {
     box-shadow: 0 0 0 2px var(--dark-panel), 0 0 0 4px var(--sr-text);
   }
-  html[data-theme="dark"] #editorMore #clearButton {
-    color: #ff8787 !important;
+}
+html[data-theme="dark"] #toolRow > button:not([style*="font-weight: bold"]) {
+  background: transparent !important;
+}
+@media (min-width: 600px) {
+  html[data-theme="dark"] .studio-top #toolRow,
+  html[data-theme="dark"] #cloneOptions,
+  html[data-theme="dark"] #bucketOptions {
+    background: var(--dark-panel);
+  }
+}
+@media (min-width: 1024px) {
+  html[data-theme="dark"] #sideTabs {
+    background: var(--dark-panel);
+  }
+  html[data-theme="dark"] #sideTabs button {
+    background: var(--dark-raised) !important;
+    color: var(--sr-muted);
+  }
+  html[data-theme="dark"] #sideTabs button[aria-selected="true"] {
+    background: var(--sr-soft) !important;
+    color: var(--sr-text);
   }
 }

@@ -74,6 +74,11 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     check($("drawingList").children.length === 2, "home lists 2 drawings");
     await openSavedDrawing(id);
     check(document.querySelectorAll(".canvasItem").length > 3, "reopened with items");
+    // (on a computer, the chat is the right-hand panel's Chat tab: open it, like a person would)
+    $("sideTabChat").click();
+    check(document.body.classList.contains("sideChat") && $("bottomPanel").offsetHeight > 200, "the Chat tab shows the chat beside the drawing");
+    const strip = $("toolRow").getBoundingClientRect(), side = $("bottomPanel").getBoundingClientRect(), drawing = $("canvasBox").getBoundingClientRect();
+    check(strip.left < 10 && strip.height > strip.width && drawing.left >= strip.right - 1 && side.left >= drawing.right - 1 && side.right > innerWidth - 10, "computer: the tools down the left, the drawing, the panel on the right");
     saveState(); await saveNow();
     check(!FB.saves[FB.saves.length - 1].includes("pictures"), "reopened drawing doesn't resend pictures");
 
@@ -176,7 +181,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     showChatTab("chats");
     await refreshChats();
     await openChat(chatA);
-    $("bottomPanel").style.height = "220px";
+    showSideTab("chat");
     document.title = "READY";
   } catch (e) {
     log("ERROR", e.stack);

@@ -31,7 +31,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 | Test | What it checks |
 |---|---|
-| `steps` | Signing up, logging in, wrong passwords, moving an old browser-only account |
+| `steps` | Signing up, logging in, wrong passwords, moving an old browser-only account; chat in the editor (the Chat tab) and the computer editor's layout |
 | `steps35` | The Account window: its tabs, Settings (colours, chat look, calm animations, pop-ups), Help |
 | `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
 | `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked |
@@ -92,7 +92,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 | You changed | Run |
 |---|---|
-| `css/responsive.css`, `css/nav.css`, `css/editor.css`, `css/screens.css` | `steps28`, plus the tests for the screen you changed |
+| `css/responsive.css`, `css/nav.css`, `css/screens.css` | `steps28`, plus the tests for the screen you changed |
+| `css/editor.css`, `js/editor/canvas.js` | `steps28`, `steps`, `steps4`, `steps7`, `steps26`, `steps33`, `two` |
 | `css/dialogs.css`, `js/ask.js` | `steps38`, `steps23`, `steps35`, `steps28` |
 | `css/base.css`, `css/studio-theme.css`, `css/dark.css` | `steps28`, `steps35`, and a look in the browser in light and dark mode |
 | `hello.html` (a screen's buttons) | The tests for that screen |

@@ -127,12 +127,9 @@ async function openChatFromAlert(chatId) {
     showChatTab("chats");
     await openChat(chatId);
     if (currentScreen === "editor") {
-      // Phones and tablets: the chat is a sheet (css/editor.css). Computers: the bottom panel, made taller
+      // Phones and tablets: the chat is a sheet. Computers: the right-hand panel's Chat tab (css/editor.css)
       if (window.matchMedia("(max-width: 1023px)").matches) toggleEditorChat(true);
-      else {
-        const bottom = document.getElementById("bottomPanel");
-        if (bottom.offsetHeight < 240) bottom.style.height = Math.min(360, window.innerHeight * 0.45) + "px";
-      }
+      else showSideTab("chat");
     }
     return;
   }

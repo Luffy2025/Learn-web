@@ -1,0 +1,136 @@
+# UI.md: How Sunrise looks and works on every screen
+
+_Last updated: 13 December 2026_
+
+Read this before you add or change anything you can see: a screen, a
+button, a window, a note. Sunrise grew one screen at a time, and each
+screen ended up with its own top bar, its own screen sizes and its own
+fixes. These rules keep it one app. The designs are on the "Sunrise UI
+Redesign" canvas (a Claude artifact): https://claude.ai/artifact/RKmkd5BeDYSppvPJjweEkE
+
+The short version:
+
+1. **Three sizes, and only three:** phones (under 600px), tablets (600 to 1023px), computers (1024px and up).
+2. **Use the building blocks below** (the menu, windows, notes, the tool dock). Don't make a new kind of top bar, pop-up or menu.
+3. **On phones: buttons at least 44×44px, text you type at least 16px, nothing wider than the screen, clear of the notch and the home bar.**
+4. **Colours come from the `--sr-…` colours**, so the main colour (Settings) and dark mode work.
+5. **Icons from `js/icons.js`, never emoji.**
+6. **Before you finish:** look at it at phone, tablet and computer sizes, in light and dark mode ([checklist](#before-you-finish)).
+
+---
+
+## The three sizes
+
+| | Width | The menu | The drawing editor | Windows |
+|---|---|---|---|---|
+| **Phones** | under 600px | a bar at the bottom: Home, Chat, Games, Me | one-row top bar (⋯ More), tool dock at the bottom, the options in a sheet, Layers slide in from the left, chat as a sheet | sheets from the bottom (pull down to close) |
+| **Tablets** | 600 to 1023px | a strip of icons on the left | one-row top bar (Insert, Tools, ⋯ More), the options bar, tools down the left, Layers slide in from the right, chat as a sheet | in the middle, never bigger than the screen |
+| **Computers** | 1024px and up | a side menu with words | the top bar with every button, the options bar, tools down the left, a panel on the right with Layers and Chat tabs | in the middle: 440, 620 or 900px wide |
+
+- In CSS: `@media (max-width: 599px)`, `(min-width: 600px) and (max-width: 1023px)`, `(min-width: 1024px)`, and `(max-width: 1023px)` for "phones and tablets". **Don't add other widths.** (There used to be 13 different ones.) The only extra one: the Home page's chat panel shows from 1280px (it needs the room).
+- In JavaScript: `window.matchMedia("(max-width: 599px)").matches`, with the same numbers.
+- `(pointer: coarse)` means a touch screen (any size). Use it for touch things (like the 16px text boxes), not for layout.
+- Some older code still uses 700px for phones. Leave it, but don't copy it.
+
+## Where the CSS goes
+
+The files load in this order; a later one wins over an earlier one. Put a rule in the file it belongs to:
+
+| File | What's in it |
+|---|---|
+| `base.css`, `studio-theme.css` | The colours, fonts, buttons and boxes for everything |
+| `chat.css`, `chat-app.css`, `games.css`, `home.css`, `pass.css`, `stick.css`, `login.css` | One part of Sunrise each (computer size first) |
+| `dark.css` | Dark mode's colours |
+| `nav.css` | The menu (bottom bar, icon strip, side menu) |
+| `editor.css` | The drawing editor's layout at every size |
+| `screens.css` | Chat, Games and log in on phones; text boxes on touch screens |
+| `responsive.css` | The safe areas (the notch and the home bar), and a few small phone rules |
+| `dialogs.css` | Every window (loaded last) |
+
+- **No new `!important`.** If something doesn't change, find the rule that wins (the browser's inspector shows it) and change that one, or use a more specific selector in the right file. `!important` piled on `!important` is how the windows ended up fighting each other.
+- **No new inline styles** (`style="…"` in `hello.html`). Give the thing an `id` or a class and put the style in the right CSS file. (There are still about 300 old ones; move them when you're working on that part anyway.)
+- A new CSS file goes in the list in `hello.html` in the right place, and in the file list in `PROJECT.md`.
+
+## The building blocks
+
+### The menu (`css/nav.css`, `showNavFor` in `accounts.js`)
+
+- Home, Chat and Games share it. **A new page that you reach from the menu** gets it the same way: `showScreen` calls `showNavFor`, which adds `navOn` to `<body>` for those pages. Its full-screen box needs room for the menu, like `#homePage`, `#chatApp` and `#gamesApp` in `nav.css`.
+- The drawing editor and the log-in page have no menu (they get the whole screen).
+- Account, Log out, Share Sunrise and Install are under **Me** (the Account window), not on each page.
+
+### Top bars
+
+- **One row on phones.** Only what's needed there; the rest goes in a **⋯ More** menu (like the editor's `#editorMore`), or into the menu, or a sheet.
+- On tablets and computers, the menu has light/dark, Notifications and Help, so a page's top bar doesn't repeat them.
+
+### Windows (`<dialog>`, `css/dialogs.css`)
+
+- Open with `showModal()`. Give it an `id` and **no inline width, padding or border**: `dialogs.css` does those.
+- **Small (440px) is the size unless you add it to a list in `dialogs.css`:** medium (620px) for lists and options, large (900px) for windows with lots in them.
+- On phones it's a sheet from the bottom, and pulling it down closes it (`js/ask.js`) like Escape. Things you drag inside a window (a slider, a canvas) don't pull it: add the class `noSheetPull` to anything else that shouldn't.
+- **A long window gets a ✕ at the top:** add its `id` to the list in `js/ask.js`.
+- **Closing:** the ✕, pulling down, Escape and tapping outside all send the window's `cancel` event first. Put "on close" work in a `close` (or `cancel`) listener, not only in your Close button.
+- For a question, a yes/no or a message, use `askText`, `askYesNo` or `tellUser` (`js/ask.js`), never the browser's `prompt`, `confirm` or `alert`.
+
+### Notes at the top (pop-ups)
+
+- Invites, "A new version of Sunrise is ready", safety alerts and so on are a white card at the top middle. Add a new one's `id` to the list of top cards in `base.css` (with `#updateNote`), to the dark mode list next to it, and to the safe-area list in `responsive.css`.
+- **Things you can drag** (like the call window) set their own position in JavaScript. Never pin them with `!important` in CSS (it stops the dragging).
+
+### The drawing editor (`css/editor.css`)
+
+- **The tools** are `#toolRow`: the dock at the bottom on phones, a strip down the left on tablets and computers. A new tool is a button in it with an icon (the icon is all that shows, at every size) and a `title` (its name and key).
+- **The options** (colour, size, opacity, background) are the rest of `#homeOptions`: the colour sheet on phones, the options bar under the top bar on tablets and computers. A tool's own options go there, or in the Insert and Tools rows.
+- **The right-hand panel on computers** has two tabs (`#sideTabs`, `showSideTab` in `canvas.js`): Layers (`#leftPanel`, Properties and Layers) and Chat (`#bottomPanel`). On phones and tablets they slide in, and the chat is a sheet.
+- The tool strip starts under the top bar; `canvas.js` measures where (`--editor-top`), so a taller top bar is fine.
+- `phoneOnly` (on a button) shows it only on phones and tablets.
+- The menus and sheets are open while `<body>` has `editorMoreOpen`, `toolSheetOpen`, `editorChatOpen` or `sidePanelOpen`; only one at a time (`canvas.js`). `sideChat` means the Chat tab is showing (computers). `inEditor` is there while the drawing is the page you're on.
+
+### Lessons and tours (`js/tour.js`)
+
+- A step points at something you can see. If that's in a different place on phones, add a second step for phones with `media: "(max-width: 1023px)"` and give the computer one `media: "(min-width: 1024px)"` (Help counts only the steps for the screen).
+
+## Phones: the rules
+
+- **Buttons and links: at least 44×44px.** Icons in them about 20 to 22px.
+- **Text you type: at least 16px** on touch screens (`screens.css` does it for every box; don't set a smaller one with an `id`). iPhones zoom the whole page in on smaller boxes and stay zoomed in.
+- **Text you read: at least 13px** (12px only for the small words under menu icons and the red numbers).
+- **Nothing wider than the screen.** Long rows scroll sideways inside their own box (like the tool dock); long words wrap (`overflow-wrap: anywhere`).
+- **The notch and the home bar:** use `var(--safe-top)`, `--safe-bottom`, `--safe-left`, `--safe-right` for anything stuck to an edge of the screen (they're 0 on computers).
+- **Heights:** use `dvh`, not `vh`, with a `vh` line first for older browsers:
+  ```css
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  ```
+- **No hover-only things:** anything you can only find by pointing with a mouse needs another way on a touch screen.
+
+## Colours, fonts and dark mode
+
+- **Colours:** `--sr-text` (words), `--sr-muted` (quieter words), `--sr-line` (borders), `--sr-soft` (highlights and "you are here"), `--sr-bg` (behind the panels), `--sr-coral` (the main colour: buttons, the tool you're using), `--sr-deep` (main-colour words), `--sr-grad` (big buttons), `--sr-shadow` and `--sr-shadow-big`. In dark mode, panels are `--dark-panel` and raised things `--dark-raised`.
+- These follow Settings (your main colour) and dark mode. A fixed colour like `#7860d8` doesn't, so only use one where it's always the same (the logo, the drawing paper).
+- **Dark mode:** check everything new in it. Dark rules go in `dark.css`, or next to the light ones as `html[data-theme="dark"] …` (like `nav.css` does).
+- **Words have to be readable:** at least 4.5:1 against what's behind them (3:1 for big text). The browser's inspector shows the contrast.
+- **Fonts:** Inter for Sunrise itself (`studio-theme.css`). The Google fonts are for text boxes in drawings.
+
+## Icons
+
+- `<i data-icon="house"></i>` in `hello.html`; `iconElement("house")` or `setIconLabel(button, "house", "Home")` in JavaScript. The names are in `js/icons.js` (Lucide icons); add a new one there.
+- **Never emoji** for buttons or labels (they look different on every phone).
+- A button with only an icon needs an `aria-label` (and a `title`) saying what it does.
+
+## Words
+
+- Plain, short and friendly, like the rest of Sunrise ("Save Picture", "Draw this together with your friends").
+- Say what will happen ("Reload", "Log out"), not "OK" or "Submit".
+- Asking "are you sure?" is for things you can't undo (Clear, Delete): the safe choice comes first.
+
+## Before you finish
+
+- [ ] Looked at it at **phone (375px), tablet (768px) and computer (1280px)** sizes: nothing cut off, nothing sticking out sideways, nothing under the menu or the dock.
+- [ ] Looked at it in **light and dark mode**.
+- [ ] Every new button is at least 44px on phones, and has words or an `aria-label`.
+- [ ] Ran the tests for what you changed ([TESTING.md](TESTING.md)). If a test checks the old design and you changed it on purpose, update the test.
+- [ ] Changed the version date (`?v=…`) in `hello.html`, in every line (Find and Replace), so phones get the new files.
+- [ ] A big change to how Sunrise looks: run `tests\screenshots.ps1` for new install screenshots.
+- [ ] Wrote it down in `PROJECT.md` (and here, if it's a new rule or building block).
