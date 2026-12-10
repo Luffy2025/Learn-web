@@ -288,13 +288,7 @@ html[data-theme="dark"] .badgeIcon {
 html[data-theme="dark"] .weeklyCard {
   background: linear-gradient(110deg, #3a3320, #2a2540) !important;
 }
-#weeklyDialog {
-  width: 760px;
-  max-width: 94vw;
-  max-height: 88vh;
-  box-sizing: border-box;
-  padding: 20px;
-}
+/* #weeklyDialog: its size is in dialogs.css */
 #weeklyDialog .weeklyTop {
   display: flex;
   align-items: flex-start;
@@ -429,12 +423,7 @@ html[data-theme="dark"] .weeklyEnter {
 }
 
 /* ===== Report (report.js) ===== */
-#reportDialog {
-  width: 420px;
-  max-width: 92vw;
-  box-sizing: border-box;
-  padding: 20px;
-}
+/* #reportDialog: its size is in dialogs.css */
 #reportDialog form {
   margin: 0;
 }

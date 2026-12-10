@@ -267,6 +267,11 @@ async function pickUpCallFromAlert(id, answer, quiet) {
     showCallBox(ring ? "You missed a call from " + nameOf(ring.sender) + "." : "That call has ended.");
     return;
   }
+  // Only friends' calls ring. Opened from the notification, Sunrise has
+  // only just started, and your friends list may not have arrived yet:
+  // without it the call was ignored (the chat opened, but no Answer). So
+  // get the list first if they're not in it yet
+  if (!isFriend(ring.sender)) await refreshFriends();
   await onCallSignal(ring);
   for (const note of notes) if (note !== ring && note.kind === "ice") await onCallSignal(note);
   if (answer && call && call.id === id) acceptCall();

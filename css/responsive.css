@@ -6,14 +6,6 @@
   display: none !important;
 }
 
-/* Pop-up windows never go off the screen: they scroll inside instead */
-dialog {
-  max-width: calc(100vw - 16px) !important;
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  box-sizing: border-box;
-}
-
 /* Long words and links never push things off the side */
 .bubble,
 .weeklyEntry b,
@@ -29,130 +21,10 @@ dialog {
   }
 }
 
-/* ===== Phones: the editor's options rows ===== */
+/* ===== Phones (up to 700 pixels) =====
+   (The drawing editor on phones and tablets is in editor.css, the menu in
+   nav.css, Chat and Games in screens.css) */
 @media (max-width: 700px) {
-  /* One line you can scroll sideways, so the drawing keeps its room */
-  #homeOptions,
-  #toolsOptions,
-  #insertOptions {
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-    padding-bottom: 4px;
-  }
-  #homeOptions > *,
-  #toolsOptions > *,
-  #insertOptions > * {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-}
-
-/* ===== Phones (up to 700 pixels) ===== */
-@media (max-width: 700px) {
-  button.phoneOnly {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* --- The editor's top bar: icons instead of words --- */
-  .studio-top {
-    padding: 6px !important;
-  }
-  .studio-top > div:first-child {
-    gap: 6px !important;
-  }
-  #homePageButton,
-  #undoButton,
-  #redoButton,
-  #deleteButton,
-  #shareDrawingButton,
-  #panelButton {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 6px !important;
-    font-size: 0 !important; /* (only the icon shows) */
-  }
-  #homePageButton .ic,
-  #undoButton .ic,
-  #redoButton .ic,
-  #deleteButton .ic,
-  #shareDrawingButton .ic,
-  #panelButton .ic {
-    width: 18px;
-    height: 18px;
-    vertical-align: middle;
-  }
-  #panelButton.on {
-    background: var(--sr-soft);
-    color: var(--sr-deep);
-  }
-  #drawingTitle {
-    width: 120px !important;
-    min-width: 0;
-    font-size: 14px !important;
-  }
-  #saveStatus {
-    font-size: 11px !important;
-  }
-  #homeButton,
-  #insertButton,
-  #toolsButton,
-  #clearButton,
-  #savePictureButton {
-    padding: 6px 9px;
-  }
-  #homeOptions,
-  #toolsOptions,
-  #insertOptions {
-    gap: 8px 12px !important;
-    margin-top: 6px !important;
-    padding-top: 6px !important;
-  }
-
-  /* --- The Properties and Layers panel: slides in from the left --- */
-  #leftPanel {
-    position: fixed !important;
-    z-index: 70;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(300px, 86vw) !important;
-    border-radius: 0 18px 18px 0 !important;
-    padding: 14px 12px !important;
-    box-shadow: 0 0 60px rgba(20, 10, 60, 0.35) !important;
-    transform: translateX(-105%);
-    transition: transform 0.22s ease;
-    visibility: hidden;
-  }
-  body.sidePanelOpen #leftPanel {
-    transform: none;
-    visibility: visible;
-  }
-  #leftPanel .sidePanelClose {
-    display: inline-flex !important;
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 34px;
-    height: 34px;
-  }
-  #leftSplitter {
-    display: none !important;
-  }
-
-  /* --- The Draw home page: your drawings first, then the chat --- */
-  #homeMain {
-    order: -1;
-  }
-  #homeChat {
-    height: 75vh !important;
-    border-top: 2px solid var(--sr-line);
-    border-bottom: none !important;
-  }
-
   /* --- Games: a bit less space round the edges --- */
   .gameMain {
     gap: 10px;
@@ -167,22 +39,8 @@ dialog {
   }
 }
 
-/* ===== Very small phones (up to 380 pixels) ===== */
-@media (max-width: 380px) {
-  #drawingTitle {
-    width: 96px !important;
-  }
-  .studio-top button {
-    padding-left: 7px;
-    padding-right: 7px;
-  }
-}
-
 /* ===== Short screens (a phone on its side, or a small laptop) ===== */
 @media (max-height: 520px) {
-  #appsPage h1 {
-    margin-top: 12px !important;
-  }
   #tourBubble {
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
@@ -190,62 +48,7 @@ dialog {
   }
 }
 
-/* =====================================================================
-   Windows (dialogs): three sizes for everything, the same on every
-   screen. (Before, each window had its own width: 320, 340, 360, 380…)
-     small   440px  questions and short forms
-     medium  620px  lists and options
-     large   900px  windows with lots in them
-   On tablets they never go past the screen; on phones every window is
-   nearly the full width, never taller than the screen, and scrolls inside.
-   ===================================================================== */
-dialog {
-  box-sizing: border-box;
-  max-width: calc(100vw - 24px) !important;
-  max-height: calc(100dvh - 32px) !important;
-  overflow-y: auto;
-  border: 1px solid var(--sr-line) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 24px 60px rgba(30, 20, 60, 0.28);
-}
-#askDialog,
-#clearDialog,
-#deleteDrawingDialog,
-#moveDialog,
-#groupDialog,
-#sendChatDialog,
-#adjustDialog,
-#shareDialog,
-#shareSiteDialog,
-#reportDialog {
-  width: 440px !important;
-}
-#exportDialog,
-#sizeDialog,
-#historyDialog,
-#newsDialog,
-#badgeDialog,
-#shortcutDialog,
-#paletteDialog,
-#safetyDialog {
-  width: 620px !important;
-}
-#accountDialog,
-#helpDialog,
-#weeklyDialog,
-#timelapseDialog,
-#photoDialog {
-  width: 900px !important;
-}
-/* Phones: nearly the full width, a little less padding */
-@media (max-width: 600px) {
-  dialog {
-    width: calc(100vw - 16px) !important;
-    max-width: calc(100vw - 16px) !important;
-    max-height: calc(100dvh - 20px) !important;
-    padding: 16px !important;
-  }
-}
+/* Windows (dialogs): their sizes and look are in css/dialogs.css */
 
 /* ===== Safe areas: the notch, round corners and the home bar =====
    With viewport-fit=cover (in hello.html) Sunrise can use the whole screen.
@@ -269,13 +72,6 @@ dialog {
   padding-left: var(--safe-left) !important;
   box-sizing: border-box;
 }
-#appsPage {
-  /* (keeps its own 16 to 24 pixels at the sides) */
-  padding-top: var(--safe-top) !important;
-  padding-bottom: var(--safe-bottom) !important;
-  padding-left: calc(24px + var(--safe-left)) !important;
-  padding-right: calc(24px + var(--safe-right)) !important;
-}
 /* The drawing editor: no gap of its own (studio-theme.css), just the safe area */
 .studio-shell {
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
@@ -290,7 +86,8 @@ dialog {
 }
 /* Notes and pop-ups stuck to the top of the screen */
 #messageToast,
-#noticeToast {
+#noticeToast,
+#updateNote {
   top: calc(12px + var(--safe-top)) !important;
 }
 #safetyPopup,
@@ -305,13 +102,4 @@ dialog {
 }
 .badgeToast {
   bottom: calc(28px + var(--safe-bottom)) !important;
-}
-/* Pop-up windows stay inside the safe area too */
-dialog {
-  max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
-}
-@media (max-width: 600px) {
-  dialog {
-    max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom)) !important;
-  }
 }

@@ -1,0 +1,17 @@
+# Made by tests\run.ps1 each run (a fresh copy of Sunrise to test, and the
+# test pages): not part of Sunrise
+tests/pages/css/
+tests/pages/js/
+tests/pages/js15/
+tests/pages/icons/
+tests/pages/sw.js
+tests/pages/t2.html
+tests/pages/t15.html
+tests/pages/q_*.html
+tests/__pycache__/
+
+# The runner's saved copy of supabase.js (downloaded once)
+tests/.cache/
+
+# This computer's Claude Code settings (like the local test server)
+.claude/

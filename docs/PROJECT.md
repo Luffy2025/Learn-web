@@ -8,7 +8,7 @@ _Last updated: 12 December 2026_
 
 ## Where we are now
 
-- **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 4 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
+- **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 5 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, pop-up windows as sheets on phones (step 5), and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
 - **Built:** 8 of the 9 must-have features are ✅. The last one, "Clear
   toolbar and layout", is ⚠️ because the Tools tab and the bottom panel are
   still empty. The left panel is now the Properties panel.
@@ -46,10 +46,11 @@ index.html            sends you on to hello.html (GitHub Pages opens it first)
 css/                  the look
   base.css            Sunrise colours, buttons, inputs, panels
   studio-theme.css    the "Sunrise Studio" redesign
-  chat.css, login.css, apps.css, chat-app.css, games.css, home.css
+  chat.css, login.css, chat-app.css, games.css, home.css
   nav.css             the menu (Home, Chat, Games, Me): bottom bar, icon strip or side menu
   editor.css          the drawing editor on phones and tablets (tool dock, More, sheets)
   screens.css         Chat and Games on phones
+  dialogs.css         every pop-up window: one look, three sizes, sheets on phones (loaded last)
   responsive.css      phones, tablets and small laptops, and the safe areas (loaded last)
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
@@ -116,7 +117,8 @@ sw.js                 the offline helper (keeps a copy of Sunrise's files)
 manifest.webmanifest  Sunrise's name and icons, for installing it as an app
 icons/                the app icons (made from the logo)
 css/dark.css          dark mode's colours
-docs/                 this file and SETUP-ONLINE.md
+docs/                 this file, SETUP-ONLINE.md, RULES.md and TESTING.md (how we test)
+tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TESTING.md)
 ```
 
 - **Something that runs by itself** (like the canvas resizing) is started in `start.js`, once every file has loaded, because the browser can resize things while the files are still arriving.
@@ -147,7 +149,7 @@ Redesign" canvas (Claude artifact).
 
 **The menu (instead of the Apps page)** (`css/nav.css`, `showNavFor` in `accounts.js`)
 - The Home page, the Chat app and the Games app share one menu: **Home, Chat, Games, Me**. Phones: a bar along the bottom. Tablets: a strip of icons on the left (with light/dark, Notifications and Help). Computers: a side menu with words. A drawing and the log-in page have no menu.
-- The **Apps page** isn't shown any more: logging in goes straight to Home, and anything that asked for the Apps page goes to Home (`showApps`). Its HTML is still there for now.
+- The **Apps page** isn't shown any more: logging in goes straight to Home, and anything that asked for the Apps page goes to Home (`showApps`). (Step 5 removed it completely.)
 - **Me** opens the Account window, which now has **Share Sunrise**, **Install** and **Log out** at the top (the Account and Log out buttons on each page's top bar are gone).
 - The Home page's chat panel only shows on screens 1280px and wider (Chat is one tap away).
 - The **welcome tour** points at the menu and comes first on whichever page you land.
@@ -161,6 +163,24 @@ Redesign" canvas (Claude artifact).
 **Chat and Games on phones** (`css/screens.css`)
 - Chat: the tabs are one slim row (search is an icon), the list uses the whole width, and an open chat gets the whole screen (the page's top bar and the menu step aside until you go Back).
 - Games: each game is one row (picture, name, what it is, labels), so all 7 fit in about two screens (each card used to fill a screen). The top bar says "Games" with search on its own row.
+
+**Pop-up windows** (`css/dialogs.css`, step 5)
+- Every window's look is in one place now. Before, each window had its own border, padding and width in hello.html, and base.css, studio-theme.css and responsive.css changed them again with `!important`. Those are all gone; dialogs.css is loaded last, so it needs no `!important`.
+- Computers and tablets: the same three sizes as before (small 440px, medium 620px, large 900px), never bigger than the screen.
+- **Phones: every window is a sheet that slides up from the bottom**, the full width, with buttons big enough for a finger. Tapping the grey part above it closes it, like Escape (`js/ask.js`). No sliding with Settings → calm animations or the phone's "reduce motion".
+- **The Apps page is gone** (its HTML, `css/apps.css` and its styles): the menu took its place. `showApps()` still works and goes to Home.
+
+**The last of the review** (13 December 2026)
+- **Offline from the first time:** when the offline helper (`sw.js`) installs, it saves the page and every css and js file it lists straight away (not just the files you've opened), so an installed Sunrise works without the internet from the start.
+- **"A new version of Sunrise is ready":** an installed Sunrise can stay open for days. Each time you come back to it (and every 30 minutes) it checks the website; a new version shows a note at the top with **Reload** (your drawing is saved first) (`theme.js`).
+- **Install screenshots:** the manifest has a wide picture (Home on a computer) and a narrow one (drawing on a phone), shown in Chrome's and Android's install box. `tests\screenshots.ps1` makes them again after a big change to the look.
+- **Log in on phones:** a calm band (the sun circle overlapped the heading).
+- **Lessons on phones and tablets:** the bubble sits at the bottom (above the tool dock or the menu), not over the drawing; the drawing lesson points at the tool dock, the colour button, + and ⋯ More (11 steps; computers still have 14), and the Help centre counts the steps for your screen.
+- **Tidying:** the old phone rules for the editor in `responsive.css` (replaced by `editor.css`) are gone: 131 lines and 23 `!important`.
+- **Fixed: answering a call from its notification.** Tapping a call's notification opened the chat, but with no way to answer: Sunrise had only just started and your friends list hadn't arrived, so the call (only friends' calls ring) was ignored. Now it gets the list first (`pickUpCallFromAlert`, calls.js; checked in `two34`).
+- **Fixed: typing zoomed the page in on iPhones** (and it stayed zoomed in). Every box you type in is 16px on touch screens (`screens.css`), and iPhones and iPads are asked not to zoom in by themselves (`maximum-scale=1`, only for them: pinch zoom still works there).
+- **Closing windows on phones:** pull a window down to close it (a handle at the top shows it; `ask.js`), and the long windows (Account, Keyboard shortcuts, Badges, History, Time-lapse, Palettes) have a ✕ at the top that stays as you scroll.
+- **Testing:** the tests moved into the project (`tests`, see [TESTING.md](TESTING.md)), with a much faster runner (the full suite: about 2.5 minutes, was over 10).
 
 ## Update: 11 December 2026
 

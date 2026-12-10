@@ -303,7 +303,7 @@ function openAccountDialog() {
 // What everyone sees (1 to 30 letters). Your username never changes, so
 // friends can still find you
 function showMyName() {
-  for (const id of ["appsUserName", "chatAppUserName", "gamesAppUserName", "homeUserName", "navUserName"]) {
+  for (const id of ["chatAppUserName", "gamesAppUserName", "homeUserName", "navUserName"]) {
     const spot = document.getElementById(id);
     if (spot) spot.textContent = currentUser.displayName;
   }
@@ -350,7 +350,6 @@ function showMyAvatar() {
     ["accountAvatar", 56],
     ["homeAvatar", 28],
     ["chatAppAvatar", 28],
-    ["appsAvatar", 28],
     ["gamesAppAvatar", 28],
     ["navAvatar", 28],
   ]) {

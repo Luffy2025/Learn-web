@@ -12,8 +12,6 @@ function showScreen(name) {
     name === "home" ? "flex" : "none";
   document.getElementById("chatApp").style.display =
     name === "chat" ? "flex" : "none";
-  document.getElementById("appsPage").style.display =
-    name === "apps" ? "flex" : "none";
   document.getElementById("gamesApp").style.display =
     name === "games" ? "flex" : "none";
   showNavFor(name); // the menu: Home, Chat, Games, Me (accounts.js)

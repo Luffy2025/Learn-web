@@ -238,7 +238,7 @@ function applySettingsLook(look) {
     const p = colourHsl(look.page);
     const ps = Math.min(90, p.s);
     css +=
-      ":root{--sr-bg:hsl(" + p.h + "," + ps + "%,95%)}#appsPage{background:var(--sr-bg)!important}" +
+      ":root{--sr-bg:hsl(" + p.h + "," + ps + "%,95%)}" +
       'html[data-theme="dark"]{--sr-bg:hsl(' + p.h + "," + Math.round(Math.max(ps, 20) * 0.35) + "%,9%)}";
   }
   // The font (for Sunrise's words: text in your drawings keeps its own)

@@ -75,6 +75,67 @@ function startOffline() {
     navigator.serviceWorker.register("sw.js").catch(function () {
       // no offline copy: Sunrise still works online
     });
+  startUpdateCheck();
+}
+
+// ===== A new version of Sunrise =====
+// An installed Sunrise can stay open for days, so it would never get a new
+// version. Each time you come back to it (and every 30 minutes) it quietly
+// checks the website's page: a different version (the ?v=… on the files)
+// shows a note at the top with Reload. (Reload saves your drawing first.)
+function runningVersion() {
+  const file = document.querySelector('script[src*="?v="]');
+  const found = file && file.getAttribute("src").match(/\?v=([\w-]+)/);
+  return found ? found[1] : null;
+}
+async function checkForUpdate() {
+  if (!location.protocol.startsWith("http") || !navigator.onLine || document.getElementById("updateNote")) return;
+  const mine = runningVersion();
+  if (!mine) return;
+  try {
+    const page = await fetch(location.pathname, { cache: "no-store" });
+    if (!page.ok) return;
+    const found = (await page.text()).match(/\?v=([\w-]+)/);
+    if (found && found[1] !== mine) showUpdateNote();
+  } catch (problem) {
+    // (no internet just now: try again later)
+  }
+}
+function startUpdateCheck() {
+  if (!location.protocol.startsWith("http")) return;
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") checkForUpdate();
+  });
+  setInterval(checkForUpdate, 30 * 60 * 1000);
+}
+function showUpdateNote() {
+  // The offline helper saves the new files now, so they're ready offline too
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ saveSunrise: true });
+  const note = document.createElement("div");
+  note.id = "updateNote";
+  note.setAttribute("role", "status");
+  const words = document.createElement("span");
+  words.textContent = "A new version of Sunrise is ready.";
+  const reload = document.createElement("button");
+  reload.id = "updateButton";
+  setIconLabel(reload, "rotate-cw", "Reload");
+  reload.addEventListener("click", async function () {
+    reload.disabled = true;
+    try {
+      if (typeof saveNow === "function") await saveNow(); // (your drawing first)
+    } catch (problem) {
+      // (it's kept on this device anyway: offline saving)
+    }
+    location.reload();
+  });
+  const later = document.createElement("button");
+  later.className = "roundButton";
+  later.title = "Later";
+  later.setAttribute("aria-label", "Later");
+  later.appendChild(iconElement("x"));
+  later.addEventListener("click", () => note.remove());
+  note.append(words, reload, later);
+  document.body.appendChild(note);
 }
 
 // ===== Keyboard shortcuts =====

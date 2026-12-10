@@ -168,3 +168,113 @@ async function askYesNo(title, options) {
 async function tellUser(title, options) {
   await openAsk(title, Object.assign({ noCancel: true }, options || {}));
 }
+
+// ===== Every window on phones: tap the grey part above it to close it =====
+// On phones windows are sheets at the bottom (css/dialogs.css), and a long
+// one's Close button can be far down. Tapping outside the sheet works like
+// Escape: the window's own "cancel" runs first, and can say no.
+// (Sunrise's own question box above does this itself, on every screen)
+let sheetPressOutside = null;
+function outsideDialog(event) {
+  const d = event.target;
+  if (!(d instanceof HTMLDialogElement) || !d.open || d.id === "askDialog") return null;
+  if (!window.matchMedia("(max-width: 599px)").matches) return null;
+  const box = d.getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  return outside ? d : null;
+}
+document.addEventListener("pointerdown", function (event) {
+  sheetPressOutside = outsideDialog(event); // (pressed outside: wait for the finger to lift)
+});
+document.addEventListener("pointerup", function (event) {
+  const d = outsideDialog(event);
+  const started = sheetPressOutside;
+  sheetPressOutside = null;
+  if (!d || d !== started) return; // (a drag that started inside the window doesn't count)
+  if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+});
+
+// ===== Long windows: a ✕ that stays at the top =====
+// These windows are long (on phones you'd scroll all the way down to find
+// Close), so they get a ✕ in the top corner that stays there as you
+// scroll. It closes the window like Escape does
+for (const id of ["accountDialog", "shortcutDialog", "badgeDialog", "historyDialog", "timelapseDialog", "paletteDialog"]) {
+  const d = document.getElementById(id);
+  if (!d) continue;
+  const x = document.createElement("button");
+  x.type = "button";
+  x.className = "dialogX";
+  x.title = "Close";
+  x.setAttribute("aria-label", "Close");
+  x.appendChild(iconElement("x"));
+  x.addEventListener("click", function () {
+    if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+  });
+  d.prepend(x);
+}
+
+// ===== Phones: pull a window down to close it =====
+// On phones windows are sheets at the bottom (css/dialogs.css). Pulling one
+// down from its top (when it's scrolled to the top) moves it with your
+// finger; let go far enough down (or flick it) and it closes, like Escape.
+// Not when you start on something you drag or type in
+let sheetPull = null;
+function scrolledInside(el, d) {
+  for (let node = el; node && node !== d; node = node.parentElement) if (node.scrollTop > 0) return true;
+  return d.scrollTop > 0;
+}
+document.addEventListener(
+  "touchstart",
+  function (event) {
+    sheetPull = null;
+    if (event.touches.length !== 1 || !window.matchMedia("(max-width: 599px)").matches) return;
+    const d = event.target.closest && event.target.closest("dialog[open]");
+    if (!d || event.target.closest('input, textarea, select, canvas, [contenteditable="true"], .noSheetPull')) return;
+    if (scrolledInside(event.target, d)) return;
+    sheetPull = { d, y0: event.touches[0].clientY, x0: event.touches[0].clientX, dy: 0, t0: Date.now(), moving: false };
+  },
+  { passive: true },
+);
+document.addEventListener(
+  "touchmove",
+  function (event) {
+    const p = sheetPull;
+    if (!p) return;
+    const dy = event.touches[0].clientY - p.y0;
+    const dx = event.touches[0].clientX - p.x0;
+    if (!p.moving) {
+      // (it must start as a pull downwards; anything else is scrolling)
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (dy <= 0 || Math.abs(dx) > dy) {
+        sheetPull = null;
+        return;
+      }
+      p.moving = true;
+      p.d.style.transition = "none";
+    }
+    event.preventDefault(); // (the window moves, the page doesn't scroll)
+    p.dy = Math.max(0, dy);
+    p.d.style.transform = "translateY(" + p.dy + "px)";
+  },
+  { passive: false },
+);
+function letGoOfSheet() {
+  const p = sheetPull;
+  sheetPull = null;
+  if (!p || !p.moving) return;
+  const d = p.d;
+  const flick = p.dy > 50 && Date.now() - p.t0 < 300;
+  d.style.transition = "transform 0.2s ease";
+  if (p.dy > Math.min(160, d.offsetHeight * 0.3) || flick) {
+    d.style.transform = "translateY(100%)";
+    setTimeout(function () {
+      d.style.transition = d.style.transform = "";
+      if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+    }, 190);
+  } else {
+    d.style.transform = "";
+    setTimeout(() => (d.style.transition = ""), 220);
+  }
+}
+document.addEventListener("touchend", letGoOfSheet);
+document.addEventListener("touchcancel", letGoOfSheet);

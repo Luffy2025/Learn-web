@@ -540,7 +540,7 @@
   outline: none;
   background: transparent !important;
   box-shadow: none !important;
-  font-size: 15px !important;
+  font-size: 16px !important; /* (16px: iPhones zoom the page in on smaller boxes) */
 }
 #sendButton {
   flex-shrink: 0;

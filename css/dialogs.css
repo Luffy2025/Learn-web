@@ -1,0 +1,133 @@
+/* Every pop-up window (<dialog>): one look, in one place.
+   (Before, each window had its own border, padding and width in
+   hello.html, and base.css, studio-theme.css and responsive.css each
+   changed them again with !important.)
+
+   Loaded last, so nothing here needs !important.
+
+   Computers and tablets: a panel in the middle, in one of three sizes
+     small   440px  questions and short forms (the size unless it's listed below)
+     medium  620px  lists and options
+     large   900px  windows with lots in them
+   never wider or taller than the screen (it scrolls inside).
+   Phones: a sheet that slides up from the bottom, the full width.
+   Dark mode's colours are in dark.css. --safe-… (the notch and the home
+   bar) are in responsive.css. */
+
+dialog {
+  box-sizing: border-box;
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--sr-line);
+  border-radius: 20px;
+  background: white;
+  color: var(--sr-text);
+  box-shadow: 0 24px 60px rgba(30, 20, 60, 0.28);
+}
+dialog::backdrop {
+  background: rgba(40, 34, 60, 0.4);
+}
+/* The ✕ on long windows (ask.js): top right, and it stays there as the
+   window scrolls */
+.dialogX {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px -6px 0 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--sr-soft);
+  color: var(--sr-text);
+  cursor: pointer;
+}
+.dialogX .ic {
+  width: 20px;
+  height: 20px;
+}
+/* The title at the top of a window */
+dialog > h2:first-child,
+dialog > h3:first-child {
+  margin-top: 0;
+}
+
+/* ----- The sizes (computers and tablets) ----- */
+@media (min-width: 600px) {
+  #exportDialog,
+  #sizeDialog,
+  #historyDialog,
+  #newsDialog,
+  #badgeDialog,
+  #shortcutDialog,
+  #paletteDialog,
+  #safetyDialog {
+    width: 620px;
+  }
+  #accountDialog,
+  #helpDialog,
+  #weeklyDialog,
+  #timelapseDialog,
+  #photoDialog {
+    width: 900px;
+  }
+}
+
+/* ----- Phones: a sheet from the bottom ----- */
+@media (max-width: 599px) {
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px - var(--safe-top));
+    margin: auto 0 0 0; /* (at the bottom of the screen) */
+    padding: 18px calc(16px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    border-bottom: none;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -12px 40px rgba(30, 20, 60, 0.25);
+  }
+  dialog[open] {
+    animation: sheetUp 0.22s ease-out;
+  }
+  /* The handle at the top: pull the window down to close it (ask.js) */
+  dialog::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: -8px auto 12px;
+    border-radius: 3px;
+    background: var(--sr-line);
+  }
+  .dialogX {
+    width: 44px;
+    height: 44px;
+  }
+  /* Buttons big enough for a finger */
+  dialog button,
+  dialog select {
+    min-height: 44px;
+  }
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+/* No sliding for people who turned animations off (Settings → calm, or
+   their phone's "reduce motion") */
+html.calmMotion dialog[open] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}

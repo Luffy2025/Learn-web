@@ -7,8 +7,49 @@
 
 const CACHE = "sunrise-files";
 
-self.addEventListener("install", function () {
+self.addEventListener("install", function (event) {
   self.skipWaiting(); // (use the newest helper straight away)
+  event.waitUntil(saveSunrise());
+});
+
+// Save all of Sunrise straight away (not just the files you've opened so
+// far), so an installed Sunrise works offline from the very first time:
+// the page, every css and js file it lists (with its version), the icons
+// and the manifest. Also run when the page says there's a new version
+// (theme.js), so the new files are ready offline too.
+async function saveSunrise() {
+  try {
+    const cache = await caches.open(CACHE);
+    const page = await fetch("hello.html", { cache: "no-store" });
+    if (!page.ok) return;
+    const html = await page.clone().text();
+    await cache.put("hello.html", page);
+    const files = new Set(["manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]);
+    for (const found of html.matchAll(/(?:src|href)="((?:css|js)\/[^"?]+\?v=[^"]+)"/g)) files.add(found[1]);
+    const saved = new Set((await cache.keys()).map((r) => r.url));
+    await Promise.all(
+      [...files].map(async function (file) {
+        const url = new URL(file, self.location.href).href;
+        if (saved.has(url)) return; // (already saved: versioned files never change)
+        try {
+          await cache.add(url);
+        } catch (problem) {
+          // (one file didn't come: it's saved the first time it's used instead)
+        }
+      }),
+    );
+    // Forget older versions of the same files (so the copies don't pile up)
+    const wanted = new Map([...files].map((f) => [new URL(f, self.location.href).pathname, new URL(f, self.location.href).href]));
+    for (const old of await cache.keys()) {
+      const href = wanted.get(new URL(old.url).pathname);
+      if (href && href !== old.url) await cache.delete(old);
+    }
+  } catch (problem) {
+    // (no internet while installing: files are saved as they're used)
+  }
+}
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.saveSunrise) event.waitUntil(saveSunrise());
 });
 self.addEventListener("activate", function (event) {
   event.waitUntil(self.clients.claim());

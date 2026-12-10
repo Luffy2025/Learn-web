@@ -16,6 +16,22 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "screenshots": [
+    {
+      "src": "icons/screenshot-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Sunrise on a computer: your drawings, templates and chat"
+    },
+    {
+      "src": "icons/screenshot-narrow.png",
+      "sizes": "960x2080",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Drawing in Sunrise on a phone"
+    }
+  ],
   "shortcuts": [
     {
       "name": "Draw",

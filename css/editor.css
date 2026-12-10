@@ -86,12 +86,12 @@
     background: var(--sr-soft) !important;
     color: var(--sr-deep);
   }
-  #drawingTitle {
+  .studio-top #drawingTitle {
     flex: 1 1 auto;
     width: auto !important;
     min-width: 40px;
     max-width: 220px;
-    font-size: 15px !important;
+    font-size: 16px !important; /* (16px: iPhones zoom in on smaller boxes) */
     border-color: transparent !important;
     background: transparent !important;
     text-overflow: ellipsis;

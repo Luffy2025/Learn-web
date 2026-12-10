@@ -20,6 +20,20 @@
           savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
       } catch (problem) {}
     </script>
+    <!-- iPhones and iPads zoom the whole page in when you tap somewhere to
+         type, and stay zoomed in (parts of Sunrise end up off the screen).
+         maximum-scale=1 stops that zooming by itself. (On iPhones and iPads
+         you can still pinch to zoom: they ignore it for that. Other phones
+         don't zoom when you type, and would stop pinch zoom, so they don't
+         get it) -->
+    <script>
+      try {
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+          var viewportTag = document.querySelector('meta[name="viewport"]');
+          viewportTag.setAttribute("content", viewportTag.getAttribute("content") + ", maximum-scale=1");
+        }
+      } catch (problem) {}
+    </script>
     <!-- Installing Sunrise as an app (on a home screen): its name and icons -->
     <link rel="manifest" href="manifest.webmanifest" />
     <!-- The colour of the phone's top bar. Light and dark versions; once
@@ -43,21 +57,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/stick.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/pass.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/nav.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/editor.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/screens.css?v=2026-12-12x" />
-    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/stick.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/pass.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/nav.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/editor.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/screens.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-13l" />
+    <link rel="stylesheet" href="css/dialogs.css?v=2026-12-13l" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -112,7 +126,7 @@
         <div
           style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"
         >
-          <span class="studio-brand" onclick="goHome().then(showApps)" title="Back to the Sunrise apps"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</span>
+          <span class="studio-brand" onclick="goHome()" title="Back to Home"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</span>
           <!-- Back to the home page (your drawings and the templates).
              Everything is saved to your account automatically -->
           <button
@@ -1293,16 +1307,7 @@
          out everything behind it, so nothing else can be pressed until you
          answer. "Keep drawing" is picked first (autofocus), so pressing Enter
          by accident keeps your work. Escape also means "Keep drawing". -->
-    <dialog
-      id="clearDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        max-width: 320px;
-        font-family: Arial;
-      "
-    >
+    <dialog id="clearDialog">
       <p style="margin: 0 0 16px 0; font-size: 18px">
         Do you want to clear your whole drawing?
       </p>
@@ -1335,18 +1340,7 @@
            Discard = close without saving (for when you pressed Save by accident)
            Export  = save the picture
          Escape and clicking Discard do the same thing. -->
-    <dialog
-      id="exportDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        width: 520px;
-        max-width: 92vw;
-        box-sizing: border-box; /* count the padding inside the width, so it fits on phones */
-        font-family: Arial;
-      "
-    >
+    <dialog id="exportDialog">
       <h3 style="margin: 0 0 12px 0">Export picture</h3>
 
       <!-- The preview. It shrinks to fit, but the saved picture is full size -->
@@ -1602,74 +1596,14 @@
       <button class="navItem navMe" onclick="openAccountDialog()" title="Your account, settings and log out"><span id="navAvatar"></span><span class="navWord"><span class="navMeWord">Me</span><b id="navUserName"></b></span></button>
     </nav>
 
-    <!-- ===== Apps page =====
-         (Not used any more: the menu above took its place. showApps goes
-         to the Home page. Kept for now so old links still work) -->
-         The first thing you see after logging in: pick Draw or Chat.
-         (You have to be logged in to see it) -->
-    <div
-      id="appsPage"
-      style="
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 46;
-        background: var(--sr-sky);
-        flex-direction: column;
-        align-items: center;
-        overflow-y: auto;
-        padding: 0 16px;
-        box-sizing: border-box;
-      "
-    >
-      <div class="appsTop"><span class="studio-brand"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</span>
-        <span style="display: inline-flex; align-items: center; gap: 6px"
-          ><button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button><span id="appsAvatar"></span> Hi, <b id="appsUserName"></b
-        ></span>
-        <button class="installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i> Install</button>
-        <button class="themeButton" onclick="toggleTheme()"></button>
-        <button id="appsHelpButton" onclick="openHelp()" title="Lessons and answers"><i data-icon="circle-help"></i> Help</button>
-        <button id="appsShareButton" onclick="openShareSite()" title="A QR code friends can scan to open Sunrise"><i data-icon="qr-code"></i> Share</button>
-        <button id="appsAccountButton" onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
-        <button onclick="logOut()">Log out</button>
-      </div>
-      <h1 class="studio-brand big"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</h1>
-      <p class="tagline">Draw and chat with your friends.</p>
-      <div class="apps">
-        <button class="app" onclick="openApp('draw')">
-          <div class="icon"><i data-icon="palette"></i></div>
-          <div class="name">Draw</div>
-          <div class="about">
-            Drawings, templates, photos and stickers. Draw together with
-            friends.
-          </div>
-        </button>
-        <button class="app" onclick="openApp('chat')">
-          <div class="icon"><i data-icon="messages-square"></i><span class="appUnread"></span></div>
-          <div class="name">Chat</div>
-          <div class="about">
-            Message your friends and groups, with photos and videos.
-          </div>
-        </button>
-        <button class="app" id="gamesAppButton" onclick="openApp('games')">
-          <div class="icon"><i data-icon="gamepad-2"></i></div>
-          <div class="name">Games</div>
-          <div class="about">
-            Quick drawing games: Draw &amp; Guess and Pass the Picture with
-            friends, and more to play on your own.
-          </div>
-        </button>
-      </div>
-    </div>
-
     <!-- ===== Games app (js/online/games.js) =====
          Small drawing games. It covers the whole page, like the Chat app -->
     <div id="gamesApp" style="display: none">
       <!-- The top bar (Games): the logo, back to the apps, which game,
            Home / Games / Friends, search, Share, Save picture, and you -->
       <div class="gamesTop">
-        <a href="#" onclick="leaveGame(); showApps(); return false" class="studio-brand" title="Back to the Sunrise apps"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</a>
-        <button class="gamesHomePill" onclick="leaveGame(); showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps<span class="appUnread"></span></button>
+        <a href="#" onclick="leaveGame(); showApps(); return false" class="studio-brand" title="Back to Home"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</a>
+        <button class="gamesHomePill" onclick="leaveGame(); showApps()" title="Back to Home"><i data-icon="house"></i> Apps<span class="appUnread"></span></button>
         <b id="gamesTopTitle" class="gamesTopTitle">Games</b>
         <nav class="gamesNav" aria-label="Sunrise">
           <button onclick="leaveGame(); openApp('draw')" title="Your drawings (the Draw home page)">Home</button>
@@ -1893,16 +1827,7 @@
     </div>
 
     <!-- The "are you sure?" box for deleting a drawing from the home page -->
-    <dialog
-      id="deleteDrawingDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        max-width: 320px;
-        font-family: Arial;
-      "
-    >
+    <dialog id="deleteDrawingDialog">
       <p id="deleteDrawingText" style="margin: 0 0 16px 0; font-size: 18px"></p>
       <div style="display: flex; justify-content: flex-end; gap: 10px">
         <button
@@ -1929,18 +1854,7 @@
     </dialog>
 
     <!-- ⚙ Account: change your password, or delete your account -->
-    <dialog
-      id="accountDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        width: 440px;
-        max-width: 94vw;
-        box-sizing: border-box;
-        font-family: Arial;
-      "
-    >
+    <dialog id="accountDialog">
       <h3 style="margin: 0 0 4px 0">Your account</h3>
       <p id="accountWho" style="margin: 0 0 10px 0; color: #555"></p>
       <!-- Share Sunrise, Install and Log out (they used to be on the
@@ -2105,18 +2019,7 @@
     </dialog>
 
     <!-- 📦 Move drawings from an old "this browser only" account -->
-    <dialog
-      id="moveDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        width: 360px;
-        max-width: 92vw;
-        box-sizing: border-box;
-        font-family: Arial;
-      "
-    >
+    <dialog id="moveDialog">
       <form id="moveForm">
         <h3 style="margin: 0 0 6px 0">Move drawings from this computer</h3>
         <p style="margin: 0 0 12px 0; font-size: 14px; color: #555">
@@ -2162,18 +2065,7 @@
     </dialog>
 
     <!-- 📤 Share: pick friends to draw this drawing with you -->
-    <dialog
-      id="shareDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        width: 360px;
-        max-width: 92vw;
-        box-sizing: border-box;
-        font-family: Arial;
-      "
-    >
+    <dialog id="shareDialog">
       <form id="shareForm">
         <h3 id="shareTitle" style="margin: 0 0 6px 0">Share</h3>
         <p id="shareIntro" style="margin: 0 0 10px 0; font-size: 14px; color: #555"></p>
@@ -2208,7 +2100,7 @@
     </dialog>
 
     <!-- Keyboard shortcuts (and how to install Sunrise as an app) -->
-    <dialog id="shortcutDialog" style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box">
+    <dialog id="shortcutDialog">
       <h3 style="margin: 0 0 4px 0"><i data-icon="keyboard"></i> Keyboard shortcuts</h3>
       <p style="margin: 0; font-size: 13px; color: var(--sr-muted)">On a Mac, use Cmd instead of Ctrl. Press ? any time to see this.</p>
       <button id="shortcutHelpButton" onclick="document.getElementById('shortcutDialog').close(); openHelp()" style="margin-top: 8px"><i data-icon="circle-help"></i> Lessons and help</button>
@@ -2220,7 +2112,7 @@
       <h4 style="margin: 14px 0 4px 0; color: var(--sr-deep)">Put Sunrise on your home screen</h4>
       <p style="margin: 0; font-size: 13px; line-height: 1.5">
         <b>iPhone / iPad (Safari):</b> press Share, then <b>Add to Home Screen</b>.<br />
-        <b>Android, Chrome, Edge:</b> press <b>Install</b> on the apps page (or the install icon in the address bar).
+        <b>Android, Chrome, Edge:</b> open <b>Me</b> in the menu and press <b>Install</b> (or the install icon in the address bar).
       </p>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px">
         <button onclick="document.getElementById('shortcutDialog').close()">Close</button>
@@ -2228,7 +2120,7 @@
     </dialog>
 
     <!-- Your badges (fun.js) -->
-    <dialog id="badgeDialog" style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box">
+    <dialog id="badgeDialog">
       <h3 style="margin: 0 0 4px 0"><i data-icon="award"></i> Badges</h3>
       <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--sr-muted)">The ones in colour are yours. Only you can see them.</p>
       <div id="badgeList"></div>
@@ -2238,7 +2130,7 @@
     </dialog>
 
     <!-- Send a picture of the drawing to a chat -->
-    <dialog id="sendChatDialog" style="padding: 18px; width: 380px; max-width: 94vw; box-sizing: border-box">
+    <dialog id="sendChatDialog">
       <h3 style="margin: 0 0 4px 0">Send to a chat</h3>
       <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">A picture of your drawing is sent as a photo.</p>
       <div id="sendChatList" style="max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px"></div>
@@ -2248,7 +2140,7 @@
     </dialog>
 
     <!-- Adjust colours of a drawing layer (see adjust.js) -->
-    <dialog id="adjustDialog" style="padding: 18px; width: 380px; max-width: 94vw; box-sizing: border-box">
+    <dialog id="adjustDialog">
       <h3 style="margin: 0 0 4px 0">Adjust colours</h3>
       <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">For the layer <b id="adjustLayerName"></b>. You can see it as you slide.</p>
       <div style="display: grid; grid-template-columns: 90px 1fr 50px; gap: 8px; align-items: center; font-size: 14px">
@@ -2265,7 +2157,7 @@
     </dialog>
 
     <!-- Palettes: sets of colours (ready-made, and your own) -->
-    <dialog id="paletteDialog" style="padding: 18px; width: 480px; max-width: 94vw; box-sizing: border-box">
+    <dialog id="paletteDialog">
       <h3 style="margin: 0 0 4px 0">Palettes</h3>
       <p style="margin: 0 0 8px 0; font-size: 13px; color: var(--sr-muted)">Click a colour to draw with it.</p>
       <div id="paletteList" style="max-height: 55vh; overflow-y: auto"></div>
@@ -2276,10 +2168,7 @@
     </dialog>
 
     <!-- New canvas: pick how big it is (for Blank canvas) -->
-    <dialog
-      id="sizeDialog"
-      style="padding: 18px; width: 480px; max-width: 94vw; box-sizing: border-box"
-    >
+    <dialog id="sizeDialog">
       <h3 style="margin: 0 0 4px 0">New canvas</h3>
       <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--sr-muted)">
         How big should it be? Pick one, or type your own size (in pixels).
@@ -2300,10 +2189,7 @@
     </dialog>
 
     <!-- 🕘 Version history: the saved versions -->
-    <dialog
-      id="historyDialog"
-      style="padding: 18px; width: 520px; max-width: 94vw; box-sizing: border-box; font-family: Arial"
-    >
+    <dialog id="historyDialog">
       <h3 style="margin: 0 0 4px 0">Version history</h3>
       <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--sr-muted)">
         A version is saved after every 50 changes you make, and when you
@@ -2318,10 +2204,7 @@
     </dialog>
 
     <!-- 🎬 Time-lapse: watch the drawing being made (since you opened it) -->
-    <dialog
-      id="timelapseDialog"
-      style="padding: 18px; width: 560px; max-width: 94vw; box-sizing: border-box; font-family: Arial"
-    >
+    <dialog id="timelapseDialog">
       <h3 style="margin: 0 0 8px 0">Time-lapse</h3>
       <div style="background: #eee; text-align: center; border-radius: 8px">
         <img id="timelapseImage" alt="Time-lapse" style="max-width: 100%; max-height: 50vh; display: block; margin: auto" />
@@ -2342,16 +2225,7 @@
     </dialog>
 
     <!-- Edit photo: crop it, or remove its background (by colour) -->
-    <dialog
-      id="photoDialog"
-      style="
-        padding: 18px;
-        width: 560px;
-        max-width: 94vw;
-        box-sizing: border-box;
-        font-family: Arial;
-      "
-    >
+    <dialog id="photoDialog">
       <h3 style="margin: 0 0 8px 0">Edit photo</h3>
       <div style="display: flex; gap: 6px; margin-bottom: 8px">
         <button id="cropModeButton" onclick="setPhotoMode('crop')"><i data-icon="crop"></i> Crop</button>
@@ -2392,18 +2266,7 @@
     </dialog>
 
     <!-- ＋ New group: a name, and which friends to put in it -->
-    <dialog
-      id="groupDialog"
-      style="
-        border: 1px solid #999;
-        border-radius: 8px;
-        padding: 20px;
-        width: 340px;
-        max-width: 92vw;
-        box-sizing: border-box;
-        font-family: Arial;
-      "
-    >
+    <dialog id="groupDialog">
       <form id="groupForm">
         <h3 style="margin: 0 0 10px 0">New group chat</h3>
         <label class="loginLabel">
@@ -2451,59 +2314,59 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-12x"></script>
-    <script src="js/theme.js?v=2026-12-12x"></script>
-    <script src="js/sound.js?v=2026-12-12x"></script>
-    <script src="js/settings.js?v=2026-12-12x"></script>
-    <script src="js/ask.js?v=2026-12-12x"></script>
-    <script src="js/sharesite.js?v=2026-12-12x"></script>
-    <script src="js/editor/canvas.js?v=2026-12-12x"></script>
-    <script src="js/editor/view.js?v=2026-12-12x"></script>
-    <script src="js/editor/ruler.js?v=2026-12-12x"></script>
-    <script src="js/editor/paper.js?v=2026-12-12x"></script>
-    <script src="js/editor/moretools.js?v=2026-12-12x"></script>
-    <script src="js/editor/undo.js?v=2026-12-12x"></script>
-    <script src="js/editor/perfect.js?v=2026-12-12x"></script>
-    <script src="js/editor/curve.js?v=2026-12-12x"></script>
-    <script src="js/editor/select.js?v=2026-12-12x"></script>
-    <script src="js/editor/textfx.js?v=2026-12-12x"></script>
-    <script src="js/editor/adjust.js?v=2026-12-12x"></script>
-    <script src="js/editor/gif.js?v=2026-12-12x"></script>
-    <script src="js/editor/animate.js?v=2026-12-12x"></script>
-    <script src="js/editor/items.js?v=2026-12-12x"></script>
-    <script src="js/editor/properties.js?v=2026-12-12x"></script>
-    <script src="js/editor/layers.js?v=2026-12-12x"></script>
-    <script src="js/editor/export.js?v=2026-12-12x"></script>
-    <script src="js/editor/photos.js?v=2026-12-12x"></script>
-    <script src="js/editor/enhance.js?v=2026-12-12x"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-12x"></script>
-    <script src="js/online/server.js?v=2026-12-12x"></script>
-    <script src="js/online/files.js?v=2026-12-12x"></script>
-    <script src="js/online/offline.js?v=2026-12-12x"></script>
-    <script src="js/online/accounts.js?v=2026-12-12x"></script>
-    <script src="js/online/screens.js?v=2026-12-12x"></script>
-    <script src="js/online/chat.js?v=2026-12-12x"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-12x"></script>
-    <script src="js/online/report.js?v=2026-12-12x"></script>
-    <script src="js/online/pickmessages.js?v=2026-12-12x"></script>
-    <script src="js/online/safety.js?v=2026-12-12x"></script>
-    <script src="js/online/calls.js?v=2026-12-12x"></script>
-    <script src="js/online/fun.js?v=2026-12-12x"></script>
-    <script src="js/online/weekly.js?v=2026-12-12x"></script>
-    <script src="js/online/games.js?v=2026-12-12x"></script>
-    <script src="js/online/pass.js?v=2026-12-12x"></script>
-    <script src="js/online/stickman.js?v=2026-12-12x"></script>
-    <script src="js/online/stickdraw.js?v=2026-12-12x"></script>
-    <script src="js/online/invites.js?v=2026-12-12x"></script>
-    <script src="js/online/msgalert.js?v=2026-12-12x"></script>
-    <script src="js/online/notices.js?v=2026-12-12x"></script>
-    <script src="js/tour.js?v=2026-12-12x"></script>
-    <script src="js/online/notify.js?v=2026-12-12x"></script>
-    <script src="js/online/sharing.js?v=2026-12-12x"></script>
-    <script src="js/online/live.js?v=2026-12-12x"></script>
-    <script src="js/editor/history.js?v=2026-12-12x"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-12x"></script>
-    <script src="js/editor/templates.js?v=2026-12-12x"></script>
-    <script src="js/start.js?v=2026-12-12x"></script>
+    <script src="js/icons.js?v=2026-12-13l"></script>
+    <script src="js/theme.js?v=2026-12-13l"></script>
+    <script src="js/sound.js?v=2026-12-13l"></script>
+    <script src="js/settings.js?v=2026-12-13l"></script>
+    <script src="js/ask.js?v=2026-12-13l"></script>
+    <script src="js/sharesite.js?v=2026-12-13l"></script>
+    <script src="js/editor/canvas.js?v=2026-12-13l"></script>
+    <script src="js/editor/view.js?v=2026-12-13l"></script>
+    <script src="js/editor/ruler.js?v=2026-12-13l"></script>
+    <script src="js/editor/paper.js?v=2026-12-13l"></script>
+    <script src="js/editor/moretools.js?v=2026-12-13l"></script>
+    <script src="js/editor/undo.js?v=2026-12-13l"></script>
+    <script src="js/editor/perfect.js?v=2026-12-13l"></script>
+    <script src="js/editor/curve.js?v=2026-12-13l"></script>
+    <script src="js/editor/select.js?v=2026-12-13l"></script>
+    <script src="js/editor/textfx.js?v=2026-12-13l"></script>
+    <script src="js/editor/adjust.js?v=2026-12-13l"></script>
+    <script src="js/editor/gif.js?v=2026-12-13l"></script>
+    <script src="js/editor/animate.js?v=2026-12-13l"></script>
+    <script src="js/editor/items.js?v=2026-12-13l"></script>
+    <script src="js/editor/properties.js?v=2026-12-13l"></script>
+    <script src="js/editor/layers.js?v=2026-12-13l"></script>
+    <script src="js/editor/export.js?v=2026-12-13l"></script>
+    <script src="js/editor/photos.js?v=2026-12-13l"></script>
+    <script src="js/editor/enhance.js?v=2026-12-13l"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-13l"></script>
+    <script src="js/online/server.js?v=2026-12-13l"></script>
+    <script src="js/online/files.js?v=2026-12-13l"></script>
+    <script src="js/online/offline.js?v=2026-12-13l"></script>
+    <script src="js/online/accounts.js?v=2026-12-13l"></script>
+    <script src="js/online/screens.js?v=2026-12-13l"></script>
+    <script src="js/online/chat.js?v=2026-12-13l"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-13l"></script>
+    <script src="js/online/report.js?v=2026-12-13l"></script>
+    <script src="js/online/pickmessages.js?v=2026-12-13l"></script>
+    <script src="js/online/safety.js?v=2026-12-13l"></script>
+    <script src="js/online/calls.js?v=2026-12-13l"></script>
+    <script src="js/online/fun.js?v=2026-12-13l"></script>
+    <script src="js/online/weekly.js?v=2026-12-13l"></script>
+    <script src="js/online/games.js?v=2026-12-13l"></script>
+    <script src="js/online/pass.js?v=2026-12-13l"></script>
+    <script src="js/online/stickman.js?v=2026-12-13l"></script>
+    <script src="js/online/stickdraw.js?v=2026-12-13l"></script>
+    <script src="js/online/invites.js?v=2026-12-13l"></script>
+    <script src="js/online/msgalert.js?v=2026-12-13l"></script>
+    <script src="js/online/notices.js?v=2026-12-13l"></script>
+    <script src="js/tour.js?v=2026-12-13l"></script>
+    <script src="js/online/notify.js?v=2026-12-13l"></script>
+    <script src="js/online/sharing.js?v=2026-12-13l"></script>
+    <script src="js/online/live.js?v=2026-12-13l"></script>
+    <script src="js/editor/history.js?v=2026-12-13l"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-13l"></script>
+    <script src="js/editor/templates.js?v=2026-12-13l"></script>
+    <script src="js/start.js?v=2026-12-13l"></script>
   </body>
 </html>

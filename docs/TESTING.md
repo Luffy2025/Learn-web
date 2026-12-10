@@ -1,0 +1,191 @@
+# TESTING.md: How we test Sunrise
+
+_Last updated: 13 December 2026_
+
+The short version:
+
+1. **While building, test only what you changed.** Pick the tests for that part of Sunrise from [the map](#which-tests-cover-what) and run just those. A few tests take about 20 to 40 seconds.
+2. **The full suite is for the end of a big feature** (like the phone redesign), not for every change. **Ask the product owner before starting it.**
+3. **Look at it as well as testing it.** For anything you can see, open Sunrise in the browser at phone (375px), tablet (768px) and computer (1280px) sizes. The tests check what the code does; your eyes check that it looks right.
+
+---
+
+## When to test what
+
+| When | What to run | Ask first? |
+|---|---|---|
+| While building (after each change) | The tests for the part you changed ([the map](#which-tests-cover-what)), plus a look in the browser | No |
+| Before an ordinary commit | The tests for every part the commit changes | No |
+| A test failed and you changed the code | Only the test that failed (and any others for the same part) | No |
+| You changed a test (its expectations) | Only that test | No |
+| **The end of a big feature, or a batch of work** | **The full suite** | **Yes** |
+| A failure that looks like it has nothing to do with your change | The same test on the last commit, to see if it failed before ([below](#is-it-my-change)) | No (it's one test) |
+
+A **big feature** is one that changes many parts of Sunrise at once: a redesign, a new app, a change to how saving or the server works. Changing one window or one tool is not a big feature.
+
+## Which tests cover what
+
+Each line is one test. "Two windows" tests drive two Sunrise windows side by side (two people: sam and alex), so they're slower; run them only when you changed something two people share. Use the names in the first column (they're what `tests\run.ps1 -list` shows).
+
+**Logging in and accounts**
+
+| Test | What it checks |
+|---|---|
+| `steps` | Signing up, logging in, wrong passwords, moving an old browser-only account |
+| `steps35` | The Account window: its tabs, Settings (colours, chat look, calm animations, pop-ups), Help |
+| `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
+| `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked |
+
+**The drawing editor**
+
+| Test | What it checks |
+|---|---|
+| `steps4` | Drawing, layers, zoom, dragging the page, the vertical (phone) page |
+| `steps5` | Drawing layers, saving and opening again, deleting a layer, Clear, old drawings still open |
+| `steps6` | Redo, copy/paste/duplicate, picking several, paint bucket, colour picker, bold/italic/underline |
+| `steps7` | The Tools tab, brushes, perfect shapes, pen pressure, smoothing, mirror, snap guides, group, lock, gradients, the photo editor |
+| `steps9` | Canvas size, lines catching up, the Curve tool |
+| `steps10` | Turning/flipping the view, smudge, blur, gradient fill, recent colours, palettes, guides |
+| `steps12` | The Select tool (lift part of a drawing and move it) |
+| `steps13` | Adjust colours, fonts, text outline/shadow/curve |
+| `steps16` | Animation: frames, onion skin, play, GIF and video |
+| `steps22` | Dragging rows in the Layers list |
+| `steps24` | Layer opacity, blend, alpha lock, duplicate, merge down, thumbnails; the ruler; the reference picture |
+| `steps29` | See-through background, dragging off the page to delete, handles, the newer tools |
+| `steps30` | Picking several things on the canvas; Share Sunrise (QR code, from Me) |
+| `steps21` | Saving drawings' pictures as files (WebP, empty layers, cut edges) |
+| `steps26` | Offline saving, Finish the Drawing, the welcome tour, What's new |
+
+**Phones, tablets, the menu and windows**
+
+| Test | What it checks |
+|---|---|
+| `steps28` | A phone-sized window: the editor's one-row top bar, ⋯ More, the tool dock and colour sheet, the chat sheet, Layers sliding in; the Chat app one thing at a time; the menu (bottom bar), Me; the Account window's ✕ and pulling a window down to close it |
+| `steps38` | Every window is small (440), medium (620) or large (900) on a computer |
+| `steps33` | Lessons and "Try it" steps, the welcome tour on the menu, the Help centre, Stick Brawl practice |
+| `steps23` | Sunrise's own question box (instead of the browser's) |
+
+**Chat (two windows)**
+
+| Test | What it checks |
+|---|---|
+| `two` | Friends, profile pictures, chatting, Read/Delivered, unread numbers, mute, typing, editing, photos and videos, groups, limits, sharing a drawing, drawing together, blocking |
+| `two11` | Reactions, replies, sending a drawing to a chat, folders, search, dark mode, the shortcuts page, installing |
+| `two14` | Searching messages, voice messages |
+| `two15` | Notifications (turning them on and off, phones that switch them off, tapping one) and call alerts |
+| `two17` | The Chat app's look, voice and video calls |
+| `two31` | Picking several messages and deleting them |
+| `two8` | Drawing together: live cursors, comments, time-lapse, version history |
+
+**Games**
+
+| Test | What it checks |
+|---|---|
+| `steps19` | Speed Sketch, Trace It, Memory Draw; leaving a game stops it |
+| `steps37` | Stick Brawl: drawing weapons and blocks, the keys bar |
+| `two20` (two windows) | Draw & Guess with friends |
+| `two25` (two windows) | Pass the Picture |
+| `two34` (two windows) | Draw & Guess rounds, Stick Brawl with 2 players, message notes, shared drawings, calls from a notification (also tapped just as Sunrise opens) |
+| `two27` (two windows) | Reporting, and the weekly challenge |
+
+**Shared files: which tests?** Some files are used by every screen. If you change one of these, run the tests listed, not everything:
+
+| You changed | Run |
+|---|---|
+| `css/responsive.css`, `css/nav.css`, `css/editor.css`, `css/screens.css` | `steps28`, plus the tests for the screen you changed |
+| `css/dialogs.css`, `js/ask.js` | `steps38`, `steps23`, `steps35`, `steps28` |
+| `css/base.css`, `css/studio-theme.css`, `css/dark.css` | `steps28`, `steps35`, and a look in the browser in light and dark mode |
+| `hello.html` (a screen's buttons) | The tests for that screen |
+| `js/online/server.js`, `js/online/files.js` | `steps5`, `steps21`, `two` |
+| `js/online/screens.js`, `js/online/accounts.js` | `steps`, `steps26`, `steps28` |
+| `js/tour.js` | `steps26`, `steps33` |
+| `sw.js`, `js/theme.js` (offline, updates, dark mode, installing) | `two11`, `steps26`, and in the browser: the offline helper's saved files |
+| `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34` |
+
+## How to run them
+
+The tests run Sunrise in a hidden Microsoft Edge window, against a pretend server (`tests/pages/fake.js` and `fake2.js`), so they never touch the real Supabase server or anyone's account. Everything is in the project's `tests` folder:
+
+- `tests/run.ps1`: runs the tests.
+- `tests/server.py`: its small web server (it needs Python, like the local preview server).
+- `tests/pages/`: the tests themselves (`steps….js` for one window; `two….html` plus their `steps….js` for two windows).
+- `tests/screenshots.ps1`: not a test. It makes the two install screenshots in `icons` (`screenshot-wide.png`, `screenshot-narrow.png`) with the pretend user; run it after a big change to how Sunrise looks.
+
+Run them from the project folder:
+
+```powershell
+tests\run.ps1 -names steps28,steps38
+```
+
+```powershell
+tests\run.ps1 -list
+```
+
+- Each test stops as soon as it's finished.
+- Up to 8 tests run at the same time (`-parallel 4` for fewer, if the computer is busy).
+- Leave out `-names` for the full suite (ask first).
+- It prints one line per test (how many checks passed and failed, and how long it took), every failed check, and how many tests passed.
+- Each run copies Sunrise's `css`, `js` and `icons` into `tests/pages` first, so it always tests the project as it is now. Those copies (and the `q_….html` pages it makes) aren't saved in git (`.gitignore`).
+
+**Reading the results:**
+
+- `ok=43 fail=0 finished=True` is a pass.
+- `FAIL …` lines say which check failed, in words.
+- `ERROR …` means the test itself crashed (often a button it looks for isn't there any more).
+- `finished=False` means the test ran out of time before it said it was done.
+
+## Testing efficiently
+
+- **Run tests in the background** and keep working; they don't need watching.
+- **Name several tests in one go** (`-names steps28,steps35,steps38`): they run at the same time, so three take about as long as one.
+- **After fixing a failure, re-run only that test**, not the group it came from.
+- **Each run copies Sunrise's files when it starts.** Don't change the project's files while a run is going, or start a second run at the same time; wait for it to finish.
+- **Don't run the full suite to find out what to test.** Use the map; the full suite is the final check at the end of a big feature.
+- **Check in the browser first, test second.** A quick look at phone, tablet and computer sizes finds layout problems faster than a test run.
+- **Keep test log lines short.** A test's log is on the page it's testing; very long lines make the page wider and can fail "nothing sticks out sideways" checks.
+- **Name tests the way `-list` shows them.** The two-window tests are run by their page (`two`, `two8`…), not their script (`steps2`, `steps8`…).
+
+**What makes the runner fast** (so nobody undoes it by accident):
+
+- **Each test ends as soon as it's finished.** `server.py` holds the page open only until the test says it's done (the old runner always waited 45 to 100 seconds); those times are now just limits.
+- **Edge starts quickly.** A brand-new Edge profile spends about 7 seconds setting itself up. The runner sets one up once per run and gives each test a copy (still clean: it has never opened Sunrise), and turns off Edge's background jobs. A test's browser starts in about 2 seconds.
+- **No downloads.** Sunrise's server library (`supabase.js`) is downloaded once into `tests/.cache`, and the test pages leave out the Google fonts (the tests only check font names).
+- **Light threads.** On PowerShell 7 each test runs as a thread, not a whole new PowerShell.
+- **Up to 8 at once.** More than that and the tests slow each other down (and timing checks can fail).
+
+**Waiting inside a test:** a fixed `await wait(500)` before a check that something *happens* can become `await waitFor(() => …, 2000)` (it stops as soon as the thing is true), as `steps11`, `steps15` and `steps26` do. But:
+
+- **Keep fixed waits before checks that something does *not* happen** ("no note", "stays closed"): with `waitFor` they'd pass straight away without testing anything.
+- **Keep the fixed waits in the live two-window tests** (`two`, `two8`: chat and drawing together). Their waits also give the other window time to catch up for the next steps; shortening them made 6 checks fail and saved almost nothing.
+- Measure first: a test's own waiting is usually only a few seconds; the runner's start-up was most of the time.
+
+## Is it my change?
+
+When a test fails and it doesn't look related to what you changed, check whether it failed before your change:
+
+```powershell
+git archive HEAD | tar -x -C <an empty folder>
+```
+
+Then copy `tests` into that folder and run `tests\run.ps1 -names …` there. If it fails there too, it isn't your change: write it down in [Known failures](#known-failures) and carry on.
+
+## When the design changes on purpose
+
+A test that checks the old design fails when the design changes on purpose (for example, tests that opened the Apps page after the menu replaced it). That's expected: **update the test to check the new design**, re-run just that test, and say in your summary which tests you changed and why. Never delete a check just to make a test pass.
+
+## Writing a new test
+
+Copy a small test like `tests/pages/steps23.js` and change it. Each test:
+
+- logs in a pretend user (`FB.me = addUser(...)`, then `await afterLogIn()`),
+- uses `check(condition, "what should be true, in words")` for each thing,
+- ends with `log("DONE")` (and `log("ERROR", …)` in its `catch`),
+- is added to the `$singles` list (or `$twos` for two windows) in `tests/run.ps1`.
+
+Add it to [the map](#which-tests-cover-what) too, so the next person knows when to run it.
+
+## Known failures
+
+These failed before the phone redesign too. They're not caused by recent changes:
+
+- `steps`: "setup message when no keys" (it expects the message Sunrise shows when the server isn't set up).

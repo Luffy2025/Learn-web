@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><script>
+window.S = { n: 0, users: [], drawings: {}, members: [], friendships: [], blocks: [], nick: [], chats: [], cm: [], messages: [], files: {}, listeners: [], channels: {}, saves: [], sent: [] };
+let loaded = 0;
+function frameLoaded() { if (++loaded === 2) { const s = document.createElement("script"); s.src = "steps27.js"; document.body.appendChild(s); } }
+</script></head><body style="margin:0">
+<iframe id="a" src="t2.html" onload="frameLoaded()" style="width:1200px;height:760px;border:0"></iframe>
+<iframe id="b" src="t2.html" onload="frameLoaded()" style="width:1200px;height:760px;border:0"></iframe>
+<pre id="out"></pre><img src="/slow?ms=50000" style="display:none">
+</body></html>

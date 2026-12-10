@@ -176,3 +176,31 @@
     transform: translateY(-50%);
   }
 }
+
+/* ===================== Log in ===================== */
+/* Phones: a calm band with the words (the sun circle overlapped the
+   heading), a little more room above it (and the notch), then the form */
+@media (max-width: 599px) {
+  .studio-login-art {
+    padding: 26px 22px 24px;
+    background: linear-gradient(150deg, #f6c9be, #ebc5ed 54%, #a999e0);
+  }
+  .studio-login-art h2 {
+    margin: 6px 0;
+    font-size: 28px;
+  }
+}
+
+/* ===================== Typing on a phone or tablet ===================== */
+/* iPhones and iPads zoom the whole page in when you tap a box with text
+   smaller than 16px, and stay zoomed in (parts of Sunrise then sit off the
+   screen). 16px text in every box stops that. (hello.html also asks
+   iPhones and iPads not to zoom in by themselves: that covers text boxes
+   on the drawing, whose size is part of your drawing) */
+@media (pointer: coarse) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

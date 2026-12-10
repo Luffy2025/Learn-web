@@ -15,6 +15,8 @@
 // A step: target (what to point at), title, words. Optional:
 //   around: "parent"  point at the thing's box instead
 //   tryIt: { words, on: [event, selector] }  wait until you do it
+//   media: "(max-width: 1023px)"  only on screens this size (a step with
+//     another one standing in for it on other sizes; Help counts only these)
 const tours = {
   apps: [
     { title: "Welcome to Sunrise!", words: "A quick look around (about a minute). Press Skip any time: you can play it again from Help." },
@@ -24,8 +26,8 @@ const tours = {
     { target: '#appNav [data-app="games"]', title: "Games", words: "Drawing games and Stick Brawl: play with friends, or on your own." },
     { target: "#appNav .navMe", title: "Me", words: "Your account: your picture, notifications (so messages and calls reach you when Sunrise is closed), drawing space, badges, settings and Log out." },
     // (Help: in the menu on bigger screens, at the top on phones. Only the one you can see is shown)
-    { target: "#appNav .navHelp", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
-    { target: "#homePage .helpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
+    { media: "(min-width: 600px)", target: "#appNav .navHelp", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
+    { media: "(max-width: 599px)", target: "#homePage .helpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
   ],
   home: [
     { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, or a template to colour in or finish." },
@@ -37,17 +39,23 @@ const tours = {
   editor: [
     { title: "Drawing lesson", words: "Let's try the main things, one at a time. You can't break anything: Undo fixes every mistake." },
     { target: "#brushTool", title: "The brush", words: "The brush is picked already.", tryIt: { words: "Draw a line on the page.", on: ["pointerup", "#stage"] } },
-    { target: "#brushColour", title: "Colours", words: "", tryIt: { words: "Pick a new colour, then draw again.", on: ["input", "#brushColour"] } },
-    { target: "#brushSize", title: "Thick or thin", words: "", tryIt: { words: "Slide this to change how thick the brush is.", on: ["input", "#brushSize"] } },
+    { media: "(min-width: 1024px)", target: "#brushColour", title: "Colours", words: "", tryIt: { words: "Pick a new colour, then draw again.", on: ["input", "#brushColour"] } },
+    { media: "(min-width: 1024px)", target: "#brushSize", title: "Thick or thin", words: "", tryIt: { words: "Slide this to change how thick the brush is.", on: ["input", "#brushSize"] } },
+    // (phones and tablets: colour, size and opacity are behind the colour button in the tool dock, css/editor.css)
+    { media: "(max-width: 1023px)", target: "#dockColour", title: "Colours and sizes", words: "Your colour. Tap it to change the colour, how thick the brush is, and how see-through.", tryIt: { words: "Tap it and pick a new colour.", on: ["input", "#brushColour"] } },
     { target: "#undoButton", title: "Undo", words: "Made a mistake? Undo takes back the last thing (Redo puts it back). Keys: Ctrl+Z and Ctrl+Y.", tryIt: { words: "Press Undo.", on: ["click", "#undoButton"] } },
     { target: "#eraserTool", around: "parent", title: "More tools", words: "Eraser, Select (cut and move part of a drawing), Fill, Smudge, Blur, the colour picker and more. Point at a tool to see its name and its key." },
-    { target: "#insertButton", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Open Insert to see what's there.", on: ["click", "#insertButton"] } },
+    { media: "(min-width: 1024px)", target: "#insertButton", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Open Insert to see what's there.", on: ["click", "#insertButton"] } },
+    { media: "(max-width: 1023px)", target: "#dockInsert", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Tap + to see what's there.", on: ["click", "#dockInsert"] } },
     { target: "#cursorTool", title: "Move, resize, turn", words: "With the Cursor, tap something you inserted: drag it to move it, drag a round corner to resize it, and the top handle to turn it. Drag it right off the page to delete it." },
-    { target: "#layerList", around: "parent", title: "Layers", words: "Like see-through sheets on top of each other. Drag rows to put things in front or behind; the ⋯ on a layer changes how see-through it is." },
-    { target: "#toolsButton", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
-    { target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers." },
-    { target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG) to keep or send. Your drawing itself is saved in Sunrise by itself." },
-    { target: "#bottomPanel", title: "Chat while you draw", words: "Your chats are down here. Drag the bar above them to make them bigger or smaller." },
+    { media: "(min-width: 1024px)", target: "#layerList", around: "parent", title: "Layers", words: "Like see-through sheets on top of each other. Drag rows to put things in front or behind; the ⋯ on a layer changes how see-through it is." },
+    { media: "(max-width: 1023px)", target: "#panelButton", title: "Layers", words: "Like see-through sheets on top of each other. This button opens them (and the settings of the thing you picked)." },
+    { media: "(min-width: 1024px)", target: "#toolsButton", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
+    { media: "(max-width: 1023px)", target: "#dockTools", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
+    { media: "(min-width: 1024px)", target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers." },
+    { media: "(min-width: 1024px)", target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG) to keep or send. Your drawing itself is saved in Sunrise by itself." },
+    { media: "(min-width: 1024px)", target: "#bottomPanel", title: "Chat while you draw", words: "Your chats are down here. Drag the bar above them to make them bigger or smaller." },
+    { media: "(max-width: 1023px)", target: "#editorMoreButton", title: "More", words: "Share the drawing with friends (you can all draw on it at once), save it as a picture, chat while you draw, or clear it." },
     { target: "#homePageButton", title: "That's it!", words: "The Home page button takes you back to all your drawings. Press ? any time to see every keyboard shortcut." },
   ],
   chat: [
@@ -156,8 +164,11 @@ function visibleTarget(step) {
   if (el && step.around === "parent") el = el.parentElement;
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  // (it must be on the screen: not hidden, or slid away like the phone side panel)
-  const onScreen = r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth && getComputedStyle(el).visibility !== "hidden";
+  // (it must be on the screen: not hidden, or slid away like the phone side panel.
+  // A button scrolled out of sight in the phone's tool dock counts: the step
+  // scrolls it into view)
+  const inDock = el.closest && el.closest("#toolRow");
+  const onScreen = r.width > 0 && r.height > 0 && (inDock || (r.right > 0 && r.left < window.innerWidth)) && getComputedStyle(el).visibility !== "hidden";
   return onScreen ? el : null;
 }
 function goToTourStep(n) {
@@ -271,20 +282,28 @@ function placeTourBubble(el) {
   const w = Math.min(320, window.innerWidth - 24);
   b.style.width = w + "px";
   const h = b.offsetHeight;
+  // Phones: a bubble that isn't next to its thing goes at the bottom (just
+  // above the tool dock or the menu), not over the middle of the drawing
+  const phone = window.innerWidth < 600;
+  let floor = window.innerHeight - 12;
+  for (const bar of [document.querySelector("body.inEditor .studio-top #homeOptions"), document.querySelector("body.navOn #appNav")]) {
+    if (bar && bar.offsetHeight > 0) floor = Math.min(floor, bar.getBoundingClientRect().top - 10);
+  }
   let left;
   let top;
   if (!el) {
     left = (window.innerWidth - w) / 2;
-    top = (window.innerHeight - h) / 2;
+    top = phone ? floor - h : (window.innerHeight - h) / 2;
   } else {
     const r = el.getBoundingClientRect();
     left = r.left + r.width / 2 - w / 2;
     if (r.bottom + 14 + h < window.innerHeight) top = r.bottom + 14;
     else if (r.top - 14 - h > 0) top = r.top - 14 - h;
     else {
-      // No room above or below: beside it, or over the middle
+      // No room above or below: beside it, or over the middle (phones: at the bottom)
       top = Math.max(12, Math.min(window.innerHeight - h - 12, r.top + r.height / 2 - h / 2));
       left = r.right + 14 + w < window.innerWidth ? r.right + 14 : r.left - 14 - w > 0 ? r.left - 14 - w : (window.innerWidth - w) / 2;
+      if (phone && left === (window.innerWidth - w) / 2) top = floor - h;
     }
   }
   b.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, left)) + "px";
@@ -361,7 +380,8 @@ function buildHelp(holder, close, more) {
     const name = document.createElement("b");
     name.textContent = lesson.name;
     const about = document.createElement("small");
-    about.textContent = lesson.about + " (" + tours[lesson.tour].length + " steps)";
+    const forThisScreen = tours[lesson.tour].filter((step) => !step.media || window.matchMedia(step.media).matches);
+    about.textContent = lesson.about + " (" + forThisScreen.length + " steps)";
     words.append(name, about);
     card.append(icon, words);
     if (tourSeen(lesson.tour)) {

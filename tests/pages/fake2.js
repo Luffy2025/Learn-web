@@ -1,0 +1,312 @@
+// A pretend Supabase shared by two Drawlab windows (iframes) in one test page.
+// The data lives in the parent page (S); each window has its own logged-in person (ME).
+const S = window.parent.S;
+let ME = null;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const later = (fn) => setTimeout(fn, 5);
+const uid = () => "00000000-0000-4000-8000-" + String(++S.n).padStart(12, "0");
+const user = (id) => S.users.find((u) => u.id === id);
+const friendsWith = (a, b) => S.friendships.some((f) => f.status === "accepted" && ((f.requester === a && f.addressee === b) || (f.requester === b && f.addressee === a)));
+const isMember = (chat, u) => S.cm.some((m) => m.chat === chat && m.user === u);
+const canEdit = (d, u) => (S.drawings[d] && S.drawings[d].owner === u) || S.members.some((m) => m.drawing_id === d && m.user_id === u && m.status === "accepted");
+function tell(userIds, what, arg) {
+  for (const l of S.listeners) if (userIds.includes(l.userId)) later(() => l.handlers[what](arg === undefined ? undefined : clone(arg)));
+}
+const chatUsers = (chat) => S.cm.filter((m) => m.chat === chat).map((m) => m.user);
+function presence(drawingId) {
+  const list = S.channels[drawingId] || [];
+  for (const c of list) {
+    const others = list.filter((o) => o.userId !== c.userId).map((o) => ({ id: o.userId, name: o.name }));
+    later(() => c.handlers.people(others));
+  }
+}
+function needAuth() { if (!ME) throw new Error("JWT expired"); }
+
+Object.assign(Server, {
+  uploadDrawingFile: undefined, // (no file storage: pictures stay inside, as before update 12)
+  async iAmOnline() { S.online = S.online || {}; S.online[ME.id] = true; },
+  async iAmOffline() { S.online = S.online || {}; if (ME) S.online[ME.id] = false; },
+  async oldChatFiles() { return []; },
+  isSetUp: () => true,
+  start() {},
+  async currentAuthUser() { return ME ? { id: ME.id, email: ME.email } : null; },
+  async usernameAvailable(name) { return !S.users.some((u) => u.username === name.toLowerCase()); },
+  async signUp(email, pw, username) { ME = { id: uid(), username: username.toLowerCase(), display_name: username, email, pw, avatar: null }; S.users.push(ME); return true; },
+  async logIn(email, pw) { const u = S.users.find((u) => u.email === email && u.pw === pw); if (!u) throw new Error("Invalid login credentials"); ME = u; },
+  async logOut() { ME = null; },
+  async changeEmail(email) { ME.email = email; return true; },
+  async sendPasswordReset() {},
+  async changePassword(pw) { ME.pw = pw; },
+  async deleteAccount() { S.users = S.users.filter((u) => u !== ME); ME = null; },
+  async myProfile() { return ME && { id: ME.id, username: ME.username, displayName: ME.display_name, avatar: ME.avatar, email: ME.email }; },
+  async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar }) => ({ id, username, display_name, avatar }))); },
+  async setAvatar(a) { ME.avatar = a; },
+  async setDisplayName(n) { needAuth(); if (!n || n.length > 30) throw new Error("new row violates check constraint"); ME.display_name = n; },
+  async mySettings() { needAuth(); S.settings = S.settings || {}; return S.settings[ME.id] ? clone(S.settings[ME.id]) : null; },
+  async saveSettings(look) { needAuth(); S.settings = S.settings || {}; S.settings[ME.id] = clone(look); S.settingSaves = (S.settingSaves || 0) + 1; },
+
+  // Folders (each person's own) and palettes (update 8)
+  async listFolders() { S.folders = S.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); return Object.assign({}, S.folders[me] || {}); },
+  async setFolder(drawingId, folder) { S.folders = S.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); const mine = (S.folders[me] = S.folders[me] || {}); if (folder === null) delete mine[drawingId]; else mine[drawingId] = folder; },
+  async getPalettes() { S.palettes = S.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); return JSON.parse(JSON.stringify(S.palettes[me] || [])); },
+  async savePalettes(list) { S.palettes = S.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); S.palettes[me] = JSON.parse(JSON.stringify(list)); },
+  async listDrawings() { needAuth(); return clone(Object.values(S.drawings).filter((d) => canEdit(d.id, ME.id)).map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at }))); },
+  async getDrawing(id) { needAuth(); return canEdit(id, ME.id) ? clone(S.drawings[id]) : null; },
+  async addDrawing(r) { if (Object.values(S.drawings).filter((d) => d.owner === ME.id).length >= 20) throw new Error("You can have up to 20 drawings. Delete one to make a new one."); S.saves.push("add"); if (S.drawings[r.id]) throw new Error("duplicate key"); S.drawings[r.id] = Object.assign(clone(r), { owner: ME.id, updated_at: new Date().toISOString() }); },
+  async updateDrawing(id, ch) { S.saves.push("update:" + Object.keys(ch).sort().join(",")); if (!canEdit(id, ME.id)) return false; Object.assign(S.drawings[id], clone(ch), { updated_at: new Date().toISOString() }); return true; },
+  async renameDrawing(id, title) { if (canEdit(id, ME.id)) S.drawings[id].title = title; },
+  async deleteDrawing(id) { if (S.drawings[id] && S.drawings[id].owner === ME.id) { delete S.drawings[id]; S.members = S.members.filter((m) => m.drawing_id !== id); } },
+  async shareDrawing(d, ids) {
+    if (S.drawings[d].owner !== ME.id) throw new Error("Only the owner can share this drawing.");
+    for (const f of ids) { if (!friendsWith(ME.id, f)) throw new Error("You can only share with your friends."); if (!S.members.some((m) => m.drawing_id === d && m.user_id === f)) S.members.push({ drawing_id: d, user_id: f, invited_by: ME.id, status: "pending", created_at: new Date().toISOString() }); }
+    tell(ids, "share");
+  },
+  async drawingMembers(d) { return clone(S.members.filter((m) => m.drawing_id === d).map(({ user_id, status }) => ({ user_id, status }))); },
+  async removeDrawingMember(d, u) { S.members = S.members.filter((m) => !(m.drawing_id === d && m.user_id === u)); },
+  async recentNotices() { needAuth(); const since = Date.now() - 3 * 864e5; return clone(S.messages.filter((m) => isMember(m.chat_id, ME.id) && Date.parse(m.created_at) > since && /^(🎮|📞|🎥) /u.test(m.body || "")).sort((a, b) => b.id - a.id).slice(0, 80).map(({ id, chat_id, sender, body, created_at }) => ({ id, chat_id, sender, body, created_at }))); },
+  async myInbox() { return clone(S.members.filter((m) => m.user_id === ME.id && m.status === "pending").map((m) => { const d = S.drawings[m.drawing_id]; const p = user(m.invited_by); return { drawing_id: d.id, title: d.title, thumbnail: d.thumbnail, from_id: p.id, from_name: p.display_name, from_username: p.username, sent_at: m.created_at }; })); },
+  async answerShare(d, yes) { const m = S.members.find((m) => m.drawing_id === d && m.user_id === ME.id); if (!m) return; if (yes) m.status = "accepted"; else S.members.splice(S.members.indexOf(m), 1); },
+
+  async myFriends() {
+    needAuth();
+    return clone(S.friendships.filter((f) => [f.requester, f.addressee].includes(ME.id)).map((f) => {
+      const o = user(f.requester === ME.id ? f.addressee : f.requester);
+      return { id: o.id, username: o.username, display_name: o.display_name, state: f.status === "accepted" ? "friends" : f.addressee === ME.id ? "incoming" : "outgoing", online: f.status === "accepted" ? !!(S.online || {})[o.id] : null };
+    }));
+  },
+  async sendFriendRequest(name) {
+    const them = S.users.find((u) => u.username === name.toLowerCase());
+    if (!them) return "not-found";
+    if (them === ME) return "yourself";
+    if (S.blocks.some((b) => b.blocker === ME.id && b.blocked === them.id)) return "blocked";
+    if (S.blocks.some((b) => b.blocker === them.id && b.blocked === ME.id)) return "not-found";
+    S.friendships.push({ requester: ME.id, addressee: them.id, status: "pending" });
+    tell([them.id], "friendship");
+    return "sent";
+  },
+  async acceptFriend(id) { S.friendships.find((f) => f.requester === id && f.addressee === ME.id).status = "accepted"; tell([id], "friendship"); },
+  async removeFriend(id) { S.friendships = S.friendships.filter((f) => !([f.requester, f.addressee].includes(id) && [f.requester, f.addressee].includes(ME.id))); },
+  // ----- Update 14: reports and the weekly challenge (like the database rules) -----
+  async report(person, message, why, more) {
+    S.reports = S.reports || [];
+    if (!person || person === ME.id) throw new Error("Pick someone to report.");
+    if (!["bullying", "inappropriate", "spam", "pretending", "other"].includes(why)) throw new Error("Pick a reason.");
+    if (S.reports.filter((r) => r.reporter === ME.id).length >= 10) throw new Error("You've sent a lot of reports today. Thank you! Try again tomorrow.");
+    let copy = null;
+    if (message !== null) {
+      const m = S.messages.find((x) => x.id === message);
+      if (!m || !isMember(m.chat_id, ME.id) || m.sender !== person) throw new Error("You can only report messages in your own chats.");
+      if (S.reports.some((r) => r.reporter === ME.id && r.message_id === message)) throw new Error("You've already reported that message. Thank you!");
+      copy = m.body;
+    }
+    S.reports.push({ reporter: ME.id, reported_user: person, message_id: message, message_text: copy, reason: why, details: more });
+  },
+  async challengeBoard(week) {
+    S.entries = S.entries || []; S.votes = S.votes || [];
+    const w = week || S.thisWeek;
+    return clone(S.entries.filter((e) => e.week === w && (e.author === ME.id || friendsWith(ME.id, e.author))).map((e) => ({
+      id: e.id, week: e.week, author: e.author, title: e.title, picture: e.picture,
+      votes: S.votes.filter((v) => v.entry_id === e.id).length,
+      my_vote: S.votes.some((v) => v.entry_id === e.id && v.voter === ME.id), mine: e.author === ME.id,
+    })));
+  },
+  async enterChallenge(title, picture) {
+    S.entries = S.entries || [];
+    if (!/^data:image\/(webp|jpeg|png);base64,/.test(picture) || picture.length > 80000) throw new Error("Sorry, that picture can't be posted.");
+    const old = S.entries.find((e) => e.week === S.thisWeek && e.author === ME.id);
+    if (old) Object.assign(old, { title, picture });
+    else S.entries.push({ id: ++S.n, week: S.thisWeek, author: ME.id, title, picture });
+  },
+  async voteFor(entry) {
+    S.votes = S.votes || [];
+    S.votes = S.votes.filter((v) => !(v.week === S.thisWeek && v.voter === ME.id));
+    if (entry === null) return;
+    const e = S.entries.find((x) => x.id === entry);
+    if (!e || e.week !== S.thisWeek) throw new Error("You can only vote for this week's drawings.");
+    if (e.author === ME.id) throw new Error("You can't vote for your own drawing!");
+    if (!friendsWith(ME.id, e.author)) throw new Error("You can only vote for your friends' drawings.");
+    S.votes.push({ week: S.thisWeek, voter: ME.id, entry_id: entry });
+  },
+  async takeOutEntry() {
+    const e = (S.entries || []).find((x) => x.week === S.thisWeek && x.author === ME.id);
+    if (!e) return;
+    S.entries = S.entries.filter((x) => x !== e);
+    S.votes = (S.votes || []).filter((v) => v.entry_id !== e.id);
+  },
+  async blockUser(id) { S.blocks.push({ blocker: ME.id, blocked: id }); await Server.removeFriend(id); },
+  async unblockUser(id) { S.blocks = S.blocks.filter((b) => !(b.blocker === ME.id && b.blocked === id)); },
+  async myBlocked() { return clone(S.blocks.filter((b) => b.blocker === ME.id).map((b) => { const u = user(b.blocked); return { id: u.id, username: u.username, display_name: u.display_name }; })); },
+  async myNicknames() { const n = {}; for (const x of S.nick.filter((x) => x.owner === ME.id)) n[x.target] = x.nickname; return n; },
+  async setNickname(id, name) { S.nick = S.nick.filter((x) => !(x.owner === ME.id && x.target === id)); if (name !== null) S.nick.push({ owner: ME.id, target: id, nickname: name }); },
+
+  async myChats() {
+    needAuth();
+    return clone(S.cm.filter((m) => m.user === ME.id).map((me) => {
+      const c = S.chats.find((c) => c.id === me.chat);
+      const msgs = S.messages.filter((m) => m.chat_id === c.id);
+      const last = msgs[msgs.length - 1];
+      return { id: c.id, is_group: c.is_group, name: c.name, created_by: c.created_by, description: c.description || null,
+        members: S.cm.filter((m) => m.chat === c.id).map((m) => { const u = user(m.user); return { id: u.id, username: u.username, display_name: u.display_name, last_read_at: m.read, last_delivered_at: m.delivered || new Date(0).toISOString(), online: u.id === ME.id ? true : friendsWith(ME.id, u.id) ? !!(S.online || {})[u.id] : null }; }),
+        last_body: last ? last.body : null, last_kind: last ? last.file_kind : null, last_sender: last ? last.sender : null, last_at: last ? last.created_at : null, last_read_at: me.read, last_delivered_at: me.delivered || new Date(0).toISOString(), unread_count: msgs.filter((m) => m.sender !== ME.id && m.created_at > me.read).length, muted: !!me.muted };
+    }));
+  },
+  async startDirectChat(friend) {
+    if (!friendsWith(ME.id, friend)) throw new Error("You can only chat with friends.");
+    const found = S.chats.find((c) => !c.is_group && isMember(c.id, ME.id) && isMember(c.id, friend));
+    if (found) return found.id;
+    const c = { id: uid(), is_group: false, name: null, created_by: ME.id };
+    S.chats.push(c);
+    const now = new Date(0).toISOString();
+    S.cm.push({ chat: c.id, user: ME.id, read: now }, { chat: c.id, user: friend, read: now });
+    tell([friend], "chatMember");
+    return c.id;
+  },
+  async createGroup(name, ids) {
+    const c = { id: uid(), is_group: true, name, created_by: ME.id };
+    S.chats.push(c);
+    for (const u of [ME.id, ...ids]) S.cm.push({ chat: c.id, user: u, read: new Date(0).toISOString() });
+    tell(ids, "chatMember");
+    return c.id;
+  },
+  async addToGroup(chat, friend) { S.cm.push({ chat, user: friend, read: new Date(0).toISOString() }); tell([friend], "chatMember"); },
+  async leaveGroup(chat) {
+    S.cm = S.cm.filter((m) => !(m.chat === chat && m.user === ME.id));
+    if (!S.cm.some((m) => m.chat === chat)) await deleteChatRows(chat);
+  },
+  async deleteChat(chat) {
+    const c = S.chats.find((c) => c.id === chat);
+    if (c.is_group && c.created_by !== ME.id) throw new Error("Only the person who made the group can delete it.");
+    const who = chatUsers(chat);
+    await deleteChatRows(chat);
+    tell(who, "unsent", { id: -1 });
+  },
+  async messages(chat) { if (!isMember(chat, ME.id)) return []; return clone(S.messages.filter((m) => m.chat_id === chat)); },
+  async sendMessage(chat, body, file, replyTo) {
+    const c = S.chats.find((c) => c.id === chat);
+    const ok = isMember(chat, ME.id) && (c.is_group || chatUsers(chat).some((u) => u !== ME.id && friendsWith(ME.id, u)));
+    if (!ok) throw new Error('new row violates row-level security policy for table "messages"');
+    const m = { id: ++S.n, chat_id: chat, sender: ME.id, body, file_path: file ? file.path : null, file_kind: file ? file.kind : null, created_at: new Date().toISOString(), reply_to: replyTo || null };
+    if (replyTo && !S.messages.some((x) => x.id === replyTo && x.chat_id === chat)) throw new Error("You can only reply to a message in the same chat.");
+    S.messages.push(m);
+    tell(chatUsers(chat).filter((u) => u !== ME.id), "message", m);
+    return clone(m);
+  },
+  async searchMessages(words) { const w = words.toLowerCase(); return clone(S.messages.filter((m) => isMember(m.chat_id, ME.id) && m.body && m.body.toLowerCase().includes(w)).slice().reverse().slice(0, 30)); },
+  // Notifications (update 9)
+  async savePushDevice(d) { needAuth(); S.push = (S.push || []).filter((x) => x.endpoint !== d.endpoint); S.push.push({ endpoint: d.endpoint, user: ME.id, key: d.keys.p256dh, secret: d.keys.auth }); },
+  async removePushDevice(endpoint) { needAuth(); S.push = (S.push || []).filter((x) => !(x.endpoint === endpoint && x.user === ME.id)); },
+  // Reactions (update 8)
+  async listReactions(ids) { S.reactions = S.reactions || []; return clone(S.reactions.filter((r) => ids.includes(r.message_id) && S.messages.some((m) => m.id === r.message_id && isMember(m.chat_id, ME.id)))); },
+  async addReaction(id, emoji) { S.reactions = S.reactions || []; const m = S.messages.find((m) => m.id === id); if (!m || !isMember(m.chat_id, ME.id)) throw new Error("row-level security"); if (S.reactions.some((r) => r.message_id === id && r.user_id === ME.id && r.emoji === emoji)) throw new Error("duplicate key"); S.reactions.push({ message_id: id, user_id: ME.id, emoji }); },
+  async removeReaction(id, emoji) { S.reactions = (S.reactions || []).filter((r) => !(r.message_id === id && r.user_id === ME.id && r.emoji === emoji)); },
+  async unsendMessage(id) {
+    const m = S.messages.find((m) => m.id === id && m.sender === ME.id);
+    if (!m) return;
+    S.messages.splice(S.messages.indexOf(m), 1);
+    S.reactions = (S.reactions || []).filter((r) => r.message_id !== id);
+    for (const x of S.messages) if (x.reply_to === id) x.reply_to = null;
+    tell(chatUsers(m.chat_id), "unsent", { id });
+  },
+  async markRead(chat) { const m = S.cm.find((m) => m.chat === chat && m.user === ME.id); if (m) { m.read = m.delivered = new Date().toISOString(); tell(chatUsers(chat).filter((u) => u !== ME.id), "chatMember"); } },
+  async markDelivered(chat) { const m = S.cm.find((m) => m.chat === chat && m.user === ME.id); if (m) { m.delivered = new Date().toISOString(); tell(chatUsers(chat).filter((u) => u !== ME.id), "chatMember"); } },
+  async setMuted(chat, mute) { const m = S.cm.find((m) => m.chat === chat && m.user === ME.id); if (m) m.muted = mute; },
+  async editMessage(id, body) { const m = S.messages.find((m) => m.id === id); if (!m || m.sender !== ME.id) throw new Error("You can only edit your own messages."); m.body = body; m.edited_at = new Date().toISOString(); tell(chatUsers(m.chat_id).filter((u) => u !== ME.id), "edited", m); },
+  joinChat(chatId, handlers) {
+    S.chatChannels = S.chatChannels || {};
+    const c = { userId: ME.id, handlers };
+    (S.chatChannels[chatId] = S.chatChannels[chatId] || []).push(c);
+    return { send(p) { for (const o of S.chatChannels[chatId]) if (o !== c) later(() => o.handlers.typing(clone(p))); },
+      sendReactionsChanged() { for (const o of S.chatChannels[chatId]) if (o !== c && o.handlers.reactions) later(() => o.handlers.reactions()); },
+      stop() { S.chatChannels[chatId] = S.chatChannels[chatId].filter((o) => o !== c); } };
+  },
+  async uploadChatFile(chat, file, ending) {
+    const path = chat + "/" + uid() + "." + ending;
+    const url = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+    S.files[path] = { url, owner: ME.id, type: file.type };
+    return path;
+  },
+  async downloadChatFile(path) { if (!S.files[path]) throw new Error("Object not found"); return await (await fetch(S.files[path].url)).blob(); },
+  async fileReceived(id) {
+    const m = S.messages.find((m) => m.id === id);
+    if (!m || m.sender === ME.id || !isMember(m.chat_id, ME.id)) return false;
+    S.receipts = S.receipts || [];
+    if (!S.receipts.includes(id + ":" + ME.id)) S.receipts.push(id + ":" + ME.id);
+    return chatUsers(m.chat_id).filter((u) => u !== m.sender).every((u) => S.receipts.includes(id + ":" + u));
+  },
+  async chatFileAddress(path) { if (!S.files[path]) throw new Error("Object not found"); return S.files[path].url; },
+  async removeChatFiles(paths) { for (const p of paths) delete S.files[p]; },
+  async chatFiles(chat) { return Object.keys(S.files).filter((p) => p.startsWith(chat + "/")); },
+  async setChatDescription(chatId, words) {
+    needAuth(); const c = S.chats.find((c) => c.id === chatId);
+    if (!c || !c.is_group || !isMember(chatId, ME.id)) throw new Error("Only people in a group can change its description.");
+    c.description = words.trim().slice(0, 300) || null; tell(chatUsers(chatId), "chatMember");
+  },
+  async sendCallSignal(chatId, receiver, callId, kind, data) {
+    needAuth(); const c = S.chats.find((c) => c.id === chatId);
+    if (!c || c.is_group || !isMember(chatId, ME.id) || !isMember(chatId, receiver) || !friendsWith(ME.id, receiver)) throw new Error("new row violates row-level security policy");
+    const row = { id: ++S.n, chat_id: chatId, sender: ME.id, receiver, call_id: callId, kind, data: data || null, created_at: new Date().toISOString() };
+    (S.calls = S.calls || []).push(row);
+    for (const l of S.callListeners || []) if (l.userId === receiver) later(() => l.fn(clone(row)));
+  },
+  joinGame(chatId, me, handlers) {
+    if (!isMember(chatId, ME.id)) { later(() => handlers.status("CHANNEL_ERROR")); return { send() {}, stop() {} }; }
+    S.gameRooms = S.gameRooms || {};
+    const room = (S.gameRooms[chatId] = S.gameRooms[chatId] || []);
+    const c = { userId: me.id, name: me.name, at: me.at || Date.now(), kind: me.kind || "", handlers };
+    room.push(c);
+    const who = () => { for (const o of room) later(() => o.handlers.people(room.map((x) => ({ id: x.userId, name: x.name, at: x.at, kind: x.kind })))); };
+    later(() => handlers.status("SUBSCRIBED")); who();
+    return {
+      send(p) { S.gameSent = (S.gameSent || 0) + 1; for (const o of room) if (o !== c) later(() => o.handlers.news(clone(p))); },
+      stop() { room.splice(room.indexOf(c), 1); who(); },
+    };
+  },
+  async callNotes(id) { needAuth(); return clone((S.calls || []).filter((r) => r.call_id === id && (r.receiver === ME.id || r.sender === ME.id))); },
+  async ringingCall() { needAuth(); const r = (S.calls || []).filter((r) => r.receiver === ME.id && r.kind === "ring" && Date.now() - Date.parse(r.created_at) < 60000).pop(); return r ? clone({ call_id: r.call_id, created_at: r.created_at }) : null; },
+  listenCalls(myId, fn) { const l = { userId: myId, fn }; (S.callListeners = S.callListeners || []).push(l); return () => S.callListeners.splice(S.callListeners.indexOf(l), 1); },
+  listen(handlers) { const l = { userId: ME.id, handlers }; S.listeners.push(l); later(() => handlers.status("SUBSCRIBED")); return () => S.listeners.splice(S.listeners.indexOf(l), 1); },
+  // ----- Comments + versions (Phase 4) -----
+  async listComments(d) { needAuth(); S.comments = S.comments || []; return canEdit(d, ME.id) ? clone(S.comments.filter((c) => c.drawing_id === d)) : []; },
+  async addComment(d, x, y, body) { S.comments = S.comments || []; if (!canEdit(d, ME.id)) throw new Error("new row violates row-level security policy"); if (S.comments.filter((c) => c.drawing_id === d).length >= 100) throw new Error("This drawing has 100 comments already. Delete some first."); S.comments.push({ id: ++S.n, drawing_id: d, author: ME.id, x, y, body, created_at: new Date().toISOString() }); },
+  async deleteComment(id) { S.comments = (S.comments || []).filter((c) => !(c.id === id && (c.author === ME.id || (S.drawings[c.drawing_id] && S.drawings[c.drawing_id].owner === ME.id)))); },
+  async listVersions(d) { S.versions = S.versions || []; return canEdit(d, ME.id) ? clone(S.versions.filter((v) => v.drawing_id === d).map(({ id, saved_by, thumbnail, created_at }) => ({ id, saved_by, thumbnail, created_at })).reverse()) : []; },
+  async getVersion(id) { const v = (S.versions || []).find((v) => v.id === id); return v && canEdit(v.drawing_id, ME.id) ? clone({ state: v.state, pictures: v.pictures }) : null; },
+  async addVersion(r) {
+    S.versions = S.versions || [];
+    if (!canEdit(r.drawing_id, ME.id)) throw new Error("You can only save versions of drawings you can edit.");
+    if (S.versions.some((v) => v.drawing_id === r.drawing_id && Date.now() - v.at < 60000)) return; // one a minute
+    S.versions.push(Object.assign(clone(r), { id: ++S.n, saved_by: ME.id, at: Date.now(), created_at: new Date().toISOString() }));
+    const mine = S.versions.filter((v) => v.drawing_id === r.drawing_id);
+    while (mine.length > 10) S.versions.splice(S.versions.indexOf(mine.shift()), 1);
+  },
+  joinDrawing(drawingId, me, handlers) {
+    if (!canEdit(drawingId, me.id)) { later(() => handlers.status("CHANNEL_ERROR")); return { send() {}, stop() {} }; }
+    const c = { userId: me.id, name: me.displayName, handlers };
+    (S.channels[drawingId] = S.channels[drawingId] || []).push(c);
+    later(() => handlers.status("SUBSCRIBED"));
+    presence(drawingId);
+    return {
+      send(payload) { S.sent.push(Object.keys(payload).join(",")); for (const o of S.channels[drawingId] || []) if (o !== c) later(() => o.handlers.change(clone(payload))); },
+      sendCursor(payload) { for (const o of S.channels[drawingId] || []) if (o !== c && o.handlers.cursor) later(() => o.handlers.cursor(clone(payload))); },
+      sendCommentsChanged() { for (const o of S.channels[drawingId] || []) if (o !== c && o.handlers.comments) later(() => o.handlers.comments()); },
+      stop() { S.channels[drawingId] = (S.channels[drawingId] || []).filter((o) => o !== c); presence(drawingId); },
+    };
+  },
+});
+async function deleteChatRows(chat) {
+  S.chats = S.chats.filter((c) => c.id !== chat);
+  S.cm = S.cm.filter((m) => m.chat !== chat);
+  S.messages = S.messages.filter((m) => m.chat_id !== chat);
+}
+window.getMe = () => ME;
+
+// The old tests answer the browser's prompt/confirm. Sunrise now asks with
+// its own panel (ask.js), so pass its questions to them. (steps23 tests the
+// real panel: it puts realAsk back.)
+window.realAsk = { askText, askYesNo, tellUser };
+askText = async function (title, o) { o = o || {}; const t = window.prompt(title, o.value || ""); if (t === null || t === undefined) return null; const v = String(t).trim(); return v || o.allowEmpty ? v : null; };
+askYesNo = async function (title) { return !!window.confirm(title); };
+tellUser = async function () {};
+
+// No welcome tour or "What's new" in the old tests (steps25 tests them)
+window.sunriseNoTour = true;
