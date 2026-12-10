@@ -21,7 +21,60 @@ let gameNow = null;
 function leaveGame() {
   if (gameNow && gameNow.stop) gameNow.stop();
   gameNow = null;
+  if (document.body.classList.contains("gameFull")) setGameFull(false);
 }
+
+// ===== Full screen (phones and tablets) =====
+// The button next to "← Games" in every game. The game fills the screen:
+// no top bar, no menu, and the phone's own bars hidden too where the
+// browser can (iPhones can't: there it still hides Sunrise's bars).
+// Leaving the game, the button again, or the phone's Back ends it
+function gameFullButton() {
+  const button = document.createElement("button");
+  button.className = "roundButton gameFullButton";
+  showGameFullButton(button);
+  button.addEventListener("click", function () {
+    setGameFull(!document.body.classList.contains("gameFull"));
+  });
+  return button;
+}
+function showGameFullButton(button) {
+  const on = document.body.classList.contains("gameFull");
+  const words = on ? "Exit full screen" : "Full screen";
+  button.textContent = "";
+  button.appendChild(iconElement(on ? "minimize-2" : "maximize-2"));
+  button.title = words;
+  button.setAttribute("aria-label", words);
+  button.setAttribute("aria-pressed", String(on));
+}
+function setGameFull(on) {
+  document.body.classList.toggle("gameFull", on);
+  // (the menu goes while it's full screen, and comes back after)
+  if (on) document.body.classList.remove("navOn");
+  else if (currentScreen === "games") showNavFor("games");
+  const app = document.getElementById("gamesApp");
+  const fullNow = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (on && !fullNow) {
+      const ask = app.requestFullscreen || app.webkitRequestFullscreen;
+      const asked = ask ? ask.call(app, { navigationUI: "hide" }) : null;
+      if (asked && asked.catch) asked.catch(function () {}); // (not allowed: Sunrise's bars are still hidden)
+    } else if (!on && fullNow) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      const done = exit ? exit.call(document) : null;
+      if (done && done.catch) done.catch(function () {});
+    }
+  } catch (problem) {
+    // (this browser can't: Sunrise's bars are still hidden)
+  }
+  for (const button of document.querySelectorAll(".gameFullButton")) showGameFullButton(button);
+  window.dispatchEvent(new Event("resize")); // (games that measure the screen)
+}
+// The phone's Back (or Esc) ended the browser's full screen: end ours too
+for (const what of ["fullscreenchange", "webkitfullscreenchange"])
+  document.addEventListener(what, function () {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && document.body.classList.contains("gameFull")) setGameFull(false);
+  });
 
 const gameList = [
   { id: "guess", icon: "palette", name: "Draw & Guess", with: "friends", about: "Take turns: one draws a secret word, the others guess it. With friends, live.", start: openGuessLobby },
@@ -452,7 +505,7 @@ function gameScreen(title, opts) {
   const clock = document.createElement("span");
   clock.className = "gameClock gameChip";
   info.appendChild(clock);
-  bar.append(back, head, info);
+  bar.append(back, gameFullButton(), head, info); // (full screen: phones and tablets only, css/games.css)
   const main = document.createElement("div");
   main.className = "gameMain";
   const left = document.createElement("div");

@@ -192,7 +192,7 @@ async function afterLogIn() {
   };
   setLoginMessage("");
   startChat();
-  refreshNotifications();
+  refreshNotifications().then(notificationsByDefault); // (on unless you turned them off: notify.js)
   checkBadges(false); // your streak and badges (fun.js)
   setTimeout(uploadDrafts, 1500); // drawings kept on this device while offline (offline.js)
   checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)

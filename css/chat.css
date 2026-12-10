@@ -695,11 +695,10 @@
   display: none;
 }
 
-/* ===== Small places: under the drawing (and the home page) ===== */
+/* ===== Small places: beside the drawing ===== */
 #chatTabs {
   scrollbar-width: none;
 }
-#homeChat .chatTab,
 #bottomPanel .chatTab {
   padding: 4px 8px;
 }
@@ -1311,4 +1310,222 @@ html[data-theme="dark"] #messageList.picking .messageHolder[data-mine="1"]::befo
 #callBox.barCall .callMute:hover {
   background: #ffffff33;
   color: white;
+}
+
+/* A call message: tap it to call them again (calls.js callAgainFromMessage) */
+#messageList .words.callAgain {
+  cursor: pointer;
+}
+#messageList .words.callAgain::after {
+  content: " · Call back";
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+#messageList .words.callAgain:hover::after,
+#messageList .words.callAgain:focus-visible::after {
+  text-decoration: underline;
+}
+
+/* ===== Profiles (js/online/profile.js): tap a name or picture ===== */
+.profileLink {
+  cursor: pointer;
+}
+b.profileLink:hover,
+.personName.profileLink:hover,
+.chatHeaderName.profileLink:hover {
+  text-decoration: underline;
+}
+.profileTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.profileAvatar {
+  flex: none;
+  display: inline-flex;
+}
+.profileWho {
+  min-width: 0;
+}
+.profileWho h3 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.profileAt {
+  color: var(--sr-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.profileJoined {
+  margin-top: 2px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.profileBio {
+  margin: 0 0 12px 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--sr-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.profileBio.empty {
+  color: var(--sr-muted);
+  font-style: italic;
+}
+.profileEdit form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.profileEdit textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font: inherit;
+  resize: vertical;
+}
+.profileEdit button {
+  align-self: flex-end;
+}
+.profileBioCount {
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: normal;
+}
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.profileActions .primary {
+  border-color: transparent;
+  background: var(--sr-coral);
+  color: white;
+}
+.profileFriends {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+.profileMessage {
+  min-height: 1em;
+  margin: 8px 0;
+  color: var(--sr-deep);
+  font-size: 14px;
+}
+.profileMessage:empty {
+  display: none;
+}
+.profileArtTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 8px 0;
+}
+.profileArt,
+.profileArtChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.profileArtCard,
+.profileArtChoice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  font: inherit;
+  text-align: center;
+}
+.profileArtCard img,
+.profileArtChoice img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 10px;
+  background: white;
+}
+.profileArtCard span,
+.profileArtChoice span {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profileArtCard.empty {
+  justify-content: center;
+  min-height: 120px;
+  border-style: dashed;
+  background: var(--sr-bg);
+}
+.profileArtChoice {
+  cursor: pointer;
+}
+.profileArtRemove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+}
+.profileArtList {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: var(--sr-bg);
+}
+.profileArtListTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.profileNone {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.profileClose {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+/* Phones: 2 pictures a row, and a bigger ✕ on each */
+@media (max-width: 599px) {
+  .profileArt,
+  .profileArtChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profileArtRemove {
+    width: 44px;
+    height: 44px;
+  }
+}
+html[data-theme="dark"] .profileArtCard,
+html[data-theme="dark"] .profileArtChoice {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .profileArtList,
+html[data-theme="dark"] .profileArtCard.empty {
+  background: var(--dark-panel);
 }

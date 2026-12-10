@@ -336,13 +336,19 @@ function joinFromNotice(game, chatId) {
   closeNotices();
   joinFromInvite(game, chatId); // (invites.js)
 }
+// The Friends list (requests are at the top). In a drawing: its chat
+// panel, so the drawing stays open; anywhere else: the Chat app
 async function openFriendRequests() {
   closeNotices();
-  if (currentScreen === "editor" || currentScreen === "home") showChatTab("friends");
-  else {
-    await openApp("chat");
-    showChatTab("friends");
-  }
+  if (currentScreen === "editor") {
+    if (window.matchMedia("(max-width: 1023px)").matches) toggleEditorChat(true);
+    else showSideTab("chat");
+  } else if (currentScreen !== "chat") await openApp("chat");
+  // (phones: the Chat app shows a list or a chat, so go back to the list)
+  if (currentScreen === "chat" && window.matchMedia("(max-width: 700px)").matches && openChatId) closeOpenChat();
+  showChatTab("friends");
+  const requests = document.getElementById("friendsView");
+  if (requests) requests.scrollTop = 0;
 }
 // Yes or no to a drawing someone shared with you. Yes opens it
 async function answerShareInvite(invite, yes) {

@@ -2233,3 +2233,43 @@ html[data-theme="dark"] .gameArt .artCard {
 #gamesBody:has(.stickLeft) .gameHead {
   display: none;
 }
+
+/* ----- Full screen (setGameFull, games.js): phones and tablets -----
+   The button next to "Games" in every game. While it's on, <body> has
+   gameFull: no top bar and no menu, so the game gets the whole screen */
+.gameFullButton {
+  display: none;
+  flex: none;
+}
+@media (max-width: 1023px) {
+  .gameFullButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 800px) {
+  .gameBar .gameHead {
+    flex-basis: calc(100% - 180px);
+  }
+}
+body.gameFull .gamesTop {
+  display: none;
+}
+body.gameFull #gamesBody {
+  padding: 8px;
+}
+body.gameFull .gameBar {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+}
+body.gameFull .gameAbout,
+body.gameFull .gameHeadIcon {
+  display: none;
+}
+body.gameFull .gameLeft.stickLeft {
+  max-width: max(560px, calc((100vh - 200px) * 16 / 9 + 40px));
+  max-width: max(560px, calc((100dvh - 200px) * 16 / 9 + 40px));
+}

@@ -200,6 +200,36 @@ const Server = {
         .eq("id", currentUser.id),
     );
   },
+  // ----- Profiles: a few words about you, and your best art (update 17) -----
+  // Someone's profile (or null). Before update 17 there are no words
+  // (bio: null), so the rest still shows
+  async profileOf(id) {
+    let result = await this.client.from("profiles").select("id, username, display_name, avatar, bio, created_at").eq("id", id);
+    if (result.error && /bio/.test(result.error.message || "")) {
+      result = await this.client.from("profiles").select("id, username, display_name, avatar, created_at").eq("id", id);
+      const rows = answer(result);
+      return rows[0] ? Object.assign(rows[0], { bio: null }) : null;
+    }
+    const rows = answer(result);
+    return rows[0] || null;
+  },
+  async setBio(bio) {
+    answer(await this.client.from("profiles").update({ bio }).eq("id", currentUser.id));
+  },
+  // Their best art: [{ slot, drawing_id, title, picture }] (up to 3)
+  async profileArt(id) {
+    return answer(await this.client.from("profile_art").select("slot, drawing_id, title, picture").eq("owner", id).order("slot"));
+  },
+  async setProfileArt(slot, drawingId, title, picture) {
+    answer(
+      await this.client
+        .from("profile_art")
+        .upsert({ owner: currentUser.id, slot, drawing_id: drawingId, title, picture }, { onConflict: "owner,slot" }),
+    );
+  },
+  async removeProfileArt(slot) {
+    answer(await this.client.from("profile_art").delete().eq("owner", currentUser.id).eq("slot", slot));
+  },
 
   // ----- Drawings -----
   // The list leaves out the big parts (the drawing itself and its

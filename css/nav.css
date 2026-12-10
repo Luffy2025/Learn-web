@@ -295,11 +295,6 @@ body.navOn .headerHi {
   body.navOn #gamesApp {
     padding-bottom: calc(var(--nav-bar) + var(--safe-bottom)) !important;
   }
-  /* The chat panel is in the Chat tab now, so Home keeps its room
-     for your drawings */
-  body.navOn #homeChat {
-    display: none !important;
-  }
   /* Notes at the bottom sit above the bar */
   body.navOn #offlineNote,
   body.navOn #pushLostNote {
@@ -307,14 +302,6 @@ body.navOn .headerHi {
   }
   body.navOn .badgeToast {
     bottom: calc(var(--nav-bar) + 20px + var(--safe-bottom)) !important;
-  }
-}
-
-/* Tablets and small laptops: the Home page's chat panel goes too (Chat is
-   one tap away), so the drawings have room beside the menu */
-@media (min-width: 600px) and (max-width: 1279px) {
-  body.navOn #homeChat {
-    display: none !important;
   }
 }
 

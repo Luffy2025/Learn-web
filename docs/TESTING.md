@@ -34,6 +34,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps` | Signing up, logging in, wrong passwords, moving an old browser-only account; chat in the editor (the Chat tab) and the computer editor's layout |
 | `steps35` | The Account window: its tabs, Settings (colours, chat look, calm animations, pop-ups), Help |
 | `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
+| `two39` (two windows) | Profiles (tap a name: words, best art, Add friend, Accept, Message), "See requests" in Notifications, new friends' private chat, Call back from a call message, full screen games on tablets |
 | `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked |
 
 **The drawing editor**
@@ -101,7 +102,9 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/screens.js`, `js/online/accounts.js` | `steps`, `steps26`, `steps28` |
 | `js/tour.js` | `steps26`, `steps33` |
 | `sw.js`, `js/theme.js` (offline, updates, dark mode, installing) | `two11`, `steps26`, and in the browser: the offline helper's saved files |
-| `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34` |
+| `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34`, `two39` |
+| `js/online/profile.js`, `js/online/notices.js` | `two39`, `two34`, `two` |
+| `js/online/games.js` (every game's screen) | `steps19`, `steps37`, `two20`, `two25`, `two39` |
 
 ## How to run them
 

@@ -16,13 +16,10 @@ function showScreen(name) {
     name === "games" ? "flex" : "none";
   showNavFor(name); // the menu: Home, Chat, Games, Me (accounts.js)
   if (name !== "games") leaveGame(); // (games stop when you go somewhere else)
-  // The chat panel: on the left of the home page, filling the Chat
-  // app, or in the editor's bottom panel. It's the same panel, so an
-  // open chat stays open
+  // The chat panel: filling the Chat app, or in the editor's chat panel.
+  // It's the same panel, so an open chat stays open
   const panel = document.getElementById("chatPanel");
-  const place = document.getElementById(
-    name === "home" ? "homeChat" : name === "chat" ? "chatAppBody" : "bottomPanel",
-  );
+  const place = document.getElementById(name === "chat" ? "chatAppBody" : "bottomPanel");
   if (panel.parentElement !== place) {
     place.appendChild(panel);
     if (currentUser) showChatTab(currentChatTab); // (the Chat app lays it out differently)

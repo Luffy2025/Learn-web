@@ -198,7 +198,7 @@ document.addEventListener("pointerup", function (event) {
 // These windows are long (on phones you'd scroll all the way down to find
 // Close), so they get a ✕ in the top corner that stays there as you
 // scroll. It closes the window like Escape does
-for (const id of ["accountDialog", "shortcutDialog", "badgeDialog", "historyDialog", "timelapseDialog", "paletteDialog"]) {
+for (const id of ["accountDialog", "shortcutDialog", "badgeDialog", "historyDialog", "timelapseDialog", "paletteDialog", "profileDialog"]) {
   const d = document.getElementById(id);
   if (!d) continue;
   const x = document.createElement("button");

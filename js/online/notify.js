@@ -96,10 +96,54 @@ function rememberPushTrouble(yes) {
   }
 }
 
+// ----- On unless you turn them off -----
+// Notifications are on for everyone unless they turned them off on this
+// device. Browsers only ask "Allow notifications?" after a tap (iPhones
+// insist), so: already allowed? They're turned on when you log in. Not
+// asked yet? Your first tap in Sunrise asks (once per device)
+const PUSH_OFF = "sunrise-push-off"; // people who turned them off here (ids)
+const PUSH_ASKED = "sunrise-push-asked"; // people we've asked here (ids)
+function pushIdList(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (problem) {
+    return [];
+  }
+}
+function setPushIdListed(key, id, yes) {
+  const list = pushIdList(key).filter((x) => x !== id);
+  if (yes) list.push(id);
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch (problem) {
+    // (private browsing: fine)
+  }
+}
+async function notificationsByDefault() {
+  if (!currentUser || notificationsProblem() || pushIdList(PUSH_OFF).includes(currentUser.id)) return;
+  if (Notification.permission === "denied" || (await notificationsOn())) return;
+  const who = currentUser.id;
+  if (Notification.permission === "granted") {
+    await turnOnNotifications().catch(function () {});
+    return;
+  }
+  if (pushIdList(PUSH_ASKED).includes(who)) return; // (asked before: Account → Notifications)
+  const firstTap = async function () {
+    document.removeEventListener("click", firstTap, true);
+    if (!currentUser || currentUser.id !== who) return;
+    setPushIdListed(PUSH_ASKED, who, true);
+    await turnOnNotifications().catch(function () {});
+  };
+  document.addEventListener("click", firstTap, true);
+}
+
 async function toggleNotifications() {
   const button = document.getElementById("notifyButton");
   button.disabled = true;
   try {
+    // (turned off on purpose: they stay off here until you turn them on)
+    setPushIdListed(PUSH_OFF, currentUser.id, button.dataset.on === "yes");
     if (button.dataset.on === "yes") {
       await turnOffNotifications();
       await showNotifyState();

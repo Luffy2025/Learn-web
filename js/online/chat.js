@@ -366,6 +366,18 @@ function smallButton(label, action, red, iconName) {
   return button;
 }
 
+// New friends get a private chat straight away (it shows in Chats for both
+// of you), so you don't have to press Message first. Already 10 chats
+// (you or them)? Then not: Message still starts one later
+async function chatWithNewFriend(id) {
+  if (directChatWith(id)) return;
+  try {
+    await Server.startDirectChat(id);
+  } catch (problem) {
+    // (too many chats: fine)
+  }
+}
+
 // Do something on the server, show any problem, then refresh the lists
 async function friendJob(job) {
   try {
@@ -682,11 +694,11 @@ function sectionTitle(text) {
 function personLine(id, displayName, username) {
   const row = document.createElement("div");
   row.className = "personRow";
-  row.appendChild(avatarWithDot(id, 34));
+  row.appendChild(profileLink(avatarWithDot(id, 34), id)); // (tap: their profile, profile.js)
   const name = document.createElement("span");
   name.textContent = nameOf(id, displayName);
-  row.appendChild(name);
-  name.className = "personName";
+  row.appendChild(profileLink(name, id));
+  name.className = "personName profileLink";
   const at = document.createElement("span");
   at.textContent = "@" + username;
   at.className = "personAt";
@@ -702,8 +714,9 @@ function friendRow(person) {
       smallButton(
         "Accept",
         function () {
-          friendJob(function () {
-            return Server.acceptFriend(person.id);
+          friendJob(async function () {
+            await Server.acceptFriend(person.id);
+            await chatWithNewFriend(person.id);
           });
         },
         false,
@@ -1072,7 +1085,8 @@ function renderChatHeader() {
   back.appendChild(iconElement("chevron-left"));
   back.addEventListener("click", closeOpenChat);
   header.appendChild(back);
-  header.appendChild(chatAvatar(chat, 44));
+  // (1-to-1: tap their picture or name for their profile, profile.js)
+  header.appendChild(other ? profileLink(chatAvatar(chat, 44), other.id) : chatAvatar(chat, 44));
   // The name, and a line under it: "Group chat · 5 members" or "Online"
   const words = document.createElement("div");
   words.className = "chatHeaderWords";
@@ -1080,6 +1094,7 @@ function renderChatHeader() {
   title.className = "chatHeaderName";
   title.textContent = chatTitle(chat);
   if (chat.muted) title.append(" ", mutedIcon());
+  if (other) profileLink(title, other.id);
   const under = document.createElement("div");
   under.className = "chatHeaderSub";
   if (chat.is_group) {
@@ -1367,7 +1382,7 @@ function showMessage(message) {
   if (showFace) {
     const face = document.createElement("div");
     face.className = "messageFace";
-    if (!sameRun) face.appendChild(avatarElement(message.sender, 34));
+    if (!sameRun) face.appendChild(profileLink(avatarElement(message.sender, 34), message.sender));
     holder.appendChild(face);
   }
   const column = document.createElement("div");
@@ -1380,7 +1395,7 @@ function showMessage(message) {
     if (showFace) {
       const who = document.createElement("b");
       who.textContent = nameOf(message.sender);
-      from.appendChild(who);
+      from.appendChild(profileLink(who, message.sender));
     }
     const when = document.createElement("span");
     when.textContent = sent.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -1482,6 +1497,7 @@ function addHoldMenu(bubble, messageId) {
   function open() {
     const message = shownMessageData[messageId];
     if (!message) return;
+    bubble.dataset.heldAt = Date.now(); // (so letting go isn't a tap: calls.js callAgainFromMessage)
     const mine = message.sender === currentUser.id;
     const items = [{ icon: "reply", label: "Reply", action: function () { startReplying(message); } }];
     if (mine && message.body)
@@ -1566,6 +1582,8 @@ function showMessageWords(el, body, message) {
     if (pattern.test(body)) {
       el.classList.add("autoMessage");
       setIconLabel(el, iconName, body.replace(pattern, ""));
+      // (a call message: tap it to call them again, calls.js)
+      if (message && (iconName === "phone" || iconName === "video")) callAgainFromMessage(el, message, iconName === "video");
       const game = liveInviteGame(body);
       if (game && message) el.appendChild(inviteJoinButton(game, message.chat_id, message.sender === currentUser.id));
       const share = message ? shareInviteButtons(message) : null; // (a drawing shared with you: notices.js)

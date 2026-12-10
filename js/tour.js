@@ -33,7 +33,6 @@ const tours = {
     { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, or a template to colour in or finish." },
     { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and open the ⋯ menu on a card to rename, copy or delete." },
     { target: "#funBar", title: "Challenges and badges", words: "Today's challenge, the weekly challenge (post a drawing and vote), your drawing streak and your badges." },
-    { target: "#homeChat", title: "Your chats", words: "Your chats are on this page too, so you can talk while you pick a drawing." },
     { target: "#templateList", around: "parent", title: "Your turn", words: "", tryIt: { words: "Pick any card to start a drawing. (Then the drawing lesson starts.)", on: ["click", "#templateList"] } },
   ],
   editor: [

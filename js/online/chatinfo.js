@@ -98,15 +98,15 @@ function showChatInfo() {
       const me = member.id === currentUser.id;
       const face = document.createElement("button");
       face.className = "infoMember";
-      face.title = me ? "You" : isFriend(member.id) ? "Message " + nameOf(member.id, member.display_name) : nameOf(member.id, member.display_name);
+      // (tap: their profile, with Message or Add friend: profile.js)
+      face.title = me ? "Your profile" : "See " + nameOf(member.id, member.display_name) + "'s profile";
       face.appendChild(avatarWithDot(member.id, 44));
       const label = document.createElement("span");
       label.textContent = me ? "You" : nameOf(member.id, member.display_name);
       face.appendChild(label);
-      if (!me && isFriend(member.id))
-        face.addEventListener("click", function () {
-          messageFriend(member.id);
-        });
+      face.addEventListener("click", function () {
+        openProfile(member.id);
+      });
       faces.appendChild(face);
     }
     box.appendChild(faces);

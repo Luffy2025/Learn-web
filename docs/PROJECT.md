@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 12 December 2026_
+_Last updated: 14 December 2026_
 
 ## Where we are now
 
+- **Newest (14 December 2026): profiles, Call back, full screen games.** Tap anyone's name or picture for their profile (words about them, when they joined, Add friend, their best art); tap a call message to call back; games go full screen on phones and tablets; notifications and new friends' private chats are on from the start; the Home page's chat panel is gone; "See requests" in Notifications works. See [Update: profiles, Call back, full screen games](#update-profiles-call-back-full-screen-games). Run `supabase/updates/update-17-profiles.sql`.
 - **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 5 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, pop-up windows as sheets on phones (step 5), and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
 - **Built:** 8 of the 9 must-have features are ✅. The last one, "Clear
   toolbar and layout", is ⚠️ because the Tools tab and the bottom panel are
@@ -102,6 +103,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     stickdraw.js      Stick Brawl: draw a sword, lightning, a bomb or a falling block; the keys bar
     invites.js        game invites: the Join button in the chat, and the pop-up
     msgalert.js       a note at the top for new messages, and the unread numbers
+    profile.js        profiles: tap a name or picture (words, when they joined, Add friend, best art)
     pickmessages.js   picking several of your messages to delete
     safety.js         safety blocks after many reports, and the admin's alerts
     notify.js         notifications for new messages (Account → Notifications)
@@ -131,6 +133,22 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: profiles, Call back, full screen games
+
+From the product owner's list after the phone redesign. Needs
+`supabase/updates/update-17-profiles.sql` (for the words and the best art).
+
+- **Profiles** (`profile.js`, the `#profileDialog` window, medium size). Tap a name or picture: in Friends (and anywhere else people are listed, like Share), a 1-to-1 chat's top bar, a group's messages, or a chat's details (Members). It shows their picture, name (and real name, if you gave them a nickname), @username, **when they joined**, the **words about them** and their **best art**. The buttons depend on who they are: **Add friend** (not friends yet), Accept or Decline (they asked you), "Friend request sent", or **Friends** and **Message** (opens your chat with them).
+  - **Your own:** Account → **My profile** (opens ready to edit). Write up to 160 letters about you, and pick up to 3 of **your own** drawings to show (not ones shared with you). A small copy of the drawing's picture is kept with your profile (480px, under 190 KB), so nobody can open the drawing itself. Deleting the drawing takes it off your profile.
+  - On the server (update 17): `profiles.bio` and a `profile_art` table. Anyone logged in can see them; only you can change yours; the database checks the drawing is yours. Before update 17, profiles still open without the words and the art.
+- **Call back:** a call message in a 1-to-1 chat with a friend (📞 Missed voice call, 🎥 Video call · 3 min…) says **· Call back**. Tap it and the same kind of call starts (`callAgainFromMessage`, calls.js). Holding it down still opens the menu, and it does nothing while you're picking messages.
+- **Full screen games on phones and tablets:** every game has a button next to "← Games". The game fills the screen: no top bar, no menu, and where the browser can (Android, iPad), the phone's own bars go too. On iPhones websites can't hide Safari's bars, so only Sunrise's go. The button again, the phone's Back, or leaving the game ends it (`setGameFull`, games.js). Computers don't have it (the game already has room).
+- **Notifications are on unless you turn them off.** If the browser already allows them, they're turned on when you log in. If it hasn't asked yet, your first tap in Sunrise asks (browsers, and iPhones especially, only allow asking after a tap). It asks once per device; turning them off in Account keeps them off on that device (`notificationsByDefault`, notify.js).
+- **New friends get a private chat straight away:** accepting a friend request makes your 1-to-1 chat, so it's in Chats for both of you without pressing Message. (Not if one of you already has 10 chats: Message makes it later.)
+- **The Home page's chat panel is gone** (it only showed on wide screens). Chat is in the menu; in a drawing, the chat is still in the right-hand panel (computers) or a sheet.
+- **Fixed: "See requests" in Notifications did nothing.** It showed Friends in the Home page's chat panel, which was hidden on most screens. Now it opens the Chat app on Friends (in a drawing: its chat panel), with your requests at the top.
+- Tests: `two39` (new, two windows): profiles, Add friend, Accept and Message from a profile, words and best art, Call back, See requests, full screen. `two` checks new friends get a chat, `steps38` the profile window's size. Database tests: 370 pass (17 new).
 
 ## Update: one menu, and the editor on phones
 

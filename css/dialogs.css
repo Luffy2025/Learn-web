@@ -68,7 +68,8 @@ dialog > h3:first-child {
   #badgeDialog,
   #shortcutDialog,
   #paletteDialog,
-  #safetyDialog {
+  #safetyDialog,
+  #profileDialog {
     width: 620px;
   }
   #accountDialog,

@@ -69,10 +69,10 @@ const pixel = (w, x, y) => Array.from(ev(w, "pen").getImageData(x, y, 1, 1).data
     buttonIn(B, $(B, "friendList"), "Accept").click(); await wait(500);
     check(/Your friends/.test(text(A, "friendList")) && /Your friends/.test(text(B, "friendList")), "friends both ways");
     check($(B, "friendList").querySelector("img") !== null, "B sees sam's picture");
-    // ----- Chat on the home page, online dots -----
-    // (each window is 1000px wide: the Home page's chat panel only shows from
-    // 1280px, so here the chat is in the Chat app, from the menu)
-    check($(A, "chatPanel").parentElement.id === "homeChat" && $(A, "homeChat").offsetWidth === 0 && $(A, "appNav").offsetWidth > 0, "1000px wide: Home's chat panel is hidden (Chat is in the menu)");
+    // ----- No chat on the Home page (Chat is in the menu), online dots -----
+    check(!$(A, "homeChat") && $(A, "chatPanel").offsetWidth === 0 && $(A, "appNav").offsetWidth > 0, "Home has no chat panel (Chat is in the menu)");
+    await wait(300); await ev(A, "refreshChats")();
+    check(ev(A, "directChatWith")(ev(B, "currentUser").id) && ev(B, "directChatWith")(ev(A, "currentUser").id), "new friends get a private chat straight away (both see it)");
     const dotA = $(A, "friendList").querySelector(".onlineDot");
     check(dotA && dotA.dataset.online === "yes" && dotA.style.background.includes("46, 204, 64"), "green dot: alex is online (A's friend list)");
     await ev(B, "Server").iAmOffline(); // like closing Drawlab

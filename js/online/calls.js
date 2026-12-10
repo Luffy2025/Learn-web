@@ -61,6 +61,32 @@ function callButtons(chat, other) {
   });
 }
 
+// A call message in the chat ("📞 Missed voice call", "🎥 Video call ·
+// 3 min"): tap it to call them again, the same kind of call. Only in a
+// 1-to-1 chat with a friend (like the 📞 and 🎥 buttons)
+function callAgainFromMessage(el, message, video) {
+  const chat = chats.find((c) => c.id === message.chat_id);
+  const other = chat && !chat.is_group ? otherPerson(chat) : null;
+  if (!other || !isFriend(other.id) || !callsPossible()) return;
+  el.classList.add("callAgain");
+  el.title = (video ? "Video call " : "Call ") + nameOf(other.id) + " again";
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
+  const go = function () {
+    const bubble = el.closest(".bubble");
+    if (bubble && Date.now() - Number(bubble.dataset.heldAt || 0) < 1000) return; // (held down for the menu)
+    if (document.getElementById("messageList").classList.contains("picking")) return; // (picking messages to delete)
+    startCall(chat.id, other.id, video);
+  };
+  el.onclick = go;
+  el.onkeydown = function (event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      go();
+    }
+  };
+}
+
 // ----- Starting a call -----
 async function startCall(chatId, otherId, video) {
   if (call) {

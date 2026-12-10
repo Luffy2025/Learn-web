@@ -19,9 +19,9 @@ function showAppUnread(count) {
 function chatShowing(chatId) {
   if (currentScreen === "chat") return true; // (the Chat app has its own list and dots)
   if (chatId !== openChatId) return false;
-  // (the chat panel is only shown in a drawing and on the Draw home page.
-  // The drawing stays underneath the other screens, so check which one's showing)
-  if (currentScreen !== "editor" && currentScreen !== "home") return false;
+  // (the chat panel is only shown in a drawing. The drawing stays
+  // underneath the other screens, so check which one's showing)
+  if (currentScreen !== "editor") return false;
   const list = document.getElementById("messageList");
   return Boolean(list && list.offsetParent !== null && list.offsetHeight >= 24); // (a squashed chat panel doesn't count)
 }
@@ -116,14 +116,10 @@ document.addEventListener("visibilitychange", async function () {
   if (look.sounds) messageDing();
 });
 
-// Tapped the note: show that chat. In the editor and on the home page the
-// chat panel is right there (so your drawing stays open); anywhere else,
-// the Chat app opens
+// Tapped the note: show that chat. In the editor the chat panel is right
+// there (so your drawing stays open); anywhere else, the Chat app opens
 async function openChatFromAlert(chatId) {
-  // (the home page's chat panel only shows on wide screens: css/nav.css)
-  const homeChat = document.getElementById("homeChat");
-  const homeShowsChat = currentScreen === "home" && homeChat && homeChat.offsetWidth > 0;
-  if (currentScreen === "editor" || homeShowsChat) {
+  if (currentScreen === "editor") {
     showChatTab("chats");
     await openChat(chatId);
     if (currentScreen === "editor") {

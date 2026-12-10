@@ -78,6 +78,14 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - Invites, "A new version of Sunrise is ready", safety alerts and so on are a white card at the top middle. Add a new one's `id` to the list of top cards in `base.css` (with `#updateNote`), to the dark mode list next to it, and to the safe-area list in `responsive.css`.
 - **Things you can drag** (like the call window) set their own position in JavaScript. Never pin them with `!important` in CSS (it stops the dragging).
 
+### People's names and pictures
+
+- Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
+
+### Games
+
+- Every game's screen comes from `gameScreen` (`games.js`), which adds the full screen button for phones and tablets. A new game uses it too, so it gets the button. While it's on, `<body>` has `gameFull` (no top bar, no menu).
+
 ### The drawing editor (`css/editor.css`)
 
 - **The tools** are `#toolRow`: the dock at the bottom on phones, a strip down the left on tablets and computers. A new tool is a button in it with an icon (the icon is all that shows, at every size) and a `title` (its name and key).

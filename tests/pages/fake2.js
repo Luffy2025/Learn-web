@@ -41,6 +41,17 @@ Object.assign(Server, {
   async myProfile() { return ME && { id: ME.id, username: ME.username, displayName: ME.display_name, avatar: ME.avatar, email: ME.email }; },
   async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar }) => ({ id, username, display_name, avatar }))); },
   async setAvatar(a) { ME.avatar = a; },
+  // Profiles (update 17)
+  async profileOf(id) { needAuth(); const u = user(id); return u ? clone({ id: u.id, username: u.username, display_name: u.display_name, avatar: u.avatar, bio: u.bio || "", created_at: u.created_at || "2026-12-01T09:00:00Z" }) : null; },
+  async setBio(bio) { needAuth(); if (bio.length > 160) throw new Error("new row violates check constraint"); ME.bio = bio; },
+  async profileArt(id) { needAuth(); S.art = S.art || []; return clone(S.art.filter((a) => a.owner === id).sort((a, b) => a.slot - b.slot)); },
+  async setProfileArt(slot, drawingId, title, picture) {
+    needAuth(); S.art = S.art || [];
+    if (!S.drawings[drawingId] || S.drawings[drawingId].owner !== ME.id) throw new Error("new row violates row-level security policy");
+    if (!String(picture).startsWith("data:image/")) throw new Error("new row violates check constraint");
+    S.art = S.art.filter((a) => !(a.owner === ME.id && a.slot === slot)); S.art.push({ owner: ME.id, slot, drawing_id: drawingId, title, picture });
+  },
+  async removeProfileArt(slot) { needAuth(); S.art = (S.art || []).filter((a) => !(a.owner === ME.id && a.slot === slot)); },
   async setDisplayName(n) { needAuth(); if (!n || n.length > 30) throw new Error("new row violates check constraint"); ME.display_name = n; },
   async mySettings() { needAuth(); S.settings = S.settings || {}; return S.settings[ME.id] ? clone(S.settings[ME.id]) : null; },
   async saveSettings(look) { needAuth(); S.settings = S.settings || {}; S.settings[ME.id] = clone(look); S.settingSaves = (S.settingSaves || 0) + 1; },
