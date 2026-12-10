@@ -1362,3 +1362,42 @@ html.calmMotion *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* "Your phone turned off Sunrise's notifications" (notify.js) */
+#pushLostNote {
+  position: fixed;
+  z-index: 2147482990;
+  left: 50%;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #fff4e6;
+  color: #7a3b00;
+  box-shadow: 0 10px 30px rgba(30, 20, 60, 0.25);
+  transform: translateX(-50%);
+  font-size: 14px;
+}
+#pushLostNote > span {
+  flex: 1 1 240px;
+}
+#pushLostButton {
+  border: none !important;
+  background: var(--sr-grad) !important;
+  color: white !important;
+  font-weight: 700;
+}
+#pushLostNote .roundButton {
+  border: none !important;
+  background: none !important;
+  color: inherit !important;
+}
+html[data-theme="dark"] #pushLostNote {
+  background: #3b2a16;
+  color: #ffd8a8;
+}

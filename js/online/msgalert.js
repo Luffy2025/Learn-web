@@ -88,6 +88,34 @@ function hideMessageToast() {
   if (toast) toast.classList.remove("show");
 }
 
+// Back in Sunrise after being away (the phone was locked, or you were in
+// another app): messages that came meanwhile get a note and the ding too
+let unreadWhenAway = null;
+function unreadTotal() {
+  return chats.reduce((sum, c) => sum + (c.muted ? 0 : Number(c.unread_count) || 0), 0);
+}
+document.addEventListener("visibilitychange", async function () {
+  if (!currentUser) return;
+  if (document.hidden) {
+    unreadWhenAway = unreadTotal();
+    return;
+  }
+  if (unreadWhenAway === null) return;
+  const before = unreadWhenAway;
+  unreadWhenAway = null;
+  await refreshChats();
+  const now = unreadTotal();
+  if (now <= before || currentScreen === "login") return;
+  // The newest chat with something new in it
+  const chat = chats.find((c) => !c.muted && Number(c.unread_count) > 0 && c.id !== openChatId) || chats.find((c) => !c.muted && Number(c.unread_count) > 0);
+  if (!chat || !chat.last_sender || chat.last_sender === currentUser.id) return;
+  const more = now - before - 1;
+  const look = lookNow();
+  if (look.popups && !chatShowing(chat.id))
+    showMessageToast({ sender: chat.last_sender, chat_id: chat.id, body: (chat.last_body || "New message") + (more > 0 ? "  (+" + more + " more)" : "") }, chat);
+  if (look.sounds) messageDing();
+});
+
 // Tapped the note: show that chat. In the editor and on the home page the
 // chat panel is right there (so your drawing stays open); anywhere else,
 // the Chat app opens

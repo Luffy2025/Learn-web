@@ -115,7 +115,10 @@ async function sunriseInFront() {
   return windows.some((w) => w.focused && w.visibilityState === "visible");
 }
 async function ringForCall(alert, chat) {
-  if (await sunriseInFront()) return; // (Sunrise shows the call itself)
+  // (Sunrise open in front of you shows the call itself. But iPhones and
+  // iPads insist that every alert shows something, or they switch
+  // Sunrise's alerts off: so there it always shows)
+  if (!apple && (await sunriseInFront())) return;
   const id = alert.call;
   const tag = "call-" + id;
   const title = String(alert.title || "Sunrise call");
@@ -159,6 +162,19 @@ async function callIsOver(alert, chat) {
       icon: "icons/icon-192.png",
       badge: "icons/icon-192.png",
       tag: "chat-" + chat, // (the chat's "Missed call" message replaces it)
+      silent: true,
+      data: { chat: chat },
+    });
+  // Answered or declined (maybe on another device): every alert must show
+  // something (iPhones and iPads switch Sunrise's alerts off otherwise), so
+  // a quiet "Call ended" note replaces the ringing one. (Not when you're
+  // looking at Sunrise on a computer or Android: it's not needed there)
+  else if (apple || !(await sunriseInFront()))
+    await self.registration.showNotification("Call ended", {
+      body: "The call was answered or ended.",
+      icon: "icons/icon-192.png",
+      badge: "icons/icon-192.png",
+      tag: "call-" + alert.call,
       silent: true,
       data: { chat: chat },
     });

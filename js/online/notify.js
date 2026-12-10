@@ -179,12 +179,83 @@ async function turnOffNotifications() {
 // server still has this device's address (browsers sometimes change it)
 async function refreshNotifications() {
   try {
-    if (!(await notificationsOn())) return;
-    await Server.savePushDevice((await thisDevicePush()).toJSON());
+    if (await notificationsOn()) {
+      await Server.savePushDevice((await thisDevicePush()).toJSON());
+      showPushLostNote(false);
+      return;
+    }
+    // You turned them on here, but the phone switched them off by itself
+    // (iPhones do that if alerts ever came without showing anything; and
+    // the phone may have forgotten its address). Turn them on again
+    if (notificationsProblem() || localStorage.getItem(PUSH_USER) !== currentUser.id) return;
+    if (Notification.permission === "denied") {
+      showPushLostNote(true, "blocked");
+      return;
+    }
+    if (Notification.permission !== "granted") {
+      showPushLostNote(true);
+      return;
+    }
+    const helper = await navigator.serviceWorker.ready;
+    let device = await helper.pushManager.getSubscription();
+    if (!device) device = await helper.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes() });
+    await Server.savePushDevice(device.toJSON());
+    showPushLostNote(false);
   } catch (problem) {
-    // never mind: try again next time
+    // (couldn't turn them on again by itself: some phones need a tap)
+    if (localStorage.getItem(PUSH_USER) === (currentUser && currentUser.id)) showPushLostNote(true);
   }
 }
+// A banner at the top: "Your phone turned off Sunrise's notifications" with a
+// button to turn them on again (a tap is what the phone needs)
+function showPushLostNote(show, why) {
+  let note = document.getElementById("pushLostNote");
+  if (!show) {
+    if (note) note.remove();
+    return;
+  }
+  if (!note) {
+    note = document.createElement("div");
+    note.id = "pushLostNote";
+    note.setAttribute("role", "alert");
+    document.body.appendChild(note);
+  }
+  note.textContent = "";
+  const words = document.createElement("span");
+  words.textContent =
+    why === "blocked"
+      ? "Notifications for Sunrise are blocked on this device, so you won't hear messages and calls when Sunrise is closed. Allow them in your phone's settings (Settings → Notifications → Sunrise)."
+      : "Your phone turned off Sunrise's notifications, so you won't hear messages and calls when Sunrise is closed.";
+  note.appendChild(words);
+  if (why !== "blocked") {
+    const again = document.createElement("button");
+    again.id = "pushLostButton";
+    setIconLabel(again, "bell", "Turn them on again");
+    again.addEventListener("click", async function () {
+      again.disabled = true;
+      try {
+        await turnOnNotifications();
+        if (await notificationsOn()) showPushLostNote(false);
+        else again.disabled = false;
+      } catch (problem) {
+        words.textContent = friendlyError(problem);
+        again.disabled = false;
+      }
+    });
+    note.appendChild(again);
+  }
+  const close = document.createElement("button");
+  close.className = "roundButton";
+  close.title = "Not now";
+  close.setAttribute("aria-label", "Not now");
+  close.appendChild(iconElement("x"));
+  close.addEventListener("click", () => note.remove());
+  note.appendChild(close);
+}
+// (checked again whenever you come back to Sunrise)
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && currentUser) refreshNotifications();
+});
 // Logging out: no more alerts for this account on this device
 async function notificationsLogOut() {
   try {

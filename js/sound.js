@@ -25,6 +25,7 @@ function sunriseAudio() {
 // The first tap or key press: switch the player on (with a silent blip,
 // which is what iPhones need to count it as switched on)
 function unlockSunriseAudio() {
+  if (sunriseSoundPlayer && sunriseSoundPlayer.state === "running") return; // (already on)
   const player = sunriseAudio();
   if (!player) return;
   try {
@@ -36,9 +37,9 @@ function unlockSunriseAudio() {
   } catch (problem) {
     // (fine)
   }
-  if (player.state === "running")
-    for (const type of ["pointerdown", "touchend", "keydown"]) document.removeEventListener(type, unlockSunriseAudio, true);
 }
+// (every tap, not just the first: iPhones switch it off again whenever
+// Sunrise goes to the background or the screen locks)
 for (const type of ["pointerdown", "touchend", "keydown"]) document.addEventListener(type, unlockSunriseAudio, true);
 // Phones pause the player when Sunrise goes in the background: back on
 document.addEventListener("visibilitychange", function () {
