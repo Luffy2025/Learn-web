@@ -117,6 +117,20 @@ function makePeer() {
   pc.ontrack = function (event) {
     if (call !== me) return;
     me.remote = event.streams[0] || new MediaStream([event.track]);
+    // Their voice stopped arriving (their phone paused their microphone,
+    // say when they left Sunrise): say so, until it comes back
+    if (event.track.kind === "audio") {
+      event.track.onmute = function () {
+        if (call !== me || me.state !== "connected") return;
+        me.theyPaused = true;
+        showCallBox();
+      };
+      event.track.onunmute = function () {
+        if (call !== me || !me.theyPaused) return;
+        me.theyPaused = false;
+        showCallBox();
+      };
+    }
     showCallBox();
   };
   pc.onconnectionstatechange = function () {
@@ -314,6 +328,7 @@ function endCall(tell, logIt, message) {
   call = null;
   clearTimeout(ended.ringTimer);
   clearTimeout(ended.lostTimer);
+  clearInterval(ended.soundCheck);
   stopKeepingCallGoing();
   stopRingtone();
   if (tell) Server.sendCallSignal(ended.chatId, ended.otherId, ended.id, tell).catch(function () {});
@@ -427,6 +442,12 @@ function showCallBox(message) {
     callClock = setInterval(tick, 1000);
   }
   top.append(name, state);
+  if (c.state === "connected" && c.theyPaused) {
+    const paused = document.createElement("div");
+    paused.className = "callPaused";
+    setIconLabel(paused, "mic-off", nameOf(c.otherId) + "'s microphone is paused (their phone stopped it). It comes back when they return to Sunrise.");
+    top.appendChild(paused);
+  }
   box.insertBefore(top, box.firstChild);
   // The bar along the top: drag it to move the window; make it small
   if (c.state !== "incoming") {
@@ -458,7 +479,10 @@ function showCallBox(message) {
     }
   }
 
-  // The other person's video (big) and yours (small); or their voice
+  // The other person's video (big) and yours (small). Their voice always
+  // plays in its own (invisible) sound player, even in a video call:
+  // phones pause videos when you leave Sunrise or lock the screen, but
+  // they keep sound playing, so you still hear them
   if (c.remote) {
     if (c.video) {
       if (!remoteVideo) {
@@ -466,17 +490,17 @@ function showCallBox(message) {
         remoteVideo.className = "remote";
         remoteVideo.autoplay = true;
         remoteVideo.playsInline = true;
+        remoteVideo.muted = true; // (the sound player has their voice)
         box.appendChild(remoteVideo);
       }
       if (remoteVideo.srcObject !== c.remote) remoteVideo.srcObject = c.remote;
-    } else {
-      if (!remoteAudio) {
-        remoteAudio = document.createElement("audio");
-        remoteAudio.autoplay = true;
-        box.appendChild(remoteAudio);
-      }
-      if (remoteAudio.srcObject !== c.remote) remoteAudio.srcObject = c.remote;
     }
+    if (!remoteAudio) {
+      remoteAudio = document.createElement("audio");
+      remoteAudio.autoplay = true;
+      box.appendChild(remoteAudio);
+    }
+    if (remoteAudio.srcObject !== c.remote) remoteAudio.srcObject = c.remote;
   }
   if (c.video && c.local) {
     if (!localVideo) {
@@ -664,6 +688,13 @@ async function holdCallWakeLock() {
 }
 function keepCallGoing(me) {
   holdCallWakeLock();
+  // Every few seconds: if the phone stopped their voice playing, start it again
+  clearInterval(me.soundCheck);
+  me.soundCheck = setInterval(function () {
+    if (call !== me) return clearInterval(me.soundCheck);
+    const sound = document.querySelector("#callBox audio");
+    if (sound && sound.paused) sound.play().catch(function () {});
+  }, 3000);
   const session = navigator.mediaSession;
   if (!session) return;
   try {

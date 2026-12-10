@@ -1252,3 +1252,25 @@ html[data-theme="dark"] #messageList.picking .messageHolder[data-mine="1"]::befo
     animation: none;
   }
 }
+/* Their microphone was paused by their phone (calls.js) */
+.callPaused {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #3a3360;
+  color: #ffd8a8;
+  font-size: 12px;
+  text-align: left;
+}
+.callPaused .ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+#callBox.small .callPaused {
+  display: none;
+}

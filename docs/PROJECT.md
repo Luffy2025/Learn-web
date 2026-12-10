@@ -213,6 +213,8 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - During a call the screen doesn't turn off by itself (a "wake lock"), and the phone is told a call is playing (the "media session"): Android shows it on the lock screen with Hang up and Mute.
 - If the phone pauses the microphone, camera or sound anyway while it's locked or Sunrise is in the background, they start again by themselves when you come back (the new microphone is swapped into the call, so nobody has to call again).
 - A call that loses its connection while the phone is locked waits up to 45 seconds to come back (10 seconds when Sunrise is on the screen) before it hangs up.
+- **Their voice keeps playing when you leave Sunrise:** it always plays in its own invisible sound player, even in video calls (the video picture is muted). Phones pause videos in the background but keep sound going; before, a video call's voice came from the video, so it went quiet. Every few seconds Sunrise also checks the sound is still playing, and starts it again if the phone stopped it.
+- **"Alex's microphone is paused":** when the other person's voice stops arriving (their phone paused their microphone, like an iPhone when they leave Sunrise), the call window says so, so it doesn't look like the call broke. It goes away by itself when their voice is back.
 - **Limit:** iPhones pause a website's microphone while the screen is locked (only App Store apps can keep it). Pressing the lock button mid-call on an iPhone pauses your voice until you unlock; it then comes back by itself.
 
 **The call window** (`js/online/calls.js`)
