@@ -35,16 +35,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-12c" />
-    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12c" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-12d" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12d" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -1878,14 +1878,32 @@
         border: 1px solid #999;
         border-radius: 8px;
         padding: 20px;
-        width: 360px;
-        max-width: 92vw;
+        width: 440px;
+        max-width: 94vw;
         box-sizing: border-box;
         font-family: Arial;
       "
     >
       <h3 style="margin: 0 0 4px 0">Your account</h3>
-      <p id="accountWho" style="margin: 0 0 14px 0; color: #555"></p>
+      <p id="accountWho" style="margin: 0 0 10px 0; color: #555"></p>
+      <!-- Three tabs: your account, Settings (how Sunrise looks and feels:
+           settings.js), and Help (tour.js) -->
+      <div class="accountTabs" role="tablist">
+        <button id="accountTabAccount" role="tab" data-tab="Account" onclick="showAccountTab('Account')"><i data-icon="user"></i> Account</button>
+        <button id="accountTabSettings" role="tab" data-tab="Settings" onclick="showAccountTab('Settings')"><i data-icon="palette"></i> Settings</button>
+        <button id="accountTabHelp" role="tab" data-tab="Help" onclick="showAccountTab('Help')"><i data-icon="circle-help"></i> Help</button>
+      </div>
+      <div id="accountPaneSettings" class="accountPane" role="tabpanel" hidden></div>
+      <div id="accountPaneHelp" class="accountPane" role="tabpanel" hidden>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px">
+          <button id="helpCentreButton" onclick="document.getElementById('accountDialog').close(); openHelp()"><i data-icon="circle-help"></i> Lessons and help</button>
+          <button id="replayTourButton" onclick="replayTour()"><i data-icon="map"></i> Show me around</button>
+          <button onclick="document.getElementById('accountDialog').close(); openNews()"><i data-icon="sparkles"></i> What's new</button>
+          <button onclick="document.getElementById('accountDialog').close(); openShareSite()"><i data-icon="qr-code"></i> Share Sunrise (QR code)</button>
+        </div>
+        <div id="accountHelpBody"></div>
+      </div>
+      <div id="accountPaneAccount" class="accountPane" role="tabpanel">
 
       <!-- Profile picture: everyone logged in can see it -->
       <div
@@ -1930,17 +1948,6 @@
         <b>Safety (only you see this)</b>
         <p style="margin: 4px 0; font-size: 13px; color: #555">People reported by 5 others are stopped from sending messages. See who, and why.</p>
         <button id="safetyButton" onclick="openSafety()"><i data-icon="shield-alert"></i> Safety alerts</button>
-      </div>
-
-      <!-- Help: the welcome tour again, and what's new (tour.js) -->
-      <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #ddd">
-        <b>Help</b>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px">
-          <button id="helpCentreButton" onclick="document.getElementById('accountDialog').close(); openHelp()"><i data-icon="circle-help"></i> Lessons and help</button>
-          <button id="replayTourButton" onclick="replayTour()"><i data-icon="map"></i> Show me around</button>
-          <button onclick="document.getElementById('accountDialog').close(); openNews()"><i data-icon="sparkles"></i> What's new</button>
-          <button onclick="document.getElementById('accountDialog').close(); openShareSite()"><i data-icon="qr-code"></i> Share Sunrise (QR code)</button>
-        </div>
       </div>
 
       <!-- Email is optional. With one, "Forgot your password?" works -->
@@ -2013,6 +2020,7 @@
           Delete my account
         </button>
       </form>
+      </div>
 
       <p id="accountMessage" role="alert" style="min-height: 1.2em"></p>
       <div style="text-align: right">
@@ -2369,55 +2377,56 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-12c"></script>
-    <script src="js/theme.js?v=2026-12-12c"></script>
-    <script src="js/ask.js?v=2026-12-12c"></script>
-    <script src="js/sharesite.js?v=2026-12-12c"></script>
-    <script src="js/editor/canvas.js?v=2026-12-12c"></script>
-    <script src="js/editor/view.js?v=2026-12-12c"></script>
-    <script src="js/editor/ruler.js?v=2026-12-12c"></script>
-    <script src="js/editor/paper.js?v=2026-12-12c"></script>
-    <script src="js/editor/moretools.js?v=2026-12-12c"></script>
-    <script src="js/editor/undo.js?v=2026-12-12c"></script>
-    <script src="js/editor/perfect.js?v=2026-12-12c"></script>
-    <script src="js/editor/curve.js?v=2026-12-12c"></script>
-    <script src="js/editor/select.js?v=2026-12-12c"></script>
-    <script src="js/editor/textfx.js?v=2026-12-12c"></script>
-    <script src="js/editor/adjust.js?v=2026-12-12c"></script>
-    <script src="js/editor/gif.js?v=2026-12-12c"></script>
-    <script src="js/editor/animate.js?v=2026-12-12c"></script>
-    <script src="js/editor/items.js?v=2026-12-12c"></script>
-    <script src="js/editor/properties.js?v=2026-12-12c"></script>
-    <script src="js/editor/layers.js?v=2026-12-12c"></script>
-    <script src="js/editor/export.js?v=2026-12-12c"></script>
-    <script src="js/editor/photos.js?v=2026-12-12c"></script>
-    <script src="js/editor/enhance.js?v=2026-12-12c"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-12c"></script>
-    <script src="js/online/server.js?v=2026-12-12c"></script>
-    <script src="js/online/files.js?v=2026-12-12c"></script>
-    <script src="js/online/offline.js?v=2026-12-12c"></script>
-    <script src="js/online/accounts.js?v=2026-12-12c"></script>
-    <script src="js/online/screens.js?v=2026-12-12c"></script>
-    <script src="js/online/chat.js?v=2026-12-12c"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-12c"></script>
-    <script src="js/online/report.js?v=2026-12-12c"></script>
-    <script src="js/online/pickmessages.js?v=2026-12-12c"></script>
-    <script src="js/online/safety.js?v=2026-12-12c"></script>
-    <script src="js/online/calls.js?v=2026-12-12c"></script>
-    <script src="js/online/fun.js?v=2026-12-12c"></script>
-    <script src="js/online/weekly.js?v=2026-12-12c"></script>
-    <script src="js/online/games.js?v=2026-12-12c"></script>
-    <script src="js/online/pass.js?v=2026-12-12c"></script>
-    <script src="js/online/stickman.js?v=2026-12-12c"></script>
-    <script src="js/online/invites.js?v=2026-12-12c"></script>
-    <script src="js/online/msgalert.js?v=2026-12-12c"></script>
-    <script src="js/tour.js?v=2026-12-12c"></script>
-    <script src="js/online/notify.js?v=2026-12-12c"></script>
-    <script src="js/online/sharing.js?v=2026-12-12c"></script>
-    <script src="js/online/live.js?v=2026-12-12c"></script>
-    <script src="js/editor/history.js?v=2026-12-12c"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-12c"></script>
-    <script src="js/editor/templates.js?v=2026-12-12c"></script>
-    <script src="js/start.js?v=2026-12-12c"></script>
+    <script src="js/icons.js?v=2026-12-12d"></script>
+    <script src="js/theme.js?v=2026-12-12d"></script>
+    <script src="js/settings.js?v=2026-12-12d"></script>
+    <script src="js/ask.js?v=2026-12-12d"></script>
+    <script src="js/sharesite.js?v=2026-12-12d"></script>
+    <script src="js/editor/canvas.js?v=2026-12-12d"></script>
+    <script src="js/editor/view.js?v=2026-12-12d"></script>
+    <script src="js/editor/ruler.js?v=2026-12-12d"></script>
+    <script src="js/editor/paper.js?v=2026-12-12d"></script>
+    <script src="js/editor/moretools.js?v=2026-12-12d"></script>
+    <script src="js/editor/undo.js?v=2026-12-12d"></script>
+    <script src="js/editor/perfect.js?v=2026-12-12d"></script>
+    <script src="js/editor/curve.js?v=2026-12-12d"></script>
+    <script src="js/editor/select.js?v=2026-12-12d"></script>
+    <script src="js/editor/textfx.js?v=2026-12-12d"></script>
+    <script src="js/editor/adjust.js?v=2026-12-12d"></script>
+    <script src="js/editor/gif.js?v=2026-12-12d"></script>
+    <script src="js/editor/animate.js?v=2026-12-12d"></script>
+    <script src="js/editor/items.js?v=2026-12-12d"></script>
+    <script src="js/editor/properties.js?v=2026-12-12d"></script>
+    <script src="js/editor/layers.js?v=2026-12-12d"></script>
+    <script src="js/editor/export.js?v=2026-12-12d"></script>
+    <script src="js/editor/photos.js?v=2026-12-12d"></script>
+    <script src="js/editor/enhance.js?v=2026-12-12d"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-12d"></script>
+    <script src="js/online/server.js?v=2026-12-12d"></script>
+    <script src="js/online/files.js?v=2026-12-12d"></script>
+    <script src="js/online/offline.js?v=2026-12-12d"></script>
+    <script src="js/online/accounts.js?v=2026-12-12d"></script>
+    <script src="js/online/screens.js?v=2026-12-12d"></script>
+    <script src="js/online/chat.js?v=2026-12-12d"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-12d"></script>
+    <script src="js/online/report.js?v=2026-12-12d"></script>
+    <script src="js/online/pickmessages.js?v=2026-12-12d"></script>
+    <script src="js/online/safety.js?v=2026-12-12d"></script>
+    <script src="js/online/calls.js?v=2026-12-12d"></script>
+    <script src="js/online/fun.js?v=2026-12-12d"></script>
+    <script src="js/online/weekly.js?v=2026-12-12d"></script>
+    <script src="js/online/games.js?v=2026-12-12d"></script>
+    <script src="js/online/pass.js?v=2026-12-12d"></script>
+    <script src="js/online/stickman.js?v=2026-12-12d"></script>
+    <script src="js/online/invites.js?v=2026-12-12d"></script>
+    <script src="js/online/msgalert.js?v=2026-12-12d"></script>
+    <script src="js/tour.js?v=2026-12-12d"></script>
+    <script src="js/online/notify.js?v=2026-12-12d"></script>
+    <script src="js/online/sharing.js?v=2026-12-12d"></script>
+    <script src="js/online/live.js?v=2026-12-12d"></script>
+    <script src="js/editor/history.js?v=2026-12-12d"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-12d"></script>
+    <script src="js/editor/templates.js?v=2026-12-12d"></script>
+    <script src="js/start.js?v=2026-12-12d"></script>
   </body>
 </html>

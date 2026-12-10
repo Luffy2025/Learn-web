@@ -32,8 +32,9 @@ function alertNewMessage(message) {
   if (currentScreen === "login" || chatShowing(message.chat_id)) return;
   const chat = chats.find((c) => c.id === message.chat_id);
   if (chat && chat.muted) return;
-  showMessageToast(message, chat);
-  setTimeout(messageDing, 0); // (the sound after everything else)
+  const look = lookNow(); // (Account → Settings: pop-ups and sound can be turned off)
+  if (look.popups) showMessageToast(message, chat);
+  if (look.sounds) setTimeout(messageDing, 0); // (the sound after everything else)
 }
 
 function messageToastText(message) {

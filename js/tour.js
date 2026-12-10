@@ -83,6 +83,7 @@ const helpAnswers = [
   ["Play a game with friends", "Games → pick a game → pick a chat → Invite the chat. Everyone who joins the same chat plays together."],
   ["Save my drawing as a picture", "In the drawing, press Save picture (the download button) and pick PNG, JPG, PDF or SVG."],
   ["Share Sunrise with a friend", "Press Share on the apps page: they can scan the QR code with their phone camera."],
+  ["Change Sunrise's colours or text size", "Account → Settings: light or dark, the main colour, your messages' colour, the chat's text size and background, and more."],
 ];
 let tourNow = null; // { name, steps, at, box, bubble, stopTry }
 let tourAfterOpen = null; // a lesson waiting for its screen (like "open a drawing first")
@@ -325,14 +326,25 @@ function openHelp() {
   close.appendChild(iconElement("x"));
   close.addEventListener("click", () => dialog.close());
   top.append(h, close);
+  const body = document.createElement("div");
+  dialog.append(top, body);
+  buildHelp(body, () => dialog.close(), true);
+  if (!dialog.open) dialog.showModal();
+}
+// The lessons and the answers (in the Help window, and Account → Help).
+// close() closes whatever window they're in; more = also What's new and
+// the keyboard shortcuts at the bottom
+function buildHelp(holder, close, more) {
+  holder.textContent = "";
   const lessonTitle = document.createElement("h4");
+  lessonTitle.className = "helpHeading";
   lessonTitle.textContent = "Lessons (they show you, step by step)";
   const list = document.createElement("div");
   list.className = "helpLessons";
   for (const lesson of lessons) {
     const card = document.createElement("button");
     card.className = "helpLesson";
-    card.id = "lesson-" + lesson.tour;
+    card.id = (more ? "lesson-" : "accountLesson-") + lesson.tour;
     const icon = document.createElement("span");
     icon.className = "helpIcon";
     icon.appendChild(iconElement(lesson.icon));
@@ -349,12 +361,13 @@ function openHelp() {
       card.appendChild(done);
     }
     card.addEventListener("click", function () {
-      dialog.close();
+      close();
       startLesson(lesson);
     });
     list.appendChild(card);
   }
   const askTitle = document.createElement("h4");
+  askTitle.className = "helpHeading";
   askTitle.textContent = "How do I…?";
   const answers = document.createElement("div");
   answers.className = "helpAnswers";
@@ -367,24 +380,25 @@ function openHelp() {
     item.append(summary, p);
     answers.appendChild(item);
   }
-  const more = document.createElement("div");
-  more.className = "helpMore";
+  holder.append(lessonTitle, list, askTitle, answers);
+  if (!more) return;
+  const extra = document.createElement("div");
+  extra.className = "helpMore";
   const news = document.createElement("button");
   setIconLabel(news, "sparkles", "What's new");
   news.addEventListener("click", function () {
-    dialog.close();
+    close();
     openNews();
   });
   const keys = document.createElement("button");
   setIconLabel(keys, "keyboard", "Keyboard shortcuts");
   keys.addEventListener("click", function () {
-    dialog.close();
+    close();
     if (typeof openShortcuts === "function") openShortcuts();
     else document.getElementById("shortcutDialog").showModal();
   });
-  more.append(news, keys);
-  dialog.append(top, lessonTitle, list, askTitle, answers, more);
-  if (!dialog.open) dialog.showModal();
+  extra.append(news, keys);
+  holder.appendChild(extra);
 }
 // Play a lesson: go to its part of Sunrise first
 async function startLesson(lesson) {
@@ -412,8 +426,9 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-12";
+const newsVersion = "2026-12-12d";
 const newsItems = [
+  { icon: "palette", words: "Settings (Account → Settings): pick Sunrise's main colour, your messages' colour, the chat's text size and background, light or dark, and turn message pop-ups, the message sound or animations off. Help has its own tab now." },
   { icon: "phone-incoming", words: "Calls ring on your phone or computer even when Sunrise is closed (with notifications on), with Answer and Decline. A call coming in fills the screen, like a phone." },
   { icon: "maximize-2", words: "The call window: drag it anywhere, resize it from the corner, or shrink it to one small line." },
   { icon: "bell", words: "New messages pop up at the top wherever you are in Sunrise, and the Apps buttons show how many you haven't read." },

@@ -51,6 +51,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
+  settings.js         Account → Settings: your colours, the chat's look, pop-ups, sounds, animations
   tour.js             the tours and lessons, the Help centre, and "What's new"
   sharesite.js        Share Sunrise: the QR code
   editor/             the drawing editor
@@ -248,6 +249,19 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - Each hit adds **damage %** (shown above each player): the more damage, the further you fly. Fall off the island and you lose one of your **3 lives** (whoever hit you last gets the KO). You come back from the sky, blinking (can't be hit) for 2 seconds. The last one standing wins; after 3 minutes, the most lives (then the least damage) wins. The end shows the winner and everyone's KOs. Your wins are counted on the game card.
 - 3 islands: Sky Island, Twin Peaks and Night Bridge.
 - **How it works:** each device runs its own stick person and sends where it is about 12 times a second (less when standing still) through the chat's game channel (no database update). When your punch touches someone, their device is told and they fly. 4 players send at most about 48 messages a second, inside the free plan's limit.
+
+**Settings: make Sunrise your own** (`js/settings.js`)
+- The Account window has 3 tabs: **Account** (profile picture, notifications, drawing space, badges, email, password), **Settings**, and **Help** (the lessons, "How do I…?", Show me around, What's new, Share Sunrise).
+- **Settings** only changes how Sunrise looks and feels, never how anything works (the product owner's rule: "customization, not systems"):
+  - **Light or dark:** Light, Dark, or Like my device.
+  - **Main colour:** 9 colours or any colour you pick. It changes the buttons, highlights and links, in light and dark mode.
+  - **Your messages:** the colour of the messages you send. It follows the main colour unless you pick one.
+  - **Chat text size:** Small, Normal, Large or Extra large.
+  - **Chat background:** Plain, Dots, Soft colour, Sunset, Night sky or Paper (each has a dark-mode version).
+  - **Switches:** message pop-ups, the message sound (calls always ring), and animations (off is calmer).
+  - **Back to how Sunrise started** undoes them all.
+- Changes show straight away and are kept on that device (like dark mode). They're not shared between devices.
+- **Names must be different in every file:** the first try at this used `applyLook`, which the drawing editor already had (for items). The editor's one silently replaced it, so the colours didn't change. Now it's `applySettingsLook`.
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
 

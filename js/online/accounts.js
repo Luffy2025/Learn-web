@@ -269,6 +269,7 @@ function openAccountDialog() {
   document.getElementById("deleteAccountName").value = "";
   showMyAvatar();
   showNotifyState();
+  showAccountTab("Account"); // (settings.js)
   document.getElementById("accountDialog").showModal();
 }
 

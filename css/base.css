@@ -1160,3 +1160,205 @@ html[data-theme="dark"] #tourBubble .tourTry {
   gap: 8px;
   margin-top: 16px;
 }
+
+/* ===== Account: tabs, and the Settings tab (settings.js) ===== */
+.accountTabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sr-bg);
+}
+.accountTabs button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: none !important;
+  border-radius: 9px;
+  background: none !important;
+  color: var(--sr-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.accountTabs button.on {
+  background: white !important;
+  color: var(--sr-deep);
+  box-shadow: var(--sr-shadow);
+}
+html[data-theme="dark"] .accountTabs button.on {
+  background: var(--dark-raised, #272639) !important;
+}
+.accountPane[hidden] {
+  display: none;
+}
+#accountDialog .accountPane > h4,
+.helpHeading {
+  margin: 16px 0 8px;
+  color: var(--sr-muted);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.settingIntro {
+  margin: 0 0 4px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.settingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sr-line);
+}
+.settingRow > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settingRow small {
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.settingRow.switchRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.settingChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settingChoices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.settingChoices button.on {
+  background: var(--sr-grad) !important;
+  border-color: transparent !important;
+  color: white !important;
+}
+.settingSwatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent !important;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0000001a;
+  cursor: pointer;
+  overflow: hidden;
+}
+.swatch.on {
+  outline: 2px solid var(--sr-text);
+  outline-offset: 2px;
+}
+.sameSwatch,
+.ownSwatch {
+  background: var(--sr-bg) !important;
+  color: var(--sr-muted);
+}
+.swatch .ic {
+  width: 15px;
+  height: 15px;
+}
+.ownSwatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.settingBacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 8px;
+}
+.backChoice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px !important;
+  border-radius: 12px !important;
+  background: none !important;
+  cursor: pointer;
+}
+.backChoice.on {
+  outline: 2px solid var(--sr-coral);
+}
+.backSample {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--sr-line);
+  background: var(--sr-bg);
+}
+.back-dots .backSample {
+  background: radial-gradient(circle, #c7bfe8 1.2px, transparent 1.6px) 0 0/10px 10px, white;
+}
+.back-soft .backSample {
+  background: linear-gradient(180deg, var(--sr-soft), white);
+}
+.back-sunset .backSample {
+  background: linear-gradient(170deg, #fff4e6, #ffe3e3 50%, #f3d9fa);
+}
+.back-night .backSample {
+  background: linear-gradient(170deg, #1b1840, #3d2a6d);
+}
+.back-grid .backSample {
+  background: linear-gradient(#0000001a 1px, transparent 1px) 0 0/100% 8px, #fffdf6;
+}
+.settingSwitch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border: none !important;
+  border-radius: 13px;
+  background: var(--sr-line) !important;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.settingSwitch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+  transition: left 0.2s;
+}
+.settingSwitch.on {
+  background: var(--sr-coral) !important;
+}
+.settingSwitch.on span {
+  left: 23px;
+}
+#resetLookButton {
+  margin-top: 14px;
+}
+/* Animations off (Settings → Animations) */
+html.calmMotion *,
+html.calmMotion *::before,
+html.calmMotion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
