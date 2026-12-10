@@ -1,0 +1,422 @@
+/* The drawing editor on phones and tablets (up to 1023 pixels wide).
+   Computers keep the editor as it was: everything here is inside the
+   @media rule, apart from a few things that are hidden on computers.
+
+   The idea: the drawing gets the screen.
+     - The top bar is one row: Home, the name, Undo, Redo, Delete (only
+       when something's picked), Layers and ⋯ More.
+     - ⋯ More (#editorMore) opens Clear, Notifications, Chat, Share and
+       Save Picture as a menu.
+     - The tools are a dock at the bottom (#toolRow): icons only, and it
+       scrolls sideways. Its first button is your colour: it opens the rest
+       of the Home options (colour, size, opacity, background) as a sheet.
+       Its last two open the Insert and Tools rows at the top.
+     - Properties and Layers slide in from the left (the Layers button).
+     - The chat is a sheet from the bottom (⋯ → Chat).
+   The JavaScript for the menus and sheets is in canvas.js
+   (toggleEditorMore, toggleToolSheet, toggleEditorChat). */
+
+:root {
+  --dock-h: 60px; /* the tool dock's height (without the gap under it) */
+}
+
+/* ----- Computers: these are only for phones and tablets ----- */
+#editorMore {
+  display: contents; /* (its buttons just sit in the top bar's row) */
+}
+.moreWord,
+.phoneOnlyBlock {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  /* The phone-and-tablet buttons (Layers, ⋯, the dock's extra buttons) */
+  button.phoneOnly {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===== The top bar: one row ===== */
+  .studio-top {
+    padding: 6px 8px !important;
+  }
+  .studio-top > div:first-child {
+    flex-wrap: nowrap !important;
+    gap: 2px !important;
+  }
+  .studio-top .studio-brand,
+  #homeButton,
+  #insertButton,
+  #toolsButton,
+  #deleteButton:disabled {
+    display: none !important;
+  }
+  #homePageButton,
+  #undoButton,
+  #redoButton,
+  #deleteButton,
+  #panelButton,
+  #editorMoreButton {
+    flex-shrink: 0;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent;
+    font-size: 0 !important; /* (only the icon shows) */
+    justify-content: center;
+  }
+  #homePageButton .ic,
+  #undoButton .ic,
+  #redoButton .ic,
+  #deleteButton .ic,
+  #panelButton .ic,
+  #editorMoreButton .ic {
+    width: 21px;
+    height: 21px;
+  }
+  #undoButton {
+    margin-left: auto !important;
+  }
+  #panelButton.on,
+  #editorMoreButton[aria-expanded="true"] {
+    background: var(--sr-soft) !important;
+    color: var(--sr-deep);
+  }
+  #drawingTitle {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 40px;
+    max-width: 220px;
+    font-size: 15px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    text-overflow: ellipsis;
+  }
+  #saveStatus {
+    flex-shrink: 0;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  #editingNow {
+    flex-shrink: 0;
+  }
+
+  /* ===== ⋯ More: a menu under the top bar's right side ===== */
+  #editorMore {
+    display: none;
+  }
+  body.editorMoreOpen #editorMore {
+    position: fixed;
+    z-index: 80;
+    top: calc(60px + var(--safe-top));
+    right: calc(8px + var(--safe-right));
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 230px;
+    padding: 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--sr-line);
+    border-radius: 16px;
+    background: white;
+    box-shadow: var(--sr-shadow-big);
+  }
+  #editorMore > button,
+  #editorMore > span > button {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 10px;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 44px;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent;
+    color: var(--sr-text);
+    font-size: 15px !important;
+    font-weight: 500;
+    text-align: left;
+  }
+  #editorMore > span {
+    display: block !important; /* (Save Picture's wrapper) */
+  }
+  #editorMore .moreWord {
+    display: inline;
+  }
+  #editorMore .noticeBadge:not(:empty),
+  #editorMore .appUnread:not(:empty) {
+    position: static;
+    margin-left: auto;
+  }
+  #editorMore #clearButton {
+    color: #c92a2a !important;
+  }
+  #editorMore .ic {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ===== The tool dock (and the colour sheet above it) ===== */
+  /* (always there in a drawing: the Insert and Tools rows open at the top) */
+  .studio-top #homeOptions {
+    position: fixed;
+    z-index: 60;
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    display: flex !important;
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 6px !important;
+    border: 1px solid var(--sr-line) !important;
+    border-radius: 18px;
+    background: white;
+    box-shadow: var(--sr-shadow-big);
+    overflow: visible !important;
+  }
+  /* (only while the drawing is the page you're on: it stays underneath
+     the Home, Chat and Games pages, and the log-in page) */
+  body:not(.inEditor) .studio-top #homeOptions {
+    display: none !important;
+  }
+  /* Room under the drawing for the dock */
+  body .studio-shell {
+    padding-bottom: calc(var(--dock-h) + 16px + var(--safe-bottom)) !important;
+  }
+  .studio-top #toolRow {
+    order: 2; /* (the dock is at the bottom, under the sheet) */
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #toolRow::-webkit-scrollbar {
+    display: none;
+  }
+  #toolRow .toolWord {
+    display: none;
+  }
+  #toolRow > button {
+    flex-shrink: 0;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent;
+    color: var(--sr-text);
+    font-size: 0 !important; /* (only the icon shows: hold a tool to see its name) */
+    justify-content: center;
+  }
+  #toolRow > button .ic {
+    width: 22px;
+    height: 22px;
+  }
+  /* The tool you're using (setTool makes its button bold) */
+  #toolRow > button[style*="font-weight: bold"] {
+    background: var(--sr-coral) !important;
+    color: white !important;
+  }
+  /* Pick several and All: only with the Cursor, where they mean something */
+  .studio-top:not(:has(#cursorTool[style*="font-weight: bold"])) :is(#pickSeveralButton, #selectAllButton) {
+    display: none;
+  }
+  /* Your colour */
+  #dockColour {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: white !important;
+  }
+  #dockColourDot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px var(--sr-text);
+  }
+  /* Insert and Tools: a thin line before them, lit up while their row is open */
+  #dockInsert {
+    margin-left: 6px;
+    border-left: 1px solid var(--sr-line) !important;
+    border-radius: 0 12px 12px 0 !important;
+  }
+  .studio-top:has(#insertOptions[style*="display: flex"]) #dockInsert,
+  .studio-top:has(#toolsOptions[style*="display: flex"]) #dockTools {
+    background: var(--sr-soft);
+    color: var(--sr-deep);
+  }
+  /* The Clone and Paint bucket options, when those tools are picked */
+  #cloneOptions,
+  #bucketOptions {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0 6px;
+  }
+
+  /* The sheet: the rest of the Home options (colour, quick colours,
+     size, opacity, background, the hint). Hidden until you press your colour */
+  .studio-top #homeOptions > :not(#toolRow) {
+    display: none !important;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow) {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > :not(#toolRow):first-of-type {
+    padding-top: 8px;
+  }
+  body.toolSheetOpen .studio-top #homeOptions > #homeHint:empty {
+    display: none !important;
+  }
+  body.toolSheetOpen #homeOptions input[type="range"] {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  /* The Insert and Tools rows: under the top bar, scrolling sideways */
+  .studio-top #toolsOptions,
+  .studio-top #insertOptions {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px 12px !important;
+    margin-top: 6px !important;
+    padding-top: 6px !important;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .studio-top #toolsOptions > *,
+  .studio-top #insertOptions > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* The zoom bar: top right of the drawing (the dock is at the bottom) */
+  #zoomBar {
+    top: 8px;
+    bottom: auto !important;
+    right: 8px !important;
+  }
+  #zoomBar button {
+    min-height: 36px;
+  }
+
+  /* ===== Properties and Layers: slide in from the left ===== */
+  #leftPanel {
+    position: fixed !important;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 86vw) !important;
+    border-radius: 0 18px 18px 0 !important;
+    box-shadow: 0 0 60px rgba(20, 10, 60, 0.35) !important;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    visibility: hidden;
+    overflow-y: auto;
+  }
+  body.sidePanelOpen #leftPanel {
+    transform: none;
+    visibility: visible;
+  }
+  #leftPanel .sidePanelClose {
+    display: inline-flex !important;
+    position: absolute;
+    top: calc(8px + var(--safe-top));
+    right: 8px;
+    width: 44px;
+    height: 44px;
+  }
+  #leftSplitter {
+    display: none !important;
+  }
+
+  /* ===== The chat: a sheet from the bottom (⋯ → Chat) ===== */
+  #bottomSplitter {
+    display: none !important;
+  }
+  #bottomPanel {
+    display: none !important;
+  }
+  body.editorChatOpen #bottomPanel {
+    position: fixed;
+    z-index: 75;
+    left: var(--safe-left);
+    right: var(--safe-right);
+    bottom: 0;
+    display: flex !important;
+    height: min(78dvh, 680px) !important;
+    padding-bottom: var(--safe-bottom);
+    border: 1px solid var(--sr-line) !important;
+    border-radius: 20px 20px 0 0 !important;
+    box-shadow: 0 -12px 40px rgba(20, 10, 60, 0.25) !important;
+  }
+  body.editorChatOpen #chatSheetTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 4px 16px;
+    font-size: 16px;
+  }
+  #chatSheetTop .roundButton {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+  }
+}
+
+/* ===== Dark mode ===== */
+@media (max-width: 1023px) {
+  html[data-theme="dark"] body.editorMoreOpen #editorMore,
+  html[data-theme="dark"] .studio-top #homeOptions {
+    background: var(--dark-panel);
+    border-color: var(--sr-line) !important;
+  }
+  html[data-theme="dark"] #editorMore > button,
+  html[data-theme="dark"] #editorMore > span > button,
+  html[data-theme="dark"] #toolRow > button:not([style*="font-weight: bold"]),
+  html[data-theme="dark"] .studio-top #homePageButton,
+  html[data-theme="dark"] .studio-top #undoButton,
+  html[data-theme="dark"] .studio-top #redoButton,
+  html[data-theme="dark"] .studio-top #deleteButton,
+  html[data-theme="dark"] .studio-top #panelButton:not(.on),
+  html[data-theme="dark"] .studio-top #editorMoreButton[aria-expanded="false"] {
+    background: transparent !important;
+  }
+  html[data-theme="dark"] #dockColour {
+    background: var(--dark-panel) !important;
+  }
+  html[data-theme="dark"] #dockColourDot {
+    box-shadow: 0 0 0 2px var(--dark-panel), 0 0 0 4px var(--sr-text);
+  }
+  html[data-theme="dark"] #editorMore #clearButton {
+    color: #ff8787 !important;
+  }
+}

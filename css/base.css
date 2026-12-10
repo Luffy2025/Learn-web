@@ -1435,6 +1435,7 @@ html[data-theme="dark"] #pushLostNote {
   flex-direction: column;
   width: min(400px, calc(100vw - 16px));
   max-height: min(560px, calc(100vh - 90px));
+  max-height: min(560px, calc(100dvh - 90px));
   border: 1px solid var(--sr-line);
   border-radius: 18px;
   background: white;
@@ -1657,12 +1658,14 @@ html[data-theme="dark"] #callBox.callEnded {
   color: var(--sr-text);
 }
 
-/* ===== Settings: wider on computers and iPads, in two columns ===== */
+/* ===== The Account window: wider on computers and iPads, the same
+   width for every tab (Account and Settings in two columns) ===== */
+#accountDialog .accountPane[hidden] {
+  display: none !important;
+}
 @media (min-width: 700px) {
-  #accountDialog.wide {
-    width: min(860px, 94vw) !important;
-  }
-  #accountDialog.wide #accountPaneSettings {
+  #accountDialog #accountPaneSettings,
+  #accountDialog #accountPaneAccount {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 32px;

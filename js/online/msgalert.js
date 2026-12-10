@@ -120,11 +120,20 @@ document.addEventListener("visibilitychange", async function () {
 // chat panel is right there (so your drawing stays open); anywhere else,
 // the Chat app opens
 async function openChatFromAlert(chatId) {
-  if (currentScreen === "editor" || currentScreen === "home") {
+  // (the home page's chat panel only shows on wide screens: css/nav.css)
+  const homeChat = document.getElementById("homeChat");
+  const homeShowsChat = currentScreen === "home" && homeChat && homeChat.offsetWidth > 0;
+  if (currentScreen === "editor" || homeShowsChat) {
     showChatTab("chats");
     await openChat(chatId);
-    const bottom = document.getElementById("bottomPanel");
-    if (currentScreen === "editor" && bottom.offsetHeight < 240) bottom.style.height = Math.min(360, window.innerHeight * 0.45) + "px";
+    if (currentScreen === "editor") {
+      // Phones and tablets: the chat is a sheet (css/editor.css). Computers: the bottom panel, made taller
+      if (window.matchMedia("(max-width: 1023px)").matches) toggleEditorChat(true);
+      else {
+        const bottom = document.getElementById("bottomPanel");
+        if (bottom.offsetHeight < 240) bottom.style.height = Math.min(360, window.innerHeight * 0.45) + "px";
+      }
+    }
     return;
   }
   await openChatFromNotification(chatId); // (notify.js)

@@ -1,0 +1,178 @@
+/* The Chat app and the Games menu on phones (and small tablets).
+   Loaded after chat-app.css, games.css and nav.css, so these win.
+   Computers and big tablets look the same as before. */
+
+/* ===================== Chat ===================== */
+@media (max-width: 700px) {
+  /* The tabs: one slim row (icon and word side by side), not tall tiles.
+     Search is just its icon */
+  #chatAppBody #chatTabs {
+    gap: 4px;
+    padding: 8px 10px 4px;
+  }
+  #chatAppBody .chatTab {
+    flex: 1 1 0;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  #chatAppBody .chatTab .ic {
+    width: 18px;
+    height: 18px;
+  }
+  #chatAppBody .chatTab .tabWords {
+    font-size: 13px;
+  }
+  #chatAppBody #searchTab {
+    flex: 0 0 44px;
+  }
+  #chatAppBody #searchTab .tabWords {
+    display: none;
+  }
+  #chatAppBody .chatTab .badge {
+    position: static;
+  }
+  /* The whole width for the chat (no box with a gap round it) */
+  #chatAppBody {
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  #chatAppBody .chatRow {
+    margin: 2px 6px;
+    min-height: 56px;
+  }
+  /* A chat open: it gets the whole screen. The page's top bar goes (the
+     chat has its own, with a Back button) */
+  #chatApp:has(#chatPanel.chatIsOpen) > div:first-of-type {
+    display: none !important;
+  }
+  #chatAppBody #chatPanel.chatIsOpen #chatHeader {
+    padding-top: 8px;
+  }
+  #chatAppBody .chatHeaderActions .roundButton,
+  #chatAppBody #chatPanel .chatBack {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* Phones: the menu at the bottom steps aside while a chat is open (the
+   box you type in goes to the bottom instead). Back shows it again */
+@media (max-width: 599px) {
+  body.navOn:has(#chatPanel.chatIsOpen) #appNav {
+    display: none !important;
+  }
+  body.navOn #chatApp:has(#chatPanel.chatIsOpen) {
+    padding-bottom: var(--safe-bottom) !important;
+  }
+}
+
+/* ===================== Games ===================== */
+@media (max-width: 599px) {
+  /* The top bar: "Games" on the left, the buttons on the right, and the
+     search on its own row */
+  .gamesTop .gamesTopTitle {
+    display: inline !important;
+    flex: 1;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .gamesTop .gamesMe {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gamesTop .gamesSearch input {
+    height: 40px;
+  }
+  #gamesBody {
+    padding: 12px;
+  }
+  /* The banner: small */
+  .gameMenuTop.gameHero {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+  .gameHero h2 {
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  .gameHero p {
+    font-size: 14px;
+  }
+  .gameHero .gameArt {
+    width: 64px;
+  }
+  /* Each game is one row: its picture, name, what it is and its labels.
+     The whole row is the Play button, so the extra Play goes */
+  .gameCards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .gameCard {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "art name"
+      "art about"
+      "art tags";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    min-height: 0;
+    padding: 10px 44px 10px 10px;
+    border-radius: 16px;
+  }
+  .gameCard:hover {
+    transform: none;
+  }
+  .gameCard .gameArt {
+    grid-area: art;
+    align-self: center;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    padding: 4px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--sr-soft);
+  }
+  .gameCard b {
+    grid-area: name;
+    font-size: 16px;
+  }
+  .gameCard small {
+    grid-area: about;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .gameCard .gameTags {
+    grid-area: tags;
+    min-height: 0;
+    padding: 4px 0 0;
+  }
+  .gameCard .gameTag {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  .gameCard .gamePlay {
+    display: none;
+  }
+  /* The favourite star: top right, big enough for a finger */
+  .gameStar {
+    top: 50%;
+    right: 4px;
+    width: 40px;
+    height: 40px;
+    transform: translateY(-50%);
+  }
+}

@@ -18,12 +18,14 @@
 const tours = {
   apps: [
     { title: "Welcome to Sunrise!", words: "A quick look around (about a minute). Press Skip any time: you can play it again from Help." },
-    { target: "#appsPage .app:nth-child(1)", title: "Draw", words: "Make drawings, start from a template, add photos and stickers, and draw together with friends." },
-    { target: "#appsPage .app:nth-child(2)", title: "Chat", words: "Message your friends and groups. Send photos and voice messages, and call each other. A red number here means new messages." },
-    { target: "#gamesAppButton", title: "Games", words: "Drawing games and Stick Brawl: play with friends, or on your own." },
-    { target: "#appsAccountButton", title: "Your account", words: "Your profile picture, notifications (so messages and calls reach you when Sunrise is closed), drawing space and badges." },
-    { target: "#appsHelpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
-    { target: "#appsPage .app:nth-child(1)", title: "Let's start!", words: "", tryIt: { words: "Open Draw.", on: ["click", "#appsPage .app:nth-child(1)"] } },
+    // (the menu: at the bottom on phones, on the left on bigger screens)
+    { target: '#appNav [data-app="draw"]', title: "Home", words: "Your drawings. Make new ones, start from a template, add photos and stickers, and draw together with friends." },
+    { target: '#appNav [data-app="chat"]', title: "Chat", words: "Message your friends and groups. Send photos and voice messages, and call each other. A red number here means new messages." },
+    { target: '#appNav [data-app="games"]', title: "Games", words: "Drawing games and Stick Brawl: play with friends, or on your own." },
+    { target: "#appNav .navMe", title: "Me", words: "Your account: your picture, notifications (so messages and calls reach you when Sunrise is closed), drawing space, badges, settings and Log out." },
+    // (Help: in the menu on bigger screens, at the top on phones. Only the one you can see is shown)
+    { target: "#appNav .navHelp", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
+    { target: "#homePage .helpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
   ],
   home: [
     { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, or a template to colour in or finish." },
@@ -84,7 +86,7 @@ const helpAnswers = [
   ["Move or hide the call window", "Drag the bar at its top to move it, drag its bottom-right corner to resize it, and press the small button at the top right to shrink it to one line."],
   ["Play a game with friends", "Games → pick a game → pick a chat → Invite the chat. Everyone who joins the same chat plays together."],
   ["Save my drawing as a picture", "In the drawing, press Save picture (the download button) and pick PNG, JPG, PDF or SVG."],
-  ["Share Sunrise with a friend", "Press Share on the apps page: they can scan the QR code with their phone camera."],
+  ["Share Sunrise with a friend", "Open Me in the menu, then Share Sunrise: they can scan the QR code with their phone camera."],
   ["Change Sunrise's colours or text size", "Account → Settings: light or dark, the main colour, your messages' colour, the chat's text size and background, and more."],
 ];
 let tourNow = null; // { name, steps, at, box, bubble, stopTry }
@@ -112,19 +114,24 @@ function maybeShowTour(screen) {
   if (window.sunriseNoTour || !currentUser) return;
   const wanted = tourAfterOpen === screen;
   if (wanted) tourAfterOpen = null;
+  // New here? The welcome tour (the menu: Home, Chat, Games, Me) comes
+  // first, on whichever of those pages you land. That page's own tour
+  // comes the next time you open it
+  let name = screen;
+  if (["home", "chat", "games"].includes(screen) && !wanted && !tourSeen("apps")) name = "apps";
   if (tourNow) {
-    if (tourNow.name === screen) return;
+    if (tourNow.name === name) return; // (the welcome tour keeps going as you use the menu)
     // Left that part of Sunrise: its tour stops. (The last step of a tour
     // can lead to the next one, like "Open Draw": then it counts as done)
     endTour(Boolean(tourNow.leading));
   }
-  if (!tours[screen] || (tourSeen(screen) && !wanted)) {
-    if (screen === "apps" || screen === "home") maybeShowNews();
+  if (!tours[name] || (tourSeen(name) && !wanted)) {
+    if (screen === "home") maybeShowNews();
     return;
   }
   // (a moment later, so the screen has finished drawing)
   setTimeout(function () {
-    if (currentScreen === screen && !tourNow && !document.querySelector("dialog[open]")) startTour(screen);
+    if (currentScreen === screen && !tourNow && !document.querySelector("dialog[open]")) startTour(name);
   }, 400);
 }
 function startTour(name) {

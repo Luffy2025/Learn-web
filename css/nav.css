@@ -1,0 +1,357 @@
+/* The menu: Home, Chat, Games and Me (hello.html #appNav).
+   It shows on the Home page, the Chat app and the Games app (body gets
+   the class navOn: showNavFor in accounts.js). A drawing, the log-in page
+   and the loading screen get the whole screen, so no menu there.
+
+   Three sizes, the same for every page:
+     phones   (under 600 pixels)   a bar along the bottom
+     tablets  (600 to 1023)        a narrow strip of icons on the left
+     computers (1024 and wider)    a side menu with words
+   --safe-… are the notch and home bar (responsive.css) */
+
+:root {
+  --nav-bar: 64px; /* phones: the bar's height (plus the home bar) */
+  --nav-rail: 84px; /* tablets: the strip's width */
+  --nav-side: 224px; /* computers: the side menu's width */
+}
+
+#appNav {
+  display: none;
+  position: fixed;
+  z-index: 50; /* (over the pages, under pop-ups and the loading screen) */
+  box-sizing: border-box;
+  background: white;
+  color: var(--sr-text);
+  font-family: inherit;
+}
+body.navOn #appNav {
+  display: flex;
+}
+#appNav .navItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px; /* (big enough for a finger) */
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sr-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+#appNav .navItem:hover:not(.on) {
+  background: var(--sr-soft);
+  color: var(--sr-text);
+}
+#appNav .navItem.on {
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+#appNav .navItem .ic {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+#appNav .navGap {
+  flex: 1;
+}
+#appNav .navBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: var(--sr-text);
+}
+#appNav .navBrand .studio-logo {
+  color: white;
+}
+/* The red numbers: unread messages (Chat) and notifications (the bell) */
+#appNav .appUnread:not(:empty),
+#appNav .noticeBadge:not(:empty) {
+  margin: 0 0 0 auto;
+}
+#appNav .noticeBadge:not(:empty) {
+  position: static;
+}
+/* Me: your picture and name */
+#navAvatar {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+#appNav .navMe .navWord {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+#appNav .navMeWord {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sr-muted);
+}
+#navUserName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sr-text);
+  font-size: 14px;
+}
+
+/* The pages make room for the menu.
+   (body.navOn #… wins over the safe-area padding in responsive.css) */
+body.navOn #homePage,
+body.navOn #chatApp,
+body.navOn #gamesApp {
+  box-sizing: border-box;
+}
+
+/* The pages' own top bars: things the menu does now are hidden.
+   (Account and Log out are in Me) */
+body.navOn #gamesApp .gamesTop > .studio-brand,
+body.navOn .gamesHomePill,
+body.navOn .gamesNav,
+body.navOn .gamesAccount,
+body.navOn .gamesLogOut,
+body.navOn .headerHi {
+  display: none !important;
+}
+
+/* ===== Computers: the side menu with words ===== */
+@media (min-width: 1024px) {
+  #appNav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(var(--nav-side) + var(--safe-left));
+    flex-direction: column;
+    gap: 4px;
+    padding: calc(18px + var(--safe-top)) 14px calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    border-right: 1px solid var(--sr-line);
+  }
+  #appNav .navBrand {
+    padding: 0 8px 16px;
+  }
+  #appNav .navMe {
+    min-height: 56px;
+    margin-top: 6px;
+    padding: 0 8px;
+  }
+  body.navOn #homePage,
+  body.navOn #chatApp,
+  body.navOn #gamesApp {
+    padding-left: calc(var(--nav-side) + var(--safe-left)) !important;
+  }
+}
+
+/* ===== Tablets: a strip of icons, with small words under them ===== */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #appNav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(var(--nav-rail) + var(--safe-left));
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: calc(14px + var(--safe-top)) 6px calc(12px + var(--safe-bottom)) calc(6px + var(--safe-left));
+    border-right: 1px solid var(--sr-line);
+  }
+  #appNav .navBrand {
+    padding-bottom: 10px;
+  }
+  #appNav .navBrand .navWord {
+    display: none;
+  }
+  #appNav .navItem {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: 72px;
+    min-height: 58px;
+    padding: 6px 2px;
+    font-size: 12px;
+    text-align: center;
+  }
+  /* (the theme button writes its own words: hidden here, the icon stays) */
+  #appNav .themeButton {
+    font-size: 0;
+  }
+  /* The extras are icons only (their names show when you hover) */
+  #appNav .navExtra .navWord {
+    display: none;
+  }
+  #appNav .navExtra {
+    min-height: 48px;
+  }
+  #appNav .navMe .navWord {
+    align-items: center;
+  }
+  #appNav .navMeWord {
+    font-size: 12px;
+    color: inherit;
+  }
+  #navUserName {
+    display: none;
+  }
+  #appNav .appUnread:not(:empty),
+  #appNav .noticeBadge:not(:empty) {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    margin: 0;
+  }
+  body.navOn #homePage,
+  body.navOn #chatApp,
+  body.navOn #gamesApp {
+    padding-left: calc(var(--nav-rail) + var(--safe-left)) !important;
+  }
+}
+
+/* Tablets and computers: the bell, Help and light/dark are in the menu,
+   so the pages' top bars don't need them. Home and Chat have nothing
+   else up there, so their top bars go */
+@media (min-width: 600px) {
+  body.navOn #homePage > div:first-of-type,
+  body.navOn #chatApp > div:first-of-type {
+    display: none !important;
+  }
+  body.navOn .gamesTop .themeButton,
+  body.navOn .gamesTop .helpButton,
+  body.navOn .gamesTop .noticeButton {
+    display: none !important;
+  }
+}
+
+/* ===== Phones: a bar along the bottom: Home, Chat, Games, Me ===== */
+@media (max-width: 599px) {
+  #appNav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--nav-bar) + var(--safe-bottom));
+    padding: 4px calc(6px + var(--safe-right)) var(--safe-bottom) calc(6px + var(--safe-left));
+    border-top: 1px solid var(--sr-line);
+    display: none;
+    justify-content: space-around;
+    align-items: stretch;
+  }
+  body.navOn #appNav {
+    display: flex;
+  }
+  /* (the logo and the extras stay in each page's top bar on phones) */
+  #appNav .navBrand,
+  #appNav .navGap,
+  #appNav .navExtra {
+    display: none !important;
+  }
+  #appNav .navItem {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    background: transparent !important;
+    font-size: 12px;
+    text-align: center;
+  }
+  /* The page you're on: its icon gets a soft pill behind it */
+  #appNav .navItem .ic {
+    box-sizing: content-box;
+    padding: 4px 16px;
+    border-radius: 14px;
+  }
+  #appNav .navItem.on .ic {
+    background: var(--sr-soft);
+  }
+  #appNav .navMe #navAvatar {
+    padding: 1px 0;
+  }
+  #appNav .navMe .navWord {
+    align-items: center;
+  }
+  #appNav .navMeWord {
+    font-size: 12px;
+    color: inherit;
+  }
+  #navUserName {
+    display: none;
+  }
+  #appNav .appUnread:not(:empty) {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    margin: 0;
+  }
+  body.navOn #homePage,
+  body.navOn #chatApp,
+  body.navOn #gamesApp {
+    padding-bottom: calc(var(--nav-bar) + var(--safe-bottom)) !important;
+  }
+  /* The chat panel is in the Chat tab now, so Home keeps its room
+     for your drawings */
+  body.navOn #homeChat {
+    display: none !important;
+  }
+  /* Notes at the bottom sit above the bar */
+  body.navOn #offlineNote,
+  body.navOn #pushLostNote {
+    bottom: calc(var(--nav-bar) + 12px + var(--safe-bottom)) !important;
+  }
+  body.navOn .badgeToast {
+    bottom: calc(var(--nav-bar) + 20px + var(--safe-bottom)) !important;
+  }
+}
+
+/* Tablets and small laptops: the Home page's chat panel goes too (Chat is
+   one tap away), so the drawings have room beside the menu */
+@media (min-width: 600px) and (max-width: 1279px) {
+  body.navOn #homeChat {
+    display: none !important;
+  }
+}
+
+/* The Account window's buttons: Share Sunrise, Install, Log out */
+.accountActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+.accountActions .accountLogOut {
+  margin-left: auto;
+}
+
+/* ===== Dark mode ===== */
+html[data-theme="dark"] #appNav {
+  background: var(--dark-panel);
+  border-color: var(--sr-line);
+}
+html[data-theme="dark"] #appNav .navItem {
+  background: transparent;
+  color: var(--sr-muted);
+}
+html[data-theme="dark"] #appNav .navItem:hover:not(.on) {
+  background: var(--dark-raised);
+  color: var(--sr-text);
+}
+html[data-theme="dark"] #appNav .navItem.on {
+  background: var(--sr-soft);
+  color: var(--sr-text);
+}
+@media (max-width: 599px) {
+  html[data-theme="dark"] #appNav .navItem,
+  html[data-theme="dark"] #appNav .navItem.on {
+    background: transparent;
+  }
+  html[data-theme="dark"] #appNav .navItem.on {
+    color: var(--sr-text);
+  }
+}

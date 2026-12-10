@@ -178,7 +178,8 @@ function showNotices() {
   const unread = noticeItems.filter((i) => i.when > seen || i.kind === "share" || i.kind === "friend").length;
   for (const badge of document.querySelectorAll(".noticeBadge")) {
     badge.textContent = unread > 99 ? "99+" : unread ? String(unread) : "";
-    badge.closest(".noticeButton").title = unread ? "Notifications (" + unread + " new)" : "Notifications";
+    const bell = badge.closest(".noticeButton, .navBell"); // (.navBell: the menu's bell)
+    if (bell) bell.title = unread ? "Notifications (" + unread + " new)" : "Notifications";
   }
   const panel = document.getElementById("noticePanel");
   if (panel) fillNoticePanel(panel);
@@ -198,13 +199,20 @@ function openNotices(button) {
   document.body.appendChild(panel);
   // Under the bell, lined up with its right side (on phones: across the screen)
   const r = button.getBoundingClientRect();
-  panel.style.top = Math.round(r.bottom + 8) + "px";
   const right = Math.max(8, Math.round(window.innerWidth - r.right));
-  if (window.innerWidth < 600 || window.innerWidth - right < 400) {
+  if (button.closest("#appNav")) {
+    // The bell in the side menu (tablets and computers): beside it, going up
+    panel.style.left = Math.round(r.right + 8) + "px";
+    panel.style.bottom = Math.max(8, Math.round(window.innerHeight - r.bottom)) + "px";
+  } else if (window.innerWidth < 600 || window.innerWidth - right < 400) {
+    panel.style.top = Math.round(r.bottom + 8) + "px";
     // (a small screen: across it, with a little gap each side)
     panel.style.left = panel.style.right = "8px";
     panel.style.width = "auto";
-  } else panel.style.right = right + "px";
+  } else {
+    panel.style.top = Math.round(r.bottom + 8) + "px";
+    panel.style.right = right + "px";
+  }
   fillNoticePanel(panel);
   refreshNotices();
   // Seen now (the red number goes)
@@ -223,7 +231,7 @@ function closeNotices() {
 }
 function closeNoticesOutside(event) {
   const panel = document.getElementById("noticePanel");
-  if (!panel || panel.contains(event.target) || (event.target.closest && event.target.closest(".noticeButton"))) return;
+  if (!panel || panel.contains(event.target) || (event.target.closest && event.target.closest(".noticeButton, .navBell"))) return;
   closeNotices();
 }
 document.addEventListener("keydown", function (event) {

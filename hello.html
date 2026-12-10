@@ -4,8 +4,11 @@
     <!-- Lets the page show special characters like ▾ properly -->
     <meta charset="utf-8" />
     <!-- Phones and tablets: show the page at the real screen size,
-         instead of shrinking a big desktop page down to fit -->
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+         instead of shrinking a big desktop page down to fit.
+         viewport-fit=cover: use the whole screen, round corners and notch
+         too. The "safe areas" part of responsive.css keeps buttons clear
+         of the notch and the home bar -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- The title shows on the browser tab -->
     <title>Sunrise</title>
     <!-- Dark mode: set before anything shows, so it never flashes light first
@@ -19,10 +22,15 @@
     </script>
     <!-- Installing Sunrise as an app (on a home screen): its name and icons -->
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#7860d8" />
+    <!-- The colour of the phone's top bar. Light and dark versions; once
+         Sunrise starts, js/theme.js picks the one for your own choice -->
+    <meta name="theme-color" content="#7860d8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14131d" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- iPhone app: a normal top bar (the time and battery stay readable) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Sunrise" />
     <!-- ?v=... is the version. Browsers keep copies of these files, so when
@@ -35,18 +43,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/apps.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/stick.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/pass.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-12m" />
-    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12m" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/apps.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/stick.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/pass.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/nav.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/editor.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/screens.css?v=2026-12-12x" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-12x" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -147,6 +158,20 @@
             <i data-icon="undo-2"></i> Undo
           </button>
           <button id="redoButton" onclick="redo()" title="Redo (Ctrl+Y)" disabled><i data-icon="redo-2"></i> Redo</button>
+          <!-- Delete: for phones and tablets, which have no Delete key.
+             Greyed out until a text box or shape is selected (phones and
+             tablets: hidden until then, css/editor.css) -->
+          <button
+            id="deleteButton"
+            onclick="deleteSelected()"
+            title="Delete the selected item (Delete key)"
+          >
+            <i data-icon="trash-2"></i> Delete
+          </button>
+          <!-- Phones and tablets: ⋯ opens the buttons below as a menu
+               (css/editor.css). On computers they're just in the row -->
+          <button id="editorMoreButton" class="phoneOnly" onclick="toggleEditorMore()" title="More: share, save picture, chat, clear" aria-label="More" aria-expanded="false" aria-controls="editorMore"><i data-icon="ellipsis"></i></button>
+          <span id="editorMore">
           <!-- Clear: wipes the whole drawing. It's next to Undo (product
              owner's choice), so it always asks first (see askToClear), and
              the red outline warns you -->
@@ -162,17 +187,10 @@
           >
             Clear
           </button>
-          <!-- Delete: for phones and tablets, which have no Delete key.
-             Greyed out until a text box or shape is selected -->
-          <button
-            id="deleteButton"
-            onclick="deleteSelected()"
-            title="Delete the selected item (Delete key)"
-          >
-            <i data-icon="trash-2"></i> Delete
-          </button>
           <!-- Notifications (notices.js) -->
-          <button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button>
+          <button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="moreWord">Notifications</span><span class="noticeBadge"></span></button>
+          <!-- Phones and tablets: the chat opens as a sheet (css/editor.css) -->
+          <button id="editorChatButton" class="phoneOnly" onclick="toggleEditorChat()"><i data-icon="messages-square"></i> Chat<span class="appUnread"></span></button>
           <!-- Share: pick friends to draw this with you. They get a
              message to say yes to (and it's in their Notifications) -->
           <button
@@ -208,6 +226,7 @@
               >Saved!</span
             >
           </span>
+          </span>
         </div>
 
         <!-- Row 2: the Home options, side by side.
@@ -226,27 +245,32 @@
         >
           <!-- Tool buttons: Cursor (click text to edit it), Brush (draw)
              or Eraser (rub out drawing). Only one is picked at a time -->
-          <span>
-            Tool:
+          <!-- Phones and tablets: this row is the tool dock at the bottom
+               (css/editor.css), icons only, and it scrolls sideways -->
+          <span id="toolRow">
+            <span class="toolWord">Tool:</span>
+            <!-- Phones and tablets: your colour. Opens the colour, size and
+                 opacity sheet (the rest of this options row) -->
+            <button id="dockColour" class="phoneOnly" onclick="toggleToolSheet()" title="Colour, size and opacity" aria-label="Colour, size and opacity" aria-expanded="false"><span id="dockColourDot"></span></button>
             <button
               id="cursorTool"
               onclick="setTool('cursor')"
               title="Cursor (V)"
             >
-              Cursor
+              <i data-icon="mouse-pointer-2"></i> Cursor
             </button>
             <!-- Pick several things to delete or move together (items.js) -->
             <button id="pickSeveralButton" onclick="togglePickSeveral()" title="Pick several: tap things to add them to (or take them out of) what's picked. Then Delete, move or group them all at once. (Shift+click does the same.)"><i data-icon="copy-check"></i> Pick several</button>
             <button id="selectAllButton" onclick="selectAllItems()" title="Pick everything (Ctrl+A): photos, stickers, shapes and text"><i data-icon="check"></i> All</button>
             <button id="brushTool" onclick="setTool('brush')" title="Brush (B)">
-              Brush
+              <i data-icon="brush"></i> Brush
             </button>
             <button
               id="eraserTool"
               onclick="setTool('eraser')"
               title="Eraser (E)"
             >
-              Eraser
+              <i data-icon="eraser"></i> Eraser
             </button>
             <button id="curveTool" onclick="setTool('curve')" title="Curve (P): click to add points and the line bends smoothly through them. Drag a point to move it. Double-click or Enter to finish"><i data-icon="spline"></i> Curve</button>
             <button id="selectTool" onclick="setTool('select')" title="Select (L): draw a loop round part of your drawing, then move, resize, turn, flip, copy or delete it"><i data-icon="lasso-select"></i> Select</button>
@@ -266,6 +290,10 @@
               <input type="color" id="bucketColour2" value="#ffd166" title="The gradient's second colour" />
             </span>
             <button id="pickerTool" onclick="setTool('picker')" title="Colour picker: click the drawing to pick its colour (I)"><i data-icon="pipette"></i></button>
+            <!-- Phones and tablets: the Insert and Tools rows (the top
+                 bar's Insert and Tools buttons are hidden there) -->
+            <button id="dockInsert" class="phoneOnly dockMenu" onclick="toggleMenu('insert')" title="Insert: text, shapes, photos, stickers"><i data-icon="plus"></i></button>
+            <button id="dockTools" class="phoneOnly dockMenu" onclick="toggleMenu('tools')" title="Tools: brush type, mirror, guides, ruler, animation"><i data-icon="sliders-horizontal"></i></button>
           </span>
 
           <!-- Colour picker -->
@@ -1122,6 +1150,8 @@
               font-size: 14px;
             "
           >
+            <!-- Phones and tablets: the chat is a sheet; this closes it -->
+            <div id="chatSheetTop" class="phoneOnlyBlock"><b>Chat</b><button class="roundButton" onclick="toggleEditorChat(false)" title="Close the chat" aria-label="Close the chat"><i data-icon="x"></i></button></div>
             <!-- The whole chat panel. It moves to the left of the home page
                  when you're there, and back here when you open a drawing -->
             <div
@@ -1553,7 +1583,28 @@
       </form>
     </div>
 
+    <!-- ===== The menu: Home, Chat, Games and you (css/nav.css) =====
+         The same menu on the Home page, the Chat app and the Games app
+         (not in a drawing, which gets the whole screen). Phones: a bar at
+         the bottom. Tablets: a narrow strip of icons on the left.
+         Computers: a side menu with words. The one for the page you're on
+         is lit up (showNavFor in accounts.js) -->
+    <nav id="appNav" aria-label="Sunrise">
+      <span class="navBrand studio-brand"><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="navWord">sunrise.</span></span>
+      <button class="navItem" data-app="draw" onclick="openApp('draw')" title="Your drawings and templates"><i data-icon="house"></i><span class="navWord">Home</span></button>
+      <button class="navItem" data-app="chat" onclick="openApp('chat')" title="Chats, groups and friends"><i data-icon="messages-square"></i><span class="navWord">Chat</span><span class="appUnread"></span></button>
+      <button class="navItem" data-app="games" onclick="openApp('games')" title="Drawing games"><i data-icon="gamepad-2"></i><span class="navWord">Games</span></button>
+      <span class="navGap"></span>
+      <button class="navItem navExtra installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i><span class="navWord">Install</span></button>
+      <button class="navItem navExtra themeButton" data-words="yes" onclick="toggleTheme()"></button>
+      <button class="navItem navExtra navBell" onclick="openNotices(this)" title="Notifications"><i data-icon="bell"></i><span class="navWord">Notifications</span><span class="noticeBadge"></span></button>
+      <button class="navItem navExtra navHelp" onclick="openHelp()" title="Lessons and answers"><i data-icon="circle-help"></i><span class="navWord">Help</span></button>
+      <button class="navItem navMe" onclick="openAccountDialog()" title="Your account, settings and log out"><span id="navAvatar"></span><span class="navWord"><span class="navMeWord">Me</span><b id="navUserName"></b></span></button>
+    </nav>
+
     <!-- ===== Apps page =====
+         (Not used any more: the menu above took its place. showApps goes
+         to the Home page. Kept for now so old links still work) -->
          The first thing you see after logging in: pick Draw or Chat.
          (You have to be logged in to see it) -->
     <div
@@ -1669,23 +1720,22 @@
           box-shadow: var(--sr-shadow);
         "
       >
-        <button onclick="showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps</button>
+        <!-- (Phones only. Tablets and computers have all this in the menu,
+             css/nav.css. Account and Log out are in the menu's Me) -->
         <a
           href="#"
-          onclick="showApps(); return false"
-          title="Back to the Sunrise apps"
+          onclick="openApp('draw'); return false"
+          title="Your drawings (the Home page)"
           style="font-size: 24px; font-weight: 700; color: white; text-decoration: none; text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35)"
           class="studio-brand"
           ><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise. <span style="font-weight: 500; color: var(--sr-muted)">chat</span></a
         >
         <span
           style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
-          ><button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button><span id="chatAppAvatar"></span> Hi, <b id="chatAppUserName"></b
+          ><button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button><span class="headerHi"><span id="chatAppAvatar"></span> Hi, <b id="chatAppUserName"></b></span
         ></span>
         <button class="themeButton" onclick="toggleTheme()"></button>
         <button class="helpButton" onclick="openHelp()" title="Help: lessons and answers" aria-label="Help"><i data-icon="circle-help"></i></button>
-        <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
-        <button onclick="logOut()">Log out</button>
       </div>
       <!-- The chat panel goes in here -->
       <div
@@ -1735,24 +1785,22 @@
           box-shadow: var(--sr-shadow);
         "
       >
-        <!-- Back to the Sunrise apps (the logo goes there too) -->
-        <button onclick="showApps()" title="Back to the Sunrise apps"><i data-icon="house"></i> Apps<span class="appUnread"></span></button>
+        <!-- (Phones only. Tablets and computers have all this in the menu,
+             css/nav.css. Account and Log out are in the menu's Me) -->
         <a
           href="#"
-          onclick="showApps(); return false"
-          title="Back to the Sunrise apps"
+          onclick="return false"
+          title="Sunrise"
           style="font-size: 24px; font-weight: 700; color: white; text-decoration: none; text-shadow: 0 1px 3px rgba(150, 50, 0, 0.35)"
           class="studio-brand"
           ><span class="studio-logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> sunrise.</a
         >
         <span
           style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"
-          ><button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button><span id="homeAvatar"></span> Hi, <b id="homeUserName"></b
+          ><button class="noticeButton" onclick="openNotices(this)" title="Notifications" aria-label="Notifications"><i data-icon="bell"></i><span class="noticeBadge"></span></button><span class="headerHi"><span id="homeAvatar"></span> Hi, <b id="homeUserName"></b></span
         ></span>
         <button class="themeButton" onclick="toggleTheme()"></button>
         <button class="helpButton" onclick="openHelp()" title="Help: lessons and answers" aria-label="Help"><i data-icon="circle-help"></i></button>
-        <button onclick="openAccountDialog()"><i data-icon="settings"></i> Account</button>
-        <button onclick="logOut()">Log out</button>
       </div>
 
       <div id="homeBody" style="flex: 1; display: flex; min-height: 0">
@@ -1895,6 +1943,13 @@
     >
       <h3 style="margin: 0 0 4px 0">Your account</h3>
       <p id="accountWho" style="margin: 0 0 10px 0; color: #555"></p>
+      <!-- Share Sunrise, Install and Log out (they used to be on the
+           apps page; now the menu's Me opens this window) -->
+      <div class="accountActions">
+        <button onclick="openShareSite()" title="A QR code friends can scan to open Sunrise"><i data-icon="qr-code"></i> Share Sunrise</button>
+        <button class="installButton" onclick="installApp()" style="display: none" title="Put Sunrise on your home screen, like an app"><i data-icon="download"></i> Install</button>
+        <button class="accountLogOut" onclick="document.getElementById('accountDialog').close(); leaveGame(); logOut()"><i data-icon="log-out"></i> Log out</button>
+      </div>
       <!-- Three tabs: your account, Settings (how Sunrise looks and feels:
            settings.js), and Help (tour.js) -->
       <div class="accountTabs" role="tablist">
@@ -2396,59 +2451,59 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-12m"></script>
-    <script src="js/theme.js?v=2026-12-12m"></script>
-    <script src="js/sound.js?v=2026-12-12m"></script>
-    <script src="js/settings.js?v=2026-12-12m"></script>
-    <script src="js/ask.js?v=2026-12-12m"></script>
-    <script src="js/sharesite.js?v=2026-12-12m"></script>
-    <script src="js/editor/canvas.js?v=2026-12-12m"></script>
-    <script src="js/editor/view.js?v=2026-12-12m"></script>
-    <script src="js/editor/ruler.js?v=2026-12-12m"></script>
-    <script src="js/editor/paper.js?v=2026-12-12m"></script>
-    <script src="js/editor/moretools.js?v=2026-12-12m"></script>
-    <script src="js/editor/undo.js?v=2026-12-12m"></script>
-    <script src="js/editor/perfect.js?v=2026-12-12m"></script>
-    <script src="js/editor/curve.js?v=2026-12-12m"></script>
-    <script src="js/editor/select.js?v=2026-12-12m"></script>
-    <script src="js/editor/textfx.js?v=2026-12-12m"></script>
-    <script src="js/editor/adjust.js?v=2026-12-12m"></script>
-    <script src="js/editor/gif.js?v=2026-12-12m"></script>
-    <script src="js/editor/animate.js?v=2026-12-12m"></script>
-    <script src="js/editor/items.js?v=2026-12-12m"></script>
-    <script src="js/editor/properties.js?v=2026-12-12m"></script>
-    <script src="js/editor/layers.js?v=2026-12-12m"></script>
-    <script src="js/editor/export.js?v=2026-12-12m"></script>
-    <script src="js/editor/photos.js?v=2026-12-12m"></script>
-    <script src="js/editor/enhance.js?v=2026-12-12m"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-12m"></script>
-    <script src="js/online/server.js?v=2026-12-12m"></script>
-    <script src="js/online/files.js?v=2026-12-12m"></script>
-    <script src="js/online/offline.js?v=2026-12-12m"></script>
-    <script src="js/online/accounts.js?v=2026-12-12m"></script>
-    <script src="js/online/screens.js?v=2026-12-12m"></script>
-    <script src="js/online/chat.js?v=2026-12-12m"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-12m"></script>
-    <script src="js/online/report.js?v=2026-12-12m"></script>
-    <script src="js/online/pickmessages.js?v=2026-12-12m"></script>
-    <script src="js/online/safety.js?v=2026-12-12m"></script>
-    <script src="js/online/calls.js?v=2026-12-12m"></script>
-    <script src="js/online/fun.js?v=2026-12-12m"></script>
-    <script src="js/online/weekly.js?v=2026-12-12m"></script>
-    <script src="js/online/games.js?v=2026-12-12m"></script>
-    <script src="js/online/pass.js?v=2026-12-12m"></script>
-    <script src="js/online/stickman.js?v=2026-12-12m"></script>
-    <script src="js/online/stickdraw.js?v=2026-12-12m"></script>
-    <script src="js/online/invites.js?v=2026-12-12m"></script>
-    <script src="js/online/msgalert.js?v=2026-12-12m"></script>
-    <script src="js/online/notices.js?v=2026-12-12m"></script>
-    <script src="js/tour.js?v=2026-12-12m"></script>
-    <script src="js/online/notify.js?v=2026-12-12m"></script>
-    <script src="js/online/sharing.js?v=2026-12-12m"></script>
-    <script src="js/online/live.js?v=2026-12-12m"></script>
-    <script src="js/editor/history.js?v=2026-12-12m"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-12m"></script>
-    <script src="js/editor/templates.js?v=2026-12-12m"></script>
-    <script src="js/start.js?v=2026-12-12m"></script>
+    <script src="js/icons.js?v=2026-12-12x"></script>
+    <script src="js/theme.js?v=2026-12-12x"></script>
+    <script src="js/sound.js?v=2026-12-12x"></script>
+    <script src="js/settings.js?v=2026-12-12x"></script>
+    <script src="js/ask.js?v=2026-12-12x"></script>
+    <script src="js/sharesite.js?v=2026-12-12x"></script>
+    <script src="js/editor/canvas.js?v=2026-12-12x"></script>
+    <script src="js/editor/view.js?v=2026-12-12x"></script>
+    <script src="js/editor/ruler.js?v=2026-12-12x"></script>
+    <script src="js/editor/paper.js?v=2026-12-12x"></script>
+    <script src="js/editor/moretools.js?v=2026-12-12x"></script>
+    <script src="js/editor/undo.js?v=2026-12-12x"></script>
+    <script src="js/editor/perfect.js?v=2026-12-12x"></script>
+    <script src="js/editor/curve.js?v=2026-12-12x"></script>
+    <script src="js/editor/select.js?v=2026-12-12x"></script>
+    <script src="js/editor/textfx.js?v=2026-12-12x"></script>
+    <script src="js/editor/adjust.js?v=2026-12-12x"></script>
+    <script src="js/editor/gif.js?v=2026-12-12x"></script>
+    <script src="js/editor/animate.js?v=2026-12-12x"></script>
+    <script src="js/editor/items.js?v=2026-12-12x"></script>
+    <script src="js/editor/properties.js?v=2026-12-12x"></script>
+    <script src="js/editor/layers.js?v=2026-12-12x"></script>
+    <script src="js/editor/export.js?v=2026-12-12x"></script>
+    <script src="js/editor/photos.js?v=2026-12-12x"></script>
+    <script src="js/editor/enhance.js?v=2026-12-12x"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-12x"></script>
+    <script src="js/online/server.js?v=2026-12-12x"></script>
+    <script src="js/online/files.js?v=2026-12-12x"></script>
+    <script src="js/online/offline.js?v=2026-12-12x"></script>
+    <script src="js/online/accounts.js?v=2026-12-12x"></script>
+    <script src="js/online/screens.js?v=2026-12-12x"></script>
+    <script src="js/online/chat.js?v=2026-12-12x"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-12x"></script>
+    <script src="js/online/report.js?v=2026-12-12x"></script>
+    <script src="js/online/pickmessages.js?v=2026-12-12x"></script>
+    <script src="js/online/safety.js?v=2026-12-12x"></script>
+    <script src="js/online/calls.js?v=2026-12-12x"></script>
+    <script src="js/online/fun.js?v=2026-12-12x"></script>
+    <script src="js/online/weekly.js?v=2026-12-12x"></script>
+    <script src="js/online/games.js?v=2026-12-12x"></script>
+    <script src="js/online/pass.js?v=2026-12-12x"></script>
+    <script src="js/online/stickman.js?v=2026-12-12x"></script>
+    <script src="js/online/stickdraw.js?v=2026-12-12x"></script>
+    <script src="js/online/invites.js?v=2026-12-12x"></script>
+    <script src="js/online/msgalert.js?v=2026-12-12x"></script>
+    <script src="js/online/notices.js?v=2026-12-12x"></script>
+    <script src="js/tour.js?v=2026-12-12x"></script>
+    <script src="js/online/notify.js?v=2026-12-12x"></script>
+    <script src="js/online/sharing.js?v=2026-12-12x"></script>
+    <script src="js/online/live.js?v=2026-12-12x"></script>
+    <script src="js/editor/history.js?v=2026-12-12x"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-12x"></script>
+    <script src="js/editor/templates.js?v=2026-12-12x"></script>
+    <script src="js/start.js?v=2026-12-12x"></script>
   </body>
 </html>

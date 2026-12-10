@@ -381,9 +381,74 @@ if (window.innerWidth < 700) {
 // or leave it out to swap)
 function toggleSidePanel(show) {
   const open = show === undefined ? !document.body.classList.contains("sidePanelOpen") : show;
+  if (open) {
+    toggleEditorMore(false);
+    toggleToolSheet(false);
+    toggleEditorChat(false);
+  }
   document.body.classList.toggle("sidePanelOpen", open);
   document.getElementById("panelButton").classList.toggle("on", open);
 }
+
+// ===== Phones and tablets: the editor's menus and sheets (css/editor.css) =====
+// One of them open at a time. show = true/false, or leave it out to swap.
+// ⋯ More: Clear, Notifications, Chat, Share, Save Picture
+function toggleEditorMore(show) {
+  const open = show === undefined ? !document.body.classList.contains("editorMoreOpen") : show;
+  if (open) {
+    toggleToolSheet(false);
+    toggleEditorChat(false);
+  }
+  document.body.classList.toggle("editorMoreOpen", open);
+  document.getElementById("editorMoreButton").setAttribute("aria-expanded", String(open));
+}
+// The colour button in the tool dock: colour, size, opacity, background
+function toggleToolSheet(show) {
+  const open = show === undefined ? !document.body.classList.contains("toolSheetOpen") : show;
+  if (open) {
+    toggleEditorMore(false);
+    toggleEditorChat(false);
+  }
+  document.body.classList.toggle("toolSheetOpen", open);
+  document.getElementById("dockColour").setAttribute("aria-expanded", String(open));
+}
+// The chat, as a sheet over the bottom of the drawing
+function toggleEditorChat(show) {
+  const open = show === undefined ? !document.body.classList.contains("editorChatOpen") : show;
+  if (open) {
+    toggleEditorMore(false);
+    toggleToolSheet(false);
+  }
+  document.body.classList.toggle("editorChatOpen", open);
+  if (open) {
+    const list = document.getElementById("messageList");
+    if (list) list.scrollTop = list.scrollHeight; // (the newest messages)
+  }
+}
+// A press anywhere else closes the menu and the colour sheet (a press on
+// the drawing too, so you can draw straight away)
+document.addEventListener(
+  "pointerdown",
+  function (event) {
+    const b = document.body.classList;
+    if (!b.contains("editorMoreOpen") && !b.contains("toolSheetOpen")) return;
+    if (event.target.closest("#editorMore, #editorMoreButton, #homeOptions, dialog")) return;
+    toggleEditorMore(false);
+    toggleToolSheet(false);
+  },
+  true,
+);
+// Picking something in the ⋯ menu closes it
+document.getElementById("editorMore").addEventListener("click", function (event) {
+  if (event.target.closest("button")) toggleEditorMore(false);
+});
+// The dock's colour button shows the colour you're drawing with
+function showDockColour() {
+  document.getElementById("dockColourDot").style.background = document.getElementById("brushColour").value;
+}
+document.getElementById("brushColour").addEventListener("input", showDockColour);
+document.getElementById("brushColour").addEventListener("change", showDockColour);
+showDockColour();
 
 // Presses on an item (with the Cursor tool) are the item's, not ours
 function onItem(event) {
@@ -868,6 +933,7 @@ async function pickColour(x, y) {
     return v.toString(16).padStart(2, "0");
   }).join("");
   document.getElementById("brushColour").value = hex;
+  showDockColour();
   document.getElementById("homeHint").textContent = "Picked " + hex + ".";
   setTool("brush");
 }

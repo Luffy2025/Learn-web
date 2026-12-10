@@ -143,6 +143,7 @@
   flex: 1;
   min-width: 0;
   max-width: calc((100vh - 230px) * 4 / 3);
+  max-width: calc((100dvh - 230px) * 4 / 3);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -353,6 +354,7 @@
 .guessSide {
   align-self: stretch;
   max-height: calc(100vh - 170px);
+  max-height: calc(100dvh - 170px);
   box-sizing: border-box;
 }
 .guessPlayers {
@@ -490,6 +492,7 @@ html[data-theme="dark"] .gameIcon .ic {
 /* ===== Pass the Picture (pass.js) ===== */
 .gameLeft.passLeft {
   max-width: calc((100vh - 280px) * 4 / 3);
+  max-width: calc((100dvh - 280px) * 4 / 3);
 }
 .passCard {
   padding: 40px 24px;
@@ -747,6 +750,7 @@ html[data-theme="dark"] .guessWinners {
 /* ===== Stick Brawl (stickman.js) ===== */
 .gameLeft.stickLeft {
   max-width: calc((100vh - 250px) * 16 / 9);
+  max-width: calc((100dvh - 250px) * 16 / 9);
 }
 .stickBox {
   position: relative;
@@ -1408,6 +1412,7 @@ html[data-theme="dark"] .gamesSearch {
 }
 .gameLeft {
   max-width: calc((100vh - 220px) * 4 / 3 + 40px);
+  max-width: calc((100dvh - 220px) * 4 / 3 + 40px);
   padding: 14px;
   border: 1px solid var(--sr-line);
   border-radius: 20px;

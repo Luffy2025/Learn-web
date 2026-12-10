@@ -388,6 +388,7 @@ function updateAllBorders() {
 // because you clearly want to draw in that colour
 function setColour(colour) {
   document.getElementById("brushColour").value = colour;
+  if (typeof showDockColour === "function") showDockColour(); // (canvas.js: the tool dock's colour)
   if (tool === "eraser") setTool("brush");
 }
 document

@@ -19,6 +19,10 @@ function themeNow() {
 function showTheme() {
   const dark = themeNow() === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  // The phone's top bar matches: both theme-color lines get your choice
+  // (even if it's not the same as the phone's own light/dark setting)
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
+    meta.content = dark ? "#14131d" : "#7860d8";
   // The buttons say what pressing them does
   for (const button of document.querySelectorAll(".themeButton")) {
     setIconLabel(button, dark ? "sun" : "moon", button.dataset.words === "yes" ? (dark ? "Light mode" : "Dark mode") : null);

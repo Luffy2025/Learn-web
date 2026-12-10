@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 11 December 2026_
+_Last updated: 12 December 2026_
 
 ## Where we are now
 
+- **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 4 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
 - **Built:** 8 of the 9 must-have features are ✅. The last one, "Clear
   toolbar and layout", is ⚠️ because the Tools tab and the bottom panel are
   still empty. The left panel is now the Properties panel.
@@ -46,7 +47,10 @@ css/                  the look
   base.css            Sunrise colours, buttons, inputs, panels
   studio-theme.css    the "Sunrise Studio" redesign
   chat.css, login.css, apps.css, chat-app.css, games.css, home.css
-  responsive.css      phones, tablets and small laptops (loaded last)
+  nav.css             the menu (Home, Chat, Games, Me): bottom bar, icon strip or side menu
+  editor.css          the drawing editor on phones and tablets (tool dock, More, sheets)
+  screens.css         Chat and Games on phones
+  responsive.css      phones, tablets and small laptops, and the safe areas (loaded last)
 js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
@@ -125,6 +129,38 @@ docs/                 this file and SETUP-ONLINE.md
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: one menu, and the editor on phones
+
+From a full review of every page at phone (375px), tablet (768px) and
+computer (1280px) sizes. Sunrise had grown one screen at a time, so each
+screen had its own top bar and its own fixes. Now there are three sizes for
+everything: **phones** (under 600px), **tablets** (600–1023px) and
+**computers** (1024px and wider). The designs are on the "Sunrise UI
+Redesign" canvas (Claude artifact).
+
+**Installing as an app (PWA)**
+- Sunrise uses the whole screen on phones (`viewport-fit=cover`), and every page, the editor, the side panel and the notes at the top and bottom keep clear of the iPhone's notch, round corners and home bar (the "safe areas" part of `responsive.css`). Computers don't change.
+- Heights use `100dvh` (the screen without the address bar) as well as `100vh`, so nothing slips under Safari's bar.
+- The phone's top bar colour follows light and dark mode (two `theme-color` lines, and `js/theme.js` sets them to your choice).
+- The manifest has an `id`, `lang` and **shortcuts**: long-press the installed app's icon for Draw, Chat or Games.
+
+**The menu (instead of the Apps page)** (`css/nav.css`, `showNavFor` in `accounts.js`)
+- The Home page, the Chat app and the Games app share one menu: **Home, Chat, Games, Me**. Phones: a bar along the bottom. Tablets: a strip of icons on the left (with light/dark, Notifications and Help). Computers: a side menu with words. A drawing and the log-in page have no menu.
+- The **Apps page** isn't shown any more: logging in goes straight to Home, and anything that asked for the Apps page goes to Home (`showApps`). Its HTML is still there for now.
+- **Me** opens the Account window, which now has **Share Sunrise**, **Install** and **Log out** at the top (the Account and Log out buttons on each page's top bar are gone).
+- The Home page's chat panel only shows on screens 1280px and wider (Chat is one tap away).
+- The **welcome tour** points at the menu and comes first on whichever page you land.
+
+**The drawing editor on phones and tablets** (`css/editor.css`, `toggleEditorMore` / `toggleToolSheet` / `toggleEditorChat` in `canvas.js`)
+- The top bar is **one row**: Home, the name, Undo, Redo, Delete (only when something's picked), Layers and **⋯ More** (Clear, Notifications, Chat, Share, Save Picture).
+- The tools are a **dock at the bottom**: icons only, scroll sideways. Its first button is your colour: it opens a **sheet** with colour, quick colours, size, opacity and background (pressing the drawing closes it). Its last two open the **Insert** and **Tools** rows at the top.
+- Properties and Layers slide in from the left (tablets too now). The chat is a **sheet** from the bottom (⋯ → Chat).
+- On phones the drawing gets about 85% of the screen (it was about 55%). Computers keep the editor as it was; Cursor, Brush and Eraser have icons now, and Delete sits before Clear.
+
+**Chat and Games on phones** (`css/screens.css`)
+- Chat: the tabs are one slim row (search is an icon), the list uses the whole width, and an open chat gets the whole screen (the page's top bar and the menu step aside until you go Back).
+- Games: each game is one row (picture, name, what it is, labels), so all 7 fit in about two screens (each card used to fill a screen). The top bar says "Games" with search on its own row.
 
 ## Update: 11 December 2026
 
@@ -327,7 +363,13 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - **Mute calls from someone:** a friend's ⋮ menu (in the chat or the Friends list) has **Mute calls** / **Unmute calls**, and a call coming in has a small bell button to mute that person straight away (the ringing stops). Their calls then don't ring or pop up for you: they hear "didn't answer" after a while, and it's in your Notifications as "Missed voice call from Alex (muted)". The list is part of your settings, so it follows your account (update 16), and the `send-notifications` function checks it before ringing your phone or sending "Missed call" (deploy the function again: SETUP-ONLINE.md step 6g, part 1).
 - **One call bar:** calling someone and someone calling you look the same: the slim bar across the top with their picture and name ("Calling…" with Hang up, or "Sunrise voice call…" with Decline and Accept). Once it connects, it's the call window you can move, resize and shrink. (The old full-screen look is gone.)
 - **Every pop-up in the same place and style** as the share invite: a white card at the top middle (the game invite, "the call ended", the safety alert, "your phone turned off Sunrise's notifications").
-- **Settings is wider** on computers and iPads (two columns); the Account and Help tabs stay the same size.
+- **The Account window is the same width on every tab** (Account, Settings, Help): wide on computers and iPads, with Account and Settings in two columns. (A first try made only the Settings tab wider, so the window changed size when you switched tabs: the product owner rightly said no.)
+- **Every window has one of three sizes** (`css/responsive.css`, loaded last), instead of each having its own width (there were about 12 different ones):
+  - **Small, 440px** (questions and short forms): Sunrise's own question box, Clear, Delete drawing, Move drawings, New group, Send to a chat, Adjust colours, Share, Share Sunrise, Report.
+  - **Medium, 620px** (lists and options): Save picture, Page size, History, What's new, Badges, Keyboard shortcuts, Palettes, Safety alerts.
+  - **Large, 900px** (lots in them): Account, Help, the weekly challenge, Time-lapse, Photos.
+  - Every window: never wider than the screen (12px gap each side), never taller (it scrolls inside), the same rounded corners, border and shadow. **Phones:** every window is nearly the full width (8px gap), with a little less padding.
+  - A test opens every window on a computer-sized screen and checks its width (`steps38`); screenshots checked computer, iPad and phone sizes.
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
 

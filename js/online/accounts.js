@@ -211,13 +211,36 @@ async function afterLogIn() {
   callFromAlert = null;
 }
 
-// The apps page: pick Draw or Chat
+// The apps page isn't used any more: the menu (Home, Chat, Games, Me) is
+// on every page. Anything that still asks for it gets the Home page
 function showApps() {
   if (currentUser === null) return;
-  setAppMode("apps");
-  document.getElementById("appsUserName").textContent = currentUser.displayName;
-  showMyAvatar();
-  showScreen("apps");
+  openApp("draw");
+}
+
+// The menu (hello.html #appNav, css/nav.css): only on the Home page, the
+// Chat app and the Games app, with the one you're on lit up.
+// showScreen calls this every time the screen changes
+function showNavFor(screen) {
+  const app = { home: "draw", chat: "chat", games: "games" }[screen];
+  document.body.classList.toggle("navOn", Boolean(app) && currentUser !== null);
+  // The drawing stays underneath the other pages. Its tool dock and menus
+  // (css/editor.css) only show while it's the page you're on
+  document.body.classList.toggle("inEditor", screen === "editor");
+  if (screen !== "editor" && typeof toggleEditorMore === "function") {
+    toggleEditorMore(false);
+    toggleToolSheet(false);
+    toggleEditorChat(false);
+    toggleSidePanel(false);
+  }
+  for (const button of document.querySelectorAll("#appNav [data-app]")) {
+    const here = button.dataset.app === app;
+    button.classList.toggle("on", here);
+    if (here) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  const name = document.getElementById("navUserName");
+  if (name && currentUser) name.textContent = currentUser.displayName;
 }
 // Open an app from the apps page
 async function openApp(mode) {
@@ -280,7 +303,7 @@ function openAccountDialog() {
 // What everyone sees (1 to 30 letters). Your username never changes, so
 // friends can still find you
 function showMyName() {
-  for (const id of ["appsUserName", "chatAppUserName", "gamesAppUserName", "homeUserName"]) {
+  for (const id of ["appsUserName", "chatAppUserName", "gamesAppUserName", "homeUserName", "navUserName"]) {
     const spot = document.getElementById(id);
     if (spot) spot.textContent = currentUser.displayName;
   }
@@ -329,6 +352,7 @@ function showMyAvatar() {
     ["chatAppAvatar", 28],
     ["appsAvatar", 28],
     ["gamesAppAvatar", 28],
+    ["navAvatar", 28],
   ]) {
     const spot = document.getElementById(id);
     spot.innerHTML = "";

@@ -185,6 +185,133 @@ dialog {
   }
   #tourBubble {
     max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     overflow-y: auto;
+  }
+}
+
+/* =====================================================================
+   Windows (dialogs): three sizes for everything, the same on every
+   screen. (Before, each window had its own width: 320, 340, 360, 380…)
+     small   440px  questions and short forms
+     medium  620px  lists and options
+     large   900px  windows with lots in them
+   On tablets they never go past the screen; on phones every window is
+   nearly the full width, never taller than the screen, and scrolls inside.
+   ===================================================================== */
+dialog {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100dvh - 32px) !important;
+  overflow-y: auto;
+  border: 1px solid var(--sr-line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(30, 20, 60, 0.28);
+}
+#askDialog,
+#clearDialog,
+#deleteDrawingDialog,
+#moveDialog,
+#groupDialog,
+#sendChatDialog,
+#adjustDialog,
+#shareDialog,
+#shareSiteDialog,
+#reportDialog {
+  width: 440px !important;
+}
+#exportDialog,
+#sizeDialog,
+#historyDialog,
+#newsDialog,
+#badgeDialog,
+#shortcutDialog,
+#paletteDialog,
+#safetyDialog {
+  width: 620px !important;
+}
+#accountDialog,
+#helpDialog,
+#weeklyDialog,
+#timelapseDialog,
+#photoDialog {
+  width: 900px !important;
+}
+/* Phones: nearly the full width, a little less padding */
+@media (max-width: 600px) {
+  dialog {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    padding: 16px !important;
+  }
+}
+
+/* ===== Safe areas: the notch, round corners and the home bar =====
+   With viewport-fit=cover (in hello.html) Sunrise can use the whole screen.
+   env(safe-area-inset-…) is how much of each edge the phone covers (0 on
+   computers, so nothing changes there). Every full-screen page is padded
+   by that much, and pop-ups stuck to an edge move in by that much. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+/* The full-screen pages (each one fills the screen on its own) */
+#loginPage,
+#homePage,
+#chatApp,
+#gamesApp {
+  padding-top: var(--safe-top) !important;
+  padding-right: var(--safe-right) !important;
+  padding-bottom: var(--safe-bottom) !important;
+  padding-left: var(--safe-left) !important;
+  box-sizing: border-box;
+}
+#appsPage {
+  /* (keeps its own 16 to 24 pixels at the sides) */
+  padding-top: var(--safe-top) !important;
+  padding-bottom: var(--safe-bottom) !important;
+  padding-left: calc(24px + var(--safe-left)) !important;
+  padding-right: calc(24px + var(--safe-right)) !important;
+}
+/* The drawing editor: no gap of its own (studio-theme.css), just the safe area */
+.studio-shell {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left) !important;
+}
+#splash {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+/* The editor's side panel on phones slides in from the left edge */
+#leftPanel {
+  padding-top: calc(14px + var(--safe-top)) !important;
+  padding-bottom: calc(14px + var(--safe-bottom)) !important;
+}
+/* Notes and pop-ups stuck to the top of the screen */
+#messageToast,
+#noticeToast {
+  top: calc(12px + var(--safe-top)) !important;
+}
+#safetyPopup,
+#invitePopup {
+  top: calc(16px + var(--safe-top)) !important;
+  right: calc(16px + var(--safe-right)) !important;
+}
+/* …and to the bottom */
+#offlineNote,
+#pushLostNote {
+  bottom: calc(16px + var(--safe-bottom)) !important;
+}
+.badgeToast {
+  bottom: calc(28px + var(--safe-bottom)) !important;
+}
+/* Pop-up windows stay inside the safe area too */
+dialog {
+  max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
+}
+@media (max-width: 600px) {
+  dialog {
+    max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom)) !important;
   }
 }

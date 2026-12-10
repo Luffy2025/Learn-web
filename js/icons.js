@@ -180,6 +180,8 @@ const ICONS = {
   "copy-check": '<path d="m12 15 2 2 4-4" /> <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
   "chevron-up": '<path d="m18 15-6-6-6 6" />',
   "chevron-down": '<path d="m6 9 6 6 6-6" />',
+  "mouse-pointer-2": '<path d="M4.04 4.66 10.08 21a.5.5 0 0 0 .94-.03l2.52-7.24a1 1 0 0 1 .63-.63l7.24-2.52a.5.5 0 0 0 .03-.94L4.66 4.04a.5.5 0 0 0-.62.62z" />',
+  "ellipsis": '<circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" />',
   "eraser": '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /> <path d="M22 21H7" /> <path d="m5 11 9 9" />',
   "bar-chart-3": '<path d="M3 3v18h18" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" />',
   "bookmark": '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',

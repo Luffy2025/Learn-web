@@ -14,6 +14,7 @@
 /* ----- The big card on the left ----- */
 .gameLeft.stickLeft {
   max-width: max(560px, calc((100vh - 330px) * 16 / 9 + 40px));
+  max-width: max(560px, calc((100dvh - 330px) * 16 / 9 + 40px));
 }
 .stickCard {
   display: flex;

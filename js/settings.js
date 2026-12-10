@@ -464,9 +464,6 @@ function showAccountTab(name) {
     button.classList.toggle("on", tab === name);
     button.setAttribute("aria-selected", tab === name ? "true" : "false");
   }
-  // (Settings has lots in it: the window gets wider on bigger screens)
-  const dialog = document.getElementById("accountDialog");
-  if (dialog) dialog.classList.toggle("wide", name === "Settings");
   if (name === "Settings") showSettings();
   if (name === "Help" && typeof buildHelp === "function") {
     const body = document.getElementById("accountHelpBody");
