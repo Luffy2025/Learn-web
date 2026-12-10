@@ -20,6 +20,14 @@ let currentScreen = "editor"; // "login", "home", "editor" or "chat"
 // so refreshing keeps you there. No ?app = the apps page
 // Opened by tapping a notification? (hello.html?app=chat&chat=…): that chat
 let chatToOpen = new URLSearchParams(location.search).get("chat");
+// Opened from a call notification? (…&call=…&answer=1 if you pressed
+// Answer). Read now: setAppMode tidies the address straight after
+function callLinkFrom(search) {
+  const here = new URLSearchParams(search);
+  const id = here.get("call");
+  return id && /^[A-Za-z0-9-]{8,40}$/.test(id) ? { id, answer: here.get("answer") === "1" } : null;
+}
+let callFromAlert = callLinkFrom(location.search); // (calls.js answers it after you log in)
 let appMode = ["draw", "chat", "games"].includes(new URLSearchParams(location.search).get("app"))
   ? new URLSearchParams(location.search).get("app")
   : "apps";
@@ -721,17 +729,32 @@ const Server = {
       }),
     );
   },
-  // All the notes sent to you for one call (opening Sunrise from a call
-  // notification: the call started before Sunrise was listening)
+  // All the notes of one call, to you and from you (opening Sunrise from a
+  // call notification: the call started before Sunrise was listening).
+  // (The database only gives you notes you sent or were sent)
   async callNotes(callId) {
     return answer(
       await this.client
         .from("call_signals")
         .select("id, chat_id, sender, receiver, call_id, kind, data, created_at")
         .eq("call_id", callId)
-        .eq("receiver", currentUser.id)
         .order("id"),
     );
+  },
+  // A friend's call ringing for you right now (the newest "ring" of the
+  // last minute), or null
+  async ringingCall() {
+    const rows = answer(
+      await this.client
+        .from("call_signals")
+        .select("call_id, created_at")
+        .eq("receiver", currentUser.id)
+        .eq("kind", "ring")
+        .gt("created_at", new Date(Date.now() - 60000).toISOString())
+        .order("id", { ascending: false })
+        .limit(1),
+    );
+    return rows && rows[0] ? rows[0] : null;
   },
   // Hear call notes sent to you. (Its own channel: if the server doesn't
   // have calls yet, everything else still works)

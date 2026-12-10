@@ -204,6 +204,7 @@ async function afterLogIn() {
   if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
   chatToOpen = null; // (only once)
   if (callFromAlert) pickUpCallFromAlert(callFromAlert.id, callFromAlert.answer); // (tapped a call notification: calls.js)
+  else checkForRingingCall(); // (a friend calling right now? calls.js)
   callFromAlert = null;
 }
 

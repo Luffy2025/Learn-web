@@ -12,13 +12,6 @@ const callRingTime = 45000; // stop ringing after 45 seconds
 
 let call = null; // the call now: { id, chatId, otherId, video, role, state, pc, local, pendingIce, ... }
 let stopCallListen = null;
-// Opened from a call notification? (hello.html?app=chat&call=…&answer=1)
-// Then show that call (and answer it, if you pressed Answer)
-let callFromAlert = (function () {
-  const here = new URLSearchParams(location.search);
-  const id = here.get("call");
-  return id && /^[A-Za-z0-9-]{8,40}$/.test(id) ? { id, answer: here.get("answer") === "1" } : null;
-})();
 const seenCallNotes = new Set(); // (a note can arrive twice: live, and read from the server)
 
 function callsPossible() {
@@ -226,7 +219,7 @@ async function addPendingIce() {
 // You tapped a call notification (Sunrise was closed, or in the
 // background): read that call's notes from the server, show the call,
 // and answer it straight away if you pressed Answer
-async function pickUpCallFromAlert(id, answer) {
+async function pickUpCallFromAlert(id, answer, quiet) {
   if (!currentUser || !id) return;
   if (call && call.id === id) {
     if (answer && call.state === "incoming") acceptCall();
@@ -239,9 +232,11 @@ async function pickUpCallFromAlert(id, answer) {
     showCallBox("Couldn't reach the call: " + friendlyError(problem));
     return;
   }
-  const ring = notes.find((n) => n.kind === "ring");
-  const over = notes.some((n) => ["hangup", "decline"].includes(n.kind) && n.created_at >= (ring ? ring.created_at : ""));
+  const ring = notes.find((n) => n.kind === "ring" && n.receiver === currentUser.id);
+  // (over: they hung up, or you already answered or said no, maybe on another device)
+  const over = notes.some((n) => ["hangup", "decline", "answer", "busy"].includes(n.kind));
   if (!ring || over || Date.now() - Date.parse(ring.created_at) > 60000) {
+    if (quiet) return; // (just checking: nothing ringing)
     if (ring) await learnPeople([ring.sender]);
     showCallBox(ring ? "You missed a call from " + nameOf(ring.sender) + "." : "That call has ended.");
     return;
@@ -255,6 +250,22 @@ if ("serviceWorker" in navigator)
     const news = event.data || {};
     if (typeof news.openCall === "string") pickUpCallFromAlert(news.openCall, Boolean(news.answer));
   });
+// Opened Sunrise yourself (or came back to it) while a friend's call is
+// ringing? Sunrise only hears calls that start while it's listening, so
+// look for one that's ringing now
+async function checkForRingingCall() {
+  if (!currentUser || call) return;
+  let ring = null;
+  try {
+    ring = await Server.ringingCall();
+  } catch (problem) {
+    return; // (offline: never mind)
+  }
+  if (ring && !call) await pickUpCallFromAlert(ring.call_id, false, true);
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) checkForRingingCall();
+});
 
 // ----- Answering -----
 async function acceptCall() {

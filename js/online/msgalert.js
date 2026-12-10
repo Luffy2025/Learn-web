@@ -19,6 +19,9 @@ function showAppUnread(count) {
 function chatShowing(chatId) {
   if (currentScreen === "chat") return true; // (the Chat app has its own list and dots)
   if (chatId !== openChatId) return false;
+  // (the chat panel is only shown in a drawing and on the Draw home page.
+  // The drawing stays underneath the other screens, so check which one's showing)
+  if (currentScreen !== "editor" && currentScreen !== "home") return false;
   const list = document.getElementById("messageList");
   return Boolean(list && list.offsetParent !== null && list.offsetHeight >= 24); // (a squashed chat panel doesn't count)
 }
