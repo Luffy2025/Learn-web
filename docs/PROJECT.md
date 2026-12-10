@@ -224,6 +224,13 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - **The phone's own settings still decide**: a video or game mode can hide pop-ups while something plays full screen, and notifications use the **ring/notification volume**, not the media volume YouTube uses. Android: Settings → Apps → Chrome (or Sunrise) → Notifications → the Sunrise site → "Pop on screen" and a sound. iPhone: Settings → Notifications → Sunrise → allow Sounds and Banners; Focus modes can silence it.
 - The function must be deployed again for the "urgent" part (SETUP-ONLINE.md, step 6g, part 1).
 
+**Huawei phones and mainland China**
+- **Notifications:** on Android, websites' notifications go through Google's service. Huawei phones made since about 2019 don't have Google's services, and Google is blocked in mainland China, so notifications when Sunrise is closed usually can't arrive there. (Older Huawei phones with Google Play, and Honor phones, work like any Android.) Sunrise now says so clearly (`js/online/notify.js`):
+  - On a Huawei phone, or a device set to China's time zone, Account → Notifications warns before you try ("Many Huawei phones can't get notifications from websites…"). You can still try.
+  - If turning them on fails, it explains why, and that **calls and messages still reach you while Sunrise is open** (it rings and pops up there). It remembers this for next time.
+- **Calls:** the "connection helpers" (STUN servers) that tell each browser its address on the internet were only Google's. Now there are backups that aren't Google's: Cloudflare's, and Xiaomi's (`stun.miwifi.com`), which works in mainland China. The browser asks them all at once and skips any it can't reach, so this costs nothing elsewhere. (A call can still fail on networks that block direct connections, like some schools; that would need a paid "TURN" relay server.)
+- **Fonts** come from Google Fonts, which is blocked in China: Sunrise then just uses plainer fonts. GitHub Pages and Supabase may be slow there too.
+
 **The call window** (`js/online/calls.js`)
 - **Move it:** drag the bar at its top.
 - **Resize it:** drag its bottom-right corner (video calls get a bigger video).

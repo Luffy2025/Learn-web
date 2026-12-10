@@ -7,7 +7,16 @@
 // Some networks (some schools and offices) block direct connections:
 // then the call can't connect, and Sunrise says so.
 
-const callServers = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+// The free "connection helpers" (STUN servers) that tell each browser its
+// address on the internet. Google's, plus backups that aren't Google's
+// (Cloudflare's, and Xiaomi's, which works in mainland China, where
+// Google is blocked). The browser tries them all at once and uses
+// whichever answer; one that can't be reached is simply skipped.
+const callServers = [
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+  { urls: "stun:stun.cloudflare.com:3478" },
+  { urls: "stun:stun.miwifi.com:3478" },
+];
 const callRingTime = 45000; // stop ringing after 45 seconds
 
 let call = null; // the call now: { id, chatId, otherId, video, role, state, pc, local, pendingIce, ... }

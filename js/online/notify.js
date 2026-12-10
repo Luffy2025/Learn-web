@@ -8,6 +8,27 @@
 // Setting up the server part: docs/SETUP-ONLINE.md, step 6.
 
 const PUSH_USER = "sunrise-push-user"; // who turned them on, on this device
+const PUSH_TROUBLE = "sunrise-push-trouble"; // turning them on failed here (this phone can't)
+
+// Phones that often can't get website notifications: Huawei phones made
+// since 2019 have no Google services (websites' notifications on Android
+// go through Google), and in mainland China Google is blocked
+function pushHardHere() {
+  const huawei = /HUAWEI|HarmonyOS|HuaweiBrowser|HMSCore/i.test(navigator.userAgent);
+  let china = false;
+  try {
+    china = ["Asia/Shanghai", "Asia/Urumqi", "Asia/Chongqing", "Asia/Harbin", "Asia/Kashgar"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  } catch (problem) {
+    // (fine)
+  }
+  return huawei ? "huawei" : china ? "china" : "";
+}
+const keepOpenWords = "Calls and messages still reach you while Sunrise is open: it rings and pops up there.";
+function pushHardWords(why) {
+  return why === "huawei"
+    ? "Many Huawei phones can't get notifications from websites (they don't have Google's services, which websites' notifications use). " + keepOpenWords
+    : "In mainland China, notifications from websites often can't arrive (they use Google's or Apple's services). " + keepOpenWords;
+}
 
 // Can this device have notifications? "" = yes, or why not
 function notificationsProblem() {
@@ -15,7 +36,8 @@ function notificationsProblem() {
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     if (apple) return "On iPhone and iPad: first add Sunrise to your Home Screen (Share → Add to Home Screen), then open it from there and turn them on.";
-    return "This browser can't show notifications.";
+    if (pushHardHere()) return pushHardWords(pushHardHere());
+    return "This browser can't show notifications. " + keepOpenWords;
   }
   return "";
 }
@@ -50,10 +72,28 @@ async function showNotifyState(message) {
   const on = await notificationsOn();
   button.textContent = on ? "Turn off" : "Turn on";
   button.dataset.on = on ? "yes" : "no";
+  let trouble = false;
+  try {
+    trouble = !on && localStorage.getItem(PUSH_TROUBLE) === "yes";
+  } catch (problem) {
+    // (fine)
+  }
   status.textContent =
-    message || (on
+    message ||
+    (on
       ? "On for this device: you'll get an alert for new messages (not for muted chats), and calls ring here even when Sunrise is closed."
-      : "Off for this device. Turn them on to get messages and calls when Sunrise is closed.");
+      : trouble
+        ? "Notifications couldn't be turned on on this phone last time. " + keepOpenWords + " (You can try again.)"
+        : "Off for this device. Turn them on to get messages and calls when Sunrise is closed." +
+          (pushHardHere() ? " " + pushHardWords(pushHardHere()).replace(keepOpenWords, "If it doesn't work, Sunrise still rings and pops up while it's open.") : ""));
+}
+function rememberPushTrouble(yes) {
+  try {
+    if (yes) localStorage.setItem(PUSH_TROUBLE, "yes");
+    else localStorage.removeItem(PUSH_TROUBLE);
+  } catch (problem) {
+    // (fine)
+  }
 }
 
 async function toggleNotifications() {
@@ -94,6 +134,7 @@ async function turnOnNotifications() {
   }
   if (!device) device = await subscribeThisDevice(helper);
   await Server.savePushDevice(device.toJSON());
+  rememberPushTrouble(false);
   localStorage.setItem(PUSH_USER, currentUser.id);
   await showNotifyState();
 }
@@ -111,9 +152,14 @@ async function subscribeThisDevice(helper) {
     try {
       return await helper.pushManager.subscribe(options);
     } catch (again) {
+      rememberPushTrouble(true);
+      const why = pushHardHere();
+      if (why) throw new Error("Sorry, this phone couldn't reach its notification service. " + pushHardWords(why));
       throw new Error(
         "Sorry, this browser couldn't reach its notification service. Try again in a minute, or try Chrome " +
-          "(Edge and Opera sometimes have this problem). Private (InPrivate / Incognito) windows can't have notifications.",
+          "(Edge and Opera sometimes have this problem). Private (InPrivate / Incognito) windows can't have notifications. " +
+          "(Phones without Google's services, like many Huawei phones, can't get them at all.) " +
+          keepOpenWords,
       );
     }
   }
