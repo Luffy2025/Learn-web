@@ -1646,19 +1646,77 @@ html[data-theme="dark"] #callBox.callEnded {
   display: none !important;
 }
 @media (min-width: 700px) {
-  #accountDialog #accountPaneSettings,
+  #accountDialog #settingsLook,
+  #accountDialog #settingsProfile,
   #accountDialog #accountPaneAccount {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 32px;
     align-items: start;
   }
-  #accountPaneSettings > h4,
-  #accountPaneSettings > .settingIntro,
-  #accountPaneSettings > #resetLookButton {
+  #settingsLook > h4,
+  #settingsLook > .settingIntro,
+  #settingsLook > #resetLookButton,
+  #settingsProfile > .settingsProfileTop,
+  #settingsProfile > .settingIntro {
     grid-column: 1 / -1;
   }
-  #accountPaneSettings > #resetLookButton {
+  #settingsLook > #resetLookButton {
     justify-self: start;
   }
+}
+
+/* ===== Settings → Your profile (profile.js) ===== */
+.settingsProfile {
+  margin-bottom: 18px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--sr-line);
+}
+.settingsProfileTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 52px; /* (clear of the window's ✕, which stays at the top as you scroll) */
+}
+.settingsProfileTop h4 {
+  margin: 0;
+}
+.settingRow.profilePictureRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.profileRowButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.profileRowButtons input {
+  flex: 1;
+  min-width: 0;
+}
+.profileBioRow textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font: inherit;
+  resize: vertical;
+}
+.profileBioRow > button {
+  align-self: flex-end;
+}
+.accountProfileNote {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sr-line);
+}
+.accountProfileNote p {
+  margin: 4px 0 8px;
+  color: var(--sr-muted);
+  font-size: 13px;
 }

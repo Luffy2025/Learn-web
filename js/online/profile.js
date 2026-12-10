@@ -2,8 +2,9 @@
 // a group's messages, a chat's details) and their profile opens: their
 // picture, name, @username, a few words about them, when they joined,
 // "Add friend" (if you're not friends yet) and their best art: up to 3
-// of their own drawings they picked to show. Your own profile (Account →
-// "My profile") has Edit, to change your words and pick your best art.
+// of their own drawings they picked to show.
+// You change your own in Account → Settings → Your profile (the picture,
+// display name, words and best art), at the end of this file.
 // Kept on the server: update 17 (supabase/updates/update-17-profiles.sql).
 
 let profileShowing = null; // { id, person, art } of the profile that's open
@@ -31,11 +32,12 @@ function profileLink(element, id) {
   return element;
 }
 
-async function openProfile(id, edit) {
+
+async function openProfile(id) {
   const dialog = document.getElementById("profileDialog");
   profileShowing = { id, person: people[id] || { id, display_name: nameOf(id), username: "" }, art: [] };
   document.getElementById("profileMessage").textContent = "";
-  showProfile(Boolean(edit));
+  showProfile();
   if (!dialog.open) dialog.showModal();
   try {
     const [person, art] = await Promise.all([Server.profileOf(id), Server.profileArt(id).catch(() => [])]);
@@ -48,7 +50,7 @@ async function openProfile(id, edit) {
   } catch (problem) {
     document.getElementById("profileMessage").textContent = friendlyError(problem);
   }
-  showProfile(Boolean(edit));
+  showProfile();
 }
 function closeProfile() {
   const dialog = document.getElementById("profileDialog");
@@ -58,8 +60,8 @@ document.getElementById("profileDialog").addEventListener("close", function () {
   profileShowing = null;
 });
 
-// Fill in the window. edit: your own, with the boxes to change it
-function showProfile(edit) {
+// Fill in the window
+function showProfile() {
   const p = profileShowing;
   if (!p) return;
   const person = p.person;
@@ -78,21 +80,15 @@ function showProfile(edit) {
   const bio = document.getElementById("profileBio");
   bio.textContent = person.bio || (mine ? "You haven't written anything about yourself yet." : "");
   bio.classList.toggle("empty", !person.bio);
-  bio.hidden = edit || (!person.bio && !mine);
-  showProfileActions(edit);
-  showProfileArt(edit);
-  const box = document.getElementById("profileEdit");
-  box.hidden = !edit;
-  if (edit) {
-    const words = document.getElementById("profileBioInput");
-    words.value = person.bio || "";
-    words.disabled = person.bio === null; // (update 17 isn't on the server yet)
-    showProfileBioCount();
-  }
+  bio.hidden = !person.bio && !mine;
+  showProfileActions();
+  const title = document.getElementById("profileArtTitle");
+  title.hidden = !p.art.length && !mine;
+  showArtCards(document.getElementById("profileArt"), p.art, false, mine ? "No best art yet: pick up to 3 of your drawings in Edit profile." : "");
 }
 
-// The buttons under the name: Add friend, Accept, Message…
-function showProfileActions(edit) {
+// The buttons under the name: Add friend, Accept, Message… (yours: Edit)
+function showProfileActions() {
   const p = profileShowing;
   const row = document.getElementById("profileActions");
   row.textContent = "";
@@ -106,8 +102,7 @@ function showProfileActions(edit) {
     return button;
   };
   if (p.id === currentUser.id) {
-    if (edit) add("check", "Done", () => showProfile(false), true);
-    else add("pencil", "Edit profile", () => showProfile(true), true);
+    add("pencil", "Edit profile", openProfileSettings, true);
     return;
   }
   const friend = friends.find((f) => f.id === p.id);
@@ -182,36 +177,34 @@ async function profileMessage(id) {
   if (chat) await openChatFromAlert(chat.id); // (in a drawing: its chat panel. Anywhere else: the Chat app; msgalert.js)
 }
 
-// ----- Best art -----
-function showProfileArt(edit) {
-  const p = profileShowing;
-  const mine = p.id === currentUser.id;
-  const grid = document.getElementById("profileArt");
+// ----- Best art: the cards (on a profile, and in Settings to change) -----
+// edit: with Change / Add a drawing and ✕ on each (Settings)
+function showArtCards(grid, art, edit, emptyWords) {
   grid.textContent = "";
-  const title = document.getElementById("profileArtTitle");
-  title.hidden = !p.art.length && !mine;
   for (let slot = 0; slot < profileArtSlots; slot++) {
-    const art = p.art.find((a) => a.slot === slot);
-    if (!art && !edit) continue;
+    const piece = art.find((a) => a.slot === slot);
+    if (!piece && !edit) continue;
     const card = document.createElement("div");
-    card.className = "profileArtCard" + (art ? "" : " empty");
-    if (art) {
+    card.className = "profileArtCard" + (piece ? "" : " empty");
+    if (piece) {
       const picture = document.createElement("img");
-      picture.src = art.picture;
-      picture.alt = art.title || "A drawing";
+      picture.src = piece.picture;
+      picture.alt = piece.title || "A drawing";
       picture.loading = "lazy";
       const name = document.createElement("span");
-      name.textContent = art.title || "Untitled";
+      name.textContent = piece.title || "Untitled";
       card.append(picture, name);
     }
     if (edit) {
       const pick = document.createElement("button");
+      pick.type = "button";
       pick.className = "profileArtPick";
-      setIconLabel(pick, art ? "rotate-ccw" : "plus", art ? "Change" : "Add a drawing");
+      setIconLabel(pick, piece ? "rotate-ccw" : "plus", piece ? "Change" : "Add a drawing");
       pick.addEventListener("click", () => pickProfileArt(slot));
       card.appendChild(pick);
-      if (art) {
+      if (piece) {
         const remove = document.createElement("button");
+        remove.type = "button";
         remove.className = "roundButton profileArtRemove";
         remove.title = "Take it off your profile";
         remove.setAttribute("aria-label", "Take it off your profile");
@@ -222,18 +215,54 @@ function showProfileArt(edit) {
     }
     grid.appendChild(card);
   }
-  if (!grid.childElementCount) {
+  if (!grid.childElementCount && emptyWords) {
     const none = document.createElement("p");
     none.className = "profileNone";
-    none.textContent = mine ? "Show off up to 3 of your drawings: press Edit profile." : "";
-    if (none.textContent) grid.appendChild(none);
+    none.textContent = emptyWords;
+    grid.appendChild(none);
   }
+}
+
+// ===== Settings → Your profile =====
+// Your picture and display name (accounts.js does those), your words and
+// your best art. Messages go in the Account window's message line
+let myProfileInfo = null; // { id, bio, art }: yours, as the server has them
+function openProfileSettings() {
+  closeProfile();
+  if (!document.getElementById("accountDialog").open) openAccountDialog(); // (accounts.js)
+  showAccountTab("Settings");
+  document.getElementById("accountDialog").scrollTop = 0; // (Your profile is at the top of Settings, under the tabs)
+}
+function profileSaysSo(words) {
+  document.getElementById("accountMessage").textContent = words;
+}
+async function showProfileSettings() {
+  const words = document.getElementById("profileBioInput");
+  document.getElementById("settingsArtList").hidden = true;
+  if (!myProfileInfo || myProfileInfo.id !== currentUser.id) {
+    myProfileInfo = null; // (someone else was logged in here)
+    words.value = "";
+    showArtCards(document.getElementById("settingsArt"), [], true);
+  }
+  try {
+    const [person, art] = await Promise.all([Server.profileOf(currentUser.id), Server.profileArt(currentUser.id).catch(() => [])]);
+    myProfileInfo = { id: currentUser.id, bio: person ? person.bio : "", art: (art || []).filter((a) => safePicture(a.picture)) };
+  } catch (problem) {
+    profileSaysSo(friendlyError(problem));
+    return;
+  }
+  // (update 17 isn't on the server yet: no words or art)
+  words.disabled = myProfileInfo.bio === null;
+  document.getElementById("profileBioSave").disabled = words.disabled;
+  if (document.activeElement !== words) words.value = myProfileInfo.bio || "";
+  words.placeholder = words.disabled ? "Needs the server's update 17 first" : "A few words about you";
+  showProfileBioCount();
+  showArtCards(document.getElementById("settingsArt"), myProfileInfo.art, true);
 }
 
 // Pick one of your own drawings for a place
 async function pickProfileArt(slot) {
-  const list = document.getElementById("profileArtList");
-  const message = document.getElementById("profileMessage");
+  const list = document.getElementById("settingsArtList");
   list.textContent = "Loading your drawings…";
   list.hidden = false;
   let drawings = typeof allDrawings !== "undefined" ? allDrawings : [];
@@ -252,6 +281,7 @@ async function pickProfileArt(slot) {
   const words = document.createElement("b");
   words.textContent = "Pick a drawing to show";
   const cancel = document.createElement("button");
+  cancel.type = "button";
   cancel.textContent = "Cancel";
   cancel.addEventListener("click", () => (list.hidden = true));
   top.append(words, cancel);
@@ -267,6 +297,7 @@ async function pickProfileArt(slot) {
   grid.className = "profileArtChoices";
   for (const d of mine) {
     const choice = document.createElement("button");
+    choice.type = "button";
     choice.className = "profileArtChoice";
     const picture = document.createElement("img");
     picture.src = d.picture;
@@ -276,18 +307,22 @@ async function pickProfileArt(slot) {
     choice.append(picture, name);
     choice.addEventListener("click", async function () {
       for (const b of grid.querySelectorAll("button")) b.disabled = true;
+      const title = String(d.title || "").slice(0, 60);
       try {
         const small = await profileArtPicture(d.picture);
-        await Server.setProfileArt(slot, d.id, String(d.title || "").slice(0, 60), small);
-        profileShowing.art = profileShowing.art.filter((a) => a.slot !== slot);
-        profileShowing.art.push({ slot, drawing_id: d.id, title: String(d.title || "").slice(0, 60), picture: small });
+        await Server.setProfileArt(slot, d.id, title, small);
+        if (!myProfileInfo) myProfileInfo = { id: currentUser.id, bio: "", art: [] };
+        myProfileInfo.art = myProfileInfo.art.filter((a) => a.slot !== slot);
+        myProfileInfo.art.push({ slot, drawing_id: d.id, title, picture: small });
         list.hidden = true;
-        message.textContent = "";
-        showProfileArt(true);
+        profileSaysSo("Added to your best art.");
+        showArtCards(document.getElementById("settingsArt"), myProfileInfo.art, true);
       } catch (problem) {
-        message.textContent = /profile_art/.test(String(problem && problem.message))
-          ? "Best art needs the server's update 17 first (supabase/updates/update-17-profiles.sql)."
-          : friendlyError(problem);
+        profileSaysSo(
+          /profile_art/.test(String(problem && problem.message))
+            ? "Best art needs the server's update 17 first (supabase/updates/update-17-profiles.sql)."
+            : friendlyError(problem),
+        );
         for (const b of grid.querySelectorAll("button")) b.disabled = false;
       }
     });
@@ -314,18 +349,20 @@ async function profileArtPicture(address) {
   }
   throw new Error("That picture is too big to show.");
 }
+
 async function removeProfileArt(slot) {
   try {
     await Server.removeProfileArt(slot);
   } catch (problem) {
-    document.getElementById("profileMessage").textContent = friendlyError(problem);
+    profileSaysSo(friendlyError(problem));
     return;
   }
-  profileShowing.art = profileShowing.art.filter((a) => a.slot !== slot);
-  showProfileArt(true);
+  if (myProfileInfo) myProfileInfo.art = myProfileInfo.art.filter((a) => a.slot !== slot);
+  profileSaysSo("Taken off your profile.");
+  showArtCards(document.getElementById("settingsArt"), myProfileInfo ? myProfileInfo.art : [], true);
 }
 
-// ----- Your words -----
+// Your words
 function showProfileBioCount() {
   const box = document.getElementById("profileBioInput");
   document.getElementById("profileBioCount").textContent = box.value.length + " / " + profileBioMost;
@@ -334,18 +371,25 @@ document.getElementById("profileBioInput").addEventListener("input", showProfile
 document.getElementById("profileBioForm").addEventListener("submit", async function (event) {
   event.preventDefault();
   const box = document.getElementById("profileBioInput");
-  const message = document.getElementById("profileMessage");
   const words = box.value.trim().slice(0, profileBioMost);
   const button = document.getElementById("profileBioSave");
   button.disabled = true;
   try {
     await Server.setBio(words);
-    profileShowing.person.bio = words;
-    message.textContent = "Saved.";
+    if (myProfileInfo) myProfileInfo.bio = words;
+    box.value = words;
+    showProfileBioCount();
+    profileSaysSo(words ? "Saved: that's on your profile now." : "Saved: your profile has no words now.");
   } catch (problem) {
-    message.textContent = /bio/.test(String(problem && problem.message))
-      ? "Your words need the server's update 17 first (supabase/updates/update-17-profiles.sql)."
-      : friendlyError(problem);
+    profileSaysSo(
+      /bio/.test(String(problem && problem.message))
+        ? "Your words need the server's update 17 first (supabase/updates/update-17-profiles.sql)."
+        : friendlyError(problem),
+    );
   }
   button.disabled = false;
+});
+// (the drawing picker closes with the Account window)
+document.getElementById("accountDialog").addEventListener("close", function () {
+  document.getElementById("settingsArtList").hidden = true;
 });

@@ -1375,24 +1375,6 @@ b.profileLink:hover,
   color: var(--sr-muted);
   font-style: italic;
 }
-.profileEdit form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.profileEdit textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--sr-line);
-  border-radius: 12px;
-  font: inherit;
-  resize: vertical;
-}
-.profileEdit button {
-  align-self: flex-end;
-}
 .profileBioCount {
   color: var(--sr-muted);
   font-size: 13px;

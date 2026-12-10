@@ -15,14 +15,21 @@ const pick = (selector, value) => document.querySelector(selector + '[data-value
     // ----- Help tab -----
     $("accountTabHelp").click(); await wait(50);
     check($("accountPaneAccount").hidden && !$("accountPaneHelp").hidden, "Help tab");
-    check($("accountPaneHelp").querySelectorAll(".helpLesson").length === 5 && $("accountPaneHelp").querySelectorAll("details").length === 12 && $("accountPaneHelp").contains($("replayTourButton")), "…the lessons, 'How do I…?', and Show me around");
+    check($("accountPaneHelp").querySelectorAll(".helpLesson").length === 5 && $("accountPaneHelp").querySelectorAll("details").length === 14 && $("accountPaneHelp").contains($("replayTourButton")), "…the lessons, 'How do I…?', and Show me around");
     // ----- Settings tab -----
     $("accountTabSettings").click(); await wait(50);
     const pane = $("accountPaneSettings");
     check(!pane.hidden && /Light or dark/.test(pane.textContent) && /Main colour/.test(pane.textContent) && /Your messages/.test(pane.textContent) && /Text size/.test(pane.textContent) && /Background/.test(pane.textContent), "Settings: light/dark, colours, the chat's text size and background");
     check(pane.querySelectorAll(".settingSwitch").length === 3, "…and switches: message pop-ups, message sound, animations");
     const wide = d.getBoundingClientRect().width;
-    check(wide > 760 && getComputedStyle(pane).display === "grid", "on a computer the window is wider, Settings in two columns");
+    check(wide > 760 && getComputedStyle($("settingsLook")).display === "grid" && getComputedStyle($("settingsProfile")).display === "grid", "on a computer the window is wider, Settings in two columns");
+    // Your profile, at the top of Settings
+    const prof = $("settingsProfile");
+    check(pane.firstElementChild === prof && /Your profile/.test(prof.textContent), "Settings starts with Your profile");
+    check(prof.contains($("accountAvatar")) && prof.contains($("avatarInput")) && prof.contains($("nameForm")) && prof.contains($("profileBioForm")) && prof.contains($("settingsArt")), "…your picture, display name, About you and Best art are all there");
+    check(!$("accountPaneAccount").contains($("nameForm")) && $("accountPaneAccount").contains($("myProfileButton")), "(the Account tab points to it: Edit my profile)");
+    await wait(200);
+    check($("settingsArt").querySelectorAll(".profileArtCard.empty").length === 3 && /160/.test($("profileBioCount").textContent), "3 places for best art, and a letter count for your words");
     for (const tab of ["accountTabAccount", "accountTabHelp", "accountTabSettings"]) {
       $(tab).click(); await wait(50);
       check(Math.abs(d.getBoundingClientRect().width - wide) < 1, "…the same width on every tab (" + tab.replace("accountTab", "") + ")");

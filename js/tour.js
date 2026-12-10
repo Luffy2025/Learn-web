@@ -88,6 +88,8 @@ const helpAnswers = [
   ["Delete several things at once", "With the Cursor, press \"Pick several\", tap each thing, then Delete. In a chat: ⋯ → Select messages."],
   ["Draw with a friend", "Open the drawing, press Share and pick your friend. They get a message (and a notification) to accept: then it opens for them and you draw together live."],
   ["Stop someone's calls ringing", "In your chat with them, open ⋮ → Mute calls (or press the bell button on their call). Their calls don't ring for you on any device; they show in Notifications as missed. ⋮ → Unmute calls undoes it."],
+  ["See someone's profile", "Tap their name or picture: in Friends, at the top of your chat with them, or on their messages in a group. You see a few words about them, when they joined, their best art, and Add friend or Message."],
+  ["Change my profile", "Me (Account) → Settings → Your profile: your picture, display name, a few words about you, and up to 3 of your drawings as your best art. \"See my profile\" shows it the way others see it."],
   ["See missed calls and invites", "Press the bell next to your picture. Missed calls, game invites, drawings shared with you and friend requests stay there for 3 days."],
   ["Get messages and calls when Sunrise is closed", "Account → Notifications → Turn on. On iPhone or iPad, first add Sunrise to your Home Screen (Share → Add to Home Screen) and open it from there."],
   ["Move or hide the call window", "Drag the bar at its top to move it, drag its bottom-right corner to resize it, and press the small button at the top right to shrink it to one line."],
@@ -454,8 +456,12 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-12m";
+const newsVersion = "2026-12-14a";
 const newsItems = [
+  { icon: "user", words: "Profiles: tap anyone's name or picture to see a few words about them, when they joined, their best art, and Add friend or Message. Set up yours in Me → Settings → Your profile." },
+  { icon: "phone", words: "Tap a call message in a chat (like \"Missed voice call\") to call them back." },
+  { icon: "maximize-2", words: "Games go full screen on phones and tablets: the button next to \"Games\"." },
+  { icon: "message-circle", words: "New friends get a private chat straight away, and notifications are on unless you turn them off." },
   { icon: "phone-off", words: "Mute someone's calls (in your chat's ⋮ menu, or the bell button on their call): they don't ring for you on any device, and show in Notifications as missed." },
   { icon: "phone", words: "Calling someone and someone calling you now look the same: a slim bar at the top." },
   { icon: "bell", words: "Notifications: the bell next to your picture keeps missed calls, calls, game invites, drawings shared with you and friend requests for 3 days." },

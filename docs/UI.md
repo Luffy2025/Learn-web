@@ -81,6 +81,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 ### People's names and pictures
 
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
+- Everything you change about your own profile (picture, display name, About you, Best art) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
 
 ### Games
 

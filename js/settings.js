@@ -348,7 +348,8 @@ function setThemeChoice(choice) {
 }
 
 function showSettings() {
-  const pane = document.getElementById("accountPaneSettings");
+  // (only the look and feel part: Your profile above it stays put, profile.js)
+  const pane = document.getElementById("settingsLook");
   if (!pane) return;
   const look = lookNow();
   pane.textContent = "";
@@ -464,7 +465,10 @@ function showAccountTab(name) {
     button.classList.toggle("on", tab === name);
     button.setAttribute("aria-selected", tab === name ? "true" : "false");
   }
-  if (name === "Settings") showSettings();
+  if (name === "Settings") {
+    showSettings();
+    if (typeof showProfileSettings === "function") showProfileSettings(); // (Your profile, profile.js)
+  }
   if (name === "Help" && typeof buildHelp === "function") {
     const body = document.getElementById("accountHelpBody");
     buildHelp(body, () => document.getElementById("accountDialog").close());
