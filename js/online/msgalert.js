@@ -108,26 +108,8 @@ let lastDing = 0;
 function messageDing() {
   if (Date.now() - lastDing < 4000) return;
   lastDing = Date.now();
-  try {
-    const sound = new (window.AudioContext || window.webkitAudioContext)();
-    const now = sound.currentTime;
-    for (const [start, pitch] of [
-      [0, 988],
-      [0.12, 1319],
-    ]) {
-      const tone = sound.createOscillator();
-      const volume = sound.createGain();
-      tone.type = "sine";
-      tone.frequency.value = pitch;
-      volume.gain.setValueAtTime(0.0001, now + start);
-      volume.gain.exponentialRampToValueAtTime(0.06, now + start + 0.02);
-      volume.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.35);
-      tone.connect(volume).connect(sound.destination);
-      tone.start(now + start);
-      tone.stop(now + start + 0.4);
-    }
-    setTimeout(() => sound.close().catch(function () {}), 900);
-  } catch (problem) {
-    // (no sound: the note still shows)
-  }
+  playSunriseNotes([
+    [0, 988, 0.35, 0.06],
+    [0.12, 1319, 0.35, 0.06],
+  ]); // (sound.js)
 }

@@ -51,6 +51,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   icons.js            the icons (loaded first)
   theme.js            dark mode, installing as an app, the shortcuts page
   ask.js              Sunrise's own boxes for typing a name, "are you sure?" and messages
+  sound.js            one sound player for the ding and ringtone (switched on by your first tap)
   settings.js         Account → Settings: your colours, the chat's look, pop-ups, sounds, animations
   tour.js             the tours and lessons, the Help centre, and "What's new"
   sharesite.js        Share Sunrise: the QR code
@@ -263,7 +264,7 @@ Some people tried Sunrise and found the features hard to use, even with the shor
   - **A box, drawn in the sky → a falling block:** a wooden crate falls from where you drew it. It hurts whoever it lands on (12%), then it's a platform for 8 seconds. Drawn too low (near the island), Sunrise says to draw it up in the sky.
   - Anything else: "Couldn't tell what that was" with what to try.
   - **Ink:** you need a full ink bar (top left of the arena) to draw. It fills again in 5 seconds, so nobody can draw all the time. Falling off loses what you hold.
-  - **How it tells shapes apart:** a closed shape is a box if it fills more than 86% of the box round it, a circle if 45–86% (a circle fills about 79%). An open stroke is a line if its ends are nearly as far apart as its length, a zigzag if it has 2 or more sharp turns (over 65°).
+  - **How it tells shapes apart:** a closed shape is a box if it has 3 or more corners (sharp turns of more than about 58°, measured a little apart so rounded hand-drawn corners still count), or if it fills more than 86% of the tightest box round it at any angle (so a tilted square still counts); otherwise a circle if it fills 45–86% (a circle fills about 79%). (Fixed: hand-drawn squares, with round corners or tilted, used to come out as bombs.) Checked with 300 made-up hand-drawn squares (all right) and 300 wobbly circles and ovals (about 299 right). An open stroke is a line if its ends are nearly as far apart as its length, a zigzag if it has 2 or more sharp turns (over 65°).
   - **Live games:** your weapon (and your drawing of it), blocks, bombs and lightning are sent to the others. Like punches, each device only works out what happens to its own stick person.
 - **Which key does what:** the Controls card (it was a bar under the arena) shows the keys (A D move, W jump, S drop, J punch, K kick) and what to draw. At the start of each game, a yellow bubble over your stick person says "J punch · K kick" (on touch screens: the buttons), and while you hold something it says what J does ("J: swing", "J: zap!", "J: throw").
 - **How it works:** each device runs its own stick person and sends where it is about 12 times a second (less when standing still) through the chat's game channel (no database update). When your punch touches someone, their device is told and they fly. 4 players send at most about 48 messages a second, inside the free plan's limit.
@@ -300,6 +301,11 @@ Some people tried Sunrise and found the features hard to use, even with the shor
   - **The screen:** a header card (First to 3 wins, Round N, the clock), the arena with score chips, Practice solo / Invite friends / Play again under it; on the right **Players** (damage, wins, a crown for the leader), **Controls** (W jump, A S D move, J punch, K kick, and what to draw) and **Game status** (3 win dots each).
   - **Smoother stick people:** arms and legs bend at elbows and knees; poses blend (standing, running with a lean, jumping, falling, punching, kicking, swinging a sword, getting hit and tumbling, landing); motion lines, hit sparks and a shadow. They're drawn from what each device sends (so the others look as smooth as you).
   - The islands are faceted pastel rocks (lavender, pink, or dusk blue with stars).
+
+**Fixes: Pass the Picture getting stuck, and sounds on iPhone**
+- **Pass the Picture could get stuck** after handing in (seen in 1-on-1 games): if one message got lost on the internet (someone's drawing, or "move on"), everyone waited for ever. Now, while you're waiting, Sunrise sends your entry again every 4 seconds; whoever is in charge answers a repeat by sending "move on" again (even after the game has ended, so a player who missed the end still gets the album). A late copy still goes in the album. Tested by losing messages on purpose: the old version got stuck, the new one carries on within a few seconds.
+- **Sounds on iPhones and iPads** (`js/sound.js`): they only let a web page make sound after you tap it, and a sound player made later stays silent. Sunrise now has one sound player for all its sounds (the message ding, the call ringtone), switched on by your first tap or key press, and woken again when you come back to Sunrise. The iPhone's silent switch still silences it, like any app.
+- **Notifications on iPhone's lock screen:** a website can't choose how the lock screen shows them, or their sound (Apple decides). What the phone's owner can set: Settings → Notifications → Sunrise → Allow Notifications, Lock Screen, Banners and **Sounds** on; Settings → Notifications → **Display As → List** (so new ones show in full instead of in a pile at the bottom); no Focus / Do Not Disturb / Scheduled Summary for Sunrise; the silent switch off. The screen lights up for a notification unless the phone is face down or in a Focus.
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.
 

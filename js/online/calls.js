@@ -564,36 +564,29 @@ function showCallBox(message) {
   box.appendChild(buttons);
 }
 
-// ----- Ringing sound (made here, so there's no sound file) -----
+// ----- Ringing sound (made here, so there's no sound file; sound.js plays it) -----
 let ringtone = null;
 function startRingtone(incoming) {
   stopRingtone();
-  try {
-    const sound = new (window.AudioContext || window.webkitAudioContext)();
-    const beep = function () {
-      const now = sound.currentTime;
-      for (const [start, pitch] of incoming ? [[0, 880], [0.25, 660]] : [[0, 440]]) {
-        const tone = sound.createOscillator();
-        const volume = sound.createGain();
-        tone.frequency.value = pitch;
-        volume.gain.setValueAtTime(0.0001, now + start);
-        volume.gain.exponentialRampToValueAtTime(incoming ? 0.12 : 0.05, now + start + 0.03);
-        volume.gain.exponentialRampToValueAtTime(0.0001, now + start + (incoming ? 0.22 : 0.8));
-        tone.connect(volume).connect(sound.destination);
-        tone.start(now + start);
-        tone.stop(now + start + 0.9);
-      }
-    };
-    beep();
-    ringtone = { sound, timer: setInterval(beep, incoming ? 1500 : 3000) };
-  } catch (problem) {
-    ringtone = null; // (no sound: the window still shows)
-  }
+  const player = sunriseAudio();
+  if (!player) return; // (no sound: the window still shows)
+  // (one volume knob for the whole ringtone, so stopping is instant)
+  const knob = player.createGain();
+  knob.connect(player.destination);
+  const beep = function () {
+    playSunriseNotes(incoming ? [[0, 880, 0.22, 0.12], [0.25, 660, 0.22, 0.12]] : [[0, 440, 0.8, 0.05]], knob);
+  };
+  beep();
+  ringtone = { knob, timer: setInterval(beep, incoming ? 1500 : 3000) };
 }
 function stopRingtone() {
   if (!ringtone) return;
   clearInterval(ringtone.timer);
-  ringtone.sound.close().catch(function () {});
+  try {
+    ringtone.knob.disconnect();
+  } catch (problem) {
+    // (fine)
+  }
   ringtone = null;
 }
 

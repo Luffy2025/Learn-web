@@ -126,11 +126,19 @@ function passSend(payload) {
   payload.g = pass.game ? pass.game.id : null;
   pass.link.send(payload);
 }
+// Send something for a game that has just ended (p.game is already gone)
+function passSendFor(gameId, payload) {
+  if (!pass || !pass.link) return;
+  pass.link.send({ k: "pass", g: gameId, t: payload.t, r: payload.r, missing: payload.missing });
+}
 function clearPassTimers() {
   if (!pass) return;
   for (const t of pass.timers) {
     if (typeof t === "function") t(); // (a countdown's stop)
-    else clearTimeout(t);
+    else {
+      clearTimeout(t);
+      clearInterval(t);
+    }
   }
   pass.timers = [];
 }
@@ -507,6 +515,15 @@ function beginPassStep(r) {
     showPassWaiting();
     showPassPlayers();
     passCheckStep();
+    // Messages can get lost on the internet: until everyone moves on to
+    // the next step, send yours again every 4 seconds (the others keep just
+    // one copy). The one in charge answers a repeat with "move on" again
+    // (see onPassNews), so nobody gets stuck waiting
+    p.timers.push(
+      setInterval(function () {
+        if (pass === p && p.game && p.step === r) passSend(Object.assign({ again: true }, message));
+      }, 4000),
+    );
   };
   // When the time's up, whatever you have is handed in
   const seconds = kind === "draw" ? passTimes.draw : passTimes.write;
@@ -584,6 +601,7 @@ function passCheckStep(late) {
     if (stillHere && !late) return; // (still waiting)
     missing.push(chain);
   }
+  p.lastNext = { t: "next", r: r + 1, missing, game: p.game.id };
   passSend({ t: "next", r: r + 1, missing });
   goToPassStep(r + 1, missing);
 }
@@ -657,6 +675,7 @@ function showPassAlbum() {
   passSay("Game over! Scroll through to see how each one changed.", "big", "trophy");
   earnBadge("team");
   // Play again (anyone can start the next one)
+  p.endedGame = p.game.id; // (someone who missed the end can still be told)
   p.game = null;
   p.step = -1;
   p.controls.textContent = "";
@@ -686,6 +705,12 @@ function onPassNews(news) {
     return;
   }
   if (!p.game) {
+    // The game that just ended here: someone missed the end and is sending
+    // their entry again. Tell them again (if it was us who moved everyone on)
+    if (news.g && news.g === p.endedGame) {
+      if (news.t === "entry" && news.again && p.lastNext && p.lastNext.game === news.g) passSendFor(news.g, p.lastNext);
+      return;
+    }
     // A game we don't know about (we came in late): watch
     if (news.t === "entry" || news.t === "next") {
       p.controls.textContent = "";
@@ -700,6 +725,13 @@ function onPassNews(news) {
     if (!(r >= 0 && r < p.game.steps && chain >= 0 && chain < p.game.order.length)) return;
     // Only the right person can hand in for a chain
     if (p.game.order[(chain + r) % p.game.order.length] !== String(news.by)) return;
+    // A repeat for a step we've moved on from: they missed "move on". Say it again
+    if (r < p.step) {
+      const key = r + "/" + chain;
+      if (!p.game.entries[key] || p.game.entries[key].missing) p.game.entries[key] = cleanPassEntry(news); // (late, but it goes in the album)
+      if (p.lastNext && p.lastNext.game === p.game.id && p.lastNext.r === p.step) passSend({ t: "next", r: p.lastNext.r, missing: p.lastNext.missing });
+      return;
+    }
     p.game.entries[r + "/" + chain] = cleanPassEntry(news);
     showPassPlayers();
     passCheckStep();

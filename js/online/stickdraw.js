@@ -68,37 +68,79 @@ function whatWasDrawn(points) {
   if (f.length < 40 || size < 30) return "";
   const closed = f.ends < Math.max(30, size * 0.3) && f.length > size * 2.2;
   if (closed) {
-    // How much of its box the shape fills: a circle about 0.79, a box about 1
+    // A box has corners (3 or more sharp turns, even rounded ones drawn by
+    // hand); a circle curves smoothly all the way round
+    const corners = sharpTurns(points, Math.max(5, f.length / 48), 1.02, true);
+    if (corners >= 3) return "box";
+    // How much of its box the shape fills: a circle about 0.79, a box about
+    // 1. (The tightest box at any angle, so a tilted square still fills it)
     let area = 0;
     for (let i = 0; i < points.length; i++) {
       const [x1, y1] = points[i];
       const [x2, y2] = points[(i + 1) % points.length];
       area += x1 * y2 - x2 * y1;
     }
-    const fill = Math.abs(area) / 2 / Math.max(1, f.w * f.h);
+    let tightest = Infinity;
+    for (let angle = 0; angle < 90; angle += 5) {
+      const c = Math.cos((angle * Math.PI) / 180);
+      const sn = Math.sin((angle * Math.PI) / 180);
+      let lowX = Infinity;
+      let lowY = Infinity;
+      let highX = -Infinity;
+      let highY = -Infinity;
+      for (const [x, y] of points) {
+        const rx = x * c - y * sn;
+        const ry = x * sn + y * c;
+        lowX = Math.min(lowX, rx);
+        highX = Math.max(highX, rx);
+        lowY = Math.min(lowY, ry);
+        highY = Math.max(highY, ry);
+      }
+      tightest = Math.min(tightest, (highX - lowX) * (highY - lowY));
+    }
+    const fill = Math.abs(area) / 2 / Math.max(1, tightest);
     if (fill > 0.86) return "box";
     if (fill > 0.45) return "circle";
     return "";
   }
   if (f.ends / f.length > 0.88) return "line";
-  // Sharp turns (more than about 65°, measured over a few points so a
-  // corner counts once): a zigzag has 2 or more
-  const even = evenStrokePoints(points, 10);
+  // A zigzag has 2 or more sharp turns (more than about 65°)
+  if (sharpTurns(points, 10, 1.13, false) >= 2) return "zigzag";
+  return "";
+}
+// How many sharp turns a stroke makes (each corner counts once). Measured
+// between points a little apart, so a wobble isn't a corner. gap: the
+// spacing of the points; limit: how sharp (in radians); round: the stroke
+// is a closed shape (the end joins the start)
+function sharpTurns(points, gap, limit, round) {
+  const even = evenStrokePoints(points, gap);
+  const n = even.length;
   const k = 2;
-  let turns = 0;
-  let lastTurn = -10;
-  for (let i = k; i + k < even.length; i++) {
-    const a = Math.atan2(even[i][1] - even[i - k][1], even[i][0] - even[i - k][0]);
-    const b = Math.atan2(even[i + k][1] - even[i][1], even[i + k][0] - even[i][0]);
+  if (n < k * 2 + 1) return 0;
+  const at = (i) => even[round ? (i + n) % n : i];
+  const corners = [];
+  for (let i = round ? 0 : k; round ? i < n : i + k < n; i++) {
+    const p = at(i - k);
+    const c = at(i);
+    const q = at(i + k);
+    const a = Math.atan2(c[1] - p[1], c[0] - p[0]);
+    const b = Math.atan2(q[1] - c[1], q[0] - c[0]);
     let turn = Math.abs(b - a);
     if (turn > Math.PI) turn = Math.PI * 2 - turn;
-    if (turn > 1.13 && i - lastTurn > k) {
-      turns++;
-      lastTurn = i;
+    if (turn > limit) corners.push({ i, turn });
+  }
+  // Sharp points close together belong to the same corner
+  let count = 0;
+  let last = -100;
+  for (const c of corners) {
+    if (c.i - last > k) {
+      count++;
+      last = c.i;
     }
   }
-  if (turns >= 2) return "zigzag";
-  return "";
+  // (round: a corner where the stroke starts and ends was counted twice)
+  if (round && count > 1 && corners.length && corners[0].i <= k && corners[corners.length - 1].i >= n - 1 - k) count--;
+  return count;
 }
 
 // ----- Drawing on the arena -----
