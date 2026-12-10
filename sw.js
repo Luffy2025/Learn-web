@@ -93,6 +93,8 @@ self.addEventListener("push", function (event) {
       icon: "icons/icon-192.png",
       badge: "icons/icon-192.png",
       tag: "chat-" + chat, // (one per chat)
+      renotify: true, // (a new message beeps and buzzes, even if the chat's last one is still showing)
+      silent: false,
       data: { chat: chat },
     }),
   );
@@ -123,6 +125,7 @@ async function ringForCall(alert, chat) {
     badge: "icons/icon-192.png",
     tag: tag,
     renotify: true, // (rings again each time)
+    silent: false,
     requireInteraction: true, // (stays until you do something)
     vibrate: [700, 300, 700, 300, 700, 300, 700],
     actions: [

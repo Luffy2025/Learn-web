@@ -217,6 +217,12 @@ Some people tried Sunrise and found the features hard to use, even with the shor
 - **"Alex's microphone is paused":** when the other person's voice stops arriving (their phone paused their microphone, like an iPhone when they leave Sunrise), the call window says so, so it doesn't look like the call broke. It goes away by itself when their voice is back.
 - **Limit:** iPhones pause a website's microphone while the screen is locked (only App Store apps can keep it). Pressing the lock button mid-call on an iPhone pauses your voice until you unlock; it then comes back by itself.
 
+**Notifications while you're busy (like watching YouTube)** (`sw.js`, the `send-notifications` function)
+- **Fixed:** only the first message from a chat made a sound. Each chat has one notification that new messages replace, and a replaced notification is silent unless it's told otherwise. So if you didn't clear the first one (like while watching a video), the rest arrived silently. Now every new message beeps and buzzes.
+- Messages (and "Missed call") are sent as **urgent**, like calls, so a phone that's saving battery shows them straight away instead of later.
+- **The phone's own settings still decide**: a video or game mode can hide pop-ups while something plays full screen, and notifications use the **ring/notification volume**, not the media volume YouTube uses. Android: Settings → Apps → Chrome (or Sunrise) → Notifications → the Sunrise site → "Pop on screen" and a sound. iPhone: Settings → Notifications → Sunrise → allow Sounds and Banners; Focus modes can silence it.
+- The function must be deployed again for the "urgent" part (SETUP-ONLINE.md, step 6g, part 1).
+
 **The call window** (`js/online/calls.js`)
 - **Move it:** drag the bar at its top.
 - **Resize it:** drag its bottom-right corner (video calls get a bigger video).

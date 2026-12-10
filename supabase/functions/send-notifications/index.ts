@@ -163,7 +163,7 @@ async function callAlert(db: any, id: number) {
         title: caller?.display_name ?? "Someone",
         body: ring.data?.video ? "Missed video call" : "Missed voice call",
       });
-      return reply("Missed " + (await sendTo(db, [callee], payload, { TTL: 600 })));
+      return reply("Missed " + (await sendTo(db, [callee], payload, { TTL: 600, urgency: "high" })));
     }
     const payload = JSON.stringify({ type: "callStop", call: note.call_id, chat: note.chat_id });
     return reply("Stopped " + (await sendTo(db, [callee], payload, { TTL: 45, urgency: "high" })));
@@ -249,6 +249,7 @@ Deno.serve(async (request) => {
   if (body.length > 120) body = body.slice(0, 117) + "…";
   const payload = JSON.stringify({ title, body, chat: message.chat_id });
 
-  // (a device that's off gets it within an hour, or not at all)
-  return reply("Sent " + (await sendTo(db, people, payload, { TTL: 60 * 60 })));
+  // (a device that's off gets it within an hour, or not at all. "high" =
+  // deliver it now, even when the phone is saving battery)
+  return reply("Sent " + (await sendTo(db, people, payload, { TTL: 60 * 60, urgency: "high" })));
 });
