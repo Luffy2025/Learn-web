@@ -174,6 +174,24 @@ const Server = {
   async savePalettes(palettes) {
     answer(await this.client.rpc("save_palettes", { list: palettes }));
   },
+  // Your display name (what everyone sees; your username stays the same)
+  async setDisplayName(name) {
+    answer(
+      await this.client
+        .from("profiles")
+        .update({ display_name: name })
+        .eq("id", currentUser.id),
+    );
+  },
+  // Your settings (Account -> Settings), kept with your account (update 16).
+  // null = none saved yet
+  async mySettings() {
+    const rows = answer(await this.client.from("user_settings").select("look").eq("user_id", currentUser.id));
+    return rows && rows[0] ? rows[0].look : null;
+  },
+  async saveSettings(look) {
+    answer(await this.client.from("user_settings").upsert({ user_id: currentUser.id, look }, { onConflict: "user_id" }));
+  },
   async setAvatar(avatar) {
     answer(
       await this.client

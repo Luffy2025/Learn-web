@@ -196,6 +196,7 @@ async function afterLogIn() {
   checkBadges(false); // your streak and badges (fun.js)
   setTimeout(uploadDrafts, 1500); // drawings kept on this device while offline (offline.js)
   checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)
+  loadAccountLook(); // your colours and settings, from your account (settings.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome();
@@ -258,8 +259,8 @@ async function logOut() {
 
 // ===== ⚙ Account =====
 function openAccountDialog() {
-  document.getElementById("accountWho").textContent =
-    currentUser.displayName + " (username: " + currentUser.username + ")";
+  showMyName();
+  document.getElementById("displayNameInput").value = currentUser.displayName;
   showEmailNow();
   showDrawingSpace(); // (files.js)
   document.getElementById("newEmail").value = "";
@@ -272,6 +273,51 @@ function openAccountDialog() {
   showAccountTab("Account"); // (settings.js)
   document.getElementById("accountDialog").showModal();
 }
+
+// ----- Display name -----
+// What everyone sees (1 to 30 letters). Your username never changes, so
+// friends can still find you
+function showMyName() {
+  for (const id of ["appsUserName", "chatAppUserName", "gamesAppUserName", "homeUserName"]) {
+    const spot = document.getElementById(id);
+    if (spot) spot.textContent = currentUser.displayName;
+  }
+  document.getElementById("accountWho").textContent = currentUser.displayName + " (username: " + currentUser.username + ")";
+  document.getElementById("nameAbout").textContent = "What everyone sees. Your username (" + currentUser.username + ") stays the same, so friends can still find you.";
+}
+document.getElementById("nameForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  const box = document.getElementById("displayNameInput");
+  const message = document.getElementById("accountMessage");
+  const name = box.value.replace(/\s+/g, " ").trim();
+  if (!name) {
+    message.textContent = "Type a name first.";
+    return;
+  }
+  if (name.length > 30) {
+    message.textContent = "A name can be up to 30 letters.";
+    return;
+  }
+  if (name === currentUser.displayName) {
+    message.textContent = "That's your name already.";
+    return;
+  }
+  const button = document.getElementById("displayNameButton");
+  button.disabled = true;
+  try {
+    await Server.setDisplayName(name);
+    currentUser.displayName = name;
+    if (people[currentUser.id]) people[currentUser.id].display_name = name;
+    box.value = name;
+    showMyName();
+    soon(refreshChats); // (your name in your chats)
+    message.textContent = "Saved. Everyone now sees you as " + name + ".";
+  } catch (problem) {
+    message.textContent = friendlyError(problem);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // ----- Profile picture -----
 function showMyAvatar() {

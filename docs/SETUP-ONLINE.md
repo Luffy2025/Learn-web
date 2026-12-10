@@ -60,6 +60,7 @@ you don't need them, because it already includes them.
 - `supabase/updates/update-13-space.sql`: up to 200 MB of drawings for each person (with a meter on the home page and in Account), and version history keeps the newest 5 plus one from each of the 3 days before (instead of the newest 10). Needs update 12 first.
 - `supabase/updates/update-14-reports-weekly.sql`: **reporting** (a message or a person) and the **weekly challenge** with voting. Reports can only be read by you, in Supabase: **Table Editor → reports** (tick `handled` when you've dealt with one). Weekly challenge pictures are small (under 80 KB each), and only this week's and last week's are kept. Reports are deleted after 3 days.
 - `supabase/updates/update-15-safety.sql`: **automatic safety blocks**. When 5 different people report the same person, they can't send messages, friend requests or calls for 7 days (the second time: until you unblock them). The first account made on Sunrise is the admin: it gets an alert in Sunrise (Account → Safety) and can unblock people there. Needs update 14 first.
+- `supabase/updates/update-16-settings.sql`: **settings follow your account** (Account → Settings is kept with your account, so it's the same on every device). Only you can see or change your own settings.
 
 ## 3. Connect Sunrise to your project
 

@@ -833,6 +833,10 @@ async function refreshChats() {
       ids.push(member.id);
       if (member.id !== currentUser.id && typeof member.online === "boolean")
         onlineNow[member.id] = member.online;
+      // (someone changed their display name: use the new one straight away)
+      const known = people[member.id];
+      if (known && typeof member.display_name === "string" && member.display_name && known.display_name !== member.display_name)
+        people[member.id] = Object.assign({}, known, { display_name: member.display_name });
     }
   await learnPeople(ids);
   // Left the open chat, or it was deleted? Close it

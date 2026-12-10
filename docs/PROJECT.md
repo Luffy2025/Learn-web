@@ -258,9 +258,12 @@ Some people tried Sunrise and found the features hard to use, even with the shor
   - **Your messages:** the colour of the messages you send. It follows the main colour unless you pick one.
   - **Chat text size:** Small, Normal, Large or Extra large.
   - **Chat background:** Plain, Dots, Soft colour, Sunset, Night sky or Paper (each has a dark-mode version).
+  - **Background:** the colour behind everything (9 colours or any colour). It uses a soft version of the colour (and a very dark one in dark mode), so words stay easy to read.
+  - **Font:** Sunrise (Inter), Rounded (Fredoka), Modern (Poppins), Classic (Playfair Display) or My device's. Only Sunrise's own words change; text in drawings keeps its font.
   - **Switches:** message pop-ups, the message sound (calls always ring), and animations (off is calmer).
-  - **Back to how Sunrise started** undoes them all.
-- Changes show straight away and are kept on that device (like dark mode). They're not shared between devices.
+  - **Back to how Sunrise started** undoes them all (light or dark goes back to "Like my device").
+- **Settings follow your account** (update 16): they're kept in your account (the `user_settings` table, which only you can read or change), so they're the same on every device you log in on. Sunrise loads them when you log in, and again when you come back to it after a minute away (in case you changed them on another device). A copy stays on the device, so Sunrise shows your colours straight away, even on the login page. The sun/moon button counts as a setting too. Without update 16 they're just kept on each device.
+- **Display name** (Account tab): what everyone sees, 1 to 30 letters (extra spaces are tidied). The username never changes, so friends can still find you. Friends see the new name the next time their chat list updates (it now takes the newest names from it straight away).
 - **Names must be different in every file:** the first try at this used `applyLook`, which the drawing editor already had (for items). The editor's one silently replaced it, so the colours didn't change. Now it's `applySettingsLook`.
 
 **Sharing:** pressing **Accept** on a shared drawing in the Inbox now opens it straight away.

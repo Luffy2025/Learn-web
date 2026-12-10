@@ -32,6 +32,7 @@ function toggleTheme() {
     // (private browsing: it just won't be remembered)
   }
   showTheme();
+  if (typeof themeChanged === "function") themeChanged(); // (kept with your account: settings.js)
 }
 // The device changed (like at sunset), and you haven't picked: follow it
 if (window.matchMedia)

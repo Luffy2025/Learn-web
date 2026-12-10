@@ -31,6 +31,7 @@ drop policy if exists "chat members add chat files" on storage.objects;
 drop policy if exists "delete chat files" on storage.objects;
 drop policy if exists "drawing editors can listen" on realtime.messages;
 drop policy if exists "drawing editors can send" on realtime.messages;
+drop table if exists user_settings cascade;
 drop table if exists admin_alerts cascade;
 drop table if exists restrictions cascade;
 drop table if exists reports cascade;
@@ -2273,3 +2274,40 @@ begin
 end $$;
 revoke execute on function admin_alerts_seen() from public, anon;
 grant execute on function admin_alerts_seen() to authenticated;
+
+-- =====================================================================
+-- Your settings follow your account
+-- (The same as supabase/updates/update-16-settings.sql)
+-- =====================================================================
+create table if not exists user_settings (
+  user_id uuid primary key default auth.uid() references profiles (id) on delete cascade,
+  look jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(look) = 'object' and octet_length(look::text) < 4000),
+  updated_at timestamptz not null default now()
+);
+alter table user_settings enable row level security;
+drop policy if exists "see your own settings" on user_settings;
+create policy "see your own settings" on user_settings
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "add your own settings" on user_settings;
+create policy "add your own settings" on user_settings
+  for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "change your own settings" on user_settings;
+create policy "change your own settings" on user_settings
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on user_settings from anon;
+revoke delete on user_settings from authenticated;
+grant select, insert, update on user_settings to authenticated;
+
+-- "When" uses the server's clock (not the device's)
+create or replace function tidy_user_settings() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.updated_at = now();
+  return new;
+end $$;
+revoke execute on function tidy_user_settings() from public, anon, authenticated;
+drop trigger if exists user_settings_tidy on user_settings;
+create trigger user_settings_tidy
+  before insert or update on user_settings
+  for each row execute function tidy_user_settings();

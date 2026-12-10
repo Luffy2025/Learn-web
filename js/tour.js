@@ -426,8 +426,10 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-12d";
+const newsVersion = "2026-12-12e";
 const newsItems = [
+  { icon: "user", words: "Change your display name (Account): it's what everyone sees. Your username stays the same." },
+  { icon: "monitor-smartphone", words: "Your settings follow your account: log in on any device and it looks the way you set it. New: the background colour and the font." },
   { icon: "palette", words: "Settings (Account → Settings): pick Sunrise's main colour, your messages' colour, the chat's text size and background, light or dark, and turn message pop-ups, the message sound or animations off. Help has its own tab now." },
   { icon: "phone-incoming", words: "Calls ring on your phone or computer even when Sunrise is closed (with notifications on), with Answer and Decline. A call coming in fills the screen, like a phone." },
   { icon: "maximize-2", words: "The call window: drag it anywhere, resize it from the corner, or shrink it to one small line." },
