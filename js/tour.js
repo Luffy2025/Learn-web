@@ -64,7 +64,7 @@ const tours = {
     { target: "#groupsTab", title: "Groups", words: "Make a group to chat with several friends at once (the + button)." },
     { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat, then type here. Next to it: emoji, photos and videos, and hold the microphone for a voice message." },
     { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call. Turn on notifications (Account) so calls ring even when Sunrise is closed." },
-    { title: "More in each message", words: "Point at a message (or press and hold it on a phone) for ☺+ reactions, and its ⋯ menu: reply, copy, edit, delete, or report. \"Select messages\" deletes several at once." },
+    { title: "More in each message", words: "Press and hold a message (with a finger or the mouse) to react, reply, edit, delete or report it. \"Select messages\" deletes several at once." },
   ],
   games: [
     { target: ".gameCards", title: "Pick a game", words: "Some you play on your own (Speed Sketch, Trace It, Memory Draw, Finish the Drawing), some with friends from one of your chats." },

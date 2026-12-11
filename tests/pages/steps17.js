@@ -78,14 +78,21 @@ const rows = (w) => [...$(w, "chatList").querySelectorAll(".chatRow")];
     ev(A, "toggleEmojiPicker()"); await wait(50);
     check(A.document.querySelector(".emojiHeading").textContent === "Used most", "the ones you use come first");
     ev(A, "closeEmojiPicker()");
-    // ☺+ reaction button
+    // Reacting: hold the message down (no ☺+ button when you point at it)
     await B.eval("openChat")(direct); await wait(300);
-    const add = $(B, "messageList").querySelector(".reactAdd");
-    add.click(); await wait(50);
+    check(!$(B, "messageList").querySelector(".reactAdd"), "no ☺+ button: you react by holding a message");
+    const held = $(B, "messageList").querySelector(".bubble");
+    const at = held.getBoundingClientRect();
+    held.dispatchEvent(new B.PointerEvent("pointerdown", { bubbles: true, clientX: at.left + 10, clientY: at.top + 10, pointerId: 3, pointerType: "mouse", button: 0 }));
+    await wait(200);
+    check(held.classList.contains("holding"), "while you hold it, it shrinks a little");
+    await wait(450);
     const pick = [...B.document.querySelectorAll(".popMenu .reactionPick")].find((b) => b.textContent === "❤️");
+    check(pick && !held.classList.contains("holding"), "held for half a second: the reactions (with a mouse too)");
+    held.dispatchEvent(new B.PointerEvent("pointerup", { bubbles: true, pointerId: 3, pointerType: "mouse" }));
     pick.click(); await wait(400);
     const chip = $(B, "messageList").querySelector(".reactionChip");
-    check(chip && chip.textContent === "❤️ 1" && chip.classList.contains("mineToo"), "☺+ adds a reaction");
+    check(chip && chip.textContent === "❤️ 1" && chip.classList.contains("mineToo"), "picking one adds your reaction");
     // Group, Groups tab, chat search, details panel
     ev(A, "openGroupDialog()");
     fill(A, "groupName", "Art club");

@@ -1528,20 +1528,26 @@ function addHoldMenu(bubble, messageId) {
     }
     openMenuBox.insertBefore(row, openMenuBox.firstChild);
   }
+  // (while you hold it, it shrinks a little, so you know it's working)
+  const letGo = function () {
+    clearTimeout(timer);
+    bubble.classList.remove("holding");
+  };
   bubble.addEventListener("pointerdown", function (event) {
+    if (event.button > 0) return; // (right-click: the contextmenu below)
     startX = event.clientX;
     startY = event.clientY;
     clearTimeout(timer);
-    timer = setTimeout(open, 500); // held for half a second
+    bubble.classList.add("holding");
+    timer = setTimeout(function () {
+      bubble.classList.remove("holding");
+      open();
+    }, 500); // held for half a second
   });
   bubble.addEventListener("pointermove", function (event) {
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 8)
-      clearTimeout(timer); // it's a scroll, not a hold
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 8) letGo(); // it's a scroll, not a hold
   });
-  for (const what of ["pointerup", "pointerleave", "pointercancel"])
-    bubble.addEventListener(what, function () {
-      clearTimeout(timer);
-    });
+  for (const what of ["pointerup", "pointerleave", "pointercancel"]) bubble.addEventListener(what, letGo);
   bubble.addEventListener("contextmenu", function (event) {
     event.preventDefault(); // our menu instead of the browser's
     open();
@@ -2114,44 +2120,8 @@ function showReactions(messageId) {
     });
     row.appendChild(chip);
   }
-  // ☺+ : pick a reaction (it's there all the time when there are some,
-  // otherwise when you point at the message)
-  const add = document.createElement("button");
-  add.className = "reactAdd";
-  add.title = "Add a reaction";
-  add.setAttribute("aria-label", "Add a reaction");
-  add.appendChild(iconElement("smile-plus"));
-  add.addEventListener("click", function (event) {
-    event.stopPropagation();
-    showReactionPicker(add, messageId);
-  });
-  add.addEventListener("pointerdown", function (event) {
-    event.stopPropagation(); // (so it doesn't close the picker and open it again)
-  });
-  row.appendChild(add);
+  // (to add a reaction: hold the message down, addHoldMenu)
   row.classList.toggle("has", list.length > 0);
-}
-// A small row of reactions to pick from
-function showReactionPicker(anchor, messageId) {
-  if (openMenuBox) {
-    closeMenu();
-    return;
-  }
-  showMenu(anchor, []);
-  const row = document.createElement("div");
-  row.className = "reactionPicks";
-  for (const emoji of reactionChoices) {
-    const pick = document.createElement("button");
-    pick.textContent = emoji;
-    pick.title = "React with " + emoji;
-    pick.className = "reactionPick";
-    pick.addEventListener("click", function () {
-      closeMenu();
-      toggleReaction(messageId, emoji);
-    });
-    row.appendChild(pick);
-  }
-  openMenuBox.appendChild(row);
 }
 // Add your reaction, or take it back if it's already there
 async function toggleReaction(messageId, emoji) {

@@ -121,8 +121,7 @@ html[data-theme="dark"] .mine .bubble {
 html[data-theme="dark"] .replyQuote {
   background: rgba(255, 255, 255, 0.07);
 }
-html[data-theme="dark"] .reactionChip,
-html[data-theme="dark"] .reactAdd {
+html[data-theme="dark"] .reactionChip {
   background-color: var(--dark-raised) !important;
 }
 html[data-theme="dark"] .chatRow:hover,

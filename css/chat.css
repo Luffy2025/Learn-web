@@ -397,26 +397,16 @@
   border-color: var(--sr-coral) !important;
   color: var(--sr-deep);
 }
-/* ☺+ : always there when there are reactions, otherwise when you point
-   at the message */
-.reactAdd {
-  display: none;
-  min-height: 0;
-  padding: 2px 7px;
-  border-radius: 999px !important;
-  background: white;
-  color: var(--sr-muted);
+/* Holding a message down (to react, reply…: chat.js addHoldMenu): it
+   shrinks a little while you hold it, so you know it's working */
+.bubble {
+  transition: transform 0.45s ease-out;
 }
-/* (only when you point at the message itself, or at the ☺+ button:
-   padding, not margin, so there's no gap to lose it in on the way down) */
-.reactionRow.has .reactAdd,
-.messageColumn:has(> .bubble:hover) .reactAdd,
-.messageColumn:has(> .reactionRow:hover) .reactAdd {
-  display: inline-flex;
+.bubble.holding {
+  transform: scale(0.96);
 }
-.messageColumn:has(> .bubble:hover) .reactionRow:not(.has),
-.messageColumn:has(> .reactionRow:hover) .reactionRow:not(.has) {
-  padding-top: 4px;
+html.calmMotion .bubble.holding {
+  transform: none;
 }
 .reactionPicks {
   display: flex;
