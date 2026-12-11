@@ -2116,6 +2116,7 @@ function showMirrorGuides() {
 // Set the pen's colour and size from the Home options
 // ===== Brush size =====
 // Thin/Medium/Thick buttons: move the slider to that size
+const mostBrushSize = 100;
 function setBrushSize(size) {
   document.getElementById("brushSize").value = size;
   showBrushSize();
@@ -2126,16 +2127,42 @@ function setBrushSize(size) {
 // change any lines already drawn, or the colour
 function showBrushSize() {
   const size = Number(document.getElementById("brushSize").value);
-  document.getElementById("sizeShow").textContent = size;
+  const typed = document.getElementById("sizeNumber");
+  if (document.activeElement !== typed) typed.value = size; // (not while you're typing in it)
   const dot = document.getElementById("sizePreview");
-  dot.style.width = size + "px";
-  dot.style.height = size + "px";
+  const shown = Math.min(size, 40); // (the box is 44px: bigger sizes show as 40)
+  dot.style.width = shown + "px";
+  dot.style.height = shown + "px";
   for (const button of document.querySelectorAll(".sizePreset")) {
     button.style.fontWeight =
       Number(button.dataset.size) === size ? "bold" : "normal";
   }
 }
 showBrushSize(); // show the starting size (5)
+
+// Type the size (1 to 100): it changes as you type, and a number that's
+// too big or too small becomes the nearest one when you finish
+function brushSizeTyped(finished) {
+  const typed = document.getElementById("sizeNumber");
+  const n = Math.round(Number(typed.value));
+  if (typed.value === "" || !Number.isFinite(n)) {
+    if (finished) typed.value = document.getElementById("brushSize").value; // (empty: back to what it was)
+    return;
+  }
+  const size = Math.max(1, Math.min(mostBrushSize, n));
+  document.getElementById("brushSize").value = size;
+  if (finished) typed.value = size;
+  showBrushSize();
+}
+document.getElementById("sizeNumber").addEventListener("input", () => brushSizeTyped(false));
+document.getElementById("sizeNumber").addEventListener("change", () => brushSizeTyped(true));
+document.getElementById("sizeNumber").addEventListener("keydown", function (event) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    brushSizeTyped(true);
+    this.blur(); // (back to drawing)
+  }
+});
 
 // The Eraser really removes drawing. "destination-out" means
 // "wherever the pen goes, cut the drawing away" so those pixels become

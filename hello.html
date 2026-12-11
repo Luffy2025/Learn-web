@@ -57,21 +57,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Fredoka:wght@400;600&family=Lobster&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/chat.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/login.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/games.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/stick.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/pass.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/home.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/dark.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/nav.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/editor.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/screens.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/responsive.css?v=2026-12-16e" />
-    <link rel="stylesheet" href="css/dialogs.css?v=2026-12-16e" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/studio-theme.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/chat.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/login.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/chat-app.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/games.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/stick.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/pass.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/home.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/dark.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/nav.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/editor.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/screens.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/responsive.css?v=2026-12-17d" />
+    <link rel="stylesheet" href="css/dialogs.css?v=2026-12-17d" />
 
   </head>
   <!-- margin: 0 removes the gap browsers put around the page.
@@ -342,18 +342,21 @@
           </span>
 
           <!-- ===== Brush size =====
-             A slider (1 to 40) plus 3 quick buttons, and a preview dot
+             A box to type the size in (1 to 100), a slider, 3 quick
+             buttons, and a preview dot
              that's exactly as wide as the brush. Only NEW lines use the
              new size, and it never changes the colour -->
           <span style="display: inline-flex; align-items: center; gap: 6px">
-            Size: <span id="sizeShow">5</span>
+            <label for="sizeNumber">Size:</label>
+            <input type="number" id="sizeNumber" class="sizeNumber" min="1" max="100" step="1" value="5" inputmode="numeric" title="Brush size: type a number from 1 to 100" />
             <input
               type="range"
               id="brushSize"
               min="1"
-              max="40"
+              max="100"
               value="5"
               oninput="showBrushSize()"
+              aria-label="Brush size"
             />
 
             <!-- Quick size buttons -->
@@ -375,7 +378,7 @@
               Thick
             </button>
 
-            <!-- The preview dot. The box is 44px so the biggest dot (40) fits -->
+            <!-- The preview dot. The box is 44px: sizes over 40 show as 40 -->
             <span
               title="Brush size preview"
               style="
@@ -474,8 +477,8 @@
               </optgroup>
             </select>
           </label>
-          <label title="Smooths out shaky lines. Higher = smoother (the line follows a little behind)">
-            Smoothing:
+          <label title="Steady lines: smooths out wobbly lines. Higher = steadier (the line follows a little behind). Remembered with your settings">
+            Steady lines:
             <input type="range" id="smoothing" min="0" max="10" value="2" style="width: 80px; vertical-align: middle" oninput="document.getElementById('smoothingShow').textContent = this.value" />
             <span id="smoothingShow">2</span>
           </label>
@@ -1756,6 +1759,14 @@
         <section class="studio-hero"><small>THE CREATIVE STUDIO</small><h2>Every idea starts here.</h2><p>Pick a template, make something new, or keep creating.</p></section>
         <!-- Today's challenge, your drawing streak, your badges (fun.js) -->
         <div id="funBar"></div>
+        <!-- The friends' feed: drawings you and your friends posted (feed.js) -->
+        <section id="feedSection" class="feedSection" aria-labelledby="feedHeading" hidden>
+          <div class="feedTop">
+            <h2 id="feedHeading">From your friends</h2>
+            <button id="feedPostButton" type="button" onclick="openFeedPicker()" title="Post one of your drawings for your friends to see"><i data-icon="send"></i> Post a drawing</button>
+          </div>
+          <div id="feedList" class="feedList"></div>
+        </section>
         <h2>Start something new</h2>
         <!-- The template cards get added in here by the JavaScript -->
         <div
@@ -1766,6 +1777,9 @@
             gap: 14px;
           "
         ></div>
+        <!-- Colouring pages: outlines to fill with the paint bucket (colouring.js) -->
+        <h2 id="colouringHeading">Colouring pages</h2>
+        <div id="colouringList" class="colouringList"></div>
 
         <div
           style="
@@ -1795,6 +1809,10 @@
             <span id="folderTabs" style="display: flex; flex-wrap: wrap; gap: 6px"></span>
             <!-- Pick several drawings, to delete them at once (screens.js) -->
             <button id="pickDrawingsButton" type="button" onclick="startPickingDrawings()" title="Pick several of your drawings, to delete them at once"><i data-icon="circle-check"></i> Select</button>
+            <!-- Save all my drawings, as pictures in one zip file (saveall.js) -->
+            <button id="saveAllButton" type="button" onclick="saveAllDrawings()" title="Save all your drawings as pictures, in one zip file" hidden><i data-icon="download"></i> Save all</button>
+            <!-- Recently deleted: drawings in the bin for 7 days (screens.js) -->
+            <button id="binButton" type="button" onclick="openBin()" title="Drawings you deleted in the last 7 days: bring them back, or delete them for good" hidden><i data-icon="trash-2"></i> Recently deleted <span id="binCount"></span></button>
           </div>
           <!-- While picking: how many, Select all, Delete, Cancel -->
           <div id="drawingPickBar" class="drawingPickBar" hidden>
@@ -2195,6 +2213,58 @@
         <button onclick="closeProfile()">Close</button>
       </div>
     </dialog>
+    <!-- A post in the friends' feed: the drawing, hearts and comments (feed.js) -->
+    <dialog id="feedPostDialog" aria-labelledby="feedPostTitle">
+      <img id="feedPostPicture" class="feedPostPicture" alt="" />
+      <div class="feedPostTop">
+        <span id="feedPostFace"></span>
+        <div class="feedPostWho">
+          <b id="feedPostTitle"></b>
+          <small id="feedPostBy"></small>
+        </div>
+        <button id="feedPostLike" type="button" aria-pressed="false"></button>
+      </div>
+      <div id="feedComments" class="feedComments"></div>
+      <form id="feedCommentForm" class="feedCommentForm" novalidate>
+        <input id="feedCommentInput" class="loginInput" maxlength="200" placeholder="Say something nice…" aria-label="Write a comment" autocomplete="off" />
+        <button id="feedCommentSend" type="submit"><i data-icon="send"></i> Send</button>
+      </form>
+      <p id="feedPostMessage" class="profileMessage" role="status"></p>
+      <div class="feedPostButtons">
+        <button id="feedPostRemove" type="button"><i data-icon="trash-2"></i> Take it down</button>
+        <button id="feedPostReport" type="button"><i data-icon="flag"></i> Report</button>
+        <button id="feedPostClose" type="button">Close</button>
+      </div>
+    </dialog>
+    <!-- Post a drawing to the feed: pick one of yours (feed.js) -->
+    <dialog id="feedPickDialog" aria-labelledby="feedPickTitle">
+      <h3 id="feedPickTitle">Post a drawing</h3>
+      <p class="binWords">Your friends see it on their Home page for 30 days, and can give it a heart and comment.</p>
+      <div id="feedPickList" class="profileArtChoices"></div>
+      <p id="feedPickMessage" class="profileMessage" role="status"></p>
+      <div class="binButtons">
+        <button type="button" onclick="document.getElementById('feedPickDialog').close()">Cancel</button>
+      </div>
+    </dialog>
+    <!-- Save all my drawings: how far it's got (saveall.js) -->
+    <dialog id="saveAllDialog" aria-labelledby="saveAllTitle">
+      <h3 id="saveAllTitle">Saving your drawings</h3>
+      <p id="saveAllProgress" class="binWords" role="status"></p>
+      <div class="binButtons">
+        <button id="saveAllStop" type="button">Stop</button>
+      </div>
+    </dialog>
+    <!-- Recently deleted: bring drawings back, or delete them for good (screens.js) -->
+    <dialog id="binDialog" aria-labelledby="binTitle">
+      <h3 id="binTitle" class="binTitle"><i data-icon="trash-2"></i> Recently deleted</h3>
+      <p class="binWords">Deleted drawings stay here for 7 days, then they're gone for good. Friends you shared them with can't see them while they're here.</p>
+      <div id="binList" class="binList"></div>
+      <p id="binMessage" class="binMessage" role="status"></p>
+      <div class="binButtons">
+        <button id="binEmptyButton" type="button" onclick="emptyBin()">Delete all for good</button>
+        <button id="binCloseButton" type="button" onclick="document.getElementById('binDialog').close()">Close</button>
+      </div>
+    </dialog>
     <!-- A photo from a chat, big (tap it in the chat: chat.js) -->
     <dialog id="chatPhotoDialog" aria-labelledby="chatPhotoFrom">
       <div class="chatPhotoFrame"><img id="chatPhotoBig" alt="Photo" /></div>
@@ -2409,61 +2479,64 @@
     <!-- JavaScript makes the buttons do things -->
     <!-- They run in this order. start.js must be last: it starts the app
          once everything else is loaded -->
-    <script src="js/icons.js?v=2026-12-16e"></script>
-    <script src="js/theme.js?v=2026-12-16e"></script>
-    <script src="js/sound.js?v=2026-12-16e"></script>
-    <script src="js/settings.js?v=2026-12-16e"></script>
-    <script src="js/ask.js?v=2026-12-16e"></script>
-    <script src="js/tips.js?v=2026-12-16e"></script>
-    <script src="js/sharesite.js?v=2026-12-16e"></script>
-    <script src="js/editor/canvas.js?v=2026-12-16e"></script>
-    <script src="js/editor/view.js?v=2026-12-16e"></script>
-    <script src="js/editor/ruler.js?v=2026-12-16e"></script>
-    <script src="js/editor/paper.js?v=2026-12-16e"></script>
-    <script src="js/editor/moretools.js?v=2026-12-16e"></script>
-    <script src="js/editor/undo.js?v=2026-12-16e"></script>
-    <script src="js/editor/perfect.js?v=2026-12-16e"></script>
-    <script src="js/editor/curve.js?v=2026-12-16e"></script>
-    <script src="js/editor/select.js?v=2026-12-16e"></script>
-    <script src="js/editor/textfx.js?v=2026-12-16e"></script>
-    <script src="js/editor/adjust.js?v=2026-12-16e"></script>
-    <script src="js/editor/gif.js?v=2026-12-16e"></script>
-    <script src="js/editor/animate.js?v=2026-12-16e"></script>
-    <script src="js/editor/items.js?v=2026-12-16e"></script>
-    <script src="js/editor/properties.js?v=2026-12-16e"></script>
-    <script src="js/editor/layers.js?v=2026-12-16e"></script>
-    <script src="js/editor/export.js?v=2026-12-16e"></script>
-    <script src="js/editor/photos.js?v=2026-12-16e"></script>
-    <script src="js/editor/enhance.js?v=2026-12-16e"></script>
-    <script src="js/editor/shortcuts.js?v=2026-12-16e"></script>
-    <script src="js/online/server.js?v=2026-12-16e"></script>
-    <script src="js/online/files.js?v=2026-12-16e"></script>
-    <script src="js/online/offline.js?v=2026-12-16e"></script>
-    <script src="js/online/accounts.js?v=2026-12-16e"></script>
-    <script src="js/online/screens.js?v=2026-12-16e"></script>
-    <script src="js/online/chat.js?v=2026-12-16e"></script>
-    <script src="js/online/chatinfo.js?v=2026-12-16e"></script>
-    <script src="js/online/report.js?v=2026-12-16e"></script>
-    <script src="js/online/pickmessages.js?v=2026-12-16e"></script>
-    <script src="js/online/safety.js?v=2026-12-16e"></script>
-    <script src="js/online/calls.js?v=2026-12-16e"></script>
-    <script src="js/online/fun.js?v=2026-12-16e"></script>
-    <script src="js/online/weekly.js?v=2026-12-16e"></script>
-    <script src="js/online/games.js?v=2026-12-16e"></script>
-    <script src="js/online/pass.js?v=2026-12-16e"></script>
-    <script src="js/online/stickman.js?v=2026-12-16e"></script>
-    <script src="js/online/stickdraw.js?v=2026-12-16e"></script>
-    <script src="js/online/invites.js?v=2026-12-16e"></script>
-    <script src="js/online/msgalert.js?v=2026-12-16e"></script>
-    <script src="js/online/notices.js?v=2026-12-16e"></script>
-    <script src="js/online/profile.js?v=2026-12-16e"></script>
-    <script src="js/tour.js?v=2026-12-16e"></script>
-    <script src="js/online/notify.js?v=2026-12-16e"></script>
-    <script src="js/online/sharing.js?v=2026-12-16e"></script>
-    <script src="js/online/live.js?v=2026-12-16e"></script>
-    <script src="js/editor/history.js?v=2026-12-16e"></script>
-    <script src="js/online/old-accounts.js?v=2026-12-16e"></script>
-    <script src="js/editor/templates.js?v=2026-12-16e"></script>
-    <script src="js/start.js?v=2026-12-16e"></script>
+    <script src="js/icons.js?v=2026-12-17d"></script>
+    <script src="js/theme.js?v=2026-12-17d"></script>
+    <script src="js/sound.js?v=2026-12-17d"></script>
+    <script src="js/settings.js?v=2026-12-17d"></script>
+    <script src="js/ask.js?v=2026-12-17d"></script>
+    <script src="js/tips.js?v=2026-12-17d"></script>
+    <script src="js/sharesite.js?v=2026-12-17d"></script>
+    <script src="js/editor/canvas.js?v=2026-12-17d"></script>
+    <script src="js/editor/view.js?v=2026-12-17d"></script>
+    <script src="js/editor/ruler.js?v=2026-12-17d"></script>
+    <script src="js/editor/paper.js?v=2026-12-17d"></script>
+    <script src="js/editor/moretools.js?v=2026-12-17d"></script>
+    <script src="js/editor/undo.js?v=2026-12-17d"></script>
+    <script src="js/editor/perfect.js?v=2026-12-17d"></script>
+    <script src="js/editor/curve.js?v=2026-12-17d"></script>
+    <script src="js/editor/select.js?v=2026-12-17d"></script>
+    <script src="js/editor/textfx.js?v=2026-12-17d"></script>
+    <script src="js/editor/adjust.js?v=2026-12-17d"></script>
+    <script src="js/editor/gif.js?v=2026-12-17d"></script>
+    <script src="js/editor/animate.js?v=2026-12-17d"></script>
+    <script src="js/editor/items.js?v=2026-12-17d"></script>
+    <script src="js/editor/properties.js?v=2026-12-17d"></script>
+    <script src="js/editor/layers.js?v=2026-12-17d"></script>
+    <script src="js/editor/export.js?v=2026-12-17d"></script>
+    <script src="js/editor/photos.js?v=2026-12-17d"></script>
+    <script src="js/editor/enhance.js?v=2026-12-17d"></script>
+    <script src="js/editor/shortcuts.js?v=2026-12-17d"></script>
+    <script src="js/online/server.js?v=2026-12-17d"></script>
+    <script src="js/online/files.js?v=2026-12-17d"></script>
+    <script src="js/online/offline.js?v=2026-12-17d"></script>
+    <script src="js/online/accounts.js?v=2026-12-17d"></script>
+    <script src="js/online/screens.js?v=2026-12-17d"></script>
+    <script src="js/online/chat.js?v=2026-12-17d"></script>
+    <script src="js/online/chatinfo.js?v=2026-12-17d"></script>
+    <script src="js/online/report.js?v=2026-12-17d"></script>
+    <script src="js/online/pickmessages.js?v=2026-12-17d"></script>
+    <script src="js/online/safety.js?v=2026-12-17d"></script>
+    <script src="js/online/calls.js?v=2026-12-17d"></script>
+    <script src="js/online/fun.js?v=2026-12-17d"></script>
+    <script src="js/online/weekly.js?v=2026-12-17d"></script>
+    <script src="js/online/games.js?v=2026-12-17d"></script>
+    <script src="js/online/pass.js?v=2026-12-17d"></script>
+    <script src="js/online/stickman.js?v=2026-12-17d"></script>
+    <script src="js/online/stickdraw.js?v=2026-12-17d"></script>
+    <script src="js/online/invites.js?v=2026-12-17d"></script>
+    <script src="js/online/msgalert.js?v=2026-12-17d"></script>
+    <script src="js/online/notices.js?v=2026-12-17d"></script>
+    <script src="js/online/profile.js?v=2026-12-17d"></script>
+    <script src="js/online/feed.js?v=2026-12-17d"></script>
+    <script src="js/online/saveall.js?v=2026-12-17d"></script>
+    <script src="js/tour.js?v=2026-12-17d"></script>
+    <script src="js/online/notify.js?v=2026-12-17d"></script>
+    <script src="js/online/sharing.js?v=2026-12-17d"></script>
+    <script src="js/online/live.js?v=2026-12-17d"></script>
+    <script src="js/editor/history.js?v=2026-12-17d"></script>
+    <script src="js/online/old-accounts.js?v=2026-12-17d"></script>
+    <script src="js/editor/templates.js?v=2026-12-17d"></script>
+    <script src="js/editor/colouring.js?v=2026-12-17d"></script>
+    <script src="js/start.js?v=2026-12-17d"></script>
   </body>
 </html>

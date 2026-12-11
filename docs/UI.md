@@ -29,6 +29,7 @@ The short version:
 
 - In CSS: `@media (max-width: 599px)`, `(min-width: 600px) and (max-width: 1023px)`, `(min-width: 1024px)`, and `(max-width: 1023px)` for "phones and tablets". **Don't add other widths.** (There used to be 13 different ones.) The only extra one: the Home page's chat panel shows from 1280px (it needs the room).
 - In JavaScript: `window.matchMedia("(max-width: 599px)").matches`, with the same numbers.
+- **Phones on their side** are wide and short (about 740 to 930 wide, 360 to 430 tall), so they get the tablet layout. The one extra rule for them is a height: `(max-height: 560px)` (with the tablet widths, or `(orientation: landscape)`). Use it only to make things fit a short screen: the menu strip gets smaller and scrolls (`nav.css`), the editor's options bar is one row that slides sideways (`editor.css`), and full screen games put their tools beside the board, not under it (`games.css`). The app turns either way (`"orientation": "any"` in the manifest).
 - `(pointer: coarse)` means a touch screen (any size). Use it for touch things (like the 16px text boxes), not for layout.
 - Some older code still uses 700px for phones. Leave it, but don't copy it.
 
@@ -87,6 +88,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 ### People's names and pictures
 
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
+- The Home page, top to bottom: the hero, today's challenge (with streaks with friends), **From your friends** (the feed, a row that scrolls sideways), Start something new, **Colouring pages**, My drawings (with Select and Recently deleted).
 - Everything you change about your own profile (picture, display name, status, About you, colour, Best art, who can see it and add you, showing when you're online) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
 - A ⋮ menu (`dotsButton` / `showMenu`, chat.js) works inside a window too: it goes inside the window, in front of it. Anything else that pops up from inside a window has to do the same, or it can't be tapped (everything outside an open window is switched off).
 

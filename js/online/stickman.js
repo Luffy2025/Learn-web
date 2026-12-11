@@ -1233,6 +1233,7 @@ function endStickGame(s, winners) {
     list.appendChild(row);
   }
   card.append(cup, title, list);
+  if (!s.practice) card.appendChild(rematchButton("stickStart")); // (games.js)
   s.cover.textContent = "";
   s.cover.appendChild(card);
   s.cover.style.display = "flex";

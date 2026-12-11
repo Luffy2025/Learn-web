@@ -103,8 +103,12 @@ async function guessIt(w, words) { $(w, "guessInput").value = words; $(w, "guess
     await guessIt(D, word2);
     check(await until(() => /Game over/.test($(A, "guessWord").textContent) && /Game over/.test($(B, "guessWord").textContent), 8000), "after everyone has drawn: Game over");
     check(/Game over/.test(feed(A)) && $(A, "guessStart") && /Play again/.test($(A, "guessStart").textContent), "the winner and Play again");
-    // A new game: the drawer leaves in the middle
-    $(A, "guessStart").click();
+    const rematch = B.document.querySelector(".guessWinners .rematchButton");
+    check(rematch && rematch.offsetWidth > 0 && A.document.querySelector(".guessWinners .rematchButton"), "the winner card has Rematch (for everyone)");
+    check((S.gameLog || []).filter((g) => g.game === "guess").length === 2, "the game is counted for both players (profiles and the leaderboard)");
+    // A new game, with Rematch: the drawer leaves in the middle
+    rematch.click();
+    check(await until(() => A.eval("Boolean(guess && guess.game)")), "Rematch: a new game starts for everyone");
     await until(() => B.eval("guess && guess.turn && guess.turn.drawer"));
     const d2 = ev(A, "guess.turn.drawer") === ev(A, "currentUser.id") ? A : B;
     const g2 = d2 === A ? B : A;

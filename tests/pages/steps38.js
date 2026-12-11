@@ -11,7 +11,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     const sizes = { small: 440, medium: 620, large: 900 };
     const want = {
       clearDialog: "small", deleteDrawingDialog: "small", moveDialog: "small", groupDialog: "small", sendChatDialog: "small", adjustDialog: "small", shareDialog: "small", shareSiteDialog: "small",
-      exportDialog: "medium", sizeDialog: "medium", historyDialog: "medium", newsDialog: "medium", badgeDialog: "medium", shortcutDialog: "medium", paletteDialog: "medium", profileDialog: "medium", artViewDialog: "medium", chatPhotoDialog: "large",
+      exportDialog: "medium", sizeDialog: "medium", historyDialog: "medium", newsDialog: "medium", badgeDialog: "medium", shortcutDialog: "medium", paletteDialog: "medium", profileDialog: "medium", artViewDialog: "medium", saveAllDialog: "small", binDialog: "medium", feedPostDialog: "medium", feedPickDialog: "medium", chatPhotoDialog: "large",
       accountDialog: "large", helpDialog: "large", timelapseDialog: "large", photoDialog: "large",
     };
     const wrong = [];

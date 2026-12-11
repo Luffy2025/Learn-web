@@ -20,6 +20,10 @@ const lookDefaults = {
   font: "sunrise", // the font for Sunrise's words (not your drawings')
   mutedCalls: [], // people whose calls don't ring for you (their ids)
   tours: [], // the tours you've seen (tour.js), so each shows once on your account
+  quiet: false, // quiet hours: no sounds or buzzing for messages and calls
+  quietFrom: "21:00", // (from this time…
+  quietTo: "07:00", // …to this one, on this device's clock)
+  steady: 2, // steady lines in the drawing editor: 0 (off) to 10 (canvas.js)
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -78,6 +82,11 @@ function cleanLook(raw) {
   if (Array.isArray(raw.mutedCalls))
     look.mutedCalls = raw.mutedCalls.filter((id) => typeof id === "string" && /^[0-9a-f-]{8,40}$/i.test(id)).slice(0, 100);
   if (Array.isArray(raw.tours)) look.tours = [...new Set(raw.tours.filter((n) => typeof n === "string" && /^[a-z]{2,20}$/.test(n)))].slice(0, 30);
+  const time = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  if (typeof raw.quiet === "boolean") look.quiet = raw.quiet;
+  if (time(raw.quietFrom)) look.quietFrom = raw.quietFrom;
+  if (time(raw.quietTo)) look.quietTo = raw.quietTo;
+  if (Number.isInteger(raw.steady) && raw.steady >= 0 && raw.steady <= 10) look.steady = raw.steady;
   return look;
 }
 function lookNow() {
@@ -105,7 +114,66 @@ function saveLook(look, fromAccount) {
   }
   if (typeof showTheme === "function") showTheme();
   applySettingsLook(look);
+  shareQuietHours(look);
   if (!fromAccount) sendLookSoon();
+}
+
+// ----- Quiet hours -----
+// Between two times (like 21:00 to 07:00) messages and calls don't make a
+// sound or buzz: alerts still come, quietly, and calls don't ring (you'll
+// see them as missed). On this device's clock.
+function minutesOf(time) {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+// A time someone typed: "21:30", "9:30 pm", "9pm", "930", "9.30", "9"
+// → "21:30" (or null if it isn't a time)
+function readTypedTime(text) {
+  const t = String(text || "").trim().toLowerCase().replace(/\s+/g, "").replace(".", ":");
+  const m = t.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm|a|p)?$/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    if (m[3][0] === "p" && h !== 12) h += 12;
+    if (m[3][0] === "a" && h === 12) h = 0;
+  }
+  if (h > 23 || min > 59) return null;
+  return String(h).padStart(2, "0") + ":" + String(min).padStart(2, "0");
+}
+// Does this device show times as "9:30 pm" (12 hours) or "21:30"?
+const quietTwelveHours = (function () {
+  try {
+    return Boolean(new Intl.DateTimeFormat([], { hour: "numeric" }).resolvedOptions().hour12);
+  } catch (problem) {
+    return false;
+  }
+})();
+function showQuietTime(time) {
+  if (!quietTwelveHours) return time;
+  const [h, m] = time.split(":").map(Number);
+  return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm");
+}
+function inQuietHours(look, when) {
+  look = look || lookNow();
+  if (!look.quiet) return false;
+  const d = when || new Date();
+  const now = d.getHours() * 60 + d.getMinutes();
+  const from = minutesOf(look.quietFrom);
+  const to = minutesOf(look.quietTo);
+  if (from === to) return true; // (all day)
+  return from < to ? now >= from && now < to : now >= from || now < to; // (past midnight)
+}
+// The alerts come through the offline helper (sw.js), even when Sunrise
+// is closed: it reads the quiet hours from a little saved note
+function shareQuietHours(look) {
+  if (!("caches" in window)) return;
+  const note = JSON.stringify({ on: Boolean(look.quiet), from: look.quietFrom, to: look.quietTo });
+  caches
+    .open("sunrise-quiet")
+    .then((cache) => cache.put("quiet-hours", new Response(note, { headers: { "Content-Type": "application/json" } })))
+    .catch(() => {}); // (no offline helper here: alerts just aren't quiet)
 }
 
 // ----- With your account -----
@@ -193,9 +261,10 @@ function changeLook(name, value) {
   showSettings();
 }
 function resetLook() {
-  // (only how it looks: the tours you've seen and muted calls stay)
+  // (only how it looks: the tours you've seen, muted calls, quiet hours and
+  // steady lines stay)
   const now = lookNow();
-  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls }));
+  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls, quiet: now.quiet, quietFrom: now.quietFrom, quietTo: now.quietTo, steady: now.steady }));
   showSettings();
 }
 
@@ -222,7 +291,23 @@ function colourHsl(hex) {
 }
 
 // Put the settings on the page (a <style> of their own, after the others)
+// Steady lines (the drawing editor's Tools row): remembered with your
+// settings, so it's the same next time and on every device
+function showSteadyLines(look) {
+  const slider = document.getElementById("smoothing");
+  if (!slider) return;
+  slider.value = String(look.steady);
+  const shown = document.getElementById("smoothingShow");
+  if (shown) shown.textContent = String(look.steady);
+}
+if (document.getElementById("smoothing"))
+  document.getElementById("smoothing").addEventListener("change", function () {
+    const look = lookNow();
+    look.steady = Number(this.value);
+    saveLook(look);
+  });
 function applySettingsLook(look) {
+  showSteadyLines(look);
   let style = document.getElementById("userLook");
   if (!style) {
     style = document.createElement("style");
@@ -472,7 +557,7 @@ function showSettings() {
   pane.appendChild(feel);
   for (const [name, title, about, on, flip] of [
     ["popups", "Message pop-ups", "A note at the top when a message comes in while you're somewhere else in Sunrise.", look.popups, () => changeLook("popups", !look.popups)],
-    ["sounds", "Message sound", "A soft ding with the note. (Calls always ring.)", look.sounds, () => changeLook("sounds", !look.sounds)],
+    ["sounds", "Message sound", "A soft ding with the note. (Calls ring too, except in quiet hours.)", look.sounds, () => changeLook("sounds", !look.sounds)],
     ["motion", "Animations", "Things sliding and popping. Off is calmer, and easier on some eyes.", look.motion !== "calm", () => changeLook("motion", look.motion === "calm" ? "on" : "calm")],
   ]) {
     row = settingRow(title, about);
@@ -481,6 +566,92 @@ function showSettings() {
     sw.id = "setting-" + name;
     row.appendChild(sw);
     pane.appendChild(row);
+  }
+
+  // Quiet hours: on or off, and from / to
+  row = settingRow("Quiet hours", "No sounds or buzzing for messages and calls at night. Alerts still come, quietly, and calls show as missed.");
+  row.classList.add("switchRow", "quietRow");
+  const quietSwitch = toggleSwitch(look.quiet, () => changeLook("quiet", !look.quiet), "Quiet hours");
+  quietSwitch.id = "setting-quiet";
+  row.appendChild(quietSwitch);
+  pane.appendChild(row);
+  if (look.quiet) {
+    const times = document.createElement("div");
+    times.className = "settingRow quietTimes";
+    const timeHint = document.createElement("small");
+    timeHint.id = "quietTimeHint";
+    timeHint.className = "quietTimeHint";
+    for (const [name, words] of [
+      ["quietFrom", "From"],
+      ["quietTo", "To"],
+    ]) {
+      // Type it ("9:30 pm", "21:30", "930"), or press the clock to scroll to it
+      const label = document.createElement("label");
+      label.className = "quietTime";
+      const typed = document.createElement("input");
+      typed.type = "text";
+      typed.id = "setting-" + name;
+      typed.value = showQuietTime(look[name]);
+      typed.autocomplete = "off";
+      typed.placeholder = quietTwelveHours ? "9:00 pm" : "21:00";
+      typed.setAttribute("aria-label", words + " (type a time)");
+      const save = function () {
+        const time = readTypedTime(typed.value);
+        if (!time) {
+          timeHint.textContent = "Type a time like " + (quietTwelveHours ? "9:30 pm" : "21:30") + ", or press the clock to pick one.";
+          typed.focus();
+          return;
+        }
+        if (time !== lookNow()[name]) changeLook(name, time);
+        else typed.value = showQuietTime(time);
+      };
+      typed.addEventListener("change", save);
+      typed.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          save();
+        }
+      });
+      // The clock: the phone's (or browser's) own time picker, the scrolling one
+      const clock = document.createElement("span");
+      clock.className = "quietClock";
+      clock.title = "Pick the time";
+      clock.appendChild(iconElement("clock"));
+      const picker = document.createElement("input");
+      picker.type = "time";
+      picker.id = "setting-" + name + "-picker";
+      picker.value = look[name];
+      picker.setAttribute("aria-label", words + " (pick a time)");
+      picker.addEventListener("click", function () {
+        try {
+          if (picker.showPicker) picker.showPicker();
+        } catch (problem) {
+          // (it opens by itself here)
+        }
+      });
+      picker.addEventListener("change", function () {
+        if (/^([01]\d|2[0-3]):[0-5]\d$/.test(picker.value)) changeLook(name, picker.value);
+      });
+      clock.appendChild(picker);
+      label.append(document.createTextNode(words + " "), typed, clock);
+      times.appendChild(label);
+    }
+    times.appendChild(timeHint);
+    // (the times are in your own time zone: the device's clock, which
+    // follows where you are, even when you travel)
+    const zone = document.createElement("small");
+    zone.id = "quietZone";
+    let zoneName = "";
+    try {
+      zoneName = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch (problem) {
+      // (an old browser: just "this device's clock")
+    }
+    zone.textContent =
+      (zoneName ? "Your time zone: " + zoneName.replace(/_/g, " ") + " (this device's clock)." : "On this device's clock.") +
+      (inQuietHours(look) ? " Quiet hours are on now." : "");
+    times.appendChild(zone);
+    pane.appendChild(times);
   }
 
   const reset = document.createElement("button");

@@ -188,6 +188,58 @@ function showBadgeToast(badge) {
 }
 
 // ===== On the Draw home page: today's challenge, streak, badges =====
+// ----- Challenge streaks with friends (update 19) -----
+// Days in a row you and a friend both drew the daily challenge, on the
+// challenge card: "With friends: Alex 4, Sam 2". And a nudge when a friend
+// has drawn today's and you haven't yet
+let friendStreaks = []; // [{ id, streak, last_both, their_last }]
+async function loadFriendStreaks() {
+  if (!currentUser || !Server.friendChallengeStreaks) return;
+  try {
+    friendStreaks = await Server.friendChallengeStreaks();
+  } catch (problem) {
+    friendStreaks = []; // (no update 19 yet)
+    return;
+  }
+  await learnPeople(friendStreaks.map((f) => f.id));
+  showFunBar();
+}
+function showFriendStreaks(card, doneToday) {
+  const going = friendStreaks.filter((f) => f.streak > 0).sort((a, b) => b.streak - a.streak);
+  // (friends who drew it today, where you are: their day is today or later)
+  const today = dayKey();
+  const drewToday = friendStreaks.filter((f) => f.their_last && String(f.their_last) >= today);
+  if (!going.length && !(drewToday.length && !doneToday)) return;
+  const row = document.createElement("div");
+  row.className = "friendStreaks";
+  row.id = "friendStreaks";
+  if (going.length) {
+    const label = document.createElement("small");
+    label.textContent = "With friends:";
+    row.appendChild(label);
+    for (const f of going.slice(0, 4)) {
+      const chip = document.createElement("span");
+      chip.className = "friendStreak";
+      chip.title = "You and " + nameOf(f.id) + " drew the challenge " + f.streak + (f.streak === 1 ? " day" : " days in a row");
+      const n = document.createElement("b");
+      n.textContent = String(f.streak);
+      const name = document.createElement("span");
+      name.textContent = nameOf(f.id);
+      chip.append(avatarElement(f.id, 26), name, iconElement("flame"), n);
+      row.appendChild(chip);
+    }
+  }
+  if (drewToday.length && !doneToday) {
+    const nudge = document.createElement("small");
+    nudge.className = "friendStreakNudge";
+    nudge.textContent =
+      (drewToday.length === 1 ? nameOf(drewToday[0].id) : nameOf(drewToday[0].id) + " and " + (drewToday.length - 1) + (drewToday.length === 2 ? " other" : " others")) +
+      " drew today's challenge. Your turn!";
+    row.appendChild(nudge);
+  }
+  card.appendChild(row);
+}
+
 function showFunBar() {
   const bar = document.getElementById("funBar");
   if (!bar) return;
@@ -205,6 +257,7 @@ function showFunBar() {
   setIconLabel(go, doneToday ? "check" : "pencil", doneToday ? "Done! Draw another" : "Start drawing");
   go.addEventListener("click", startChallenge);
   card.append(label, what, go);
+  showFriendStreaks(card, doneToday);
   bar.appendChild(card);
   if (!funWorks) return; // (no streaks or badges until the server has update 10)
   // Streak

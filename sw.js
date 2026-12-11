@@ -129,17 +129,42 @@ self.addEventListener("push", function (event) {
     return;
   }
   event.waitUntil(
-    self.registration.showNotification(String(alert.title || "Sunrise"), {
-      body: String(alert.body || "New message"),
-      icon: "icons/icon-192.png",
-      badge: "icons/icon-192.png",
-      tag: "chat-" + chat, // (one per chat)
-      renotify: true, // (a new message beeps and buzzes, even if the chat's last one is still showing)
-      silent: false,
-      data: { chat: chat },
+    quietNow().then(function (quiet) {
+      return self.registration.showNotification(String(alert.title || "Sunrise"), {
+        body: String(alert.body || "New message"),
+        icon: "icons/icon-192.png",
+        badge: "icons/icon-192.png",
+        tag: "chat-" + chat, // (one per chat)
+        renotify: !quiet, // (a new message beeps and buzzes, even if the chat's last one is still showing)
+        silent: quiet, // (quiet hours: it comes, without a sound or buzz)
+        data: { chat: chat },
+      });
     }),
   );
 });
+
+// ----- Quiet hours (Settings → Feel, settings.js) -----
+// The page keeps a little note: { on, from: "21:00", to: "07:00" }.
+// In those hours (this device's clock) alerts come without a sound or
+// buzz, and calls don't ring
+async function quietNow() {
+  try {
+    const cache = await caches.open("sunrise-quiet");
+    const saved = await cache.match("quiet-hours");
+    if (!saved) return false;
+    const note = await saved.json();
+    if (!note || !note.on || !/^\d\d:\d\d$/.test(note.from) || !/^\d\d:\d\d$/.test(note.to)) return false;
+    const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const d = new Date();
+    const now = d.getHours() * 60 + d.getMinutes();
+    const from = minutes(note.from);
+    const to = minutes(note.to);
+    if (from === to) return true;
+    return from < to ? now >= from && now < to : now >= from || now < to;
+  } catch (problem) {
+    return false;
+  }
+}
 
 // ----- Calls -----
 // A friend is calling: a notification with Answer and Decline that rings
@@ -160,6 +185,7 @@ async function ringForCall(alert, chat) {
   // iPads insist that every alert shows something, or they switch
   // Sunrise's alerts off: so there it always shows)
   if (!apple && (await sunriseInFront())) return;
+  const quiet = await quietNow();
   const id = alert.call;
   const tag = "call-" + id;
   const title = String(alert.title || "Sunrise call");
@@ -168,10 +194,10 @@ async function ringForCall(alert, chat) {
     icon: "icons/icon-192.png",
     badge: "icons/icon-192.png",
     tag: tag,
-    renotify: true, // (rings again each time)
-    silent: false,
+    renotify: !quiet, // (rings again each time)
+    silent: quiet, // (quiet hours: it shows, but doesn't ring)
     requireInteraction: true, // (stays until you do something)
-    vibrate: [700, 300, 700, 300, 700, 300, 700],
+    vibrate: quiet ? [] : [700, 300, 700, 300, 700, 300, 700],
     actions: [
       { action: "answer", title: alert.video ? "Answer (video)" : "Answer" },
       { action: "decline", title: "Decline" },
@@ -180,7 +206,7 @@ async function ringForCall(alert, chat) {
   };
   ringing.set(id, true);
   await self.registration.showNotification(title, options);
-  if (apple) return; // (iPhone and iPad ring once: they don't allow more)
+  if (apple || quiet) return; // (iPhone and iPad ring once: they don't allow more. Quiet hours: no ringing again)
   // Ring again every 4 seconds, for up to 40 seconds
   const until = Date.now() + 40000;
   while (Date.now() < until) {

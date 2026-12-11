@@ -104,8 +104,49 @@ Object.assign(Server, {
     if (liked) S.likes.push({ drawing_id: drawing, liker: ME.id });
     return S.likes.filter((l) => l.drawing_id === drawing).length;
   },
+  // ----- Update 19: the friends' feed, leaderboard, streaks with friends -----
+  async friendFeed() {
+    needAuth();
+    S.posts = S.posts || []; S.postLikes = S.postLikes || []; S.postComments = S.postComments || [];
+    const sees = (p) => p.author === ME.id || (friendsWith(ME.id, p.author) && !S.blocks.some((b) => (b.blocker === ME.id && b.blocked === p.author) || (b.blocker === p.author && b.blocked === ME.id)));
+    return clone(S.posts.filter(sees).sort((a, b) => b.id - a.id).map((p) => Object.assign({}, p, { likes: S.postLikes.filter((l) => l.post === p.id).length, liked: S.postLikes.some((l) => l.post === p.id && l.liker === ME.id), comments: S.postComments.filter((c) => c.post === p.id).length })));
+  },
+  async postToFeed(title, picture) {
+    needAuth(); S.posts = S.posts || [];
+    if (!String(picture).startsWith("data:image/")) throw new Error("new row violates check constraint");
+    if (S.posts.filter((p) => p.author === ME.id).length >= 5) throw new Error('new row violates row-level security policy for table "feed_posts"');
+    S.posts.push({ id: ++S.n, author: ME.id, title, picture, created_at: new Date().toISOString() });
+  },
+  async deletePost(id) { needAuth(); S.posts = (S.posts || []).filter((p) => !(p.id === id && p.author === ME.id)); },
+  async likePost(id, liked) {
+    needAuth(); S.postLikes = (S.postLikes || []).filter((l) => !(l.post === id && l.liker === ME.id));
+    if (!(await Server.friendFeed()).some((p) => p.id === id)) throw new Error("That post isn't there any more.");
+    if (liked) S.postLikes.push({ post: id, liker: ME.id });
+    return S.postLikes.filter((l) => l.post === id).length;
+  },
+  async postComments(id) { needAuth(); if (!(await Server.friendFeed()).some((p) => p.id === id)) return []; return clone((S.postComments || []).filter((c) => c.post === id)); },
+  async addPostComment(id, body) {
+    needAuth(); S.postComments = S.postComments || [];
+    if (!(await Server.friendFeed()).some((p) => p.id === id) || !body || body.length > 200) throw new Error('new row violates row-level security policy for table "feed_comments"');
+    S.postComments.push({ id: ++S.n, post: id, author: ME.id, body, created_at: new Date().toISOString() });
+  },
+  async deletePostComment(id) {
+    needAuth();
+    const c = (S.postComments || []).find((x) => x.id === id); if (!c) return;
+    const post = (S.posts || []).find((p) => p.id === c.post);
+    if (c.author === ME.id || (post && post.author === ME.id)) S.postComments = S.postComments.filter((x) => x.id !== id);
+  },
+  async friendLeaderboard() {
+    needAuth();
+    const people = [ME.id].concat(S.users.filter((u) => friendsWith(ME.id, u.id)).map((u) => u.id));
+    const games = S.gameLog || [];
+    return clone(people.map((id) => ({ id, wins: games.filter((g) => g.user === id && g.won).length, played: games.filter((g) => g.user === id).length })).sort((a, b) => b.wins - a.wins || b.played - a.played));
+  },
+  async friendChallengeStreaks() { needAuth(); return clone((S.streaks || []).filter((r) => r.me === ME.id && friendsWith(ME.id, r.id)).map(({ id, streak, last_both, their_last }) => ({ id, streak, last_both, their_last }))); },
   async countGame(game, won) {
     needAuth();
+    S.gameLog = S.gameLog || [];
+    S.gameLog.push({ user: ME.id, game, won: Boolean(won) });
     S.games = S.games || [];
     let row = S.games.find((g) => g.user === ME.id && g.game === game);
     if (!row) S.games.push((row = { user: ME.id, game, played: 0, won: 0 }));

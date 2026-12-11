@@ -8,6 +8,9 @@ _Last updated: 15 December 2026_
 
 ## Where we are now
 
+- **Newest (17 December 2026): type the brush size, up to 100.** Next to the size slider there's a box: type a number from 1 to 100 (it changes as you type; too big or too small becomes 100 or 1 when you finish). The slider goes up to 100 too, and the shortcut keys [ and ] go up to 100. The preview dot shows up to 40 (its box is 44px). `brushSizeTyped` (canvas.js). Tests: `steps43`. No database update.
+- **Newest (17 December 2026): phones on their side, and Play again stays full screen.** Turn a phone sideways and full screen games use the whole height: Draw & Guess has its tools on the left and the word, colours and guess box on the right; Stick Brawl has the arrows on the left and Kick, Punch and Jump on the right (where your thumbs are); games on your own have their tools beside the board. The menu strip fits (no more Help and Me cut off at the bottom) and the editor's options bar is one row. Fixed: Play again (Stick Brawl practice, Draw & Guess's Try again, joining again) ended full screen; now full screen only ends when you go back to the Games list or leave Games (`endGameFull`, games.js). Tests: `steps37`. No database update.
+- **Newest (17 December 2026): Recently deleted, the friends' feed, quiet hours, colouring pages and more.** Deleted drawings wait 7 days in Recently deleted; post drawings for friends (hearts and comments); quiet hours for alerts and calls; Steady lines is easier to find and remembered; save all your drawings in one zip file; 6 colouring pages; a friends leaderboard; challenge streaks with friends; Rematch on the winner card. See [Update: Recently deleted, the feed and more](#update-recently-deleted-the-feed-and-more). Run `supabase/updates/update-19-bin-feed-friends.sql`.
 - **Newest (16 December 2026): delete several drawings at once.** On the Home page, **Select** (next to "Search your drawings"), or hold a drawing down: tap your drawings to pick them (a tick, and an outline; their buttons hide so a tap can't open one), then **Delete N** (asks first: Keep them / Delete N). **Select all** picks the ones showing (in the folder and search), **Cancel** or Escape stops. Drawings shared with you can't be picked (they're someone else's; Leave is on each one). `pickingDrawings` and friends in `screens.js`, the bar `#drawingPickBar`, styles in `home.css`. The cards' small words are 13px now. Tests: `steps42` (new). No database update.
 - **Newest (16 December 2026): Delete works on a selection.** Part of the drawing picked with Select (the lasso) can now be deleted with the **Delete** button at the top too, not only the bar under it or the Delete key (phones and tablets have no Delete key; the button shows there while something is selected). `deleteSelected` (layers.js) hands it to `deleteSelection` (select.js). Tests: `steps12`. No database update.
 - **Newest (16 December 2026): a perfect fill, bigger chat photos.** The paint bucket now fills right up to a line, with no thin pale ring inside it: a line's soft edge is mixed as part line, part your colour (`paintBucket`, canvas.js). Tap a photo in a chat to see it big in a window in the middle (who sent it, when, and Save; `openChatPhoto`, chat.js) instead of a new tab. Tests: `steps6` (a filled circle has no see-through dots), `two` (the photo window). No database update.
@@ -138,6 +141,28 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: Recently deleted, the feed and more
+The product owner picked 10 of the suggestions (all but "decide who it's
+for"). Needs `supabase/updates/update-19-bin-feed-friends.sql` (after
+update 18) for Recently deleted, the feed, the leaderboard and streaks with
+friends; until it's run, those stay hidden (and deleting is for good, as
+before). Quiet hours, Steady lines, Save all, colouring pages and Rematch
+work without it.
+
+- **Recently deleted** (`screens.js`, `#binDialog`): deleting a drawing (on its own or several at once) puts it in the bin for 7 days (`bin_drawing`): friends you shared it with can't see it, it comes off your profile's best art, and it doesn't count towards your 20 drawings. **Recently deleted (N)** next to Select on the Home page: **Restore** (`restore_drawing`; not if you already have 20) or **Delete for good** (asks first), and **Delete all for good**. After 7 days it's deleted for good the next time you're on the Home page (with its files). Only the owner can bin or restore (the app can't change `deleted_at` itself).
+- **The friends' feed** (`feed.js`, "From your friends" on the Home page): **Post a drawing** (or **Post** on a drawing's card, which asks first) puts a small copy of its picture (like best art) in your friends' feeds for 30 days. Tap one to see it big (`#feedPostDialog`): who drew it and when, a **heart**, **comments** (up to 200 letters), **Report** (someone else's) or **Take it down** (yours). You can delete your own comments, and any comment on your post. Only you and your friends see a post (not blocked). Up to 5 posts a day, 30 comments an hour, your newest 20 posts kept; not while blocked by reports (update 15).
+- **Quiet hours** (Settings → Feel): from / to (21:00 to 07:00 to start with, on the device's clock, past midnight works). Type a time ("9:30 pm", "21:30", "930": `readTypedTime`), or press the clock for the phone's own scrolling picker. Shown the way the device shows times (12 or 24 hours), with the time zone under them. Alerts still come, but without a sound or buzz; calls don't ring (they show, and become missed if you don't answer), and the message ding is off. The offline helper (`sw.js`, `quietNow`) reads them from a small saved note the page keeps (`shareQuietHours`, settings.js), so it works when Sunrise is closed. Kept with your settings.
+- **Steady lines:** the "Smoothing" slider (Tools row) is now called **Steady lines** and is remembered with your settings (`look.steady`), on every device.
+- **Save all my drawings** (`saveall.js`, **Save all** next to Select on the Home page): every drawing of yours as a PNG picture, in one zip file (`sunrise-drawings.zip`). A picture can only be made from the open drawing, so each one is opened in turn behind a progress window (nothing is changed or saved; **Stop** stops after the one it's on), then you're back on the Home page. The zip file is made in Sunrise itself (`makeZip`, the simple "stored" kind every device opens). Drawings shared with you aren't included.
+- **Colouring pages** (`colouring.js`): Fish, Flower, House, Rocket, Tree and Snail under "Colouring pages" on the Home page (each card shows the page). The outlines are drawn on the drawing itself (not as shapes on top), so the paint bucket fills each part; it starts with the paint bucket and a colour.
+- **Friends this week** (Games → My Games): you and your friends, most wins this week (from Monday) first. `count_game` now also keeps each game for 8 weeks (`game_results`); `friend_leaderboard()`.
+- **Challenge streaks with friends** (today's challenge card): "With friends: Alex 4": days in a row you both drew the daily challenge (`friend_challenge_streaks()`), and "Alex drew today's challenge. Your turn!".
+- **Rematch** on the Draw & Guess and Stick Brawl winner cards: the same as the game's Play again (everyone still in the room plays).
+- **Two badges' worth of games**, from the last update, now also feed the leaderboard.
+- Fixed while building it: `addComment` / `deleteComment` were already the drawing comments' names on `Server`; the feed's are `addPostComment` / `deletePostComment`.
+- Tests: `two44` (new: feed, leaderboard, streaks with friends), `steps43` (new: colouring pages, quiet hours, Steady lines), `steps42` (Recently deleted), `two20` (Rematch, games counted), `steps35`, `steps38`. Database tests: 476 pass (49 new).
+- **Real devices:** see [Device tests](#device-tests): "The newest things".
 
 ## Update: easier to use on every device
 
@@ -919,6 +944,23 @@ iPad on the same Wi-Fi, open `http://192.168.3.5:8000/hello.html` (that's this
 PC's address on the network, so it may change).
 
 Tick each test on each device: Phone, iPad, Laptop, PC.
+
+**The newest things (December 2026): check these first.** The automatic
+tests can't check how these feel on a real phone or iPad:
+
+- [ ] **Notch and home bar:** Home, Chat, Games and the drawing editor: nothing under the notch, the camera hole or the home bar (iPhone added to the home screen, and in Safari).
+- [ ] **Keyboard:** typing a message, a comment on a feed post, a status line, a group name: the box stays above the keyboard, and the page doesn't stay zoomed in afterwards.
+- [ ] **Holding things down:** hold a button: its quick info shows and it isn't pressed. Hold a message: the menu opens (no text selection or "copy" pop-up). Hold a drawing on the Home page: picking starts (no "save image" menu).
+- [ ] **Paint bucket:** fill a colouring page with a finger: every part fills right up to the lines.
+- [ ] **Steady lines:** draw a circle with a finger at 0, then at 6: 6 is smoother. Close Sunrise and open it again: it's still 6.
+- [ ] **Full screen games:** Draw & Guess and Stick Brawl full screen on a phone and an iPad, both ways round (portrait and landscape).
+- [ ] **Rematch:** finish a game of Draw & Guess with someone on another device: Rematch on either one starts a new game for both.
+- [ ] **Quiet hours:** turn them on with times around now. Close Sunrise. Have a friend send a message: the alert comes with no sound or buzz. Have them call: no ringing. Turn quiet hours off: sounds again.
+- [ ] **Calls:** answer from the lock screen; the call keeps going with the screen off.
+- [ ] **Photos:** tap a photo in a chat: it opens big; Save keeps it on the phone (Photos or Files).
+- [ ] **Save all my drawings:** the zip file downloads (iPhone: it goes to Files), and the pictures open.
+- [ ] **Feed:** post a drawing; a friend sees it, gives it a heart and comments; the pictures look sharp.
+- [ ] **Recently deleted:** delete a drawing, find it in Recently deleted, restore it.
 
 **Leaving the canvas**
 

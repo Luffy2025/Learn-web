@@ -42,7 +42,10 @@ Object.assign(Server, {
   async setFolder(drawingId, folder) { FB.folders = FB.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); const mine = (FB.folders[me] = FB.folders[me] || {}); if (folder === null) delete mine[drawingId]; else mine[drawingId] = folder; },
   async getPalettes() { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); return JSON.parse(JSON.stringify(FB.palettes[me] || [])); },
   async savePalettes(list) { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); FB.palettes[me] = JSON.parse(JSON.stringify(list)); },
-  async listDrawings() { return Object.values(FB.drawings).filter((d) => d.owner === FB.me.id).map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at })); },
+  async listDrawings() { return Object.values(FB.drawings).filter((d) => d.owner === FB.me.id).map(({ id, owner, title, thumbnail, updated_at, deleted_at }) => ({ id, owner, title, thumbnail, updated_at, deleted_at: deleted_at || null })); },
+  // Recently deleted (update 19)
+  async binDrawing(id) { const d = FB.drawings[id]; if (!d || d.owner !== FB.me.id) throw new Error("Only the person who made a drawing can delete it."); d.deleted_at = new Date().toISOString(); },
+  async restoreDrawing(id) { const d = FB.drawings[id]; if (!d || !d.deleted_at) throw new Error("That drawing isn't in your Recently deleted."); if (Object.values(FB.drawings).filter((x) => x.owner === FB.me.id && !x.deleted_at).length >= 20) throw new Error("You have 20 drawings already. Delete one to bring this one back."); d.deleted_at = null; },
   async getDrawing(id) { const d = FB.drawings[id]; return d && d.owner === FB.me.id ? JSON.parse(JSON.stringify(d)) : null; },
   async addDrawing(r) { return Server.saveDrawing(r); },
   async updateDrawing(id, ch) { if (!FB.drawings[id]) return false; await Server.saveDrawing(Object.assign({ id }, ch)); return true; },

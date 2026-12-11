@@ -234,7 +234,13 @@
   .dotsButton,
   #challengeButton,
   #pickDrawingsButton,
-  .drawingPickBar button {
+  .drawingPickBar button,
+  #binButton,
+  #saveAllButton,
+  #feedPostButton,
+  .rematchButton,
+  .guessControls button,
+  .stickBottom button {
     min-width: 44px;
     min-height: 44px;
   }

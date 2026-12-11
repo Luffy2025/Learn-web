@@ -15,7 +15,10 @@ function showScreen(name) {
   document.getElementById("gamesApp").style.display =
     name === "games" ? "flex" : "none";
   showNavFor(name); // the menu: Home, Chat, Games, Me (accounts.js)
-  if (name !== "games") leaveGame(); // (games stop when you go somewhere else)
+  if (name !== "games") {
+    leaveGame(); // (games stop when you go somewhere else)
+    endGameFull(); // (and full screen ends: games.js)
+  }
   // The chat panel: filling the Chat app, or in the editor's chat panel.
   // It's the same panel, so an open chat stays open
   const panel = document.getElementById("chatPanel");
@@ -46,6 +49,8 @@ async function showHome() {
   showFunBar(); // today's challenge, your streak and badges
   checkBadges(true);
   refreshInbox();
+  refreshFeed(); // the friends' feed (feed.js)
+  loadFriendStreaks(); // challenge streaks with friends (fun.js)
   await refreshDrawingList();
   checkLocalDrawings();
 }
@@ -82,6 +87,10 @@ async function refreshDrawingList() {
     return;
   }
   await thumbnailAddresses(null, drawings); // (the small pictures, see files.js)
+  // In Recently deleted (update 19): not in the list, but in the bin
+  binnedDrawings = drawings.filter((d) => d.deleted_at && d.owner === currentUser.id);
+  drawings = drawings.filter((d) => !d.deleted_at);
+  emptyOldBin();
   allDrawings = drawings;
   await learnPeople(
     drawings.map(function (d) {
@@ -148,6 +157,135 @@ function showDrawingList() {
         : "";
   for (const drawing of shown) list.appendChild(drawingCard(drawing));
 }
+// ----- Recently deleted (update 19) -----
+// Deleting a drawing puts it in the bin for 7 days: friends you shared it
+// with can't see it, and it doesn't count towards your 20. Bring it back
+// (Restore), or delete it for good. After 7 days it goes by itself (the
+// next time you're on the Home page). Before update 19: deleted for good.
+let binnedDrawings = []; // your drawings in the bin: [{ id, title, picture, deleted_at }]
+const binDays = 7; // (the product owner's choice)
+// Delete one: into the bin (gives back true), or for good (old servers)
+async function binOrDelete(id) {
+  if (binWorks && Server.binDrawing) {
+    try {
+      await Server.binDrawing(id);
+      return true;
+    } catch (problem) {
+      const words = String((problem && problem.message) || "") + " " + String((problem && problem.code) || "");
+      if (!/bin_drawing|PGRST202/.test(words)) throw problem;
+      binWorks = false; // (no update 19 yet)
+    }
+  }
+  await deleteForGood(id);
+  return false;
+}
+async function deleteForGood(id) {
+  await deleteDrawingFiles(id); // (first: afterwards nobody is allowed to)
+  await Server.deleteDrawing(id);
+}
+function binDaysLeft(drawing) {
+  const gone = Date.parse(drawing.deleted_at) + binDays * 864e5;
+  return Math.max(0, Math.ceil((gone - Date.now()) / 864e5));
+}
+// Older than 7 days: gone for good (quietly)
+async function emptyOldBin() {
+  for (const d of binnedDrawings.filter((x) => binDaysLeft(x) === 0)) {
+    try {
+      await deleteForGood(d.id);
+    } catch (problem) {
+      // (next time)
+    }
+  }
+}
+function showBinButton() {
+  const button = document.getElementById("binButton");
+  button.hidden = binnedDrawings.length === 0 || Boolean(pickingDrawings);
+  document.getElementById("binCount").textContent = binnedDrawings.length ? "(" + binnedDrawings.length + ")" : "";
+}
+function openBin() {
+  document.getElementById("binMessage").textContent = "";
+  showBin();
+  const dialog = document.getElementById("binDialog");
+  if (!dialog.open) dialog.showModal();
+}
+function showBin() {
+  const list = document.getElementById("binList");
+  list.textContent = "";
+  for (const d of binnedDrawings) {
+    const row = document.createElement("div");
+    row.className = "binRow";
+    const picture = document.createElement("img");
+    picture.alt = "";
+    if (safePicture(d.picture)) picture.src = d.picture;
+    const words = document.createElement("div");
+    words.className = "binRowWords";
+    const name = document.createElement("b");
+    name.textContent = d.title;
+    const when = document.createElement("small");
+    const left = binDaysLeft(d);
+    when.textContent = left <= 1 ? "Gone for good tomorrow" : "Gone for good in " + left + " days";
+    words.append(name, when);
+    const restore = document.createElement("button");
+    restore.type = "button";
+    setIconLabel(restore, "rotate-ccw", "Restore");
+    restore.title = "Bring it back to your drawings";
+    restore.addEventListener("click", () => restoreBinned(d));
+    const gone = document.createElement("button");
+    gone.type = "button";
+    gone.className = "binDeleteButton";
+    setIconLabel(gone, "trash-2", "Delete for good");
+    gone.addEventListener("click", () => deleteBinned([d]));
+    row.append(picture, words, restore, gone);
+    list.appendChild(row);
+  }
+  if (!binnedDrawings.length) {
+    const none = document.createElement("p");
+    none.className = "binNone";
+    none.textContent = "Nothing here. Drawings you delete stay here for 7 days.";
+    list.appendChild(none);
+  }
+  document.getElementById("binEmptyButton").hidden = binnedDrawings.length < 2;
+}
+async function restoreBinned(drawing) {
+  const message = document.getElementById("binMessage");
+  try {
+    await Server.restoreDrawing(drawing.id);
+  } catch (problem) {
+    message.textContent = friendlyError(problem);
+    return;
+  }
+  await refreshDrawingList();
+  showBin();
+  message.textContent = "\u201c" + drawing.title + "\u201d is back in your drawings.";
+}
+async function deleteBinned(list) {
+  const n = list.length;
+  const sure = await askYesNo(n === 1 ? "Delete \u201c" + list[0].title + "\u201d for good?" : "Delete " + n + " drawings for good?", {
+    words: "You can't bring " + (n === 1 ? "it" : "them") + " back after this.",
+    yes: n === 1 ? "Delete for good" : "Delete " + n + " for good",
+    no: n === 1 ? "Keep it" : "Keep them",
+    danger: true,
+  });
+  if (!sure) return;
+  const message = document.getElementById("binMessage");
+  let gone = 0;
+  for (const d of list) {
+    message.textContent = n > 1 ? "Deleting " + (gone + 1) + " of " + n + "…" : "Deleting…";
+    try {
+      await deleteForGood(d.id);
+      gone++;
+    } catch (problem) {
+      message.textContent = friendlyError(problem);
+    }
+  }
+  await refreshDrawingList();
+  showBin();
+  if (gone === n) message.textContent = n === 1 ? "Deleted for good." : "Deleted " + n + " drawings for good.";
+}
+function emptyBin() {
+  if (binnedDrawings.length) deleteBinned(binnedDrawings.slice());
+}
+
 // ----- Pick several drawings, to delete them at once -----
 // Select (next to the search box), or hold a drawing down: tap your
 // drawings to pick them, then Delete. (Drawings shared with you can't be
@@ -187,7 +325,9 @@ function showPickBar() {
   const bar = document.getElementById("drawingPickBar");
   const start = document.getElementById("pickDrawingsButton");
   start.hidden = Boolean(pickingDrawings) || !allDrawings.some((d) => d.owner === currentUser.id);
+  document.getElementById("saveAllButton").hidden = start.hidden; // (saveall.js)
   bar.hidden = !pickingDrawings;
+  showBinButton();
   if (!pickingDrawings) return;
   // (forget any that have gone, like ones deleted on another device)
   for (const id of Array.from(pickingDrawings)) if (!allDrawings.some((d) => d.id === id)) pickingDrawings.delete(id);
@@ -206,7 +346,9 @@ async function deletePickedDrawings() {
   const n = ids.length;
   if (!n) return;
   const sure = await askYesNo(n === 1 ? "Delete 1 drawing?" : "Delete " + n + " drawings?", {
-    words: "This can't be undone. If you shared any of them, they're deleted for your friends too.",
+    words: binWorks
+      ? (n === 1 ? "It goes" : "They go") + " to Recently deleted for 7 days, so you can still bring " + (n === 1 ? "it" : "them") + " back. Friends you shared " + (n === 1 ? "it" : "them") + " with can't see " + (n === 1 ? "it" : "them") + " there."
+      : "This can't be undone. If you shared any of them, they're deleted for your friends too.",
     yes: n === 1 ? "Delete it" : "Delete " + n,
     no: n === 1 ? "Keep it" : "Keep them",
     danger: true,
@@ -216,12 +358,12 @@ async function deletePickedDrawings() {
   for (const b of bar.querySelectorAll("button")) b.disabled = true;
   const count = document.getElementById("drawingPickCount");
   let gone = 0;
+  let binned = true;
   let problemWords = "";
   for (const id of ids) {
     count.textContent = "Deleting " + (gone + 1) + " of " + n + "…";
     try {
-      await deleteDrawingFiles(id); // (first: afterwards nobody is allowed to)
-      await Server.deleteDrawing(id);
+      if (!(await binOrDelete(id))) binned = false;
       gone++;
     } catch (problem) {
       problemWords = friendlyError(problem);
@@ -233,7 +375,9 @@ async function deletePickedDrawings() {
   const message = document.getElementById("homeMessage");
   message.textContent =
     gone === n
-      ? "Deleted " + (n === 1 ? "1 drawing." : n + " drawings.")
+      ? binned
+        ? "Moved " + (n === 1 ? "1 drawing" : n + " drawings") + " to Recently deleted (for 7 days)."
+        : "Deleted " + (n === 1 ? "1 drawing." : n + " drawings.")
       : "Deleted " + gone + " of " + n + ". The rest couldn't be deleted: " + problemWords;
 }
 // Escape stops picking
@@ -424,6 +568,17 @@ function drawingCard(drawing) {
         folderMenu(drawing, event.currentTarget);
       },
     ],
+    // Your own: post it to the friends' feed (feed.js)
+    ...(mine && !document.getElementById("feedSection").hidden
+      ? [
+          [
+            "Post",
+            function () {
+              postDrawingAsk(drawing);
+            },
+          ],
+        ]
+      : []),
     // Your own drawings: Delete (for everyone). Shared with you: Leave
     mine
       ? [
@@ -439,7 +594,7 @@ function drawingCard(drawing) {
           },
         ],
   ];
-  const actionIcons = { Open: "folder-open", Rename: "pencil", Share: "share-2", Duplicate: "copy-plus", Folder: "folder", Delete: "trash-2", Leave: "log-out" };
+  const actionIcons = { Open: "folder-open", Rename: "pencil", Share: "share-2", Duplicate: "copy-plus", Folder: "folder", Post: "send", Delete: "trash-2", Leave: "log-out" };
   for (const [label, action] of actions) {
     const button = document.createElement("button");
     setIconLabel(button, actionIcons[label], label);
@@ -494,24 +649,24 @@ async function renameDrawing(drawing) {
 // Delete: ask first, like Clear does
 function deleteDrawing(drawing) {
   const dialog = document.getElementById("deleteDrawingDialog");
-  document.getElementById("deleteDrawingText").textContent =
-    'Delete "' +
-    drawing.title +
-    "\"? This can't be undone. If you shared it, it's deleted for your friends too.";
+  document.getElementById("deleteDrawingText").textContent = binWorks
+    ? 'Delete "' + drawing.title + "\"? It goes to Recently deleted for 7 days, so you can still bring it back."
+    : 'Delete "' + drawing.title + "\"? This can't be undone. If you shared it, it's deleted for your friends too.";
   dialog.returnValue = "";
   dialog.addEventListener(
     "close",
     async function () {
       if (dialog.returnValue !== "delete") return; // Keep it, or Escape
+      let binned;
       try {
-        await deleteDrawingFiles(drawing.id); // (first: afterwards nobody is allowed to)
-        await Server.deleteDrawing(drawing.id);
+        binned = await binOrDelete(drawing.id);
       } catch (problem) {
         document.getElementById("homeMessage").textContent =
           friendlyError(problem);
         return;
       }
       await refreshDrawingList();
+      if (binned) document.getElementById("homeMessage").textContent = "\u201c" + drawing.title + "\u201d is in Recently deleted for 7 days.";
     },
     { once: true },
   ); // once = only for this time

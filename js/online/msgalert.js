@@ -136,6 +136,7 @@ async function openChatFromAlert(chatId) {
 // once every few seconds
 let lastDing = 0;
 function messageDing() {
+  if (inQuietHours()) return; // (quiet hours: settings.js)
   if (Date.now() - lastDing < 4000) return;
   lastDing = Date.now();
   playSunriseNotes([

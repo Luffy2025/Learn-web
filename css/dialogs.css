@@ -70,7 +70,10 @@ dialog > h3:first-child {
   #paletteDialog,
   #safetyDialog,
   #profileDialog,
-  #artViewDialog {
+  #artViewDialog,
+  #binDialog,
+  #feedPostDialog,
+  #feedPickDialog {
     width: 620px;
   }
   #accountDialog,

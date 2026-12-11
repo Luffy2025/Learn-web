@@ -109,6 +109,19 @@ const press = (code) => { window.dispatchEvent(new KeyboardEvent("keydown", { co
     me.y = 3000; await until(() => me.y < 1000, 2000);
     check(!me.weapon && me.lives === 0, "falling off: you lose what you drew, and you're out of the round");
     check(await until(() => stick.wins.bot === botWins + 1 && stick.round === r0 + 1 && !stick.frozen, 6000) && stick.ink === 1 && stick.blocks.length === 0 && me.lives === 1, "Sunrise wins that round; the next one starts: ink full, blocks gone");
+    // ----- Full screen stays on for Play again -----
+    await openApp("games"); await wait(200);
+    startStickPractice(); await wait(300);
+    setGameFull(true); await wait(100);
+    check(document.body.classList.contains("gameFull"), "(full screen on)");
+    document.getElementById("stickStart").click(); await wait(400);
+    check(document.body.classList.contains("gameFull") && document.querySelector(".gameFullButton").getAttribute("aria-pressed") === "true", "Play again: still full screen (and its button says Exit full screen)");
+    check(currentScreen === "games" && document.querySelector(".stickCard"), "(a new game started)");
+    showGameMenu(); await wait(100);
+    check(!document.body.classList.contains("gameFull"), "back to the Games list: full screen ends");
+    startStickPractice(); setGameFull(true); await wait(100);
+    await openApp("draw"); await wait(200);
+    check(!document.body.classList.contains("gameFull"), "going to another part of Sunrise: full screen ends");
     log("DONE");
   } catch (e) { log("ERROR", e && (e.stack || e.message)); }
 })();

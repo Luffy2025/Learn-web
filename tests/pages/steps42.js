@@ -44,13 +44,41 @@ const cardFor = (title) => cards().find((c) => c.textContent.includes(title));
     check(!$("drawingPickBar").hidden && $("drawingPickCount").textContent === "2 picked", "(still picking)");
     window.confirm = () => true;
     $("drawingPickDelete").click(); await wait(600);
-    check(!FB.drawings["00000000-0000-4000-8000-0000000d0011"] && !FB.drawings["00000000-0000-4000-8000-0000000d0012"] && FB.drawings["00000000-0000-4000-8000-0000000d0013"], "Delete: Cat and Dog are gone, Fish is still there");
-    check(cards().length === 3 && $("drawingPickBar").hidden && /Deleted 2 drawings/.test($("homeMessage").textContent), "the list updates, picking stops: Deleted 2 drawings.");
+    check(FB.drawings["00000000-0000-4000-8000-0000000d0011"].deleted_at && FB.drawings["00000000-0000-4000-8000-0000000d0012"].deleted_at && !FB.drawings["00000000-0000-4000-8000-0000000d0013"].deleted_at, "Delete: Cat and Dog go to Recently deleted, Fish stays");
+    check(cards().length === 3 && $("drawingPickBar").hidden && /Moved 2 drawings to Recently deleted/.test($("homeMessage").textContent), "the list updates, picking stops: Moved 2 drawings to Recently deleted");
     check(cardFor("Fish").querySelector(".drawingButtons"), "the cards have their buttons again");
+    // ----- Recently deleted -----
+    check(!$("binButton").hidden && /Recently deleted \(2\)/.test($("binButton").textContent), "a Recently deleted (2) button");
+    $("binButton").click(); await wait(100);
+    const rows = () => [...$("binList").querySelectorAll(".binRow")];
+    check($("binDialog").open && rows().length === 2 && /Gone for good in 7 days/.test(rows()[0].textContent), "it lists them: gone for good in 7 days");
+    check(Math.round($("binDialog").getBoundingClientRect().width) === 620 || innerWidth < 600, "(a medium window)");
+    const rowFor = (t) => rows().find((r) => r.textContent.includes(t));
+    [...rowFor("Cat").querySelectorAll("button")].find((b) => /Restore/.test(b.textContent)).click(); await wait(300);
+    check(!FB.drawings["00000000-0000-4000-8000-0000000d0011"].deleted_at && cardFor("Cat") && rows().length === 1 && /Cat.*is back/.test($("binMessage").textContent), "Restore: Cat is back in your drawings");
+    window.confirm = () => false;
+    [...rowFor("Dog").querySelectorAll("button")].find((b) => /Delete for good/.test(b.textContent)).click(); await wait(200);
+    check(FB.drawings["00000000-0000-4000-8000-0000000d0012"], "Delete for good asks first (Keep it)");
+    window.confirm = () => true;
+    [...rowFor("Dog").querySelectorAll("button")].find((b) => /Delete for good/.test(b.textContent)).click(); await wait(300);
+    check(!FB.drawings["00000000-0000-4000-8000-0000000d0012"] && rows().length === 0 && /Nothing here/.test($("binList").textContent), "Delete for good: gone");
+    $("binCloseButton").click(); await wait(50);
+    check($("binButton").hidden, "an empty bin: no button");
+    // One at a time (the card's Delete): to the bin too
+    [...cardFor("Fish").querySelectorAll("button")].find((b) => /Delete/.test(b.textContent)).click(); await wait(100);
+    check(/Recently deleted for 7 days/.test($("deleteDrawingText").textContent), "a drawing's own Delete says it goes to Recently deleted");
+    $("deleteDrawingDialog").close("delete"); await wait(400);
+    check(FB.drawings["00000000-0000-4000-8000-0000000d0013"].deleted_at && !cardFor("Fish") && /in Recently deleted/.test($("homeMessage").textContent), "…and it does");
+    // After 7 days: gone by itself
+    FB.drawings["00000000-0000-4000-8000-0000000d0013"].deleted_at = new Date(Date.now() - 8 * 864e5).toISOString();
+    await refreshDrawingList(); await wait(300);
+    check(!FB.drawings["00000000-0000-4000-8000-0000000d0013"], "after 7 days it's deleted for good by itself");
+    // Binned ones don't count towards 20
+    check(myDrawingCount === 2, "(drawings in the bin don't count: 2 of 20)");
     // ----- Cancel and Escape -----
-    $("pickDrawingsButton").click(); cardFor("Fish").click(); await wait(50);
+    $("pickDrawingsButton").click(); cardFor("Cat").click(); await wait(50);
     $("drawingPickCancel").click(); await wait(50);
-    check($("drawingPickBar").hidden && FB.drawings["00000000-0000-4000-8000-0000000d0013"], "Cancel: nothing deleted");
+    check($("drawingPickBar").hidden && !FB.drawings["00000000-0000-4000-8000-0000000d0011"].deleted_at, "Cancel: nothing deleted");
     $("pickDrawingsButton").click(); await wait(50);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); await wait(50);
     check($("drawingPickBar").hidden, "Escape stops picking");

@@ -83,6 +83,7 @@ async function guessIt(w, words) { $(w, "guessInput").value = words; $(w, "guess
     check(await until(() => $(B, "passPlayers").querySelector(".marks .ic")), "Alex sees Sam is done (a tick)");
     $(B, "passDone").click();
     check(await until(() => A.eval("pass.step") === 2 && B.eval("pass.step") === 2), "on to guessing");
+    await until(() => /What is this a drawing of/.test(text(A, "gamesBody"))); // (the screen, a moment after the step)
     check(/What is this a drawing of/.test(text(A, "gamesBody")) && !text(A, "gamesBody").includes(promptB), "Sam guesses Alex's drawing, without seeing what it was");
     const shown = A.document.querySelector(".passShow canvas");
     check(shown && shown.getContext("2d").getImageData(500, 400, 1, 1).data[0] < 100, "Sam sees Alex's drawing");

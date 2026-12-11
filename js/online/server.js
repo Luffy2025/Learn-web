@@ -46,6 +46,7 @@ let currentDrawing = null; // { id, title, savedPictures } of the open drawing
 // place. Each one waits for the server's answer ("await"), and if the
 // server says something went wrong, it "throws" the problem so the
 // code that asked can show a message.
+let binWorks = true; // false = the server doesn't have update 19 (Recently deleted) yet
 function answer(result) {
   if (result.error) throw result.error;
   return result.data;
@@ -230,6 +231,40 @@ const Server = {
   async removeProfileArt(slot) {
     answer(await this.client.from("profile_art").delete().eq("owner", currentUser.id).eq("slot", slot));
   },
+  // ----- The friends' feed (update 19) -----
+  // Your posts and your friends' (newest first): [{ id, author, title,
+  // picture, created_at, likes, liked, comments }]
+  async friendFeed() {
+    return answer(await this.client.rpc("friend_feed")) || [];
+  },
+  async postToFeed(title, picture) {
+    answer(await this.client.from("feed_posts").insert({ title, picture }));
+  },
+  async deletePost(id) {
+    answer(await this.client.from("feed_posts").delete().eq("id", id));
+  },
+  async likePost(id, liked) {
+    return answer(await this.client.rpc("like_post", { post: id, liked }));
+  },
+  async postComments(id) {
+    return answer(await this.client.from("feed_comments").select("id, author, body, created_at").eq("post", id).order("created_at")) || [];
+  },
+  async addPostComment(id, body) {
+    answer(await this.client.from("feed_comments").insert({ post: id, body }));
+  },
+  async deletePostComment(id) {
+    answer(await this.client.from("feed_comments").delete().eq("id", id));
+  },
+  // You and your friends: wins and games this week [{ id, wins, played }]
+  async friendLeaderboard() {
+    return answer(await this.client.rpc("friend_leaderboard")) || [];
+  },
+  // Days in a row you and each friend drew the daily challenge
+  // [{ id, streak, last_both, their_last }]
+  async friendChallengeStreaks() {
+    return answer(await this.client.rpc("friend_challenge_streaks")) || [];
+  },
+
   // ----- More on profiles (update 18) -----
   // Someone's whole profile, as they let you see it (profile_card in
   // update 18). undefined = the server doesn't have update 18 yet
@@ -265,13 +300,24 @@ const Server = {
   // The list leaves out the big parts (the drawing itself and its
   // photos), so the home page loads fast. It has your own drawings
   // and the ones friends shared with you.
+  // (with deleted_at: when it went in Recently deleted, or null. Before
+  // update 19 there's no bin, so none are in it)
   async listDrawings() {
-    return answer(
-      await this.client
-        .from("drawings")
-        .select("id, owner, title, thumbnail, updated_at")
-        .order("updated_at", { ascending: false }),
-    );
+    const result = await this.client
+      .from("drawings")
+      .select("id, owner, title, thumbnail, updated_at, deleted_at")
+      .order("updated_at", { ascending: false });
+    if (result.error && /deleted_at/.test(result.error.message || "")) {
+      binWorks = false;
+      return answer(
+        await this.client
+          .from("drawings")
+          .select("id, owner, title, thumbnail, updated_at")
+          .order("updated_at", { ascending: false }),
+      );
+    }
+    binWorks = true;
+    return answer(result);
   },
   // Your folders: drawing id → folder name (needs update 8: until then, no
   // folders, and nothing else breaks)
@@ -322,6 +368,13 @@ const Server = {
   },
   async deleteDrawing(id) {
     answer(await this.client.from("drawings").delete().eq("id", id));
+  },
+  // Recently deleted (update 19): in the bin for 7 days, and back out
+  async binDrawing(id) {
+    answer(await this.client.rpc("bin_drawing", { drawing: id }));
+  },
+  async restoreDrawing(id) {
+    answer(await this.client.rpc("restore_drawing", { drawing: id }));
   },
 
   // ----- A drawing's pictures, kept as files (update 12, see files.js) -----

@@ -481,8 +481,13 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-16a";
+const newsVersion = "2026-12-17a";
 const newsItems = [
+  { icon: "trash-2", words: "Recently deleted: deleted drawings wait there for 7 days, so you can bring them back (Home page, next to Select)." },
+  { icon: "send", words: "From your friends: post a drawing for your friends to see on their Home page. Give their posts a heart and comment." },
+  { icon: "moon", words: "Quiet hours (Me → Settings → Feel): no sounds or buzzing for messages and calls at night." },
+  { icon: "flower-2", words: "Colouring pages on the Home page: fill them in with the paint bucket." },
+  { icon: "trophy", words: "Friends this week in Games (who won the most), challenge streaks with friends, and Rematch at the end of a game." },
   { icon: "trash-2", words: "Delete several drawings at once: Select (next to \"Search your drawings\" on the Home page), or hold a drawing down, then tap the ones to delete." },
   { icon: "paint-bucket", words: "The paint bucket fills right up to your lines now: no thin white ring left inside." },
   { icon: "image", words: "Tap a photo in a chat to see it big." },

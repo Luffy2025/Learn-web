@@ -158,7 +158,8 @@ const pixel = (w, x, y) => Array.from(ev(w, "pen").getImageData(x, y, 1, 1).data
     check($(B, "messageList").querySelector("img") !== null, "B (sender) still sees it too");
     // a video
     const vid = new B.File([new Uint8Array(1000)], "v.mp4", { type: "video/mp4" });
-    await ev(B, "sendChatFile")(vid); await wait(400);
+    await ev(B, "sendChatFile")(vid);
+    for (let i = 0; i < 50 && !$(A, "messageList").querySelector("video"); i++) await wait(100); // (up to 5 s on a busy computer)
     check($(A, "messageList").querySelector("video") !== null, "A sees the video");
     const big = new B.File([new Uint8Array(6 * 1024 * 1024)], "big.mp4", { type: "video/mp4" });
     await ev(B, "sendChatFile")(big);

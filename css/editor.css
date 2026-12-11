@@ -442,7 +442,7 @@ body:not(.inEditor) .studio-top #homeOptions {
      starts under it (canvas.js measures where) */
   .studio-top #homeOptions {
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: var(--options-wrap, wrap) !important; /* (sideways phones: one row, below) */
     align-items: center;
     gap: 8px 20px !important;
     margin-top: 6px !important;
@@ -670,4 +670,31 @@ html[data-theme="dark"] #toolRow > button:not([style*="font-weight: bold"]) {
     background: var(--sr-soft) !important;
     color: var(--sr-text);
   }
+}
+
+/* ===== Phones on their side (wide and short) =====
+   The options bar is one row you can slide sideways (two rows would take
+   a third of the screen's height), so the drawing gets the room */
+@media (min-width: 600px) and (max-width: 1023px) and (max-height: 560px) {
+  .studio-top #homeOptions {
+    --options-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* The brush size you can type in (1 to 100), next to its slider */
+#brushSize {
+  width: 96px; /* (with the box beside it, the options still fit on one row) */
+}
+.sizeNumber {
+  box-sizing: border-box;
+  width: 3.6em;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 16px; /* (iPhones zoom in on smaller boxes) */
+  text-align: center;
 }

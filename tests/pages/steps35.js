@@ -20,7 +20,7 @@ const pick = (selector, value) => document.querySelector(selector + '[data-value
     $("accountTabSettings").click(); await wait(50);
     const pane = $("accountPaneSettings");
     check(!pane.hidden && /Light or dark/.test(pane.textContent) && /Main colour/.test(pane.textContent) && /Your messages/.test(pane.textContent) && /Text size/.test(pane.textContent) && /Background/.test(pane.textContent), "Settings: light/dark, colours, the chat's text size and background");
-    check(pane.querySelectorAll(".settingSwitch").length === 3, "…and switches: message pop-ups, message sound, animations");
+    check(pane.querySelectorAll(".settingSwitch").length === 4 && $("setting-quiet"), "…and switches: message pop-ups, message sound, animations, quiet hours");
     const wide = d.getBoundingClientRect().width;
     check(wide > 760 && getComputedStyle($("settingsLook")).display === "grid" && getComputedStyle($("settingsProfile")).display === "grid", "on a computer the window is wider, Settings in two columns");
     // Your profile, at the top of Settings

@@ -18,9 +18,13 @@ function showGamesApp() {
 
 // What's playing now (or null). Each game has a stop() for leaving it
 let gameNow = null;
+// (full screen stays: starting the next game, like Play again, keeps it.
+// It ends when you go back to the Games list or somewhere else: endGameFull)
 function leaveGame() {
   if (gameNow && gameNow.stop) gameNow.stop();
   gameNow = null;
+}
+function endGameFull() {
   if (document.body.classList.contains("gameFull")) setGameFull(false);
 }
 
@@ -67,8 +71,13 @@ function setGameFull(on) {
   } catch (problem) {
     // (this browser can't: Sunrise's bars are still hidden)
   }
-  // Full screen shows only the part you play with (css/games.css); a game
-  // with friends keeps its Start / Next buttons, so they come under the board
+  placeFullControls(on);
+  for (const button of document.querySelectorAll(".gameFullButton")) showGameFullButton(button);
+  window.dispatchEvent(new Event("resize")); // (games that measure the screen)
+}
+// Full screen shows only the part you play with (css/games.css); a game
+// with friends keeps its Start / Next buttons, so they come under the board
+function placeFullControls(on) {
   for (const controls of document.querySelectorAll("#gamesBody .gameSide .guessControls, #gamesBody .gameLeft .guessControls")) {
     if (on && controls.closest(".gameSide")) {
       controls.fullHome = { parent: controls.parentElement, next: controls.nextSibling };
@@ -79,8 +88,6 @@ function setGameFull(on) {
       delete controls.fullHome;
     }
   }
-  for (const button of document.querySelectorAll(".gameFullButton")) showGameFullButton(button);
-  window.dispatchEvent(new Event("resize")); // (games that measure the screen)
 }
 // The phone's Back (or Esc) ended the browser's full screen: end ours too
 for (const what of ["fullscreenchange", "webkitfullscreenchange"])
@@ -103,6 +110,7 @@ function gamesBody() {
 }
 function showGameMenu() {
   leaveGame();
+  endGameFull(); // (back to the list: full screen ends)
   setGamesTitle("Games");
   setGameSave(null);
   const body = gamesBody();
@@ -386,7 +394,58 @@ function myGamesPanel(best) {
     favs.appendChild(row);
   }
   panel.append(favTitle, favs);
+  // Friends this week: who won the most (update 19; filled in when it loads)
+  const boardTitle = document.createElement("div");
+  boardTitle.className = "myGamesTitle";
+  boardTitle.id = "friendBoardTitle";
+  boardTitle.hidden = true;
+  const bt = document.createElement("b");
+  bt.textContent = "Friends this week";
+  boardTitle.appendChild(bt);
+  const board = document.createElement("div");
+  board.className = "myGamesList friendBoard";
+  board.id = "friendBoard";
+  board.hidden = true;
+  panel.append(boardTitle, board);
+  loadFriendBoard();
   return panel;
+}
+// Wins this week (from Monday), you and your friends, most first
+async function loadFriendBoard() {
+  if (!currentUser || !Server.friendLeaderboard) return;
+  let rows;
+  try {
+    rows = await Server.friendLeaderboard();
+  } catch (problem) {
+    return; // (no update 19 yet: no leaderboard)
+  }
+  const board = document.getElementById("friendBoard");
+  const title = document.getElementById("friendBoardTitle");
+  if (!board || !title) return; // (left the Games page)
+  rows = rows.filter((r) => Number(r.played) > 0 || r.id === currentUser.id);
+  await learnPeople(rows.map((r) => r.id));
+  board.textContent = "";
+  rows.slice(0, 8).forEach(function (r, i) {
+    const row = document.createElement("div");
+    row.className = "myGamesRow friendBoardRow" + (r.id === currentUser.id ? " me" : "");
+    const place = document.createElement("span");
+    place.className = "friendBoardPlace";
+    place.textContent = Number(r.wins) > 0 ? String(i + 1) : "–";
+    const name = document.createElement("span");
+    name.className = "friendBoardName";
+    name.textContent = r.id === currentUser.id ? "You" : nameOf(r.id);
+    const wins = document.createElement("small");
+    const w = Number(r.wins) || 0;
+    wins.textContent = w + (w === 1 ? " win" : " wins");
+    row.append(place, avatarElement(r.id, 28), name, wins);
+    board.appendChild(row);
+  });
+  if (rows.length <= 1 && !rows.some((r) => Number(r.played) > 0)) {
+    const none = document.createElement("small");
+    none.textContent = "Play a game with friends this week and you'll show up here.";
+    board.appendChild(none);
+  }
+  board.hidden = title.hidden = false;
 }
 function myGamesRow(id, name, words) {
   const row = document.createElement("div");
@@ -582,6 +641,13 @@ function gameScreen(title, opts) {
   side.className = "gameSide";
   main.append(left, side);
   body.append(bar, main);
+  // Still full screen (Play again, the next game): once the game has put
+  // its buttons in, move them under the board again
+  if (document.body.classList.contains("gameFull"))
+    setTimeout(function () {
+      placeFullControls(true);
+      window.dispatchEvent(new Event("resize"));
+    }, 0);
   return { bar, head, info, clock, left, side, about };
 }
 // A chip in a game's header (like "Round 2 of 3"). Gives back the chip
@@ -2578,8 +2644,22 @@ function showGuessWinners(ranked) {
     row.append(name, pts);
     list.appendChild(row);
   }
-  card.append(cup, faces, title, points, list);
+  card.append(cup, faces, title, points, list, rematchButton("guessStart"));
   cover.appendChild(card);
+}
+// Rematch, on a winner card: the same as the game's own Play again (it
+// starts a new game for everyone still in the room, no invites needed)
+function rematchButton(startId) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "rematchButton";
+  setIconLabel(b, "rotate-ccw", "Rematch");
+  b.title = "Play again with the same people";
+  b.addEventListener("click", function () {
+    const start = document.getElementById(startId);
+    if (start && !start.disabled) start.click();
+  });
+  return b;
 }
 
 // News from the others
