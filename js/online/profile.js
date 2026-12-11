@@ -27,8 +27,16 @@ const profileColours = [
   ["sun", "Sun"],
   ["night", "Night"],
 ];
-// The colour behind the whole profile ("" = like every window)
-const profileBackgrounds = [["", "Plain"]].concat(profileColours.slice(1));
+// Behind the whole profile ("" = like every window): pictures, then colours
+const profileBackgrounds = [
+  ["", "Plain"],
+  ["sunrise", "Sunrise"],
+  ["sunset", "Sunset"],
+  ["night-sky", "Night sky"],
+  ["ocean", "Ocean"],
+  ["forest", "Forest"],
+  ["candy", "Candy"],
+].concat(profileColours.slice(1));
 let profileMoreWorks = true; // false = the server doesn't have update 18 yet
 
 // Make a name or picture open that person's profile when tapped
@@ -575,11 +583,26 @@ function showProfileChoices() {
   row.appendChild(colours);
   // …and behind the whole profile
   row = addRow(settingRow("Profile background", "Behind your whole profile."));
-  const backs = choiceButtons(profileBackgrounds, info.background, (value) =>
-    saveProfileChoice("background", value, "Saved: your profile's background is " + profileBackgrounds.find((c) => c[0] === value)[1] + " now."),
-  );
-  backs.classList.add("profileColourChoices");
+  // (little pictures with their names, like Chat background)
+  const backs = document.createElement("div");
+  backs.className = "settingBacks";
   backs.id = "profileBackgroundChoices";
+  for (const [value, name] of profileBackgrounds) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "backChoice profileBack-" + (value || "plain") + (info.background === value ? " on" : "");
+    b.dataset.value = value;
+    b.setAttribute("aria-pressed", info.background === value ? "true" : "false");
+    const sample = document.createElement("span");
+    sample.className = "backSample";
+    const words = document.createElement("small");
+    words.textContent = name;
+    b.append(sample, words);
+    b.addEventListener("click", () =>
+      saveProfileChoice("background", value, "Saved: your profile's background is " + name + " now."),
+    );
+    backs.appendChild(b);
+  }
   row.appendChild(backs);
   // Who can see it, and who can add you
   row = addRow(settingRow("Who can see your profile", "Everyone else sees only your name and picture. Someone you block never sees it."));

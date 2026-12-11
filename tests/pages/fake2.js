@@ -88,7 +88,7 @@ Object.assign(Server, {
   },
   async setProfileChoices(choices) {
     needAuth();
-    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
+    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "sunrise", "sunset", "night-sky", "ocean", "forest", "candy"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
     for (const [k, v] of Object.entries(choices)) if (!ok[k] || !ok[k](v)) throw new Error("new row violates check constraint");
     Object.assign(ME, choices);
   },

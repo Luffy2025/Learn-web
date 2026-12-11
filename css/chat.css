@@ -1416,9 +1416,73 @@ html[data-theme="dark"] #profileDialog[data-background="grape"] {
 html[data-theme="dark"] #profileDialog[data-background="sun"] {
   background: #2b2412;
 }
+/* Picture backgrounds: Sunrise, Sunset, Night sky, Ocean, Forest, Candy
+   (and their little pictures in Settings) */
+#profileDialog[data-background="sunrise"],
+.profileBack-sunrise .backSample {
+  background: linear-gradient(180deg, #ffe8d6, #ffd6e0 45%, #e9dcff);
+}
+#profileDialog[data-background="sunset"],
+.profileBack-sunset .backSample {
+  background: linear-gradient(170deg, #fff4e6, #ffe3e3 50%, #f3d9fa);
+}
+#profileDialog[data-background="ocean"],
+.profileBack-ocean .backSample {
+  background: linear-gradient(180deg, #e3f4ff, #d3ecf7 50%, #d8f3ef);
+}
+#profileDialog[data-background="forest"],
+.profileBack-forest .backSample {
+  background: linear-gradient(180deg, #eef8e8, #dcefd6 60%, #cfe6cf);
+}
+#profileDialog[data-background="candy"],
+.profileBack-candy .backSample {
+  background: linear-gradient(135deg, #ffe3f1, #fff3d6 50%, #e3f0ff);
+}
+html[data-theme="dark"] #profileDialog[data-background="sunrise"] {
+  background: linear-gradient(180deg, #3a2420, #3a2030 45%, #2a2245);
+}
+html[data-theme="dark"] #profileDialog[data-background="sunset"] {
+  background: linear-gradient(170deg, #2a1d24, #2b1a2e 50%, #1f1a33);
+}
+html[data-theme="dark"] #profileDialog[data-background="ocean"] {
+  background: linear-gradient(180deg, #102a3a, #0f2a36 50%, #11302c);
+}
+html[data-theme="dark"] #profileDialog[data-background="forest"] {
+  background: linear-gradient(180deg, #18291a, #142417 60%, #102010);
+}
+html[data-theme="dark"] #profileDialog[data-background="candy"] {
+  background: linear-gradient(135deg, #3a1f30, #382f1c 50%, #1d2a3d);
+}
+#profileDialog[data-background="night-sky"],
+.profileBack-night-sky .backSample {
+  background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 0 0 / 97px 89px, radial-gradient(circle, #ffffffb0 1px, transparent 1.6px) 40px 30px / 131px 113px, radial-gradient(circle, #ffffff80 0.8px, transparent 1.4px) 70px 60px / 73px 67px, linear-gradient(170deg, #1b1840, #2b2160 60%, #3d2a6d);
+}
+.profileBack-plain .backSample {
+  background: white;
+}
+.profileBack-coral .backSample {
+  background: #fff3ee;
+}
+.profileBack-sky .backSample {
+  background: #eef6ff;
+}
+.profileBack-mint .backSample {
+  background: #ecfaf3;
+}
+.profileBack-grape .backSample {
+  background: #f5f0ff;
+}
+.profileBack-sun .backSample {
+  background: #fff9e6;
+}
+.profileBack-night .backSample {
+  background: #1b1e31;
+}
 /* Night: dark, in light mode too (its own words and lines colours) */
 #profileDialog[data-background="night"],
-html[data-theme="dark"] #profileDialog[data-background="night"] {
+html[data-theme="dark"] #profileDialog[data-background="night"],
+#profileDialog[data-background="night-sky"],
+html[data-theme="dark"] #profileDialog[data-background="night-sky"] {
   --sr-text: #f1f0fa;
   --sr-muted: #b8bbd8;
   --sr-line: #3a3e5c;
@@ -1428,10 +1492,24 @@ html[data-theme="dark"] #profileDialog[data-background="night"] {
   color: #f1f0fa;
 }
 #profileDialog[data-background="night"] button:not(.primary),
-#profileDialog[data-background="night"] .profileArtCard {
+#profileDialog[data-background="night"] .profileArtCard,
+#profileDialog[data-background="night-sky"] button:not(.primary),
+#profileDialog[data-background="night-sky"] .profileArtCard {
   border-color: #3a3e5c;
   background: #2c3050;
   color: #f1f0fa;
+}
+/* (the stars: stronger than Night's plain colour, in dark mode too) */
+html #profileDialog[data-background="night-sky"][open],
+html[data-theme="dark"] #profileDialog[data-background="night-sky"][open] {
+  background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 0 0 / 97px 89px, radial-gradient(circle, #ffffffb0 1px, transparent 1.6px) 40px 30px / 131px 113px, radial-gradient(circle, #ffffff80 0.8px, transparent 1.4px) 70px 60px / 73px 67px, linear-gradient(170deg, #1b1840, #2b2160 60%, #3d2a6d);
+}
+/* Night backgrounds with a light colour at the top (light mode): dark
+   words on it, so the name stays readable */
+html:not([data-theme="dark"]) #profileDialog:is([data-background="night"], [data-background="night-sky"]):not([data-colour=""]):not([data-colour="night"]) .profileTop {
+  --sr-text: #22202e;
+  --sr-muted: #5c5a6e;
+  color: #22202e;
 }
 /* The colour choices in Settings: a dot of each */
 .profileColourChoices button::before {

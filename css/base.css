@@ -1257,6 +1257,9 @@ html[data-theme="dark"] .accountTabs button.on {
   outline: 2px solid var(--sr-coral);
 }
 .backSample {
+  display: block;
+  align-self: stretch; /* (full width, even where touch screens centre a button's insides) */
+  box-sizing: border-box;
   height: 40px;
   border-radius: 8px;
   border: 1px solid var(--sr-line);

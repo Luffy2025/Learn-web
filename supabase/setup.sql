@@ -2379,8 +2379,11 @@ alter table profiles add column if not exists status text not null default ''
   check (char_length(status) <= 60);
 alter table profiles add column if not exists colour text not null default ''
   check (colour in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night'));
-alter table profiles add column if not exists background text not null default ''
-  check (background in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night'));
+alter table profiles add column if not exists background text not null default '';
+-- (the backgrounds you can pick: plain colours, and pictures like Night sky)
+alter table profiles drop constraint if exists profiles_background_check;
+alter table profiles add constraint profiles_background_check
+  check (background in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night', 'sunrise', 'sunset', 'night-sky', 'ocean', 'forest', 'candy'));
 alter table profiles add column if not exists who_sees text not null default 'everyone'
   check (who_sees in ('everyone', 'friends-of-friends', 'friends'));
 alter table profiles add column if not exists who_adds text not null default 'everyone'

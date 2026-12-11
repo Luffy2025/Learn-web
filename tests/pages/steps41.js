@@ -57,6 +57,10 @@ async function choose(w, boxId, value) {
     check($(A, "profileStatusInput").maxLength === 60, "…up to 60 letters");
     await choose(A, "profileColourChoices", "sky");
     check(sam().colour === "sky" && $(A, "profileColourChoices").querySelector(".on").dataset.value === "sky", "colour: Sky");
+    const tiles = [...$(A, "profileBackgroundChoices").querySelectorAll(".backChoice")].map((b) => b.textContent);
+    check(["Plain", "Sunrise", "Sunset", "Night sky", "Ocean", "Forest", "Candy", "Night"].every((n) => tiles.includes(n)) && $(A, "profileBackgroundChoices").querySelector(".backSample"), "Profile background: little pictures (Sunrise, Night sky…) and colours");
+    await choose(A, "profileBackgroundChoices", "sunrise");
+    check(sam().background === "sunrise", "background: Sunrise");
     await choose(A, "profileBackgroundChoices", "mint");
     check(sam().background === "mint" && $(A, "profileBackgroundChoices").querySelector(".on").dataset.value === "mint" && /background is Mint/.test(text(A, "accountMessage")), "background: Mint");
     ev(A, "document.getElementById('accountDialog').close()");
@@ -191,7 +195,15 @@ async function choose(w, boxId, value) {
     // Night: dark in light mode too, with light words
     ev(B, "changeLook('theme', 'light')"); sam().background = "night";
     await profileOf(B, samId);
-    check(B.getComputedStyle($(B, "profileDialog")).backgroundColor === "rgb(27, 30, 49)" && B.getComputedStyle($(B, "profileName")).color === "rgb(241, 240, 250)", "Night background: dark, with light words");
+    check(B.getComputedStyle($(B, "profileDialog")).backgroundColor === "rgb(27, 30, 49)" && B.getComputedStyle($(B, "profileStatus")).color === "rgb(241, 240, 250)" && B.getComputedStyle($(B, "profileName")).color === "rgb(34, 32, 46)", "Night background: dark, with light words (and dark ones on his light Sky top)");
+    // Pictures: Night sky (stars), Sunrise…
+    sam().background = "night-sky";
+    await profileOf(B, samId);
+    const sky = B.getComputedStyle($(B, "profileDialog")).backgroundImage;
+    check(/radial-gradient/.test(sky) && /linear-gradient/.test(sky) && B.getComputedStyle($(B, "profileStatus")).color === "rgb(241, 240, 250)" && B.getComputedStyle($(B, "profileName")).color === "rgb(34, 32, 46)", "Night sky background: stars on a dark sky, light words");
+    ev(B, "changeLook('theme', 'dark')"); await wait(100);
+    check(/radial-gradient/.test(B.getComputedStyle($(B, "profileDialog")).backgroundImage), "…the stars stay in dark mode");
+    ev(B, "changeLook('theme', 'light')"); ev(B, "closeProfile()");
     ev(B, "closeProfile()"); ev(B, "changeLook('theme', 'light')");
     log("DONE");
   } catch (e) {
