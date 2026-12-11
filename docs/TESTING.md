@@ -34,7 +34,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps` | Signing up, logging in, wrong passwords, moving an old browser-only account; chat in the editor (the Chat tab) and the computer editor's layout |
 | `steps35` | The Account window: its tabs, Settings (Your profile at the top; colours, chat look, calm animations, pop-ups), Help |
 | `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
-| `two39` (two windows) | Profiles (tap a name: words, best art, Add friend, Accept, Message; changing yours in Settings → Your profile), "See requests" in Notifications, new friends' private chat, Call back from a call message, full screen games on tablets |
+| `two39` (two windows) | Profiles (tap a name: words, best art, Add friend, Accept, Message; changing yours in Settings → Your profile), "See requests" in Notifications, new friends' private chat, Call back from a call message, full screen games on tablets, leaving a game with friends asks first |
 | `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked |
 
 **The drawing editor**

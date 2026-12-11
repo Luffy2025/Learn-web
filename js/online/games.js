@@ -31,7 +31,7 @@ function leaveGame() {
 // Leaving the game, the button again, or the phone's Back ends it
 function gameFullButton() {
   const button = document.createElement("button");
-  button.className = "roundButton gameFullButton";
+  button.className = "gameFullButton";
   showGameFullButton(button);
   button.addEventListener("click", function () {
     setGameFull(!document.body.classList.contains("gameFull"));
@@ -41,9 +41,9 @@ function gameFullButton() {
 function showGameFullButton(button) {
   const on = document.body.classList.contains("gameFull");
   const words = on ? "Exit full screen" : "Full screen";
-  button.textContent = "";
-  button.appendChild(iconElement(on ? "minimize-2" : "maximize-2"));
-  button.title = words;
+  // (the words too, so it's easy to find: "Full screen" / "Exit full screen")
+  setIconLabel(button, on ? "minimize-2" : "maximize-2", words);
+  button.title = on ? "Exit full screen: show Sunrise's top bar and menu again" : "Full screen: the game fills the whole screen";
   button.setAttribute("aria-label", words);
   button.setAttribute("aria-pressed", String(on));
 }
@@ -438,7 +438,10 @@ document.getElementById("gamesSearch").addEventListener("keydown", function (eve
   event.preventDefault();
   const find = this.value.trim();
   if (!document.getElementById("gameNone")) {
-    if (gameNow && (gameNow.kind === "guess" || gameNow.kind === "pass" || gameNow.kind === "stick") && !confirmLeaveForSearch()) return;
+    if (inGameWithFriends()) {
+      askToLeaveGame().then((yes) => yes && showGameMenu());
+      return;
+    }
     showGameMenu();
     return;
   }
@@ -446,10 +449,48 @@ document.getElementById("gamesSearch").addEventListener("keydown", function (eve
   if (shown.length === 1) shown[0].click();
   else if (shown.length === 0 && find) openFriendsFromGames(find);
 });
-// (leaving a game with friends by searching: only if you meant it)
-function confirmLeaveForSearch() {
-  return window.confirm("Leave this game?");
+// ===== Leaving a game with friends: "Are you sure?" =====
+// Only in a game with friends (Draw & Guess, Pass the Picture, Stick Brawl
+// with friends: gameNow.withFriends), not on your own. Leaving there ends
+// your place in it, so anything that takes you away asks first: "Games",
+// the menu, the top bar's Home/Games/Friends, the logo, Log out, Enter in
+// the search box, and closing or reloading Sunrise (the browser asks)
+function inGameWithFriends() {
+  return Boolean(gameNow && gameNow.withFriends && currentScreen === "games");
 }
+function askToLeaveGame() {
+  return askYesNo("Leave this game?", {
+    words: "Your friends will carry on without you. You can join again from the chat.",
+    yes: "Leave",
+    no: "Stay",
+    danger: true,
+  });
+}
+const leaveGameButtons = "#appNav [data-app], .gamesTop a.studio-brand, .gamesHomePill, .gamesNav button, .gamesLogOut, .gameBack";
+let leavingGameOk = false; // (said yes: this click goes ahead)
+document.addEventListener(
+  "click",
+  async function (event) {
+    if (leavingGameOk || !inGameWithFriends()) return;
+    const button = event.target.closest && event.target.closest(leaveGameButtons);
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!(await askToLeaveGame())) return;
+    leavingGameOk = true;
+    try {
+      button.click(); // (now it does what it does)
+    } finally {
+      leavingGameOk = false;
+    }
+  },
+  true,
+);
+window.addEventListener("beforeunload", function (event) {
+  if (!inGameWithFriends()) return;
+  event.preventDefault();
+  event.returnValue = ""; // (the browser's own "Leave site?")
+});
 
 // Your best scores (on this device)
 function gameBests() {
@@ -1864,6 +1905,7 @@ function joinGuessRoom(chatId) {
   const me = guess;
   gameNow = {
     kind: "guess",
+    withFriends: true, // (leaving asks first)
     stop() {
       if (guess === me) {
         clearGuessTimers();

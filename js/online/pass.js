@@ -84,6 +84,7 @@ function joinPassRoom(chatId) {
   const me = pass;
   gameNow = {
     kind: "pass",
+    withFriends: true, // (leaving asks first: games.js)
     stop() {
       if (pass === me) {
         clearPassTimers();

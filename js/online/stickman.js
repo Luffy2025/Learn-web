@@ -277,6 +277,7 @@ function joinStickRoom(chatId) {
   stick = s;
   gameNow = {
     kind: "stick",
+    withFriends: true, // (leaving asks first: games.js. Practice doesn't)
     stop() {
       if (stick === s) endGameInvite(s.chatId, "Stick Brawl"); // (you left: your invite stops)
       stopStick(s);

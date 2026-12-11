@@ -2287,8 +2287,12 @@ html[data-theme="dark"] .gameArt .artCard {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 }
 @media (max-width: 800px) {

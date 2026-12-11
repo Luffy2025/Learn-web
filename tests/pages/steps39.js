@@ -175,6 +175,27 @@ const actions = (w) => text(w, "profileActions");
       ev(A, "showGameMenu()"); await wait(100);
     }
     document.getElementById("a").style.width = "1200px";
+    // ===== Leaving a game with friends asks first =====
+    // (the test kit asks with the browser's box: answer it here, and note the question)
+    const asked = []; let answer = false;
+    A.confirm = (q) => { asked.push(q); return answer; };
+    await A.eval("openApp")("games"); await wait(200);
+    ev(A, "joinGuessRoom(" + JSON.stringify(chatId) + ")"); await wait(600);
+    check(ev(A, "inGameWithFriends()"), "in Draw & Guess with a friend");
+    A.document.querySelector(".gameBack").click(); await wait(250);
+    check(asked.length === 1 && /Leave this game\?/.test(asked[0]), "← Games asks: Leave this game?");
+    check(ev(A, "gameNow && gameNow.kind") === "guess" && ev(A, "currentScreen") === "games", "Stay: still in the game");
+    answer = true;
+    A.document.querySelector('#appNav [data-app="draw"]').click(); await wait(600);
+    check(asked.length === 2, "the menu's Home asks too");
+    check(ev(A, "currentScreen") === "home" && !ev(A, "gameNow"), "Leave: out of the game, on Home");
+    await A.eval("openApp")("games"); await wait(200);
+    ev(A, "openSpeedSketch()"); await wait(300);
+    A.document.querySelector(".gameBack").click(); await wait(300);
+    check(asked.length === 2 && A.document.querySelector("#gamesBody .gameCard"), "a game on your own (Speed Sketch): no question");
+    ev(A, "startStickPractice()"); await wait(300);
+    A.document.querySelector(".gameBack").click(); await wait(300);
+    check(asked.length === 2, "Stick Brawl practice: no question");
     log("DONE");
   } catch (e) { log("ERROR", e && (e.stack || e.message)); }
 })();
