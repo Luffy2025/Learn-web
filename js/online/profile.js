@@ -86,7 +86,6 @@ function showProfile() {
   title.hidden = !p.art.length && !mine;
   showArtCards(document.getElementById("profileArt"), p.art, false, mine ? "No best art yet: pick up to 3 of your drawings in Edit profile." : "");
 }
-
 // The buttons under the name: Add friend, Accept, Message… (yours: Edit)
 function showProfileActions() {
   const p = profileShowing;

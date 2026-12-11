@@ -1415,8 +1415,7 @@ b.profileLink:hover,
   align-items: center;
   gap: 6px;
   margin: 16px 0 8px 0;
-}
-.profileArt,
+}.profileArt,
 .profileArtChoices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
