@@ -24,7 +24,7 @@ function needAuth() { if (!ME) throw new Error("JWT expired"); }
 
 Object.assign(Server, {
   uploadDrawingFile: undefined, // (no file storage: pictures stay inside, as before update 12)
-  async iAmOnline() { S.online = S.online || {}; S.online[ME.id] = true; },
+  async iAmOnline() { S.online = S.online || {}; S.online[ME.id] = ME.show_online !== false; if (ME.show_online !== false) ME.last_active = new Date().toISOString(); },
   async iAmOffline() { S.online = S.online || {}; if (ME) S.online[ME.id] = false; },
   async oldChatFiles() { return []; },
   isSetUp: () => true,
@@ -52,6 +52,66 @@ Object.assign(Server, {
     S.art = S.art.filter((a) => !(a.owner === ME.id && a.slot === slot)); S.art.push({ owner: ME.id, slot, drawing_id: drawingId, title, picture });
   },
   async removeProfileArt(slot) { needAuth(); S.art = (S.art || []).filter((a) => !(a.owner === ME.id && a.slot === slot)); },
+  // More on profiles (update 18: the same rules as profile_card and the rest in the database)
+  async profileCard(id) {
+    needAuth();
+    const p = user(id);
+    if (!p) return null;
+    const me = ME.id;
+    const friendIds = (x) => S.friendships.filter((f) => f.status === "accepted" && [f.requester, f.addressee].includes(x)).map((f) => (f.requester === x ? f.addressee : f.requester));
+    const mutual = friendIds(me).filter((x) => friendIds(id).includes(x));
+    const blockedBetween = S.blocks.some((b) => (b.blocker === me && b.blocked === id) || (b.blocker === id && b.blocked === me));
+    const sees = p.who_sees || "everyone";
+    const adds = p.who_adds || "everyone";
+    const canSee = id === me || (!blockedBetween && (sees === "everyone" || friendsWith(me, id) || (sees === "friends-of-friends" && mutual.length > 0)));
+    const card = { id, username: p.username, display_name: p.display_name, avatar: p.avatar, can_add: id !== me && !blockedBetween && (adds === "everyone" || (adds === "friends-of-friends" && mutual.length > 0)) };
+    if (!canSee) return clone(Object.assign(card, { hidden: true, blocked: S.blocks.some((b) => b.blocker === me && b.blocked === id) }));
+    S.likes = S.likes || [];
+    const friendsNow = id !== me && friendsWith(me, id);
+    const shown = p.show_online !== false;
+    Object.assign(card, {
+      hidden: false,
+      created_at: p.created_at || "2026-12-01T09:00:00Z",
+      bio: p.bio || "",
+      status: p.status || "",
+      colour: p.colour || "",
+      art: (S.art || []).filter((a) => a.owner === id).sort((a, b) => a.slot - b.slot).map((a) => Object.assign({}, a, { likes: S.likes.filter((l) => l.drawing_id === a.drawing_id).length, liked: S.likes.some((l) => l.drawing_id === a.drawing_id && l.liker === me) })),
+      badges: (S.badges || []).filter((b) => b.user === id).map((b) => b.badge),
+      games: (S.games || []).filter((g) => g.user === id).sort((a, b) => b.played - a.played).map(({ game, played, won }) => ({ game, played, won })),
+      mutual: id === me ? [] : mutual,
+      online: id === me ? true : friendsNow && shown ? !!(S.online || {})[id] : null,
+      last_active: friendsNow && shown ? p.last_active || null : null,
+    });
+    if (id === me) Object.assign(card, { who_sees: sees, who_adds: adds, show_online: shown });
+    return clone(card);
+  },
+  async setProfileChoices(choices) {
+    needAuth();
+    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
+    for (const [k, v] of Object.entries(choices)) if (!ok[k] || !ok[k](v)) throw new Error("new row violates check constraint");
+    Object.assign(ME, choices);
+  },
+  async setShowOnline(show) { needAuth(); ME.show_online = show; S.online = S.online || {}; S.online[ME.id] = show; },
+  async friendStatuses() { needAuth(); return clone(S.users.filter((u) => u.status && friendsWith(ME.id, u.id)).map((u) => ({ id: u.id, status: u.status }))); },
+  async likeArt(drawing, liked) {
+    needAuth();
+    S.likes = S.likes || [];
+    const piece = (S.art || []).find((a) => a.drawing_id === drawing);
+    if (!piece || (await Server.profileCard(piece.owner)).hidden) throw new Error("That drawing isn't on a profile you can see.");
+    if (piece.owner === ME.id) throw new Error("You can't like your own art.");
+    S.likes = S.likes.filter((l) => !(l.drawing_id === drawing && l.liker === ME.id));
+    if (liked) S.likes.push({ drawing_id: drawing, liker: ME.id });
+    return S.likes.filter((l) => l.drawing_id === drawing).length;
+  },
+  async countGame(game, won) {
+    needAuth();
+    S.games = S.games || [];
+    let row = S.games.find((g) => g.user === ME.id && g.game === game);
+    if (!row) S.games.push((row = { user: ME.id, game, played: 0, won: 0 }));
+    row.played++;
+    if (won) row.won++;
+    return S.games.filter((g) => g.user === ME.id).reduce((n, g) => n + g.won, 0);
+  },
   async setDisplayName(n) { needAuth(); if (!n || n.length > 30) throw new Error("new row violates check constraint"); ME.display_name = n; },
   async mySettings() { needAuth(); S.settings = S.settings || {}; return S.settings[ME.id] ? clone(S.settings[ME.id]) : null; },
   async saveSettings(look) { needAuth(); S.settings = S.settings || {}; S.settings[ME.id] = clone(look); S.settingSaves = (S.settingSaves || 0) + 1; },
@@ -91,6 +151,7 @@ Object.assign(Server, {
     if (them === ME) return "yourself";
     if (S.blocks.some((b) => b.blocker === ME.id && b.blocked === them.id)) return "blocked";
     if (S.blocks.some((b) => b.blocker === them.id && b.blocked === ME.id)) return "not-found";
+    if ((them.who_adds === "nobody" || them.who_adds === "friends-of-friends") && !(await Server.profileCard(them.id)).can_add) return "not-allowed";
     S.friendships.push({ requester: ME.id, addressee: them.id, status: "pending" });
     tell([them.id], "friendship");
     return "sent";

@@ -481,8 +481,11 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-14a";
+const newsVersion = "2026-12-16a";
 const newsItems = [
+  { icon: "lock", words: "Choose who can see your profile and who can send you friend requests, add a status line and a colour, and hide when you're online: Me → Settings → Your profile." },
+  { icon: "heart", words: "Tap a drawing on someone's profile to see it big and give it a heart. Profiles also show games played and won, badges, friends you both have, and when friends were last here." },
+  { icon: "flag", words: "Report or block someone straight from their profile (the ⋮ button)." },
   { icon: "user", words: "Profiles: tap anyone's name or picture to see a few words about them, when they joined, their best art, and Add friend or Message. Set up yours in Me → Settings → Your profile." },
   { icon: "phone", words: "Tap a call message in a chat (like \"Missed voice call\") to call them back." },
   { icon: "maximize-2", words: "Games go full screen on phones and tablets: the button next to \"Games\"." },

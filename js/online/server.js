@@ -230,6 +230,36 @@ const Server = {
   async removeProfileArt(slot) {
     answer(await this.client.from("profile_art").delete().eq("owner", currentUser.id).eq("slot", slot));
   },
+  // ----- More on profiles (update 18) -----
+  // Someone's whole profile, as they let you see it (profile_card in
+  // update 18). undefined = the server doesn't have update 18 yet
+  async profileCard(id) {
+    const { data, error } = await this.client.rpc("profile_card", { person: id });
+    if (error) {
+      if (error.code === "PGRST202" || /profile_card/.test(error.message || "")) return undefined;
+      throw error;
+    }
+    return data;
+  },
+  // Your status line, colour, who can see your profile and who can add you
+  async setProfileChoices(choices) {
+    answer(await this.client.from("profiles").update(choices).eq("id", currentUser.id));
+  },
+  async setShowOnline(show) {
+    answer(await this.client.rpc("set_show_online", { show }));
+  },
+  // Your friends' status lines: [{ id, status }]
+  async friendStatuses() {
+    return answer(await this.client.rpc("friend_statuses")) || [];
+  },
+  // A heart on a drawing on someone's profile. Gives back its hearts
+  async likeArt(drawingId, liked) {
+    return answer(await this.client.rpc("like_art", { drawing: drawingId, liked }));
+  },
+  // "I played a game" (and won). Gives back all your wins
+  async countGame(game, won) {
+    return answer(await this.client.rpc("count_game", { game_id: game, did_win: Boolean(won) }));
+  },
 
   // ----- Drawings -----
   // The list leaves out the big parts (the drawing itself and its

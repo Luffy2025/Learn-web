@@ -69,7 +69,8 @@ dialog > h3:first-child {
   #shortcutDialog,
   #paletteDialog,
   #safetyDialog,
-  #profileDialog {
+  #profileDialog,
+  #artViewDialog {
     width: 620px;
   }
   #accountDialog,

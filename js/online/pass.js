@@ -632,6 +632,7 @@ function passPicture(ink) {
 // The end: every chain, from the first writing to the last guess
 function showPassAlbum() {
   const p = pass;
+  if (p.game && p.game.order.includes(currentUser.id)) recordGame("pass", false); // (your profile: games.js)
   endGameInvite(p.chatId, "Pass the Picture"); // (the game's over: the invite's Join button stops)
   clearPassTimers();
   p.screen.clock.textContent = "";

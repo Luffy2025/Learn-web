@@ -107,6 +107,8 @@ const badgeList = [
   { id: "chatty", icon: "message-circle", colour: "#1c7ed6", name: "Chatty", how: "Send 100 messages.", met: (s) => s.messagesSent >= 100 },
   { id: "weekly-winner", icon: "crown", colour: "#e8a400", name: "Weekly winner", how: "Get the most votes in a weekly challenge." },
   { id: "friendly", icon: "hand", colour: "#f08c00", name: "Friendly", how: "Have 5 friends.", met: (s) => s.friends >= 5 },
+  { id: "first-win", icon: "swords", colour: "#e03131", name: "Winner", how: "Win a game with friends." },
+  { id: "wins-10", icon: "party-popper", colour: "#ae3ec9", name: "Champion", how: "Win 10 games with friends." },
 ];
 let funStats = null; // { days, challenges, streak, messagesSent, friends, earned: { id: date } }
 let funWorks = true; // false = the server doesn't have update 10 yet

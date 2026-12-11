@@ -19,7 +19,7 @@ $pages = Join-Path $here "pages"
 $proj = Split-Path $here -Parent
 
 $singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40")
-$twos = @("two", "two8", "two11", "two14", "two15", "two17", "two20", "two25", "two27", "two31", "two34", "two36", "two39")
+$twos = @("two", "two8", "two11", "two14", "two15", "two17", "two20", "two25", "two27", "two31", "two34", "two36", "two39", "two41")
 if ($list) { "One window:  " + ($singles -join ", "); "Two windows: " + ($twos -join ", "); return }
 if ($names) {
   $unknown = $names | Where-Object { $singles -notcontains $_ -and $twos -notcontains $_ }

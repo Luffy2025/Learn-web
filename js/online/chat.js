@@ -410,7 +410,13 @@ function showMenu(anchor, items) {
     });
     box.appendChild(button);
   }
-  document.body.appendChild(box);
+  // (from inside a window, like a profile: in the window, so it can be
+  // tapped (everything outside an open window is switched off), and in
+  // front of it, the way the quick info bubble is)
+  const inWindow = anchor.closest && anchor.closest("dialog[open]");
+  if (inWindow && box.showPopover) box.popover = "manual";
+  (inWindow || document.body).appendChild(box);
+  if (box.popover) box.showPopover();
   openMenuBox = box;
   // Next to the button: on its right, or on its left if there's no room
   const spot = anchor.getBoundingClientRect();
@@ -637,10 +643,20 @@ async function refreshFriends() {
   });
   document.getElementById("friendsBadge").textContent =
     incoming.length || "";
+  // Friends' status lines ("Drawing dragons": update 18; none before it)
+  for (const id in friendStatus) delete friendStatus[id];
+  try {
+    for (const row of await Server.friendStatuses()) friendStatus[row.id] = row.status;
+  } catch (problem) {
+    // (fine: no status lines)
+  }
   renderFriends();
   renderChatHeader(); // the "Add a friend" list there might change
   showNotices(); // (friend requests are in Notifications: notices.js)
+  if (typeof profileFriendsChanged === "function") profileFriendsChanged(); // (an open profile: profile.js)
 }
+// Friends' status lines: id → "Drawing dragons"
+const friendStatus = {};
 
 // The Friends tab's list (the search box above it finds people by name)
 function renderFriends() {
@@ -700,7 +716,7 @@ function personLine(id, displayName, username) {
   row.appendChild(profileLink(name, id));
   name.className = "personName profileLink";
   const at = document.createElement("span");
-  at.textContent = "@" + username;
+  at.textContent = "@" + username + (friendStatus[id] ? " · " + friendStatus[id] : ""); // (and a friend's status line)
   at.className = "personAt";
   row.appendChild(at);
   return row;
@@ -805,6 +821,7 @@ document
       already:
         "You've already asked " + name + ", or you're already friends.",
       "not-found": "Nobody has the username " + name + ".",
+      "not-allowed": name + " isn't taking friend requests from you right now.",
       yourself: "That's you!",
       blocked: "You blocked " + name + ". Unblock them first (below).",
       "too-many": "You've sent lots of requests. Try again later.",
@@ -1116,7 +1133,7 @@ function renderChatHeader() {
       ? "You blocked them, so you can't send messages here."
       : "You're not friends any more, so you can't send messages here.";
   } else {
-    under.textContent = onlineNow[other.id] ? "Online" : "Offline";
+    under.textContent = (onlineNow[other.id] ? "Online" : "Offline") + (friendStatus[other.id] ? " · " + friendStatus[other.id] : "");
     if (onlineNow[other.id]) under.classList.add("online");
   }
   words.append(title, under);

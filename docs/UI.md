@@ -1,6 +1,6 @@
 # UI.md: How Sunrise looks and works on every screen
 
-_Last updated: 13 December 2026_
+_Last updated: 16 December 2026_
 
 Read this before you add or change anything you can see: a screen, a
 button, a window, a note. Sunrise grew one screen at a time, and each
@@ -87,7 +87,8 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 ### People's names and pictures
 
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
-- Everything you change about your own profile (picture, display name, About you, Best art) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
+- Everything you change about your own profile (picture, display name, status, About you, colour, Best art, who can see it and add you, showing when you're online) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
+- A ⋮ menu (`dotsButton` / `showMenu`, chat.js) works inside a window too: it goes inside the window, in front of it. Anything else that pops up from inside a window has to do the same, or it can't be tapped (everything outside an open window is switched off).
 
 ### Games
 

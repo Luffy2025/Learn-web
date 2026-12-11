@@ -8,7 +8,7 @@
 // Things you hold down on purpose are left alone: Stick Brawl's buttons,
 // the drawing, game boards, chat messages (they have their own menu).
 
-const tipSelector = "button, a[href], [role=button], select, summary, label.swatch, input[type=color]";
+const tipSelector = "button, a[href], [role=button], select, summary, label.swatch, input[type=color], .profileBadge";
 const tipSkip = ".stickPad, .padBox, #stage, #canvasBox, .bubble, .canvasItem, [data-no-tip]";
 const tipHoverWait = 450; // (ms) pointing
 const tipHoldWait = 500; // (ms) holding down

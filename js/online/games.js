@@ -165,6 +165,7 @@ function showGameMenu() {
     card.addEventListener("click", function () {
       leaveGame();
       countGamePlayed();
+      if (game.with === "solo") recordGame(game.id, false);
       game.start();
     });
     grid.appendChild(card);
@@ -252,6 +253,19 @@ function countGameWin() {
   const stats = gameStats();
   stats.wins++;
   saveGameStats(stats);
+}
+// Games played and won on your account, for your profile (update 18).
+// A solo game counts when you start it; a game with friends when it ends
+async function recordGame(gameId, won) {
+  if (!currentUser || !Server.countGame) return;
+  let wins;
+  try {
+    wins = await Server.countGame(gameId, won);
+  } catch (problem) {
+    return; // (no update 18 on the server yet: fine)
+  }
+  if (wins >= 1) earnBadge("first-win"); // (fun.js)
+  if (wins >= 10) earnBadge("wins-10");
 }
 function favouriteGames() {
   try {
@@ -366,6 +380,7 @@ function myGamesPanel(best) {
     row.addEventListener("click", function () {
       leaveGame();
       countGamePlayed();
+      if (game.with === "solo") recordGame(game.id, false);
       game.start();
     });
     favs.appendChild(row);
@@ -2498,6 +2513,7 @@ function endGuessGame() {
   g.endedOnce = true;
   const top = Math.max(...Object.values(g.game.scores));
   if (g.game.scores[currentUser.id] === top && top > 0) countGameWin(); // (My Games: your wins)
+  if (g.game.scores[currentUser.id] !== undefined) recordGame("guess", g.game.scores[currentUser.id] === top && top > 0); // (your profile)
   endGameInvite(g.chatId, "Draw & Guess"); // (the invite's Join button stops, invites.js)
   clearGuessTimers();
   g.turn = null;

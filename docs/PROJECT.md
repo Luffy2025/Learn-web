@@ -8,6 +8,7 @@ _Last updated: 15 December 2026_
 
 ## Where we are now
 
+- **Newest (16 December 2026): more on profiles.** Choose who can see your profile and who can send you friend requests; a status line and a colour; "Online now" or "Seen 2 hours ago" for friends (and a switch to hide it); ⋮ Report and Block on a profile; tap a drawing to see it big and give it a heart; games played and won, badges, and friends you both have. See [Update: more on profiles](#update-more-on-profiles). Run `supabase/updates/update-18-profiles-more.sql`.
 - **Newest (15 December 2026): easier to use on every device.** From a check of every screen at phone, tablet and computer sizes: hold a button (or point at it) to see what it does; buttons big enough for a finger on touch screens; no text smaller than 13px; Speed Sketch's Start on the board; tool names; and more. See [Update: easier to use on every device](#update-easier-to-use-on-every-device). No database update.
 - **Newest (14 December 2026): profiles, Call back, full screen games.** Tap anyone's name or picture for their profile (words about them, when they joined, Add friend, their best art); tap a call message to call back; games go full screen on phones and tablets; notifications and new friends' private chats are on from the start; the Home page's chat panel is gone; "See requests" in Notifications works. See [Update: profiles, Call back, full screen games](#update-profiles-call-back-full-screen-games). Run `supabase/updates/update-17-profiles.sql`.
 - **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 5 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, pop-up windows as sheets on phones (step 5), and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
@@ -154,6 +155,23 @@ wider than the screen) and looked at. Nothing was wider than the screen.
 - **No text smaller than 13px** (except the menu's words under icons and the red numbers): the 7-day note, message times, chat tabs, Help, Notifications, Settings hints, the Layers panel, the Games side panel, the Home page's labels, the log-in page.
 - **Plainer words:** "You can have up to 10 chats (you have 3)" instead of "3 of 10 chats"; "These stay here for 3 days. Your messages are in Chat." in Notifications; the message box says "Message…" where there's little room.
 - Tests: `steps40` (new: the bubbles); `two` and `two34` check the new words.
+
+## Update: more on profiles
+The product owner's "do all" on the 9 suggestions for profiles. Needs
+`supabase/updates/update-18-profiles-more.sql` (after update 17). Until it's
+run, profiles work as before (update 17), and Settings says the new parts
+need update 18.
+
+- **Who can see your profile** (Settings → Your profile): Everyone, Friends of friends, or Only friends. Anyone else sees only your name and picture ("This profile is private"). Someone you block, or who blocked you, never sees it (and isn't told). The database decides (`profile_card`), so it can't be got around: the words about you (`bio`) can't be read straight from the table any more, and best art only by people who can see the profile.
+- **Who can send you friend requests:** Everyone, Friends of friends, or Nobody. Their profile then says "Not taking friend requests", and asking by username says so too (`send_friend_request` gives back `not-allowed`). A request they already sent you can still be accepted.
+- **A status line** (up to 60 letters, "Drawing dragons"): on your profile, after your @username in friends' Friends lists, and in a 1-to-1 chat's top bar ("Online · Drawing dragons"). Friends get them with `friend_statuses()`.
+- **A profile colour:** Sunrise (your main colour), Coral, Sky, Mint, Grape, Sun or Night, for the top of your profile (light and dark versions in `chat.css`).
+- **Online now / Seen 2 hours ago** on a friend's profile. "Show when I'm online" in Settings turns off your green dot and your last seen together (`set_show_online`; `last_active` is kept separately from `last_seen`, which is wiped when you leave).
+- **⋮ on a profile:** Report and Block (or Unblock); for a friend, the same menu as in Friends (Nickname, Mute, Unfriend…). The ⋮ menu now works inside windows: it goes in the window, in front of it (a popover), because everything outside an open window can't be tapped.
+- **Best art, big:** tap a drawing on a profile (`#artViewDialog`, medium): its title, who drew it, ← → for the others, and **Like** (a heart). The cards show how many hearts. You can't heart your own; you see how many you got.
+- **Games played and won** (all on your account now, not just on this device): a solo game counts when you start it; Draw & Guess, Stick Brawl (not practice) and Pass the Picture when one ends (`recordGame`, games.js; `count_game` on the server, at most once every 5 seconds a game). The profile shows games played, wins and the game they play most. Two new badges: **Winner** (win a game with friends) and **Champion** (win 10).
+- **Badges** on profiles (hold one, or point at it, for its name), and **"You both know Charlie and 2 others"** with their pictures.
+- Tests: `two41` (new, two windows: everything above, 50 checks). `steps18` counts 15 badges, `steps38` checks the new window's size. Database tests: 424 pass (54 new).
 
 ## Update: profiles, Call back, full screen games
 From the product owner's list after the phone redesign. Needs

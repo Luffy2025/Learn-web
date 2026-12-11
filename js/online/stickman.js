@@ -1241,6 +1241,7 @@ function endStickGame(s, winners) {
     const wins = (gameBests()["stick-best"] || 0) + 1;
     keepBest("stick-best", wins);
   }
+  if (!s.practice && s.fighters[currentUser.id]) recordGame("stick", iWon && winners.length === 1); // (your profile: games.js)
   showStickPlayers(s);
   showStickLobby(s);
 }
