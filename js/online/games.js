@@ -67,6 +67,18 @@ function setGameFull(on) {
   } catch (problem) {
     // (this browser can't: Sunrise's bars are still hidden)
   }
+  // Full screen shows only the part you play with (css/games.css); a game
+  // with friends keeps its Start / Next buttons, so they come under the board
+  for (const controls of document.querySelectorAll("#gamesBody .gameSide .guessControls, #gamesBody .gameLeft .guessControls")) {
+    if (on && controls.closest(".gameSide")) {
+      controls.fullHome = { parent: controls.parentElement, next: controls.nextSibling };
+      controls.closest(".gameMain").querySelector(".gameLeft").appendChild(controls);
+    } else if (!on && controls.fullHome) {
+      const home = controls.fullHome;
+      if (home.parent.isConnected) home.parent.insertBefore(controls, home.next && home.next.parentElement === home.parent ? home.next : null);
+      delete controls.fullHome;
+    }
+  }
   for (const button of document.querySelectorAll(".gameFullButton")) showGameFullButton(button);
   window.dispatchEvent(new Event("resize")); // (games that measure the screen)
 }

@@ -2314,10 +2314,6 @@ body.gameFull .gameAbout,
 body.gameFull .gameHeadIcon {
   display: none;
 }
-body.gameFull .gameLeft.stickLeft {
-  max-width: max(560px, calc((100vh - 200px) * 16 / 9 + 40px));
-  max-width: max(560px, calc((100dvh - 200px) * 16 / 9 + 40px));
-}
 
 /* ----- Phones: the game's header in one short row -----
    The top bar already says which game it is, so the header keeps only
@@ -2339,5 +2335,105 @@ body.gameFull .gameLeft.stickLeft {
   }
   #gamesApp:has(#gamesBody .gameBar) .gamesSearch {
     display: none;
+  }
+}
+
+/* ----- Full screen: only the part you play with (setGameFull, games.js) -----
+   Draw & Guess: the word, the board and the guess box. Stick Brawl: the
+   arena and its buttons. Pass the Picture: its board. Games on your own:
+   the board and their buttons. The header, the banners and the cards
+   beside a game with friends go; one thin row at the top keeps the clock
+   and "Exit full screen". (Start / Next come under the board: games.js) */
+body.gameFull #gamesBody {
+  padding: 6px 8px;
+}
+body.gameFull #gamesBody .gameBar {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+body.gameFull #gamesBody .gameBar .gameBack,
+body.gameFull #gamesBody .gameBar .gameHead {
+  display: none;
+}
+body.gameFull #gamesBody .gameBar .gameInfo {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+body.gameFull #gamesBody .gameFullButton {
+  order: 9;
+  margin-left: auto;
+}
+body.gameFull #gamesBody:has(.guessStage, .stickCard, .passCard) .gameSide {
+  display: none;
+}
+body.gameFull .gameMain {
+  justify-content: center;
+}
+/* The board as big as fits the screen (its width from the height left) */
+body.gameFull .gameLeft {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  max-width: calc((100vh - 150px) * 4 / 3);
+  max-width: calc((100dvh - 150px) * 4 / 3);
+}
+body.gameFull .gameBanner {
+  display: none;
+}
+body.gameFull .guessBanner {
+  margin-bottom: 6px;
+  padding: 6px 12px;
+}
+body.gameFull .gameLeft:has(.guessStage) {
+  max-width: calc((100vh - 240px) * 4 / 3 + 60px);
+  max-width: calc((100dvh - 240px) * 4 / 3 + 60px);
+}
+body.gameFull .gameLeft.stickLeft {
+  max-width: calc((100vh - 170px) * 16 / 9);
+  max-width: calc((100dvh - 170px) * 16 / 9);
+}
+body.gameFull .stickCard {
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+body.gameFull .stickCard .stickHead {
+  display: none;
+}
+body.gameFull .gameLeft > .guessControls {
+  margin-top: 8px;
+}
+/* (phones and tablets: Stick Brawl's buttons under the arena) */
+@media (max-width: 1023px) {
+  body.gameFull .stickCard .stickPads {
+    display: flex;
+  }
+}
+
+/* Phones: Draw & Guess's colours go onto more lines instead of pushing
+   the board wider than the screen */
+@media (max-width: 800px) {
+  .guessStage,
+  .guessBoard {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .guessBoard .padTools,
+  .guessBoard .padTools .padGroup {
+    flex-wrap: wrap;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%;
   }
 }

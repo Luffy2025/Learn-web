@@ -182,6 +182,15 @@ const actions = (w) => text(w, "profileActions");
     await A.eval("openApp")("games"); await wait(200);
     ev(A, "joinGuessRoom(" + JSON.stringify(chatId) + ")"); await wait(600);
     check(ev(A, "inGameWithFriends()"), "in Draw & Guess with a friend");
+    // Full screen here: only the part you play with
+    document.getElementById("a").style.width = "800px"; await wait(300);
+    A.document.querySelector(".gameFullButton").click(); await wait(250);
+    const sideCards = A.document.querySelector("#gamesBody .gameSide");
+    check(sideCards.offsetHeight === 0 && A.document.querySelector("#gamesBody .gameLeft .guessControls") && $(A, "guessInput").offsetHeight > 0 && A.document.querySelector(".padInk").offsetWidth > 0 && A.document.querySelector(".gameBack").offsetWidth === 0, "full screen in Draw & Guess: the board, the guess box and Start (the cards beside it and the header go)");
+    check(A.document.querySelector("#gamesBody .gameLeft").getBoundingClientRect().right <= 801, "…and it fits the screen");
+    A.document.querySelector(".gameFullButton").click(); await wait(250);
+    check(A.document.querySelector("#gamesBody .gameSide .guessControls") && sideCards.offsetHeight > 0, "Exit full screen: the cards and Start are back beside it");
+    document.getElementById("a").style.width = "1200px"; await wait(300);
     A.document.querySelector(".gameBack").click(); await wait(250);
     check(asked.length === 1 && /Leave this game\?/.test(asked[0]), "← Games asks: Leave this game?");
     check(ev(A, "gameNow && gameNow.kind") === "guess" && ev(A, "currentScreen") === "games", "Stay: still in the game");

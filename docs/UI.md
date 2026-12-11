@@ -91,7 +91,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 
 ### Games
 
-- Every game's screen comes from `gameScreen` (`games.js`), which adds the full screen button for phones and tablets. A new game uses it too, so it gets the button. While it's on, `<body>` has `gameFull` (no top bar, no menu).
+- Every game's screen comes from `gameScreen` (`games.js`), which adds the full screen button for phones and tablets. A new game uses it too, so it gets the button. While it's on, `<body>` has `gameFull`: only the part you play with shows (no top bar, menu, header, banners or the cards beside a game with friends; css/games.css). A game's own Start / Next buttons go in a `guessControls` box, which moves under the board in full screen.
 
 ### The drawing editor (`css/editor.css`)
 
