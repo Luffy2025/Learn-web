@@ -77,7 +77,8 @@ dialog > h3:first-child {
   #helpDialog,
   #weeklyDialog,
   #timelapseDialog,
-  #photoDialog {
+  #photoDialog,
+  #chatPhotoDialog {
     width: 900px;
   }
 }

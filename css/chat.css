@@ -1385,6 +1385,54 @@ html[data-theme="dark"] #profileDialog[data-colour="sun"] {
 html[data-theme="dark"] #profileDialog[data-colour="night"] {
   --profile-band: #15172a;
 }
+/* The background they picked (Settings → Your profile → Profile background) */
+#profileDialog[data-background="coral"] {
+  background: #fff3ee;
+}
+#profileDialog[data-background="sky"] {
+  background: #eef6ff;
+}
+#profileDialog[data-background="mint"] {
+  background: #ecfaf3;
+}
+#profileDialog[data-background="grape"] {
+  background: #f5f0ff;
+}
+#profileDialog[data-background="sun"] {
+  background: #fff9e6;
+}
+html[data-theme="dark"] #profileDialog[data-background="coral"] {
+  background: #2e1c19;
+}
+html[data-theme="dark"] #profileDialog[data-background="sky"] {
+  background: #15233a;
+}
+html[data-theme="dark"] #profileDialog[data-background="mint"] {
+  background: #142a22;
+}
+html[data-theme="dark"] #profileDialog[data-background="grape"] {
+  background: #221a3b;
+}
+html[data-theme="dark"] #profileDialog[data-background="sun"] {
+  background: #2b2412;
+}
+/* Night: dark, in light mode too (its own words and lines colours) */
+#profileDialog[data-background="night"],
+html[data-theme="dark"] #profileDialog[data-background="night"] {
+  --sr-text: #f1f0fa;
+  --sr-muted: #b8bbd8;
+  --sr-line: #3a3e5c;
+  --sr-soft: #2c3050;
+  --sr-deep: #c9bdff;
+  background: #1b1e31;
+  color: #f1f0fa;
+}
+#profileDialog[data-background="night"] button:not(.primary),
+#profileDialog[data-background="night"] .profileArtCard {
+  border-color: #3a3e5c;
+  background: #2c3050;
+  color: #f1f0fa;
+}
 /* The colour choices in Settings: a dot of each */
 .profileColourChoices button::before {
   content: "";
@@ -1394,6 +1442,9 @@ html[data-theme="dark"] #profileDialog[data-colour="night"] {
   border: 1px solid #00000033;
   border-radius: 50%;
   background: var(--swatch, var(--sr-coral));
+}
+#profileBackgroundChoices button[data-value=""] {
+  --swatch: white;
 }
 .profileColourChoices button[data-value="coral"] {
   --swatch: #ff8a65;
@@ -1658,6 +1709,53 @@ button.profileArtCard:hover {
 .profileArtHearts .ic {
   width: 14px;
   height: 14px;
+}
+/* A photo from a chat, big (tap it in the chat) */
+.chatPhotoFrame {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #111018;
+}
+#chatPhotoBig {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 170px);
+  max-height: calc(100dvh - 170px);
+  object-fit: contain;
+}
+.chatPhotoBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.chatPhotoWho {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.chatPhotoWho small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.chatPhotoSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  color: var(--sr-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chatPhotoSave .ic {
+  width: 18px;
+  height: 18px;
 }
 /* One drawing, big (tap it on a profile) */
 .artViewPicture {

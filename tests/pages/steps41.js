@@ -57,6 +57,8 @@ async function choose(w, boxId, value) {
     check($(A, "profileStatusInput").maxLength === 60, "…up to 60 letters");
     await choose(A, "profileColourChoices", "sky");
     check(sam().colour === "sky" && $(A, "profileColourChoices").querySelector(".on").dataset.value === "sky", "colour: Sky");
+    await choose(A, "profileBackgroundChoices", "mint");
+    check(sam().background === "mint" && $(A, "profileBackgroundChoices").querySelector(".on").dataset.value === "mint" && /background is Mint/.test(text(A, "accountMessage")), "background: Mint");
     ev(A, "document.getElementById('accountDialog').close()");
 
     // ===== Alex sees the status line in Friends and the chat =====
@@ -70,6 +72,7 @@ async function choose(w, boxId, value) {
     await profileOf(B, samId);
     check(text(B, "profileStatus") === "Drawing dragons" && shows(B, "profileStatus"), "the profile shows his status");
     check($(B, "profileDialog").dataset.colour === "sky" && B.getComputedStyle($(B, "profileTop")).backgroundColor === "rgb(219, 238, 255)", "…in his colour (Sky)");
+    check($(B, "profileDialog").dataset.background === "mint" && B.getComputedStyle($(B, "profileDialog")).backgroundColor === "rgb(236, 250, 243)", "…and his background (Mint)");
     check(text(B, "profileSeen") === "Online now" && $(B, "profileSeen").classList.contains("online"), "a friend sees: Online now");
     // Last seen
     S.online[samId] = false; sam().last_active = new Date(Date.now() - 3 * 3600e3).toISOString();
@@ -184,6 +187,11 @@ async function choose(w, boxId, value) {
     ev(B, "changeLook('theme', 'dark')"); await wait(100);
     await profileOf(B, samId);
     check(B.getComputedStyle($(B, "profileTop")).backgroundColor === "rgb(27, 53, 80)", "dark mode: a dark Sky");
+    check(B.getComputedStyle($(B, "profileDialog")).backgroundColor === "rgb(20, 42, 34)", "…and a dark Mint background");
+    // Night: dark in light mode too, with light words
+    ev(B, "changeLook('theme', 'light')"); sam().background = "night";
+    await profileOf(B, samId);
+    check(B.getComputedStyle($(B, "profileDialog")).backgroundColor === "rgb(27, 30, 49)" && B.getComputedStyle($(B, "profileName")).color === "rgb(241, 240, 250)", "Night background: dark, with light words");
     ev(B, "closeProfile()"); ev(B, "changeLook('theme', 'light')");
     log("DONE");
   } catch (e) {

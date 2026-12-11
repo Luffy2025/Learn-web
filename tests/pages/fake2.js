@@ -75,6 +75,7 @@ Object.assign(Server, {
       bio: p.bio || "",
       status: p.status || "",
       colour: p.colour || "",
+      background: p.background || "",
       art: (S.art || []).filter((a) => a.owner === id).sort((a, b) => a.slot - b.slot).map((a) => Object.assign({}, a, { likes: S.likes.filter((l) => l.drawing_id === a.drawing_id).length, liked: S.likes.some((l) => l.drawing_id === a.drawing_id && l.liker === me) })),
       badges: (S.badges || []).filter((b) => b.user === id).map((b) => b.badge),
       games: (S.games || []).filter((g) => g.user === id).sort((a, b) => b.played - a.played).map(({ game, played, won }) => ({ game, played, won })),
@@ -87,7 +88,7 @@ Object.assign(Server, {
   },
   async setProfileChoices(choices) {
     needAuth();
-    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
+    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
     for (const [k, v] of Object.entries(choices)) if (!ok[k] || !ok[k](v)) throw new Error("new row violates check constraint");
     Object.assign(ME, choices);
   },

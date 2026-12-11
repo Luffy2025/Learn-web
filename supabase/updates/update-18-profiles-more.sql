@@ -10,7 +10,8 @@
 --   friends) and who can send you friend requests (everyone, friends of
 --   friends, or nobody). Someone you blocked, or who blocked you, can't
 --   see it at all. They still see your name and picture (like now).
--- - A status line ("Drawing dragons"), and a colour for your profile
+-- - A status line ("Drawing dragons"), and colours for your profile (the
+--   top, and the background)
 -- - "Online now" or "Seen 2 hours ago" for your friends, and a switch to
 --   hide it (that hides your green dot too)
 -- - Hearts on best art
@@ -21,6 +22,8 @@ alter table profiles add column if not exists status text not null default ''
   check (char_length(status) <= 60);
 alter table profiles add column if not exists colour text not null default ''
   check (colour in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night'));
+alter table profiles add column if not exists background text not null default ''
+  check (background in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night'));
 alter table profiles add column if not exists who_sees text not null default 'everyone'
   check (who_sees in ('everyone', 'friends-of-friends', 'friends'));
 alter table profiles add column if not exists who_adds text not null default 'everyone'
@@ -32,7 +35,7 @@ alter table profiles add column if not exists last_active timestamptz;
 -- You change these yourself (only your own: "change your own profile").
 -- Nobody reads them straight from the table: profile_card below decides
 -- who sees what. The words about you (bio) are read the same way now.
-grant update (status, colour, who_sees, who_adds) on profiles to authenticated;
+grant update (status, colour, background, who_sees, who_adds) on profiles to authenticated;
 revoke select (bio) on profiles from authenticated, anon;
 
 -- ----- Who can see what -----
@@ -260,6 +263,7 @@ begin
     'bio', p.bio,
     'status', p.status,
     'colour', p.colour,
+    'background', p.background,
     'art', (select coalesce(jsonb_agg(jsonb_build_object(
         'slot', a.slot, 'drawing_id', a.drawing_id, 'title', a.title, 'picture', a.picture,
         'likes', (select count(*) from art_likes l where l.drawing_id = a.drawing_id),

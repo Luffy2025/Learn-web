@@ -920,6 +920,85 @@ function paintBucket(x, y, gradientTo) {
       }
     }
   }
+  // The edge of the area: a line's edge is soft (dots that are part line,
+  // part background, so the paper shows through them). Filling only up to
+  // them left a thin pale ring inside the line. Instead, those dots (up to
+  // 2 deep, stopping at the solid middle of the line) are mixed again:
+  // part line, part your colour. Found now, coloured after the area
+  const pm = function (i) {
+    // (a dot's colour with its see-through-ness mixed in)
+    const a = dots[i + 3] / 255;
+    return [dots[i] * a, dots[i + 1] * a, dots[i + 2] * a, dots[i + 3]];
+  };
+  const fromPm = [from[0] * from[3] / 255, from[1] * from[3] / 255, from[2] * from[3] / 255, from[3]];
+  const unlike = function (i) {
+    // how different a dot is from the colour you clicked on
+    const c = pm(i);
+    return Math.abs(c[0] - fromPm[0]) + Math.abs(c[1] - fromPm[1]) + Math.abs(c[2] - fromPm[2]) + Math.abs(c[3] - fromPm[3]);
+  };
+  const edge = []; // [dot, how much line (0 to 1), the line's colour]
+  const inEdge = new Uint8Array(w * h);
+  const lineness = new Float32Array(w * h); // (how much line each edge dot is)
+  const edgeDot = function (n) {
+    // the line's own colour: the dot nearby least like the background
+    const ex = n % w;
+    const ey = (n - ex) / w;
+    let most = 0;
+    let line = null;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const qx = ex + dx;
+        const qy = ey + dy;
+        if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue;
+        const d = unlike((qy * w + qx) * 4);
+        if (d > most) {
+          most = d;
+          line = pm((qy * w + qx) * 4);
+        }
+      }
+    const k = line ? Math.min(1, unlike(n * 4) / most) : 0;
+    inEdge[n] = 1;
+    lineness[n] = line ? k : 1;
+    if (line && k < 0.99) edge.push([n, k, line]);
+    return k;
+  };
+  let front = [];
+  const near = function (n) {
+    const nx = n % w;
+    const list = [];
+    if (nx > 0) list.push(n - 1);
+    if (nx < w - 1) list.push(n + 1);
+    if (n >= w) list.push(n - w);
+    if (n < w * (h - 1)) list.push(n + w);
+    return list;
+  };
+  for (let py = areaBox.top; py <= areaBox.bottom; py++)
+    for (let px = areaBox.left; px <= areaBox.right; px++) {
+      const n = py * w + px;
+      if (!done[n]) continue;
+      let border = false;
+      for (const m of near(n)) {
+        if (done[m] || inEdge[m] || same(m * 4)) continue;
+        border = true;
+        edgeDot(m);
+        front.push(m);
+      }
+      // (a faint edge dot inside the area: mixed too, not painted over)
+      if (border && unlike(n * 4) > 0) edgeDot(n);
+    }
+  for (let depth = 2; depth <= 2 && front.length; depth++) {
+    const next = [];
+    for (const n of front) {
+      if (lineness[n] >= 0.99) continue; // (the solid middle of the line: stop there)
+      for (const m of near(n)) {
+        if (done[m] || inEdge[m] || same(m * 4)) continue;
+        edgeDot(m);
+        next.push(m);
+      }
+    }
+    front = next;
+  }
+
   // Colour it in: one colour, or a gradient
   let ax = x, ay = y, bx = x, by = y;
   let colour2 = to;
@@ -939,15 +1018,31 @@ function paintBucket(x, y, gradientTo) {
   const gx = bx - ax;
   const gy = by - ay;
   const across = gx * gx + gy * gy || 1;
+  // Your colour at a dot (on a gradient: how far along it is, 0 to 1)
+  const colourAt = function (px, py) {
+    const t = gradientTo ? Math.max(0, Math.min(1, ((px - ax) * gx + (py - ay) * gy) / across)) : 0;
+    return [0, 1, 2, 3].map((c) => to[c] + (colour2[c] - to[c]) * t);
+  };
   for (let py = areaBox.top; py <= areaBox.bottom; py++)
     for (let px = areaBox.left; px <= areaBox.right; px++) {
       const n = py * w + px;
       if (!done[n]) continue;
-      // How far along the gradient this dot is (0 = start, 1 = end)
-      const t = gradientTo ? Math.max(0, Math.min(1, ((px - ax) * gx + (py - ay) * gy) / across)) : 0;
+      const fill = colourAt(px, py);
       const i = n * 4;
-      for (let c = 0; c < 4; c++) dots[i + c] = Math.round(to[c] + (colour2[c] - to[c]) * t);
+      for (let c = 0; c < 4; c++) dots[i + c] = Math.round(fill[c]);
     }
+  // The soft edge: part line, part your colour
+  for (const [n, k, line] of edge) {
+    const fill = colourAt(n % w, Math.floor(n / w));
+    const fa = fill[3] / 255;
+    const alpha = line[3] * k + fill[3] * (1 - k);
+    const i = n * 4;
+    for (let c = 0; c < 3; c++) {
+      const mixed = line[c] * k + fill[c] * fa * (1 - k); // (with see-through-ness mixed in)
+      dots[i + c] = alpha > 0 ? Math.round(Math.min(255, (mixed * 255) / alpha)) : 0;
+    }
+    dots[i + 3] = Math.round(alpha);
+  }
   pen.putImageData(image, 0, 0);
   layerChanged(canvas);
   saveState();

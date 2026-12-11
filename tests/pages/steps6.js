@@ -112,6 +112,25 @@ const rgba = (layer, x, y) => Array.from(layer.getContext("2d").getImageData(x, 
     setTool("fill");
     stage.dispatchEvent(P("pointerdown", r().left + 100, r().top + 100));
     check(rgba(canvas, 100, 100).endsWith(",128"), "fill at 50% opacity is see-through (" + rgba(canvas, 100, 100) + ")");
+    undo(); await wait(200); $("brushOpacity").value = "100"; showOpacity();
+    // No pale ring inside a round line (its edge is soft: part see-through)
+    pen.save(); pen.strokeStyle = "#000000"; pen.lineWidth = 3; pen.beginPath(); pen.arc(500, 150, 50.3, 0, 7); pen.stroke(); pen.restore();
+    layerChanged(canvas); saveState();
+    setColour("#ff0000"); setTool("fill");
+    stage.dispatchEvent(P("pointerdown", r().left + 500, r().top + 150));
+    stage.dispatchEvent(P("pointerup", r().left + 500, r().top + 150));
+    let gaps = 0, leaks = 0;
+    const dot = (x, y) => canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+    for (let a = 0; a < 360; a += 5) {
+      const cx = Math.cos((a * Math.PI) / 180), cy = Math.sin((a * Math.PI) / 180);
+      for (let d = 0; d <= 50; d++) if (dot(Math.round(500 + cx * d), Math.round(150 + cy * d))[3] < 255) gaps++;
+      for (let d = 54; d <= 58; d++) { const c = dot(Math.round(500 + cx * d), Math.round(150 + cy * d)); if (c[3] > 0 && c[0] > 40) leaks++; }
+    }
+    check(gaps === 0, "a filled circle: solid right up to the line, no pale ring (" + gaps + " see-through dots)");
+    check(leaks === 0, "...and nothing red outside the line (" + leaks + ")");
+    const mid = dot(500, 150), onLine = dot(Math.round(500 + 50.3), 150);
+    check(mid.join(",") === "255,0,0,255" && onLine[0] < 60 && onLine[3] === 255, "...the middle is red and the line stays dark (" + onLine.join(",") + ")");
+    undo(); await wait(200); undo(); await wait(200); $("brushOpacity").value = "50"; showOpacity(); // (the next part uses 50%)
 
     // ----- See-through brush: overlapping doesn't get darker -----
     setTool("brush"); setColour("#0000ff"); setBrushSize(20);

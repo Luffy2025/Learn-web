@@ -7,7 +7,7 @@
 // own drawings they picked to show. Tap a drawing to see it big (and
 // give it a heart).
 // You change your own in Account → Settings → Your profile (the picture,
-// display name, status, words, colour, best art and who can see it), at
+// display name, status, words, colours, best art and who can see it), at
 // the end of this file.
 // Kept on the server: update 17 (supabase/updates/update-17-profiles.sql)
 // and update 18 (update-18-profiles-more.sql: who can see it, status,
@@ -27,6 +27,8 @@ const profileColours = [
   ["sun", "Sun"],
   ["night", "Night"],
 ];
+// The colour behind the whole profile ("" = like every window)
+const profileBackgrounds = [["", "Plain"]].concat(profileColours.slice(1));
 let profileMoreWorks = true; // false = the server doesn't have update 18 yet
 
 // Make a name or picture open that person's profile when tapped
@@ -106,6 +108,7 @@ function showProfile() {
   const hidden = Boolean(person.hidden);
   const dialog = document.getElementById("profileDialog");
   dialog.dataset.colour = person.colour || "";
+  dialog.dataset.background = person.background || "";
   const face = document.getElementById("profileAvatar");
   face.textContent = "";
   face.appendChild(avatarElement(p.id, 84));
@@ -490,6 +493,7 @@ async function showProfileSettings() {
       art: (card.art || []).filter((a) => safePicture(a.picture)),
       status: card.status || "",
       colour: card.colour || "",
+      background: card.background || "",
       who_sees: card.who_sees || "everyone",
       who_adds: card.who_adds || "everyone",
       show_online: card.show_online !== false,
@@ -569,6 +573,14 @@ function showProfileChoices() {
   colours.classList.add("profileColourChoices");
   colours.id = "profileColourChoices";
   row.appendChild(colours);
+  // …and behind the whole profile
+  row = addRow(settingRow("Profile background", "Behind your whole profile."));
+  const backs = choiceButtons(profileBackgrounds, info.background, (value) =>
+    saveProfileChoice("background", value, "Saved: your profile's background is " + profileBackgrounds.find((c) => c[0] === value)[1] + " now."),
+  );
+  backs.classList.add("profileColourChoices");
+  backs.id = "profileBackgroundChoices";
+  row.appendChild(backs);
   // Who can see it, and who can add you
   row = addRow(settingRow("Who can see your profile", "Everyone else sees only your name and picture. Someone you block never sees it."));
   const sees = choiceButtons(whoSeesChoices, info.who_sees, (value) =>

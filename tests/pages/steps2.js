@@ -144,6 +144,16 @@ const pixel = (w, x, y) => Array.from(ev(w, "pen").getImageData(x, y, 1, 1).data
     check(Object.keys(S.files).length === 0, "photo deleted from server once A has it");
     await ev(A, "openChat")(chatId); await wait(300);
     check($(A, "messageList").querySelector("img") !== null, "A still sees it (saved in A's browser)");
+    // Tap it: a window in the middle with the photo big
+    const small = $(A, "messageList").querySelector('img[alt="Photo"]');
+    small.click(); await wait(200);
+    const bigPhoto = $(A, "chatPhotoBig");
+    check($(A, "chatPhotoDialog").open && bigPhoto.src === small.src, "tap a photo: it opens big in the middle");
+    check(/^(Lex|Alex)$/.test($(A, "chatPhotoFrom").textContent) && $(A, "chatPhotoSave").href === small.src, "...with who sent it and Save (" + $(A, "chatPhotoFrom").textContent + ")");
+    await wait(200);
+    check(bigPhoto.getBoundingClientRect().height > small.getBoundingClientRect().height && Math.round($(A, "chatPhotoDialog").getBoundingClientRect().width) === 900, "...bigger than in the chat (a large window)");
+    $(A, "chatPhotoClose").click(); await wait(100);
+    check(!$(A, "chatPhotoDialog").open, "Close closes it");
     await ev(B, "openChat")(chatId); await wait(300);
     check($(B, "messageList").querySelector("img") !== null, "B (sender) still sees it too");
     // a video

@@ -1317,9 +1317,9 @@ function mediaElement(message) {
         media = document.createElement("img");
         media.alt = "Photo";
         media.style.cursor = "zoom-in";
-        media.title = "Open it full size";
+        media.title = "See it bigger";
         media.addEventListener("click", function () {
-          window.open(address, "_blank", "noopener");
+          openChatPhoto(address, message);
         });
       }
       media.src = address;
@@ -1338,6 +1338,26 @@ function mediaElement(message) {
   );
   return holder;
 }
+
+// A photo, big, in a window in the middle (on phones: a sheet), with who
+// sent it, when, and Save
+function openChatPhoto(address, message) {
+  const dialog = document.getElementById("chatPhotoDialog");
+  document.getElementById("chatPhotoBig").src = address;
+  document.getElementById("chatPhotoFrom").textContent = message.sender === currentUser.id ? "You" : nameOf(message.sender);
+  const when = message.created_at ? new Date(message.created_at) : null;
+  document.getElementById("chatPhotoWhen").textContent = when
+    ? when.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : "";
+  document.getElementById("chatPhotoSave").href = address;
+  if (!dialog.open) dialog.showModal();
+}
+document.getElementById("chatPhotoClose").addEventListener("click", function () {
+  document.getElementById("chatPhotoDialog").close();
+});
+document.getElementById("chatPhotoDialog").addEventListener("close", function () {
+  document.getElementById("chatPhotoBig").removeAttribute("src");
+});
 
 // The photo or video for a message, as an address the page can show.
 // Uses the copy saved in this browser if there is one. Otherwise it

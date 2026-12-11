@@ -483,7 +483,9 @@ async function startLesson(lesson) {
 // Add to the top of this list with each update (and change newsVersion)
 const newsVersion = "2026-12-16a";
 const newsItems = [
-  { icon: "lock", words: "Choose who can see your profile and who can send you friend requests, add a status line and a colour, and hide when you're online: Me → Settings → Your profile." },
+  { icon: "paint-bucket", words: "The paint bucket fills right up to your lines now: no thin white ring left inside." },
+  { icon: "image", words: "Tap a photo in a chat to see it big." },
+  { icon: "lock", words: "Choose who can see your profile and who can send you friend requests, add a status line, pick colours for your profile's top and background, and hide when you're online: Me → Settings → Your profile." },
   { icon: "heart", words: "Tap a drawing on someone's profile to see it big and give it a heart. Profiles also show games played and won, badges, friends you both have, and when friends were last here." },
   { icon: "flag", words: "Report or block someone straight from their profile (the ⋮ button)." },
   { icon: "user", words: "Profiles: tap anyone's name or picture to see a few words about them, when they joined, their best art, and Add friend or Message. Set up yours in Me → Settings → Your profile." },
