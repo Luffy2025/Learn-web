@@ -136,6 +136,8 @@ barButton("x", "Cancel", "Put it back where it was (Esc)", cancelSelection);
 barButton("check", "Done", "Put it down here (Enter)", finishSelection);
 
 function showFloating() {
+  // The Delete button at the top works on it too (layers.js)
+  document.getElementById("deleteButton").disabled = !floating && selectedItem === null;
   if (!floating) {
     floatBox.remove();
     floatBar.style.display = "none";

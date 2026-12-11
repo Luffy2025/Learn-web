@@ -232,7 +232,9 @@
   .gameBar button,
   #newGroupButton,
   .dotsButton,
-  #challengeButton {
+  #challengeButton,
+  #pickDrawingsButton,
+  .drawingPickBar button {
     min-width: 44px;
     min-height: 44px;
   }

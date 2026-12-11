@@ -483,6 +483,7 @@ async function startLesson(lesson) {
 // Add to the top of this list with each update (and change newsVersion)
 const newsVersion = "2026-12-16a";
 const newsItems = [
+  { icon: "trash-2", words: "Delete several drawings at once: Select (next to \"Search your drawings\" on the Home page), or hold a drawing down, then tap the ones to delete." },
   { icon: "paint-bucket", words: "The paint bucket fills right up to your lines now: no thin white ring left inside." },
   { icon: "image", words: "Tap a photo in a chat to see it big." },
   { icon: "lock", words: "Choose who can see your profile and who can send you friend requests, add a status line, pick a colour for your profile's top and a background (like Sunrise or Night sky), and hide when you're online: Me → Settings → Your profile." },

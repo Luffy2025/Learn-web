@@ -95,6 +95,14 @@ async function setScene() {
     loop(390, 80, 560, 150);
     key("Delete");
     check(!floating && empty(410, 100) && red(110, 100), "Delete: that part is gone");
+    // The Delete button at the top does it too (phones and tablets have no Delete key)
+    check($("deleteButton").disabled, "(the Delete button is off when nothing is selected)");
+    loop(40, 80, 180, 120);
+    check(!$("deleteButton").disabled, "something picked with Select: the Delete button at the top turns on");
+    $("deleteButton").click();
+    check(!floating && empty(110, 100) && $("deleteButton").disabled, "…and deletes it");
+    undo(); await wait(200);
+    check(red(110, 100), "Undo brings it back");
 
     // ----- Nothing there, switching tool -----
     loop(400, 350, 500, 420);

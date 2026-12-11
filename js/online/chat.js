@@ -634,6 +634,17 @@ async function refreshFriends() {
       return f.id;
     }),
   );
+  // Friends' status lines ("Drawing dragons": update 18; none before it).
+  // (Loaded before anything changes on screen, so the red number and the
+  // list always change together)
+  let statuses = [];
+  try {
+    statuses = await Server.friendStatuses();
+  } catch (problem) {
+    // (fine: no status lines)
+  }
+  for (const id in friendStatus) delete friendStatus[id];
+  for (const row of statuses) friendStatus[row.id] = row.status;
   for (const f of friends) {
     if (f.state === "friends") onlineNow[f.id] = Boolean(f.online);
     else delete onlineNow[f.id];
@@ -643,13 +654,6 @@ async function refreshFriends() {
   });
   document.getElementById("friendsBadge").textContent =
     incoming.length || "";
-  // Friends' status lines ("Drawing dragons": update 18; none before it)
-  for (const id in friendStatus) delete friendStatus[id];
-  try {
-    for (const row of await Server.friendStatuses()) friendStatus[row.id] = row.status;
-  } catch (problem) {
-    // (fine: no status lines)
-  }
   renderFriends();
   renderChatHeader(); // the "Add a friend" list there might change
   showNotices(); // (friend requests are in Notifications: notices.js)

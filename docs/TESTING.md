@@ -64,6 +64,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps28` | A phone-sized window: the editor's one-row top bar, ⋯ More, the tool dock and colour sheet, the chat sheet, Layers sliding in; the Chat app one thing at a time; the menu (bottom bar), Me; the Account window's ✕ and pulling a window down to close it |
 | `steps38` | Every window is small (440), medium (620) or large (900) on a computer |
 | `two41` (two windows) | More on profiles: status, colour, background, who can see it and add you, online and last seen, ⋮ Report and Block on a profile, seeing best art big and hearts, games and badges, friends you both have |
+| `steps42` | Home page: picking several drawings and deleting them at once (Select, holding one down, Select all, asking first, shared ones can't be picked) |
 | `steps40` | Quick info bubbles: pointing at a button, holding it down (it doesn't press it), a quick tap, Stick Brawl's buttons left alone, on top of windows |
 | `steps33` | Lessons and "Try it" steps, the welcome tour on the menu, the Help centre, Stick Brawl practice |
 | `steps23` | Sunrise's own question box (instead of the browser's) |
@@ -102,7 +103,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `css/base.css`, `css/studio-theme.css`, `css/dark.css` | `steps28`, `steps35`, and a look in the browser in light and dark mode |
 | `hello.html` (a screen's buttons) | The tests for that screen |
 | `js/online/server.js`, `js/online/files.js` | `steps5`, `steps21`, `two` |
-| `js/online/screens.js`, `js/online/accounts.js` | `steps`, `steps26`, `steps28` |
+| `js/online/screens.js`, `js/online/accounts.js` | `steps`, `steps26`, `steps28`, `steps42` |
 | `js/tour.js` | `steps26`, `steps33` |
 | `sw.js`, `js/theme.js` (offline, updates, dark mode, installing) | `two11`, `steps26`, and in the browser: the offline helper's saved files |
 | `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34`, `two39`, `two41` |

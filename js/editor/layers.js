@@ -579,6 +579,11 @@ document.addEventListener("keydown", function (event) {
 
 // Delete key or 🗑 Delete button: delete the selected item
 function deleteSelected() {
+  // Part of the drawing picked with Select (select.js): rub it out
+  if (typeof floating !== "undefined" && floating) {
+    deleteSelection();
+    return;
+  }
   if (selectedItem === null && selectedSet.size === 0) return;
   const locked = selectedItems().filter(isLocked).length;
   for (const item of selectedItems()) if (!isLocked(item)) item.remove();

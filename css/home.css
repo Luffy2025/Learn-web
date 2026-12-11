@@ -484,3 +484,93 @@ html[data-theme="dark"] #reportDetails {
   background: var(--dark-raised);
   color: var(--sr-text);
 }
+
+/* ===== Picking several drawings, to delete them at once (screens.js) ===== */
+#pickDrawingsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+#pickDrawingsButton[hidden],
+.drawingPickBar[hidden] {
+  display: none;
+}
+/* The bar: "3 picked", Select all, Delete, Cancel (stays in view as you scroll) */
+.drawingPickBar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--sr-shadow-big);
+}
+.drawingPickBar b {
+  flex: 1;
+  min-width: 130px;
+}
+#drawingPickDelete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: transparent;
+  background: #c92a2a;
+  color: white;
+}
+#drawingPickDelete:disabled {
+  opacity: 0.45;
+}
+#drawingList > .drawingCard {
+  position: relative;
+}
+#drawingList img {
+  -webkit-touch-callout: none; /* (holding a drawing picks it, on iPhones too) */
+}
+#drawingList > .pickable {
+  cursor: pointer;
+  user-select: none;
+}
+#drawingList > .pickable,
+#drawingList > .notPickable {
+  padding-bottom: 10px; /* (no buttons under it while picking) */
+}
+#drawingList > .picked {
+  outline: 3px solid var(--sr-coral);
+  outline-offset: -3px;
+}
+#drawingList > .notPickable {
+  opacity: 0.45;
+}
+/* The tick in the corner: empty, then filled in when picked */
+.drawingPickMark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #00000040;
+  color: transparent;
+  box-shadow: 0 1px 4px #00000040;
+}
+.drawingPickMark .ic {
+  width: 18px;
+  height: 18px;
+}
+#drawingList > .picked .drawingPickMark {
+  background: var(--sr-coral);
+  color: white;
+}
+html[data-theme="dark"] .drawingPickBar {
+  background: var(--dark-panel);
+}

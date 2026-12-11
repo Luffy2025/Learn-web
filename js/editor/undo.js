@@ -377,8 +377,9 @@ function updateAllBorders() {
   if (selectedItem !== null && !selectedItem.isConnected)
     selectedItem = null;
   for (const item of Array.from(selectedSet)) if (!item.isConnected) selectedSet.delete(item);
+  // (or part of the drawing is picked with Select: select.js)
   document.getElementById("deleteButton").disabled =
-    selectedItem === null;
+    selectedItem === null && !(typeof floating !== "undefined" && floating);
   updatePropertiesPanel();
   showLayers(); // the Layers list shows what's selected too
 }

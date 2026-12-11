@@ -92,7 +92,8 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     FB.friendships.push({ requester: userBy((u) => u.username === "bob").id, addressee: FB.me.id, status: "pending" });
     FB.handlers.friendship(); await wait(450);
     check($("friendsBadge").textContent === "1" && /Friend requests/.test($("friendList").textContent), "incoming request + badge");
-    [...$("friendList").querySelectorAll("button")].find((b) => b.textContent.includes("Accept")).click(); await wait(100);
+    [...$("friendList").querySelectorAll("button")].find((b) => b.textContent.includes("Accept")).click();
+    for (let i = 0; i < 30 && $("friendsBadge").textContent !== ""; i++) await wait(100); // (accepting also makes your chat: up to 3 s on a busy computer)
     check($("friendsBadge").textContent === "" && /Your friends/.test($("friendList").textContent), "accepted bob");
     // alex accepts
     FB.friendships.find((f) => f.addressee === userBy((u) => u.username === "alex").id).status = "accepted";

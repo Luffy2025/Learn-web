@@ -135,6 +135,9 @@ function showDrawingList() {
     return !words || String(d.title).toLowerCase().includes(words);
   });
   list.innerHTML = "";
+  shownDrawings = shown;
+  list.classList.toggle("picking", Boolean(pickingDrawings));
+  showPickBar();
   message.textContent =
     allDrawings.length === 0
       ? "No drawings yet. Pick a template above to start one."
@@ -145,6 +148,99 @@ function showDrawingList() {
         : "";
   for (const drawing of shown) list.appendChild(drawingCard(drawing));
 }
+// ----- Pick several drawings, to delete them at once -----
+// Select (next to the search box), or hold a drawing down: tap your
+// drawings to pick them, then Delete. (Drawings shared with you can't be
+// picked: they're someone else's. Leave is on each one.)
+let pickingDrawings = null; // the ids you've picked (a Set), while picking
+let shownDrawings = []; // the drawings showing now (the folder and search)
+let drawingHeldAt = 0; // (holding one down started picking: not a tap as well)
+function startPickingDrawings(firstId) {
+  pickingDrawings = new Set(firstId ? [firstId] : []);
+  showDrawingList();
+}
+function stopPickingDrawings() {
+  pickingDrawings = null;
+  showDrawingList();
+}
+function togglePickedDrawing(id) {
+  if (!pickingDrawings || Date.now() - drawingHeldAt < 700) return;
+  if (pickingDrawings.has(id)) pickingDrawings.delete(id);
+  else pickingDrawings.add(id);
+  showDrawingList();
+}
+function pickableDrawings() {
+  return shownDrawings.filter((d) => d.owner === currentUser.id);
+}
+// Select all (the ones showing), or none if they're all picked already
+function pickAllDrawings() {
+  if (!pickingDrawings) return;
+  const mine = pickableDrawings();
+  const all = mine.length > 0 && mine.every((d) => pickingDrawings.has(d.id));
+  for (const d of mine) {
+    if (all) pickingDrawings.delete(d.id);
+    else pickingDrawings.add(d.id);
+  }
+  showDrawingList();
+}
+function showPickBar() {
+  const bar = document.getElementById("drawingPickBar");
+  const start = document.getElementById("pickDrawingsButton");
+  start.hidden = Boolean(pickingDrawings) || !allDrawings.some((d) => d.owner === currentUser.id);
+  bar.hidden = !pickingDrawings;
+  if (!pickingDrawings) return;
+  // (forget any that have gone, like ones deleted on another device)
+  for (const id of Array.from(pickingDrawings)) if (!allDrawings.some((d) => d.id === id)) pickingDrawings.delete(id);
+  const n = pickingDrawings.size;
+  document.getElementById("drawingPickCount").textContent = n ? n + " picked" : "Tap drawings to pick them";
+  const mine = pickableDrawings();
+  document.getElementById("drawingPickAll").textContent =
+    mine.length && mine.every((d) => pickingDrawings.has(d.id)) ? "Select none" : "Select all";
+  const del = document.getElementById("drawingPickDelete");
+  del.disabled = n === 0;
+  setIconLabel(del, "trash-2", n ? "Delete " + n : "Delete");
+}
+async function deletePickedDrawings() {
+  if (!pickingDrawings) return;
+  const ids = Array.from(pickingDrawings).filter((id) => allDrawings.some((d) => d.id === id && d.owner === currentUser.id));
+  const n = ids.length;
+  if (!n) return;
+  const sure = await askYesNo(n === 1 ? "Delete 1 drawing?" : "Delete " + n + " drawings?", {
+    words: "This can't be undone. If you shared any of them, they're deleted for your friends too.",
+    yes: n === 1 ? "Delete it" : "Delete " + n,
+    no: n === 1 ? "Keep it" : "Keep them",
+    danger: true,
+  });
+  if (!sure) return;
+  const bar = document.getElementById("drawingPickBar");
+  for (const b of bar.querySelectorAll("button")) b.disabled = true;
+  const count = document.getElementById("drawingPickCount");
+  let gone = 0;
+  let problemWords = "";
+  for (const id of ids) {
+    count.textContent = "Deleting " + (gone + 1) + " of " + n + "…";
+    try {
+      await deleteDrawingFiles(id); // (first: afterwards nobody is allowed to)
+      await Server.deleteDrawing(id);
+      gone++;
+    } catch (problem) {
+      problemWords = friendlyError(problem);
+    }
+  }
+  for (const b of bar.querySelectorAll("button")) b.disabled = false;
+  pickingDrawings = null;
+  await refreshDrawingList();
+  const message = document.getElementById("homeMessage");
+  message.textContent =
+    gone === n
+      ? "Deleted " + (n === 1 ? "1 drawing." : n + " drawings.")
+      : "Deleted " + gone + " of " + n + ". The rest couldn't be deleted: " + problemWords;
+}
+// Escape stops picking
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && pickingDrawings && currentScreen === "home" && !document.querySelector("dialog[open]")) stopPickingDrawings();
+});
+
 // Put a drawing in a folder: one you have, a new one, or none
 function folderMenu(drawing, button) {
   const now = myFolders[drawing.id] || null;
@@ -213,6 +309,7 @@ async function duplicateDrawing(drawing) {
 // like "<b>" shows as it is, instead of being treated as HTML.)
 function drawingCard(drawing) {
   const card = document.createElement("div");
+  card.className = "drawingCard";
   card.style.cssText =
     "background: white; border: 1px solid #ccc; border-radius: 8px; overflow: hidden";
 
@@ -223,8 +320,34 @@ function drawingCard(drawing) {
   picture.style.cssText =
     "display: block; width: 100%; height: 130px; object-fit: contain; background: #eee; cursor: pointer";
   picture.addEventListener("click", function () {
+    if (pickingDrawings) return; // (picking: the card's tap picks it)
+    if (Date.now() - drawingHeldAt < 700) return; // (it was held down)
     openSavedDrawing(drawing.id);
   });
+  // Hold one of yours down: start picking, with it picked
+  if (drawing.owner === currentUser.id) {
+    let holdTimer = null;
+    picture.addEventListener("pointerdown", function (event) {
+      if (pickingDrawings || event.button !== 0) return;
+      const x = event.clientX;
+      const y = event.clientY;
+      const stop = function (e) {
+        if (e.type === "pointermove" && Math.hypot(e.clientX - x, e.clientY - y) < 10) return;
+        clearTimeout(holdTimer);
+        for (const t of ["pointerup", "pointercancel", "pointermove"]) picture.removeEventListener(t, stop);
+      };
+      for (const t of ["pointerup", "pointercancel", "pointermove"]) picture.addEventListener(t, stop);
+      holdTimer = setTimeout(function () {
+        stop({ type: "pointerup" });
+        drawingHeldAt = Date.now();
+        startPickingDrawings(drawing.id);
+      }, 550);
+    });
+    // (holding a picture on a phone: not its "save image" menu)
+    picture.addEventListener("contextmenu", function (event) {
+      if (Date.now() - drawingHeldAt < 1500 || pickingDrawings) event.preventDefault();
+    });
+  }
   card.appendChild(picture);
 
   const name = document.createElement("div");
@@ -243,14 +366,14 @@ function drawingCard(drawing) {
       hour: "numeric",
       minute: "2-digit",
     });
-  when.style.cssText = "color: #777; font-size: 12px; padding: 0 8px";
+  when.style.cssText = "color: #777; font-size: 13px; padding: 0 8px";
   card.appendChild(when);
 
   // In a folder? Say which
   if (myFolders[drawing.id]) {
     const inFolder = document.createElement("div");
     setIconLabel(inFolder, "folder", myFolders[drawing.id]);
-    inFolder.style.cssText = "color: var(--sr-deep); font-size: 12px; padding: 2px 8px 0 8px";
+    inFolder.style.cssText = "color: var(--sr-deep); font-size: 13px; padding: 2px 8px 0 8px";
     card.appendChild(inFolder);
   }
   // Shared with you by a friend? Say who
@@ -258,7 +381,7 @@ function drawingCard(drawing) {
   if (!mine) {
     const from = document.createElement("div");
     from.style.cssText =
-      "display: flex; align-items: center; gap: 4px; color: #1a7f37; font-size: 12px; padding: 2px 8px 0 8px";
+      "display: flex; align-items: center; gap: 4px; color: #1a7f37; font-size: 13px; padding: 2px 8px 0 8px";
     from.appendChild(avatarElement(drawing.owner, 16));
     from.appendChild(
       document.createTextNode("Shared by " + nameOf(drawing.owner)),
@@ -267,6 +390,7 @@ function drawingCard(drawing) {
   }
 
   const buttons = document.createElement("div");
+  buttons.className = "drawingButtons";
   buttons.style.cssText =
     "display: flex; flex-wrap: wrap; gap: 4px; padding: 8px";
   const actions = [
@@ -325,7 +449,32 @@ function drawingCard(drawing) {
         "border: 2px solid #cc0000; border-radius: 3px; color: #cc0000";
     buttons.appendChild(button);
   }
-  card.appendChild(buttons);
+  if (!pickingDrawings) card.appendChild(buttons); // (picking: no buttons, a tap picks it)
+  // Picking several: tap to pick (yours only), with a tick
+  if (pickingDrawings) {
+    if (!mine) {
+      card.classList.add("notPickable");
+      card.title = "Shared with you: only " + nameOf(drawing.owner) + " can delete it";
+      return card;
+    }
+    const picked = pickingDrawings.has(drawing.id);
+    card.classList.add("pickable");
+    card.classList.toggle("picked", picked);
+    card.setAttribute("role", "checkbox");
+    card.setAttribute("aria-checked", picked ? "true" : "false");
+    card.setAttribute("aria-label", drawing.title);
+    card.tabIndex = 0;
+    const tick = document.createElement("span");
+    tick.className = "drawingPickMark";
+    tick.appendChild(iconElement("check"));
+    card.appendChild(tick);
+    card.addEventListener("click", () => togglePickedDrawing(drawing.id));
+    card.addEventListener("keydown", function (event) {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      togglePickedDrawing(drawing.id);
+    });
+  }
   return card;
 }
 
