@@ -309,7 +309,7 @@ function fillNoticePanel(panel) {
   panel.appendChild(list);
   const foot = document.createElement("small");
   foot.className = "noticeFoot";
-  foot.textContent = "Kept for " + noticeDays + " days. Messages are in Chat.";
+  foot.textContent = "These stay here for " + noticeDays + " days. Your messages are in Chat.";
   panel.appendChild(foot);
 }
 function noticeWhen(time) {

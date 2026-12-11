@@ -121,7 +121,7 @@
 #chatCount {
   margin-bottom: 2px;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
   text-align: center;
 }
 /* One chat in the list: picture, name, when, last message, number */
@@ -161,7 +161,7 @@
 .chatRowWhen {
   flex-shrink: 0;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .chatRowLast {
   flex: 1;
@@ -170,7 +170,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .chatRow .dotsButton {
   opacity: 0.55;
@@ -246,7 +246,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .chatHeaderSub.online {
   color: #1fa35b;
@@ -284,7 +284,7 @@
   align-self: center;
   margin: 2px 0 6px 0;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 /* "Today" */
 .dayDivider {
@@ -295,7 +295,7 @@
   background: var(--sr-bg);
   border: 1px solid var(--sr-line);
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 /* One message: (their picture,) name and time, the bubble, reactions */
@@ -330,11 +330,11 @@
   gap: 6px;
   margin: 0 4px 2px 4px;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .messageFrom b {
   color: var(--sr-text);
-  font-size: 12px;
+  font-size: 13px;
 }
 /* One message bubble */
 .bubble {
@@ -443,7 +443,7 @@
 .metaLine {
   margin: 0 4px 2px 4px;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .metaLine:empty {
   display: none;
@@ -1408,6 +1408,9 @@ b.profileLink:hover,
   font-size: 14px;
 }
 .profileMessage:empty {
+  display: none;
+}
+.profileArtTitle[hidden] {
   display: none;
 }
 .profileArtTitle {

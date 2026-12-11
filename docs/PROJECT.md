@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 14 December 2026_
+_Last updated: 15 December 2026_
 
 ## Where we are now
 
+- **Newest (15 December 2026): easier to use on every device.** From a check of every screen at phone, tablet and computer sizes: hold a button (or point at it) to see what it does; buttons big enough for a finger on touch screens; no text smaller than 13px; Speed Sketch's Start on the board; tool names; and more. See [Update: easier to use on every device](#update-easier-to-use-on-every-device). No database update.
 - **Newest (14 December 2026): profiles, Call back, full screen games.** Tap anyone's name or picture for their profile (words about them, when they joined, Add friend, their best art); tap a call message to call back; games go full screen on phones and tablets; notifications and new friends' private chats are on from the start; the Home page's chat panel is gone; "See requests" in Notifications works. See [Update: profiles, Call back, full screen games](#update-profiles-call-back-full-screen-games). Run `supabase/updates/update-17-profiles.sql`.
 - **Newest (12 December 2026): the new look for phones, tablets and computers** (steps 1 to 5 of the UI review). One menu instead of the Apps page, a full-screen drawing editor on phones and tablets, compact Chat and Games on phones, pop-up windows as sheets on phones (step 5), and the iPhone app fits round the notch. See [Update: one menu, and the editor on phones](#update-one-menu-and-the-editor-on-phones). No database update.
 - **Built:** 8 of the 9 must-have features are ✅. The last one, "Clear
@@ -134,8 +135,23 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
 
-## Update: profiles, Call back, full screen games
+## Update: easier to use on every device
 
+From a check of every screen at phone (375px), tablet (768px) and computer
+(1280px) sizes: measured (buttons under 44px, text under 13px, anything
+wider than the screen) and looked at. Nothing was wider than the screen.
+
+- **Quick info** (`js/tips.js`): point at a button with the mouse, or hold it down on a phone or tablet, and a small bubble says what it does (its title, or the name of an icon-only button). Holding doesn't press it; a quick tap works as always. It shows on top of open windows too. Stick Brawl's buttons, the drawing, game boards and chat messages (things you hold down on purpose) don't get one.
+- **Games on phones and tablets:** Speed Sketch shows the prompt and a **Start** button on the board itself (they were below the bottom of the screen). On phones the game's header is one short row ("Games", full screen, the chips) and the search bar is hidden in a game. Stick Brawl's "How to play" starts with the buttons on touch screens (the keys on computers). On computers the board is a little smaller, so Undo, Redo and Clear fit on the screen.
+- **Fixed:** "Best art" showed with nothing under it on a profile with no art.
+- **The drawing editor:** the tablet options bar goes onto more lines instead of being cut off at the side; on phones the tool dock fades at the end when there are more tools past it; Lighten and Darken have their own icons (a sparkle and a half-dark circle) instead of a sun and moon, which looked like light/dark mode.
+- **Buttons big enough for a finger** (at least 44×44px) on touch screens and phone and tablet sizes (`screens.css`): windows, the top bars, log in, chat (the tabs, the buttons by the message box, the call buttons), the editor's options and zoom buttons, the quick colours, the game tools, Settings' colours. **Call back** in a chat is a button on touch screens. The log-in page's two text links keep their look with a bigger place to tap.
+- **Clear** is last in the editor's ⋯ menu on phones and tablets (it was first, under your thumb). On computers it stays next to Undo.
+- **No text smaller than 13px** (except the menu's words under icons and the red numbers): the 7-day note, message times, chat tabs, Help, Notifications, Settings hints, the Layers panel, the Games side panel, the Home page's labels, the log-in page.
+- **Plainer words:** "You can have up to 10 chats (you have 3)" instead of "3 of 10 chats"; "These stay here for 3 days. Your messages are in Chat." in Notifications; the message box says "Message…" where there's little room.
+- Tests: `steps40` (new: the bubbles); `two` and `two34` check the new words.
+
+## Update: profiles, Call back, full screen games
 From the product owner's list after the phone redesign. Needs
 `supabase/updates/update-17-profiles.sql` (for the words and the best art).
 

@@ -465,6 +465,15 @@ new ResizeObserver(function () {
   document.documentElement.style.setProperty("--editor-top", Math.max(0, Math.round(bottom)) + "px");
 }).observe(document.querySelector(".studio-top"));
 
+// Phones: more tools past the edge of the dock? Its end fades (css/editor.css)
+function showDockMore() {
+  const row = document.getElementById("toolRow");
+  row.classList.toggle("moreRight", window.matchMedia("(max-width: 599px)").matches && row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+}
+document.getElementById("toolRow").addEventListener("scroll", showDockMore, { passive: true });
+window.addEventListener("resize", showDockMore);
+new ResizeObserver(showDockMore).observe(document.getElementById("toolRow"));
+
 // The dock's colour button shows the colour you're drawing with
 function showDockColour() {
   document.getElementById("dockColourDot").style.background = document.getElementById("brushColour").value;

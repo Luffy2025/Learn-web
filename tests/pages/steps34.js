@@ -199,7 +199,7 @@ const key = (w, code, down) => w.dispatchEvent(new w.KeyboardEvent(down ? "keydo
     check(await until(() => ev(B, "noticeItems").some((i) => /Missed voice call from Sam/.test(i.title)), 4000), "Alex's Notifications: 'Missed voice call from Sam'");
     check(await until(() => ev(A, "noticeItems").some((i) => /You called Alex: no answer/.test(i.title))), "…and Sam's: 'You called Alex: no answer'");
     B.document.querySelector("#chatApp .noticeButton").click(); await wait(300);
-    check($(B, "noticePanel") && [...$(B, "noticePanel").querySelectorAll("button")].some((b) => /Call back/.test(b.textContent)) && /Kept for 3 days/.test(text(B, "noticePanel")), "the panel: Call back, kept for 3 days");
+    check($(B, "noticePanel") && [...$(B, "noticePanel").querySelectorAll("button")].some((b) => /Call back/.test(b.textContent)) && /stay here for 3 days/.test(text(B, "noticePanel")), "the panel: Call back, kept for 3 days");
     check(!/want to play again|still there/.test(text(B, "noticePanel")), "…normal messages aren't in it");
     ev(B, "closeNotices()");
     // Muting someone's calls

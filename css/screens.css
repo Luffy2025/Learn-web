@@ -162,7 +162,7 @@
   }
   .gameCard .gameTag {
     padding: 2px 8px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .gameCard .gamePlay {
     display: none;
@@ -202,5 +202,113 @@
   textarea,
   select {
     font-size: 16px !important;
+  }
+}
+
+/* ===================== Touch screens: big enough for a finger =====================
+   Any touch screen, and phone and tablet sizes: buttons at least 44×44px
+   (a fingertip; docs/UI.md "Phones: the rules"). Only minimum sizes here,
+   so nothing that's already bigger changes */
+@media (pointer: coarse), (max-width: 1023px) {
+  /* Windows and the Notifications panel: every button (tablets too) */
+  dialog button,
+  dialog select,
+  dialog summary,
+  #noticePanel button {
+    min-height: 44px;
+  }
+  dialog .roundButton,
+  #noticePanel .roundButton,
+  .dialogX,
+  dialog .swatch {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* The top bars */
+  .noticeButton,
+  .themeButton,
+  .helpButton,
+  .gamesTop button,
+  .gameBar button,
+  #newGroupButton,
+  .dotsButton,
+  #challengeButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Log in. (The two text links stay small to look at, but the place you
+     can tap is bigger: the ::after stretches it above and below) */
+  #loginTabs button {
+    min-height: 44px;
+  }
+  #forgotLink,
+  #loginShareButton {
+    position: relative;
+  }
+  #forgotLink::after,
+  #loginShareButton::after {
+    content: "";
+    position: absolute;
+    inset: -14px -6px;
+  }
+  /* The logo (back to Home) in the top bars */
+  a.studio-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Chat: the tabs and the buttons at the top of a chat */
+  .chatTab,
+  .chatHeaderActions .roundButton {
+    min-height: 44px;
+  }
+  .chatHeaderActions .roundButton {
+    min-width: 44px;
+  }
+  /* Chat: the buttons by the message box, and Call back as a button */
+  #messageForm button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #messageList .words.callAgain::after {
+    content: "Call back";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-top: 6px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--sr-soft);
+    text-decoration: none;
+  }
+  /* The drawing editor: the top bar, the options bar and the zoom buttons */
+  .studio-top button,
+  .studio-top select {
+    min-height: 44px;
+  }
+  .studio-top #homeOptions button {
+    min-width: 44px;
+  }
+  /* (the quick colours: round, the same size both ways) */
+  .studio-top #homeOptions button[onclick^="setColour"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #zoomBar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Games: the drawing tools, the favourite star, the big buttons */
+  .padTool,
+  .padSize,
+  .padSwatch,
+  .gameStar {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .stickPractice,
+  .gameSide button {
+    min-height: 44px;
   }
 }

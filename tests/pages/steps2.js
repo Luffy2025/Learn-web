@@ -206,7 +206,7 @@ const pixel = (w, x, y) => Array.from(ev(w, "pen").getImageData(x, y, 1, 1).data
 
     // ----- At most 10 chats -----
     await ev(A, "refreshChats")();
-    check(/of 10 chats/.test(text(A, "chatCount")), "chat list shows 'N of 10 chats' (" + text(A, "chatCount") + ")");
+    check(/up to 10 chats \(you have \d+\)/.test(text(A, "chatCount")), "chat list says how many chats you can have (" + text(A, "chatCount") + ")");
     const realChats = ev(A, "chats");
     ev(A, "chats = Array.from({ length: 10 }, (_, i) => chats[0] || { id: 'x' + i })");
     ev(A, "openGroupDialog()");

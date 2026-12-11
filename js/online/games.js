@@ -943,7 +943,23 @@ function openSpeedSketch() {
     prompt = challengePrompts[Math.floor(Math.random() * challengePrompts.length)];
     promptText.textContent = prompt;
     screen.clock.textContent = "";
-    pad.say("Press Start!");
+    // The prompt and Start on the board too (on phones and tablets the cards
+    // with them are under the board, so you might not see them)
+    pad.say("");
+    const words = document.createElement("div");
+    words.className = "padPrompt";
+    const lead = document.createElement("small");
+    lead.textContent = "Draw…";
+    const what = document.createElement("b");
+    what.textContent = prompt;
+    words.append(lead, what);
+    const go = document.createElement("button");
+    go.className = "gameGo padStart";
+    go.id = "speedStartOnBoard";
+    setIconLabel(go, "play", "Start");
+    go.addEventListener("click", () => start());
+    pad.cover.append(words, go);
+    pad.cover.style.display = "flex";
     startButton.disabled = false;
     anotherButton.disabled = false;
     doneButton.disabled = true;

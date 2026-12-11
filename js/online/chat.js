@@ -935,7 +935,11 @@ function chatAvatar(chat, size) {
 
 function renderChatList() {
   const count = document.getElementById("chatCount");
-  count.textContent = chats.length + " of " + mostChats + " chats";
+  // (plain words: "1 of 10 chats" read like some were missing)
+  count.textContent =
+    chats.length >= mostChats
+      ? "You have " + mostChats + " chats, the most you can have. Delete or leave one to start a new one."
+      : "You can have up to " + mostChats + " chats (you have " + chats.length + ").";
   count.style.color = chats.length >= mostChats ? "#cc0000" : "";
   const list = document.getElementById("chatList");
   list.innerHTML = "";
@@ -1066,9 +1070,11 @@ function renderChatHeader() {
   chatHeaderKey = key;
   header.innerHTML = "";
 
-  document.getElementById("messageInput").placeholder = chat
+  // (phones and the small chat panels: a short hint, so it isn't cut off)
+  const roomy = document.getElementById("messageInput").offsetWidth > 260;
+  document.getElementById("messageInput").placeholder = chat && roomy
     ? "Type a message to " + chatTitle(chat) + "…"
-    : "Type a message…";
+    : "Message…";
   if (!chat) {
     header.textContent =
       "Pick a chat on the left, or go to Friends and press Message.";

@@ -302,7 +302,7 @@ input[type="checkbox"] {
   padding: 8px;
   border-radius: 10px;
   background: var(--sr-bg);
-  font-size: 12px;
+  font-size: 13px;
 }
 #layerSettings label {
   display: flex;
@@ -338,7 +338,7 @@ input[type="checkbox"] {
 }
 #layerSettings .layerActions button {
   flex: 1;
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 6px;
   min-height: 28px;
 }
@@ -1048,7 +1048,7 @@ html[data-theme="dark"] #tourBubble .tourTry {
 #helpDialog h4 {
   margin: 16px 0 8px;
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -1081,6 +1081,7 @@ html[data-theme="dark"] #tourBubble .tourTry {
 }
 .helpLesson small {
   color: var(--sr-muted);
+  font-size: 13px;
 }
 .helpIcon {
   display: grid;
@@ -1153,7 +1154,7 @@ html[data-theme="dark"] .accountTabs button.on {
 .helpHeading {
   margin: 16px 0 8px;
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -1176,7 +1177,7 @@ html[data-theme="dark"] .accountTabs button.on {
 }
 .settingRow small {
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .settingRow.switchRow {
   flex-direction: row;
@@ -1505,7 +1506,7 @@ html[data-theme="dark"] #pushLostNote {
 }
 .noticeWords small {
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .noticeActions {
   display: flex;
@@ -1548,7 +1549,7 @@ html[data-theme="dark"] #pushLostNote {
   padding: 8px 14px 10px;
   border-top: 1px solid var(--sr-line);
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 /* A drawing shared with you: a pop-up like a message (with Accept) */
 #noticeToast {
@@ -1719,4 +1720,42 @@ html[data-theme="dark"] #callBox.callEnded {
   margin: 4px 0 8px;
   color: var(--sr-muted);
   font-size: 13px;
+}
+
+/* ===== Quick info (js/tips.js): what a button does, in a small bubble =====
+   Point at a button (computers) or hold it down (phones and tablets). It's a
+   popover, so it shows on top of open windows too */
+#quickTip {
+  position: fixed;
+  inset: auto;
+  z-index: 300;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 11px;
+  border: none;
+  border-radius: 10px;
+  background: #26273d;
+  color: white;
+  box-shadow: 0 6px 20px rgba(20, 15, 40, 0.28);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+#quickTip[hidden] {
+  display: none;
+}
+html[data-theme="dark"] #quickTip {
+  background: #f1eefc;
+  color: #1d1b2c;
+}
+/* Holding a button down shows its bubble: not the phone's own menu, and
+   the button's words don't get selected */
+button,
+[role="button"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }

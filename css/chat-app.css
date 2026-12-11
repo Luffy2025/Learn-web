@@ -32,7 +32,7 @@
   padding: 10px 2px;
   border: 1px solid var(--sr-line) !important;
   border-radius: 14px;
-  font-size: 12px;
+  font-size: 13px;
 }
 #chatAppBody .chatTab.on {
   border-color: transparent !important;
@@ -234,7 +234,7 @@
   flex-direction: column;
   gap: 6px;
   color: var(--sr-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .infoFile {
   display: flex;
@@ -293,7 +293,7 @@
     grid-template-columns: 250px minmax(0, 1fr);
   }
   #chatAppBody .chatTab .tabWords {
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 /* Phones: one thing at a time. The list of chats fills the screen; open

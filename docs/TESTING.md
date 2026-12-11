@@ -63,6 +63,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 |---|---|
 | `steps28` | A phone-sized window: the editor's one-row top bar, ⋯ More, the tool dock and colour sheet, the chat sheet, Layers sliding in; the Chat app one thing at a time; the menu (bottom bar), Me; the Account window's ✕ and pulling a window down to close it |
 | `steps38` | Every window is small (440), medium (620) or large (900) on a computer |
+| `steps40` | Quick info bubbles: pointing at a button, holding it down (it doesn't press it), a quick tap, Stick Brawl's buttons left alone, on top of windows |
 | `steps33` | Lessons and "Try it" steps, the welcome tour on the menu, the Help centre, Stick Brawl practice |
 | `steps23` | Sunrise's own question box (instead of the browser's) |
 
@@ -96,6 +97,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `css/responsive.css`, `css/nav.css`, `css/screens.css` | `steps28`, plus the tests for the screen you changed |
 | `css/editor.css`, `js/editor/canvas.js` | `steps28`, `steps`, `steps4`, `steps7`, `steps26`, `steps33`, `two` |
 | `css/dialogs.css`, `js/ask.js` | `steps38`, `steps23`, `steps35`, `steps28` |
+| `js/tips.js` | `steps40`, plus a test for any screen with things you hold down (`steps37` Stick Brawl, `two` chat messages) |
 | `css/base.css`, `css/studio-theme.css`, `css/dark.css` | `steps28`, `steps35`, and a look in the browser in light and dark mode |
 | `hello.html` (a screen's buttons) | The tests for that screen |
 | `js/online/server.js`, `js/online/files.js` | `steps5`, `steps21`, `two` |

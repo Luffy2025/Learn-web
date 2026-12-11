@@ -147,7 +147,7 @@ body:not(.inEditor) .studio-top #homeOptions {
   }
   #saveStatus {
     flex-shrink: 0;
-    font-size: 12px !important;
+    font-size: 13px !important;
     white-space: nowrap;
   }
   #editingNow {
@@ -205,6 +205,10 @@ body:not(.inEditor) .studio-top #homeOptions {
   }
   #editorMore #clearButton {
     color: #c92a2a !important;
+    /* (last, away from your thumb: it wipes the drawing. On computers it
+       stays next to Undo) */
+    order: 99;
+    margin-top: 6px;
   }
   #editorMore .ic {
     width: 20px;
@@ -349,6 +353,12 @@ body:not(.inEditor) .studio-top #homeOptions {
   #toolRow::-webkit-scrollbar {
     display: none;
   }
+  /* More tools past the edge: the end fades out, so you can see it scrolls
+     (canvas.js adds moreRight) */
+  .studio-top #toolRow.moreRight {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
   /* Your colour */
   #dockColour {
     position: sticky;
@@ -427,17 +437,16 @@ body:not(.inEditor) .studio-top #homeOptions {
     display: none !important;
   }
 
-  /* The options bar: under the top bar, always showing */
+  /* The options bar: under the top bar, always showing. A long one goes
+     onto two lines (instead of being cut off at the side); the tool strip
+     starts under it (canvas.js measures where) */
   .studio-top #homeOptions {
     display: flex !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center;
     gap: 8px 20px !important;
     margin-top: 6px !important;
     padding: 6px 0 4px !important;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
   }
   .studio-top #homeOptions > :not(#toolRow) {
     flex-shrink: 0;
@@ -519,11 +528,6 @@ body:not(.inEditor) .studio-top #homeOptions {
   }
   #editorCanvasCol {
     display: contents !important;
-  }
-  /* (a long options bar goes onto two lines here, instead of scrolling) */
-  .studio-top #homeOptions {
-    flex-wrap: wrap !important;
-    overflow: visible;
   }
   #canvasBox {
     grid-area: canvas;

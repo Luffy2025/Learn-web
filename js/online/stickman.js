@@ -84,8 +84,16 @@ let stick = null; // the Stick Brawl game you're in
 function openStickLobby() {
   const screen = openChatPicker("Stick Brawl", [
     "Pick one of your chats. Everyone in it who opens Stick Brawl and picks the same chat joins in (2 to 4 players).",
-    "Move: A and D (or the arrow keys). Jump: W, Up or Space (jump again in the air!). Drop through a thin platform: S or Down.",
-    "Punch: J (quick). Kick: K (slower, but much stronger). On a phone or tablet, use the buttons on the screen.",
+    // (a touch screen: the buttons under the arena first; a keyboard: the keys)
+    ...(window.matchMedia("(pointer: coarse)").matches
+      ? [
+          "Use the buttons under the arena: the arrows on the left move, jump (tap again in the air to jump twice) and drop through a thin platform. On the right: Punch (quick) and Kick (slower, but much stronger).",
+          "With a keyboard: A and D move, W jumps, S drops down, J punches and K kicks.",
+        ]
+      : [
+          "Move: A and D (or the arrow keys). Jump: W, Up or Space (jump again in the air!). Drop through a thin platform: S or Down.",
+          "Punch: J (quick). Kick: K (slower, but much stronger). On a phone or tablet, use the buttons under the arena.",
+        ]),
     "Each hit adds damage: the more damage, the further you fly. In each round everyone has 1 life: knock the others off the island! The last one standing wins the round. First to 3 round wins wins the match.",
     "Draw on the arena (when your ink bar is full): a straight line gives you a sword, a zigzag lightning, a circle a bomb. Then punch to use it. Draw a box in the sky and a block falls down!",
   ], (chatId) => joinStickRoom(chatId));

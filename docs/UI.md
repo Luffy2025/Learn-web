@@ -73,6 +73,12 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - **Closing:** the ✕, pulling down, Escape and tapping outside all send the window's `cancel` event first. Put "on close" work in a `close` (or `cancel`) listener, not only in your Close button.
 - For a question, a yes/no or a message, use `askText`, `askYesNo` or `tellUser` (`js/ask.js`), never the browser's `prompt`, `confirm` or `alert`.
 
+### Quick info (`js/tips.js`)
+
+- Point at a button (computers) or hold it down (phones and tablets) and a small bubble says what it does. Holding doesn't press it; a quick tap works as always.
+- The words come from the button's `title` (or, for a button with only an icon, its `aria-label`). **So every button that's only an icon needs a `title` that says what it does**, and a button whose words don't say it all should have one too.
+- Something you hold down on purpose (a game control, a drawing) shouldn't get a bubble: add `data-no-tip` (or put it in `tipSkip` in `tips.js`).
+
 ### Notes at the top (pop-ups)
 
 - Invites, "A new version of Sunrise is ready", safety alerts and so on are a white card at the top middle. Add a new one's `id` to the list of top cards in `base.css` (with `#updateNote`), to the dark mode list next to it, and to the safe-area list in `responsive.css`.
@@ -102,7 +108,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 
 ## Phones: the rules
 
-- **Buttons and links: at least 44×44px.** Icons in them about 20 to 22px.
+- **Buttons and links: at least 44×44px.** Icons in them about 20 to 22px. `screens.css` ("Touch screens: big enough for a finger") does this for touch screens and phone and tablet sizes with minimum sizes; a new kind of button goes in that list. A small text link can keep its look and get a bigger tap area with an `::after` (like `#forgotLink`).
 - **Text you type: at least 16px** on touch screens (`screens.css` does it for every box; don't set a smaller one with an `id`). iPhones zoom the whole page in on smaller boxes and stay zoomed in.
 - **Text you read: at least 13px** (12px only for the small words under menu icons and the red numbers).
 - **Nothing wider than the screen.** Long rows scroll sideways inside their own box (like the tool dock); long words wrap (`overflow-wrap: anywhere`).
