@@ -50,6 +50,27 @@ askText = realAsk.askText; // (the real panel: Finish the Drawing asks for a nam
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(30);
     showApps(); await wait(700);
     check(!$("tourBubble"), "coming back again: no tour");
+    // ----- Tours follow your account -----
+    await waitFor(() => FB.settings && FB.settings[FB.me.id] && FB.settings[FB.me.id].tours && FB.settings[FB.me.id].tours.includes("home"), 3000);
+    const kept = (FB.settings[FB.me.id] || {}).tours || [];
+    check(kept.includes("apps") && kept.includes("home"), "the tours you've seen are kept with your account (" + kept.join(", ") + ")");
+    // Another device: nothing on it, but your account knows
+    for (const k of Object.keys(localStorage)) if (k.startsWith("sunrise-tour-") || k === "sunrise-look") localStorage.removeItem(k);
+    await loadAccountLook();
+    showApps(); await wait(900);
+    check(!$("tourBubble"), "another device: no tour again (your account says you've seen it)");
+    // Someone else on this device still gets theirs
+    const me = FB.me;
+    FB.me = addUser("newbie", "newbie@drawlab.invalid", "password1");
+    await afterLogIn(); await wait(1200);
+    check($("tourBubble") && /Welcome to Sunrise/.test($("tourBubble").textContent), "someone else logging in here: their own welcome tour");
+    // Leaving half way through counts as seen
+    endTour(false); await wait(50); // (left without finishing it: like closing Sunrise)
+    showApps(); await wait(900);
+    check(!$("tourBubble") || !/Welcome to Sunrise/.test($("tourBubble").textContent), "left half way: the welcome tour doesn't come back");
+    if ($("tourBubble")) endTour(true);
+    FB.me = me; await afterLogIn(); await wait(1000);
+    if ($("tourBubble")) endTour(true);
     // What's new: after an update (seen an older one)
     localStorage.setItem("sunrise-news-seen", "2020-01-01");
     showApps(); await waitFor(() => $("newsDialog") && $("newsDialog").open && $("newsDialog").querySelectorAll(".newsList li").length >= 5 && $("newsDialog").querySelectorAll(".newsList .ic").length >= 5, 3200);

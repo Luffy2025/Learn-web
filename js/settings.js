@@ -19,6 +19,7 @@ const lookDefaults = {
   page: "default", // the background behind everything: "default" or a colour
   font: "sunrise", // the font for Sunrise's words (not your drawings')
   mutedCalls: [], // people whose calls don't ring for you (their ids)
+  tours: [], // the tours you've seen (tour.js), so each shows once on your account
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -76,6 +77,7 @@ function cleanLook(raw) {
   if (Object.prototype.hasOwnProperty.call(fontChoices, raw.font)) look.font = raw.font;
   if (Array.isArray(raw.mutedCalls))
     look.mutedCalls = raw.mutedCalls.filter((id) => typeof id === "string" && /^[0-9a-f-]{8,40}$/i.test(id)).slice(0, 100);
+  if (Array.isArray(raw.tours)) look.tours = [...new Set(raw.tours.filter((n) => typeof n === "string" && /^[a-z]{2,20}$/.test(n)))].slice(0, 30);
   return look;
 }
 function lookNow() {
@@ -122,8 +124,28 @@ function sendLookSoon() {
   }, 700);
 }
 // Logged in (or came back to Sunrise): your settings from your account.
-// None there yet? This device's ones become your account's
-async function loadAccountLook() {
+// None there yet? This device's ones become your account's (but not the
+// tours someone else saw here). accountLookReady: done (tour.js waits for
+// it, so a tour you saw on another device doesn't show again here)
+let accountLookReady = Promise.resolve();
+let lookLoadedFor = null; // whose settings from their account are on this device now
+// The tours you've seen, from your account (none until they've arrived:
+// this device's copy might be someone else's)
+function accountToursSeen() {
+  return currentUser && lookLoadedFor === currentUser.id ? lookNow().tours : [];
+}
+function addAccountTourSeen(name) {
+  if (!currentUser || lookLoadedFor !== currentUser.id) return;
+  const look = lookNow();
+  if (look.tours.includes(name)) return;
+  look.tours.push(name);
+  saveLook(look); // (and to your account)
+}
+function loadAccountLook() {
+  accountLookReady = loadAccountLookNow();
+  return accountLookReady;
+}
+async function loadAccountLookNow() {
   if (!currentUser) return;
   let saved;
   try {
@@ -132,14 +154,26 @@ async function loadAccountLook() {
     return; // (offline, or no update 16 yet: this device's settings)
   }
   lookLoadedAt = Date.now();
+  lookLoadedFor = currentUser.id;
+  // (tours you saw on this device before they were kept with your account)
+  const seenHere = typeof toursSeenOnDevice === "function" ? toursSeenOnDevice() : [];
   if (saved && typeof saved === "object" && Object.keys(saved).length) {
     const look = cleanLook(saved);
+    const known = look.tours.length;
+    look.tours = [...new Set(look.tours.concat(seenHere))].slice(0, 30);
     if (JSON.stringify(look) !== JSON.stringify(lookNow())) {
-      saveLook(look, true);
+      saveLook(look, look.tours.length === known); // (new ones from this device: tell your account)
       const pane = document.getElementById("accountPaneSettings");
       if (pane && !pane.hidden) showSettings();
     }
-  } else if (JSON.stringify(lookNow()) !== JSON.stringify(cleanLook({ theme: lookNow().theme }))) sendLookSoon();
+  } else {
+    // Nothing on your account yet: this device's settings become yours,
+    // with only the tours YOU saw (someone else may have used this device)
+    const look = lookNow();
+    look.tours = seenHere;
+    saveLook(look, true);
+    if (JSON.stringify(look) !== JSON.stringify(cleanLook({ theme: look.theme }))) sendLookSoon();
+  }
 }
 // Back to Sunrise after a while: maybe you changed them on another device
 document.addEventListener("visibilitychange", function () {
@@ -159,7 +193,9 @@ function changeLook(name, value) {
   showSettings();
 }
 function resetLook() {
-  saveLook(cleanLook({}));
+  // (only how it looks: the tours you've seen and muted calls stay)
+  const now = lookNow();
+  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls }));
   showSettings();
 }
 

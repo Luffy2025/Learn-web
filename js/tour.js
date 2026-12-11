@@ -104,7 +104,11 @@ let tourAfterOpen = null; // a lesson waiting for its screen (like "open a drawi
 function tourKey(name) {
   return "sunrise-tour-" + name + "-" + (currentUser ? currentUser.id : "nobody");
 }
+// Each tour shows by itself once on your account: seen on this device, or
+// on any other (kept with your settings: settings.js). "Show me around"
+// (Help) shows one again any time
 function tourSeen(name) {
+  if (typeof accountToursSeen === "function" && accountToursSeen().includes(name)) return true;
   try {
     return localStorage.getItem(tourKey(name)) === "done";
   } catch (problem) {
@@ -117,6 +121,18 @@ function markTourSeen(name) {
   } catch (problem) {
     // (fine)
   }
+  if (typeof addAccountTourSeen === "function") addAccountTourSeen(name);
+}
+// The tours seen on this device by whoever is logged in (before they were
+// kept with your account: settings.js adds them to it)
+function toursSeenOnDevice() {
+  return Object.keys(tours).filter(function (name) {
+    try {
+      return localStorage.getItem(tourKey(name)) === "done";
+    } catch (problem) {
+      return false;
+    }
+  });
 }
 // showScreen calls this: a tour the first time you see a screen
 function maybeShowTour(screen) {
@@ -126,6 +142,9 @@ function maybeShowTour(screen) {
   // New here? The welcome tour (the menu: Home, Chat, Games, Me) comes
   // first, on whichever of those pages you land. That page's own tour
   // comes the next time you open it
+  // (the welcome tour keeps going while you move between them: it counts as
+  // seen as soon as it starts, so check for it first)
+  if (tourNow && tourNow.name === "apps" && ["home", "chat", "games"].includes(screen) && !wanted) return;
   let name = screen;
   if (["home", "chat", "games"].includes(screen) && !wanted && !tourSeen("apps")) name = "apps";
   if (tourNow) {
@@ -138,8 +157,11 @@ function maybeShowTour(screen) {
     if (screen === "home") maybeShowNews();
     return;
   }
-  // (a moment later, so the screen has finished drawing)
-  setTimeout(function () {
+  // (a moment later, so the screen has finished drawing; and once your
+  // account has said which tours you've seen, on another device maybe)
+  setTimeout(async function () {
+    if (typeof accountLookReady !== "undefined") await Promise.race([accountLookReady, new Promise((r) => setTimeout(r, 4000))]);
+    if (!wanted && tourSeen(name)) return;
     if (currentScreen === screen && !tourNow && !document.querySelector("dialog[open]")) startTour(name);
   }, 400);
 }
@@ -150,6 +172,9 @@ function startTour(name) {
     return !step.target || visibleTarget(step);
   });
   if (steps.length === 0) return;
+  // Seen as soon as it starts (leaving half way through doesn't bring it
+  // back: Help → "Show me around" shows it again)
+  markTourSeen(name);
   const box = document.createElement("div");
   box.id = "tourSpot";
   const bubble = document.createElement("div");
