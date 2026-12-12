@@ -8,6 +8,7 @@ _Last updated: 15 December 2026_
 
 ## Where we are now
 
+- **Newest (18 December 2026): two homes, GitHub Pages and Cloudflare Pages.** Sunrise's home is now Cloudflare Pages (`https://sunriseonline.pages.dev/hello`), for everyone new; the GitHub Pages address keeps working for everyone who already uses it. Same accounts and database. The Share QR code, poster and link point to the new home; the offline helper works with Cloudflare's `hello.html` → `hello` redirect; Cloudflare publishes only Sunrise's own files (`tools/build-site.sh`) with safety headers (`_headers`); on the old address only, a note says where the new home is (and can turn notifications off there). See [Update: two homes](#update-two-homes-github-pages-and-cloudflare-pages). Supabase needs the new address in its Redirect URLs (SETUP-ONLINE.md, step 4).
 - **Newest (17 December 2026): type the brush size, up to 100.** Next to the size slider there's a box: type a number from 1 to 100 (it changes as you type; too big or too small becomes 100 or 1 when you finish). The slider goes up to 100 too, and the shortcut keys [ and ] go up to 100. The preview dot shows up to 40 (its box is 44px). `brushSizeTyped` (canvas.js). Tests: `steps43`. No database update.
 - **Newest (17 December 2026): phones on their side, and Play again stays full screen.** Turn a phone sideways and full screen games use the whole height: Draw & Guess has its tools on the left and the word, colours and guess box on the right; Stick Brawl has the arrows on the left and Kick, Punch and Jump on the right (where your thumbs are); games on your own have their tools beside the board. The menu strip fits (no more Help and Me cut off at the bottom) and the editor's options bar is one row. Fixed: Play again (Stick Brawl practice, Draw & Guess's Try again, joining again) ended full screen; now full screen only ends when you go back to the Games list or leave Games (`endGameFull`, games.js). Tests: `steps37`. No database update.
 - **Newest (17 December 2026): Recently deleted, the friends' feed, quiet hours, colouring pages and more.** Deleted drawings wait 7 days in Recently deleted; post drawings for friends (hearts and comments); quiet hours for alerts and calls; Steady lines is easier to find and remembered; save all your drawings in one zip file; 6 colouring pages; a friends leaderboard; challenge streaks with friends; Rematch on the winner card. See [Update: Recently deleted, the feed and more](#update-recently-deleted-the-feed-and-more). Run `supabase/updates/update-19-bin-feed-friends.sql`.
@@ -141,6 +142,21 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: two homes (GitHub Pages and Cloudflare Pages)
+From the product owner's review request: Cloudflare Pages is Sunrise's home
+for new users; GitHub Pages keeps working for existing ones. Both use the
+same Supabase project (accounts, database, notifications).
+
+- **Sunrise's address is a setting** (`js/config.js`): `sunriseHome` (the address everyone new should use: `https://sunriseonline.pages.dev/hello`) and `sunriseOldHosts` (old addresses that still work: GitHub Pages, which may go private one day). Everything in the app uses them. To change the address: change `sunriseHome` there, or on Cloudflare set the environment variable `SUNRISE_HOME` (the build puts it in: `tools/build-site.sh`). Also put it in Supabase's Redirect URLs (SETUP-ONLINE.md, step 4), and optionally the notification function's `SITE_URL` secret.
+- **Share Sunrise:** the QR code and the poster are made by Sunrise itself, from `sunriseHome` (`js/sharesite.js`, with the MIT QR code library in `js/vendor/qrcode.js`), so they follow the setting. There are no QR pictures to remake any more (`icons/sunrise-qr.svg` and `icons/sunrise-qr-poster.png` are gone). Checked: the QR code in the window and on the poster read back as exactly the address. The link to copy and send is the address too.
+- **The offline helper** (`sw.js`): Cloudflare sends `hello.html` on to `hello`. A copy of a page that came through a redirect can't be shown as a page, so the installed Cloudflare app couldn't open offline, and the "new version" check always got the old saved page. Now it keeps a clean copy (under both names), treats `/hello` as the page (newest first), and offline it also finds the page without its `?app=…`. GitHub works as before. Test: `node tests/sw-test.mjs` (a pretend Cloudflare and GitHub; the old helper fails it).
+- **Only Sunrise's own files on Cloudflare:** `tools/build-site.sh` copies them into `site/`, which Cloudflare publishes (its build settings: SETUP-ONLINE.md, step 5). `docs/`, `supabase/`, `tests/`, `tools/`, `CLAUDE.md` and `README.md` stay off the website. (No secrets were in them, and `.git` was never on it.)
+- **Safety headers on Cloudflare** (`_headers`): no other website can show Sunrise in a frame; files are only used as what they are; the camera and microphone only for Sunrise; location, payments, USB and screen sharing off.
+- **"Sunrise has a new home"** (`js/newhome.js`): only on the old address, on the login page or Home (never over a drawing, game, call or window). Open the new home; Turn off notifications here (if they're on in that browser, so alerts don't come twice); Not now (a week). It says that photos, videos and voice messages already received stay on the old website (they're only kept in the browser that received them).
+- **Each website keeps its own things in the browser:** you log in again on the new one; received chat photos, videos and voice messages, unsent offline drafts, My Games scores and favourites and recent emoji stay with the website they were on. Everything kept with your account (drawings, settings, tours, profile, friends, chats) is on both.
+- **Don't change** the manifest's `id`, `start_url` or `scope`, rename `hello.html` or move `sw.js`: installed apps from both websites depend on them.
+- Tests: `steps30` (the new link and QR code, the note), `tests/sw-test.mjs`.
 
 ## Update: Recently deleted, the feed and more
 The product owner picked 10 of the suggestions (all but "decide who it's
@@ -326,7 +342,7 @@ Redesign" canvas (Claude artifact).
 - **The admin** is the first account ever made on Sunrise (the product owner). The admin can't be blocked this way. When someone is blocked, the admin gets a pop-up when they log in and a red number on Account; **Account → Safety** shows who, until when, the reasons, copies of the reported messages, and **Unblock now**. Nobody else can see reports, blocks or alerts (the database checks).
 - **Pick several on the canvas:** the **Pick several** button (next to Cursor): tap things to pick them, tap again to un-pick (like Shift+click, for touch screens too). Drag one to move them all; **Delete** says how many ("Delete 3"). **All** picks everything (Ctrl+A).
 - **Pick several messages:** the chat's ⋮ menu → **Select messages** (or "Select" on one of your messages): tap your messages to tick them, then **Delete** (they're unsent for everyone). Only your own can be picked. **All mine** ticks all of yours; Cancel stops.
-- **Share Sunrise with a QR code** (`js/sharesite.js`): the **Share** button on the apps page (and on the login page, and Account → Help) shows a QR code that opens https://luffy2025.github.io/Learn-web/ when scanned with a phone camera, the link with **Copy link**, **Send the link** (phones), and a **poster to print** (`icons/sunrise-qr-poster.png`). The QR code is `icons/sunrise-qr.svg` (checked: it reads back as the exact address). If the address ever changes, the QR code and poster must be made again.
+- **Share Sunrise with a QR code** (`js/sharesite.js`): the **Share** button on the apps page (and on the login page, and Account → Help) shows a QR code that opens https://sunriseonline.pages.dev/hello (since December 2026: Sunrise's new home; it was the GitHub address before) when scanned with a phone camera, the link with **Copy link**, **Send the link** (phones), and a **poster to print** (made on the spot, as a picture). The QR code and the poster are made from the address in `js/config.js` (`sunriseHome`), so changing the address there is all it takes.
 
 **Fixed:** a test of Draw & Guess sometimes failed (it read the game from the player who had just left). It was the test, not Sunrise.
 
@@ -1306,8 +1322,11 @@ tests can't check how these feel on a real phone or iPad:
   after, so Sunrise stays a plain website (no server code of our own). The safety rules live in the database
   ([supabase/setup.sql](../supabase/setup.sql)), not in the page, because anyone
   can change the page's code in their own browser.
-- **The website is on GitHub Pages** (product owner's choice): free, uses the
-  Learn-web repository, and updates by itself after every push.
+- **The website is on Cloudflare Pages, and still on GitHub Pages**
+  (product owner's choice, December 2026): Cloudflare Pages
+  (sunriseonline.pages.dev) is the home for new users; GitHub Pages keeps
+  working for existing ones. Both are free, use the Learn-web repository, and
+  update by themselves after every push.
 - **Email is optional** (product owner's choice). Supabase needs an email for
   every account, so an account without one gets a pretend one made from its
   username, like `sam@drawlab.invalid`. `.invalid` is reserved: it can never

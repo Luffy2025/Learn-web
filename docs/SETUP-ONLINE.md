@@ -104,13 +104,74 @@ In the left menu, open **Authentication**.
 2. **Password settings** (on the same page, or under **Policies**): set the
    **minimum password length** to **8**, to match Sunrise.
 3. **URL Configuration:**
-   - **Site URL:** `https://luffy2025.github.io/Learn-web/hello.html`
-   - **Redirect URLs:** add the same address. Then add
-     `http://localhost:8000/hello.html` too, for testing on your computer.
+   - **Site URL:** `https://sunriseonline.pages.dev/hello` (Sunrise's home)
+   - **Redirect URLs:** add all of these:
+     - `https://sunriseonline.pages.dev/**` (the new home, Cloudflare Pages)
+     - `https://luffy2025.github.io/Learn-web/**` (the old address, GitHub
+       Pages: it still works for people who already use it)
+     - `http://localhost:8000/**`, for testing on your computer
 
-   These are where the links in "forgot password" emails go.
+   These are where the links in emails go (confirming an email, "forgot
+   password", changing your email). Sunrise asks for the website you're on;
+   Supabase only allows the ones in this list (anything else goes to the Site
+   URL), so both websites have to be in it.
 
-## 5. Put the website online (GitHub Pages)
+## 5. Put the website online
+
+Sunrise is on two websites, both from the same repository, with the same
+accounts and database:
+
+- **Cloudflare Pages** (`https://sunriseonline.pages.dev/hello`): Sunrise's
+  home, for everyone new. The QR code and Share link point here.
+- **GitHub Pages** (`https://luffy2025.github.io/Learn-web/`): the old
+  address. It keeps working for everyone who already uses it (and the app
+  they installed from it). Only there, a note says where the new home is.
+
+### Cloudflare Pages
+
+1. In Cloudflare: **Workers & Pages → sunriseonline → Settings → Build**.
+2. **Build command:** `sh tools/build-site.sh`
+3. **Build output directory:** `site`
+4. Every push to `main` builds and publishes it by itself.
+
+The build puts only Sunrise's own files on the website (`hello.html`,
+`index.html`, `sw.js`, the manifest, `css`, `js`, `icons` and `_headers`), so
+the notes, the database setup, the tests and the tools (`docs/`, `supabase/`,
+`tests/`, `tools/`) aren't on the website. Whole folders are copied
+(`css`, `js`, `icons`), so new files in them need nothing. A new file or
+folder at the top that the app uses needs adding to the script's `cp` lines:
+if you forget, the build stops and says which file is missing (and
+Cloudflare keeps showing the last good version). `_headers` adds safety rules (no
+other website can show Sunrise in a frame; the camera and microphone only
+for Sunrise).
+
+Cloudflare sends any `….html` address on to the same address without
+`.html` (`hello.html` → `hello`). Sunrise works with both, and its offline
+helper (`sw.js`) keeps a copy it can show offline either way.
+
+**Don't change** the manifest's `id`, `start_url` or `scope`, rename
+`hello.html`, or move `sw.js`: the apps people installed (from either
+website) depend on them.
+
+### Changing Sunrise's address
+
+Sunrise's address is in one place: `js/config.js` (`sunriseHome`). The QR
+code, the poster, the Share link and the "new home" note all use it. To
+change it:
+
+1. Change `sunriseHome` in `js/config.js` (or, on Cloudflare only: **Settings
+   → Variables and Secrets**, add `SUNRISE_HOME` with the new address; the
+   build puts it in).
+2. Add the new address to Supabase's **Redirect URLs** (step 4), and make it
+   the **Site URL**.
+3. (Optional) the notification function: `supabase secrets set
+   SITE_URL=https://the-new-address/hello`.
+
+When the GitHub repository goes private, the GitHub address stops working:
+take `luffy2025.github.io` out of `sunriseOldHosts` in `js/config.js`, and
+out of Supabase's Redirect URLs.
+
+### GitHub Pages
 
 1. Commit and push your changes, including the two keys from step 3.
 2. On GitHub, open the **Learn-web** repository, then go to

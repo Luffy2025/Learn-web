@@ -1,0 +1,14 @@
+# Cloudflare Pages: extra safety for every page and file on the website.
+# (GitHub Pages ignores this file.)
+# - No other website can show Sunrise inside a frame (so nobody can trick
+#   you into clicking or typing in a hidden copy of the login page)
+# - Files are only used as what they say they are
+# - The camera and microphone (calls, photos) only for Sunrise itself;
+#   things Sunrise never uses (location, payments, USB, sharing your
+#   screen) are switched off
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), display-capture=()
+  Referrer-Policy: strict-origin-when-cross-origin

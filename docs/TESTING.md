@@ -53,7 +53,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps22` | Dragging rows in the Layers list |
 | `steps24` | Layer opacity, blend, alpha lock, duplicate, merge down, thumbnails; the ruler; the reference picture |
 | `steps29` | See-through background, dragging off the page to delete, handles, the newer tools |
-| `steps30` | Picking several things on the canvas; Share Sunrise (QR code, from Me) |
+| `steps30` | Picking several things on the canvas; Share Sunrise (the new QR code and link, from Me); "Sunrise has a new home" (only on the old GitHub address) |
 | `steps21` | Saving drawings' pictures as files (WebP, empty layers, cut edges) |
 | `steps26` | Offline saving, Finish the Drawing, the welcome tour, What's new |
 
@@ -67,6 +67,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps43` | Colouring pages (the cards, the outlines, the paint bucket stops at them), quiet hours (the times, past midnight, no ding, the note for the alerts helper), Steady lines (remembered) |
 | `two44` (two windows) | The friends' feed (post, see it, heart, comment, delete a comment, take it down, Post on a card, 5 a day), Friends this week, challenge streaks with friends |
 | `steps42` | Home page: picking several drawings and deleting them at once (Select, holding one down, Select all, asking first, shared ones can't be picked) |
+| `tests/sw-test.mjs` (Node.js: `node tests/sw-test.mjs`) | The offline helper (`sw.js`) on a pretend Cloudflare (`hello.html` → `hello`) and GitHub: clean saved copies, opening offline, the update check |
 | `steps40` | Quick info bubbles: pointing at a button, holding it down (it doesn't press it), a quick tap, Stick Brawl's buttons left alone, on top of windows |
 | `steps33` | Lessons and "Try it" steps, the welcome tour on the menu, the Help centre, Stick Brawl practice |
 | `steps23` | Sunrise's own question box (instead of the browser's) |
@@ -110,7 +111,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/editor/colouring.js`, `js/editor/templates.js` | `steps43`, `steps7` |
 | `js/settings.js`, `sw.js` (quiet hours) | `steps43`, `steps35`, `two11` |
 | `js/tour.js` | `steps26`, `steps33` |
-| `sw.js`, `js/theme.js` (offline, updates, dark mode, installing) | `two11`, `steps26`, and in the browser: the offline helper's saved files |
+| `sw.js`, `js/theme.js` (offline, updates, dark mode, installing) | `node tests/sw-test.mjs`, `two11`, `steps26`, and in the browser: the offline helper's saved files |
 | `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34`, `two39`, `two41` |
 | `js/online/profile.js`, `js/online/notices.js` | `two39`, `two41`, `two34`, `two` |
 | `js/online/games.js` (every game's screen) | `steps19`, `steps37`, `two20`, `two25`, `two39`, `two41` |

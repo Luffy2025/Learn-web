@@ -87,7 +87,8 @@
 /* Notes and pop-ups stuck to the top of the screen */
 #messageToast,
 #noticeToast,
-#updateNote {
+#updateNote,
+#newHomeNote {
   top: calc(12px + var(--safe-top)) !important;
 }
 #safetyPopup,

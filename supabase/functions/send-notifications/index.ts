@@ -21,7 +21,9 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Who to say the notifications come from (any web address of yours)
-const SUBJECT = "https://luffy2025.github.io/Learn-web/";
+// (who's sending the alerts, for the browsers' notification services: Sunrise's
+// address. A secret called SITE_URL can change it without changing this code)
+const SUBJECT = Deno.env.get("SITE_URL") || "https://sunriseonline.pages.dev/hello";
 
 // Real browsers' notification services. A device address anywhere else is
 // refused, so this function never sends things to random websites.

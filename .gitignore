@@ -15,3 +15,6 @@ tests/.cache/
 
 # This computer's Claude Code settings (like the local test server)
 .claude/
+
+# Made by tools/build-site.sh (what Cloudflare Pages publishes)
+site/

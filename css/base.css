@@ -1386,6 +1386,50 @@ html[data-theme="dark"] #pushLostNote {
   color: inherit !important;
 }
 
+/* ===== "Sunrise has a new home" (only on the old address: newhome.js)
+   (its place and colours are with the other notes at the top, below) ===== */
+#newHomeNote {
+  position: fixed;
+  z-index: 2147482990;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+#newHomeNote > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+#newHomeNote > p {
+  margin: 0;
+  color: var(--sr-muted);
+}
+.newHomeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.newHomeButtons a,
+.newHomeButtons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.newHomeGo {
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--sr-grad);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* ===== Notifications: the bell, and its panel (notices.js) ===== */
 .noticeButton {
   position: relative;
@@ -1609,6 +1653,7 @@ html[data-theme="dark"] .noticeKind {
 #safetyPopup,
 #pushLostNote,
 #updateNote,
+#newHomeNote,
 #noticeToast,
 #callBox.callEnded {
   top: 12px !important;
@@ -1638,6 +1683,7 @@ html[data-theme="dark"] #invitePopup,
 html[data-theme="dark"] #safetyPopup,
 html[data-theme="dark"] #pushLostNote,
 html[data-theme="dark"] #updateNote,
+html[data-theme="dark"] #newHomeNote,
 html[data-theme="dark"] #noticeToast,
 html[data-theme="dark"] #callBox.callEnded {
   background: var(--dark-panel, #1d1c2a);

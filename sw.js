@@ -7,6 +7,31 @@
 
 const CACHE = "sunrise-files";
 
+// ----- Two homes: GitHub Pages and Cloudflare Pages -----
+// Cloudflare Pages sends "hello.html" on to "hello" (no .html). A copy of a
+// page that came through that kind of redirect can't be shown as a page
+// (browsers refuse it), so a clean copy is kept instead. On GitHub Pages
+// nothing is redirected, so nothing changes there.
+async function cleanCopy(response) {
+  if (!response || !response.redirected) return response;
+  return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+// The page itself: an address that ends in .html or / , or has no file
+// ending at all (Cloudflare's "hello")
+function isPageAddress(url) {
+  return url.pathname.endsWith(".html") || url.pathname.endsWith("/") || !/\.[a-z0-9]+$/i.test(url.pathname);
+}
+// No internet: the saved page (this address, the same without ?app=…, or
+// Sunrise's page under either of its names)
+async function savedPage(request) {
+  const saved =
+    (await caches.match(request)) ||
+    (await caches.match(request, { ignoreSearch: true })) ||
+    (await caches.match("hello.html")) ||
+    (await caches.match("hello"));
+  return cleanCopy(saved);
+}
+
 self.addEventListener("install", function (event) {
   self.skipWaiting(); // (use the newest helper straight away)
   event.waitUntil(saveSunrise());
@@ -20,10 +45,13 @@ self.addEventListener("install", function (event) {
 async function saveSunrise() {
   try {
     const cache = await caches.open(CACHE);
-    const page = await fetch("hello.html", { cache: "no-store" });
-    if (!page.ok) return;
+    const fetched = await fetch("hello.html", { cache: "no-store" });
+    if (!fetched.ok) return;
+    const page = await cleanCopy(fetched);
     const html = await page.clone().text();
-    await cache.put("hello.html", page);
+    await cache.put("hello.html", page.clone());
+    // (Cloudflare: also under the address it was sent on to, "hello")
+    if (fetched.redirected) await cache.put(fetched.url, page);
     const files = new Set(["manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]);
     for (const found of html.matchAll(/(?:src|href)="((?:css|js)\/[^"?]+\?v=[^"]+)"/g)) files.add(found[1]);
     const saved = new Set((await cache.keys()).map((r) => r.url));
@@ -68,18 +96,19 @@ self.addEventListener("fetch", function (event) {
 
   // The page itself: always try the newest first (so changes show up),
   // and use the saved copy when there's no internet
-  if (request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
+  if (ours && (request.mode === "navigate" || isPageAddress(url))) {
     event.respondWith(
       fetch(request)
         .then(function (response) {
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+            cleanCopy(response.clone()).then(function (copy) {
+              caches.open(CACHE).then((cache) => cache.put(request, copy));
+            });
           }
           return response;
         })
         .catch(function () {
-          return caches.match(request).then((saved) => saved || caches.match("hello.html"));
+          return savedPage(request).then((saved) => saved || Response.error());
         }),
     );
     return;
