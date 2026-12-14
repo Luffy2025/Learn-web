@@ -4,6 +4,7 @@
 // a 100 × 100 box in the middle of the page, so it fits any size.
 // On the Home page they're under "Colouring pages" (with a little picture
 // of each); they start like a template (templates.js).
+// The last card, "From a photo", turns one of your photos into outlines.
 
 const colouringPages = [
   {
@@ -116,6 +117,17 @@ const colouringPages = [
 
 // Draw a page's outlines on a canvas's drawing pen, in the middle
 function drawColouringPage(page, p, W, H) {
+  // (one made from a photo: its outlines are a picture, as big as fits)
+  if (page.picture) {
+    const pic = page.picture;
+    const k = Math.min((W * 0.94) / pic.width, (H * 0.94) / pic.height);
+    p.save();
+    p.globalCompositeOperation = "source-over";
+    p.globalAlpha = 1;
+    p.drawImage(pic, (W - pic.width * k) / 2, (H - pic.height * k) / 2, pic.width * k, pic.height * k);
+    p.restore();
+    return;
+  }
   const side = Math.min(W, H) * 0.9;
   const left = (W - side) / 2;
   const top = (H - side) / 2;
@@ -178,6 +190,139 @@ for (const page of colouringPages) {
   card.append(preview, name);
   card.addEventListener("click", () => startColouringPage(page));
   document.getElementById("colouringList").appendChild(card);
+}
+
+// ----- From a photo -----
+// Pick a photo and Sunrise finds its outlines (where the colours change a
+// lot) and makes them a colouring page. The photo itself isn't kept or
+// sent anywhere: only the outlines go in the drawing.
+{
+  const card = document.createElement("button");
+  card.type = "button";
+  card.id = "colouringFromPhoto";
+  card.className = "colouringCard colouringPhoto";
+  card.title = "Turn one of your photos into a colouring page";
+  const picture = document.createElement("div");
+  picture.className = "colouringPhotoIcon";
+  picture.appendChild(iconElement("image"));
+  const name = document.createElement("span");
+  name.textContent = "From a photo";
+  card.append(picture, name);
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.id = "colouringPhotoInput";
+  input.hidden = true;
+  input.addEventListener("change", function () {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (file) colouringFromPhoto(file);
+  });
+  card.addEventListener("click", () => input.click());
+  document.getElementById("colouringList").append(card, input);
+}
+async function colouringFromPhoto(file) {
+  const message = document.getElementById("homeMessage");
+  let photo;
+  try {
+    photo = await createImageBitmap(file);
+  } catch (problem) {
+    message.textContent = "Sunrise couldn't open that photo. Try a JPG or PNG.";
+    return;
+  }
+  const outlines = photoOutlines(photo);
+  if (photo.close) photo.close();
+  await startColouringPage({ title: "My photo", picture: outlines });
+}
+// The outlines of a picture: black lines on a see-through canvas
+function photoOutlines(photo) {
+  const most = 800; // (the longest side: enough detail, and quick)
+  const k = Math.min(1, most / Math.max(photo.width, photo.height));
+  const w = Math.max(8, Math.round(photo.width * k));
+  const h = Math.max(8, Math.round(photo.height * k));
+  const work = document.createElement("canvas");
+  work.width = w;
+  work.height = h;
+  const p = work.getContext("2d", { willReadFrequently: true });
+  p.fillStyle = "white"; // (see-through parts count as white)
+  p.fillRect(0, 0, w, h);
+  p.drawImage(photo, 0, 0, w, h);
+  const pixels = p.getImageData(0, 0, w, h);
+  const d = pixels.data;
+  // 1. How light each spot is
+  let grey = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) grey[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  // 2. Blur it a little, so tiny details (skin, grass) don't become lines
+  const blur = (from, r) => {
+    const across = new Float32Array(w * h);
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let sum = 0, n = 0;
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = x + dx;
+          if (xx >= 0 && xx < w) { sum += from[y * w + xx]; n++; }
+        }
+        across[y * w + x] = sum / n;
+      }
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let sum = 0, n = 0;
+        for (let dy = -r; dy <= r; dy++) {
+          const yy = y + dy;
+          if (yy >= 0 && yy < h) { sum += across[yy * w + x]; n++; }
+        }
+        out[y * w + x] = sum / n;
+      }
+    return out;
+  };
+  grey = blur(blur(grey, 2), 1);
+  // 3. How fast the lightness changes at each spot (big = an edge)
+  const edge = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const at = (xx, yy) => grey[yy * w + xx];
+      const gx = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1);
+      const gy = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1);
+      edge[y * w + x] = Math.hypot(gx, gy);
+    }
+  // 4. The strongest edges become lines (about the top 10%, and never
+  // faint ones, so a plain photo doesn't turn into scribbles)
+  const sorted = Array.from(edge).sort((a, b) => a - b);
+  const cut = Math.max(60, sorted[Math.floor(sorted.length * 0.9)]);
+  let line = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) line[i] = edge[i] >= cut ? 1 : 0;
+  // 5. Tidy up: drop lonely specks, then make the lines a bit thicker
+  const keep = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      if (!line[y * w + x]) continue;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += line[(y + dy) * w + x + dx];
+      if (n >= 3) keep[y * w + x] = 1;
+    }
+  line = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!keep[y * w + x]) continue;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx >= 0 && xx < w && yy >= 0 && yy < h) line[yy * w + xx] = 1;
+        }
+    }
+  // 6. Black lines, see-through everywhere else
+  const out = p.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    if (!line[i]) continue;
+    out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = 34;
+    out.data[i * 4 + 3] = 255;
+  }
+  const result = document.createElement("canvas");
+  result.width = w;
+  result.height = h;
+  result.getContext("2d").putImageData(out, 0, 0);
+  return result;
 }
 
 // Start one: a new drawing with the outlines on it, and the paint bucket

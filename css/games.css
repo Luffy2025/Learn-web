@@ -2685,3 +2685,73 @@ body.gameFull .gameLeft > .guessControls {
     display: none; /* (Practise and Invite: out of full screen) */
   }
 }
+/* ===== Draw Battle (battle.js) ===== */
+/* (the word is in ordinary letters: Draw & Guess's blanks need the typewriter ones) */
+#battleWord {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+/* Vote: everyone's drawings over the board; tap the best one */
+.battleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  font-size: 15px;
+}
+.battleCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.battleCard img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 8px;
+  background: white;
+}
+.battleCard:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.battleCard.picked {
+  border-color: var(--sr-coral);
+  box-shadow: 0 0 0 3px var(--sr-soft);
+}
+.battleCard > svg {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  color: var(--sr-coral);
+  fill: currentColor;
+}
+.battleWinnerPictures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.battleWinnerPictures img {
+  width: min(170px, 50vw);
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 3px solid #e8a400;
+  border-radius: 12px;
+  background: white;
+}
+html[data-theme="dark"] .battleCard {
+  background: var(--dark-raised);
+}

@@ -196,7 +196,17 @@ function lineThickness(layer, x, y0, y1) {
     $("mirrorMode").value = "xy"; showMirrorGuides();
     line(60, 60, 60, 61);
     check([alphaAt(canvas, 60, 60), alphaAt(canvas, area.w - 60, 60), alphaAt(canvas, 60, area.h - 60), alphaAt(canvas, area.w - 60, area.h - 60)].every((a) => a > 0), "Mirror ✚: four copies");
+    clearDrawing();
+    // Kaleidoscope: copied round the middle, like a snowflake
+    $("mirrorMode").value = "k6"; showMirrorGuides();
+    check(document.querySelectorAll(".kaleidoscopeLine").length === 6, "Kaleidoscope 6: six dashed lines through the middle");
+    { const cx = area.w / 2, cy = area.h / 2, r = 60;
+      line(cx + r, cy, cx + r, cy + 1);
+      const at = (deg) => alphaAt(canvas, Math.round(cx + r * Math.cos(deg * Math.PI / 180)), Math.round(cy + r * Math.sin(deg * Math.PI / 180)));
+      check([0, 60, 120, 180, 240, 300].every((d) => at(d) > 0), "Kaleidoscope 6: a copy every 60 degrees");
+      check(at(30) === 0 && at(90) === 0, "...and nothing in between"); }
     $("mirrorMode").value = "off"; showMirrorGuides();
+    check(document.querySelectorAll(".kaleidoscopeLine").length === 0, "Mirror off: the kaleidoscope lines go");
     clearDrawing();
 
     // ----- Snap guides -----

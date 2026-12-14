@@ -484,7 +484,7 @@ async function startFromTemplate(template, page) {
   await openDrawing({
     id: newDrawingId(),
     title:
-      template.parts.length === 0 && (!template.page || template.chooseSize) && !template.colouring
+      template.parts.length === 0 && (!template.page || template.chooseSize) && !template.colouring && !template.picture
         ? "Untitled drawing"
         : template.title,
     state: null,
@@ -505,6 +505,11 @@ function applyTemplate(template) {
   // A colouring page: its outlines, on the drawing itself (colouring.js)
   if (template.colouring) {
     drawColouringPage(template.colouring, pen, W, H);
+    layerChanged(canvas);
+  }
+  // A picture to start from (a remix of a friend's post: feed.js)
+  if (template.picture) {
+    drawColouringPage({ picture: template.picture }, pen, W, H);
     layerChanged(canvas);
   }
 

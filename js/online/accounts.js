@@ -196,6 +196,8 @@ async function afterLogIn() {
   checkBadges(false); // your streak and badges (fun.js)
   setTimeout(uploadDrafts, 1500); // drawings kept on this device while offline (offline.js)
   checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)
+  setTimeout(sendWaitingMessages, 2000); // messages that were waiting for the internet (chatextras.js)
+  loadContests(); // contests with friends, for the Home page (contests.js)
   loadAccountLook(); // your colours and settings, from your account (settings.js)
   refreshInbox(); // drawings shared with you (Notifications)
   refreshNotices(); // calls and invites of the last 3 days (notices.js)

@@ -1,4 +1,4 @@
-// Game invites (Draw & Guess, Pass the Picture and Stick Brawl)
+// Game invites (Draw & Guess, Pass the Picture, Stick Brawl and Draw Battle)
 //
 // "Invite the chat" sends a message to the chat. In the chat it has a
 // Join button: press it and you go straight into the game. It works
@@ -10,7 +10,7 @@
 // The message starts with 🎮 (so it reads well in notifications and
 // older versions of Sunrise); the chat shows it with an icon (chat.js).
 
-const gameNames = ["Draw & Guess", "Pass the Picture", "Stick Brawl"];
+const gameNames = ["Draw & Guess", "Pass the Picture", "Stick Brawl", "Draw Battle"];
 const myInvites = {}; // "chat id|game" → the invite message's id (to end it later)
 
 function inviteText(game, chat) {
@@ -21,7 +21,7 @@ function endedText(game) {
 }
 // Is this message a game invite that's still on? Gives back the game's name
 function liveInviteGame(body) {
-  const found = /^🎮 Come and play (Draw & Guess|Pass the Picture|Stick Brawl) with me!/u.exec(body || "");
+  const found = /^🎮 Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle) with me!/u.exec(body || "");
   return found ? found[1] : null;
 }
 
@@ -53,6 +53,7 @@ async function joinFromInvite(game, chatId) {
   await openApp("games");
   if (game === "Pass the Picture") joinPassRoom(chatId);
   else if (game === "Stick Brawl") joinStickRoom(chatId);
+  else if (game === "Draw Battle") joinBattleRoom(chatId);
   else joinGuessRoom(chatId);
 }
 // The Join button in a chat message

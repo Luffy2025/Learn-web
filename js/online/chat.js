@@ -537,6 +537,7 @@ function chatMenuItems(chat) {
   if (chat.is_group) {
     const items = [
       pick,
+      { icon: "bar-chart-3", label: "Start a poll", action: openPollDialog }, // (chatextras.js)
       mute,
       { icon: "log-out", label: "Leave group", red: true, action: function () { leaveGroup(chat); } },
     ];
@@ -1198,6 +1199,8 @@ function renderChatHeader() {
 function closeOpenChat() {
   stopPickingMessages();
   openChatId = null;
+  pinnedMessageId = null;
+  showPin();
   leaveChatChannel();
   stopEditing();
   document.getElementById("messageList").innerHTML = "";
@@ -1257,6 +1260,8 @@ async function openChat(chatId) {
   openChatId = chatId;
   shownMessages = new Set();
   lastShownMessage = null;
+  pinnedMessageId = null; // (its pin loads below: chatextras.js)
+  showPin();
   joinChatChannel(chatId);
   const list = document.getElementById("messageList");
   list.innerHTML = "";
@@ -1279,6 +1284,9 @@ async function openChat(chatId) {
   list.scrollTop = list.scrollHeight; // show the newest
   showChatInfo(); // (its list of shared files)
   loadReactions();
+  loadPin(); // the pinned message, polls, and messages waiting for the internet (chatextras.js)
+  loadPolls();
+  showWaitingMessages(chatId);
   markRead(chatId);
   if (!touchScreen) document.getElementById("messageInput").focus();
 }
@@ -1547,8 +1555,9 @@ function addHoldMenu(bubble, messageId) {
     bubble.dataset.heldAt = Date.now(); // (so letting go isn't a tap: calls.js callAgainFromMessage)
     const mine = message.sender === currentUser.id;
     const items = [{ icon: "reply", label: "Reply", action: function () { startReplying(message); } }];
-    if (mine && message.body)
+    if (mine && message.body && !isPollMessage(message.body))
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
+    items.push(pinMenuItem(message)); // (Pin or Unpin: chatextras.js)
     if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
     if (mine) items.push({ icon: "check", label: "Select (to delete several)", action: function () { startPickingMessages(message.id); } });
     else items.push({ icon: "flag", label: "Report", red: true, action: function () { openReport(message.sender, message); } });
@@ -1621,8 +1630,9 @@ const messageIcons = [
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
   [/^🎨 (?=.+ wants to draw ".+" with you)/u, "palette"],
-  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl))/u, "gamepad-2"],
-  [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl) game has ended)/u, "gamepad-2"],
+  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle))/u, "gamepad-2"],
+  [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle) game has ended)/u, "gamepad-2"],
+  [/^📊 (?=Poll: )/u, "bar-chart-3"], // (a poll: chatextras.js)
 ];
 // The words without that emoji (for the chat list and replies)
 function messageWithoutIcon(body) {
@@ -1641,6 +1651,7 @@ function showMessageWords(el, body, message) {
       if (game && message) el.appendChild(inviteJoinButton(game, message.chat_id, message.sender === currentUser.id));
       const share = message ? shareInviteButtons(message) : null; // (a drawing shared with you: notices.js)
       if (share) el.appendChild(share);
+      if (message && iconName === "bar-chart-3") el.appendChild(pollBox(message)); // (its choices: chatextras.js)
       return;
     }
   el.classList.remove("autoMessage");
@@ -1676,6 +1687,11 @@ function joinChatChannel(chatId) {
     chatLink = Server.joinChat(chatId, {
       reactions: function () {
         loadReactions();
+      },
+      // Someone pinned a message or voted in a poll: load it again (chatextras.js)
+      changed: function (payload) {
+        if (payload && payload.what === "pin") loadPin();
+        else if (payload && payload.what === "polls") loadPolls();
       },
       typing: function (payload) {
         if (!payload || typeof payload.id !== "string") return;
@@ -1766,6 +1782,7 @@ function onUnsentMessage(old) {
   if (shown) shown.remove();
   delete shownMessageData[Number(old.id)];
   if (editingMessage && editingMessage.id === Number(old.id)) stopEditing();
+  pinnedMessageGone(old.id); // (chatextras.js)
   updateMessageMeta();
   const path = filesOfMessages[Number(old.id)];
   if (path) forgetFile(path); // and the copy saved in this browser
@@ -1814,10 +1831,16 @@ document
     sendTyping(); // "stopped"
     const answering = replyingTo; // (the message this replies to, if any)
     stopReplying();
+    const chatId = openChatId;
     try {
-      showMessage(await Server.sendMessage(openChatId, body, null, answering ? answering.id : null));
+      showMessage(await Server.sendMessage(chatId, body, null, answering ? answering.id : null));
       soon(refreshChats);
     } catch (problem) {
+      // No internet? It waits, and sends itself when you're back (chatextras.js)
+      if (noInternet(problem)) {
+        keepWaiting(chatId, body, answering ? answering.id : null);
+        return;
+      }
       box.value = body; // put it back, so it isn't lost
       if (answering) startReplying(answering);
       setChatStatus(friendlyError(problem));

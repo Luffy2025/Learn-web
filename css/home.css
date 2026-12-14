@@ -329,7 +329,8 @@ html[data-theme="dark"] .weeklyCard {
   font-size: 13px;
   color: var(--sr-muted);
 }
-#weeklyEntries {
+#weeklyEntries,
+#contestEntries {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 12px;
@@ -388,6 +389,239 @@ html[data-theme="dark"] .weeklyCard {
   fill: currentColor;
 }
 html[data-theme="dark"] .weeklyEntry {
+  background: var(--dark-panel);
+}
+
+/* ===== Your month (recap.js) ===== */
+.recapCard {
+  background: linear-gradient(110deg, #fff0f6, #f1ecff);
+}
+.recapIcon {
+  color: #e64980;
+}
+html[data-theme="dark"] .recapCard {
+  background: linear-gradient(110deg, #40202f, #2a2540) !important;
+}
+#recapDialog .weeklyTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#recapDialog .weeklyTop > div {
+  flex: 1;
+  min-width: 0;
+}
+#recapDialog .weeklyTop small {
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+#recapTitle {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+#recapDialog .recapClose {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+}
+#recapDialog .recapTabs {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+#recapDialog .recapTabs button.on {
+  border-color: #cbbdf5;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+#recapNote {
+  margin: 0 0 8px;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+#recapNote:empty {
+  display: none;
+}
+#recapImage {
+  display: block;
+  width: min(100%, 360px);
+  margin: 0 auto;
+  border-radius: 16px;
+  box-shadow: var(--sr-shadow);
+}
+#recapImage:not([src]) {
+  display: none;
+}
+#recapList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 6px 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+#recapList li .ic,
+#recapList li svg {
+  color: var(--sr-deep);
+}
+#recapShare[hidden] {
+  display: none;
+}
+
+/* ===== Contests with friends (contests.js) ===== */
+.contestCard {
+  background: linear-gradient(110deg, #e7f5ff, #f1ecff);
+}
+.contestIcon {
+  color: #1c7ed6;
+}
+html[data-theme="dark"] .contestCard {
+  background: linear-gradient(110deg, #1f3040, #2a2540) !important;
+}
+#contestDialog .weeklyTop small {
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+#contestDialog .weeklyTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#contestDialog .weeklyTop > div {
+  flex: 1;
+  min-width: 0;
+}
+#contestTitle {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+#contestTitle .ic {
+  color: #1c7ed6;
+}
+#contestWhen {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#contestDialog .contestClose {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+}
+#contestNote {
+  min-height: 1em;
+  margin: 8px 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.contestList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.contestRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.contestRow:hover {
+  border-color: var(--sr-coral);
+}
+.contestRow > svg {
+  flex: none;
+  color: var(--sr-muted);
+}
+.contestFaces {
+  display: flex;
+  flex: none;
+}
+.contestFaces > * + * {
+  margin-left: -8px;
+}
+.contestRowWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.contestRowWords b {
+  overflow-wrap: anywhere;
+}
+.contestRowWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.contestNone {
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.contestThemeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.contestThemeRow input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.contestDays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.contestDays button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.contestFriends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 6px;
+}
+.contestFriend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.contestFriend input {
+  width: 20px;
+  height: 20px;
+}
+#contestForm .askButtons {
+  margin-top: 14px;
+}
+#contestPick {
+  margin-top: 10px;
+}
+html[data-theme="dark"] .contestRow {
   background: var(--dark-panel);
 }
 html[data-theme="dark"] .weeklyEnter {
@@ -920,6 +1154,24 @@ html[data-theme="dark"] .binRow img {
 }
 html[data-theme="dark"] .colouringCard {
   background: var(--dark-panel);
+}
+/* "From a photo": an icon where the picture would be */
+.colouringPhotoIcon {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  height: 105px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.colouringPhotoIcon svg {
+  width: 34px;
+  height: 34px;
+}
+html[data-theme="dark"] .colouringPhotoIcon {
+  background: var(--dark-raised);
+  color: var(--sr-text);
 }
 
 /* ===== Challenge streaks with friends (fun.js) ===== */

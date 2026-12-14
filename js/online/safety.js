@@ -8,7 +8,8 @@
 //     and an Unblock button
 //   * the person who's blocked sees a note in their chats saying why
 
-let safetyAdmin = false; // are you the admin?
+let safetyAdmin = false; // are you the admin? (the moderator: moderator.js)
+let safetyFreshAlerts = 0; // alerts the admin hasn't seen yet
 let myBlock = null; // { until, times } if you can't send messages right now
 
 // After logging in (accounts.js)
@@ -24,6 +25,7 @@ async function checkSafety() {
   }
   showBlockedNote();
   showSafetyButton();
+  showMyWarnings(); // a warning from the moderator? (moderator.js)
   if (safetyAdmin) {
     let alerts = [];
     try {
@@ -32,7 +34,9 @@ async function checkSafety() {
       return;
     }
     const fresh = alerts.filter((a) => !a.seen);
-    showSafetyButton(fresh.length);
+    safetyFreshAlerts = fresh.length;
+    // (the red number: new alerts, and reports still to do: moderator.js)
+    showSafetyButton(fresh.length + (await modReportsToDo()));
     if (fresh.length) showSafetyPopup(fresh);
   }
 }
@@ -217,6 +221,7 @@ async function openSafety() {
   // Seen now: no more pop-up or red number for these
   if (alerts.some((a) => !a.seen)) {
     Server.adminAlertsSeen().catch(function () {});
-    showSafetyButton(0);
+    safetyFreshAlerts = 0;
+    showSafetyButton(modReports.filter((r) => !r.handled).length); // (reports still to do: moderator.js)
   }
 }

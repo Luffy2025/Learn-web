@@ -6,7 +6,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(400);
     // ----- Colouring pages -----
-    const cards = [...$("colouringList").querySelectorAll(".colouringCard")];
+    const cards = [...$("colouringList").querySelectorAll(".colouringCard:not(.colouringPhoto)")];
     check(cards.length === 6 && /Fish/.test(cards[0].textContent) && $("colouringHeading").offsetHeight > 0, "Home: 6 colouring pages under Colouring pages");
     const prev = cards[0].querySelector("canvas").getContext("2d").getImageData(0, 0, 220, 150).data;
     let dark = 0;
@@ -26,6 +26,25 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     check(otherSide[3] === 0, "…only that part (the stripe stops it)");
     await goHome(); await wait(500);
     check([...$("drawingList").children].some((c) => /Colouring: Fish/.test(c.textContent)), "it's saved in My drawings");
+    // From a photo: its outlines become a colouring page
+    check($("colouringFromPhoto") && /From a photo/.test($("colouringFromPhoto").textContent) && $("colouringPhotoInput").accept === "image/*", "the last card: From a photo (picks a photo)");
+    { const photo = document.createElement("canvas"); photo.width = 400; photo.height = 300;
+      const g = photo.getContext("2d"); g.fillStyle = "#9fd3ff"; g.fillRect(0, 0, 400, 300); // sky
+      g.fillStyle = "#e0402f"; g.beginPath(); g.arc(200, 150, 90, 0, Math.PI * 2); g.fill(); // a red ball
+      const lines = photoOutlines(photo).getContext("2d").getImageData(0, 0, 400, 300).data;
+      const a = (x, y) => lines[(y * 400 + x) * 4 + 3];
+      check(a(290, 150) === 255 && a(110, 150) === 255 && a(200, 60) === 255, "the edge of the ball becomes a line");
+      check(a(200, 150) === 0 && a(30, 30) === 0, "…and the inside and the sky are empty");
+      const blob = await new Promise((r) => photo.toBlob(r));
+      await colouringFromPhoto(blob); await wait(1200);
+      check(currentScreen === "editor" && $("drawingTitle").value === "Colouring: My photo" && tool === "fill", "a new drawing, Colouring: My photo, with the paint bucket ready");
+      const W2 = areaSize().w, H2 = areaSize().h;
+      const mid = Array.from(pen.getImageData(Math.round(W2 / 2), Math.round(H2 / 2), 1, 1).data);
+      check(mid[3] === 0, "(the middle of the ball is empty, ready to colour)");
+      paintBucket(Math.round(W2 / 2), Math.round(H2 / 2));
+      const filled = Array.from(pen.getImageData(Math.round(W2 / 2), Math.round(H2 / 2), 1, 1).data), corner = Array.from(pen.getImageData(5, 5, 1, 1).data);
+      check(filled[3] === 255 && corner[3] === 0, "the paint bucket fills the ball, not the whole page");
+      await goHome(); await wait(500); }
     // ----- Quiet hours -----
     openAccountDialog(); showAccountTab("Settings"); await wait(300);
     check($("setting-quiet") && $("setting-quiet").getAttribute("aria-checked") === "false" && !$("setting-quietFrom"), "Settings → Feel: Quiet hours, off at first");
@@ -105,7 +124,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     await saveAllDrawings(); await wait(200);
     downloadFile = realDownload;
     check(saved && savedName === "sunrise-drawings.zip" && saved.type === "application/zip", "one zip file: sunrise-drawings.zip");
-    check(currentScreen === "home" && !$("saveAllDialog").open && /Saved 3 drawings/.test($("homeMessage").textContent), "back on the Home page: Saved 3 drawings (" + $("homeMessage").textContent + ")");
+    check(currentScreen === "home" && !$("saveAllDialog").open && /Saved 4 drawings/.test($("homeMessage").textContent), "back on the Home page: Saved 4 drawings (" + $("homeMessage").textContent + ")");
     check(FB.saves.length === savesBefore, "(opening them to make the pictures didn't save anything)");
     // Read the zip back: its list of files, and each file
     const bytes = new Uint8Array(await saved.arrayBuffer());
@@ -121,7 +140,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
       entries.push({ name, data, ok: zipCrc(data) === crc && view.getUint32(start, true) === 0x04034b50 });
       at += 46 + nameLen;
     }
-    check(view.getUint32(endAt, true) === 0x06054b50 && count === 3, "the zip has 3 files (" + entries.map((e) => e.name).join(", ") + ")");
+    check(view.getUint32(endAt, true) === 0x06054b50 && count === 4, "the zip has 4 files (" + entries.map((e) => e.name).join(", ") + ")");
     check(entries.some((e) => e.name === "Cat.png") && entries.some((e) => e.name === "Cat (2).png"), "two called Cat: Cat.png and Cat (2).png");
     check(entries.every((e) => e.ok && e.data[0] === 0x89 && e.data[1] === 0x50 && e.data[2] === 0x4e && e.data[3] === 0x47), "each one is a whole PNG picture (checked)");
     const shown = await new Promise((done) => { const img = new Image(); img.onload = () => done(img.width > 0); img.onerror = () => done(false); img.src = URL.createObjectURL(new Blob([entries.find((e) => e.name === "Cat.png").data], { type: "image/png" })); });

@@ -305,6 +305,74 @@ Object.assign(Server, {
     tell(chatUsers(chat).filter((u) => u !== ME.id), "message", m);
     return clone(m);
   },
+  // Contests with friends, and your month (update 20)
+  async myContests() {
+    const now = Date.now();
+    return clone((S.contests || []).filter((c) => c.people.includes(ME.id) && Date.parse(c.ends_at) > now - 7 * 864e5).map((c) => {
+      const entries = (S.contestEntries || []).filter((e) => e.contest === c.id);
+      const votes = (e) => (S.contestVotes || []).filter((v) => v.entry === e.id).length;
+      const top = Math.max(0, ...entries.map(votes));
+      const ended = Date.parse(c.ends_at) <= now;
+      return { ...c, entries: entries.length, entered: entries.some((e) => e.author === ME.id), winners: ended && top > 0 ? entries.filter((e) => votes(e) === top).map((e) => e.author) : [] };
+    }).reverse());
+  },
+  async contestBoard(id) {
+    const c = (S.contests || []).find((c) => c.id === id);
+    if (!c || !c.people.includes(ME.id)) return [];
+    return clone((S.contestEntries || []).filter((e) => e.contest === id).map((e) => ({ ...e, votes: (S.contestVotes || []).filter((v) => v.entry === e.id).length, my_vote: (S.contestVotes || []).some((v) => v.entry === e.id && v.voter === ME.id), mine: e.author === ME.id })));
+  },
+  async startContest(theme, days, people) {
+    if (!theme.trim()) throw new Error("A theme is 1 to 60 characters.");
+    const friendsIn = people.filter((p) => p !== ME.id && friendsWith(ME.id, p)).slice(0, 10);
+    if (!friendsIn.length) throw new Error("Pick at least one friend.");
+    const c = { id: ++S.n, creator: ME.id, prompt: theme.trim(), ends_at: new Date(Date.now() + days * 864e5).toISOString(), created_at: new Date().toISOString(), people: [ME.id, ...friendsIn], days };
+    (S.contests = S.contests || []).push(c);
+    return c.id;
+  },
+  async enterContest(id, title, picture) {
+    const c = (S.contests || []).find((c) => c.id === id);
+    if (!c || !c.people.includes(ME.id)) throw new Error("You're not in that contest.");
+    if (Date.parse(c.ends_at) <= Date.now()) throw new Error("That contest has ended.");
+    if (!/^data:image\/(webp|jpeg|png);base64,/.test(picture) || picture.length > 80000) throw new Error("Sorry, that picture can't be posted.");
+    S.contestEntries = (S.contestEntries || []).filter((e) => !(e.contest === id && e.author === ME.id));
+    S.contestEntries.push({ id: ++S.n, contest: id, author: ME.id, title, picture });
+  },
+  async voteContest(id, entry) {
+    const c = (S.contests || []).find((c) => c.id === id);
+    if (!c || !c.people.includes(ME.id)) throw new Error("You're not in that contest.");
+    if (Date.parse(c.ends_at) <= Date.now()) throw new Error("That contest has ended.");
+    S.contestVotes = (S.contestVotes || []).filter((v) => !(v.contest === id && v.voter === ME.id));
+    if (entry === null) return;
+    const e = (S.contestEntries || []).find((e) => e.id === entry && e.contest === id);
+    if (!e) throw new Error("Pick one of the drawings.");
+    if (e.author === ME.id) throw new Error("You can't vote for your own drawing!");
+    S.contestVotes.push({ contest: id, voter: ME.id, entry });
+  },
+  async deleteContest(id) {
+    const c = (S.contests || []).find((c) => c.id === id);
+    if (!c || c.creator !== ME.id) throw new Error("Only the person who started it can delete it.");
+    S.contests = S.contests.filter((x) => x !== c);
+    S.contestEntries = (S.contestEntries || []).filter((e) => e.contest !== id);
+    S.contestVotes = (S.contestVotes || []).filter((v) => v.contest !== id);
+  },
+  async myMonth(from, to) { S.monthAsked = { from, to, who: ME.id }; return clone(S.month || { drawings: 0, games: 0, wins: 0, posts: 0, hearts: 0 }); },
+  // Pinned messages and polls (update 20)
+  async pinnedMessage(chat) { if (!isMember(chat, ME.id)) return null; const c = S.chats.find((c) => c.id === chat); return c && c.pinned_message ? c.pinned_message : null; },
+  async pinMessage(chat, id) { if (!isMember(chat, ME.id)) throw new Error("You can't pin messages in this chat."); if (id !== null && !S.messages.some((m) => m.id === id && m.chat_id === chat)) throw new Error("That message isn't in this chat."); S.chats.find((c) => c.id === chat).pinned_message = id; },
+  async newPoll(chat, question, choices) {
+    choices = choices.map((c) => c.trim()).filter(Boolean);
+    if (choices.length < 2 || choices.length > 4) throw new Error("A poll has 2 to 4 choices.");
+    const m = await this.sendMessage(chat, "📊 Poll: " + question.trim(), null, null);
+    (S.polls = S.polls || []).push({ message_id: m.id, chat_id: chat, question: question.trim(), choices });
+    return m;
+  },
+  async listPolls(ids) { return clone((S.polls || []).filter((p) => ids.includes(p.message_id) && isMember(p.chat_id, ME.id) && S.messages.some((m) => m.id === p.message_id)).map((p) => ({ message_id: p.message_id, question: p.question, choices: p.choices, votes: (S.pollVotes || []).filter((v) => v.message_id === p.message_id) }))); },
+  async votePoll(id, choice) {
+    const p = (S.polls || []).find((p) => p.message_id === id);
+    if (!p || !isMember(p.chat_id, ME.id)) throw new Error("That poll isn't in your chats.");
+    S.pollVotes = (S.pollVotes || []).filter((v) => !(v.message_id === id && v.user_id === ME.id));
+    if (choice !== null) { if (choice < 0 || choice >= p.choices.length) throw new Error("Pick one of the choices."); S.pollVotes.push({ message_id: id, user_id: ME.id, choice }); }
+  },
   async searchMessages(words) { const w = words.toLowerCase(); return clone(S.messages.filter((m) => isMember(m.chat_id, ME.id) && m.body && m.body.toLowerCase().includes(w)).slice().reverse().slice(0, 30)); },
   // Notifications (update 9)
   async savePushDevice(d) { needAuth(); S.push = (S.push || []).filter((x) => x.endpoint !== d.endpoint); S.push.push({ endpoint: d.endpoint, user: ME.id, key: d.keys.p256dh, secret: d.keys.auth }); },
@@ -319,6 +387,8 @@ Object.assign(Server, {
     S.messages.splice(S.messages.indexOf(m), 1);
     S.reactions = (S.reactions || []).filter((r) => r.message_id !== id);
     for (const x of S.messages) if (x.reply_to === id) x.reply_to = null;
+    for (const c of S.chats) if (c.pinned_message === id) c.pinned_message = null; // (update 20)
+    S.polls = (S.polls || []).filter((p) => p.message_id !== id);
     tell(chatUsers(m.chat_id), "unsent", { id });
   },
   async markRead(chat) { const m = S.cm.find((m) => m.chat === chat && m.user === ME.id); if (m) { m.read = m.delivered = new Date().toISOString(); tell(chatUsers(chat).filter((u) => u !== ME.id), "chatMember"); } },
@@ -331,6 +401,7 @@ Object.assign(Server, {
     (S.chatChannels[chatId] = S.chatChannels[chatId] || []).push(c);
     return { send(p) { for (const o of S.chatChannels[chatId]) if (o !== c) later(() => o.handlers.typing(clone(p))); },
       sendReactionsChanged() { for (const o of S.chatChannels[chatId]) if (o !== c && o.handlers.reactions) later(() => o.handlers.reactions()); },
+      sendChanged(what) { for (const o of S.chatChannels[chatId]) if (o !== c && o.handlers.changed) later(() => o.handlers.changed({ what })); },
       stop() { S.chatChannels[chatId] = S.chatChannels[chatId].filter((o) => o !== c); } };
   },
   async uploadChatFile(chat, file, ending) {

@@ -5,6 +5,8 @@
 // Only you and your friends see a post (not if either of you blocked the
 // other). Up to 5 posts a day. On the server: feed_posts, feed_likes,
 // feed_comments and friend_feed().
+// Remix: draw on your own copy of a friend's post. Its name says whose
+// it was ("Remix of Alex's Cat"), so that goes with it everywhere.
 
 let feedPosts = []; // [{ id, author, title, picture, created_at, likes, liked, comments }]
 let feedOpen = null; // the post that's open (its window)
@@ -110,6 +112,7 @@ function showPost() {
   like.setAttribute("aria-label", (post.liked ? "Take your heart back" : "Give it a heart") + " (" + n + (n === 1 ? " heart)" : " hearts)"));
   like.title = post.liked ? "Take your heart back" : "Give it a heart";
   document.getElementById("feedPostRemove").hidden = !mine;
+  document.getElementById("feedPostRemix").hidden = mine;
   document.getElementById("feedPostReport").hidden = mine;
 }
 async function loadPostComments() {
@@ -230,6 +233,26 @@ async function removePost() {
   document.getElementById("feedPostDialog").close();
   await refreshFeed();
 }
+// ----- Remix: a new drawing of yours, with their picture on it -----
+function remixTitle(post) {
+  const theirs = nameOf(post.author) + "'s " + (post.title || "drawing");
+  return ("Remix of " + theirs).slice(0, 60);
+}
+async function remixPost() {
+  const post = feedOpen;
+  if (!post || !safePicture(post.picture)) return;
+  const picture = new Image();
+  try {
+    picture.src = post.picture;
+    await picture.decode();
+  } catch (problem) {
+    document.getElementById("feedPostMessage").textContent = "Sunrise couldn't open that picture.";
+    return;
+  }
+  document.getElementById("feedPostDialog").close();
+  await startFromTemplate({ title: remixTitle(post), picture, parts: [] }); // (templates.js)
+}
+document.getElementById("feedPostRemix").addEventListener("click", remixPost);
 document.getElementById("feedPostLike").addEventListener("click", togglePostLike);
 document.getElementById("feedCommentForm").addEventListener("submit", sendComment);
 document.getElementById("feedPostRemove").addEventListener("click", removePost);

@@ -48,6 +48,7 @@ async function signup(w, name, pw) {
     check($(B, "feedPostDialog").open && text(B, "feedPostTitle") === "My cat" && /By Sam/.test(text(B, "feedPostBy")) && /No comments yet/.test(text(B, "feedComments")), "tap it: big, with who drew it");
     check(Math.round($(B, "feedPostDialog").getBoundingClientRect().width) === 620, "(a medium window)");
     check($(B, "feedPostRemove").hidden && !$(B, "feedPostReport").hidden, "someone else's: Report, not Take it down");
+    check(!$(B, "feedPostRemix").hidden, "…and Remix");
     $(B, "feedPostLike").click();
     check(await until(() => (S.postLikes || []).length === 1), "a heart");
     await wait(200);
@@ -58,9 +59,18 @@ async function signup(w, name, pw) {
     check(B.document.querySelectorAll("#feedComments .feedCommentRemove").length === 1, "you can delete your own comment");
     $(B, "feedPostClose").click(); await wait(100);
     check(/1/.test(B.document.querySelector("#feedList .feedCard .feedCardCounts").textContent) && B.document.querySelector("#feedList .feedCardCounts .liked"), "the card shows the heart and the comment");
+    // Remix: Alex draws on their own copy, which says it was Sam's
+    B.document.querySelector("#feedList .feedCard").click(); await wait(300);
+    $(B, "feedPostRemix").click(); await wait(1500);
+    check(ev(B, "currentScreen") === "editor" && $(B, "drawingTitle").value === "Remix of Sam's My cat" && !$(B, "feedPostDialog").open, "Remix: a new drawing, Remix of Sam's My cat");
+    { const W = ev(B, "areaSize()").w, H = ev(B, "areaSize()").h; const px = Array.from(ev(B, "pen").getImageData(Math.round(W / 2), Math.round(H / 2), 1, 1).data);
+      check(px[3] === 255 && px[0] > 200 && px[1] < 120, "…with Sam's picture on it (" + px.join(",") + ")"); }
+    check(Object.values(S.drawings).some((d) => d.owner === alexId && d.title === "Remix of Sam's My cat"), "…saved as Alex's own drawing");
+    await B.eval("goHome")(); await wait(400);
     await A.eval("refreshFeed")(); await wait(200);
     A.document.querySelector("#feedList .feedCard").click(); await wait(300);
     check(/Love the colours!/.test(text(A, "feedComments")) && !$(A, "feedPostRemove").hidden && $(A, "feedPostReport").hidden, "the poster sees the comment, and Take it down");
+    check($(A, "feedPostRemix").hidden, "(no Remix on your own post)");
     A.document.querySelector("#feedComments .feedCommentRemove").click();
     check(await until(() => S.postComments.length === 0), "the poster can delete a comment on their post");
     $(A, "feedPostRemove").click();

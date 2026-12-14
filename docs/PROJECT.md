@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 15 December 2026_
+_Last updated: 19 December 2026_
 
 ## Where we are now
 
+- **Newest (19 December 2026): polls, pins, contests, Draw Battle, the moderator page and more.** Pin a message at the top of a chat; polls in group chats; messages wait and send themselves when there's no internet; remix a friend's post; Kaleidoscope (Mirror); turn a photo into a colouring page; Your month; contests with friends; a new game, Draw Battle; and Reports, the moderator page for the owner. See [Update: polls, pins, contests and the moderator page](#update-polls-pins-contests-and-the-moderator-page). Run `supabase/updates/update-20-polls-pins-contests-moderator.sql`.
 - **Newest (18 December 2026): two homes, GitHub Pages and Cloudflare Pages.** Sunrise's home is now Cloudflare Pages (`https://sunriseonline.pages.dev/hello`), for everyone new; the GitHub Pages address keeps working for everyone who already uses it. Same accounts and database. The Share QR code, poster and link point to the new home; the offline helper works with Cloudflare's `hello.html` → `hello` redirect; Cloudflare publishes only Sunrise's own files (`tools/build-site.sh`) with safety headers (`_headers`); on the old address only, a note says where the new home is (and can turn notifications off there). See [Update: two homes](#update-two-homes-github-pages-and-cloudflare-pages). Supabase needs the new address in its Redirect URLs (SETUP-ONLINE.md, step 4).
 - **Newest (17 December 2026): type the brush size, up to 100.** Next to the size slider there's a box: type a number from 1 to 100 (it changes as you type; too big or too small becomes 100 or 1 when you finish). The slider goes up to 100 too, and the shortcut keys [ and ] go up to 100. The preview dot shows up to 40 (its box is 44px). `brushSizeTyped` (canvas.js). Tests: `steps43`. No database update.
 - **Newest (17 December 2026): phones on their side, and Play again stays full screen.** Turn a phone sideways and full screen games use the whole height: Draw & Guess has its tools on the left and the word, colours and guess box on the right; Stick Brawl has the arrows on the left and Kick, Punch and Jump on the right (where your thumbs are); games on your own have their tools beside the board. The menu strip fits (no more Help and Me cut off at the bottom) and the editor's options bar is one row. Fixed: Play again (Stick Brawl practice, Draw & Guess's Try again, joining again) ended full screen; now full screen only ends when you go back to the Games list or leave Games (`endGameFull`, games.js). Tests: `steps37`. No database update.
@@ -106,15 +107,20 @@ js/                   what the buttons do (they load in the order in hello.html)
     calls.js          voice and video calls
     fun.js            the daily challenge, drawing streaks and badges
     weekly.js         the weekly challenge (post a drawing, vote for friends')
+    contests.js       contests with friends (a theme, 1 to 3 days, vote)
+    recap.js          Your month (a picture of your month, to save or share)
     games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
     pass.js           Pass the Picture (a game with friends)
     stickman.js       Stick Brawl (stick people fight, 2 to 4 players or practice)
     stickdraw.js      Stick Brawl: draw a sword, lightning, a bomb or a falling block; the keys bar
+    battle.js         Draw Battle (everyone draws the same word, then votes)
     invites.js        game invites: the Join button in the chat, and the pop-up
     msgalert.js       a note at the top for new messages, and the unread numbers
     profile.js        profiles: tap a name or picture (words, when they joined, Add friend, best art)
     pickmessages.js   picking several of your messages to delete
+    chatextras.js     pinned messages, polls, messages waiting for the internet
     safety.js         safety blocks after many reports, and the admin's alerts
+    moderator.js      the moderator page (Reports): warn, block, unblock; warnings
     notify.js         notifications for new messages (Account → Notifications)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
@@ -142,6 +148,26 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: polls, pins, contests and the moderator page
+The product owner asked for all 10 suggestions, and for the owner to be
+the moderator. Needs `supabase/updates/update-20-polls-pins-contests-moderator.sql`
+(after update 19) for pins, polls, contests, the server's numbers in Your
+month, and the moderator page; until it's run, those stay hidden or quiet
+(a poll shows as words). Remix, Kaleidoscope, a photo to colour in, waiting
+messages and Draw Battle work without it.
+
+- **The moderator is the owner:** the admin, which Sunrise already had (the first account made on it: `admin_id()`, update 15). Account → Safety now has **Reports** (`moderator.js`, `#modDialog`, large): every report from the last 3 days (reports are still deleted after 3 days), To do / Dealt with / All. Each one shows who was reported, by whom, why, their words and the reported message. **Dealt with** ticks it off; **Warn** sends them a note they see once, the next time they open Sunrise ("A message from the person who runs Sunrise"); **Block…** for 1 day, 7 days or until you unblock them (the same block as the automatic one: no messages, friend requests or calls); **Unblock**. The red number on Me counts new safety alerts and reports to do. Nobody else can read reports or use these (`mod_reports`, `mod_handled`, `mod_warn`, `mod_block` check `am_i_admin()`).
+- **Pinned messages** (`chatextras.js`): hold a message → **Pin**. A bar at the top of the chat ("Pinned · Sam: Meet at 4pm"): tap it to go to the message, ✕ to unpin. Anyone in the chat can pin or unpin; one at a time (`chats.pinned_message`, `pin_message`). Unsending the message (or the 7-day clean-up) unpins it. The others see it straight away (the chat's live channel: "changed").
+- **Polls** (group chats: the chat's ⋮ → **Start a poll**, `#pollDialog`): a question and 2 to 4 choices. It's a message (`📊 Poll: …`), so it shows in the chat list and notifications; its choices are in `polls`, the votes in `poll_votes` (`new_poll`, `vote_poll`). Tap a choice to vote (again to take it back, or another to change); a bar shows how many picked each. A poll can't be edited.
+- **Messages that wait for the internet:** sending with no internet keeps the message on the device (`sunrise-waiting-<your id>`), shown faded with "Waiting for internet…" and **Don't send**. It sends itself when the device is back online (and every 20 seconds while any are waiting, and after logging in). Words only (photos and videos are too big to keep waiting). A message the server says no to isn't kept: your words go back in the box, as before.
+- **Remix** (`feed.js`): on a friend's post, **Remix** makes a new drawing of yours with their picture on it, called "Remix of Alex's Cat" (so the name says whose it was, wherever it goes).
+- **Kaleidoscope** (Tools → Mirror: Kaleidoscope 4, 6 or 8): what you draw is turned round the middle that many times, and each copy mirrored too, like a snowflake. Dashed lines show the slices.
+- **A photo to colour in** ("From a photo", the last card under Colouring pages): pick a photo, and Sunrise finds its outlines (where the colours change a lot) and makes them a colouring page, "Colouring: My photo", with the paint bucket ready. The photo isn't kept or sent: only the outlines are in the drawing.
+- **Your month** (`recap.js`, a card on the Home page; last month's in the first week of a month): days you drew, your best streak, daily challenges, new drawings, games and wins, hearts on your posts, new badges, and your colour (the one you used most). A picture (1080 × 1350) to **Save** or **Share**. The drawings, games and hearts come from the server (`my_month`); the rest from your streaks and badges.
+- **Contests with friends** (`contests.js`, a card on the Home page, `#contestDialog`): **Start a contest**: a theme (or "Give me an idea"), 1, 2 or 3 days, and up to 10 friends. Everyone in it posts one of their drawings (or starts a drawing for it) and votes for their favourite, not their own, until it ends. The most votes wins (a crown, and the **Contest winner** badge: 16 badges now). Only the people in it see it; the one who started it can delete it; kept 7 days after it ends. Up to 3 going at once each.
+- **Draw Battle** (`battle.js`, Games, with friends, in one of your chats): everyone gets the same word and 60 seconds to draw it on their own board, then all the drawings show and everyone votes for the best (not their own, 25 seconds, or until everyone has voted). The most votes wins; Rematch and Play again; invites work like the other games. Up to 8 players; someone who comes in the middle watches until the next round.
+- Tests: `two45` (pins, polls, waiting messages), `two46` (contests, Your month), `two47` (Draw Battle), `steps32` (the moderator page, warnings), `steps7` (Kaleidoscope), `steps43` (a photo to colour in), `two44` (Remix). The database: 49 more checks (pins, polls, contests, Your month, the moderator).
 
 ## Update: two homes (GitHub Pages and Cloudflare Pages)
 From the product owner's review request: Cloudflare Pages is Sunrise's home

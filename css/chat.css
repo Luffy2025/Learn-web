@@ -1959,3 +1959,161 @@ html[data-theme="dark"] .profileArtList,
 html[data-theme="dark"] .profileArtCard.empty {
   background: var(--dark-panel);
 }
+
+/* ===== Pinned messages, polls, waiting messages (chatextras.js) ===== */
+/* The pinned message: a bar at the top of the chat */
+#pinnedBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--sr-line);
+  background: var(--sr-bg);
+}
+#pinnedBar[hidden] {
+  display: none;
+}
+#pinnedGo {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--sr-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#pinnedGo svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--sr-deep);
+}
+#pinnedGo > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#pinnedGo b {
+  color: var(--sr-deep);
+  font-size: 13px;
+}
+#pinnedGo > span > span {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pinnedOff {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+/* A poll: its choices, each with a bar showing how many picked it */
+.pollBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: min(240px, 60vw);
+  margin-top: 8px;
+  white-space: normal;
+}
+.pollChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  isolation: isolate;
+}
+.pollChoice::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: var(--share, 0%);
+  background: var(--sr-soft);
+  transition: width 0.3s;
+}
+.pollChoice.picked {
+  border-color: var(--sr-coral);
+  font-weight: 700;
+}
+.pollChoiceName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pollChoiceName svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sr-deep);
+}
+.pollCount {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+/* Start a poll */
+.pollLabel {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#pollChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#pollQuestion,
+.pollChoiceInput {
+  width: 100%;
+  box-sizing: border-box;
+}
+#pollAddChoice {
+  margin-top: 6px;
+}
+#pollAddChoice[hidden] {
+  display: none;
+}
+/* A message waiting for the internet: faded, with "Waiting for internet…" */
+.waitingHolder .bubble {
+  opacity: 0.6;
+}
+.waitingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin: 2px 4px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.waitingMeta svg {
+  width: 14px;
+  height: 14px;
+}
+.waitingCancel {
+  min-height: 44px;
+  font-size: 13px;
+}

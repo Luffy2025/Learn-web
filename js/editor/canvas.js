@@ -1985,7 +1985,9 @@ const brushes = {
 
 // ===== Mirror drawing =====
 // Where else a point goes when Mirror is on: mirrored across the middle
-// of the drawing (left-right, top-bottom, or both = 4 copies)
+// of the drawing (left-right, top-bottom, or both = 4 copies).
+// Kaleidoscope ("k4", "k6", "k8"): turned round the middle that many
+// times, and each one mirrored too, like a snowflake (8, 12 or 16 copies)
 function mirroredPoints(x, y) {
   const mode = document.getElementById("mirrorMode").value;
   const area = areaSize();
@@ -1994,7 +1996,28 @@ function mirroredPoints(x, y) {
   if (mode === "x") return [[x, y], [mx, y]];
   if (mode === "y") return [[x, y], [x, my]];
   if (mode === "xy") return [[x, y], [mx, y], [x, my], [mx, my]];
+  const slices = kaleidoscopeSlices(mode);
+  if (slices) {
+    const cx = area.w / 2;
+    const cy = area.h / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+    const points = [];
+    for (let i = 0; i < slices; i++) {
+      const a = (i * 2 * Math.PI) / slices;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      points.push([cx + dx * cos - dy * sin, cy + dx * sin + dy * cos]); // turned
+      points.push([cx - dx * cos - dy * sin, cy - dx * sin + dy * cos]); // turned and mirrored
+    }
+    return points;
+  }
   return [[x, y]];
+}
+// "k6" -> 6 (0 for the other mirror modes)
+function kaleidoscopeSlices(mode) {
+  const match = /^k(\d+)$/.exec(mode);
+  return match ? Number(match[1]) : 0;
 }
 // Paint a piece of line with the picked brush (and its mirror copies)
 function paintSegment(x0, y0, x1, y1, w) {
@@ -2097,9 +2120,31 @@ const mirrorLines = [document.createElement("div"), document.createElement("div"
 for (const line of mirrorLines) {
   line.style.cssText = "position: absolute; pointer-events: none; display: none; z-index: 5";
 }
+// (the kaleidoscope's lines: one through the middle for each slice)
+const kaleidoscopeLines = [];
+function showKaleidoscopeGuides(slices, area) {
+  while (kaleidoscopeLines.length < slices) {
+    const line = document.createElement("div");
+    line.className = "kaleidoscopeLine";
+    kaleidoscopeLines.push(line);
+  }
+  const reach = Math.hypot(area.w, area.h); // long enough to reach the corners
+  kaleidoscopeLines.forEach(function (line, i) {
+    if (i >= slices) {
+      line.remove();
+      return;
+    }
+    // (a line through the middle, turned to where each slice starts)
+    line.style.cssText =
+      "position: absolute; pointer-events: none; z-index: 5; height: 0; border-top: 2px dashed rgba(255, 126, 95, 0.5); width: " +
+      reach + "px; left: " + (area.w / 2 - reach / 2) + "px; top: " + area.h / 2 + "px; transform: rotate(" + (i * 180) / slices + "deg)";
+    stage.appendChild(line);
+  });
+}
 function showMirrorGuides() {
   const mode = document.getElementById("mirrorMode").value;
   const area = areaSize();
+  showKaleidoscopeGuides(kaleidoscopeSlices(mode), area);
   const [across, down] = mirrorLines;
   down.style.cssText =
     "position: absolute; pointer-events: none; z-index: 5; top: 0; height: " + area.h +

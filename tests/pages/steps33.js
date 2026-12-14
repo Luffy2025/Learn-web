@@ -52,7 +52,7 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     check(help.querySelector("#lesson-editor").textContent.includes("14 steps"), "…and say how many steps");
     help.querySelector("#lesson-games").click();
     check(await until(() => currentScreen === "games" && bubble() && /Pick a game/.test(bubbleTitle()), 5000), "a lesson goes to its app and starts there");
-    check(document.querySelectorAll(".gameCard").length === 7 && $("game-stick"), "7 games, Stick Brawl among them");
+    check(document.querySelectorAll(".gameCard").length === 8 && $("game-stick"), "8 games, Stick Brawl among them");
     endTour(true);
     check(document.querySelectorAll(".helpButton").length === 3 && document.querySelector("#appNav .navHelp") && $("helpCentreButton") && $("shortcutHelpButton"), "Help buttons: every app's top bar, the menu, Account, and the shortcuts window");
     window.sunriseNoTour = true;

@@ -530,6 +530,53 @@ const Server = {
   async adminRestrictions() {
     return answer(await this.client.from("restrictions").select("*")) || [];
   },
+  // ----- Contests with friends (update 20) -----
+  async myContests() {
+    return answer(await this.client.rpc("my_contests")) || [];
+  },
+  async contestBoard(contestId) {
+    return answer(await this.client.rpc("contest_board", { c: contestId })) || [];
+  },
+  // Gives back the new contest's id
+  async startContest(theme, days, people) {
+    return answer(await this.client.rpc("start_contest", { theme, days, people }));
+  },
+  async enterContest(contestId, title, picture) {
+    answer(await this.client.rpc("enter_contest", { c: contestId, entry_title: title, entry_picture: picture }));
+  },
+  // entryId = null takes your vote back
+  async voteContest(contestId, entryId) {
+    answer(await this.client.rpc("vote_contest", { c: contestId, pick: entryId }));
+  },
+  async deleteContest(contestId) {
+    answer(await this.client.rpc("delete_contest", { c: contestId }));
+  },
+  // Your numbers for a month (update 20): drawings, games, wins, posts, hearts
+  async myMonth(fromDay, toDay) {
+    const rows = answer(await this.client.rpc("my_month", { from_day: fromDay, to_day: toDay })) || [];
+    return rows[0] || null;
+  },
+  // The moderator page (update 20): every report, warnings and blocks
+  async modReports() {
+    return answer(await this.client.rpc("mod_reports")) || [];
+  },
+  async modHandled(reportId, done) {
+    answer(await this.client.rpc("mod_handled", { report_id: reportId, done }));
+  },
+  async modWarn(personId, words) {
+    answer(await this.client.rpc("mod_warn", { person: personId, words }));
+  },
+  // days = null: until you unblock them
+  async modBlock(personId, days) {
+    answer(await this.client.rpc("mod_block", { person: personId, days }));
+  },
+  // Your warnings you haven't seen yet, newest first
+  async myWarnings() {
+    return answer(await this.client.from("warnings").select("id, words, created_at").eq("user_id", currentUser.id).eq("seen", false).order("created_at", { ascending: false })) || [];
+  },
+  async warningsSeen() {
+    answer(await this.client.rpc("warnings_seen"));
+  },
   async adminUnblock(personId) {
     answer(await this.client.rpc("admin_unblock", { person: personId }));
   },
@@ -689,6 +736,32 @@ const Server = {
         .eq("emoji", emoji)
         .eq("user_id", currentUser.id),
     );
+  },
+  // ----- Pinned messages and polls (update 20) -----
+  // The chat's pinned message's id (or null)
+  async pinnedMessage(chatId) {
+    const rows = answer(await this.client.from("chats").select("pinned_message").eq("id", chatId));
+    return rows && rows[0] ? rows[0].pinned_message : null;
+  },
+  async pinMessage(chatId, messageId) {
+    answer(await this.client.rpc("pin_message", { chat: chatId, message: messageId }));
+  },
+  // Ask a question: gives back the poll's message
+  async newPoll(chatId, question, choices) {
+    const id = answer(await this.client.rpc("new_poll", { chat: chatId, question, choices }));
+    const rows = answer(await this.client.from("messages").select("*").eq("id", id));
+    return rows[0];
+  },
+  // The polls for these messages: [{ message_id, question, choices, votes: [{ user_id, choice }] }]
+  async listPolls(messageIds) {
+    if (!messageIds.length) return [];
+    const polls = answer(await this.client.from("polls").select("message_id, question, choices").in("message_id", messageIds)) || [];
+    const votes = answer(await this.client.from("poll_votes").select("message_id, user_id, choice").in("message_id", messageIds)) || [];
+    return polls.map((p) => ({ ...p, votes: votes.filter((v) => v.message_id === p.message_id) }));
+  },
+  // Vote (choice = null takes your vote back)
+  async votePoll(messageId, choice) {
+    answer(await this.client.rpc("vote_poll", { message: messageId, pick: choice }));
   },
   async unsendMessage(messageId) {
     answer(
@@ -971,6 +1044,10 @@ const Server = {
       .on("broadcast", { event: "reactions" }, function () {
         if (handlers.reactions) handlers.reactions();
       })
+      // "The pin or a poll changed: load it again" (update 20)
+      .on("broadcast", { event: "changed" }, function (message) {
+        if (handlers.changed) handlers.changed(message.payload);
+      })
       .subscribe();
     return {
       send(payload) {
@@ -978,6 +1055,9 @@ const Server = {
       },
       sendReactionsChanged() {
         return channel.send({ type: "broadcast", event: "reactions", payload: {} });
+      },
+      sendChanged(what) {
+        return channel.send({ type: "broadcast", event: "changed", payload: { what } });
       },
       stop() {
         client.removeChannel(channel);

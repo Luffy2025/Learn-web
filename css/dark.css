@@ -180,3 +180,19 @@ html[data-theme="dark"] .studio-top #homePageButton {
   background: var(--sr-soft) !important;
   color: var(--sr-deep) !important;
 }
+
+/* Polls and the pinned message (chatextras.js) */
+html[data-theme="dark"] .pollChoice {
+  background: var(--dark-raised);
+}
+html[data-theme="dark"] .pollChoice::before {
+  background: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] #pinnedBar {
+  background: var(--dark-panel);
+}
+/* The moderator page (moderator.js) */
+html[data-theme="dark"] .modBlock,
+html[data-theme="dark"] .modUnblock {
+  color: #ff8787;
+}

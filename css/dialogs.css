@@ -73,12 +73,15 @@ dialog > h3:first-child {
   #artViewDialog,
   #binDialog,
   #feedPostDialog,
-  #feedPickDialog {
+  #feedPickDialog,
+  #recapDialog {
     width: 620px;
   }
   #accountDialog,
   #helpDialog,
   #weeklyDialog,
+  #contestDialog,
+  #modDialog,
   #timelapseDialog,
   #photoDialog,
   #chatPhotoDialog {

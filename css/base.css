@@ -884,6 +884,76 @@ html[data-theme="dark"] #tourBubble {
 .safetyUnblock {
   margin-top: 8px;
 }
+/* The moderator page (moderator.js): Account → Safety → Reports */
+.safetyButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+#modDialog .safetyTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#modDialog h3 {
+  margin: 0;
+}
+#modDialog .safetyClose {
+  width: 44px;
+  height: 44px;
+}
+#modDialog .safetyWords {
+  margin: 6px 0 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.modTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+.modTabs button {
+  min-width: 44px;
+}
+#modDialog .safetyWho small,
+#modDialog .safetyStatus,
+.modAbout {
+  font-size: 13px;
+}
+.modTabs button.on {
+  border-color: #cbbdf5;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 600;
+}
+#modNote:empty {
+  display: none;
+}
+#modNote {
+  margin: 0 0 8px;
+  color: var(--sr-deep);
+  font-size: 14px;
+}
+.modNone {
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.modAbout {
+  display: block;
+  color: var(--sr-muted);
+}
+.modButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.modBlock,
+.modUnblock {
+  color: #c92a2a;
+}
 html[data-theme="dark"] #safetyPopup,
 html[data-theme="dark"] .safetyAlert.fresh {
   background: var(--dark-panel);
