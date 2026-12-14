@@ -403,6 +403,30 @@ const Server = {
   async playedGame(id) {
     answer(await this.client.from("maker_plays").upsert({ user_id: currentUser.id, game: id, played_at: new Date().toISOString() }, { onConflict: "user_id,game" }));
   },
+  // ----- Sunrise World (update 30): your worlds and their pieces -----
+  async myWorlds() {
+    return answer(await this.client.from("worlds").select("id, name, theme, settings, updated_at").order("created_at"));
+  },
+  // A new world with its first pieces ([{ cx, cz, data }]). Gives back its id
+  async createWorld(name, chunks) {
+    const rows = answer(await this.client.from("worlds").insert({ name }).select("id"));
+    const id = rows[0].id;
+    answer(await this.client.from("world_chunks").insert(chunks.map((c) => ({ world: id, cx: c.cx, cz: c.cz, data: c.data }))));
+    return id;
+  },
+  async worldChunks(id) {
+    return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
+  },
+  async saveWorld(id, changes) {
+    answer(await this.client.from("worlds").update(changes).eq("id", id));
+  },
+  // A piece, but only if nobody saved it since (since = its updated_at): { ok, updated_at }
+  async saveChunk(id, cx, cz, data, since) {
+    let query = this.client.from("world_chunks").update({ data }).eq("world", id).eq("cx", cx).eq("cz", cz);
+    if (since) query = query.eq("updated_at", since);
+    const rows = answer(await query.select("updated_at"));
+    return rows[0] ? { ok: true, updated_at: rows[0].updated_at } : { ok: false };
+  },
   // Save a game, but only if nobody else saved it since (since = its
   // updated_at when you last had it). Gives back { ok, updated_at }:
   // ok false = someone else changed it (or it's gone)

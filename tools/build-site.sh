@@ -17,7 +17,7 @@ set -e
 rm -rf site
 mkdir -p site
 cp hello.html index.html sw.js manifest.webmanifest _headers site/
-cp -R css js icons site/
+cp -R css js icons assets site/
 if [ -n "$SUNRISE_HOME" ]; then
   case "$SUNRISE_HOME" in
     https://*) ;;

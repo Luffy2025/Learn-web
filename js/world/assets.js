@@ -1,0 +1,60 @@
+// Sunrise World: official assets (assets/world/registry.json)
+// Each model is loaded once, then copied for every place it's used.
+// Everything gets the Sunrise touch: soft shadows, gently rough materials.
+
+import { THREE } from "./engine3d.js";
+import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+
+let registry = null;
+const loaded = {}; // id → a Promise of the model
+const loader = new GLTFLoader();
+// (each file is fetched once, even if many models use it: a pack's colour picture)
+THREE.Cache.enabled = true;
+// One material per pack and name, shared by all its models: one texture on
+// the graphics card instead of one per model (a big saving on phones)
+const sharedMaterials = {};
+
+export async function loadRegistry(base) {
+  if (registry) return registry;
+  const response = await fetch((base || "assets/world/") + "registry.json");
+  if (!response.ok) throw new Error("Couldn't load World's things.");
+  registry = await response.json();
+  registry.base = base || "assets/world/";
+  registry.byId = Object.fromEntries(registry.items.map((i) => [i.id, i]));
+  return registry;
+}
+
+// A model by its registry id: a new copy each time (they share their
+// shapes and materials, so copies are cheap)
+export async function model(id) {
+  const item = registry && registry.byId[id];
+  if (!item) throw new Error("No such thing: " + id);
+  if (!loaded[id])
+    loaded[id] = loader.loadAsync(registry.base + item.file).then(function (gltf) {
+      const root = gltf.scene;
+      const pack = item.file.split("/")[0];
+      root.traverse(function (o) {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        if (!o.material || !o.material.isMeshStandardMaterial) return;
+        const key = pack + "/" + o.material.name;
+        if (sharedMaterials[key]) {
+          o.material.dispose();
+          if (o.material.map) o.material.map.dispose();
+          o.material = sharedMaterials[key];
+          return;
+        }
+        // (the Sunrise touch: soft, not shiny)
+        o.material.roughness = Math.max(o.material.roughness, 0.75);
+        o.material.metalness = 0;
+        if (o.material.map) o.material.map.anisotropy = 4;
+        sharedMaterials[key] = o.material;
+      });
+      // its size, for placing it and bumping into it
+      const box = new THREE.Box3().setFromObject(root);
+      item.size = box.getSize(new THREE.Vector3()).toArray().map((v) => Math.round(v * 100) / 100);
+      return root;
+    });
+  return (await loaded[id]).clone();
+}

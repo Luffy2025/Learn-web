@@ -1,0 +1,232 @@
+/* ===== Sunrise World (js/world/world.js) =====
+   The island fills the screen; a few floating controls on top of it, as in
+   docs/world-concept.html. The same on phones, tablets and computers (the
+   controls are small and in the corners); sideways phones too. */
+
+/* ----- Dashboard: the My World card ----- */
+.worldCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  background: linear-gradient(110deg, #d0ebff, #e6fcf5 55%, #fff4e6);
+  color: var(--sr-text);
+  text-align: left;
+  box-shadow: var(--sr-shadow);
+}
+.worldCard:hover {
+  box-shadow: var(--sr-shadow-big);
+}
+html[data-theme="dark"] .worldCard {
+  background: linear-gradient(110deg, #13283d, #102a24 55%, #2b2016);
+}
+.worldCardPicture {
+  flex: none;
+  width: 64px;
+  height: 52px;
+  border-radius: 14px;
+  /* (a tiny island: sea, sand, grass and a tree) */
+  background:
+    radial-gradient(circle at 62% 38%, #3f9d52 0 7px, transparent 7.5px),
+    radial-gradient(ellipse at 50% 58%, #8ed46b 0 14px, transparent 14.5px),
+    radial-gradient(ellipse at 50% 60%, #f4dca6 0 20px, transparent 20.5px),
+    linear-gradient(180deg, #7cc8f5, #4fc0e0);
+}
+.worldCardWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.worldCardWords b {
+  font-size: 17px;
+}
+.worldCardWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+
+/* ----- The World screen ----- */
+#worldApp {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #7cc8f5, #ffe2c6);
+}
+#worldApp[hidden] {
+  display: none;
+}
+.worldView,
+.worldView canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.worldView canvas {
+  display: block;
+  outline: none;
+}
+.worldTop {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  right: calc(10px + var(--safe-right));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.worldTop > * {
+  pointer-events: auto;
+}
+.worldSpacer {
+  flex: 1;
+  pointer-events: none;
+}
+.worldRound {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3b2a26;
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+}
+html[data-theme="dark"] #worldApp .worldRound {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #3b2a26;
+}
+.worldNameCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(320px, calc(100vw - 140px));
+  padding: 5px 10px 5px 5px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+}
+.worldLogo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #ffd681, #ff8e83 55%, #9178e5);
+  color: white;
+}
+.worldName {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #3b2a26;
+  font-size: 16px;
+  font-weight: 700;
+}
+html[data-theme="dark"] #worldApp .worldName {
+  background: transparent;
+  color: #3b2a26;
+}
+.worldName:hover,
+.worldName:focus {
+  border-color: #f3dccf;
+}
+.worldNote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  max-width: min(420px, calc(100vw - 40px));
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #3b2a26;
+  font-size: 15px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8px 24px rgba(40, 60, 90, 0.2);
+}
+.worldNote[hidden],
+.worldHint[hidden] {
+  display: none;
+}
+.worldNote.problem {
+  color: #c92a2a;
+}
+.worldNote.busy::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 3px solid #ffd8a8;
+  border-top-color: #ff7e5f;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: worldSpin 0.9s linear infinite;
+}
+@keyframes worldSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html.calmMotion .worldNote.busy::before {
+  animation: none;
+}
+.worldHint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 2;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(59, 42, 38, 0.72);
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* The quality choices */
+.worldChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.worldChoices button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  text-align: left;
+  font-weight: 600;
+}
+.worldChoices button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] .worldChoices button:not(.on) {
+  background: var(--dark-raised);
+}

@@ -18,7 +18,7 @@ $here = $PSScriptRoot
 $pages = Join-Path $here "pages"
 $proj = Split-Path $here -Parent
 
-$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57")
+$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57", "steps59")
 $twos = @("two", "two8", "two11", "two14", "two15", "two17", "two20", "two25", "two27", "two31", "two34", "two36", "two39", "two41", "two44", "two45", "two46", "two47", "two48", "two49", "two50", "two51", "two56", "two58")
 if ($list) { "One window:  " + ($singles -join ", "); "Two windows: " + ($twos -join ", "); return }
 if ($names) {
@@ -32,8 +32,8 @@ $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$en
 if (-not $edge) { throw "Microsoft Edge wasn't found: the tests need it" }
 
 # A fresh copy of Sunrise to test (two15 uses its own copy, with a push key)
-Remove-Item -Recurse -Force "$pages\css", "$pages\js", "$pages\js15", "$pages\icons" -ErrorAction SilentlyContinue
-Copy-Item -Recurse "$proj\css", "$proj\js", "$proj\icons" $pages; Copy-Item "$proj\sw.js" $pages
+Remove-Item -Recurse -Force "$pages\css", "$pages\js", "$pages\js15", "$pages\icons", "$pages\assets" -ErrorAction SilentlyContinue
+Copy-Item -Recurse "$proj\css", "$proj\js", "$proj\icons", "$proj\assets" $pages; Copy-Item "$proj\sw.js" $pages
 Copy-Item -Recurse "$proj\js" "$pages\js15"
 $srv = [IO.File]::ReadAllText("$pages\js\online\server.js") -replace 'const PUSH_PUBLIC_KEY = "[^"]*";', 'const PUSH_PUBLIC_KEY = "";'
 [IO.File]::WriteAllText("$pages\js\online\server.js", $srv)
@@ -90,7 +90,7 @@ $profiles = Join-Path ([IO.Path]::GetTempPath()) "sunrise-test-profiles"
 # up. So Edge sets one up once (on a blank page, so it has no Sunrise data),
 # each test gets a copy of it (clean, but already set up), and these options
 # turn off Edge's background jobs (updates, sync, sign-in…). About 2 seconds.
-$edgeFlags = @("--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-component-update", "--disable-background-networking", "--disable-sync", "--disable-extensions", "--disable-default-apps", "--disable-features=msEdgeSidebarV2,EdgeCollections,msImplicitSignin,msEdgeShopping,OptimizationHints,Translate", "--metrics-recording-only", "--no-pings", "--disable-breakpad", "--disable-domain-reliability")
+$edgeFlags = @("--headless", "--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check", "--disable-component-update", "--disable-background-networking", "--disable-sync", "--disable-extensions", "--disable-default-apps", "--disable-features=msEdgeSidebarV2,EdgeCollections,msImplicitSignin,msEdgeShopping,OptimizationHints,Translate", "--metrics-recording-only", "--no-pings", "--disable-breakpad", "--disable-domain-reliability")
 $template = "$profiles\_template"
 Remove-Item -Recurse -Force $profiles -ErrorAction SilentlyContinue
 & $edge @edgeFlags --user-data-dir="$template" --dump-dom "data:text/html,ready" 2>$null | Out-Null

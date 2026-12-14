@@ -15,6 +15,7 @@ function showScreen(name) {
   document.getElementById("gamesApp").style.display =
     name === "games" ? "flex" : "none";
   document.getElementById("makerApp").hidden = name !== "maker"; // (Maker's editor: maker.js)
+  document.getElementById("worldApp").hidden = name !== "world"; // (Sunrise World: js/world/world.js)
   showNavFor(name); // the menu: Home, Chat, Games, Dashboard, Me (accounts.js)
   if (name !== "games") {
     leaveGame(); // (games stop when you go somewhere else)

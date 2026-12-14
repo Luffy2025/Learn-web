@@ -1,0 +1,321 @@
+# Sunrise World: the plan
+
+Status: **plan for approval. Nothing is built yet.** Written December 2026
+from the "Sunrise World: Master Feature Development Prompt". This document
+is the long-term memory for World: every session that works on it should
+read it first and update its checklist (section 16) at the end.
+
+The visual concept (a mockup, not the real 3D engine):
+[world-concept.html](world-concept.html). Open it in a browser.
+
+Related: [PROPOSAL.md](PROPOSAL.md) (the bigger direction),
+[MAKER-PLAN.md](MAKER-PLAN.md) (Maker, which World reuses a lot).
+
+---
+
+## 0. The honest summary first
+
+- **This is bigger than everything in Sunrise so far put together.** A 3D
+  engine, a world builder, avatars with clothes, a 3D modelling tool, an
+  economy, quests and multiplayer are each a project on their own. It is
+  possible, in phases, but it will take many sessions, and some parts need
+  things code alone can't produce (see the next point).
+- **The art is the hardest part, not the code.** The brief asks for
+  "Heartopia-level" stylised models with textures. I can write code that
+  generates good-looking simple objects, but I can't hand-model a library
+  of hundreds of professional characters, clothes and furniture. The
+  realistic way to get that quality is **free, properly licensed (CC0)
+  low-poly asset packs** made by professional artists, unified with one
+  Sunrise palette and lighting (section 6). Clothing that works with
+  animations needs a character made for it from the start.
+- **Coins must only come from things the server can check.** Sunrise
+  already works this way for points and levels. Some things (drawing
+  lessons, Maker lessons) are only remembered on the device today, so they
+  can't pay coins until that changes.
+- **Visiting worlds with avatars is social media territory** for the
+  under-16 rules (PROPOSAL.md section 10). Friends-only first; no public
+  world browser until moderation and the legal advice are sorted.
+
+## 1. What Sunrise is today (confirmed by reading the code)
+
+| Area | What's there | Where |
+|---|---|---|
+| App shape | One page (`hello.html`), ~95 plain JavaScript files loaded in order (no build step, no framework), ~41,000 lines of JS, ~14,000 of CSS | `js/`, `css/` |
+| Hosting | Cloudflare Pages (static files, free); Supabase free plan for accounts, database, files, live channels | `tools/build-site.sh`, `docs/SETUP-ONLINE.md` |
+| Database | ~50 tables, ~180 database functions, row-level security on all of them, 29 updates | `supabase/setup.sql`, `supabase/updates/` |
+| Files | Supabase Storage buckets (chat files, drawing files); a 200 MB space limit per person | update 12, update 13 |
+| Live | Supabase Realtime: private channels per drawing (`Server.joinDrawing`: presence + broadcast), per game (`Server.joinGame`) | `js/online/server.js`, `live.js`, `games.js` |
+| Drawing | Full editor: layers, items, animation frames, export, drawing together live, versions | `js/editor/` |
+| Maker | 2D game maker: scenes, things, **blocks (When → Do) saved as data**, an engine in a **sandboxed iframe**, sharing with friends, remix, take-turns co-building | `js/maker/` |
+| Rewards | Points and levels worked out **on the server** from server data (`update_my_level`); badges (`badges` table); rewards unlocked by badges/levels (`unlocks.js`) | update 23, `fun.js`, `unlocks.js` |
+| Social | Friends, blocks, reports, safety blocks, word filter, Family view, profiles, chats, calls | many |
+| Tests | Headless Edge test pages with pretend servers (`fake.js`, `fake2.js`), a database test harness (PGlite) | `tests/`, `docs/TESTING.md` |
+| 3D | **None.** No 3D library, no 3D assets | |
+
+**Assumptions** (not confirmed, to check before building): the target
+phones are mid-range (2020 or newer) and support WebGL 2; the free
+Supabase plan stays for now (it limits file storage to 1 GB in total).
+
+## 2. What World can reuse
+
+| World needs | Sunrise already has |
+|---|---|
+| Who you are, friends, blocks | accounts, `friend_ids()`, `are_friends()`, `is_blocked_between()` |
+| Saving things you make, sharing, limits | the `drawings` table with a **kind** (update 27): a world and a custom model can be new kinds, getting sharing, the 20-limit, Recently deleted style rules, the space meter |
+| Behaviours with no code | **Maker's blocks** (`blocks.js`, the block editor and their data format): the same "When → Do" blocks drive world objects (chest opens, portal teleports) |
+| Running other people's content safely | Maker's sandboxed player; and the rule "data, never code" |
+| Arcade machines | Maker games (own and friends' shared ones) run in the Maker player, inside the world |
+| Paintings, posters | drawings and their pictures (files), stickers, photos |
+| Trophies | badges |
+| Coins from real activity | the pattern of `update_my_level` (server counts what you did) |
+| Visiting together | Realtime channels (presence + broadcast) like `joinDrawing` / `joinGame` |
+| Co-building | Maker's take-turns + careful saving (`together.js`) |
+| Reports, filter, Family view | all of it |
+
+## 3. Technology choice
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| **Three.js** | The most used web 3D library; small (about 170 KB zipped core); huge community; glTF loader, instancing, shadows; works with plain scripts | You build more yourself (no built-in physics or editor) | **Chosen** |
+| Babylon.js | Very complete (physics, GUI, inspector) | About 4× bigger; heavier for phones; another style of code | Not now |
+| React Three Fiber | Nice for React apps | Sunrise has no React or build step: it would mean a rewrite | No |
+| WebGPU | The future | Not on enough phones yet | Later, through Three.js |
+| A physics engine (Rapier, cannon-es) | Real physics | Big (Rapier is WebAssembly), not needed for walking on a grid | Not at first: simple collisions of our own, like Maker's engine |
+
+How it fits Sunrise without a build step:
+
+- Three.js (and its glTF loader) are **vendored** into `js/vendor/three/` (no CDN: it must work offline and on the school network), and loaded **only when World opens** with `import()` from a normal script, so nothing gets slower for people who never open World.
+- Models are **glTF/GLB** (the standard), served as static files from Cloudflare (free, fast, cached by the offline helper).
+
+## 4. Architecture
+
+```
+js/world/
+  world.js        the World app: screens, modes, menus (Sunrise's normal UI)
+  engine3d.js     Three.js scene: renderer, camera, light, sky, quality levels
+  terrain.js      the ground: a grid of tiles, heights, paint (grass, sand, path, water)
+  builder.js      Build mode: place, move, turn, delete, undo, the asset tray
+  avatar.js       the avatar: loading, clothes, animations, walking, collisions
+  controls.js     keyboard, mouse, touch joystick, camera
+  assets.js       the asset registry (what exists, its file, price, size, licence)
+  modelmaker.js   Model Maker: parts, templates, materials (phase 5)
+  quests.js       quests and coins (the client side: shows progress; the server decides)
+  visit.js        visiting friends' worlds, multiplayer (phase 8)
+assets/world/     official models (.glb), textures, thumbnails, licences
+```
+
+- **The world is a grid of tiles** (like the best-known cosy building games): easy for children, compact to save, and fast. Objects snap to tiles and turn in quarter turns; "free placement" is an option for older users.
+- **Chunks of 16 × 16 tiles.** A starter island is 3 × 3 chunks. A world loads the chunks near you, so big worlds stay fast.
+- **Everything placed is data** (asset id, tile, height, turn, colour, links to Sunrise content). Never code.
+- **Behaviours** use Maker's blocks and a world version of Maker's engine (same data, same safety: no user code ever runs).
+
+## 5. Database and files
+
+New tables (a sketch, refined in each phase):
+
+| Table | What | Notes |
+|---|---|---|
+| `worlds` | id, owner, name, theme, privacy, settings, version | uses the kind idea: a world can also be a `drawings` row of kind `world` if that's simpler; decided in phase 1 |
+| `world_chunks` | world, cx, cz, tiles (compact), objects (jsonb), version | loaded a few at a time; each capped in size |
+| `world_members` | world, user, role (visit, build) | friends only; enforced by row-level security |
+| `avatars` | user, body, colours, face, outfit (item ids) | one per person |
+| `shop_items` | id, kind (furniture, clothing…), price, collection, active | **prices live on the server**, set by SQL, not in the app |
+| `inventory` | user, item, count, got_at | only the server adds to it |
+| `coin_ledger` | id, user, amount (+/-), reason, ref, at | **append-only**; the balance is the sum (cached in `coin_balances` and checked) |
+| `quests` | id, kind, goal (what the server counts), reward, from/to | set by SQL; a quest = a check the server can run |
+| `quest_claims` | user, quest, period | **unique** per period: no double rewards |
+| `custom_models` | id, owner, name, parts (jsonb), thumbnail | small (parts are numbers, not meshes); capped (e.g. 200 parts) |
+| `saved_outfits` | user, name, items | |
+
+How money stays honest:
+
+- `claim_quest(quest)` runs the quest's check on the server (for example "has a drawing"), and adds coins **once** (the unique claim row).
+- `buy_item(item)` reads the price from `shop_items`, checks the balance, writes the ledger row and the inventory row **in one transaction**; the balance can't go below 0 (a check), and nobody can insert into the ledger directly.
+- The app only ever *shows* coins; it can't create them.
+
+Files: official models are **static files in the site** (no storage cost);
+custom models are data in the database (small); textures from drawings
+use the existing drawing files (referenced by id, not copied).
+
+## 6. How the models will look good
+
+The brief's benchmark is a cosy, detailed, textured low-poly style. Three
+routes, in order of how much they'll be used:
+
+1. **CC0 asset packs by professional artists** (to verify each licence when downloading): for example Kenney (furniture, nature, buildings), Quaternius (characters with animations, nature, houses) and KayKit by Kay Lousberg (furniture, characters with modular parts). CC0 means free to use, change and ship, with no attribution required (we'll credit them anyway in the registry and an About page).
+2. **The Sunrise look on top**: one palette, one toon-ish material, soft shadows, a warm sun and sky, subtle outlines, and generated textures (wood grain, fabric patterns, stitching) drawn in code into small texture atlases. This is what makes mixed packs feel like one world, and like Sunrise.
+3. **Procedural and template models** made in code (and by the Model Maker): good for simple shapes (signs, frames, shelves, fences, paintings).
+
+Rules (the brief's): no plain primitives as final official items (placeholders are allowed but marked `placeholder: true` in the registry and never sold); every official item has a thumbnail, a licence line and a collision box.
+
+The avatar and clothes: clothes that move with the body need a **modular character** (one skeleton, clothes made for it). The plan is to build the avatar from one CC0 modular pack so its clothes fit; anything else (hats, glasses, backpacks) attaches to a bone. If no pack has enough clothes, a 3D artist would be needed for more (a cost to decide later).
+
+## 7. Performance
+
+Budgets (to measure on a real mid-range phone and a school laptop):
+
+| | Phone (Low/Medium) | Computer (High/Ultra) |
+|---|---|---|
+| Frame rate | 30 fps | 60 fps |
+| Triangles on screen | 100,000 | 500,000 |
+| Draw calls | 150 | 600 |
+| Textures | 1024 px atlases, compressed (KTX2) | 2048 px |
+| Shadows | one soft blob per thing | real shadows |
+| First load of World | under 3 MB | |
+
+How: instanced meshes (100 trees = 1 draw call), texture atlases, LOD for
+distant things, chunk loading, merging static objects in a chunk, pausing
+when the tab is hidden, and Low / Medium / High / Ultra settings (Low
+looks the same style, just simpler).
+
+## 8. Safety and moderation
+
+- **Private by default.** Visiting: friends only (and a list you choose). No public world browser in this plan until moderation and the age rules are sorted.
+- **Visitors can't change your world** unless you give them "build" (enforced by the database, not the app).
+- **No user code**, ever: objects use blocks (data); custom models are numbers (parts), not uploaded files at first; when uploads come, only checked glTF (size, triangles, textures) with no scripts.
+- **Words** (signs, names, dialogue) go through the rude-word filter.
+- **Chat in worlds** = the existing chat (friends), not a new open chat.
+- **Report a world** (and a custom model), block, and Family view controls (a parent can turn visits off).
+- **Coins**: earned only; no real money, no loot boxes, no random rewards, no daily-login pressure.
+
+## 9. The experience (see world-concept.html)
+
+- **World** opens from the menu (a new place, or inside Dashboard; decided in phase 1). Your island fills the screen; Sunrise's look around it.
+- **Top**: world name, coins, quests (a small badge with what's left).
+- **Bottom centre**: the mode switcher: **Play** (walk as your avatar), **Build**, **Map**, **Avatar**, **Shop**. Model Maker opens from Build.
+- **Play**: a joystick on phones (left), Jump/Interact (right); "Sit", "Open", "Play" appear near things you can use.
+- **Build**: an asset tray along the bottom (categories, search, favourites, "owned" and "free"), a little bar on the picked thing (move, turn, copy, delete), undo/redo.
+- **Shop**: a panel with a big turning 3D preview, the price, Buy (asks first), "Owned".
+- **Avatar Studio**: the avatar turning in the middle, choices around it; the Wardrobe and saved outfits.
+- **Map**: the island from above with named places and markers; tap one to go there.
+
+## 10. The phases
+
+The brief's phases, reordered: **coins and quests come after building**
+(there must be something worth buying first), and **the avatar comes
+before building** only in its simple form (walking is what makes it feel
+like a world).
+
+| Phase | What | Done when (acceptance) |
+|---|---|---|
+| **0. Groundwork** | Choose and vendor Three.js; pick and check the CC0 packs; the asset registry; the art direction (palette, materials, lighting) with a test scene | A test scene with 20 official items looks like the concept on a phone at 30 fps; every item has a licence line |
+| **1. Your island** | `worlds` + `world_chunks`; the World screen; a starter island (grass, sand, water, trees, a house shell); camera (orbit on computer, pinch/drag on phones); autosave; quality levels | Open World on a phone and a computer; it's yours, saved, the same on both; it loads fast; Low/High look the same style |
+| **2. Avatar and walking** | A modular avatar (free body, face, colours, 6 free outfits), walking, running, jumping, collisions with the ground and things, joystick and keys, sitting on chairs | Walk around your island on a phone with the joystick; can't walk through walls or into the sea; sit on a chair |
+| **3. Building** | Build mode: the tray, place/move/turn/copy/delete, grid + free placement, undo/redo, ground paint, paths, simple terrain height, walls/floors/roofs from kits, the map with named places | Build a small garden and a room in 5 minutes as a 10-year-old would; everything saved; undo works |
+| **4. Coins, quests, shop, wardrobe** | Server coins (ledger, claim, buy), 15 starter quests (only server-checkable things), the shop (furniture, clothes), inventory, wardrobe, saved outfits | Claim a quest twice: one reward. Buy with too few coins: refused by the server. Change the app's coin number: nothing changes |
+| **5. Sunrise things inside** | Drawings as paintings and posters, stickers as signs, badges as trophies, Maker games in arcade machines, animations on TVs, photos in frames | Hang your drawing on your wall; play your Maker game in an arcade machine; deleted drawings show a blank frame |
+| **6. Model Maker** | Parts (box, ball, cylinder, cone…), move/turn/size, colours, materials, mirror, templates (chair, table, lamp, sign), drawings as textures, extruding a drawn shape | Make a chair from the template and change it, place it, sit on it |
+| **7. Living objects and adventures** | Behaviours with Maker's blocks (doors, chests, lamps, portals), characters with dialogue, simple quests of your own (no official coins) | A treasure hunt: a chest that opens when you've talked to the king |
+| **8. Visiting and together** | Visit a friend's world (on your own first), then together (live avatars, up to 8), gestures; co-building (take turns, like Maker) | Two friends walk around one world and see each other move; a visitor can't change anything |
+| **9. Bigger** | More land, themes, weather and seasons, day/night, pets, vehicles, optional simulations, more optimisation | Each feature with its own acceptance |
+
+## 11. Phase 1 in detail
+
+1. Vendor Three.js (one version, pinned) and its glTF loader into `js/vendor/three/`; a tiny loader that `import()`s it when World opens; check it works offline and in the build check.
+2. `assets.js` and `assets/world/registry.json`: id, name, category, file, thumbnail, size, collision box, licence, author, price, free, placeholder.
+3. The art direction test: palette, sun/sky, soft shadows, the toon material, generated wood/fabric/stone textures; 20 items from the chosen packs; screenshots on Low and High.
+4. Database update: `worlds`, `world_chunks` (owner-only to start), with limits (chunks per world, bytes per chunk).
+5. The World screen (its own screen, like Maker's editor): the island, the camera, the top bar (name, coins placeholder hidden until phase 4), the mode switcher (Play/Build show "coming in phase 2/3" only as a plan in the docs, **not** as dead buttons in the app).
+6. Saving and loading: autosave, careful saving (Maker's `saveGame` pattern), recovery if it fails.
+7. Tests: the world saves and loads; another person can't read it; the screen works at phone, tablet, computer and sideways sizes; Low quality on a slow device.
+
+## 12. The biggest risks
+
+| Risk | Why | What we do |
+|---|---|---|
+| Art quality | Code can't hand-make hundreds of polished models | CC0 packs + Sunrise styling; an artist later if needed (cost) |
+| Clothes on avatars | Needs one modular rig | Choose the avatar pack for its clothes first |
+| Phones | 3D is heavy | budgets, instancing, Low quality, test on a real phone every phase |
+| Size of the project | Many sessions | phases, this document, tests each phase |
+| Storage and bandwidth | Free plan: 1 GB files | official models as site files; custom models as small data |
+| Safety and the law | Avatars + visits = social | friends-only, no public browser, legal advice (PROPOSAL.md section 10) |
+| Coins becoming addictive | Rewards can turn into pressure | earned for creating and learning, no daily-login rewards, no streak loss |
+| Three.js changes | It updates often | pin one version; upgrade on purpose |
+
+## 13. Confirmed vs assumed
+
+- **Confirmed** (read in the code): everything in sections 1 and 2; that there's no 3D library; that points/levels are server-calculated; that lesson progress is kept only on the device (`sunrise-maker-lessons` in localStorage; drawing lessons the same way).
+- **Assumed** (to check): the CC0 packs' exact licences and content (checked when downloading, in phase 0); phone performance (measured in phase 0/1); that Supabase Realtime is enough for 8 avatars (measured in phase 8).
+
+## 14. Questions for the product owner
+
+**Answers (December 2026):**
+
+- 2: **Yes, a grid** for building (free placement as an option).
+- 3: **Yes, coins only from things the server can check** (lesson progress moves to the server so lessons can count).
+- 4: World lives **inside the Dashboard** (no new menu button).
+- 5: The product owner left it to the plan: **World next** (it reuses Maker, and its early phases don't depend on the rest of PROPOSAL.md).
+- 1: **A: free ready-made CC0 models, styled the Sunrise way** (with models made in code for simple things; a paid artist only maybe, later).
+
+The questions as they were asked:
+
+1. Is **Three.js + CC0 asset packs, styled the Sunrise way** the right approach for the art, knowing a paid 3D artist may be needed later for more clothes and special items?
+2. **A grid** for building (with free placement as an option): OK?
+3. **Coins only from things the server can check** (and moving lesson progress to the server so lessons can count): OK?
+4. Where does World live: **its own menu button** (the menu has 5 already), or **inside the Dashboard**?
+5. Priority: World next, or the other things in PROPOSAL.md (Boards, Practice…) first?
+
+## 15. How a session continues this work
+
+1. Read this document (and MAKER-PLAN.md for the blocks and safety patterns).
+2. Pick the next unticked item in section 16.
+3. Build it with tests, screenshots on phone and computer, and the docs updated.
+4. Tick it here, with the date.
+
+## 16. Checklist
+
+- [x] Plan approved (section 14 answered, December 2026)
+- [x] Phase 0 (December 2026): Three.js vendored · packs chosen and licences recorded · registry · art direction test scene (see section 17)
+- [x] Phase 1 (December 2026): worlds + chunks tables (update 30) · World screen (Dashboard → My World) · starter island with a cottage made in code · camera · saving · quality levels · tests (see section 18)
+- [ ] Phase 2: avatar · walking · collisions · joystick · sitting · free outfits
+- [ ] Phase 3: Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map
+- [ ] Phase 4: coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits
+- [ ] Phase 5: paintings · signs · trophies · arcade (Maker) · TVs · photo frames
+- [ ] Phase 6: Model Maker · templates · materials · drawing textures · extrude
+- [ ] Phase 7: behaviours (Maker blocks) · characters · dialogue · own adventures
+- [ ] Phase 8: visiting · live together · gestures · co-building · reports
+- [ ] Phase 9: bigger worlds · themes · weather · day/night · pets · vehicles · simulations
+
+## 17. Phase 0: what was done, and what it found (December 2026)
+
+**Done:**
+
+- **Three.js 0.187.0** (MIT) in `js/vendor/three/`: `three.module.js` + `three.core.js`, and the glTF loader, orbit controls and their two helpers, changed only so they load from this folder (`from './three.module.js'` instead of `from 'three'`). About 2.2 MB as files (the site sends them compressed, about 450 KB), loaded only when World opens. `LICENSE.txt` beside them.
+- **Official models: KayKit by Kay Lousberg, CC0** (licence files read and copied beside the models):
+  - `assets/world/kaykit-furniture/`: Furniture Bits 1.0, 52 models (sofas, beds, chairs, tables, shelves, lamps, rugs, frames, cacti, pillows, books).
+  - `assets/world/kaykit-city/`: City Builder Bits 1.0, 40 models (8 buildings, roads, street lights, benches, bushes, cars, bins).
+  - Each set shares one colour picture (a 1024 px gradient atlas). Checked: the models only point to their own files.
+  - Downloaded but **not** added yet: KayKit Adventurers (characters with animations: for phase 2).
+- **The registry** `assets/world/registry.json`: 94 items, each with its category, file, pack, author and licence (prices come from the server in phase 4).
+- **The look**, `js/world/engine3d.js`: sky dome (blue to peach), warm low sun with soft shadows, sky-and-ground light, fog, moving low-poly water, tile ground with sides and colour variation, Low/Medium/High quality levels.
+- **Nature made in code**, `js/world/nature.js`: round trees (with fruit), pines, rocks, flowers, grass, a wooden dock with a wood texture drawn in code; all instanced (many copies drawn as one).
+- **Loading models**, `js/world/assets.js`: loads each model once and copies it; **one shared material per set** (see below).
+- **The test scene**, `tests/pages/world-art.html` (open it through a local web server: `python -m http.server`, then `/tests/pages/world-art.html`, `?q=low` for Low): an island with 23 official things and the nature.
+
+**Measured** (one 1280 × 800 picture, in a test browser drawing without a graphics card, so no real frame rate):
+
+| | Draw calls | Triangles | Textures |
+|---|---|---|---|
+| High (real shadows) | 90 | 39,000 | |
+| Low | 47 | 13,000 | 4 |
+
+Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to measure: the frame rate on a real mid-range phone and a school laptop** (open the test page on them).
+
+**Found:**
+
+1. **Each model came with its own copy of its set's colour picture** (23 things = 20+ copies of the same texture): slow to load, and wasteful on phones. Fixed: the file cache is on, and every model in a set shares one material, so one texture per set.
+2. **KayKit's buildings are modern town buildings** (brick, flat roofs): not cosy. The starter house should be a **cottage**: either made in code (route 3) or from another CC0 set with houses. To decide in phase 1.
+3. **Kenney's nature set** (CC0) can't be downloaded automatically (his site asks a person to click through). Nature is made in code instead, and looks right. The product owner can download it in a browser later if wanted.
+4. **High and Low look like the same world** (Low drops real shadows and some little things), as the plan wanted.
+5. Not yet in the site build (`tools/build-site.sh` copies `css`, `js`, `icons`): `assets/` must be added when World appears in the app (phase 1).
+
+## 18. Phase 1: what was done (December 2026)
+
+- **Database: update 30** (`supabase/updates/update-30-world.sql`): `worlds` (name, theme, settings; up to 5 each; the name goes through the word filter) and `world_chunks` (16 × 16 tiles each, up to 64 a world, about 64 KB each). Only the owner can see or change them (`can_edit_world`: visiting and building together will widen it later). Every change gets a new time (`world_touch`), for careful saving.
+- **A world's data** (a chunk): `{ v: 1, tiles: 256 letters (. sea, s sand, g grass, p path; row by row), objects: [{ a: asset id, x, z (tiles in the chunk), r: turn, w: width in tiles }] }`. Asset ids: the registry's (`city.bench`, `furniture.chair_A_wood`…), and made in code: `sunrise.cottage`, `sunrise.dock`, `nature.tree`, `nature.pine`, `nature.rock`. Grass tufts and flowers aren't saved: they're worked out from the tiles.
+- **The World screen** (`js/world/world.js`, `css/world.css`, `#worldApp`): the Dashboard's **My World** card opens it, full screen with no menu; the island fills it, with a back button, the world's name (tap to rename), ⋮ (Picture quality: Low/Medium/High, kept on this device; Who made the models) and a hint (drag to look around, pinch or scroll to zoom). Where you were looking is kept on this device. Devices without 3D (no WebGL 2) get a clear message.
+- **The starter island**: made the first time you open World and saved straight away (4 chunks, 32 × 32 tiles): a round island with sand and grass, a path from the cottage to a wooden dock, a **cottage made in code** (`js/world/cottage.js`: stone base, plaster walls, a tiled roof, chimney, door, windows with shutters and flower boxes, a lantern), a table and chairs, a bench, street lights, bushes, 13 trees, 8 pines, 9 rocks.
+- **The 3D part** (`js/world/view.js`) is loaded with `import()` only when World opens; it builds the ground, nature (instanced), the cottage and the official models from the chunks.
+- **Speed**: the cottage's many little pieces are merged by material (`mergeByMaterial`), and identical materials are shared: the island is drawn within the phone budget (150 draw calls) even on High.
+- **Tests**: `steps59` (opening World from the Dashboard, the starter island saved once, the 3D view and its budget, renaming, Low quality, coming back to the same island, no 3D); the database: 9 more checks (only you can see or change your world, the limits, the name filter, new times). The test browsers now draw 3D in software (`--use-angle=swiftshader --enable-unsafe-swiftshader`), and the tests and the site build copy `assets/`.
+- **Not yet** (next phases): walking as your avatar (phase 2), building (phase 3). There are no Play or Build buttons yet, on purpose (no buttons that don't work).

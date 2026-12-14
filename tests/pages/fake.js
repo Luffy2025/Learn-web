@@ -42,6 +42,24 @@ Object.assign(Server, {
   async setFolder(drawingId, folder) { FB.folders = FB.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); const mine = (FB.folders[me] = FB.folders[me] || {}); if (folder === null) delete mine[drawingId]; else mine[drawingId] = folder; },
   async getPalettes() { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); return JSON.parse(JSON.stringify(FB.palettes[me] || [])); },
   async savePalettes(list) { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); FB.palettes[me] = JSON.parse(JSON.stringify(list)); },
+  // Sunrise World
+  async myWorlds() { FB.worlds = FB.worlds || []; return JSON.parse(JSON.stringify(FB.worlds.filter((w) => w.owner === FB.me.id))); },
+  async createWorld(name, chunks) {
+    FB.worlds = FB.worlds || []; FB.chunks = FB.chunks || [];
+    if (FB.worlds.filter((w) => w.owner === FB.me.id).length >= 5) throw new Error("new row violates row-level security policy");
+    const id = crypto.randomUUID();
+    FB.worlds.push({ id, owner: FB.me.id, name, theme: "meadow", settings: {}, updated_at: new Date().toISOString() });
+    for (const c of chunks) FB.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: new Date().toISOString() });
+    return id;
+  },
+  async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
+  async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
+  async saveChunk(id, cx, cz, data, since) {
+    const c = (FB.chunks || []).find((x) => x.world === id && x.cx === cx && x.cz === cz);
+    if (!c || (since && c.updated_at !== since)) return { ok: false };
+    c.data = JSON.parse(JSON.stringify(data)); c.updated_at = new Date(Math.max(Date.now(), Date.parse(c.updated_at) + 1)).toISOString();
+    return { ok: true, updated_at: c.updated_at };
+  },
   async saveGame(id, changes, since) {
     const d = FB.drawings[id];
     if (!d || (since && d.updated_at !== since)) return { ok: false };

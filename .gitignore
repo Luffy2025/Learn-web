@@ -4,6 +4,7 @@ tests/pages/css/
 tests/pages/js/
 tests/pages/js15/
 tests/pages/icons/
+tests/pages/assets/
 tests/pages/sw.js
 tests/pages/t2.html
 tests/pages/t15.html
