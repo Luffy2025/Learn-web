@@ -649,6 +649,71 @@ function showMentionPicker() {
   }
 }
 document.getElementById("messageInput").addEventListener("input", showMentionPicker);
+
+// While you type: an @name that's really someone in the group gets the
+// same highlight it has in the message. (A text box can't colour some of
+// its words, so a copy of the words sits behind it, with the @names
+// marked, and the box itself is see-through.)
+function setUpMentionShade() {
+  const box = document.getElementById("messageInput");
+  const holder = document.createElement("span");
+  holder.className = "mentionHolder";
+  const shade = document.createElement("div");
+  shade.id = "mentionShade";
+  shade.setAttribute("aria-hidden", "true");
+  box.parentElement.insertBefore(holder, box);
+  holder.append(shade, box);
+  // (the words can change from anywhere: typing, sending, editing, an
+  // emoji. So the shade follows every change of the box's words)
+  const real = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(box, "value", {
+    configurable: true,
+    get() {
+      return real.get.call(this);
+    },
+    set(words) {
+      real.set.call(this, words);
+      showMentionShade();
+    },
+  });
+  for (const what of ["input", "scroll", "keyup", "select", "focus"]) box.addEventListener(what, showMentionShade);
+}
+// The usernames you can @mention in the open chat (a group's members)
+function mentionNamesHere() {
+  const chat = chats.find((c) => c.id === openChatId);
+  if (!chat || !chat.is_group) return null;
+  return new Set((chat.members || []).filter((m) => !currentUser || m.id !== currentUser.id).map((m) => String(m.username || "").toLowerCase()));
+}
+function showMentionShade() {
+  const box = document.getElementById("messageInput");
+  const shade = document.getElementById("mentionShade");
+  if (!box || !shade) return;
+  const words = box.value;
+  const names = words.includes("@") ? mentionNamesHere() : null;
+  shade.textContent = "";
+  if (!names || !names.size) return;
+  // (the same size, gap and letters as the box, so the marks sit right under the words)
+  const look = getComputedStyle(box);
+  shade.style.padding = look.paddingTop + " " + look.paddingRight + " " + look.paddingBottom + " " + look.paddingLeft;
+  for (const p of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"]) shade.style[p] = look[p];
+  let found = false;
+  for (const part of words.split(/(@[a-z0-9_]{1,30})(?![a-z0-9_])/gi)) {
+    const name = part.startsWith("@") ? part.slice(1).toLowerCase() : null;
+    if (name && names.has(name)) {
+      const mark = document.createElement("span");
+      mark.className = "mentionMark";
+      mark.textContent = part;
+      shade.appendChild(mark);
+      found = true;
+    } else shade.appendChild(document.createTextNode(part));
+  }
+  if (!found) {
+    shade.textContent = "";
+    return;
+  }
+  shade.scrollLeft = box.scrollLeft; // (a long message scrolls sideways in the box)
+}
+setUpMentionShade();
 document.getElementById("messageForm").addEventListener("submit", function () {
   const pick = document.getElementById("mentionPick");
   if (pick) pick.remove();

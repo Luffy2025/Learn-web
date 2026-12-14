@@ -96,8 +96,16 @@ const bubbleWith = (w, words) => [...w.document.querySelectorAll("#messageList .
     check($(A, "mentionPick") && /Alex @alex/.test(text(A, "mentionPick")), "type @al in a group: pick Alex");
     A.document.querySelector("#mentionPick .mentionChoice").click();
     check(box.value === "hey @alex " && !$(A, "mentionPick"), "…it puts @alex in");
-    box.value += "look at this"; submit(A, "messageForm");
+    const marks = () => [...A.document.querySelectorAll("#mentionShade .mentionMark")].map((m) => m.textContent);
+    check(marks().join() === "@alex", "…and @alex is highlighted in the box");
+    box.value = "hey @alex and @nobody"; box.dispatchEvent(new A.Event("input"));
+    check(marks().join() === "@alex", "@nobody (not in the group): not highlighted");
+    box.setSelectionRange(0, 0); box.scrollLeft = 0; box.dispatchEvent(new A.Event("scroll")); await wait(50);
+    const mark = A.document.querySelector("#mentionShade .mentionMark").getBoundingClientRect(), boxAt = box.getBoundingClientRect();
+    check(mark.top >= boxAt.top - 2 && mark.bottom <= boxAt.bottom + 2 && mark.left > boxAt.left, "the highlight sits inside the box");
+    box.value = "hey @alex "; box.value += "look at this"; submit(A, "messageForm");
     check(await until(() => bubbleWith(B, "look at this")), "sent");
+    check(await until(() => !marks().length), "sent: the box is empty, and so is the highlight");
     const mention = bubbleWith(B, "look at this").querySelector(".mention.mentionMe");
     check(mention && mention.textContent === "@alex" && bubbleWith(B, "look at this").closest(".messageHolder").classList.contains("mentionedMe"), "Alex sees @alex picked out, and the message stands out");
     // muted, but mentioned: still told (the note at the top)

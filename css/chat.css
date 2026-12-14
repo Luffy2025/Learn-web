@@ -2728,3 +2728,36 @@ html.calmMotion .watchFloat {
     max-height: 48dvh;
   }
 }
+
+/* @names while you type (chatextras.js showMentionShade): the box is
+   see-through, and a copy of the words behind it has the @names marked */
+.mentionHolder {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+}
+.mentionHolder #messageInput {
+  position: relative;
+  width: 100%;
+  margin-left: 0;
+}
+#mentionShade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+/* (no padding or bold here: the mark has to be exactly as wide as the words on top) */
+.mentionMark {
+  border-radius: 4px;
+  background: rgba(120, 96, 216, 0.18);
+  box-shadow: 0 0 0 2px rgba(120, 96, 216, 0.18);
+}
+html[data-theme="dark"] .mentionMark {
+  background: rgba(151, 117, 250, 0.35);
+  box-shadow: 0 0 0 2px rgba(151, 117, 250, 0.35);
+}
