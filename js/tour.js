@@ -27,9 +27,10 @@
 const tours = {
   welcome: [
     { title: "Welcome to Sunrise!", words: "This tutorial shows you everything, a little at a time: how to draw, your account, friends, chat and games. Press Next to go on, or Stop any time (it's always in Help)." },
-    { target: '#appNav [data-app="draw"]', title: "Home", words: "Your drawings, and everything to start a new one: templates, drawing lessons, colouring pages, challenges and contests." },
+    { target: '#appNav [data-app="draw"]', title: "Home", words: "Your drawings, and everything to start a new one: templates, drawing lessons and colouring pages." },
     { target: '#appNav [data-app="chat"]', title: "Chat", words: "Message your friends and groups, send photos and voice messages, call each other, and start polls. A red number means new messages." },
     { target: '#appNav [data-app="games"]', title: "Games", words: "Drawing games to play on your own, or with friends: Draw & Guess, Draw Battle, Pass the Picture, Stick Brawl and more." },
+    { target: '#appNav [data-app="dashboard"]', title: "Dashboard", words: "Today's challenge, your streak and badges, your friends' stories and posts, contests, comics, drawing requests and Your month." },
     { target: "#appNav .navMe", title: "Me", words: "Your account: your picture, notifications, settings, badges, Share Sunrise and Log out." },
     { media: "(min-width: 600px)", target: "#appNav .navHelp", title: "Help is always here", words: "This tutorial, any chapter of it, and answers to \"How do I…?\"." },
     { media: "(max-width: 599px)", target: "#homePage .helpButton", title: "Help is always here", words: "This tutorial, any chapter of it, and answers to \"How do I…?\"." },
@@ -54,9 +55,7 @@ const tours = {
     { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and the ⋯ on a card renames, copies, posts or deletes it." },
     { target: "#pickDrawingsButton", title: "Select, Save all, Make a book", words: "Select picks several drawings to delete at once. Save all downloads them as pictures. Make a book turns some of them into a PDF book to print." },
     { target: "#binButton", title: "Recently deleted", words: "Deleted drawings wait here for 7 days, in case you change your mind." },
-    { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew: draw on 3 days in a week to earn a streak freeze, which saves your streak if you miss a day), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
-    { title: "Stories", words: "The circles at the top of Home: your friends' stories (drawings they posted for 24 hours). Tap one to watch, and reply or react. The + on yours adds a drawing to your story." },
-    { target: "#feedSection", title: "From your friends", words: "Drawings your friends posted. Give them a heart, comment, or Remix one (draw on your own copy). Post your own with Post a drawing." },
+    { target: '#appNav [data-app="dashboard"]', title: "The Dashboard", words: "Challenges, your streak, badges, stories and your friends' posts are on the Dashboard, under Games in the menu. The chapter \"The Dashboard and friends\" shows them." },
   ],
   drawing: [
     { title: "How to draw", words: "Let's try the main things, one at a time, on this new drawing. You can't break anything: Undo fixes every mistake." },
@@ -99,7 +98,9 @@ const tours = {
     { target: "#searchTab", title: "Search", words: "Find any message in your chats. (Messages are kept for 7 days.)" },
   ],
   together: [
-    { title: "With your friends", words: "Sunrise is more fun together. Here's everything you can do with friends." },
+    { title: "The Dashboard and friends", words: "The Dashboard is where your challenges, streak and friends are. Sunrise is more fun together: here's everything you can do with friends." },
+    { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew: draw on 3 days in a week to earn a streak freeze, which saves your streak if you miss a day), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
+    { title: "Stories", words: "The circles at the top of the Dashboard: your friends' stories (drawings they posted for 24 hours). Tap one to watch, and reply or react. The + on yours adds a drawing to your story." },
     { target: "#feedSection", title: "Post and remix", words: "Post a drawing for your friends (it stays 30 days). On a friend's post: a heart, a comment, or Remix to draw on your own copy of it." },
     { target: "#funBar", title: "Contests, comics and requests", words: "Contests: pick a theme and some friends, everyone draws it, then votes. Comics: each of you draws the next panel, in turn. Drawing requests: ask a friend \"Draw me a dragon!\" and they send it back." },
     { title: "Draw together, live", words: "In a drawing, Share it with friends and you all draw on it at the same time. Or Watch me: friends watch you draw, live, and send emoji." },
@@ -128,13 +129,13 @@ const tours = {
 // The chapters, in order (Help lists them; the whole tutorial plays them
 // one after another)
 const lessons = [
-  { tour: "welcome", icon: "map", name: "Welcome to Sunrise", about: "The menu: Home, Chat, Games, Me and Help.", screen: "home" },
+  { tour: "welcome", icon: "map", name: "Welcome to Sunrise", about: "The menu: Home, Chat, Games, Dashboard, Me and Help.", screen: "home" },
   { tour: "account", icon: "user", name: "Your account", about: "Your picture, profile, privacy, notifications and settings.", screen: "home" },
-  { tour: "home", icon: "house", name: "Your Home page", about: "Templates, drawing lessons, colouring pages, your drawings, challenges.", screen: "home" },
+  { tour: "home", icon: "house", name: "Your Home page", about: "Templates, drawing lessons, colouring pages and your drawings.", screen: "home" },
   { tour: "drawing", icon: "pencil", name: "How to draw", about: "Try the brush, colours, sizes, Undo, the eraser, the paint bucket and Select.", screen: "editor" },
   { tour: "moredrawing", icon: "layers", name: "More drawing", about: "Photos, stickers, text, layers, brushes, Kaleidoscope, animation, sharing.", screen: "editor" },
   { tour: "chat", icon: "messages-square", name: "Friends and chat", about: "Friends, groups, messages, polls, pins and calls.", screen: "chat" },
-  { tour: "together", icon: "users", name: "With your friends", about: "Posts and remixes, contests, comics, requests, drawing together.", screen: "home" },
+  { tour: "together", icon: "users", name: "The Dashboard and friends", about: "Challenges, streaks, stories, posts and remixes, contests, comics, requests, drawing together.", screen: "dashboard" },
   { tour: "games", icon: "gamepad-2", name: "Games", about: "Every game, Draw Battle teams, and playing with friends.", screen: "games" },
   { tour: "safety", icon: "shield-alert", name: "Staying safe", about: "Reporting, blocking, rude words, privacy and breaks.", screen: "home" },
 ];
@@ -151,8 +152,8 @@ const helpAnswers = [
   ["Link a parent's account (Family view)", "On the child's account: Me → Account → Family view → Make a code. The grown-up types it on their own account (same place). Only the grown-up can unlink."],
   ["Learn to draw something", "Home → Learn to draw: pick a lesson. Each step shows faint red lines to draw over; press Next step when you've drawn it."],
   ["Pin a message, or start a poll", "Hold a message → Pin: it shows at the top of the chat. In a group chat, ⋮ → Start a poll: a question with 2 to 4 choices."],
-  ["Ask a friend to draw something", "Home → Drawing requests → pick a friend, say what to draw, and Ask. When they send it back, Keep it adds it to your drawings."],
-  ["Make a comic with friends", "Home → Comics with friends → Start a comic: a title, how many panels, and your friends. You draw the first panel, then each friend draws the next."],
+  ["Ask a friend to draw something", "Dashboard → Drawing requests → pick a friend, say what to draw, and Ask. When they send it back, Keep it adds it to your drawings."],
+  ["Make a comic with friends", "Dashboard → Comics with friends → Start a comic: a title, how many panels, and your friends. You draw the first panel, then each friend draws the next."],
   ["Print my drawings as a book", "Home → Make a book (next to Save all): pick the drawings and give it a name. You get a PDF with a cover and one drawing on each page."],
   ["Unlock the Gold and Galaxy brushes", "They're rewards: earn 5 badges for Gold, and draw 7 days in a row for Galaxy. The Badges window shows every reward and how to get it."],
   ["Move, resize or delete something I added", "Pick the Cursor tool and tap it. Drag to move, drag a round corner to resize, the top handle turns it. Delete: the Delete button, or drag it right off the page."],
@@ -614,8 +615,16 @@ async function startLesson(lesson) {
     setTimeout(() => currentScreen === "editor" && startTour(lesson.tour), 600);
     return;
   }
+  if (lesson.screen === "home" && currentScreen === "home" && homeView === "dashboard") await openApp("draw"); // (Home itself, not the Dashboard)
   if (currentScreen === lesson.screen) {
     setTimeout(() => startTour(lesson.tour), 300);
+    return;
+  }
+  // (the Dashboard is part of the Home page: the "home" screen)
+  if (lesson.screen === "dashboard") {
+    if (currentScreen === "editor") await goHome();
+    await openApp("dashboard");
+    setTimeout(() => startTour(lesson.tour), 400);
     return;
   }
   tourAfterOpen = { screen: lesson.screen, tour: lesson.tour };

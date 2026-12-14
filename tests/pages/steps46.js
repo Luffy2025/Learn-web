@@ -39,11 +39,11 @@ const button = (w, words) => [...w.document.querySelectorAll("#contestDialog but
     const pic = (colour) => { const c = A.document.createElement("canvas"); c.width = 60; c.height = 40; const g = c.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 60, 40); g.fillStyle = colour; g.fillRect(5, 5, 50, 30); return c.toDataURL("image/png"); };
     S.drawings["00000000-0000-4000-8000-00000000c0a1"] = { id: "00000000-0000-4000-8000-00000000c0a1", owner: samId, title: "Sam dragon", thumbnail: pic("#1c7ed6"), state: { layers: [], items: "[]", order: [] }, pictures: {}, updated_at: new Date().toISOString() };
     S.drawings["00000000-0000-4000-8000-00000000c0a2"] = { id: "00000000-0000-4000-8000-00000000c0a2", owner: alexId, title: "Alex dragon", thumbnail: pic("#e03131"), state: { layers: [], items: "[]", order: [] }, pictures: {}, updated_at: new Date().toISOString() };
-    for (const w of [A, B]) { await w.eval("checkBadges")(false); await w.eval("showHome")(); }
+    for (const w of [A, B]) { await w.eval("checkBadges")(false); await w.eval("openApp")("dashboard"); }
     await wait(500);
 
     // ----- Contests with friends -----
-    check(shows(A, "contestButton") && /CONTESTS WITH FRIENDS/.test(text(A, "contestButton")) && /Start a contest/.test(text(A, "contestButton")), "Home: Contests with friends (Start a contest)");
+    check(shows(A, "contestButton") && /CONTESTS WITH FRIENDS/.test(text(A, "contestButton")) && /Start a contest/.test(text(A, "contestButton")), "Dashboard: Contests with friends (Start a contest)");
     $(A, "contestButton").click();
     check(await until(() => $(A, "contestDialog").open && $(A, "contestStart")), "it opens the Contests window");
     check(/No contests yet/.test(text(A, "contestBody")), "none yet");
@@ -112,8 +112,8 @@ const button = (w, words) => [...w.document.querySelectorAll("#contestDialog but
 
     // ----- Your month -----
     S.month = { drawings: 3, games: 5, wins: 2, posts: 1, hearts: 4 };
-    await A.eval("showHome")(); await wait(300);
-    check(shows(A, "recapButton") && /YOUR MONTH/.test(text(A, "recapButton")), "Home: Your month");
+    await A.eval("openApp")("dashboard"); await wait(300);
+    check(shows(A, "recapButton") && /YOUR MONTH/.test(text(A, "recapButton")), "Dashboard: Your month");
     await A.eval("openRecap")("this");
     check(await until(() => $(A, "recapImage").src.startsWith("data:image/png")), "Your month: a picture");
     const list = text(A, "recapList");

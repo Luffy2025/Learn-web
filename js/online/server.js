@@ -28,12 +28,12 @@ function callLinkFrom(search) {
   return id && /^[A-Za-z0-9-]{8,40}$/.test(id) ? { id, answer: here.get("answer") === "1" } : null;
 }
 let callFromAlert = callLinkFrom(location.search); // (calls.js answers it after you log in)
-let appMode = ["draw", "chat", "games"].includes(new URLSearchParams(location.search).get("app"))
+let appMode = ["draw", "dashboard", "chat", "games"].includes(new URLSearchParams(location.search).get("app"))
   ? new URLSearchParams(location.search).get("app")
   : "apps";
 function setAppMode(mode) {
   appMode = mode;
-  document.title = { apps: "Sunrise", draw: "Sunrise Draw", chat: "Sunrise Chat", games: "Sunrise Games" }[mode];
+  document.title = { apps: "Sunrise", draw: "Sunrise Draw", dashboard: "Sunrise Dashboard", chat: "Sunrise Chat", games: "Sunrise Games" }[mode];
   // (keep the part after # : links in emails, like "choose a new password", use it)
   history.replaceState(null, "", pageAddress() + (mode === "apps" ? "" : "?app=" + mode) + location.hash);
 }

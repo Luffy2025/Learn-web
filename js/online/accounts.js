@@ -211,7 +211,8 @@ async function afterLogIn() {
   refreshNotices(); // calls and invites of the last 3 days (notices.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
   if (appMode === "chat") showChatApp();
-  else if (appMode === "draw") await showHome();
+  else if (appMode === "draw") await showHome("home");
+  else if (appMode === "dashboard") await showHome("dashboard");
   else if (appMode === "games") showGamesApp();
   else showApps();
   if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
@@ -221,7 +222,7 @@ async function afterLogIn() {
   callFromAlert = null;
 }
 
-// The apps page isn't used any more: the menu (Home, Chat, Games, Me) is
+// The apps page isn't used any more: the menu (Home, Chat, Games, Dashboard, Me) is
 // on every page. Anything that still asks for it gets the Home page
 function showApps() {
   if (currentUser === null) return;
@@ -232,7 +233,7 @@ function showApps() {
 // Chat app and the Games app, with the one you're on lit up.
 // showScreen calls this every time the screen changes
 function showNavFor(screen) {
-  const app = { home: "draw", chat: "chat", games: "games" }[screen];
+  const app = { home: homeView === "dashboard" ? "dashboard" : "draw", chat: "chat", games: "games" }[screen]; // (the Home page or the Dashboard: screens.js)
   document.body.classList.toggle("navOn", Boolean(app) && currentUser !== null);
   // The drawing stays underneath the other pages. Its tool dock and menus
   // (css/editor.css) only show while it's the page you're on
@@ -257,7 +258,8 @@ async function openApp(mode) {
   setAppMode(mode);
   if (mode === "chat") showChatApp();
   else if (mode === "games") showGamesApp();
-  else await showHome();
+  else if (mode === "dashboard") await showHome("dashboard");
+  else await showHome("home");
 }
 
 // The Chat app's screen

@@ -14,7 +14,7 @@ function showScreen(name) {
     name === "chat" ? "flex" : "none";
   document.getElementById("gamesApp").style.display =
     name === "games" ? "flex" : "none";
-  showNavFor(name); // the menu: Home, Chat, Games, Me (accounts.js)
+  showNavFor(name); // the menu: Home, Chat, Games, Dashboard, Me (accounts.js)
   if (name !== "games") {
     leaveGame(); // (games stop when you go somewhere else)
     endGameFull(); // (and full screen ends: games.js)
@@ -40,8 +40,21 @@ function showScreen(name) {
 }
 
 // ===== Home page =====
-async function showHome() {
-  setAppMode("draw");
+// Two pages in one: Home (templates, lessons, colouring pages, your
+// drawings) and the Dashboard (stories, today's challenge, your streak,
+// badges, contests, comics, requests, Your month, the friends' feed).
+// showHome("dashboard") or showHome("home") picks one; showHome() alone
+// stays on the one you were on (coming back from a drawing, say)
+let homeView = "home";
+async function showHome(view) {
+  if ((view === "home" || view === "dashboard") && view !== homeView) {
+    homeView = view;
+    document.getElementById("homeMain").scrollTop = 0; // (the other page: from its top)
+  }
+  setAppMode(homeView === "dashboard" ? "dashboard" : "draw");
+  document.getElementById("homeContent").hidden = homeView === "dashboard";
+  document.getElementById("dashboardPage").hidden = homeView !== "dashboard";
+  document.getElementById("dashboardHi").textContent = "Hi, " + currentUser.displayName + "!";
   document.getElementById("homeUserName").textContent =
     currentUser.displayName;
   showMyAvatar();

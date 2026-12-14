@@ -16,8 +16,8 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     $("tutorialLater").click(); await wait(80);
     check(!bubble() && tourSeen("offer"), "Later: no tour, and it counts as offered");
     startTour("welcome"); await wait(80);
-    check(/Welcome/.test(bubbleTitle()) && /^1 of 6/.test(bubble().querySelector("small").textContent) && bubble().querySelector(".tourProgress"), "a chapter on its own: step 1 of 6, with a progress bar");
-    for (let i = 0; i < 5; i++) { nextBtn().click(); await wait(80); }
+    check(/Welcome/.test(bubbleTitle()) && /^1 of 7/.test(bubble().querySelector("small").textContent) && bubble().querySelector(".tourProgress"), "a chapter on its own: step 1 of 7, with a progress bar");
+    for (let i = 0; i < 6; i++) { nextBtn().click(); await wait(80); }
     check(/Help is always here/.test(bubbleTitle()) && document.getElementById("tourSpot").getBoundingClientRect().width > 10, "a step points at Help (in the menu)");
     check(/Got it/.test(nextBtn().textContent), "the last step (on its own): Got it");
     nextBtn().click(); await wait(80);
@@ -32,7 +32,7 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     check(/Chapter 6 of 9: Friends and chat/.test(bubble().textContent), "…Chapter 6 of 9: Friends and chat");
     let guard = 0;
     while (bubble() && /Chapter 6/.test(bubble().textContent) && guard++ < 20) { nextBtn().click(); await wait(120); }
-    check(await until(() => currentScreen === "home" && bubble() && /Chapter 7 of 9/.test(bubble().textContent), 5000), "at the end of it: back to Home for chapter 7, With your friends");
+    check(await until(() => currentScreen === "home" && homeView === "dashboard" && bubble() && /Chapter 7 of 9/.test(bubble().textContent), 5000), "at the end of it: the Dashboard for chapter 7, The Dashboard and friends");
     endTour(true, true);
     // ----- How to draw: draw a line, pick a colour -----
     startLesson(lessons.find((l) => l.tour === "drawing"));

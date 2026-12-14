@@ -37,13 +37,22 @@ const bubbleWith = (w, words) => [...w.document.querySelectorAll("#messageList .
     const pic = (() => { const c = A.document.createElement("canvas"); c.width = 60; c.height = 40; const g = c.getContext("2d"); g.fillStyle = "#e64980"; g.fillRect(0, 0, 60, 40); return c.toDataURL("image/png"); })();
     S.drawings["00000000-0000-4000-8000-00000000c5a1"] = { id: "00000000-0000-4000-8000-00000000c5a1", owner: samId, title: "Story time", thumbnail: pic, state: { layers: [], items: "[]", order: [] }, pictures: {}, updated_at: new Date().toISOString() };
 
-    // ----- Stories -----
-    await A.eval("showHome")(); await wait(500);
-    check($(A, "storyRow") && A.document.querySelector('#storyRow .storyCircle[data-author="' + samId + '"]') && /Add a story/.test(text(A, "storyRow")), "Home: the stories row (Add a story)");
+    // ----- The Dashboard (the top of Home moved there) -----
+    const seen = (w, id) => $(w, id) && $(w, id).offsetParent !== null;
+    await A.eval("openApp")("draw"); await wait(400);
+    check(seen(A, "templateList") && !seen(A, "funBar") && !seen(A, "feedSection") && !seen(A, "dashboardPage"), "Home: templates and drawings, no challenges or feed");
+    const dashButton = A.document.querySelector('#appNav [data-app="dashboard"]');
+    check(dashButton && /Dashboard/.test(dashButton.textContent), "the menu: Dashboard");
+    dashButton.click(); await wait(500);
+    check(seen(A, "dashboardPage") && !seen(A, "homeContent") && seen(A, "funBar") && /challengeCard/.test($(A, "funBar").innerHTML), "Dashboard: today's challenge, streak and badges");
+    check(/Hi, Sam!/.test(text(A, "dashboardHi")) && dashButton.classList.contains("on") && !A.document.querySelector('#appNav [data-app="draw"]').classList.contains("on"), "…it says hi, and it's lit up in the menu");
+    check(/[?&]app=dashboard/.test(A.location.search) && A.document.title === "Sunrise Dashboard", "…its own address (so it opens there again)");
+    // ----- Stories (on the Dashboard) -----
+    check($(A, "storyRow") && $(A, "storyRow").parentElement === $(A, "dashboardPage") && seen(A, "storyRow") && A.document.querySelector('#storyRow .storyCircle[data-author="' + samId + '"]') && /Add a story/.test(text(A, "storyRow")), "Dashboard: the stories row (Add a story)");
     A.document.querySelector('#storyRow .storyCircle[data-author="' + samId + '"]').click(); await wait(200);
     [...A.document.querySelectorAll("#storyPickList .profileArtChoice")].find((c) => /Story time/.test(c.textContent)).click();
     check(await until(() => (S.stories || []).length === 1 && S.stories[0].author === samId), "pick a drawing: it's your story");
-    await B.eval("showHome")(); await wait(400);
+    await B.eval("openApp")("dashboard"); await wait(400);
     const circle = () => B.document.querySelector('#storyRow .storyCircle[data-author="' + samId + '"]');
     check(circle() && circle().classList.contains("unseen") && /Sam/.test(circle().textContent), "Alex sees Sam's story (a coloured ring: not seen yet)");
     circle().click();
@@ -183,7 +192,10 @@ const bubbleWith = (w, words) => [...w.document.querySelectorAll("#messageList .
 
     // ----- Speed paint -----
     check($(A, "speedPaintButton") && /Share speed paint/.test(text(A, "speedPaintButton")), "the time-lapse: Share speed paint");
-    await A.eval("goHome")();
+    await A.eval("goHome")(); await wait(300);
+    check(seen(A, "dashboardPage") && A.document.querySelector('#appNav [data-app="dashboard"]').classList.contains("on"), "out of the drawing: back to the Dashboard, where you were");
+    await A.eval("openApp")("draw"); await wait(200);
+    check(seen(A, "homeContent") && !seen(A, "dashboardPage") && A.document.querySelector('#appNav [data-app="draw"]').classList.contains("on"), "Home: back to Home");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

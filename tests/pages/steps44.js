@@ -30,9 +30,9 @@ async function signup(w, name, pw) {
     const pic = (() => { const c = A.document.createElement("canvas"); c.width = 60; c.height = 40; const g = c.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 60, 40); g.fillStyle = "#e64980"; g.fillRect(10, 10, 30, 20); return c.toDataURL("image/png"); })();
     const cat = "00000000-0000-4000-8000-0000000fee01";
     S.drawings[cat] = { id: cat, owner: samId, title: "My cat", thumbnail: pic, state: { layers: [], items: "[]", order: [] }, pictures: {}, updated_at: new Date().toISOString() };
-    await A.eval("showHome")(); await wait(500);
-    // ----- The feed -----
-    check(shows(A, "feedSection") && /From your friends/.test(text(A, "feedSection")) && /Nothing here yet/.test(text(A, "feedList")), "Home: From your friends (empty at first)");
+    await A.eval("openApp")("dashboard"); await wait(500);
+    // ----- The feed (on the Dashboard) -----
+    check(shows(A, "feedSection") && /From your friends/.test(text(A, "feedSection")) && /Nothing here yet/.test(text(A, "feedList")), "Dashboard: From your friends (empty at first)");
     $(A, "feedPostButton").click(); await wait(200);
     const choice = A.document.querySelector("#feedPickList .profileArtChoice");
     check($(A, "feedPickDialog").open && choice && /My cat/.test(choice.textContent), "Post a drawing: pick one of yours");
@@ -41,9 +41,9 @@ async function signup(w, name, pw) {
     check(S.posts[0].author === samId && S.posts[0].title === "My cat" && S.posts[0].picture.startsWith("data:image/"), "…as a small picture, with its name");
     await wait(300);
     check(!$(A, "feedPickDialog").open && /Posted!/.test(text(A, "homeMessage")) && A.document.querySelectorAll("#feedList .feedCard").length === 1 && /You/.test(text(A, "feedList")), "it shows in your feed too");
-    await B.eval("refreshFeed")(); await wait(200);
+    await B.eval("openApp")("dashboard"); await B.eval("refreshFeed")(); await wait(200);
     const card = B.document.querySelector("#feedList .feedCard");
-    check(shows(B, "feedSection") && card && /Sam/.test(card.textContent), "a friend sees it on their Home page");
+    check(shows(B, "feedSection") && card && /Sam/.test(card.textContent), "a friend sees it on their Dashboard");
     card.click(); await wait(300);
     check($(B, "feedPostDialog").open && text(B, "feedPostTitle") === "My cat" && /By Sam/.test(text(B, "feedPostBy")) && /No comments yet/.test(text(B, "feedComments")), "tap it: big, with who drew it");
     check(Math.round($(B, "feedPostDialog").getBoundingClientRect().width) === 620, "(a medium window)");

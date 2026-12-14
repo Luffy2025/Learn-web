@@ -32,7 +32,7 @@ askText = realAsk.askText; // (the real panel: Finish the Drawing asks for a nam
     const card = $("tutorialOffer").getBoundingClientRect();
     check(card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight, "(the card is on the screen)");
     $("tutorialStart").click();
-    check(await waitFor(() => $("tourBubble"), 2000) === undefined && $("tourBubble") && /Welcome to Sunrise/.test($("tourBubble").textContent) && /Chapter 1 of 9: Welcome to Sunrise · 1 of 6/.test($("tourBubble").textContent), "Start: chapter 1 of 9, step 1 of 6");
+    check(await waitFor(() => $("tourBubble"), 2000) === undefined && $("tourBubble") && /Welcome to Sunrise/.test($("tourBubble").textContent) && /Chapter 1 of 9: Welcome to Sunrise · 1 of 7/.test($("tourBubble").textContent), "Start: chapter 1 of 9, step 1 of 7");
     check(!$("tutorialOffer"), "(the card goes)");
     $("tourBubble").querySelector(".tourNext").click(); await wait(400);
     const spot = $("tourSpot").getBoundingClientRect(), navHome = document.querySelector('#appNav [data-app="draw"]').getBoundingClientRect();
@@ -40,9 +40,9 @@ askText = realAsk.askText; // (the real panel: Finish the Drawing asks for a nam
     const b = $("tourBubble").getBoundingClientRect();
     check(b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, "the bubble is on the screen");
     $("tourBubble").querySelector(".tourButtons button:nth-child(2)").click(); await wait(50);
-    check(/1 of 6/.test($("tourBubble").textContent), "Back");
+    check(/1 of 7/.test($("tourBubble").textContent), "Back");
     const lastButton = () => [...$("tourBubble").querySelectorAll("button")].pop();
-    for (let i = 0; i < 5; i++) { lastButton().click(); await wait(30); }
+    for (let i = 0; i < 6; i++) { lastButton().click(); await wait(30); }
     check(/Next chapter/.test(lastButton().textContent) && /Help is always here/.test($("tourBubble").textContent), "the end of chapter 1: Next chapter");
     lastButton().click();
     check(await waitFor(() => $("tourBubble") && /Chapter 2 of 9: Your account/.test($("tourBubble").textContent), 2000) === undefined && /Chapter 2 of 9: Your account/.test($("tourBubble").textContent), "…which goes straight on to chapter 2: Your account");

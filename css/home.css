@@ -1572,6 +1572,11 @@ html[data-theme="dark"] .streakFreeze {
 #storyRow[hidden] {
   display: none;
 }
+/* (dark mode gives every button a box: not these) */
+html[data-theme="dark"] #storyRow .storyCircle,
+html[data-theme="dark"] #storyRow .storyCircle:hover {
+  background: none;
+}
 .storyCircle {
   display: flex;
   flex: none;
@@ -1766,4 +1771,11 @@ html.calmMotion .storyBars .now i {
 .storyReply .roundButton {
   width: 44px;
   height: 44px;
+}
+
+/* ===== The Dashboard (hello.html #dashboardPage, part of the Home page) =====
+   The same width and gaps as Home's own page (#homeContent) */
+.dashboardPage {
+  max-width: 1100px;
+  margin: auto;
 }

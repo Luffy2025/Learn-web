@@ -1,4 +1,4 @@
-/* The menu: Home, Chat, Games and Me (hello.html #appNav).
+/* The menu: Home, Chat, Games, Dashboard and Me (hello.html #appNav).
    It shows on the Home page, the Chat app and the Games app (body gets
    the class navOn: showNavFor in accounts.js). A drawing, the log-in page
    and the loading screen get the whole screen, so no menu there.
@@ -230,7 +230,7 @@ body.navOn .headerHi {
   }
 }
 
-/* ===== Phones: a bar along the bottom: Home, Chat, Games, Me ===== */
+/* ===== Phones: a bar along the bottom: Home, Chat, Games, Dashboard, Me ===== */
 @media (max-width: 599px) {
   #appNav {
     left: 0;
@@ -358,10 +358,15 @@ html[data-theme="dark"] #appNav .navItem.on {
     display: none;
   }
   #appNav .navItem {
-    min-height: 48px;
-    padding: 3px 2px;
+    min-height: 44px;
+    padding: 2px;
   }
   #appNav .navExtra {
     min-height: 44px;
+  }
+  /* (with Dashboard in the menu it's too tall for a sideways phone: light
+     and dark is still in Me → Settings) */
+  #appNav .themeButton {
+    display: none;
   }
 }

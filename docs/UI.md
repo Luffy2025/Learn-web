@@ -23,7 +23,7 @@ The short version:
 
 | | Width | The menu | The drawing editor | Windows |
 |---|---|---|---|---|
-| **Phones** | under 600px | a bar at the bottom: Home, Chat, Games, Me | one-row top bar (⋯ More), tool dock at the bottom, the options in a sheet, Layers slide in from the left, chat as a sheet | sheets from the bottom (pull down to close) |
+| **Phones** | under 600px | a bar at the bottom: Home, Chat, Games, Dashboard, Me | one-row top bar (⋯ More), tool dock at the bottom, the options in a sheet, Layers slide in from the left, chat as a sheet | sheets from the bottom (pull down to close) |
 | **Tablets** | 600 to 1023px | a strip of icons on the left | one-row top bar (Insert, Tools, ⋯ More), the options bar, tools down the left, Layers slide in from the right, chat as a sheet | in the middle, never bigger than the screen |
 | **Computers** | 1024px and up | a side menu with words | the top bar with every button, the options bar, tools down the left, a panel on the right with Layers and Chat tabs | in the middle: 440, 620 or 900px wide |
 
@@ -90,7 +90,9 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
 - Words a child might need help reading (steps, instructions) can have a speaker: `readAloudButton(() => words)` (`js/readaloud.js`).
 - Pictures come from `avatarElement(id, size)` (`chat.js`), which adds their picture frame. A name that stands for a person gets their name colour with `styleName(element, id)` (`js/online/looks.js`).
-- The Home page, top to bottom: the hero, today's challenge (with streaks with friends) and the cards beside it (your streak, badges, the weekly challenge, contests with friends, comics with friends, drawing requests, Your month; and a note above them at Christmas, Halloween…), **From your friends** (the feed, a row that scrolls sideways), Start something new, **Learn to draw**, **Colouring pages**, My drawings (with Select and Recently deleted).
+- The Home page, top to bottom: the hero, Start something new, **Learn to draw**, **Colouring pages**, My drawings (with Select and Recently deleted).
+- The **Dashboard** (the menu's Dashboard; part of the Home page, `#dashboardPage`, so only one of `#homeContent` and `#dashboardPage` shows), top to bottom: its hero ("Hi, name!"), the stories row, a note at Christmas, Halloween…, today's challenge (with streaks with friends) and the cards beside it (your streak, badges, the weekly challenge, contests with friends, comics with friends, drawing requests, Your month), **From your friends** (the feed, a row that scrolls sideways).
+- Sideways phones (`max-height: 560px`): the side menu has no light/dark button (it's in Me → Settings), so Me still fits.
 - Everything you change about your own profile (picture, display name, status, About you, colour, Best art, who can see it and add you, showing when you're online) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
 - A ⋮ menu (`dotsButton` / `showMenu`, chat.js) works inside a window too: it goes inside the window, in front of it. Anything else that pops up from inside a window has to do the same, or it can't be tapped (everything outside an open window is switched off).
 
