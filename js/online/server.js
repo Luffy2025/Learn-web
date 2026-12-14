@@ -563,6 +563,10 @@ const Server = {
     return rows[0] || null;
   },
   // ----- Update 23: banners, levels, close friends, stickers, Family view -----
+  // Your friends' banners: [{ id, banner }] (update 24)
+  async friendBanners() {
+    return answer(await this.client.rpc("friend_banners")) || [];
+  },
   async setBanner(picture) {
     answer(await this.client.from("profiles").update({ banner: picture }).eq("id", currentUser.id));
   },

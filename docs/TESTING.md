@@ -98,7 +98,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `two34` (two windows) | Draw & Guess rounds, Stick Brawl with 2 players, message notes, shared drawings, calls from a notification (also tapped just as Sunrise opens) |
 | `two27` (two windows) | Reporting, and the weekly challenge |
 | `two47` (two windows) | Draw Battle (the same word for both, drawing, voting, not your own, the winner, Rematch, Teams and stars, invites, leaving) |
-| `two49` (two windows) | Family view (the child's code, linking, the grown-up's view: time and friends, setting breaks and quiet hours, "Set by your family", only the grown-up unlinks), close friends (the menu, a close-friends post), levels (Level up!, the frames they unlock), banners |
+| `two49` (two windows) | Family view (the child's code, linking, the grown-up's view: time and friends, setting breaks and quiet hours, "Set by your family", only the grown-up unlinks), close friends (the menu, a close-friends post), levels (Level up!, the frames they unlock), banners (like Discord's: across the top, the picture over its edge; behind a friend's chat, Friends row and chat top) |
 | `two50` (two windows) | Doodle messages, stickers (make one from a drawing, send it, save one from a chat, put it in a drawing, delete it), Read aloud on a message, Spot the Difference (the artist, the changes found, tapping them, the winner, the next artist) |
 | `two48` (two windows) | People you might know, drawing requests (ask, draw it, send, keep it), comics with friends (start, take turns, the panel before yours, finished, delete) |
 

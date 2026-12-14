@@ -662,6 +662,7 @@ async function refreshFriends() {
   showNotices(); // (friend requests are in Notifications: notices.js)
   if (typeof profileFriendsChanged === "function") profileFriendsChanged(); // (an open profile: profile.js)
   loadSuggestions(); // People you might know (suggest.js)
+  loadFriendBanners(); // friends' banners behind their chats (profilemore.js)
 }
 // Friends' status lines: id → "Drawing dragons"
 const friendStatus = {};
@@ -718,6 +719,7 @@ function sectionTitle(text) {
 function personLine(id, displayName, username) {
   const row = document.createElement("div");
   row.className = "personRow";
+  rowBanner(row, id); // (their banner behind the row: profilemore.js)
   row.appendChild(profileLink(avatarWithDot(id, 34), id)); // (tap: their profile, profile.js)
   const name = document.createElement("span");
   name.textContent = nameOf(id, displayName);
@@ -987,6 +989,7 @@ function renderChatList() {
     const row = document.createElement("div");
     row.className = "chatRow";
     if (chat.id === openChatId) row.classList.add("open");
+    if (!chat.is_group) { const them = otherPerson(chat); if (them) rowBanner(row, them.id); } // (their banner behind it: profilemore.js)
     row.appendChild(chatAvatar(chat, 40));
     const words = document.createElement("div");
     words.className = "chatRowWords";
@@ -1056,6 +1059,7 @@ function renderChatHeader() {
     return c.id === openChatId;
   });
   const other = chat && !chat.is_group ? otherPerson(chat) : null;
+  rowBanner(header, other ? other.id : null); // (their banner behind the top: profilemore.js)
   // (on phones, the Chat app shows the list or the open chat, not both)
   document.getElementById("chatPanel").classList.toggle("chatIsOpen", !!chat);
   const isBlocked =

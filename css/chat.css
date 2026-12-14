@@ -2399,3 +2399,31 @@ html.calmMotion .framed[data-frame] {
   --profile-ring: #1b1e31;
   --profile-ring-dark: #1b1e31;
 }
+
+/* ===== A friend's banner behind their chat (profilemore.js rowBanner) =====
+   Faded on the left, where the picture and words are, so they stay easy
+   to read; more of the banner shows on the right */
+/* (also when it's the open chat, or you point at it: those set a plain
+   colour, so the banner goes back on top of it) */
+.rowBanner,
+.chatRow.rowBanner:hover,
+.chatRow.rowBanner.open,
+.personRow.rowBanner:hover,
+html[data-theme="dark"] .chatRow.rowBanner:hover,
+html[data-theme="dark"] .chatRow.rowBanner.open,
+html[data-theme="dark"] .personRow.rowBanner:hover {
+  background-image: linear-gradient(90deg, var(--row-fade, rgba(255, 255, 255, 0.94)) 0%, var(--row-fade, rgba(255, 255, 255, 0.94)) 40%, var(--row-fade-end, rgba(255, 255, 255, 0.55)) 100%), var(--row-banner);
+  background-position: center;
+  background-size: cover;
+}
+html[data-theme="dark"] .rowBanner {
+  --row-fade: rgba(29, 28, 42, 0.92);
+  --row-fade-end: rgba(29, 28, 42, 0.5);
+}
+.chatRow.rowBanner.open {
+  box-shadow: inset 0 0 0 2px var(--sr-coral);
+}
+.personRow.rowBanner {
+  padding: 6px 8px;
+  border-radius: 12px;
+}

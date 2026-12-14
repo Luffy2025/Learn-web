@@ -119,6 +119,17 @@ async function signup(w, name, pw) {
     { const img = new B.Image(); img.src = S.users.find((u) => u.id === samId).banner; await img.decode(); check(Math.abs(img.width / img.height - 3) < 0.05, "the banner is made 3 times as wide as it is tall (" + img.width + "×" + img.height + ")"); }
     check(/Lv 5/.test(text(B, "profileLevel")), "…and Sam's level");
     ev(B, "closeProfile()");
+    // …and faintly behind Sam's chat, Friends row and the top of the chat (update 24)
+    const chatId = await B.eval("Server.startDirectChat")(samId);
+    await B.eval("refreshChats")(); await B.eval("openApp")("chat");
+    await B.eval("loadFriendBanners")(true); await wait(200);
+    const chatRow = [...B.document.querySelectorAll("#chatList .chatRow")].find((r) => /Sam/.test(r.textContent));
+    check(chatRow && chatRow.classList.contains("rowBanner") && /url\("data:image/.test(chatRow.style.getPropertyValue("--row-banner")) && /linear-gradient.*url/.test(B.getComputedStyle(chatRow).backgroundImage), "Sam's banner shows faintly behind Sam's chat in the list");
+    await B.eval("openChat")(chatId); await wait(300);
+    check($(B, "chatHeader").classList.contains("rowBanner"), "…and behind the top of the chat");
+    const friendRow = B.eval("personLine")(samId, "Sam", "sam");
+    check(friendRow.classList.contains("rowBanner"), "…and behind Sam's row in Friends");
+    check(![...B.document.querySelectorAll("#chatList .chatRow")].some((r) => !/Sam/.test(r.textContent) && r.classList.contains("rowBanner")), "(not behind chats with people who have no banner)");
     // No banner: their profile colour fills it
     await B.eval("openProfile")(alexId); await wait(400);
     check($(B, "profileBanner").style.backgroundImage === "" && /gradient|rgb/.test(B.getComputedStyle($(B, "profileBanner")).backgroundImage + B.getComputedStyle($(B, "profileBanner")).backgroundColor), "no banner: the colour fills it");

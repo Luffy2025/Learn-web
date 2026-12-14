@@ -4106,3 +4106,18 @@ begin
 end $$;
 revoke execute on function add_usage(date, integer) from public, anon;
 grant execute on function add_usage(date, integer) to authenticated;
+
+-- =====================================================================
+-- Your friends' banners behind their chats
+-- (The same as supabase/updates/update-24-friend-banners.sql)
+-- =====================================================================
+
+create or replace function friend_banners() returns table (id uuid, banner text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.banner from profiles p
+  where p.banner is not null
+    and p.id in (select friend_ids(auth.uid()))
+    and not is_blocked_between(auth.uid(), p.id);
+$$;
+revoke execute on function friend_banners() from public, anon;
+grant execute on function friend_banners() to authenticated;

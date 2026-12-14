@@ -308,6 +308,7 @@ Object.assign(Server, {
   },
   // Update 23: banners, levels, close friends, stickers, Family view
   async setBanner(picture) { needAuth(); ME.banner = picture; },
+  async friendBanners() { needAuth(); return clone(S.users.filter((u) => u.banner && u.id !== ME.id && friendsWith(ME.id, u.id)).map((u) => ({ id: u.id, banner: u.banner }))); },
   async updateMyLevel() { needAuth(); const pts = (S.points || {})[ME.id] || 0; const lvl = Math.floor(Math.sqrt(pts / 40)) + 1; ME.level = Math.max(ME.level || 1, lvl); return { points: pts, level: ME.level }; },
   async closeFriends() { needAuth(); return (S.close || []).filter((c) => c.owner === ME.id).map((c) => c.friend); },
   async setCloseFriend(id, close) {

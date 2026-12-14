@@ -249,6 +249,41 @@ async function saveBanner(picture) {
   showProfileChoices();
 }
 
+// ----- Friends' banners behind their chats (update 24) -----
+// Each friend's banner shows faintly behind your chat with them (the chat
+// list), their row in Friends, and the top of an open chat with them
+let bannersLoadedAt = 0;
+async function loadFriendBanners(force) {
+  if (!currentUser || !Server.friendBanners) return;
+  if (!force && Date.now() - bannersLoadedAt < 120000) return; // (pictures: not too often)
+  bannersLoadedAt = Date.now();
+  let rows;
+  try {
+    rows = await Server.friendBanners();
+  } catch (problem) {
+    return; // (no update 24 yet)
+  }
+  const has = new Set();
+  for (const row of rows) {
+    has.add(row.id);
+    people[row.id] = people[row.id] || { id: row.id };
+    people[row.id].banner = row.banner;
+  }
+  for (const f of friends) if (people[f.id] && !has.has(f.id)) people[f.id].banner = null;
+  renderChatList();
+  renderFriends();
+  renderChatHeader();
+}
+// Put someone's banner behind a row (or take it away)
+function rowBanner(element, id) {
+  const banner = id && people[id] && people[id].banner;
+  const ok = typeof banner === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(banner);
+  element.classList.toggle("rowBanner", ok);
+  if (ok) element.style.setProperty("--row-banner", 'url("' + banner + '")'); // (their picture, faded: css/chat.css)
+  else element.style.removeProperty("--row-banner");
+  return element;
+}
+
 // ----- Close friends -----
 async function loadCloseFriends() {
   if (!currentUser || !Server.closeFriends) return;
