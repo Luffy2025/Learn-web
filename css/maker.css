@@ -1,0 +1,963 @@
+/* ===== Sunrise Maker (js/maker/maker.js, js/maker/blocks.js) =====
+   Games → Make your own: the Maker page (in the Games app) and the editor
+   (#makerApp, its own screen). Phones: the stage on top, Things or Blocks
+   underneath. Tablets: the same, bigger. Computers: Things beside the
+   stage, the blocks across the bottom. Sideways phones: the stage on the
+   left, Things or Blocks on the right. */
+
+/* ----- The card at the top of Games ----- */
+.makerCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  background: linear-gradient(110deg, #fff4e6, #f3f0ff);
+  color: var(--sr-text);
+  text-align: left;
+  box-shadow: var(--sr-shadow);
+}
+.makerCard:hover {
+  box-shadow: var(--sr-shadow-big);
+}
+.makerCardIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ff922b, #7950f2);
+  color: white;
+}
+.makerCardIcon .ic {
+  width: 28px;
+  height: 28px;
+}
+.makerCardWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.makerCardWords b {
+  font-size: 17px;
+}
+.makerCardWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+html[data-theme="dark"] .makerCard {
+  background: linear-gradient(110deg, #2b2016, #221d3a);
+}
+
+/* ----- The Maker page: your games ----- */
+.makerHome {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 4px 4px 40px;
+}
+.makerBackToGames {
+  min-height: 44px;
+  margin-bottom: 6px;
+}
+.makerHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px 26px;
+  border-radius: 20px;
+  background: linear-gradient(110deg, #ffe8cc, #e5dbff);
+  color: #43345f;
+}
+.makerHero h2 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  letter-spacing: -0.8px;
+}
+.makerHero p {
+  margin: 0;
+}
+html[data-theme="dark"] .makerHero {
+  background: linear-gradient(110deg, #3a2a16, #2a2050);
+  color: var(--sr-text);
+}
+.makerCreate {
+  min-height: 48px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #ff922b, #7950f2);
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+}
+.makerCreate:disabled {
+  opacity: 0.5;
+}
+.makerHome h3 {
+  margin: 22px 0 10px;
+  font-size: 19px;
+}
+.makerHomeNote {
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.makerList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.makerGame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+html[data-theme="dark"] .makerGame {
+  background: var(--dark-panel);
+}
+.makerGameOpen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0 0 12px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--sr-text);
+  text-align: left;
+}
+.makerGamePicture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6px;
+  background: var(--sr-soft);
+  color: var(--sr-muted);
+}
+.makerGamePicture > .ic {
+  width: 40px;
+  height: 40px;
+}
+.makerGamePicture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.makerGameOpen b,
+.makerGameOpen small,
+.makerGameEdit {
+  margin: 0 12px;
+}
+.makerGameOpen b {
+  font-size: 15px;
+}
+.makerGameOpen small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.makerGameEdit {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--sr-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+.makerGame .dotsButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+}
+html[data-theme="dark"] .makerGame .dotsButton {
+  background: rgba(29, 28, 42, 0.9);
+}
+
+/* ----- The editor ----- */
+#makerApp {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--sr-bg);
+  color: var(--sr-text);
+}
+#makerApp[hidden] {
+  display: none;
+}
+.makerTop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--sr-line);
+  background: white;
+}
+html[data-theme="dark"] .makerTop {
+  background: var(--dark-panel);
+}
+.makerTop .roundButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--sr-line);
+  border-radius: 50%;
+  background: white;
+  color: var(--sr-text);
+}
+.makerTop .roundButton:disabled {
+  opacity: 0.4;
+}
+.makerTitle {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sr-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+.makerTitle:hover,
+.makerTitle:focus {
+  border-color: var(--sr-line);
+}
+.makerSaved {
+  flex: none;
+  max-width: 34%;
+  overflow: hidden;
+  color: var(--sr-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.makerSaved.problem {
+  color: #c92a2a;
+}
+
+/* Phones and tablets: the stage on top, then Things or Blocks */
+.makerBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.makerStagePart {
+  flex: none;
+  padding: 8px 10px 4px;
+}
+.makerStageBox {
+  display: flex;
+  justify-content: center;
+}
+.makerStage {
+  position: relative;
+  width: min(100%, calc(34dvh * 16 / 9)); /* (phones and tablets: room for the blocks underneath) */
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+}
+.makerStageBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  max-width: 900px;
+  margin: 6px auto 0;
+  font-size: 13px;
+}
+.makerBgPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sr-muted);
+}
+.makerBgPick select {
+  min-height: 36px;
+  font-size: 14px;
+}
+.makerNext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sr-muted);
+}
+.makerThingOnStage {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+.makerThingOnStage.picked {
+  outline: 2px dashed var(--sr-coral);
+  outline-offset: 2px;
+}
+.makerHandle {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--sr-coral);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.makerStageEmpty {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(80%, 360px);
+  height: fit-content;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #3b2a26;
+  font-weight: 700;
+}
+.makerTabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 4px 10px;
+}
+.makerTabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  font-weight: 700;
+}
+.makerTabs button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+html[data-theme="dark"] .makerTabs button:not(.on),
+html[data-theme="dark"] .makerTop .roundButton {
+  background: var(--dark-raised);
+}
+.makerThingsPart,
+.makerBlocksPart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 10px 8px;
+}
+#makerApp[data-tab="things"] .makerBlocksPart,
+#makerApp[data-tab="blocks"] .makerThingsPart {
+  display: none;
+}
+.makerPartTop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.makerAddThing {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--sr-grad);
+  color: white;
+  font-weight: 700;
+}
+.makerAddThing:disabled {
+  opacity: 0.5;
+}
+.makerThings {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.makerThingRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+}
+html[data-theme="dark"] .makerThingRow {
+  background: var(--dark-panel);
+}
+.makerThingRow.picked {
+  border-color: var(--sr-coral);
+  box-shadow: 0 0 0 2px var(--sr-soft);
+}
+.makerThingPick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  color: var(--sr-text);
+  text-align: left;
+}
+.makerThingPick img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.makerThingWords {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.makerThingWords span {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.makerThingWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.makerEmptyNote {
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+#makerBlocks {
+  flex: 1;
+  min-height: 0;
+}
+#makerBlocks:not(.mkBlocks) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Computers: Things beside the stage, the blocks across the bottom */
+@media (min-width: 1024px) {
+  .makerTabs {
+    display: none;
+  }
+  .makerBody {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: minmax(0, 46%) minmax(0, 1fr);
+    grid-template-areas:
+      "things stage"
+      "blocks blocks";
+  }
+  .makerStagePart {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .makerStageBox {
+    flex: 1;
+    min-height: 0;
+  }
+  .makerStage {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+  .makerThingsPart {
+    grid-area: things;
+    border-right: 1px solid var(--sr-line);
+  }
+  .makerBlocksPart {
+    grid-area: blocks;
+    border-top: 1px solid var(--sr-line);
+  }
+  #makerApp[data-tab] .makerThingsPart,
+  #makerApp[data-tab] .makerBlocksPart {
+    display: flex;
+  }
+}
+
+/* Sideways phones: the stage on the left, Things or Blocks on the right */
+@media (max-height: 560px) and (max-width: 1023px) {
+  .makerBody {
+    display: grid;
+    grid-template-columns: 46% 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "stage tabs"
+      "stage part";
+  }
+  .makerStagePart {
+    grid-area: stage;
+    overflow-y: auto;
+  }
+  .makerStage {
+    width: 100%;
+  }
+  .makerTabs {
+    grid-area: tabs;
+  }
+  .makerThingsPart,
+  .makerBlocksPart {
+    grid-area: part;
+  }
+  .makerNext {
+    display: none;
+  }
+}
+
+/* ----- The blocks ----- */
+.mkBlocks {
+  --mk-when: #ffd43b;
+  --mk-when-text: #3d2c00;
+  --mk-move: #4c6ef5;
+  --mk-looks: #9c36b5;
+  --mk-sound: #d6336c;
+  --mk-points: #2f9e44;
+  --mk-control: #e8590c;
+  --mk-checks: #0c8599;
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  gap: 6px;
+}
+.mkSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.mkKinds {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mkKind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.mkKind::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mk-colour);
+}
+.mkKind .ic {
+  display: none;
+}
+.mkKind.on {
+  border-color: var(--mk-colour);
+}
+.mkShelf {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 60px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+  border-radius: 12px;
+}
+.mkShelf .mkBlock {
+  flex: none;
+  touch-action: pan-x;
+  cursor: grab;
+}
+.mkArea {
+  position: relative;
+  min-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: radial-gradient(circle, var(--sr-line) 1px, transparent 1.4px) 0 0 / 22px 22px, white;
+}
+html[data-theme="dark"] .mkArea {
+  background: radial-gradient(circle, #34324a 1px, transparent 1.4px) 0 0 / 22px 22px, var(--dark-panel);
+}
+.mkSheet {
+  position: relative;
+}
+.mkEmpty {
+  max-width: 340px;
+  margin: 0;
+  padding: 18px;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.mkStack {
+  position: absolute;
+}
+.mkStack.mkLoose {
+  opacity: 0.65;
+}
+.mkNote {
+  min-height: 18px;
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.mkNote:empty {
+  min-height: 0;
+}
+.mkDragging,
+.mkDragging * {
+  cursor: grabbing;
+}
+.mkBinning .mkSide {
+  outline: 3px dashed #e03131;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* A block */
+.mkList {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.mkBlock {
+  --mk-colour: var(--mk-move);
+  --mk-text: white;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  background: var(--mk-colour);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  color: var(--mk-text);
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.mk-when {
+  --mk-colour: var(--mk-when);
+  --mk-text: var(--mk-when-text);
+}
+.mk-move {
+  --mk-colour: var(--mk-move);
+}
+.mk-looks {
+  --mk-colour: var(--mk-looks);
+}
+.mk-sound {
+  --mk-colour: var(--mk-sound);
+}
+.mk-points {
+  --mk-colour: var(--mk-points);
+}
+.mk-control {
+  --mk-colour: var(--mk-control);
+}
+.mk-checks {
+  --mk-colour: var(--mk-checks);
+}
+.mkKind.mk-when {
+  --mk-colour: #f59f00;
+}
+.mkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+/* When: a rounded top (a stack starts with it) */
+.mk-hat {
+  border-radius: 20px 20px 10px 10px;
+}
+.mk-hat > .mkRow {
+  padding-top: 9px;
+}
+/* If and Repeat: they wrap round other blocks */
+.mkMouth {
+  min-width: 120px;
+  min-height: 30px;
+  margin-left: 16px;
+  padding: 4px 0 4px 4px;
+  border-radius: 8px 0 0 8px;
+  background: white;
+}
+html[data-theme="dark"] .mkMouth {
+  background: var(--dark-panel);
+}
+.mkFoot {
+  height: 14px;
+}
+/* Nothing can go under these */
+.mkEnd {
+  border-bottom-left-radius: 16px;
+}
+/* Checks: pointed ends, and the box they fit in */
+.mk-check {
+  border-radius: 6px;
+  box-shadow: none;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+.mk-check > .mkRow {
+  min-height: 34px;
+  padding: 2px 18px;
+}
+.mkSlot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 64px;
+  min-height: 34px;
+  background: rgba(0, 0, 0, 0.2);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+.mkSlot .mkBlock {
+  margin: 0;
+}
+.mkField {
+  min-height: 30px;
+  min-width: 3ch;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: white;
+  color: #212529;
+  font: inherit;
+  font-weight: 600;
+}
+select.mkField {
+  padding-right: 4px;
+}
+.mkField:disabled {
+  opacity: 1;
+}
+/* (16px on touch screens, so phones don't zoom in) */
+@media (pointer: coarse) {
+  .mkField {
+    font-size: 16px;
+  }
+}
+/* Where a tapped block goes: a glowing line */
+.mkCaretAfter::after,
+.mkSnapAfter::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  bottom: -5px;
+  z-index: 2;
+  width: 64px;
+  height: 5px;
+  border-radius: 3px;
+  background: white;
+  box-shadow: 0 0 0 2px var(--sr-coral), 0 0 8px var(--sr-coral);
+}
+.mkCaretInto,
+.mkSnapInto {
+  box-shadow: inset 4px 0 0 var(--sr-coral);
+}
+.mkSnapAfter::after {
+  width: 120px;
+  background: var(--sr-coral);
+}
+.mkSnapTop {
+  outline: 3px solid var(--sr-coral);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.mkSnapSlot {
+  background: white;
+  outline: 2px solid var(--sr-coral);
+}
+/* What's being dragged */
+.mkGhost {
+  position: fixed;
+  z-index: 2147482500;
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+  transform: rotate(1.5deg);
+}
+
+/* Computers: the shelf down the left of the blocks */
+@media (min-width: 1024px) {
+  .mkBlocks {
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .mkSide {
+    min-height: 0;
+  }
+  .mkKinds {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .mkKind {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .mkShelf {
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .mkShelf .mkBlock {
+    touch-action: pan-y;
+  }
+  .mkArea {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .mkNote {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ----- Add a thing ----- */
+#makerAddDialog {
+  width: 620px;
+}
+.makerAddAbout {
+  color: var(--sr-muted);
+}
+.makerAddWays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.makerAddWay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 96px;
+  padding: 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-text);
+  text-align: left;
+}
+html[data-theme="dark"] .makerAddWay {
+  background: var(--dark-raised);
+}
+.makerAddWay small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.makerAddIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.makerAddMore:not(:empty) {
+  margin-top: 12px;
+}
+.makerAddNote {
+  min-height: 18px;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.makerPickGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.makerPickDrawing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .makerPickDrawing {
+  background: var(--dark-raised);
+}
+.makerPickDrawing img {
+  width: 100%;
+  height: 70px;
+  object-fit: contain;
+}
+.makerPickDrawing small {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.makerColours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.makerShapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.makerShapes button {
+  min-height: 44px;
+  padding: 0 14px;
+}

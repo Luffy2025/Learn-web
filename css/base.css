@@ -2228,3 +2228,80 @@ html[data-theme="dark"] .familyUnlink {
   color: var(--sr-muted);
   font-size: 13px;
 }
+
+/* ===== Seasonal themes (seasontheme.js) ===== */
+/* Account → Settings: the choices */
+.seasonChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.seasonChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+  min-height: 84px;
+  padding: 8px 4px;
+  border: 2px solid var(--sr-line);
+  border-radius: 14px;
+  background: var(--sr-card, white);
+  color: var(--sr-text);
+}
+.seasonChoice.picked {
+  border-color: var(--sr-coral);
+  box-shadow: 0 0 0 2px var(--sr-soft);
+}
+.seasonChoice small {
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.seasonBadge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: white;
+}
+.seasonNote {
+  margin: 8px 0 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.seasonFrameLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+/* Things gently falling (snow, bats, petals…): on Home, the Dashboard,
+   Chat and Games; not in a drawing, or with calm animations */
+#seasonFall {
+  position: fixed;
+  inset: 0;
+  z-index: 45; /* (over the pages (40), under the menu (50) and pop-ups; taps go through) */
+  overflow: hidden;
+  pointer-events: none;
+}
+#seasonFall span {
+  position: absolute;
+  top: -40px;
+  color: #a5d8ff;
+  opacity: 0.75;
+  animation: seasonFall linear infinite;
+}
+@keyframes seasonFall {
+  to {
+    transform: translate(40px, calc(100vh + 80px)) rotate(200deg);
+  }
+}
+body:not(.navOn) #seasonFall,
+html.calmMotion #seasonFall {
+  display: none;
+}

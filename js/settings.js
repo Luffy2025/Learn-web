@@ -27,6 +27,9 @@ const lookDefaults = {
   breakAfter: 60, // the take-a-break reminder: after this many minutes (0 = off: breaks.js)
   pinnedChats: [], // chats pinned to the top of the list, and archived ones (chatplaces.js)
   archivedChats: [],
+  seasonTheme: "", // a seasonal theme: "" (off), "auto" (the time of year), or christmas, halloween… (seasontheme.js)
+  seasonFrame: true, // …and its frame on your picture
+  frameBefore: null, // (the frame you had before the theme put its own on)
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -94,6 +97,9 @@ function cleanLook(raw) {
   const chatIds = (v) => (Array.isArray(v) ? [...new Set(v.filter((id) => typeof id === "string" && /^[0-9a-f-]{8,40}$/i.test(id)))].slice(0, 50) : []);
   look.pinnedChats = chatIds(raw.pinnedChats).slice(0, 5);
   look.archivedChats = chatIds(raw.archivedChats);
+  if (raw.seasonTheme === "" || raw.seasonTheme === "auto" || (typeof seasonThemes === "object" ? Object.prototype.hasOwnProperty.call(seasonThemes, raw.seasonTheme) : /^[a-z]{3,12}$/.test(raw.seasonTheme))) look.seasonTheme = raw.seasonTheme;
+  if (typeof raw.seasonFrame === "boolean") look.seasonFrame = raw.seasonFrame;
+  if (typeof raw.frameBefore === "string" && /^[a-z]{0,12}$/.test(raw.frameBefore)) look.frameBefore = raw.frameBefore;
   return look;
 }
 function lookNow() {
@@ -317,6 +323,9 @@ if (document.getElementById("smoothing"))
   });
 function applySettingsLook(look) {
   showSteadyLines(look);
+  // A seasonal theme picks the colours while it's on (seasontheme.js)
+  const season = typeof seasonThemeOf === "function" ? seasonThemeOf(look) : null;
+  if (season) look = Object.assign({}, look, { accent: season.accent, bubble: season.bubble, page: season.page });
   let style = document.getElementById("userLook");
   if (!style) {
     style = document.createElement("style");
@@ -374,7 +383,9 @@ function applySettingsLook(look) {
   // The font (for Sunrise's words: text in your drawings keeps its own)
   const font = fontChoices[look.font] && fontChoices[look.font].family;
   if (font) css += "html body,html body button,html body input,html body select,html body textarea,html body dialog{font-family:" + font + "!important}";
+  if (season) css += seasonThemeCss(season);
   style.textContent = css;
+  if (typeof showSeasonDecor === "function") showSeasonDecor(season);
   // Animations
   document.documentElement.classList.toggle("calmMotion", look.motion === "calm");
 }
@@ -488,6 +499,12 @@ function showSettings() {
   intro.textContent = "Make Sunrise look and feel the way you like. Changes show straight away, and they're kept with your account, so they're the same on every device you log in on.";
   pane.appendChild(intro);
 
+  if (typeof seasonThemeRow === "function") {
+    const seasonal = document.createElement("h4");
+    seasonal.textContent = "Seasonal theme";
+    pane.appendChild(seasonal);
+    pane.appendChild(seasonThemeRow(look));
+  }
   const looks = document.createElement("h4");
   looks.textContent = "Colours";
   pane.appendChild(looks);

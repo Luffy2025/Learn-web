@@ -20,6 +20,11 @@ const pictureFrames = [
   ["sparkle", "Sparkle"], // (these three move: rewards for levels, unlocks.js)
   ["shimmer", "Shimmer"],
   ["spin", "Spin"],
+  ["christmas", "Christmas"], // (seasonal: a seasonal theme puts its own on, seasontheme.js)
+  ["halloween", "Halloween"],
+  ["easter", "Easter"],
+  ["valentines", "Valentine's"],
+  ["newyear", "New Year"],
 ];
 const nameColours = pictureFrames.slice(0, 9).map(([value, name]) => [value, value ? name : "Plain"]);
 // The rings
@@ -36,6 +41,12 @@ const frameGradients = {
   sparkle: "linear-gradient(135deg, #fff3b0, #f59f00, #fff3b0, #e8b923)",
   shimmer: "linear-gradient(90deg, #ff6b6b, #ffd43b, #51cf66, #339af0, #845ef7, #ff6b6b, #ffd43b)",
   spin: "conic-gradient(from var(--frame-turn, 0deg), #7860d8, #ff6f91, #ffb199, #7860d8)",
+  // (seasonal)
+  christmas: "repeating-conic-gradient(#e03131 0 15deg, #ffffff 15deg 30deg, #2f9e44 30deg 45deg, #ffffff 45deg 60deg)",
+  halloween: "repeating-conic-gradient(#ff7518 0 20deg, #212121 20deg 40deg)",
+  easter: "conic-gradient(#ffc9de, #fff3bf, #c3fae8, #d0bfff, #a5d8ff, #ffc9de)",
+  valentines: "repeating-conic-gradient(#ff8fab 0 18deg, #e64980 18deg 36deg, #fff0f6 36deg 54deg)",
+  newyear: "conic-gradient(#ffd43b, #ffffff, #adb5bd, #ffd43b, #1c1c3c, #ffd43b)",
 };
 // The names: dark enough to read on white, and lighter ones for dark mode
 const nameGradients = {

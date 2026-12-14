@@ -646,6 +646,7 @@ async function saveProfileChoice(field, value, words) {
     return;
   }
   if (myProfileInfo) myProfileInfo[field] = value;
+  if (field === "frame" && typeof frameChosenByHand === "function") frameChosenByHand(); // (a seasonal theme leaves it alone now: seasontheme.js)
   // A frame or name colour: your picture and name everywhere change too (looks.js)
   if (field === "frame" || field === "name_style") {
     people[currentUser.id] = Object.assign(people[currentUser.id] || { id: currentUser.id, username: currentUser.username, display_name: currentUser.displayName, avatar: currentUser.avatar }, { [field]: value });

@@ -134,6 +134,8 @@ function showGameMenu() {
   words.append(title, about);
   top.append(words, gameArt("sunrise"));
   main.appendChild(top);
+  // Make your own game (Maker: js/maker/maker.js)
+  if (typeof makerGamesCard === "function") main.appendChild(makerGamesCard());
   // The cards
   const grid = document.createElement("div");
   grid.className = "gameCards";

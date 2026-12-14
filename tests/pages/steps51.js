@@ -163,6 +163,29 @@ const bubbleWith = (w, words) => [...w.document.querySelectorAll("#messageList .
     check(alerted === 0, "Do not disturb: no pop-up for Sam");
     A.document.querySelector && ev(A, "setPresence")("online"); await wait(200);
 
+    // ----- Seasonal themes (Account → Settings) -----
+    await A.eval("Server.setProfileChoices")({ frame: "ocean" }); S.users.find((u) => u.id === samId).frame = "ocean";
+    A.eval("people")[samId].frame = "ocean";
+    ev(A, "openAccountDialog(); showAccountTab('Settings')"); await wait(300);
+    const choice = (v) => A.document.querySelector('#seasonChoices [data-value="' + v + '"]');
+    check(choice("") && choice("auto") && choice("christmas") && choice("halloween") && choice("easter") && choice("valentines") && choice("newyear") && choice("").classList.contains("picked"), "Settings: Seasonal theme (Off, Match the time of year, Christmas, Halloween, Easter, Valentine's Day, New Year)");
+    choice("christmas").click(); await wait(300);
+    const css = () => $(A, "userLook").textContent;
+    check(/hsl\(0,/.test(css()) && /studio-logo/.test(css()) && /#messageList/.test(css()), "Christmas: red, the logo, the chat's background");
+    check([...A.document.querySelectorAll(".studio-logo")].every((l) => l.dataset.season === "christmas") && A.document.querySelector(".studio-logo svg"), "…the logo is a Christmas tree");
+    check($(A, "seasonFall") && $(A, "seasonFall").children.length === 14 && /❄|❅|❆/.test(text(A, "seasonFall")), "…snow falling");
+    check(await until(() => S.users.find((u) => u.id === samId).frame === "christmas"), "…and the Christmas frame on Sam's picture (everyone sees it)");
+    check(ev(A, "lookNow().frameBefore") === "ocean" && choice("christmas").classList.contains("picked") && $(A, "seasonFrameSwitch"), "(the old frame is kept for later; the switch for the frame)");
+    choice("halloween").click(); await wait(300);
+    check(await until(() => S.users.find((u) => u.id === samId).frame === "halloween") && ev(A, "lookNow().frameBefore") === "ocean" && /🦇|🍂|🍁/.test(text(A, "seasonFall")), "Halloween: its frame, bats and leaves (the old frame still kept)");
+    choice("").click(); await wait(300);
+    check(await until(() => S.users.find((u) => u.id === samId).frame === "ocean") && !$(A, "seasonFall") && !/studio-logo/.test(css()) && [...A.document.querySelectorAll(".studio-logo")].every((l) => !l.dataset.season), "Off: the old frame is back, and Sunrise looks normal");
+    check(ev(A, "seasonThemeForDate(new Date(2026, 11, 10))") === "christmas" && ev(A, "seasonThemeForDate(new Date(2027, 2, 28))") === "easter" && ev(A, "seasonThemeForDate(new Date(2027, 9, 31))") === "halloween" && ev(A, "seasonThemeForDate(new Date(2027, 6, 1))") === "", "Match the time of year: Christmas in December, Easter at Easter (28 March 2027), Halloween, nothing in July");
+    choice("auto").click(); await wait(200);
+    check($(A, "seasonNote") && (/It's .* now/.test(text(A, "seasonNote")) || /Nothing on right now/.test(text(A, "seasonNote"))), "…and it says what's on now");
+    choice("").click(); await wait(200);
+    $(A, "accountDialog").close();
+
     // ----- Voice effects -----
     $(A, "voiceEffect").hidden = false; ev(A, "voiceEffectNow = 'normal'; showVoiceEffect()");
     $(A, "voiceEffect").click(); check(/Robot/.test(text(A, "voiceEffect")), "the voice effect button: Robot");

@@ -1,7 +1,8 @@
 // A window to draw a quick picture in (comics.js and requests.js): the
 // games' drawing board (makePad, games.js) with its colours and tools.
 // drawInWindow({ title, words, before }) gives back the picture (small
-// enough to send), or null if you cancel. before = a picture to show
+// enough to send; raw: true = the whole 800 × 600 PNG, for Maker), or null
+// if you cancel. before = a picture to show
 // above the board (like the comic's last panel, to carry on the story).
 
 function drawInWindow(options) {
@@ -73,7 +74,8 @@ function drawInWindow(options) {
       send.disabled = true;
       note.textContent = "Sending…";
       try {
-        finish(await smallPostPicture(pad.picture().toDataURL("image/png"))); // (contests.js)
+        // (raw: the whole picture, for Maker to cut out; otherwise small enough to send)
+        finish(options.raw ? pad.picture().toDataURL("image/png") : await smallPostPicture(pad.picture().toDataURL("image/png"))); // (contests.js)
       } catch (problem) {
         note.textContent = friendlyError(problem);
         send.disabled = false;

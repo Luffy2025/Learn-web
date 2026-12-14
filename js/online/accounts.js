@@ -198,7 +198,10 @@ async function afterLogIn() {
   checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)
   setTimeout(sendWaitingMessages, 2000); // messages that were waiting for the internet (chatextras.js)
   loadContests(); // contests with friends, for the Home page (contests.js)
-  learnPeople([currentUser.id]).then(showMyAvatar); // (your own picture frame: looks.js)
+  learnPeople([currentUser.id]).then(function () {
+    showMyAvatar(); // (your own picture frame: looks.js)
+    accountLookReady.then(syncSeasonFrame); // (a seasonal theme's frame: seasontheme.js)
+  });
   loadCloseFriends(); // (profilemore.js)
   loadStickers(); // your stickers (stickers.js)
   loadFamily(); // Family view (family.js)

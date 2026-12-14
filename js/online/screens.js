@@ -14,6 +14,7 @@ function showScreen(name) {
     name === "chat" ? "flex" : "none";
   document.getElementById("gamesApp").style.display =
     name === "games" ? "flex" : "none";
+  document.getElementById("makerApp").hidden = name !== "maker"; // (Maker's editor: maker.js)
   showNavFor(name); // the menu: Home, Chat, Games, Dashboard, Me (accounts.js)
   if (name !== "games") {
     leaveGame(); // (games stop when you go somewhere else)

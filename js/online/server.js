@@ -46,6 +46,7 @@ let currentDrawing = null; // { id, title, savedPictures } of the open drawing
 // place. Each one waits for the server's answer ("await"), and if the
 // server says something went wrong, it "throws" the problem so the
 // code that asked can show a message.
+let makerWorks = true; // false = the server doesn't have update 27 (Maker) yet
 let binWorks = true; // false = the server doesn't have update 19 (Recently deleted) yet
 function answer(result) {
   if (result.error) throw result.error;
@@ -309,10 +310,20 @@ const Server = {
   // (with deleted_at: when it went in Recently deleted, or null. Before
   // update 19 there's no bin, so none are in it)
   async listDrawings() {
-    const result = await this.client
+    // (games made in Maker aren't drawings: update 27. Before it, there
+    // are no games, so every row is a drawing)
+    let result = await this.client
       .from("drawings")
       .select("id, owner, title, thumbnail, updated_at, deleted_at")
+      .neq("kind", "maker")
       .order("updated_at", { ascending: false });
+    if (result.error && /kind/.test(result.error.message || "")) {
+      makerWorks = false;
+      result = await this.client
+        .from("drawings")
+        .select("id, owner, title, thumbnail, updated_at, deleted_at")
+        .order("updated_at", { ascending: false });
+    }
     if (result.error && /deleted_at/.test(result.error.message || "")) {
       binWorks = false;
       return answer(
@@ -345,6 +356,20 @@ const Server = {
           .upsert({ user_id: currentUser.id, drawing_id: drawingId, folder }, { onConflict: "user_id,drawing_id" }),
       );
     }
+  },
+  // ----- Maker (update 27): your games, and making one -----
+  async listCreations() {
+    const result = await this.client
+      .from("drawings")
+      .select("id, owner, title, thumbnail, updated_at")
+      .eq("kind", "maker")
+      .is("deleted_at", null)
+      .order("updated_at", { ascending: false });
+    makerWorks = !(result.error && /kind/.test(result.error.message || ""));
+    return answer(result);
+  },
+  async addCreation(record) {
+    answer(await this.client.from("drawings").insert(Object.assign({}, record, { kind: "maker" })));
   },
   async getDrawing(id) {
     const rows = answer(
