@@ -306,12 +306,6 @@ html[data-theme="dark"] .makerTop {
   min-height: 36px;
   font-size: 14px;
 }
-.makerNext {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--sr-muted);
-}
 .makerThingOnStage {
   position: absolute;
   cursor: grab;
@@ -537,9 +531,6 @@ html[data-theme="dark"] .makerThingRow {
   .makerThingsPart,
   .makerBlocksPart {
     grid-area: part;
-  }
-  .makerNext {
-    display: none;
   }
 }
 
@@ -960,4 +951,139 @@ html[data-theme="dark"] .makerPickDrawing {
 .makerShapes button {
   min-height: 44px;
   padding: 0 14px;
+}
+
+/* ----- ▶ Play ----- */
+.makerPlayButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: #2f9e44;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+}
+.makerPlayButton:hover {
+  background: #2b8a3e;
+}
+/* The game, over the editor */
+.makerPlayView {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: #15141d;
+}
+.makerPlayView[hidden] {
+  display: none;
+}
+.makerPlayTop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: white;
+}
+.makerStop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: #e03131;
+  color: white;
+  font-weight: 700;
+}
+.makerPlayTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.makerPlayTop .roundButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+/* (dark mode gives every button a dark box: not these) */
+html[data-theme="dark"] #makerApp .makerPlayButton {
+  background-color: #2f9e44;
+}
+html[data-theme="dark"] #makerApp .makerStop {
+  background-color: #e03131;
+}
+html[data-theme="dark"] #makerApp .makerPlayTop .roundButton {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme="dark"] #makerApp .makerStageEmpty {
+  background-color: rgba(255, 255, 255, 0.75);
+}
+.makerPlayBox {
+  flex: 1;
+  min-height: 0;
+}
+.makerPlayBox iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* How the picked thing behaves */
+.makerProps:not(:empty) {
+  flex: none;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--sr-soft);
+}
+.makerPropsTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+.makerPropsTop small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.makerProp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+}
+.makerProp input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sr-coral);
+}
+/* Phones: "Saved" only shows when there's a problem (room for the name) */
+@media (max-width: 599px) {
+  .makerSaved:not(.problem) {
+    display: none;
+  }
+}
+html[data-theme="dark"] #makerApp .makerThingPick {
+  background-color: transparent;
 }

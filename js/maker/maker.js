@@ -10,12 +10,15 @@
 //   Things: what's in the game (+ Add a thing: draw it, one of your
 //   drawings, a shape, Sunrise's things, or a picture)
 //   Blocks: the picked thing's blocks (blocks.js)
-// This is the first step (M0): making a game and its blocks. Pressing
-// Play to try it comes with the next step (the engine).
+// ▶ Play runs it in the player: engine.js, in a locked-down frame (a
+// sandboxed iframe that can't reach Sunrise's page, your account or the
+// server). It's handed the game as data, never code.
 //
 // A game's data (drawings.state):
 //   { v: 1, stage: "wide", scenes: [{ id, name, bg, things: [thing] }] }
-//   thing = { id, name, pic, x, y, w, h, stacks: [blocks.js stacks] }
+//   thing = { id, name, pic, x, y, w, h, falls, solid, stay, stacks: [blocks.js stacks] }
+//   (falls: gravity; solid: others stand on it and can't go through it;
+//   stay: it can't leave the stage)
 //   (x, y = its middle, on the 960 × 540 stage)
 // Its pictures (drawings.pictures): { pic id: "data:image/png…" }
 
@@ -216,6 +219,9 @@ function makerCleanState(raw, pictures) {
       y: num(t.y, -200, makerH + 200, makerH / 2),
       w: num(t.w, 8, 960, 100),
       h: num(t.h, 8, 960, 100),
+      falls: t.falls === true,
+      solid: t.solid === true,
+      stay: t.stay !== false,
       stacks: makerCleanStacks(t.stacks),
     }));
   return state;
@@ -277,6 +283,7 @@ function makerStart(game) {
 }
 // Back to the Maker page (saving first)
 async function closeMaker() {
+  makerStopPlaying();
   await makerSaveNow();
   maker = null;
   if (typeof showGamesApp === "function") showGamesApp();
@@ -293,6 +300,7 @@ function makerBuild() {
     '<div class="makerTop">' +
     '<button type="button" id="makerBack" class="roundButton" title="Back to Maker (it saves)" aria-label="Back to Maker"></button>' +
     '<input id="makerTitle" class="makerTitle" maxlength="60" aria-label="The game\'s name" autocomplete="off" />' +
+    '<button type="button" id="makerPlayButton" class="makerPlayButton" title="Play your game"></button>' +
     '<button type="button" id="makerUndoButton" class="roundButton" title="Undo (Ctrl+Z)" aria-label="Undo"></button>' +
     '<button type="button" id="makerRedoButton" class="roundButton" title="Redo (Ctrl+Y)" aria-label="Redo"></button>' +
     '<span id="makerSaved" class="makerSaved" role="status"></span>' +
@@ -300,8 +308,7 @@ function makerBuild() {
     '<div class="makerBody">' +
     '<section class="makerStagePart" aria-label="The stage">' +
     '<div class="makerStageBox"><div id="makerStage" class="makerStage"></div></div>' +
-    '<div class="makerStageBar"><label class="makerBgPick">Background <select id="makerBg"></select></label>' +
-    '<span class="makerNext"><i data-icon="play"></i> Trying your game (Play) comes in the next step</span></div>' +
+    '<div class="makerStageBar"><label class="makerBgPick">Background <select id="makerBg"></select></label></div>' +
     "</section>" +
     '<div class="makerTabs" role="tablist" aria-label="Things and blocks">' +
     '<button type="button" id="makerTabThings" role="tab"></button>' +
@@ -309,14 +316,32 @@ function makerBuild() {
     "</div>" +
     '<section id="makerThingsPart" class="makerThingsPart" aria-label="Things in the game">' +
     '<div class="makerPartTop"><b>Things</b><button type="button" id="makerAddThing" class="makerAddThing"></button></div>' +
+    '<div id="makerProps" class="makerProps"></div>' +
     '<div id="makerThings" class="makerThings"></div>' +
     "</section>" +
     '<section id="makerBlocksPart" class="makerBlocksPart" aria-label="Blocks">' +
     '<div class="makerPartTop"><b id="makerBlocksFor">Blocks</b></div>' +
     '<div id="makerBlocks"></div>' +
     "</section>" +
+    "</div>" +
+    '<div id="makerPlayView" class="makerPlayView" hidden>' +
+    '<div class="makerPlayTop">' +
+    '<button type="button" id="makerStop" class="makerStop"></button>' +
+    '<b id="makerPlayTitle" class="makerPlayTitle"></b>' +
+    '<button type="button" id="makerPause" class="roundButton" title="Pause" aria-label="Pause"></button>' +
+    '<button type="button" id="makerRestart" class="roundButton" title="Start again" aria-label="Start again"></button>' +
+    "</div>" +
+    '<div id="makerPlayBox" class="makerPlayBox"></div>' +
     "</div>";
   setIconLabel(document.getElementById("makerBack"), "arrow-left");
+  setIconLabel(document.getElementById("makerPlayButton"), "play", "Play");
+  setIconLabel(document.getElementById("makerStop"), "square", "Stop");
+  setIconLabel(document.getElementById("makerPause"), "pause");
+  setIconLabel(document.getElementById("makerRestart"), "rotate-ccw");
+  document.getElementById("makerPlayButton").addEventListener("click", makerPlay);
+  document.getElementById("makerStop").addEventListener("click", makerStopPlaying);
+  document.getElementById("makerRestart").addEventListener("click", () => makerTellPlayer({ t: "restart" }));
+  document.getElementById("makerPause").addEventListener("click", makerTogglePause);
   setIconLabel(document.getElementById("makerUndoButton"), "undo-2");
   setIconLabel(document.getElementById("makerRedoButton"), "redo-2");
   setIconLabel(document.getElementById("makerTabThings"), "shapes", "Things");
@@ -353,8 +378,19 @@ function makerBuild() {
   // The stage keeps its shape on any screen
   if (window.ResizeObserver) new ResizeObserver(() => maker && makerShowStage()).observe(document.getElementById("makerStage"));
   // Keys: Undo, Redo, Delete the picked thing
+  // (while playing, keys pressed out here go to the game)
+  const playKeys = { " ": "space", ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Enter: "enter", w: "w", a: "a", s: "s", d: "d", W: "w", A: "a", S: "s", D: "d" };
+  for (const kind of ["keydown", "keyup"])
+    document.addEventListener(kind, function (event) {
+      if (!makerPlaying || currentScreen !== "maker") return;
+      if (event.key === "Escape" && kind === "keydown") return makerStopPlaying();
+      const key = playKeys[event.key];
+      if (!key || (event.target.closest && event.target.closest("input, select, textarea"))) return;
+      event.preventDefault();
+      makerTellPlayer({ t: "key", key, down: kind === "keydown" });
+    });
   document.addEventListener("keydown", function (event) {
-    if (currentScreen !== "maker" || !maker) return;
+    if (currentScreen !== "maker" || !maker || makerPlaying) return;
     if (event.target.closest && event.target.closest("input, select, textarea, dialog")) return;
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && key === "z" && !event.shiftKey) {
@@ -374,6 +410,7 @@ function makerShowAll() {
   document.getElementById("makerBg").value = makerScene().bg;
   makerShowStage();
   makerShowThings();
+  makerShowProps();
   makerShowBlocks();
   makerShowTab(makerTab);
   makerShowUndo();
@@ -462,6 +499,7 @@ function makerDragThing(event, thing, how) {
       thing.h = Math.round(start.h * scale);
     }
     makerShowStage();
+    makerShowProps();
   };
   const up = function () {
     window.removeEventListener("pointermove", move);
@@ -477,7 +515,51 @@ function makerPick(id) {
   makerPicked = id;
   makerShowStage();
   makerShowThings();
+  makerShowProps();
   makerShowBlocks();
+}
+
+// ----- How the picked thing behaves: falls, solid, stays on the stage -----
+function makerShowProps() {
+  const box = document.getElementById("makerProps");
+  if (!box || !maker) return;
+  box.textContent = "";
+  const t = makerPicked && makerThing(makerPicked);
+  if (!t) return;
+  const top = document.createElement("div");
+  top.className = "makerPropsTop";
+  const name = document.createElement("b");
+  name.textContent = t.name;
+  const where = document.createElement("small");
+  where.id = "makerWhere";
+  where.textContent = "x " + Math.round(t.x) + ", y " + Math.round(t.y) + " (for “go to”)";
+  top.append(name, where);
+  box.appendChild(top);
+  for (const [field, label, about] of [
+    ["falls", "Falls down", "Gravity pulls it down. (A thing that jumps always falls back.)"],
+    ["solid", "Solid", "Others stand on it and can't go through it: the ground, walls, platforms."],
+    ["stay", "Stays on the stage", "It can't go off the edges."],
+  ]) {
+    const line = document.createElement("label");
+    line.className = "makerProp";
+    line.title = about;
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = Boolean(t[field]);
+    input.dataset.prop = field;
+    input.addEventListener("change", function () {
+      makerBefore();
+      t[field] = input.checked;
+      if (field === "solid" && input.checked) t.falls = false; // (solid things stay put)
+      if (field === "falls" && input.checked) t.solid = false;
+      makerShowProps();
+      makerChanged();
+    });
+    const words = document.createElement("span");
+    words.textContent = label;
+    line.append(input, words);
+    box.appendChild(line);
+  }
 }
 
 // ----- Things -----
@@ -581,8 +663,9 @@ function makerDeleteThing(id) {
   makerSays("Deleted " + t.name + ". Undo brings it back.");
 }
 // A new thing, from a picture (data: URL, see-through PNG). most = how
-// big it starts (drawings and pictures: 140; shapes keep their own size)
-function makerAddThing(picture, name, most) {
+// big it starts (drawings and pictures: 140; shapes keep their own size).
+// solid: the ground, platforms, blocks
+function makerAddThing(picture, name, most, solid) {
   if (!maker) return;
   if (makerScene().things.length >= makerMostThings) return makerSays("That's the most things a game can have.");
   if (Object.keys(maker.pictures).length >= makerMostPictures) return makerSays("That's the most pictures a game can have. Delete a thing to add another.");
@@ -603,8 +686,16 @@ function makerAddThing(picture, name, most) {
       y: Math.round(makerH / 2 + ((n % 3) - 1) * 40),
       w: Math.max(12, Math.round(img.width * k)),
       h: Math.max(12, Math.round(img.height * k)),
+      falls: false,
+      solid: Boolean(solid),
+      stay: true,
       stacks: [],
     };
+    // (the ground goes along the bottom)
+    if (name === "Ground") {
+      thing.x = makerW / 2;
+      thing.y = makerH - thing.h / 2;
+    }
     makerScene().things.push(thing);
     makerPick(thing.id);
     makerChanged();
@@ -935,7 +1026,7 @@ function makerAddShape(more, note) {
         p.closePath();
         p.fill();
       } else p.fillRect(0, 0, w, h);
-      makerAddThing(c.toDataURL("image/png"), id === "ground" ? "Ground" : name.replace(/^A /, "").replace(/^./, (x) => x.toUpperCase()), 480);
+      makerAddThing(c.toDataURL("image/png"), id === "ground" ? "Ground" : name.replace(/^A /, "").replace(/^./, (x) => x.toUpperCase()), 480, id !== "ball");
       document.getElementById("makerAddDialog").close();
     });
     shapes.appendChild(b);
@@ -1059,7 +1150,7 @@ function makerAddLibrary(more, note) {
     label.textContent = name;
     b.append(img, label);
     b.addEventListener("click", function () {
-      makerAddThing(picture, name, 300);
+      makerAddThing(picture, name, 300, id === "platform" || id === "block");
       document.getElementById("makerAddDialog").close();
     });
     grid.appendChild(b);
@@ -1131,3 +1222,123 @@ async function makerCutOut(source, whiteAway) {
   }
   throw new Error("That picture is too detailed. Try a simpler one.");
 }
+
+// ===== ▶ Play: the player (engine.js, in a locked-down frame) =====
+let makerPlaying = false;
+let makerFrame = null;
+let makerEngineText = null;
+let makerPaused = false;
+const makerAsks = {}; // (the tests ask the player where everything is)
+// The engine's code, fetched once (the frame gets it written into it, so it
+// works offline too, and the frame needs nothing from Sunrise's server)
+async function makerEngine() {
+  if (makerEngineText) return makerEngineText;
+  const me = document.querySelector('script[src*="js/maker/maker.js"]');
+  const address = me ? me.getAttribute("src").replace("maker.js", "engine.js") : "js/maker/engine.js";
+  const response = await fetch(address);
+  if (!response.ok) throw new Error("Couldn't load the player.");
+  makerEngineText = await response.text();
+  return makerEngineText;
+}
+function makerPlayerPage(engine) {
+  return (
+    "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" +
+    "html,body{margin:0;height:100%;background:#15141d;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}" +
+    "body{display:grid;place-items:center}" +
+    "#stage{display:block;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;border-radius:6px}" +
+    "#pads{position:fixed;inset:auto 0 10px 0;display:none;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 12px;pointer-events:none}" +
+    "@media (pointer:coarse){#pads{display:flex}}" +
+    ".pad{pointer-events:auto;min-width:64px;min-height:64px;border:2px solid rgba(255,255,255,.6);border-radius:18px;background:rgba(0,0,0,.35);color:white;font:700 20px system-ui,sans-serif}" +
+    ".pad-space,.pad-enter{min-width:96px;margin-left:auto}" +
+    "#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.45)}" +
+    "#end[hidden]{display:none}" +
+    "#endWords{color:white;font-size:clamp(36px,9vw,72px);text-shadow:0 4px 18px rgba(0,0,0,.5)}" +
+    "#end.win #endWords{color:#ffe066}" +
+    "#again{min-height:52px;padding:0 26px;border:none;border-radius:16px;background:#ffd43b;color:#3d2c00;font:700 20px system-ui,sans-serif}" +
+    "#turn{position:fixed;top:12px;left:0;right:0;margin:0;color:#d0cfe6;font-size:15px;text-align:center;display:none}" +
+    "@media (orientation:portrait) and (max-width:599px){#turn{display:block}}" +
+    "</style></head><body><p id=\"turn\">↻ Turn your phone sideways for a bigger game</p><canvas id=\"stage\" aria-label=\"The game\"></canvas><div id=\"pads\"></div>" +
+    "<div id=\"end\" hidden><b id=\"endWords\"></b><button type=\"button\" id=\"again\">Play again</button></div>" +
+    "<script>" + engine + "</" + "script></body></html>"
+  );
+}
+// What the player gets: only the game (things, blocks, pictures, colours)
+function makerGameForPlayer() {
+  const scene = makerScene();
+  const pictures = {};
+  for (const t of scene.things) pictures[t.pic] = maker.pictures[t.pic];
+  return {
+    bg: makerBackgrounds[scene.bg].colours,
+    things: JSON.parse(JSON.stringify(scene.things)),
+    pictures,
+  };
+}
+async function makerPlay() {
+  if (!maker || makerPlaying) return;
+  let engine;
+  try {
+    engine = await makerEngine();
+  } catch (problem) {
+    makerSays(friendlyError(problem));
+    return;
+  }
+  makerPlaying = true;
+  makerPaused = false;
+  const view = document.getElementById("makerPlayView");
+  document.getElementById("makerPlayTitle").textContent = maker.title;
+  setIconLabel(document.getElementById("makerPause"), "pause");
+  view.hidden = false;
+  const box = document.getElementById("makerPlayBox");
+  box.textContent = "";
+  makerFrame = document.createElement("iframe");
+  makerFrame.id = "makerPlayer";
+  makerFrame.title = "Your game: " + maker.title;
+  // (scripts only: no Sunrise page, no accounts, no storage, no pop-ups, no forms)
+  makerFrame.setAttribute("sandbox", "allow-scripts");
+  makerFrame.setAttribute("allow", "autoplay");
+  makerFrame.srcdoc = makerPlayerPage(engine);
+  box.appendChild(makerFrame);
+  makerSaveNow(); // (it's saved while you play)
+}
+function makerTellPlayer(message) {
+  if (makerFrame && makerFrame.contentWindow) makerFrame.contentWindow.postMessage(message, "*");
+}
+function makerTogglePause() {
+  makerPaused = !makerPaused;
+  makerTellPlayer({ t: "pause", on: makerPaused });
+  const b = document.getElementById("makerPause");
+  setIconLabel(b, makerPaused ? "play" : "pause");
+  b.title = makerPaused ? "Carry on" : "Pause";
+  b.setAttribute("aria-label", b.title);
+  if (makerFrame) makerFrame.focus();
+}
+function makerStopPlaying() {
+  if (!makerPlaying) return;
+  makerPlaying = false;
+  if (makerFrame) makerFrame.remove();
+  makerFrame = null;
+  document.getElementById("makerPlayView").hidden = true;
+  const play = document.getElementById("makerPlayButton");
+  if (play) play.focus();
+}
+// Where everything is in the game now (for the tests)
+function makerPlayState() {
+  return new Promise(function (done) {
+    const id = makerId();
+    makerAsks[id] = done;
+    makerTellPlayer({ t: "state", id });
+    setTimeout(() => makerAsks[id] && (delete makerAsks[id], done(null)), 2000);
+  });
+}
+window.addEventListener("message", function (event) {
+  if (!makerFrame || event.source !== makerFrame.contentWindow) return; // (only our player)
+  const m = event.data || {};
+  if (m.t === "ready") {
+    makerTellPlayer({ t: "load", game: makerGameForPlayer() });
+    makerFrame.focus();
+  } else if (m.t === "escape") makerStopPlaying();
+  else if (m.t === "state" && makerAsks[m.id]) {
+    makerAsks[m.id](m.state);
+    delete makerAsks[m.id];
+  }
+});

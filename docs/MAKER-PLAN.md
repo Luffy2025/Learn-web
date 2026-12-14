@@ -1,6 +1,6 @@
 # Sunrise Maker: the plan (for approval)
 
-Status: **M0 built (25 December 2026)**: Games → Make your own, My games, the editor (stage, things, blocks that drag, snap and tap to add), saving (update 27). Next: M1, the engine (Play).
+Status: **M0 built (25 December 2026)**: Games → Make your own, My games, the editor (stage, things, blocks that drag, snap and tap to add), saving (update 27). **M1 built too (25 December 2026)**: the engine (▶ Play), in a sandboxed frame; Falls down / Solid / Stays on the stage. Next: M2, templates, ready-made behaviours and Learn to build.
 
 Originally: Written December 2026 from the
 Maker brief (it arrived cut off partway through section 8, so publishing,
