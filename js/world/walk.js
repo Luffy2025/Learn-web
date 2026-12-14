@@ -1,0 +1,382 @@
+// Sunrise World: walking around (docs/WORLD-PLAN.md, phase 2)
+//
+// Your avatar walks, runs and jumps on the island, and sits on chairs and
+// benches (or on the ground). No physics engine: the island is flat tiles,
+// so it's simple and fast:
+//   - the sea stops you (the dock doesn't: you can walk out on it),
+//   - things stop you: the cottage, trees, rocks, chairs… (each has a
+//     footprint, from view.js), unless you're higher than them (jump onto
+//     a rock or a table, then stand on it),
+//   - you slide along a wall instead of sticking to it.
+// Computers: arrow keys or WASD (Shift: walk), Space: jump, E: sit.
+// Phones and tablets: the stick (bottom left), Jump and Sit (bottom right).
+// The camera follows you; drag to look around you, pinch or scroll to zoom.
+//   const walk = startWalking(shown, avatar, { stick, jump, sit, onNear })
+
+import { THREE } from "./engine3d.js";
+
+const RADIUS = 0.26; // (how wide you are, from the middle)
+const STEP = 0.18; // (how high you can step up without jumping)
+const SPEED = { walk: 1.7, run: 4.2 };
+const GRAVITY = 19;
+const JUMP = 5.8; // (about 0.9 of a tile high)
+
+export function startWalking(shown, avatar, options) {
+  const o = options || {};
+  const view = shown.view;
+  const camera = view.camera;
+  const controls = view.controls;
+  let me = avatar;
+  view.scene.add(me.root);
+
+  // Where you are: x, z (the scene), y (your feet), which way you face
+  const start = o.start && Number.isFinite(o.start.x) && shown.groundAt(o.start.x, o.start.z) !== null ? o.start : { x: 0, z: 2.5, face: 0 };
+  const at = new THREE.Vector3(start.x, shown.groundAt(start.x, start.z) || 0, start.z);
+  let face = Number(start.face) || 0;
+  let fall = 0; // (up and down speed)
+  let onGround = true;
+  let mode = "move"; // move, sitDown, sitting, standUp
+  let seat = null; // (the seat you're on; or { floor: true })
+  let near = null; // (a seat close enough to sit on)
+  let landing = 0;
+  let glide = null; // (sliding onto a seat)
+
+  // The camera: behind and above you, looking at you (or where it was)
+  controls.enablePan = false;
+  controls.minDistance = 2.5;
+  controls.maxDistance = Math.max(18, shown.size);
+  if (o.camera) {
+    camera.position.fromArray(o.camera.p);
+    controls.target.fromArray(o.camera.t);
+  } else {
+    const k = camera.aspect < 1 ? 1.3 : 1; // (a tall phone screen: a little further back)
+    controls.target.set(at.x, at.y + 0.8, at.z);
+    camera.position.set(at.x + 2.4 * k, at.y + 4.6 * k, at.z + 8 * k);
+  }
+  controls.update();
+
+  // ----- What you're pressing -----
+  const keys = new Set();
+  const stick = { x: 0, y: 0 };
+  let wantJump = false;
+  const typing = (e) => {
+    const t = e.target;
+    return (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) || document.querySelector("dialog[open]");
+  };
+  const moveKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"];
+  const onKeyDown = function (e) {
+    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (moveKeys.includes(e.code)) {
+      keys.add(e.code);
+      if (e.code.startsWith("Arrow")) e.preventDefault(); // (not scrolling the page)
+    } else if (e.code === "Space") {
+      e.preventDefault(); // (and not clicking the button you last pressed)
+      if (!e.repeat) jump();
+    } else if (e.code === "KeyE" && !e.repeat) sit();
+  };
+  const onKeyUp = (e) => keys.delete(e.code);
+  const onBlur = () => keys.clear();
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onBlur);
+
+  // The stick (phones): drag the knob; how far = how fast
+  const stickParts = [];
+  if (o.stick) {
+    const knob = o.stick.querySelector(".worldKnob");
+    let finger = null;
+    const move = function (e) {
+      const box = o.stick.getBoundingClientRect();
+      const reach = box.width / 2;
+      let dx = e.clientX - (box.left + reach);
+      let dy = e.clientY - (box.top + reach);
+      const d = Math.hypot(dx, dy);
+      const most = reach * 0.62;
+      if (d > most) {
+        dx *= most / d;
+        dy *= most / d;
+      }
+      stick.x = dx / most;
+      stick.y = -dy / most;
+      if (knob) knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+    };
+    const down = function (e) {
+      if (finger !== null) return;
+      finger = e.pointerId;
+      try {
+        o.stick.setPointerCapture(e.pointerId); // (keep following the finger off the stick)
+      } catch (problem) {
+        // (a pointer the browser doesn't know: still fine)
+      }
+      o.stick.classList.add("on");
+      move(e);
+      e.preventDefault();
+    };
+    const drag = (e) => e.pointerId === finger && move(e);
+    const up = function (e) {
+      if (e.pointerId !== finger) return;
+      finger = null;
+      stick.x = stick.y = 0;
+      o.stick.classList.remove("on");
+      if (knob) knob.style.transform = "";
+    };
+    stickParts.push(["pointerdown", down], ["pointermove", drag], ["pointerup", up], ["pointercancel", up]);
+    for (const [name, fn] of stickParts) o.stick.addEventListener(name, fn);
+  }
+  const onJump = (e) => (e.preventDefault(), jump());
+  const onSit = (e) => (e.preventDefault(), sit());
+  if (o.jump) o.jump.addEventListener("click", onJump);
+  if (o.sit) o.sit.addEventListener("click", onSit);
+
+  // Pressing for tests and helpers: press({ x, y }) like the stick
+  const pressed = { x: 0, y: 0 };
+
+  function wanted() {
+    let x = stick.x + pressed.x;
+    let y = stick.y + pressed.y;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) x -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) x += 1;
+    if (keys.has("ArrowUp") || keys.has("KeyW")) y += 1;
+    if (keys.has("ArrowDown") || keys.has("KeyS")) y -= 1;
+    let d = Math.hypot(x, y);
+    if (d > 1) {
+      x /= d;
+      y /= d;
+      d = 1;
+    }
+    if (keys.has("ShiftLeft") || keys.has("ShiftRight")) {
+      x *= 0.4;
+      y *= 0.4;
+      d *= 0.4;
+    }
+    return { x, y, d };
+  }
+
+  // ----- The island: where you can be -----
+  // (how far a spot is from a thing's edge)
+  const gap = function (b, x, z) {
+    if (b.round) return Math.hypot(x - b.x, z - b.z) - b.round;
+    const dx = x - b.x;
+    const dz = z - b.z;
+    const lx = dx * Math.cos(b.r) - dz * Math.sin(b.r);
+    const lz = dx * Math.sin(b.r) + dz * Math.cos(b.r);
+    const cx = Math.max(-b.hx, Math.min(b.hx, lx));
+    const cz = Math.max(-b.hz, Math.min(b.hz, lz));
+    return Math.hypot(lx - cx, lz - cz);
+  };
+  const hits = (b, x, z) => gap(b, x, z) < RADIUS;
+  // The floor under you: the ground, or the top of a thing you're on
+  function floorAt(x, z, feet) {
+    let y = shown.groundAt(x, z);
+    if (y === null) return null;
+    for (const b of shown.bumps) if (b.top <= feet + STEP && b.top > y && hits(b, x, z)) y = b.top;
+    return y;
+  }
+  function free(x, z, feet) {
+    // (not the sea, at your middle and all round your edge)
+    for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) if (shown.groundAt(x + dx, z + dz) === null) return false;
+    for (const b of shown.bumps) if (b.top > feet + STEP && hits(b, x, z)) return false;
+    return true;
+  }
+
+  // ----- Jump and sit -----
+  function jump() {
+    if (mode === "sitting") return standUp();
+    if (mode !== "move" || !onGround) return;
+    fall = JUMP;
+    onGround = false;
+    me.play("Jump_Idle", { fade: 0.08 });
+  }
+  function sit() {
+    if (mode === "sitting") return standUp();
+    if (mode !== "move" || !onGround) return;
+    if (near) {
+      seat = Object.assign({ from: at.clone() }, near); // (you stand up where you were)
+      glide = { from: at.clone(), fromFace: face, t: 0 };
+      me.play("Sit_Chair_Down", { once: true, fade: 0.12 });
+    } else {
+      seat = { floor: true };
+      me.play("Sit_Floor_Down", { once: true, fade: 0.12 });
+    }
+    mode = "sitDown";
+    say();
+  }
+  function standUp() {
+    if (mode !== "sitting") return;
+    mode = "standUp";
+    me.play(seat.floor ? "Sit_Floor_StandUp" : "Sit_Chair_StandUp", { once: true, fade: 0.12, speed: 1.4 });
+    say();
+  }
+  // (tell the screen: sitting or not, a seat near or not)
+  let said = "";
+  function say() {
+    const now = mode + "|" + (near ? near.a : "");
+    if (now === said) return;
+    said = now;
+    if (o.onNear) o.onNear({ sitting: mode !== "move", seat: near ? near.a : null });
+  }
+
+  // ----- Each picture -----
+  const before = new THREE.Vector3();
+  const ahead = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  let stopped = false;
+  function tick(t, dt) {
+    if (stopped) return;
+    dt = Math.min(dt || 0, 0.05);
+    before.copy(at);
+    const want = wanted();
+
+    if (mode === "sitDown") {
+      if (glide) {
+        // slide onto the seat, facing out
+        glide.t = Math.min(1, glide.t + dt / 0.35);
+        const k = glide.t * glide.t * (3 - 2 * glide.t);
+        at.x = glide.from.x + (seat.x - glide.from.x) * k;
+        at.z = glide.from.z + (seat.z - glide.from.z) * k;
+        at.y = glide.from.y + (seat.y - me.seatGap - glide.from.y) * k;
+        face = turnTo(glide.fromFace, seat.r, k);
+      }
+      if (me.done(seat.floor ? "Sit_Floor_Down" : "Sit_Chair_Down")) {
+        mode = "sitting";
+        glide = null;
+        me.play(seat.floor ? "Sit_Floor_Idle" : "Sit_Chair_Idle", { fade: 0.2 });
+        say();
+      }
+    } else if (mode === "sitting") {
+      if (want.d > 0.3) standUp();
+    } else if (mode === "standUp") {
+      if (me.done(seat.floor ? "Sit_Floor_StandUp" : "Sit_Chair_StandUp")) {
+        if (!seat.floor) at.copy(seat.from); // (off the seat, where you were before)
+        seat = null;
+        mode = "move";
+        me.play("Idle", { fade: 0.2 });
+        say();
+      }
+    } else {
+      // Which way: the stick's up is away from the camera
+      ahead.subVectors(controls.target, camera.position).setY(0).normalize();
+      side.set(-ahead.z, 0, ahead.x);
+      const vx = (side.x * want.x + ahead.x * want.y) * SPEED.run;
+      const vz = (side.z * want.x + ahead.z * want.y) * SPEED.run;
+      if (want.d > 0.05) {
+        // try the whole step; then just across, then just along (sliding on walls)
+        const nx = at.x + vx * dt;
+        const nz = at.z + vz * dt;
+        const stuck = !free(at.x, at.z, at.y); // (inside something: you can always walk out)
+        if (stuck ? shown.groundAt(nx, nz) !== null : free(nx, nz, at.y)) at.set(nx, at.y, nz);
+        else if (free(nx, at.z, at.y)) at.x = nx;
+        else if (free(at.x, nz, at.y)) at.z = nz;
+        face = turnTo(face, Math.atan2(vx, vz), Math.min(1, dt * 12));
+      }
+      // Up and down
+      const floor = floorAt(at.x, at.z, at.y);
+      if (onGround) {
+        if (floor === null || floor < at.y - STEP) onGround = false; // (walked off something)
+        else at.y += (floor - at.y) * Math.min(1, dt * 18);
+      }
+      if (!onGround) {
+        fall -= GRAVITY * dt;
+        at.y += fall * dt;
+        if (floor !== null && at.y <= floor && fall <= 0) {
+          at.y = floor;
+          fall = 0;
+          onGround = true;
+          landing = 0.16;
+          me.play("Jump_Land", { once: true, fade: 0.06, speed: 1.6 });
+        } else if (fall < 0 && me.playing() !== "Jump_Idle") me.play("Jump_Idle", { fade: 0.15 });
+      }
+      // How it moves: standing, walking, running
+      landing = Math.max(0, landing - dt);
+      if (onGround && (landing === 0 || want.d > 0.05)) {
+        const speed = want.d * SPEED.run;
+        if (want.d <= 0.05) me.play("Idle");
+        else if (speed < 2.4) me.play("Walking_A", { speed: Math.max(0.6, speed / SPEED.walk) });
+        else me.play("Running_A", { speed: Math.max(0.8, speed / 3.8) });
+      }
+      // A seat close by?
+      let best = null;
+      let bestD = 0.75;
+      for (const s of shown.seats) {
+        const d = gap(s.bump, at.x, at.z);
+        if (d < bestD) {
+          best = s;
+          bestD = d;
+        }
+      }
+      near = best;
+      say();
+    }
+
+    me.root.position.copy(at);
+    me.root.rotation.y = face;
+    me.update(dt);
+    // the camera comes with you
+    camera.position.x += at.x - before.x;
+    camera.position.y += at.y - before.y;
+    camera.position.z += at.z - before.z;
+    controls.target.x += at.x - before.x;
+    controls.target.y += at.y - before.y;
+    controls.target.z += at.z - before.z;
+  }
+  view.onTick(tick);
+  say();
+
+  return {
+    jump,
+    sit,
+    press(x, y) {
+      pressed.x = x || 0;
+      pressed.y = y || 0;
+    },
+    // (where you are now: for tests, and for coming back next time)
+    spot: () => ({ x: round(at.x), y: round(at.y), z: round(at.z), face: round(face), mode, seat: seat ? seat.a || "floor" : null, near: near ? near.a : null }),
+    avatar: () => me,
+    tick, // (for tests: time goes on by hand, tick(0, 0.05) is a twentieth of a second)
+    free: (x, z) => free(x, z, at.y),
+    // (for tests: stand somewhere else, if you could stand there; the camera comes too)
+    goTo(x, z, f) {
+      if (mode !== "move" || shown.groundAt(x, z) === null || !free(x, z, 9)) return false;
+      const y = floorAt(x, z, 0);
+      camera.position.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
+      controls.target.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
+      at.set(x, y, z);
+      if (Number.isFinite(f)) face = f;
+      return true;
+    },
+    // Your look changed: a new avatar in the same place
+    swap(avatar) {
+      me.stop();
+      me = avatar;
+      view.scene.add(me.root);
+      me.root.position.copy(at);
+      me.root.rotation.y = face;
+      if (mode !== "move") {
+        if (seat && seat.from) at.copy(seat.from);
+        mode = "move";
+        seat = null;
+        glide = null;
+        say();
+      }
+    },
+    stop() {
+      stopped = true;
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      for (const [name, fn] of stickParts) o.stick.removeEventListener(name, fn);
+      if (o.jump) o.jump.removeEventListener("click", onJump);
+      if (o.sit) o.sit.removeEventListener("click", onSit);
+      me.stop();
+    },
+  };
+}
+
+const round = (v) => Math.round(v * 100) / 100;
+// Turn from one way to another, the short way round (k: 0 … 1)
+function turnTo(from, to, k) {
+  let d = to - from;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return from + d * k;
+}

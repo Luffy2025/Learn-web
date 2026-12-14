@@ -100,8 +100,9 @@ export async function createWorldView(canvas, options) {
     if (!running) return;
     requestAnimationFrame(frame);
     if (document.hidden) return; // (a hidden tab: nothing to draw)
-    const t = clock.getElapsedTime();
-    for (const tick of tickers) tick(t);
+    const dt = Math.min(clock.getDelta(), 0.1); // (seconds since the last picture)
+    const t = clock.elapsedTime;
+    for (const tick of tickers) tick(t, dt);
     controls.update();
     renderer.render(scene, camera);
     frames++;

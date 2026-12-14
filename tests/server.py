@@ -48,6 +48,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 os.chdir(sys.argv[2])
+# (World loads many model files at once: a longer queue, so none are refused)
+http.server.ThreadingHTTPServer.request_queue_size = 256
 server = http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler)
 server.daemon_threads = True
 server.serve_forever()

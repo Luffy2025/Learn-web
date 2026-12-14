@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "Sunrise World official assets. Every item: where it came from, who made it and its licence. Prices are set on the server (phase 4), not here.",
+ "about": "Sunrise World official assets. Every item: where it came from, who made it and its licence. Prices are set on the server (phase 4), not here. sit: where you sit on it (y: how high, as a part of its height; z: how far forward, as a part of its depth).",
  "packs": [
   {
    "name": "KayKit Furniture Bits 1.0",
@@ -17,6 +17,15 @@
    "source": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
    "licence": "CC0 1.0",
    "licenceFile": "kaykit-city/LICENSE.txt"
+  },
+  {
+   "name": "KayKit Adventurers 1.0",
+   "author": "Kay Lousberg",
+   "site": "https://kaylousberg.itch.io/kaykit-adventurers",
+   "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+   "licence": "CC0 1.0",
+   "licenceFile": "kaykit-characters/LICENSE.txt",
+   "note": "the people (avatars), made slim for Sunrise: no weapons, one shared file of moves"
   },
   {
    "name": "Sunrise nature (made in code)",
@@ -36,7 +45,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.4,
+    "z": 0.08
+   }
   },
   {
    "id": "furniture.armchair_pillows",
@@ -48,7 +61,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.4,
+    "z": 0.08
+   }
   },
   {
    "id": "furniture.bed_double_A",
@@ -228,7 +245,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.37,
+    "z": 0.06
+   }
   },
   {
    "id": "furniture.chair_A_wood",
@@ -240,7 +261,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.37,
+    "z": 0.06
+   }
   },
   {
    "id": "furniture.chair_B",
@@ -252,7 +277,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.37,
+    "z": 0.06
+   }
   },
   {
    "id": "furniture.chair_B_wood",
@@ -264,7 +293,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.37,
+    "z": 0.06
+   }
   },
   {
    "id": "furniture.chair_C",
@@ -276,7 +309,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.37,
+    "z": 0.06
+   }
   },
   {
    "id": "furniture.chair_stool",
@@ -288,7 +325,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 1,
+    "z": 0
+   }
   },
   {
    "id": "furniture.chair_stool_wood",
@@ -300,7 +341,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 1,
+    "z": 0
+   }
   },
   {
    "id": "furniture.couch",
@@ -312,7 +357,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.4,
+    "z": 0.08
+   }
   },
   {
    "id": "furniture.couch_pillows",
@@ -324,7 +373,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.4,
+    "z": 0.08
+   }
   },
   {
    "id": "furniture.lamp_standing",
@@ -684,7 +737,11 @@
    "licence": "CC0 1.0",
    "free": true,
    "price": null,
-   "placeholder": false
+   "placeholder": false,
+   "sit": {
+    "y": 0.45,
+    "z": 0.05
+   }
   },
   {
    "id": "city.box_A",

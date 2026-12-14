@@ -3,6 +3,8 @@
 // nature, and the little extras (grass tufts and flowers, worked out from
 // the tiles, so they don't need saving).
 //   showWorld(canvas, { chunks, quality, camera }) → { view, stop, … }
+// It also says where things are, for walking (phase 2): the ground's height
+// at any spot, and each thing's footprint (bumps) and seats.
 // A chunk's data: { v: 1, tiles: 256 letters (". " sea, s sand, g grass,
 // p path; row by row), objects: [{ a: asset id, x, z (tiles, in the chunk),
 // r: turn (radians), w: how wide (tiles) }] }
@@ -71,6 +73,11 @@ export async function showWorld(canvas, options) {
       else wanted.push({ o, x, z, y: topAt(i, j) });
     }
   }
+  // (what you bump into: trunks and rocks; a rock you can jump onto)
+  const bumps = [];
+  for (const s of nature["nature.tree"]) bumps.push({ x: s.x, z: s.z, round: 0.24 * s.size, top: 9 });
+  for (const s of nature["nature.pine"]) bumps.push({ x: s.x, z: s.z, round: 0.26 * s.size, top: 9 });
+  for (const s of nature["nature.rock"]) bumps.push({ x: s.x, z: s.z, round: 0.3 * s.size, top: s.y + 0.2 * s.size });
   if (nature["nature.tree"].length) view.scene.add(trees(nature["nature.tree"]));
   if (nature["nature.pine"].length) view.scene.add(pines(nature["nature.pine"]));
   if (nature["nature.rock"].length) view.scene.add(rocks(nature["nature.rock"]));
@@ -91,11 +98,14 @@ export async function showWorld(canvas, options) {
   if (tufts.length) view.scene.add(grass(tufts));
   if (blooms.length) view.scene.add(flowers(blooms));
 
-  await loadRegistry(options.assetsBase);
+  const registry = await loadRegistry(options.assetsBase);
   const placed = [];
+  const seats = [];
+  const docks = [];
   await Promise.all(
     wanted.map(async function ({ o, x, z, y }) {
       let thing;
+      let sit = null;
       if (o.a === "sunrise.cottage") thing = makeCottage();
       else if (o.a === "sunrise.dock") thing = dock(Number(o.w) || 6);
       else {
@@ -109,6 +119,7 @@ export async function showWorld(canvas, options) {
         const k = o.w ? Number(o.w) / Math.max(s.x, s.z) : 1;
         thing.scale.setScalar(k);
         thing.position.y = -box.min.y * k;
+        sit = (registry.byId[o.a] || {}).sit || null;
       }
       const holder = new THREE.Group();
       holder.add(thing);
@@ -116,12 +127,45 @@ export async function showWorld(canvas, options) {
       holder.rotation.y = Number(o.r) || 0;
       view.scene.add(holder);
       placed.push(o.a);
+      // Its footprint (a box, turned with it) and, for a chair or a bench, its seat
+      const r = Number(o.r) || 0;
+      const turn = (lx, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), z - lx * Math.sin(r) + lz * Math.cos(r)];
+      if (o.a === "sunrise.dock") {
+        const length = Number(o.w) || 6;
+        docks.push({ x, z, r, hx: 0.7, hz: length / 2, top: 0.38 });
+        return;
+      }
+      const box = new THREE.Box3().setFromObject(thing);
+      let [minX, maxX, minZ, maxZ] = [box.min.x, box.max.x, box.min.z, box.max.z];
+      if (o.a === "sunrise.cottage") [minX, maxX, minZ, maxZ] = [-1.9, 1.9, -1.5, 1.95]; // (the walls and the doorstep, not the roof)
+      const [cx, cz] = turn((minX + maxX) / 2, (minZ + maxZ) / 2);
+      const bump = { x: cx, z: cz, r, hx: (maxX - minX) / 2, hz: (maxZ - minZ) / 2, top: y + box.max.y };
+      bumps.push(bump);
+      if (sit) {
+        const [sx, sz] = turn((minX + maxX) / 2, (minZ + maxZ) / 2 + (maxZ - minZ) * (sit.z || 0));
+        seats.push({ a: o.a, x: sx, z: sz, y: y + box.max.y * sit.y, r, bump });
+      }
     }),
   );
+  // The ground's height at a spot (in the scene); null: the sea
+  const groundAt = function (x, z) {
+    for (const d of docks) {
+      const dx = x - d.x;
+      const dz = z - d.z;
+      const lx = dx * Math.cos(d.r) - dz * Math.sin(d.r);
+      const lz = dx * Math.sin(d.r) + dz * Math.cos(d.r);
+      if (Math.abs(lx) <= d.hx && Math.abs(lz) <= d.hz) return d.top;
+    }
+    const k = kindAt(Math.floor(x + half), Math.floor(z + half));
+    return k ? ground.height[k] : null;
+  };
   return {
     view,
     size,
     placed,
+    groundAt,
+    bumps,
+    seats,
     camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 100) / 100), t: view.controls.target.toArray().map((v) => Math.round(v * 100) / 100) }),
     stop: () => view.stop(),
   };

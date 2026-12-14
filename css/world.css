@@ -195,7 +195,7 @@ html.calmMotion .worldNote.busy::before {
 .worldHint {
   position: absolute;
   left: 50%;
-  bottom: calc(16px + var(--safe-bottom));
+  top: calc(66px + var(--safe-top));
   z-index: 2;
   margin: 0;
   padding: 8px 14px;
@@ -203,9 +203,131 @@ html.calmMotion .worldNote.busy::before {
   background: rgba(59, 42, 38, 0.72);
   color: white;
   font-size: 13px;
+  text-align: center;
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
+}
+@media (max-width: 599px) {
+  .worldHint {
+    width: max-content;
+    max-width: calc(100vw - 40px);
+    border-radius: 16px;
+    white-space: normal;
+  }
+}
+
+/* ----- Walking (phase 2): the stick (phones), Jump and Sit ----- */
+.worldPlay {
+  position: absolute;
+  left: calc(18px + var(--safe-left));
+  right: calc(18px + var(--safe-right));
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+.worldPlay[hidden] {
+  display: none;
+}
+.worldPlay > * {
+  pointer-events: auto;
+}
+.worldStick {
+  position: relative;
+  display: none;
+  flex: none;
+  width: 132px;
+  height: 132px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: coarse) {
+  .worldStick {
+    display: block;
+  }
+}
+.worldKnob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 3px 10px rgba(40, 60, 90, 0.3);
+  pointer-events: none;
+}
+.worldStick.on .worldKnob {
+  background: #fff4e6;
+}
+.worldAction {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.worldJump {
+  width: 78px;
+  height: 78px;
+}
+html[data-theme="dark"] #worldApp .worldAction {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #3b2a26;
+}
+#worldApp .worldAction.near {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+  animation: worldNear 1.6s ease-in-out infinite;
+}
+@keyframes worldNear {
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 126, 95, 0.3);
+  }
+}
+html.calmMotion #worldApp .worldAction.near {
+  animation: none;
+}
+/* (a phone on its side: not much height) */
+@media (max-height: 560px) {
+  .worldPlay {
+    bottom: calc(10px + var(--safe-bottom));
+  }
+  .worldStick {
+    width: 112px;
+    height: 112px;
+  }
+  .worldJump {
+    width: 68px;
+    height: 68px;
+  }
+  .worldHint {
+    top: calc(60px + var(--safe-top));
+  }
 }
 /* The quality choices */
 .worldChoices {
@@ -229,4 +351,72 @@ html.calmMotion .worldNote.busy::before {
 }
 html[data-theme="dark"] .worldChoices button:not(.on) {
   background: var(--dark-raised);
+}
+
+/* ----- Your look (a small dialog: css/dialogs.css) ----- */
+.worldLookPart {
+  margin-top: 12px;
+}
+.worldLookPart[hidden] {
+  display: none;
+}
+.worldLookPart b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.worldChoices.worldLookChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+.worldLookChoices button {
+  text-align: center;
+}
+.worldLookChoices button:not(.worldSwatch)[aria-pressed="true"] {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] .worldLookChoices button:not(.worldSwatch)[aria-pressed="true"] {
+  background: var(--sr-soft);
+}
+.worldChoices.worldSwatches {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.worldChoices .worldSwatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 2px solid var(--sr-line);
+  border-radius: 50%;
+}
+.worldSwatchDot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+/* (as it comes: no colour of its own) */
+.worldSwatchDot.plain {
+  background: linear-gradient(135deg, white 44%, #e8590c 44% 56%, white 56%);
+}
+.worldChoices .worldSwatch[aria-pressed="true"] {
+  outline: 3px solid var(--sr-coral);
+  outline-offset: 2px;
+}
+#worldLookDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+#worldLookDialog .primary {
+  min-width: 96px;
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
 }

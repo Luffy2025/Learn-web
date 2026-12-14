@@ -1,11 +1,15 @@
-// Sunrise World: the World screen (docs/WORLD-PLAN.md, phase 1)
+// Sunrise World: the World screen (docs/WORLD-PLAN.md, phases 1 and 2)
 //
 // Dashboard → My World: your own island, in 3D. The first time, Sunrise
 // makes you a starter island (sand, grass, a path, a cottage, trees, a
 // dock) and saves it (update 30: worlds, world_chunks), so it's the same
 // on every device. Drag to look around, pinch or scroll to zoom.
-// ⋮: rename it, the picture quality (Low, Medium, High: kept on this
-// device), and who made the models.
+// Phase 2: you're there too, as your avatar (js/world/avatar.js): walk,
+// run, jump and sit (js/world/walk.js), with the keys on a computer or the
+// stick and buttons on a phone. The person button: your look (who you are,
+// hat, cape and its colour), saved with your island (worlds.settings.avatar).
+// ⋮: the picture quality (Low, Medium, High: kept on this device), and who
+// made the models.
 //
 // The 3D part (Three.js) is only loaded when World opens (import()), so
 // nothing gets slower for anyone else. If a device can't show 3D (no
@@ -13,6 +17,8 @@
 
 let worldNow = null; // { id, name, settings, chunks }
 let worldShown = null; // the 3D view (js/world/view.js showWorld)
+let worldWalk = null; // you, walking (js/world/walk.js startWalking)
+let worldParts = null; // the modules: { avatar, walk }
 let worldOpening = false;
 
 // ----- Dashboard: the My World card -----
@@ -29,7 +35,7 @@ function worldCard() {
   const title = document.createElement("b");
   title.textContent = "My World";
   const about = document.createElement("small");
-  about.textContent = "Your own island in 3D. Look around it now; building, your avatar and more are on the way.";
+  about.textContent = "Your own island in 3D. Walk around it as your avatar; building and more are on the way.";
   words.append(title, about);
   const go = document.createElement("span");
   go.className = "gamePlay";
@@ -149,12 +155,42 @@ async function openWorld() {
   }
   worldOpening = false;
 }
+// A World module (an ES module, next to this file, the same version)
+function worldModule(name) {
+  const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
+  const version = (base.split("?")[1] || "").replace(/^v=/, "");
+  return import(new URL(name + (version ? "?v=" + version : ""), base).href);
+}
+// Where you were (your spot and the camera), kept on this device for next time
+function worldPlace() {
+  try {
+    const place = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldNow.id];
+    return place && place.spot ? place : null; // (phase 1 only kept the camera: start fresh)
+  } catch (problem) {
+    return null;
+  }
+}
+function worldKeepPlace() {
+  if (!worldShown || !worldWalk || !worldNow) return;
+  try {
+    const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
+    const spot = worldWalk.spot();
+    all[worldNow.id] = Object.assign(worldShown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
+    localStorage.setItem("sunrise-world-camera", JSON.stringify(all));
+  } catch (problem) {
+    // (private browsing)
+  }
+}
+function worldStop() {
+  worldKeepPlace();
+  if (worldWalk) worldWalk.stop();
+  worldWalk = null;
+  if (worldShown) worldShown.stop();
+  worldShown = null;
+}
 // Show it in 3D (again, after the quality changes)
 async function worldShow() {
-  if (worldShown) {
-    worldShown.stop();
-    worldShown = null;
-  }
+  worldStop();
   const holder = document.getElementById("worldView");
   holder.textContent = "";
   if (!worldHas3D()) {
@@ -166,33 +202,62 @@ async function worldShow() {
   canvas.setAttribute("aria-label", "Your island, in 3D. Drag to look around, pinch or scroll to zoom.");
   holder.appendChild(canvas);
   const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
-  const version = (base.split("?")[1] || "").replace(/^v=/, "");
+  const assetsBase = new URL("../../assets/world/", base).href;
   try {
-    const module = await import(new URL("view.js" + (version ? "?v=" + version : ""), base).href);
-    const camera = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldNow.id];
-    worldShown = await module.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), camera, assetsBase: new URL("../../assets/world/", base).href });
+    const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
+    worldParts = { avatar, walk, assetsBase };
+    const place = worldPlace();
+    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase });
+    if (!holder.contains(canvas)) {
+      shown.stop(); // (closed, or shown again, while it was loading)
+      return;
+    }
+    worldShown = shown;
+    worldSays("Getting your avatar ready…", true);
+    let me;
+    try {
+      me = await avatar.makeAvatar(assetsBase, worldNow.settings.avatar);
+    } catch (problem) {
+      // (the island without you: you can still look around it)
+      worldSays("Couldn't load your avatar (" + (problem && problem.message ? problem.message : "something went wrong") + "). Try again later; you can still look around.", false, true);
+      document.getElementById("worldHint").hidden = false;
+      return;
+    }
+    if (worldShown !== shown) return;
+    worldWalk = walk.startWalking(shown, me, {
+      start: place && place.spot,
+      camera: place,
+      stick: document.getElementById("worldStick"),
+      jump: document.getElementById("worldJump"),
+      sit: document.getElementById("worldSit"),
+      onNear: worldSeatChanged,
+    });
     worldSays("");
+    document.getElementById("worldPlay").hidden = false;
     document.getElementById("worldHint").hidden = false;
   } catch (problem) {
     worldSays("Couldn't show your island: " + (problem && problem.message ? problem.message : "something went wrong") + ".", false, true);
   }
 }
 function closeWorld() {
-  if (worldShown) {
-    // (where you were looking, for next time, on this device)
-    try {
-      const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
-      all[worldNow.id] = worldShown.camera();
-      localStorage.setItem("sunrise-world-camera", JSON.stringify(all));
-    } catch (problem) {
-      // (private browsing)
-    }
-    worldShown.stop();
-    worldShown = null;
-  }
+  worldStop(); // (where you were, kept for next time, on this device)
   const holder = document.getElementById("worldView");
   if (holder) holder.textContent = "";
+  const play = document.getElementById("worldPlay");
+  if (play) play.hidden = true;
   openApp("dashboard");
+}
+// The Sit button: Sit (on a seat when one's close), or Stand up
+function worldSeatChanged(what) {
+  const button = document.getElementById("worldSit");
+  if (!button) return;
+  const names = { "city.bench": "the bench", "furniture.couch": "the sofa", "furniture.couch_pillows": "the sofa", "furniture.armchair": "the armchair", "furniture.armchair_pillows": "the armchair" };
+  const where = what.seat ? names[what.seat] || (/stool/.test(what.seat) ? "the stool" : "the chair") : "";
+  const words = what.sitting ? "Stand up" : where ? "Sit on " + where : "Sit down";
+  button.querySelector("span").textContent = what.sitting ? "Stand" : "Sit";
+  button.title = words + " (E)";
+  button.setAttribute("aria-label", words);
+  button.classList.toggle("near", Boolean(where) && !what.sitting);
 }
 function worldSays(words, busy, problem) {
   const note = document.getElementById("worldNote");
@@ -213,13 +278,26 @@ function worldBuild() {
     '<button type="button" id="worldBack" class="worldRound" title="Back to the Dashboard" aria-label="Back to the Dashboard"></button>' +
     '<span class="worldNameCard"><span class="worldLogo" aria-hidden="true"></span><input id="worldName" class="worldName" maxlength="40" aria-label="Your world\'s name" autocomplete="off" /></span>' +
     '<span class="worldSpacer"></span>' +
+    '<button type="button" id="worldLook" class="worldRound" title="Your look" aria-label="Your look"></button>' +
     '<button type="button" id="worldMore" class="worldRound" title="More" aria-label="More"></button>' +
     "</div>" +
     '<div id="worldView" class="worldView"></div>' +
+    '<div id="worldPlay" class="worldPlay" hidden>' +
+    '<div id="worldStick" class="worldStick" aria-hidden="true"><span class="worldKnob"></span></div>' +
+    '<span class="worldSpacer"></span>' +
+    '<button type="button" id="worldSit" class="worldAction" title="Sit down (E)" aria-label="Sit down"><span>Sit</span></button>' +
+    '<button type="button" id="worldJump" class="worldAction worldJump" title="Jump (Space)" aria-label="Jump"><span>Jump</span></button>' +
+    "</div>" +
     '<p id="worldNote" class="worldNote" role="status" hidden></p>' +
-    '<p id="worldHint" class="worldHint" hidden>Drag to look around · pinch or scroll to zoom</p>';
+    '<p id="worldHint" class="worldHint" hidden></p>';
   setIconLabel(document.getElementById("worldBack"), "arrow-left");
   setIconLabel(document.getElementById("worldMore"), "ellipsis-vertical");
+  setIconLabel(document.getElementById("worldLook"), "person-standing");
+  document.getElementById("worldJump").prepend(iconElement("arrow-up"));
+  document.getElementById("worldSit").prepend(iconElement("armchair"));
+  document.getElementById("worldLook").addEventListener("click", worldPickLook);
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  document.getElementById("worldHint").textContent = touch ? "Move with the stick · drag to look around · pinch to zoom" : "Walk: arrow keys or WASD · Space: jump · E: sit · drag to look around";
   app.querySelector(".worldLogo").appendChild(iconElement("sun"));
   document.getElementById("worldBack").addEventListener("click", closeWorld);
   document.getElementById("worldMore").addEventListener("click", function (event) {
@@ -242,9 +320,124 @@ function worldBuild() {
       worldSays("Not saved: " + friendlyError(problem), false, true);
     }
   });
-  // (the hint goes once you've moved the camera)
-  document.getElementById("worldView").addEventListener("pointerdown", () => (document.getElementById("worldHint").hidden = true));
+  // (the hint goes once you've moved: the camera or you)
+  const hide = () => (document.getElementById("worldHint").hidden = true);
+  document.getElementById("worldView").addEventListener("pointerdown", hide);
+  document.getElementById("worldStick").addEventListener("pointerdown", hide);
+  document.addEventListener("keydown", (e) => currentScreen === "world" && /^(Arrow|Key[WASD])/.test(e.code) && hide());
 }
+// ----- Your look: who you are, hat, cape, its colour (shown straight away) -----
+function worldPickLook() {
+  if (!worldWalk || !worldParts) return;
+  const parts = worldParts.avatar;
+  const before = parts.cleanLook(worldNow.settings.avatar);
+  let look = Object.assign({}, before);
+  let dialog = document.getElementById("worldLookDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldLookDialog";
+  const h = document.createElement("h3");
+  h.textContent = "Your look";
+  const p = document.createElement("p");
+  p.className = "makerAddAbout";
+  p.textContent = "Who you are on your island. It changes straight away, and it's saved with your island.";
+  const section = function (title) {
+    const box = document.createElement("div");
+    box.className = "worldLookPart";
+    const b = document.createElement("b");
+    b.textContent = title;
+    const list = document.createElement("div");
+    list.className = "worldChoices worldLookChoices";
+    box.append(b, list);
+    dialog.append(box);
+    return { box, list };
+  };
+  const pick = (list, button) => list.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+  dialog.append(h, p);
+  const who = section("Who");
+  const hat = section("Hat");
+  const cape = section("Cape");
+  const colour = section("Cape colour");
+  let changing = 0;
+  async function change(to) {
+    look = parts.cleanLook(Object.assign({}, look, to));
+    const kind = parts.looks.find((k) => k.id === look.c);
+    hat.box.hidden = !kind.hat;
+    colour.box.hidden = !look.cape;
+    const me = worldWalk.avatar();
+    if (me.look().c === look.c) return me.dress(look);
+    // (someone else: their file is loaded, then swapped in where you stand)
+    const ticket = ++changing;
+    try {
+      const next = await parts.makeAvatar(worldParts.assetsBase, look);
+      if (ticket !== changing || !worldWalk) return next.stop();
+      worldWalk.swap(next);
+      next.dress(look);
+    } catch (problem) {
+      worldSays("Couldn't change your look: " + friendlyError(problem), false, true);
+    }
+  }
+  for (const k of parts.looks) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.look = k.id;
+    b.textContent = k.name;
+    b.setAttribute("aria-pressed", String(k.id === look.c));
+    b.addEventListener("click", () => (pick(who.list, b), change({ c: k.id })));
+    who.list.appendChild(b);
+  }
+  for (const [list, key] of [[hat.list, "hat"], [cape.list, "cape"]])
+    for (const [value, words] of [[true, "On"], [false, "Off"]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset[key] = String(value);
+      b.textContent = words;
+      b.setAttribute("aria-pressed", String(look[key] === value));
+      b.addEventListener("click", () => (pick(list, b), change({ [key]: value })));
+      list.appendChild(b);
+    }
+  colour.list.classList.add("worldSwatches");
+  parts.capeColours.forEach(function (c, i) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.colour = String(i);
+    b.className = "worldSwatch";
+    const dot = document.createElement("span");
+    dot.className = "worldSwatchDot" + (c.hex ? "" : " plain");
+    if (c.hex) dot.style.setProperty("--swatch", c.hex);
+    b.appendChild(dot);
+    b.title = c.name;
+    b.setAttribute("aria-label", c.name);
+    b.setAttribute("aria-pressed", String(look.colour === i));
+    b.addEventListener("click", () => (pick(colour.list, b), change({ colour: i })));
+    colour.list.appendChild(b);
+  });
+  const kind = parts.looks.find((k) => k.id === look.c);
+  hat.box.hidden = !kind.hat;
+  colour.box.hidden = !look.cape;
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "primary";
+  done.textContent = "Done";
+  done.addEventListener("click", () => dialog.close());
+  close.appendChild(done);
+  dialog.append(close);
+  dialog.addEventListener("close", async function () {
+    dialog.remove();
+    if (JSON.stringify(look) === JSON.stringify(before) || !worldNow) return;
+    worldNow.settings = Object.assign({}, worldNow.settings, { avatar: look });
+    try {
+      await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
+    } catch (problem) {
+      worldSays("Your look isn't saved: " + friendlyError(problem), false, true);
+    }
+  });
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+
 async function worldPickQuality() {
   const now = worldQuality();
   const choices = [["low", "Low: fastest (no real shadows)"], ["medium", "Medium"], ["high", "High: the most detail"]];
