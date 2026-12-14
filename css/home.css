@@ -1542,3 +1542,20 @@ html[data-theme="dark"] .friendStreak {
   border-left: none;
   padding-left: 0;
 }
+/* Streak freezes (fun.js) */
+.streakFreeze {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: #1c7ed6;
+  font-size: 13px;
+  font-weight: 600;
+}
+.streakFreeze svg {
+  width: 14px;
+  height: 14px;
+}
+html[data-theme="dark"] .streakFreeze {
+  color: #74c0fc;
+}

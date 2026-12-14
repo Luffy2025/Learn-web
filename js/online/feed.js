@@ -60,6 +60,13 @@ function showFeed() {
     name.textContent = feedAuthorName(post.author);
     styleName(name, post.author); // (their name colour: looks.js)
     who.append(avatarElement(post.author, 26), name);
+    if (post.close_only) {
+      const close = iconElement("star");
+      close.classList.add("feedCloseTag");
+      close.setAttribute("aria-label", "Close friends only");
+      who.appendChild(close);
+      card.title += " (close friends only)";
+    }
     const counts = document.createElement("span");
     counts.className = "feedCardCounts";
     const hearts = document.createElement("span");
@@ -311,7 +318,9 @@ async function postDrawing(drawing) {
   message.textContent = "Posting…";
   try {
     const small = await profileArtPicture(drawing.picture);
-    await Server.postToFeed(String(drawing.title || "").slice(0, 60), small);
+    // (from the picker: maybe only for your close friends, profilemore.js)
+    const closeOnly = document.getElementById("feedPickDialog").open && document.getElementById("feedCloseOnly").checked;
+    await Server.postToFeed(String(drawing.title || "").slice(0, 60), small, closeOnly);
   } catch (problem) {
     message.textContent = /row-level security/.test(String(problem && problem.message))
       ? "You can post up to 5 drawings a day. Try again tomorrow."

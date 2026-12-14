@@ -22,7 +22,7 @@ const score = () => Number($("gameScore").textContent);
     check(!!gamesInMenu && /Games/.test(gamesInMenu.textContent), "the menu has Games");
     gamesInMenu.click(); await wait(200);
     check(currentScreen === "games" && $("gamesApp").style.display === "flex" && appMode === "games" && /app=games/.test(location.search), "Games opens (its own address: ?app=games)");
-    check(document.querySelectorAll(".gameCard").length === 8 && /Draw & Guess/.test($("gamesBody").textContent), "8 games");
+    check(document.querySelectorAll(".gameCard").length === 9 && /Draw & Guess/.test($("gamesBody").textContent), "9 games");
 
     // ----- Speed Sketch -----
     $("game-speed").click(); await wait(100);

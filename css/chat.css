@@ -2216,3 +2216,163 @@ html[data-theme="dark"] .frameChoices button.picked,
 html[data-theme="dark"] .nameChoices button.picked {
   background: var(--dark-raised);
 }
+
+/* ===== Moving picture frames (looks.js): rewards for levels ===== */
+@property --frame-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes frameSpin {
+  to {
+    --frame-turn: 360deg;
+  }
+}
+@keyframes frameShimmer {
+  to {
+    background-position: 0 0, 150% 0;
+  }
+}
+@keyframes frameSparkle {
+  50% {
+    box-shadow: 0 0 10px 2px rgba(245, 159, 0, 0.7);
+  }
+}
+.framed[data-frame="spin"] {
+  animation: frameSpin 4s linear infinite;
+}
+.framed[data-frame="shimmer"] {
+  animation: frameShimmer 3s linear infinite;
+}
+.framed[data-frame="sparkle"] {
+  animation: frameSparkle 1.8s ease-in-out infinite;
+}
+html.calmMotion .framed[data-frame] {
+  animation: none;
+}
+
+/* ===== Levels, banners, close friends (profilemore.js) ===== */
+.levelChip {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#profileLevel {
+  margin: 2px 0;
+}
+.levelBadge {
+  display: grid;
+  place-items: center;
+  background: var(--sr-grad);
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+}
+#profileBanner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  margin-bottom: 10px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: white;
+}
+#profileBanner[hidden] {
+  display: none;
+}
+.bannerChoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bannerNow {
+  width: 180px;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border: 1px solid var(--sr-line);
+  border-radius: 10px;
+  background: white;
+}
+.bannerChoice .profileArtChoices {
+  flex-basis: 100%;
+}
+.feedCloseOnly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.feedCloseOnly input {
+  width: 20px;
+  height: 20px;
+}
+.feedCloseTag {
+  width: 14px;
+  height: 14px;
+  color: #2f9e44;
+  fill: currentColor;
+}
+
+/* ===== Your stickers (stickers.js) ===== */
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.stickerCell {
+  position: relative;
+}
+.stickerChoice {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+}
+.stickerChoice img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.stickerRemove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+}
+.stickerRemove svg {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--sr-bg);
+  box-shadow: var(--sr-shadow);
+}
+.myStickerButton {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+}
+.myStickerButton img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}

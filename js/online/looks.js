@@ -17,8 +17,11 @@ const pictureFrames = [
   ["fire", "Fire"],
   ["gold", "Gold"],
   ["galaxy", "Galaxy"],
+  ["sparkle", "Sparkle"], // (these three move: rewards for levels, unlocks.js)
+  ["shimmer", "Shimmer"],
+  ["spin", "Spin"],
 ];
-const nameColours = pictureFrames.map(([value, name]) => [value, value ? name : "Plain"]);
+const nameColours = pictureFrames.slice(0, 9).map(([value, name]) => [value, value ? name : "Plain"]);
 // The rings
 const frameGradients = {
   sunrise: "linear-gradient(135deg, #ffb199, #ff6f91, #7860d8)",
@@ -29,6 +32,10 @@ const frameGradients = {
   fire: "linear-gradient(135deg, #ffe066, #ff922b, #e03131)",
   gold: "linear-gradient(135deg, #fff3b0, #e8b923 35%, #b8860b 60%, #ffe066)",
   galaxy: "linear-gradient(135deg, #0f0c29, #7b2ff7, #f107a3, #302b63)",
+  // (moving ones: css/chat.css makes them move, except with calm animations)
+  sparkle: "linear-gradient(135deg, #fff3b0, #f59f00, #fff3b0, #e8b923)",
+  shimmer: "linear-gradient(90deg, #ff6b6b, #ffd43b, #51cf66, #339af0, #845ef7, #ff6b6b, #ffd43b)",
+  spin: "conic-gradient(from var(--frame-turn, 0deg), #7860d8, #ff6f91, #ffb199, #7860d8)",
 };
 // The names: dark enough to read on white, and lighter ones for dark mode
 const nameGradients = {
@@ -61,6 +68,7 @@ function applyFrame(element, id, size, frame) {
   element.style.boxSizing = "border-box";
   element.style.border = ring + "px solid transparent";
   element.style.background = inside + frameGradients[which] + " border-box";
+  if (which === "shimmer") element.style.backgroundSize = "100% 100%, 300% 100%"; // (room for the colours to slide)
   element.classList.add("framed");
   element.dataset.frame = which;
   return element;

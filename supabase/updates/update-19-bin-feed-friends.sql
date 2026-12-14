@@ -188,7 +188,8 @@ revoke update on feed_comments from authenticated;
 grant select, insert, delete on feed_comments to authenticated;
 
 -- The feed: your posts and your friends', newest first (the last 30 days)
-create or replace function friend_feed()
+drop function if exists friend_feed(); -- (update 23 gives it one more column)
+create function friend_feed()
 returns table (id bigint, author uuid, title text, picture text, created_at timestamptz, likes bigint, liked boolean, comments bigint)
 language sql stable security definer set search_path = public as $$
   select p.id, p.author, p.title, p.picture, p.created_at,

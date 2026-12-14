@@ -154,7 +154,10 @@ const Server = {
   // Names and pictures of some people (and their picture frame and name
   // colour: update 22; before it, just the names and pictures)
   async profiles(ids) {
-    const result = await this.client.from("profiles").select("id, username, display_name, avatar, frame, name_style").in("id", ids);
+    let result = await this.client.from("profiles").select("id, username, display_name, avatar, frame, name_style, level").in("id", ids);
+    if (result.error && /level/.test(result.error.message || "")) {
+      result = await this.client.from("profiles").select("id, username, display_name, avatar, frame, name_style").in("id", ids); // (before update 23)
+    }
     if (result.error && /frame|name_style/.test(result.error.message || "")) {
       return answer(await this.client.from("profiles").select("id, username, display_name, avatar").in("id", ids));
     }
@@ -237,8 +240,11 @@ const Server = {
   async friendFeed() {
     return answer(await this.client.rpc("friend_feed")) || [];
   },
-  async postToFeed(title, picture) {
-    answer(await this.client.from("feed_posts").insert({ title, picture }));
+  // closeOnly: only your close friends see it (update 23)
+  async postToFeed(title, picture, closeOnly) {
+    const post = { title, picture };
+    if (closeOnly) post.close_only = true;
+    answer(await this.client.from("feed_posts").insert(post));
   },
   async deletePost(id) {
     answer(await this.client.from("feed_posts").delete().eq("id", id));
@@ -555,6 +561,55 @@ const Server = {
   async myMonth(fromDay, toDay) {
     const rows = answer(await this.client.rpc("my_month", { from_day: fromDay, to_day: toDay })) || [];
     return rows[0] || null;
+  },
+  // ----- Update 23: banners, levels, close friends, stickers, Family view -----
+  async setBanner(picture) {
+    answer(await this.client.from("profiles").update({ banner: picture }).eq("id", currentUser.id));
+  },
+  // Works out your points and level again: { points, level }
+  async updateMyLevel() {
+    const rows = answer(await this.client.rpc("update_my_level")) || [];
+    return rows[0] || null;
+  },
+  async closeFriends() {
+    return (answer(await this.client.from("close_friends").select("friend")) || []).map((r) => r.friend);
+  },
+  async setCloseFriend(friendId, close) {
+    if (close) answer(await this.client.from("close_friends").insert({ friend: friendId }));
+    else answer(await this.client.from("close_friends").delete().eq("owner", currentUser.id).eq("friend", friendId));
+  },
+  async myStickers() {
+    return answer(await this.client.from("my_stickers").select("id, picture").order("created_at", { ascending: false })) || [];
+  },
+  async addSticker(picture) {
+    answer(await this.client.from("my_stickers").insert({ picture }));
+  },
+  async removeSticker(id) {
+    answer(await this.client.from("my_stickers").delete().eq("id", id));
+  },
+  async makeFamilyCode() {
+    return answer(await this.client.rpc("make_family_code"));
+  },
+  async linkChild(code) {
+    return answer(await this.client.rpc("link_child", { family_code: code }));
+  },
+  async myFamily() {
+    return answer(await this.client.rpc("my_family")) || [];
+  },
+  async familyChild(childId) {
+    return answer(await this.client.rpc("family_child", { child_id: childId }));
+  },
+  async setFamilyRules(childId, rules) {
+    answer(await this.client.rpc("set_family_rules", { child_id: childId, breaks: rules.breakAfter, quiet_on: rules.quiet, quiet_start: rules.quietFrom, quiet_end: rules.quietTo }));
+  },
+  async myFamilyRules() {
+    return answer(await this.client.rpc("my_family_rules"));
+  },
+  async unlinkChild(childId) {
+    answer(await this.client.rpc("unlink_child", { child_id: childId }));
+  },
+  async addUsage(day, minutes) {
+    answer(await this.client.rpc("add_usage", { on_day: day, more: minutes }));
   },
   // ----- Update 21: blocked words, friend suggestions, comics, requests -----
   async modWords() {

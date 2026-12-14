@@ -7,6 +7,7 @@
 //   Pass the Picture   (with friends: write, draw, guess, pass it on; pass.js)
 //   Stick Brawl        (stick people knock each other off an island; stickman.js)
 //   Draw Battle        (with friends: everyone draws the same word, then votes; battle.js)
+//   Spot the Difference (with friends: one draws and changes it, the others find; spotdiff.js)
 
 // ===== The Games app =====
 function showGamesApp() {
@@ -104,7 +105,8 @@ const gameList = [
   { id: "finish", icon: "spline", name: "Finish the Drawing", with: "solo", about: "You get a random squiggle. Turn it into something!", start: openFinishDrawing },
   { id: "pass", icon: "shuffle", name: "Pass the Picture", with: "friends", about: "With friends: write something, the next one draws it, the next guesses it… See how it changes!", start: () => openPassLobby() },
   { id: "stick", icon: "swords", name: "Stick Brawl", with: "friends", about: "Stick people fight on floating islands: knock your friends off the edge! 2 to 4 players, or practise on your own.", start: () => openStickLobby() },
-  { id: "battle", icon: "zap", name: "Draw Battle", with: "friends", isNew: true, about: "Everyone draws the same word in 60 seconds, then votes for the best one. With friends, live.", start: () => openBattleLobby() },
+  { id: "spot", icon: "search", name: "Spot the Difference", with: "friends", isNew: true, about: "One friend draws a picture, then changes a few things. Everyone else races to find the differences!", start: () => openSpotLobby() },
+  { id: "battle", icon: "zap", name: "Draw Battle", with: "friends", about: "Everyone draws the same word in 60 seconds, then votes for the best one. With friends, live.", start: () => openBattleLobby() },
 ];
 
 function gamesBody() {
@@ -148,7 +150,7 @@ function showGameMenu() {
     const record = best[game.id + "-best"];
     if (game.isNew) tags.appendChild(gameTag("sparkles", "New", "newTag"));
     if (record !== undefined) {
-      const tag = gameTag("trophy", (game.id === "finish" ? "Finished: " : game.id === "stick" || game.id === "battle" ? "Wins: " : "Best: ") + record, "gameBest");
+      const tag = gameTag("trophy", (game.id === "finish" ? "Finished: " : game.id === "stick" || game.id === "battle" || game.id === "spot" ? "Wins: " : "Best: ") + record, "gameBest");
       tags.appendChild(tag);
     }
     tags.appendChild(game.with === "friends" ? gameTag("users", "With friends") : gameTag("user", "Solo"));
@@ -216,6 +218,10 @@ const gameArtPictures = {
     '<rect x="76" y="34" width="32" height="32" rx="8" class="artSoft"/><path d="M84 60l14-14 4 4-14 14h-4z" class="artFill"/>' +
     '<path d="M112 50h10M118 45l5 5-5 5" class="artLine thin"/>' +
     '<rect x="128" y="34" width="28" height="32" rx="8" class="artSoft"/><path d="M137 45a5 5 0 1 1 6 5v3M142 60v1" class="artLine thin"/>',
+  spot:
+    '<rect x="20" y="22" width="56" height="50" rx="8" class="artSoft"/><circle cx="40" cy="44" r="9" class="artFill"/><path d="M28 64h36" class="artLine thin"/>' +
+    '<rect x="84" y="22" width="56" height="50" rx="8" class="artSoft"/><circle cx="104" cy="44" r="9" class="artFill"/><path d="M118 34l8 8M126 34l-8 8" class="artLine warm"/>' +
+    '<circle cx="122" cy="38" r="12" class="artLine thin"/>',
   battle:
     '<rect x="22" y="24" width="50" height="46" rx="10" class="artSoft"/><path d="M30 60c8-14 14-18 20-10s10 2 14-8" class="artLine"/>' +
     '<rect x="88" y="24" width="50" height="46" rx="10" class="artSoft"/><path d="M96 58l10-20 10 20M100 50h12" class="artLine warm"/>' +
@@ -340,6 +346,7 @@ function myGamesPanel(best) {
     ["guess", "Draw & Guess", best["guess-best"], "Best: " + best["guess-best"] + " pts"],
     ["stick", "Stick Brawl", best["stick-best"], (best["stick-best"] || 0) + " wins"],
     ["battle", "Draw Battle", best["battle-best"], (best["battle-best"] || 0) + " wins"],
+    ["spot", "Spot the Difference", best["spot-best"], (best["spot-best"] || 0) + " wins"],
     ["finish", "Finish the Drawing", best["finish-best"], "Finished: " + best["finish-best"]],
     ["speed", "Speed Sketch", best["speed-best"], "Sketches: " + best["speed-best"]],
   ].filter((r) => r[2] !== undefined);

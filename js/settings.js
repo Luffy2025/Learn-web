@@ -159,6 +159,7 @@ function showQuietTime(time) {
 }
 function inQuietHours(look, when) {
   look = look || lookNow();
+  if (typeof familyLook === "function") look = familyLook(look); // (quiet hours a grown-up set: family.js)
   if (!look.quiet) return false;
   const d = when || new Date();
   const now = d.getHours() * 60 + d.getMinutes();
@@ -171,6 +172,7 @@ function inQuietHours(look, when) {
 // is closed: it reads the quiet hours from a little saved note
 function shareQuietHours(look) {
   if (!("caches" in window)) return;
+  if (typeof familyLook === "function") look = familyLook(look); // (family.js)
   const note = JSON.stringify({ on: Boolean(look.quiet), from: look.quietFrom, to: look.quietTo });
   caches
     .open("sunrise-quiet")
@@ -590,6 +592,17 @@ function showSettings() {
     breaks.appendChild(b);
   }
   row.appendChild(breaks);
+  // (a grown-up set it: Family view, family.js)
+  if (typeof familySets === "function" && familySets("breaks")) {
+    for (const b of breaks.querySelectorAll("button")) {
+      b.disabled = true;
+      b.classList.toggle("on", familyRules.break_after === Number(b.dataset.minutes));
+    }
+    const set = document.createElement("small");
+    set.className = "familySetNote";
+    set.textContent = "Set by your family.";
+    row.appendChild(set);
+  }
   pane.appendChild(row);
 
   // Quiet hours: on or off, and from / to
@@ -598,6 +611,15 @@ function showSettings() {
   const quietSwitch = toggleSwitch(look.quiet, () => changeLook("quiet", !look.quiet), "Quiet hours");
   quietSwitch.id = "setting-quiet";
   row.appendChild(quietSwitch);
+  // (a grown-up set them: Family view, family.js)
+  if (typeof familySets === "function" && familySets("quiet")) {
+    quietSwitch.disabled = true;
+    const fam = familyLook(look);
+    const set = document.createElement("small");
+    set.className = "familySetNote";
+    set.textContent = "Set by your family: " + (fam.quiet ? showQuietTime(fam.quietFrom) + " to " + showQuietTime(fam.quietTo) : "off") + ".";
+    row.appendChild(set);
+  }
   pane.appendChild(row);
   if (look.quiet) {
     const times = document.createElement("div");

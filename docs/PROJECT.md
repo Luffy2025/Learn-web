@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 21 December 2026_
+_Last updated: 22 December 2026_
 
 ## Where we are now
 
+- **Newest (22 December 2026): Family view, levels, banners, doodles, stickers, Spot the Difference and more.** See [Update: Family view, levels, stickers and more](#update-family-view-levels-stickers-and-more). Run `supabase/updates/update-23-banner-levels-close-stickers-family.sql`.
 - **Newest (21 December 2026): picture frames and name colours.** Settings → Your profile: a frame round your profile picture (8 rings: Sunrise, Rainbow, Ocean, Forest, Candy, Fire, and Gold and Galaxy as rewards) and a gradient colour for your name (the same 8). Everyone sees them wherever your picture and name show: chats, group messages, Friends, profiles, the feed, the menu. Run `supabase/updates/update-22-frames-name-colours.sql`.
 - **Newest (20 December 2026): the tutorial, learn to draw, comics, requests and more.** One big tutorial in 9 chapters instead of a short tour in each part; step-by-step drawing lessons; comics with friends and drawing requests; people you might know; a rude-word filter; a take-a-break reminder; seasonal themes; Make a book; rewards to unlock; Teams in Draw Battle. See [Update: the tutorial, learn to draw, comics and more](#update-the-tutorial-learn-to-draw-comics-and-more). Run `supabase/updates/update-21-filter-friends-comics-requests.sql`.
 - **Newest (19 December 2026): polls, pins, contests, Draw Battle, the moderator page and more.** Pin a message at the top of a chat; polls in group chats; messages wait and send themselves when there's no internet; remix a friend's post; Kaleidoscope (Mirror); turn a photo into a colouring page; Your month; contests with friends; a new game, Draw Battle; and Reports, the moderator page for the owner. See [Update: polls, pins, contests and the moderator page](#update-polls-pins-contests-and-the-moderator-page). Run `supabase/updates/update-20-polls-pins-contests-moderator.sql`.
@@ -123,12 +124,16 @@ js/                   what the buttons do (they load in the order in hello.html)
     stickman.js       Stick Brawl (stick people fight, 2 to 4 players or practice)
     stickdraw.js      Stick Brawl: draw a sword, lightning, a bomb or a falling block; the keys bar
     battle.js         Draw Battle (everyone draws the same word, then votes)
+    spotdiff.js       Spot the Difference (one draws and changes it, the others find)
     invites.js        game invites: the Join button in the chat, and the pop-up
     msgalert.js       a note at the top for new messages, and the unread numbers
     profile.js        profiles: tap a name or picture (words, when they joined, Add friend, best art)
     pickmessages.js   picking several of your messages to delete
     chatextras.js     pinned messages, polls, messages waiting for the internet
     looks.js          picture frames and name colours
+    profilemore.js    profile banners, levels, close friends
+    stickers.js       your stickers (from drawings or chats), and doodle messages
+    family.js         Family view (a grown-up linked with a child's account)
     suggest.js        People you might know (friends of your friends)
     safety.js         safety blocks after many reports, and the admin's alerts
     moderator.js      the moderator page (Reports): warn, block, unblock; warnings
@@ -136,6 +141,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     sharing.js        sharing drawings
     live.js           drawing together, live cursors, comments
     old-accounts.js   moving drawings from the old browser-only accounts
+  readaloud.js        Read aloud (the device's own voice reads words out)
   start.js            starts the app (always loaded last)
 supabase/setup.sql    the whole database, for a new project
 supabase/updates/     changes for an existing database (run each once)
@@ -159,6 +165,27 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: Family view, levels, stickers and more
+The product owner asked for all 10 suggestions. For Family view they chose:
+the child makes a code (the grown-up types it on their own account), and
+only the grown-up can unlink. Needs
+`supabase/updates/update-23-banner-levels-close-stickers-family.sql` (after
+update 22) for banners, levels, the moving frames, close friends, stickers
+and Family view. Doodles, streak freezes, Spot the Difference and Read
+aloud work without it.
+
+- **Profile banner** (Settings → Your profile → Banner): one of your drawings, wide, at the top of your profile (`#profileBanner`). Others see it through `profile_card`, so it follows who can see your profile.
+- **Levels** (`profilemore.js`): points for each day you drew (10), each daily challenge (5 more), game (2), win (8), post (5) and badge (25), worked out by the database (`update_my_level`, after your badges load: nobody can give themselves more). Level 2 at 40 points, 3 at 160, 5 at 640, 10 at 3240 (level n at 40 × (n − 1)²). "Level up!" when it goes up; "Lv 7" on profiles and by names in Friends; the Badges card says your level.
+- **Moving picture frames** (rewards for levels): Sparkle (level 3, it twinkles), Shimmer (6, its colours slide), Spin (10, it turns). Calm animations stops them moving.
+- **Close friends** (a friend's ⋮ → Add to close friends, or Settings → Your profile → Close friends): Post a drawing → "Only my close friends see it" (a star on the card), and "Status for close friends only". The database checks it for posts, the feed and status lines.
+- **Doodle messages** (the pencil next to the emoji in a chat → Draw a doodle): a quick drawing (the drawing window, `padwindow.js`), sent as a picture.
+- **Your stickers** (`stickers.js`): Save Picture → **Make a sticker** (the drawing, with the empty space round it cut off, up to 256 pixels), or hold a photo in a chat → **Save as sticker**. Up to 40. Send one (the pencil → Send a sticker), delete one (✕), or put it in a drawing (Insert → Stickers: yours first).
+- **Streak freezes** (`fun.js streaks`): each week (Monday to Sunday) you draw on 3 days earns one (keep 2). A missed day uses one and the streak carries on. Worked out from the days you drew, so it's the same everywhere. The streak card says how many you have, or "A freeze saved your streak!".
+- **Spot the Difference** (`spotdiff.js`, Games, with friends): the artist draws a picture (60 s), then changes a few things (40 s); Sunrise finds the changes by comparing the two pictures. Everyone else taps the differences on either picture (60 s; a wrong tap means 2 seconds' wait). Most found, then fastest, wins. Play again: the next person is the artist. Invites work like the other games.
+- **Family view** (`family.js`, Me → Account → Family view): the child makes a 6-letter code (for a day); a grown-up types it on their own account (up to 2 grown-ups). The grown-up sees the child's time on Sunrise for the last 7 days (bars), their friends, and sets the child's break reminder and quiet hours (or "Let them choose"); those show as "Set by your family" in the child's Settings and can't be changed there. The child always sees that it's on and who with; only the grown-up can unlink. Time is only counted for a linked child (minutes a day, kept 14 days). The grown-up can't see messages or drawings.
+- **Read aloud** (`readaloud.js`): a speaker on the tutorial's bubbles and the drawing lessons' steps, and "Read aloud" when you hold a message. The device's own voice: the words aren't sent anywhere.
+- Tests: `two49` (Family view, close friends, levels, banners), `two50` (doodles, stickers, Read aloud in chats, Spot the Difference), `steps49` (streak freezes, the speaker), `two41` (12 frames). The database: 36 more checks.
 
 ## Update: the tutorial, learn to draw, comics and more
 The product owner asked for all 10 suggestions, and "a super big tutorial

@@ -113,7 +113,7 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; while (Dat
     check(!gold.disabled && gold.textContent === "Gold" && document.querySelector(".unlockToast") && /Gold brush/.test(document.querySelector(".unlockToast").textContent), "5 badges: the Gold brush unlocks (Unlocked!)");
     openBadges(); await wait(100);
     const rewards = [...document.querySelectorAll("#badgeList .rewardTile")];
-    check(rewards.length === 9 && rewards.filter((t) => t.classList.contains("earned")).length === 1 && /Draw 7 days in a row/.test($("badgeList").textContent), "Badges: 5 rewards, which are yours, and how to get the others");
+    check(rewards.length === 12 && rewards.filter((t) => t.classList.contains("earned")).length === 1 && /Draw 7 days in a row/.test($("badgeList").textContent), "Badges: 5 rewards, which are yours, and how to get the others");
     $("badgeDialog").close();
     const box = document.createElement("div"); box.innerHTML = '<button data-value="galaxy">Galaxy</button><button data-value="ocean">Ocean</button>';
     lockChoices(box, "background");
@@ -129,6 +129,35 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; while (Dat
     const px = Array.from(pen.getImageData(180, 100, 1, 1).data);
     check(px[3] === 255 && px[0] > 200 && px[1] > 150 && px[2] < 200, "the Gold brush draws gold (" + px.join(",") + ")");
     await goHome();
+
+    // ----- Streak freezes -----
+    const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
+    const daysOf = (list) => list.map((n) => ({ day: ago(n), challenge: false }));
+    let sk = streaks(daysOf([3, 2, 1, 0]));
+    check(sk.now === 4, "4 days in a row: a streak of 4");
+    // a full week of drawing (earns a freeze), then a missed day, then today
+    const monday = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+    const back = Math.round((new Date() - monday) / 864e5);
+    const week = [back + 7, back + 6, back + 5, back + 4, back + 3]; // (last week: 5 days drawn)
+    const missedYesterday = daysOf([...week, ...Array.from({ length: back + 2 }, (_, i) => back + 2 - i).filter((n) => n !== 1), 0]);
+    sk = streaks(missedYesterday);
+    check(sk.freezesUsed.includes(ago(1)) && sk.now > 5, "missed yesterday: a freeze (earned by drawing 3 days in a week) saved the streak (" + sk.now + ")");
+    sk = streaks(daysOf([5, 4, 2, 1, 0]));
+    check(sk.now === 3 && sk.freezesUsed.length === 0, "no freezes yet: a missed day ends the streak");
+    funWorks = true; // (the streak card needs badges working)
+    funStats.streak = streaks(missedYesterday); showFunBar();
+    check($("streakFreeze") && /A freeze saved your streak/.test($("streakFreeze").textContent), "the streak card says a freeze saved it");
+    funStats.streak = { now: 2, best: 2, drewToday: true, freezes: 1, freezesUsed: [] }; showFunBar();
+    check(/1 streak freeze/.test($("streakFreeze").textContent), "…or how many you have");
+
+    // ----- Read aloud -----
+    let said = null; const realRead = readAloud; readAloud = (w) => (said = w);
+    window.sunriseNoTour = true; startTour("welcome"); await wait(100);
+    check($("tourRead") && /Read it to me/.test($("tourRead").title), "the tutorial's bubble: a speaker (Read it to me)");
+    $("tourRead").click(); await wait(50);
+    check(/Welcome to Sunrise/.test(said || ""), "…it reads the step out");
+    endTour(true, true);
+    readAloud = realRead;
     log("DONE");
   } catch (e) { log("ERROR", e && (e.stack || e.message)); }
 })();

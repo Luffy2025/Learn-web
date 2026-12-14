@@ -14,7 +14,7 @@ let breakAwayAt = null;
 let breakSnoozedTo = 0; // (after "5 more minutes": the time on screen to ask again at)
 
 function breakLimit() {
-  const minutes = lookNow().breakAfter;
+  const minutes = (typeof familyLook === "function" ? familyLook(lookNow()) : lookNow()).breakAfter; // (a grown-up may have set it: family.js)
   return minutes > 0 ? minutes * 60 * 1000 : 0;
 }
 // Every 15 seconds: count the time, and maybe say so
@@ -24,6 +24,7 @@ function countBreakTime() {
   breakTick = now;
   if (!currentUser || document.visibilityState !== "visible") return;
   breakUsed += Math.min(gap, 30000); // (a sleeping computer doesn't count)
+  countFamilyTime(Math.min(gap, 30000)); // (time on Sunrise, for Family view: family.js)
   try {
     sessionStorage.setItem("sunrise-break-used", String(breakUsed));
   } catch (problem) {

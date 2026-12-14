@@ -521,6 +521,7 @@ function friendMenuItems(id) {
         setChatStatus(muting ? nameOf(id) + "'s calls won't ring for you (you'll see them in Notifications)." : nameOf(id) + "'s calls ring again.");
       },
     },
+    closeFriendMenuItem(id), // (close friends: profilemore.js)
     { icon: "user-minus", label: "Unfriend", red: true, action: function () { unfriend(id); } },
     { icon: "flag", label: "Report", red: true, action: function () { openReport(id, null); } },
     { icon: "ban", label: "Block", red: true, action: function () { block(id); } },
@@ -723,6 +724,7 @@ function personLine(id, displayName, username) {
   row.appendChild(profileLink(name, id));
   name.className = "personName profileLink";
   styleName(name, id); // (their name colour: looks.js)
+  if (people[id] && Number(people[id].level) > 1) name.after(levelChip(people[id].level)); // (their level: profilemore.js)
   const at = document.createElement("span");
   at.textContent = "@" + username + (friendStatus[id] ? " · " + friendStatus[id] : ""); // (and a friend's status line)
   at.className = "personAt";
@@ -1565,6 +1567,8 @@ function addHoldMenu(bubble, messageId) {
     if (mine && message.body && !isPollMessage(message.body))
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
     items.push(pinMenuItem(message)); // (Pin or Unpin: chatextras.js)
+    if (message.file_kind === "image") items.push({ icon: "sticker", label: "Save as sticker", action: () => saveChatPhotoAsSticker(message) }); // (stickers.js)
+    if (message.body && canReadAloud()) items.push({ icon: "volume-2", label: "Read aloud", action: () => readAloud((message.sender === currentUser.id ? "You" : nameOf(message.sender)) + " said: " + messageWithoutIcon(message.body)) }); // (readaloud.js)
     if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
     if (mine) items.push({ icon: "check", label: "Select (to delete several)", action: function () { startPickingMessages(message.id); } });
     else items.push({ icon: "flag", label: "Report", red: true, action: function () { openReport(message.sender, message); } });
@@ -1637,8 +1641,8 @@ const messageIcons = [
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
   [/^🎨 (?=.+ wants to draw ".+" with you)/u, "palette"],
-  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle))/u, "gamepad-2"],
-  [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle) game has ended)/u, "gamepad-2"],
+  [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference))/u, "gamepad-2"],
+  [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference) game has ended)/u, "gamepad-2"],
   [/^📊 (?=Poll: )/u, "bar-chart-3"], // (a poll: chatextras.js)
 ];
 // The words without that emoji (for the chat list and replies)

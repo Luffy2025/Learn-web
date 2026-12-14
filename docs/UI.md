@@ -88,6 +88,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 ### People's names and pictures
 
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
+- Words a child might need help reading (steps, instructions) can have a speaker: `readAloudButton(() => words)` (`js/readaloud.js`).
 - Pictures come from `avatarElement(id, size)` (`chat.js`), which adds their picture frame. A name that stands for a person gets their name colour with `styleName(element, id)` (`js/online/looks.js`).
 - The Home page, top to bottom: the hero, today's challenge (with streaks with friends) and the cards beside it (your streak, badges, the weekly challenge, contests with friends, comics with friends, drawing requests, Your month; and a note above them at Christmas, Halloween…), **From your friends** (the feed, a row that scrolls sideways), Start something new, **Learn to draw**, **Colouring pages**, My drawings (with Select and Recently deleted).
 - Everything you change about your own profile (picture, display name, status, About you, colour, Best art, who can see it and add you, showing when you're online) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.

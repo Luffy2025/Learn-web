@@ -36,7 +36,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
 | `two39` (two windows) | Profiles (tap a name: words, best art, Add friend, Accept, Message; changing yours in Settings → Your profile), "See requests" in Notifications, new friends' private chat, Call back from a call message, full screen games on tablets, leaving a game with friends asks first |
 | `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked; the moderator page (Reports: Dealt with, Warn, Block, Unblock; Blocked words) and the warning someone sees |
-| `steps49` | Learn to draw (the steps, the faint lines, Finished), seasonal themes, the take-a-break reminder, Make a book (the PDF), rewards (locked brushes, Unlocked!, the Gold brush) |
+| `steps49` | Learn to draw (the steps, the faint lines, Finished), seasonal themes, the take-a-break reminder, Make a book (the PDF), rewards (locked brushes, Unlocked!, the Gold brush), streak freezes, the tutorial's speaker |
 
 **The drawing editor**
 
@@ -98,6 +98,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `two34` (two windows) | Draw & Guess rounds, Stick Brawl with 2 players, message notes, shared drawings, calls from a notification (also tapped just as Sunrise opens) |
 | `two27` (two windows) | Reporting, and the weekly challenge |
 | `two47` (two windows) | Draw Battle (the same word for both, drawing, voting, not your own, the winner, Rematch, Teams and stars, invites, leaving) |
+| `two49` (two windows) | Family view (the child's code, linking, the grown-up's view: time and friends, setting breaks and quiet hours, "Set by your family", only the grown-up unlinks), close friends (the menu, a close-friends post), levels (Level up!, the frames they unlock), banners |
+| `two50` (two windows) | Doodle messages, stickers (make one from a drawing, send it, save one from a chat, put it in a drawing, delete it), Read aloud on a message, Spot the Difference (the artist, the changes found, tapping them, the winner, the next artist) |
 | `two48` (two windows) | People you might know, drawing requests (ask, draw it, send, keep it), comics with friends (start, take turns, the panel before yours, finished, delete) |
 
 **Shared files: which tests?** Some files are used by every screen. If you change one of these, run the tests listed, not everything:
@@ -116,6 +118,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/chatextras.js` | `two45`, `two`, `two31` |
 | `js/tour.js` (the tutorial) | `steps26`, `steps33`, `steps35` |
 | `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
+| `js/online/family.js`, `js/online/profilemore.js` | `two49`, `two41`, `steps35` |
+| `js/online/stickers.js`, `js/online/spotdiff.js`, `js/readaloud.js` | `two50`, `steps49` |
 | `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
 | `js/online/contests.js`, `js/online/recap.js` | `two46`, `steps18` |
 | `js/online/moderator.js`, `js/online/safety.js` | `steps32` |

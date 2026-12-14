@@ -209,7 +209,7 @@ async function choose(w, boxId, value) {
     ev(A, "openProfileSettings()"); await wait(400);
     const frames = () => [...A.document.querySelectorAll("#frameChoices button")];
     const nameButtons = () => [...A.document.querySelectorAll("#nameChoices button")];
-    check(frames().length === 9 && nameButtons().length === 9, "Settings → Your profile: 9 picture frames and 9 name colours");
+    check(frames().length === 12 && nameButtons().length === 9, "Settings → Your profile: 12 picture frames (3 that move) and 9 name colours");
     check(frames().find((b) => b.dataset.value === "rainbow").querySelector(".framed") && frames().find((b) => b.dataset.value === "").querySelector(":not(.framed)"), "each shows your picture in that frame");
     check(frames().find((b) => b.dataset.value === "gold").disabled && /Locked: Earn 8 badges/.test(frames().find((b) => b.dataset.value === "gold").title) && nameButtons().find((b) => b.dataset.value === "galaxy").disabled, "Gold and Galaxy are rewards (locked, and it says how to get them)");
     check(nameButtons().find((b) => b.dataset.value === "ocean").querySelector(".nameGradient"), "each name colour shows your name in it");

@@ -2053,3 +2053,148 @@ html[data-theme="dark"] #tutorialOffer {
   color: white;
   font-weight: 700;
 }
+
+/* ===== Read aloud (readaloud.js): a small speaker button ===== */
+.readAloudButton {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.readAloudButton[hidden] {
+  display: none;
+}
+#tourRead {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  background: none;
+  color: var(--sr-muted);
+}
+#tourBubble > small {
+  padding-right: 40px;
+}
+
+/* ===== Family view (family.js): Me → Account ===== */
+#familySection {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sr-line);
+}
+#familySection > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.familyWords {
+  margin: 6px 0;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.familyOn {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sr-soft);
+  color: var(--sr-text);
+  font-size: 14px;
+}
+.familyCode b {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--sr-bg);
+  font-size: 22px;
+  letter-spacing: 4px;
+}
+.familyLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.familyLink label {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.familyLink input {
+  width: 9em;
+  text-transform: uppercase;
+}
+.familyChild {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+}
+.familyHeading {
+  display: block;
+  margin-top: 10px;
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.familyBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 110px;
+  margin-top: 6px;
+}
+.familyBar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+.familyBar span {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--sr-coral);
+}
+.familyBar small {
+  color: var(--sr-muted);
+  font-size: 12px;
+}
+.familyFriends {
+  margin: 4px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.familyRules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.familyRules select {
+  min-height: 44px;
+  font-size: 16px;
+}
+.familyTimes input {
+  width: 5.5em;
+}
+.familyUnlink {
+  margin-top: 10px;
+  color: #c92a2a;
+}
+.familySetNote {
+  display: block;
+  margin-top: 4px;
+  color: var(--sr-deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-theme="dark"] .familyUnlink {
+  color: #ff8787;
+}

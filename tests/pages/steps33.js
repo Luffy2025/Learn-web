@@ -53,13 +53,13 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     // ----- The Help centre -----
     openHelp(); await wait(100);
     const help = $("helpDialog");
-    check(help && help.open && help.querySelectorAll(".helpLesson").length === 9 && help.querySelectorAll("details").length === 20, "Help: the tutorial's 9 chapters and 20 'How do I…?' answers");
+    check(help && help.open && help.querySelectorAll(".helpLesson").length === 9 && help.querySelectorAll("details").length === 23, "Help: the tutorial's 9 chapters and 23 'How do I…?' answers");
     check($("tutorialFromStart") && /tutorial/.test($("tutorialFromStart").textContent), "…and Start the tutorial from the beginning");
     check(help.querySelector("#lesson-welcome .helpDone") && !help.querySelector("#lesson-games .helpDone"), "…chapters you've done have a tick");
     check(/\d+ steps/.test(help.querySelector("#lesson-drawing").textContent), "…and say how many steps");
     help.querySelector("#lesson-games").click();
     check(await until(() => currentScreen === "games" && bubble() && /Pick a game/.test(bubbleTitle()), 5000), "a chapter goes to its part of Sunrise and starts there");
-    check(document.querySelectorAll(".gameCard").length === 8 && $("game-stick"), "8 games, Stick Brawl among them");
+    check(document.querySelectorAll(".gameCard").length === 9 && $("game-stick"), "9 games, Stick Brawl among them");
     check(/^1 of /.test(bubble().querySelector("small").textContent), "(just that chapter: no Chapter number)");
     endTour(true, true);
     check(document.querySelectorAll(".helpButton").length === 3 && document.querySelector("#appNav .navHelp") && $("helpCentreButton") && $("shortcutHelpButton"), "Help buttons: every app's top bar, the menu, Account, and the shortcuts window");

@@ -39,7 +39,7 @@ Object.assign(Server, {
   async changePassword(pw) { ME.pw = pw; },
   async deleteAccount() { S.users = S.users.filter((u) => u !== ME); ME = null; },
   async myProfile() { return ME && { id: ME.id, username: ME.username, displayName: ME.display_name, avatar: ME.avatar, email: ME.email }; },
-  async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar, frame, name_style }) => ({ id, username, display_name, avatar, frame: frame || "", name_style: name_style || "" }))); },
+  async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar, frame, name_style, level }) => ({ id, username, display_name, avatar, frame: frame || "", name_style: name_style || "", level: level || 1 }))); },
   async setAvatar(a) { ME.avatar = a; },
   // Profiles (update 17)
   async profileOf(id) { needAuth(); const u = user(id); return u ? clone({ id: u.id, username: u.username, display_name: u.display_name, avatar: u.avatar, bio: u.bio || "", created_at: u.created_at || "2026-12-01T09:00:00Z" }) : null; },
@@ -64,7 +64,7 @@ Object.assign(Server, {
     const sees = p.who_sees || "everyone";
     const adds = p.who_adds || "everyone";
     const canSee = id === me || (!blockedBetween && (sees === "everyone" || friendsWith(me, id) || (sees === "friends-of-friends" && mutual.length > 0)));
-    const card = { id, username: p.username, display_name: p.display_name, avatar: p.avatar, can_add: id !== me && !blockedBetween && (adds === "everyone" || (adds === "friends-of-friends" && mutual.length > 0)) };
+    const card = { id, username: p.username, display_name: p.display_name, avatar: p.avatar, level: p.level || 1, can_add: id !== me && !blockedBetween && (adds === "everyone" || (adds === "friends-of-friends" && mutual.length > 0)) };
     if (!canSee) return clone(Object.assign(card, { hidden: true, blocked: S.blocks.some((b) => b.blocker === me && b.blocked === id) }));
     S.likes = S.likes || [];
     const friendsNow = id !== me && friendsWith(me, id);
@@ -73,9 +73,10 @@ Object.assign(Server, {
       hidden: false,
       created_at: p.created_at || "2026-12-01T09:00:00Z",
       bio: p.bio || "",
-      status: p.status || "",
+      status: p.status_close && id !== me && !(S.close || []).some((c) => c.owner === id && c.friend === me) ? "" : p.status || "",
       colour: p.colour || "",
       background: p.background || "",
+      banner: p.banner || null,
       art: (S.art || []).filter((a) => a.owner === id).sort((a, b) => a.slot - b.slot).map((a) => Object.assign({}, a, { likes: S.likes.filter((l) => l.drawing_id === a.drawing_id).length, liked: S.likes.some((l) => l.drawing_id === a.drawing_id && l.liker === me) })),
       badges: (S.badges || []).filter((b) => b.user === id).map((b) => b.badge),
       games: (S.games || []).filter((g) => g.user === id).sort((a, b) => b.played - a.played).map(({ game, played, won }) => ({ game, played, won })),
@@ -83,12 +84,12 @@ Object.assign(Server, {
       online: id === me ? true : friendsNow && shown ? !!(S.online || {})[id] : null,
       last_active: friendsNow && shown ? p.last_active || null : null,
     });
-    if (id === me) Object.assign(card, { who_sees: sees, who_adds: adds, show_online: shown });
+    if (id === me) Object.assign(card, { who_sees: sees, who_adds: adds, show_online: shown, status_close: Boolean(p.status_close) });
     return clone(card);
   },
   async setProfileChoices(choices) {
     needAuth();
-    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "gold"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "sunrise", "sunset", "night-sky", "ocean", "forest", "candy", "galaxy", "gold"].includes(v), frame: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy"].includes(v), name_style: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
+    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "gold"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "sunrise", "sunset", "night-sky", "ocean", "forest", "candy", "galaxy", "gold"].includes(v), frame: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy", "sparkle", "shimmer", "spin"].includes(v), status_close: (v) => typeof v === "boolean", name_style: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
     for (const [k, v] of Object.entries(choices)) if (!ok[k] || !ok[k](v)) throw new Error("new row violates check constraint");
     Object.assign(ME, choices);
   },
@@ -108,14 +109,14 @@ Object.assign(Server, {
   async friendFeed() {
     needAuth();
     S.posts = S.posts || []; S.postLikes = S.postLikes || []; S.postComments = S.postComments || [];
-    const sees = (p) => p.author === ME.id || (friendsWith(ME.id, p.author) && !S.blocks.some((b) => (b.blocker === ME.id && b.blocked === p.author) || (b.blocker === p.author && b.blocked === ME.id)));
+    const sees = (p) => p.author === ME.id || (friendsWith(ME.id, p.author) && !S.blocks.some((b) => (b.blocker === ME.id && b.blocked === p.author) || (b.blocker === p.author && b.blocked === ME.id)) && (!p.close_only || (S.close || []).some((c) => c.owner === p.author && c.friend === ME.id)));
     return clone(S.posts.filter(sees).sort((a, b) => b.id - a.id).map((p) => Object.assign({}, p, { likes: S.postLikes.filter((l) => l.post === p.id).length, liked: S.postLikes.some((l) => l.post === p.id && l.liker === ME.id), comments: S.postComments.filter((c) => c.post === p.id).length })));
   },
-  async postToFeed(title, picture) {
+  async postToFeed(title, picture, closeOnly) {
     needAuth(); S.posts = S.posts || [];
     if (!String(picture).startsWith("data:image/")) throw new Error("new row violates check constraint");
     if (S.posts.filter((p) => p.author === ME.id).length >= 5) throw new Error('new row violates row-level security policy for table "feed_posts"');
-    S.posts.push({ id: ++S.n, author: ME.id, title, picture, created_at: new Date().toISOString() });
+    S.posts.push({ id: ++S.n, author: ME.id, title, picture, created_at: new Date().toISOString(), close_only: Boolean(closeOnly) });
   },
   async deletePost(id) { needAuth(); S.posts = (S.posts || []).filter((p) => !(p.id === id && p.author === ME.id)); },
   async likePost(id, liked) {
@@ -305,6 +306,36 @@ Object.assign(Server, {
     tell(chatUsers(chat).filter((u) => u !== ME.id), "message", m);
     return clone(m);
   },
+  // Update 23: banners, levels, close friends, stickers, Family view
+  async setBanner(picture) { needAuth(); ME.banner = picture; },
+  async updateMyLevel() { needAuth(); const pts = (S.points || {})[ME.id] || 0; const lvl = Math.floor(Math.sqrt(pts / 40)) + 1; ME.level = Math.max(ME.level || 1, lvl); return { points: pts, level: ME.level }; },
+  async closeFriends() { needAuth(); return (S.close || []).filter((c) => c.owner === ME.id).map((c) => c.friend); },
+  async setCloseFriend(id, close) {
+    needAuth(); S.close = (S.close || []).filter((c) => !(c.owner === ME.id && c.friend === id));
+    if (close) { if (!friendsWith(ME.id, id)) throw new Error("new row violates row-level security policy"); S.close.push({ owner: ME.id, friend: id }); }
+  },
+  async myStickers() { needAuth(); return clone((S.stickers || []).filter((s) => s.owner === ME.id).slice().reverse()); },
+  async addSticker(picture) { needAuth(); if (!/^data:image\/(webp|png);base64,/.test(picture) || picture.length > 60000) throw new Error("new row violates check constraint"); (S.stickers = S.stickers || []).push({ id: ++S.n, owner: ME.id, picture }); },
+  async removeSticker(id) { S.stickers = (S.stickers || []).filter((s) => !(s.id === id && s.owner === ME.id)); },
+  async makeFamilyCode() { needAuth(); const code = "ABC" + (100 + (S.n++ % 800)); S.familyCodes = (S.familyCodes || []).filter((c) => c.child !== ME.id); S.familyCodes.push({ child: ME.id, code }); return code; },
+  async linkChild(code) {
+    needAuth(); const c = (S.familyCodes || []).find((x) => x.code === String(code).toUpperCase().trim());
+    if (!c) throw new Error("That code isn't right, or it's too old. Ask for a new one.");
+    if (c.child === ME.id) throw new Error("That's your own code: the grown-up types it on their account.");
+    (S.family = S.family || []).push({ parent: ME.id, child: c.child, created_at: new Date().toISOString() });
+    S.familyCodes = S.familyCodes.filter((x) => x !== c);
+    return c.child;
+  },
+  async myFamily() { needAuth(); return clone((S.family || []).filter((f) => f.parent === ME.id || f.child === ME.id)); },
+  async familyChild(id) {
+    needAuth(); if (!(S.family || []).some((f) => f.parent === ME.id && f.child === id)) throw new Error("You can only see your own family.");
+    const friendIds = S.friendships.filter((f) => f.status === "accepted" && [f.requester, f.addressee].includes(id)).map((f) => (f.requester === id ? f.addressee : f.requester));
+    return clone({ usage: (S.usage || []).filter((u) => u.user === id), friends: S.users.filter((u) => friendIds.includes(u.id)).map(({ id, username, display_name }) => ({ id, username, display_name })), rules: (S.rules || {})[id] || null });
+  },
+  async setFamilyRules(id, r) { needAuth(); if (!(S.family || []).some((f) => f.parent === ME.id && f.child === id)) throw new Error("You can only change your own family's rules."); S.rules = S.rules || {}; S.rules[id] = { break_after: r.breakAfter, quiet: r.quiet, quiet_from: r.quietFrom, quiet_to: r.quietTo }; },
+  async myFamilyRules() { needAuth(); return clone((S.rules || {})[ME.id] || null); },
+  async unlinkChild(id) { needAuth(); if (!(S.family || []).some((f) => f.parent === ME.id && f.child === id)) throw new Error("Only the grown-up can unlink."); S.family = S.family.filter((f) => !(f.parent === ME.id && f.child === id)); if (!S.family.some((f) => f.child === id) && S.rules) delete S.rules[id]; },
+  async addUsage(day, minutes) { needAuth(); S.usage = S.usage || []; const u = S.usage.find((x) => x.user === ME.id && x.day === day); if (u) u.minutes += minutes; else S.usage.push({ user: ME.id, day, minutes }); },
   // Update 21: friend suggestions, comics, drawing requests
   async friendSuggestions() {
     const mine = S.users.filter((u) => u.id !== ME.id && friendsWith(ME.id, u.id)).map((u) => u.id);

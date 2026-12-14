@@ -145,11 +145,12 @@ function showLearnStep() {
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-labelledby", "learnTitle");
     panel.innerHTML =
-      '<div class="learnTop"><b id="learnTitle"></b><button type="button" id="learnStop" class="roundButton" title="Stop the lesson (your drawing stays)" aria-label="Stop the lesson"></button></div>' +
+      '<div class="learnTop"><b id="learnTitle"></b><span id="learnReadHolder"></span><button type="button" id="learnStop" class="roundButton" title="Stop the lesson (your drawing stays)" aria-label="Stop the lesson"></button></div>' +
       '<div class="learnDots" id="learnDots"></div>' +
       '<p id="learnWords"></p>' +
       '<div class="learnButtons"><button type="button" id="learnBack"></button><button type="button" id="learnNext" class="weeklyGo"></button></div>';
     panel.querySelector("#learnStop").appendChild(iconElement("x"));
+    panel.querySelector("#learnReadHolder").appendChild(readAloudButton(() => document.getElementById("learnWords").textContent, "learnRead")); // (readaloud.js)
     panel.querySelector("#learnStop").addEventListener("click", () => stopLearning(false));
     panel.querySelector("#learnBack").addEventListener("click", () => goToLearnStep(learning.step - 1));
     panel.querySelector("#learnNext").addEventListener("click", function () {

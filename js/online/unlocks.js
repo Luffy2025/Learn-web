@@ -14,6 +14,9 @@ const unlockList = [
   { id: "frame-gold", kind: "frame", value: "gold", icon: "circle", colour: "#e8a400", name: "Gold picture frame", how: "Earn 8 badges.", met: (s) => earnedBadges(s) >= 8 },
   { id: "frame-galaxy", kind: "frame", value: "galaxy", icon: "circle-dot", colour: "#7b2ff7", name: "Galaxy picture frame", how: "Win a contest or a weekly challenge.", met: (s) => Boolean(s.earned["contest-winner"] || s.earned["weekly-winner"]) },
   { id: "name-gold", kind: "name", value: "gold", icon: "type", colour: "#d49b00", name: "Gold name", how: "Draw 14 days in a row.", met: (s) => s.streak.best >= 14 },
+  { id: "frame-sparkle", kind: "frame", value: "sparkle", icon: "sparkles", colour: "#f59f00", name: "Sparkle picture frame (it twinkles)", how: "Reach level 3.", met: () => myLevel >= 3 },
+  { id: "frame-shimmer", kind: "frame", value: "shimmer", icon: "sparkle", colour: "#339af0", name: "Shimmer picture frame (its colours slide)", how: "Reach level 6.", met: () => myLevel >= 6 },
+  { id: "frame-spin", kind: "frame", value: "spin", icon: "rotate-cw", colour: "#7860d8", name: "Spin picture frame (it turns)", how: "Reach level 10.", met: () => myLevel >= 10 },
   { id: "name-galaxy", kind: "name", value: "galaxy", icon: "type", colour: "#ae3ec9", name: "Galaxy name", how: "Win 10 games with friends.", met: (s) => Boolean(s.earned["wins-10"]) },
 ];
 function earnedBadges(s) {

@@ -30,7 +30,7 @@ async function signup(w, name, pw) {
     for (const w of [A, B]) { await w.eval("refreshChats")(); await w.eval("openApp")("games"); }
     await wait(400);
     const card = $(A, "game-battle");
-    check(card && /Draw Battle/.test(card.textContent) && /With friends/.test(card.textContent) && /New/.test(card.textContent), "Games: Draw Battle (with friends, new)");
+    check(card && /Draw Battle/.test(card.textContent) && /With friends/.test(card.textContent), "Games: Draw Battle (with friends)");
     card.click(); await wait(300);
     const pick = [...A.document.querySelectorAll(".guessChat")].find((b) => /Alex/.test(b.textContent));
     check(pick && /Who do you want to play with/.test(A.document.querySelector("#gamesBody").textContent), "pick a chat to play with");

@@ -125,6 +125,7 @@ function showProfile() {
   face.appendChild(avatarElement(p.id, 84));
   document.getElementById("profileName").textContent = mine ? currentUser.displayName : nameOf(p.id, person.display_name);
   styleName(document.getElementById("profileName"), p.id); // (their name colour: looks.js)
+  showProfileExtras(person, p.id); // (their banner and level: profilemore.js)
   // (a nickname you gave them: their real name is under it)
   const real = !mine && nicknames[p.id] && person.display_name ? person.display_name + " · " : "";
   document.getElementById("profileUser").textContent = person.username ? real + "@" + person.username : "";
@@ -612,6 +613,8 @@ function showProfileChoices() {
   row.appendChild(backs);
   // A frame for your picture, and a colour for your name (looks.js)
   frameChoiceRows(addRow);
+  // Your banner, and close friends (profilemore.js)
+  profileMoreRows(addRow, info);
   // Who can see it, and who can add you
   row = addRow(settingRow("Who can see your profile", "Everyone else sees only your name and picture. Someone you block never sees it."));
   const sees = choiceButtons(whoSeesChoices, info.who_sees, (value) =>

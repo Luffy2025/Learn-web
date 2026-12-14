@@ -70,28 +70,48 @@ function noteSpecialBadges() {
 }
 
 // The streak: days in a row up to today (or yesterday, if you haven't
-// drawn yet today). Also the longest one ever
+// drawn yet today). Also the longest one ever.
+// Streak freezes: each week (Monday to Sunday) you draw on 3 days, you
+// earn one (you can keep 2). A day you miss uses one up, and the streak
+// carries on (that day doesn't add to it). It's all worked out from the
+// days you drew, so it's the same on every device
+const mostFreezes = 2;
 function streaks(days) {
   const set = new Set(days.map((d) => d.day));
-  const back = (date, n) => {
-    const d = new Date(date);
-    d.setDate(d.getDate() - n);
-    return d;
-  };
-  let start = new Date();
-  if (!set.has(dayKey(start))) start = back(start, 1);
-  let now = 0;
-  while (set.has(dayKey(back(start, now)))) now++;
-  let best = 0;
+  const today = dayKey();
+  const sorted = [...set].sort();
   let run = 0;
-  let last = null;
-  for (const day of [...set].sort()) {
-    const d = new Date(day + "T12:00:00");
-    run = last && Math.round((d - last) / 86400000) === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-    last = d;
+  let best = 0;
+  let freezes = 0;
+  const used = []; // the days a freeze saved
+  const weekCount = {};
+  const earnedWeek = new Set();
+  if (sorted.length) {
+    const d = new Date(sorted[0] + "T12:00:00");
+    for (;;) {
+      const key = dayKey(d);
+      if (key > today) break;
+      const monday = new Date(d);
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const week = dayKey(monday);
+      if (set.has(key)) {
+        run++;
+        weekCount[week] = (weekCount[week] || 0) + 1;
+        if (weekCount[week] >= 3 && !earnedWeek.has(week)) {
+          earnedWeek.add(week);
+          freezes = Math.min(mostFreezes, freezes + 1);
+        }
+      } else if (key !== today) {
+        if (run > 0 && freezes > 0) {
+          freezes--;
+          used.push(key);
+        } else run = 0;
+      }
+      best = Math.max(best, run);
+      d.setDate(d.getDate() + 1);
+    }
   }
-  return { now, best, drewToday: set.has(dayKey()) };
+  return { now: run, best, drewToday: set.has(today), freezes, freezesUsed: used };
 }
 
 // ===== Badges =====
@@ -144,6 +164,7 @@ async function checkBadges(announce) {
     if (badge.met && !funStats.earned[badge.id] && badge.met(funStats)) await earnBadge(badge.id, announce);
   showFunBar();
   refreshUnlocks(announce); // brushes and profile looks you've unlocked (unlocks.js)
+  refreshLevel(announce); // your points and level (profilemore.js)
 }
 const badgesAsked = new Set(); // (so the same one isn't sent twice at once)
 async function earnBadge(id, announce = true) {
@@ -287,6 +308,15 @@ function showFunBar() {
         ? "in a row. Best: " + funStats.streak.best
         : "in a row. Draw today to keep it going!";
   streakWords.append(count, streakNote);
+  // Streak freezes: how many you have, and when one saved your streak
+  const ice = funStats ? funStats.streak.freezes : 0;
+  const saved = funStats ? funStats.streak.freezesUsed.filter((d) => d >= dayKey(new Date(Date.now() - 7 * 864e5))) : [];
+  const freeze = document.createElement("small");
+  freeze.className = "streakFreeze";
+  freeze.id = "streakFreeze";
+  setIconLabel(freeze, "snowflake", saved.length && now > 0 ? "A freeze saved your streak!" : ice === 1 ? "1 streak freeze" : ice + " streak freezes");
+  freeze.title = "Draw on 3 days in a week to earn a streak freeze (you can keep 2). If you miss a day, one is used and your streak carries on.";
+  streakWords.appendChild(freeze);
   streak.append(flame, streakWords);
   bar.appendChild(streak);
   // Badges
@@ -302,7 +332,7 @@ function showFunBar() {
   const n = document.createElement("b");
   n.textContent = earned.length + " of " + badgeList.length + " badges";
   const see = document.createElement("small");
-  see.textContent = "See them all";
+  see.textContent = myLevel > 1 ? "Level " + myLevel + " · See them all" : "See them all"; // (your level: profilemore.js)
   badgeWords.append(n, see);
   badges.append(shelf, badgeWords);
   badges.addEventListener("click", openBadges);

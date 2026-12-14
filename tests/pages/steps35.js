@@ -15,7 +15,7 @@ const pick = (selector, value) => document.querySelector(selector + '[data-value
     // ----- Help tab -----
     $("accountTabHelp").click(); await wait(50);
     check($("accountPaneAccount").hidden && !$("accountPaneHelp").hidden, "Help tab");
-    check($("accountPaneHelp").querySelectorAll(".helpLesson").length === 9 && $("accountPaneHelp").querySelectorAll("details").length === 20 && $("accountPaneHelp").contains($("replayTourButton")), "…the tutorial's 9 chapters, 'How do I…?', and Show me around");
+    check($("accountPaneHelp").querySelectorAll(".helpLesson").length === 9 && $("accountPaneHelp").querySelectorAll("details").length === 23 && $("accountPaneHelp").contains($("replayTourButton")), "…the tutorial's 9 chapters, 'How do I…?', and Show me around");
     // ----- Settings tab -----
     $("accountTabSettings").click(); await wait(50);
     const pane = $("accountPaneSettings");

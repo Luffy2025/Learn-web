@@ -2842,3 +2842,69 @@ html[data-theme="dark"] .battleCard {
     max-height: 72px;
   }
 }
+
+/* ===== Spot the Difference (spotdiff.js): the two pictures ===== */
+.spotPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.spotPair[hidden],
+.guessStage[hidden] {
+  display: none;
+}
+.spotPicture {
+  position: relative;
+  margin: 0;
+  cursor: crosshair;
+}
+.spotPicture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  user-select: none;
+}
+.spotPicture figcaption {
+  margin-top: 4px;
+  color: var(--sr-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.spotMarks {
+  position: absolute;
+  inset: 0 0 auto 0;
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+.spotRing {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 107, 107, 0.6);
+  border-radius: 50%;
+}
+.spotRing.found {
+  border-color: #2f9e44;
+  box-shadow: 0 0 0 2px white;
+}
+.spotWrong .spotPicture img {
+  border-color: #e03131;
+  opacity: 0.6;
+}
+#spotWord {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+/* Phones: one picture above the other, both on the screen at once */
+@media (max-width: 599px) {
+  .spotPair {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .spotPicture {
+    width: min(100%, calc(24vh * 4 / 3));
+    width: min(100%, calc(24dvh * 4 / 3));
+  }
+}

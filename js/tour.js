@@ -37,11 +37,13 @@ const tours = {
   account: [
     { title: "Your account", words: "Everything about you is under Me. Here's what's there." },
     { target: "#appNav .navMe", title: "Me", words: "Open Me for your account. Add a picture of yourself (or a drawing), and change your display name: that's the name your friends see." },
-    { title: "Your profile", words: "Me → Settings → Your profile: a status line (\"Drawing dragons\"), a few words about you, your best art, and colours and backgrounds for your profile. Some backgrounds, colours and brushes are rewards: you unlock them with badges." },
+    { title: "Your profile", words: "Me → Settings → Your profile: a status line (\"Drawing dragons\"), a few words about you, your best art, a banner (one of your drawings, wide), colours and backgrounds, a frame for your picture and a colour for your name. Some are rewards: you unlock them with badges and levels." },
+    { title: "Levels", words: "Drawing, challenges, games, posts and badges give you points. Points make your level go up, and it shows on your profile. Some picture frames move: you unlock them at levels 3, 6 and 10." },
     { title: "Who sees you", words: "Also in Your profile: who can see your profile (everyone, friends of friends, or only friends), who can send you friend requests, and whether friends see when you're online." },
     { title: "Notifications", words: "Me → Notifications → Turn on, so messages and calls reach you even when Sunrise is closed. On an iPhone or iPad, add Sunrise to your Home Screen first (Share → Add to Home Screen)." },
     { title: "Settings", words: "Me → Settings: light or dark, Sunrise's main colour, your messages' colour, the chat's text size and background, message sounds and pop-ups, and calmer animations." },
     { title: "Quiet hours and breaks", words: "Quiet hours: no sounds or buzzing at night. Take-a-break reminder: after an hour (or 30 minutes, or 2 hours) Sunrise suggests a break. Both are in Settings → Feel." },
+    { title: "Family view", words: "Me → Account → Family view: a parent or guardian can link with a code you make. They see how long you use Sunrise and who your friends are, and can set your breaks and quiet hours. They can't read your messages." },
     { title: "Your settings follow you", words: "Log in on another phone or computer and your settings, drawings and chats are all there. Log out is at the bottom of Me." },
   ],
   home: [
@@ -51,7 +53,7 @@ const tours = {
     { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and the ⋯ on a card renames, copies, posts or deletes it." },
     { target: "#pickDrawingsButton", title: "Select, Save all, Make a book", words: "Select picks several drawings to delete at once. Save all downloads them as pictures. Make a book turns some of them into a PDF book to print." },
     { target: "#binButton", title: "Recently deleted", words: "Deleted drawings wait here for 7 days, in case you change your mind." },
-    { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
+    { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew: draw on 3 days in a week to earn a streak freeze, which saves your streak if you miss a day), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
     { target: "#feedSection", title: "From your friends", words: "Drawings your friends posted. Give them a heart, comment, or Remix one (draw on your own copy). Post your own with Post a drawing." },
   ],
   drawing: [
@@ -77,7 +79,7 @@ const tours = {
     { media: "(max-width: 599px)", target: "#dockTools", title: "Tools", words: "20 brushes (Pencil, Watercolour, Neon, Rainbow… and Gold and Galaxy, which you unlock), Steady lines, pen pressure, Mirror and Kaleidoscope (draw a snowflake!), the ruler, guides, a picture to copy from, and animation." },
     { title: "Animation", words: "In Tools: add frames, see the last one faintly (onion skin), press Play, and save it as a GIF or a video." },
     { media: "(min-width: 1024px)", target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers, leave comments, and watch a time-lapse." },
-    { media: "(min-width: 1024px)", target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG), or send it to a chat. Your drawing itself is saved in Sunrise by itself." },
+    { media: "(min-width: 1024px)", target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG), send it to a chat, or make it a sticker. Your drawing itself is saved in Sunrise by itself." },
     { media: "(min-width: 1024px)", target: "#sideTabChat", title: "Chat while you draw", words: "Your chats are in this tab, next to Layers." },
     { media: "(max-width: 1023px)", target: "#editorMoreButton", title: "More", words: "Share the drawing with friends (you can all draw on it at once), save it as a picture, chat while you draw, or clear it." },
     { target: "#homePageButton", title: "Back to Home", words: "This takes you back to all your drawings. Press ? any time to see every keyboard shortcut." },
@@ -88,7 +90,8 @@ const tours = {
     { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Send request. They get a request to say yes to." },
     { target: "#groupsTab", title: "Groups", words: "Chat with several friends at once (the + button makes a group). In a group, the ⋮ menu starts a poll: a question everyone answers." },
     { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat and type here. Next to it: photos and videos, emoji, and the microphone for a voice message. No internet? Your message waits and sends itself when you're back online." },
-    { title: "Hold a message", words: "Press and hold a message (or right-click it) to react, reply, edit, pin it at the top of the chat, delete it, or report it. \"Select messages\" deletes several at once." },
+    { target: "#doodleButton", title: "Doodles and stickers", words: "The pencil: draw a quick doodle and send it, or send one of your stickers (make them from your drawings: Save Picture → Make a sticker)." },
+    { title: "Hold a message", words: "Press and hold a message (or right-click it) to react, reply, edit, pin it at the top of the chat, have it read aloud, save a photo as a sticker, delete it, or report it. \"Select messages\" deletes several at once." },
     { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call." },
     { target: "#searchTab", title: "Search", words: "Find any message in your chats. (Messages are kept for 7 days.)" },
   ],
@@ -97,11 +100,13 @@ const tours = {
     { target: "#feedSection", title: "Post and remix", words: "Post a drawing for your friends (it stays 30 days). On a friend's post: a heart, a comment, or Remix to draw on your own copy of it." },
     { target: "#funBar", title: "Contests, comics and requests", words: "Contests: pick a theme and some friends, everyone draws it, then votes. Comics: each of you draws the next panel, in turn. Drawing requests: ask a friend \"Draw me a dragon!\" and they send it back." },
     { title: "Draw together, live", words: "In a drawing, Share it with friends and you all draw on it at the same time." },
-    { title: "Profiles", words: "Tap anyone's name or picture for their profile: their status, best art, badges and games, and friends you both have." },
+    { title: "Profiles", words: "Tap anyone's name or picture for their profile: their status, level, best art, badges and games, and friends you both have." },
+    { title: "Close friends", words: "A friend's ⋮ menu → Add to close friends. Then a post, or your status, can be for your close friends only." },
   ],
   games: [
     { target: ".gameCards", title: "Pick a game", words: "Some you play on your own (Speed Sketch, Trace It, Memory Draw, Finish the Drawing), some with friends from one of your chats." },
     { target: "#game-guess", title: "Draw & Guess", words: "Take turns: one draws a secret word, everyone else has 3 guesses. Harder words are worth more points." },
+    { target: "#game-spot", title: "Spot the Difference", words: "One of you draws a picture, then changes a few things. Everyone else races to find the differences." },
     { target: "#game-battle", title: "Draw Battle", words: "Everyone draws the same word in 60 seconds, then votes for the best one. Or play in Teams: each team draws together, then gives the other team stars." },
     { target: "#game-pass", title: "Pass the Picture", words: "Write something, the next person draws it, the next guesses it… and see how it changes!" },
     { target: "#game-stick", title: "Stick Brawl", words: "Stick people fight on floating islands. Knock your friends off the edge! Practise against Sunrise first." },
@@ -135,6 +140,9 @@ let tutorialRun = null; // { at } while the whole tutorial is playing (the chapt
 // "How do I…?" in the Help centre
 const helpAnswers = [
   ["Undo a mistake", "Press Undo (the curved arrow at the top), or Ctrl+Z. Redo is Ctrl+Y."],
+  ["Have something read to me", "Press the speaker on the tutorial's bubbles or a drawing lesson's steps. In a chat, hold a message → Read aloud."],
+  ["Send a doodle or a sticker", "In a chat, press the pencil next to the emoji: Draw a doodle, or Send a sticker. Make stickers from a drawing (Save Picture → Make a sticker), or hold a photo in a chat → Save as sticker."],
+  ["Link a parent's account (Family view)", "On the child's account: Me → Account → Family view → Make a code. The grown-up types it on their own account (same place). Only the grown-up can unlink."],
   ["Learn to draw something", "Home → Learn to draw: pick a lesson. Each step shows faint red lines to draw over; press Next step when you've drawn it."],
   ["Pin a message, or start a poll", "Hold a message → Pin: it shows at the top of the chat. In a group chat, ⋮ → Start a poll: a question with 2 to 4 choices."],
   ["Ask a friend to draw something", "Home → Drawing requests → pick a friend, say what to draw, and Ask. When they send it back, Keep it adds it to your drawings."],
@@ -327,6 +335,8 @@ function showTourStep() {
   words.textContent = step.words;
   if (!step.words) words.style.display = "none";
   b.append(count, progress, title, words);
+  // (a speaker: reads the step out, readaloud.js)
+  b.appendChild(readAloudButton(() => step.title + ". " + (step.words || "") + (step.tryIt ? " Try it: " + step.tryIt.words : ""), "tourRead"));
   const last = t.at === t.steps.length - 1;
   // A "Try it" step: wait for you to do it
   let tryLine = null;
