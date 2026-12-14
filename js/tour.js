@@ -37,7 +37,7 @@ const tours = {
   account: [
     { title: "Your account", words: "Everything about you is under Me. Here's what's there." },
     { target: "#appNav .navMe", title: "Me", words: "Open Me for your account. Add a picture of yourself (or a drawing), and change your display name: that's the name your friends see." },
-    { title: "Your profile", words: "Me → Settings → Your profile: a status line (\"Drawing dragons\"), a few words about you, your best art, a banner (one of your drawings, wide), colours and backgrounds, a frame for your picture and a colour for your name. Some are rewards: you unlock them with badges and levels." },
+    { title: "Your profile", words: "Me → Settings → Your profile: a status line (\"Drawing dragons\"), a few words about you, your best art, a banner across the top (one of your drawings, or a photo), colours and backgrounds, a frame for your picture and a colour for your name. Some are rewards: you unlock them with badges and levels." },
     { title: "Levels", words: "Drawing, challenges, games, posts and badges give you points. Points make your level go up, and it shows on your profile. Some picture frames move: you unlock them at levels 3, 6 and 10." },
     { title: "Who sees you", words: "Also in Your profile: who can see your profile (everyone, friends of friends, or only friends), who can send you friend requests, and whether friends see when you're online." },
     { title: "Notifications", words: "Me → Notifications → Turn on, so messages and calls reach you even when Sunrise is closed. On an iPhone or iPad, add Sunrise to your Home Screen first (Share → Add to Home Screen)." },

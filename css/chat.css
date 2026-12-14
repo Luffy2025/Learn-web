@@ -1331,14 +1331,43 @@ b.profileLink:hover,
 .chatHeaderName.profileLink:hover {
   text-decoration: underline;
 }
+/* The top, like Discord: the banner right across the top of the card
+   (their picture, or their profile colour), then their profile picture
+   half over its bottom edge with a ring round it, then their name */
+#profileBanner {
+  width: calc(100% + 40px); /* (the whole width: the ✕ floating in the corner doesn't push it in) */
+  height: 130px;
+  margin: -20px -20px 0;
+  border-radius: 19px 19px 0 0;
+  background: var(--profile-band, var(--sr-soft));
+  background-position: center;
+  background-size: cover;
+}
 .profileTop {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 12px;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--profile-band, var(--sr-soft));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -46px 0 12px;
+  padding: 0 4px;
+}
+.profileTop .profileAvatar {
+  position: relative; /* (in front of the banner) */
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--profile-ring, white);
+}
+html[data-theme="dark"] .profileTop .profileAvatar {
+  background: var(--profile-ring-dark, var(--dark-panel));
+}
+@media (max-width: 599px) {
+  /* (a sheet: under its pull handle, right to the sides) */
+  #profileBanner {
+    width: calc(100% + 32px + var(--safe-left) + var(--safe-right));
+    height: 110px;
+    margin: -4px calc(-16px - var(--safe-right)) 0 calc(-16px - var(--safe-left));
+    border-radius: 0;
+  }
 }
 /* The colour they picked (Settings → Your profile → Profile colour) */
 #profileDialog[data-colour="coral"] {
@@ -1359,14 +1388,7 @@ b.profileLink:hover,
 #profileDialog[data-colour="night"] {
   --profile-band: #262a45;
 }
-#profileDialog[data-colour="night"] .profileTop {
-  color: white;
-}
-#profileDialog[data-colour="night"] .profileAt,
-#profileDialog[data-colour="night"] .profileJoined,
-#profileDialog[data-colour="night"] .profileSeen {
-  color: #cfd3f2;
-}
+
 html[data-theme="dark"] #profileDialog[data-colour="coral"] {
   --profile-band: #5a2a20;
 }
@@ -1540,13 +1562,7 @@ html #profileDialog[data-background="night-sky"][open],
 html[data-theme="dark"] #profileDialog[data-background="night-sky"][open] {
   background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 0 0 / 97px 89px, radial-gradient(circle, #ffffffb0 1px, transparent 1.6px) 40px 30px / 131px 113px, radial-gradient(circle, #ffffff80 0.8px, transparent 1.4px) 70px 60px / 73px 67px, linear-gradient(170deg, #1b1840, #2b2160 60%, #3d2a6d);
 }
-/* Night backgrounds with a light colour at the top (light mode): dark
-   words on it, so the name stays readable */
-html:not([data-theme="dark"]) #profileDialog:is([data-background="night"], [data-background="night-sky"], [data-background="galaxy"]):not([data-colour=""]):not([data-colour="night"]) .profileTop {
-  --sr-text: #22202e;
-  --sr-muted: #5c5a6e;
-  color: #22202e;
-}
+
 /* The colour choices in Settings: a dot of each */
 .profileColourChoices button::before {
   content: "";
@@ -2179,7 +2195,6 @@ html[data-theme="dark"] .profileArtCard.empty {
   -webkit-text-fill-color: transparent;
 }
 html[data-theme="dark"] .nameGradient,
-#profileDialog[data-colour="night"] .profileTop .nameGradient,
 #profileDialog:is([data-background="night"], [data-background="night-sky"], [data-background="galaxy"])[data-colour=""] .nameGradient {
   background-image: var(--name-grad-dark);
 }
@@ -2274,18 +2289,6 @@ html.calmMotion .framed[data-frame] {
   font-size: 18px;
   font-weight: 800;
 }
-#profileBanner {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 1;
-  margin-bottom: 10px;
-  object-fit: cover;
-  border-radius: 16px;
-  background: white;
-}
-#profileBanner[hidden] {
-  display: none;
-}
 .bannerChoice {
   display: flex;
   flex-wrap: wrap;
@@ -2293,7 +2296,9 @@ html.calmMotion .framed[data-frame] {
   gap: 8px;
 }
 .bannerNow {
-  width: 180px;
+  flex-basis: 100%;
+  max-width: 360px;
+  width: 100%;
   aspect-ratio: 3 / 1;
   object-fit: cover;
   border: 1px solid var(--sr-line);
@@ -2375,4 +2380,22 @@ html.calmMotion .framed[data-frame] {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+}
+
+/* The ring round the profile picture: the same colour as the card behind
+   it (from the profile background they picked), like Discord */
+#profileDialog[data-background="coral"] { --profile-ring: #fff3ee; --profile-ring-dark: #2e1c19; }
+#profileDialog[data-background="sky"] { --profile-ring: #eef6ff; --profile-ring-dark: #15233a; }
+#profileDialog[data-background="mint"] { --profile-ring: #ecfaf3; --profile-ring-dark: #142a22; }
+#profileDialog[data-background="grape"] { --profile-ring: #f5f0ff; --profile-ring-dark: #221a3b; }
+#profileDialog[data-background="sun"] { --profile-ring: #fff9e6; --profile-ring-dark: #2b2412; }
+#profileDialog[data-background="sunrise"] { --profile-ring: #fff0e6; --profile-ring-dark: #3a2420; }
+#profileDialog[data-background="sunset"] { --profile-ring: #fff4e6; --profile-ring-dark: #2a1d24; }
+#profileDialog[data-background="ocean"] { --profile-ring: #e3f4ff; --profile-ring-dark: #102a3a; }
+#profileDialog[data-background="forest"] { --profile-ring: #eef8e8; --profile-ring-dark: #18291a; }
+#profileDialog[data-background="candy"] { --profile-ring: #ffe3f1; --profile-ring-dark: #3a1f30; }
+#profileDialog[data-background="gold"] { --profile-ring: #fff8e1; --profile-ring-dark: #3b3010; }
+#profileDialog:is([data-background="night"], [data-background="night-sky"], [data-background="galaxy"]) {
+  --profile-ring: #1b1e31;
+  --profile-ring-dark: #1b1e31;
 }

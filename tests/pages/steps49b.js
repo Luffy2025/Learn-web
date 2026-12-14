@@ -112,9 +112,21 @@ async function signup(w, name, pw) {
     $(A, "accountDialog").close();
     ev(B, "peopleCheckedAt = 0"); await B.eval("learnPeople")([samId]);
     await B.eval("openProfile")(samId);
-    check(await until(() => $(B, "profileBanner") && !$(B, "profileBanner").hidden && $(B, "profileBanner").src.startsWith("data:image/")), "a friend sees the banner on Sam's profile");
+    check(await until(() => $(B, "profileBanner") && /url\("data:image\//.test($(B, "profileBanner").style.backgroundImage)), "a friend sees the banner on Sam's profile");
+    const bannerBox = $(B, "profileBanner").getBoundingClientRect(), dialogBox = $(B, "profileDialog").getBoundingClientRect(), face = $(B, "profileAvatar").getBoundingClientRect();
+    check(Math.abs(bannerBox.left - dialogBox.left) <= 2 && Math.abs(bannerBox.right - dialogBox.right) <= 2 && Math.abs(bannerBox.top - dialogBox.top) <= 2, "like Discord: the banner goes right across the top of the card");
+    check(face.top < bannerBox.bottom && face.bottom > bannerBox.bottom, "…and the profile picture sits half over its bottom edge");
+    { const img = new B.Image(); img.src = S.users.find((u) => u.id === samId).banner; await img.decode(); check(Math.abs(img.width / img.height - 3) < 0.05, "the banner is made 3 times as wide as it is tall (" + img.width + "×" + img.height + ")"); }
     check(/Lv 5/.test(text(B, "profileLevel")), "…and Sam's level");
     ev(B, "closeProfile()");
+    // No banner: their profile colour fills it
+    await B.eval("openProfile")(alexId); await wait(400);
+    check($(B, "profileBanner").style.backgroundImage === "" && /gradient|rgb/.test(B.getComputedStyle($(B, "profileBanner")).backgroundImage + B.getComputedStyle($(B, "profileBanner")).backgroundColor), "no banner: the colour fills it");
+    ev(B, "closeProfile()");
+    // Upload a photo for it (made the banner's shape)
+    const photo = A.document.createElement("canvas"); photo.width = 1000; photo.height = 1000; photo.getContext("2d").fillStyle = "#228be6"; photo.getContext("2d").fillRect(0, 0, 1000, 1000);
+    const made = await A.eval("bannerPicture")(photo);
+    { const img = new A.Image(); img.src = made; await img.decode(); check(Math.abs(img.width / img.height - 3) < 0.05 && made.length < 190000, "Upload a photo: cut to the banner's shape (" + img.width + "×" + img.height + ")"); }
     const line = B.eval("personLine")(samId, "Sam", "sam");
     check(/Lv 5/.test(line.textContent), "the level shows by Sam's name");
     log("DONE");

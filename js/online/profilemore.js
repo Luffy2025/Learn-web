@@ -1,7 +1,9 @@
 // More on profiles (update 23): banners, levels and close friends
 //
-// Banner: one of your drawings, wide, at the top of your profile
-// (Settings → Your profile → Banner).
+// Banner: like Discord's. A wide picture right across the top of your
+// profile, with your profile picture half over its bottom edge. One of
+// your drawings or a photo (Settings → Your profile → Banner); without
+// one, your profile colour fills it.
 // Levels: points for drawing, challenges, games, posts and badges (the
 // database works them out: update_my_level). Your level shows on your
 // profile, by your name in Friends, and on the Badges card. Some picture
@@ -74,15 +76,15 @@ function showProfileExtras(person, id) {
   const dialog = document.getElementById("profileDialog");
   let banner = document.getElementById("profileBanner");
   if (!banner) {
-    banner = document.createElement("img");
+    banner = document.createElement("div");
     banner.id = "profileBanner";
-    banner.alt = "";
+    banner.setAttribute("role", "img");
     dialog.insertBefore(banner, document.getElementById("profileTop"));
   }
-  const picture = person && !person.hidden && typeof person.banner === "string" && person.banner.startsWith("data:image/") ? person.banner : "";
-  banner.hidden = !picture;
-  if (picture) banner.src = picture;
-  else banner.removeAttribute("src");
+  const picture = person && !person.hidden && typeof person.banner === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(person.banner) ? person.banner : "";
+  // (their picture; without one, their profile colour fills it: css/chat.css)
+  banner.style.backgroundImage = picture ? 'url("' + picture + '")' : "";
+  banner.setAttribute("aria-label", picture ? "Their banner" : "");
   dialog.classList.toggle("hasBanner", Boolean(picture));
   const who = dialog.querySelector(".profileWho");
   let chip = document.getElementById("profileLevel");
@@ -113,9 +115,30 @@ function profileMoreRows(addRow, info) {
   const pick = document.createElement("button");
   pick.type = "button";
   pick.id = "bannerPick";
-  setIconLabel(pick, "image", info.banner ? "Change it" : "Pick a drawing");
+  setIconLabel(pick, "palette", "One of my drawings");
   pick.addEventListener("click", () => pickBanner(box));
-  box.appendChild(pick);
+  // (or a photo from your phone or computer)
+  const upload = document.createElement("button");
+  upload.type = "button";
+  upload.id = "bannerUpload";
+  setIconLabel(upload, "image", "Upload a photo");
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  file.id = "bannerFile";
+  file.addEventListener("change", async function () {
+    const chosen = file.files && file.files[0];
+    file.value = "";
+    if (!chosen) return;
+    try {
+      await saveBanner(await bannerPicture(await createImageBitmap(chosen)));
+    } catch (problem) {
+      profileSaysSo("Sunrise couldn't use that photo. Try a JPG or PNG.");
+    }
+  });
+  upload.addEventListener("click", () => file.click());
+  box.append(pick, upload, file);
   if (info.banner) {
     const off = document.createElement("button");
     off.type = "button";
@@ -174,7 +197,7 @@ async function pickBanner(box) {
     choice.addEventListener("click", async function () {
       for (const b of grid.querySelectorAll("button")) b.disabled = true;
       try {
-        await saveBanner(await profileArtPicture(d.picture)); // (profile.js: a small copy)
+        await saveBanner(await bannerPicture(await createImageBitmap(await (await fetch(d.picture)).blob())));
       } catch (problem) {
         profileSaysSo(friendlyError(problem));
         for (const b of grid.querySelectorAll("button")) b.disabled = false;
@@ -184,6 +207,35 @@ async function pickBanner(box) {
   }
   if (!mine.length) grid.textContent = "No drawings of your own yet. Draw something, then come back!";
   box.appendChild(grid);
+}
+// A picture made the banner's shape (3 wide for each 1 tall: the middle
+// of it), small enough to keep with your profile
+async function bannerPicture(source) {
+  const want = 3;
+  let sw = source.width;
+  let sh = source.height;
+  let sx = 0;
+  let sy = 0;
+  if (sw / sh > want) {
+    sx = (sw - sh * want) / 2;
+    sw = sh * want;
+  } else {
+    sy = (sh - sw / want) / 2;
+    sh = sw / want;
+  }
+  for (const [width, quality] of [[1200, 0.8], [900, 0.7], [750, 0.6], [600, 0.5]]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.min(width, Math.round(sw)) || width;
+    canvas.height = Math.round(canvas.width / want);
+    const p = canvas.getContext("2d");
+    p.fillStyle = "white"; // (see-through drawings on white)
+    p.fillRect(0, 0, canvas.width, canvas.height);
+    p.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    let picture = canvas.toDataURL("image/webp", quality);
+    if (!picture.startsWith("data:image/webp")) picture = canvas.toDataURL("image/jpeg", quality);
+    if (picture.length < 190000) return picture;
+  }
+  throw new Error("That picture is too big.");
 }
 async function saveBanner(picture) {
   try {
