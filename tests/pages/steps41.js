@@ -18,7 +18,7 @@ const actions = (w) => text(w, "profileActions");
 const buttonIn = (w, el, label) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(label));
 const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch (e) {} await wait(100); } return false; };
 function profileMenu(w) {
-  w.document.querySelector("#profileActions .dotsButton").click();
+  w.document.querySelector("#profileDialog .profileMoreTop").click();
   return [...w.document.querySelectorAll(".popMenu button")].map((b) => Object.assign(b, { words: b.textContent.trim() }));
 }
 async function signup(w, name, pw) {

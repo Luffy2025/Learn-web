@@ -1754,10 +1754,29 @@ html[data-theme="dark"] #profileDialog[data-background="night-sky"][open] {
   background: var(--sr-coral);
   color: white;
 }
-.profileActions .profileMore {
-  min-width: 44px;
-  min-height: 44px;
-  margin-left: auto;
+/* ⋮ (Report, Block…): top right, just under the ✕, on the banner */
+#profileDialog .profileMoreTop {
+  position: absolute;
+  z-index: 3;
+  top: 60px;
+  right: 14px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--sr-soft);
+  color: var(--sr-text);
+}
+@media (max-width: 599px) {
+  #profileDialog .profileMoreTop {
+    top: 70px;
+    right: calc(12px + var(--safe-right));
+    width: 44px;
+    height: 44px;
+  }
 }
 .profileFriends {
   display: inline-flex;
@@ -2426,4 +2445,286 @@ html[data-theme="dark"] .rowBanner {
 .personRow.rowBanner {
   padding: 6px 8px;
   border-radius: 12px;
+}
+
+/* ===== My QR code (qradd.js) ===== */
+.myCodeImage {
+  display: block;
+  width: min(240px, 70vw);
+  margin: 6px auto;
+  border-radius: 12px;
+  background: white;
+}
+.myCodeName {
+  margin: 0 0 8px;
+  font-weight: 700;
+  text-align: center;
+}
+.myCodeVideo {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 12px;
+}
+.myCodeVideo[hidden],
+#myCodeScan[hidden] {
+  display: none;
+}
+/* The voice effect button while recording (voicefx.js): its name shows */
+.voiceEffect {
+  width: auto;
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.voiceEffect[hidden] {
+  display: none;
+}
+.voiceEffect.on {
+  color: var(--sr-deep);
+  background: var(--sr-soft);
+}
+
+/* ===== Pinned and archived chats (chatplaces.js) ===== */
+.chatPinIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--sr-deep);
+}
+.archivedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 12px);
+  min-height: 44px;
+  margin: 6px;
+  padding: 8px 12px;
+  border: 1px dashed var(--sr-line);
+  border-radius: 12px;
+  background: none;
+  color: var(--sr-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ===== Forwarded, send later, @mentions (chatextras.js) ===== */
+.forwardedLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-style: italic;
+}
+.forwardedLabel svg {
+  width: 13px;
+  height: 13px;
+}
+.forwardList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+#laterBar {
+  padding: 4px 12px;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+#laterBar[hidden] {
+  display: none;
+}
+.laterLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.laterCancel {
+  min-height: 44px;
+  font-size: 13px;
+}
+#laterWords,
+#laterWhen {
+  width: 100%;
+  box-sizing: border-box;
+}
+.laterQuick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mention {
+  padding: 0 3px;
+  border-radius: 5px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.mention.mentionMe {
+  background: #ffe8a3;
+  color: #7a5200;
+}
+.mentionedMe .bubble {
+  box-shadow: inset 3px 0 0 #f59f00;
+}
+#mentionPick {
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  margin: 0 12px 4px;
+  overflow-y: auto;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--sr-shadow);
+}
+.mentionChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--sr-text);
+  font: inherit;
+  text-align: left;
+}
+.mentionChoice:hover {
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] #mentionPick {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .mention.mentionMe {
+  background: #5a4510;
+  color: #ffe066;
+}
+
+/* ===== Watch me draw (watch.js) ===== */
+.watchLive {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #e03131;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+#watchPill {
+  position: fixed;
+  z-index: 60;
+  bottom: 20px;
+  left: 84px; /* (the bottom-left of the drawing, past the tools down the side) */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: rgba(30, 28, 44, 0.9);
+  color: white;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* Phones: the tools are along the bottom, so just above them */
+@media (max-width: 599px) {
+  #watchPill {
+    bottom: calc(96px + var(--safe-bottom));
+    left: 12px;
+  }
+}
+#watchStop {
+  min-height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: white;
+  color: #e03131;
+}
+.watchFloat {
+  position: fixed;
+  z-index: 61;
+  bottom: 120px;
+  font-size: 34px;
+  pointer-events: none;
+  animation: watchUp 2.6s ease-out forwards;
+}
+@keyframes watchUp {
+  to {
+    opacity: 0;
+    transform: translateY(-260px) scale(1.3);
+  }
+}
+html.calmMotion .watchFloat {
+  animation: none;
+}
+.watchTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.watchTop b {
+  flex: 1;
+}
+#watchClose {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+}
+.watchNote {
+  margin: 6px 0;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.watchPicture {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  max-height: 62dvh;
+  object-fit: contain;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+}
+.watchPicture:not([src]) {
+  min-height: 200px;
+  background: var(--sr-bg);
+}
+.watchReacts {
+  justify-content: center;
+  margin-top: 8px;
+}
+/* Your speed paint (speedpaint.js) */
+.speedPaintVideo {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  max-height: 40dvh;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: #111;
+}
+
+/* Phones: while you're typing, the words get the room. Paperclip, photo,
+   doodle and microphone step aside (emoji and Send stay), and come back
+   when the box is empty */
+@media (max-width: 599px) {
+  #messageForm:has(#messageInput:not(:placeholder-shown)) .composeButton:not(#emojiButton) {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .watchPicture {
+    max-height: 48vh;
+    max-height: 48dvh;
+  }
 }

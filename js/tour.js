@@ -43,6 +43,7 @@ const tours = {
     { title: "Notifications", words: "Me → Notifications → Turn on, so messages and calls reach you even when Sunrise is closed. On an iPhone or iPad, add Sunrise to your Home Screen first (Share → Add to Home Screen)." },
     { title: "Settings", words: "Me → Settings: light or dark, Sunrise's main colour, your messages' colour, the chat's text size and background, message sounds and pop-ups, and calmer animations." },
     { title: "Quiet hours and breaks", words: "Quiet hours: no sounds or buzzing at night. Take-a-break reminder: after an hour (or 30 minutes, or 2 hours) Sunrise suggests a break. Both are in Settings → Feel." },
+    { title: "Your status", words: "Me → Account → Your status: Online, Busy or Do not disturb (friends see it as the colour of your dot). Do not disturb: no pop-ups, sounds or ringing." },
     { title: "Family view", words: "Me → Account → Family view: a parent or guardian can link with a code you make. They see how long you use Sunrise and who your friends are, and can set your breaks and quiet hours. They can't read your messages." },
     { title: "Your settings follow you", words: "Log in on another phone or computer and your settings, drawings and chats are all there. Log out is at the bottom of Me." },
   ],
@@ -54,6 +55,7 @@ const tours = {
     { target: "#pickDrawingsButton", title: "Select, Save all, Make a book", words: "Select picks several drawings to delete at once. Save all downloads them as pictures. Make a book turns some of them into a PDF book to print." },
     { target: "#binButton", title: "Recently deleted", words: "Deleted drawings wait here for 7 days, in case you change your mind." },
     { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew: draw on 3 days in a week to earn a streak freeze, which saves your streak if you miss a day), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
+    { title: "Stories", words: "The circles at the top of Home: your friends' stories (drawings they posted for 24 hours). Tap one to watch, and reply or react. The + on yours adds a drawing to your story." },
     { target: "#feedSection", title: "From your friends", words: "Drawings your friends posted. Give them a heart, comment, or Remix one (draw on your own copy). Post your own with Post a drawing." },
   ],
   drawing: [
@@ -87,19 +89,20 @@ const tours = {
   chat: [
     { target: "#chatsTab", title: "Your chats", words: "All your chats, newest first. A number means messages you haven't read." },
     { target: "#friendsTab", title: "Friends", words: "Add friends by their username, and answer friend requests. \"People you might know\" are friends of your friends.", tryIt: { words: "Open Friends.", on: ["click", "#friendsTab"] } },
-    { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Send request. They get a request to say yes to." },
+    { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Send request. Or press My QR code: a friend points their phone camera at it to add you." },
     { target: "#groupsTab", title: "Groups", words: "Chat with several friends at once (the + button makes a group). In a group, the ⋮ menu starts a poll: a question everyone answers." },
     { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat and type here. Next to it: photos and videos, emoji, and the microphone for a voice message. No internet? Your message waits and sends itself when you're back online." },
     { target: "#doodleButton", title: "Doodles and stickers", words: "The pencil: draw a quick doodle and send it, or send one of your stickers (make them from your drawings: Save Picture → Make a sticker)." },
     { title: "Hold a message", words: "Press and hold a message (or right-click it) to react, reply, edit, pin it at the top of the chat, have it read aloud, save a photo as a sticker, delete it, or report it. \"Select messages\" deletes several at once." },
     { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call." },
+    { title: "More in chats", words: "A chat's ⋮: Pin to top, or Archive it out of the way. Hold a message → Forward. In a group, type @ to mention someone (they're told even if they muted it). The pencil → Send later. While recording a voice message, try a voice effect: Robot, Chipmunk or Giant." },
     { target: "#searchTab", title: "Search", words: "Find any message in your chats. (Messages are kept for 7 days.)" },
   ],
   together: [
     { title: "With your friends", words: "Sunrise is more fun together. Here's everything you can do with friends." },
     { target: "#feedSection", title: "Post and remix", words: "Post a drawing for your friends (it stays 30 days). On a friend's post: a heart, a comment, or Remix to draw on your own copy of it." },
     { target: "#funBar", title: "Contests, comics and requests", words: "Contests: pick a theme and some friends, everyone draws it, then votes. Comics: each of you draws the next panel, in turn. Drawing requests: ask a friend \"Draw me a dragon!\" and they send it back." },
-    { title: "Draw together, live", words: "In a drawing, Share it with friends and you all draw on it at the same time." },
+    { title: "Draw together, live", words: "In a drawing, Share it with friends and you all draw on it at the same time. Or Watch me: friends watch you draw, live, and send emoji." },
     { title: "Profiles", words: "Tap anyone's name or picture for their profile: their status, level, best art, badges and games, and friends you both have." },
     { title: "Close friends", words: "A friend's ⋮ menu → Add to close friends. Then a post, or your status, can be for your close friends only." },
   ],
@@ -140,6 +143,9 @@ let tutorialRun = null; // { at } while the whole tutorial is playing (the chapt
 // "How do I…?" in the Help centre
 const helpAnswers = [
   ["Undo a mistake", "Press Undo (the curved arrow at the top), or Ctrl+Z. Redo is Ctrl+Y."],
+  ["Add a friend with a QR code", "Chat → Friends → My QR code. Your friend points their phone camera at it: Sunrise opens and asks to send you a friend request."],
+  ["Share a speed paint", "In a drawing: Time-lapse (Tools, or ⋯) → Share speed paint. A short video of how you drew it, to send to a chat or save."],
+  ["Stop alerts for a while", "Me → Account → Your status → Do not disturb. No pop-ups, sounds or ringing (and your phone isn't buzzed) until you change it."],
   ["Have something read to me", "Press the speaker on the tutorial's bubbles or a drawing lesson's steps. In a chat, hold a message → Read aloud."],
   ["Send a doodle or a sticker", "In a chat, press the pencil next to the emoji: Draw a doodle, or Send a sticker. Make stickers from a drawing (Save Picture → Make a sticker), or hold a photo in a chat → Save as sticker."],
   ["Link a parent's account (Family view)", "On the child's account: Me → Account → Family view → Make a code. The grown-up types it on their own account (same place). Only the grown-up can unlink."],

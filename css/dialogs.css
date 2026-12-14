@@ -75,6 +75,8 @@ dialog > h3:first-child {
   #feedPostDialog,
   #feedPickDialog,
   #recapDialog,
+  #storyDialog,
+  #speedPaintDialog,
   #requestDialog,
   #artBookDialog {
     width: 620px;
@@ -82,6 +84,7 @@ dialog > h3:first-child {
   #accountDialog,
   #helpDialog,
   #weeklyDialog,
+  #watchDialog,
   #contestDialog,
   #comicDialog,
   #padDialog,

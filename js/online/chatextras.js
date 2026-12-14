@@ -402,3 +402,254 @@ function retryWaitingSoon() {
   waitingTimer = setTimeout(sendWaitingMessages, 20000);
 }
 window.addEventListener("online", sendWaitingMessages);
+
+// ===== Forward (update 25: "Forwarded" on the message) =====
+// Hold a message → Forward → pick a chat. Words go as words; a photo,
+// video or voice message is copied into that chat
+function openForward(message) {
+  let dialog = document.getElementById("forwardDialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "forwardDialog";
+    dialog.setAttribute("aria-labelledby", "forwardTitle");
+    dialog.innerHTML = '<h3 id="forwardTitle"></h3><div id="forwardList" class="forwardList"></div><p id="forwardNote" class="profileMessage" role="status"></p><div class="binButtons"><button type="button" id="forwardClose">Close</button></div>';
+    setIconLabel(dialog.querySelector("#forwardTitle"), "share-2", "Forward to…");
+    dialog.querySelector("#forwardClose").addEventListener("click", () => dialog.close());
+    document.body.appendChild(dialog);
+  }
+  const list = dialog.querySelector("#forwardList");
+  list.textContent = "";
+  dialog.querySelector("#forwardNote").textContent = "";
+  for (const chat of chats) {
+    if (chat.id === message.chat_id) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "guessChat forwardChoice";
+    b.appendChild(chatAvatar(chat, 36));
+    const name = document.createElement("b");
+    name.textContent = chatTitle(chat);
+    b.appendChild(name);
+    b.addEventListener("click", () => forwardTo(chat, message, b));
+    list.appendChild(b);
+  }
+  if (!list.children.length) list.textContent = "You don't have any other chats yet.";
+  if (!dialog.open) dialog.showModal();
+}
+async function forwardTo(chat, message, button) {
+  const note = document.getElementById("forwardNote");
+  button.disabled = true;
+  note.textContent = "Forwarding…";
+  let ok = true;
+  try {
+    if (message.file_path) {
+      const address = await getChatFile(message, message.sender === currentUser.id);
+      const blob = await (await fetch(address)).blob();
+      const ending = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm" }[blob.type] || "bin";
+      ok = await sendChatFile(new File([blob], "forwarded." + ending, { type: blob.type }), chat.id, true);
+    } else {
+      await Server.sendMessage(chat.id, messageWithoutIcon(message.body), null, null, true);
+    }
+  } catch (problem) {
+    ok = false;
+    note.textContent = friendlyError(problem);
+  }
+  button.disabled = false;
+  if (!ok) return;
+  note.textContent = "Forwarded to " + chatTitle(chat) + ".";
+  soon(refreshChats);
+}
+// The "Forwarded" line at the top of a forwarded message (chat.js showMessage)
+function forwardedLabel() {
+  const label = document.createElement("div");
+  label.className = "forwardedLabel";
+  setIconLabel(label, "share-2", "Forwarded");
+  return label;
+}
+
+// ===== Send later (update 25) =====
+// The pencil → Send later: write it now, pick when it sends (up to 7
+// days). The database sends it, as you. Waiting ones show above the box
+async function openSendLater() {
+  if (openChatId === null) return;
+  let dialog = document.getElementById("laterDialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "laterDialog";
+    dialog.setAttribute("aria-labelledby", "laterTitle");
+    dialog.innerHTML =
+      '<form id="laterForm" novalidate><h3 id="laterTitle"></h3>' +
+      '<label class="pollLabel" for="laterWords">Your message</label><textarea id="laterWords" class="loginInput" rows="3" maxlength="2000"></textarea>' +
+      '<label class="pollLabel" for="laterWhen">When it sends</label><input id="laterWhen" class="loginInput" type="datetime-local" />' +
+      '<div class="choiceRow laterQuick"><button type="button" data-in="60">In 1 hour</button><button type="button" data-in="tomorrow">Tomorrow 8 am</button></div>' +
+      '<p id="laterNote" class="profileMessage" role="status"></p>' +
+      '<div class="askButtons"><button type="button" id="laterCancel">Cancel</button><button type="submit" id="laterSend" class="weeklyGo"></button></div></form>';
+    setIconLabel(dialog.querySelector("#laterTitle"), "clock", "Send later");
+    setIconLabel(dialog.querySelector("#laterSend"), "send", "Send it then");
+    dialog.querySelector("#laterCancel").addEventListener("click", () => dialog.close());
+    for (const b of dialog.querySelectorAll(".laterQuick button"))
+      b.addEventListener("click", function () {
+        const d = new Date();
+        if (b.dataset.in === "tomorrow") {
+          d.setDate(d.getDate() + 1);
+          d.setHours(8, 0, 0, 0);
+        } else d.setMinutes(d.getMinutes() + Number(b.dataset.in));
+        dialog.querySelector("#laterWhen").value = localDateTime(d);
+      });
+    dialog.querySelector("#laterForm").addEventListener("submit", sendLaterNow);
+    document.body.appendChild(dialog);
+  }
+  const box = document.getElementById("messageInput");
+  dialog.querySelector("#laterWords").value = box.value.trim();
+  const soon = new Date(Date.now() + 60 * 60000);
+  dialog.querySelector("#laterWhen").value = localDateTime(soon);
+  dialog.querySelector("#laterWhen").min = localDateTime(new Date(Date.now() + 60000));
+  dialog.querySelector("#laterWhen").max = localDateTime(new Date(Date.now() + 7 * 864e5));
+  dialog.querySelector("#laterNote").textContent = "";
+  if (!dialog.open) dialog.showModal();
+}
+// "2026-12-24T08:00" (for the date and time box: this device's time)
+function localDateTime(d) {
+  const two = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes());
+}
+async function sendLaterNow(event) {
+  event.preventDefault();
+  const dialog = document.getElementById("laterDialog");
+  const note = dialog.querySelector("#laterNote");
+  const words = dialog.querySelector("#laterWords").value.trim();
+  const when = new Date(dialog.querySelector("#laterWhen").value);
+  if (!words) return (note.textContent = "Type your message first.");
+  if (isNaN(when) || when < new Date(Date.now() + 30000)) return (note.textContent = "Pick a time later than now.");
+  if (when > new Date(Date.now() + 7 * 864e5)) return (note.textContent = "Up to 7 days ahead.");
+  try {
+    await Server.sendLater(openChatId, words, when);
+  } catch (problem) {
+    note.textContent = /later_messages/.test(String(problem && problem.message)) ? "Send later needs the server's update 25 first." : friendlyError(problem);
+    return;
+  }
+  dialog.close();
+  const box = document.getElementById("messageInput");
+  if (box.value.trim() === words) box.value = "";
+  setChatStatus("It'll send " + when.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
+  loadLater();
+}
+// The ones waiting in the open chat (a line above the message box)
+async function loadLater() {
+  const chatId = openChatId;
+  let bar = document.getElementById("laterBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "laterBar";
+    const form = document.getElementById("messageForm");
+    form.parentElement.insertBefore(bar, form);
+  }
+  bar.textContent = "";
+  bar.hidden = true;
+  if (chatId === null || !Server.laterMessages) return;
+  let rows = [];
+  try {
+    rows = await Server.laterMessages(chatId);
+  } catch (problem) {
+    return; // (no update 25 yet)
+  }
+  if (openChatId !== chatId || !rows.length) return;
+  for (const row of rows) {
+    const line = document.createElement("div");
+    line.className = "laterLine";
+    const words = document.createElement("span");
+    setIconLabel(words, "clock", new Date(row.send_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ": " + (row.body.length > 40 ? row.body.slice(0, 40) + "…" : row.body));
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "linkButton laterCancel";
+    cancel.textContent = "Don't send";
+    cancel.addEventListener("click", async function () {
+      try {
+        await Server.cancelLater(row.id);
+      } catch (problem) {
+        setChatStatus(friendlyError(problem));
+        return;
+      }
+      loadLater();
+    });
+    line.append(words, cancel);
+    bar.appendChild(line);
+  }
+  bar.hidden = false;
+}
+
+// ===== @mentions (in group chats) =====
+// Type @ in a group: pick someone, and "@username " goes in. Their name
+// stands out in the message, and they're told even if they muted the
+// group (the alerts helper: send-notifications; and msgalert.js)
+function mentionsMe(body) {
+  const me = currentUser && String(currentUser.username || "").toLowerCase();
+  return Boolean(me && body && new RegExp("(^|[^a-z0-9_])@" + me + "\\b", "i").test(body));
+}
+// The words of a message, with @names that are in the chat picked out
+function wordsWithMentions(el, body, message) {
+  el.textContent = "";
+  const chat = message && chats.find((c) => c.id === message.chat_id);
+  const names = new Set(((chat && chat.members) || []).map((m) => String(m.username || "").toLowerCase()));
+  const parts = String(body).split(/(@[a-z0-9_]{1,30})/gi);
+  for (const part of parts) {
+    const name = part.startsWith("@") ? part.slice(1).toLowerCase() : null;
+    if (name && names.has(name)) {
+      const tag = document.createElement("span");
+      tag.className = "mention" + (name === String(currentUser.username || "").toLowerCase() ? " mentionMe" : "");
+      tag.textContent = part;
+      el.appendChild(tag);
+    } else el.appendChild(document.createTextNode(part));
+  }
+}
+// The list to pick from while you type @…
+function showMentionPicker() {
+  const box = document.getElementById("messageInput");
+  const chat = chats.find((c) => c.id === openChatId);
+  let pick = document.getElementById("mentionPick");
+  const typed = box.value.slice(0, box.selectionStart || box.value.length);
+  const found = /(^|\s)@([a-z0-9_]*)$/i.exec(typed);
+  if (!chat || !chat.is_group || !found) {
+    if (pick) pick.remove();
+    return;
+  }
+  const start = found[2].toLowerCase();
+  const people = (chat.members || []).filter((m) => m.id !== currentUser.id && (String(m.username || "").toLowerCase().startsWith(start) || String(nameOf(m.id, m.display_name)).toLowerCase().startsWith(start))).slice(0, 6);
+  if (!people.length) {
+    if (pick) pick.remove();
+    return;
+  }
+  if (!pick) {
+    pick = document.createElement("div");
+    pick.id = "mentionPick";
+    pick.setAttribute("role", "listbox");
+    const form = document.getElementById("messageForm");
+    form.parentElement.insertBefore(pick, form);
+  }
+  pick.textContent = "";
+  for (const m of people) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mentionChoice";
+    b.setAttribute("role", "option");
+    b.appendChild(avatarElement(m.id, 26));
+    const name = document.createElement("span");
+    name.textContent = nameOf(m.id, m.display_name) + " @" + m.username;
+    b.appendChild(name);
+    b.addEventListener("mousedown", (event) => event.preventDefault()); // (the box keeps its place)
+    b.addEventListener("click", function () {
+      const before = typed.slice(0, typed.length - found[2].length - 1);
+      const after = box.value.slice(typed.length);
+      box.value = before + "@" + m.username + " " + after;
+      const at = before.length + m.username.length + 2;
+      box.setSelectionRange(at, at);
+      box.focus();
+      pick.remove();
+    });
+    pick.appendChild(b);
+  }
+}
+document.getElementById("messageInput").addEventListener("input", showMentionPicker);
+document.getElementById("messageForm").addEventListener("submit", function () {
+  const pick = document.getElementById("mentionPick");
+  if (pick) pick.remove();
+});

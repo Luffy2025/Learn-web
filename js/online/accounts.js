@@ -202,6 +202,8 @@ async function afterLogIn() {
   loadCloseFriends(); // (profilemore.js)
   loadStickers(); // your stickers (stickers.js)
   loadFamily(); // Family view (family.js)
+  loadPresence(); // your status: Online, Busy, Do not disturb (presence.js)
+  setTimeout(handleAddLink, 1200); // opened from a friend's QR code? (qradd.js)
   loadComics(); // comics with friends (comics.js)
   loadRequests(); // drawing requests (requests.js)
   loadAccountLook(); // your colours and settings, from your account (settings.js)

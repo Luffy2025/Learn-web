@@ -99,6 +99,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `two27` (two windows) | Reporting, and the weekly challenge |
 | `two47` (two windows) | Draw Battle (the same word for both, drawing, voting, not your own, the winner, Rematch, Teams and stars, invites, leaving) |
 | `two49` (two windows) | Family view (the child's code, linking, the grown-up's view: time and friends, setting breaks and quiet hours, "Set by your family", only the grown-up unlinks), close friends (the menu, a close-friends post), levels (Level up!, the frames they unlock), banners (like Discord's: across the top, the picture over its edge; behind a friend's chat, Friends row and chat top) |
+| `two51` (two windows) | Stories (post, see, react, who saw it, delete), My QR code and opening a friend's link, pinning and archiving chats, @mentions (picking, highlighting, a muted group), Forward, Send later, your status (Do not disturb), voice effects, Watch me draw (watching, a reaction, stopping), the Share speed paint button |
 | `two50` (two windows) | Doodle messages, stickers (make one from a drawing, send it, save one from a chat, put it in a drawing, delete it), Read aloud on a message, Spot the Difference (the artist, the changes found, tapping them, the winner, the next artist) |
 | `two48` (two windows) | People you might know, drawing requests (ask, draw it, send, keep it), comics with friends (start, take turns, the panel before yours, finished, delete) |
 
@@ -120,6 +121,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
 | `js/online/family.js`, `js/online/profilemore.js` | `two49`, `two41`, `steps35` |
 | `js/online/stickers.js`, `js/online/spotdiff.js`, `js/readaloud.js` | `two50`, `steps49` |
+| `js/online/stories.js`, `js/online/qradd.js`, `js/online/voicefx.js`, `js/online/chatplaces.js`, `js/online/presence.js`, `js/online/watch.js`, `js/online/speedpaint.js` | `two51`, `two`, `two45` |
 | `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
 | `js/online/contests.js`, `js/online/recap.js` | `two46`, `steps18` |
 | `js/online/moderator.js`, `js/online/safety.js` | `steps32` |

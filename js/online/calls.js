@@ -622,7 +622,7 @@ function showCallBox(message) {
 let ringtone = null;
 function startRingtone(incoming) {
   stopRingtone();
-  if (incoming && inQuietHours()) return; // (quiet hours: the call shows, without ringing. settings.js)
+  if (incoming && (inQuietHours() || quietForMe())) return; // (quiet hours, or Do not disturb: the call shows, without ringing. settings.js, presence.js)
   const player = sunriseAudio();
   if (!player) return; // (no sound: the window still shows)
   // (one volume knob for the whole ringtone, so stopping is instant)

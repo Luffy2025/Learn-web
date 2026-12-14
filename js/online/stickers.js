@@ -96,6 +96,7 @@ function openDoodleMenu(anchor) {
   showMenu(anchor, [
     { icon: "pencil", label: "Draw a doodle", action: sendDoodle },
     { icon: "sticker", label: "Send a sticker", action: openStickerPicker },
+    { icon: "clock", label: "Send later", action: openSendLater }, // (chatextras.js)
   ]);
 }
 async function sendDoodle() {

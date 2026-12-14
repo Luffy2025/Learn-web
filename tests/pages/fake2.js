@@ -296,16 +296,31 @@ Object.assign(Server, {
     tell(who, "unsent", { id: -1 });
   },
   async messages(chat) { if (!isMember(chat, ME.id)) return []; return clone(S.messages.filter((m) => m.chat_id === chat)); },
-  async sendMessage(chat, body, file, replyTo) {
+  async sendMessage(chat, body, file, replyTo, forwarded) {
     const c = S.chats.find((c) => c.id === chat);
     const ok = isMember(chat, ME.id) && (c.is_group || chatUsers(chat).some((u) => u !== ME.id && friendsWith(ME.id, u)));
     if (!ok) throw new Error('new row violates row-level security policy for table "messages"');
-    const m = { id: ++S.n, chat_id: chat, sender: ME.id, body, file_path: file ? file.path : null, file_kind: file ? file.kind : null, created_at: new Date().toISOString(), reply_to: replyTo || null };
+    const m = { id: ++S.n, chat_id: chat, sender: ME.id, body, file_path: file ? file.path : null, file_kind: file ? file.kind : null, created_at: new Date().toISOString(), reply_to: replyTo || null, forwarded: Boolean(forwarded) };
     if (replyTo && !S.messages.some((x) => x.id === replyTo && x.chat_id === chat)) throw new Error("You can only reply to a message in the same chat.");
     S.messages.push(m);
     tell(chatUsers(chat).filter((u) => u !== ME.id), "message", m);
     return clone(m);
   },
+  // Update 25: stories, send later, your status
+  async friendStories() {
+    needAuth(); const sees = (s) => s.author === ME.id || friendsWith(ME.id, s.author);
+    return clone((S.stories || []).filter((s) => sees(s) && Date.now() - Date.parse(s.created_at) < 864e5).map((s) => ({ id: s.id, author: s.author, picture: s.picture, created_at: s.created_at, seen: (S.storyViews || []).some((v) => v.story === s.id && v.viewer === ME.id) })));
+  },
+  async postStory(picture) { needAuth(); (S.stories = S.stories || []).push({ id: ++S.n, author: ME.id, picture, created_at: new Date().toISOString() }); },
+  async deleteStory(id) { S.stories = (S.stories || []).filter((s) => !(s.id === id && s.author === ME.id)); },
+  async storySeen(id) { needAuth(); const s = (S.stories || []).find((x) => x.id === id); if (s && (s.author === ME.id || friendsWith(ME.id, s.author)) && !(S.storyViews || []).some((v) => v.story === id && v.viewer === ME.id)) (S.storyViews = S.storyViews || []).push({ story: id, viewer: ME.id, seen_at: new Date().toISOString() }); },
+  async storyViewers(id) { const s = (S.stories || []).find((x) => x.id === id); return s && s.author === ME.id ? clone((S.storyViews || []).filter((v) => v.story === id)) : []; },
+  async laterMessages(chat) { needAuth(); return clone((S.later || []).filter((l) => l.chat_id === chat && l.sender === ME.id)); },
+  async sendLater(chat, body, when) { needAuth(); if (!isMember(chat, ME.id)) throw new Error("new row violates row-level security policy"); (S.later = S.later || []).push({ id: ++S.n, sender: ME.id, chat_id: chat, body, send_at: when.toISOString() }); },
+  async cancelLater(id) { S.later = (S.later || []).filter((l) => !(l.id === id && l.sender === ME.id)); },
+  async setPresence(p) { needAuth(); if (!["online", "busy", "dnd"].includes(p)) throw new Error("new row violates check constraint"); ME.presence = p; },
+  async myPresence() { needAuth(); return ME.presence || "online"; },
+  async friendPresence() { needAuth(); return clone(S.users.filter((u) => u.id !== ME.id && friendsWith(ME.id, u.id) && u.presence && u.presence !== "online").map((u) => ({ id: u.id, presence: u.presence }))); },
   // Update 23: banners, levels, close friends, stickers, Family view
   async setBanner(picture) { needAuth(); ME.banner = picture; },
   async friendBanners() { needAuth(); return clone(S.users.filter((u) => u.banner && u.id !== ME.id && friendsWith(ME.id, u.id)).map((u) => ({ id: u.id, banner: u.banner }))); },

@@ -53,7 +53,7 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     // ----- The Help centre -----
     openHelp(); await wait(100);
     const help = $("helpDialog");
-    check(help && help.open && help.querySelectorAll(".helpLesson").length === 9 && help.querySelectorAll("details").length === 23, "Help: the tutorial's 9 chapters and 23 'How do I…?' answers");
+    check(help && help.open && help.querySelectorAll(".helpLesson").length === 9 && help.querySelectorAll("details").length === 26, "Help: the tutorial's 9 chapters and 26 'How do I…?' answers");
     check($("tutorialFromStart") && /tutorial/.test($("tutorialFromStart").textContent), "…and Start the tutorial from the beginning");
     check(help.querySelector("#lesson-welcome .helpDone") && !help.querySelector("#lesson-games .helpDone"), "…chapters you've done have a tick");
     check(/\d+ steps/.test(help.querySelector("#lesson-drawing").textContent), "…and say how many steps");

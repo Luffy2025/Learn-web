@@ -127,6 +127,9 @@ async function callAlert(db: any, id: number) {
     ]);
     if (blocked) return reply("Blocked");
     if (await callsMuted(db, note.receiver, note.sender)) return reply("Muted");
+    // Do not disturb (update 25): no ringing. (Before update 25 there's no presence: fine)
+    const { data: them } = await db.from("profiles").select("presence").eq("id", note.receiver).maybeSingle();
+    if (them?.presence === "dnd") return reply("Do not disturb");
     const video = Boolean(note.data?.video);
     const decline = {
       url: Deno.env.get("SUPABASE_URL") + "/functions/v1/send-notifications",
@@ -248,8 +251,21 @@ Deno.serve(async (request) => {
     db.from("blocks").select("blocker").eq("blocked", message.sender),
   ]);
   const blockedBy = new Set((blocks ?? []).map((b) => b.blocker));
+  // Their usernames (for @mentions) and status (Do not disturb: update 25)
+  const ids = (members ?? []).map((m) => m.user_id);
+  let who = await db.from("profiles").select("id, username, presence").in("id", ids);
+  if (who.error) who = await db.from("profiles").select("id, username").in("id", ids); // (before update 25)
+  const info = new Map((who.data ?? []).map((p: { id: string }) => [p.id, p]));
+  // @mentioned: told even if they muted the chat
+  const mentioned = (id: string) => {
+    // deno-lint-ignore no-explicit-any
+    const name = (info.get(id) as any)?.username;
+    return Boolean(name && message.body && new RegExp("(^|[^a-z0-9_])@" + name + "\\b", "i").test(message.body));
+  };
   const people = (members ?? [])
-    .filter((m) => m.user_id !== message.sender && !m.muted && !blockedBy.has(m.user_id))
+    .filter((m) => m.user_id !== message.sender && (!m.muted || mentioned(m.user_id)) && !blockedBy.has(m.user_id))
+    // deno-lint-ignore no-explicit-any
+    .filter((m) => (info.get(m.user_id) as any)?.presence !== "dnd")
     .map((m) => m.user_id);
   if (people.length === 0) return reply("Nobody to tell");
 

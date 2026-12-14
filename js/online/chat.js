@@ -46,6 +46,7 @@ function avatarWithDot(id, size) {
     dotSize +
     "px; border-radius: 50%; border: 2px solid white; box-sizing: border-box; background: " +
     (onlineNow[id] ? "#2ecc40" : "#9e9e9e");
+  presenceDot(dot, id); // (Busy or Do not disturb: presence.js)
   holder.appendChild(dot);
   return holder;
 }
@@ -531,6 +532,7 @@ function friendMenuItems(id) {
 // The options for a chat (in the chat list and at the top of the chat)
 function chatMenuItems(chat) {
   const pick = { icon: "check", label: "Select messages", action: function () { startPickingMessages(); } };
+  const places = chatPlaceItems(chat); // Pin to top, Archive (chatplaces.js)
   const mute = {
     icon: chat.muted ? "bell" : "bell-off",
     label: chat.muted ? "Unmute" : "Mute",
@@ -538,6 +540,7 @@ function chatMenuItems(chat) {
   };
   if (chat.is_group) {
     const items = [
+      ...places,
       pick,
       { icon: "bar-chart-3", label: "Start a poll", action: openPollDialog }, // (chatextras.js)
       mute,
@@ -559,7 +562,7 @@ function chatMenuItems(chat) {
     items = friendMenuItems(other.id).filter(function (item) {
       return item.icon !== "message-circle"; // you're already in the chat
     });
-  items.unshift(pick);
+  items.unshift(...places, pick);
   items.push({
     icon: "trash-2",
     label: "Delete chat",
@@ -663,6 +666,7 @@ async function refreshFriends() {
   if (typeof profileFriendsChanged === "function") profileFriendsChanged(); // (an open profile: profile.js)
   loadSuggestions(); // People you might know (suggest.js)
   loadFriendBanners(); // friends' banners behind their chats (profilemore.js)
+  loadFriendPresence().then(() => renderFriends()); // Busy, Do not disturb (presence.js)
 }
 // Friends' status lines: id → "Drawing dragons"
 const friendStatus = {};
@@ -977,7 +981,9 @@ function renderChatList() {
   let unread = 0;
   let groupUnread = 0;
   let shown = 0;
-  for (const chat of chats) {
+  let archivedCount = 0;
+  // (pinned chats first; archived ones only in Archived chats, or when you search: chatplaces.js)
+  for (const chat of orderedChats()) {
     const count = unreadCount(chat);
     if (count > 0 && !chat.muted) {
       unread += count;
@@ -985,6 +991,9 @@ function renderChatList() {
     }
     if (chatListMode === "groups" && !chat.is_group) continue;
     if (find && !chatTitle(chat).toLowerCase().includes(find)) continue;
+    const archived = chatArchived(chat.id);
+    if (archived) archivedCount++;
+    if (!find && archived !== archivedOpen) continue;
     shown++;
     const row = document.createElement("div");
     row.className = "chatRow";
@@ -1028,12 +1037,21 @@ function renderChatList() {
         return chatMenuItems(chat);
       }),
     );
+    if (chatPinned(chat.id)) {
+      row.classList.add("pinnedChat");
+      const pin = iconElement("bookmark");
+      pin.classList.add("chatPinIcon");
+      pin.setAttribute("aria-label", "Pinned");
+      title.after(pin);
+    }
     row.addEventListener("click", function () {
       openChat(chat.id);
     });
     list.appendChild(row);
   }
-  if (shown === 0) {
+  if (archivedOpen && !archivedCount) archivedOpen = false;
+  if (!find && (archivedCount || archivedOpen)) list.appendChild(archivedRow(archivedCount)); // (chatplaces.js)
+  if (shown === 0 && !archivedOpen) {
     const empty = document.createElement("div");
     empty.className = "emptyNote";
     empty.textContent = find
@@ -1299,6 +1317,7 @@ async function openChat(chatId) {
   loadPin(); // the pinned message, polls, and messages waiting for the internet (chatextras.js)
   loadPolls();
   showWaitingMessages(chatId);
+  loadLater(); // messages to send later (chatextras.js)
   markRead(chatId);
   if (!touchScreen) document.getElementById("messageInput").focus();
 }
@@ -1473,6 +1492,8 @@ function showMessage(message) {
   const bubble = document.createElement("div");
   bubble.className = "bubble";
   bubble.title = sent.toLocaleString();
+  // Passed on from another chat: "Forwarded" (chatextras.js)
+  if (message.forwarded) bubble.appendChild(forwardedLabel());
   // A reply: a small quote of the message it answers (click to go there)
   if (message.reply_to) bubble.appendChild(replyQuote(message.reply_to, mine));
   if (message.file_path) {
@@ -1495,6 +1516,7 @@ function showMessage(message) {
   meta.className = "metaLine";
   column.appendChild(meta);
   holder.dataset.mine = mine ? "1" : "";
+  if (!mine && mentionsMe(message.body)) holder.classList.add("mentionedMe"); // (@you: chatextras.js)
   holder.dataset.time = message.created_at;
   holder.dataset.edited = message.edited_at ? "1" : "";
   shownMessageData[message.id] = message;
@@ -1572,6 +1594,7 @@ function addHoldMenu(bubble, messageId) {
       items.push({ icon: "pencil", label: "Edit", action: function () { startEditing(message); } });
     items.push(pinMenuItem(message)); // (Pin or Unpin: chatextras.js)
     if (message.file_kind === "image") items.push({ icon: "sticker", label: "Save as sticker", action: () => saveChatPhotoAsSticker(message) }); // (stickers.js)
+    if (message.body || message.file_path) items.push({ icon: "share-2", label: "Forward", action: () => openForward(message) }); // (chatextras.js)
     if (message.body && canReadAloud()) items.push({ icon: "volume-2", label: "Read aloud", action: () => readAloud((message.sender === currentUser.id ? "You" : nameOf(message.sender)) + " said: " + messageWithoutIcon(message.body)) }); // (readaloud.js)
     if (mine) items.push({ icon: "undo-2", label: "Unsend", red: true, action: function () { unsendMessage(message); } });
     if (mine) items.push({ icon: "check", label: "Select (to delete several)", action: function () { startPickingMessages(message.id); } });
@@ -1648,6 +1671,7 @@ const messageIcons = [
   [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference))/u, "gamepad-2"],
   [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference) game has ended)/u, "gamepad-2"],
   [/^📊 (?=Poll: )/u, "bar-chart-3"], // (a poll: chatextras.js)
+  [/^👀 (?=Come and watch me draw|The live drawing has ended)/u, "eye"], // (watch.js)
 ];
 // The words without that emoji (for the chat list and replies)
 function messageWithoutIcon(body) {
@@ -1667,10 +1691,11 @@ function showMessageWords(el, body, message) {
       const share = message ? shareInviteButtons(message) : null; // (a drawing shared with you: notices.js)
       if (share) el.appendChild(share);
       if (message && iconName === "bar-chart-3") el.appendChild(pollBox(message)); // (its choices: chatextras.js)
+      if (message && iconName === "eye" && body.startsWith(watchWords) && message.sender !== currentUser.id) el.appendChild(watchButton(message)); // (watch.js)
       return;
     }
   el.classList.remove("autoMessage");
-  el.textContent = body;
+  wordsWithMentions(el, body, message); // (@names picked out: chatextras.js)
 }
 function applyEdit(message) {
   const known = shownMessageData[message.id];
@@ -1924,12 +1949,14 @@ function shrinkPhoto(file) {
   });
 }
 
-async function sendChatFile(file) {
-  if (openChatId === null) {
+// (toChat: another chat than the open one; forwarded: passed on from
+// another chat, chatextras.js. Gives back true if it was sent)
+async function sendChatFile(file, toChat, forwarded) {
+  if (openChatId === null && !toChat) {
     setChatStatus("Open a chat first, then send the photo or video.");
-    return;
+    return false;
   }
-  const chatId = openChatId;
+  const chatId = toChat || openChatId;
   let upload = file;
   let ending;
   let kind;
@@ -1964,15 +1991,18 @@ async function sendChatFile(file) {
     const path = await Server.uploadChatFile(chatId, upload, ending);
     await keepFile(path, upload); // your own copy, in this browser
     try {
-      showMessage(await Server.sendMessage(chatId, "", { path, kind }));
+      const sent = await Server.sendMessage(chatId, "", { path, kind }, null, forwarded);
+      if (chatId === openChatId) showMessage(sent);
     } catch (problem) {
       Server.removeChatFiles([path]).catch(function () {}); // don't leave it lying around
       throw problem;
     }
     setChatStatus("");
     soon(refreshChats);
+    return true;
   } catch (problem) {
     setChatStatus(friendlyError(problem));
+    return false;
   }
 }
 
@@ -2364,6 +2394,8 @@ async function startVoice() {
   const button = document.getElementById("voiceButton");
   button.style.color = "#e03131";
   document.getElementById("voiceCancel").style.display = "";
+  document.getElementById("voiceEffect").hidden = false; // (Robot, Chipmunk, Giant: voicefx.js)
+  showVoiceEffect();
   const tick = () => {
     const seconds = Math.floor((Date.now() - recording.started) / 1000);
     setIconLabel(button, "circle-stop", Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0"));
@@ -2386,12 +2418,18 @@ function stopVoice(cancel) {
   button.title = "Record a voice message";
   button.style.color = "";
   document.getElementById("voiceCancel").style.display = "none";
+  document.getElementById("voiceEffect").hidden = true;
 }
 async function finishVoice(recording) {
   for (const track of recording.stream.getTracks()) track.stop(); // (the microphone light goes off)
   if (recording.cancelled || Date.now() - recording.started < 600 || recording.chunks.length === 0) return;
   const type = (recording.recorder.mimeType || "audio/webm").split(";")[0];
-  const file = new File(recording.chunks, "voice." + (audioEndings[type] || "webm"), { type });
+  let file = new File(recording.chunks, "voice." + (audioEndings[type] || "webm"), { type });
+  // A voice effect (Robot, Chipmunk, Giant: voicefx.js)
+  if (voiceEffectNow !== "normal") {
+    setChatStatus("Adding the " + voiceEffects.find((e) => e[0] === voiceEffectNow)[1].toLowerCase() + " voice…", true);
+    file = await applyVoiceEffect(file, voiceEffectNow);
+  }
   if (openChatId !== recording.chatId) await openChat(recording.chatId);
   await sendChatFile(file);
 }

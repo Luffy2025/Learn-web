@@ -31,7 +31,8 @@ function alertNewMessage(message) {
   if (!currentUser || !message || message.sender === currentUser.id) return;
   if (currentScreen === "login" || chatShowing(message.chat_id)) return;
   const chat = chats.find((c) => c.id === message.chat_id);
-  if (chat && chat.muted) return;
+  if (chat && chat.muted && !mentionsMe(message.body)) return; // (muted, unless you're @mentioned: chatextras.js)
+  if (quietForMe()) return; // (Do not disturb: presence.js)
   const look = lookNow(); // (Account → Settings: pop-ups and sound can be turned off)
   if (look.popups) showMessageToast(message, chat);
   if (look.sounds) setTimeout(messageDing, 0); // (the sound after everything else)

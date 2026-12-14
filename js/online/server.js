@@ -563,6 +563,41 @@ const Server = {
     return rows[0] || null;
   },
   // ----- Update 23: banners, levels, close friends, stickers, Family view -----
+  // ----- Update 25: stories, send later, your status -----
+  async friendStories() {
+    return answer(await this.client.rpc("friend_stories")) || [];
+  },
+  async postStory(picture) {
+    answer(await this.client.from("stories").insert({ picture }));
+  },
+  async deleteStory(id) {
+    answer(await this.client.from("stories").delete().eq("id", id));
+  },
+  async storySeen(id) {
+    answer(await this.client.rpc("story_seen", { s: id }));
+  },
+  async storyViewers(id) {
+    return answer(await this.client.rpc("story_viewers", { s: id })) || [];
+  },
+  async laterMessages(chatId) {
+    return answer(await this.client.from("later_messages").select("id, chat_id, body, send_at").eq("chat_id", chatId).order("send_at")) || [];
+  },
+  async sendLater(chatId, body, when) {
+    answer(await this.client.from("later_messages").insert({ chat_id: chatId, body, send_at: when.toISOString() }));
+  },
+  async cancelLater(id) {
+    answer(await this.client.from("later_messages").delete().eq("id", id));
+  },
+  async setPresence(presence) {
+    answer(await this.client.from("profiles").update({ presence }).eq("id", currentUser.id));
+  },
+  async myPresence() {
+    return answer(await this.client.rpc("my_presence")) || "online";
+  },
+  // Friends who are Busy or on Do not disturb: [{ id, presence }]
+  async friendPresence() {
+    return answer(await this.client.rpc("friend_presence")) || [];
+  },
   // Your friends' banners: [{ id, banner }] (update 24)
   async friendBanners() {
     return answer(await this.client.rpc("friend_banners")) || [];
@@ -792,9 +827,11 @@ const Server = {
   },
   // file = { path, kind } of an uploaded photo or video (or null)
   // replyTo = the message it answers (or nothing)
-  async sendMessage(chatId, body, file, replyTo) {
+  // forwarded: passed on from another chat (update 25)
+  async sendMessage(chatId, body, file, replyTo, forwarded) {
     const message = { chat_id: chatId, body };
     if (replyTo) message.reply_to = replyTo; // (only when replying: needs update 8)
+    if (forwarded) message.forwarded = true;
     if (file) {
       message.file_path = file.path;
       message.file_kind = file.kind;

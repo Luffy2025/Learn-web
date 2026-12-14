@@ -2198,3 +2198,33 @@ html[data-theme="dark"] #tutorialOffer {
 html[data-theme="dark"] .familyUnlink {
   color: #ff8787;
 }
+
+/* ===== Your status (presence.js): Me → Account ===== */
+.presenceRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sr-line);
+}
+.presenceChoices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.presenceChoices button.picked {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.presenceSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.presenceNote {
+  color: var(--sr-muted);
+  font-size: 13px;
+}

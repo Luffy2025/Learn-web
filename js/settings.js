@@ -25,6 +25,8 @@ const lookDefaults = {
   quietTo: "07:00", // …to this one, on this device's clock)
   steady: 2, // steady lines in the drawing editor: 0 (off) to 10 (canvas.js)
   breakAfter: 60, // the take-a-break reminder: after this many minutes (0 = off: breaks.js)
+  pinnedChats: [], // chats pinned to the top of the list, and archived ones (chatplaces.js)
+  archivedChats: [],
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -89,6 +91,9 @@ function cleanLook(raw) {
   if (time(raw.quietTo)) look.quietTo = raw.quietTo;
   if (Number.isInteger(raw.steady) && raw.steady >= 0 && raw.steady <= 10) look.steady = raw.steady;
   if ([0, 30, 60, 120].includes(raw.breakAfter)) look.breakAfter = raw.breakAfter;
+  const chatIds = (v) => (Array.isArray(v) ? [...new Set(v.filter((id) => typeof id === "string" && /^[0-9a-f-]{8,40}$/i.test(id)))].slice(0, 50) : []);
+  look.pinnedChats = chatIds(raw.pinnedChats).slice(0, 5);
+  look.archivedChats = chatIds(raw.archivedChats);
   return look;
 }
 function lookNow() {
@@ -268,7 +273,7 @@ function resetLook() {
   // (only how it looks: the tours you've seen, muted calls, quiet hours and
   // steady lines stay)
   const now = lookNow();
-  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls, quiet: now.quiet, quietFrom: now.quietFrom, quietTo: now.quietTo, steady: now.steady, breakAfter: now.breakAfter }));
+  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls, quiet: now.quiet, quietFrom: now.quietFrom, quietTo: now.quietTo, steady: now.steady, breakAfter: now.breakAfter, pinnedChats: now.pinnedChats, archivedChats: now.archivedChats }));
   showSettings();
 }
 

@@ -50,6 +50,7 @@ async function showHome() {
   checkBadges(true);
   refreshInbox();
   refreshFeed(); // the friends' feed (feed.js)
+  loadStories(); // the stories row at the top (stories.js)
   loadFriendStreaks(); // challenge streaks with friends (fun.js)
   await refreshDrawingList();
   checkLocalDrawings();
@@ -60,6 +61,7 @@ async function goHome() {
   if (document.activeElement.isContentEditable)
     document.activeElement.blur(); // finish typing
   if (learning) stopLearning(false); // (a drawing lesson's lines and steps go: learn.js)
+  if (watchHost) stopWatchMe(); // (drawing live stops: watch.js)
   finishSelection(); // (a part lifted with Select is put down, so it's saved)
   await saveNow();
   if (currentDrawing && currentDrawing.changedSinceVersion) await saveVersion();

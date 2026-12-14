@@ -279,9 +279,12 @@ function showProfileActions() {
     add("user-plus", "Add friend", () => profileAddFriend(p.person.username), true);
   }
   // ⋮ Report, Block (and for friends: Nickname, Mute, Unfriend…)
+  // (top right, just under the ✕, on the banner: like Discord)
   const more = dotsButton(() => profileMenuItems(p.id)); // (chat.js)
-  more.classList.add("profileMore");
-  row.appendChild(more);
+  more.classList.add("profileMore", "profileMoreTop");
+  const dialog = document.getElementById("profileDialog");
+  for (const old of dialog.querySelectorAll(".profileMoreTop")) old.remove();
+  dialog.appendChild(more);
 }
 function profileMenuItems(id) {
   if (blocked.some((b) => b.id === id))

@@ -8,6 +8,7 @@ _Last updated: 22 December 2026_
 
 ## Where we are now
 
+- **Newest (23 December 2026): stories, QR codes, Watch me draw, status and more.** See [Update: stories, Watch me draw, status and more](#update-stories-watch-me-draw-status-and-more). Run `supabase/updates/update-25-stories-forward-later-status.sql`, and deploy `send-notifications` again.
 - **Newest (22 December 2026): Family view, levels, banners, doodles, stickers, Spot the Difference and more.** See [Update: Family view, levels, stickers and more](#update-family-view-levels-stickers-and-more). Run `supabase/updates/update-23-banner-levels-close-stickers-family.sql`.
 - **Newest (21 December 2026): picture frames and name colours.** Settings → Your profile: a frame round your profile picture (8 rings: Sunrise, Rainbow, Ocean, Forest, Candy, Fire, and Gold and Galaxy as rewards) and a gradient colour for your name (the same 8). Everyone sees them wherever your picture and name show: chats, group messages, Friends, profiles, the feed, the menu. Run `supabase/updates/update-22-frames-name-colours.sql`.
 - **Newest (20 December 2026): the tutorial, learn to draw, comics, requests and more.** One big tutorial in 9 chapters instead of a short tour in each part; step-by-step drawing lessons; comics with friends and drawing requests; people you might know; a rude-word filter; a take-a-break reminder; seasonal themes; Make a book; rewards to unlock; Teams in Draw Battle. See [Update: the tutorial, learn to draw, comics and more](#update-the-tutorial-learn-to-draw-comics-and-more). Run `supabase/updates/update-21-filter-friends-comics-requests.sql`.
@@ -134,6 +135,13 @@ js/                   what the buttons do (they load in the order in hello.html)
     profilemore.js    profile banners, levels, close friends
     stickers.js       your stickers (from drawings or chats), and doodle messages
     family.js         Family view (a grown-up linked with a child's account)
+    stories.js        drawing stories (the circles on Home, gone after 24 hours)
+    qradd.js          My QR code, and opening a friend's (?add=name)
+    voicefx.js        voice effects for voice messages (Robot, Chipmunk, Giant)
+    chatplaces.js     pinning chats to the top, and Archived chats
+    presence.js       your status: Online, Busy, Do not disturb
+    watch.js          Watch me draw (friends watch your drawing live)
+    speedpaint.js     a short speed-paint video from the time-lapse
     suggest.js        People you might know (friends of your friends)
     safety.js         safety blocks after many reports, and the admin's alerts
     moderator.js      the moderator page (Reports): warn, block, unblock; warnings
@@ -165,6 +173,29 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: stories, Watch me draw, status and more
+The product owner asked for all 10 suggestions (popular in other apps), and
+for the profile's ⋮ to sit under the ✕. Needs
+`supabase/updates/update-25-stories-forward-later-status.sql` (after
+update 24) for stories, Forwarded, Send later and your status, and
+`send-notifications` deployed again (for Do not disturb and @mentions).
+QR codes, voice effects, pinning and archiving, Watch me draw and speed
+paints work without it.
+
+- **Drawing stories** (`stories.js`): a row of circles at the top of Home. **Your story** → pick one of your drawings; friends see it for 24 hours (up to 10 a day). A coloured ring means you haven't seen it yet. Tap to see each for 6 seconds (tap the sides for back and next); reply or react (it goes to your chat with them). On your own: **Who saw it** and **Delete**. Close friends' rules and blocking apply (`friend_stories()`); old ones are deleted by the database.
+- **Add a friend by QR code** (`qradd.js`, Chat → Friends → My QR code): a QR code of the link `…/hello?add=yourname`. A friend scans it with their camera; Sunrise opens and asks "Send a friend request to …?" (after they log in, if they need to). **Scan a code** uses the camera where the browser can read QR codes (Chrome, Edge, Android).
+- **Voice effects** (`voicefx.js`): while recording a voice message, the button next to the bin changes the voice: No effect, Robot, Chipmunk, Giant. It's changed on your device before it's sent.
+- **Pin and archive chats** (`chatplaces.js`, a chat's ⋮): **Pin to top** (up to 5, with a pin) and **Archive** (hidden under **Archived chats** at the bottom of the list; a new message doesn't bring it back). Kept with your settings, so it's the same on every device.
+- **Forward** (hold a message → Forward): sends it (words, or the photo, video or voice message) to another chat, marked **Forwarded**.
+- **Send later** (the pencil next to the emoji → Send later): words and a time (In 1 hour, Tomorrow 8 am, or pick one), up to 7 days ahead and 20 waiting. The database sends it at that time, even if your device is off (`send_due_messages`, every minute). It shows above the message box until then, with **Don't send**.
+- **@mentions** (groups): type @ and pick someone. Their name is picked out, and the message stands out for them. A muted group still tells you when you're @mentioned.
+- **Your status** (`presence.js`, Me → Account → Your status): **Online**, **Busy** (an orange dot) or **Do not disturb** (a red dot; no pop-ups, sounds, ringing or notifications for you until you change it back).
+- **Watch me draw** (`watch.js`, **Watch me** in a drawing): pick a chat; friends there get a **Watch** button and see your drawing as you draw it (a picture every second or so, over the game channel; nothing is kept). Their emoji reactions float up on your screen. **LIVE · 2 watching · Stop** shows at the bottom left.
+- **Speed paint** (`speedpaint.js`, the time-lapse → Share speed paint): your time-lapse made into a 15-second video with the drawing's name, to save or send to a chat.
+- **The profile's ⋮** is now under the ✕, on the banner.
+- On phones, while you type a message, the paperclip, photo, pencil and microphone step aside so the words have room.
+- Tests: `two51` (all of the above). The database: the same 624 checks pass with update 25.
 
 ## Update: Family view, levels, stickers and more
 The product owner asked for all 10 suggestions. For Family view they chose:
