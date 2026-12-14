@@ -8,30 +8,35 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
   try {
     log("INFO start"); FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
-    // ----- The welcome tour, with a "Try it" step -----
+    // ----- The tutorial card, and a chapter on its own -----
     localStorage.clear();
     window.sunriseNoTour = false;
-    // (No Apps page any more: the welcome tour starts on Home and shows the menu)
     showApps(); await wait(200);
-    check(await until(() => bubble()), "Home: the welcome tour starts by itself the first time");
-    check(/Welcome/.test(bubbleTitle()) && /1 of 6/.test(bubble().textContent) && bubble().querySelector(".tourProgress"), "step 1 of 6, with a progress bar");
+    check(await until(() => document.getElementById("tutorialOffer")), "Home: the tutorial card the first time (not a tour)");
+    $("tutorialLater").click(); await wait(80);
+    check(!bubble() && tourSeen("offer"), "Later: no tour, and it counts as offered");
+    startTour("welcome"); await wait(80);
+    check(/Welcome/.test(bubbleTitle()) && /^1 of 6/.test(bubble().querySelector("small").textContent) && bubble().querySelector(".tourProgress"), "a chapter on its own: step 1 of 6, with a progress bar");
     for (let i = 0; i < 5; i++) { nextBtn().click(); await wait(80); }
     check(/Help is always here/.test(bubbleTitle()) && document.getElementById("tourSpot").getBoundingClientRect().width > 10, "a step points at Help (in the menu)");
-    check(/Got it/.test(nextBtn().textContent), "the last step: Got it");
+    check(/Got it/.test(nextBtn().textContent), "the last step (on its own): Got it");
     nextBtn().click(); await wait(80);
-    check(!bubble() && tourSeen("apps"), "the welcome tour counts as seen");
-    // Going between the menu's pages keeps the welcome tour going (it doesn't restart)
-    window.sunriseNoTour = true; localStorage.removeItem("sunrise-tour-apps-" + currentUser.id); window.sunriseNoTour = false;
-    startTour("apps"); await wait(80);
+    check(!bubble() && tourSeen("welcome"), "the chapter counts as seen");
+    // Going somewhere else in Sunrise stops a chapter
+    startTour("welcome"); await wait(80);
     $("appNav").querySelector('[data-app="games"]').click();
-    check(await until(() => currentScreen === "games", 3000) && bubble() && /Welcome/.test(bubbleTitle()), "the welcome tour keeps going on another page of the menu");
-    endTour(true);
-    showApps();
-    check(await until(() => currentScreen === "home" && bubble() && /Start something new/.test(bubbleTitle()), 5000), "…then the Home page's own tour");
-    endTour(true);
-    // ----- The drawing lesson: draw a line, pick a colour -----
-    await startFromTemplate(templates[0]); await wait(300);
-    check(await until(() => bubble() && /Drawing lesson/.test(bubbleTitle()), 4000), "opening a drawing: the drawing lesson");
+    check(await until(() => currentScreen === "games", 3000) && await until(() => !bubble(), 2000), "going to another page stops the chapter");
+    // The whole tutorial goes from page to page: Friends and chat (Chat) → With your friends (Home)
+    startTutorial(lessons.findIndex((l) => l.tour === "chat"));
+    check(await until(() => currentScreen === "chat" && bubble() && /Your chats/.test(bubbleTitle()), 5000), "the tutorial goes to Chat for its chapter");
+    check(/Chapter 6 of 9: Friends and chat/.test(bubble().textContent), "…Chapter 6 of 9: Friends and chat");
+    let guard = 0;
+    while (bubble() && /Chapter 6/.test(bubble().textContent) && guard++ < 20) { nextBtn().click(); await wait(120); }
+    check(await until(() => currentScreen === "home" && bubble() && /Chapter 7 of 9/.test(bubble().textContent), 5000), "at the end of it: back to Home for chapter 7, With your friends");
+    endTour(true, true);
+    // ----- How to draw: draw a line, pick a colour -----
+    startLesson(lessons.find((l) => l.tour === "drawing"));
+    check(await until(() => currentScreen === "editor" && bubble() && /How to draw/.test(bubbleTitle()), 5000), "How to draw: a new drawing, and the chapter starts");
     nextBtn().click(); await wait(80);
     check(/The brush/.test(bubbleTitle()) && /Draw a line/.test(bubble().textContent), "Try it: draw a line");
     $("stage").dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
@@ -42,18 +47,21 @@ const nextBtn = () => [...bubble().querySelectorAll("button")].pop();
     const before = bubbleTitle();
     nextBtn().click(); await wait(80);
     check(bubbleTitle() !== before && /Undo/.test(bubbleTitle()), "Skip this: skips a Try it step");
-    endTour(true);
-    check(!bubble() && !document.getElementById("tourSpot"), "End tour: gone");
+    bubble().querySelector(".tourSkip").click(); await wait(50);
+    check(!bubble() && !document.getElementById("tourSpot"), "Stop: gone");
+    await goHome(); await wait(300);
     // ----- The Help centre -----
     openHelp(); await wait(100);
     const help = $("helpDialog");
-    check(help && help.open && help.querySelectorAll(".helpLesson").length === 5 && help.querySelectorAll("details").length === 14, "Help: 5 lessons and 14 'How do I…?' answers");
-    check(help.querySelector("#lesson-apps .helpDone") && !help.querySelector("#lesson-chat .helpDone"), "…lessons you've done have a tick");
-    check(help.querySelector("#lesson-editor").textContent.includes("14 steps"), "…and say how many steps");
+    check(help && help.open && help.querySelectorAll(".helpLesson").length === 9 && help.querySelectorAll("details").length === 20, "Help: the tutorial's 9 chapters and 20 'How do I…?' answers");
+    check($("tutorialFromStart") && /tutorial/.test($("tutorialFromStart").textContent), "…and Start the tutorial from the beginning");
+    check(help.querySelector("#lesson-welcome .helpDone") && !help.querySelector("#lesson-games .helpDone"), "…chapters you've done have a tick");
+    check(/\d+ steps/.test(help.querySelector("#lesson-drawing").textContent), "…and say how many steps");
     help.querySelector("#lesson-games").click();
-    check(await until(() => currentScreen === "games" && bubble() && /Pick a game/.test(bubbleTitle()), 5000), "a lesson goes to its app and starts there");
+    check(await until(() => currentScreen === "games" && bubble() && /Pick a game/.test(bubbleTitle()), 5000), "a chapter goes to its part of Sunrise and starts there");
     check(document.querySelectorAll(".gameCard").length === 8 && $("game-stick"), "8 games, Stick Brawl among them");
-    endTour(true);
+    check(/^1 of /.test(bubble().querySelector("small").textContent), "(just that chapter: no Chapter number)");
+    endTour(true, true);
     check(document.querySelectorAll(".helpButton").length === 3 && document.querySelector("#appNav .navHelp") && $("helpCentreButton") && $("shortcutHelpButton"), "Help buttons: every app's top bar, the menu, Account, and the shortcuts window");
     window.sunriseNoTour = true;
     // ----- Stick Brawl: practice against Sunrise -----

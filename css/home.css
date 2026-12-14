@@ -392,6 +392,124 @@ html[data-theme="dark"] .weeklyEntry {
   background: var(--dark-panel);
 }
 
+/* ===== Make a book (artbook.js) ===== */
+#artBookName {
+  width: 100%;
+  box-sizing: border-box;
+}
+.artBookPickTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+.artBookChoice {
+  position: relative;
+  opacity: 0.55;
+}
+.artBookChoice.picked {
+  opacity: 1;
+  outline: 3px solid var(--sr-coral);
+  outline-offset: -3px;
+}
+.artBookTick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--sr-coral);
+  color: white;
+}
+.artBookChoice.picked .artBookTick {
+  display: block;
+}
+
+/* ===== Learn to draw (learn.js): cards like the colouring pages ===== */
+.learnSteps {
+  display: block;
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ===== Seasonal themes (seasons.js) ===== */
+.seasonBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--sr-line);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #ebfbee, #fff5f5);
+}
+.seasonBanner > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.seasonBanner small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.seasonIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: white;
+  color: #2f9e44;
+}
+.season-halloween {
+  background: linear-gradient(110deg, #fff4e6, #f3f0ff);
+}
+.season-halloween .seasonIcon {
+  color: #f76707;
+}
+.season-valentines {
+  background: linear-gradient(110deg, #fff0f6, #fff5f5);
+}
+.season-valentines .seasonIcon {
+  color: #e64980;
+}
+.season-newyear {
+  background: linear-gradient(110deg, #fff9db, #f3f0ff);
+}
+.season-newyear .seasonIcon {
+  color: #f59f00;
+}
+html[data-theme="dark"] .seasonBanner {
+  background: var(--dark-panel);
+}
+html[data-theme="dark"] .seasonIcon {
+  background: var(--dark-raised);
+}
+.seasonTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ===== Rewards in the Badges window (unlocks.js) ===== */
+.rewardTitle {
+  grid-column: 1 / -1;
+  margin: 14px 0 0;
+  font-size: 15px;
+}
+.rewardList {
+  display: contents;
+}
+
 /* ===== Your month (recap.js) ===== */
 .recapCard {
   background: linear-gradient(110deg, #fff0f6, #f1ecff);
@@ -471,6 +589,206 @@ html[data-theme="dark"] .recapCard {
 }
 #recapShare[hidden] {
   display: none;
+}
+
+/* ===== Comics with friends, drawing requests (comics.js, requests.js) ===== */
+.comicCard {
+  background: linear-gradient(110deg, #ebfbee, #f1ecff);
+}
+.comicIcon {
+  color: #2f9e44;
+}
+.requestCard {
+  background: linear-gradient(110deg, #fff4e6, #f1ecff);
+}
+.requestIcon {
+  color: #f08c00;
+}
+.funCard.yourTurn {
+  border-color: var(--sr-coral);
+  box-shadow: 0 0 0 3px var(--sr-soft);
+}
+html[data-theme="dark"] .comicCard {
+  background: linear-gradient(110deg, #1f3a26, #2a2540) !important;
+}
+html[data-theme="dark"] .requestCard {
+  background: linear-gradient(110deg, #3d2e18, #2a2540) !important;
+}
+#comicDialog .weeklyTop,
+#requestDialog .weeklyTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#comicDialog .weeklyTop > div,
+#requestDialog .weeklyTop > div {
+  flex: 1;
+  min-width: 0;
+}
+#comicDialog .weeklyTop small,
+#requestDialog .weeklyTop small {
+  color: var(--sr-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+#comicTitle,
+#requestTitle {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+#comicWhen {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+#comicDialog .comicClose,
+#requestDialog .requestClose {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+}
+#comicNote,
+#requestNote {
+  min-height: 1em;
+  margin: 8px 0;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.comicRow.yourTurn {
+  border-color: var(--sr-coral);
+}
+.comicStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.comicPanel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  border: 3px solid var(--sr-text);
+  border-radius: 6px;
+  background: white;
+}
+.comicPanel img,
+.comicWaiting {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: white;
+}
+.comicWaiting {
+  display: grid;
+  place-items: center;
+  color: var(--sr-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.comicPanel.empty {
+  border-style: dashed;
+  border-color: var(--sr-line);
+}
+.comicPanel.next {
+  border-color: var(--sr-coral);
+}
+.comicPanel figcaption {
+  padding: 6px 10px;
+  border-top: 1px solid var(--sr-line);
+  color: var(--sr-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-theme="dark"] .comicPanel figcaption {
+  background: var(--dark-panel);
+}
+/* Drawing requests */
+#requestForm select {
+  min-height: 44px;
+  flex: 0 1 180px;
+  font-size: 16px;
+}
+#requestForm .askButtons {
+  margin-top: 8px;
+}
+#requestForm[hidden] {
+  display: none;
+}
+.requestHeading {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.requestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  margin-bottom: 8px;
+}
+.requestWords {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  min-width: 0;
+}
+.requestWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.requestWords b {
+  overflow-wrap: anywhere;
+}
+.requestPicture {
+  width: 120px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 1px solid var(--sr-line);
+  border-radius: 8px;
+  background: white;
+}
+.requestRemove {
+  width: 44px;
+  height: 44px;
+}
+/* The drawing window (padwindow.js) */
+.padWords {
+  margin: 0 0 8px;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+.padBefore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.padBefore small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.padBefore img {
+  width: 140px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 2px solid var(--sr-line);
+  border-radius: 6px;
+  background: white;
+}
+.padWindowBoard {
+  position: relative;
+}
+.padNote {
+  min-height: 1em;
+  margin: 6px 0;
+  color: var(--sr-muted);
+  font-size: 13px;
 }
 
 /* ===== Contests with friends (contests.js) ===== */
@@ -1214,4 +1532,13 @@ html[data-theme="dark"] .colouringPhotoIcon {
 }
 html[data-theme="dark"] .friendStreak {
   background: #ffffff1a;
+}
+/* (the drawing window's colours wrap onto more rows on a narrow screen) */
+#padDialog .padTools,
+#padDialog .padGroup {
+  flex-wrap: wrap;
+}
+#padDialog .padGroup + .padGroup {
+  border-left: none;
+  padding-left: 0;
 }

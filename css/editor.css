@@ -698,3 +698,82 @@ html[data-theme="dark"] #toolRow > button:not([style*="font-weight: bold"]) {
   font-size: 16px; /* (iPhones zoom in on smaller boxes) */
   text-align: center;
 }
+
+/* ===== Learn to draw (learn.js): the faint lines, and the steps window ===== */
+#learnGuide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+#learnPanel {
+  position: fixed;
+  z-index: 50;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  width: min(320px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 18px;
+  background: white;
+  color: var(--sr-text);
+  box-shadow: var(--sr-shadow-big);
+}
+.learnTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.learnTop b {
+  flex: 1;
+  font-size: 15px;
+}
+#learnStop {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.learnDots {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0;
+}
+.learnDots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sr-line);
+}
+.learnDots .done {
+  background: var(--sr-deep);
+}
+.learnDots .now {
+  background: var(--sr-coral);
+}
+#learnWords {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.learnButtons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.learnButtons button {
+  min-height: 44px;
+}
+/* Phones: above the tool dock, the whole width */
+@media (max-width: 599px) {
+  #learnPanel {
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(var(--dock-h) + 20px + var(--safe-bottom));
+    width: auto;
+  }
+}
+html[data-theme="dark"] #learnPanel {
+  background: var(--dark-panel);
+}

@@ -22,7 +22,7 @@ const has = (id) => FB.badges.some((b) => b.badge === id);
     // ===== Daily challenge, streak, badges on the home page =====
     check(/Draw /.test($("funBar").textContent) && $("funBar").textContent.includes(todaysChallenge()), "home: today's challenge (" + todaysChallenge() + ")");
     check(/0 days/.test($("funBar").textContent) && /0 of 16 badges/.test($("funBar").textContent), "home: streak 0 days, 0 of 16 badges");
-    check(todaysChallenge() === todaysChallenge() && challengePrompts.includes(todaysChallenge()), "everyone gets the same challenge today");
+    check(todaysChallenge() === todaysChallenge() && (challengePrompts.includes(todaysChallenge()) || Boolean(seasonNow() && seasonNow().words.includes(todaysChallenge()))), "everyone gets the same challenge today");
     $("challengeButton").click(); await wait(500);
     check(currentScreen === "editor" && currentDrawing.title === "Challenge: " + todaysChallenge() && $("drawingTitle").value === currentDrawing.title, "Start drawing: a new drawing called 'Challenge: …'");
     check(FB.days.length === 0, "just opening it doesn't count");
@@ -47,8 +47,8 @@ const has = (id) => FB.badges.some((b) => b.badge === id);
     FB.days = FB.days.filter((d) => d.day !== dayKey()); await checkBadges(false);
     check($("streakCount").textContent === "2 days" && /keep it going/.test($("funBar").textContent), "not drawn yet today: the streak waits for you");
     $("badgeButton").click(); await wait(100);
-    const tiles = document.querySelectorAll("#badgeList .badgeTile");
-    check($("badgeDialog").open && tiles.length === 16 && document.querySelectorAll("#badgeList .badgeTile.earned").length === FB.badges.length, "Badges window: 16, the earned ones in colour (" + FB.badges.length + ")");
+    const tiles = document.querySelectorAll("#badgeList .badgeTile:not(.rewardTile)");
+    check($("badgeDialog").open && tiles.length === 16 && document.querySelectorAll("#badgeList .badgeTile.earned:not(.rewardTile)").length === FB.badges.length, "Badges window: 16, the earned ones in colour (" + FB.badges.length + ")");
     check(/Draw 7 days in a row/.test($("badgeList").textContent) && /Earned/.test($("badgeList").textContent), "...how to earn the others, and when you got yours");
     $("badgeDialog").close();
     // A server without update 10: just the challenge

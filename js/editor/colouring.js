@@ -115,8 +115,9 @@ const colouringPages = [
   },
 ];
 
-// Draw a page's outlines on a canvas's drawing pen, in the middle
-function drawColouringPage(page, p, W, H) {
+// Draw a page's outlines on a canvas's drawing pen, in the middle.
+// style (the drawing lessons, learn.js): { colour, width, dash }
+function drawColouringPage(page, p, W, H, style) {
   // (one made from a photo: its outlines are a picture, as big as fits)
   if (page.picture) {
     const pic = page.picture;
@@ -137,8 +138,9 @@ function drawColouringPage(page, p, W, H) {
   p.save();
   p.globalCompositeOperation = "source-over";
   p.globalAlpha = 1;
-  p.strokeStyle = "#222222";
-  p.lineWidth = Math.max(2, side * 0.009);
+  p.strokeStyle = (style && style.colour) || "#222222";
+  p.lineWidth = Math.max(2, side * 0.009) * ((style && style.width) || 1);
+  if (style && style.dash) p.setLineDash([side * 0.02, side * 0.015]);
   p.lineCap = "round";
   p.lineJoin = "round";
   const stroke = (make) => {

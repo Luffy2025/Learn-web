@@ -6,7 +6,7 @@ const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(400);
     // ----- Colouring pages -----
-    const cards = [...$("colouringList").querySelectorAll(".colouringCard:not(.colouringPhoto)")];
+    const cards = [...$("colouringList").querySelectorAll(".colouringCard:not(.colouringPhoto):not(.seasonPage)")];
     check(cards.length === 6 && /Fish/.test(cards[0].textContent) && $("colouringHeading").offsetHeight > 0, "Home: 6 colouring pages under Colouring pages");
     const prev = cards[0].querySelector("canvas").getContext("2d").getImageData(0, 0, 220, 150).data;
     let dark = 0;

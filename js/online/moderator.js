@@ -10,6 +10,8 @@
 //     1 day, 7 days, or until you unblock them
 //   * Unblock: let them again
 // Nobody but you sees this, and nobody is told who reported them.
+// Blocked words (update 21): the rude words the database stars out (****)
+// in messages, comments, titles and so on. Add more, or take some out.
 // (Automatic blocks, after 5 people report someone, are in Safety alerts:
 // safety.js)
 
@@ -42,7 +44,8 @@ async function openModerator() {
       '<div class="modTabs" role="tablist">' +
       '<button type="button" data-show="todo" role="tab">To do</button>' +
       '<button type="button" data-show="done" role="tab">Dealt with</button>' +
-      '<button type="button" data-show="all" role="tab">All</button></div>' +
+      '<button type="button" data-show="all" role="tab">All</button>' +
+      '<button type="button" data-show="words" role="tab">Blocked words</button></div>' +
       '<p id="modNote" role="status"></p>' +
       '<div id="modList"></div>';
     setIconLabel(dialog.querySelector("h3"), "shield-alert", "Reports");
@@ -98,6 +101,10 @@ function showModReports() {
   dialog.querySelector('.modTabs [data-show="todo"]').textContent = "To do" + (todo ? " (" + todo + ")" : "");
   const list = dialog.querySelector("#modList");
   list.textContent = "";
+  if (modShowing === "words") {
+    showBlockedWords(list);
+    return;
+  }
   const showing = modReports.filter((r) => (modShowing === "todo" ? !r.handled : modShowing === "done" ? r.handled : true));
   if (!showing.length) {
     const none = document.createElement("p");
@@ -269,6 +276,84 @@ async function modUnblock(r) {
   }
   await loadModReports();
   document.getElementById("modNote").textContent = name + " can send messages again.";
+}
+
+// ----- Blocked words (update 21) -----
+async function showBlockedWords(list) {
+  const about = document.createElement("p");
+  about.className = "modNone";
+  about.textContent = "These are starred out (****) in messages, comments, post titles, polls, contests, comics, requests, group names, status lines and \"About you\", before anyone sees them. Whole words only, and their -s, -ed and -ing.";
+  const form = document.createElement("form");
+  form.className = "modWordForm";
+  form.noValidate = true;
+  const input = document.createElement("input");
+  input.id = "modWordInput";
+  input.className = "loginInput";
+  input.maxLength = 30;
+  input.autocomplete = "off";
+  input.placeholder = "Add a word";
+  input.setAttribute("aria-label", "A word to block");
+  const add = document.createElement("button");
+  add.type = "submit";
+  add.id = "modWordAdd";
+  setIconLabel(add, "plus", "Block it");
+  form.append(input, add);
+  const words = document.createElement("div");
+  words.className = "modWords";
+  words.id = "modWords";
+  list.append(about, form, words);
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const word = input.value.trim().toLowerCase();
+    if (!word) return;
+    try {
+      await Server.modAddWord(word);
+    } catch (problem) {
+      document.getElementById("modNote").textContent = friendlyError(problem);
+      return;
+    }
+    input.value = "";
+    document.getElementById("modNote").textContent = "\u201c" + word + "\u201d is blocked now.";
+    fillBlockedWords(words);
+  });
+  fillBlockedWords(words);
+}
+async function fillBlockedWords(holder) {
+  holder.textContent = "Loading…";
+  let words;
+  try {
+    words = await Server.modWords();
+  } catch (problem) {
+    holder.textContent = /mod_words/.test(String(problem && problem.message))
+      ? "Blocked words need the server's update 21 (supabase/updates/update-21-filter-friends-comics-requests.sql)."
+      : friendlyError(problem);
+    return;
+  }
+  holder.textContent = "";
+  for (const word of words) {
+    const chip = document.createElement("span");
+    chip.className = "modWord";
+    const name = document.createElement("span");
+    name.textContent = word;
+    const off = document.createElement("button");
+    off.type = "button";
+    off.className = "roundButton";
+    off.title = "Take \u201c" + word + "\u201d off the list";
+    off.setAttribute("aria-label", off.title);
+    off.appendChild(iconElement("x"));
+    off.addEventListener("click", async function () {
+      try {
+        await Server.modRemoveWord(word);
+      } catch (problem) {
+        document.getElementById("modNote").textContent = friendlyError(problem);
+        return;
+      }
+      fillBlockedWords(holder);
+    });
+    chip.append(name, off);
+    holder.appendChild(chip);
+  }
+  if (!words.length) holder.textContent = "No blocked words.";
 }
 
 // ----- For everyone: a warning from the moderator -----

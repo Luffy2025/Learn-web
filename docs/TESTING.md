@@ -35,7 +35,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps35` | The Account window: its tabs, Settings (Your profile at the top; colours, chat look, calm animations, pop-ups), Help |
 | `two36` (two windows) | Settings follow your account; changing your display name (shown in the menu) |
 | `two39` (two windows) | Profiles (tap a name: words, best art, Add friend, Accept, Message; changing yours in Settings → Your profile), "See requests" in Notifications, new friends' private chat, Call back from a call message, full screen games on tablets, leaving a game with friends asks first |
-| `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked; the moderator page (Reports: Dealt with, Warn, Block, Unblock) and the warning someone sees |
+| `steps32` | Safety: the admin's alerts, the red number on Me, the note for someone who's blocked; the moderator page (Reports: Dealt with, Warn, Block, Unblock; Blocked words) and the warning someone sees |
+| `steps49` | Learn to draw (the steps, the faint lines, Finished), seasonal themes, the take-a-break reminder, Make a book (the PDF), rewards (locked brushes, Unlocked!, the Gold brush) |
 
 **The drawing editor**
 
@@ -55,7 +56,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps29` | See-through background, dragging off the page to delete, handles, the newer tools |
 | `steps30` | Picking several things on the canvas; Share Sunrise (the new QR code and link, from Me); "Sunrise has a new home" (only on the old GitHub address) |
 | `steps21` | Saving drawings' pictures as files (WebP, empty layers, cut edges) |
-| `steps26` | Offline saving, Finish the Drawing, the welcome tour, What's new |
+| `steps26` | Offline saving, Finish the Drawing, the tutorial card (Start, Later, kept with your account), chapters leading into each other, What's new |
 
 **Phones, tablets, the menu and windows**
 
@@ -70,7 +71,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps42` | Home page: picking several drawings and deleting them at once (Select, holding one down, Select all, asking first, shared ones can't be picked) |
 | `tests/sw-test.mjs` (Node.js: `node tests/sw-test.mjs`) | The offline helper (`sw.js`) on a pretend Cloudflare (`hello.html` → `hello`) and GitHub: clean saved copies, opening offline, the update check |
 | `steps40` | Quick info bubbles: pointing at a button, holding it down (it doesn't press it), a quick tap, Stick Brawl's buttons left alone, on top of windows |
-| `steps33` | Lessons and "Try it" steps, the welcome tour on the menu, the Help centre, Stick Brawl practice |
+| `steps33` | The tutorial's chapters and "Try it" steps, going from page to page, the Help centre, Stick Brawl practice |
 | `steps23` | Sunrise's own question box (instead of the browser's) |
 
 **Chat (two windows)**
@@ -96,7 +97,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `two25` (two windows) | Pass the Picture |
 | `two34` (two windows) | Draw & Guess rounds, Stick Brawl with 2 players, message notes, shared drawings, calls from a notification (also tapped just as Sunrise opens) |
 | `two27` (two windows) | Reporting, and the weekly challenge |
-| `two47` (two windows) | Draw Battle (the same word for both, drawing, voting, not your own, the winner, Rematch, invites, leaving) |
+| `two47` (two windows) | Draw Battle (the same word for both, drawing, voting, not your own, the winner, Rematch, Teams and stars, invites, leaving) |
+| `two48` (two windows) | People you might know, drawing requests (ask, draw it, send, keep it), comics with friends (start, take turns, the panel before yours, finished, delete) |
 
 **Shared files: which tests?** Some files are used by every screen. If you change one of these, run the tests listed, not everything:
 
@@ -112,6 +114,9 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/screens.js`, `js/online/accounts.js` | `steps`, `steps26`, `steps28`, `steps42` |
 | `js/online/feed.js`, `js/online/fun.js` | `two44`, `steps18`, `two46` |
 | `js/online/chatextras.js` | `two45`, `two`, `two31` |
+| `js/tour.js` (the tutorial) | `steps26`, `steps33`, `steps35` |
+| `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
+| `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
 | `js/online/contests.js`, `js/online/recap.js` | `two46`, `steps18` |
 | `js/online/moderator.js`, `js/online/safety.js` | `steps32` |
 | `js/online/battle.js`, `js/online/invites.js` | `two47`, `two34` |

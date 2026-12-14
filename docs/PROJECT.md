@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 19 December 2026_
+_Last updated: 20 December 2026_
 
 ## Where we are now
 
+- **Newest (20 December 2026): the tutorial, learn to draw, comics, requests and more.** One big tutorial in 9 chapters instead of a short tour in each part; step-by-step drawing lessons; comics with friends and drawing requests; people you might know; a rude-word filter; a take-a-break reminder; seasonal themes; Make a book; rewards to unlock; Teams in Draw Battle. See [Update: the tutorial, learn to draw, comics and more](#update-the-tutorial-learn-to-draw-comics-and-more). Run `supabase/updates/update-21-filter-friends-comics-requests.sql`.
 - **Newest (19 December 2026): polls, pins, contests, Draw Battle, the moderator page and more.** Pin a message at the top of a chat; polls in group chats; messages wait and send themselves when there's no internet; remix a friend's post; Kaleidoscope (Mirror); turn a photo into a colouring page; Your month; contests with friends; a new game, Draw Battle; and Reports, the moderator page for the owner. See [Update: polls, pins, contests and the moderator page](#update-polls-pins-contests-and-the-moderator-page). Run `supabase/updates/update-20-polls-pins-contests-moderator.sql`.
 - **Newest (18 December 2026): two homes, GitHub Pages and Cloudflare Pages.** Sunrise's home is now Cloudflare Pages (`https://sunriseonline.pages.dev/hello`), for everyone new; the GitHub Pages address keeps working for everyone who already uses it. Same accounts and database. The Share QR code, poster and link point to the new home; the offline helper works with Cloudflare's `hello.html` → `hello` redirect; Cloudflare publishes only Sunrise's own files (`tools/build-site.sh`) with safety headers (`_headers`); on the old address only, a note says where the new home is (and can turn notifications off there). See [Update: two homes](#update-two-homes-github-pages-and-cloudflare-pages). Supabase needs the new address in its Redirect URLs (SETUP-ONLINE.md, step 4).
 - **Newest (17 December 2026): type the brush size, up to 100.** Next to the size slider there's a box: type a number from 1 to 100 (it changes as you type; too big or too small becomes 100 or 1 when you finish). The slider goes up to 100 too, and the shortcut keys [ and ] go up to 100. The preview dot shows up to 40 (its box is 44px). `brushSizeTyped` (canvas.js). Tests: `steps43`. No database update.
@@ -109,6 +110,13 @@ js/                   what the buttons do (they load in the order in hello.html)
     weekly.js         the weekly challenge (post a drawing, vote for friends')
     contests.js       contests with friends (a theme, 1 to 3 days, vote)
     recap.js          Your month (a picture of your month, to save or share)
+    comics.js         comics with friends (each draws a panel, in turn)
+    requests.js       drawing requests ("Draw me a dragon!")
+    padwindow.js      a window to draw a quick picture in (comics and requests)
+    seasons.js        seasonal themes (Christmas, Halloween, Valentine's Day, New Year)
+    unlocks.js        rewards you unlock with badges (brushes, profile looks)
+    breaks.js         the take-a-break reminder
+    artbook.js        Make a book: your drawings in a PDF to print
     games.js          the Games app (Draw & Guess, Speed Sketch, Trace It, Memory Draw, Finish the Drawing)
     pass.js           Pass the Picture (a game with friends)
     stickman.js       Stick Brawl (stick people fight, 2 to 4 players or practice)
@@ -119,6 +127,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     profile.js        profiles: tap a name or picture (words, when they joined, Add friend, best art)
     pickmessages.js   picking several of your messages to delete
     chatextras.js     pinned messages, polls, messages waiting for the internet
+    suggest.js        People you might know (friends of your friends)
     safety.js         safety blocks after many reports, and the admin's alerts
     moderator.js      the moderator page (Reports): warn, block, unblock; warnings
     notify.js         notifications for new messages (Account → Notifications)
@@ -148,6 +157,27 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.
+
+## Update: the tutorial, learn to draw, comics and more
+The product owner asked for all 10 suggestions, and "a super big tutorial
+showing how to draw, account and all features instead of 5 steps in every
+app" (the short tours are replaced: the owner chose that). Needs
+`supabase/updates/update-21-filter-friends-comics-requests.sql` (after
+update 20) for the word filter, suggestions, comics, requests and the
+reward profile looks; the rest works without it.
+
+- **The tutorial** (`tour.js`): 9 chapters: Welcome (the menu), Your account, Your Home page, How to draw (with "Try it" steps: draw a line, pick a colour, change the size, Undo), More drawing, Friends and chat, With your friends, Games, Staying safe. New people get a card when they first log in: **Start the tutorial** or **Later** (once on their account). Played all together, the last step of each chapter is **Next chapter**, and it goes to the right part of Sunrise by itself (the drawing chapters start a new drawing called "Tutorial drawing" to practise on). **Stop the tutorial** stops it all. Help: **Start the tutorial from the beginning**, or any chapter on its own (ticks on the ones you've done), and 20 "How do I…?" answers. Account → Show me around plays the chapter for where you are. No tour pops up by itself any more. People who were here before get What's new instead of the card (it says where the tutorial is).
+- **Learn to draw** (`js/editor/learn.js`, on the Home page above Colouring pages): Cat, Owl, Turtle, Rocket, Butterfly, 5 or 6 steps each. A new drawing ("Learn: Cat") with a steps window (Back, Next step, Finished!, ✕). Each step's lines are dashed red over the drawing, the steps before are faint (a canvas on top: never part of the drawing, and you can draw through it). Finished: the paint bucket is ready to colour it in. Leaving the drawing stops the lesson.
+- **Comics with friends** (`comics.js`, Home card, `#comicDialog`): a title (or an idea), 3 to 6 panels, 1 to 5 friends. You draw panel 1, then each friend the next, in turn (they see the panel before theirs). The card says "Your turn in 1 comic!". When it's finished everyone in it sees the whole strip. The one who started it can delete it; kept 30 days.
+- **Drawing requests** (`requests.js`, Home card, `#requestDialog`): pick a friend, say what to draw ("Draw me a dragon!"). They see "1 drawing to do for a friend", draw it in a quick window and send it back; you see it, and **Keep it** makes it one of your drawings. Up to 10 a day; kept 14 days. (Both use `padwindow.js`: the games' drawing board in a window.)
+- **People you might know** (`suggest.js`, Chat → Friends, under your friends): friends of your friends (most friends in common first), with **Add**. Not people who let nobody add them, or who only let friends see their profile, or anyone blocked or already asked.
+- **The rude-word filter** (update 21): the database stars out (****) rude words, and their -s, -ed and -ing, in messages, comments, post titles, polls, contests, comics, requests, group names, status lines and "About you", before anyone sees them. Whole words only ("Scunthorpe" stays). A starting list; the moderator changes it in **Reports → Blocked words**.
+- **Take a break** (`breaks.js`, Settings → Feel → Take-a-break reminder: Off, 30 min, 1 hour (to start with), 2 hours): after that long on Sunrise (only while it's on screen; away 10 minutes or more starts again), a note at the top: "Time for a break?" with **5 more minutes** or **OK, I'll take a break**. Not over a window, a call or a game with friends.
+- **Seasonal themes** (`seasons.js`, on the device's date): Christmas (1 to 31 December), Halloween (15 to 31 October), Valentine's Day (1 to 14 February) and New Year (1 to 7 January). A note on the Home page, the daily challenge from the season's ideas, its colouring pages first (Christmas tree, Snowman, Pumpkin, Ghost, Hearts, Fireworks) and its stickers first.
+- **Make a book** (`artbook.js`, next to Save all): pick drawings and a name; a PDF (A4) with a cover (the name, by you, the date) and one drawing on each page with its name and a page number. Each drawing is opened in turn to make its picture, like Save all.
+- **Rewards** (`unlocks.js`): the Gold brush (5 badges), the Galaxy brush (7 days in a row), the Galaxy profile background (win a game with friends), Gold shine background (10 badges), the Gold profile colour (10 daily challenges). Locked ones are greyed out with what to do; "Unlocked!" when you get one; the Badges window lists them under Rewards.
+- **Teams in Draw Battle**: Everyone or **Teams** before Start. Team Red and Team Blue each draw together on one board (each line goes live to your team only), then everyone gives the other team's drawing 1 to 5 stars; the most stars (on average) wins.
+- Tests: `two48` (suggestions, requests, comics), `steps49` (learn to draw, seasons, breaks, Make a book, rewards), `steps26` and `steps33` (the tutorial), `steps32` (Blocked words), `two47` (Teams). The database: 35 more checks.
 
 ## Update: polls, pins, contests and the moderator page
 The product owner asked for all 10 suggestions, and for the owner to be

@@ -23,54 +23,63 @@ askText = realAsk.askText; // (the real panel: Finish the Drawing asks for a nam
 (async () => {
   try {
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
-    // ----- The welcome tour -----
+    // ----- The tutorial: offered the first time -----
     window.sunriseNoTour = false;
     localStorage.removeItem("sunrise-news-seen");
-    await afterLogIn(); await wait(900);
-    // (No Apps page any more: logging in goes to Home, and the welcome tour
-    // shows the menu. On a computer-sized window Help is in the side menu,
-    // so the phone's Help step is left out: 6 steps)
-    check(currentScreen === "home" && $("tourBubble") && $("tourSpot"), "first time: Home, and the welcome tour starts");
-    check(/Welcome to Sunrise/.test($("tourBubble").textContent) && /1 of 6/.test($("tourBubble").textContent), "step 1 of 6: Welcome");
+    await afterLogIn(); await waitFor(() => $("tutorialOffer"), 3000);
+    check(currentScreen === "home" && $("tutorialOffer") && !$("tourBubble"), "first time: Home, and a card offers the tutorial (no tour by itself)");
+    check(/Would you like the tutorial/.test($("tutorialOffer").textContent) && /9 short chapters/.test($("tutorialOffer").textContent) && $("tutorialStart") && $("tutorialLater"), "…9 short chapters: Start the tutorial, or Later");
+    const card = $("tutorialOffer").getBoundingClientRect();
+    check(card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight, "(the card is on the screen)");
+    $("tutorialStart").click();
+    check(await waitFor(() => $("tourBubble"), 2000) === undefined && $("tourBubble") && /Welcome to Sunrise/.test($("tourBubble").textContent) && /Chapter 1 of 9: Welcome to Sunrise · 1 of 6/.test($("tourBubble").textContent), "Start: chapter 1 of 9, step 1 of 6");
+    check(!$("tutorialOffer"), "(the card goes)");
     $("tourBubble").querySelector(".tourNext").click(); await wait(400);
-    const spot = $("tourSpot").getBoundingClientRect(), card = document.querySelector('#appNav [data-app="draw"]').getBoundingClientRect();
-    check(/Home/.test($("tourBubble").textContent) && Math.abs(spot.left - (card.left - 6)) < 2 && Math.abs(spot.width - (card.width + 12)) < 2, "step 2: the spotlight is round the menu's Home");
+    const spot = $("tourSpot").getBoundingClientRect(), navHome = document.querySelector('#appNav [data-app="draw"]').getBoundingClientRect();
+    check(/Home/.test($("tourBubble").textContent) && Math.abs(spot.left - (navHome.left - 6)) < 2 && Math.abs(spot.width - (navHome.width + 12)) < 2, "step 2: the spotlight is round the menu's Home");
     const b = $("tourBubble").getBoundingClientRect();
     check(b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, "the bubble is on the screen");
     $("tourBubble").querySelector(".tourButtons button:nth-child(2)").click(); await wait(50);
     check(/1 of 6/.test($("tourBubble").textContent), "Back");
     const lastButton = () => [...$("tourBubble").querySelectorAll("button")].pop();
     for (let i = 0; i < 5; i++) { lastButton().click(); await wait(30); }
-    check(/Got it/.test(lastButton().textContent) && /Help is always here/.test($("tourBubble").textContent) && $("tourSpot").getBoundingClientRect().left < 260, "the last step: Help, in the side menu (Got it)");
-    lastButton().click(); await wait(30);
-    check(!$("tourBubble") && !$("tourSpot") && localStorage.getItem("sunrise-tour-apps-" + currentUser.id) === "done", "Got it: the tour ends and isn't shown again");
+    check(/Next chapter/.test(lastButton().textContent) && /Help is always here/.test($("tourBubble").textContent), "the end of chapter 1: Next chapter");
+    lastButton().click();
+    check(await waitFor(() => $("tourBubble") && /Chapter 2 of 9: Your account/.test($("tourBubble").textContent), 2000) === undefined && /Chapter 2 of 9: Your account/.test($("tourBubble").textContent), "…which goes straight on to chapter 2: Your account");
+    check(/Stop the tutorial/.test($("tourBubble").querySelector(".tourSkip").textContent), "Stop the tutorial");
+    $("tourBubble").querySelector(".tourSkip").click(); await wait(50);
+    check(!$("tourBubble") && !$("tourSpot") && tutorialRun === null, "Stop: it all stops");
     check(!$("newsDialog") || !$("newsDialog").open, "brand new: no What's new as well");
-    showApps(); await waitFor(() => currentScreen === "home" && $("tourBubble") && /Start something new/.test($("tourBubble").textContent), 2800);
-    check(currentScreen === "home" && $("tourBubble") && /Start something new/.test($("tourBubble").textContent), "next time on Home: the Home page's own tour");
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(30);
-    showApps(); await wait(700);
-    check(!$("tourBubble"), "coming back again: no tour");
-    // ----- Tours follow your account -----
-    await waitFor(() => FB.settings && FB.settings[FB.me.id] && FB.settings[FB.me.id].tours && FB.settings[FB.me.id].tours.includes("home"), 3000);
+    showApps(); await wait(900);
+    check(!$("tutorialOffer") && !$("tourBubble"), "coming back again: no card, no tour");
+    // ----- It follows your account -----
+    await waitFor(() => FB.settings && FB.settings[FB.me.id] && FB.settings[FB.me.id].tours && FB.settings[FB.me.id].tours.includes("welcome"), 3000);
     const kept = (FB.settings[FB.me.id] || {}).tours || [];
-    check(kept.includes("apps") && kept.includes("home"), "the tours you've seen are kept with your account (" + kept.join(", ") + ")");
+    check(kept.includes("offer") && kept.includes("welcome"), "what you've seen is kept with your account (" + kept.join(", ") + ")");
     // Another device: nothing on it, but your account knows
     for (const k of Object.keys(localStorage)) if (k.startsWith("sunrise-tour-") || k === "sunrise-look") localStorage.removeItem(k);
     await loadAccountLook();
     showApps(); await wait(900);
-    check(!$("tourBubble"), "another device: no tour again (your account says you've seen it)");
+    check(!$("tutorialOffer"), "another device: not offered again (your account says so)");
     // Someone else on this device still gets theirs
     const me = FB.me;
     FB.me = addUser("newbie", "newbie@drawlab.invalid", "password1");
-    await afterLogIn(); await wait(1200);
-    check($("tourBubble") && /Welcome to Sunrise/.test($("tourBubble").textContent), "someone else logging in here: their own welcome tour");
-    // Leaving half way through counts as seen
-    endTour(false); await wait(50); // (left without finishing it: like closing Sunrise)
+    await afterLogIn(); await waitFor(() => $("tutorialOffer"), 3000);
+    check($("tutorialOffer"), "someone else logging in here: the card for them too");
+    $("tutorialLater").click(); await wait(50);
+    check(!$("tutorialOffer") && !$("tourBubble"), "Later: the card goes");
     showApps(); await wait(900);
-    check(!$("tourBubble") || !/Welcome to Sunrise/.test($("tourBubble").textContent), "left half way: the welcome tour doesn't come back");
-    if ($("tourBubble")) endTour(true);
+    check(!$("tutorialOffer"), "…and isn't shown again (it's in Help)");
+    // Someone who was here before the tutorial: What's new, not the card
+    FB.me = addUser("oldtimer", "old@drawlab.invalid", "password1");
+    await afterLogIn(); await wait(100);
+    markTourSeen("apps"); // (saw the old welcome tour)
+    localStorage.setItem("sunrise-news-seen", "2020-01-01");
+    showApps(); await waitFor(() => $("newsDialog") && $("newsDialog").open, 3200);
+    check($("newsDialog") && $("newsDialog").open && !$("tutorialOffer") && /tutorial/.test($("newsDialog").textContent), "here before: What's new (which says where the tutorial is), not the card");
+    $("newsDialog").querySelector(".newsOk").click();
     FB.me = me; await afterLogIn(); await wait(1000);
-    if ($("tourBubble")) endTour(true);
+    if ($("tourBubble")) endTour(true, true);
     // What's new: after an update (seen an older one)
     localStorage.setItem("sunrise-news-seen", "2020-01-01");
     showApps(); await waitFor(() => $("newsDialog") && $("newsDialog").open && $("newsDialog").querySelectorAll(".newsList li").length >= 5 && $("newsDialog").querySelectorAll(".newsList .ic").length >= 5, 3200);
@@ -78,18 +87,24 @@ askText = realAsk.askText; // (the real panel: Finish the Drawing asks for a nam
     $("newsDialog").querySelector(".newsOk").click();
     showApps(); await wait(800);
     check(!$("newsDialog").open, "only once");
-    // Account → Show me around
+    // Account → Show me around: the chapter for where you are
     openAccountDialog(); await wait(50);
     $("replayTourButton").click(); await waitFor(() => $("tourBubble") && !$("accountDialog").open, 2000);
-    check($("tourBubble") && !$("accountDialog").open, "Account → Show me around plays it again");
+    check($("tourBubble") && !$("accountDialog").open && /Welcome to Sunrise/.test($("tourBubble").textContent), "Account → Show me around: the chapter for where you are");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(30);
-    check(!$("tourBubble"), "Escape skips it");
-    // The editor tour, the first time you open a drawing
+    check(!$("tourBubble"), "Escape stops it");
+    // No tour by itself when you open a drawing any more
     await openApp("draw"); await wait(300);
-    await startFromTemplate(templates[0], { w: 1200, h: 800 }); await waitFor(() => $("tourBubble") && /Drawing lesson/.test($("tourBubble").textContent), 3600);
-    check($("tourBubble") && /Drawing lesson/.test($("tourBubble").textContent), "the first drawing: the drawing lesson");
-    let steps = 0; while ($("tourBubble") && steps < 20) { [...$("tourBubble").querySelectorAll("button")].pop().click(); await wait(30); steps++; }
-    check(steps === 14, "14 steps in the drawing lesson (" + steps + ")");
+    await startFromTemplate(templates[0], { w: 1200, h: 800 }); await wait(1200);
+    check(!$("tourBubble"), "opening a drawing: no tour by itself");
+    // The drawing chapter (from Help): every step
+    await goHome(); await wait(300);
+    const drawingChapter = lessons.find((l) => l.tour === "drawing");
+    tutorialRun = null; startLesson(drawingChapter);
+    check(await waitFor(() => $("tourBubble") && /How to draw/.test($("tourBubble").textContent), 4000) === undefined && currentScreen === "editor" && $("drawingTitle").value === "Tutorial drawing", "the drawing chapter: a new drawing to practise on, Tutorial drawing");
+    const wanted = tours.drawing.filter((s) => (!s.media || matchMedia(s.media).matches) && (!s.target || visibleTarget(s))).length;
+    let steps = 0; while ($("tourBubble") && steps < 30) { [...$("tourBubble").querySelectorAll("button")].pop().click(); await wait(30); steps++; }
+    check(steps === wanted && wanted >= 8, wanted + " steps in How to draw (" + steps + ")");
     window.sunriseNoTour = true;
     // ----- Offline saving -----
     setTool("brush"); $("brushType").value = "pen"; $("smoothing").value = "0"; setBrushSize(12);

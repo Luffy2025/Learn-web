@@ -305,6 +305,53 @@ Object.assign(Server, {
     tell(chatUsers(chat).filter((u) => u !== ME.id), "message", m);
     return clone(m);
   },
+  // Update 21: friend suggestions, comics, drawing requests
+  async friendSuggestions() {
+    const mine = S.users.filter((u) => u.id !== ME.id && friendsWith(ME.id, u.id)).map((u) => u.id);
+    const counts = {};
+    for (const f of mine) for (const u of S.users) if (u.id !== ME.id && u.id !== f && friendsWith(f, u.id) && !mine.includes(u.id)) counts[u.id] = (counts[u.id] || 0) + 1;
+    return clone(Object.entries(counts).filter(([id]) => !S.friendships.some((f) => (f.requester === ME.id && f.addressee === id) || (f.requester === id && f.addressee === ME.id))).map(([id, n]) => { const u = S.users.find((x) => x.id === id); return { id, username: u.username, display_name: u.display_name, avatar: null, mutual: n }; }));
+  },
+  async myComics() {
+    return clone((S.comics || []).filter((c) => c.panels.some((p) => p.artist === ME.id)).map((c) => {
+      const next = c.panels.find((p) => !p.picture);
+      return { id: c.id, creator: c.creator, title: c.title, created_at: c.created_at, panels: c.panels.length, drawn: c.panels.filter((p) => p.picture).length, people: [...new Set(c.panels.map((p) => p.artist))], turn: next ? next.n : null, turn_artist: next ? next.artist : null };
+    }).reverse());
+  },
+  async comicStrip(id) { const c = (S.comics || []).find((c) => c.id === id); return c && c.panels.some((p) => p.artist === ME.id) ? clone(c.panels) : []; },
+  async startComic(title, panels, people) {
+    if (!title.trim()) throw new Error("A title is 1 to 60 characters.");
+    if (panels < 3 || panels > 6) throw new Error("A comic has 3 to 6 panels.");
+    const artists = [ME.id, ...people.filter((p) => p !== ME.id && friendsWith(ME.id, p)).slice(0, 5)];
+    if (artists.length < 2) throw new Error("Pick at least one friend.");
+    const c = { id: ++S.n, creator: ME.id, title: title.trim(), created_at: new Date().toISOString(), panels: [] };
+    for (let n = 0; n < panels; n++) c.panels.push({ n, artist: artists[n % artists.length], picture: null, drawn_at: null });
+    (S.comics = S.comics || []).push(c);
+    return c.id;
+  },
+  async drawComicPanel(id, n, picture) {
+    const c = (S.comics || []).find((c) => c.id === id);
+    const next = c && c.panels.find((p) => !p.picture);
+    if (!next) throw new Error("That comic is finished.");
+    if (next.n !== n || next.artist !== ME.id) throw new Error("It's not your turn in that comic.");
+    if (!/^data:image\/(webp|jpeg|png);base64,/.test(picture) || picture.length > 80000) throw new Error("Sorry, that picture can't be posted.");
+    next.picture = picture; next.drawn_at = new Date().toISOString();
+  },
+  async deleteComic(id) { const c = (S.comics || []).find((c) => c.id === id); if (!c || c.creator !== ME.id) throw new Error("Only the person who started it can delete it."); S.comics = S.comics.filter((x) => x !== c); },
+  async myRequests() { return clone((S.requests || []).filter((r) => r.asker === ME.id || r.artist === ME.id).slice().reverse()); },
+  async askForDrawing(friend, what) {
+    if (!friendsWith(ME.id, friend)) throw new Error("You can only ask your friends.");
+    if (!what.trim()) throw new Error("Say what to draw (up to 80 characters).");
+    const r = { id: ++S.n, asker: ME.id, artist: friend, prompt: what.trim(), picture: null, created_at: new Date().toISOString(), drawn_at: null };
+    (S.requests = S.requests || []).push(r);
+    return r.id;
+  },
+  async answerRequest(id, picture) {
+    const r = (S.requests || []).find((r) => r.id === id && r.artist === ME.id && !r.picture);
+    if (!r) throw new Error("That request isn't waiting for you.");
+    r.picture = picture; r.drawn_at = new Date().toISOString();
+  },
+  async removeRequest(id) { S.requests = (S.requests || []).filter((r) => !(r.id === id && (r.asker === ME.id || r.artist === ME.id))); },
   // Contests with friends, and your month (update 20)
   async myContests() {
     const now = Date.now();

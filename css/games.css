@@ -2755,3 +2755,90 @@ body.gameFull .gameLeft > .guessControls {
 html[data-theme="dark"] .battleCard {
   background: var(--dark-raised);
 }
+/* Teams (battle.js): the choice before Start, both drawings, and stars */
+.battleModes {
+  display: flex;
+  gap: 6px;
+}
+.battleModes button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+.battleTeams {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.battleTeamCard {
+  cursor: default;
+}
+.battleTeamCard.team0 {
+  border-color: #ffa8a8;
+}
+.battleTeamCard.team1 {
+  border-color: #a5d8ff;
+}
+.battleTeamCard small {
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.battleStars {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+.battleStars small {
+  flex-basis: 100%;
+  color: var(--sr-text);
+  font-size: 14px;
+  text-align: center;
+}
+.battleStar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ced4da;
+  cursor: pointer;
+}
+.battleStar.on {
+  color: #f59f00;
+}
+.battleStar.on svg {
+  fill: currentColor;
+}
+.battleTeamResult {
+  margin: 0;
+  text-align: center;
+}
+.battleTeamResult img {
+  border-color: var(--sr-line);
+}
+.battleTeamResult.won img {
+  border-color: #e8a400;
+}
+.battleTeamResult figcaption {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.padCover:has(.battleTeams) {
+  padding: 8px;
+}
+@media (max-width: 599px) {
+  .battleTeams {
+    gap: 6px;
+  }
+  .battleTeams .battleCard {
+    gap: 2px;
+    padding: 4px;
+  }
+  .battleTeams .battleCard img {
+    max-height: 72px;
+  }
+}

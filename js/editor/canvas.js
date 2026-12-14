@@ -1981,6 +1981,74 @@ const brushes = {
       p.fill();
     },
   },
+  // Gold (a reward: unlocks.js): shiny gold, darker at the edges with a
+  // bright line along the middle
+  gold: {
+    segment: function (p, x0, y0, x1, y1, w) {
+      p.save();
+      p.lineCap = "round";
+      p.lineJoin = "round";
+      for (const [colour, size] of [["#b8860b", 1], ["#e8b923", 0.75], ["#fff3b0", 0.28]]) {
+        p.strokeStyle = colour;
+        p.lineWidth = Math.max(1, w * size);
+        p.beginPath();
+        p.moveTo(x0, y0);
+        p.lineTo(x1, y1);
+        p.stroke();
+      }
+      p.restore();
+    },
+    dab: function (p, x, y, w) {
+      p.save();
+      for (const [colour, size] of [["#b8860b", 1], ["#e8b923", 0.75], ["#fff3b0", 0.28]]) {
+        p.fillStyle = colour;
+        p.beginPath();
+        p.arc(x, y, Math.max(0.5, (w * size) / 2), 0, Math.PI * 2);
+        p.fill();
+      }
+      p.restore();
+    },
+  },
+  // Galaxy (a reward: unlocks.js): deep purples and blues, with little stars
+  galaxy: {
+    segment: function (p, x0, y0, x1, y1, w) {
+      p.save();
+      const length = Math.hypot(x1 - x0, y1 - y0);
+      const hue = (at) => "hsl(" + (240 + Math.round(Math.sin(at / 60) * 40)) + ", 70%, 32%)";
+      const fade = p.createLinearGradient(x0, y0, x1, y1);
+      fade.addColorStop(0, hue(stroke.length - length));
+      fade.addColorStop(1, hue(stroke.length));
+      p.strokeStyle = fade;
+      p.lineWidth = w;
+      p.lineCap = "round";
+      p.beginPath();
+      p.moveTo(x0, y0);
+      p.lineTo(x1, y1);
+      p.stroke();
+      // (a few stars inside the line)
+      p.fillStyle = "white";
+      const stars = Math.floor((length * w) / 220) + (Math.random() < 0.3 ? 1 : 0);
+      for (let i = 0; i < stars; i++) {
+        const t = Math.random();
+        const off = (Math.random() - 0.5) * w * 0.7;
+        const nx = length ? -(y1 - y0) / length : 0;
+        const ny = length ? (x1 - x0) / length : 0;
+        p.globalAlpha = 0.6 + Math.random() * 0.4;
+        p.beginPath();
+        p.arc(x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off, Math.max(0.6, w * 0.05), 0, Math.PI * 2);
+        p.fill();
+      }
+      p.restore();
+    },
+    dab: function (p, x, y, w) {
+      p.save();
+      p.fillStyle = "hsl(250, 70%, 32%)";
+      p.beginPath();
+      p.arc(x, y, w / 2, 0, Math.PI * 2);
+      p.fill();
+      p.restore();
+    },
+  },
 };
 
 // ===== Mirror drawing =====

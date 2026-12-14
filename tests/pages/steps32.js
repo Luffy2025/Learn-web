@@ -7,6 +7,7 @@ const tReports = [
   { id: 6, reporter: "00000000-0000-4000-8000-0000000000c1", reported_user: "00000000-0000-4000-8000-0000000000bb", message_id: null, reason: "spam", details: "", created_at: new Date(Date.now() - 3600e3).toISOString(), handled: true },
 ];
 let tWarned = null, tBlocked = null, tWarnings = [], tWarningsSeen = false;
+let tWords = ["fudge", "poop"]; // (blocked words: update 21)
 const tBad = { id: "00000000-0000-4000-8000-0000000000bb", username: "meanie", display_name: "Meanie", avatar: null };
 Object.assign(Server, {
   async amIAdmin() { return tAdmin; },
@@ -22,6 +23,9 @@ Object.assign(Server, {
   async modWarn(id, words) { tWarned = { id, words }; },
   async modBlock(id, days) { tBlocked = { id, days }; },
   async myWarnings() { return tWarnings; },
+  async modWords() { return tWords.slice().sort(); },
+  async modAddWord(w) { if (!tWords.includes(w)) tWords.push(w); },
+  async modRemoveWord(w) { tWords = tWords.filter((x) => x !== w); },
   async warningsSeen() { tWarningsSeen = true; },
 });
 (async () => {
@@ -68,6 +72,14 @@ Object.assign(Server, {
     check(week && [...document.querySelectorAll(".popMenu button")].some((b) => /Until I unblock them/.test(b.textContent)), "Block…: 1 day, 7 days, or until you unblock them");
     week.click(); await wait(300);
     check(tBlocked && tBlocked.id === tBad.id && tBlocked.days === 7, "Block for 7 days");
+    // ----- Blocked words (update 21) -----
+    md.querySelector('.modTabs [data-show="words"]').click(); await wait(200);
+    check($("modWords") && [...$("modWords").querySelectorAll(".modWord")].map((c) => c.textContent).join(",") === "fudge,poop" && /starred out/.test($("modList").textContent), "Blocked words: the list, and what it does");
+    fill("modWordInput", "Meanie"); $("modWordAdd").click(); await wait(200);
+    check(tWords.includes("meanie") && $("modWords").querySelectorAll(".modWord").length === 3 && /blocked now/.test($("modNote").textContent), "add a word (small letters)");
+    [...$("modWords").querySelectorAll(".modWord")].find((c) => /poop/.test(c.textContent)).querySelector("button").click(); await wait(200);
+    check(!tWords.includes("poop") && $("modWords").querySelectorAll(".modWord").length === 2, "✕ takes a word off the list");
+    check([...$("modWords").querySelectorAll(".modWord button")].every((b) => b.getBoundingClientRect().width >= 44), "(its buttons are big enough to tap)");
     md.close();
     $("accountDialog").close();
     // Not the admin: nothing

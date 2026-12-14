@@ -1,89 +1,146 @@
-// The welcome tour, lessons, the Help centre, and "What's new"
+// The tutorial, the Help centre, and "What's new"
 //
-// Tours: the first time you open each part of Sunrise (the apps page, the
-// Draw home page, a drawing, Chat, Games) a few bubbles point at the main
-// things. Some steps are "Try it" steps: the bubble waits for you to do
-// the thing (draw a line, pick a colour...) and then says "Nice!". Each
-// account sees each tour once on each device.
-// Help centre: every lesson, to play again any time, and answers to
+// The tutorial: chapters (welcome, your account, Home, how to draw, more
+// drawing, chat, friends, games, staying safe). In each, bubbles point at
+// things and explain them. Some steps are "Try it" steps: the bubble
+// waits for you to do the thing (draw a line, pick a colour...) and then
+// says "Nice!". Played all together, each chapter leads to the next.
+// New people get a card asking if they'd like it (once on their account).
+// Help centre: the whole tutorial or any chapter, any time, and answers to
 // "How do I…?" (the Help buttons, and Account → Help).
 //
 // What's new: after an update, a small window lists what's new (once).
-// People who are brand new get the tour instead.
+// People who are brand new get the tutorial card instead.
 
-// ===== The tours =====
+// ===== The tutorial =====
+// One big tutorial, in chapters: how to draw, your account, and every part
+// of Sunrise. New people are asked if they'd like it when they first log
+// in (Start or Later); Help has it too, from the beginning or any chapter.
+// Each chapter goes to its part of Sunrise first. (It used to be a short
+// tour the first time you opened each part: the tutorial took its place.)
+//
 // A step: target (what to point at), title, words. Optional:
 //   around: "parent"  point at the thing's box instead
 //   tryIt: { words, on: [event, selector] }  wait until you do it
 //   media: "(max-width: 1023px)"  only on screens this size (a step with
 //     another one standing in for it on other sizes; Help counts only these)
 const tours = {
-  apps: [
-    { title: "Welcome to Sunrise!", words: "A quick look around (about a minute). Press Skip any time: you can play it again from Help." },
-    // (the menu: at the bottom on phones, on the left on bigger screens)
-    { target: '#appNav [data-app="draw"]', title: "Home", words: "Your drawings. Make new ones, start from a template, add photos and stickers, and draw together with friends." },
-    { target: '#appNav [data-app="chat"]', title: "Chat", words: "Message your friends and groups. Send photos and voice messages, and call each other. A red number here means new messages." },
-    { target: '#appNav [data-app="games"]', title: "Games", words: "Drawing games and Stick Brawl: play with friends, or on your own." },
-    { target: "#appNav .navMe", title: "Me", words: "Your account: your picture, notifications (so messages and calls reach you when Sunrise is closed), drawing space, badges, settings and Log out." },
-    // (Help: in the menu on bigger screens, at the top on phones. Only the one you can see is shown)
-    { media: "(min-width: 600px)", target: "#appNav .navHelp", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
-    { media: "(max-width: 599px)", target: "#homePage .helpButton", title: "Help is always here", words: "Lessons for drawing, chat, calls and games, and answers to \"How do I…?\". Each part of Sunrise also shows you around the first time you open it." },
+  welcome: [
+    { title: "Welcome to Sunrise!", words: "This tutorial shows you everything, a little at a time: how to draw, your account, friends, chat and games. Press Next to go on, or Stop any time (it's always in Help)." },
+    { target: '#appNav [data-app="draw"]', title: "Home", words: "Your drawings, and everything to start a new one: templates, drawing lessons, colouring pages, challenges and contests." },
+    { target: '#appNav [data-app="chat"]', title: "Chat", words: "Message your friends and groups, send photos and voice messages, call each other, and start polls. A red number means new messages." },
+    { target: '#appNav [data-app="games"]', title: "Games", words: "Drawing games to play on your own, or with friends: Draw & Guess, Draw Battle, Pass the Picture, Stick Brawl and more." },
+    { target: "#appNav .navMe", title: "Me", words: "Your account: your picture, notifications, settings, badges, Share Sunrise and Log out." },
+    { media: "(min-width: 600px)", target: "#appNav .navHelp", title: "Help is always here", words: "This tutorial, any chapter of it, and answers to \"How do I…?\"." },
+    { media: "(max-width: 599px)", target: "#homePage .helpButton", title: "Help is always here", words: "This tutorial, any chapter of it, and answers to \"How do I…?\"." },
+  ],
+  account: [
+    { title: "Your account", words: "Everything about you is under Me. Here's what's there." },
+    { target: "#appNav .navMe", title: "Me", words: "Open Me for your account. Add a picture of yourself (or a drawing), and change your display name: that's the name your friends see." },
+    { title: "Your profile", words: "Me → Settings → Your profile: a status line (\"Drawing dragons\"), a few words about you, your best art, and colours and backgrounds for your profile. Some backgrounds, colours and brushes are rewards: you unlock them with badges." },
+    { title: "Who sees you", words: "Also in Your profile: who can see your profile (everyone, friends of friends, or only friends), who can send you friend requests, and whether friends see when you're online." },
+    { title: "Notifications", words: "Me → Notifications → Turn on, so messages and calls reach you even when Sunrise is closed. On an iPhone or iPad, add Sunrise to your Home Screen first (Share → Add to Home Screen)." },
+    { title: "Settings", words: "Me → Settings: light or dark, Sunrise's main colour, your messages' colour, the chat's text size and background, message sounds and pop-ups, and calmer animations." },
+    { title: "Quiet hours and breaks", words: "Quiet hours: no sounds or buzzing at night. Take-a-break reminder: after an hour (or 30 minutes, or 2 hours) Sunrise suggests a break. Both are in Settings → Feel." },
+    { title: "Your settings follow you", words: "Log in on another phone or computer and your settings, drawings and chats are all there. Log out is at the bottom of Me." },
   ],
   home: [
-    { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, or a template to colour in or finish." },
-    { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and open the ⋯ menu on a card to rename, copy or delete." },
-    { target: "#funBar", title: "Challenges and badges", words: "Today's challenge, the weekly challenge (post a drawing and vote), your drawing streak and your badges." },
-    { target: "#templateList", around: "parent", title: "Your turn", words: "", tryIt: { words: "Pick any card to start a drawing. (Then the drawing lesson starts.)", on: ["click", "#templateList"] } },
+    { target: "#templateList", around: "parent", title: "Start something new", words: "Each card starts a new drawing: a blank page, a phone-shaped one, a birthday card, a comic strip and more." },
+    { target: "#learnList", around: "parent", title: "Learn to draw", words: "Step-by-step lessons: draw a cat, an owl, a turtle, a rocket or a butterfly. Each step shows faint lines to draw over." },
+    { target: "#colouringList", around: "parent", title: "Colouring pages", words: "Outlines to fill with the paint bucket. \"From a photo\" turns one of your photos into a colouring page. At Christmas and Halloween there are extra ones." },
+    { target: "#drawingList", around: "parent", title: "My drawings", words: "Everything you draw is saved here by itself. Search them, put them in folders, and the ⋯ on a card renames, copies, posts or deletes it." },
+    { target: "#pickDrawingsButton", title: "Select, Save all, Make a book", words: "Select picks several drawings to delete at once. Save all downloads them as pictures. Make a book turns some of them into a PDF book to print." },
+    { target: "#binButton", title: "Recently deleted", words: "Deleted drawings wait here for 7 days, in case you change your mind." },
+    { target: "#funBar", title: "Challenges and more", words: "Today's challenge, your streak (days in a row you drew), badges, the weekly challenge, contests and comics with friends, drawing requests, and Your month." },
+    { target: "#feedSection", title: "From your friends", words: "Drawings your friends posted. Give them a heart, comment, or Remix one (draw on your own copy). Post your own with Post a drawing." },
   ],
-  editor: [
-    { title: "Drawing lesson", words: "Let's try the main things, one at a time. You can't break anything: Undo fixes every mistake." },
+  drawing: [
+    { title: "How to draw", words: "Let's try the main things, one at a time, on this new drawing. You can't break anything: Undo fixes every mistake." },
     { target: "#brushTool", title: "The brush", words: "The brush is picked already.", tryIt: { words: "Draw a line on the page.", on: ["pointerup", "#stage"] } },
     { media: "(min-width: 600px)", target: "#brushColour", title: "Colours", words: "", tryIt: { words: "Pick a new colour, then draw again.", on: ["input", "#brushColour"] } },
-    { media: "(min-width: 600px)", target: "#brushSize", title: "Thick or thin", words: "", tryIt: { words: "Slide this to change how thick the brush is.", on: ["input", "#brushSize"] } },
-    // (phones and tablets: colour, size and opacity are behind the colour button in the tool dock, css/editor.css)
+    { media: "(min-width: 600px)", target: "#brushSize", title: "Thick or thin", words: "Slide it, or type a number from 1 to 100.", tryIt: { words: "Change how thick the brush is.", on: ["input", "#brushSize"] } },
     { media: "(max-width: 599px)", target: "#dockColour", title: "Colours and sizes", words: "Your colour. Tap it to change the colour, how thick the brush is, and how see-through.", tryIt: { words: "Tap it and pick a new colour.", on: ["input", "#brushColour"] } },
     { target: "#undoButton", title: "Undo", words: "Made a mistake? Undo takes back the last thing (Redo puts it back). Keys: Ctrl+Z and Ctrl+Y.", tryIt: { words: "Press Undo.", on: ["click", "#undoButton"] } },
-    { target: "#eraserTool", around: "parent", title: "More tools", words: "Eraser, Select (cut and move part of a drawing), Fill, Smudge, Blur, the colour picker and more. Point at a tool to see its name and its key." },
-    { media: "(min-width: 600px)", target: "#insertButton", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Open Insert to see what's there.", on: ["click", "#insertButton"] } },
-    { media: "(max-width: 599px)", target: "#dockInsert", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time.", tryIt: { words: "Tap + to see what's there.", on: ["click", "#dockInsert"] } },
+    { target: "#eraserTool", title: "The eraser", words: "Rubs out what you drew. It works on the drawing, not on things you inserted (move those off the page instead)." },
+    { target: "#fillTool", title: "The paint bucket", words: "Tap inside a shape to fill it with your colour, right up to the lines. Great for colouring pages." },
+    { target: "#selectTool", title: "Select", words: "Draw a loop round part of your drawing, then move, resize, turn, flip, copy or delete it." },
+    { target: "#eraserTool", around: "parent", title: "More tools", words: "Smudge, Blur, the colour picker, shapes and more. Point at a tool (or hold it) to see its name and its key." },
+  ],
+  moredrawing: [
+    { title: "More drawing", words: "Now the extras: photos, stickers, text, layers, special brushes and sharing." },
+    { media: "(min-width: 600px)", target: "#insertButton", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time." },
+    { media: "(max-width: 599px)", target: "#dockInsert", title: "Insert", words: "Photos, stickers, shapes and text go on top of your drawing, and you can move them any time." },
     { target: "#cursorTool", title: "Move, resize, turn", words: "With the Cursor, tap something you inserted: drag it to move it, drag a round corner to resize it, and the top handle to turn it. Drag it right off the page to delete it." },
     { media: "(min-width: 1024px)", target: "#layerList", around: "parent", title: "Layers", words: "Like see-through sheets on top of each other. Drag rows to put things in front or behind; the ⋯ on a layer changes how see-through it is." },
     { media: "(max-width: 1023px)", target: "#panelButton", title: "Layers", words: "Like see-through sheets on top of each other. This button opens them (and the settings of the thing you picked)." },
-    { media: "(min-width: 600px)", target: "#toolsButton", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
-    { media: "(max-width: 599px)", target: "#dockTools", title: "Tools", words: "Special brushes, the ruler, guides, a reference picture to copy from, and animation." },
-    { media: "(min-width: 1024px)", target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers." },
-    { media: "(min-width: 1024px)", target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG) to keep or send. Your drawing itself is saved in Sunrise by itself." },
-    { media: "(min-width: 1024px)", target: "#sideTabChat", title: "Chat while you draw", words: "Your chats are in this tab, next to Layers. A red number means new messages." },
+    { media: "(min-width: 600px)", target: "#toolsButton", title: "Tools", words: "20 brushes (Pencil, Watercolour, Neon, Rainbow… and Gold and Galaxy, which you unlock), Steady lines, pen pressure, Mirror and Kaleidoscope (draw a snowflake!), the ruler, guides, a picture to copy from, and animation." },
+    { media: "(max-width: 599px)", target: "#dockTools", title: "Tools", words: "20 brushes (Pencil, Watercolour, Neon, Rainbow… and Gold and Galaxy, which you unlock), Steady lines, pen pressure, Mirror and Kaleidoscope (draw a snowflake!), the ruler, guides, a picture to copy from, and animation." },
+    { title: "Animation", words: "In Tools: add frames, see the last one faintly (onion skin), press Play, and save it as a GIF or a video." },
+    { media: "(min-width: 1024px)", target: "#shareDrawingButton", title: "Draw together", words: "Share a drawing with friends: you can all draw on it at the same time and see each other's pointers, leave comments, and watch a time-lapse." },
+    { media: "(min-width: 1024px)", target: "#savePictureButton", title: "Save a picture", words: "Save your drawing as a picture (PNG, JPG, PDF or SVG), or send it to a chat. Your drawing itself is saved in Sunrise by itself." },
+    { media: "(min-width: 1024px)", target: "#sideTabChat", title: "Chat while you draw", words: "Your chats are in this tab, next to Layers." },
     { media: "(max-width: 1023px)", target: "#editorMoreButton", title: "More", words: "Share the drawing with friends (you can all draw on it at once), save it as a picture, chat while you draw, or clear it." },
-    { target: "#homePageButton", title: "That's it!", words: "The Home page button takes you back to all your drawings. Press ? any time to see every keyboard shortcut." },
+    { target: "#homePageButton", title: "Back to Home", words: "This takes you back to all your drawings. Press ? any time to see every keyboard shortcut." },
   ],
   chat: [
     { target: "#chatsTab", title: "Your chats", words: "All your chats, newest first. A number means messages you haven't read." },
-    { target: "#friendsTab", title: "Friends", words: "Add friends by their username, and answer friend requests. You can only call friends.", tryIt: { words: "Open Friends.", on: ["click", "#friendsTab"] } },
-    { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Add. They get a request to say yes to." },
-    { target: "#groupsTab", title: "Groups", words: "Make a group to chat with several friends at once (the + button)." },
-    { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat, then type here. Next to it: emoji, photos and videos, and hold the microphone for a voice message." },
-    { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call. Turn on notifications (Account) so calls ring even when Sunrise is closed." },
-    { title: "More in each message", words: "Press and hold a message (with a finger or the mouse) to react, reply, edit, delete or report it. \"Select messages\" deletes several at once." },
+    { target: "#friendsTab", title: "Friends", words: "Add friends by their username, and answer friend requests. \"People you might know\" are friends of your friends.", tryIt: { words: "Open Friends.", on: ["click", "#friendsTab"] } },
+    { target: "#addFriendForm", title: "Add a friend", words: "Type a friend's username here and press Send request. They get a request to say yes to." },
+    { target: "#groupsTab", title: "Groups", words: "Chat with several friends at once (the + button makes a group). In a group, the ⋮ menu starts a poll: a question everyone answers." },
+    { target: "#messageInput", around: "parent", title: "Messages", words: "Open a chat and type here. Next to it: photos and videos, emoji, and the microphone for a voice message. No internet? Your message waits and sends itself when you're back online." },
+    { title: "Hold a message", words: "Press and hold a message (or right-click it) to react, reply, edit, pin it at the top of the chat, delete it, or report it. \"Select messages\" deletes several at once." },
+    { target: "#chatHeader", title: "Calls", words: "In a chat with a friend, the phone and camera buttons up here start a voice or video call." },
+    { target: "#searchTab", title: "Search", words: "Find any message in your chats. (Messages are kept for 7 days.)" },
+  ],
+  together: [
+    { title: "With your friends", words: "Sunrise is more fun together. Here's everything you can do with friends." },
+    { target: "#feedSection", title: "Post and remix", words: "Post a drawing for your friends (it stays 30 days). On a friend's post: a heart, a comment, or Remix to draw on your own copy of it." },
+    { target: "#funBar", title: "Contests, comics and requests", words: "Contests: pick a theme and some friends, everyone draws it, then votes. Comics: each of you draws the next panel, in turn. Drawing requests: ask a friend \"Draw me a dragon!\" and they send it back." },
+    { title: "Draw together, live", words: "In a drawing, Share it with friends and you all draw on it at the same time." },
+    { title: "Profiles", words: "Tap anyone's name or picture for their profile: their status, best art, badges and games, and friends you both have." },
   ],
   games: [
     { target: ".gameCards", title: "Pick a game", words: "Some you play on your own (Speed Sketch, Trace It, Memory Draw, Finish the Drawing), some with friends from one of your chats." },
-    { target: "#game-guess", title: "Draw & Guess", words: "Take turns: one draws, everyone else has 3 guesses. Harder words are worth more points. Up to 5 rounds, then the winner is shown." },
+    { target: "#game-guess", title: "Draw & Guess", words: "Take turns: one draws a secret word, everyone else has 3 guesses. Harder words are worth more points." },
+    { target: "#game-battle", title: "Draw Battle", words: "Everyone draws the same word in 60 seconds, then votes for the best one. Or play in Teams: each team draws together, then gives the other team stars." },
+    { target: "#game-pass", title: "Pass the Picture", words: "Write something, the next person draws it, the next guesses it… and see how it changes!" },
     { target: "#game-stick", title: "Stick Brawl", words: "Stick people fight on floating islands. Knock your friends off the edge! Practise against Sunrise first." },
-    { title: "Playing with friends", words: "Pick a chat, then press \"Invite the chat\": your friends get a Join button (and a pop-up in 1-to-1 chats) that takes them straight into the game." },
+    { title: "Playing with friends", words: "Pick a game, pick a chat, then press \"Invite friends\": they get a Join button that takes them straight into the game." },
+    { target: ".myGames", title: "My Games", words: "Your wins, your best scores, and Friends this week (who won the most)." },
+  ],
+  safety: [
+    { title: "Staying safe", words: "Sunrise is for having fun with friends. A few things keep it that way." },
+    { title: "Report and block", words: "Hold a message → Report, or ⋮ → Report or Block on someone. Nobody is told who reported them. If several people report someone, they can't send messages for a while, and the person who runs Sunrise looks at it." },
+    { title: "Rude words", words: "Rude words are starred out (****) before anyone sees them, in messages, comments, titles and profiles." },
+    { title: "Only friends", words: "Only friends can message you, call you, or see your drawings. You choose who can see your profile and send you friend requests (Me → Settings → Your profile)." },
+    { title: "Take breaks", words: "Sunrise reminds you to take a break after a while. You can change how long, or turn it off, in Settings → Feel." },
+    { target: "#appNav .navMe", title: "That's everything!", words: "You've seen all of Sunrise. Have fun drawing! The tutorial, and answers to \"How do I…?\", are always in Help." },
   ],
 };
-// The lessons in the Help centre (the same tours, with a name each)
+// The chapters, in order (Help lists them; the whole tutorial plays them
+// one after another)
 const lessons = [
-  { tour: "apps", icon: "map", name: "Welcome to Sunrise", about: "The apps, your account, and where help is.", screen: "apps" },
-  { tour: "home", icon: "palette", name: "Your drawings", about: "Templates, your saved drawings, challenges and badges.", screen: "home" },
-  { tour: "editor", icon: "pencil", name: "Drawing lesson", about: "Try the brush, colours, Undo, Insert, layers and more, step by step.", screen: "editor" },
-  { tour: "chat", icon: "messages-square", name: "Chat and calls", about: "Friends, groups, messages, voice messages and calls.", screen: "chat" },
-  { tour: "games", icon: "gamepad-2", name: "Games", about: "The games, and how to play with friends.", screen: "games" },
+  { tour: "welcome", icon: "map", name: "Welcome to Sunrise", about: "The menu: Home, Chat, Games, Me and Help.", screen: "home" },
+  { tour: "account", icon: "user", name: "Your account", about: "Your picture, profile, privacy, notifications and settings.", screen: "home" },
+  { tour: "home", icon: "house", name: "Your Home page", about: "Templates, drawing lessons, colouring pages, your drawings, challenges.", screen: "home" },
+  { tour: "drawing", icon: "pencil", name: "How to draw", about: "Try the brush, colours, sizes, Undo, the eraser, the paint bucket and Select.", screen: "editor" },
+  { tour: "moredrawing", icon: "layers", name: "More drawing", about: "Photos, stickers, text, layers, brushes, Kaleidoscope, animation, sharing.", screen: "editor" },
+  { tour: "chat", icon: "messages-square", name: "Friends and chat", about: "Friends, groups, messages, polls, pins and calls.", screen: "chat" },
+  { tour: "together", icon: "users", name: "With your friends", about: "Posts and remixes, contests, comics, requests, drawing together.", screen: "home" },
+  { tour: "games", icon: "gamepad-2", name: "Games", about: "Every game, Draw Battle teams, and playing with friends.", screen: "games" },
+  { tour: "safety", icon: "shield-alert", name: "Staying safe", about: "Reporting, blocking, rude words, privacy and breaks.", screen: "home" },
 ];
+let tutorialRun = null; // { at } while the whole tutorial is playing (the chapter number)
+
 // "How do I…?" in the Help centre
 const helpAnswers = [
   ["Undo a mistake", "Press Undo (the curved arrow at the top), or Ctrl+Z. Redo is Ctrl+Y."],
+  ["Learn to draw something", "Home → Learn to draw: pick a lesson. Each step shows faint red lines to draw over; press Next step when you've drawn it."],
+  ["Pin a message, or start a poll", "Hold a message → Pin: it shows at the top of the chat. In a group chat, ⋮ → Start a poll: a question with 2 to 4 choices."],
+  ["Ask a friend to draw something", "Home → Drawing requests → pick a friend, say what to draw, and Ask. When they send it back, Keep it adds it to your drawings."],
+  ["Make a comic with friends", "Home → Comics with friends → Start a comic: a title, how many panels, and your friends. You draw the first panel, then each friend draws the next."],
+  ["Print my drawings as a book", "Home → Make a book (next to Save all): pick the drawings and give it a name. You get a PDF with a cover and one drawing on each page."],
+  ["Unlock the Gold and Galaxy brushes", "They're rewards: earn 5 badges for Gold, and draw 7 days in a row for Galaxy. The Badges window shows every reward and how to get it."],
   ["Move, resize or delete something I added", "Pick the Cursor tool and tap it. Drag to move, drag a round corner to resize, the top handle turns it. Delete: the Delete button, or drag it right off the page."],
   ["Delete several things at once", "With the Cursor, press \"Pick several\", tap each thing, then Delete. In a chat: ⋯ → Select messages."],
   ["Draw with a friend", "Open the drawing, press Share and pick your friend. They get a message (and a notification) to accept: then it opens for them and you draw together live."],
@@ -134,36 +191,65 @@ function toursSeenOnDevice() {
     }
   });
 }
-// showScreen calls this: a tour the first time you see a screen
+// showScreen calls this. New here? Once you've logged in, a card asks if
+// you'd like the tutorial (once on your account). A chapter waiting for
+// its part of Sunrise starts there. Otherwise, maybe "What's new"
 function maybeShowTour(screen) {
   if (window.sunriseNoTour || !currentUser) return;
-  const wanted = tourAfterOpen === screen;
-  if (wanted) tourAfterOpen = null;
-  // New here? The welcome tour (the menu: Home, Chat, Games, Me) comes
-  // first, on whichever of those pages you land. That page's own tour
-  // comes the next time you open it
-  // (the welcome tour keeps going while you move between them: it counts as
-  // seen as soon as it starts, so check for it first)
-  if (tourNow && tourNow.name === "apps" && ["home", "chat", "games"].includes(screen) && !wanted) return;
-  let name = screen;
-  if (["home", "chat", "games"].includes(screen) && !wanted && !tourSeen("apps")) name = "apps";
-  if (tourNow) {
-    if (tourNow.name === name) return; // (the welcome tour keeps going as you use the menu)
-    // Left that part of Sunrise: its tour stops. (The last step of a tour
-    // can lead to the next one, like "Open Draw": then it counts as done)
-    endTour(Boolean(tourNow.leading));
-  }
-  if (!tours[name] || (tourSeen(name) && !wanted)) {
-    if (screen === "home") maybeShowNews();
+  if (tourAfterOpen && tourAfterOpen.screen === screen) {
+    const name = tourAfterOpen.tour;
+    tourAfterOpen = null;
+    setTimeout(() => currentScreen === screen && startTour(name), 400);
     return;
   }
-  // (a moment later, so the screen has finished drawing; and once your
-  // account has said which tours you've seen, on another device maybe)
+  // Somewhere else in Sunrise: a chapter that was going stops
+  if (tourNow && !tourNow.leading) endTour(false, true);
+  if (!["home", "chat", "games"].includes(screen)) return;
   setTimeout(async function () {
     if (typeof accountLookReady !== "undefined") await Promise.race([accountLookReady, new Promise((r) => setTimeout(r, 4000))]);
-    if (!wanted && tourSeen(name)) return;
-    if (currentScreen === screen && !tourNow && !document.querySelector("dialog[open]")) startTour(name);
-  }, 400);
+    if (currentScreen !== screen || tourNow || tutorialRun || document.querySelector("dialog[open]") || document.getElementById("tutorialOffer")) return;
+    // (people who were here before the tutorial get "What's new" instead:
+    // it says where the tutorial is)
+    if (!tourSeen("offer") && !tourSeen("apps")) offerTutorial();
+    else if (screen === "home") maybeShowNews();
+  }, 500);
+}
+// "Would you like the tutorial?" (Start, or Later: it's in Help too)
+function offerTutorial() {
+  markTourSeen("offer");
+  markNewsSeen(); // (the tutorial shows everything: no "What's new" as well)
+  const card = document.createElement("div");
+  card.id = "tutorialOffer";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-labelledby", "tutorialOfferTitle");
+  const title = document.createElement("b");
+  title.id = "tutorialOfferTitle";
+  setIconLabel(title, "sparkles", "Welcome to Sunrise!");
+  const words = document.createElement("p");
+  words.textContent = "Would you like the tutorial? It shows you how to draw, your account and everything in Sunrise, in " + lessons.length + " short chapters (about 10 minutes). You can stop any time, and it's always in Help.";
+  const buttons = document.createElement("div");
+  buttons.className = "tourButtons";
+  const later = document.createElement("button");
+  later.id = "tutorialLater";
+  later.textContent = "Later";
+  later.addEventListener("click", () => card.remove());
+  const go = document.createElement("button");
+  go.id = "tutorialStart";
+  go.className = "tourNext";
+  setIconLabel(go, "play", "Start the tutorial");
+  go.addEventListener("click", function () {
+    card.remove();
+    startTutorial(0);
+  });
+  buttons.append(later, go);
+  card.append(title, words, buttons);
+  document.body.appendChild(card);
+  go.focus({ preventScroll: true });
+}
+// The whole tutorial, from a chapter on (each one leads to the next)
+function startTutorial(from) {
+  tutorialRun = { at: from || 0 };
+  startLesson(lessons[tutorialRun.at]);
 }
 function startTour(name) {
   endTour(false);
@@ -228,7 +314,8 @@ function showTourStep() {
   const b = t.bubble;
   b.textContent = "";
   const count = document.createElement("small");
-  count.textContent = t.at + 1 + " of " + t.steps.length;
+  const chapter = lessons.findIndex((l) => l.tour === t.name);
+  count.textContent = (tutorialRun && chapter >= 0 ? "Chapter " + (chapter + 1) + " of " + lessons.length + ": " + lessons[chapter].name + " · " : "") + (t.at + 1) + " of " + t.steps.length;
   const progress = document.createElement("div");
   progress.className = "tourProgress";
   const bar = document.createElement("span");
@@ -252,9 +339,9 @@ function showTourStep() {
   const buttons = document.createElement("div");
   buttons.className = "tourButtons";
   const skip = document.createElement("button");
-  skip.textContent = "End tour";
+  skip.textContent = tutorialRun ? "Stop the tutorial" : "Stop";
   skip.className = "tourSkip";
-  skip.addEventListener("click", () => endTour(true));
+  skip.addEventListener("click", () => endTour(true, true));
   buttons.appendChild(skip);
   if (t.at > 0) {
     const back = document.createElement("button");
@@ -266,7 +353,9 @@ function showTourStep() {
   next.className = "tourNext";
   const nextWords = function (done) {
     next.textContent = "";
-    if (last) setIconLabel(next, "check", step.tryIt && !done ? "Skip" : "Got it");
+    const more = tutorialRun && chapter >= 0 && chapter + 1 < lessons.length; // (the tutorial: on to the next chapter)
+    if (last && more) next.append(document.createTextNode(step.tryIt && !done ? "Skip: next chapter " : "Next chapter "), iconElement("chevron-right"));
+    else if (last) setIconLabel(next, "check", step.tryIt && !done ? "Skip" : tutorialRun ? "Finish" : "Got it");
     else if (step.tryIt && !done) next.textContent = "Skip this";
     else next.append(document.createTextNode("Next "), iconElement("chevron-right"));
     next.classList.toggle("tourNext", !step.tryIt || done);
@@ -335,28 +424,44 @@ function placeTourBubble(el) {
   b.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, left)) + "px";
   b.style.top = Math.max(12, top) + "px";
 }
-function endTour(finished) {
+// finished = it was seen to the end (or skipped on purpose). stopAll = the
+// whole tutorial stops; otherwise, in the tutorial, the next chapter starts
+function endTour(finished, stopAll) {
   if (!tourNow) return;
-  if (finished) markTourSeen(tourNow.name);
+  const name = tourNow.name;
+  if (finished) markTourSeen(name);
   if (tourNow.stopTry) tourNow.stopTry();
   tourNow.box.remove();
   tourNow.bubble.remove();
   tourNow = null;
+  if (stopAll || !finished) {
+    tutorialRun = null;
+    return;
+  }
+  if (!tutorialRun) return;
+  const at = lessons.findIndex((l) => l.tour === name);
+  if (at < 0 || at + 1 >= lessons.length) {
+    tutorialRun = null;
+    markTourSeen("tutorial");
+    return;
+  }
+  tutorialRun.at = at + 1;
+  startLesson(lessons[at + 1]);
 }
 // Escape skips; the window changing size moves the spotlight
 document.addEventListener("keydown", function (event) {
-  if (tourNow && event.key === "Escape") endTour(true);
+  if (tourNow && event.key === "Escape") endTour(true, true);
 });
 window.addEventListener("resize", function () {
   if (tourNow) showTourStep();
 });
-// Account → "Show me around": the tour for where you are
+// Account → "Show me around": the chapter for where you are
 function replayTour() {
   const account = document.getElementById("accountDialog");
   if (account && account.open) account.close();
-  const name = tours[currentScreen] ? currentScreen : "apps";
-  if (name === "apps" && currentScreen !== "apps") showApps();
-  setTimeout(() => startTour(name), 300);
+  const name = { editor: "drawing", chat: "chat", games: "games" }[currentScreen] || "welcome";
+  tutorialRun = null;
+  startLesson(lessons.find((l) => l.tour === name));
 }
 
 // ===== The Help centre =====
@@ -392,7 +497,17 @@ function buildHelp(holder, close, more) {
   holder.textContent = "";
   const lessonTitle = document.createElement("h4");
   lessonTitle.className = "helpHeading";
-  lessonTitle.textContent = "Lessons (they show you, step by step)";
+  lessonTitle.textContent = "The tutorial (it shows you, step by step)";
+  // The whole tutorial, or any chapter of it
+  const all = document.createElement("button");
+  all.type = "button";
+  all.className = "helpTutorialAll";
+  all.id = (more ? "" : "account") + "tutorialFromStart";
+  setIconLabel(all, "play", tourSeen("tutorial") ? "Play the whole tutorial again" : "Start the tutorial from the beginning");
+  all.addEventListener("click", function () {
+    close();
+    startTutorial(0);
+  });
   const list = document.createElement("div");
   list.className = "helpLessons";
   for (const lesson of lessons) {
@@ -417,6 +532,7 @@ function buildHelp(holder, close, more) {
     }
     card.addEventListener("click", function () {
       close();
+      tutorialRun = null; // (just this chapter)
       startLesson(lesson);
     });
     list.appendChild(card);
@@ -435,7 +551,7 @@ function buildHelp(holder, close, more) {
     item.append(summary, p);
     answers.appendChild(item);
   }
-  holder.append(lessonTitle, list, askTitle, answers);
+  holder.append(lessonTitle, all, list, askTitle, answers);
   if (!more) return;
   const extra = document.createElement("div");
   extra.className = "helpMore";
@@ -455,25 +571,43 @@ function buildHelp(holder, close, more) {
   extra.append(news, keys);
   holder.appendChild(extra);
 }
-// Play a lesson: go to its part of Sunrise first
+// Play a chapter: go to its part of Sunrise first. The drawing chapters
+// need a drawing open: they start a new one to practise on
 async function startLesson(lesson) {
-  if (lesson.screen === currentScreen) {
-    startTour(lesson.tour);
-    return;
+  if (tourNow) {
+    const t = tourNow;
+    if (t.stopTry) t.stopTry();
+    t.box.remove();
+    t.bubble.remove();
+    tourNow = null;
   }
   if (lesson.screen === "editor") {
-    // (a drawing has to be open: pick one, and the lesson starts)
-    tourAfterOpen = "editor";
-    if (currentScreen !== "home") await openApp("draw");
-    tellUser("Open a drawing (or start a new one), and the drawing lesson starts.");
+    if (currentScreen !== "editor") {
+      if (currentScreen !== "home") await openApp("draw");
+      const before = currentDrawing;
+      await startFromTemplate(templates[0], null);
+      if (currentScreen !== "editor" || !currentDrawing || currentDrawing === before) {
+        tutorialRun = null;
+        tellUser("Delete a drawing first", { words: "You have the most drawings you can have. Delete one, then the drawing chapters can start a new drawing for you to practise on." });
+        return;
+      }
+      currentDrawing.title = "Tutorial drawing";
+      document.getElementById("drawingTitle").value = currentDrawing.title;
+      scheduleAutosave();
+    }
+    setTimeout(() => currentScreen === "editor" && startTour(lesson.tour), 600);
     return;
   }
-  tourAfterOpen = lesson.screen;
-  if (lesson.screen === "apps") showApps();
+  if (currentScreen === lesson.screen) {
+    setTimeout(() => startTour(lesson.tour), 300);
+    return;
+  }
+  tourAfterOpen = { screen: lesson.screen, tour: lesson.tour };
+  if (currentScreen === "editor" && lesson.screen === "home") await goHome();
   else if (lesson.screen === "home") await openApp("draw");
   else await openApp(lesson.screen);
-  if (tourAfterOpen === lesson.screen) {
-    // (already there: showScreen didn't ask)
+  if (tourAfterOpen && currentScreen === lesson.screen) {
+    // (showScreen didn't ask: start it here)
     tourAfterOpen = null;
     setTimeout(() => startTour(lesson.tour), 400);
   }
@@ -481,8 +615,16 @@ async function startLesson(lesson) {
 
 // ===== What's new =====
 // Add to the top of this list with each update (and change newsVersion)
-const newsVersion = "2026-12-17a";
+const newsVersion = "2026-12-19a";
 const newsItems = [
+  { icon: "map", words: "A whole tutorial: how to draw, your account and everything in Sunrise, in 9 short chapters. It's in Help." },
+  { icon: "pencil", words: "Learn to draw on the Home page: step-by-step lessons (a cat, an owl, a turtle, a rocket, a butterfly)." },
+  { icon: "frame", words: "Comics with friends (each of you draws a panel) and drawing requests (\"Draw me a dragon!\"), on the Home page." },
+  { icon: "users", words: "People you might know in Chat → Friends, and Teams in Draw Battle." },
+  { icon: "file-text", words: "Make a book of your drawings (a PDF to print), next to Save all." },
+  { icon: "sparkles", words: "Rewards: unlock the Gold and Galaxy brushes and new profile looks with badges. And at Christmas and Halloween, there's a little extra." },
+  { icon: "sun", words: "A take-a-break reminder (Me → Settings → Feel)." },
+  { icon: "bar-chart-3", words: "Polls and pinned messages in chats, contests with friends, Draw Battle, Your month, Kaleidoscope, and colouring pages from your photos." },
   { icon: "trash-2", words: "Recently deleted: deleted drawings wait there for 7 days, so you can bring them back (Home page, next to Select)." },
   { icon: "send", words: "From your friends: post a drawing for your friends to see on their Home page. Give their posts a heart and comment." },
   { icon: "moon", words: "Quiet hours (Me → Settings → Feel): no sounds or buzzing for messages and calls at night." },
@@ -549,8 +691,8 @@ function maybeShowNews() {
     return;
   }
   if (seen === newsVersion || window.sunriseNoTour) return;
-  // Brand new here (never saw a tour)? They get the tour, not the news
-  if (!tourSeen("apps")) return;
+  // Brand new here? They get the tutorial, not the news
+  if (!tourSeen("apps") && !tourSeen("offer")) return;
   setTimeout(function () {
     if (!document.querySelector("dialog[open]") && !tourNow) openNews();
   }, 600);

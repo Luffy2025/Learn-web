@@ -26,6 +26,7 @@ const profileColours = [
   ["grape", "Grape"],
   ["sun", "Sun"],
   ["night", "Night"],
+  ["gold", "Gold"], // (a reward: unlocks.js)
 ];
 // Behind the whole profile ("" = like every window): pictures, then colours
 const profileBackgrounds = [
@@ -36,7 +37,9 @@ const profileBackgrounds = [
   ["ocean", "Ocean"],
   ["forest", "Forest"],
   ["candy", "Candy"],
-].concat(profileColours.slice(1));
+  ["galaxy", "Galaxy"], // (rewards: unlocks.js)
+  ["gold", "Gold shine"],
+].concat(profileColours.slice(1).filter((c) => c[0] !== "gold"));
 let profileMoreWorks = true; // false = the server doesn't have update 18 yet
 
 // Make a name or picture open that person's profile when tapped
@@ -580,6 +583,7 @@ function showProfileChoices() {
   ); // (settings.js)
   colours.classList.add("profileColourChoices");
   colours.id = "profileColourChoices";
+  lockChoices(colours, "colour"); // (rewards you haven't unlocked yet: unlocks.js)
   row.appendChild(colours);
   // …and behind the whole profile
   row = addRow(settingRow("Profile background", "Behind your whole profile."));
@@ -603,6 +607,7 @@ function showProfileChoices() {
     );
     backs.appendChild(b);
   }
+  lockChoices(backs, "background");
   row.appendChild(backs);
   // Who can see it, and who can add you
   row = addRow(settingRow("Who can see your profile", "Everyone else sees only your name and picture. Someone you block never sees it."));

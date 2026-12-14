@@ -88,7 +88,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 ### People's names and pictures
 
 - Anywhere a person's name or picture shows, tapping it can open their profile: wrap it with `profileLink(element, id)` (`js/online/profile.js`). Don't make a separate "view profile" button.
-- The Home page, top to bottom: the hero, today's challenge (with streaks with friends) and the cards beside it (your streak, badges, the weekly challenge, contests with friends, Your month), **From your friends** (the feed, a row that scrolls sideways), Start something new, **Colouring pages**, My drawings (with Select and Recently deleted).
+- The Home page, top to bottom: the hero, today's challenge (with streaks with friends) and the cards beside it (your streak, badges, the weekly challenge, contests with friends, comics with friends, drawing requests, Your month; and a note above them at Christmas, Halloween…), **From your friends** (the feed, a row that scrolls sideways), Start something new, **Learn to draw**, **Colouring pages**, My drawings (with Select and Recently deleted).
 - Everything you change about your own profile (picture, display name, status, About you, colour, Best art, who can see it and add you, showing when you're online) is in **Settings → Your profile** (`#settingsProfile`). A new profile thing goes there too, not in the Account tab or the profile window.
 - A ⋮ menu (`dotsButton` / `showMenu`, chat.js) works inside a window too: it goes inside the window, in front of it. Anything else that pops up from inside a window has to do the same, or it can't be tapped (everything outside an open window is switched off).
 
@@ -105,8 +105,9 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - `phoneOnly` (on a button) shows it only on phones and tablets.
 - The menus and sheets are open while `<body>` has `editorMoreOpen`, `toolSheetOpen`, `editorChatOpen` or `sidePanelOpen`; only one at a time (`canvas.js`). `sideChat` means the Chat tab is showing (computers). `inEditor` is there while the drawing is the page you're on.
 
-### Lessons and tours (`js/tour.js`)
+### The tutorial (`js/tour.js`)
 
+- **One tutorial in chapters** (welcome, your account, Home, how to draw, more drawing, chat, with friends, games, staying safe), not a tour popping up the first time you open each part. New people get a card asking if they'd like it (once on their account); Help plays it all, or any chapter. A new feature gets a step in the right chapter (and a "How do I…?" answer if it's hard to find).
 - A step points at something you can see. If that's in a different place on phones, add a second step for phones with `media: "(max-width: 1023px)"` and give the computer one `media: "(min-width: 1024px)"` (Help counts only the steps for the screen).
 
 ## Phones: the rules

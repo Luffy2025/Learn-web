@@ -24,6 +24,7 @@ const lookDefaults = {
   quietFrom: "21:00", // (from this time…
   quietTo: "07:00", // …to this one, on this device's clock)
   steady: 2, // steady lines in the drawing editor: 0 (off) to 10 (canvas.js)
+  breakAfter: 60, // the take-a-break reminder: after this many minutes (0 = off: breaks.js)
 };
 const accentChoices = [
   ["#7860d8", "Purple (Sunrise)"],
@@ -87,6 +88,7 @@ function cleanLook(raw) {
   if (time(raw.quietFrom)) look.quietFrom = raw.quietFrom;
   if (time(raw.quietTo)) look.quietTo = raw.quietTo;
   if (Number.isInteger(raw.steady) && raw.steady >= 0 && raw.steady <= 10) look.steady = raw.steady;
+  if ([0, 30, 60, 120].includes(raw.breakAfter)) look.breakAfter = raw.breakAfter;
   return look;
 }
 function lookNow() {
@@ -264,7 +266,7 @@ function resetLook() {
   // (only how it looks: the tours you've seen, muted calls, quiet hours and
   // steady lines stay)
   const now = lookNow();
-  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls, quiet: now.quiet, quietFrom: now.quietFrom, quietTo: now.quietTo, steady: now.steady }));
+  saveLook(cleanLook({ tours: now.tours, mutedCalls: now.mutedCalls, quiet: now.quiet, quietFrom: now.quietFrom, quietTo: now.quietTo, steady: now.steady, breakAfter: now.breakAfter }));
   showSettings();
 }
 
@@ -567,6 +569,28 @@ function showSettings() {
     row.appendChild(sw);
     pane.appendChild(row);
   }
+
+  // The take-a-break reminder: off, 30 minutes, 1 hour or 2 hours (breaks.js)
+  row = settingRow("Take-a-break reminder", "After this long on Sunrise, a friendly note suggests a break. (Being away 10 minutes or more starts it again.)");
+  row.classList.add("breakRow");
+  const breaks = document.createElement("div");
+  breaks.className = "choiceRow breakChoices";
+  breaks.id = "setting-breakAfter";
+  breaks.setAttribute("role", "radiogroup");
+  breaks.setAttribute("aria-label", "Take-a-break reminder");
+  for (const [minutes, words] of [[0, "Off"], [30, "30 min"], [60, "1 hour"], [120, "2 hours"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = words;
+    b.dataset.minutes = minutes;
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(look.breakAfter === minutes));
+    b.classList.toggle("on", look.breakAfter === minutes);
+    b.addEventListener("click", () => changeLook("breakAfter", minutes));
+    breaks.appendChild(b);
+  }
+  row.appendChild(breaks);
+  pane.appendChild(row);
 
   // Quiet hours: on or off, and from / to
   row = settingRow("Quiet hours", "No sounds or buzzing for messages and calls at night. Alerts still come, quietly, and calls show as missed.");

@@ -659,6 +659,7 @@ async function refreshFriends() {
   renderChatHeader(); // the "Add a friend" list there might change
   showNotices(); // (friend requests are in Notifications: notices.js)
   if (typeof profileFriendsChanged === "function") profileFriendsChanged(); // (an open profile: profile.js)
+  loadSuggestions(); // People you might know (suggest.js)
 }
 // Friends' status lines: id → "Drawing dragons"
 const friendStatus = {};

@@ -59,6 +59,7 @@ async function showHome() {
 async function goHome() {
   if (document.activeElement.isContentEditable)
     document.activeElement.blur(); // finish typing
+  if (learning) stopLearning(false); // (a drawing lesson's lines and steps go: learn.js)
   finishSelection(); // (a part lifted with Select is put down, so it's saved)
   await saveNow();
   if (currentDrawing && currentDrawing.changedSinceVersion) await saveVersion();
@@ -326,6 +327,7 @@ function showPickBar() {
   const start = document.getElementById("pickDrawingsButton");
   start.hidden = Boolean(pickingDrawings) || !allDrawings.some((d) => d.owner === currentUser.id);
   document.getElementById("saveAllButton").hidden = start.hidden; // (saveall.js)
+  document.getElementById("artBookButton").hidden = start.hidden; // (artbook.js)
   bar.hidden = !pickingDrawings;
   showBinButton();
   if (!pickingDrawings) return;

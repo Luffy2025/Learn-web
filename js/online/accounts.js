@@ -198,6 +198,8 @@ async function afterLogIn() {
   checkSafety(); // blocked from messaging? safety alerts for the admin? (safety.js)
   setTimeout(sendWaitingMessages, 2000); // messages that were waiting for the internet (chatextras.js)
   loadContests(); // contests with friends, for the Home page (contests.js)
+  loadComics(); // comics with friends (comics.js)
+  loadRequests(); // drawing requests (requests.js)
   loadAccountLook(); // your colours and settings, from your account (settings.js)
   refreshInbox(); // drawings shared with you (Notifications)
   refreshNotices(); // calls and invites of the last 3 days (notices.js)

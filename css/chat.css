@@ -1453,6 +1453,34 @@ html[data-theme="dark"] #profileDialog[data-background="forest"] {
 html[data-theme="dark"] #profileDialog[data-background="candy"] {
   background: linear-gradient(135deg, #3a1f30, #382f1c 50%, #1d2a3d);
 }
+/* Rewards (unlocks.js): Galaxy and Gold shine backgrounds, the Gold colour */
+#profileDialog[data-colour="gold"] {
+  --profile-band: linear-gradient(110deg, #ffe8a3, #fff6d6);
+}
+html[data-theme="dark"] #profileDialog[data-colour="gold"] {
+  --profile-band: linear-gradient(110deg, #5a4510, #3d300c);
+}
+#profileDialog[data-background="gold"],
+.profileBack-gold .backSample {
+  background: linear-gradient(135deg, #fff8e1, #ffecb3 50%, #fff3cd);
+}
+html[data-theme="dark"] #profileDialog[data-background="gold"] {
+  background: linear-gradient(135deg, #3b3010, #2e2510 50%, #3b3010);
+}
+#profileDialog[data-background="galaxy"],
+.profileBack-galaxy .backSample {
+  background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 10px 20px / 83px 71px, radial-gradient(ellipse at 30% 40%, #7b2ff7aa, transparent 55%), radial-gradient(ellipse at 75% 70%, #f107a388, transparent 50%), linear-gradient(160deg, #0f0c29, #302b63 60%, #24243e);
+}
+.settingChoices button.locked,
+.backChoice.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.settingChoices button.locked svg:last-child,
+.backChoice.locked svg {
+  width: 14px;
+  height: 14px;
+}
 #profileDialog[data-background="night-sky"],
 .profileBack-night-sky .backSample {
   background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 0 0 / 97px 89px, radial-gradient(circle, #ffffffb0 1px, transparent 1.6px) 40px 30px / 131px 113px, radial-gradient(circle, #ffffff80 0.8px, transparent 1.4px) 70px 60px / 73px 67px, linear-gradient(170deg, #1b1840, #2b2160 60%, #3d2a6d);
@@ -1482,7 +1510,9 @@ html[data-theme="dark"] #profileDialog[data-background="candy"] {
 #profileDialog[data-background="night"],
 html[data-theme="dark"] #profileDialog[data-background="night"],
 #profileDialog[data-background="night-sky"],
-html[data-theme="dark"] #profileDialog[data-background="night-sky"] {
+html[data-theme="dark"] #profileDialog[data-background="night-sky"],
+#profileDialog[data-background="galaxy"],
+html[data-theme="dark"] #profileDialog[data-background="galaxy"] {
   --sr-text: #f1f0fa;
   --sr-muted: #b8bbd8;
   --sr-line: #3a3e5c;
@@ -1494,19 +1524,25 @@ html[data-theme="dark"] #profileDialog[data-background="night-sky"] {
 #profileDialog[data-background="night"] button:not(.primary),
 #profileDialog[data-background="night"] .profileArtCard,
 #profileDialog[data-background="night-sky"] button:not(.primary),
-#profileDialog[data-background="night-sky"] .profileArtCard {
+#profileDialog[data-background="night-sky"] .profileArtCard,
+#profileDialog[data-background="galaxy"] button:not(.primary),
+#profileDialog[data-background="galaxy"] .profileArtCard {
   border-color: #3a3e5c;
   background: #2c3050;
   color: #f1f0fa;
 }
 /* (the stars: stronger than Night's plain colour, in dark mode too) */
+html #profileDialog[data-background="galaxy"][open],
+html[data-theme="dark"] #profileDialog[data-background="galaxy"][open] {
+  background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 10px 20px / 83px 71px, radial-gradient(ellipse at 30% 40%, #7b2ff7aa, transparent 55%), radial-gradient(ellipse at 75% 70%, #f107a388, transparent 50%), linear-gradient(160deg, #0f0c29, #302b63 60%, #24243e);
+}
 html #profileDialog[data-background="night-sky"][open],
 html[data-theme="dark"] #profileDialog[data-background="night-sky"][open] {
   background: radial-gradient(circle, #ffffff 1px, transparent 1.6px) 0 0 / 97px 89px, radial-gradient(circle, #ffffffb0 1px, transparent 1.6px) 40px 30px / 131px 113px, radial-gradient(circle, #ffffff80 0.8px, transparent 1.4px) 70px 60px / 73px 67px, linear-gradient(170deg, #1b1840, #2b2160 60%, #3d2a6d);
 }
 /* Night backgrounds with a light colour at the top (light mode): dark
    words on it, so the name stays readable */
-html:not([data-theme="dark"]) #profileDialog:is([data-background="night"], [data-background="night-sky"]):not([data-colour=""]):not([data-colour="night"]) .profileTop {
+html:not([data-theme="dark"]) #profileDialog:is([data-background="night"], [data-background="night-sky"], [data-background="galaxy"]):not([data-colour=""]):not([data-colour="night"]) .profileTop {
   --sr-text: #22202e;
   --sr-muted: #5c5a6e;
   color: #22202e;
@@ -1958,6 +1994,21 @@ html[data-theme="dark"] .artViewPicture {
 html[data-theme="dark"] .profileArtList,
 html[data-theme="dark"] .profileArtCard.empty {
   background: var(--dark-panel);
+}
+
+/* ===== People you might know (suggest.js) ===== */
+#friendSuggestions {
+  margin-top: 14px;
+}
+#friendSuggestions[hidden] {
+  display: none;
+}
+.suggestionRow {
+  flex-wrap: wrap;
+}
+.suggestionMutual {
+  color: var(--sr-muted);
+  font-size: 13px;
 }
 
 /* ===== Pinned messages, polls, waiting messages (chatextras.js) ===== */

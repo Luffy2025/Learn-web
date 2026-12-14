@@ -23,7 +23,7 @@ function lineThickness(layer, x, y0, y1) {
     await startFromTemplate(templates[0]); await wait(300);
     // ----- Tools tab -----
     toggleMenu("tools");
-    check($("toolsOptions").style.display === "flex" && $("brushType").options.length === 18, "Tools tab: 18 brushes, smoothing, pressure, mirror, snap");
+    check($("toolsOptions").style.display === "flex" && $("brushType").options.length === 20, "Tools tab: 20 brushes, smoothing, pressure, mirror, snap");
     $("smoothing").value = "0";
     setTool("brush"); setColour("#000000"); setBrushSize(10);
 

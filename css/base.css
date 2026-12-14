@@ -458,10 +458,8 @@ html[data-theme="dark"] #referenceBox {
   display: block;
   margin-bottom: 4px;
   color: var(--sr-muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
 }
 #tourBubble b {
   font-size: 16px;
@@ -473,8 +471,13 @@ html[data-theme="dark"] #referenceBox {
 }
 #tourBubble .tourButtons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+/* (big enough for a finger: the tutorial is used on phones a lot) */
+#tourBubble .tourButtons button {
+  min-height: 44px;
 }
 #tourBubble .tourSkip {
   margin-right: auto;
@@ -953,6 +956,37 @@ html[data-theme="dark"] #tourBubble {
 .modBlock,
 .modUnblock {
   color: #c92a2a;
+}
+/* Blocked words (moderator.js) */
+.modWordForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.modWordForm input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.modWords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.modWord {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  font-size: 14px;
+}
+.modWord .roundButton {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
 }
 html[data-theme="dark"] #safetyPopup,
 html[data-theme="dark"] .safetyAlert.fresh {
@@ -1456,6 +1490,42 @@ html[data-theme="dark"] #pushLostNote {
   color: inherit !important;
 }
 
+/* ===== Take a break (breaks.js): its place is with the notes at the top ===== */
+#breakNote {
+  position: fixed;
+  z-index: 2147482990;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+#breakNote > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+#breakNote > p {
+  margin: 0;
+  color: var(--sr-muted);
+}
+#breakNote .newHomeGo {
+  border: none;
+}
+.breakChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.breakChoices button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+
 /* ===== "Sunrise has a new home" (only on the old address: newhome.js)
    (its place and colours are with the other notes at the top, below) ===== */
 #newHomeNote {
@@ -1724,6 +1794,7 @@ html[data-theme="dark"] .noticeKind {
 #pushLostNote,
 #updateNote,
 #newHomeNote,
+#breakNote,
 #noticeToast,
 #callBox.callEnded {
   top: 12px !important;
@@ -1754,6 +1825,7 @@ html[data-theme="dark"] #safetyPopup,
 html[data-theme="dark"] #pushLostNote,
 html[data-theme="dark"] #updateNote,
 html[data-theme="dark"] #newHomeNote,
+html[data-theme="dark"] #breakNote,
 html[data-theme="dark"] #noticeToast,
 html[data-theme="dark"] #callBox.callEnded {
   background: var(--dark-panel, #1d1c2a);
@@ -1927,4 +1999,57 @@ button,
 }
 .quietTimeHint:empty {
   display: none;
+}
+
+/* ===== The tutorial (tour.js): the card that offers it ===== */
+#tutorialOffer {
+  position: fixed;
+  z-index: 2147483000;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 18px;
+  border-radius: 20px;
+  background: white;
+  color: var(--sr-text);
+  box-shadow: 0 16px 48px rgba(30, 20, 60, 0.3);
+  transform: translate(-50%, -50%);
+}
+#tutorialOffer > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+#tutorialOffer > p {
+  margin: 0;
+  color: var(--sr-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+#artBookAll {
+  min-height: 44px;
+}
+#tutorialOffer .tourButtons button {
+  min-height: 44px;
+}
+html[data-theme="dark"] #tutorialOffer {
+  background: var(--dark-panel);
+}
+.helpTutorialAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 10px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--sr-grad);
+  color: white;
+  font-weight: 700;
 }

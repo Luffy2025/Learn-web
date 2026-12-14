@@ -9,10 +9,16 @@
 // never mix. The one who presses Start picks the word; after that each
 // player's own clock runs the round, so it carries on if they leave.
 // The drawings are sent as small pictures when the time is up.
+//
+// Teams (the Teams choice before Start): the players are split into Team
+// Red and Team Blue. Each team draws together on one board (each line is
+// sent live to your team only), then everyone gives the other team's
+// drawing 1 to 5 stars. The team with the most stars (on average) wins.
 
 const battleDrawTime = 60; // seconds to draw
 const battleVoteTime = 25; // seconds to vote
 const mostBattlePlayers = 8;
+const battleTeamNames = ["Team Red", "Team Blue"];
 const battleWords = [
   "a dragon", "a robot", "a pizza", "a castle", "a rocket", "a cat in a hat", "a snowman", "a pirate ship",
   "a monster", "a treehouse", "a unicorn", "a dinosaur", "a superhero", "an alien", "a cupcake", "a shark",
@@ -55,7 +61,12 @@ function joinBattleRoom(chatId) {
   stage.append(rail, boardColumn);
   screen.left.appendChild(stage);
   const pad = makePad(boardColumn);
-  const tools = padTools(pad, boardColumn, () => {}, () => {}, { place: "rail", rail });
+  // (Teams: clearing, undoing and redoing happen on your team's board too)
+  const tools = padTools(pad, boardColumn, () => battleTeamSend({ t: "clear" }), () => battleTeamSend({ t: "undo" }), {
+    place: "rail",
+    rail,
+    onRedo: () => battleTeamSend({ t: "redo" }),
+  });
   pad.locked = true;
   // Beside: what's happening, who's playing, and the buttons
   const side = screen.side;
@@ -91,6 +102,7 @@ function joinBattleRoom(chatId) {
     here: [], // who's in the room: [{ id, name, at }]
     round: null, // { id, word, players, by, phase: "draw" | "vote" | "done", endsAt, pictures, votes }
     wins: {}, // wins in this room, by person
+    teamMode: false, // Teams chosen (for the next round)
     timers: [],
     link: null,
   };
@@ -214,10 +226,38 @@ function showBattleLobby() {
       players: b.here.map((p) => p.id).slice(0, mostBattlePlayers),
       by: currentUser.id,
     };
+    // Teams: shuffled, then every other one in each team
+    if (b.teamMode) {
+      round.teams = {};
+      round.players
+        .slice()
+        .sort(() => Math.random() - 0.5)
+        .forEach((id, i) => (round.teams[id] = i % 2));
+    }
     battleSend({ t: "start", round, left: battleDrawTime });
     beginBattleRound(round, battleDrawTime);
   });
-  b.controls.append(invite, start);
+  // Everyone for themselves, or teams
+  const modes = document.createElement("div");
+  modes.className = "choiceRow battleModes";
+  modes.setAttribute("role", "radiogroup");
+  modes.setAttribute("aria-label", "How to play");
+  for (const [team, words] of [[false, "Everyone"], [true, "Teams"]]) {
+    const m = document.createElement("button");
+    m.type = "button";
+    m.dataset.teams = team ? "1" : "0";
+    m.textContent = words;
+    m.title = team ? "Two teams, each drawing together on one board" : "Everyone draws on their own board";
+    m.setAttribute("role", "radio");
+    m.setAttribute("aria-checked", String(b.teamMode === team));
+    m.classList.toggle("on", b.teamMode === team);
+    m.addEventListener("click", function () {
+      b.teamMode = team;
+      showBattleLobby();
+    });
+    modes.appendChild(m);
+  }
+  b.controls.append(modes, invite, start);
   if (!b.round) {
     b.wordLine.textContent = "Waiting to start";
     b.pad.say("Waiting to start");
@@ -240,6 +280,19 @@ function beginBattleRound(round, left) {
   b.rail.style.visibility = playing ? "" : "hidden";
   b.wordLine.textContent = "Draw " + round.word + "!";
   battleStatus(playing ? (round.by === currentUser.id ? "You" : battleName(round.by)) + " started a battle. Draw " + round.word + " before the time runs out!" : "This round started before you came. You can play the next one.", "zap");
+  // Teams: your lines go to your team (live), and the words say which team
+  const team = myBattleTeam();
+  b.pad.onPoints =
+    team === null
+      ? null
+      : function (stroke, points, fresh) {
+          battleTeamSend({ t: "ink", s: stroke.id, c: stroke.c, w: stroke.w, p: points, fresh });
+        };
+  if (team !== null) {
+    const mates = round.players.filter((id) => id !== currentUser.id && round.teams[id] === team);
+    b.wordLine.textContent = battleTeamNames[team] + ": draw " + round.word + "!";
+    battleStatus("You're in " + battleTeamNames[team] + (mates.length ? " with " + mates.map(battleName).join(", ") : "") + ". Draw " + round.word + " together on one board!", "users");
+  }
   if (!playing) b.pad.say("Watching this round", "eye");
   showBattlePlayers();
   runBattleClock();
@@ -265,7 +318,9 @@ function finishBattleDrawing() {
   b.rail.style.visibility = "hidden";
   if (r.players.includes(currentUser.id)) {
     const picture = battlePicture(b.pad);
-    r.pictures[currentUser.id] = picture;
+    // (teams: one picture for the team, which every player in it has)
+    const key = r.teams ? "team" + r.teams[currentUser.id] : currentUser.id;
+    r.pictures[key] = picture;
     battleSend({ t: "pic", id: r.id, pic: picture, from: currentUser.id });
   }
   b.pad.say("Time's up!", "hourglass");
@@ -297,6 +352,10 @@ function startBattleVote() {
   b.screen.clock.textContent = "Vote: " + battleVoteTime + "s"; // (straight away, not at the clock's next tick)
   b.wordLine.textContent = "Vote for the best " + b.round.word.replace(/^an? /, "") + "!";
   battleStatus("Tap the drawing you like best (not your own).", "heart");
+  if (b.round.teams) {
+    b.wordLine.textContent = "Give the other team's drawing stars!";
+    battleStatus("1 star (OK) to 5 stars (amazing). You can't give your own team stars.", "star");
+  }
   showBattleVote();
   showBattlePlayers();
   b.timers.push(setTimeout(endBattleRound, battleVoteTime * 1000));
@@ -304,6 +363,7 @@ function startBattleVote() {
 function showBattleVote() {
   const b = battle;
   const r = b.round;
+  if (r.teams) return showTeamVote();
   const cover = b.pad.cover;
   cover.textContent = "";
   cover.style.display = "flex";
@@ -348,8 +408,143 @@ function checkBattleVotesIn() {
   const b = battle;
   const r = b && b.round;
   if (!r || r.phase !== "vote") return;
-  const voters = r.players.filter((id) => r.pictures[id] && b.here.some((p) => p.id === id));
+  // (teams: everyone still here gives stars; otherwise everyone who drew votes)
+  const voters = r.players.filter((id) => (r.teams || r.pictures[id]) && b.here.some((p) => p.id === id));
   if (voters.length && voters.every((id) => r.votes[id] !== undefined)) endBattleRound();
+}
+
+// ----- Teams -----
+function myBattleTeam() {
+  const r = battle && battle.round;
+  return r && r.teams && r.teams[currentUser.id] !== undefined ? r.teams[currentUser.id] : null;
+}
+// Send something to your team (only in a team round, while drawing)
+function battleTeamSend(payload) {
+  const b = battle;
+  const team = myBattleTeam();
+  if (!b || team === null || b.round.phase !== "draw") return;
+  battleSend({ ...payload, id: b.round.id, team, from: currentUser.id });
+}
+function teamMembers(r, team) {
+  return r.players.filter((id) => r.teams[id] === team);
+}
+// Both teams' drawings; stars for the other one
+function showTeamVote() {
+  const b = battle;
+  const r = b.round;
+  const cover = b.pad.cover;
+  cover.textContent = "";
+  cover.style.display = "flex";
+  const grid = document.createElement("div");
+  grid.className = "battleGrid battleTeams";
+  grid.id = "battleGrid";
+  const mine = myBattleTeam();
+  let starRow = null; // (under both drawings: big enough to tap on phones)
+  for (const team of [0, 1]) {
+    const card = document.createElement("div");
+    card.className = "battleCard battleTeamCard team" + team;
+    card.dataset.team = team;
+    const name = document.createElement("b");
+    name.textContent = battleTeamNames[team];
+    const img = document.createElement("img");
+    img.src = r.pictures["team" + team] || "";
+    img.alt = battleTeamNames[team] + "'s drawing";
+    const who = document.createElement("small");
+    who.textContent = teamMembers(r, team).map(battleName).join(", ") + (team === mine ? " · your team" : "");
+    card.append(name, img, who);
+    if (mine !== null && team !== mine) {
+      const stars = document.createElement("div");
+      stars.className = "battleStars";
+      const label = document.createElement("small");
+      label.textContent = "Stars for " + battleTeamNames[team] + ":";
+      stars.appendChild(label);
+      stars.setAttribute("role", "radiogroup");
+      stars.setAttribute("aria-label", "Stars for " + battleTeamNames[team]);
+      for (let n = 1; n <= 5; n++) {
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = "battleStar" + ((r.votes[currentUser.id] || 0) >= n ? " on" : "");
+        star.title = n + (n === 1 ? " star" : " stars");
+        star.setAttribute("aria-label", star.title);
+        star.setAttribute("role", "radio");
+        star.setAttribute("aria-checked", String(r.votes[currentUser.id] === n));
+        star.appendChild(iconElement("star"));
+        star.addEventListener("click", function () {
+          if (r.phase !== "vote") return;
+          r.votes[currentUser.id] = n;
+          battleSend({ t: "stars", id: r.id, from: currentUser.id, stars: n });
+          showTeamVote();
+          showBattlePlayers();
+          checkBattleVotesIn();
+        });
+        stars.appendChild(star);
+      }
+      starRow = stars;
+    }
+    grid.appendChild(card);
+  }
+  if (starRow) grid.appendChild(starRow);
+  cover.appendChild(grid);
+}
+// The stars each team got: { team: average } (from the other team's players)
+function teamScores(r) {
+  const scores = {};
+  for (const team of [0, 1]) {
+    const given = Object.entries(r.votes)
+      .filter(([voter, stars]) => r.players.includes(voter) && r.teams[voter] !== team && stars >= 1 && stars <= 5)
+      .map(([, stars]) => stars);
+    scores[team] = given.length ? given.reduce((a, c) => a + c, 0) / given.length : 0;
+  }
+  return scores;
+}
+function endTeamRound() {
+  const b = battle;
+  const r = b.round;
+  const scores = teamScores(r);
+  const top = Math.max(scores[0], scores[1]);
+  const winners = top > 0 && scores[0] !== scores[1] ? [scores[0] > scores[1] ? 0 : 1] : [];
+  const tie = top > 0 && scores[0] === scores[1];
+  const mine = myBattleTeam();
+  for (const team of winners) for (const id of teamMembers(r, team)) b.wins[id] = (b.wins[id] || 0) + 1;
+  if (mine !== null) {
+    const won = winners.includes(mine);
+    recordGame("battle", won);
+    if (won) {
+      countGameWin();
+      keepBest("battle-best", (gameBests()["battle-best"] || 0) + 1);
+    }
+  }
+  endGameInvite(b.chatId, "Draw Battle");
+  const cover = b.pad.cover;
+  cover.textContent = "";
+  cover.style.display = "flex";
+  const card = document.createElement("div");
+  card.className = "guessWinners battleWinners";
+  const cup = document.createElement("div");
+  cup.className = "winnerCup";
+  cup.appendChild(iconElement("trophy"));
+  const title = document.createElement("h3");
+  title.textContent = winners.length ? battleTeamNames[winners[0]] + " wins!" : tie ? "It's a tie!" : "No stars this time!";
+  card.append(cup, title);
+  const row = document.createElement("div");
+  row.className = "battleWinnerPictures";
+  for (const team of [0, 1]) {
+    const box = document.createElement("figure");
+    box.className = "battleTeamResult" + (winners.includes(team) ? " won" : "");
+    const img = document.createElement("img");
+    img.src = r.pictures["team" + team] || "";
+    img.alt = battleTeamNames[team] + "'s drawing";
+    const caption = document.createElement("figcaption");
+    caption.textContent = battleTeamNames[team] + ": " + (scores[team] ? Math.round(scores[team] * 10) / 10 + (scores[team] === 1 ? " star" : " stars") : "no stars");
+    box.append(img, caption);
+    row.appendChild(box);
+  }
+  card.append(row, rematchButton("battleStart"));
+  cover.appendChild(card);
+  b.wordLine.textContent = winners.length ? (winners[0] === mine ? "Your team wins!" : battleTeamNames[winners[0]] + " wins!") : title.textContent;
+  battleStatus(winners.length ? battleTeamNames[winners[0]] + " got the most stars." : "Nobody won this time.", "trophy");
+  showBattlePlayers();
+  showBattleLobby();
 }
 
 // ----- The end: who won -----
@@ -360,6 +555,8 @@ function endBattleRound() {
   r.phase = "done";
   clearBattleTimers();
   b.screen.clock.textContent = "";
+  b.pad.onPoints = null;
+  if (r.teams) return endTeamRound();
   const count = {};
   for (const [voter, author] of Object.entries(r.votes)) {
     if (voter === author || !r.pictures[author] || !r.players.includes(voter)) continue;
@@ -445,6 +642,10 @@ function onBattleNews(news) {
       players: news.round.players.map(String).slice(0, mostBattlePlayers),
       by: String(news.round.by),
     };
+    if (news.round.teams && typeof news.round.teams === "object") {
+      round.teams = {};
+      for (const id of round.players) round.teams[id] = news.round.teams[id] === 1 ? 1 : 0;
+    }
     beginBattleRound(round, Math.max(5, Math.min(battleDrawTime, Number(news.left) || battleDrawTime)));
     return;
   }
@@ -455,8 +656,26 @@ function onBattleNews(news) {
   if (news.t === "pic") {
     const pic = String(news.pic || "");
     if (!/^data:image\/(webp|jpeg|png);base64,/.test(pic) || pic.length > 80000) return;
-    r.pictures[from] = pic;
+    const key = r.teams ? "team" + r.teams[from] : from;
+    if (r.teams && r.pictures[key]) return; // (teams: one picture each is enough)
+    r.pictures[key] = pic;
     if (r.phase === "vote") showBattleVote();
+  } else if (r.teams && ["ink", "clear", "undo", "redo"].includes(news.t)) {
+    // A teammate drawing on your team's board
+    if (from === currentUser.id || news.team !== myBattleTeam() || r.teams[from] !== news.team || r.phase !== "draw") return;
+    if (news.t === "ink" && Array.isArray(news.p)) {
+      const points = news.p.filter((pt) => Array.isArray(pt) && pt.length === 2).map(([x, y]) => [Number(x) || 0, Number(y) || 0]).slice(0, 2000);
+      const colour = padColours.includes(news.c) ? news.c : "#26273d";
+      b.pad.addRemote(String(news.s).slice(0, 20), colour, Math.max(1, Math.min(40, Number(news.w) || 6)), points, Boolean(news.fresh));
+    } else if (news.t === "clear") b.pad.clear();
+    else if (news.t === "undo") b.pad.undo();
+    else if (news.t === "redo") b.pad.redo();
+  } else if (news.t === "stars" && r.teams) {
+    const stars = Number(news.stars);
+    if (!(stars >= 1 && stars <= 5) || !Number.isInteger(stars)) return;
+    r.votes[from] = stars;
+    showBattlePlayers();
+    checkBattleVotesIn();
   } else if (news.t === "vote") {
     const pick = String(news.for);
     if (pick === from || !r.players.includes(pick)) return;

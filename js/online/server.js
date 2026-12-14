@@ -556,6 +556,47 @@ const Server = {
     const rows = answer(await this.client.rpc("my_month", { from_day: fromDay, to_day: toDay })) || [];
     return rows[0] || null;
   },
+  // ----- Update 21: blocked words, friend suggestions, comics, requests -----
+  async modWords() {
+    return (answer(await this.client.rpc("mod_words")) || []).map((r) => (typeof r === "string" ? r : r.mod_words));
+  },
+  async modAddWord(word) {
+    answer(await this.client.rpc("mod_add_word", { new_word: word }));
+  },
+  async modRemoveWord(word) {
+    answer(await this.client.rpc("mod_remove_word", { old_word: word }));
+  },
+  // Friends of your friends: [{ id, username, display_name, avatar, mutual }]
+  async friendSuggestions() {
+    return answer(await this.client.rpc("friend_suggestions")) || [];
+  },
+  async myComics() {
+    return answer(await this.client.rpc("my_comics")) || [];
+  },
+  async comicStrip(comicId) {
+    return answer(await this.client.rpc("comic_strip", { c: comicId })) || [];
+  },
+  async startComic(title, panels, people) {
+    return answer(await this.client.rpc("start_comic", { comic_title: title, panels, people }));
+  },
+  async drawComicPanel(comicId, panel, picture) {
+    answer(await this.client.rpc("draw_comic_panel", { c: comicId, panel, panel_picture: picture }));
+  },
+  async deleteComic(comicId) {
+    answer(await this.client.rpc("delete_comic", { c: comicId }));
+  },
+  async myRequests() {
+    return answer(await this.client.rpc("my_requests")) || [];
+  },
+  async askForDrawing(friendId, what) {
+    return answer(await this.client.rpc("ask_for_drawing", { friend: friendId, what }));
+  },
+  async answerRequest(requestId, picture) {
+    answer(await this.client.rpc("answer_request", { request: requestId, answer_picture: picture }));
+  },
+  async removeRequest(requestId) {
+    answer(await this.client.rpc("remove_request", { request: requestId }));
+  },
   // The moderator page (update 20): every report, warnings and blocks
   async modReports() {
     return answer(await this.client.rpc("mod_reports")) || [];

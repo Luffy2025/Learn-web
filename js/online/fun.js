@@ -24,6 +24,8 @@ function dayKey(date) {
 }
 function todaysChallenge() {
   const days = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000);
+  const season = seasonNow(); // (Christmas, Halloween…: that season's ideas, seasons.js)
+  if (season) return season.words[days % season.words.length];
   return challengePrompts[(days * 37) % challengePrompts.length]; // (a jumbled order)
 }
 const challengeTitle = "Challenge: ";
@@ -124,6 +126,7 @@ async function checkBadges(announce) {
   } catch (problem) {
     funWorks = false;
     showFunBar();
+    refreshUnlocks(false); // (no badges: the rewards stay locked)
     return;
   }
   funWorks = true;
@@ -140,6 +143,7 @@ async function checkBadges(announce) {
   for (const badge of badgeList)
     if (badge.met && !funStats.earned[badge.id] && badge.met(funStats)) await earnBadge(badge.id, announce);
   showFunBar();
+  refreshUnlocks(announce); // brushes and profile looks you've unlocked (unlocks.js)
 }
 const badgesAsked = new Set(); // (so the same one isn't sent twice at once)
 async function earnBadge(id, announce = true) {
@@ -155,6 +159,7 @@ async function earnBadge(id, announce = true) {
   const badge = badgeList.find((b) => b.id === id);
   if (announce && badge) showBadgeToast(badge);
   showFunBar();
+  refreshUnlocks(announce); // (a new badge can unlock something: unlocks.js)
 }
 
 // A badge's icon, in its own colour
@@ -244,6 +249,7 @@ function showFriendStreaks(card, doneToday) {
 function showFunBar() {
   const bar = document.getElementById("funBar");
   if (!bar) return;
+  showSeasonBanner(); // (Christmas, Halloween…: seasons.js)
   bar.textContent = "";
   // Today's challenge
   const card = document.createElement("div");
@@ -303,6 +309,8 @@ function showFunBar() {
   bar.appendChild(badges);
   bar.appendChild(weeklyCard()); // the weekly challenge (weekly.js)
   bar.appendChild(contestCard()); // contests with friends (contests.js)
+  bar.appendChild(comicCard()); // comics with friends (comics.js)
+  bar.appendChild(requestCard()); // drawing requests (requests.js)
   bar.appendChild(recapCard()); // your month (recap.js)
 }
 
@@ -326,5 +334,6 @@ function openBadges() {
     tile.append(icon, name, how);
     list.appendChild(tile);
   }
+  rewardTiles(list); // what you can unlock (unlocks.js)
   if (!dialog.open) dialog.showModal();
 }
