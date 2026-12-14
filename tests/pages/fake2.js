@@ -39,7 +39,7 @@ Object.assign(Server, {
   async changePassword(pw) { ME.pw = pw; },
   async deleteAccount() { S.users = S.users.filter((u) => u !== ME); ME = null; },
   async myProfile() { return ME && { id: ME.id, username: ME.username, displayName: ME.display_name, avatar: ME.avatar, email: ME.email }; },
-  async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar }) => ({ id, username, display_name, avatar }))); },
+  async profiles(ids) { needAuth(); return clone(S.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, avatar, frame, name_style }) => ({ id, username, display_name, avatar, frame: frame || "", name_style: name_style || "" }))); },
   async setAvatar(a) { ME.avatar = a; },
   // Profiles (update 17)
   async profileOf(id) { needAuth(); const u = user(id); return u ? clone({ id: u.id, username: u.username, display_name: u.display_name, avatar: u.avatar, bio: u.bio || "", created_at: u.created_at || "2026-12-01T09:00:00Z" }) : null; },
@@ -88,7 +88,7 @@ Object.assign(Server, {
   },
   async setProfileChoices(choices) {
     needAuth();
-    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "sunrise", "sunset", "night-sky", "ocean", "forest", "candy"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
+    const ok = { status: (v) => typeof v === "string" && v.length <= 60, colour: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "gold"].includes(v), background: (v) => ["", "coral", "sky", "mint", "grape", "sun", "night", "sunrise", "sunset", "night-sky", "ocean", "forest", "candy", "galaxy", "gold"].includes(v), frame: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy"].includes(v), name_style: (v) => ["", "sunrise", "rainbow", "ocean", "forest", "candy", "fire", "gold", "galaxy"].includes(v), who_sees: (v) => ["everyone", "friends-of-friends", "friends"].includes(v), who_adds: (v) => ["everyone", "friends-of-friends", "nobody"].includes(v) };
     for (const [k, v] of Object.entries(choices)) if (!ok[k] || !ok[k](v)) throw new Error("new row violates check constraint");
     Object.assign(ME, choices);
   },

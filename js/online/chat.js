@@ -81,7 +81,8 @@ function nameOf(id, fallback) {
 
 // A round profile picture. No picture? Their first letter on a colour
 // (the same colour every time for the same person)
-function avatarElement(id, size) {
+// (frame: a picture frame to show instead of theirs, looks.js)
+function avatarElement(id, size, frame) {
   const person = people[id];
   const picture = person && person.avatar;
   let element;
@@ -111,7 +112,7 @@ function avatarElement(id, size) {
   element.style.borderRadius = "50%";
   element.style.flexShrink = "0";
   element.style.verticalAlign = "middle";
-  return element;
+  return applyFrame(element, id, size, frame); // (their picture frame, if they picked one: looks.js)
 }
 
 // ===== Friends and chat (the bottom panel) =====
@@ -721,6 +722,7 @@ function personLine(id, displayName, username) {
   name.textContent = nameOf(id, displayName);
   row.appendChild(profileLink(name, id));
   name.className = "personName profileLink";
+  styleName(name, id); // (their name colour: looks.js)
   const at = document.createElement("span");
   at.textContent = "@" + username + (friendStatus[id] ? " · " + friendStatus[id] : ""); // (and a friend's status line)
   at.className = "personAt";
@@ -1123,7 +1125,10 @@ function renderChatHeader() {
   title.className = "chatHeaderName";
   title.textContent = chatTitle(chat);
   if (chat.muted) title.append(" ", mutedIcon());
-  if (other) profileLink(title, other.id);
+  if (other) {
+    profileLink(title, other.id);
+    styleName(title, other.id); // (their name colour: looks.js)
+  }
   const under = document.createElement("div");
   under.className = "chatHeaderSub";
   if (chat.is_group) {
@@ -1451,6 +1456,7 @@ function showMessage(message) {
     if (showFace) {
       const who = document.createElement("b");
       who.textContent = nameOf(message.sender);
+      styleName(who, message.sender); // (their name colour: looks.js)
       from.appendChild(profileLink(who, message.sender));
     }
     const when = document.createElement("span");

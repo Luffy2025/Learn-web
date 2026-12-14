@@ -113,7 +113,7 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; while (Dat
     check(!gold.disabled && gold.textContent === "Gold" && document.querySelector(".unlockToast") && /Gold brush/.test(document.querySelector(".unlockToast").textContent), "5 badges: the Gold brush unlocks (Unlocked!)");
     openBadges(); await wait(100);
     const rewards = [...document.querySelectorAll("#badgeList .rewardTile")];
-    check(rewards.length === 5 && rewards.filter((t) => t.classList.contains("earned")).length === 1 && /Draw 7 days in a row/.test($("badgeList").textContent), "Badges: 5 rewards, which are yours, and how to get the others");
+    check(rewards.length === 9 && rewards.filter((t) => t.classList.contains("earned")).length === 1 && /Draw 7 days in a row/.test($("badgeList").textContent), "Badges: 5 rewards, which are yours, and how to get the others");
     $("badgeDialog").close();
     const box = document.createElement("div"); box.innerHTML = '<button data-value="galaxy">Galaxy</button><button data-value="ocean">Ocean</button>';
     lockChoices(box, "background");

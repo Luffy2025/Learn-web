@@ -58,6 +58,7 @@ function showFeed() {
     who.className = "feedCardWho";
     const name = document.createElement("b");
     name.textContent = feedAuthorName(post.author);
+    styleName(name, post.author); // (their name colour: looks.js)
     who.append(avatarElement(post.author, 26), name);
     const counts = document.createElement("span");
     counts.className = "feedCardCounts";

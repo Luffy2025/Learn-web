@@ -4,10 +4,11 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 20 December 2026_
+_Last updated: 21 December 2026_
 
 ## Where we are now
 
+- **Newest (21 December 2026): picture frames and name colours.** Settings → Your profile: a frame round your profile picture (8 rings: Sunrise, Rainbow, Ocean, Forest, Candy, Fire, and Gold and Galaxy as rewards) and a gradient colour for your name (the same 8). Everyone sees them wherever your picture and name show: chats, group messages, Friends, profiles, the feed, the menu. Run `supabase/updates/update-22-frames-name-colours.sql`.
 - **Newest (20 December 2026): the tutorial, learn to draw, comics, requests and more.** One big tutorial in 9 chapters instead of a short tour in each part; step-by-step drawing lessons; comics with friends and drawing requests; people you might know; a rude-word filter; a take-a-break reminder; seasonal themes; Make a book; rewards to unlock; Teams in Draw Battle. See [Update: the tutorial, learn to draw, comics and more](#update-the-tutorial-learn-to-draw-comics-and-more). Run `supabase/updates/update-21-filter-friends-comics-requests.sql`.
 - **Newest (19 December 2026): polls, pins, contests, Draw Battle, the moderator page and more.** Pin a message at the top of a chat; polls in group chats; messages wait and send themselves when there's no internet; remix a friend's post; Kaleidoscope (Mirror); turn a photo into a colouring page; Your month; contests with friends; a new game, Draw Battle; and Reports, the moderator page for the owner. See [Update: polls, pins, contests and the moderator page](#update-polls-pins-contests-and-the-moderator-page). Run `supabase/updates/update-20-polls-pins-contests-moderator.sql`.
 - **Newest (18 December 2026): two homes, GitHub Pages and Cloudflare Pages.** Sunrise's home is now Cloudflare Pages (`https://sunriseonline.pages.dev/hello`), for everyone new; the GitHub Pages address keeps working for everyone who already uses it. Same accounts and database. The Share QR code, poster and link point to the new home; the offline helper works with Cloudflare's `hello.html` → `hello` redirect; Cloudflare publishes only Sunrise's own files (`tools/build-site.sh`) with safety headers (`_headers`); on the old address only, a note says where the new home is (and can turn notifications off there). See [Update: two homes](#update-two-homes-github-pages-and-cloudflare-pages). Supabase needs the new address in its Redirect URLs (SETUP-ONLINE.md, step 4).
@@ -127,6 +128,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     profile.js        profiles: tap a name or picture (words, when they joined, Add friend, best art)
     pickmessages.js   picking several of your messages to delete
     chatextras.js     pinned messages, polls, messages waiting for the internet
+    looks.js          picture frames and name colours
     suggest.js        People you might know (friends of your friends)
     safety.js         safety blocks after many reports, and the admin's alerts
     moderator.js      the moderator page (Reports): warn, block, unblock; warnings

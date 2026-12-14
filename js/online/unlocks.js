@@ -1,7 +1,8 @@
 // Rewards you unlock (fun.js keeps your streaks and badges)
 //
 // Some things are locked until you've earned them: two brushes, two
-// profile backgrounds and a profile colour. The Badges window lists them,
+// profile backgrounds, a profile colour, two picture frames and two name
+// colours (looks.js). The Badges window lists them,
 // and what to do for each. When you unlock one, a note says so.
 
 const unlockList = [
@@ -10,6 +11,10 @@ const unlockList = [
   { id: "back-galaxy", kind: "background", value: "galaxy", icon: "sparkles", colour: "#3b2a8a", name: "Galaxy profile background", how: "Win a game with friends.", met: (s) => Boolean(s.earned["first-win"]) },
   { id: "back-gold", kind: "background", value: "gold", icon: "crown", colour: "#e8a400", name: "Gold profile background", how: "Earn 10 badges.", met: (s) => earnedBadges(s) >= 10 },
   { id: "colour-gold", kind: "colour", value: "gold", icon: "medal", colour: "#e8a400", name: "Gold profile colour", how: "Draw 10 daily challenges.", met: (s) => s.challenges >= 10 },
+  { id: "frame-gold", kind: "frame", value: "gold", icon: "circle", colour: "#e8a400", name: "Gold picture frame", how: "Earn 8 badges.", met: (s) => earnedBadges(s) >= 8 },
+  { id: "frame-galaxy", kind: "frame", value: "galaxy", icon: "circle-dot", colour: "#7b2ff7", name: "Galaxy picture frame", how: "Win a contest or a weekly challenge.", met: (s) => Boolean(s.earned["contest-winner"] || s.earned["weekly-winner"]) },
+  { id: "name-gold", kind: "name", value: "gold", icon: "type", colour: "#d49b00", name: "Gold name", how: "Draw 14 days in a row.", met: (s) => s.streak.best >= 14 },
+  { id: "name-galaxy", kind: "name", value: "galaxy", icon: "type", colour: "#ae3ec9", name: "Galaxy name", how: "Win 10 games with friends.", met: (s) => Boolean(s.earned["wins-10"]) },
 ];
 function earnedBadges(s) {
   return Object.keys(s.earned || {}).length;

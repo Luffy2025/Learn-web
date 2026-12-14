@@ -3719,3 +3719,16 @@ alter table profiles add constraint profiles_background_check
 alter table profiles drop constraint if exists profiles_colour_check;
 alter table profiles add constraint profiles_colour_check
   check (colour in ('', 'coral', 'sky', 'mint', 'grape', 'sun', 'night', 'gold'));
+
+-- =====================================================================
+-- Picture frames and name colours
+-- (The same as supabase/updates/update-22-frames-name-colours.sql)
+-- =====================================================================
+
+alter table profiles add column if not exists frame text not null default ''
+  check (frame in ('', 'sunrise', 'rainbow', 'ocean', 'forest', 'candy', 'fire', 'gold', 'galaxy'));
+alter table profiles add column if not exists name_style text not null default ''
+  check (name_style in ('', 'sunrise', 'rainbow', 'ocean', 'forest', 'candy', 'fire', 'gold', 'galaxy'));
+-- Everyone can see them (like your picture); you change your own
+grant select (frame, name_style) on profiles to authenticated;
+grant update (frame, name_style) on profiles to authenticated;

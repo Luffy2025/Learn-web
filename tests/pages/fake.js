@@ -49,7 +49,7 @@ Object.assign(Server, {
   async getDrawing(id) { const d = FB.drawings[id]; return d && d.owner === FB.me.id ? JSON.parse(JSON.stringify(d)) : null; },
   async addDrawing(r) { return Server.saveDrawing(r); },
   async updateDrawing(id, ch) { if (!FB.drawings[id]) return false; await Server.saveDrawing(Object.assign({ id }, ch)); return true; },
-  async profiles(ids) { return FB.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name }) => ({ id, username, display_name, avatar: null })); },
+  async profiles(ids) { return FB.users.filter((u) => ids.includes(u.id)).map(({ id, username, display_name, frame, name_style }) => ({ id, username, display_name, avatar: null, frame: frame || "", name_style: name_style || "" })); },
   async myNicknames() { return {}; }, async myBlocked() { return []; }, async myInbox() { return []; },
   joinDrawing() { return { send() {}, stop() {} }; },
   async saveDrawing(r) {

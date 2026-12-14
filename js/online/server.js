@@ -151,14 +151,14 @@ const Server = {
       email: user.email,
     };
   },
-  // Names and pictures of some people
+  // Names and pictures of some people (and their picture frame and name
+  // colour: update 22; before it, just the names and pictures)
   async profiles(ids) {
-    return answer(
-      await this.client
-        .from("profiles")
-        .select("id, username, display_name, avatar")
-        .in("id", ids),
-    );
+    const result = await this.client.from("profiles").select("id, username, display_name, avatar, frame, name_style").in("id", ids);
+    if (result.error && /frame|name_style/.test(result.error.message || "")) {
+      return answer(await this.client.from("profiles").select("id, username, display_name, avatar").in("id", ids));
+    }
+    return answer(result);
   },
   // Your colour palettes (needs update 8: until then this fails, and
   // Sunrise keeps them in the browser instead)

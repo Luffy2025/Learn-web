@@ -124,6 +124,7 @@ function showProfile() {
   face.textContent = "";
   face.appendChild(avatarElement(p.id, 84));
   document.getElementById("profileName").textContent = mine ? currentUser.displayName : nameOf(p.id, person.display_name);
+  styleName(document.getElementById("profileName"), p.id); // (their name colour: looks.js)
   // (a nickname you gave them: their real name is under it)
   const real = !mine && nicknames[p.id] && person.display_name ? person.display_name + " · " : "";
   document.getElementById("profileUser").textContent = person.username ? real + "@" + person.username : "";
@@ -609,6 +610,8 @@ function showProfileChoices() {
   }
   lockChoices(backs, "background");
   row.appendChild(backs);
+  // A frame for your picture, and a colour for your name (looks.js)
+  frameChoiceRows(addRow);
   // Who can see it, and who can add you
   row = addRow(settingRow("Who can see your profile", "Everyone else sees only your name and picture. Someone you block never sees it."));
   const sees = choiceButtons(whoSeesChoices, info.who_sees, (value) =>
@@ -637,6 +640,11 @@ async function saveProfileChoice(field, value, words) {
     return;
   }
   if (myProfileInfo) myProfileInfo[field] = value;
+  // A frame or name colour: your picture and name everywhere change too (looks.js)
+  if (field === "frame" || field === "name_style") {
+    people[currentUser.id] = Object.assign(people[currentUser.id] || { id: currentUser.id, username: currentUser.username, display_name: currentUser.displayName, avatar: currentUser.avatar }, { [field]: value });
+    showMyAvatar();
+  }
   profileSaysSo(words);
   showProfileChoices();
 }

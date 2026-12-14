@@ -64,7 +64,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 |---|---|
 | `steps28` | A phone-sized window: the editor's one-row top bar, ⋯ More, the tool dock and colour sheet, the chat sheet, Layers sliding in; the Chat app one thing at a time; the menu (bottom bar), Me; the Account window's ✕ and pulling a window down to close it |
 | `steps38` | Every window is small (440), medium (620) or large (900) on a computer |
-| `two41` (two windows) | More on profiles: status, colour, background, who can see it and add you, online and last seen, ⋮ Report and Block on a profile, seeing best art big and hearts, games and badges, friends you both have |
+| `two41` (two windows) | More on profiles: status, colour, background, who can see it and add you, online and last seen, ⋮ Report and Block on a profile, seeing best art big and hearts, games and badges, friends you both have, picture frames and name colours |
 | `steps43` | Colouring pages (the cards, the outlines, the paint bucket stops at them; From a photo), quiet hours (the times, past midnight, no ding, the note for the alerts helper), Steady lines (remembered) |
 | `two44` (two windows) | The friends' feed (post, see it, heart, comment, delete a comment, take it down, Post on a card, 5 a day, Remix), Friends this week, challenge streaks with friends |
 | `two46` (two windows) | Contests with friends (start one, post, vote, the winner and their badge, a drawing for it, delete it), Your month (the numbers, your colour, Save picture, last month) |

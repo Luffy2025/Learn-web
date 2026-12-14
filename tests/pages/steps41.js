@@ -205,6 +205,32 @@ async function choose(w, boxId, value) {
     check(/radial-gradient/.test(B.getComputedStyle($(B, "profileDialog")).backgroundImage), "…the stars stay in dark mode");
     ev(B, "changeLook('theme', 'light')"); ev(B, "closeProfile()");
     ev(B, "closeProfile()"); ev(B, "changeLook('theme', 'light')");
+    // ----- Picture frames and name colours (update 22) -----
+    ev(A, "openProfileSettings()"); await wait(400);
+    const frames = () => [...A.document.querySelectorAll("#frameChoices button")];
+    const nameButtons = () => [...A.document.querySelectorAll("#nameChoices button")];
+    check(frames().length === 9 && nameButtons().length === 9, "Settings → Your profile: 9 picture frames and 9 name colours");
+    check(frames().find((b) => b.dataset.value === "rainbow").querySelector(".framed") && frames().find((b) => b.dataset.value === "").querySelector(":not(.framed)"), "each shows your picture in that frame");
+    check(frames().find((b) => b.dataset.value === "gold").disabled && /Locked: Earn 8 badges/.test(frames().find((b) => b.dataset.value === "gold").title) && nameButtons().find((b) => b.dataset.value === "galaxy").disabled, "Gold and Galaxy are rewards (locked, and it says how to get them)");
+    check(nameButtons().find((b) => b.dataset.value === "ocean").querySelector(".nameGradient"), "each name colour shows your name in it");
+    frames().find((b) => b.dataset.value === "rainbow").click();
+    check(await until(() => sam().frame === "rainbow"), "pick Rainbow: saved");
+    check(await until(() => $(A, "navAvatar").querySelector('[data-frame="rainbow"]')), "your own picture (the menu) has the frame straight away");
+    nameButtons().find((b) => b.dataset.value === "ocean").click();
+    check(await until(() => sam().name_style === "ocean"), "pick Ocean for your name: saved");
+    $(A, "accountDialog").close();
+    // Alex sees them
+    ev(B, "peopleCheckedAt = 0"); await B.eval("learnPeople")([samId]); await B.eval("refreshFriends")(); await wait(200);
+    // (the line with someone's picture and name, as in Friends: chat.js personLine)
+    const samRow = B.eval("personLine")(samId, "Sam", "sam");
+    B.document.body.appendChild(samRow);
+    check(samRow && samRow.querySelector('[data-frame="rainbow"]'), "Alex sees Sam's picture in the Rainbow frame");
+    const samName = samRow && samRow.querySelector(".personName");
+    check(samName && samName.classList.contains("nameGradient") && samName.dataset.nameStyle === "ocean" && /gradient/.test(B.getComputedStyle(samName).backgroundImage), "…and Sam's name in Ocean colours");
+    samRow.remove();
+    await profileOf(B, samId);
+    check($(B, "profileName").classList.contains("nameGradient") && $(B, "profileAvatar").querySelector('[data-frame="rainbow"]'), "…on Sam's profile too");
+    ev(B, "closeProfile()");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

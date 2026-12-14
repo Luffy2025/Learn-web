@@ -2168,3 +2168,51 @@ html[data-theme="dark"] .profileArtCard.empty {
   min-height: 44px;
   font-size: 13px;
 }
+
+/* ===== Picture frames and name colours (looks.js) ===== */
+/* A name in a gradient (the colours come from looks.js). The letters are
+   see-through so the gradient shows through them; icons keep their colour */
+.nameGradient {
+  background-image: var(--name-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html[data-theme="dark"] .nameGradient,
+#profileDialog[data-colour="night"] .profileTop .nameGradient,
+#profileDialog:is([data-background="night"], [data-background="night-sky"], [data-background="galaxy"])[data-colour=""] .nameGradient {
+  background-image: var(--name-grad-dark);
+}
+/* Settings → Your profile: the frames and name colours to pick from */
+.frameChoices button,
+.nameChoices button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px 8px;
+}
+.frameChoices button small,
+.nameChoices button small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.nameChoices button b {
+  max-width: 120px;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frameChoices button.picked,
+.nameChoices button.picked {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  box-shadow: 0 0 0 2px var(--sr-coral);
+}
+html[data-theme="dark"] .frameChoices button.picked,
+html[data-theme="dark"] .nameChoices button.picked {
+  background: var(--dark-raised);
+}
