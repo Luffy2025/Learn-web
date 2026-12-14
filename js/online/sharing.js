@@ -6,6 +6,7 @@
 // yes, you can draw it together.
 let sharingId = null; // the drawing the Share panel is for
 let sharingTitle = ""; // (its name, for the message)
+let sharingKind = "drawing"; // (or "maker": a game to build together)
 async function openShareDialog(drawingId) {
   if (!drawingId) return;
   sharingId = drawingId;
@@ -37,6 +38,7 @@ async function openShareDialog(drawingId) {
   );
   const mine = drawing.owner === currentUser.id;
   sharingTitle = drawing.title;
+  sharingKind = drawing.kind || "drawing";
   document.getElementById("shareTitle").textContent =
     'Share "' + drawing.title + '"';
   document.getElementById("shareSubmit").style.display = mine ? "" : "none";
@@ -151,7 +153,7 @@ document
     for (const id of ids) {
       try {
         const chatId = await Server.startDirectChat(id);
-        await Server.sendMessage(chatId, "🎨 " + currentUser.displayName + ' wants to draw "' + title + '" with you!');
+        await Server.sendMessage(chatId, sharingKind === "maker" ? "🧩 " + currentUser.displayName + ' wants to build "' + title + '" with you!' : "🎨 " + currentUser.displayName + ' wants to draw "' + title + '" with you!');
       } catch (problem) {
         // (no chat with them, or full: they still see it in Notifications)
       }

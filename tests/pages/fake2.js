@@ -16,7 +16,7 @@ const chatUsers = (chat) => S.cm.filter((m) => m.chat === chat).map((m) => m.use
 function presence(drawingId) {
   const list = S.channels[drawingId] || [];
   for (const c of list) {
-    const others = list.filter((o) => o.userId !== c.userId).map((o) => ({ id: o.userId, name: o.name }));
+    const others = list.filter((o) => o.userId !== c.userId).map((o) => Object.assign({ id: o.userId, name: o.name }, o.at ? { at: o.at } : {}));
     later(() => c.handlers.people(others));
   }
 }
@@ -164,7 +164,44 @@ Object.assign(Server, {
   async setFolder(drawingId, folder) { S.folders = S.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); const mine = (S.folders[me] = S.folders[me] || {}); if (folder === null) delete mine[drawingId]; else mine[drawingId] = folder; },
   async getPalettes() { S.palettes = S.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); return JSON.parse(JSON.stringify(S.palettes[me] || [])); },
   async savePalettes(list) { S.palettes = S.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : S.me && S.me.id); S.palettes[me] = JSON.parse(JSON.stringify(list)); },
-  async listCreations() { needAuth(); return clone(Object.values(S.drawings).filter((d) => d.owner === ME.id && d.kind === "maker").map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at }))); },
+  async listCreations() { needAuth(); return clone(Object.values(S.drawings).filter((d) => canEdit(d.id, ME.id) && d.kind === "maker").map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at }))); },
+  // Sharing Maker games (update 28)
+  async shareGame(id, remix) {
+    needAuth(); const d = S.drawings[id];
+    if (!d || d.owner !== ME.id || d.kind !== "maker") throw new Error("Only the person who made a game can share it.");
+    S.shared = S.shared || {};
+    const was = S.shared[id];
+    S.shared[id] = { game: id, owner: ME.id, title: d.title.replace(/poopyhead/gi, "*********"), state: JSON.parse(JSON.stringify(d.state).replace(/poopyhead/gi, "*********")), pictures: clone(d.pictures || {}), thumbnail: d.thumbnail || null, allow_remix: Boolean(remix), remixed_from: d.remixed_from || null, remixed_from_owner: d.remixed_from_owner || null, remixed_from_title: d.remixed_from_title || null, shared_at: was ? was.shared_at : new Date().toISOString(), updated_at: new Date().toISOString() };
+  },
+  async unshareGame(id) { needAuth(); S.shared = S.shared || {}; if (S.shared[id] && S.shared[id].owner === ME.id) { delete S.shared[id]; S.gameHearts = (S.gameHearts || []).filter((h) => h.game !== id); S.gameComments = (S.gameComments || []).filter((c) => c.game !== id); } },
+  async friendGames() {
+    needAuth(); S.shared = S.shared || {}; const hearts = S.gameHearts || [], comments = S.gameComments || [], plays = S.gamePlays || [];
+    return clone(Object.values(S.shared).filter((g) => g.owner === ME.id || friendsWith(ME.id, g.owner)).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).map((g) => ({ game: g.game, owner: g.owner, title: g.title, thumbnail: g.thumbnail, allow_remix: g.allow_remix, remixed_from_owner: g.remixed_from_owner, remixed_from_title: g.remixed_from_title, updated_at: g.updated_at, hearts: hearts.filter((h) => h.game === g.game).length, my_heart: hearts.some((h) => h.game === g.game && h.user === ME.id), comments: comments.filter((c) => c.game === g.game).length, played_at: (plays.find((p) => p.game === g.game && p.user === ME.id) || {}).at || null })));
+  },
+  async sharedGame(id) { needAuth(); const g = (S.shared || {})[id]; return g && (g.owner === ME.id || friendsWith(ME.id, g.owner)) ? clone(g) : null; },
+  async heartGame(id, on) { needAuth(); S.gameHearts = (S.gameHearts || []).filter((h) => !(h.game === id && h.user === ME.id)); if (on) S.gameHearts.push({ game: id, user: ME.id }); },
+  async gameComments(id) { needAuth(); return clone((S.gameComments || []).filter((c) => c.game === id).map(({ id, author, body, created_at }) => ({ id, author, body, created_at }))); },
+  async addGameComment(id, body) { needAuth(); S.gameComments = S.gameComments || []; S.gameComments.push({ id: ++S.n, game: id, author: ME.id, body: body.replace(/poopyhead/gi, "*********"), created_at: new Date().toISOString() }); },
+  async deleteGameComment(cid) { needAuth(); S.gameComments = (S.gameComments || []).filter((c) => !(c.id === cid && (c.author === ME.id || (S.shared[c.game] || {}).owner === ME.id))); },
+  async playedGame(id) { needAuth(); S.gamePlays = (S.gamePlays || []).filter((p) => !(p.game === id && p.user === ME.id)); S.gamePlays.push({ game: id, user: ME.id, at: new Date().toISOString() }); },
+  async remixGame(id) {
+    needAuth(); const g = (S.shared || {})[id];
+    if (!g || !(g.owner === ME.id || friendsWith(ME.id, g.owner))) throw new Error("That game isn't shared with you.");
+    if (!g.allow_remix && g.owner !== ME.id) throw new Error("Its maker hasn't said it can be remixed.");
+    if (Object.values(S.drawings).filter((d) => d.owner === ME.id && d.kind === "maker").length >= 20) throw new Error("You can have up to 20 games. Delete one to make a new one.");
+    const nid = uid();
+    S.drawings[nid] = { id: nid, owner: ME.id, title: ("Remix of " + g.title).slice(0, 60), state: clone(g.state), pictures: clone(g.pictures), thumbnail: g.thumbnail, kind: "maker", remixed_from: g.game, remixed_from_owner: g.owner, remixed_from_title: g.title, updated_at: new Date().toISOString() };
+    return nid;
+  },
+  async saveGame(id, changes, since) {
+    needAuth(); const d = S.drawings[id];
+    if (!d || !canEdit(id, ME.id) || (since && d.updated_at !== since)) return { ok: false };
+    S.saves.push("game:" + Object.keys(changes).sort().join(","));
+    Object.assign(d, clone(changes));
+    // (a new time each save, always later than the last)
+    d.updated_at = new Date(Math.max(Date.now(), Date.parse(d.updated_at || 0) + 1)).toISOString();
+    return { ok: true, updated_at: d.updated_at };
+  },
   async addCreation(r) { needAuth(); if (Object.values(S.drawings).filter((d) => d.owner === ME.id && d.kind === "maker").length >= 20) throw new Error("You can have up to 20 games. Delete one to make a new one."); if (S.drawings[r.id]) throw new Error("duplicate key"); S.drawings[r.id] = Object.assign(clone(r), { kind: "maker", owner: ME.id, updated_at: new Date().toISOString() }); },
   async listDrawings() { needAuth(); return clone(Object.values(S.drawings).filter((d) => canEdit(d.id, ME.id) && d.kind !== "maker").map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at }))); },
   async getDrawing(id) { needAuth(); return canEdit(id, ME.id) ? clone(S.drawings[id]) : null; },
@@ -180,7 +217,7 @@ Object.assign(Server, {
   async drawingMembers(d) { return clone(S.members.filter((m) => m.drawing_id === d).map(({ user_id, status }) => ({ user_id, status }))); },
   async removeDrawingMember(d, u) { S.members = S.members.filter((m) => !(m.drawing_id === d && m.user_id === u)); },
   async recentNotices() { needAuth(); const since = Date.now() - 3 * 864e5; return clone(S.messages.filter((m) => isMember(m.chat_id, ME.id) && Date.parse(m.created_at) > since && /^(🎮|📞|🎥) /u.test(m.body || "")).sort((a, b) => b.id - a.id).slice(0, 80).map(({ id, chat_id, sender, body, created_at }) => ({ id, chat_id, sender, body, created_at }))); },
-  async myInbox() { return clone(S.members.filter((m) => m.user_id === ME.id && m.status === "pending").map((m) => { const d = S.drawings[m.drawing_id]; const p = user(m.invited_by); return { drawing_id: d.id, title: d.title, thumbnail: d.thumbnail, from_id: p.id, from_name: p.display_name, from_username: p.username, sent_at: m.created_at }; })); },
+  async myInbox() { return clone(S.members.filter((m) => m.user_id === ME.id && m.status === "pending").map((m) => { const d = S.drawings[m.drawing_id]; const p = user(m.invited_by); return { drawing_id: d.id, title: d.title, thumbnail: d.thumbnail, from_id: p.id, from_name: p.display_name, from_username: p.username, sent_at: m.created_at, kind: d.kind || "drawing" }; })); },
   async answerShare(d, yes) { const m = S.members.find((m) => m.drawing_id === d && m.user_id === ME.id); if (!m) return; if (yes) m.status = "accepted"; else S.members.splice(S.members.indexOf(m), 1); },
 
   async myFriends() {
@@ -562,7 +599,7 @@ Object.assign(Server, {
   },
   joinDrawing(drawingId, me, handlers) {
     if (!canEdit(drawingId, me.id)) { later(() => handlers.status("CHANNEL_ERROR")); return { send() {}, stop() {} }; }
-    const c = { userId: me.id, name: me.displayName, handlers };
+    const c = { userId: me.id, name: me.displayName, at: me.at, handlers };
     (S.channels[drawingId] = S.channels[drawingId] || []).push(c);
     later(() => handlers.status("SUBSCRIBED"));
     presence(drawingId);

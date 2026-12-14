@@ -3,7 +3,9 @@
 // It runs inside its own locked-down frame (a sandboxed iframe made by
 // maker.js, with no access to Sunrise's page, accounts, storage or the
 // server). Sunrise hands it the game as data, never as code:
-//   { t: "load", game: { bg: [colour, colour], things: [...], pictures: {...} } }
+//   { t: "load", game: { size: [w, h], scenes: [{ id, bg: [colour, colour], things: [...] }], pictures: {...} } }
+// The game starts in the first scene. "open scene" goes to another: its
+// things start where they were put (points and lives carry on).
 // and it runs the blocks: 60 steps a second, with gravity, solid things,
 // touching, points and lives, speech bubbles, sounds, and "You win!" or
 // "Game over". It tells Sunrise only small things ({ t: "end", win }).
@@ -13,8 +15,8 @@
 
 (function () {
   "use strict";
-  const W = 960;
-  const H = 540;
+  let W = 960; // (the stage: wide 960 × 540, or tall 540 × 960)
+  let H = 540;
   const STEP = 1000 / 60;
   const GRAVITY = 0.8;
   const MOST_FALL = 18;
@@ -26,6 +28,10 @@
   const endBox = document.getElementById("end");
   const endWords = document.getElementById("endWords");
   const again = document.getElementById("again");
+  const askBox = document.getElementById("ask");
+  const askWords = document.getElementById("askWords");
+  const askForm = document.getElementById("askForm");
+  const askInput = document.getElementById("askInput");
 
   let game = null; // what Sunrise sent
   let things = []; // the things now (copies, changed while playing)
@@ -40,6 +46,15 @@
   const held = {}; // keys held now
   const firedTimers = new Set();
   const reached = {};
+  let sceneAt = 0; // which scene
+  let sceneStart = 0; // (the step it opened on: timers count from then)
+  const seenScenes = new Set(); // (scenes opened already: "when the game starts" happens the first time)
+  let nextScene = null; // (open this one at the end of the step)
+  let answer = ""; // the last answer typed
+  let asking = null; // the script waiting for an answer
+  let ran = {}; // how many times each block happened (Sunrise's "what went wrong" helper)
+  let copies = 0; // copies made in this scene (at most 100)
+  const MOST_COPIES = 100;
 
   // ----- Talking to Sunrise -----
   const tell = (message) => parent.postMessage(message, "*");
@@ -52,13 +67,21 @@
     else if (m.t === "key") keyChange(String(m.key || ""), Boolean(m.down));
     else if (m.t === "tap") tapAt(Number(m.x), Number(m.y));
     else if (m.t === "state") tell({ t: "state", id: m.id, state: snapshot() });
+    else if (m.t === "answer" && asking) giveAnswer(String(m.text || ""));
+    else if (m.t === "trace") tell({ t: "trace", id: m.id, ran });
   });
 
   // ----- Loading -----
   const pictures = {};
   function load(raw) {
-    if (!raw || !Array.isArray(raw.things)) return;
+    if (!raw || !Array.isArray(raw.scenes) || !raw.scenes.length) return;
     game = raw;
+    W = raw.size && raw.size[0] === 540 ? 540 : 960;
+    H = W === 540 ? 960 : 540;
+    // (the stage keeps its shape, as big as the frame allows)
+    document.body.classList.toggle("tall", H > W);
+    canvas.style.aspectRatio = W + " / " + H;
+    canvas.style.width = "min(100vw, calc(100vh * " + W + " / " + H + "))";
     const waits = [];
     for (const [id, src] of Object.entries(raw.pictures || {})) {
       if (typeof src !== "string" || !src.startsWith("data:image/")) continue;
@@ -79,15 +102,42 @@
         look(b.body2);
       }
     };
-    for (const t of raw.things) for (const s of t.stacks || []) look(s.blocks);
+    for (const scene of raw.scenes) for (const t of scene.things || []) for (const s of t.stacks || []) look(s.blocks);
     showPads([...keys]);
     Promise.all(waits).then(start);
   }
 
   function start() {
     if (!game) return;
+    boxes = { points: 0, lives: 3 };
+    for (const name of Array.isArray(game.boxes) ? game.boxes.slice(0, 10) : []) boxes[String(name)] = 0; // (your own boxes)
+    ran = {};
+    for (const k of Object.keys(reached)) delete reached[k];
+    seenScenes.clear();
+    nextScene = null;
+    answer = "";
+    hideAsk();
+    ticks = 0;
+    ended = null;
+    paused = false;
+    endBox.hidden = true;
+    openScene(Number(game.start) || 0); // (the first scene, or "Play from this scene")
+    lastTime = performance.now();
+    spare = 0;
+    tell({ t: "started" });
+  }
+  // A scene opens: its things as they were put, and its When blocks
+  function openScene(i) {
+    sceneAt = Math.max(0, Math.min(game.scenes.length - 1, i));
     threads = [];
-    things = game.things.map((t, i) => ({
+    firedTimers.clear();
+    sceneStart = ticks;
+    copies = 0;
+    hideAsk();
+    things = (game.scenes[sceneAt].things || []).map((t, i) => ({
+      costumes: Array.isArray(t.costumes) && t.costumes.length ? t.costumes : [t.pic],
+      costume: 0,
+      copyOf: null,
       id: t.id,
       name: t.name,
       pic: t.pic,
@@ -110,17 +160,10 @@
       stacks: t.stacks || [],
       order: i,
     }));
-    boxes = { points: 0, lives: 3 };
-    for (const k of Object.keys(reached)) delete reached[k];
-    firedTimers.clear();
-    ticks = 0;
-    ended = null;
-    paused = false;
-    endBox.hidden = true;
-    for (const t of things) fire(t, (b) => b.type === "start");
-    lastTime = performance.now();
-    spare = 0;
-    tell({ t: "started" });
+    const first = !seenScenes.has(sceneAt);
+    seenScenes.add(sceneAt);
+    if (first) for (const t of things) fire(t, (b) => b.type === "start");
+    for (const t of things) fire(t, (b) => b.type === "scene");
   }
   function hasBlock(stacks, type) {
     let found = false;
@@ -137,13 +180,17 @@
 
   // ----- Running blocks -----
   // A script runs as a "thread" that can pause (wait, glide, say for…)
-  function fire(thing, test) {
+  // many: each one counts, even if the last is still going (taps: a clicker
+  // mustn't miss any), up to 10 at once
+  function fire(thing, test, many) {
     if (ended || thing.gone) return;
     for (const s of thing.stacks) {
       const hat = s.blocks[0];
       if (!hat || !test(hat)) continue;
       // (already running from last time: let it finish)
-      if (threads.some((th) => th.stack === s && th.thing === thing && !th.done)) continue;
+      const going = threads.filter((th) => th.stack === s && th.thing === thing && !th.done).length;
+      if (going >= (many ? 10 : 1)) continue;
+      ran[hat.id] = (ran[hat.id] || 0) + 1;
       const th = { thing, stack: s, ops: 0, done: false, until: 0 };
       th.run = runList(s.blocks.slice(1), th);
       threads.push(th);
@@ -168,7 +215,56 @@
   function* runBlock(b, th) {
     const t = th.thing;
     const f = b.f || {};
+    ran[b.id] = (ran[b.id] || 0) + 1;
     switch (b.type) {
+      case "send": {
+        // (every thing in the scene with "when I receive" the same message)
+        const msg = String(f.msg || "").trim().toLowerCase();
+        for (const other of things.slice()) fire(other, (h) => h.type === "receive" && String(h.f.msg || "").trim().toLowerCase() === msg);
+        break;
+      }
+      case "copy": {
+        if (copies >= MOST_COPIES || t.gone) break;
+        copies++;
+        const twin = Object.assign({}, t, { id: t.id + "~" + copies, copyOf: t.copyOf || t.id, touching: {}, say: "", sayUntil: 0, vy: 0 });
+        things.push(twin);
+        fire(twin, (h) => h.type === "copied");
+        break;
+      }
+      case "randomspot": {
+        const k = t.size / 100;
+        t.x = (t.w * k) / 2 + Math.random() * Math.max(0, W - t.w * k);
+        t.y = (t.h * k) / 2 + Math.random() * Math.max(0, H - t.h * k);
+        settle(t);
+        break;
+      }
+      case "towards": {
+        const target = things.find((o) => o !== t && live(o) && (o.id === f.what || o.copyOf === f.what));
+        if (!target) break;
+        const dx = target.x - t.x;
+        const dy = target.y - t.y;
+        const far = Math.hypot(dx, dy);
+        const n = Math.min(far, num(f.n, 4));
+        if (far > 0.5) {
+          t.x += (dx / far) * n;
+          t.y += (dy / far) * n;
+          settle(t);
+        }
+        break;
+      }
+      case "nextcostume":
+        t.costume = (t.costume + 1) % t.costumes.length;
+        break;
+      case "costume":
+        t.costume = Math.max(0, Math.min(t.costumes.length - 1, Math.round(num(f.n, 1)) - 1));
+        break;
+      case "random": {
+        const a = Math.round(num(f.a, 1));
+        const b2 = Math.round(num(f.b, 10));
+        const lo = Math.min(a, b2);
+        changeBox(f.box, lo + Math.floor(Math.random() * (Math.abs(b2 - a) + 1)));
+        break;
+      }
       case "move": {
         const n = num(f.n, 10);
         if (f.dir === "left") t.x -= n;
@@ -274,17 +370,39 @@
         th.done = true;
         setTimeout(start, 0);
         break;
+      case "open": {
+        // (the next one, or one by its id; at the end of this step)
+        const to = f.scene === "next" ? (sceneAt + 1) % game.scenes.length : game.scenes.findIndex((s) => s.id === f.scene);
+        if (to >= 0) nextScene = to;
+        th.done = true;
+        break;
+      }
+      case "ask": {
+        while (asking && !th.done) yield* waitSteps(1, th); // (one question at a time)
+        if (th.done || ended) return;
+        askNow(th, String(f.text || "").slice(0, 60));
+        th.until = Infinity; // (until it's answered)
+        yield 1;
+        break;
+      }
     }
   }
   function changeBox(name, value) {
-    if (name !== "points" && name !== "lives") return;
+    if (!Object.prototype.hasOwnProperty.call(boxes, name)) return; // (points, lives, or one of the game's own)
     boxes[name] = Math.max(-999999, Math.min(999999, value));
   }
   function check(cond, t) {
+    const yes = checkNow(cond, t);
+    if (yes && cond) ran[cond.id] = (ran[cond.id] || 0) + 1; // (how many times it was true)
+    return yes;
+  }
+  function checkNow(cond, t) {
     if (!cond) return false;
     const f = cond.f || {};
     if (cond.type === "touching") return touching(t, f.what);
     if (cond.type === "held") return Boolean(held[f.key]);
+    if (cond.type === "ground") return t.onGround; // (on something solid, or the bottom of the stage)
+    if (cond.type === "answer") return sameWords(answer, f.text);
     if (cond.type === "compare") {
       const a = boxes[f.box] || 0;
       const n = num(f.n, 0);
@@ -310,7 +428,7 @@
     if (what === "edge") return me.l <= 0 || me.r >= W || me.t <= 0 || me.b >= H;
     for (const o of things) {
       if (o === t || !live(o)) continue;
-      if (what !== "anything" && o.id !== what) continue;
+      if (what !== "anything" && o.id !== what && o.copyOf !== what) continue; // (a copy of a star is a star too)
       if (overlap(me, box(o))) return true;
     }
     return false;
@@ -365,11 +483,16 @@
       if (since >= 15 && since % 3 === 0) for (const t of things) fire(t, (b) => b.type === "key" && b.f.key === key && b.f.how !== "up");
     }
     // Timers, and points or lives reaching a number
-    for (const t of things)
+    for (const t of things.slice())
       for (const s of t.stacks) {
         const hat = s.blocks[0];
         if (!hat) continue;
-        if (hat.type === "timer" && !firedTimers.has(hat.id) && ticks >= num(hat.f.s, 3) * 60) {
+        if (hat.type === "every") {
+          const every = Math.max(6, Math.round(num(hat.f.s, 1) * 60));
+          if (ticks > sceneStart && (ticks - sceneStart) % every === 0) fire(t, (b) => b === hat);
+          continue;
+        }
+        if (hat.type === "timer" && !firedTimers.has(hat.id) && ticks - sceneStart >= num(hat.f.s, 3) * 60) {
           firedTimers.add(hat.id);
           fire(t, (b) => b === hat);
         } else if (hat.type === "reach") {
@@ -411,7 +534,40 @@
       }
     }
     for (const t of things) if (t.say && t.sayUntil <= ticks && t.sayUntil > 0) t.say = "";
+    if (nextScene !== null && !ended) {
+      const to = nextScene;
+      nextScene = null;
+      openScene(to);
+    }
   }
+  // ----- Asking a question -----
+  // (answers are the same if only capitals or spaces differ: "Paris" = " paris ")
+  function sameWords(a, b) {
+    const tidy = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return tidy(a) === tidy(b);
+  }
+  function askNow(th, question) {
+    asking = th;
+    for (const key of Object.keys(held)) held[key] = 0;
+    askWords.textContent = question;
+    askInput.value = "";
+    askBox.hidden = false;
+    askInput.focus();
+  }
+  function giveAnswer(text) {
+    answer = text.trim().slice(0, 60);
+    const th = asking;
+    hideAsk();
+    if (th) th.until = 0;
+  }
+  function hideAsk() {
+    asking = null;
+    askBox.hidden = true;
+  }
+  askForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (asking) giveAnswer(askInput.value);
+  });
   function finish(how) {
     if (ended) return;
     ended = how;
@@ -439,7 +595,8 @@
     }
     const k = canvas.width / W;
     pen.setTransform(1, 0, 0, 1, 0, 0);
-    const bg = (game && game.bg) || ["#a5d8ff", "#e7f5ff"];
+    const scene = game && game.scenes[sceneAt];
+    const bg = (scene && Array.isArray(scene.bg) && scene.bg) || ["#a5d8ff", "#e7f5ff"]; // (each scene has its own)
     const g = pen.createLinearGradient(0, 0, 0, canvas.height);
     g.addColorStop(0, bg[0]);
     g.addColorStop(1, bg[1]);
@@ -448,7 +605,7 @@
     pen.setTransform(k, 0, 0, k, 0, 0);
     for (const t of things) {
       if (!live(t)) continue;
-      const img = pictures[t.pic];
+      const img = pictures[t.costumes[t.costume] || t.pic];
       if (!img || !img.complete) continue;
       const s = t.size / 100;
       pen.save();
@@ -480,6 +637,7 @@
     const shown = [];
     if (usesBoxes.points) shown.push("★ " + boxes.points);
     if (usesBoxes.lives) shown.push("♥ " + boxes.lives);
+    for (const name of Object.keys(usesBoxes)) if (name !== "points" && name !== "lives" && Object.prototype.hasOwnProperty.call(boxes, name)) shown.push(name + " " + boxes[name]);
     if (shown.length) {
       pen.font = "bold 26px system-ui, sans-serif";
       const words = shown.join("    ");
@@ -531,6 +689,7 @@
   }
   window.addEventListener("keydown", function (event) {
     if (event.key === "Escape") return tell({ t: "escape" });
+    if (event.target === askInput) return; // (typing an answer)
     const key = keyNames[event.key];
     if (!key) return;
     event.preventDefault();
@@ -551,7 +710,7 @@
       if (!live(t)) continue;
       const b = box(t);
       if (x >= b.l && x <= b.r && y >= b.t && y <= b.b) {
-        fire(t, (h) => h.type === "tapped");
+        fire(t, (h) => h.type === "tapped", true);
         return;
       }
     }
@@ -609,6 +768,12 @@
     laser: [["sawtooth", 1400, 200, 0.2]],
     door: [["square", 140, 90, 0.3]],
     step: [["triangle", 120, 90, 0.06]],
+    meow: [["sawtooth", 700, 520, 0.18], ["sine", 520, 380, 0.22, 0.12]],
+    drum: [["sine", 160, 50, 0.22]],
+    bell: [["sine", 1320, 1310, 0.6], ["sine", 2640, 2630, 0.4]],
+    whoosh: [["triangle", 200, 1200, 0.3]],
+    magic: [["sine", 880, 880, 0.1], ["sine", 1175, 1175, 0.1, 0.08], ["sine", 1568, 1568, 0.1, 0.16], ["sine", 2093, 2093, 0.25, 0.24]],
+    splash: [["sawtooth", 900, 120, 0.35]],
   };
   function sound(name) {
     if (!audio || !tunes[name]) return;
@@ -633,10 +798,15 @@
   function snapshot() {
     return {
       ticks,
+      scene: game ? game.scenes[sceneAt].id : null, // (null: still loading)
+      bg: game ? game.scenes[sceneAt].bg : null,
+      asking: asking ? askWords.textContent : null,
+      answer,
       ended,
       paused,
       boxes: Object.assign({}, boxes),
-      things: things.map((t) => ({ id: t.id, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, shown: t.shown, gone: t.gone, size: t.size, angle: t.angle, say: t.say, onGround: t.onGround })),
+      copies: things.filter((t) => t.copyOf && !t.gone).length,
+      things: things.map((t) => ({ costume: t.costume, copyOf: t.copyOf, id: t.id, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, shown: t.shown, gone: t.gone, size: t.size, angle: t.angle, say: t.say, onGround: t.onGround })),
     };
   }
   tell({ t: "ready" });

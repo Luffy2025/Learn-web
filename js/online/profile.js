@@ -165,6 +165,7 @@ function showProfile() {
     mine ? "No best art yet: pick up to 3 of your drawings in Edit profile." : "",
     (piece) => openArtView(profileShowing ? profileShowing.art.findIndex((a) => a.slot === piece.slot) : -1), // (by its place: the list may have been loaded again)
   );
+  if (!hidden && typeof makerProfileGames === "function") makerProfileGames(p.id); // (games they've shared: js/maker/together.js)
 }
 // "Seen 5 minutes ago", "Seen yesterday", "Seen on 3 March"
 function seenWords(when) {

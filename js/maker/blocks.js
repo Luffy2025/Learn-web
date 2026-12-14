@@ -40,7 +40,7 @@ const makerKeys = [
   ["d", "D"],
   ["enter", "Enter"],
 ];
-const makerSounds = ["boing", "coin", "jump", "hit", "pop", "win", "lose", "laser", "door", "step"].map((s) => [s, s]);
+const makerSounds = ["boing", "coin", "jump", "hit", "pop", "win", "lose", "laser", "door", "step", "meow", "drum", "bell", "whoosh", "magic", "splash"].map((s) => [s, s]);
 const makerBoxes = [
   ["points", "points"],
   ["lives", "lives"],
@@ -55,25 +55,37 @@ const makerBlockList = [
   { type: "key", kind: "when", shape: "hat", words: "when the {key} key is {how}", f: { key: { choose: makerKeys, value: "space" }, how: { choose: [["pressed", "pressed"], ["up", "let go"]], value: "pressed" } } },
   { type: "touch", kind: "when", shape: "hat", words: "when this touches {what}", f: { what: { choose: "things", value: "anything" } } },
   { type: "timer", kind: "when", shape: "hat", words: "when {s} seconds have passed", f: { s: { number: [0, 600], value: 3 } } },
-  { type: "reach", kind: "when", shape: "hat", words: "when {box} reach {n}", f: { box: { choose: makerBoxes, value: "points" }, n: { number: [-9999, 9999], value: 10 } } },
+  { type: "scene", kind: "when", shape: "hat", words: "when this scene opens" },
+  { type: "receive", kind: "when", shape: "hat", words: "when I receive {msg}", f: { msg: { text: 20, value: "go" } } },
+  { type: "every", kind: "when", shape: "hat", words: "every {s} seconds", f: { s: { number: [0.1, 600], value: 1 } } },
+  { type: "copied", kind: "when", shape: "hat", words: "when I start as a copy" },
+  { type: "reach", kind: "when", shape: "hat", words: "when {box} reach {n}", f: { box: { choose: "boxes", value: "points" }, n: { number: [-9999, 9999], value: 10 } } },
 
   { type: "move", kind: "move", words: "move {dir} {n} steps", f: { dir: { choose: [["right", "right →"], ["left", "left ←"], ["up", "up ↑"], ["down", "down ↓"]], value: "right" }, n: { number: [-1000, 1000], value: 10 } } },
   { type: "jump", kind: "move", words: "jump {n} high", f: { n: { number: [0, 60], value: 12 } } },
   { type: "goto", kind: "move", words: "go to x {x} y {y}", f: { x: { number: [-2000, 2000], value: 0 }, y: { number: [-2000, 2000], value: 0 } } },
   { type: "glide", kind: "move", words: "glide to x {x} y {y} in {s} seconds", f: { x: { number: [-2000, 2000], value: 0 }, y: { number: [-2000, 2000], value: 0 }, s: { number: [0, 60], value: 1 } } },
   { type: "turn", kind: "move", words: "turn {n} degrees", f: { n: { number: [-360, 360], value: 15 } } },
+  { type: "towards", kind: "move", words: "move {n} steps towards {what}", f: { n: { number: [0, 100], value: 4 }, what: { choose: "thingsOnly", value: "" } } },
+  { type: "randomspot", kind: "move", words: "go to a random place" },
 
   { type: "show", kind: "looks", words: "show" },
   { type: "hide", kind: "looks", words: "hide" },
   { type: "say", kind: "looks", words: "say {text} for {s} seconds", f: { text: { text: 60, value: "Hello!" }, s: { number: [0, 60], value: 2 } } },
   { type: "grow", kind: "looks", words: "change size by {n} %", f: { n: { number: [-100, 500], value: 10 } } },
+  { type: "nextcostume", kind: "looks", words: "next costume" },
+  { type: "costume", kind: "looks", words: "switch to costume {n}", f: { n: { number: [1, 20], value: 1 } } },
+  { type: "ask", kind: "looks", words: "ask {text} and wait for the answer", f: { text: { text: 60, value: "What's your name?" } } },
 
   { type: "sound", kind: "sound", words: "play sound {name}", f: { name: { choose: makerSounds, value: "boing" } } },
 
-  { type: "add", kind: "points", words: "add {n} to {box}", f: { n: { number: [-9999, 9999], value: 1 }, box: { choose: makerBoxes, value: "points" } } },
-  { type: "set", kind: "points", words: "set {box} to {n}", f: { box: { choose: makerBoxes, value: "points" }, n: { number: [-9999, 9999], value: 0 } } },
+  { type: "add", kind: "points", words: "add {n} to {box}", f: { n: { number: [-9999, 9999], value: 1 }, box: { choose: "boxes", value: "points" } } },
+  { type: "set", kind: "points", words: "set {box} to {n}", f: { box: { choose: "boxes", value: "points" }, n: { number: [-9999, 9999], value: 0 } } },
+  { type: "random", kind: "points", words: "set {box} to a random number from {a} to {b}", f: { box: { choose: "boxes", value: "points" }, a: { number: [-9999, 9999], value: 1 }, b: { number: [-9999, 9999], value: 10 } } },
 
   { type: "wait", kind: "control", words: "wait {s} seconds", f: { s: { number: [0, 60], value: 1 } } },
+  { type: "send", kind: "control", words: "send message {msg}", f: { msg: { text: 20, value: "go" } } },
+  { type: "copy", kind: "control", words: "make a copy of this" },
   { type: "if", kind: "control", shape: "c", words: "if {cond}" },
   { type: "ifelse", kind: "control", shape: "c2", words: "if {cond}", words2: "else" },
   { type: "repeat", kind: "control", shape: "c", words: "repeat {n} times", f: { n: { number: [1, 1000], value: 10 } } },
@@ -82,10 +94,13 @@ const makerBlockList = [
   { type: "win", kind: "control", end: true, words: "show “You win!”" },
   { type: "lose", kind: "control", end: true, words: "show “Game over”" },
   { type: "restart", kind: "control", end: true, words: "restart the game" },
+  { type: "open", kind: "control", end: true, words: "open scene {scene}", f: { scene: { choose: "scenes", value: "next" } } },
 
   { type: "touching", kind: "checks", shape: "check", words: "touching {what}", f: { what: { choose: "things", value: "anything" } } },
+  { type: "ground", kind: "checks", shape: "check", words: "standing on something" },
+  { type: "answer", kind: "checks", shape: "check", words: "the answer is {text}", f: { text: { text: 60, value: "yes" } } },
   { type: "held", kind: "checks", shape: "check", words: "the {key} key is held down", f: { key: { choose: makerKeys, value: "space" } } },
-  { type: "compare", kind: "checks", shape: "check", words: "{box} {op} {n}", f: { box: { choose: makerBoxes, value: "points" }, op: { choose: [[">", "more than"], ["<", "less than"], ["=", "equal to"]], value: ">" }, n: { number: [-9999, 9999], value: 10 } } },
+  { type: "compare", kind: "checks", shape: "check", words: "{box} {op} {n}", f: { box: { choose: "boxes", value: "points" }, op: { choose: [[">", "more than"], ["<", "less than"], ["=", "equal to"]], value: ">" }, n: { number: [-9999, 9999], value: 10 } } },
 ];
 const makerBlockInfo = Object.fromEntries(makerBlockList.map((b) => [b.type, Object.assign({ shape: "step" }, b)]));
 const makerMostBlocks = 500; // (in one thing)
@@ -220,7 +235,12 @@ function makerBlocksEditor(holder, options) {
     let input;
     if (field.choose) {
       input = document.createElement("select");
-      const choices = field.choose === "things" ? [["anything", "anything"], ["edge", "the edge"]].concat(options.things()) : field.choose;
+      const choices =
+        field.choose === "things" ? [["anything", "anything"], ["edge", "the edge"]].concat(options.things())
+        : field.choose === "thingsOnly" ? [["", "(pick a thing)"]].concat(options.things())
+        : field.choose === "scenes" ? [["next", "the next scene"]].concat(options.scenes ? options.scenes() : [])
+        : field.choose === "boxes" ? (options.boxes ? options.boxes() : makerBoxes)
+        : field.choose;
       for (const [value, label] of choices) {
         const o = document.createElement("option");
         o.value = value;
@@ -333,6 +353,17 @@ function makerBlocksEditor(holder, options) {
       el.tabIndex = 0;
       el.setAttribute("role", "group");
       el.setAttribute("aria-label", info.words.replace(/{\w+}/g, "…"));
+      // After playing: how many times it happened (the "what went wrong" helper)
+      const ran = options.ran && options.ran();
+      if (ran) {
+        const n = ran[block.id] || 0;
+        const badge = document.createElement("span");
+        badge.className = "mkRanBadge" + (n ? "" : " never");
+        badge.textContent = info.shape === "check" ? (n ? "true ×" + n : "never true") : n ? "×" + n : "never";
+        badge.title = info.shape === "check" ? (n ? "It was true " + n + (n === 1 ? " time" : " times") : "It was never true") : n ? "It happened " + n + (n === 1 ? " time" : " times") : "It never happened";
+        el.classList.toggle("mkNever", !n);
+        el.firstChild.appendChild(badge);
+      }
     }
     return el;
   };
@@ -355,6 +386,22 @@ function makerBlocksEditor(holder, options) {
       kinds.appendChild(b);
     }
     shelf.textContent = "";
+    // (Points: your own boxes to keep numbers in, like "food" or "coins")
+    if (ed.kind === "points" && options.addBox) {
+      const make = document.createElement("button");
+      make.type = "button";
+      make.id = "mkMakeBox";
+      make.className = "mkMakeBox";
+      setIconLabel(make, "plus", "Make a box");
+      make.title = "A box keeps a number, like food or coins. Points and lives are boxes too.";
+      make.addEventListener("click", async function () {
+        if (await options.addBox()) {
+          showShelf();
+          ed.show();
+        }
+      });
+      shelf.appendChild(make);
+    }
     for (const info of makerBlockList.filter((b) => b.kind === ed.kind)) {
       const el = blockElement(makerNewBlock(info.type), false);
       el.classList.add("mkShelfBlock");

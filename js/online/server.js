@@ -371,6 +371,51 @@ const Server = {
   async addCreation(record) {
     answer(await this.client.from("drawings").insert(Object.assign({}, record, { kind: "maker" })));
   },
+  // ----- Sharing games with friends (update 28) -----
+  async shareGame(id, remix) {
+    answer(await this.client.rpc("share_game", { game: id, remix: Boolean(remix) }));
+  },
+  async unshareGame(id) {
+    answer(await this.client.rpc("unshare_game", { game: id }));
+  },
+  // Shared games you can play (yours too): [{ game, owner, title, thumbnail, allow_remix, hearts, my_heart, comments, played_at, … }]
+  async friendGames() {
+    return answer(await this.client.rpc("friend_games")) || [];
+  },
+  // One shared game, to play it
+  async sharedGame(id) {
+    const rows = answer(await this.client.from("maker_shared").select("*").eq("game", id));
+    return rows[0] || null;
+  },
+  async heartGame(id, on) {
+    if (on) answer(await this.client.from("maker_hearts").insert({ game: id }));
+    else answer(await this.client.from("maker_hearts").delete().eq("game", id).eq("user_id", currentUser.id));
+  },
+  async gameComments(id) {
+    return answer(await this.client.from("maker_comments").select("id, author, body, created_at").eq("game", id).order("created_at"));
+  },
+  async addGameComment(id, body) {
+    answer(await this.client.from("maker_comments").insert({ game: id, body }));
+  },
+  async deleteGameComment(commentId) {
+    answer(await this.client.from("maker_comments").delete().eq("id", commentId));
+  },
+  async playedGame(id) {
+    answer(await this.client.from("maker_plays").upsert({ user_id: currentUser.id, game: id, played_at: new Date().toISOString() }, { onConflict: "user_id,game" }));
+  },
+  // Save a game, but only if nobody else saved it since (since = its
+  // updated_at when you last had it). Gives back { ok, updated_at }:
+  // ok false = someone else changed it (or it's gone)
+  async saveGame(id, changes, since) {
+    let query = this.client.from("drawings").update(changes).eq("id", id);
+    if (since) query = query.eq("updated_at", since);
+    const rows = answer(await query.select("id, updated_at"));
+    return rows[0] ? { ok: true, updated_at: rows[0].updated_at } : { ok: false };
+  },
+  // Gives back the new game's id
+  async remixGame(id) {
+    return answer(await this.client.rpc("remix_game", { shared: id }));
+  },
   async getDrawing(id) {
     const rows = answer(
       await this.client.from("drawings").select("*").eq("id", id),
@@ -1297,8 +1342,9 @@ const Server = {
         handlers.people(people);
       })
       .subscribe(function (status) {
+        // (at: when they opened it, for Maker: the first one changes it, the others watch)
         if (status === "SUBSCRIBED")
-          channel.track({ id: me.id, name: me.displayName });
+          channel.track(Object.assign({ id: me.id, name: me.displayName }, me.at ? { at: me.at } : {}));
         handlers.status(status);
       });
     return {

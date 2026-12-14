@@ -42,6 +42,15 @@ Object.assign(Server, {
   async setFolder(drawingId, folder) { FB.folders = FB.folders || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); const mine = (FB.folders[me] = FB.folders[me] || {}); if (folder === null) delete mine[drawingId]; else mine[drawingId] = folder; },
   async getPalettes() { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); return JSON.parse(JSON.stringify(FB.palettes[me] || [])); },
   async savePalettes(list) { FB.palettes = FB.palettes || {}; const me = (typeof ME !== "undefined" && ME ? ME.id : FB.me && FB.me.id); FB.palettes[me] = JSON.parse(JSON.stringify(list)); },
+  async saveGame(id, changes, since) {
+    const d = FB.drawings[id];
+    if (!d || (since && d.updated_at !== since)) return { ok: false };
+    const before = d.updated_at;
+    await Server.saveDrawing(Object.assign({ id }, changes));
+    // (a new time each save, always later than the last)
+    FB.drawings[id].updated_at = new Date(Math.max(Date.now(), Date.parse(before || 0) + 1)).toISOString();
+    return { ok: true, updated_at: FB.drawings[id].updated_at };
+  },
   async listCreations() { return Object.values(FB.drawings).filter((d) => d.owner === FB.me.id && d.kind === "maker").map(({ id, owner, title, thumbnail, updated_at }) => ({ id, owner, title, thumbnail, updated_at })); },
   async addCreation(r) { if (Object.values(FB.drawings).filter((d) => d.owner === FB.me.id && d.kind === "maker").length >= 20) throw new Error("You can have up to 20 games. Delete one to make a new one."); return Server.saveDrawing(Object.assign({}, r, { kind: "maker" })); },
   async listDrawings() { return Object.values(FB.drawings).filter((d) => d.owner === FB.me.id && d.kind !== "maker").map(({ id, owner, title, thumbnail, updated_at, deleted_at }) => ({ id, owner, title, thumbnail, updated_at, deleted_at: deleted_at || null })); },

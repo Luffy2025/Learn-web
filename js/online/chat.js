@@ -1668,6 +1668,7 @@ const messageIcons = [
   [/^🎥 (?=(Video call|Missed video call)\b)/u, "video"],
   [/^🎨 (?=I started a drawing for us)/u, "palette"],
   [/^🎨 (?=.+ wants to draw ".+" with you)/u, "palette"],
+  [/^🧩 (?=.+ wants to build ".+" with you)/u, "gamepad-2"], // (a Maker game to build together)
   [/^🎮 (?=Come and play (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference))/u, "gamepad-2"],
   [/^🎮 (?=The (Draw & Guess|Pass the Picture|Stick Brawl|Draw Battle|Spot the Difference) game has ended)/u, "gamepad-2"],
   [/^📊 (?=Poll: )/u, "bar-chart-3"], // (a poll: chatextras.js)
@@ -1680,6 +1681,8 @@ function messageWithoutIcon(body) {
 }
 // (message: for a game invite's Join button, invites.js)
 function showMessageWords(el, body, message) {
+  // (a Maker game sent to the chat: a Play button, js/maker/share.js)
+  if (typeof makerShareWords === "string" && body.startsWith(makerShareWords)) return makerShareMessage(el, body, message);
   for (const [pattern, iconName] of messageIcons)
     if (pattern.test(body)) {
       el.classList.add("autoMessage");

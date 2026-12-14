@@ -317,8 +317,9 @@ html[data-theme="dark"] .makerTop {
 }
 .makerHandle {
   position: absolute;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
+  margin: 4px 0 0 4px; /* (just outside the corner, so small things still show) */
   border: 3px solid white;
   border-radius: 50%;
   background: var(--sr-coral);
@@ -1086,4 +1087,537 @@ html[data-theme="dark"] #makerApp .makerStageEmpty {
 }
 html[data-theme="dark"] #makerApp .makerThingPick {
   background-color: transparent;
+}
+
+/* ----- Ready-made, starting points, Learn to build (starters.js) ----- */
+.makerReadyMade {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  background: white;
+  color: var(--sr-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-theme="dark"] #makerApp .makerReadyMade {
+  background-color: var(--dark-raised);
+}
+.makerLessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.makerLessonCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-text);
+  text-align: left;
+}
+html[data-theme="dark"] .makerLessonCard {
+  background: var(--dark-panel);
+}
+.makerLessonNumber {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff922b, #7950f2);
+  color: white;
+  font-weight: 800;
+}
+.makerLessonCard.done .makerLessonNumber {
+  background: #2f9e44;
+}
+.makerLessonWords {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.makerLessonWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+/* A lesson's step, under the editor's top bar */
+.makerLesson {
+  flex: none;
+  margin: 6px 10px 0;
+  padding: 8px 12px;
+  border: 2px solid #b197fc;
+  border-radius: 14px;
+  background: #f3f0ff;
+  color: #2b2350;
+}
+html[data-theme="dark"] .makerLesson {
+  background: #241f3d;
+  color: var(--sr-text);
+}
+.makerLessonHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.makerLessonHead small {
+  color: #6741d9;
+  font-size: 13px;
+  font-weight: 700;
+}
+html[data-theme="dark"] .makerLessonHead small {
+  color: #b197fc;
+}
+.makerLessonClose {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+.makerLesson .makerLessonWords {
+  display: block;
+  margin: 2px 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.makerLesson .makerLessonWords .ic {
+  color: #2f9e44;
+  vertical-align: -3px;
+}
+.makerLessonWhy {
+  margin: 0 0 6px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.makerLessonButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.makerLessonButtons button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #b197fc;
+  border-radius: 999px;
+  background: white;
+  color: #5f3dc4;
+  font-weight: 700;
+}
+.makerLessonButtons button.ready {
+  border-color: #2f9e44;
+  background: #2f9e44;
+  color: white;
+}
+html[data-theme="dark"] #makerApp .makerLessonButtons button.ready {
+  background-color: #2f9e44;
+}
+
+/* ----- Scenes, tall games, words (step M3) ----- */
+/* A tall game (540 × 960): narrower, taller stage */
+.makerStage.tall {
+  aspect-ratio: 9 / 16;
+  width: min(100%, calc(44dvh * 9 / 16));
+}
+@media (min-width: 1024px) {
+  .makerStage.tall {
+    width: auto;
+  }
+}
+@media (max-height: 560px) and (max-width: 1023px) {
+  .makerStage.tall {
+    width: min(100%, calc(80dvh * 9 / 16));
+  }
+}
+.makerScenes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.makerScenes select {
+  max-width: 150px;
+}
+.makerSmallButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  background: white;
+  color: var(--sr-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+html[data-theme="dark"] #makerApp .makerSmallButton {
+  background-color: var(--dark-raised);
+}
+.makerScenes .dotsButton {
+  width: 40px;
+  height: 40px;
+}
+.makerWordsBox {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.makerShapes button.on {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+  color: var(--sr-deep);
+}
+.makerAddMore .makerShapes {
+  margin-bottom: 10px;
+}
+
+/* ----- Sharing (step M4: share.js) ----- */
+.makerShareButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 999px;
+  background: white;
+  color: var(--sr-deep);
+  font-weight: 700;
+}
+html[data-theme="dark"] #makerApp .makerShareButton {
+  background-color: var(--dark-raised);
+}
+/* Phones: just the icon (room for the name) */
+@media (max-width: 599px) {
+  .makerShareButton {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  .makerShareButton .ic {
+    font-size: 16px;
+  }
+}
+.makerCredit {
+  flex-basis: 100%;
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.makerShareStatus {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--sr-soft);
+  font-size: 14px;
+}
+.makerShareButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.makerShareStop {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #ffc9c9;
+  border-radius: 12px;
+  background: white;
+  color: #c92a2a;
+  font-weight: 700;
+}
+.makerSendList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.makerSendChat {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  text-align: left;
+  font-weight: 700;
+}
+html[data-theme="dark"] .makerSendChat,
+html[data-theme="dark"] .makerShareStop {
+  background: var(--dark-raised);
+}
+/* A game sent to a chat: Play */
+.makerChatPlay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: #2f9e44;
+  color: white;
+  font-weight: 700;
+}
+html[data-theme="dark"] .makerChatPlay {
+  background-color: #2f9e44;
+}
+/* Playing a friend's game: who made it, a heart, comments, ⋮ */
+.makerPlayExtras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.makerPlayExtras[hidden] {
+  display: none;
+}
+.makerPlayBy {
+  overflow: hidden;
+  max-width: 260px;
+  color: #c9c7de;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.makerHeart {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-weight: 700;
+}
+.makerHeart.on {
+  border-color: #ff8787;
+  color: #ff8787;
+}
+.makerHeart.on .ic {
+  fill: #ff8787;
+}
+html[data-theme="dark"] #makerApp .makerHeart {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.makerPlayExtras .dotsButton {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+html[data-theme="dark"] #makerApp .makerPlayExtras .dotsButton {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+/* Phones: a friend's game's extras on a second row (room for the name) */
+@media (max-width: 599px) {
+  .makerPlayTop {
+    flex-wrap: wrap;
+  }
+  .makerPlayExtras {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .makerPlayBy {
+    flex: 1;
+    max-width: none;
+  }
+}
+/* Comments */
+.makerComments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.makerComment {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+.makerComment > b {
+  grid-column: 2;
+  font-size: 14px;
+}
+.makerCommentWords {
+  grid-column: 2;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.makerCommentFace {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.makerCommentDelete {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--sr-muted);
+}
+.makerCommentForm {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.makerCommentForm textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.makerCommentForm button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* ----- Building together, what happened, profile games (step M6) ----- */
+.makerTogetherBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 10px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--sr-soft);
+  font-size: 14px;
+}
+.makerTogetherBar.watching {
+  background: #fff3bf;
+  color: #5c3c00;
+}
+html[data-theme="dark"] .makerTogetherBar.watching {
+  background: #3b3110;
+  color: #ffe066;
+}
+/* Watching someone else change it: look, pick, play; no changing */
+#makerApp.makerWatching .makerStage,
+#makerApp.makerWatching .makerAddThing,
+#makerApp.makerWatching .makerThingRow .dotsButton,
+#makerApp.makerWatching .makerProps,
+#makerApp.makerWatching .mkSide,
+#makerApp.makerWatching .mkSheet,
+#makerApp.makerWatching #makerSceneAdd,
+#makerApp.makerWatching #makerSceneMore,
+#makerApp.makerWatching #makerBg,
+#makerApp.makerWatching #makerUndoButton,
+#makerApp.makerWatching #makerRedoButton,
+#makerApp.makerWatching #makerShareButton,
+#makerApp.makerWatching #makerReadyMade {
+  pointer-events: none;
+  opacity: 0.55;
+}
+/* After playing: how many times each block happened */
+.makerTraceBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #e7f5ff;
+  color: #1c4f82;
+  font-size: 13px;
+}
+html[data-theme="dark"] .makerTraceBar {
+  background: #13283d;
+  color: #a5d8ff;
+}
+.makerTraceBar span {
+  flex: 1;
+}
+.makerTraceBar button {
+  min-height: 36px;
+  padding: 0 12px;
+}
+.mkRanBadge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1c4f82;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mkRanBadge.never {
+  color: #868e96;
+}
+.mkBlock.mkNever {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+/* Make a box (Points) */
+.mkMakeBox {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px dashed var(--mk-points);
+  border-radius: 10px;
+  background: white;
+  color: var(--mk-points);
+  font-weight: 700;
+}
+html[data-theme="dark"] #makerApp .mkMakeBox {
+  background-color: var(--dark-panel);
+}
+/* Games on a profile */
+.profileMakerList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.profileMakerGame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+}
+html[data-theme="dark"] .profileMakerGame {
+  background: var(--dark-raised);
+}
+.profileMakerGame small {
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
 }

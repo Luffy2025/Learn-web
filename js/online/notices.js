@@ -88,11 +88,11 @@ function buildNotices() {
     items.push({
       id: "share-" + invite.drawing_id,
       kind: "share",
-      icon: "palette",
+      icon: invite.kind === "maker" ? "gamepad-2" : "palette",
       from: invite.from_id,
       when: Date.parse(invite.sent_at) || Date.now(),
-      title: nameOf(invite.from_id, invite.from_name || "Someone") + ' wants to draw "' + invite.title + '" with you',
-      words: "Draw it together, live.",
+      title: nameOf(invite.from_id, invite.from_name || "Someone") + (invite.kind === "maker" ? " wants to build “" + invite.title + "” with you" : ' wants to draw "' + invite.title + '" with you'),
+      words: invite.kind === "maker" ? "Make a game together, taking turns." : "Draw it together, live.",
       actions: [
         ["check", "Accept", () => answerShareInvite(invite, true), true],
         ["x", "Decline", () => answerShareInvite(invite, false)],
@@ -366,6 +366,13 @@ async function answerShareInvite(invite, yes) {
   if (typeof refreshDrawingList === "function") refreshDrawingList();
   if (yes) {
     if (currentScreen === "editor") await saveNow();
+    // (a game to build together: Maker, js/maker)
+    if (invite.kind === "maker" && typeof openMakerGame === "function") {
+      if (currentScreen === "maker" && typeof closeMaker === "function") await closeMaker();
+      await openApp("games");
+      await openMakerGame(invite.drawing_id);
+      return;
+    }
     await openSavedDrawing(invite.drawing_id); // (screens.js)
   }
 }
@@ -393,9 +400,9 @@ function showShareToast(invite) {
   const words = document.createElement("div");
   words.className = "toastWords";
   const who = document.createElement("b");
-  who.textContent = nameOf(invite.from_id, invite.from_name || "Someone") + " shared a drawing";
+  who.textContent = nameOf(invite.from_id, invite.from_name || "Someone") + (invite.kind === "maker" ? " shared a game" : " shared a drawing");
   const what = document.createElement("span");
-  what.textContent = '"' + invite.title + '": draw it together?';
+  what.textContent = '"' + invite.title + (invite.kind === "maker" ? '": build it together?' : '": draw it together?');
   words.append(who, what);
   const buttons = document.createElement("div");
   buttons.className = "noticeActions";
@@ -426,10 +433,11 @@ function hideNoticeToast() {
 }
 
 // ----- In the chat: the share message gets Accept and Decline -----
-// ("🎨 Sam wants to draw "Bear" with you!": while it's waiting for your yes)
+// ("🎨 Sam wants to draw "Bear" with you!", or a game: "🧩 Sam wants to
+// build "Maze" with you!": while it's waiting for your yes)
 function shareInviteFor(message) {
   if (!message || message.sender === currentUser.id) return null;
-  const found = /^🎨 .+ wants to draw "(.+)" with you/u.exec(String(message.body || ""));
+  const found = /^(?:🎨 .+ wants to draw|🧩 .+ wants to build) "(.+)" with you/u.exec(String(message.body || ""));
   if (!found) return null;
   return shareInvites.find((i) => i.from_id === message.sender && i.title === found[1]) || null;
 }
@@ -459,7 +467,7 @@ function shareInviteButtons(message) {
 function refreshShareButtons() {
   for (const holder of document.querySelectorAll("#messageList [data-message-id]")) {
     const message = typeof shownMessageData !== "undefined" ? shownMessageData[holder.dataset.messageId] : null;
-    if (!message || !/^🎨 .+ wants to draw/u.test(message.body || "")) continue;
+    if (!message || !/^(?:🎨 .+ wants to draw|🧩 .+ wants to build)/u.test(message.body || "")) continue;
     const words = holder.querySelector(".words");
     if (words) showMessageWords(words, message.body, message);
   }
