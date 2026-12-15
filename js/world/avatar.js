@@ -29,18 +29,57 @@ export const capeColours = [
   { name: "Pink", hex: "#f783ac" },
 ];
 
+// From the shop (phase 4: update 31 sells them; you wear one once it's yours)
+export const shopCapes = {
+  "cape.gold": "#f2b705",
+  "cape.red": "#e03131",
+  "cape.mint": "#63e6be",
+  "cape.navy": "#1c3d7a",
+  "cape.white": "#f8f9fa",
+  "cape.rainbow": "rainbow",
+};
+export const shopHats = {
+  "hat.gold": "#f2b705",
+  "hat.pink": "#f783ac",
+  "hat.sky": "#4dabf7",
+  "hat.green": "#51cf66",
+};
+
 // A look from anywhere (saved settings, a friend's island later): always a good one
+// colour: a free colour (its number) or a shop cape ("cape.gold"); hatColour: null or a shop hat
 export function cleanLook(look) {
   const l = look && typeof look === "object" ? look : {};
   const kind = looks.find((k) => k.id === l.c) || looks[0];
-  const colour = Number(l.colour);
+  const colour = typeof l.colour === "string" ? l.colour : Number(l.colour);
   return {
     c: kind.id,
     hat: l.hat !== false,
     cape: l.cape !== false,
-    colour: Number.isInteger(colour) && colour >= 0 && colour < capeColours.length ? colour : 0,
+    colour: shopCapes[colour] || (Number.isInteger(colour) && colour >= 0 && colour < capeColours.length) ? colour : 0,
+    hatColour: shopHats[l.hatColour] ? l.hatColour : null,
   };
 }
+// The shop things a look uses (to check they're yours)
+export const shopIdsIn = (look) => [look && look.colour, look && look.hatColour].filter((v) => typeof v === "string");
+
+// (the rainbow cape's stripes, drawn once)
+let rainbow = null;
+function rainbowTexture() {
+  if (rainbow) return rainbow;
+  const c = document.createElement("canvas");
+  c.width = 8;
+  c.height = 64;
+  const p = c.getContext("2d");
+  ["#ff6b6b", "#ff922b", "#ffd43b", "#51cf66", "#4dabf7", "#845ef7"].forEach((hex, n) => {
+    p.fillStyle = hex;
+    p.fillRect(0, (n * 64) / 6, 8, 64 / 6 + 1);
+  });
+  rainbow = new THREE.CanvasTexture(c);
+  rainbow.colorSpace = THREE.SRGBColorSpace;
+  return rainbow;
+}
+const paint = (hex) =>
+  hex === "rainbow" ? new THREE.MeshStandardMaterial({ map: rainbowTexture(), roughness: 0.85, metalness: 0 }) : new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0 });
 
 const HEIGHT = 1.25; // (tiles: a little taller than a chair)
 const loader = new GLTFLoader();
@@ -108,21 +147,26 @@ export async function makeAvatar(base, look) {
   const seatGap = hipsIn("Sit_Chair_Idle") - HEIGHT * 0.07;
   play("Idle", { fade: 0 });
 
-  // Hat, cape, the cape's colour
+  // Hat (and its colour), cape, the cape's colour
   const plain = new Map();
+  const colourIn = function (part, hex) {
+    part.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (!plain.has(o)) plain.set(o, o.material);
+      o.material = hex ? paint(hex) : plain.get(o);
+    });
+  };
   function dress(l) {
     look = cleanLook(Object.assign({}, look, l, { c: kind.id }));
     const hat = kind.hat && body.getObjectByName(kind.hat);
-    if (hat) hat.visible = look.hat;
+    if (hat) {
+      hat.visible = look.hat;
+      colourIn(hat, shopHats[look.hatColour] || null);
+    }
     const cape = body.getObjectByName(kind.cape);
     if (!cape) return;
     cape.visible = look.cape;
-    const hex = capeColours[look.colour].hex;
-    cape.traverse(function (o) {
-      if (!o.isMesh) return;
-      if (!plain.has(o)) plain.set(o, o.material);
-      o.material = hex ? new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0 }) : plain.get(o);
-    });
+    colourIn(cape, typeof look.colour === "string" ? shopCapes[look.colour] : capeColours[look.colour].hex);
   }
   dress(look);
 

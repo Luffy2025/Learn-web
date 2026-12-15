@@ -269,7 +269,7 @@ The questions as they were asked:
 - [x] Phase 1 (December 2026): worlds + chunks tables (update 30) · World screen (Dashboard → My World) · starter island with a cottage made in code · camera · saving · quality levels · tests (see section 18)
 - [x] Phase 2 (December 2026): avatar · walking · collisions · joystick · sitting · free outfits (see section 19)
 - [x] Phase 3 (December 2026): Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map (see section 20)
-- [ ] Phase 4: coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits
+- [x] Phase 4 (January 2027): coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits (see section 21)
 - [ ] Phase 5: paintings · signs · trophies · arcade (Maker) · TVs · photo frames
 - [ ] Phase 6: Model Maker · templates · materials · drawing textures · extrude
 - [ ] Phase 7: behaviours (Maker blocks) · characters · dialogue · own adventures
@@ -348,3 +348,18 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - **Fixed on the way**: some tile sides were drawn facing inwards, so thin blue gaps showed along the path and steps (now both sides are drawn).
 - **Tests**: `steps61` (62 checks: everything above, walls stop you, the doorway doesn't, the step and the stairs, roofs, the map, coming back to it all, another device's change). It runs on Low quality (the test computer draws 3D without a graphics card). Note for tests: `fake.js` answers `askText` with the browser's `prompt()`, which waits forever in a headless browser, so a test must set `window.prompt` first.
 - **Later**: putting things on top of others (a lamp on a table), bigger islands (more chunks), sizes, colours.
+
+## 21. Phase 4: what was done (January 2027)
+
+- **Database: update 31** (`supabase/updates/update-31-coins.sql`):
+  - `coin_ledger`: every coin in (+, a quest) or out (−, buying). You can read only your own; **nobody can write it directly** (no insert, update or delete for anyone): only `claim_quest` and `buy_item` do. Your coins = the sum (`my_coins()`).
+  - `quests` (set in SQL: 15) and `quest_claims` (one row per quest per period: `ever`, a day, or a week, so a reward can't be had twice). `quest_board()` works out your progress **on the server**, from real data: your island (made, named, 50 things, changed today), drawings (saved with a picture: made, drawn today, 3 this week), Maker games (made, shared), friends, messages, friends' games played. `claim_quest()` checks it again and pays once. Days and weeks start at midnight in `quest_zone()` (Sydney).
+  - `shop_items` (set in SQL: 14 things for your island, 10 colours for your avatar; the app only shows the prices) and `inventory`. `buy_item()` reads the price, checks your coins (one purchase at a time per person) and writes the ledger and the inventory together. Buying a thing unlocks it: place as many as you like.
+  - **It has to be yours**: a trigger on `world_chunks` and `worlds` refuses saving a shop thing or shop colour you haven't bought (only new ones: things placed before the shop existed stay).
+  - Tests (PGlite): 33 more checks, including the plan's acceptance: claim twice → one reward; too few coins → refused by the server; nobody can write coins, prices, inventory or claims themselves.
+- **The app** (`js/world/world.js`): the **coin button** under the top bar (your coins, and a dot with how many quests are ready). It opens the coins window: **Quests** (Today, This week, Once; a progress bar each; Get 20 when it's done; Got 20 after), **Shop** (for your island, with pictures; for your avatar; Buy asks first; Yours), **History** (coins in and out). The app's number is only a copy: changing it changes nothing (the server says no, and the app shows the real number again).
+- **In Build**: shop things show a price and a lock until they're yours; tapping one opens the shop at it. Copy won't copy a shop thing that isn't yours (one placed before the shop existed). If the server ever refuses a save for that reason, World says so (Undo it, or buy it) instead of trying again and again.
+- **Your look** (the wardrobe): Hat colour (new) and more cape colours, including a rainbow cape, from the shop (locked with a price; tap to buy). **Saved outfits**: save your look with a name (up to 10), wear it again with one tap (`worlds.settings.outfits`; checked by the same trigger).
+- **Without update 31**: no coin button, and everything is free (World works as in phase 3).
+- **Tests**: `steps62` (37 checks).
+- **Later**: more quests and things (they're rows in SQL), a coin sound and a little celebration, quests about visiting friends (phase 8).

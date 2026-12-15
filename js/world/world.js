@@ -44,7 +44,7 @@ function worldCard() {
   const title = document.createElement("b");
   title.textContent = "My World";
   const about = document.createElement("small");
-  about.textContent = "Your own island in 3D. Walk around it as your avatar; building and more are on the way.";
+  about.textContent = "Your own island in 3D: walk around it as your avatar, build on it, and do quests for coins to spend in the shop.";
   words.append(title, about);
   const go = document.createElement("span");
   go.className = "gamePlay";
@@ -228,6 +228,7 @@ async function worldShow() {
       return;
     }
     worldShown = shown;
+    worldLoadCoins();
     worldSays("Getting your avatar ready…", true);
     let me;
     try {
@@ -299,6 +300,7 @@ function worldBuild() {
     '<button type="button" id="worldLook" class="worldRound" title="Your look" aria-label="Your look"></button>' +
     '<button type="button" id="worldMore" class="worldRound" title="More" aria-label="More"></button>' +
     "</div>" +
+    '<button type="button" id="worldCoins" class="worldCoins" title="Coins: quests and the shop" hidden><span class="worldCoinsNumber">0</span><span class="worldCoinsDot" hidden></span></button>' +
     '<div id="worldView" class="worldView"></div>' +
     '<div id="worldPlay" class="worldPlay" hidden>' +
     '<div id="worldStick" class="worldStick" aria-hidden="true"><span class="worldKnob"></span></div>' +
@@ -347,6 +349,8 @@ function worldBuild() {
   setIconLabel(document.getElementById("worldMap"), "map");
   document.getElementById("worldBuildButton").prepend(iconElement("hammer"));
   document.getElementById("worldMap").addEventListener("click", worldOpenMap);
+  document.getElementById("worldCoins").prepend(iconElement("coins"));
+  document.getElementById("worldCoins").addEventListener("click", () => worldOpenCoins("quests"));
   document.getElementById("worldBuildButton").addEventListener("click", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()));
   worldBuildPanelSetUp();
   const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -409,14 +413,27 @@ function worldPickLook() {
   dialog.append(h, p);
   const who = section("Who");
   const hat = section("Hat");
+  const hatColour = section("Hat colour");
   const cape = section("Cape");
   const colour = section("Cape colour");
+  const outfits = section("Saved outfits");
+  let outfitsChanged = false;
+  const showParts = function () {
+    const kind = parts.looks.find((k) => k.id === look.c);
+    hat.box.hidden = !kind.hat;
+    hatColour.box.hidden = !kind.hat || !look.hat;
+    colour.box.hidden = !look.cape;
+    // (what's picked, after wearing a saved outfit)
+    dialog.querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.look === look.c)));
+    dialog.querySelectorAll("[data-hat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hat === String(look.hat))));
+    dialog.querySelectorAll("[data-cape]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cape === String(look.cape))));
+    dialog.querySelectorAll("[data-colour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colour === String(look.colour))));
+    dialog.querySelectorAll("[data-hatcolour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hatcolour === String(look.hatColour || ""))));
+  };
   let changing = 0;
   async function change(to) {
     look = parts.cleanLook(Object.assign({}, look, to));
-    const kind = parts.looks.find((k) => k.id === look.c);
-    hat.box.hidden = !kind.hat;
-    colour.box.hidden = !look.cape;
+    showParts();
     const me = worldWalk.avatar();
     if (me.look().c === look.c) return me.dress(look);
     // (someone else: their file is loaded, then swapped in where you stand)
@@ -449,25 +466,89 @@ function worldPickLook() {
       b.addEventListener("click", () => (pick(list, b), change({ [key]: value })));
       list.appendChild(b);
     }
-  colour.list.classList.add("worldSwatches");
-  parts.capeColours.forEach(function (c, i) {
+  // A colour to pick: free, or from the shop (locked until it's yours: tap to buy it)
+  const swatch = function (list, key, value, hex, name) {
     const b = document.createElement("button");
     b.type = "button";
-    b.dataset.colour = String(i);
+    b.dataset[key] = String(value);
     b.className = "worldSwatch";
     const dot = document.createElement("span");
-    dot.className = "worldSwatchDot" + (c.hex ? "" : " plain");
-    if (c.hex) dot.style.setProperty("--swatch", c.hex);
+    dot.className = "worldSwatchDot" + (hex === "rainbow" ? " rainbow" : hex ? "" : " plain");
+    if (hex && hex !== "rainbow") dot.style.setProperty("--swatch", hex);
     b.appendChild(dot);
-    b.title = c.name;
-    b.setAttribute("aria-label", c.name);
-    b.setAttribute("aria-pressed", String(look.colour === i));
-    b.addEventListener("click", () => (pick(colour.list, b), change({ colour: i })));
-    colour.list.appendChild(b);
-  });
-  const kind = parts.looks.find((k) => k.id === look.c);
-  hat.box.hidden = !kind.hat;
-  colour.box.hidden = !look.cape;
+    const sale = typeof value === "string" && value ? worldShopItem(value) : null;
+    const lock = function () {
+      const locked = Boolean(sale) && !worldOwns(value);
+      b.classList.toggle("locked", locked);
+      b.title = name + (locked ? ": " + sale.price + " coins in the shop" : "");
+      b.setAttribute("aria-label", b.title);
+      if (locked && !b.querySelector(".worldLock")) {
+        const ic = iconElement("lock");
+        ic.classList.add("worldLock");
+        b.appendChild(ic);
+      }
+      if (!locked && b.querySelector(".worldLock")) b.querySelector(".worldLock").remove();
+    };
+    lock();
+    b.addEventListener("click", async function () {
+      if (sale && !worldOwns(value) && !(await worldBuy(value))) return;
+      lock();
+      pick(list, b);
+      change({ [key === "hatcolour" ? "hatColour" : "colour"]: value || null });
+    });
+    list.appendChild(b);
+  };
+  colour.list.classList.add("worldSwatches");
+  parts.capeColours.forEach((c, i) => swatch(colour.list, "colour", i, c.hex, c.name));
+  for (const [id, hex] of Object.entries(parts.shopCapes)) swatch(colour.list, "colour", id, hex, (worldShopItem(id) || { name: id }).name);
+  hatColour.list.classList.add("worldSwatches");
+  swatch(hatColour.list, "hatcolour", "", null, "As it comes");
+  for (const [id, hex] of Object.entries(parts.shopHats)) swatch(hatColour.list, "hatcolour", id, hex, (worldShopItem(id) || { name: id }).name);
+  // Saved outfits: your looks, to put on again with one tap (up to 10)
+  outfits.list.classList.add("worldOutfits");
+  const showOutfits = function () {
+    outfits.list.textContent = "";
+    const saved = Array.isArray(worldNow.settings.outfits) ? worldNow.settings.outfits : [];
+    saved.forEach(function (o, n) {
+      const row = document.createElement("span");
+      row.className = "worldOutfit";
+      const wear = document.createElement("button");
+      wear.type = "button";
+      wear.className = "worldOutfitWear";
+      wear.textContent = o.n;
+      wear.title = "Wear " + o.n;
+      wear.addEventListener("click", () => change(Object.assign({}, o.look)));
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "worldOutfitRemove";
+      x.title = "Forget " + o.n;
+      x.setAttribute("aria-label", x.title);
+      x.append(iconElement("x"));
+      x.addEventListener("click", function () {
+        worldNow.settings = Object.assign({}, worldNow.settings, { outfits: saved.filter((_, k) => k !== n) });
+        outfitsChanged = true;
+        showOutfits();
+      });
+      row.append(wear, x);
+      outfits.list.appendChild(row);
+    });
+    if (saved.length < 10) {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.id = "worldOutfitSave";
+      add.append(iconElement("plus"), document.createTextNode(" Save this outfit"));
+      add.addEventListener("click", async function () {
+        const name = await askText("Name this outfit", { placeholder: "My party look", most: 20, yes: "Save it" });
+        if (!name) return;
+        worldNow.settings = Object.assign({}, worldNow.settings, { outfits: saved.concat([{ n: name.slice(0, 20), look: Object.assign({}, look) }]) });
+        outfitsChanged = true;
+        showOutfits();
+      });
+      outfits.list.appendChild(add);
+    }
+  };
+  showOutfits();
+  showParts();
   const close = document.createElement("div");
   close.className = "askButtons";
   const done = document.createElement("button");
@@ -479,7 +560,7 @@ function worldPickLook() {
   dialog.append(close);
   dialog.addEventListener("close", async function () {
     dialog.remove();
-    if (JSON.stringify(look) === JSON.stringify(before) || !worldNow) return;
+    if ((JSON.stringify(look) === JSON.stringify(before) && !outfitsChanged) || !worldNow) return;
     worldNow.settings = Object.assign({}, worldNow.settings, { avatar: look });
     try {
       await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
@@ -579,7 +660,7 @@ async function worldEnterBuild() {
   if (!worldShown || worldMode === "build") return;
   if (worldWalk) worldWalk.pause(true);
   worldModeShown("build");
-  worldBuilder = build.startBuilding(worldShown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon });
+  worldBuilder = build.startBuilding(worldShown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon, canUse: (id) => worldOwns(id) });
   worldShowTray(worldShowTray.now || "nature");
   worldBuildChanged(worldBuilder.state());
 }
@@ -651,7 +732,21 @@ async function worldShowTray(cat) {
     const name = document.createElement("span");
     name.textContent = item.name;
     b.append(img, name);
-    b.addEventListener("click", () => worldBuilder && worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name }));
+    const sale = worldShopItem(item.id);
+    if (sale && !worldOwns(item.id)) {
+      // (from the shop: tap to see it there)
+      b.classList.add("locked");
+      b.title = item.name + ": " + sale.price + " coins in the shop";
+      const price = document.createElement("em");
+      price.className = "worldPrice";
+      price.append(iconElement("coins"), document.createTextNode(" " + sale.price));
+      b.append(price);
+    }
+    b.addEventListener("click", function () {
+      if (!worldBuilder) return;
+      if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
+      worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name });
+    });
     tray.appendChild(b);
     // (the little pictures: one after another, so the screen stays smooth)
     pictures = pictures.then(async function () {
@@ -800,12 +895,20 @@ async function worldSaveNow() {
     worldSavedSays("Saving…");
     let clash = false;
     let failed = false;
+    let refused = false;
     for (const c of shown.takeChanges()) {
       try {
         const done = await Server.saveChunk(id, c.cx, c.cz, c.data, c.since);
         if (done && done.ok) shown.saved(c.cx, c.cz, done.updated_at);
         else clash = true;
       } catch (problem) {
+        if (/buy it first/.test(String(problem && problem.message))) {
+          // (a shop thing that isn't yours: trying again won't help)
+          worldSays(friendlyError(problem) + " Undo it, or buy it (the coin button).", false, true);
+          shown.unsaved(c.cx, c.cz);
+          refused = true;
+          continue;
+        }
         failed = true;
         shown.unsaved(c.cx, c.cz);
       }
@@ -814,7 +917,11 @@ async function worldSaveNow() {
       worldSavedSays("Not saved: trying again soon");
       clearTimeout(worldSaveTimer);
       worldSaveTimer = setTimeout(worldSaveNow, 5000);
-    } else worldSavedSays("Saved");
+    } else if (refused) worldSavedSays("Not saved");
+    else {
+      worldSavedSays("Saved");
+      worldRefreshQuests(); // (building can finish a quest)
+    }
     return clash;
   })();
   const clash = await worldSaving;
@@ -1015,4 +1122,293 @@ function worldDrawMap(canvas, shown, places, spot) {
     pin(x, z, "#ff7e5f", "You");
   }
   if (spot) pin(spot.x, spot.z, "#3b2a26", "");
+}
+
+// ----- Coins: quests and the shop (update 31) -----
+// The server counts and pays: the app only shows. (If update 31 isn't on
+// the server yet, there are no coins, and everything is free, as before.)
+let worldCoins = null; // { coins, owned: Set, shop: [{ id, kind, name, price }], board: [quests] }
+async function worldLoadCoins() {
+  try {
+    const [coins, owned, shop, board] = await Promise.all([Server.myCoins(), Server.myInventory(), Server.shopItems(), Server.questBoard()]);
+    worldCoins = { coins, owned: new Set(owned), shop, board };
+  } catch (problem) {
+    worldCoins = null;
+  }
+  worldShowCoins();
+  if (worldBuilder && worldShowTray.now) worldShowTray(worldShowTray.now); // (the tray's locks)
+}
+async function worldRefreshQuests() {
+  if (!worldCoins) return;
+  try {
+    worldCoins.board = await Server.questBoard();
+    worldShowCoins();
+  } catch (problem) {
+    // (next time)
+  }
+}
+const worldShopItem = (id) => (worldCoins && worldCoins.shop.find((s) => s.id === id)) || null;
+const worldOwns = (id) => !worldShopItem(id) || worldCoins.owned.has(id);
+const worldQuestsReady = () => (worldCoins ? worldCoins.board.filter((q) => q.progress >= q.goal && !q.claimed).length : 0);
+function worldShowCoins() {
+  const pill = document.getElementById("worldCoins");
+  if (!pill) return;
+  pill.hidden = !worldCoins;
+  if (!worldCoins) return;
+  pill.querySelector(".worldCoinsNumber").textContent = String(worldCoins.coins);
+  const ready = worldQuestsReady();
+  const dot = pill.querySelector(".worldCoinsDot");
+  dot.hidden = !ready;
+  dot.textContent = String(ready);
+  pill.setAttribute("aria-label", worldCoins.coins + " coins" + (ready ? ", " + ready + " quest" + (ready > 1 ? "s" : "") + " ready to collect" : "") + ". Quests and the shop");
+  const open = document.getElementById("worldCoinsDialog");
+  if (open && open.open) open.querySelector(".worldCoinsTitle").textContent = worldCoins.coins + " coins";
+}
+// Buy something (asks first). The server checks the price and your coins.
+async function worldBuy(id) {
+  const item = worldShopItem(id);
+  if (!item || !worldCoins) return false;
+  if (worldCoins.coins < item.price) {
+    await tellUser("Not enough coins yet", { words: item.name + " costs " + item.price + " coins, and you have " + worldCoins.coins + ". Do quests to get more (the coin button)." });
+    return false;
+  }
+  if (!(await askYesNo("Buy " + item.name + "?", { words: "It costs " + item.price + " coins (you have " + worldCoins.coins + ").", yes: "Buy it" }))) return false;
+  try {
+    worldCoins.coins = await Server.buyItem(id);
+    worldCoins.owned.add(id);
+    worldShowCoins();
+    if (worldBuilder && worldShowTray.now) worldShowTray(worldShowTray.now);
+    return true;
+  } catch (problem) {
+    await tellUser("Couldn't buy it", { words: friendlyError(problem) });
+    // (the server knows best: ask it again)
+    worldLoadCoins();
+    return false;
+  }
+}
+async function worldClaim(id) {
+  try {
+    worldCoins.coins = await Server.claimQuest(id);
+  } catch (problem) {
+    worldSays(friendlyError(problem), false, true);
+    setTimeout(() => worldSays(""), 4000);
+  }
+  await worldRefreshQuests();
+}
+
+// The coins window: Quests, Shop, History
+function worldOpenCoins(tab, focusId) {
+  if (!worldCoins) return;
+  let dialog = document.getElementById("worldCoinsDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldCoinsDialog";
+  const h = document.createElement("h3");
+  h.className = "worldCoinsHead";
+  const title = document.createElement("span");
+  title.className = "worldCoinsTitle";
+  title.textContent = worldCoins.coins + " coins";
+  h.append(iconElement("coins"), title);
+  const about = document.createElement("p");
+  about.className = "makerAddAbout";
+  about.textContent = "Coins are just for fun: do quests to get them, spend them in the shop. (Never real money.)";
+  const tabs = document.createElement("div");
+  tabs.className = "worldCoinsTabs";
+  tabs.setAttribute("role", "group");
+  const body = document.createElement("div");
+  body.className = "worldCoinsBody";
+  const show = function (name) {
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === name)));
+    body.textContent = "";
+    if (name === "quests") worldCoinsQuests(body);
+    if (name === "shop") worldCoinsShop(body, focusId);
+    if (name === "history") worldCoinsHistory(body);
+  };
+  for (const [name, words, icon] of [["quests", "Quests", "target"], ["shop", "Shop", "package"], ["history", "History", "history"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.tab = name;
+    b.append(iconElement(icon), document.createTextNode(" " + words));
+    b.addEventListener("click", () => show(name));
+    tabs.appendChild(b);
+  }
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "primary";
+  done.textContent = "Close";
+  done.addEventListener("click", () => dialog.close());
+  close.appendChild(done);
+  dialog.append(h, about, tabs, body, close);
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  dialog.worldShow = show;
+  show(tab || "quests");
+  // (the newest from the server: a quest you've just finished)
+  Promise.all([Server.myCoins(), Server.questBoard()])
+    .then(function ([coins, board]) {
+      if (!worldCoins || !dialog.isConnected) return;
+      worldCoins.coins = coins;
+      worldCoins.board = board;
+      worldShowCoins();
+      const now = tabs.querySelector('[aria-pressed="true"]');
+      if (now && now.dataset.tab === "quests") show("quests");
+    })
+    .catch(() => {});
+}
+function worldCoinsQuests(body) {
+  const again = () => body.isConnected && worldCoinsQuests(body);
+  body.textContent = "";
+  for (const [period, heading] of [["day", "Today"], ["week", "This week"], ["once", "Once"]]) {
+    const list = worldCoins.board.filter((q) => q.period === period);
+    if (!list.length) continue;
+    const h = document.createElement("h4");
+    h.textContent = heading;
+    const ul = document.createElement("ul");
+    ul.className = "worldQuests";
+    for (const q of list) {
+      const li = document.createElement("li");
+      li.dataset.quest = q.id;
+      li.className = q.claimed ? "got" : q.progress >= q.goal ? "ready" : "";
+      const words = document.createElement("span");
+      words.className = "worldQuestWords";
+      const name = document.createElement("b");
+      name.textContent = q.name;
+      const small = document.createElement("small");
+      small.textContent = q.about;
+      const bar = document.createElement("span");
+      bar.className = "worldQuestBar";
+      bar.setAttribute("aria-label", q.progress + " of " + q.goal);
+      const fill = document.createElement("span");
+      fill.style.setProperty("--done", Math.round((100 * q.progress) / q.goal) + "%");
+      bar.appendChild(fill);
+      const count = document.createElement("small");
+      count.className = "worldQuestCount";
+      count.textContent = q.progress + " / " + q.goal;
+      words.append(name, small, bar, count);
+      let end;
+      if (q.claimed) {
+        end = document.createElement("span");
+        end.className = "worldQuestGot";
+        end.append(iconElement("check"), document.createTextNode(" Got " + q.reward));
+      } else if (q.progress >= q.goal) {
+        end = document.createElement("button");
+        end.type = "button";
+        end.className = "worldClaim";
+        end.append(iconElement("coins"), document.createTextNode(" Get " + q.reward));
+        end.addEventListener("click", async function () {
+          end.disabled = true;
+          await worldClaim(q.id);
+          again();
+        });
+      } else {
+        end = document.createElement("span");
+        end.className = "worldQuestReward";
+        end.append(iconElement("coins"), document.createTextNode(" " + q.reward));
+      }
+      li.append(words, end);
+      ul.appendChild(li);
+    }
+    body.append(h, ul);
+  }
+}
+async function worldCoinsShop(body, focusId) {
+  const again = () => body.isConnected && worldCoinsShop(body);
+  body.textContent = "";
+  const things = worldCoins.shop.filter((s) => s.kind === "thing");
+  const outfits = worldCoins.shop.filter((s) => s.kind === "outfit");
+  const section = function (heading, items, picture) {
+    const h = document.createElement("h4");
+    h.textContent = heading;
+    const grid = document.createElement("div");
+    grid.className = "worldShop";
+    for (const item of items) {
+      const card = document.createElement("div");
+      card.className = "worldShopItem" + (worldOwns(item.id) ? " owned" : "") + (item.id === focusId ? " focus" : "");
+      card.dataset.shop = item.id;
+      const pic = picture(item);
+      const name = document.createElement("b");
+      name.textContent = item.name;
+      const buy = document.createElement("button");
+      buy.type = "button";
+      if (worldOwns(item.id)) {
+        buy.disabled = true;
+        buy.append(iconElement("check"), document.createTextNode(" Yours"));
+      } else {
+        buy.append(iconElement("coins"), document.createTextNode(" " + item.price));
+        buy.setAttribute("aria-label", "Buy " + item.name + " for " + item.price + " coins");
+        buy.addEventListener("click", async function () {
+          if (await worldBuy(item.id)) {
+            worldSays(item.kind === "thing" ? item.name + " is yours! Find it in Build (the hammer)." : item.name + " is yours! Wear it in Your look (the person button).");
+            setTimeout(() => worldSays(""), 5000);
+          }
+          again();
+        });
+      }
+      card.append(pic, name, buy);
+      grid.appendChild(card);
+    }
+    body.append(h, grid);
+  };
+  let build = null;
+  try {
+    build = await worldModule("build.js");
+  } catch (problem) {
+    // (no pictures: names still)
+  }
+  if (!body.isConnected) return;
+  section("For your island", things, function (item) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = 64;
+    img.height = 64;
+    if (build && worldShown) worldModule("assets.js").then((a) => a.loadRegistry(worldParts.assetsBase)).then((r) => build.pictureOf(worldShown, item.id, (r.byId[item.id] || {}).w)).then((url) => url && (img.src = url)).catch(() => {});
+    return img;
+  });
+  section("For your avatar", outfits, function (item) {
+    const dot = document.createElement("span");
+    const hex = (worldParts && (worldParts.avatar.shopCapes[item.id] || worldParts.avatar.shopHats[item.id])) || "#ccc";
+    dot.className = "worldShopDot" + (hex === "rainbow" ? " rainbow" : "");
+    if (hex !== "rainbow") dot.style.setProperty("--swatch", hex);
+    return dot;
+  });
+  const focus = focusId && body.querySelector('[data-shop="' + focusId + '"]');
+  if (focus) focus.scrollIntoView({ block: "center" });
+}
+async function worldCoinsHistory(body) {
+  body.textContent = "";
+  let rows = [];
+  try {
+    rows = await Server.coinHistory();
+  } catch (problem) {
+    body.textContent = friendlyError(problem);
+    return;
+  }
+  if (!body.isConnected) return;
+  if (!rows.length) {
+    const p = document.createElement("p");
+    p.className = "makerAddAbout";
+    p.textContent = "Nothing yet: your coins in and out will show here.";
+    body.appendChild(p);
+    return;
+  }
+  const ul = document.createElement("ul");
+  ul.className = "worldHistory";
+  for (const r of rows) {
+    const li = document.createElement("li");
+    const amount = document.createElement("b");
+    amount.className = r.amount > 0 ? "in" : "out";
+    amount.textContent = (r.amount > 0 ? "+" : "−") + Math.abs(r.amount);
+    const what = document.createElement("span");
+    const quest = worldCoins.board.find((q) => q.id === r.ref);
+    const item = worldShopItem(r.ref);
+    what.textContent = r.reason + (quest ? ": " + quest.name : item ? ": " + item.name : "");
+    const when = document.createElement("small");
+    when.textContent = new Date(r.at).toLocaleDateString();
+    li.append(amount, what, when);
+    ul.appendChild(li);
+  }
+  body.appendChild(ul);
 }

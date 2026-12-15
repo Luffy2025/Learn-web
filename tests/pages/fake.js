@@ -4,6 +4,73 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
 const uid = () => "00000000-0000-4000-8000-" + String(++n).padStart(12, "0");
 const FB = { users: [], me: null, drawings: {}, friendships: [], chats: [], members: [], messages: [], handlers: null, saves: [] };
+// Coins, quests and the shop, like supabase/updates/update-31-coins.sql
+// (prices and quests copied from there; the counting from FB's own data)
+const FAKE_COINS = {
+  shop: [["furniture.couch", "thing", "Sofa", 60], ["furniture.couch_pillows", "thing", "Sofa with cushions", 75], ["furniture.armchair", "thing", "Armchair", 40], ["furniture.armchair_pillows", "thing", "Armchair with cushions", 50], ["furniture.bed_single_A", "thing", "Single bed", 50], ["furniture.bed_double_A", "thing", "Double bed", 80], ["furniture.lamp_standing", "thing", "Standing lamp", 30], ["furniture.rug_oval_A", "thing", "Round rug", 25], ["furniture.rug_rectangle_stripes_A", "thing", "Striped rug", 30], ["furniture.cabinet_medium_decorated", "thing", "Cabinet with things", 45], ["furniture.shelf_B_large_decorated", "thing", "Shelf with things", 45], ["city.car_taxi", "thing", "Taxi", 120], ["city.car_police", "thing", "Police car", 120], ["city.watertower", "thing", "Water tower", 150], ["cape.gold", "outfit", "Gold cape", 40], ["cape.red", "outfit", "Red cape", 30], ["cape.mint", "outfit", "Mint cape", 30], ["cape.navy", "outfit", "Navy cape", 30], ["cape.white", "outfit", "White cape", 30], ["cape.rainbow", "outfit", "Rainbow cape", 80], ["hat.gold", "outfit", "Gold hat", 40], ["hat.pink", "outfit", "Pink hat", 30], ["hat.sky", "outfit", "Sky blue hat", 30], ["hat.green", "outfit", "Green hat", 30]].map(([id, kind, name, price]) => ({ id, kind, name, price })),
+  quests: [["q.island", "Your own island", "Open My World: your island is made for you.", 25, "once", "worlds", 1], ["q.name_island", "Name your island", "Give it a name of your own (tap its name at the top).", 10, "once", "island_named", 1], ["q.build_island", "Build it up", "Have 50 things on your island (trees count!).", 30, "once", "island_things", 50], ["q.first_drawing", "Your first drawing", "Draw something and save it.", 20, "once", "drawings", 1], ["q.five_drawings", "Five drawings", "Have 5 drawings saved.", 50, "once", "drawings", 5], ["q.first_game", "Make a game", "Make a game of your own in Maker.", 30, "once", "games", 1], ["q.share_game", "Share a game", "Share one of your games with your friends.", 40, "once", "shared_games", 1], ["q.first_friend", "A friend", "Make a friend on Sunrise.", 20, "once", "friends", 1], ["q.three_friends", "Three friends", "Have 3 friends on Sunrise.", 40, "once", "friends", 3], ["q.day_drawing", "Draw today", "Draw something (or change a drawing) today.", 10, "day", "drawn", 1], ["q.day_message", "Say hi today", "Send a message today.", 5, "day", "messages", 1], ["q.day_build", "Build today", "Change something on your island today.", 10, "day", "island_changed", 1], ["q.day_play", "Play a friend's game", "Play one of your friends' games today.", 10, "day", "played_games", 1], ["q.week_drawings", "Three this week", "Make 3 new drawings this week.", 30, "week", "drawings", 3], ["q.week_games", "Game week", "Play 3 of your friends' games this week.", 25, "week", "played_games", 3]].map(([id, name, about, reward, period, measure, goal]) => ({ id, name, about, reward, period, measure, goal })),
+  me: () => FB.me.id,
+  balance() { return (FB.ledger || []).filter((r) => r.user === FAKE_COINS.me()).reduce((a, r) => a + r.amount, 0); },
+  period(p) {
+    const d = new Date();
+    if (p === "day") { d.setHours(0, 0, 0, 0); return { since: d.getTime(), key: d.toDateString() }; }
+    if (p === "week") { d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return { since: d.getTime(), key: "week " + d.toDateString() }; }
+    return { since: -Infinity, key: "ever" };
+  },
+  measure(m, since) {
+    const me = FAKE_COINS.me();
+    const after = (t) => Date.parse(t || 0) >= since;
+    const worlds = (FB.worlds || []).filter((w) => w.owner === me);
+    const chunks = (FB.chunks || []).filter((c) => worlds.some((w) => w.id === c.world));
+    const drawings = Object.values(FB.drawings).filter((d) => d.owner === me && !d.deleted_at);
+    if (m === "worlds") return worlds.length;
+    if (m === "island_named") return worlds.filter((w) => w.name !== "My island").length;
+    if (m === "island_things") return Math.max(0, ...worlds.map((w) => chunks.filter((c) => c.world === w.id).reduce((a, c) => a + ((c.data && c.data.objects) || []).length, 0)));
+    if (m === "island_changed") return chunks.filter((c) => after(c.updated_at)).length;
+    if (m === "drawings") return drawings.filter((d) => (d.kind || "drawing") === "drawing" && d.thumbnail && after(d.created_at || d.updated_at)).length;
+    if (m === "drawn") return drawings.filter((d) => (d.kind || "drawing") === "drawing" && d.thumbnail && after(d.updated_at)).length;
+    if (m === "games") return drawings.filter((d) => d.kind === "maker" && after(d.created_at || d.updated_at)).length;
+    if (m === "friends") return FB.friendships.filter((f) => f.status === "accepted" && (f.requester === me || f.addressee === me)).length;
+    if (m === "messages") return FB.messages.filter((x) => x.sender === me && after(x.created_at)).length;
+    return 0;
+  },
+  board() {
+    return FAKE_COINS.quests.map(function (q) {
+      const p = FAKE_COINS.period(q.period);
+      return { id: q.id, name: q.name, about: q.about, reward: q.reward, period: q.period, goal: q.goal, progress: Math.min(q.goal, FAKE_COINS.measure(q.measure, p.since)), claimed: (FB.claims || []).some((c) => c.user === FAKE_COINS.me() && c.quest === q.id && c.key === p.key) };
+    });
+  },
+  claim(id) {
+    const q = FAKE_COINS.quests.find((x) => x.id === id);
+    if (!q) throw new Error("No such quest.");
+    const p = FAKE_COINS.period(q.period);
+    if (FAKE_COINS.measure(q.measure, p.since) < q.goal) throw new Error("Not done yet.");
+    FB.claims = FB.claims || [];
+    if (FB.claims.some((c) => c.user === FAKE_COINS.me() && c.quest === id && c.key === p.key)) throw new Error("You've had those coins already.");
+    FB.claims.push({ user: FAKE_COINS.me(), quest: id, key: p.key });
+    (FB.ledger = FB.ledger || []).push({ user: FAKE_COINS.me(), amount: q.reward, reason: "Quest", ref: id, at: new Date().toISOString() });
+    return FAKE_COINS.balance();
+  },
+  buy(id) {
+    const s = FAKE_COINS.shop.find((x) => x.id === id);
+    if (!s) throw new Error("That isn't in the shop.");
+    FB.inventory = FB.inventory || [];
+    if (FB.inventory.some((r) => r.user === FAKE_COINS.me() && r.item === id)) throw new Error("You already have it.");
+    const have = FAKE_COINS.balance();
+    if (have < s.price) throw new Error("Not enough coins (it costs " + s.price + ", you have " + have + ").");
+    (FB.ledger = FB.ledger || []).push({ user: FAKE_COINS.me(), amount: -s.price, reason: "Bought", ref: id, at: new Date().toISOString() });
+    FB.inventory.push({ user: FAKE_COINS.me(), item: id });
+    return have - s.price;
+  },
+  // (a shop thing or colour that's new in the saved JSON must be yours)
+  refs(j) { const n = {}; const walk = (v) => { if (typeof v === "string") { if (FAKE_COINS.shop.some((s) => s.id === v)) n[v] = (n[v] || 0) + 1; } else if (v && typeof v === "object") Object.values(v).forEach(walk); }; walk(j); return n; },
+  check(before, after) {
+    const a = FAKE_COINS.refs(after);
+    const b = FAKE_COINS.refs(before);
+    for (const id of Object.keys(a)) if (a[id] > (b[id] || 0) && !(FB.inventory || []).some((r) => r.user === FAKE_COINS.me() && r.item === id)) throw new Error("That's from the shop (" + id + "): buy it first.");
+  },
+};
+
 const userBy = (f) => FB.users.find(f);
 function addUser(username, email, pw) {
   const u = { id: uid(), username: username.toLowerCase(), display_name: username, email, pw };
@@ -53,10 +120,19 @@ Object.assign(Server, {
     return id;
   },
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
-  async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
+  // Coins, quests and the shop (update 31): the same rules as the server
+  async myCoins() { return FAKE_COINS.balance(); },
+  async questBoard() { return FAKE_COINS.board(); },
+  async claimQuest(id) { return FAKE_COINS.claim(id); },
+  async shopItems() { return JSON.parse(JSON.stringify(FAKE_COINS.shop)); },
+  async myInventory() { return (FB.inventory || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
+  async buyItem(id) { return FAKE_COINS.buy(id); },
+  async coinHistory() { return (FB.ledger || []).filter((r) => r.user === FB.me.id).slice().reverse(); },
+  async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w && changes.settings) FAKE_COINS.check(w.settings, changes.settings); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
   async saveChunk(id, cx, cz, data, since) {
     const c = (FB.chunks || []).find((x) => x.world === id && x.cx === cx && x.cz === cz);
     if (!c || (since && c.updated_at !== since)) return { ok: false };
+    FAKE_COINS.check(c.data, data);
     c.data = JSON.parse(JSON.stringify(data)); c.updated_at = new Date(Math.max(Date.now(), Date.parse(c.updated_at) + 1)).toISOString();
     return { ok: true, updated_at: c.updated_at };
   },

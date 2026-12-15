@@ -103,6 +103,7 @@ export function startBuilding(shown, ui) {
   async function copy() {
     if (!selected) return;
     const e = selected;
+    if (ui.canUse && !ui.canUse(e.a)) return say("That's from the shop: buy it first (the coin button), then you can have more.");
     const c = await place(e.a, e.x + 1, e.z, e.w, e.r);
     if (c && !grid) shown.change(c, { x: e.x + 1, z: e.z });
   }
@@ -271,39 +272,7 @@ export function startBuilding(shown, ui) {
   tell();
 
   // ----- The tray's little pictures (drawn once each) -----
-  async function picture(id, w) {
-    if (pictures.has(id)) return pictures.get(id);
-    const made = (async function () {
-      await shown.ensure(id);
-      if (!painter) {
-        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-        r.setSize(96, 96, false);
-        r.outputColorSpace = THREE.SRGBColorSpace;
-        const scene = new THREE.Scene();
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c3a5, 2.2));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-        sun.position.set(-3, 6, 4);
-        scene.add(sun);
-        painter = { r, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.01, 200) };
-      }
-      const thing = shown.preview(id, w);
-      if (!thing) return "";
-      painter.scene.add(thing);
-      const box = new THREE.Box3().setFromObject(thing);
-      const middle = box.getCenter(new THREE.Vector3());
-      const radius = Math.max(0.2, box.getSize(new THREE.Vector3()).length() / 2);
-      const d = radius / Math.sin((painter.camera.fov * Math.PI) / 360);
-      painter.camera.position.set(middle.x + d * 0.55, middle.y + d * 0.5, middle.z + d * 0.67);
-      painter.camera.lookAt(middle);
-      painter.r.render(painter.scene, painter.camera);
-      const url = painter.r.domElement.toDataURL("image/png");
-      painter.scene.remove(thing);
-      return url;
-    })().catch(() => "");
-    pictures.set(id, made);
-    made.then((url) => url || pictures.delete(id)); // (not drawn: try again next time)
-    return made;
-  }
+  const picture = (id, w) => pictureOf(shown, id, w);
 
   return {
     state,
@@ -362,4 +331,39 @@ export function startBuilding(shown, ui) {
       controls.enablePan = false;
     },
   };
+}
+
+// A thing's little picture (the tray, the shop): drawn once, then kept
+export async function pictureOf(shown, id, w) {
+  if (pictures.has(id)) return pictures.get(id);
+  const made = (async function () {
+    await shown.ensure(id);
+    if (!painter) {
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      r.setSize(96, 96, false);
+      r.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c3a5, 2.2));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+      sun.position.set(-3, 6, 4);
+      scene.add(sun);
+      painter = { r, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.01, 200) };
+    }
+    const thing = shown.preview(id, w);
+    if (!thing) return "";
+    painter.scene.add(thing);
+    const box = new THREE.Box3().setFromObject(thing);
+    const middle = box.getCenter(new THREE.Vector3());
+    const radius = Math.max(0.2, box.getSize(new THREE.Vector3()).length() / 2);
+    const d = radius / Math.sin((painter.camera.fov * Math.PI) / 360);
+    painter.camera.position.set(middle.x + d * 0.55, middle.y + d * 0.5, middle.z + d * 0.67);
+    painter.camera.lookAt(middle);
+    painter.r.render(painter.scene, painter.camera);
+    const url = painter.r.domElement.toDataURL("image/png");
+    painter.scene.remove(thing);
+    return url;
+  })().catch(() => "");
+  pictures.set(id, made);
+  made.then((url) => url || pictures.delete(id)); // (not drawn: try again next time)
+  return made;
 }

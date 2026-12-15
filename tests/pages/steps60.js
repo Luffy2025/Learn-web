@@ -12,7 +12,7 @@ const runUntil = (fn, n = 400) => { for (let i = 0; i < n; i++) { worldWalk.tick
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
-    check(/Walk around it as your avatar/.test($("worldCard").textContent), "Dashboard: My World (walk around it as your avatar)");
+    check(/walk around it as your avatar/.test($("worldCard").textContent), "Dashboard: My World (walk around it as your avatar)");
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 30000), "World opens with you in it");
     document.getElementById("worldApp").scrollIntoView();

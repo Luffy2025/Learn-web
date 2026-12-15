@@ -195,7 +195,7 @@ html.calmMotion .worldNote.busy::before {
 .worldHint {
   position: absolute;
   left: 50%;
-  top: calc(66px + var(--safe-top));
+  top: calc(116px + var(--safe-top));
   z-index: 2;
   margin: 0;
   padding: 8px 14px;
@@ -749,4 +749,304 @@ html[data-theme="dark"] .worldPlaces button {
   background: var(--sr-coral);
   border-color: var(--sr-coral);
   color: white;
+}
+
+/* ----- Phase 4: coins ----- */
+.worldCoins {
+  position: absolute;
+  top: calc(62px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b2a26;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+}
+.worldCoins[hidden] {
+  display: none;
+}
+.worldCoins .ic {
+  color: #e8a400;
+}
+html[data-theme="dark"] #worldApp .worldCoins {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #3b2a26;
+}
+.worldCoinsDot {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--sr-coral);
+  color: white;
+  font-size: 13px;
+}
+.worldCoinsDot[hidden] {
+  display: none;
+}
+@media (max-height: 560px) {
+  .worldCoins {
+    top: calc(58px + var(--safe-top));
+  }
+  .worldHint {
+    top: calc(108px + var(--safe-top));
+  }
+}
+/* (shop things in the tray, and shop colours: a lock and a price until they're yours) */
+.worldItem {
+  position: relative;
+}
+.worldItem.locked img {
+  opacity: 0.55;
+}
+.worldPrice {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #fff3bf;
+  color: #7a5200;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+}
+.worldPrice .ic {
+  width: 13px;
+  height: 13px;
+}
+.worldSwatch {
+  position: relative;
+}
+.worldSwatch.locked .worldSwatchDot {
+  opacity: 0.6;
+}
+.worldLock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #3b2a26;
+  color: white;
+}
+.worldSwatchDot.rainbow,
+.worldShopDot.rainbow {
+  background: linear-gradient(180deg, #ff6b6b, #ff922b, #ffd43b, #51cf66, #4dabf7, #845ef7);
+}
+/* (saved outfits) */
+.worldChoices.worldOutfits {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.worldOutfit {
+  display: flex;
+}
+.worldChoices .worldOutfitWear {
+  border-radius: 12px 0 0 12px;
+  text-align: center;
+}
+.worldChoices .worldOutfitRemove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+#worldOutfitSave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The coins window */
+.worldCoinsHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.worldCoinsHead .ic {
+  color: #e8a400;
+}
+.worldCoinsTabs {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.worldCoinsTabs button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.worldCoinsTabs [aria-pressed="true"] {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+}
+.worldCoinsBody h4 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+.worldQuests,
+.worldHistory {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.worldQuests li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sr-line);
+}
+.worldQuestWords {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.worldQuestWords b,
+.worldQuestWords > small:first-of-type {
+  grid-column: 1 / -1;
+}
+.worldQuestWords small {
+  color: var(--sr-muted);
+  font-size: 13px;
+}
+.worldQuestBar {
+  align-self: center;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--sr-line);
+}
+.worldQuestBar span {
+  display: block;
+  width: var(--done);
+  height: 100%;
+  border-radius: 4px;
+  background: #51cf66;
+}
+.worldClaim {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffd43b;
+  color: #3b2a26;
+  font-weight: 800;
+}
+.worldQuestGot,
+.worldQuestReward {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--sr-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.worldQuests li.ready {
+  background: linear-gradient(90deg, transparent, rgba(255, 212, 59, 0.18));
+}
+.worldShop {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+.worldShopItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid var(--sr-line);
+  border-radius: 14px;
+  text-align: center;
+}
+.worldShopItem.focus {
+  border-color: var(--sr-coral);
+}
+.worldShopItem img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: #f6efe6;
+}
+.worldShopItem b {
+  font-size: 13px;
+}
+.worldShopItem button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffd43b;
+  color: #3b2a26;
+  font-weight: 800;
+}
+.worldShopItem button:disabled {
+  background: transparent;
+  color: var(--sr-muted);
+}
+.worldShopDot {
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.worldHistory li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--sr-line);
+}
+.worldHistory b {
+  min-width: 52px;
+}
+.worldHistory b.in {
+  color: #2b8a3e;
+}
+.worldHistory b.out {
+  color: #c92a2a;
+}
+.worldHistory span {
+  flex: 1;
+}
+.worldHistory small {
+  color: var(--sr-muted);
+  font-size: 13px;
 }

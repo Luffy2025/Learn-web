@@ -78,6 +78,7 @@ dialog > h3:first-child {
   #storyDialog,
   #speedPaintDialog,
   #requestDialog,
+  #worldCoinsDialog,
   #artBookDialog {
     width: 620px;
   }

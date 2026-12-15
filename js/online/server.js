@@ -417,6 +417,31 @@ const Server = {
   async worldChunks(id) {
     return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
   },
+  // Coins, quests and the shop (update 31): the server counts and pays;
+  // the app only shows them
+  async myCoins() {
+    return Number(answer(await this.client.rpc("my_coins"))) || 0;
+  },
+  async questBoard() {
+    return answer(await this.client.rpc("quest_board")) || [];
+  },
+  // gives back your coins after
+  async claimQuest(id) {
+    return Number(answer(await this.client.rpc("claim_quest", { p_quest: id })));
+  },
+  async shopItems() {
+    return answer(await this.client.from("shop_items").select("id, kind, name, price").eq("active", true).order("sort")) || [];
+  },
+  async myInventory() {
+    return (answer(await this.client.from("inventory").select("item")) || []).map((r) => r.item);
+  },
+  // gives back your coins after
+  async buyItem(id) {
+    return Number(answer(await this.client.rpc("buy_item", { p_item: id })));
+  },
+  async coinHistory() {
+    return answer(await this.client.from("coin_ledger").select("amount, reason, ref, at").order("at", { ascending: false }).limit(30)) || [];
+  },
   async saveWorld(id, changes) {
     answer(await this.client.from("worlds").update(changes).eq("id", id));
   },
@@ -1399,6 +1424,8 @@ function friendlyError(problem) {
   if (/^(You |Too many messages|Group|Pick |Not logged in|Only |Sorry|Photos can|Videos can|Upload the|This drawing has)/.test(text))
     return text;
   if (/already has 10 chats/.test(text)) return text;
+  // (coins, quests and the shop: update 31)
+  if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))
