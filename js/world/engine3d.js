@@ -94,12 +94,13 @@ export async function createWorldView(canvas, options) {
   let since = performance.now();
   let fps = 0;
   let running = true;
+  let paused = false; // (something covers the island, like Model Maker: no need to draw it)
   const clock = new THREE.Clock();
   const tickers = [water.tick];
   function frame() {
     if (!running) return;
     requestAnimationFrame(frame);
-    if (document.hidden) return; // (a hidden tab: nothing to draw)
+    if (document.hidden || paused) return; // (a hidden tab, or covered: nothing to draw)
     const dt = Math.min(clock.getDelta(), 0.1); // (seconds since the last picture)
     const t = clock.elapsedTime;
     for (const tick of tickers) tick(t, dt);
@@ -124,6 +125,7 @@ export async function createWorldView(canvas, options) {
     sun,
     quality: q,
     onTick: (fn) => tickers.push(fn),
+    pause: (on) => (paused = Boolean(on)),
     stats: () => ({ fps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     stop() {
       running = false;

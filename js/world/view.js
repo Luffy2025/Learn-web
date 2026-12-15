@@ -16,7 +16,8 @@
 import { createWorldView, makeGround, THREE, LEVEL, groundHeight } from "./engine3d.js";
 import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
-import { makeCottage } from "./cottage.js";
+import { makeCottage, mergeByMaterial } from "./cottage.js";
+import { buildModel, drawingsIn } from "./modelmaker.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
@@ -164,6 +165,21 @@ export async function showWorld(canvas, options) {
     else if (id === "sunrise.cottage") {
       const g = makeCottage();
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
+    } else if (/^custom\./.test(id)) {
+      // (your own model, from Model Maker: built from its parts, with its drawings on)
+      const data = options.customModel ? await options.customModel(id.slice(7)) : null;
+      if (!data) throw new Error("No such model: " + id);
+      const pictures = new Map();
+      for (const d of drawingsIn(data)) {
+        const got = options.links ? await Promise.resolve(options.links("d:" + d, id)).catch(() => null) : null;
+        if (got && got.picture) pictures.set(d, got.picture);
+      }
+      const g = mergeByMaterial(buildModel(data, pictures));
+      const box = new THREE.Box3().setFromObject(g);
+      const tall = box.max.y - box.min.y || 1;
+      const deep = box.max.z - box.min.z || 1;
+      const seat = data.seat && Number.isFinite(Number(data.seat.y)) ? { y: (Number(data.seat.y) - box.min.y) / tall, z: -((box.min.z + box.max.z) / 2) / deep } : null;
+      look = { parts: partsOf(g), box, lift: Math.max(0, -box.min.y), sized: false, sit: seat, custom: true };
     } else if (isLinked(id)) {
       const k = linkedLook(id);
       look = { linked: true, base: k.group, screen: k.screen, bumps: k.bumps, usable: k.usable, box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false };
@@ -508,6 +524,20 @@ export async function showWorld(canvas, options) {
     refreshExtras();
   };
   shown.footOf = footOf;
+  // A model changed (Model Maker): build it again, and every copy of it on the island
+  shown.forget = async function (id) {
+    looks.delete(id);
+    missing.delete(id);
+    try {
+      await ensure(id);
+    } catch (problem) {
+      missing.add(id);
+    }
+    for (const e of entries) if (e.a === id) settle(e);
+    refreshKind(id);
+    refreshBumps();
+  };
+  shown.pause = (on) => view.pause(on);
   // (for tests: what a Sunrise thing shows: { frames, fps }, or null for a blank)
   shown.linkShows = (e) => (looks.get(e.a) && looks.get(e.a).linked ? linkTextures(e, looks.get(e.a)) : Promise.resolve(null));
 

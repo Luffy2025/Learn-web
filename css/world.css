@@ -1124,3 +1124,254 @@ html[data-theme="dark"] .worldLink {
   width: 44px;
   height: 44px;
 }
+
+/* ----- Phase 6: Model Maker (js/world/modelmaker.js) -----
+   It covers the island: the model on the left (or the top, on a phone
+   standing up), the parts panel on the right (or below). */
+.worldItemIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffd681, #ff8e83 55%, #9178e5);
+  color: white;
+}
+.worldItemIcon .ic {
+  width: 30px;
+  height: 30px;
+}
+.worldTemplateIcon {
+  background: linear-gradient(135deg, #ffd681, #ff8e83 55%, #9178e5);
+}
+.worldModelMaker {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #fffaf5;
+  color: #3b2a26;
+}
+.mmTop {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+  border-bottom: 1px solid #eadcd3;
+  background: white;
+}
+.mmRound {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #eadcd3;
+  border-radius: 50%;
+  background: white;
+  color: #3b2a26;
+}
+.mmRound:disabled {
+  opacity: 0.4;
+}
+.mmName {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid #eadcd3;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.mmSave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sr-coral);
+  color: white;
+  font-weight: 800;
+}
+.mmStage {
+  position: relative;
+  min-height: 0;
+}
+.mmCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.mmTip {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(59, 42, 38, 0.72);
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.mmPanel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px calc(12px + var(--safe-right)) calc(14px + var(--safe-bottom)) 12px;
+  border-left: 1px solid #eadcd3;
+  background: white;
+}
+.mmRow {
+  margin-bottom: 12px;
+}
+.mmRow > b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.mmPart[hidden],
+.mmNone[hidden],
+.mmSeatHeight[hidden],
+.mmDelete[hidden] {
+  display: none;
+}
+.mmNone {
+  color: #8a6f66;
+  font-size: 13px;
+}
+.mmAdd,
+.mmActions,
+.mmMaterials,
+.mmColours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mmAdd button,
+.mmActions button,
+.mmMaterials button,
+.mmDelete {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid #eadcd3;
+  border-radius: 12px;
+  background: white;
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mmMaterials [aria-pressed="true"] {
+  border-color: var(--sr-coral);
+  background: #fff1e8;
+}
+.mmDelete {
+  color: #c92a2a;
+}
+.mmColour {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #eadcd3;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.mmColour[aria-pressed="true"] {
+  outline: 3px solid var(--sr-coral);
+  outline-offset: 2px;
+}
+.mmMore {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #eadcd3;
+  border-radius: 50%;
+  background: conic-gradient(#ff6b6b, #ffd43b, #51cf66, #4dabf7, #b197fc, #ff6b6b);
+}
+.mmSlider {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+}
+.mmSlider input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--sr-coral);
+}
+.mmSeatRow {
+  padding-top: 10px;
+  border-top: 1px solid #eadcd3;
+}
+.mmSeat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.mmSeat input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--sr-coral);
+}
+.mmSeatHeight input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--sr-coral);
+}
+.mmPad {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 8px auto;
+  border: 2px solid #eadcd3;
+  border-radius: 14px;
+  touch-action: none;
+}
+/* (Model Maker's window, the same in dark mode: it's a workshop over the island) */
+html[data-theme="dark"] .worldModelMaker button:not(.mmSave):not(.mmColour):not(.mmMore):not([aria-pressed="true"]),
+html[data-theme="dark"] .worldModelMaker .mmName {
+  background-color: white;
+  color: #3b2a26;
+}
+/* phones and tablets standing up: the model on top, the panel below */
+@media (max-width: 1023px) and (min-height: 561px) {
+  .worldModelMaker {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 42vh minmax(0, 1fr);
+  }
+  .mmSave span {
+    display: none;
+  }
+  .mmPanel {
+    border-top: 1px solid #eadcd3;
+    border-left: 0;
+  }
+}
+/* a phone on its side: side by side, a narrower panel */
+@media (max-height: 560px) {
+  .worldModelMaker {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .mmTip {
+    display: none;
+  }
+}

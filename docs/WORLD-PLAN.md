@@ -271,7 +271,7 @@ The questions as they were asked:
 - [x] Phase 3 (December 2026): Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map (see section 20)
 - [x] Phase 4 (January 2027): coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits (see section 21)
 - [x] Phase 5 (January 2027): paintings · signs · trophies · arcade (Maker) · TVs · photo frames (see section 22)
-- [ ] Phase 6: Model Maker · templates · materials · drawing textures · extrude
+- [x] Phase 6 (January 2027): Model Maker · templates · materials · drawing textures · extrude (see section 23)
 - [ ] Phase 7: behaviours (Maker blocks) · characters · dialogue · own adventures
 - [ ] Phase 8: visiting · live together · gestures · co-building · reports
 - [ ] Phase 9: bigger worlds · themes · weather · day/night · pets · vehicles · simulations
@@ -374,3 +374,16 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - Each thing shows its own picture, so these are drawn one by one (not in one go like the rest); there are only ever a few.
 - **No database update**: refs are kept in the chunk JSON like everything else. (When friends can visit, phase 8: they'll need to be able to see the linked drawings and games, and words on signs should go through the word filter.)
 - **Tests**: `steps63` (27 checks: the plan's acceptance: a drawing on your island, playing your Maker game in an arcade machine, a deleted drawing shows a blank frame; and the TV, signs, trophies, Change and Undo, coming back).
+
+## 23. Phase 6: what was done (January 2027)
+
+- **Database: update 32** (`supabase/updates/update-32-models.sql`): `custom_models` (name, parts as JSON, a picture). Only you can see or change your models (visiting widens it later). Up to 30 models each, 1 to 200 parts a model, about 60 KB; the name goes through the word filter; every change gets a new time. Tests (PGlite): 10 more checks.
+- **Model Maker** (`js/world/modelmaker.js`): Build → **My models** → Model Maker. Start from a template (**chair**, **table**, **lamp**, **sign**) or from nothing, or change one of yours. It covers the island (the island stops drawing meanwhile), with the model on a round tile of grass (drag to turn it, pinch to zoom, tap a part to pick it) and the parts panel:
+  - **Add a part**: box, ball, cylinder, cone, wedge, or **Draw a shape** (draw round it in one go; it becomes a part you can make thick: extruded).
+  - The picked part: **Copy**, **Mirror** (a copy on the other side), **Next part**, **Delete**; **Colour** (12, or any colour); **Material** (plain, wood, stone, metal, glass, shiny, or **one of your drawings** on it); sliders to **move** it, **size** it and **turn** it three ways.
+  - **You can sit on it** (and how high): a chair from the template already is.
+  - **Undo** and **Redo**; the name; **Save** (with a picture of it, for the tray); **Delete this model** (it goes from your island too, after asking).
+- **A model is data, never code**: `{ v: 1, parts: [{ s, p, r, k, c, m, d, e }], seat }` (`cleanModel` checks everything it's given). On the island it's `custom.<id>`, built from its parts and drawn in one go like the official things; a seat works like the bench (Sit).
+- After saving, a new model is ready to place with a tap; changing one updates every copy on your island. **Edit model** (on a placed one) opens it again.
+- **Tests**: `steps64` (31 checks: the plan's acceptance, a chair from the template, changed, placed, sat on; Undo and Redo, a drawn shape, a drawing on a part, a slider, Edit model, coming back, Delete).
+- **Later**: dragging parts in 3D (now: sliders), more templates, sharing models with friends (phase 8).

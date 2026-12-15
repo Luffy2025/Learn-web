@@ -34,7 +34,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     const still = worldWalk.spot();
     check(near(run(20).z, still.z), "you stand still while building");
     worldWalk.press(0, 0);
-    check(document.querySelectorAll("#worldCats [data-cat]").length === 6 && $("worldGrid"), "6 kinds of things (Mine too), and Grid");
+    check(document.querySelectorAll("#worldCats [data-cat]").length === 7 && $("worldGrid"), "7 kinds of things (Mine and My models too), and Grid");
     check(await until(() => document.querySelector('#worldTray [data-item="nature.tree"]')), "Nature: trees, flowers…");
     document.querySelector('#worldCats [data-cat="furniture"]').click();
     check(await until(() => document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]') && document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]').title === "Wood chair"), "Furniture: with friendly names (Wood chair)");

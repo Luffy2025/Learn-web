@@ -18,7 +18,7 @@ $here = $PSScriptRoot
 $pages = Join-Path $here "pages"
 $proj = Split-Path $here -Parent
 
-$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57", "steps59", "steps60", "steps61", "steps62", "steps63")
+$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57", "steps59", "steps60", "steps61", "steps62", "steps63", "steps64")
 $twos = @("two", "two8", "two11", "two14", "two15", "two17", "two20", "two25", "two27", "two31", "two34", "two36", "two39", "two41", "two44", "two45", "two46", "two47", "two48", "two49", "two50", "two51", "two56", "two58")
 if ($list) { "One window:  " + ($singles -join ", "); "Two windows: " + ($twos -join ", "); return }
 if ($names) {

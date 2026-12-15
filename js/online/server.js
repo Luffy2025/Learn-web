@@ -417,6 +417,22 @@ const Server = {
   async worldChunks(id) {
     return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
   },
+  // Your models (Model Maker, update 32)
+  async myModels() {
+    return answer(await this.client.from("custom_models").select("id, name, parts, thumbnail, updated_at").order("updated_at", { ascending: false })) || [];
+  },
+  // a new one (id null) or a change; gives back its id
+  async saveModel(id, changes) {
+    if (id) {
+      answer(await this.client.from("custom_models").update(changes).eq("id", id));
+      return id;
+    }
+    const rows = answer(await this.client.from("custom_models").insert(changes).select("id"));
+    return rows[0].id;
+  },
+  async deleteModel(id) {
+    answer(await this.client.from("custom_models").delete().eq("id", id));
+  },
   // Coins, quests and the shop (update 31): the server counts and pays;
   // the app only shows them
   async myCoins() {

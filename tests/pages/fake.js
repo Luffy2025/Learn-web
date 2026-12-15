@@ -122,6 +122,19 @@ Object.assign(Server, {
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
   async myCoins() { return FAKE_COINS.balance(); },
+  // Your models (Model Maker, update 32)
+  async myModels() { return JSON.parse(JSON.stringify((FB.models || []).filter((m) => m.owner === FB.me.id))).reverse(); },
+  async saveModel(id, changes) {
+    FB.models = FB.models || [];
+    const c = JSON.parse(JSON.stringify(changes));
+    if (!c.parts || !Array.isArray(c.parts.parts) || !c.parts.parts.length || c.parts.parts.length > 200) throw new Error("new row violates check constraint");
+    if (id) { const m = FB.models.find((x) => x.id === id && x.owner === FB.me.id); if (m) Object.assign(m, c, { updated_at: new Date().toISOString() }); return id; }
+    if (FB.models.filter((x) => x.owner === FB.me.id).length >= 30) throw new Error("new row violates row-level security policy");
+    const m = Object.assign({ id: crypto.randomUUID(), owner: FB.me.id, name: "My model", updated_at: new Date().toISOString() }, c);
+    FB.models.push(m);
+    return m.id;
+  },
+  async deleteModel(id) { FB.models = (FB.models || []).filter((m) => !(m.id === id && m.owner === FB.me.id)); },
   // Stickers, badges, friends' games (for World's Sunrise things, phase 5)
   async myStickers() { return (FB.stickers || []).filter((s) => s.owner === FB.me.id).map(({ id, picture }) => ({ id, picture })); },
   async myFunStats() { return [{ badges: (FB.badges || []).filter((b) => b.user === FB.me.id).map((b) => ({ badge: b.badge, earned_at: b.at || new Date().toISOString() })), days: [], challenges: 0 }]; },

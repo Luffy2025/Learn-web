@@ -223,7 +223,8 @@ async function worldShow() {
     worldParts = { avatar, walk, view, assetsBase };
     const place = worldPlace();
     worldLinkData = null; // (your drawings, games… fetched again: the newest)
-    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink });
+    worldModelList = null; // (your models: fetched again)
+    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData });
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -318,6 +319,7 @@ function worldBuild() {
     '<p id="worldBuildHint" class="worldBuildHint" role="status"></p>' +
     '<div id="worldThingBar" class="worldThingBar" hidden>' +
     '<button type="button" data-do="change" title="Change what it shows" hidden><span>Change</span></button>' +
+    '<button type="button" data-do="edit" title="Change it in Model Maker" hidden><span>Edit model</span></button>' +
     '<button type="button" data-do="turn" title="Turn (R)"><span>Turn</span></button>' +
     '<button type="button" data-do="copy" title="Copy"><span>Copy</span></button>' +
     '<button type="button" data-do="delete" title="Delete (Delete key)"><span>Delete</span></button>' +
@@ -692,9 +694,15 @@ const worldCategories = [
   { id: "decorations", name: "Decorations", icon: "sparkles", from: ["decorations"] },
   { id: "outdoors", name: "Outdoors", icon: "flower-2", from: ["outdoors", "vehicles"] },
   { id: "mine", name: "Mine", icon: "heart", from: [] },
+  { id: "models", name: "My models", icon: "wand-sparkles", from: [] },
 ];
 async function worldTrayItems(cat) {
   const kind = worldCategories.find((c) => c.id === cat);
+  if (cat === "models") {
+    // Model Maker first, then the models you've made (their own pictures)
+    const mine = await worldModels();
+    return [{ id: "model-maker", name: "Model Maker", maker: true }].concat(mine.map((m) => ({ id: "custom." + m.id, name: m.name, w: 1, picture: m.thumbnail })));
+  }
   const made = worldParts.view.madeItems.filter((i) => i.category === cat);
   let registry = { items: [] };
   try {
@@ -752,8 +760,14 @@ async function worldShowTray(cat) {
       price.append(iconElement("coins"), document.createTextNode(" " + sale.price));
       b.append(price);
     }
+    if (item.maker) {
+      b.classList.add("worldItemMaker");
+      img.replaceWith(Object.assign(document.createElement("span"), { className: "worldItemIcon" }));
+      b.querySelector(".worldItemIcon").appendChild(iconElement("wand-sparkles"));
+    }
     b.addEventListener("click", async function () {
       if (!worldBuilder) return;
+      if (item.maker) return worldOpenModelMaker();
       if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
       // (your Sunrise things: which drawing, game… first; tapping it again stops placing)
       if (item.shows && worldBuilder.state().picked !== item.id) {
@@ -765,6 +779,11 @@ async function worldShowTray(cat) {
     });
     tray.appendChild(b);
     // (the little pictures: one after another, so the screen stays smooth)
+    if (item.picture) {
+      img.src = item.picture;
+      continue;
+    }
+    if (item.maker) continue;
     pictures = pictures.then(async function () {
       if (ticket !== worldShowTray.ticket || !worldBuilder) return;
       const url = await worldBuilder.picture(item.id, item.w);
@@ -775,7 +794,7 @@ async function worldShowTray(cat) {
 }
 function worldBuildPanelSetUp() {
   const panel = document.getElementById("worldBuildPanel");
-  const icons = { things: "shapes", paint: "paint-roller", height: "mountain", change: "image", turn: "rotate-cw", copy: "copy", delete: "trash-2", done: "check" };
+  const icons = { things: "shapes", paint: "paint-roller", height: "mountain", change: "image", edit: "wand-sparkles", turn: "rotate-cw", copy: "copy", delete: "trash-2", done: "check" };
   panel.querySelectorAll("[data-tool]").forEach(function (b) {
     b.prepend(iconElement(icons[b.dataset.tool]));
     b.addEventListener("click", () => worldBuilder && worldBuilder.tool(b.dataset.tool));
@@ -785,6 +804,7 @@ function worldBuildPanelSetUp() {
     b.addEventListener("click", function () {
       if (!worldBuilder) return;
       if (b.dataset.do === "change") worldChangeLink();
+      if (b.dataset.do === "edit" && worldBuilder.selected()) worldOpenModelMaker(worldBuilder.selected().a.slice(7));
       if (b.dataset.do === "turn") worldBuilder.turn();
       if (b.dataset.do === "copy") worldBuilder.copy();
       if (b.dataset.do === "delete") worldBuilder.remove();
@@ -847,7 +867,7 @@ function worldBuildPanelSetUp() {
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.height(Number(b.dataset.height))));
   // Keys, on a computer
   document.addEventListener("keydown", function (e) {
-    if (currentScreen !== "world" || worldMode !== "build" || !worldBuilder) return;
+    if (currentScreen !== "world" || worldMode !== "build" || !worldBuilder || document.getElementById("worldModelMaker")) return;
     const t = e.target;
     if ((t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) || document.querySelector("dialog[open]")) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -877,6 +897,7 @@ function worldBuildChanged(s) {
   $id("worldGrid").setAttribute("aria-pressed", String(s.grid));
   $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
   $id("worldThingBar").querySelector('[data-do="change"]').hidden = !worldLinkedItem(s.selected);
+  $id("worldThingBar").querySelector('[data-do="edit"]').hidden = !/^custom\./.test(s.selected || "");
   $id("worldUndo").disabled = !s.canUndo;
   $id("worldRedo").disabled = !s.canRedo;
   const nameOf = (id) => {
@@ -1706,4 +1727,144 @@ async function worldPlayArcade(use) {
   showScreen("maker");
   await makerPlay(false, { title: row.title || "Game", state: makerCleanState(row.state, pictures), pictures });
   if (kind === "f:") Server.playedGame(id).catch(function () {}); // (a friend's game: it counts for quests)
+}
+
+// ----- Your own models (phase 6: Model Maker, js/world/modelmaker.js) -----
+let worldModelList = null; // (your models: { id, name, parts, thumbnail }, fetched once each time World shows)
+function worldModels() {
+  if (!worldModelList) worldModelList = Server.myModels().catch(() => []);
+  return worldModelList;
+}
+// A model's parts, for view.js (by its id)
+async function worldModelData(id) {
+  const m = (await worldModels()).find((x) => x.id === id);
+  return m ? m.parts : null;
+}
+// Model Maker: start from a template (or change one of yours)
+async function worldOpenModelMaker(editId) {
+  if (!worldShown || document.getElementById("worldModelMaker")) return;
+  let maker;
+  try {
+    maker = await worldModule("modelmaker.js");
+  } catch (problem) {
+    return worldSays("Couldn't open Model Maker: " + friendlyError(problem), false, true);
+  }
+  const mine = await worldModels();
+  let start = editId ? mine.find((m) => m.id === editId) : null;
+  if (editId && !start) return tellUser("That model isn't there any more");
+  if (!start) {
+    const choice = await worldPickTemplate(maker.templates, mine);
+    if (!choice) return;
+    start = choice.id ? choice : { name: choice.template.name === "Start from nothing" ? "My model" : "My " + choice.template.name.toLowerCase(), parts: choice.template.model };
+  }
+  const id = start.id || null;
+  worldShown.pause(true); // (the island is covered: no need to draw it)
+  window.worldModelMakerOpen = maker.openModelMaker(document.getElementById("worldApp"), {
+    model: start.parts,
+    name: start.name,
+    pickDrawing: async function () {
+      const ref = await worldChooseLink("sunrise.painting");
+      return ref && ref.startsWith("d:") ? ref.slice(2) : null;
+    },
+    picture: (drawing) => worldLink("d:" + drawing, "custom").then((got) => (got ? got.picture : null)),
+    onSave: async function (saved) {
+      const newId = await Server.saveModel(id, { name: saved.name, parts: saved.model, thumbnail: saved.thumbnail });
+      worldModelList = null;
+      await worldModels();
+      if (worldShown) await worldShown.forget("custom." + newId);
+      if (worldBuilder) {
+        await worldShowTray("models");
+        // (a new one: ready to put on your island with a tap)
+        if (!id) worldBuilder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
+      }
+    },
+    onDelete: id
+      ? async function () {
+          const placed = worldShown ? worldShown.entries.filter((e) => e.a === "custom." + id) : [];
+          const words = placed.length ? "It's on your island " + (placed.length === 1 ? "once" : placed.length + " times") + ": it goes from there too." : "It isn't on your island.";
+          if (!(await askYesNo("Delete " + start.name + "?", { words, yes: "Delete", danger: true }))) return false;
+          try {
+            await Server.deleteModel(id);
+          } catch (problem) {
+            await tellUser("Couldn't delete it", { words: friendlyError(problem) });
+            return false;
+          }
+          for (const e of placed) worldShown.remove(e);
+          if (placed.length) {
+            worldShown.finishChange();
+            worldSaveSoon();
+          }
+          worldModelList = null;
+          if (worldBuilder) worldShowTray("models");
+          return true;
+        }
+      : null,
+    onClose: function () {
+      window.worldModelMakerOpen = null;
+      if (worldShown) worldShown.pause(false);
+    },
+  });
+}
+// The first question: which template (or one of yours to change)
+function worldPickTemplate(templates, mine) {
+  return new Promise(function (finish) {
+    let answer = null;
+    const dialog = document.createElement("dialog");
+    dialog.id = "worldTemplateDialog";
+    const h = document.createElement("h3");
+    h.textContent = "Model Maker";
+    const p = document.createElement("p");
+    p.className = "makerAddAbout";
+    p.textContent = "Make your own 3D thing out of parts. Start with one of these, then change it as much as you like.";
+    const grid = document.createElement("div");
+    grid.className = "worldLinks";
+    const icons = { chair: "armchair", table: "layout-dashboard", lamp: "sun", sign: "flag", empty: "plus" };
+    for (const t of templates) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "worldLink";
+      b.dataset.template = t.id;
+      const pic = document.createElement("span");
+      pic.className = "worldLinkBadge worldTemplateIcon";
+      pic.appendChild(iconElement(icons[t.id] || "box"));
+      const words = document.createElement("span");
+      words.textContent = t.name;
+      b.append(pic, words);
+      b.addEventListener("click", () => ((answer = { template: t }), dialog.close()));
+      grid.appendChild(b);
+    }
+    dialog.append(h, p, grid);
+    if (mine.length) {
+      const h2 = document.createElement("h4");
+      h2.textContent = "Or change one of yours";
+      const yours = document.createElement("div");
+      yours.className = "worldLinks";
+      for (const m of mine) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "worldLink";
+        b.dataset.model = m.id;
+        const img = document.createElement("img");
+        img.alt = "";
+        if (m.thumbnail) img.src = m.thumbnail;
+        const words = document.createElement("span");
+        words.textContent = m.name;
+        b.append(img, words);
+        b.addEventListener("click", () => ((answer = m), dialog.close()));
+        yours.appendChild(b);
+      }
+      dialog.append(h2, yours);
+    }
+    const close = document.createElement("div");
+    close.className = "askButtons";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => dialog.close());
+    close.appendChild(cancel);
+    dialog.append(close);
+    dialog.addEventListener("close", () => (dialog.remove(), finish(answer)));
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
 }
