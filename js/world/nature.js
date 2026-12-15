@@ -45,9 +45,13 @@ export function trees(spots, look) {
   crown.scale(1, 0.9, 1);
   const parts = [];
   const r = seeded(7);
-  for (const s of spots)
+  const blossoms = look && look.blossoms;
+  for (const s of spots) {
+    // (some trees in blossom: pink or lilac all over)
+    const pick = blossoms && r() < 0.35 ? blossoms : crowns;
     for (const [dx, dy, dz, k] of [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
-      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: crowns[Math.floor(r() * crowns.length)] });
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: pick[Math.floor(r() * pick.length)] });
+  }
   group.add(instanced(crown, soft(0xffffff), parts));
   // a few apples or blossoms
   const dots = [];
@@ -82,7 +86,23 @@ export function bushes(spots, look) {
   for (const s of spots)
     for (const [dx, dy, dz, k] of [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
-  return instanced(ball, soft(0xffffff), parts);
+  const leavesMesh = instanced(ball, soft(0xffffff), parts);
+  // (in flower: little round clusters of blooms all over, like hydrangeas)
+  const blooms = look && look.blooms;
+  if (!blooms) return leavesMesh;
+  const group = new THREE.Group();
+  group.add(leavesMesh);
+  const dots = [];
+  for (const s of spots) {
+    const colour = blooms[Math.floor(r() * blooms.length)];
+    for (let n = 0; n < 7; n++) {
+      const a = r() * Math.PI * 2;
+      const up = 0.25 + r() * 0.35;
+      dots.push({ x: s.x + Math.sin(a) * 0.3 * s.size, y: s.y + up * s.size + 0.18 * s.size, z: s.z + Math.cos(a) * 0.3 * s.size, size: s.size * (0.1 + r() * 0.04), color: colour });
+    }
+  }
+  group.add(instanced(new THREE.IcosahedronGeometry(1, 1), soft(0xffffff, { roughness: 0.7 }), dots));
+  return group;
 }
 
 // Rocks: squashed, smooth pebbly stones in soft greys

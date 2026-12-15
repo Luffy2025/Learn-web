@@ -731,7 +731,13 @@ function worldModeShown(mode) {
   if (!$id("worldBuildPanel")) return;
   const building = mode === "build";
   $id("worldBuildPanel").hidden = !building;
-  $id("worldPlay").hidden = building || !worldWalk;
+  // (the stick sits just above the build panel, however tall it is)
+  if (building && !worldModeShown.watching && typeof ResizeObserver === "function") {
+    worldModeShown.watching = new ResizeObserver(() => $id("worldApp").style.setProperty("--world-build-h", $id("worldBuildPanel").offsetHeight + "px"));
+    worldModeShown.watching.observe($id("worldBuildPanel"));
+  }
+  $id("worldPlay").hidden = !worldWalk;
+  $id("worldPlay").classList.toggle("building", building); // (Build: just the stick, above the build panel)
   const visiting = Boolean(worldNow && worldNow.visiting);
   $id("worldLook").hidden = building || visiting;
   $id("worldBuildButton").hidden = visiting && !worldNow.canBuild;
@@ -768,7 +774,7 @@ async function worldEnterBuild() {
     return worldSays("Couldn't open Build mode: " + friendlyError(problem), false, true);
   }
   if (!worldShown || worldMode === "build") return;
-  if (worldWalk) worldWalk.pause(true);
+  if (worldWalk) worldWalk.pause(true, true); // (you can walk about while you build)
   worldStopAdventure();
   worldModeShown("build");
   worldBuildForPlace();
@@ -2357,7 +2363,8 @@ async function worldJoin() {
   worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar, makePet: pets && pets.makePet, inside: () => Boolean(worldNow && worldNow.inside) });
   worldJoinedAt = Date.now();
   try {
-    worldChannel = Server.joinWorld(worldNow.id, { id: currentUser.id, name: worldMyName(), look: worldWalk.avatar().look(), at: worldJoinedAt }, {
+    const s = worldWalk.spot();
+    worldChannel = Server.joinWorld(worldNow.id, { id: currentUser.id, name: worldMyName(), look: worldWalk.avatar().look(), at: worldJoinedAt, spot: { x: s.x, y: s.y, z: s.z, f: s.face, in: worldNow.inside ? 1 : 0 } }, {
       people(list) {
         // (up to 8 others: if it's full, the newest one waits)
         if (list.filter((p) => (p.at || 0) < worldJoinedAt).length >= together.MOST_PEOPLE) {
@@ -2372,7 +2379,15 @@ async function worldJoin() {
       move: (p) => worldTogether && worldTogether.moved(p),
       gesture: (p) => worldTogether && worldTogether.gesture(p),
       changed: worldSomeoneChanged,
-      status() {},
+      status(status, problem) {
+        // (couldn't connect: say so, and try again in a little while)
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          worldSays("Couldn't connect to see who else is here" + (problem && problem.message ? " (" + problem.message + ")" : "") + ". Trying again…", false, true);
+          if (shown === worldShown) setTimeout(() => shown === worldShown && worldJoin(), 6000);
+        } else if (status === "SUBSCRIBED") {
+          worldSendWhereIAm(true);
+        }
+      },
     });
   } catch (problem) {
     worldChannel = null;

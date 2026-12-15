@@ -1676,3 +1676,15 @@ html.calmMotion .worldFade {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* ----- Build mode: walk about while you build (only the stick, above the build panel) ----- */
+.worldPlay.building {
+  bottom: calc(var(--world-build-h, 200px) + 16px + var(--safe-bottom));
+}
+.worldPlay.building > :not(.worldStick) {
+  display: none;
+}
+.worldPlay.building .worldStick {
+  width: 104px;
+  height: 104px;
+}

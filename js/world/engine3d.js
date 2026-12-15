@@ -35,10 +35,10 @@ export const palette = {
 
 // Island themes (phase 9): the colours of the grass, sand, water and trees
 export const themes = {
-  meadow: { name: "Meadow", grass: [0x93d873, 0x80cc66, 0xa6e283], sand: 0xf8e2b0, water: 0x56cfe4, crowns: [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672], pine: 0x48a872 },
+  meadow: { name: "Meadow", grass: [0x93d873, 0x80cc66, 0xa6e283], sand: 0xf8e2b0, water: 0x56cfe4, crowns: [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672], pine: 0x48a872, blossoms: [0xffb7d5, 0xf9a3c6, 0xd6b8f7], blooms: [0xa9c6ff, 0xc3a6f2, 0xffb3d1, 0xfff0f6] },
   autumn: { name: "Autumn", grass: [0xc2b25a, 0xb5a54f, 0xcfbd66], sand: 0xe9cf9a, water: 0x4aa8c9, crowns: [0xe8590c, 0xf08c00, 0xd9480f, 0xfab005], pine: 0x2f7a52 },
   snow: { name: "Snow", grass: [0xf3f6f9, 0xe8eef3, 0xfafcfe], sand: 0xe4e8ee, water: 0x3b8fc1, crowns: [0xdfe9e4, 0xcfe0d8, 0xe8f0ec, 0xd5e6dd], pine: 0x2b6b4f },
-  tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e },
+  tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e, blossoms: [0xff8fab, 0xffc078], blooms: [0xff6b9a, 0xffd43b, 0xff922b] },
 };
 // "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
 export function seasonTheme(date) {
@@ -302,6 +302,24 @@ function makeWeather(q) {
   }
   clouds.visible = false;
   group.add(clouds);
+  // (a sunny day: a few big soft clouds out over the sea, slowly going round)
+  const fair = new THREE.Group();
+  const soft = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.25 });
+  const round = new THREE.IcosahedronGeometry(1, 2);
+  for (let c = 0; c < 9; c++) {
+    const cloud = new THREE.Group();
+    for (let k = 0; k < 6; k++) {
+      const m = new THREE.Mesh(round, soft);
+      m.position.set(k * 1.7 - 4.2, k % 2 ? 0.9 : 0, (k % 3) * 0.7 - 0.7);
+      m.scale.setScalar(k % 2 ? 2.2 : 1.6);
+      cloud.add(m);
+    }
+    const a = (c / 9) * Math.PI * 2;
+    cloud.position.set(Math.sin(a) * 72, 9 + (c % 3) * 3, Math.cos(a) * 72);
+    cloud.rotation.y = a;
+    fair.add(cloud);
+  }
+  group.add(fair);
   let kind = "sunny";
   const w = {
     group,
@@ -311,12 +329,14 @@ function makeWeather(q) {
       kind = how;
       drops.visible = how === "rainy" || how === "snowy";
       clouds.visible = how !== "sunny";
+      fair.visible = how === "sunny" && !night;
       w.grey = how !== "sunny";
       material.size = how === "snowy" ? 0.16 : 0.07;
       material.color.setHex(how === "snowy" ? 0xffffff : 0xa5c8e8);
       white.color.setHex(night ? 0x56607a : how === "sunny" ? 0xffffff : 0xdde3ea);
     },
     tick(t, dt, target) {
+      fair.rotation.y += dt * 0.006;
       if (clouds.visible) for (const c of clouds.children) {
         c.position.x += dt * 0.8;
         if (c.position.x > 50) c.position.x = -50;
@@ -416,6 +436,8 @@ export function makeGround(size, kind, level, options) {
     return g0.clone().lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
   };
   const foam = new THREE.Color(0xf4fbff);
+  const grout = new THREE.Color(0xbdb3b8);
+  const cobbles = [0xdcd5dc, 0xd0c8d2, 0xe6e0e6, 0xd8cfd0, 0xcac2cc].map((h) => new THREE.Color(h));
   const isSea = (a, b) => height[kind(a, b)] === undefined;
   const half = o.half === undefined ? size / 2 : o.half;
   for (let i = i0; i < i1; i++)
@@ -432,7 +454,22 @@ export function makeGround(size, kind, level, options) {
         c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.004 - 0.012);
       }
       // the top
-      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : c);
+      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : k === "path" ? grout : c);
+      // (paths: cobblestones, four to a tile, a little raised from the lines between them)
+      if (k === "path")
+        for (let s = 0; s < 4; s++) {
+          // (each stone a little different: not a grid of squares)
+          const h = (n) => (((i * 73 + j * 151 + s * 37 + n * 17) * 2654435761) >>> 0) / 4294967296;
+          const left = x0 + (s % 2) * 0.5;
+          const top = z0 + Math.floor(s / 2) * 0.5;
+          const p1 = [left + 0.03 + h(1) * 0.05, top + 0.03 + h(2) * 0.05];
+          const p2 = [left + 0.03 + h(3) * 0.05, top + 0.47 - h(4) * 0.05];
+          const p3 = [left + 0.47 - h(5) * 0.05, top + 0.47 - h(6) * 0.05];
+          const p4 = [left + 0.47 - h(7) * 0.05, top + 0.03 + h(8) * 0.05];
+          const st = cobbles[(i * 5 + j * 3 + s * 7) % cobbles.length];
+          const sy = y + 0.014;
+          push([[p1[0], sy, p1[1]], [p2[0], sy, p2[1]], [p3[0], sy, p3[1]], [p1[0], sy, p1[1]], [p3[0], sy, p3[1]], [p4[0], sy, p4[1]]], st);
+        }
       // (the sea washing on the shore: a strip of foam where land meets the sea)
       if (!o.indoor && raised(i, j) === 0)
         for (const [a, b, edge] of [

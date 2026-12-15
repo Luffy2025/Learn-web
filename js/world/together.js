@@ -70,9 +70,13 @@ export function startTogether(shown, o) {
   let stopped = false;
   const add = async function (p) {
     const person = { name: p.name || "Someone", look: p.look, target: null, me: null, loading: true };
+    // (where they were when they came: shown straight away, before they move)
+    const s = p.spot;
+    if (s && [s.x, s.y, s.z, s.f].every(Number.isFinite)) person.target = { x: s.x, y: s.y, z: s.z, f: s.f, a: "Idle", in: s.in ? 1 : 0 };
     people.set(p.id, person);
     try {
-      const me = await o.makeAvatar(o.assetsBase, p.look);
+      // (their look, or if that can't load here, the plain one: always shown)
+      const me = await o.makeAvatar(o.assetsBase, p.look).catch(() => o.makeAvatar(o.assetsBase, null));
       if (stopped || people.get(p.id) !== person) return me.stop();
       person.me = me;
       const tag = label(person.name);

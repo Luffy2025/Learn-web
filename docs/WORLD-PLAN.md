@@ -445,3 +445,12 @@ Asked for after trying the island: "the camera follows where the character is lo
   - *Check*: walk into the door: inside, no island, the home saved at 16, 16, the starter things; Build at home (wallpapers; carpet, not grass); mint wallpaper and a carpet, saved; out over the doormat, in front of the cottage, the island again; Go in again: as you left it; leave World and come back: still at home.
 - **A cosier look** (`nature.js`, `engine3d.js`): round, smooth tree crowns, bushes and rocks (soft shading, no facets); grass whose colour drifts softly across the island instead of tile squares; a strip of white foam where the land meets the sea; warmer, softer daylight; a brighter turquoise sea; floors in floorboard stripes.
 - No database update (the home is one more chunk).
+
+## 28. Walking while you build, seeing friends, more like the pictures (January 2027)
+
+The product owner shared pictures of how Sunrise World should feel (soft, flowery, pastel: blossom trees, hydrangeas, cobbled paths, lanterns, fluffy clouds, a lavender and cream look). A first step towards them, and two fixes:
+
+- **Walk about while you build** (`walk.js` `pause(on, walkAbout)`): in Build mode the arrow keys / WASD (and on touch screens the stick, just above the build panel) still move you, so you can go to where you want to put something. No jumping, sitting, riding or going in while you build; the camera doesn't swing round. *Check* (`steps61`): you walk about in Build, but can't jump.
+- **Seeing friends**: someone on the island with you now shows straight away where they are (their spot goes with them when they join, not only once they move); if their look can't load, they show in the plain one; and if the live channel can't connect, it says so ("Couldn't connect to see who else is here…") and tries again every few seconds (before, nothing showed and nothing was said).
+- **More like the pictures** (`nature.js`, `engine3d.js`): some trees in blossom (pink and lilac; in Tropical pink and orange), bushes in flower (round clusters like hydrangeas), cobbled paths (four irregular stones a tile), and on a sunny day a few big soft clouds out over the sea.
+- **Later, from the pictures**: a lavender-and-cream look for World's buttons and panels (labelled buttons down the right: Build, Map, Avatar, Shop), a little round map in the corner, a quest list, a hotbar of things, lanterns, fences, flower beds and more blossom kinds; rooms in your home.

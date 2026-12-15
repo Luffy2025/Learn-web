@@ -210,7 +210,7 @@ export function startWalking(shown, avatar, options) {
 
   // ----- Jump and sit -----
   function jump() {
-    if (paused) return;
+    if (paused || building) return;
     if (mode === "riding") return getOut();
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
@@ -219,7 +219,7 @@ export function startWalking(shown, avatar, options) {
     me.play("Jump_Idle", { fade: 0.08 });
   }
   function sit() {
-    if (paused) return;
+    if (paused || building) return;
     if (mode === "riding") return getOut();
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
@@ -333,7 +333,8 @@ export function startWalking(shown, avatar, options) {
   const ahead = new THREE.Vector3();
   const side = new THREE.Vector3();
   let stopped = false;
-  let paused = false; // (Build mode: you stand still, the keys and stick do nothing)
+  let paused = false; // (talking, the Model Maker: you stand still, the keys and stick do nothing)
+  let building = false; // (Build mode: you can walk about, but not jump, sit, ride or go in)
   function tick(t, dt) {
     if (stopped) return;
     dt = Math.min(dt || 0, 0.05);
@@ -429,12 +430,13 @@ export function startWalking(shown, avatar, options) {
       useNear = null;
       for (const u of shown.usables || []) if (gap(u.bump, at.x, at.z) < 0.7) useNear = u;
       // (walking into your cottage's door: in you go)
+      if (building) useNear = null;
       if (useNear && useNear.verb === "enter" && want.d > 0.3 && gap(useNear.bump, at.x, at.z) < 0.3 && !going && o.onUse) {
         going = true;
         o.onUse(useNear);
       }
       // (home: onto the doormat: out you go)
-      if (shown.onDoormat && shown.onDoormat(at.x, at.z) && want.d > 0.05 && !going && o.onLeave) {
+      if (!building && shown.onDoormat && shown.onDoormat(at.x, at.z) && want.d > 0.05 && !going && o.onLeave) {
         going = true;
         o.onLeave();
       }
@@ -453,7 +455,7 @@ export function startWalking(shown, avatar, options) {
     controls.target.y += at.y - before.y;
     controls.target.z += at.z - before.z;
     // …and, walking, swings round behind you (looking where you look)
-    if (followCamera && !looking && want.d > 0.05 && (mode === "move" || mode === "riding") && performance.now() - lookedAt > 1200) {
+    if (followCamera && !building && !looking && want.d > 0.05 && (mode === "move" || mode === "riding") && performance.now() - lookedAt > 1200) {
       const dx = camera.position.x - controls.target.x;
       const dz = camera.position.z - controls.target.z;
       const far = Math.hypot(dx, dz);
@@ -489,10 +491,12 @@ export function startWalking(shown, avatar, options) {
       me.play(move, { once: true, fade: 0.1 });
       return true;
     },
-    // Build mode: stand still (sitting: up you get, where you were)
-    pause(on) {
-      paused = Boolean(on);
-      if (!paused) return;
+    // Stand still (sitting: up you get, where you were). walkAbout (Build
+    // mode): you can still walk about, but not jump, sit, ride or go in
+    pause(on, walkAbout) {
+      paused = Boolean(on) && !walkAbout;
+      building = Boolean(on) && Boolean(walkAbout);
+      if (!on) return;
       keys.clear();
       pressed.x = pressed.y = 0;
       // (riding: out you get, onto land; if there's none near, back where you got in)

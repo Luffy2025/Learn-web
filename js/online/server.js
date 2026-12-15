@@ -470,7 +470,7 @@ const Server = {
     const channel = this.client.channel("world:" + worldId, {
       config: { private: true, broadcast: { self: false }, presence: { key: me.id } },
     });
-    let mine = { id: me.id, name: me.name, look: me.look, at: me.at, building: false };
+    let mine = { id: me.id, name: me.name, look: me.look, at: me.at, building: false, spot: me.spot || null };
     channel
       .on("broadcast", { event: "move" }, (m) => handlers.move && handlers.move(m.payload))
       .on("broadcast", { event: "gesture" }, (m) => handlers.gesture && handlers.gesture(m.payload))
@@ -481,9 +481,9 @@ const Server = {
         for (const key in state) if (key !== me.id && state[key][0]) people.push(state[key][0]);
         handlers.people(people);
       })
-      .subscribe(function (status) {
+      .subscribe(function (status, problem) {
         if (status === "SUBSCRIBED") channel.track(mine);
-        if (handlers.status) handlers.status(status);
+        if (handlers.status) handlers.status(status, problem);
       });
     const send = (event, payload) => channel.send({ type: "broadcast", event, payload });
     return {
