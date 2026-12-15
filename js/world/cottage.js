@@ -46,7 +46,7 @@ function canvasTexture(w, h, draw, repeat) {
   return t;
 }
 let textures = null;
-function cottageTextures() {
+export function cottageTextures() {
   if (textures) return textures;
   const r = seeded(5);
   textures = {

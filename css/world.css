@@ -420,3 +420,333 @@ html[data-theme="dark"] .worldLookChoices button:not(.worldSwatch)[aria-pressed=
   border-color: var(--sr-coral);
   color: white;
 }
+
+/* ----- Phase 3: Map and Build in the top bar ----- */
+.worldModeButton {
+  display: flex;
+  gap: 6px;
+  width: auto;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#worldApp .worldModeButton.on,
+html[data-theme="dark"] #worldApp .worldModeButton.on {
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+.worldRound[hidden] {
+  display: none;
+}
+@media (max-width: 599px) {
+  .worldModeButton {
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .worldModeButton span,
+  .worldLogo {
+    display: none;
+  }
+}
+
+/* ----- Build mode: the panel at the bottom ----- */
+.worldBuildPanel {
+  position: absolute;
+  left: calc(8px + var(--safe-left));
+  right: calc(8px + var(--safe-right));
+  bottom: calc(8px + var(--safe-bottom));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.worldBuildPanel[hidden],
+.worldBuildPart[hidden],
+.worldThingBar[hidden] {
+  display: none;
+}
+.worldBuildPanel > * {
+  pointer-events: auto;
+}
+.worldBuildHint {
+  max-width: min(560px, 100%);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: rgba(59, 42, 38, 0.78);
+  color: white;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+.worldBuildHint:empty {
+  display: none;
+}
+.worldThingBar {
+  display: flex;
+  gap: 8px;
+}
+.worldThingBar button,
+.worldTools button,
+.worldCats button,
+.worldPaints button,
+.worldHeights button,
+.worldMapButtons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.worldThingBar button {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+}
+.worldThingBar [data-do="delete"] {
+  color: #c92a2a;
+}
+/* (the build panel floats over the island: light in both themes, like the other controls) */
+.worldBuildCard,
+.worldThingBar {
+  --sr-line: #eadcd3;
+  --sr-soft: #fff1e8;
+  --sr-text: #3b2a26;
+}
+.worldBuildCard {
+  box-sizing: border-box;
+  width: min(920px, 100%);
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #3b2a26;
+  box-shadow: 0 6px 24px rgba(40, 60, 90, 0.22);
+}
+.worldBuildHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.worldTools {
+  display: flex;
+  gap: 4px;
+}
+.worldSaved {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #8a6f66;
+  font-size: 13px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.worldSmall {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: #3b2a26;
+}
+.worldSmall:disabled {
+  opacity: 0.4;
+}
+.worldCats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.worldCats .worldGrid {
+  margin-left: auto;
+}
+.worldTray {
+  display: flex;
+  gap: 8px;
+  padding: 8px 2px 2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.worldItem {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 84px;
+  padding: 4px;
+  border: 2px solid var(--sr-line);
+  border-radius: 14px;
+  background: white;
+  color: #3b2a26;
+  scroll-snap-align: start;
+}
+.worldItem img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: #f6efe6;
+}
+.worldItem span {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 32px;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.worldPaints,
+.worldHeights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 2px 2px;
+}
+.worldPaintDot {
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: var(--swatch);
+}
+#worldApp .worldBuildCard [aria-pressed="true"],
+#worldApp .worldItem[aria-pressed="true"] {
+  border-color: var(--sr-coral);
+  background: var(--sr-soft);
+}
+html[data-theme="dark"] #worldApp .worldBuildCard {
+  background: rgba(255, 255, 255, 0.96);
+  color: #3b2a26;
+}
+html[data-theme="dark"] #worldApp .worldBuildCard button:not([aria-pressed="true"]),
+html[data-theme="dark"] #worldApp .worldThingBar button {
+  background-color: white;
+  color: #3b2a26;
+}
+html[data-theme="dark"] #worldApp .worldThingBar [data-do="delete"] {
+  color: #c92a2a;
+}
+/* (phones: shorter labels, so it all fits) */
+@media (max-width: 599px) {
+  .worldTools button .ic,
+  .worldSaved {
+    display: none;
+  }
+  .worldTools button {
+    padding: 0 10px;
+  }
+}
+/* (a phone on its side: a lower panel) */
+@media (max-height: 560px) {
+  .worldBuildHead {
+    margin-bottom: 2px;
+  }
+  .worldCats span {
+    display: none;
+  }
+  .worldCats .worldGrid span {
+    display: inline;
+  }
+  .worldItem {
+    flex-direction: row;
+    width: 150px;
+    text-align: left;
+  }
+  .worldItem img {
+    width: 44px;
+    height: 44px;
+  }
+  .worldItem span {
+    min-height: 0;
+    text-align: left;
+  }
+  .worldTray {
+    padding-top: 4px;
+  }
+}
+
+/* ----- The map ----- */
+.worldMapCanvas {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 8px auto;
+  border-radius: 14px;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.worldMapButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.worldMapButtons button:disabled {
+  opacity: 0.45;
+}
+.worldPlaces {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.worldPlaces li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--sr-line);
+}
+.worldPlaces li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.worldPlaces button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--sr-text);
+  font-weight: 700;
+}
+html[data-theme="dark"] .worldPlaces button {
+  background: var(--dark-raised);
+}
+#worldMapDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+#worldMapDialog .primary {
+  min-width: 96px;
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}

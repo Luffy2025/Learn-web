@@ -172,13 +172,18 @@ function makeWater(detail) {
 }
 
 // A world's ground: tiles in a grid. kind(i, j) gives "grass", "sand",
-// "path" or null (sea). Each tile is a little column, so the island has
-// sides (soil under the grass), and every tile's colour varies a little
-export function makeGround(size, kind) {
+// "path", "soil", "stone", "floor" or null (sea); level(i, j) how many
+// steps it's raised (phase 3: 0 … 4, LEVEL each). Each tile is a little
+// column, so the island has sides (soil under the grass), and every
+// tile's colour varies a little
+export const LEVEL = 0.35;
+export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46 };
+export function makeGround(size, kind, level) {
   const positions = [];
   const colours = [];
-  const height = { grass: 0.45, path: 0.43, sand: 0.25 };
-  const colourOf = { sand: new THREE.Color(palette.sand), path: new THREE.Color(0xe3c193) };
+  const height = groundHeight;
+  const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
+  const colourOf = { sand: new THREE.Color(palette.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066) };
   const c = new THREE.Color();
   const push = (points, colour) => {
     for (const p of points) {
@@ -193,15 +198,16 @@ export function makeGround(size, kind) {
       if (!k) continue;
       const x0 = i - half;
       const z0 = j - half;
-      const y = height[k];
+      const y = height[k] + raised(i, j);
       if (k === "grass") c.setHex(palette.grass[(i * 7 + j * 13) % 3]);
       else c.copy(colourOf[k]);
+      if (k === "stone" || k === "floor") c.offsetHSL(0, 0, (i + j) % 2 ? 0.03 : -0.02); // (paving and planks: a checker)
       c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.006 - 0.018);
       // the top
       push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], c);
       // the sides (where the next tile is lower)
-      const side = k === "sand" ? new THREE.Color(0xe0b872) : new THREE.Color(palette.soil);
-      const nb = (a, b) => height[kind(a, b)] || -0.6;
+      const side = k === "sand" ? new THREE.Color(0xe0b872) : k === "stone" ? new THREE.Color(0xa39e98) : new THREE.Color(palette.soil);
+      const nb = (a, b) => (height[kind(a, b)] === undefined ? -0.6 : height[kind(a, b)] + raised(a, b));
       const faces = [
         [nb(i + 1, j), [[x0 + 1, y, z0], [x0 + 1, y, z0 + 1]]],
         [nb(i - 1, j), [[x0, y, z0 + 1], [x0, y, z0]]],
@@ -218,7 +224,8 @@ export function makeGround(size, kind) {
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
+  // (both sides: a tile's sides show from any direction, no gaps)
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide }));
   mesh.receiveShadow = true;
   return { mesh, height };
 }

@@ -68,6 +68,17 @@ export function pines(spots) {
   return group;
 }
 
+// Bushes: a few puffy green balls, low to the ground
+export function bushes(spots) {
+  const ball = new THREE.IcosahedronGeometry(0.32, 0);
+  const parts = [];
+  const r = seeded(11);
+  for (const s of spots)
+    for (const [dx, dy, dz, k] of [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: greens[Math.floor(r() * greens.length)] });
+  return instanced(ball, flat(0xffffff), parts);
+}
+
 // Rocks: squashed, faceted stones in soft greys
 export function rocks(spots) {
   const geometry = new THREE.DodecahedronGeometry(0.35, 0);

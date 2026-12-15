@@ -1,172 +1,624 @@
-// Sunrise World: a world on screen (phase 1). From its saved pieces
+// Sunrise World: a world on screen (phases 1 to 3). From its saved pieces
 // (chunks of 16 × 16 tiles) to the 3D scene: the ground, the things, the
 // nature, and the little extras (grass tufts and flowers, worked out from
-// the tiles, so they don't need saving).
-//   showWorld(canvas, { chunks, quality, camera }) → { view, stop, … }
-// It also says where things are, for walking (phase 2): the ground's height
-// at any spot, and each thing's footprint (bumps) and seats.
+// the tiles, so they don't need saving). Phase 3: it can change while it's
+// open (Build mode): paint and raise tiles, add, move, turn and remove
+// things; it knows which pieces changed, for saving.
+//   const shown = await showWorld(canvas, { chunks, quality, assetsBase })
 // A chunk's data: { v: 1, tiles: 256 letters (". " sea, s sand, g grass,
-// p path; row by row), objects: [{ a: asset id, x, z (tiles, in the chunk),
-// r: turn (radians), w: how wide (tiles) }] }
+// p path, d soil, k stone, f wood floor; row by row), heights: 256 digits
+// (0 … 4 steps up; left out when all 0), objects: [{ a: asset id, x, z
+// (tiles, in the chunk), r: turn (radians), w: how wide (tiles) }] }
+// Things of the same kind are drawn in one go (instancing), so a hundred
+// chairs cost about the same as one. It also says where things are, for
+// walking: the ground's height at any spot, footprints (bumps) and seats.
 
-import { createWorldView, makeGround, THREE } from "./engine3d.js";
-import { trees, pines, rocks, flowers, grass, dock, seeded } from "./nature.js";
-import { loadRegistry, model } from "./assets.js";
+import { createWorldView, makeGround, THREE, LEVEL, groundHeight } from "./engine3d.js";
+import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nature.js";
+import { loadRegistry, template } from "./assets.js";
 import { makeCottage } from "./cottage.js";
+import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 
 export const CHUNK = 16;
-const kinds = { s: "sand", g: "grass", p: "path" };
+export const MAX_LEVEL = 4;
+export const MAX_THINGS = 600;
+export const paints = [
+  { id: "g", name: "Grass", colour: "#8ed46b" },
+  { id: "s", name: "Sand", colour: "#f4dca6" },
+  { id: "p", name: "Path", colour: "#e3c193" },
+  { id: "d", name: "Soil", colour: "#9c6b45" },
+  { id: "k", name: "Stone", colour: "#c4beb7" },
+  { id: "f", name: "Wood floor", colour: "#d9a066" },
+  { id: ".", name: "Water", colour: "#4fc0e0" },
+];
+const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor" };
+const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
+// The things made in code (the rest are in assets/world/registry.json)
+export const madeItems = [
+  { id: "nature.tree", name: "Tree", category: "nature", w: 1 },
+  { id: "nature.pine", name: "Pine tree", category: "nature", w: 1.1 },
+  { id: "nature.bush", name: "Bush", category: "nature", w: 1 },
+  { id: "nature.flowers", name: "Flowers", category: "nature", w: 1 },
+  { id: "nature.rock", name: "Rock", category: "nature", w: 1 },
+  ...kitItems.map((k) => Object.assign({ w: 1 }, k)),
+  { id: "sunrise.cottage", name: "Cottage", category: "build", w: 1 },
+  { id: "sunrise.dock", name: "Dock", category: "build", w: 6 },
+];
+const round2 = (v) => Math.round(v * 100) / 100;
+
+// A patch of flowers: a few, the same every time for the same spot
+function flowerPatches(spots) {
+  const all = [];
+  for (const s of spots) {
+    const r = seeded(Math.floor(s.x * 977 + s.z * 131 + 7));
+    for (let n = 0; n < 7; n++) all.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size, y: s.y, size: 1, turn: r() * 6 });
+  }
+  return flowers(all);
+}
+// (shapes made for one layer only: thrown away with it)
+const throwAway = (g) => g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
 
 export async function showWorld(canvas, options) {
-  const chunks = options.chunks || [];
-  // The whole world's size in tiles (phase 1: a few chunks, all loaded)
+  const chunkList = (options.chunks || []).map((c) => ({ cx: c.cx, cz: c.cz, since: c.updated_at || null }));
+  // The whole world's size in tiles (a few chunks, all loaded)
   let maxX = 0;
   let maxZ = 0;
-  for (const c of chunks) {
+  for (const c of chunkList) {
     maxX = Math.max(maxX, (c.cx + 1) * CHUNK);
     maxZ = Math.max(maxZ, (c.cz + 1) * CHUNK);
   }
-  const size = Math.max(maxX, maxZ, CHUNK);
-  const byKey = {};
-  for (const c of chunks) byKey[c.cx + "," + c.cz] = c.data;
-  // The tile at (i, j) in the whole world: "grass", "sand", "path" or null (sea)
-  const kindAt = function (i, j) {
-    if (i < 0 || j < 0) return null;
-    const data = byKey[Math.floor(i / CHUNK) + "," + Math.floor(j / CHUNK)];
-    if (!data || typeof data.tiles !== "string") return null;
-    return kinds[data.tiles[(j % CHUNK) * CHUNK + (i % CHUNK)]] || null;
+  const N = Math.max(maxX, maxZ, CHUNK);
+  const half = N / 2;
+  const kindOf = new Array(N * N).fill(".");
+  const levelOf = new Uint8Array(N * N);
+  const entries = [];
+  for (const c of options.chunks || []) {
+    const d = c.data || {};
+    for (let j = 0; j < CHUNK; j++)
+      for (let i = 0; i < CHUNK; i++) {
+        const n = (c.cz * CHUNK + j) * N + c.cx * CHUNK + i;
+        const t = typeof d.tiles === "string" ? d.tiles[j * CHUNK + i] : ".";
+        kindOf[n] = kinds[t] ? t : ".";
+        const h = typeof d.heights === "string" ? Number(d.heights[j * CHUNK + i]) : 0;
+        levelOf[n] = Number.isInteger(h) ? Math.max(0, Math.min(MAX_LEVEL, h)) : 0;
+      }
+    for (const o of d.objects || []) {
+      const x = c.cx * CHUNK + Number(o.x);
+      const z = c.cz * CHUNK + Number(o.z);
+      if (typeof o.a !== "string" || !Number.isFinite(x) || !Number.isFinite(z)) continue;
+      entries.push({ a: o.a, x, z, r: Number(o.r) || 0, w: Number(o.w) || 1 });
+    }
+  }
+  const has = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
+  const kindAt = (i, j) => (has(i, j) ? kinds[kindOf[j * N + i]] || null : null);
+  const levelAt = (i, j) => (has(i, j) ? levelOf[j * N + i] : 0);
+  // The top of the ground at a place in tiles (floats are fine)
+  const topAt = function (x, z) {
+    const i = Math.floor(x);
+    const j = Math.floor(z);
+    const k = kindAt(i, j);
+    return k ? groundHeight[k] + levelAt(i, j) * LEVEL : -0.2;
   };
+  const scene = (x, z) => [x - half, z - half];
 
   const view = await createWorldView(canvas, { quality: options.quality });
-  const ground = makeGround(size, kindAt);
-  view.scene.add(ground.mesh);
-  const half = size / 2;
-  // A place in tiles → in the scene (the world's middle is the scene's middle)
-  const at = (i, j) => [i - half, j - half];
-  const topAt = (i, j) => {
-    const k = kindAt(Math.floor(i), Math.floor(j));
-    return k ? ground.height[k] : -0.2;
-  };
   view.controls.target.set(0, 0.4, 0);
-  view.controls.maxDistance = size * 1.6;
-  if (options.camera && Array.isArray(options.camera.p) && Array.isArray(options.camera.t)) {
-    view.camera.position.fromArray(options.camera.p);
-    view.controls.target.fromArray(options.camera.t);
-  } else {
-    // (a tall phone screen: further back, so the whole island fits)
-    const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-    const k = aspect < 1 ? Math.min(2.4, 0.95 / aspect) : 1;
-    view.camera.position.set(size * 0.55 * k, size * 0.5 * k, size * 0.7 * k);
-  }
+  view.controls.maxDistance = N * 1.6;
+  const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
+  const far = aspect < 1 ? Math.min(2.4, 0.95 / aspect) : 1;
+  view.camera.position.set(N * 0.55 * far, N * 0.5 * far, N * 0.7 * far);
   view.controls.update();
 
-  // The things: nature (drawn many at once), the cottage, official models
-  const nature = { "nature.tree": [], "nature.pine": [], "nature.rock": [] };
-  const wanted = [];
-  for (const c of chunks) {
-    for (const o of (c.data && c.data.objects) || []) {
-      const i = c.cx * CHUNK + Number(o.x);
-      const j = c.cz * CHUNK + Number(o.z);
-      if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
-      const [x, z] = at(i, j);
-      if (nature[o.a]) nature[o.a].push({ x, z, y: topAt(i, j), size: Number(o.w) || 1, turn: Number(o.r) || 0 });
-      else wanted.push({ o, x, z, y: topAt(i, j) });
+  // ----- The ground and its little extras -----
+  let groundMesh = null;
+  function refreshGround() {
+    if (groundMesh) {
+      view.scene.remove(groundMesh);
+      groundMesh.geometry.dispose();
+    }
+    groundMesh = makeGround(N, kindAt, levelAt).mesh;
+    view.scene.add(groundMesh);
+  }
+  let extras = null;
+  function refreshExtras() {
+    if (extras) {
+      view.scene.remove(extras);
+      throwAway(extras);
+    }
+    extras = new THREE.Group();
+    const tufts = [];
+    const blooms = [];
+    const taken = new Set(entries.map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        if (kindAt(i, j) !== "grass" || taken.has(i + "," + j)) continue;
+        const r = seeded(i * 7919 + j * 104729 + 1);
+        const [x, z] = scene(i, j);
+        const y = topAt(i, j);
+        const n = Math.floor(r() * 3 * view.quality.extras);
+        for (let k = 0; k < n; k++) tufts.push({ x: x + r(), z: z + r(), y, size: 0.8 + r() * 0.5, turn: r() * 6 });
+        if (r() < 0.12 * view.quality.extras) for (let k = 0; k < 3; k++) blooms.push({ x: x + 0.2 + r() * 0.6, z: z + 0.2 + r() * 0.6, y, size: 1, turn: r() * 6 });
+      }
+    if (tufts.length) extras.add(grass(tufts));
+    if (blooms.length) extras.add(flowers(blooms));
+    view.scene.add(extras);
+  }
+
+  // ----- The things: how each kind looks (loaded once) -----
+  await loadRegistry(options.assetsBase);
+  const looks = new Map(); // id → { parts, box, lift, sized, bumps, sit, item, roof }
+  const partsOf = function (group) {
+    group.updateMatrixWorld(true);
+    const parts = [];
+    group.traverse((o) => o.isMesh && parts.push({ geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone() }));
+    return parts;
+  };
+  async function ensure(id) {
+    if (looks.has(id)) return looks.get(id);
+    let look;
+    if (growers[id] || id === "sunrise.dock") look = { made: true };
+    else if (id === "sunrise.cottage") {
+      const g = makeCottage();
+      look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
+    } else if (/^kit\./.test(id)) {
+      const k = kit(id);
+      look = { parts: partsOf(k.group), box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false, bumps: k.bumps, roof: isRoof(id) };
+    } else {
+      const t = await template(id);
+      look = { parts: t.parts, box: t.box, lift: -t.box.min.y, sized: true, sit: (t.item && t.item.sit) || null, item: t.item };
+    }
+    looks.set(id, look);
+    return look;
+  }
+  // How big a thing is drawn (models: to its width in tiles)
+  const scaleOf = function (e, look) {
+    if (!look.sized) return 1;
+    const s = look.box.getSize(new THREE.Vector3());
+    return (e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01);
+  };
+  const settle = (e) => (e.y = e.a === "sunrise.dock" ? 0 : topAt(e.x, e.z));
+  const up = new THREE.Vector3(0, 1, 0);
+  const matrixOf = function (e, look) {
+    const [x, z] = scene(e.x, e.z);
+    const k = scaleOf(e, look);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, e.y, z), new THREE.Quaternion().setFromAxisAngle(up, e.r), new THREE.Vector3(k, k, k));
+    if (look.lift) m.multiply(new THREE.Matrix4().makeTranslation(0, look.lift, 0));
+    return m;
+  };
+
+  // ----- Drawing them: one layer per kind -----
+  const layers = new Map(); // id → Object3D
+  const thingsGroup = new THREE.Group();
+  view.scene.add(thingsGroup);
+  const spotOf = function (e) {
+    const [x, z] = scene(e.x, e.z);
+    return { x, z, y: e.y, size: e.w || 1, turn: e.r };
+  };
+  function refreshKind(id) {
+    const old = layers.get(id);
+    if (old) {
+      thingsGroup.remove(old);
+      if (old.userData.own) throwAway(old);
+      else old.traverse((o) => o.isInstancedMesh && o.dispose());
+    }
+    layers.delete(id);
+    const mine = entries.filter((e) => e.a === id);
+    const look = looks.get(id);
+    if (!mine.length || !look) return;
+    let layer;
+    if (growers[id]) {
+      layer = growers[id](mine.map(spotOf));
+      layer.userData.own = true;
+    } else if (id === "sunrise.dock") {
+      layer = new THREE.Group();
+      for (const e of mine) {
+        const d = dock(e.w || 6);
+        const [x, z] = scene(e.x, e.z);
+        d.position.set(x, 0, z);
+        d.rotation.y = e.r;
+        layer.add(d);
+      }
+      layer.userData.own = true;
+    } else {
+      layer = new THREE.Group();
+      for (const part of look.parts) {
+        const mesh = new THREE.InstancedMesh(part.geometry, part.material, mine.length);
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.frustumCulled = false; // (they move about in Build mode)
+        mesh.userData.part = part;
+        layer.add(mesh);
+      }
+      mine.forEach((e, n) => {
+        e._n = n;
+        placeInstance(e, layer, look);
+      });
+    }
+    layer.userData.id = id;
+    layers.set(id, layer);
+    thingsGroup.add(layer);
+  }
+  const tmp = new THREE.Matrix4();
+  function placeInstance(e, layer, look) {
+    const m = matrixOf(e, look);
+    for (const mesh of layer.children) {
+      mesh.setMatrixAt(e._n, tmp.multiplyMatrices(m, mesh.userData.part.matrix));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null; // (worked out again when needed: picking)
     }
   }
-  // (what you bump into: trunks and rocks; a rock you can jump onto)
-  const bumps = [];
-  for (const s of nature["nature.tree"]) bumps.push({ x: s.x, z: s.z, round: 0.24 * s.size, top: 9 });
-  for (const s of nature["nature.pine"]) bumps.push({ x: s.x, z: s.z, round: 0.26 * s.size, top: 9 });
-  for (const s of nature["nature.rock"]) bumps.push({ x: s.x, z: s.z, round: 0.3 * s.size, top: s.y + 0.2 * s.size });
-  if (nature["nature.tree"].length) view.scene.add(trees(nature["nature.tree"]));
-  if (nature["nature.pine"].length) view.scene.add(pines(nature["nature.pine"]));
-  if (nature["nature.rock"].length) view.scene.add(rocks(nature["nature.rock"]));
+  // A thing moved or turned: quick (just its own copy) when it can be
+  function redraw(e) {
+    const layer = layers.get(e.a);
+    const look = looks.get(e.a);
+    if (layer && look && look.parts && e._n !== undefined && layer.children[0] && e._n < layer.children[0].count) placeInstance(e, layer, look);
+    else refreshKind(e.a);
+  }
 
-  // The little extras on the grass: tufts and flowers (from the tiles, not saved)
-  const tufts = [];
-  const blooms = [];
-  const taken = new Set(wanted.map((w) => Math.floor(w.x + half) + "," + Math.floor(w.z + half)));
-  for (let i = 0; i < size; i++)
-    for (let j = 0; j < size; j++) {
-      if (kindAt(i, j) !== "grass" || taken.has(i + "," + j)) continue;
-      const r = seeded(i * 7919 + j * 104729 + 1);
-      const [x, z] = at(i, j);
-      const n = Math.floor(r() * 3 * view.quality.extras);
-      for (let k = 0; k < n; k++) tufts.push({ x: x + r(), z: z + r(), y: ground.height.grass, size: 0.8 + r() * 0.5, turn: r() * 6 });
-      if (r() < 0.12 * view.quality.extras) for (let k = 0; k < 3; k++) blooms.push({ x: x + 0.2 + r() * 0.6, z: z + 0.2 + r() * 0.6, y: ground.height.grass, size: 1, turn: r() * 6 });
+  // ----- Where things are: footprints, what stops you, seats -----
+  // (a thing's box on the ground, turned with it, and how high it goes)
+  function footOf(e) {
+    const look = looks.get(e.a);
+    const [x, z] = scene(e.x, e.z);
+    const w = e.w || 1;
+    if (growers[e.a]) {
+      const tall = { "nature.tree": 2.2, "nature.pine": 1.9, "nature.rock": 0.45, "nature.bush": 0.8, "nature.flowers": 0.35 }[e.a];
+      const wide = { "nature.tree": 0.6, "nature.pine": 0.55, "nature.rock": 0.38, "nature.bush": 0.5, "nature.flowers": 0.45 }[e.a];
+      return { x, z, r: 0, hx: wide * w, hz: wide * w, y0: e.y, y1: e.y + tall * w, round: true };
     }
-  if (tufts.length) view.scene.add(grass(tufts));
-  if (blooms.length) view.scene.add(flowers(blooms));
-
-  const registry = await loadRegistry(options.assetsBase);
-  const placed = [];
-  const seats = [];
-  const docks = [];
-  await Promise.all(
-    wanted.map(async function ({ o, x, z, y }) {
-      let thing;
-      let sit = null;
-      if (o.a === "sunrise.cottage") thing = makeCottage();
-      else if (o.a === "sunrise.dock") thing = dock(Number(o.w) || 6);
-      else {
-        try {
-          thing = await model(o.a);
-        } catch (problem) {
-          return; // (a thing that isn't there any more: skipped, the rest still shows)
+    if (e.a === "sunrise.dock") return { x, z, r: e.r, hx: 0.7, hz: w / 2, y0: 0, y1: 0.45 };
+    if (!look || !look.box) return { x, z, r: e.r, hx: 0.4, hz: 0.4, y0: e.y, y1: e.y + 1 };
+    const k = scaleOf(e, look);
+    const b = look.box;
+    const cx = ((b.min.x + b.max.x) / 2) * k;
+    const cz = ((b.min.z + b.max.z) / 2) * k;
+    return {
+      x: x + cx * Math.cos(e.r) + cz * Math.sin(e.r),
+      z: z - cx * Math.sin(e.r) + cz * Math.cos(e.r),
+      r: e.r,
+      hx: ((b.max.x - b.min.x) / 2) * k,
+      hz: ((b.max.z - b.min.z) / 2) * k,
+      y0: e.y + (b.min.y + look.lift) * k,
+      y1: e.y + (b.max.y + look.lift) * k,
+    };
+  }
+  const inFoot = function (f, x, z, margin) {
+    const dx = x - f.x;
+    const dz = z - f.z;
+    const lx = dx * Math.cos(f.r) - dz * Math.sin(f.r);
+    const lz = dx * Math.sin(f.r) + dz * Math.cos(f.r);
+    return Math.abs(lx) <= f.hx + margin && Math.abs(lz) <= f.hz + margin;
+  };
+  const shown = { view, size: N, half, placed: [], bumps: [], seats: [], docks: [], entries };
+  function refreshBumps() {
+    const bumps = [];
+    const seats = [];
+    const docks = [];
+    const placed = [];
+    for (const e of entries) {
+      const look = looks.get(e.a);
+      if (!look) continue;
+      placed.push(e.a);
+      const [x, z] = scene(e.x, e.z);
+      const w = e.w || 1;
+      if (e.a === "nature.tree") bumps.push({ x, z, round: 0.24 * w, top: 9 });
+      else if (e.a === "nature.pine") bumps.push({ x, z, round: 0.26 * w, top: 9 });
+      else if (e.a === "nature.rock") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.2 * w });
+      else if (e.a === "nature.bush") bumps.push({ x, z, round: 0.36 * w, top: e.y + 0.6 * w });
+      else if (e.a === "nature.flowers" || look.roof) continue;
+      else if (e.a === "sunrise.dock") docks.push({ x, z, r: e.r, hx: 0.7, hz: w / 2, top: 0.38 });
+      else if (look.bumps) {
+        for (const b of look.bumps) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
+      } else if (e.a === "sunrise.cottage") {
+        // (the walls and the doorstep, not the roof)
+        bumps.push({ x: x + 0.225 * Math.sin(e.r), z: z + 0.225 * Math.cos(e.r), r: e.r, hx: 1.9, hz: 1.725, top: e.y + 4 });
+      } else {
+        const f = footOf(e);
+        const bump = { x: f.x, z: f.z, r: f.r, hx: f.hx, hz: f.hz, top: f.y1 };
+        bumps.push(bump);
+        if (look.sit) {
+          const k = scaleOf(e, look);
+          const fwd = (look.box.max.z - look.box.min.z) * k * (look.sit.z || 0);
+          seats.push({ a: e.a, x: f.x + fwd * Math.sin(e.r), z: f.z + fwd * Math.cos(e.r), y: f.y0 + (f.y1 - f.y0) * look.sit.y, r: e.r, bump });
         }
-        const box = new THREE.Box3().setFromObject(thing);
-        const s = box.getSize(new THREE.Vector3());
-        const k = o.w ? Number(o.w) / Math.max(s.x, s.z) : 1;
-        thing.scale.setScalar(k);
-        thing.position.y = -box.min.y * k;
-        sit = (registry.byId[o.a] || {}).sit || null;
       }
-      const holder = new THREE.Group();
-      holder.add(thing);
-      holder.position.set(x, o.a === "sunrise.dock" ? 0 : y, z);
-      holder.rotation.y = Number(o.r) || 0;
-      view.scene.add(holder);
-      placed.push(o.a);
-      // Its footprint (a box, turned with it) and, for a chair or a bench, its seat
-      const r = Number(o.r) || 0;
-      const turn = (lx, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), z - lx * Math.sin(r) + lz * Math.cos(r)];
-      if (o.a === "sunrise.dock") {
-        const length = Number(o.w) || 6;
-        docks.push({ x, z, r, hx: 0.7, hz: length / 2, top: 0.38 });
-        return;
-      }
-      const box = new THREE.Box3().setFromObject(thing);
-      let [minX, maxX, minZ, maxZ] = [box.min.x, box.max.x, box.min.z, box.max.z];
-      if (o.a === "sunrise.cottage") [minX, maxX, minZ, maxZ] = [-1.9, 1.9, -1.5, 1.95]; // (the walls and the doorstep, not the roof)
-      const [cx, cz] = turn((minX + maxX) / 2, (minZ + maxZ) / 2);
-      const bump = { x: cx, z: cz, r, hx: (maxX - minX) / 2, hz: (maxZ - minZ) / 2, top: y + box.max.y };
-      bumps.push(bump);
-      if (sit) {
-        const [sx, sz] = turn((minX + maxX) / 2, (minZ + maxZ) / 2 + (maxZ - minZ) * (sit.z || 0));
-        seats.push({ a: o.a, x: sx, z: sz, y: y + box.max.y * sit.y, r, bump });
-      }
-    }),
-  );
-  // The ground's height at a spot (in the scene); null: the sea
-  const groundAt = function (x, z) {
-    for (const d of docks) {
-      const dx = x - d.x;
-      const dz = z - d.z;
-      const lx = dx * Math.cos(d.r) - dz * Math.sin(d.r);
-      const lz = dx * Math.sin(d.r) + dz * Math.cos(d.r);
-      if (Math.abs(lx) <= d.hx && Math.abs(lz) <= d.hz) return d.top;
     }
-    const k = kindAt(Math.floor(x + half), Math.floor(z + half));
-    return k ? ground.height[k] : null;
+    shown.bumps = bumps;
+    shown.seats = seats;
+    shown.docks = docks;
+    shown.placed = placed;
+  }
+
+  // The ground's height at a spot (in the scene); null: the sea
+  shown.groundAt = function (x, z) {
+    for (const d of shown.docks) if (inFoot(d, x, z, 0)) return d.top;
+    const i = Math.floor(x + half);
+    const j = Math.floor(z + half);
+    const k = kindAt(i, j);
+    return k ? groundHeight[k] + levelAt(i, j) * LEVEL : null;
   };
-  return {
-    view,
-    size,
-    placed,
-    groundAt,
-    bumps,
-    seats,
-    camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 100) / 100), t: view.controls.target.toArray().map((v) => Math.round(v * 100) / 100) }),
-    stop: () => view.stop(),
+
+  // ----- Building it all the first time -----
+  const missing = new Set();
+  await Promise.all([...new Set(entries.map((e) => e.a))].map((id) => ensure(id).catch(() => missing.add(id)))); // (a thing that isn't there any more: kept, not drawn)
+  for (const e of entries) settle(e);
+  refreshGround();
+  refreshExtras();
+  for (const id of new Set(entries.map((e) => e.a))) refreshKind(id);
+  refreshBumps();
+
+  // ----- Changing it (Build mode) -----
+  const dirty = new Set();
+  const since = {};
+  for (const c of chunkList) since[c.cx + "," + c.cz] = c.since;
+  const chunkKey = (x, z) => Math.floor(x / CHUNK) + "," + Math.floor(z / CHUNK);
+  const mark = (x, z) => since[chunkKey(x, z)] !== undefined && dirty.add(chunkKey(x, z));
+
+  shown.tileAt = (i, j) => (has(i, j) ? { kind: kindOf[j * N + i], level: levelOf[j * N + i] } : null);
+  // Change tiles: [{ i, j, kind, level }] (either can be left out); true if anything changed
+  shown.setTiles = function (list) {
+    let changed = false;
+    for (const t of list) {
+      if (!has(t.i, t.j) || since[chunkKey(t.i, t.j)] === undefined) continue;
+      const n = t.j * N + t.i;
+      if (t.kind !== undefined && (kinds[t.kind] || t.kind === ".") && kindOf[n] !== t.kind) {
+        kindOf[n] = t.kind;
+        changed = true;
+        mark(t.i, t.j);
+      }
+      if (t.level !== undefined) {
+        const level = Math.max(0, Math.min(MAX_LEVEL, t.level));
+        if (levelOf[n] !== level) {
+          levelOf[n] = level;
+          changed = true;
+          mark(t.i, t.j);
+        }
+      }
+    }
+    if (!changed) return false;
+    refreshGround();
+    // (things on those tiles move up or down with them)
+    const near = new Set(list.map((t) => t.i + "," + t.j));
+    let moved = false;
+    for (const e of entries)
+      if (near.has(Math.floor(e.x) + "," + Math.floor(e.z))) {
+        const y = e.y;
+        settle(e);
+        if (y !== e.y) {
+          redraw(e);
+          moved = true;
+        }
+      }
+    if (moved) refreshBumps();
+    return true;
   };
+  shown.finishTiles = refreshExtras; // (after a whole stroke: the grass and flowers again)
+  // Keep a place inside the world (tiles)
+  const keepIn = (v) => Math.max(0, Math.min(N - 0.01, v));
+  shown.ensure = ensure;
+  shown.add = function (e) {
+    if (entries.length >= MAX_THINGS || !looks.get(e.a)) return false;
+    e.x = keepIn(e.x);
+    e.z = keepIn(e.z);
+    e.r = e.r || 0;
+    e.w = e.w || 1;
+    settle(e);
+    entries.push(e);
+    mark(e.x, e.z);
+    refreshKind(e.a);
+    refreshBumps();
+    return true;
+  };
+  shown.remove = function (e) {
+    const n = entries.indexOf(e);
+    if (n < 0) return false;
+    entries.splice(n, 1);
+    mark(e.x, e.z);
+    delete e._n;
+    refreshKind(e.a);
+    refreshBumps();
+    return true;
+  };
+  // Move, turn or resize: { x, z, r, w }; quick = while dragging (what stops you: worked out at the end)
+  shown.change = function (e, to, quick) {
+    mark(e.x, e.z);
+    if (to.x !== undefined) e.x = keepIn(to.x);
+    if (to.z !== undefined) e.z = keepIn(to.z);
+    if (to.r !== undefined) e.r = to.r;
+    if (to.w !== undefined) e.w = to.w;
+    mark(e.x, e.z);
+    settle(e);
+    if (growers[e.a] || e.a === "sunrise.dock") refreshKind(e.a);
+    else redraw(e);
+    if (!quick) refreshBumps();
+  };
+  shown.finishChange = function () {
+    refreshBumps();
+    refreshExtras();
+  };
+  shown.footOf = footOf;
+
+  // ----- Pointing at it -----
+  const ray = new THREE.Raycaster();
+  const sea = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  // The ground (or the sea) under a point on the screen (-1 … 1): { x, z (tiles), i, j, land }
+  shown.pointOn = function (nx, ny) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
+    const hit = ray.intersectObject(groundMesh, false)[0];
+    const p = hit ? hit.point : ray.ray.intersectPlane(sea, new THREE.Vector3());
+    if (!p) return null;
+    const x = p.x + half;
+    const z = p.z + half;
+    return { x, z, i: Math.floor(x), j: Math.floor(z), land: kindAt(Math.floor(x), Math.floor(z)) !== null };
+  };
+  // The thing under a point on the screen, or null
+  shown.pick = function (nx, ny) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
+    const hits = ray.intersectObject(thingsGroup, true);
+    let p = hits[0] && hits[0].point;
+    if (!p) {
+      const g = ray.intersectObject(groundMesh, false)[0];
+      p = g && g.point;
+    }
+    if (!p) return null;
+    let best = null;
+    let bestScore = Infinity;
+    for (const e of entries) {
+      if (!looks.get(e.a)) continue;
+      const f = footOf(e);
+      if (!inFoot(f, p.x, p.z, f.round ? 0.15 : 0.08)) continue;
+      // (prefer the thing at that height: a roof over a table; then the smallest)
+      const score = (p.y >= f.y0 - 0.1 && p.y <= f.y1 + 0.1 ? 0 : 1000) + f.hx * f.hz;
+      if (score < bestScore) {
+        best = e;
+        bestScore = score;
+      }
+    }
+    return best;
+  };
+
+  // ----- Showing what's picked, and what you're about to place -----
+  let frame = null;
+  const frameLook = { ok: new THREE.MeshBasicMaterial({ color: 0xff7e5f }), no: new THREE.MeshBasicMaterial({ color: 0xe03131 }) };
+  // A coloured frame round a footprint (on the ground)
+  function frameFor(f, ok) {
+    const g = new THREE.Group();
+    const m = ok === false ? frameLook.no : frameLook.ok;
+    const t = 0.06;
+    const hx = f.hx + 0.08;
+    const hz = f.hz + 0.08;
+    for (const [w, d, x, z] of [[hx * 2 + t, t, 0, -hz], [hx * 2 + t, t, 0, hz], [t, hz * 2, -hx, 0], [t, hz * 2, hx, 0]]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), m);
+      bar.position.set(x, 0, z);
+      g.add(bar);
+    }
+    g.position.set(f.x, f.y0 + 0.03, f.z);
+    g.rotation.y = f.r;
+    return g;
+  }
+  const drop = function (g) {
+    if (!g) return;
+    view.scene.remove(g);
+    g.traverse((o) => o.isMesh && o.geometry.isBoxGeometry && o.geometry.dispose());
+  };
+  shown.outline = function (e) {
+    drop(frame);
+    frame = null;
+    if (!e) return;
+    frame = frameFor(footOf(e));
+    view.scene.add(frame);
+  };
+  // A thing as one object, at the middle (for the ghost while placing, and the tray's pictures)
+  shown.preview = function (id, w) {
+    const look = looks.get(id);
+    if (!look) return null;
+    if (growers[id]) return growers[id]([{ x: 0, y: 0, z: 0, size: w || 1, turn: 0.6 }]);
+    if (id === "sunrise.dock") return dock(w || 4);
+    const g = new THREE.Group();
+    const m = matrixOf({ a: id, x: half, z: half, y: 0, r: 0, w: w || (look.item && look.item.w) || 1 }, look);
+    for (const part of look.parts) {
+      const mesh = new THREE.Mesh(part.geometry, part.material);
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.multiplyMatrices(m, part.matrix);
+      g.add(mesh);
+    }
+    return g;
+  };
+  let ghost = null;
+  const ghostLook = new Map();
+  // ghost(id, { x, z, r, w }, ok): a see-through copy where it would go (ok false: a red frame)
+  shown.ghost = function (id, at, ok) {
+    drop(ghost);
+    ghost = null;
+    if (!id || !at) return;
+    const thing = shown.preview(id, at.w);
+    if (!thing) return;
+    thing.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      if (!ghostLook.has(o.material)) {
+        const m = o.material.clone();
+        m.transparent = true;
+        m.opacity = 0.55;
+        m.depthWrite = false;
+        ghostLook.set(o.material, m);
+      }
+      o.material = ghostLook.get(o.material);
+    });
+    const e = { a: id, x: at.x, z: at.z, r: at.r || 0, w: at.w || 1 };
+    settle(e);
+    const [x, z] = scene(e.x, e.z);
+    const holder = new THREE.Group();
+    holder.position.set(x, e.y, z);
+    holder.rotation.y = e.r;
+    holder.add(thing);
+    const f = footOf(e);
+    holder.add(frameFor({ x: 0, z: 0, r: 0, hx: f.hx, hz: f.hz, y0: (id === "sunrise.dock" ? 0.4 : 0) }, ok));
+    ghost = holder;
+    view.scene.add(ghost);
+  };
+
+  // ----- Roofs: see-through when you're under one (and in Build mode) -----
+  let clear = null;
+  let always = false;
+  const seeThrough = function (on) {
+    if (on === clear) return;
+    clear = on;
+    for (const m of roofMaterials()) {
+      m.transparent = on;
+      m.opacity = on ? 0.28 : 1;
+      m.depthWrite = !on;
+      m.needsUpdate = true;
+    }
+  };
+  shown.roofsClear = function (on) {
+    always = on;
+    lastTile = "";
+    seeThrough(on);
+  };
+  let lastTile = "";
+  shown.youAre = function (x, z) {
+    if (always) return;
+    const tile = Math.floor(x * 2) + "," + Math.floor(z * 2);
+    if (tile === lastTile) return;
+    lastTile = tile;
+    seeThrough(entries.some((e) => looks.get(e.a) && looks.get(e.a).roof && inFoot(footOf(e), x, z, 0.1)));
+  };
+  shown.roofsSeeThrough = () => clear;
+  seeThrough(false);
+
+  // ----- Saving: the pieces that changed -----
+  shown.chunkData = function (cx, cz) {
+    let tiles = "";
+    let heights = "";
+    for (let j = 0; j < CHUNK; j++)
+      for (let i = 0; i < CHUNK; i++) {
+        const n = (cz * CHUNK + j) * N + cx * CHUNK + i;
+        tiles += kindOf[n];
+        heights += levelOf[n];
+      }
+    const data = { v: 1, tiles };
+    if (/[1-9]/.test(heights)) data.heights = heights;
+    data.objects = entries.filter((e) => chunkKey(e.x, e.z) === cx + "," + cz).map((e) => ({ a: e.a, x: round2(e.x - cx * CHUNK), z: round2(e.z - cz * CHUNK), r: round2(e.r), w: round2(e.w || 1) }));
+    return data;
+  };
+  shown.changed = () => dirty.size > 0;
+  // The pieces to save now: [{ cx, cz, data, since }] (they count as saved; unsaved() if it fails)
+  shown.takeChanges = function () {
+    const out = [...dirty].map(function (key) {
+      const [cx, cz] = key.split(",").map(Number);
+      return { cx, cz, data: shown.chunkData(cx, cz), since: since[key] };
+    });
+    dirty.clear();
+    return out;
+  };
+  shown.saved = (cx, cz, at) => (since[cx + "," + cz] = at);
+  // Every piece as it is now (to show it again, e.g. at another picture quality)
+  shown.allChunks = () => chunkList.map((c) => ({ cx: c.cx, cz: c.cz, data: shown.chunkData(c.cx, c.cz), updated_at: since[c.cx + "," + c.cz] }));
+  shown.unsaved = (cx, cz) => dirty.add(cx + "," + cz);
+  shown.toScene = scene;
+  shown.toTiles = (x, z) => [x + half, z + half];
+  shown.kindAt = kindAt;
+  shown.missing = missing;
+  shown.camera = () => ({ p: view.camera.position.toArray().map(round2), t: view.controls.target.toArray().map(round2) });
+  shown.stop = () => view.stop();
+  return shown;
 }

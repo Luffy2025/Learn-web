@@ -1,0 +1,365 @@
+// Sunrise World: Build mode (docs/WORLD-PLAN.md, phase 3)
+//
+// Three tools:
+//   Things: pick something in the tray, then tap the ground to put it
+//     there (again and again; tap it in the tray again to stop). Tap a
+//     thing to pick it: drag it to move it; Turn, Copy, Delete.
+//   Paint: drag over the ground: grass, sand, path, soil, stone, wood
+//     floor, or water (it makes a pond, or the sea). Paint land onto the
+//     sea to make the island bigger.
+//   Height: drag over the ground to raise it (or lower it) a step.
+// Everything snaps to the grid (things turn in quarter turns), or not
+// (Free: anywhere, eighth turns). Undo and Redo go back and forth through
+// every change. The camera: drag the empty ground (or the right mouse
+// button) to look around, pinch or scroll to zoom.
+//   const build = startBuilding(shown, { surface, onChange, onEdit })
+
+import { THREE } from "./engine3d.js";
+
+const HISTORY = 100;
+// The tray's little pictures: one small 3D painter for the whole visit,
+// kept (and the pictures with it), so opening Build again is quick
+let painter = null;
+const pictures = new Map();
+
+export function startBuilding(shown, ui) {
+  const controls = shown.view.controls;
+  const canvas = shown.view.renderer.domElement;
+  let tool = "things";
+  let picked = null; // (a tray item: { id, w })
+  let selected = null; // (a thing on the island)
+  let paintWith = "g";
+  let heightWay = 1;
+  let grid = true;
+  let message = "";
+  const turns = {}; // (the last turn for each kind: fences keep going the same way)
+  const undoList = [];
+  const redoList = [];
+
+  const tell = () => ui.onChange && ui.onChange(state());
+  function state() {
+    return { tool, picked: picked && picked.id, selected: selected && selected.a, paint: paintWith, height: heightWay, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
+  }
+  function say(words) {
+    message = words || "";
+    tell();
+  }
+  function remember(step) {
+    undoList.push(step);
+    if (undoList.length > HISTORY) undoList.shift();
+    redoList.length = 0;
+    if (ui.onEdit) ui.onEdit();
+    tell();
+  }
+
+  // ----- Picking and placing -----
+  function select(e) {
+    selected = e || null;
+    shown.outline(selected);
+    message = "";
+    tell();
+  }
+  const snap = (v) => (grid ? Math.floor(v) + 0.5 : Math.round(v * 20) / 20);
+  const turnStep = () => (grid ? Math.PI / 2 : Math.PI / 4);
+  const tidyTurn = (r) => Math.round((((r % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1000) / 1000;
+  async function place(id, x, z, w, r) {
+    await shown.ensure(id);
+    const e = { a: id, x: snap(x), z: snap(z), r: r === undefined ? turns[id] || 0 : r, w: w || 1 };
+    if (!shown.add(e)) {
+      say("Your island is full of things! Take some away first.");
+      return null;
+    }
+    remember({ undo: () => (shown.remove(e), selected === e && select(null)), redo: () => shown.add(e) });
+    select(e);
+    return e;
+  }
+  // Tap the ground (tiles): put the picked thing there, or pick what's there
+  async function tapGround(point, thing) {
+    if (picked) {
+      const sea = picked.id === "sunrise.dock";
+      if (!point || (!point.land && !sea)) return say("Things go on land (paint some land first, or pick the Dock: it goes on the sea).");
+      return place(picked.id, point.x, point.z, picked.w);
+    }
+    select(thing);
+  }
+  function pickTray(item) {
+    picked = item && (!picked || picked.id !== item.id) ? item : null;
+    if (picked) select(null);
+    shown.ghost(null);
+    message = "";
+    if (picked) shown.ensure(picked.id).catch(() => say("That one couldn't load. Try again later."));
+    tell();
+  }
+  function turn() {
+    if (!selected) return;
+    const e = selected;
+    const before = e.r;
+    const after = tidyTurn(e.r + turnStep());
+    shown.change(e, { r: after });
+    turns[e.a] = after;
+    shown.outline(e);
+    remember({ undo: () => (shown.change(e, { r: before }), shown.outline(selected)), redo: () => (shown.change(e, { r: after }), shown.outline(selected)) });
+  }
+  async function copy() {
+    if (!selected) return;
+    const e = selected;
+    const c = await place(e.a, e.x + 1, e.z, e.w, e.r);
+    if (c && !grid) shown.change(c, { x: e.x + 1, z: e.z });
+  }
+  function remove() {
+    if (!selected) return;
+    const e = selected;
+    shown.remove(e);
+    shown.finishChange();
+    select(null);
+    remember({ undo: () => shown.add(e), redo: () => (shown.remove(e), selected === e && select(null)) });
+  }
+  function undo() {
+    const step = undoList.pop();
+    if (!step) return;
+    step.undo();
+    redoList.push(step);
+    shown.finishChange();
+    shown.outline(selected);
+    if (ui.onEdit) ui.onEdit();
+    tell();
+  }
+  function redo() {
+    const step = redoList.pop();
+    if (!step) return;
+    step.redo();
+    undoList.push(step);
+    shown.finishChange();
+    shown.outline(selected);
+    if (ui.onEdit) ui.onEdit();
+    tell();
+  }
+
+  // ----- Painting and raising: a stroke over many tiles is one step -----
+  let stroke = null;
+  function strokeStart() {
+    stroke = { before: new Map(), after: new Map() };
+  }
+  function strokeAt(point) {
+    if (!stroke || !point) return;
+    const key = point.i + "," + point.j;
+    if (stroke.before.has(key)) return;
+    const was = shown.tileAt(point.i, point.j);
+    if (!was) return;
+    let to;
+    if (tool === "paint") to = { kind: paintWith, level: paintWith === "." ? 0 : was.level };
+    else {
+      if (was.kind === ".") return; // (the sea can't go up)
+      to = { kind: was.kind, level: was.level + heightWay };
+    }
+    stroke.before.set(key, Object.assign({ i: point.i, j: point.j }, was));
+    stroke.after.set(key, Object.assign({ i: point.i, j: point.j }, to));
+    shown.setTiles([stroke.after.get(key)]);
+  }
+  function strokeEnd() {
+    if (!stroke) return;
+    const before = [...stroke.before.values()];
+    const after = [...stroke.after.values()];
+    stroke = null;
+    shown.finishTiles();
+    if (!before.length) return;
+    remember({ undo: () => (shown.setTiles(before), shown.finishTiles()), redo: () => (shown.setTiles(after), shown.finishTiles()) });
+  }
+
+  // ----- Moving a thing by dragging it -----
+  let moving = null;
+  function moveStart(e, point) {
+    moving = { e, from: { x: e.x, z: e.z }, dx: e.x - point.x, dz: e.z - point.z };
+  }
+  function moveTo(point) {
+    if (!moving || !point) return;
+    const x = snap(point.x + moving.dx);
+    const z = snap(point.z + moving.dz);
+    if (x === moving.e.x && z === moving.e.z) return;
+    shown.change(moving.e, { x, z }, true);
+    shown.outline(moving.e);
+  }
+  function moveEnd() {
+    if (!moving) return;
+    const { e, from } = moving;
+    moving = null;
+    shown.finishChange();
+    if (e.x === from.x && e.z === from.z) return;
+    const to = { x: e.x, z: e.z };
+    remember({ undo: () => (shown.change(e, from), shown.outline(selected)), redo: () => (shown.change(e, to), shown.outline(selected)) });
+  }
+
+  // ----- The pointer (finger, mouse, pen) on the island -----
+  const ndc = function (ev) {
+    const r = canvas.getBoundingClientRect();
+    return [((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1];
+  };
+  const fingers = new Set();
+  let busy = null; // "stroke" | "move" | null (the camera has it)
+  let down = null; // (where and when a press started, to tell a tap from a drag)
+  const finish = function () {
+    if (busy === "stroke") strokeEnd();
+    if (busy === "move") moveEnd();
+    busy = null;
+    controls.enabled = true;
+  };
+  const onDown = function (ev) {
+    if (!canvas.contains(ev.target) && ev.target !== canvas) return;
+    fingers.add(ev.pointerId);
+    if (fingers.size > 1) {
+      // (two fingers: the camera, always)
+      finish();
+      down = null;
+      return;
+    }
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    const [nx, ny] = ndc(ev);
+    down = { x: ev.clientX, y: ev.clientY, t: Date.now(), nx, ny };
+    if (tool === "paint" || tool === "height") {
+      busy = "stroke";
+      controls.enabled = false;
+      strokeStart();
+      strokeAt(shown.pointOn(nx, ny));
+      return;
+    }
+    if (selected && !picked) {
+      const hit = shown.pick(nx, ny);
+      if (hit === selected) {
+        busy = "move";
+        controls.enabled = false;
+        const p = shown.pointOn(nx, ny);
+        if (p) moveStart(selected, p);
+      }
+    }
+  };
+  const onMove = function (ev) {
+    const [nx, ny] = ndc(ev);
+    if (busy === "stroke") strokeAt(shown.pointOn(nx, ny));
+    else if (busy === "move") moveTo(shown.pointOn(nx, ny));
+    else if (picked && ev.pointerType === "mouse" && !fingers.size && ev.target === canvas) {
+      // (a mouse: the thing follows it, see-through, before you click)
+      const p = shown.pointOn(nx, ny);
+      if (p) shown.ghost(picked.id, { x: snap(p.x), z: snap(p.z), r: turns[picked.id] || 0, w: picked.w }, p.land || picked.id === "sunrise.dock");
+    }
+  };
+  const onUp = function (ev) {
+    fingers.delete(ev.pointerId);
+    const wasBusy = busy;
+    finish();
+    if (wasBusy || !down) return;
+    const far = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
+    const tap = far < 8 && Date.now() - down.t < 700;
+    const at = down;
+    down = null;
+    if (tap && tool === "things") tapGround(shown.pointOn(at.nx, at.ny), shown.pick(at.nx, at.ny));
+  };
+  const onCancel = function (ev) {
+    fingers.delete(ev.pointerId);
+    down = null;
+    finish();
+  };
+  const onLeave = () => picked && shown.ghost(null);
+  const surface = ui.surface || canvas.parentElement;
+  surface.addEventListener("pointerdown", onDown, true);
+  window.addEventListener("pointermove", onMove, true);
+  window.addEventListener("pointerup", onUp, true);
+  window.addEventListener("pointercancel", onCancel, true);
+  canvas.addEventListener("pointerleave", onLeave);
+  controls.enablePan = true;
+  controls.screenSpacePanning = false;
+  shown.roofsClear(true);
+  tell();
+
+  // ----- The tray's little pictures (drawn once each) -----
+  async function picture(id, w) {
+    if (pictures.has(id)) return pictures.get(id);
+    const made = (async function () {
+      await shown.ensure(id);
+      if (!painter) {
+        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        r.setSize(96, 96, false);
+        r.outputColorSpace = THREE.SRGBColorSpace;
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c3a5, 2.2));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+        sun.position.set(-3, 6, 4);
+        scene.add(sun);
+        painter = { r, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.01, 200) };
+      }
+      const thing = shown.preview(id, w);
+      if (!thing) return "";
+      painter.scene.add(thing);
+      const box = new THREE.Box3().setFromObject(thing);
+      const middle = box.getCenter(new THREE.Vector3());
+      const radius = Math.max(0.2, box.getSize(new THREE.Vector3()).length() / 2);
+      const d = radius / Math.sin((painter.camera.fov * Math.PI) / 360);
+      painter.camera.position.set(middle.x + d * 0.55, middle.y + d * 0.5, middle.z + d * 0.67);
+      painter.camera.lookAt(middle);
+      painter.r.render(painter.scene, painter.camera);
+      const url = painter.r.domElement.toDataURL("image/png");
+      painter.scene.remove(thing);
+      return url;
+    })().catch(() => "");
+    pictures.set(id, made);
+    made.then((url) => url || pictures.delete(id)); // (not drawn: try again next time)
+    return made;
+  }
+
+  return {
+    state,
+    tool(name) {
+      tool = name;
+      picked = null;
+      shown.ghost(null);
+      if (name !== "things") select(null);
+      message = "";
+      tell();
+    },
+    pickTray,
+    paint(kind) {
+      paintWith = kind;
+      tell();
+    },
+    height(way) {
+      heightWay = way > 0 ? 1 : -1;
+      tell();
+    },
+    grid(on) {
+      grid = Boolean(on);
+      tell();
+    },
+    select,
+    selected: () => selected,
+    turn,
+    copy,
+    remove,
+    undo,
+    redo,
+    picture,
+    // (for tests: like tapping or dragging, but in tiles)
+    tapTile: (x, z) => tapGround({ x, z, i: Math.floor(x), j: Math.floor(z), land: shown.kindAt(Math.floor(x), Math.floor(z)) !== null }, null),
+    strokeTiles(list) {
+      strokeStart();
+      for (const [i, j] of list) strokeAt({ i, j });
+      strokeEnd();
+    },
+    dragTo(x, z) {
+      if (!selected) return;
+      moveStart(selected, { x: selected.x, z: selected.z });
+      moveTo({ x, z });
+      moveEnd();
+    },
+    stop() {
+      finish();
+      surface.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onCancel, true);
+      canvas.removeEventListener("pointerleave", onLeave);
+      shown.ghost(null);
+      shown.outline(null);
+      shown.roofsClear(false);
+      controls.enablePan = false;
+    },
+  };
+}

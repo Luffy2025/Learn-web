@@ -1,4 +1,4 @@
-// Sunrise World: the World screen (docs/WORLD-PLAN.md, phases 1 and 2)
+// Sunrise World: the World screen (docs/WORLD-PLAN.md, phases 1 to 3)
 //
 // Dashboard → My World: your own island, in 3D. The first time, Sunrise
 // makes you a starter island (sand, grass, a path, a cottage, trees, a
@@ -8,6 +8,11 @@
 // run, jump and sit (js/world/walk.js), with the keys on a computer or the
 // stick and buttons on a phone. The person button: your look (who you are,
 // hat, cape and its colour), saved with your island (worlds.settings.avatar).
+// Phase 3: Build (the hammer button): the tray of things (Nature, Build,
+// Furniture, Decorations, Outdoors), Paint, Height, Undo and Redo
+// (js/world/build.js); every change is saved a moment later, piece by
+// piece, carefully (if another device changed a piece, you get the newest).
+// The map button: your island from above, your named places, go there.
 // ⋮: the picture quality (Low, Medium, High: kept on this device), and who
 // made the models.
 //
@@ -18,7 +23,11 @@
 let worldNow = null; // { id, name, settings, chunks }
 let worldShown = null; // the 3D view (js/world/view.js showWorld)
 let worldWalk = null; // you, walking (js/world/walk.js startWalking)
-let worldParts = null; // the modules: { avatar, walk }
+let worldParts = null; // the modules: { avatar, walk, view, assetsBase }
+let worldMode = "play"; // play | build
+let worldBuilder = null; // Build mode (js/world/build.js startBuilding)
+let worldSaveTimer = null;
+let worldSaving = null; // (a save going on: a Promise)
 let worldOpening = false;
 
 // ----- Dashboard: the My World card -----
@@ -183,6 +192,11 @@ function worldKeepPlace() {
 }
 function worldStop() {
   worldKeepPlace();
+  if (worldBuilder) worldBuilder.stop();
+  worldBuilder = null;
+  worldModeShown("play");
+  if (worldShown && worldNow && !worldStopKeepChunks) worldNow.chunks = worldShown.allChunks(); // (with your changes)
+  worldStopKeepChunks = false;
   if (worldWalk) worldWalk.stop();
   worldWalk = null;
   if (worldShown) worldShown.stop();
@@ -190,6 +204,7 @@ function worldStop() {
 }
 // Show it in 3D (again, after the quality changes)
 async function worldShow() {
+  await worldSaveNow();
   worldStop();
   const holder = document.getElementById("worldView");
   holder.textContent = "";
@@ -205,7 +220,7 @@ async function worldShow() {
   const assetsBase = new URL("../../assets/world/", base).href;
   try {
     const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
-    worldParts = { avatar, walk, assetsBase };
+    worldParts = { avatar, walk, view, assetsBase };
     const place = worldPlace();
     const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase });
     if (!holder.contains(canvas)) {
@@ -233,13 +248,14 @@ async function worldShow() {
       onNear: worldSeatChanged,
     });
     worldSays("");
-    document.getElementById("worldPlay").hidden = false;
+    worldModeShown("play");
     document.getElementById("worldHint").hidden = false;
   } catch (problem) {
     worldSays("Couldn't show your island: " + (problem && problem.message ? problem.message : "something went wrong") + ".", false, true);
   }
 }
-function closeWorld() {
+async function closeWorld() {
+  await worldSaveNow(); // (your last changes first)
   worldStop(); // (where you were, kept for next time, on this device)
   const holder = document.getElementById("worldView");
   if (holder) holder.textContent = "";
@@ -278,6 +294,8 @@ function worldBuild() {
     '<button type="button" id="worldBack" class="worldRound" title="Back to the Dashboard" aria-label="Back to the Dashboard"></button>' +
     '<span class="worldNameCard"><span class="worldLogo" aria-hidden="true"></span><input id="worldName" class="worldName" maxlength="40" aria-label="Your world\'s name" autocomplete="off" /></span>' +
     '<span class="worldSpacer"></span>' +
+    '<button type="button" id="worldMap" class="worldRound" title="Map" aria-label="Map"></button>' +
+    '<button type="button" id="worldBuildButton" class="worldRound worldModeButton" title="Build" aria-label="Build"><span>Build</span></button>' +
     '<button type="button" id="worldLook" class="worldRound" title="Your look" aria-label="Your look"></button>' +
     '<button type="button" id="worldMore" class="worldRound" title="More" aria-label="More"></button>' +
     "</div>" +
@@ -288,6 +306,36 @@ function worldBuild() {
     '<button type="button" id="worldSit" class="worldAction" title="Sit down (E)" aria-label="Sit down"><span>Sit</span></button>' +
     '<button type="button" id="worldJump" class="worldAction worldJump" title="Jump (Space)" aria-label="Jump"><span>Jump</span></button>' +
     "</div>" +
+    '<div id="worldBuildPanel" class="worldBuildPanel" hidden>' +
+    '<p id="worldBuildHint" class="worldBuildHint" role="status"></p>' +
+    '<div id="worldThingBar" class="worldThingBar" hidden>' +
+    '<button type="button" data-do="turn" title="Turn (R)"><span>Turn</span></button>' +
+    '<button type="button" data-do="copy" title="Copy"><span>Copy</span></button>' +
+    '<button type="button" data-do="delete" title="Delete (Delete key)"><span>Delete</span></button>' +
+    '<button type="button" data-do="done" title="Done (Esc)"><span>Done</span></button>' +
+    "</div>" +
+    '<div class="worldBuildCard">' +
+    '<div class="worldBuildHead">' +
+    '<div class="worldTools" role="group" aria-label="Build tools">' +
+    '<button type="button" data-tool="things" aria-pressed="true"><span>Things</span></button>' +
+    '<button type="button" data-tool="paint" aria-pressed="false"><span>Paint</span></button>' +
+    '<button type="button" data-tool="height" aria-pressed="false"><span>Height</span></button>' +
+    "</div>" +
+    '<span id="worldSaved" class="worldSaved" role="status"></span>' +
+    '<button type="button" id="worldUndo" class="worldSmall" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>' +
+    '<button type="button" id="worldRedo" class="worldSmall" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>' +
+    "</div>" +
+    '<div id="worldThingsPart" class="worldBuildPart">' +
+    '<div id="worldCats" class="worldCats" role="group" aria-label="Kinds of things"></div>' +
+    '<div id="worldTray" class="worldTray"></div>' +
+    "</div>" +
+    '<div id="worldPaintPart" class="worldBuildPart worldPaints" hidden></div>' +
+    '<div id="worldHeightPart" class="worldBuildPart worldHeights" hidden>' +
+    '<button type="button" data-height="1" aria-pressed="true"><span>Raise</span></button>' +
+    '<button type="button" data-height="-1" aria-pressed="false"><span>Lower</span></button>' +
+    "</div>" +
+    "</div>" +
+    "</div>" +
     '<p id="worldNote" class="worldNote" role="status" hidden></p>' +
     '<p id="worldHint" class="worldHint" hidden></p>';
   setIconLabel(document.getElementById("worldBack"), "arrow-left");
@@ -296,6 +344,11 @@ function worldBuild() {
   document.getElementById("worldJump").prepend(iconElement("arrow-up"));
   document.getElementById("worldSit").prepend(iconElement("armchair"));
   document.getElementById("worldLook").addEventListener("click", worldPickLook);
+  setIconLabel(document.getElementById("worldMap"), "map");
+  document.getElementById("worldBuildButton").prepend(iconElement("hammer"));
+  document.getElementById("worldMap").addEventListener("click", worldOpenMap);
+  document.getElementById("worldBuildButton").addEventListener("click", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()));
+  worldBuildPanelSetUp();
   const touch = window.matchMedia("(pointer: coarse)").matches;
   document.getElementById("worldHint").textContent = touch ? "Move with the stick · drag to look around · pinch to zoom" : "Walk: arrow keys or WASD · Space: jump · E: sit · drag to look around";
   app.querySelector(".worldLogo").appendChild(iconElement("sun"));
@@ -493,4 +546,473 @@ async function worldCredits() {
   }
   const words = packs.length ? packs.map((p) => p.name + ": " + p.author + " (" + p.licence + ")").join(" · ") : "Models by Kay Lousberg (KayKit, CC0) and made in Sunrise.";
   tellUser("Who made the models", { words: words + ". The 3D is drawn with Three.js (MIT licence)." });
+}
+
+// ----- Play and Build -----
+function worldModeShown(mode) {
+  worldMode = mode;
+  const $id = (id) => document.getElementById(id);
+  if (!$id("worldBuildPanel")) return;
+  const building = mode === "build";
+  $id("worldBuildPanel").hidden = !building;
+  $id("worldPlay").hidden = building || !worldWalk;
+  $id("worldLook").hidden = building;
+  if (building) $id("worldHint").hidden = true;
+  const button = $id("worldBuildButton");
+  button.textContent = "";
+  button.append(iconElement(building ? "person-standing" : "hammer"));
+  const words = document.createElement("span");
+  words.textContent = building ? "Play" : "Build";
+  button.append(words);
+  button.title = building ? "Back to playing" : "Build";
+  button.setAttribute("aria-label", button.title);
+  button.classList.toggle("on", building);
+}
+async function worldEnterBuild() {
+  if (!worldShown || worldMode === "build") return;
+  let build;
+  try {
+    build = await worldModule("build.js");
+  } catch (problem) {
+    return worldSays("Couldn't open Build mode: " + friendlyError(problem), false, true);
+  }
+  if (!worldShown || worldMode === "build") return;
+  if (worldWalk) worldWalk.pause(true);
+  worldModeShown("build");
+  worldBuilder = build.startBuilding(worldShown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon });
+  worldShowTray(worldShowTray.now || "nature");
+  worldBuildChanged(worldBuilder.state());
+}
+function worldLeaveBuild() {
+  if (worldMode !== "build") return;
+  if (worldBuilder) worldBuilder.stop();
+  worldBuilder = null;
+  if (worldWalk) {
+    worldWalk.pause(false);
+    worldWalk.follow();
+  }
+  worldModeShown("play");
+  worldSaveNow();
+}
+// The kinds of things in the tray, and which registry kinds go in each
+const worldCategories = [
+  { id: "nature", name: "Nature", icon: "tree-pine", from: ["plants"] },
+  { id: "build", name: "Build", icon: "house", from: [] },
+  { id: "furniture", name: "Furniture", icon: "armchair", from: ["furniture", "lights"] },
+  { id: "decorations", name: "Decorations", icon: "sparkles", from: ["decorations"] },
+  { id: "outdoors", name: "Outdoors", icon: "flower-2", from: ["outdoors", "vehicles"] },
+];
+async function worldTrayItems(cat) {
+  const kind = worldCategories.find((c) => c.id === cat);
+  const made = worldParts.view.madeItems.filter((i) => i.category === cat);
+  let registry = { items: [] };
+  try {
+    registry = await (await worldModule("assets.js")).loadRegistry(worldParts.assetsBase);
+  } catch (problem) {
+    // (offline: the things made in code still show)
+  }
+  const seen = {};
+  return made.concat(registry.items.filter((i) => i.tray !== false && kind.from.includes(i.category)).map((i) => ({ id: i.id, name: worldNiceName(i.name, seen), w: i.w })));
+}
+// "Chair A wood" → "Wood chair"; "Bed double B" → "Double bed 2" (the models' names are for makers)
+function worldNiceName(name, seen) {
+  let words = name.replace(/\b[A-H]\b/g, "").replace(/pictureframe/i, "picture frame").replace(/\s+/g, " ").trim().toLowerCase().split(" ");
+  const before = ["wood", "double", "single", "small", "medium", "large", "big", "low", "long", "standing", "oval", "rectangle", "stripes", "decorated"];
+  if (words.includes("lamp")) before.push("table");
+  const back = words.filter((w) => !before.includes(w));
+  const front = words.filter((w) => before.includes(w));
+  words = front.concat(back);
+  let nice = words.join(" ");
+  nice = nice.charAt(0).toUpperCase() + nice.slice(1);
+  seen[nice] = (seen[nice] || 0) + 1;
+  return seen[nice] > 1 ? nice + " " + seen[nice] : nice;
+}
+async function worldShowTray(cat) {
+  worldShowTray.now = cat;
+  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
+  const tray = document.getElementById("worldTray");
+  const ticket = (worldShowTray.ticket = (worldShowTray.ticket || 0) + 1);
+  const items = await worldTrayItems(cat);
+  if (ticket !== worldShowTray.ticket) return;
+  tray.textContent = "";
+  tray.scrollLeft = 0;
+  let pictures = Promise.resolve();
+  for (const item of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "worldItem";
+    b.dataset.item = item.id;
+    b.title = item.name;
+    b.setAttribute("aria-pressed", "false");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = 56;
+    img.height = 56;
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    b.append(img, name);
+    b.addEventListener("click", () => worldBuilder && worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name }));
+    tray.appendChild(b);
+    // (the little pictures: one after another, so the screen stays smooth)
+    pictures = pictures.then(async function () {
+      if (ticket !== worldShowTray.ticket || !worldBuilder) return;
+      const url = await worldBuilder.picture(item.id, item.w);
+      if (url) img.src = url;
+    });
+  }
+  if (worldBuilder) worldBuildChanged(worldBuilder.state());
+}
+function worldBuildPanelSetUp() {
+  const panel = document.getElementById("worldBuildPanel");
+  const icons = { things: "shapes", paint: "paint-roller", height: "mountain", turn: "rotate-cw", copy: "copy", delete: "trash-2", done: "check" };
+  panel.querySelectorAll("[data-tool]").forEach(function (b) {
+    b.prepend(iconElement(icons[b.dataset.tool]));
+    b.addEventListener("click", () => worldBuilder && worldBuilder.tool(b.dataset.tool));
+  });
+  panel.querySelectorAll("[data-do]").forEach(function (b) {
+    b.prepend(iconElement(icons[b.dataset.do]));
+    b.addEventListener("click", function () {
+      if (!worldBuilder) return;
+      if (b.dataset.do === "turn") worldBuilder.turn();
+      if (b.dataset.do === "copy") worldBuilder.copy();
+      if (b.dataset.do === "delete") worldBuilder.remove();
+      if (b.dataset.do === "done") worldBuilder.select(null);
+    });
+  });
+  setIconLabel(document.getElementById("worldUndo"), "undo-2");
+  setIconLabel(document.getElementById("worldRedo"), "redo-2");
+  document.getElementById("worldUndo").addEventListener("click", () => worldBuilder && worldBuilder.undo());
+  document.getElementById("worldRedo").addEventListener("click", () => worldBuilder && worldBuilder.redo());
+  const cats = document.getElementById("worldCats");
+  for (const c of worldCategories) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.cat = c.id;
+    b.setAttribute("aria-pressed", "false");
+    b.append(iconElement(c.icon));
+    const words = document.createElement("span");
+    words.textContent = c.name;
+    b.append(words);
+    b.addEventListener("click", () => worldShowTray(c.id));
+    cats.appendChild(b);
+  }
+  const grid = document.createElement("button");
+  grid.type = "button";
+  grid.id = "worldGrid";
+  grid.className = "worldGrid";
+  grid.title = "On the grid: things go in the middle of a tile and turn in quarter turns. Off: anywhere.";
+  grid.append(iconElement("grid-3x3"));
+  const gridWords = document.createElement("span");
+  gridWords.textContent = "Grid";
+  grid.append(gridWords);
+  grid.addEventListener("click", () => worldBuilder && worldBuilder.grid(!worldBuilder.state().grid));
+  cats.appendChild(grid);
+  const paintsPart = document.getElementById("worldPaintPart");
+  for (const p of [
+    { id: "g", name: "Grass", colour: "#8ed46b" },
+    { id: "s", name: "Sand", colour: "#f4dca6" },
+    { id: "p", name: "Path", colour: "#e3c193" },
+    { id: "d", name: "Soil", colour: "#9c6b45" },
+    { id: "k", name: "Stone", colour: "#c4beb7" },
+    { id: "f", name: "Wood floor", colour: "#d9a066" },
+    { id: ".", name: "Water", colour: "#4fc0e0" },
+  ]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.paint = p.id;
+    b.setAttribute("aria-pressed", "false");
+    const dot = document.createElement("span");
+    dot.className = "worldPaintDot";
+    dot.style.setProperty("--swatch", p.colour);
+    const words = document.createElement("span");
+    words.textContent = p.name;
+    b.append(dot, words);
+    b.addEventListener("click", () => worldBuilder && worldBuilder.paint(p.id));
+    paintsPart.appendChild(b);
+  }
+  document.querySelector('#worldHeightPart [data-height="1"]').prepend(iconElement("arrow-up"));
+  document.querySelector('#worldHeightPart [data-height="-1"]').prepend(iconElement("arrow-down"));
+  document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.height(Number(b.dataset.height))));
+  // Keys, on a computer
+  document.addEventListener("keydown", function (e) {
+    if (currentScreen !== "world" || worldMode !== "build" || !worldBuilder) return;
+    const t = e.target;
+    if ((t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) || document.querySelector("dialog[open]")) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (ctrl && key === "z" && !e.shiftKey) worldBuilder.undo();
+    else if (ctrl && (key === "y" || (key === "z" && e.shiftKey))) worldBuilder.redo();
+    else if (!ctrl && (e.key === "Delete" || e.key === "Backspace")) worldBuilder.remove();
+    else if (!ctrl && key === "r") worldBuilder.turn();
+    else if (e.key === "Escape") {
+      if (worldBuilder.state().picked) worldBuilder.pickTray(null);
+      else worldBuilder.select(null);
+    } else return;
+    e.preventDefault();
+  });
+}
+// What Build mode is doing → the panel and the hint
+function worldBuildChanged(s) {
+  const $id = (id) => document.getElementById(id);
+  if (!$id("worldBuildPanel")) return;
+  document.querySelectorAll("#worldBuildPanel [data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === s.tool)));
+  $id("worldThingsPart").hidden = s.tool !== "things";
+  $id("worldPaintPart").hidden = s.tool !== "paint";
+  $id("worldHeightPart").hidden = s.tool !== "height";
+  document.querySelectorAll("#worldTray [data-item]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.item === s.picked)));
+  document.querySelectorAll("#worldPaintPart [data-paint]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.paint === s.paint)));
+  document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.height) === s.height)));
+  $id("worldGrid").setAttribute("aria-pressed", String(s.grid));
+  $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
+  $id("worldUndo").disabled = !s.canUndo;
+  $id("worldRedo").disabled = !s.canRedo;
+  const nameOf = (id) => {
+    const b = document.querySelector('#worldTray [data-item="' + id + '"]');
+    return b ? b.title : "it";
+  };
+  const paintName = { g: "grass", s: "sand", p: "path", d: "soil", k: "stone", f: "wood floor", ".": "water" }[s.paint];
+  let words = s.message;
+  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? "Drag it to move it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
+  if (!words && s.tool === "paint") words = "Drag over the ground to paint it " + paintName + (s.paint === "." ? " (a pond, or more sea)." : ". Paint on the sea to make more land.");
+  if (!words && s.tool === "height") words = "Drag over the ground to " + (s.height > 0 ? "raise it a step. Jump up, or put Stairs." : "lower it a step.");
+  $id("worldBuildHint").textContent = words;
+}
+
+// ----- Saving your changes (a moment after you make them) -----
+function worldSaveSoon() {
+  worldSavedSays("Not saved yet…");
+  clearTimeout(worldSaveTimer);
+  worldSaveTimer = setTimeout(worldSaveNow, 1200);
+}
+function worldSavedSays(words) {
+  const s = document.getElementById("worldSaved");
+  if (s) s.textContent = words;
+}
+// Save the pieces that changed (one at a time; careful: if another device
+// changed a piece since, you get the newest island instead)
+async function worldSaveNow() {
+  clearTimeout(worldSaveTimer);
+  if (worldSaving) await worldSaving;
+  if (!worldShown || !worldNow || !worldShown.changed()) return;
+  const shown = worldShown;
+  const id = worldNow.id;
+  worldSaving = (async function () {
+    worldSavedSays("Saving…");
+    let clash = false;
+    let failed = false;
+    for (const c of shown.takeChanges()) {
+      try {
+        const done = await Server.saveChunk(id, c.cx, c.cz, c.data, c.since);
+        if (done && done.ok) shown.saved(c.cx, c.cz, done.updated_at);
+        else clash = true;
+      } catch (problem) {
+        failed = true;
+        shown.unsaved(c.cx, c.cz);
+      }
+    }
+    if (failed) {
+      worldSavedSays("Not saved: trying again soon");
+      clearTimeout(worldSaveTimer);
+      worldSaveTimer = setTimeout(worldSaveNow, 5000);
+    } else worldSavedSays("Saved");
+    return clash;
+  })();
+  const clash = await worldSaving;
+  worldSaving = null;
+  if (clash && worldShown === shown) {
+    // (another device changed it: show the newest)
+    try {
+      worldNow.chunks = await Server.worldChunks(id);
+      const wasBuilding = worldMode === "build";
+      if (worldShown) worldShown.changed = () => false;
+      worldStopKeepChunks = true;
+      await worldShow();
+      if (wasBuilding) await worldEnterBuild();
+      worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
+      setTimeout(() => worldSays(""), 6000);
+    } catch (problem) {
+      worldSays("Not saved: " + friendlyError(problem), false, true);
+    }
+  }
+}
+let worldStopKeepChunks = false; // (showing the newest from the server: don't keep this device's)
+window.addEventListener("pagehide", () => worldSaveNow());
+document.addEventListener("visibilitychange", () => document.hidden && worldSaveNow());
+
+// ----- The map: your island from above, your named places -----
+function worldOpenMap() {
+  if (!worldShown || !worldNow) return;
+  const shown = worldShown;
+  let dialog = document.getElementById("worldMapDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldMapDialog";
+  const h = document.createElement("h3");
+  h.textContent = "Map of " + (worldNow.name || "your island");
+  const canvas = document.createElement("canvas");
+  canvas.id = "worldMapCanvas";
+  canvas.className = "worldMapCanvas";
+  canvas.setAttribute("aria-label", "A map of your island. Tap a spot to go there or to name it.");
+  const note = document.createElement("p");
+  note.className = "makerAddAbout";
+  note.textContent = worldMode === "build" ? "Tap a spot: Look here, or name it." : "Tap a spot: go there, or name it (a garden, a house…).";
+  const buttons = document.createElement("div");
+  buttons.className = "worldMapButtons";
+  const go = document.createElement("button");
+  go.type = "button";
+  go.id = "worldMapGo";
+  go.disabled = true;
+  go.append(iconElement(worldMode === "build" ? "eye" : "person-standing"), document.createTextNode(worldMode === "build" ? " Look here" : " Go here"));
+  const name = document.createElement("button");
+  name.type = "button";
+  name.id = "worldMapName";
+  name.disabled = true;
+  name.append(iconElement("map-pin"), document.createTextNode(" Name this place"));
+  buttons.append(go, name);
+  const list = document.createElement("ul");
+  list.className = "worldPlaces";
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "primary";
+  done.textContent = "Close";
+  done.addEventListener("click", () => dialog.close());
+  close.appendChild(done);
+  dialog.append(h, canvas, note, buttons, list, close);
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+
+  let spot = null; // (tiles)
+  const places = () => (Array.isArray(worldNow.settings.places) ? worldNow.settings.places : []);
+  const draw = () => worldDrawMap(canvas, shown, places(), spot);
+  const goTo = function (x, z) {
+    dialog.close();
+    const [sx, sz] = shown.toScene(x, z);
+    if (worldMode === "build" || !worldWalk) {
+      // (Build mode: the camera looks there)
+      const c = shown.view.controls;
+      const offset = shown.view.camera.position.clone().sub(c.target);
+      c.target.set(sx, 0.5, sz);
+      shown.view.camera.position.copy(c.target).add(offset);
+      c.update();
+    } else if (!worldWalk.goNear(sx, sz)) worldSays("You can't stand there (the sea?). Try another spot.", false, true);
+  };
+  const savePlaces = async function (list) {
+    worldNow.settings = Object.assign({}, worldNow.settings, { places: list });
+    try {
+      await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
+    } catch (problem) {
+      worldSays("Not saved: " + friendlyError(problem), false, true);
+    }
+  };
+  const showPlaces = function () {
+    list.textContent = "";
+    for (const p of places()) {
+      const li = document.createElement("li");
+      li.append(iconElement("map-pin"));
+      const words = document.createElement("span");
+      words.textContent = p.n;
+      const g = document.createElement("button");
+      g.type = "button";
+      g.textContent = worldMode === "build" ? "Look" : "Go";
+      g.setAttribute("aria-label", (worldMode === "build" ? "Look at " : "Go to ") + p.n);
+      g.addEventListener("click", () => goTo(p.x, p.z));
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "worldPlaceRemove";
+      x.setAttribute("aria-label", "Take away " + p.n);
+      x.title = "Take away";
+      x.append(iconElement("x"));
+      x.addEventListener("click", async function () {
+        await savePlaces(places().filter((q) => q !== p));
+        showPlaces();
+        draw();
+      });
+      li.append(words, g, x);
+      list.appendChild(li);
+    }
+  };
+  canvas.addEventListener("click", function (e) {
+    const r = canvas.getBoundingClientRect();
+    spot = { x: ((e.clientX - r.left) / r.width) * shown.size, z: ((e.clientY - r.top) / r.height) * shown.size };
+    go.disabled = false;
+    name.disabled = places().length >= 20;
+    draw();
+  });
+  go.addEventListener("click", () => spot && goTo(spot.x, spot.z));
+  name.addEventListener("click", async function () {
+    if (!spot) return;
+    const here = spot;
+    const words = await askText("Name this place", { placeholder: "My garden", most: 24, yes: "Add it" });
+    if (!words) return;
+    await savePlaces(places().concat([{ n: words.slice(0, 24), x: Math.round(here.x * 10) / 10, z: Math.round(here.z * 10) / 10 }]));
+    showPlaces();
+    draw();
+  });
+  showPlaces();
+  draw();
+}
+// Draw the island from above: the ground, the things, your places, you
+function worldDrawMap(canvas, shown, places, spot) {
+  const size = shown.size;
+  const css = canvas.clientWidth || 320;
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(css * ratio);
+  const p = canvas.getContext("2d");
+  const cell = canvas.width / size;
+  p.fillStyle = "#4fc0e0";
+  p.fillRect(0, 0, canvas.width, canvas.height);
+  const colours = { g: "#8ed46b", s: "#f4dca6", p: "#e3c193", d: "#9c6b45", k: "#c4beb7", f: "#d9a066" };
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const t = shown.tileAt(i, j);
+      if (!t || !colours[t.kind]) continue;
+      p.fillStyle = colours[t.kind];
+      p.fillRect(i * cell, j * cell, cell + 0.5, cell + 0.5);
+      if (t.level) {
+        p.fillStyle = "rgba(60, 40, 20, " + t.level * 0.08 + ")";
+        p.fillRect(i * cell, j * cell, cell + 0.5, cell + 0.5);
+      }
+    }
+  // the things (their footprints)
+  for (const e of shown.entries) {
+    const f = shown.footOf(e);
+    const [x, z] = shown.toTiles(f.x, f.z);
+    p.save();
+    p.translate(x * cell, z * cell);
+    p.rotate(-f.r);
+    p.fillStyle = /^nature\.(tree|pine|bush)|kit\.hedge/.test(e.a) ? "rgba(40, 110, 60, 0.8)" : /^kit\.roof/.test(e.a) ? "rgba(196, 85, 63, 0.55)" : "rgba(70, 50, 40, 0.6)";
+    if (f.round) {
+      p.beginPath();
+      p.arc(0, 0, Math.max(2, f.hx * cell), 0, Math.PI * 2);
+      p.fill();
+    } else p.fillRect(-f.hx * cell, -f.hz * cell, Math.max(2, f.hx * 2 * cell), Math.max(2, f.hz * 2 * cell));
+    p.restore();
+  }
+  const pin = function (x, z, colour, label) {
+    p.fillStyle = colour;
+    p.strokeStyle = "white";
+    p.lineWidth = 2 * ratio;
+    p.beginPath();
+    p.arc(x * cell, z * cell, 6 * ratio, 0, Math.PI * 2);
+    p.fill();
+    p.stroke();
+    if (!label) return;
+    p.font = "700 " + 13 * ratio + "px system-ui, sans-serif";
+    p.textAlign = "center";
+    p.lineWidth = 4 * ratio;
+    p.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    p.strokeText(label, x * cell, z * cell - 10 * ratio);
+    p.fillStyle = "#3b2a26";
+    p.fillText(label, x * cell, z * cell - 10 * ratio);
+  };
+  for (const pl of places) pin(pl.x, pl.z, "#7048e8", pl.n);
+  if (worldWalk && worldMode !== "build") {
+    const me = worldWalk.spot();
+    const [x, z] = shown.toTiles(me.x, me.z);
+    pin(x, z, "#ff7e5f", "You");
+  }
+  if (spot) pin(spot.x, spot.z, "#3b2a26", "");
 }

@@ -65,7 +65,7 @@ export function startWalking(shown, avatar, options) {
   };
   const moveKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"];
   const onKeyDown = function (e) {
-    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (paused || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (moveKeys.includes(e.code)) {
       keys.add(e.code);
       if (e.code.startsWith("Arrow")) e.preventDefault(); // (not scrolling the page)
@@ -173,14 +173,19 @@ export function startWalking(shown, avatar, options) {
     return y;
   }
   function free(x, z, feet) {
-    // (not the sea, at your middle and all round your edge)
-    for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) if (shown.groundAt(x + dx, z + dz) === null) return false;
+    // (not the sea, at your middle and all round your edge; and not a step
+    // up that's too high: jump up it, or use stairs)
+    for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) {
+      const g = shown.groundAt(x + dx, z + dz);
+      if (g === null || g > feet + STEP + 0.01) return false;
+    }
     for (const b of shown.bumps) if (b.top > feet + STEP && hits(b, x, z)) return false;
     return true;
   }
 
   // ----- Jump and sit -----
   function jump() {
+    if (paused) return;
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
     fall = JUMP;
@@ -188,6 +193,7 @@ export function startWalking(shown, avatar, options) {
     me.play("Jump_Idle", { fade: 0.08 });
   }
   function sit() {
+    if (paused) return;
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
     if (near) {
@@ -221,9 +227,14 @@ export function startWalking(shown, avatar, options) {
   const ahead = new THREE.Vector3();
   const side = new THREE.Vector3();
   let stopped = false;
+  let paused = false; // (Build mode: you stand still, the keys and stick do nothing)
   function tick(t, dt) {
     if (stopped) return;
     dt = Math.min(dt || 0, 0.05);
+    if (paused) {
+      me.update(dt);
+      return;
+    }
     before.copy(at);
     const want = wanted();
 
@@ -311,6 +322,7 @@ export function startWalking(shown, avatar, options) {
     me.root.position.copy(at);
     me.root.rotation.y = face;
     me.update(dt);
+    if (shown.youAre) shown.youAre(at.x, at.z); // (roofs: see-through when you're under one)
     // the camera comes with you
     camera.position.x += at.x - before.x;
     camera.position.y += at.y - before.y;
@@ -332,6 +344,49 @@ export function startWalking(shown, avatar, options) {
     // (where you are now: for tests, and for coming back next time)
     spot: () => ({ x: round(at.x), y: round(at.y), z: round(at.z), face: round(face), mode, seat: seat ? seat.a || "floor" : null, near: near ? near.a : null }),
     avatar: () => me,
+    // Build mode: stand still (sitting: up you get, where you were)
+    pause(on) {
+      paused = Boolean(on);
+      if (!paused) return;
+      keys.clear();
+      pressed.x = pressed.y = 0;
+      if (mode !== "move") {
+        if (seat && seat.from) at.copy(seat.from);
+        mode = "move";
+        seat = null;
+        glide = null;
+      }
+      fall = 0;
+      onGround = true;
+      at.y = floorAt(at.x, at.z, 9) || at.y;
+      me.root.position.copy(at);
+      me.play("Idle", { fade: 0.2 });
+      say();
+    },
+    // The camera back to you (after Build mode, or going somewhere on the map)
+    follow() {
+      const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+      if (offset.length() > 14) offset.setLength(9);
+      controls.target.set(at.x, at.y + 0.8, at.z);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    },
+    // Go to the nearest spot you can stand on (the map's "Go here")
+    goNear(x, z) {
+      if (mode !== "move") return false;
+      for (let ring = 0; ring <= 6; ring++)
+        for (let k = 0; k < Math.max(1, ring * 8); k++) {
+          const a = (k / Math.max(1, ring * 8)) * Math.PI * 2;
+          const px = x + Math.cos(a) * ring * 0.5;
+          const pz = z + Math.sin(a) * ring * 0.5;
+          const g = shown.groundAt(px, pz);
+          if (g !== null && free(px, pz, g) && this.goTo(px, pz)) {
+            this.follow();
+            return true;
+          }
+        }
+      return false;
+    },
     tick, // (for tests: time goes on by hand, tick(0, 0.05) is a twentieth of a second)
     free: (x, z) => free(x, z, at.y),
     // (for tests: stand somewhere else, if you could stand there; the camera comes too)

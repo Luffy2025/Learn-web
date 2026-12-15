@@ -268,7 +268,7 @@ The questions as they were asked:
 - [x] Phase 0 (December 2026): Three.js vendored · packs chosen and licences recorded · registry · art direction test scene (see section 17)
 - [x] Phase 1 (December 2026): worlds + chunks tables (update 30) · World screen (Dashboard → My World) · starter island with a cottage made in code · camera · saving · quality levels · tests (see section 18)
 - [x] Phase 2 (December 2026): avatar · walking · collisions · joystick · sitting · free outfits (see section 19)
-- [ ] Phase 3: Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map
+- [x] Phase 3 (December 2026): Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map (see section 20)
 - [ ] Phase 4: coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits
 - [ ] Phase 5: paintings · signs · trophies · arcade (Maker) · TVs · photo frames
 - [ ] Phase 6: Model Maker · templates · materials · drawing textures · extrude
@@ -330,3 +330,21 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - **Where you were** (your spot and the camera) is kept on this device and used next time, and when the picture quality changes. If your avatar can't load, the island still shows (you can look around) with a message.
 - **Tests**: `steps60` (55 checks: the start, the cottage and the sea stop you, the dock, jumping, sitting on the bench, a chair and the ground, the keys, typing your island's name doesn't walk you, the stick, your look and saving it, coming back where you were, a quality change, an avatar that can't load). The test's time goes on by hand (`worldWalk.tick`), so it's the same on a slow computer. `steps59` waits for your avatar. The test web server's queue is longer (many model files at once).
 - **Still to check on a real phone**: frames per second with the avatar (the test browser draws in software). With you there, the island is still about 95 draw calls on High.
+
+## 20. Phase 3: what was done (December 2026)
+
+- **Build mode** (the hammer button at the top; it becomes **Play** to go back to walking): your avatar stands still, and a panel comes up at the bottom with three tools, Undo and Redo, and whether it's saved. The roofs go see-through while you build.
+- **Things** (`js/world/build.js`): a tray with five kinds: **Nature** (tree, pine tree, bush, flowers, rock, hedge, cacti), **Build** (walls, a wall with a window, a doorway, roof slope, roof top, flat roof, stairs, fence, gate, the cottage, a dock), **Furniture** (KayKit furniture and lamps), **Decorations**, **Outdoors** (street lights, benches, cars…). The modern city buildings and roads aren't offered (`tray: false` in the registry). The models' names are made friendlier in the tray ("Chair A wood" → "Wood chair"). Each has a little picture, drawn once by a small 3D painter.
+  - Pick one, then tap the ground: it goes there (again and again; tap it in the tray again to stop). With a mouse, a see-through copy follows the pointer first. Not on the sea (except the dock).
+  - Tap a thing to pick it (a coral frame round it): drag it to move it; **Turn**, **Copy** (next to it), **Delete**, **Done**. Keys: R turn, Delete, Ctrl+Z / Ctrl+Y, Esc.
+  - **Grid** (on): the middle of a tile, quarter turns; off (**Free**): anywhere, eighth turns. New things turn like the last one of their kind (fences keep going the same way).
+- **Paint**: drag over the ground: grass, sand, path, **soil** (garden beds), **stone** (paving), **wood floor** (rooms), **water** (ponds, or more sea). Painting land on the sea makes the island bigger (inside its 4 chunks).
+- **Height**: drag to raise (or lower) tiles a step (0.35; up to 4 steps). Things on them go up too. A step is too high to walk up: you jump, or put **Stairs** (two steps; walking up works because each step is low enough).
+- **The building kit** (`js/world/kits.js`, made in code in the cottage's style): a wall stands on its tile's back edge, so turning it picks the side: four round a tile make a room. The doorway is wide enough to walk through. Roofs sit on top of the walls and turn see-through when you're under one (so you can still see yourself). Each piece is one tile.
+- **Drawn in one go**: every thing of the same kind is one instanced draw (a hundred chairs cost about the same as one), so building stays within the phone budget.
+- **Undo and Redo**: every change (placing, moving, turning, copying, deleting, a whole paint or height stroke) can be undone, up to 100 steps.
+- **Saving**: a moment after each change, only the pieces (chunks) that changed are saved, each carefully (`saveChunk` with the time it was last saved): if another device changed that piece meanwhile, World says so and shows the newest island. It also saves when you leave, hide the app or change the picture quality. The chunk format got two optional things: `heights` (256 digits) and the new tile letters (d, k, f). No database update needed.
+- **The map** (the map button): your island from above (tiles, things, you), and **named places**: tap a spot, **Name this place** (up to 20, 24 letters each), **Go here** (in Play: you go there; in Build: the camera looks there). Places are saved with your island (`worlds.settings.places`). (Only you see them now; when friends can visit, in phase 8, the names should go through the word filter.)
+- **Fixed on the way**: some tile sides were drawn facing inwards, so thin blue gaps showed along the path and steps (now both sides are drawn).
+- **Tests**: `steps61` (62 checks: everything above, walls stop you, the doorway doesn't, the step and the stairs, roofs, the map, coming back to it all, another device's change). It runs on Low quality (the test computer draws 3D without a graphics card). Note for tests: `fake.js` answers `askText` with the browser's `prompt()`, which waits forever in a headless browser, so a test must set `window.prompt` first.
+- **Later**: putting things on top of others (a lamp on a table), bigger islands (more chunks), sizes, colours.

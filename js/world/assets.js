@@ -58,3 +58,18 @@ export async function model(id) {
     });
   return (await loaded[id]).clone();
 }
+
+// A model as parts to draw many at once (phase 3: every chair of the same
+// kind is drawn in one go): its shapes, materials and where each sits,
+// and its box (at its own size)
+const templates = {};
+export function template(id) {
+  if (!templates[id])
+    templates[id] = model(id).then(function (root) {
+      root.updateMatrixWorld(true);
+      const parts = [];
+      root.traverse((o) => o.isMesh && parts.push({ geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone() }));
+      return { parts, box: new THREE.Box3().setFromObject(root), item: registry.byId[id] };
+    });
+  return templates[id];
+}
