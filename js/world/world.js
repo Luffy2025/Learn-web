@@ -227,6 +227,8 @@ function worldStop() {
   if (worldShown) worldShown.stop();
   worldShown = null;
   worldMiniShow(); // (no little map while there's no island)
+  worldHotbarShow.made = "";
+  worldHotbarShow();
 }
 // Show it in 3D (again, after the quality changes)
 async function worldShow() {
@@ -378,6 +380,8 @@ function worldBuild() {
     '<button type="button" id="worldSit" class="worldAction" title="Sit down (E)" aria-label="Sit down"><span>Sit</span></button>' +
     '<button type="button" id="worldJump" class="worldAction worldJump" title="Jump (Space)" aria-label="Jump"><span>Jump</span></button>' +
     "</div>" +
+    // (your things, ready to put down: tap one, or press 1 to 9)
+    '<div id="worldHotbar" class="worldHotbar" role="toolbar" aria-label="Things to put down" hidden></div>' +
     '<div id="worldBuildPanel" class="worldBuildPanel" hidden>' +
     '<p id="worldBuildHint" class="worldBuildHint" role="status"></p>' +
     '<div id="worldThingBar" class="worldThingBar" hidden>' +
@@ -411,7 +415,7 @@ function worldBuild() {
     "</div>" +
     "</div>" +
     "</div>" +
-    '<div id="worldQuests" class="worldQuestList" hidden><b>Quests</b><ul></ul></div>' +
+    '<div id="worldQuests" class="worldQuestList" hidden><button type="button" id="worldQuestsHead" class="worldQuestsHead" aria-expanded="true"><span class="worldQuestsTitle">Quests</span></button><div id="worldQuestsBody" class="worldQuestsBody"><ul class="worldQuestIsland"></ul><ul class="worldQuestCoins"></ul></div></div>' +
     '<div id="worldTalk" class="worldTalk" hidden role="dialog" aria-modal="false" aria-labelledby="worldTalkName"><b id="worldTalkName" class="worldTalkName"></b><p id="worldTalkWords" class="worldTalkWords" aria-live="polite"></p><div id="worldTalkButtons" class="worldTalkButtons"></div></div>' +
     '<p id="worldBanner" class="worldBanner" role="status" hidden></p>' +
     '<p id="worldNote" class="worldNote" role="status" hidden></p>' +
@@ -766,6 +770,8 @@ function worldModeShown(mode) {
   if (visiting) $id("worldWhose").textContent = nameOf(worldNow.owner) + "'s island";
   worldShowCoins();
   $id("worldShop").hidden = building || $id("worldCoins").hidden;
+  worldQuestCard();
+  worldHotbarShow();
   worldMiniShow();
   if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
@@ -917,6 +923,7 @@ async function worldShowTray(cat) {
         return worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name, ref });
       }
       worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name });
+      worldHotbarRemember(item);
     });
     tray.appendChild(b);
     // (the little pictures: one after another, so the screen stays smooth)
@@ -1377,6 +1384,7 @@ function worldShowCoins() {
   pill.hidden = !worldCoins || Boolean(worldNow && worldNow.visiting); // (your coins: at home)
   if (!worldCoins) return;
   pill.querySelector(".worldCoinsNumber").textContent = String(worldCoins.coins);
+  worldQuestCard();
   const ready = worldQuestsReady();
   const dot = pill.querySelector(".worldCoinsDot");
   dot.hidden = !ready;
@@ -2227,17 +2235,8 @@ function worldBanner(words) {
 }
 // Your quests on this island (from its rules), top left
 function worldShowQuests(list) {
-  const box = document.getElementById("worldQuests");
-  if (!box) return;
-  box.hidden = !list.length;
-  const ul = box.querySelector("ul");
-  ul.textContent = "";
-  for (const q of list) {
-    const li = document.createElement("li");
-    li.className = q.done ? "done" : "";
-    li.append(iconElement(q.done ? "circle-check" : "circle"), document.createTextNode(" " + q.text));
-    ul.appendChild(li);
-  }
+  worldShowQuests.island = list;
+  worldQuestCard();
 }
 function worldSound(name) {
   if (typeof playSunriseNotes !== "function") return;
@@ -3008,3 +3007,172 @@ function worldMiniDraw(fresh) {
   p.fill();
   p.restore();
 }
+
+// ----- The quest list (top left, under the little map): this island's quests, then your coin quests -----
+function worldQuestCard() {
+  const box = document.getElementById("worldQuests");
+  if (!box) return;
+  const island = worldShowQuests.island || [];
+  const visiting = Boolean(worldNow && worldNow.visiting);
+  // (coin quests: the ones ready to collect first, then the closest to done; three at most)
+  const coins = worldCoins && !visiting
+    ? worldCoins.board
+        .filter((q) => !q.claimed)
+        .sort((a, b) => Number(b.progress >= b.goal) - Number(a.progress >= a.goal) || b.progress / b.goal - a.progress / a.goal)
+        .slice(0, 3)
+    : [];
+  box.hidden = worldMode === "build" || (!island.length && !coins.length);
+  const left = island.filter((q) => !q.done).length + coins.length;
+  const head = document.getElementById("worldQuestsHead");
+  // (closed or open: as you left it; on a phone it starts closed, there's not much room)
+  const kept = localStorage.getItem("sunrise-world-quests");
+  const closed = kept === "closed" || (!kept && window.matchMedia("(max-width: 599px), (max-height: 560px)").matches);
+  head.textContent = "";
+  const title = document.createElement("span");
+  title.className = "worldQuestsTitle";
+  title.textContent = "Quests (" + left + ")";
+  head.append(iconElement("flag"), title, iconElement(closed ? "chevron-down" : "chevron-up"));
+  head.setAttribute("aria-expanded", String(!closed));
+  document.getElementById("worldQuestsBody").hidden = closed;
+  if (!worldQuestCard.ready) {
+    worldQuestCard.ready = true;
+    head.addEventListener("click", function () {
+      try {
+        localStorage.setItem("sunrise-world-quests", document.getElementById("worldQuestsBody").hidden ? "open" : "closed");
+      } catch (problem) {
+        // (private browsing)
+      }
+      worldQuestCard();
+    });
+  }
+  const ul = box.querySelector(".worldQuestIsland");
+  ul.textContent = "";
+  for (const q of island) {
+    const li = document.createElement("li");
+    li.className = q.done ? "done" : "";
+    li.append(iconElement(q.done ? "circle-check" : "circle"), document.createTextNode(" " + q.text));
+    ul.appendChild(li);
+  }
+  const mine = box.querySelector(".worldQuestCoins");
+  mine.textContent = "";
+  for (const q of coins) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.quest = q.id;
+    const ready = q.progress >= q.goal;
+    b.className = ready ? "ready" : "";
+    const words = document.createElement("span");
+    words.className = "worldQuestWords";
+    const name = document.createElement("b");
+    name.textContent = q.name;
+    const count = document.createElement("small");
+    count.textContent = ready ? "Ready: get " + q.reward + " coins" : Math.min(q.progress, q.goal) + " / " + q.goal;
+    words.append(name, count);
+    b.append(iconElement(ready ? "circle-check" : "circle"), words);
+    b.title = q.about;
+    b.addEventListener("click", () => worldOpenCoins("quests"));
+    li.appendChild(b);
+    mine.appendChild(li);
+  }
+}
+
+// ----- The hotbar: your things, ready to put down (tap one, or press 1 to 9) -----
+// The things you last picked in Build (this device; your island and your home each have their own)
+const worldHotbarFirst = {
+  island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lamp", "Lamp", 1], ["city.bench", "Bench", 1.6], ["kit.fence", "Fence", 1], ["kit.hedge", "Hedge", 1], ["nature.rock", "Rock", 1], ["nature.pine", "Pine tree", 1.1]],
+  home: [["furniture.table_small", "Small table", 0.9], ["furniture.chair_A_wood", "Wood chair", 0.72], ["furniture.rug_oval_B", "Rug", 2.55], ["furniture.shelf_A_small", "Shelf", 0.85], ["furniture.bed_single_B", "Bed", 2.1], ["furniture.lamp_table", "Table lamp", 0.85], ["furniture.cactus_small_A", "Cactus", 0.42], ["furniture.pictureframe_standing_A", "Picture frame", 0.42], ["furniture.book_set", "Books", 0.66]],
+};
+const worldHotbarKey = () => (worldNow ? worldNow.id + (worldNow.inside ? ":home" : "") : "");
+function worldHotbarList() {
+  let kept = null;
+  try {
+    kept = (JSON.parse(localStorage.getItem("sunrise-world-hotbar") || "{}") || {})[worldHotbarKey()];
+  } catch (problem) {
+    kept = null;
+  }
+  const first = worldHotbarFirst[worldNow && worldNow.inside ? "home" : "island"].map(([id, name, w]) => ({ id, name, w }));
+  const list = Array.isArray(kept) ? kept.filter((i) => i && typeof i.id === "string") : [];
+  for (const i of first) if (list.length < 9 && !list.some((x) => x.id === i.id)) list.push(i);
+  return list.slice(0, 9);
+}
+function worldHotbarRemember(item) {
+  if (!item || item.shows || item.maker || item.example || !worldNow) return;
+  try {
+    const all = JSON.parse(localStorage.getItem("sunrise-world-hotbar") || "{}") || {};
+    const list = worldHotbarList().filter((i) => i.id !== item.id);
+    list.unshift({ id: item.id, name: item.name, w: item.w });
+    all[worldHotbarKey()] = list.slice(0, 9);
+    localStorage.setItem("sunrise-world-hotbar", JSON.stringify(all));
+  } catch (problem) {
+    // (private browsing)
+  }
+  worldHotbarShow.made = "";
+}
+function worldHotbarShow() {
+  const bar = document.getElementById("worldHotbar");
+  if (!bar) return;
+  const visiting = Boolean(worldNow && worldNow.visiting);
+  bar.hidden = !worldShown || !worldWalk || worldMode === "build" || (visiting && !worldNow.canBuild);
+  if (bar.hidden) return;
+  const list = worldHotbarList();
+  const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
+  if (worldHotbarShow.made === made && bar.childElementCount) return;
+  worldHotbarShow.made = made;
+  bar.textContent = "";
+  const shown = worldShown;
+  // (each thing's real size, from the models' list: so its little picture fits)
+  let pictures = worldModule("assets.js")
+    .then((a) => a.loadRegistry(worldParts.assetsBase))
+    .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.filter((i) => i.w).map((i) => [i.id, i.w]))))
+    .catch(() => null);
+  list.forEach(function (item, n) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "worldSlot";
+    b.dataset.item = item.id;
+    b.title = item.name + " (" + (n + 1) + ")";
+    b.setAttribute("aria-label", "Put down: " + item.name + " (key " + (n + 1) + ")");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = 48;
+    img.height = 48;
+    const key = document.createElement("span");
+    key.className = "worldSlotKey";
+    key.textContent = String(n + 1);
+    b.append(img, key);
+    const sale = worldShopItem(item.id);
+    if (sale && !worldOwns(item.id)) b.classList.add("locked");
+    b.addEventListener("click", () => worldHotbarUse(n));
+    bar.appendChild(b);
+    pictures = pictures.then(async function () {
+      if (shown !== worldShown) return;
+      try {
+        const url = await (await worldModule("build.js")).pictureOf(shown, item.id, (worldHotbarShow.sizes && worldHotbarShow.sizes[item.id]) || item.w);
+        if (url) img.src = url;
+      } catch (problem) {
+        // (no picture: the number still shows)
+      }
+    });
+  });
+}
+// Use slot n: into Build mode with that thing picked (tap where it goes)
+async function worldHotbarUse(n) {
+  const item = worldHotbarList()[n];
+  if (!item || !worldShown || (worldNow.visiting && !worldNow.canBuild)) return;
+  if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
+  if (worldMode !== "build") await worldEnterBuild();
+  if (!worldBuilder) return;
+  const w = (worldHotbarShow.sizes && worldHotbarShow.sizes[item.id]) || item.w;
+  worldBuilder.pickTray({ id: item.id, w, name: item.name });
+  worldHotbarRemember(Object.assign({}, item, { w }));
+}
+document.addEventListener("keydown", function (e) {
+  const app = document.getElementById("worldApp");
+  if (!app || app.hidden || !worldShown || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (!/^Digit[1-9]$/.test(e.code) || document.querySelector("dialog[open]")) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault();
+  worldHotbarUse(Number(e.code.slice(5)) - 1);
+});

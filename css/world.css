@@ -1867,3 +1867,172 @@ html[data-theme="dark"] #worldApp .worldAction:not(.near):not(.worldUse) {
 #worldApp .worldAction:not(.near):not(.worldUse) .ic {
   color: var(--sr-lavender);
 }
+
+/* ----- The quest list: a card that opens and closes ----- */
+#worldApp .worldQuestList {
+  width: min(260px, calc(100vw - 20px));
+  padding: 4px;
+  pointer-events: auto;
+}
+.worldQuestsHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sr-plum);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+}
+.worldQuestsHead .ic {
+  color: var(--sr-lavender);
+}
+.worldQuestsTitle {
+  flex: 1;
+}
+.worldQuestsBody[hidden] {
+  display: none;
+}
+.worldQuestsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px 4px;
+}
+.worldQuestList .worldQuestIsland li {
+  padding: 4px 8px;
+}
+.worldQuestCoins button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sr-lavender-soft);
+  color: var(--sr-plum);
+  text-align: left;
+}
+.worldQuestCoins li + li {
+  margin-top: 4px;
+}
+.worldQuestCoins button .ic {
+  flex: none;
+  color: var(--sr-lavender);
+}
+.worldQuestCoins button.ready {
+  background: #fff3bf;
+}
+.worldQuestCoins button.ready .ic {
+  color: #e8a400;
+}
+.worldQuestCoins .worldQuestWords {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.worldQuestCoins b {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.worldQuestCoins small {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* ----- The hotbar: your things, ready to put down ----- */
+.worldHotbar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  max-width: calc(100vw - 540px);
+  padding: 6px;
+  overflow-x: auto;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 20px;
+  background: rgba(255, 250, 243, 0.94);
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.2);
+  transform: translateX(-50%);
+  scrollbar-width: none;
+}
+.worldHotbar[hidden],
+.worldPlay.talking ~ .worldHotbar,
+.worldPlay[hidden] ~ .worldHotbar {
+  display: none;
+}
+.worldSlot {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: white;
+}
+@media (hover: hover) {
+  .worldSlot:hover {
+    border-color: var(--sr-lavender);
+  }
+}
+.worldSlot img {
+  width: 48px;
+  height: 48px;
+}
+.worldSlot.locked img {
+  opacity: 0.45;
+}
+.worldSlotKey {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 10px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+/* (phones and tablets: above the stick and the buttons, scrolling sideways) */
+@media (max-width: 1023px) {
+  .worldHotbar {
+    bottom: calc(160px + var(--safe-bottom));
+    max-width: calc(100vw - 20px);
+  }
+}
+@media (max-width: 599px) {
+  .worldSlot {
+    width: 52px;
+    height: 52px;
+  }
+  .worldSlot img {
+    width: 42px;
+    height: 42px;
+  }
+}
+/* (a phone on its side: no room, so just the number keys… and the Build button) */
+@media (max-height: 560px) {
+  .worldHotbar {
+    display: none;
+  }
+}

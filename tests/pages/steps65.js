@@ -11,7 +11,7 @@ const besides = function (e) {
   return false;
 };
 const talkNext = async () => { await until(() => !$("worldTalk").hidden); const words = $("worldTalkWords").textContent; $("worldTalkButtons").querySelector("button").click(); await wait(50); return words; };
-const questTexts = () => Array.from(document.querySelectorAll("#worldQuests li")).map((li) => (li.classList.contains("done") ? "✓ " : "") + li.textContent.trim());
+const questTexts = () => Array.from(document.querySelectorAll("#worldQuests .worldQuestIsland li")).map((li) => (li.classList.contains("done") ? "✓ " : "") + li.textContent.trim());
 (async () => {
   try {
     window.confirm = () => true;
