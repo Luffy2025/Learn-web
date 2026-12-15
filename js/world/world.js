@@ -62,15 +62,44 @@ function showWorldCard() {
 }
 showWorldCard();
 
-// ----- The starter world (made once, then saved) -----
-// Your island in the middle (as it always was), and round it, across a
-// narrow channel, a big mainland: mountains in the north, a forest in the
-// east, a lake in the west, a farm, meadows, beaches, and lots of empty
-// land to build on (96 × 96 tiles: 36 pieces)
+// ----- The starter world -----
+// Your island in the middle (as it always was: the only part saved at the
+// start), and round it, across a narrow channel, a big mainland: mountains
+// in the north, a forest in the east, a lake in the west, a farm, meadows,
+// beaches (96 × 96 tiles). Past its coast, over the sea on three sand
+// causeways, the open world: 16 × 16 km, worked out from the world's seed
+// as you go (js/world/terrain.js). Nothing but your island is saved until
+// you change something: then only that piece.
 function worldStarter() {
   const island = worldStarterIsland();
   worldCauseways(island);
-  return island.concat(worldMainland([]));
+  return island;
+}
+// The middle of every world (your island and the mainland), as made: "cx,cz" → data
+let worldHomeCache = null;
+function worldHomePieces() {
+  if (worldHomeCache) return worldHomeCache;
+  const pieces = new Map();
+  for (const c of worldMainland([]).concat(worldStarter())) pieces.set(c.cx + "," + c.cz, c.data);
+  worldHomeCache = pieces;
+  return pieces;
+}
+// This world's land (its seed: from its id, so every world has one, the same on every device)
+let worldLandNow = null;
+async function worldLand() {
+  const terrain = await worldModule("terrain.js");
+  const s = worldNow.settings || {};
+  const seed = Number.isInteger(s.seed) ? s.seed >>> 0 : terrain.seedOf(worldNow.id);
+  const km = [16, 32, 64].includes(s.km) ? s.km : terrain.WORLD_KM;
+  const key = seed + ":" + km;
+  if (!worldLandNow || worldLandNow.key !== key) worldLandNow = { key, land: terrain.makeLand(seed, worldHomePieces(), km) };
+  return worldLandNow.land;
+}
+// How far you see (pieces of 16 tiles each way): by picture quality, nearer or further (kept on this device)
+function worldDistance() {
+  const base = { low: 3, medium: 4, high: 5 }[worldQuality()] || 4;
+  const pick = localStorage.getItem("sunrise-world-distance");
+  return pick === "near" ? base - 1 : pick === "far" ? Math.min(8, base + 2) : base;
 }
 // (the causeways east and west from your island's beach to the mainland:
 // the part in your island's own pieces; true if any tile changed)
@@ -153,17 +182,32 @@ function worldStarterIsland() {
     }
   return chunks;
 }
-// An older, small world: the mainland added round it (and the causeways onto
-// your island's beach). Gives back the world's pieces, new ones and all.
-async function worldMakeBig(id, chunks) {
-  const island = chunks.filter((c) => !(c.cz === 16 && c.cx >= 16 && c.cx <= 19)); // (not your home's rooms)
-  const fresh = worldMainland(island);
-  if (!fresh.length) return chunks;
+// A world from before the big world (once): the causeways onto your
+// island's beach, and on over the sea to the open land, in the pieces that
+// were saved (only where it's still sea there). The mainland round your
+// island isn't saved any more: it's worked out, like the rest.
+async function worldUpgrade(id, chunks) {
+  const home = worldHomePieces();
+  const changed = [];
+  const island = chunks.filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
+  const before = island.map((c) => c.data.tiles);
+  worldCauseways(island);
+  island.forEach((c, n) => c.data.tiles !== before[n] && changed.push(c));
+  for (const c of chunks) {
+    const want = home.get(c.cx + "," + c.cz);
+    if (!want || island.some((m) => m.cx === c.cx && m.cz === c.cz) || !c.data || typeof c.data.tiles !== "string") continue;
+    const t = c.data.tiles.split("");
+    let any = false;
+    for (let n = 0; n < t.length; n++)
+      if (t[n] === "." && want.tiles[n] === "p") {
+        t[n] = "p";
+        any = true;
+      }
+    if (any) changed.push({ cx: c.cx, cz: c.cz, data: Object.assign({}, c.data, { tiles: t.join("") }), updated_at: c.updated_at });
+  }
+  if (!changed.length) return chunks;
   try {
-    worldSays("Your world is getting bigger: mountains, a forest, a lake, a farm…", true);
-    const mine = island.filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
-    if (worldCauseways(mine)) for (const c of mine) await Server.saveChunk(id, c.cx, c.cz, c.data, c.updated_at);
-    await Server.addChunks(id, fresh);
+    for (const c of changed) await Server.saveChunk(id, c.cx, c.cz, c.data, c.updated_at);
     return await Server.worldChunks(id);
   } catch (problem) {
     return chunks; // (as it was: it'll try again next time)
@@ -202,6 +246,8 @@ function worldMainland(have) {
     const outer = 42 + n * 3.5; // (the mainland's coast)
     // (the causeways across the channel: east and west)
     if (Math.abs(dz) < 1.3 && (i >= 26 || i <= 5) && r < inner + 1.5) return { t: "p", h: 0 };
+    // (part 3: and on from the coast, over the sea to the open world: east, west and north)
+    if (r > outer - 1.5 && ((Math.abs(dz) < 1.3 && Math.abs(dx) > 20) || (dz < -20 && Math.abs(dx) < 1.3))) return { t: "p", h: 0 };
     if (r < inner || r > outer) return { t: ".", h: 0 };
     // (a bay to the south: the dock looks out to the open sea)
     if (dz > 0 && Math.abs(dx) < 9 + dz * 0.35) return { t: ".", h: 0 };
@@ -332,9 +378,16 @@ async function openWorld() {
     }
     const w = worlds[0];
     let chunks = await Server.worldChunks(w.id);
-    // (a world made before the big world: the mainland grows round it now, by
-    // itself; your island stays just as it is; after that it's yours to change)
-    chunks = await worldMakeBig(w.id, chunks);
+    // (a world made before the big world: the causeways out to the open land, once)
+    if (!(w.settings && w.settings.big >= 2)) {
+      chunks = await worldUpgrade(w.id, chunks);
+      w.settings = Object.assign({}, w.settings, { big: 2 });
+      try {
+        await Server.saveWorld(w.id, { settings: w.settings });
+      } catch (problem) {
+        // (next time, then)
+      }
+    }
     worldNow = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visiting: false, canBuild: true, visitors: w.visitors || "friends" };
     worldNow.inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
     // (the room you were in, if it's still there)
@@ -434,7 +487,10 @@ async function worldShow() {
     worldLinkData = null; // (your drawings, games… fetched again: the newest)
     worldModelList = null; // (your models: fetched again)
     worldVisitModels = null;
-    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: worldNow.inside ? worldNow.room || 16 : false }, await worldLookNow()));
+    // (the big world: the land near where you'll be is made first)
+    const land = worldNow.inside ? null : await worldLand();
+    const near = worldComing ? { x: 16, z: 13.5 } : place && place.spot ? { x: place.spot.x + 16, z: place.spot.z + 16 } : null;
+    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: worldNow.inside ? worldNow.room || 16 : false, land, near, distance: worldDistance() }, await worldLookNow()));
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -697,10 +753,10 @@ function worldBuild() {
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
         visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
-        visiting || worldNow.inside ? null : { icon: "maximize-2", label: "Make the world bigger", action: worldGrow },
         worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting || worldNow.canBuild) ? { icon: "trash-2", label: "Remove this room", action: worldRemoveRoom } : null,
         worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
+        worldNow.inside ? null : { icon: "eye", label: "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", action: worldPickDistance },
         { icon: "info", label: "Who made the models", action: worldCredits },
       ].filter(Boolean),
     );
@@ -1360,6 +1416,51 @@ async function worldPickQuality() {
   document.body.appendChild(dialog);
   dialog.showModal();
 }
+// How far you see (the big world): nearer is lighter for older phones
+function worldPickDistance() {
+  const now = localStorage.getItem("sunrise-world-distance") || "normal";
+  const choices = [["near", "Near: the lightest"], ["normal", "Normal"], ["far", "Far: see more of the world (slower)"]];
+  let dialog = document.getElementById("worldDistanceDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldDistanceDialog";
+  const h = document.createElement("h3");
+  h.textContent = "How far you see";
+  const p = document.createElement("p");
+  p.className = "makerAddAbout";
+  p.textContent = "The land near you is drawn properly, and further off more simply, out to the mist. (Kept on this device.)";
+  const list = document.createElement("div");
+  list.className = "worldChoices";
+  for (const [value, words] of choices) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.distance = value;
+    b.className = value === now ? "on" : "";
+    b.setAttribute("aria-pressed", String(value === now));
+    b.textContent = words;
+    b.addEventListener("click", function () {
+      try {
+        localStorage.setItem("sunrise-world-distance", value);
+      } catch (problem) {
+        // (private browsing)
+      }
+      dialog.close();
+      if (worldShown && worldShown.setDistance) worldShown.setDistance(worldDistance());
+    });
+    list.appendChild(b);
+  }
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => dialog.close());
+  close.appendChild(cancel);
+  dialog.append(h, p, list, close);
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
 async function worldCredits() {
   let packs = [];
   try {
@@ -1749,10 +1850,18 @@ async function worldSaveNow() {
     let refused = false;
     for (const c of shown.takeChanges()) {
       try {
-        const done = await Server.saveChunk(id, c.cx, c.cz, c.data, c.since);
+        // (a piece of the open land you changed for the first time: added; the others: saved carefully)
+        const done = c.fresh ? await Server.addChunk(id, c.cx, c.cz, c.data) : await Server.saveChunk(id, c.cx, c.cz, c.data, c.since);
         if (done && done.ok) shown.saved(c.cx, c.cz, done.updated_at);
         else clash = true;
       } catch (problem) {
+        if (c.fresh && /row-level security|check constraint/.test(String(problem && problem.message))) {
+          // (too many changed pieces, or a server from before the big world: trying again won't help)
+          worldSays("This piece can't be saved: your world keeps changes in up to 400 pieces of land (or the server needs update 34, supabase/updates/update-34-big-world.sql). Undo it, or build nearer your other things.", false, true);
+          shown.unsaved(c.cx, c.cz);
+          refused = true;
+          continue;
+        }
         if (/buy it first/.test(String(problem && problem.message))) {
           // (a shop thing that isn't yours: trying again won't help)
           worldSays(friendlyError(problem) + " Undo it, or buy it (the coin button).", false, true);
@@ -1818,6 +1927,20 @@ function worldOpenMap() {
   const note = document.createElement("p");
   note.className = "makerAddAbout";
   note.textContent = worldMode === "build" ? "Tap a spot: Look here, or name it." : "Tap a spot: go there, or name it (a garden, a house…).";
+  // (the big world: how much of it the map shows)
+  const zooms = document.createElement("div");
+  zooms.className = "worldMapZooms";
+  zooms.setAttribute("role", "group");
+  zooms.setAttribute("aria-label", "How much of the world");
+  zooms.hidden = !shown.land;
+  for (const [value, words] of [["here", "Near you"], ["area", "This area (2 km)"], ["world", "Whole world (" + (shown.land ? shown.land.km : 16) + " km)"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.zoom = value;
+    b.textContent = words;
+    b.setAttribute("aria-pressed", String(value === "here"));
+    zooms.appendChild(b);
+  }
   const buttons = document.createElement("div");
   buttons.className = "worldMapButtons";
   const go = document.createElement("button");
@@ -1831,7 +1954,12 @@ function worldOpenMap() {
   name.disabled = true;
   name.append(iconElement("map-pin"), document.createTextNode(" Name this place"));
   name.hidden = Boolean(worldNow.visiting); // (a friend's island: their places, not yours to change)
-  buttons.append(go, name);
+  const homeButton = document.createElement("button");
+  homeButton.type = "button";
+  homeButton.id = "worldMapHome";
+  homeButton.append(iconElement("house"), document.createTextNode(worldMode === "build" ? " Look at home" : " Go home"));
+  homeButton.hidden = !shown.land;
+  buttons.append(go, name, homeButton);
   const list = document.createElement("ul");
   list.className = "worldPlaces";
   const close = document.createElement("div");
@@ -1842,26 +1970,54 @@ function worldOpenMap() {
   done.textContent = "Close";
   done.addEventListener("click", () => dialog.close());
   close.appendChild(done);
-  dialog.append(h, canvas, note, buttons, list, close);
+  dialog.append(h, zooms, canvas, note, buttons, list, close);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
   dialog.showModal();
 
   let spot = null; // (tiles)
+  let zoom = "here";
   const places = () => (Array.isArray(worldNow.settings.places) ? worldNow.settings.places : []);
-  const draw = () => worldDrawMap(canvas, shown, places(), spot);
-  const goTo = function (x, z) {
+  // (what the map shows, in tiles: near you, the pieces that are shown; further: the land from far off)
+  const youAt = function () {
+    if (worldWalk && worldMode !== "build") {
+      const me = worldWalk.spot();
+      return shown.toTiles(me.x, me.z);
+    }
+    const t = shown.view.controls.target;
+    return shown.toTiles(t.x, t.z);
+  };
+  const area = function () {
+    if (zoom === "world") return { i: shown.world.minI, j: shown.world.minJ, size: shown.world.maxI - shown.world.minI };
+    const [i, j] = youAt();
+    return { i: Math.round(i - 1024), j: Math.round(j - 1024), size: 2048 };
+  };
+  const draw = () => (zoom === "here" ? worldDrawMap(canvas, shown, places(), spot) : worldDrawLandMap(canvas, shown, area(), places(), spot, youAt()));
+  zooms.addEventListener("click", function (e) {
+    const b = e.target.closest("[data-zoom]");
+    if (!b) return;
+    zoom = b.dataset.zoom;
+    zooms.querySelectorAll("[data-zoom]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    spot = null;
+    go.disabled = name.disabled = true;
+    draw();
+  });
+  const goTo = async function (x, z) {
     dialog.close();
     const [sx, sz] = shown.toScene(x, z);
+    // (far off: the land there made ready first)
+    if (shown.travel && !shown.ready(sx, sz) && !(await shown.travel(sx, sz))) return worldSays("That's past the edge of the world.", false, true);
+    if (worldShown !== shown) return;
     if (worldMode === "build" || !worldWalk) {
       // (Build mode: the camera looks there)
       const c = shown.view.controls;
       const offset = shown.view.camera.position.clone().sub(c.target);
-      c.target.set(sx, 0.5, sz);
+      c.target.set(sx, Math.max(0.5, shown.groundAt(sx, sz) || 0), sz);
       shown.view.camera.position.copy(c.target).add(offset);
       c.update();
-    } else if (!worldWalk.goNear(sx, sz)) worldSays("You can't stand there (the sea?). Try another spot.", false, true);
+    } else if (!worldWalk.goNear(sx, sz, shown.land ? 24 : 6)) worldSays("You can't stand there (the sea?). Try another spot.", false, true);
   };
+  homeButton.addEventListener("click", () => goTo(16, 13.5));
   const savePlaces = async function (list) {
     worldNow.settings = Object.assign({}, worldNow.settings, { places: list });
     try {
@@ -1900,9 +2056,14 @@ function worldOpenMap() {
   };
   canvas.addEventListener("click", function (e) {
     const r = canvas.getBoundingClientRect();
-    const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
-    const span = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
-    spot = { x: b.minI + ((e.clientX - r.left) / r.width) * span, z: b.minJ + ((e.clientY - r.top) / r.height) * span };
+    if (zoom !== "here") {
+      const a = area();
+      spot = { x: a.i + ((e.clientX - r.left) / r.width) * a.size, z: a.j + ((e.clientY - r.top) / r.height) * a.size };
+    } else {
+      const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
+      const span = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
+      spot = { x: b.minI + ((e.clientX - r.left) / r.width) * span, z: b.minJ + ((e.clientY - r.top) / r.height) * span };
+    }
     go.disabled = false;
     name.disabled = places().length >= 20;
     draw();
@@ -1919,6 +2080,85 @@ function worldOpenMap() {
   });
   showPlaces();
   draw();
+}
+// The big world from far off (the map's This area and Whole world): the land
+// worked out from the seed, a dot every few tiles, with hills shaded; your
+// places, your home and you. area: { i, j, size } in tiles
+let worldLandPicture = null;
+function worldDrawLandMap(canvas, shown, area, places, spot, you) {
+  const land = shown.land;
+  const css = canvas.clientWidth || 320;
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(css * ratio);
+  const p = canvas.getContext("2d");
+  const key = area.i + "," + area.j + "," + area.size;
+  if (!worldLandPicture || worldLandPicture.key !== key || worldLandPicture.land !== land) {
+    const n = 220; // (dots each way)
+    const picture = document.createElement("canvas");
+    picture.width = picture.height = n;
+    const q = picture.getContext("2d");
+    const img = q.createImageData(n, n);
+    const step = area.size / n;
+    const hex = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+    const colours = { s: hex(0xf8e2b0), p: hex(0xdcd5dc), d: hex(0x9c6b45), k: hex(0xc4beb7), w: hex(0xf4f7fb), f: hex(0xd9a066) };
+    const greens = { m: hex(0x93d873), f: hex(0x4f9e5e), d: hex(0xcfc47a), c: hex(0x8cc2a8), a: hex(0x9fb592) };
+    const heights = new Float32Array(n * n);
+    const looks = [];
+    for (let b = 0; b < n; b++)
+      for (let a = 0; a < n; a++) {
+        const l = land.look(area.i + (a + 0.5) * step, area.j + (b + 0.5) * step);
+        heights[b * n + a] = l.h;
+        looks.push(l);
+      }
+    for (let k = 0; k < n * n; k++) {
+      const l = looks[k];
+      let c;
+      if (l.h < 0.08) {
+        const deep = Math.min(1, -l.h / 2.2);
+        c = [79 - deep * 25, 192 - deep * 40, 224 - deep * 10];
+      } else c = l.t === "g" ? greens[l.b] || greens.m : colours[l.t] || colours.s;
+      // (hills: lit from the top left)
+      const a = k % n;
+      const b = Math.floor(k / n);
+      const up = a > 0 && b > 0 ? heights[(b - 1) * n + a - 1] : l.h;
+      const shade = l.h < 0.08 ? 1 : Math.max(0.72, Math.min(1.25, 1 + (l.h - up) * (0.5 / Math.max(1, step / 4))));
+      img.data[k * 4] = Math.min(255, c[0] * shade);
+      img.data[k * 4 + 1] = Math.min(255, c[1] * shade);
+      img.data[k * 4 + 2] = Math.min(255, c[2] * shade);
+      img.data[k * 4 + 3] = 255;
+    }
+    q.putImageData(img, 0, 0);
+    worldLandPicture = { key, land, canvas: picture };
+  }
+  p.imageSmoothingEnabled = true;
+  p.drawImage(worldLandPicture.canvas, 0, 0, canvas.width, canvas.height);
+  const cell = canvas.width / area.size;
+  const at = (x, z) => [(x - area.i) * cell, (z - area.j) * cell];
+  const pin = function (x, z, colour, label) {
+    const [px, pz] = at(x, z);
+    if (px < -20 || pz < -20 || px > canvas.width + 20 || pz > canvas.height + 20) return;
+    p.fillStyle = colour;
+    p.strokeStyle = "white";
+    p.lineWidth = 2 * ratio;
+    p.beginPath();
+    p.arc(px, pz, 6 * ratio, 0, Math.PI * 2);
+    p.fill();
+    p.stroke();
+    if (!label) return;
+    p.font = "700 " + 13 * ratio + "px system-ui, sans-serif";
+    p.textAlign = "center";
+    p.lineWidth = 4 * ratio;
+    p.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    p.strokeText(label, px, pz - 10 * ratio);
+    p.fillStyle = "#3b2a26";
+    p.fillText(label, px, pz - 10 * ratio);
+  };
+  for (const pl of places) pin(pl.x, pl.z, "#7048e8", pl.n);
+  // (you at home: one pin, "You", not two names on top of each other)
+  const atHome = you && Math.hypot(you[0] - 16, you[1] - 16) * cell < 34 * ratio;
+  pin(16, 16, "#c4553f", atHome ? "" : "Home");
+  if (you) pin(you[0], you[1], "#ff7e5f", atHome ? "You (home)" : "You");
+  if (spot) pin(spot.x, spot.z, "#3b2a26", "");
 }
 // Draw the island from above: the ground, the things, your places, you
 function worldDrawMap(canvas, shown, places, spot, plain) {
@@ -3483,40 +3723,6 @@ function worldVehicleLeft(e, from) {
   worldShown.commit(e, from);
   worldSaveSoon();
 }
-// A bigger island: a ring of sea round it (32 → 64 → 96 tiles across), to paint land on
-async function worldGrow() {
-  if (!worldNow || worldNow.visiting || !worldShown || worldNow.inside) return;
-  const island = worldNow.chunks.filter((c) => !(c.cz === 16 && c.cx >= 16 && c.cx <= 19)); // (not your home's rooms)
-  const have = island.map((c) => c.cx + "," + c.cz);
-  const xs = island.map((c) => c.cx);
-  const zs = island.map((c) => c.cz);
-  const [x0, x1, z0, z1] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1];
-  void [x0, x1, z0, z1];
-  // (the big world: your island, and the mainland round it, 96 × 96)
-  const fresh = worldMainland(island);
-  if (!fresh.length) return tellUser("It's as big as it gets", { words: "Your world is 96 tiles across already." });
-  if (!(await askYesNo("Make your world bigger?", { words: "A big mainland appears round your island (96 × 96 tiles): mountains in the north, a forest, a lake with ducks, a farm, meadows, and lots of land to build on. Your island stays just as it is.", yes: "Make it bigger" }))) return;
-  try {
-    await worldSaveNow();
-    // (the causeways' first bits, in your island's own pieces: saved carefully)
-    // (your island's pieces as they are now: with your latest changes and their newest save times)
-    const mine = worldShown.allChunks().filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
-    if (worldCauseways(mine))
-      for (const c of mine) {
-        const done = await Server.saveChunk(worldNow.id, c.cx, c.cz, c.data, c.updated_at);
-        if (!done || !done.ok) throw new Error("Your island was changed somewhere else; try again");
-      }
-    await Server.addChunks(worldNow.id, fresh);
-    worldNow.chunks = await Server.worldChunks(worldNow.id);
-    worldStopKeepChunks = true;
-    await worldShow();
-    worldSays("Your world is bigger! Cross the causeways east or west to explore the mainland.");
-    setTimeout(() => worldSays(""), 5000);
-  } catch (problem) {
-    worldSays("Couldn't make it bigger: " + friendlyError(problem), false, true);
-  }
-}
-
 // ----- Your home inside the cottage (js/world/home.js) -----
 let worldComing = false; // (coming in or out: start by the door)
 let worldComingFrom = null; // (from another room of your home: by the doorway from it)
@@ -3641,17 +3847,18 @@ function worldMiniDraw(fresh) {
   const shown = worldShown;
   const now = performance.now();
   // (the whole island: drawn again every couple of seconds, so new things show)
-  if (fresh || !worldMiniPicture || worldMiniPicture.shown !== shown || now - worldMiniPicture.made > 2000) {
+  const moved = worldMiniPicture && worldMiniPicture.b && shown.bounds && (worldMiniPicture.b.minI !== shown.bounds.minI || worldMiniPicture.b.minJ !== shown.bounds.minJ || worldMiniPicture.b.maxI !== shown.bounds.maxI || worldMiniPicture.b.maxJ !== shown.bounds.maxJ);
+  if (fresh || moved || !worldMiniPicture || worldMiniPicture.shown !== shown || now - worldMiniPicture.made > 2000) {
     const whole = (worldMiniPicture && worldMiniPicture.canvas) || document.createElement("canvas");
     worldDrawMap(whole, shown, [], null, true);
-    worldMiniPicture = { canvas: whole, shown, made: now };
+    worldMiniPicture = { canvas: whole, shown, made: now, b: Object.assign({}, shown.bounds) }; // (the part it shows: the big world's moves as you go)
   }
   const css = canvas.clientWidth || 120;
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const px = Math.round(css * ratio);
   if (canvas.width !== px) canvas.width = canvas.height = px;
   const p = canvas.getContext("2d");
-  const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
+  const b = worldMiniPicture.b || shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
   const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
   const cell = worldMiniPicture.canvas.width / size; // (pixels a tile in the whole picture)
   const me = worldWalk.spot();

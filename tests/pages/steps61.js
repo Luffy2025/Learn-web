@@ -23,7 +23,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
-    const things = () => worldShown.entries.length;
+    const things = () => worldShown.entries.filter((e) => e.x >= 0 && e.x < 32 && e.z >= 0 && e.z < 32).length; // (on your island: the land round it comes and goes as you move)
     const start = things();
 
     // ----- Into Build mode -----

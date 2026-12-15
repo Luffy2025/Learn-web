@@ -57,6 +57,14 @@ export function makeAnimal(id, assetsBase) {
   let inner = null; // (the model inside: it bounces, wobbles and bows its head when it's got no moves of its own)
   let gait = 0; // (where it is in its bounce)
   let eating = false;
+  // (put away: taken off the island, or far behind you in the big world; its moves stopped)
+  let gone = false;
+  a.dispose = function () {
+    gone = true;
+    if (mixer) mixer.stopAllAction();
+    mixer = null;
+    if (object.parent) object.parent.remove(object);
+  };
   const play = function (name) {
     eating = name === "Eat";
     const next = moves[name] || moves.Idle;
@@ -66,6 +74,7 @@ export function makeAnimal(id, assetsBase) {
     playing = next;
   };
   a.ready = load((assetsBase || "assets/world/") + "animals/" + k.file).then(function (file) {
+    if (gone) return; // (put away before it came)
     const model = SkeletonUtils.clone(file.scene);
     model.traverse(function (o) {
       if (o.isMesh) {

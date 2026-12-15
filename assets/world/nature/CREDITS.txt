@@ -14,5 +14,7 @@ bush_flowers.glb   Bush with Flowers      by Quaternius    https://poly.pizza/m/
 rock_smooth.glb    Rock                   by Quaternius    https://poly.pizza/m/Z6M4GNkgWt
 rock_moss.glb      Rock Medium            by Quaternius    https://poly.pizza/m/s1OJ3bBzqc
 rocks_group.glb    Rocks                  by Quaternius    https://poly.pizza/m/Gl3pcrdnpW
+leafy_a.glb        (a leaf-card tree)     by Quaternius    https://poly.pizza/m/t9KbsfYdXz
+leafy_b.glb        (a leaf-card tree)     by Quaternius    https://poly.pizza/m/aVOxaHRPWe
 
 Licence: https://creativecommons.org/publicdomain/zero/1.0/

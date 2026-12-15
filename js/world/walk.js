@@ -194,7 +194,7 @@ export function startWalking(shown, avatar, options) {
   function floorAt(x, z, feet) {
     let y = shown.groundAt(x, z);
     if (y === null) return null;
-    for (const b of shown.bumps) if (b.top <= feet + STEP && b.top > y && hits(b, x, z)) y = b.top;
+    for (const b of shown.bumpsNear(x, z)) if (b.top <= feet + STEP && b.top > y && hits(b, x, z)) y = b.top; // (the big world: only what's near)
     return y;
   }
   function free(x, z, feet) {
@@ -204,7 +204,7 @@ export function startWalking(shown, avatar, options) {
       const g = shown.groundAt(x + dx, z + dz);
       if (g === null || g > feet + STEP + 0.01) return false;
     }
-    for (const b of shown.bumps) if (b.top > feet + STEP && hits(b, x, z)) return false;
+    for (const b of shown.bumpsNear(x, z)) if (b.top > feet + STEP && hits(b, x, z)) return false;
     return true;
   }
 
@@ -279,7 +279,7 @@ export function startWalking(shown, avatar, options) {
       const g = shown.groundAt(x + dx, z + dz);
       if (g === null || g > y + STEP + 0.01) return false;
     }
-    for (const bp of shown.bumps) if (bp.e !== ride.e && bp.top > y + STEP && gap(bp, x, z) < 0.45) return false;
+    for (const bp of shown.bumpsNear(x, z)) if (bp.e !== ride.e && bp.top > y + STEP && gap(bp, x, z) < 0.45) return false;
     return true;
   }
   function drive(dt, want) {
@@ -479,6 +479,11 @@ export function startWalking(shown, avatar, options) {
         camera.position.z = controls.target.z + Math.cos(next) * far;
       }
     }
+    // (hills: the camera never goes into the ground behind you)
+    if (!o.indoor) {
+      const g = shown.groundAt(camera.position.x, camera.position.z);
+      if (g !== null && camera.position.y < g + 0.9) camera.position.y = g + 0.9;
+    }
   }
   view.onTick(tick);
   say();
@@ -542,9 +547,10 @@ export function startWalking(shown, avatar, options) {
       controls.update();
     },
     // Go to the nearest spot you can stand on (the map's "Go here")
-    goNear(x, z) {
+    // (rings: how far to look for a spot, half a tile each; travelling far: further, there may be water)
+    goNear(x, z, rings) {
       if (mode !== "move") return false;
-      for (let ring = 0; ring <= 6; ring++)
+      for (let ring = 0; ring <= (rings || 6); ring++)
         for (let k = 0; k < Math.max(1, ring * 8); k++) {
           const a = (k / Math.max(1, ring * 8)) * Math.PI * 2;
           const px = x + Math.cos(a) * ring * 0.5;

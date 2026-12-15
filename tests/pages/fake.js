@@ -125,9 +125,18 @@ Object.assign(Server, {
   async removeChunk(id, cx, cz) {
     FB.chunks = (FB.chunks || []).filter((c) => !(c.world === id && c.cx === cx && c.cz === cz));
   },
+  async addChunk(id, cx, cz, data) {
+    FB.chunks = FB.chunks || [];
+    if (FB.chunks.some((c) => c.world === id && c.cx === cx && c.cz === cz)) return { ok: false };
+    if (FB.chunks.filter((c) => c.world === id).length + 1 > 400 || Math.abs(cx) > 2048 || Math.abs(cz) > 2048) throw new Error("new row violates row-level security policy");
+    FAKE_COINS.check(null, data);
+    const at = new Date().toISOString();
+    FB.chunks.push({ world: id, cx, cz, data: JSON.parse(JSON.stringify(data)), updated_at: at });
+    return { ok: true, updated_at: at };
+  },
   async addChunks(id, chunks) {
     FB.chunks = FB.chunks || [];
-    if (FB.chunks.filter((c) => c.world === id).length + chunks.length > 64) throw new Error("new row violates row-level security policy");
+    if (FB.chunks.filter((c) => c.world === id).length + chunks.length > 400) throw new Error("new row violates row-level security policy");
     for (const c of chunks) FAKE_COINS.check(null, c.data); // (like the server: shop things have to be yours)
     for (const c of chunks) FB.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: new Date().toISOString() });
   },

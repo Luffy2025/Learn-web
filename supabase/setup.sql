@@ -4562,8 +4562,8 @@ alter table worlds enable row level security;
 
 create table if not exists world_chunks (
   world uuid not null references worlds (id) on delete cascade,
-  cx integer not null check (cx between -16 and 16),
-  cz integer not null check (cz between -16 and 16),
+  cx integer not null constraint world_chunks_cx_check check (cx between -2048 and 2047), -- (update 34: the big world)
+  cz integer not null constraint world_chunks_cz_check check (cz between -2048 and 2047),
   data jsonb not null check (octet_length(data::text) < 65000),
   updated_at timestamptz not null default now(),
   primary key (world, cx, cz)
@@ -4595,7 +4595,7 @@ drop policy if exists "your world's pieces" on world_chunks;
 create policy "your world's pieces" on world_chunks for select to authenticated using (can_edit_world(world));
 drop policy if exists "add pieces to your world" on world_chunks;
 create policy "add pieces to your world" on world_chunks for insert to authenticated
-  with check (can_edit_world(world) and (select count(*) from world_chunks c where c.world = world_chunks.world) < 64);
+  with check (can_edit_world(world) and (select count(*) from world_chunks c where c.world = world_chunks.world) < 400);
 drop policy if exists "change your world's pieces" on world_chunks;
 create policy "change your world's pieces" on world_chunks for update to authenticated using (can_edit_world(world)) with check (can_edit_world(world));
 drop policy if exists "remove your world's pieces" on world_chunks;

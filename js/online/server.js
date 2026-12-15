@@ -421,7 +421,16 @@ const Server = {
   async removeChunk(id, cx, cz) {
     answer(await this.client.from("world_chunks").delete().eq("world", id).eq("cx", cx).eq("cz", cz));
   },
-  // A bigger island (phase 9): new pieces round it
+  // The big world (update 34): a piece of the open land you changed, saved for
+  // the first time: { ok, updated_at }; ok false: it's there already (saved
+  // somewhere else just now)
+  async addChunk(id, cx, cz, data) {
+    const got = await this.client.from("world_chunks").insert({ world: id, cx, cz, data }).select("updated_at");
+    if (got.error && got.error.code === "23505") return { ok: false };
+    const rows = answer(got);
+    return rows[0] ? { ok: true, updated_at: rows[0].updated_at } : { ok: false };
+  },
+  // New pieces: your home's rooms
   async addChunks(id, chunks) {
     answer(await this.client.from("world_chunks").insert(chunks.map((c) => ({ world: id, cx: c.cx, cz: c.cz, data: c.data }))));
   },

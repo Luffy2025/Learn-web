@@ -15,7 +15,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check($("worldCard") && $("worldCard").offsetParent !== null && /My World/.test($("worldCard").textContent), "Dashboard: My World");
     $("worldCard").click();
     check(await until(() => currentScreen === "world" && !$("worldApp").hidden && !document.body.classList.contains("navOn")), "it opens World (the whole screen, no menu)");
-    check(await until(() => worldNow && (FB.worlds || []).length === 1 && (FB.chunks || []).length === 36), "the first time: a starter world, saved (1 world, 36 pieces: your island and the mainland round it)");
+    check(await until(() => worldNow && (FB.worlds || []).length === 1 && (FB.chunks || []).length === 4), "the first time: a starter world, saved (1 world, 4 pieces: your island; the mainland and the open world round it are worked out from its seed)");
     const objects = FB.chunks.flatMap((c) => c.data.objects);
     check(FB.worlds[0].name === "My island" && FB.chunks.every((c) => c.data.tiles.length === 256) && objects.some((o) => o.a === "sunrise.cottage") && objects.some((o) => o.a === "sunrise.dock") && objects.filter((o) => o.a === "nature.tree").length >= 8, "…with sand, grass, a path, a cottage, a dock and trees");
     check(objects.every((o) => o.x >= 0 && o.x < 16 && o.z >= 0 && o.z < 16), "(each thing kept in its own piece)");
@@ -52,7 +52,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}")[FB.worlds[0].id], "(where you were looking, kept for next time)");
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk && worldNow && worldNow.name === "Sunny Island", 60000), "open it again: the same island, its new name");
-    check(FB.worlds.length === 1 && FB.chunks.length === 36, "(no second world made)");
+    check(FB.worlds.length === 1 && FB.chunks.length === 4, "(no second world made)");
     $("worldBack").click(); await wait(200);
 
     // ----- A device without 3D -----

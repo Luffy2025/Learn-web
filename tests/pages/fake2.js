@@ -621,6 +621,16 @@ Object.assign(Server, {
     c.updated_at = new Date(Math.max(Date.now(), Date.parse(c.updated_at) + 1)).toISOString();
     return { ok: true, updated_at: c.updated_at };
   },
+  async addChunk(id, cx, cz, data) {
+    needAuth();
+    if (!canEditWorld(id, ME.id)) throw new Error("new row violates row-level security policy");
+    S.chunks = S.chunks || [];
+    if (S.chunks.some((c) => c.world === id && c.cx === cx && c.cz === cz)) return { ok: false };
+    if (S.chunks.filter((c) => c.world === id).length >= 400) throw new Error("new row violates row-level security policy");
+    const at = new Date().toISOString();
+    S.chunks.push({ world: id, cx, cz, data: clone(data), updated_at: at });
+    return { ok: true, updated_at: at };
+  },
   async removeChunk(id, cx, cz) { needAuth(); if (!canEditWorld(id, ME.id)) return; S.chunks = S.chunks.filter((c) => !(c.world === id && c.cx === cx && c.cz === cz)); },
   async addChunks(id, chunks) { needAuth(); if (!canEditWorld(id, ME.id)) throw new Error("new row violates row-level security policy"); for (const c of chunks) S.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: clone(c.data), updated_at: new Date().toISOString() }); },
   async friendWorlds() { needAuth(); return clone((S.worlds || []).filter((w) => w.owner !== ME.id && canVisitWorld(w.id, ME.id)).map((w) => ({ id: w.id, owner: w.owner, name: w.name, updated_at: w.updated_at, can_build: canEditWorld(w.id, ME.id) }))); },

@@ -110,6 +110,14 @@ export async function createWorldView(canvas, options) {
   controls.maxPolarAngle = Math.PI * 0.44; // (never under the ground)
   controls.minDistance = 6;
   controls.maxDistance = 60;
+  // (phones: the camera listens to the whole page while a finger turns it, so the
+  // finger on the move stick, or a tap on Jump, was read as turning the camera too
+  // and the view jumped between the two fingers. Only fingers that started on the
+  // picture count. Set before any finger is down: the camera adds these on touch)
+  const ownMove = controls._onPointerMove;
+  const ownUp = controls._onPointerUp;
+  controls._onPointerMove = (e) => controls._pointers.includes(e.pointerId) && ownMove(e);
+  controls._onPointerUp = (e) => controls._pointers.includes(e.pointerId) && ownUp(e);
 
   const water = makeWater(q.waterDetail);
   const weather = makeWeather(q);
@@ -233,6 +241,13 @@ export async function createWorldView(canvas, options) {
         scene.fog.far = Math.max(95, l.size * 1.9);
         scene.fog.near = Math.max(40, l.size * 0.8);
         camera.far = Math.max(700, l.size * 5);
+        camera.updateProjectionMatrix();
+      }
+      // (the big world: the fog starts past the land near you and ends at the far-off land's edge)
+      if (l.fog) {
+        scene.fog.near = l.fog[0];
+        scene.fog.far = l.fog[1];
+        camera.far = Math.max(camera.far, l.fog[1] + 60);
         camera.updateProjectionMatrix();
       }
       view.look = { theme: l.theme || "meadow", time: l.time || "day", weather: l.weather || "sunny" };
@@ -466,7 +481,7 @@ export function makeGround(size, kind, level, options) {
           const p2 = [left + 0.03 + h(3) * 0.05, top + 0.47 - h(4) * 0.05];
           const p3 = [left + 0.47 - h(5) * 0.05, top + 0.47 - h(6) * 0.05];
           const p4 = [left + 0.47 - h(7) * 0.05, top + 0.03 + h(8) * 0.05];
-          const st = cobbles[(i * 5 + j * 3 + s * 7) % cobbles.length];
+          const st = cobbles[(((i * 5 + j * 3 + s * 7) % cobbles.length) + cobbles.length) % cobbles.length]; // (west of the island the tiles are minus numbers)
           const sy = y + 0.014;
           push([[p1[0], sy, p1[1]], [p2[0], sy, p2[1]], [p3[0], sy, p3[1]], [p1[0], sy, p1[1]], [p3[0], sy, p3[1]], [p4[0], sy, p4[1]]], st);
         }
@@ -507,4 +522,60 @@ export function makeGround(size, kind, level, options) {
   const mesh = new THREE.Mesh(geometry, groundMaterial);
   mesh.receiveShadow = true;
   return { mesh, height };
+}
+// The open land (part 3, the big world): smooth hills, not steps. One piece
+// (16 × 16 tiles): corner(a, b) is the height at its corner a, b (0 … 16);
+// kind(i, j) and biome(i, j) for each tile (in the piece, 0 … 15). Drawn
+// round its own corner (mesh.position), so far from the middle of a 16 km
+// world the graphics card still only sees small numbers: no wobble.
+const biomeColours = { f: new THREE.Color(0x3f8f55), d: new THREE.Color(0xc9c36a), c: new THREE.Color(0x79b39a), a: new THREE.Color(0x8fa88a) };
+export function makeSmoothGround(corner, kind, biome, options) {
+  const o = options || {};
+  const theme = themes[o.theme] || themes.meadow;
+  const positions = [];
+  const colours = [];
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xdcd5dc), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
+  const bed = new THREE.Color(0xc9b58c); // (under the water)
+  const g0 = new THREE.Color(theme.grass[0]);
+  const gLight = new THREE.Color(theme.grass[2]);
+  const gDark = new THREE.Color(theme.grass[1]);
+  const c = new THREE.Color();
+  const [wx, wz] = o.at || [0, 0]; // (the piece's corner, in tiles: for the grass's soft drift)
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++) {
+      const k = kind(i, j);
+      const h00 = corner(i, j);
+      const h10 = corner(i + 1, j);
+      const h01 = corner(i, j + 1);
+      const h11 = corner(i + 1, j + 1);
+      if (!k) c.copy(bed);
+      else if (k === "grass") {
+        const x = wx + i;
+        const z = wz + j;
+        const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
+        c.copy(g0).lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
+        const b = biomeColours[biome(i, j)];
+        if (b) c.lerp(b, 0.55);
+        // (steep grass: a little darker, so hills have shape)
+        const steep = Math.max(h00, h10, h01, h11) - Math.min(h00, h10, h01, h11);
+        if (steep > 0.5) c.offsetHSL(0, -0.05, -Math.min(0.12, (steep - 0.5) * 0.08));
+      } else c.copy(colourOf[k] || colourOf.sand);
+      if (k && k !== "grass") c.offsetHSL(0, 0, ((i * 31 + j * 17 + wx * 7 + wz * 3) % 7) * 0.004 - 0.012);
+      // (two triangles, the same way round as the steps: corner 0,0 to 1,1)
+      positions.push(i, h00, j, i, h01, j + 1, i + 1, h11, j + 1, i, h00, j, i + 1, h11, j + 1, i + 1, h10, j);
+      for (let v = 0; v < 6; v++) colours.push(c.r, c.g, c.b);
+    }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  groundMaterial = groundMaterial || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, groundMaterial);
+  mesh.receiveShadow = true;
+  mesh.position.set(wx - (o.half || 0), 0, wz - (o.half || 0));
+  return { mesh };
+}
+// The height on a smooth tile at fx, fz (0 … 1 across it): the same two triangles as drawn
+export function smoothHeight(h00, h10, h01, h11, fx, fz) {
+  return fz > fx ? h00 + (h11 - h01) * fx + (h01 - h00) * fz : h00 + (h10 - h00) * fx + (h11 - h10) * fz;
 }

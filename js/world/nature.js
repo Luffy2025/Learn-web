@@ -43,11 +43,12 @@ function instanced(geometry, material, spots, scaleY) {
 function codeTrees(spots, look) {
   const crowns = (look && look.crowns) || greens;
   const group = new THREE.Group();
-  const trunk = new THREE.CylinderGeometry(0.1, 0.15, 0.9, 10);
+  const far = Boolean(look && look.far); // (the big world, far off: as light as can be, about 60 triangles a tree)
+  const trunk = new THREE.CylinderGeometry(0.1, 0.15, 0.9, far ? 5 : 10);
   trunk.translate(0, 0.45, 0);
   group.add(instanced(trunk, soft(0x9a6a45), spots));
   // (round enough, and light: hundreds of trees on a big island; on Low, simpler still)
-  const crown = new THREE.IcosahedronGeometry(0.56, look && look.low ? 1 : 2);
+  const crown = new THREE.IcosahedronGeometry(0.56, far ? 0 : look && look.low ? 1 : 2);
   crown.scale(1, 0.9, 1);
   const parts = [];
   const r = seeded(7);
@@ -55,15 +56,16 @@ function codeTrees(spots, look) {
   for (const s of spots) {
     // (some trees in blossom: pink or lilac all over)
     const pick = blossoms && r() < 0.35 ? blossoms : crowns;
-    for (const [dx, dy, dz, k] of [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
+    for (const [dx, dy, dz, k] of far ? [[0, 1.3, 0, 1.25], [0.05, 1.75, 0.05, 0.8]] : [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: pick[Math.floor(r() * pick.length)] });
   }
   group.add(instanced(crown, soft(0xffffff), parts));
+  if (far) return group;
   // a few apples or blossoms
   const dots = [];
   for (const s of spots.filter((_, n) => n % 2 === 0))
     for (let n = 0; n < 3; n++) dots.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, y: s.y + (1.0 + r() * 0.5) * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size + 0.3 * s.size, size: 0.07 * s.size, color: r() > 0.5 ? 0xff8787 : 0xfff3bf });
-  if (dots.length) group.add(instanced(new THREE.IcosahedronGeometry(1, 2), soft(0xffffff), dots));
+  if (dots.length) group.add(instanced(new THREE.IcosahedronGeometry(1, look && look.low ? 0 : 2), soft(0xffffff), dots)); // (Low: little apples of 20 triangles, not 320)
   return group;
 }
 
@@ -71,13 +73,14 @@ function codeTrees(spots, look) {
 function codePines(spots, look) {
   const needles = (look && look.pine) || 0x3f9d6a;
   const group = new THREE.Group();
-  const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 10);
+  const far = Boolean(look && look.far); // (far off: two cones of six sides)
+  const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, far ? 5 : 10);
   trunk.translate(0, 0.25, 0);
   group.add(instanced(trunk, soft(0x8a5a3a), spots));
   const parts = [];
   for (const s of spots)
-    [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]].forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
-  const cone = new THREE.ConeGeometry(1, 1, 14);
+    (far ? [[0.55, 0.62, 0.95], [1.1, 0.42, 0.75]] : [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]]).forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
+  const cone = new THREE.ConeGeometry(1, 1, far ? 6 : 14);
   cone.translate(0, 0.5, 0);
   group.add(instanced(cone, soft(0xffffff), parts));
   return group;
@@ -86,15 +89,16 @@ function codePines(spots, look) {
 // Bushes: a few puffy green balls, low to the ground
 function codeBushes(spots, look) {
   const leaves = (look && look.crowns) || greens;
-  const ball = new THREE.IcosahedronGeometry(0.32, 1);
+  const far = Boolean(look && look.far); // (far off: one ball, no flowers)
+  const ball = new THREE.IcosahedronGeometry(0.32, far ? 0 : 1);
   const parts = [];
   const r = seeded(11);
   for (const s of spots)
-    for (const [dx, dy, dz, k] of [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
+    for (const [dx, dy, dz, k] of far ? [[0, 0.32, 0, 1.3]] : [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
   const leavesMesh = instanced(ball, soft(0xffffff), parts);
   // (in flower: little round clusters of blooms all over, like hydrangeas)
-  const blooms = look && look.blooms;
+  const blooms = !far && look && look.blooms;
   if (!blooms) return leavesMesh;
   const group = new THREE.Group();
   group.add(leavesMesh);
@@ -338,8 +342,10 @@ function fromModels(kind, spots, colourOf) {
   });
   return group;
 }
+// (look.far: the big world's trees far off: the simple ones made in code, a lot lighter)
+const farLook = (look) => Object.assign({}, look, { low: true });
 export function trees(spots, look) {
-  if (!models || !models.tree) return codeTrees(spots, look);
+  if (!models || !models.tree || (look && look.far)) return codeTrees(spots, look && look.far ? farLook(look) : look);
   const crowns = (look && look.crowns) || greens;
   const blossoms = look && look.blossoms;
   // (some in blossom: pink or lilac; the others green, a little different each)
@@ -349,16 +355,16 @@ export function trees(spots, look) {
   });
 }
 export function pines(spots, look) {
-  if (!models || !models.pine) return codePines(spots, look);
+  if (!models || !models.pine || (look && look.far)) return codePines(spots, look && look.far ? farLook(look) : look);
   const needles = (look && look.pine) || 0x3f9d6a;
   return fromModels("pine", spots, () => needles);
 }
 export function bushes(spots, look) {
-  if (!models) return codeBushes(spots, look);
+  if (!models || (look && look.far)) return codeBushes(spots, look);
   const leaves = (look && look.crowns) || greens;
   return fromModels("bush", spots, (r) => leaves[Math.floor(r() * leaves.length)]);
 }
-export function rocks(spots) {
-  if (!models) return codeRocks(spots);
+export function rocks(spots, look) {
+  if (!models || (look && look.far)) return codeRocks(spots);
   return fromModels("rock", spots, () => 0xffffff);
 }
