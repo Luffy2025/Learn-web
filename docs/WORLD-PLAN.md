@@ -272,7 +272,7 @@ The questions as they were asked:
 - [x] Phase 4 (January 2027): coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits (see section 21)
 - [x] Phase 5 (January 2027): paintings · signs · trophies · arcade (Maker) · TVs · photo frames (see section 22)
 - [x] Phase 6 (January 2027): Model Maker · templates · materials · drawing textures · extrude (see section 23)
-- [ ] Phase 7: behaviours (Maker blocks) · characters · dialogue · own adventures
+- [x] Phase 7 (January 2027): behaviours (Maker blocks) · characters · dialogue · own adventures (see section 24)
 - [ ] Phase 8: visiting · live together · gestures · co-building · reports
 - [ ] Phase 9: bigger worlds · themes · weather · day/night · pets · vehicles · simulations
 
@@ -387,3 +387,18 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - After saving, a new model is ready to place with a tap; changing one updates every copy on your island. **Edit model** (on a placed one) opens it again.
 - **Tests**: `steps64` (31 checks: the plan's acceptance, a chair from the template, changed, placed, sat on; Undo and Redo, a drawn shape, a drawing on a part, a slider, Edit model, coming back, Delete).
 - **Later**: dragging parts in 3D (now: sliders), more templates, sharing models with friends (phase 8).
+
+## 24. Phase 7: what was done (January 2027)
+
+- **Build → Adventure** (a new tray tab): things that do things, made in code (`js/world/actors.js`): a **treasure chest** (its lid opens), a **door** (it stands in a wall, like a doorway; shut, it stops you), a **lamp** (on and off), a **portal**, and **people** (the 5 avatar people, standing about; they turn to face you when they talk). And **Treasure hunt (an example)**: a king and a treasure chest, with their rules, ready to play.
+- **Rules**: any thing on the island (a tree too) can have a name and rules: picked in Build, **Rules** opens Maker's block editor with **World's own blocks** (`set: "world"`; Maker's editor got small hooks for that in `blocks.js`: its own kinds, choices, and blocks that never mix with a Maker game's):
+  - When: you talk to / open / use / read / push this · you come near this · the island opens · this gets a message · every … seconds
+  - Talk: say … · ask … (two answers) · start a quest … · quest done … · show … big
+  - Do: open / close this · turn the light on / off · hide / show this · spin · hop · take me to … (another named thing) · play a sound
+  - Notes: set / add to a note (a number to remember, like "key")
+  - Control: wait · send a message · if · if-else · repeat
+  - Checks: a note is / is more / is less than … · the answer was … · … is open
+- **Play**: next to a thing with a "when you … this" rule, the button says **Talk** / **Open** / **Use** / **Read** / **Push** (or press F). Talking shows the words in a box at the bottom with who's talking and **Next** (or the two answers); you stand still meanwhile. Quests show top left (ticked when done, with a big "Quest done"). Notes and quests last while you're on the island; Build puts everything back as built.
+- **Safe**: only blocks run (`js/world/adventure.js`), never code; each run stops after 3000 steps (it says so), repeats go up to 50, messages wait a moment (so they can't go round and round), and the same rule doesn't start again while it's still running.
+- Names and rules are kept with the island (`n` and `b` on each thing in the chunk); no database update. (When friends visit, phase 8: their rules run for them; the words they say should go through the word filter.)
+- **Tests**: `steps65` (33 checks: the plan's acceptance, a treasure hunt where the chest opens only once you've talked to the king; the rules editor; quests; a door that opens as you come near; a lamp; a rule that never stops is stopped; Build puts things back; coming back).

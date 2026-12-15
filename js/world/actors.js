@@ -1,0 +1,192 @@
+// Sunrise World: things that do things (docs/WORLD-PLAN.md, phase 7)
+//
+// A treasure chest (its lid opens), a door (it opens, and you can walk
+// through), a lamp (on and off), a portal (it swirls; with a rule it takes
+// you somewhere), and people (the avatar people, standing about, turning
+// to face you when you talk to them). Any thing on the island can have
+// rules (Maker's blocks: js/world/adventure.js); these can also open,
+// light up, spin and hop.
+//   makeActor(id, assetsBase) → { object, ready (a Promise), open(on),
+//     light(on), spin(), hop(), face(x, z), tick(dt) }
+//   actorBumps(id, open) → where you can't walk (like kits.js)
+
+import { THREE } from "./engine3d.js";
+import { cottageTextures } from "./cottage.js";
+import { makeAvatar } from "./avatar.js";
+
+export const actorItems = [
+  { id: "sunrise.chest", name: "Treasure chest", category: "adventure" },
+  { id: "sunrise.door", name: "Door", category: "adventure" },
+  { id: "sunrise.lamp", name: "Lamp", category: "adventure" },
+  { id: "sunrise.portal", name: "Portal", category: "adventure" },
+  { id: "sunrise.person_knight", name: "Knight", category: "adventure", person: "knight" },
+  { id: "sunrise.person_mage", name: "Wizard", category: "adventure", person: "mage" },
+  { id: "sunrise.person_rogue", name: "Explorer", category: "adventure", person: "rogue" },
+  { id: "sunrise.person_hooded", name: "Hooded explorer", category: "adventure", person: "rogue_hooded" },
+  { id: "sunrise.person_barbarian", name: "Viking", category: "adventure", person: "barbarian" },
+];
+export const isActor = (id) => actorItems.some((a) => a.id === id);
+
+const WALL = -0.5 + 0.06; // (a door stands on its tile's back edge, like a wall)
+export function actorBumps(id, open) {
+  if (id === "sunrise.chest") return [{ x: 0, z: 0, hx: 0.36, hz: 0.24, top: 0.55 }];
+  if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
+  if (id === "sunrise.door")
+    return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
+  if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
+  return []; // (a portal: walk into it)
+}
+
+let mats = null;
+function materials() {
+  if (mats) return mats;
+  const t = cottageTextures();
+  mats = {
+    wood: new THREE.MeshStandardMaterial({ map: t.wood, roughness: 0.85 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.8 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.3, metalness: 0.7 }),
+    stone: new THREE.MeshStandardMaterial({ map: t.stone, roughness: 0.95 }),
+    plaster: new THREE.MeshStandardMaterial({ map: t.plaster, roughness: 0.9 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x3b3b48, roughness: 0.4, metalness: 0.6 }),
+  };
+  return mats;
+}
+const mesh = (geometry, material, x, y, z) => {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+};
+
+export function makeActor(id, assetsBase) {
+  const m = materials();
+  const object = new THREE.Group();
+  const a = { object, ready: Promise.resolve(), isOpen: false, isLit: false };
+  let hinge = null; // (what turns when it opens)
+  let openTo = 0;
+  let glow = null;
+  let swirl = null;
+  let person = null;
+  let spinLeft = 0;
+  let hopTime = -1;
+  const body = new THREE.Group(); // (what spins and hops)
+  object.add(body);
+
+  if (id === "sunrise.chest") {
+    body.add(mesh(new THREE.BoxGeometry(0.72, 0.34, 0.46), m.wood, 0, 0.17, 0));
+    for (const x of [-0.3, 0.3]) body.add(mesh(new THREE.BoxGeometry(0.05, 0.36, 0.48), m.gold, x, 0.18, 0));
+    // the treasure inside (seen when it's open)
+    const coins = mesh(new THREE.BoxGeometry(0.6, 0.05, 0.36), m.gold, 0, 0.33, 0);
+    body.add(coins);
+    hinge = new THREE.Group();
+    hinge.position.set(0, 0.34, -0.23);
+    const lid = mesh(new THREE.BoxGeometry(0.74, 0.12, 0.48), m.wood, 0, 0.06, 0.23);
+    hinge.add(lid);
+    hinge.add(mesh(new THREE.BoxGeometry(0.1, 0.08, 0.04), m.gold, 0, 0.02, 0.48));
+    body.add(hinge);
+    openTo = -1.6;
+  } else if (id === "sunrise.door") {
+    // a doorway in a wall, with a door in it
+    for (const x of [-0.465, 0.465]) body.add(mesh(new THREE.BoxGeometry(0.07, 1.8, 0.14), m.wood, x, 0.9, WALL));
+    body.add(mesh(new THREE.BoxGeometry(1.0, 0.38, 0.12), m.plaster, 0, 1.61, WALL));
+    body.add(mesh(new THREE.BoxGeometry(1.0, 0.08, 0.15), m.wood, 0, 1.42, WALL));
+    hinge = new THREE.Group();
+    hinge.position.set(-0.43, 0, WALL);
+    hinge.add(mesh(new THREE.BoxGeometry(0.86, 1.4, 0.06), m.dark, 0.43, 0.7, 0));
+    hinge.add(mesh(new THREE.SphereGeometry(0.04, 8, 6), m.gold, 0.76, 0.7, 0.05));
+    body.add(hinge);
+    openTo = 1.5;
+  } else if (id === "sunrise.lamp") {
+    body.add(mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 12), m.metal, 0, 0.04, 0));
+    body.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), m.metal, 0, 0.8, 0));
+    body.add(mesh(new THREE.ConeGeometry(0.24, 0.2, 12, 1, true), m.metal, 0, 1.62, 0));
+    glow = new THREE.MeshStandardMaterial({ color: 0xfff3bf, emissive: 0xffd43b, emissiveIntensity: 0, roughness: 0.4 });
+    body.add(mesh(new THREE.SphereGeometry(0.11, 14, 10), glow, 0, 1.5, 0));
+  } else if (id === "sunrise.portal") {
+    const ring = mesh(new THREE.TorusGeometry(0.62, 0.11, 10, 28), m.stone, 0, 0.78, 0);
+    body.add(ring);
+    body.add(mesh(new THREE.BoxGeometry(0.5, 0.12, 0.3), m.stone, 0, 0.06, 0));
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const p = c.getContext("2d");
+    const g = p.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.35, "#b197fc");
+    g.addColorStop(1, "#4dabf7");
+    p.fillStyle = g;
+    p.fillRect(0, 0, 128, 128);
+    p.strokeStyle = "rgba(255,255,255,0.6)";
+    p.lineWidth = 5;
+    for (let n = 0; n < 4; n++) {
+      p.beginPath();
+      p.arc(64, 64, 14 + n * 12, n, n + 3.5);
+      p.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    swirl = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, toneMapped: false }));
+    swirl.position.set(0, 0.78, 0);
+    body.add(swirl);
+  } else {
+    const kind = actorItems.find((x) => x.id === id);
+    if (!kind || !kind.person) throw new Error("No such thing: " + id);
+    a.ready = makeAvatar(assetsBase, { c: kind.person, hat: true, cape: true }).then(function (me) {
+      person = me;
+      body.add(me.root);
+      me.play("Idle", { fade: 0 });
+    });
+  }
+  object.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+  let lidAt = 0;
+
+  a.open = function (on) {
+    a.isOpen = Boolean(on);
+  };
+  a.light = function (on) {
+    a.isLit = on === "switch" ? !a.isLit : Boolean(on);
+    if (glow) glow.emissiveIntensity = a.isLit ? 1.6 : 0;
+  };
+  a.spin = () => (spinLeft = Math.PI * 2);
+  a.hop = () => (hopTime = 0);
+  // (people turn to look at you)
+  let faceTo = null;
+  a.face = function (x, z) {
+    faceTo = { x, z };
+  };
+  a.tick = function (dt) {
+    if (hinge) {
+      const want = a.isOpen ? openTo : 0;
+      lidAt += (want - lidAt) * Math.min(1, dt * 6);
+      if (id === "sunrise.door") hinge.rotation.y = lidAt;
+      else hinge.rotation.x = lidAt;
+    }
+    if (swirl) swirl.rotation.z -= dt * 1.5;
+    if (spinLeft > 0) {
+      const step = Math.min(spinLeft, dt * 8);
+      body.rotation.y += step;
+      spinLeft -= step;
+      if (spinLeft <= 0) body.rotation.y = 0;
+    }
+    if (hopTime >= 0) {
+      hopTime += dt;
+      body.position.y = Math.max(0, Math.sin((hopTime / 0.45) * Math.PI) * 0.35);
+      if (hopTime > 0.45) {
+        hopTime = -1;
+        body.position.y = 0;
+      }
+    }
+    if (person) {
+      if (faceTo) {
+        const world = object.getWorldPosition(new THREE.Vector3());
+        const want = Math.atan2(faceTo.x - world.x, faceTo.z - world.z) - object.parent.rotation.y;
+        let d = want - body.rotation.y;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        body.rotation.y += d * Math.min(1, dt * 6);
+      }
+      person.update(dt);
+    }
+  };
+  a.dispose = () => person && person.stop();
+  return a;
+}

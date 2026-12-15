@@ -116,6 +116,14 @@ export function startBuilding(shown, ui) {
     shown.outline(selected);
     remember({ undo: () => (shown.change(e, { ref: before }), shown.outline(selected)), redo: () => (shown.change(e, { ref }), shown.outline(selected)) });
   }
+  // A thing's name and rules (phase 7): { n, b }
+  function setRules(e, to) {
+    const before = { n: e.n || "", b: e.b ? JSON.parse(JSON.stringify(e.b)) : [] };
+    const after = { n: to.n || "", b: to.b || [] };
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    shown.change(e, after);
+    remember({ undo: () => shown.change(e, before), redo: () => shown.change(e, after) });
+  }
   function remove() {
     if (!selected) return;
     const e = selected;
@@ -312,6 +320,7 @@ export function startBuilding(shown, ui) {
     copy,
     remove,
     setRef,
+    setRules,
     undo,
     redo,
     picture,
@@ -361,6 +370,7 @@ export async function pictureOf(shown, id, w) {
     }
     const thing = shown.preview(id, w);
     if (!thing) return "";
+    if (thing.userData.ready) await thing.userData.ready.catch(() => {});
     painter.scene.add(thing);
     const box = new THREE.Box3().setFromObject(thing);
     const middle = box.getCenter(new THREE.Vector3());

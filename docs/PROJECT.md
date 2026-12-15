@@ -8,6 +8,7 @@ _Last updated: 22 December 2026_
 
 ## Where we are now
 
+- **Newest (4 January 2027): Sunrise World, phase 7: adventures.** Build → **Adventure**: a treasure chest, a door, a lamp, a portal and people, and a ready-made **treasure hunt** (talk to the king to get the key, then open the chest). Any thing can have a name and **Rules**, made with Maker's blocks (World's own: when you talk to this, say, ask, quests, open, lights, take me to, notes, messages, if, repeat). In Play: Talk / Open / Use buttons, conversations at the bottom, your quests top left. No database update.
 - **Newest (3 January 2027): Sunrise World, phase 6: Model Maker.** Build → **My models** → Model Maker: make your own 3D things from parts (box, ball, cylinder, cone, wedge, or a shape you draw), starting from a template (chair, table, lamp, sign) or nothing; colours, materials (wood, stone, metal, glass, shiny, or one of your drawings), move, size, turn, copy, mirror, Undo; "You can sit on it". Save it and place it on your island like anything else (and sit on your own chair). Run `supabase/updates/update-32-models.sql`.
 - **Newest (2 January 2027): Sunrise World, phase 5: your Sunrise things on your island.** Build has a **Mine** tab: a painting and a poster for your walls, an easel and a photo frame (your drawings, or your profile picture), a sign (a sticker, or words), a trophy (a badge you've earned), an arcade machine (a Maker game: walk up and Play, then you're back on your island) and a TV (it plays your animation). The island keeps only which one, so changes show and a deleted drawing shows a blank frame. No database update.
 - **Newest (1 January 2027): Sunrise World, phase 4: coins, quests and the shop.** My World has a **coin button**: 15 quests (today, this week, once: your island, drawings, games, friends, messages) checked and paid by the server, once each; a **shop** (14 things for your island, 10 colours for your avatar, prices set on the server); a history of coins in and out. Shop things show a price and a lock in Build until they're yours; Your look has hat colours, more cape colours (a rainbow cape) and **saved outfits**. Coins can't be made up: only the server writes them. Run `supabase/updates/update-31-coins.sql`.
@@ -148,6 +149,8 @@ js/                   what the buttons do (they load in the order in hello.html)
     kits.js           (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge
     linked.js         (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
     modelmaker.js     (3D) Model Maker: models made of parts, templates, the editor
+    actors.js         (3D) things that do things: chest, door, lamp, portal, people
+    adventure.js      rules at work: runs World's blocks (talk, quests, open, notes…) safely
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
     nature.js         (3D) trees, pines, rocks, flowers, grass and a dock, made in code; wood texture
     cottage.js        (3D) the starter cottage, made in code

@@ -15,6 +15,8 @@
 //
 // makerBlocksEditor(holder, { stacks, things, changed, before }) builds it:
 //   stacks: the thing's stacks (changed in place)
+//   set, kinds, choices: another app's own blocks (Sunrise World's rules:
+//     its blocks have set "world"; they're never in a Maker game)
 //   things: () => [[id, name]] (for "touching …")
 //   before: called just before anything changes (for Undo)
 //   changed: called after anything changes (to save)
@@ -124,10 +126,14 @@ function makerCount(blocks) {
   return n;
 }
 // Only blocks that make sense (they come from the server, or a friend's copy)
-function makerCleanStacks(raw) {
+// set: whose blocks ("maker", or "world" for Sunrise World's rules)
+const makerBlockSet = (type) => (makerBlockInfo[type] && makerBlockInfo[type].set) || "maker";
+function makerCleanStacks(raw, set) {
+  set = set || "maker";
+  const known = (type) => makerBlockInfo[type] && makerBlockSet(type) === set;
   const cleanList = (list, depth) =>
     (Array.isArray(list) ? list : [])
-      .filter((b) => b && makerBlockInfo[b.type] && makerBlockInfo[b.type].shape !== "check" && depth < 20)
+      .filter((b) => b && known(b.type) && makerBlockInfo[b.type].shape !== "check" && depth < 20)
       .map((b) => cleanBlock(b, depth));
   const cleanBlock = function (b, depth) {
     const info = makerBlockInfo[b.type];
@@ -139,7 +145,7 @@ function makerCleanStacks(raw) {
       else if (field.text && typeof v === "string") out.f[name] = v.slice(0, field.text);
       else if (field.choose && typeof v === "string" && v.length <= 40) out.f[name] = v;
     }
-    if ("cond" in out) out.cond = b.cond && makerBlockInfo[b.cond.type] && makerBlockInfo[b.cond.type].shape === "check" ? cleanBlock(b.cond, depth + 1) : null;
+    if ("cond" in out) out.cond = b.cond && known(b.cond.type) && makerBlockInfo[b.cond.type].shape === "check" ? cleanBlock(b.cond, depth + 1) : null;
     if (out.body) out.body = cleanList(b.body, depth + 1);
     if (out.body2) out.body2 = cleanList(b.body2, depth + 1);
     return out;
@@ -147,7 +153,7 @@ function makerCleanStacks(raw) {
   return (Array.isArray(raw) ? raw : [])
     .map(function (s) {
       const first = s && Array.isArray(s.blocks) && s.blocks[0];
-      const blocks = first && makerBlockInfo[first.type] && makerBlockInfo[first.type].shape === "check" ? [cleanBlock(first, 0)] : cleanList(s && s.blocks, 0);
+      const blocks = first && known(first.type) && makerBlockInfo[first.type].shape === "check" ? [cleanBlock(first, 0)] : cleanList(s && s.blocks, 0);
       return { id: s && typeof s.id === "string" ? s.id.slice(0, 12) : makerId(), x: Math.max(0, Math.min(4000, Number(s && s.x) || 0)), y: Math.max(0, Math.min(8000, Number(s && s.y) || 0)), blocks };
     })
     .filter((s) => s.blocks.length)
@@ -236,7 +242,8 @@ function makerBlocksEditor(holder, options) {
     if (field.choose) {
       input = document.createElement("select");
       const choices =
-        field.choose === "things" ? [["anything", "anything"], ["edge", "the edge"]].concat(options.things())
+        options.choices && options.choices[field.choose] ? options.choices[field.choose]()
+        : field.choose === "things" ? [["anything", "anything"], ["edge", "the edge"]].concat(options.things())
         : field.choose === "thingsOnly" ? [["", "(pick a thing)"]].concat(options.things())
         : field.choose === "scenes" ? [["next", "the next scene"]].concat(options.scenes ? options.scenes() : [])
         : field.choose === "boxes" ? (options.boxes ? options.boxes() : makerBoxes)
@@ -372,7 +379,7 @@ function makerBlocksEditor(holder, options) {
   // ----- The shelf -----
   const showShelf = function () {
     kinds.textContent = "";
-    for (const [id, name, icon] of makerKinds) {
+    for (const [id, name, icon] of options.kinds || makerKinds) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "mkKind mk-" + id + (ed.kind === id ? " on" : "");
@@ -402,7 +409,7 @@ function makerBlocksEditor(holder, options) {
       });
       shelf.appendChild(make);
     }
-    for (const info of makerBlockList.filter((b) => b.kind === ed.kind)) {
+    for (const info of makerBlockList.filter((b) => b.kind === ed.kind && (b.set || "maker") === (options.set || "maker"))) {
       const el = blockElement(makerNewBlock(info.type), false);
       el.classList.add("mkShelfBlock");
       el.tabIndex = 0;

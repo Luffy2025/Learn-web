@@ -1375,3 +1375,169 @@ html[data-theme="dark"] .worldModelMaker .mmName {
     display: none;
   }
 }
+
+/* ----- Phase 7: rules, talking, quests ----- */
+/* Talking: a box at the bottom, over the stick and buttons */
+.worldTalk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 2px solid #ffd8a8;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.97);
+  color: #3b2a26;
+  box-shadow: 0 8px 28px rgba(40, 60, 90, 0.28);
+  transform: translateX(-50%);
+}
+.worldTalk[hidden] {
+  display: none;
+}
+.worldTalkName {
+  display: block;
+  margin-bottom: 4px;
+  color: #c2410c;
+  font-size: 14px;
+}
+.worldTalkWords {
+  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.worldTalkButtons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.worldTalkButtons button {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sr-coral);
+  color: white;
+  font-weight: 800;
+}
+.worldPlay.talking {
+  visibility: hidden;
+}
+/* A big message (a quest done) */
+.worldBanner {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 3;
+  margin: 0;
+  padding: 16px 26px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffd681, #ff8e83 55%, #9178e5);
+  color: white;
+  font-size: clamp(20px, 5vw, 32px);
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 34px rgba(40, 20, 60, 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.worldBanner[hidden] {
+  display: none;
+}
+.worldBanner.pop {
+  animation: worldPop 0.45s ease-out;
+}
+@keyframes worldPop {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
+}
+html.calmMotion .worldBanner.pop {
+  animation: none;
+}
+/* Your quests on this island */
+.worldQuestList {
+  position: absolute;
+  top: calc(116px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  z-index: 2;
+  max-width: min(260px, calc(100vw - 20px));
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b2a26;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+  pointer-events: none;
+}
+.worldQuestList[hidden] {
+  display: none;
+}
+.worldQuestList ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.worldQuestList li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+.worldQuestList li.done {
+  color: #2b8a3e;
+  text-decoration: line-through;
+}
+@media (max-height: 560px) {
+  .worldQuestList {
+    top: calc(108px + var(--safe-top));
+  }
+}
+/* The rules editor (Maker's blocks, in a big window) */
+.worldRulesName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.worldRulesName input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  font-size: 16px;
+}
+/* (the editor's own grid: .mkBlocks, css/maker.css) */
+.worldRulesBlocks {
+  display: grid;
+  height: min(56vh, 520px);
+  min-height: 300px;
+}
+#worldRulesDialog .askButtons,
+#worldTemplateDialog .askButtons,
+#worldLinkDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+#worldRulesDialog .primary {
+  min-width: 96px;
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}
+/* (phones and tablets: the shelf above the blocks, like in Maker) */
+@media (max-width: 1023px) {
+  #worldRulesDialog .mkBlocks {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}

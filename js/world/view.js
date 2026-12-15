@@ -18,6 +18,7 @@ import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nat
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
+import { actorItems, isActor, makeActor, actorBumps } from "./actors.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
@@ -46,7 +47,16 @@ export const madeItems = [
   { id: "sunrise.cottage", name: "Cottage", category: "build", w: 1 },
   { id: "sunrise.dock", name: "Dock", category: "build", w: 6 },
   ...linkedItems.map((k) => Object.assign({ w: 1 }, k)),
+  ...actorItems.map((k) => Object.assign({ w: 1 }, k)),
 ];
+// A thing's rules (phase 7): "when you talk to this…": how you use it (or null)
+export function ruleVerb(e) {
+  for (const s of Array.isArray(e.b) ? e.b : []) {
+    const first = s && Array.isArray(s.blocks) && s.blocks[0];
+    if (first && first.type === "w_use") return (first.f && first.f.verb) || "use";
+  }
+  return null;
+}
 const round2 = (v) => Math.round(v * 100) / 100;
 
 // A patch of flowers: a few, the same every time for the same spot
@@ -91,6 +101,8 @@ export async function showWorld(canvas, options) {
       if (typeof o.a !== "string" || !Number.isFinite(x) || !Number.isFinite(z)) continue;
       const e = { a: o.a, x, z, r: Number(o.r) || 0, w: Number(o.w) || 1 };
       if (typeof o.ref === "string" && o.ref.length <= 160) e.ref = o.ref; // (phase 5: which drawing, game…)
+      if (typeof o.n === "string" && o.n.length <= 30) e.n = o.n; // (phase 7: its name, and its rules)
+      if (Array.isArray(o.b) && JSON.stringify(o.b).length <= 20000) e.b = o.b;
       entries.push(e);
     }
   }
@@ -180,6 +192,12 @@ export async function showWorld(canvas, options) {
       const deep = box.max.z - box.min.z || 1;
       const seat = data.seat && Number.isFinite(Number(data.seat.y)) ? { y: (Number(data.seat.y) - box.min.y) / tall, z: -((box.min.z + box.max.z) / 2) / deep } : null;
       look = { parts: partsOf(g), box, lift: Math.max(0, -box.min.y), sized: false, sit: seat, custom: true };
+    } else if (isActor(id)) {
+      // (a person: about the size of you; the others: measured once)
+      let box;
+      if (/^sunrise\.person_/.test(id)) box = new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.3, 0.3));
+      else box = new THREE.Box3().setFromObject(makeActor(id, options.assetsBase).object);
+      look = { actor: true, box, lift: 0, sized: false };
     } else if (isLinked(id)) {
       const k = linkedLook(id);
       look = { linked: true, base: k.group, screen: k.screen, bumps: k.bumps, usable: k.usable, box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false };
@@ -226,10 +244,27 @@ export async function showWorld(canvas, options) {
       else old.traverse((o) => o.isInstancedMesh && o.dispose());
     }
     layers.delete(id);
-    const mine = entries.filter((e) => e.a === id);
+    const mine = entries.filter((e) => e.a === id && !e._hidden);
     const look = looks.get(id);
     if (!mine.length || !look) return;
     let layer;
+    if (look.actor) {
+      // (each its own: they open, light up, turn…; kept between redraws)
+      layer = new THREE.Group();
+      for (const e of mine) {
+        const holder = new THREE.Group();
+        const [x, z] = scene(e.x, e.z);
+        holder.position.set(x, e.y, z);
+        holder.rotation.y = e.r;
+        if (!e._actor) e._actor = makeActor(id, options.assetsBase);
+        holder.add(e._actor.object);
+        layer.add(holder);
+      }
+      layer.userData.id = id;
+      layers.set(id, layer);
+      thingsGroup.add(layer);
+      return;
+    }
     if (growers[id]) {
       layer = growers[id](mine.map(spotOf));
       layer.userData.own = true;
@@ -306,7 +341,8 @@ export async function showWorld(canvas, options) {
       if (got.frames.length > 1) playing.push({ glass, got });
     });
   }
-  view.onTick(function (t) {
+  view.onTick(function (t, dt) {
+    for (const e of entries) if (e._actor && !e._hidden) e._actor.tick(dt || 0);
     for (let n = playing.length - 1; n >= 0; n--) {
       const p = playing[n];
       if (!p.glass.parent || !p.glass.parent.parent) {
@@ -380,8 +416,15 @@ export async function showWorld(canvas, options) {
       const look = looks.get(e.a);
       if (!look) continue;
       placed.push(e.a);
+      if (e._hidden) continue; // (hidden by a rule: not there)
       const [x, z] = scene(e.x, e.z);
       const w = e.w || 1;
+      const verb = ruleVerb(e);
+      if (verb) usables.push({ a: e.a, e, verb, bump: footOf(e) });
+      if (look.actor) {
+        for (const b of actorBumps(e.a, e._actor && e._actor.isOpen)) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
+        continue;
+      }
       if (e.a === "nature.tree") bumps.push({ x, z, round: 0.24 * w, top: 9 });
       else if (e.a === "nature.pine") bumps.push({ x, z, round: 0.26 * w, top: 9 });
       else if (e.a === "nature.rock") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.2 * w });
@@ -389,7 +432,7 @@ export async function showWorld(canvas, options) {
       else if (e.a === "nature.flowers" || look.roof) continue;
       else if (e.a === "sunrise.dock") docks.push({ x, z, r: e.r, hx: 0.7, hz: w / 2, top: 0.38 });
       else if (look.bumps) {
-        if (look.usable) usables.push({ a: e.a, ref: e.ref || null, bump: footOf(e) });
+        if (look.usable && !verb) usables.push({ a: e.a, ref: e.ref || null, bump: footOf(e) });
         for (const b of look.bumps) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
       } else if (e.a === "sunrise.cottage") {
         // (the walls and the doorstep, not the roof)
@@ -496,6 +539,10 @@ export async function showWorld(canvas, options) {
     const n = entries.indexOf(e);
     if (n < 0) return false;
     entries.splice(n, 1);
+    if (e._actor) {
+      e._actor.dispose();
+      delete e._actor;
+    }
     mark(e.x, e.z);
     delete e._n;
     refreshKind(e.a);
@@ -509,6 +556,14 @@ export async function showWorld(canvas, options) {
     if (to.z !== undefined) e.z = keepIn(to.z);
     if (to.r !== undefined) e.r = to.r;
     if (to.w !== undefined) e.w = to.w;
+    if (to.n !== undefined) {
+      if (to.n) e.n = String(to.n).slice(0, 30);
+      else delete e.n;
+    }
+    if (to.b !== undefined) {
+      if (Array.isArray(to.b) && to.b.length) e.b = to.b;
+      else delete e.b;
+    }
     if (to.ref !== undefined) {
       if (to.ref) e.ref = to.ref;
       else delete e.ref;
@@ -538,6 +593,30 @@ export async function showWorld(canvas, options) {
     refreshBumps();
   };
   shown.pause = (on) => view.pause(on);
+  // ----- Rules at work (phase 7: js/world/adventure.js) -----
+  shown.actor = (e) => e._actor || null;
+  shown.named = (name) => entries.find((e) => e.n && e.n.toLowerCase() === String(name).toLowerCase()) || null;
+  shown.setHidden = function (e, on) {
+    if (Boolean(e._hidden) === Boolean(on)) return;
+    e._hidden = Boolean(on);
+    refreshKind(e.a);
+    refreshBumps();
+  };
+  shown.bumpsChanged = refreshBumps;
+  // (back to how it's built: everything shown, closed, lights off)
+  shown.resetActors = function () {
+    const kinds = new Set();
+    for (const e of entries) {
+      if (e._hidden) kinds.add(e.a);
+      e._hidden = false;
+      if (e._actor) {
+        e._actor.open(false);
+        e._actor.light(false);
+      }
+    }
+    for (const id of kinds) refreshKind(id);
+    refreshBumps();
+  };
   // (for tests: what a Sunrise thing shows: { frames, fps }, or null for a blank)
   shown.linkShows = (e) => (looks.get(e.a) && looks.get(e.a).linked ? linkTextures(e, looks.get(e.a)) : Promise.resolve(null));
 
@@ -617,6 +696,11 @@ export async function showWorld(canvas, options) {
     if (!look) return null;
     if (growers[id]) return growers[id]([{ x: 0, y: 0, z: 0, size: w || 1, turn: 0.6 }]);
     if (id === "sunrise.dock") return dock(w || 4);
+    if (look.actor) {
+      const a = makeActor(id, options.assetsBase);
+      a.object.userData.ready = a.ready; // (a person: loading)
+      return a.object;
+    }
     if (look.linked) {
       const g = new THREE.Group();
       g.add(look.base.clone());
@@ -711,7 +795,7 @@ export async function showWorld(canvas, options) {
     if (/[1-9]/.test(heights)) data.heights = heights;
     data.objects = entries
       .filter((e) => chunkKey(e.x, e.z) === cx + "," + cz)
-      .map((e) => Object.assign({ a: e.a, x: round2(e.x - cx * CHUNK), z: round2(e.z - cz * CHUNK), r: round2(e.r), w: round2(e.w || 1) }, e.ref ? { ref: e.ref } : {}));
+      .map((e) => Object.assign({ a: e.a, x: round2(e.x - cx * CHUNK), z: round2(e.z - cz * CHUNK), r: round2(e.r), w: round2(e.w || 1) }, e.ref ? { ref: e.ref } : {}, e.n ? { n: e.n } : {}, e.b ? { b: e.b } : {}));
     return data;
   };
   shown.changed = () => dirty.size > 0;
