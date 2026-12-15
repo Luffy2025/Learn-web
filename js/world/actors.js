@@ -13,6 +13,7 @@
 import { THREE } from "./engine3d.js";
 import { cottageTextures } from "./cottage.js";
 import { makeAvatar } from "./avatar.js";
+import { animalItems, isAnimal, makeAnimal } from "./animals.js";
 
 export const actorItems = [
   { id: "sunrise.chest", name: "Treasure chest", category: "adventure" },
@@ -29,6 +30,7 @@ export const actorItems = [
   { id: "sunrise.person_barbarian", name: "Viking", category: "adventure", person: "barbarian" },
   { id: "sunrise.boat", name: "Boat", category: "adventure", vehicle: "boat" },
   { id: "sunrise.kart", name: "Go-kart", category: "adventure", vehicle: "kart" },
+  ...animalItems, // (animals that wander about: animals.js)
 ];
 // (phase 9: things you can ride: a boat on the sea, a go-kart on land)
 export const vehicleOf = (id) => (actorItems.find((a) => a.id === id) || {}).vehicle || null;
@@ -77,6 +79,7 @@ const mesh = (geometry, material, x, y, z) => {
 };
 
 export function makeActor(id, assetsBase) {
+  if (isAnimal(id)) return makeAnimal(id, assetsBase);
   const m = materials();
   const object = new THREE.Group();
   const a = { object, ready: Promise.resolve(), isOpen: false, isLit: false };

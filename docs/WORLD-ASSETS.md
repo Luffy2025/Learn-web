@@ -113,3 +113,21 @@ Ways: instancing (many of one model drawn as one), joining parts by
 material, smaller textures on phones, far things simpler (LOD), loading
 an area's models only when you're near it, caching (the service worker
 keeps them).
+
+## 7. What's in so far, and how to get the rest
+
+| Done | Source | Notes |
+|---|---|---|
+| Animals: sheep, cow, pig, horse, little bird, duck | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/animals/` + `CREDITS.txt`; slimmed (only Idle, Walk, Eat) |
+
+**Getting packs** (found while downloading):
+
+- **Poly Pizza** single models download straight away (each page shows its licence and a GLB link). Good for single things.
+- **KayKit** packs are also on GitHub (`github.com/KayKit-Game-Assets`), which downloads straight away: **Medieval Hexagon** (windmill, houses, trees), **Restaurant Bits** (kitchen), Halloween, Dungeon, Space Base, Skeletons, Prototype. **Forest Nature isn't on GitHub** (itch.io only, which needs a person to click download).
+- **Quaternius** packs download from itch.io (needs a person to click download); many single Quaternius models are also on Poly Pizza.
+- **Kenney** refuses automatic downloads (a person needs to click download on kenney.nl).
+- If a pack is only on itch.io or kenney.nl, the product owner can click download and drop the zip in a folder for me to check and import.
+
+**Style lesson**: one maker can have several styles (Quaternius has smooth low-poly animals and blocky "cube" ones). Pick by the pictures, every time, next to our cottage and avatar.
+
+**Tools used**: a small script reads a GLB without running anything (parts, triangles, moves, size, outside links), and another keeps only the moves we need; downloads go in their own folder outside the app and are checked before anything is copied in. Blender isn't needed yet.

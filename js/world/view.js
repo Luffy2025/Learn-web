@@ -19,6 +19,7 @@ import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
+import { isAnimal, animalBox, animalOnWater } from "./animals.js";
 import { isHomeChunk, makeRoomWalls, HOME } from "./home.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
@@ -237,6 +238,7 @@ export async function showWorld(canvas, options) {
       // (a person: about the size of you; the others: measured once)
       let box;
       if (/^sunrise\.person_/.test(id)) box = new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.3, 0.3));
+      else if (isAnimal(id)) box = animalBox(id); // (an animal: about its size, before it's loaded)
       else box = new THREE.Box3().setFromObject(makeActor(id, options.assetsBase).object);
       look = { actor: true, box, lift: 0, sized: false };
     } else if (isLinked(id)) {
@@ -262,7 +264,7 @@ export async function showWorld(canvas, options) {
     return ((e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01)) * fit;
   };
   // (on the ground; a dock and a boat: at the sea)
-  const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" ? 0 : topAt(e.x, e.z));
+  const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" || animalOnWater(e.a) ? 0 : topAt(e.x, e.z));
   const up = new THREE.Vector3(0, 1, 0);
   const matrixOf = function (e, look) {
     const [x, z] = scene(e.x, e.z);
@@ -302,6 +304,7 @@ export async function showWorld(canvas, options) {
         holder.position.set(x, e.y, z);
         holder.rotation.y = e.r;
         if (!e._actor) e._actor = makeActor(id, options.assetsBase);
+        if (e._actor.setWorld) e._actor.setWorld((x, z) => shown.groundAt(x, z)); // (an animal: where it can go)
         holder.add(e._actor.object);
         layer.add(holder);
       }

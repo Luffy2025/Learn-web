@@ -155,6 +155,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     adventure.js      rules at work: runs World's blocks (talk, quests, open, notes…) safely
     together.js       (3D) everyone else on the island: their avatars, names, moves, gestures
     pets.js           (3D) pets: a cat, a dog, a bunny, following you
+    animals.js        (3D) animals that wander about (real models: assets/world/animals/)
     home.js           (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
     nature.js         (3D) trees, pines, rocks, flowers, grass and a dock, made in code; wood texture

@@ -580,3 +580,15 @@ The first polished starter area (stage 1), as a vertical slice:
 2. Download the OK'd CC0 packs into their own folder, check their licences and what's really in them (which animals), pick the pieces.
 3. Swap the made-in-code trees, bushes, rocks, flowers and windmill for real ones, add animals that wander (sheep, chickens, ducks on water), keeping every id so saved islands don't change.
 4. Screenshots on phone and computer, within the budgets; then on to the bigger world (stage 3).
+
+## 41. Stage 1 begins: real animals (December 2026)
+
+The product owner said yes to the free (CC0) packs and no to Meshy. First real models in: **animals**, checked by `steps72` (12 checks).
+
+- **From Poly Pizza** (each model's own page says CC0 1.0), by Quaternius and Isa Lousberg (KayKit): a **sheep**, a **cow**, a **pig**, a **horse**, a **little bird** and a **duck**, in `assets/world/animals/` with `CREDITS.txt` (who made each, its page, CC0). Picked by their pictures for the soft, rounded look (Quaternius also has blocky "cube" animals: not our style; the first tries were those, and were swapped).
+- **Smaller for phones**: only the moves we use are kept (Idle, Walk, Eat): the cow and horse went from about 1 MB to 390 KB; all six together are about 1.1 MB, loaded only when one's on your island.
+- **`js/world/animals.js`**: each animal is the right size next to you (sheep 0.75, cow 1.15, horse 1.45, pig 0.6, bird 0.3, duck 0.32; you're 1.25), and **wanders gently round where you put it**: stands, eats, walks a little way, turns smoothly; land animals stay on land at their own height (up and down with small bumps), the duck stays on the water and bobs. Animals with a walk of their own use it; the sheep and pig hop (their Jump); the bird bounces and wobbles; without an eating move they bow their head. They don't get in your way. (Animated models are measured in their standing pose: before, they came out tiny.)
+- **Build → Animals** (a new tab; not in your home). The duck goes on the sea, like the boat.
+- *Check*: the Animals tab and its six, with pictures; put down and saved; the duck on the water; the sheep the right size, wandering, always on land; the duck always on the water; they don't stop you.
+
+**Next in stage 1** (WORLD-ASSETS section 7): real trees, bushes, flowers and rocks; a real windmill and village houses (KayKit Medieval Hexagon); a kitchen (KayKit Restaurant Bits).

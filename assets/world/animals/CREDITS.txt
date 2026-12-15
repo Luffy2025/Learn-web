@@ -1,0 +1,15 @@
+Sunrise World: animals
+
+All CC0 1.0 (public domain: free to use, change and share, no credit
+needed; credited here anyway, with thanks). Downloaded from Poly Pizza
+(each model's own page says CC0 1.0) on 15 December 2026, and made
+smaller for Sunrise: only the moves it uses are kept (Idle, Walk, Eat).
+
+sheep.glb    Sheep    by Quaternius    https://poly.pizza/m/C39AUXUUes  (its Jump is used as its walk: it hops)
+cow.glb      Cow      by Quaternius    https://poly.pizza/m/26zM1outCr
+pig.glb      Pig      by Quaternius    https://poly.pizza/m/TNvG3QUFlp  (its Jump is used as its walk)
+horse.glb    Horse    by Quaternius    https://poly.pizza/m/qvTrSG9pZF
+chick.glb    Bird     by Isa Lousberg  https://poly.pizza/m/5gurZ5QVlE  (no moves: it bounces as it goes)
+duck.glb     Ducky    by Isa Lousberg  https://poly.pizza/m/gt2eYOyOvU  (no moves: it bobs on the water)
+
+Licence: https://creativecommons.org/publicdomain/zero/1.0/

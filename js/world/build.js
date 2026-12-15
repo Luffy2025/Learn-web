@@ -77,7 +77,7 @@ export function startBuilding(shown, ui) {
   // Tap the ground (tiles): put the picked thing there, or pick what's there
   async function tapGround(point, thing) {
     if (picked) {
-      const sea = picked.id === "sunrise.dock" || picked.id === "sunrise.boat";
+      const sea = picked.id === "sunrise.dock" || picked.id === "sunrise.boat" || picked.id === "animal.duck";
       if (!point || (!point.land && !sea)) return say("Things go on land (paint some land first, or pick the Dock: it goes on the sea).");
       return place(picked.id, point.x, point.z, picked.w, undefined, picked.ref);
     }

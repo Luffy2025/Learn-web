@@ -1058,6 +1058,7 @@ const worldCategories = [
   { id: "mine", name: "Mine", icon: "heart", from: [] },
   { id: "models", name: "My models", icon: "wand-sparkles", from: [] },
   { id: "adventure", name: "Adventure", icon: "flag", from: [] },
+  { id: "animals", name: "Animals", icon: "egg", from: [] },
 ];
 async function worldTrayItems(cat) {
   const kind = worldCategories.find((c) => c.id === cat);
@@ -3103,7 +3104,7 @@ let worldComingFrom = null; // (from another room of your home: by the doorway f
 // Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
 function worldBuildForPlace() {
   const inside = Boolean(worldNow && worldNow.inside);
-  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors"].includes(b.dataset.cat)));
+  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors", "animals"].includes(b.dataset.cat)));
   document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
   document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
     const p = b.dataset.paint;
