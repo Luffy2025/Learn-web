@@ -111,9 +111,10 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps68` | Sunrise World: the camera follows you (swings round behind you; off and on in ⋮), your home (walk into the cottage door: your own room, no island; saved at 16, 16; the starter room; Build at home: wallpapers and floors; mint wallpaper and a carpet saved; out over the doormat to the cottage door; back in as you left it; leave World from home and come back home). The older World tests set the camera to stay put (they walk in set directions) |
 | `steps69` | Sunrise World: the quest list (coin quests, three at most, ready first; opens and closes, kept; tap: the quests window), the hotbar (9 numbered things with pictures; press 3: Build with a bush, put down; the last thing picked in the tray goes first; tap it: Build with it), lanterns, fences and flower beds (in the trays; put down and saved; walk through the rose arch, not a flower bed; lanterns lit at night) |
 | `steps70` | Sunrise World: rooms in your home (My home; add a bedroom: its own piece, doorways both ways; a cactus saved in the bedroom; walk through the doorways; tap a room; add and remove a study; come back in the room you left from) |
-| `steps71` | Sunrise World, from the pictures: the avatar screen (3D you on a stage, tabs, Randomize, saved), emotes (6, a bubble, closes), key labels (E Sit on the bench; gone when you walk away), Take a photo (button and R; Draw on it: a new drawing), a fountain, a gazebo (walk in onto its floor) and a windmill (its sails turn) |
+| `steps71` | Sunrise World, from the pictures: the avatar screen (3D you on a stage, tabs, Randomize, saved), emotes (6, a bubble, closes), key labels (E Sit on the bench; gone when you walk away), Take a photo (button and R; Draw on it: a new drawing), a fountain (the model made in Blender, with its moving water), a gazebo (walk in onto its floor) and a windmill (its sails turn) |
 | `steps72` | Sunrise World: animals (Build → Animals: six real models with pictures; put down and saved; the duck on the water; the sheep the right size, wandering, always on land; the duck always on the water; they don't stop you) |
-| `steps74` | Sunrise World: the big world (16 × 16 km from a seed: only your island saved; the pieces near you and the far-off land, within the budget; the same seed the same land; smooth land; the causeway east; the map's Near you / This area / Whole world and fast travel, the land back home put away; a lantern and a raised mound far out saved as one added piece and there next time; How far you see; walking checks only what's near; a finger on the stick never turns the camera) |
+| `steps74` | Sunrise World, two layers: your own land (256 × 256 tiles: only your island saved, the causeway to the mainland, sea to build out into, a piece added when you change it, nothing past the edge), within the budget; a finger on the stick never turns the camera; Explore: the big world (8 km, the same for everyone from one seed, the town in the middle, look-only, the far-off land, its square-km live channel); the people near you shown (not far off, never blocked; someone walks up and appears); the map's three zooms and fast travel ~1.5 km (the town put away, the next channel); How far you see; the wind, soft room light, the effects forced on and within the budget; Home: your land and lantern there |
+| `two75` | Sunrise World, two layers, two windows: Sam and Alex (not friends) go Explore and meet in the town: each sees the other with a name, "Near you: Alex", Alex moves and Sam sees it; Alex travels 1.5 km: they don't see each other any more |
 | `steps73` | Sunrise World: the big Model Maker (the layout; primitives and smart parts with pictures; material, texture, roughness, colour; a part's name; drag the move handles and Undo; turn; lock and hide in the layers; model info; the café chair template; Publish to My World and place it), then placing it like the pictures (arrows slide it one way only, the ring turns it, Undo; the catalogue on the left and tools along the top on a computer) |
 | `world-art.html` (by hand) | Sunrise World phase 0: the art direction test scene (official KayKit models, nature made in code, the Sunrise look). Not in `run.ps1`: open it through a local web server (`python -m http.server`) at `/tests/pages/world-art.html` (`?q=low` for Low); the box at the top shows draw calls, triangles and frames per second. Use it to check speed on a real phone |
 | `steps57` | Maker M5: the new blocks on the shelf, move towards's things, the boxes (points, lives, food), 16 sounds, Make a box (and not “points”), playing: send message → when I receive, every … seconds → copies that go to random places, chasing, next costume, a random number; What happened (×1, never and grey, ×N, Hide); the Virtual pet (boxes, costumes, getting hungry, Feed → a message → “Yum!”); lesson 7's first step |
@@ -145,7 +146,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
 | `js/online/family.js`, `js/online/profilemore.js` | `two49`, `two41`, `steps35` |
 | `js/online/stickers.js`, `js/online/spotdiff.js`, `js/readaloud.js` | `two50`, `steps49` |
-| `js/world/*.js`, `assets/world/` | `steps59`, `steps60`, `steps61`, `steps62`, `steps63`, `steps64`, `steps65`, `two66`, `steps67`, `steps68`, `steps69`, `steps70`, `steps71`, `steps72`, `steps73`, `steps74` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
+| `js/world/*.js`, `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, `steps60`, `steps61`, `steps62`, `steps63`, `steps64`, `steps65`, `two66`, `steps67`, `steps68`, `steps69`, `steps70`, `steps71`, `steps72`, `steps73`, `steps74`, `two75` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
 | `js/maker/blocks.js`, `js/maker/maker.js`, `js/maker/engine.js`, `js/maker/starters.js`, `js/online/padwindow.js` (raw) | `steps52`, `steps53`, `steps54`, `steps55`, `steps57`, `two56`, `two58`, `two48` |
 | `js/online/stories.js`, `js/online/qradd.js`, `js/online/voicefx.js`, `js/online/chatplaces.js`, `js/online/presence.js`, `js/online/watch.js`, `js/online/speedpaint.js` | `two51`, `two`, `two45` |
 | `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
@@ -159,6 +160,21 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/chat.js`, `js/online/msgalert.js` | `two`, `steps28`, `two34`, `two39`, `two41` |
 | `js/online/profile.js`, `js/online/notices.js` | `two39`, `two41`, `two34`, `two` |
 | `js/online/games.js` (every game's screen) | `steps19`, `steps37`, `two20`, `two25`, `two39`, `two41` |
+
+## Checking the code (type checking)
+
+`npm run check` reads World's modules (`js/world/*.js`, not the screen's
+`world*.js`) and says where something can't be right, e.g. a number used
+as words, a name spelt wrong, or a Three.js part used the wrong way. It
+changes nothing and builds nothing: Sunrise stays plain JavaScript. It
+should say nothing (no problems). The first time on a computer: `npm
+install` (it gets TypeScript and the Three.js descriptions into
+`node_modules/`, which isn't saved in git). The settings are in
+`tsconfig.json`; what the app's own scripts give World (like
+`iconElement`) is described in `js/types/globals.d.ts`; the `*.d.ts`
+files next to `js/vendor/three/` point at Three.js's own descriptions.
+None of these go on the website (`tools/build-site.sh` leaves them out).
+Run it after changing a World module, with the tests for it.
 
 ## How to run them
 
@@ -248,4 +264,4 @@ These failed before the phone redesign too. They're not caused by recent changes
 
 - `steps`: "setup message when no keys" (it expects the message Sunrise shows when the server isn't set up).
 
-World tests wait up to 60 seconds for World to open (a big world with real models on a software renderer, two tests at once), and each single test page may run up to 120 seconds (two-window pages: 120 too); a test that finishes ends the wait straight away.
+World tests wait up to 90 seconds for World to open (a big world with real leafy trees on a software renderer, two tests at once), and each single test page may run up to 180 seconds (two-window pages: 120); a test that finishes ends the wait straight away.

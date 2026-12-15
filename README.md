@@ -29,10 +29,13 @@ More detail: [How the files are organised](docs/PROJECT.md#how-the-files-are-org
 
 ## Running it on your computer
 
-Double-click `hello.html`, or in this folder run:
+In this folder run:
 
 ```
 python -m http.server 8000
 ```
 
-and open <http://localhost:8000/hello.html>.
+and open <http://localhost:8000/hello.html>. (Double-clicking `hello.html`
+opens most of Sunrise, but not **My World**: browsers don't let a page
+opened as a file load modules, which World's 3D uses. It says "Failed to
+fetch dynamically imported module". Use the address above.)

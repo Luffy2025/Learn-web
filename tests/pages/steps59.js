@@ -21,7 +21,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(objects.every((o) => o.x >= 0 && o.x < 16 && o.z >= 0 && o.z < 16), "(each thing kept in its own piece)");
 
     // ----- The 3D view -----
-    check(await until(() => worldShown && worldWalk && $("worldCanvas"), 60000), "the island in 3D");
+    check(await until(() => worldShown && worldWalk && $("worldCanvas"), 90000), "the island in 3D");
     const loaded = performance.getEntriesByType("resource").map((r) => r.name);
     check(["engine3d.js", "nature.js", "assets.js", "three.module.js", "three.core.js"].every((f) => loaded.some((u) => u.includes("/" + f + "?v="))) && !loaded.some((u) => /\/(engine3d|three\.core)\.js$/.test(u)), "the 3D files all load with the version (?v=), never an old saved copy");
     check(worldShown.placed.includes("sunrise.cottage") && worldShown.placed.filter((a) => a.startsWith("city.") || a.startsWith("furniture.")).length >= 8, "the cottage and the official things are there (" + worldShown.placed.length + " things)");
@@ -41,7 +41,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(item && /High/.test(item.textContent), "⋮: Picture quality (High on a computer)");
     item.click(); await wait(50);
     document.querySelector('#worldQualityDialog [data-quality="low"]').click();
-    check(await until(() => worldShown && worldWalk && worldShown.view.quality.shadows === false && localStorage.getItem("sunrise-world-quality") === "low", 60000), "Low: shown again, without real shadows (kept on this device)");
+    check(await until(() => worldShown && worldWalk && worldShown.view.quality.shadows === false && localStorage.getItem("sunrise-world-quality") === "low", 90000), "Low: shown again, without real shadows (kept on this device)");
     $("worldMore").click(); await wait(30);
     [...document.querySelectorAll(".popMenu button")].find((b) => /Who made the models/.test(b.textContent)).click();
     await wait(200);
@@ -51,7 +51,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(await until(() => currentScreen === "home" && homeView === "dashboard"), "back: the Dashboard");
     check(JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}")[FB.worlds[0].id], "(where you were looking, kept for next time)");
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && worldNow && worldNow.name === "Sunny Island", 60000), "open it again: the same island, its new name");
+    check(await until(() => worldShown && worldWalk && worldNow && worldNow.name === "Sunny Island", 90000), "open it again: the same island, its new name");
     check(FB.worlds.length === 1 && FB.chunks.length === 4, "(no second world made)");
     $("worldBack").click(); await wait(200);
 

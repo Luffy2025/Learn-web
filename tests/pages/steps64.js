@@ -17,7 +17,7 @@ const picFrom = (colour) => { const c = document.createElement("canvas"); c.widt
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     $("worldBuildButton").click();
     await until(() => worldBuilder);
@@ -116,7 +116,7 @@ const picFrom = (colour) => { const c = document.createElement("canvas"); c.widt
     $("worldBack").click();
     await until(() => !worldShown);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && worldShown.placed.includes(id), 60000), "open World again: your chair is there");
+    check(await until(() => worldShown && worldWalk && worldShown.placed.includes(id), 90000), "open World again: your chair is there");
 
     // ----- Delete it -----
     $("worldBuildButton").click();

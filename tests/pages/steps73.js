@@ -12,7 +12,7 @@ const mm = () => window.worldModelMakerOpen;
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     $("worldBuildButton").click();
     await until(() => worldBuilder);

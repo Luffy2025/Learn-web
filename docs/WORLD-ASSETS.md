@@ -37,8 +37,9 @@ saved islands (the registry says which file draws it).
 3. **Meshy (AI-generated models)**: only with the product owner's OK
    (it costs money: see section 5). One object at a time, then tidied
    up before it goes in.
-4. **Blender**: to convert, tidy, re-colour, join and shrink models
-   (not installed on this computer yet; see section 5).
+4. **Blender**: to convert, tidy, re-colour, join and shrink models,
+   and to make our own (Blender 5.2 is on this computer: two ways,
+   **Model Scripts** and **Live Blender**, in [BLENDER.md](BLENDER.md)).
 
 Never: models ripped from other games, paid assets without the
 product owner's OK, anything whose licence isn't clear.
@@ -96,7 +97,7 @@ Sunrise style for buildings.
 | Needs | Why | Cost | Status |
 |---|---|---|---|
 | Downloading CC0 packs from itch.io, quaternius.com, kenney.nl, poly.pizza | the models | free | **needs your OK** (catalogue above) |
-| Blender (free, blender.org) on this computer | converting FBX → GLB, tidying, joining, making clothes fit | free | **not installed**: install it, or let me fetch a portable copy |
+| Blender (free, blender.org) on this computer | converting FBX → GLB, tidying, joining, making clothes fit | free | **installed** (5.2): see [BLENDER.md](BLENDER.md) |
 | A converter for FBX (FBX2glTF, free) | if Blender isn't wanted | free | not installed |
 | Meshy (meshy.ai) | AI models for things packs don't have (gazebo, plush toys, clothes) | the **API needs a Pro plan: about $32 a month** (1,000 credits; a textured model is about 30 credits). The free plan has no API, and its models are CC BY (credit Meshy) | **needs your OK and an API key**; nothing spent without it |
 | Paid "extra" packs | more variety | $8 to $15 each | only if you say so |
@@ -119,7 +120,8 @@ keeps them).
 | Done | Source | Notes |
 |---|---|---|
 | Animals: sheep, cow, pig, horse, little bird, duck, fox, deer, Shiba dog, alpaca, pug, frog | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/animals/` + `CREDITS.txt`; slimmed (only Idle, Walk, Eat) |
-| Nature: 2 round trees, 2 leafy leaf-card trees (High only), a pine, 3 bushes, 3 rocks | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/nature/` + `CREDITS.txt`; pictures inside shrunk to 256 px (the leafy trees' 512 px); leaves coloured by the island; on Low the trees stay made in code; in the big world, trees further off are light ones made in code (about 60 triangles) |
+| House plants: a monstera, a succulent bowl, a pothos (Build → Decorations) | Poly Pizza, CC0 on each page (Isa Lousberg) | `assets/world/plants/` + `CREDITS.txt`; pictures 256 px; about 520 KB for the three |
+| Nature: 2 leafy leaf-card trees (everywhere: phones get lighter copies, `leafy_*_lite.glb`; far off, pictures of them on crossed cards; the 2 round "blob" trees are no longer used), a pine, 3 bushes, 3 rocks | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/nature/` + `CREDITS.txt`; pictures inside shrunk to 256 px (the leafy trees' 512 px); leaves coloured by the island; on Low the trees stay made in code; in the big world, trees further off are light ones made in code (about 60 triangles) |
 
 **Getting packs** (found while downloading):
 

@@ -6,9 +6,9 @@
 // Lots of the same thing are drawn as one (instancing), so a forest is fast.
 // (docs/WORLD-PLAN.md section 6: route 3, made in code)
 
-import { THREE } from "./engine3d.js";
+import { THREE, sway, leafy as leafPattern } from "./engine3d.js";
 import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
-import { mergeVertices } from "../vendor/three/BufferGeometryUtils.js";
+import { mergeVertices, mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
 
 const greens = [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672];
 
@@ -59,7 +59,10 @@ function codeTrees(spots, look) {
     for (const [dx, dy, dz, k] of far ? [[0, 1.3, 0, 1.25], [0.05, 1.75, 0.05, 0.8]] : [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: pick[Math.floor(r() * pick.length)] });
   }
-  group.add(instanced(crown, soft(0xffffff), parts));
+  const leaves = soft(0xffffff);
+  if (!far) sway(leaves, 0.05, -0.6); // (the crowns sway a little)
+  leafPattern(leaves, 11); // (little leaves in clusters, not smooth balls)
+  group.add(instanced(crown, leaves, parts));
   if (far) return group;
   // a few apples or blossoms
   const dots = [];
@@ -81,8 +84,10 @@ function codePines(spots, look) {
   for (const s of spots)
     (far ? [[0.55, 0.62, 0.95], [1.1, 0.42, 0.75]] : [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]]).forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
   const cone = new THREE.ConeGeometry(1, 1, far ? 6 : 14);
+  const needlesMaterial = soft(0xffffff);
+  leafPattern(needlesMaterial, 9); // (tufts of needles)
   cone.translate(0, 0.5, 0);
-  group.add(instanced(cone, soft(0xffffff), parts));
+  group.add(instanced(cone, needlesMaterial, parts));
   return group;
 }
 
@@ -96,7 +101,9 @@ function codeBushes(spots, look) {
   for (const s of spots)
     for (const [dx, dy, dz, k] of far ? [[0, 0.32, 0, 1.3]] : [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
-  const leavesMesh = instanced(ball, soft(0xffffff), parts);
+  const bushMaterial = soft(0xffffff);
+  leafPattern(bushMaterial, 9);
+  const leavesMesh = instanced(ball, bushMaterial, parts);
   // (in flower: little round clusters of blooms all over, like hydrangeas)
   const blooms = !far && look && look.blooms;
   if (!blooms) return leavesMesh;
@@ -127,14 +134,16 @@ export function flowers(spots) {
   const group = new THREE.Group();
   const stem = new THREE.CylinderGeometry(0.015, 0.015, 0.25, 4);
   stem.translate(0, 0.125, 0);
-  group.add(instanced(stem, flat(0x4c9a3e), spots));
+  // (they nod in the wind: stem, petals and middle together)
+  const nod = (m) => (sway(m, 0.25, 0), m);
+  group.add(instanced(stem, nod(flat(0x4c9a3e)), spots));
   const head = new THREE.CylinderGeometry(0.09, 0.07, 0.03, 5);
   head.translate(0, 0.26, 0);
   const colours = [0xff6b9a, 0xffd43b, 0xb197fc, 0xff922b, 0xffffff];
-  group.add(instanced(head, flat(0xffffff), spots.map((s, n) => Object.assign({}, s, { color: colours[n % colours.length] }))));
+  group.add(instanced(head, nod(flat(0xffffff)), spots.map((s, n) => Object.assign({}, s, { color: colours[n % colours.length] }))));
   const middle = new THREE.SphereGeometry(0.035, 8, 6);
   middle.translate(0, 0.28, 0);
-  group.add(instanced(middle, soft(0xfff3bf), spots));
+  group.add(instanced(middle, nod(soft(0xfff3bf)), spots));
   return group;
 }
 
@@ -145,7 +154,9 @@ export function grass(spots) {
   const parts = [];
   for (const s of spots)
     for (const [dx, dz, t] of [[0, 0, 0], [0.05, 0.03, 0.4], [-0.04, 0.04, -0.3]]) parts.push({ x: s.x + dx, y: s.y, z: s.z + dz, size: s.size, turn: t, color: 0x6cbf55 });
-  const mesh = instanced(blade, flat(0xffffff), parts);
+  const bladeMaterial = flat(0xffffff);
+  sway(bladeMaterial, 0.35, 0); // (the tips sway in the wind)
+  const mesh = instanced(blade, bladeMaterial, parts);
   mesh.castShadow = false;
   return mesh;
 }
@@ -222,10 +233,13 @@ let loading = null;
 // (the round trees), "high" (a computer: leafy trees too, full of little
 // leaves on curving trunks, mixed with the round ones)
 const leafy = [["leafy_a.glb", 2.9], ["leafy_b.glb", 3.1]];
+const leafyLite = [["leafy_a_lite.glb", 2.9], ["leafy_b_lite.glb", 3.1]];
 export function loadNature(base, quality) {
   if (loading) return loading;
   const low = quality === "low" || quality === true;
-  if (quality === "high") kinds.tree = leafy.concat(kinds.tree);
+  // (only the leafy trees, little leaves in clusters; the round blob ones are left out. Phones: the
+  // same trees made lighter (a simpler trunk, fewer leaf cards, smaller pictures: about a third))
+  kinds.tree = low ? leafyLite : leafy;
   const loader = new GLTFLoader();
   const folder = (base || "assets/world/") + "nature/";
   const one = async function ([file, tall]) {
@@ -267,12 +281,15 @@ export function loadNature(base, quality) {
       p.geometry.translate(-mid.x, -box.min.y, -mid.z);
       p.geometry.scale(k, k, k);
       p.geometry.computeBoundingSphere();
+      // (leaves sway in the wind, more at the top; the trunk stays still; leaves without a picture: a pattern of little leaves)
+      if (p.leaf) sway(p.material, 0.03, tall * 0.3);
+      if (p.leaf && !p.material.map) leafPattern(p.material, 9);
     }
     return parts;
   };
   loading = (async function () {
     // (all at once: quicker to open)
-    const wanted = Object.entries(kinds).filter(([kind]) => !(low && (kind === "tree" || kind === "pine")));
+    const wanted = Object.entries(kinds).filter(([kind]) => !(low && kind === "pine"));
     const got = await Promise.all(wanted.map(([, list]) => Promise.all(list.map(one))));
     const out = {};
     wanted.forEach(([kind], n) => (out[kind] = got[n]));
@@ -285,6 +302,15 @@ export function loadNature(base, quality) {
   return loading;
 }
 const sunny = new THREE.Color(0xe6f57a);
+// (leaves drawn as pictures: green ones a sunnier, yellower green, like leaves in the light; blossom
+// (pink, lilac) and autumn colours a little richer, not mixed with the yellow, or pink goes grey)
+const hsl = { h: 0, s: 0, l: 0 };
+function leafColour(hex) {
+  const c = new THREE.Color(hex);
+  c.getHSL(hsl);
+  if (hsl.h > 0.17 && hsl.h < 0.5) return c.lerp(sunny, 0.4);
+  return c.offsetHSL(0, 0.12, -0.06);
+}
 function greyLeaves(tex) {
   try {
     const img = tex.image;
@@ -333,7 +359,7 @@ function fromModels(kind, spots, colourOf) {
         m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.size, s.size * (s.tall || 1), s.size));
         mesh.setMatrixAt(i, m);
         // (leaves drawn as little pictures: a sunnier, yellower green, like leaves in the light)
-        if (part.leaf) mesh.setColorAt(i, part.material.map ? new THREE.Color(colours[n]).lerp(sunny, 0.4) : new THREE.Color(colours[n]));
+        if (part.leaf) mesh.setColorAt(i, part.material.map ? leafColour(colours[n]) : new THREE.Color(colours[n]));
       });
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -344,15 +370,134 @@ function fromModels(kind, spots, colourOf) {
 }
 // (look.far: the big world's trees far off: the simple ones made in code, a lot lighter)
 const farLook = (look) => Object.assign({}, look, { low: true });
-export function trees(spots, look) {
-  if (!models || !models.tree || (look && look.far)) return codeTrees(spots, look && look.far ? farLook(look) : look);
-  const crowns = (look && look.crowns) || greens;
-  const blossoms = look && look.blossoms;
-  // (some in blossom: pink or lilac; the others green, a little different each)
-  return fromModels("tree", spots, function (r) {
+// A potted shrub (it used to be a pointed cone in a pot): a round terracotta
+// pot with a rim and soil, a soft round bush in it (the real model, or made
+// in code). About 0.7 tiles across and 1 tall
+export function pottedShrub() {
+  const group = new THREE.Group();
+  const clay = new THREE.MeshStandardMaterial({ color: 0xc8714a, roughness: 0.8 });
+  const pot = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.27, 0.36), new THREE.Vector2(0.27, 0.36), new THREE.Vector2(0.31, 0.38), new THREE.Vector2(0.31, 0.46), new THREE.Vector2(0.26, 0.46)], 18);
+  const potMesh = new THREE.Mesh(pot, clay);
+  potMesh.castShadow = potMesh.receiveShadow = true;
+  group.add(potMesh);
+  const soil = new THREE.Mesh(new THREE.CircleGeometry(0.26, 18).rotateX(-Math.PI / 2).translate(0, 0.44, 0), new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 1 }));
+  group.add(soil);
+  const parts = natureParts("bush", 0);
+  if (parts) {
+    // (the bush's own model, sized to sit in the pot)
+    const box = new THREE.Box3();
+    for (const p of parts) {
+      p.geometry.computeBoundingBox();
+      box.union(p.geometry.boundingBox);
+    }
+    const k = 0.62 / Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 0.01);
+    for (const p of parts) {
+      const m = new THREE.Mesh(p.geometry, p.material);
+      m.scale.setScalar(k);
+      m.position.y = 0.4;
+      m.castShadow = true;
+      group.add(m);
+    }
+  } else {
+    const leaves = soft(0x5cae5a);
+    leafPattern(leaves, 9);
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 2), leaves);
+    ball.position.y = 0.7;
+    ball.castShadow = true;
+    group.add(ball);
+  }
+  return group;
+}
+// One nature model's parts ([{ geometry, material, leaf }]: kind "bush", "tree"…; n: which), or null (none loaded)
+export function natureParts(kind, n) {
+  const list = models && models[kind];
+  return list && list.length ? list[(n || 0) % list.length] : null;
+}
+// (each tree's colour: some in blossom, pink or lilac; the others green, a little different each)
+const treeColour = (look) =>
+  function (r) {
+    const crowns = (look && look.crowns) || greens;
+    const blossoms = look && look.blossoms;
     const list = blossoms && r() < 0.3 ? blossoms : crowns;
     return list[Math.floor(r() * list.length)];
+  };
+export function trees(spots, look) {
+  if (!models || !models.tree) return codeTrees(spots, look && look.far ? farLook(look) : look);
+  // (far off: a picture of the same leafy tree, on two crossed cards: 8 triangles, not thousands)
+  if (look && look.far) return cards ? cardTrees(spots, look) : codeTrees(spots, farLook(look));
+  return fromModels("tree", spots, treeColour(look));
+}
+// ----- Far-off trees: pictures of the leafy trees (made once for each 3D
+// view, with its own renderer): the leaves (tinted each tree's colour, like
+// the real ones) and the trunk, each on two cards crossed like an X, lit
+// like the ground (so they darken at night with everything else)
+let cards = null; // { renderer, list: [{ leaves, trunk (pictures), half, tall }] }
+export function prepareTreeCards(renderer) {
+  if (!models || !models.tree || (cards && cards.renderer === renderer)) return;
+  if (cards) for (const c of cards.list) (c.leaves.dispose(), c.trunk.dispose());
+  const list = [];
+  for (const parts of models.tree) {
+    const box = new THREE.Box3();
+    for (const p of parts) box.union(p.geometry.boundingBox || (p.geometry.computeBoundingBox(), p.geometry.boundingBox));
+    const tall = box.max.y;
+    const half = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z, tall / 4);
+    const picture = function (leaves) {
+      const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.55);
+      sun.position.set(1, 2, 3);
+      scene.add(sun);
+      for (const p of parts) if (Boolean(p.leaf) === leaves) scene.add(new THREE.Mesh(p.geometry, p.material));
+      const camera = new THREE.OrthographicCamera(-half, half, tall, 0, -20, 20);
+      camera.position.set(0, 0, 10);
+      const target = new THREE.WebGLRenderTarget(256, Math.round((256 * tall) / (half * 2)), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      const was = renderer.getRenderTarget();
+      const clear = renderer.getClearColor(new THREE.Color());
+      const alpha = renderer.getClearAlpha();
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(was);
+      renderer.setClearColor(clear, alpha);
+      return target;
+    };
+    list.push({ leaves: picture(true), trunk: picture(false), half, tall });
+  }
+  cards = { renderer, list };
+}
+function cardTrees(spots, look) {
+  const group = new THREE.Group();
+  const colour = treeColour(look);
+  const r = seeded(17);
+  const colours = spots.map(() => leafColour(colour(r)));
+  cards.list.forEach(function (c, v) {
+    const mine = spots.map((s, n) => (n % cards.list.length === v ? n : -1)).filter((n) => n >= 0);
+    if (!mine.length) return;
+    const a = new THREE.PlaneGeometry(c.half * 2, c.tall);
+    a.translate(0, c.tall / 2, 0);
+    const b = a.clone().rotateY(Math.PI / 2);
+    const geometry = mergeGeometries([a, b]);
+    // (lit as if facing up, like the ground: day and night, never glowing)
+    const normals = geometry.attributes.normal;
+    for (let k = 0; k < normals.count; k++) normals.setXYZ(k, 0, 1, 0);
+    for (const [target, tinted] of [[c.trunk, false], [c.leaves, true]]) {
+      const material = new THREE.MeshLambertMaterial({ map: target.texture, alphaTest: 0.45, side: THREE.DoubleSide });
+      const mesh = new THREE.InstancedMesh(geometry, material, mine.length);
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      mine.forEach(function (n, i) {
+        const s = spots[n];
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.turn || 0);
+        m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.size, s.size, s.size));
+        mesh.setMatrixAt(i, m);
+        if (tinted) mesh.setColorAt(i, colours[n]);
+      });
+      mesh.castShadow = false;
+      group.add(mesh);
+    }
   });
+  return group;
 }
 export function pines(spots, look) {
   if (!models || !models.pine || (look && look.far)) return codePines(spots, look && look.far ? farLook(look) : look);
@@ -360,9 +505,11 @@ export function pines(spots, look) {
   return fromModels("pine", spots, () => needles);
 }
 export function bushes(spots, look) {
-  if (!models || (look && look.far)) return codeBushes(spots, look);
+  if (!models || !models.bush) return codeBushes(spots, look);
   const leaves = (look && look.crowns) || greens;
-  return fromModels("bush", spots, (r) => leaves[Math.floor(r() * leaves.length)]);
+  // (far off: the real bushes too, only the two lightest (180 and 310 triangles); no blobs)
+  if (look && look.far && !models.bushFar) models.bushFar = models.bush.slice(0, 2);
+  return fromModels(look && look.far ? "bushFar" : "bush", spots, (r) => leaves[Math.floor(r() * leaves.length)]);
 }
 export function rocks(spots, look) {
   if (!models || (look && look.far)) return codeRocks(spots);

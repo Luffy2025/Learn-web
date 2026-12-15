@@ -1,0 +1,20 @@
+{
+  // Type checking (npm run check): TypeScript reads the JavaScript and the
+  // notes in it (JSDoc) and says where something can't be right, e.g. a
+  // number used as a word. Nothing is built or changed: Sunrise stays plain
+  // JavaScript. Checked so far: World's modules (more files can be added).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["js/world/*.js", "js/vendor/three/*.d.ts", "js/types/*.d.ts"],
+  "exclude": ["js/world/world.js", "js/world/world-*.js"]
+}

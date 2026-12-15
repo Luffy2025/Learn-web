@@ -15,14 +15,14 @@
 
 import { createWorldView, makeGround, makeSmoothGround, smoothHeight, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
 import { makeFarLand } from "./terrain.js";
-import { trees, pines, rocks, flowers, grass, bushes, dock, seeded, loadNature } from "./nature.js";
+import { trees, pines, rocks, flowers, grass, bushes, dock, seeded, loadNature, pottedShrub, prepareTreeCards } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
 import { isAnimal, animalBox, animalOnWater } from "./animals.js";
 import { isHomeChunk, makeRoomWalls, HOME } from "./home.js";
-import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
+import { kitLook, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
 export const CHUNK = 16;
@@ -108,7 +108,7 @@ export async function showWorld(canvas, options) {
   }
   if (!ours.length) [minI, minJ, maxI, maxJ] = [0, 0, CHUNK, CHUNK];
   const N = land ? 96 : Math.max(maxI - minI, maxJ - minJ, CHUNK); // (how big it feels: the camera, the fog)
-  if (land) [minI, minJ, maxI, maxJ] = [-land.span * CHUNK, -land.span * CHUNK, land.span * CHUNK, land.span * CHUNK];
+  if (land) [minI, minJ, maxI, maxJ] = land.bounds.map((c) => c * CHUNK); // (your own land: 256 tiles; the big world: 8 km)
   const half = home ? minI + CHUNK / 2 : CHUNK; // (home: its middle is the scene's middle; the world: tile 16, 16)
   const themeName = options.theme === "seasons" ? seasonTheme() : themes[options.theme] ? options.theme : "meadow";
   const themeLook = themes[themeName];
@@ -130,7 +130,8 @@ export async function showWorld(canvas, options) {
     return p && !p.corners ? p.levels[local(p, i, j)] : 0;
   };
   // (your home's rooms are pieces of their own at these places: out in the world, they can't be built on)
-  const editable = (p) => Boolean(p) && !(land && isHomeChunk(p));
+  // (options.readOnly: the big world, the same for everyone: to explore, not to change)
+  const editable = (p) => Boolean(p) && !options.readOnly && !(land && isHomeChunk(p));
   // A smooth piece's corner (tiles): the land's own height, up or down where
   // you changed it; under the water next to the sea, above it next to land
   const liftOf = function (i, j) {
@@ -147,7 +148,11 @@ export async function showWorld(canvas, options) {
         break;
       }
     }
-    if (!p) return groundHeight.grass;
+    if (!p) {
+      // (not shown yet: the land's own height there, so the edge of what's shown has no seam later)
+      const [cx, cz] = [Math.floor(i / CHUNK), Math.floor(j / CHUNK)];
+      return land && land.inside(cx, cz) && !land.isHome(cx, cz) ? land.corners(cx, cz)[(j - cz * CHUNK) * 17 + (i - cx * CHUNK)] : groundHeight.grass;
+    }
     let y = p.corners[(j - p.cz * CHUNK) * 17 + (i - p.cx * CHUNK)];
     let up = 0;
     let down = 0;
@@ -213,7 +218,7 @@ export async function showWorld(canvas, options) {
   // The big world: how far the land is shown round you (pieces each way), and
   // how far real trees are (further off: simpler ones, a lot lighter)
   let reach = land ? Math.max(2, Math.min(8, options.distance || { low: 3, medium: 4, high: 5 }[options.quality || "high"] || 4)) : 0;
-  const DETAIL = options.quality === "low" ? 1 : 2; // (phones: the full trees on the pieces right round you only)
+  const DETAIL = options.quality === "high" ? 2 : 1; // (the real leafy trees: on computers 2 pieces each way; tablets and phones, the pieces right round you)
   let middle = null; // (the piece you're on: [cx, cz])
   if (land) {
     // (the first pieces: round where you'll start, all at once)
@@ -228,7 +233,7 @@ export async function showWorld(canvas, options) {
 
   const view = await createWorldView(canvas, { quality: options.quality, indoor: home });
   // (the big world: the far-off land, out to the fog; the fog starts past the land near you)
-  const farLand = land ? makeFarLand(land, { cells: { low: 40, medium: 56, high: 72 }[options.quality || "high"] || 56, grass: themeLook.grass[0] }) : null;
+  const farLand = land && land.far !== false ? makeFarLand(land, { cells: { low: 40, medium: 56, high: 72 }[options.quality || "high"] || 56, grass: themeLook.grass[0] }) : null;
   const fog = () => (farLand ? [(reach + 0.5) * CHUNK * 0.9, farLand.reach * 0.95] : undefined);
   view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N, fog: fog() });
   if (farLand) view.scene.add(farLand.mesh);
@@ -254,13 +259,33 @@ export async function showWorld(canvas, options) {
       }
       let mesh;
       if (p.corners) {
-        // (smooth: its 17 × 17 corners worked out once for this build)
-        const ys = new Float32Array(17 * 17);
-        for (let b = 0; b <= CHUNK; b++) for (let a = 0; a <= CHUNK; a++) ys[b * 17 + a] = cornerAt(cx * CHUNK + a, cz * CHUNK + b);
-        mesh = makeSmoothGround((a, b) => ys[b * 17 + a], (i, j) => kinds[p.kinds[j * CHUNK + i]] || null, (i, j) => p.biome[j * CHUNK + i], { theme: themeName, at: [cx * CHUNK, cz * CHUNK], half }).mesh;
+        // (smooth: its corners worked out once for this build, one past each edge so the shading and colours flow on into the next piece)
+        const [i0, j0] = [cx * CHUNK, cz * CHUNK];
+        const ys = new Float32Array(19 * 19);
+        for (let b = -1; b <= CHUNK + 1; b++) for (let a = -1; a <= CHUNK + 1; a++) ys[(b + 1) * 19 + a + 1] = cornerAt(i0 + a, j0 + b);
+        // (the tiles round it, even in a piece not shown yet: the land's own, from the seed)
+        const unshown = function (i, j) {
+          const [ci, cj] = [Math.floor(i / CHUNK), Math.floor(j / CHUNK)];
+          if (!land.inside(ci, cj) || land.isHome(ci, cj)) return null;
+          return { tiles: land.chunk(ci, cj).data.tiles, biome: land.biome(ci, cj), n: (j - cj * CHUNK) * CHUNK + (i - ci * CHUNK) };
+        };
+        const kindNear = function (i, j) {
+          const letter = letterAt(i0 + i, j0 + j);
+          if (letter !== null) return kinds[letter] || null;
+          const u = unshown(i0 + i, j0 + j);
+          return u ? kinds[u.tiles[u.n]] || null : undefined; // (undefined: not known)
+        };
+        const biomeNear = function (i, j) {
+          const q = pieceAt(i0 + i, j0 + j);
+          if (q) return q.biome ? q.biome[local(q, i0 + i, j0 + j)] : "m";
+          const u = unshown(i0 + i, j0 + j);
+          return u ? u.biome[u.n] : "m";
+        };
+        mesh = makeSmoothGround((a, b) => ys[(b + 1) * 19 + a + 1], kindNear, biomeNear, { theme: themeName, at: [i0, j0], half }).mesh;
       } else mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half, indoor: home }).mesh;
       groundMeshes.set(key, mesh);
-      view.scene.add(mesh);
+      // (a piece of open sea has no ground to draw: kept, not drawn, so it costs nothing)
+      if (mesh.geometry.attributes.position.count > 0) view.scene.add(mesh);
       groundBuilds++;
     }
     if (home) refreshWalls();
@@ -318,6 +343,7 @@ export async function showWorld(canvas, options) {
   // ----- The things: how each kind looks (loaded once) -----
   await loadRegistry(options.assetsBase);
   await loadNature(options.assetsBase, options.quality || "high"); // (the real trees, bushes and rocks: once; made in code if they can't load)
+  prepareTreeCards(view.renderer); // (far-off trees: pictures of the leafy trees, for this view)
   const looks = new Map(); // id → { parts, box, lift, sized, bumps, sit, item, roof }
   const partsOf = function (group) {
     group.updateMatrixWorld(true);
@@ -329,7 +355,11 @@ export async function showWorld(canvas, options) {
     if (looks.has(id)) return looks.get(id);
     let look;
     if (growers[id] || id === "sunrise.dock") look = { made: true };
-    else if (id === "sunrise.cottage") {
+    else if (id === "city.bush") {
+      // (the old pointed cone in a pot: now a round shrub in a terracotta pot, on every island)
+      const g = pottedShrub();
+      look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
+    } else if (id === "sunrise.cottage") {
       const g = makeCottage();
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
     } else if (/^custom\./.test(id)) {
@@ -359,7 +389,7 @@ export async function showWorld(canvas, options) {
       look = { linked: true, base: k.group, screen: k.screen, bumps: k.bumps, usable: k.usable, box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false };
     } else if (/^kit\./.test(id) || id === "city.bench") {
       // (the old city bench is shown as the cosy bench: every island's bench looks cosy)
-      const k = kit(id === "city.bench" ? "kit.bench" : id);
+      const k = await kitLook(id === "city.bench" ? "kit.bench" : id, options.assetsBase);
       look = { parts: partsOf(k.group), box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false, bumps: k.bumps.length ? k.bumps : null, roof: isRoof(id), sit: k.sit || null };
     } else {
       const t = await template(id);

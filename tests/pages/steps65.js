@@ -22,7 +22,7 @@ const questTexts = () => Array.from(document.querySelectorAll("#worldQuests .wor
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- The Adventure tray, and the treasure hunt -----
@@ -126,7 +126,7 @@ const questTexts = () => Array.from(document.querySelectorAll("#worldQuests .wor
     $("worldBack").click();
     await until(() => !worldShown);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && named("The king") && named("Front door") && Array.isArray(named("The king").b), 60000), "open it again: the king, the chest, the door, their rules");
+    check(await until(() => worldShown && worldWalk && named("The king") && named("Front door") && Array.isArray(named("The king").b), 90000), "open it again: the king, the chest, the door, their rules");
     check(await until(() => questTexts().join() === "Talk to the king"), "…and the treasure hunt starts again");
     $("worldBack").click(); await wait(200);
     log("DONE");

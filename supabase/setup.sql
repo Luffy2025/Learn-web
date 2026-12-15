@@ -5095,6 +5095,13 @@ create policy "world visitors can listen" on realtime.messages for select to aut
 drop policy if exists "world visitors can send" on realtime.messages;
 create policy "world visitors can send" on realtime.messages for insert to authenticated
   with check (can_visit_world(world_of_topic(realtime.topic())));
+-- (update 35: the big world's live channels, one each square km: anyone logged in)
+drop policy if exists "the big world: everyone can listen" on realtime.messages;
+create policy "the big world: everyone can listen" on realtime.messages for select to authenticated
+  using (realtime.topic() ~ '^world:big:-?[0-9]{1,3}:-?[0-9]{1,3}$');
+drop policy if exists "the big world: everyone can send" on realtime.messages;
+create policy "the big world: everyone can send" on realtime.messages for insert to authenticated
+  with check (realtime.topic() ~ '^world:big:-?[0-9]{1,3}:-?[0-9]{1,3}$');
 
 -- ----- What's on an island, for its visitors -----
 -- (the owner and the builders: whose things can be shown there)

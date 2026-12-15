@@ -37,9 +37,12 @@ const ease = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-export function makeLand(seed, homePieces, km) {
+// opts.big: the shared big world (the same for everyone: a town in the
+// middle, roads out of it; no island or ring of sea)
+export function makeLand(seed, homePieces, km, opts) {
   const s = seed >>> 0;
   const span = spanOf(km);
+  const big = Boolean(opts && opts.big);
   const home = homePieces || new Map(); // "cx,cz" → data (the middle: made by hand, steps and all)
   // ----- Soft noise: the same number for the same spot and seed -----
   const hash = function (x, y) {
@@ -110,6 +113,12 @@ export function makeLand(seed, homePieces, km) {
     const lk = fbm(x, z, 320, 2, 91);
     if (lk > 0.68 && h > 0 && h < 6 && r > 90) h += (-1 - h) * ease(0.68, 0.74, lk);
     // (the sea round the middle, the land rising beyond it)
+    if (big) {
+      // (the big world: the town in the middle, flat and dry; the land rising round it)
+      const town = ease(72, 36, r);
+      if (town > 0) h += (1 - h) * town;
+      return h;
+    }
     h = SEA_FLOOR + (h - SEA_FLOOR) * ease(52, 66, r);
     if (bridgeAt(x, z) && r < 82 && h < BRIDGE) h = BRIDGE;
     return h;
@@ -166,13 +175,31 @@ export function makeLand(seed, homePieces, km) {
         const z = j0 + j + 0.5;
         const dx = x - 16;
         const dz = z - 16;
-        const bridge = bridgeAt(x, z) && dx * dx + dz * dz < 82 * 82 && h <= BRIDGE + 0.01 && h > 0;
-        tiles += kindOf(x, z, h, steep, bridge);
+        const bridge = !big && bridgeAt(x, z) && dx * dx + dz * dz < 82 * 82 && h <= BRIDGE + 0.01 && h > 0;
+        tiles += big && townPath(dx, dz) && h >= 0.08 ? "p" : kindOf(x, z, h, steep, bridge);
         biome += biomeOf(x, z, h);
         hs[j * 16 + i] = steep;
       }
     const piece = { corners, tiles, biome, objects: things(cx, cz, tiles, biome, hs) };
     return remember(key, piece);
+  }
+  // The big world's town: a round plaza, and roads out of it north, south, east and west
+  const townPath = (dx, dz) => dx * dx + dz * dz < 13 * 13 || ((Math.abs(dx) < 1.5 || Math.abs(dz) < 1.5) && dx * dx + dz * dz < 64 * 64);
+  // (what's in the town, in tiles: [thing, x, z, turn])
+  /** @type {Array<[string, number, number, number]>} */
+  const townThings = [["kit.fountain", 16, 16, 0]];
+  if (big) {
+    const d = 0.7071;
+    for (const [sx, sz, turn] of [[1, 1, 3.93], [-1, 1, 2.36], [1, -1, 5.5], [-1, -1, 0.79]]) {
+      townThings.push(["kit.bench", 16 + sx * d * 8.5, 16 + sz * d * 8.5, turn]);
+      townThings.push(["sunrise.lantern", 16 + sx * d * 11.5, 16 + sz * d * 11.5, 0]);
+      townThings.push(["kit.bed_tulips", 16 + sx * d * 5.5, 16 + sz * d * 5.5, turn]);
+    }
+    for (const [sx, sz, turn] of [[1, 0, 1.57], [-1, 0, 1.57], [0, 1, 0], [0, -1, 0]]) {
+      townThings.push(["kit.arch_roses", 16 + sx * 14, 16 + sz * 14, turn]);
+      townThings.push(["sunrise.lantern", 16 + sx * 30 + sz * 2.6, 16 + sz * 30 + sx * 2.6, 0]);
+    }
+    townThings.push(["kit.gazebo", 38, -6, 0.6], ["kit.bed_lavender", 34, -3, 0.6], ["kit.bed_sunflowers", -6, 38, 0], ["animal.sheep", -10, 40, 0], ["animal.sheep", -8.5, 41.5, 2]);
   }
   // What grows in a piece (and now and then an animal or two)
   function things(cx, cz, tiles, biome, steep) {
@@ -189,9 +216,15 @@ export function makeLand(seed, homePieces, km) {
     const crowded = (x, z, gap) => out.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
     const main = biome[8 * 16 + 8];
     const tries = { f: 44, m: 9, d: 4, c: 18, a: 6 }[main] || 6;
+    // (the big world's town: its own things; nothing growing in the middle of it)
+    const inTown = (x, z) => big && (cx * CHUNK + x - 16) ** 2 + (cz * CHUNK + z - 16) ** 2 < 40 * 40;
+    if (big)
+      for (const [a, x, z, turn] of townThings)
+        if (Math.floor(x / CHUNK) === cx && Math.floor(z / CHUNK) === cz) out.push({ a, x: Math.round((x - cx * CHUNK) * 100) / 100, z: Math.round((z - cz * CHUNK) * 100) / 100, r: turn, w: 1 });
     for (let n = 0; n < tries; n++) {
       const x = 0.4 + rand() * 15.2;
       const z = 0.4 + rand() * 15.2;
+      if (inTown(x, z)) continue;
       const t = Math.floor(z) * 16 + Math.floor(x);
       const kind = tiles[t];
       const b = biome[t];
@@ -247,6 +280,8 @@ export function makeLand(seed, homePieces, km) {
   return {
     seed: s,
     span,
+    bounds: [-span, -span, span, span], // (in pieces: the first ones in, the first ones past)
+    big,
     km: km || WORLD_KM,
     inside,
     isHome,
@@ -272,6 +307,46 @@ export function makeLand(seed, homePieces, km) {
     },
     // (for tests: how many pieces worked out and kept)
     kept: () => cache.size,
+  };
+}
+
+// ----- Your own land (the two-layer world): 256 × 256 tiles (16 × 16
+// pieces, about 250 m), yours to change as you like: your island and the
+// mainland round it in the middle (made by world.js), and sea all round
+// them to the edge, to paint new land on. The big world (makeLand with
+// big) is somewhere else: you travel there and back.
+export const LAND_PIECES = 16;
+export function makePersonalLand(homePieces) {
+  const home = homePieces || new Map();
+  const [lo, hi] = [-7, 9]; // (pieces -7 … 8: your island, pieces 0 and 1, near the middle)
+  const inside = (cx, cz) => cx >= lo && cx < hi && cz >= lo && cz < hi;
+  const isHome = (cx, cz) => home.has(cx + "," + cz);
+  const sea = { v: 1, tiles: ".".repeat(256), objects: [] };
+  const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", w: "snow" };
+  const look = function (i, j) {
+    const cx = Math.floor(i / CHUNK);
+    const cz = Math.floor(j / CHUNK);
+    const d = home.get(cx + "," + cz);
+    const n = (Math.floor(j) - cz * CHUNK) * CHUNK + (Math.floor(i) - cx * CHUNK);
+    const k = d && typeof d.tiles === "string" ? kinds[d.tiles[n]] : null;
+    if (!k) return { h: SEA_FLOOR, t: ".", b: "m" };
+    const lv = typeof d.heights === "string" ? Number(d.heights[n]) || 0 : 0;
+    return { h: groundHeight[k] + lv * LEVEL, t: d.tiles[n], b: "m" };
+  };
+  return {
+    personal: true,
+    far: false, // (no far-off land: it's all near)
+    span: 8,
+    bounds: [lo, lo, hi, hi],
+    km: (LAND_PIECES * CHUNK) / 1000,
+    inside,
+    isHome,
+    chunk: (cx, cz) => ({ data: home.get(cx + "," + cz) || sea }),
+    corners: () => new Float32Array(17 * 17),
+    biome: () => "m".repeat(256),
+    height: (i, j) => look(i, j).h,
+    look,
+    kept: () => 0,
   };
 }
 

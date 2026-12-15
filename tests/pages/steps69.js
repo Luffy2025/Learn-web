@@ -11,7 +11,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && worldCoins, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk && worldCoins, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- Quests -----

@@ -259,6 +259,7 @@ function smartGeometry(s) {
   }
   if (s === "back") {
     // a chair back: two posts, a curved top rail, a lower rail, four spindles
+    /** @type {THREE.BufferGeometry[]} */
     const parts = [box(0.12, 1, 1, -0.44, 0, 0), box(0.12, 1, 1, 0.44, 0, 0), box(1, 0.1, 1, 0, -0.2, 0)];
     const rail = new THREE.Shape();
     rail.moveTo(-0.5, 0.26);
@@ -860,6 +861,7 @@ export function openModelMaker(host, options) {
   };
   const drawThumbs = function () {
     if (!thumbs.length || !running) return;
+    /** @type {any[]} */
     const was = [grid.visible, picked.visible, seatMark.visible, floor.visible, scene.background, gizmoHelper.visible];
     const shownWas = shown && shown.visible;
     grid.visible = picked.visible = seatMark.visible = floor.visible = gizmoHelper.visible = false;
@@ -901,6 +903,7 @@ export function openModelMaker(host, options) {
   // ----- The library: shapes, smart parts, templates -----
   const addPart = async function (s) {
     if (model.parts.length >= MOST_PARTS) return window.tellUser("That's a lot of parts!", { words: "A model can have up to " + MOST_PARTS + " parts." });
+    /** @type {any} */
     let q;
     if (s.id === "ext") {
       const e = await drawOutline();
@@ -1029,7 +1032,7 @@ export function openModelMaker(host, options) {
     const d = camera.position.distanceTo(controls.target);
     camera.position.copy(controls.target).add(new THREE.Vector3(...dir).normalize().multiplyScalar(d));
   };
-  for (const [side, words, dir] of [["front", "Front", [0, 0, 1]], ["back", "Back", [0, 0, -1]], ["right", "Right", [1, 0, 0]], ["left", "Left", [-1, 0, 0]], ["top", "Top", [0, 1, 0.001]], ["bottom", "Under", [0, -1, 0.001]]]) {
+  for (const [side, words, dir] of /** @type {Array<[string, string, number[]]>} */ ([["front", "Front", [0, 0, 1]], ["back", "Back", [0, 0, -1]], ["right", "Right", [1, 0, 0]], ["left", "Left", [-1, 0, 0]], ["top", "Top", [0, 1, 0.001]], ["bottom", "Under", [0, -1, 0.001]]])) {
     const f = document.createElement("button");
     f.type = "button";
     f.className = "mmFace mmFace-" + side;
@@ -1366,9 +1369,9 @@ export function openModelMaker(host, options) {
   const seatBox = $(".mmSeat input");
   const seatHeight = document.createElement("input");
   seatHeight.type = "range";
-  seatHeight.min = 0.1;
-  seatHeight.max = 1.5;
-  seatHeight.step = 0.01;
+  seatHeight.min = "0.1";
+  seatHeight.max = "1.5";
+  seatHeight.step = "0.01";
   seatHeight.setAttribute("aria-label", "How high you sit");
   $(".mmSeatHeight").appendChild(seatHeight);
   seatBox.addEventListener("change", () => change(() => (model.seat = seatBox.checked ? { y: model.seat ? model.seat.y : 0.45 } : null)));
@@ -1477,7 +1480,7 @@ export function openModelMaker(host, options) {
   }
   // ----- Views (front, side, top, wires) -----
   const views = $(".mmViews");
-  for (const [id, words, dir] of [["front", "Front", [0.35, 0.3, 1]], ["side", "Side", [1, 0.3, 0.05]], ["top", "Top", [0.01, 1, 0.05]], ["wire", "Wireframe", null]]) {
+  for (const [id, words, dir] of /** @type {Array<[string, string, number[] | null]>} */ ([["front", "Front", [0.35, 0.3, 1]], ["side", "Side", [1, 0.3, 0.05]], ["top", "Top", [0.01, 1, 0.05]], ["wire", "Wireframe", null]])) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "mmView";
@@ -1637,7 +1640,7 @@ export function openModelMaker(host, options) {
     tags();
     seatBox.checked = Boolean(model.seat);
     $(".mmSeatHeight").hidden = !model.seat;
-    if (model.seat) seatHeight.value = model.seat.y;
+    if (model.seat) seatHeight.value = String(model.seat.y);
     $('[data-mm="undo"]').disabled = !undoList.length;
     $('[data-mm="redo"]').disabled = !redoList.length;
     $$("[data-shape]").forEach((b) => (b.disabled = model.parts.length >= MOST_PARTS));
@@ -1765,6 +1768,7 @@ export function openModelMaker(host, options) {
   // ----- Save, publish, close -----
   function picture() {
     // the model on its own, from the front corner, for the tray
+    /** @type {any[]} */
     const was = [grid.visible, picked.visible, seatMark.visible, floor.visible, scene.background, gizmoHelper.visible];
     grid.visible = picked.visible = seatMark.visible = floor.visible = gizmoHelper.visible = false;
     scene.background = null;

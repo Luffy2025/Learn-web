@@ -657,7 +657,8 @@ Object.assign(Server, {
   async removeBuilder(id, member) { S.worldMembers = (S.worldMembers || []).filter((m) => !(m.world === id && m.member === member)); },
   joinWorld(worldId, me, handlers) {
     S.worldChannels = S.worldChannels || {};
-    if (!canVisitWorld(worldId, me.id)) { later(() => handlers.status && handlers.status("CHANNEL_ERROR")); return { move() {}, gesture() {}, changed() {}, setBuilding() {}, stop() {} }; }
+    // (the big world's channels: anyone)
+    if (!/^big:-?\d+:-?\d+$/.test(worldId) && !canVisitWorld(worldId, me.id)) { later(() => handlers.status && handlers.status("CHANNEL_ERROR")); return { move() {}, gesture() {}, changed() {}, setBuilding() {}, stop() {} }; }
     const list = (S.worldChannels[worldId] = S.worldChannels[worldId] || []);
     const c = { me: Object.assign({ building: false }, clone(me)), handlers };
     list.push(c);

@@ -15,6 +15,7 @@ import { cottageTextures } from "./cottage.js";
 import { makeAvatar } from "./avatar.js";
 import { animalItems, isAnimal, makeAnimal } from "./animals.js";
 
+/** @type {Array<{ id: string, name: string, category: string, person?: string, vehicle?: string, animal?: boolean }>} */
 export const actorItems = [
   { id: "sunrise.chest", name: "Treasure chest", category: "adventure" },
   { id: "sunrise.door", name: "Door", category: "adventure" },

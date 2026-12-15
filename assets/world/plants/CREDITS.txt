@@ -1,0 +1,12 @@
+Sunrise World: house plants
+
+All CC0 1.0 (public domain: free to use, change and share, no credit
+needed; credited here anyway, with thanks). Downloaded from Poly Pizza
+(each model's own page says CC0 1.0) in December 2026; their pictures made
+smaller (256 px).
+
+monstera.glb    Monstera Plant        by Isa Lousberg  https://poly.pizza/m/pkmHvN1O2V
+succulent.glb   Succulent Pot         by Isa Lousberg  https://poly.pizza/m/jVwbkGpESS
+pothos.glb      Pothos Plant Medium   by Isa Lousberg  https://poly.pizza/m/7gVHXckx8I
+
+Licence: https://creativecommons.org/publicdomain/zero/1.0/

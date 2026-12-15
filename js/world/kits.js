@@ -11,6 +11,8 @@
 
 import { THREE, LEVEL } from "./engine3d.js";
 import { cottageTextures, mergeByMaterial } from "./cottage.js";
+import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { addWaterFx } from "./waterfx.js";
 
 export const WALL_H = 1.8;
 const T = 0.12; // (how thick a wall is)
@@ -401,4 +403,36 @@ export function kit(id) {
   });
   made[id] = { group: mergeByMaterial(group), bumps, sit };
   return made[id];
+}
+
+// Pieces drawn by a real model made in Blender (tools/blender, docs/BLENDER.md),
+// in assets/world/sunrise/. Same id, so saved islands don't change; where you
+// can't walk and where you sit still come from the code piece above. If the
+// model can't load, the code piece is shown instead.
+const blenderModels = { "kit.fountain": "fountain.glb" };
+// (a model's address gets this file's version, ?v=… from hello.html: the
+// offline helper keeps a saved copy of every file for good, so a rebuilt
+// model needs a new address to be fetched, like the code)
+const modelVersion = new URL(import.meta.url).search;
+const loading = {};
+export function kitLook(id, assetsBase) {
+  const file = blenderModels[id];
+  if (!file) return Promise.resolve(kit(id));
+  loading[id] =
+    loading[id] ||
+    new GLTFLoader()
+      .loadAsync((assetsBase || "assets/world/") + "sunrise/" + file + modelVersion)
+      .then(function (got) {
+        const code = kit(id);
+        // (its water moves: the effects its materials ask for, waterfx.js)
+        const group = addWaterFx(mergeByMaterial(got.scene));
+        // (see-through parts, like water, don't throw a solid shadow)
+        group.traverse((o) => o.isMesh && (o.castShadow = !o.material.transparent));
+        return { group, bumps: code.bumps, sit: code.sit };
+      })
+      .catch(function (problem) {
+        console.warn("Couldn't load " + file + ": showing the one made in code", problem);
+        return kit(id);
+      });
+  return loading[id];
 }

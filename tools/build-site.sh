@@ -18,6 +18,9 @@ rm -rf site
 mkdir -p site
 cp hello.html index.html sw.js manifest.webmanifest _headers site/
 cp -R css js icons assets site/
+# (the type checker's notes, npm run check: not part of the website)
+find site/js -name "*.d.ts" -delete
+rm -rf site/js/types
 if [ -n "$SUNRISE_HOME" ]; then
   case "$SUNRISE_HOME" in
     https://*) ;;

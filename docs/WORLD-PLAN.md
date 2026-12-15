@@ -660,3 +660,55 @@ The product owner's brief "Massive Open World": a 16 × 16 km world to start (32
 - **How far you see** (⋮): Near, Normal or Far (one piece less, as set, or two more; kept on the device). Changes at once.
 - **For later**: vehicles, trains, boats and aircraft (fast travel and the boat are the start), compressed (KTX2) textures (our textures are small; it needs the Basis transcoder), real mountain and building models, towns, a new seed for a new world.
 - *Checks*: `steps74` (new, 33: only your island saved, 16 km, the shown pieces and the far land, within the budget, the same seed the same land and another seed other land, smooth land, all kinds of land, the causeway east walkable, the map's zooms, fast travel ~1.5 km and the land at home put away, a lantern and a raised mound out there saved as one added piece and there when you come back, How far you see, walking checks only what's near, a stick finger never turns the camera), `steps59` (4 pieces), `steps67` (an old island in the big world: 4 pieces; painting far out adds one; no Make the world bigger), `steps61` (counts your island's things).
+
+## 48. Tidier code, type checking, and the graphics add-ons (December 2026)
+
+The product owner chose: keep plain JavaScript (no framework), tidy it up, add type checking, stay with Three.js and add graphics add-ons.
+
+- **Tidier**: World's screen (`world.js`, 4 400 lines) is now eight files by topic, ordinary scripts loaded in order by `hello.html`: `world.js` (opening, the screen, the starter world), `world-look.js` (your look, photos), `world-build.js` (Play and Build, saving), `world-map.js` (the maps), `world-coins.js` (coins, quests, the hotbar), `world-things.js` (your things, models, rules), `world-together.js` (friends), `world-home.js` (the island's look, pets, your home, rooms, comfort). Nothing in them changed, only where it is.
+- **Not Vite (yet)**: a bundler like Vite only works with modules, and Sunrise's main app is about 95 ordinary scripts sharing their names; using it would mean changing all of them (most of a rewrite). The World modules already load only when World opens. If loading speed becomes a problem, the next step is shrinking (minifying) each file when the website is built, not a bundler.
+- **Type checking** (`npm run check`: TypeScript reading the JavaScript, `tsconfig.json`; TESTING.md): World's 18 modules check clean (112 problems at first: all ways of writing that the checker couldn't follow, not bugs; fixed with small notes). The screen's scripts and the rest of the app can be added a few files at a time.
+- **Graphics add-ons** (all from Three.js 0.187's own add-ons, copied into `js/vendor/three/` and in the import map; no other library needed):
+  - **Soft shadows where things meet** (ambient occlusion, `GTAOPass`, from the picture's depth so nothing is drawn twice), a **gentle glow** on things brighter than white (lamps, glowing parts; `UnrealBloomPass`) and the final colour (`OutputPass`), through `EffectComposer`. **Computers**: all of it. **Tablets**: the soft shadows at half size, no glow. **Phones**: none (the picture's drawn straight, as before). Devices drawing in software (no graphics card) skip them; `localStorage` `sunrise-world-effects` = `on` / `off` forces them (tests).
+  - **Soft room light** (`RoomEnvironment`, a little): shiny things, gold, metal and glass look it (computers and tablets).
+  - **Smooth hills**: the open land is shaded smoothly, its colours fading from tile to tile (grass into sand into forest), and across pieces with no seams.
+  - **A fine grain** on all the ground (worked out on the graphics card, no pictures to download).
+  - **Wind**: grass tufts, flowers and leaves (the real trees' and the code trees') sway, each a little differently.
+  - Draw calls are now counted for the whole picture (effects and all): still within the budgets (a computer with everything on, by the cottage: about 280 draw calls, 770 000 triangles).
+- **Honestly**: the effects make it softer and more solid, but the biggest step to "less low poly" is still **more detailed models and textures** (next: the free packs, compressed so they still load quickly).
+- *Checks*: `steps74` (now 37: the wind runs; soft room light; effects off on the test computer; forced on, the passes are there and it's within the budget), `steps67` (looks for the lamp that's there after the island's drawn again for the season).
+
+## 49. Two layers: your own land and the big world (December 2026)
+
+The product owner chose a two-layer world (from another AI's suggestion, checked here first): a big shared world to explore and meet people in, and each person's own land to make their own. In the big world, **everyone near you can see you**. Clans and villages: later (below).
+
+- **Your own land** (`terrain.js` `makePersonalLand`): **256 × 256 tiles** (16 × 16 pieces, about 250 m), yours to change as before: your island and the mainland round it in the middle (the farm, the lake, the mountains; the causeways), and **sea all round to the edge** to paint new land on (a changed piece is added to your world, as before). Your home and its rooms, Build, visiting friends and building together: as they were. No far-off land at home; empty sea pieces cost nothing to draw.
+- **The big world** (`makeLand(…, { big: true })`): **8 × 8 km**, **the same for everyone** (one seed: `sunrise-big-world-1`), the land from part 47 (hills, mountains with rock and snow, forests, rivers, lakes, deserts, other seas, things growing, animals now and then), with **a town in the middle**: a round paved plaza with a fountain, four benches, lanterns, tulip beds, rose arches on the roads, and **roads** out north, south, east and west; a gazebo and a few sheep nearby. **To explore, not to change** (no Build; `readOnly`). The Map: Near you, This area (2 km), Whole world (8 km), Go here, **Go to the town**. Where you were is kept on the device for next time.
+- **Travel**: **Explore** (down the right, a mountain) takes you to the big world; there it's **Home** (a house), back to your land, from anywhere. ⋮ → Back to my island works too.
+- **Everyone near you** (`world-together.js`): the big world has **a live channel for each square km** (`world:big:<x>:<z>`); you join the one you're in and move to the next as you go, so nobody gets the whole world's comings and goings. Of the people in it, you see the ones **within about 60 tiles, the 20 nearest**, and **never anyone you've blocked**; names over heads and gestures (👋 🎉 ✨ ❤️ 😂) only, **no typing**. Top right: "Near you: Alex, Robin +3". **Database: update 35** (`update-35-big-world-together.sql`: anyone logged in can use the big world's channels; nothing stored).
+- **Not yet** (for safety and for later): reporting someone from the world (blocking works now, from chat), hiding you from people who blocked you (only they know: needs the server), a limit on how many share a square km (Supabase's live channels have limits: a busy world may need a paid plan, or splitting a square km into groups).
+- **Later: clans and villages** (the product owner's idea): friends form a clan or village with a name and a flag; a shared village plot in the big world they can build on together (the only editable part of the big world), its own spot on the map, a village board; maybe village quests. Needs: who can join and leave, who decides, what happens when someone leaves, moderation of names and builds.
+- *Checks*: `steps74` (rewritten: your land and the big world, 43), `two75` (new, two windows: two people who aren't friends meet in the town and see each other; one travels far and they don't), `steps67` (your land is 256 tiles across).
+
+## 50. Leafy trees, potted shrubs and a leaf pattern (December 2026)
+
+The product owner's picture showed trees like smooth green blobs and pointed green cones in pots.
+
+- **Why they looked like that**: the two "round" tree models have crowns of a few smooth balls with no leaves on them (and we'd smoothed them further); the pots were KayKit City's chunky low-poly "bush"; every leaf was one flat colour.
+- **Leafy trees** (`nature.js`): on computers and tablets the trees are only the two leafy leaf-card trees (little leaves in clusters; the round blob trees are left out). They're about twice as heavy, so they're on the pieces near you (computers 2 each way, tablets 1); further off, the light trees. **Blossom trees**: their pink and lilac aren't mixed with the sunny yellow-green any more (that made them grey-white): a richer pink and lilac; green leaves keep the sunny tint.
+- **A leaf pattern** (`engine3d.js` `leafy`, on the graphics card): leaves without a picture of their own (phones' trees made in code, pines, bushes, far-off trees) get clusters of little leaves, each a touch lighter or darker, with soft shade between them (not lines: the first try looked like dragon scales). Small changes to a material (grain, wind, leaves) can now be stacked on one material (`patch`).
+- **Potted shrubs** (`pottedShrub`): `city.bush` (on every starter island, by the cottage) is now a round soft bush (Isa Lousberg's, the same maker as our other bushes) in a terracotta pot with a rim and soil, made in code; its name in Build: Potted shrub.
+- **House plants** (Build → Decorations; CC0, Isa Lousberg, Poly Pizza): a **monstera**, a **succulent bowl**, a **pothos** (`assets/world/plants/`), for your home's rooms.
+- Budgets still met (a computer by the cottage: about 240 draw calls, 900 000 triangles; a phone on Low: about 90 and 60 000).
+- Tests: World now takes longer to open on the test computer (more detailed trees, drawn in software), so World tests wait up to 90 seconds for it, and each test page may take 180.
+- *Checks*: `steps74` (45: the potted shrub, the house plants).
+
+## 51. Only leafy trees (December 2026)
+
+The product owner: "remove all these weird blob trees, replace them with the trees with leaves". The blobs were the light trees made in code: further off on computers and tablets, and all of them on phones.
+
+- **Near you**: the leafy trees, everywhere. **Phones**: lighter copies of the same two trees (`leafy_a_lite.glb`, `leafy_b_lite.glb`, made by Sunrise: the trunk simplified with meshoptimizer to a fifth, two thirds of the leaf cards, 256 px pictures: about 1 250 and 1 750 triangles, not 3 200 and 5 600; about 370 and 470 KB).
+- **Further off**: a picture of each leafy tree (made once when World opens, on its own renderer: the leaves and the trunk separately) on two cards crossed like an X, 8 triangles a tree; the leaves tinted each tree's colour like the real ones (blossom, autumn…), lit like the ground so they darken at night. From a distance they look like the real trees.
+- **Far-off bushes**: the real bushes (the two lightest), not balls made in code.
+- Budgets still met: a computer looking over the island about 300 draw calls, 910 000 triangles; a phone on Low about 100 and 95 000.
+- *Check*: `steps74` (46: leafy near you, pictures further off, no blob trees).

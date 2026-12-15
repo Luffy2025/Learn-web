@@ -8,7 +8,11 @@ _Last updated: 22 December 2026_
 
 ## Where we are now
 
-- **Newest (27 January 2027): Sunrise World, the big world.** Every world is **16 × 16 km**: your island and the mainland in the middle, and over the sea on three causeways the open land (hills, mountains with snow, forests, rivers, lakes, deserts, cold pine lands, other seas), worked out from the world's seed near you as you go, so only the pieces you change are saved. The **Map** shows Near you, This area (2 km) and the Whole world; tap anywhere and **Go here** (or **Go home**). ⋮ → **How far you see**. Phones: moving and turning the camera at once no longer makes it jump. Run `supabase/updates/update-34-big-world.sql` (so changes far out can be saved).
+- **Newest (31 January 2027): Only leafy trees.** No more blob trees anywhere: near you the leafy trees (phones: lighter copies of them), further off pictures of the same trees; far-off bushes are the real bushes. No database update.
+- **Leafy trees and pots (30 January 2027).** Trees are the leafy ones (little leaves in clusters; blossom trees a rich pink and lilac) on computers and tablets, near you; phones' lighter trees, pines and bushes have a pattern of little leaves. The pointed cones in pots are now round shrubs in terracotta pots. New in Build → Decorations: a monstera, a succulent bowl and a pothos. No database update.
+- **World has two layers (29 January 2027).** **Your own land** (256 × 256 tiles, about 250 m: your island, the mainland, sea all round to build out into; only what you change is saved) and **the big world** (8 × 8 km, the same for everyone: a town in the middle, hills, forests, mountains, rivers, lakes; to explore, not to change). **Explore** (down the right) takes you there; **Home** brings you back. In the big world everyone near you sees you (within about 60 tiles, the 20 nearest; never anyone you've blocked; gestures only, no typing). Run `supabase/updates/update-35-big-world-together.sql`.
+- **World looks nicer, and the code is tidier (28 January 2027).** The open land's hills are smoothly shaded with colours that fade into each other; the ground has a fine grain; grass, flowers and leaves sway in the wind; on computers and tablets, soft shadows where things meet and a gentle glow on lamps; shiny things (gold, metal) catch the light. World's screen is now eight smaller files, and `npm run check` checks World's code for mistakes (TESTING.md). No database update.
+- **Sunrise World, the big world (27 January 2027).** Every world is **16 × 16 km**: your island and the mainland in the middle, and over the sea on three causeways the open land (hills, mountains with snow, forests, rivers, lakes, deserts, cold pine lands, other seas), worked out from the world's seed near you as you go, so only the pieces you change are saved. The **Map** shows Near you, This area (2 km) and the Whole world; tap anywhere and **Go here** (or **Go home**). ⋮ → **How far you see**. Phones: moving and turning the camera at once no longer makes it jump. Run `supabase/updates/update-34-big-world.sql` (so changes far out can be saved).
 - **Sunrise World, phase 9: bigger (6 January 2027).** ⋮ → **Make the island bigger** (up to 96 tiles across: paint land on the new sea) and **Island look**: themes (meadow, autumn, snow, tropical, or follow the seasons), time of day (day, sunset, night with stars and lamps lit, or the real time) and weather (cloudy, rain, snow, or changing). **Pets** in Your look (a cat, a dog or a bunny that follows you; others see it). A **boat** and a **go-kart** to ride (Build → Adventure). Faster for big islands. No database update.
 - **Newest (5 January 2027): Sunrise World, phase 8: together.** ⋮ → **Visit a friend's island**: walk about it as yourself, play its adventures and games, but not change anything. Everyone on an island sees everyone else move (up to 8), with names over their heads and **gestures** (👋 🎉 ✨ ❤️ 😂). Your island's ⋮ → **Visitors and builders**: friends or nobody can visit; friends you choose can build too, taking turns. Words on a friend's island go through the word filter. Run `supabase/updates/update-33-visits.sql`.
 - **Newest (4 January 2027): Sunrise World, phase 7: adventures.** Build → **Adventure**: a treasure chest, a door, a lamp, a portal and people, and a ready-made **treasure hunt** (talk to the king to get the key, then open the chest). Any thing can have a name and **Rules**, made with Maker's blocks (World's own: when you talk to this, say, ask, quests, open, lights, take me to, notes, messages, if, repeat). In Play: Talk / Open / Use buttons, conversations at the bottom, your quests top left. No database update.
@@ -149,7 +153,8 @@ js/                   what the buttons do (they load in the order in hello.html)
     avatar.js         (3D) your avatar: the people, their moves, your look (hat, cape, colour)
     walk.js           (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you
     build.js          (3D) Build mode: placing, picking, dragging, turning, painting, height, undo, the tray's pictures
-    kits.js           (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge
+    kits.js           (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge; pieces drawn by a Blender model instead (kitLook: the fountain)
+    waterfx.js        (3D) moving water on the graphics card for Blender models (pools, streams, foam, droplets)
     linked.js         (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
     modelmaker.js     (3D) Model Maker: models made of parts, templates, the editor
     actors.js         (3D) things that do things: chest, door, lamp, portal, people
@@ -165,6 +170,7 @@ js/                   what the buttons do (they load in the order in hello.html)
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls
   assets/world/       official 3D models (KayKit by Kay Lousberg, CC0) and registry.json
     kaykit-characters/  the people (slim copies: no weapons) and moves.glb, their shared moves
+    sunrise/          Sunrise's own models, made in Blender (tools/blender, docs/BLENDER.md): the fountain, a lantern
     unlocks.js        rewards you unlock with badges (brushes, profile looks)
     breaks.js         the take-a-break reminder
     artbook.js        Make a book: your drawings in a PDF to print
@@ -203,6 +209,7 @@ supabase/setup.sql    the whole database, for a new project
 supabase/updates/     changes for an existing database (run each once)
 supabase/functions/   send-notifications: runs on Supabase, sends the alerts
 tools/make-push-keys.html  makes the notification keys (on your computer only)
+tools/blender/        Model Scripts: Sunrise's own 3D models, built by Blender (docs/BLENDER.md)
 sw.js                 the offline helper (keeps a copy of Sunrise's files)
 manifest.webmanifest  Sunrise's name and icons, for installing it as an app
 icons/                the app icons (made from the logo)

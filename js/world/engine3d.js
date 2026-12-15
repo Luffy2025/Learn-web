@@ -12,14 +12,84 @@
 
 import * as THREE from "../vendor/three/three.module.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
+import { EffectComposer } from "../vendor/three/EffectComposer.js";
+import { RenderPass } from "../vendor/three/RenderPass.js";
+import { GTAOPass } from "../vendor/three/GTAOPass.js";
+import { UnrealBloomPass } from "../vendor/three/UnrealBloomPass.js";
+import { OutputPass } from "../vendor/three/OutputPass.js";
+import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 
 export { THREE };
 
 export const qualities = {
-  low: { pixelRatio: 1, shadows: false, shadowSize: 0, waterDetail: 24, extras: 0.4 },
-  medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, waterDetail: 40, extras: 0.7 },
-  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, waterDetail: 64, extras: 1 },
+  low: { pixelRatio: 1, shadows: false, shadowSize: 0, waterDetail: 24, extras: 0.4, effects: "none", sheen: false },
+  medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, waterDetail: 40, extras: 0.7, effects: "half", sheen: true },
+  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, waterDetail: 64, extras: 1, effects: "full", sheen: true },
 };
+// (a device drawing without a graphics card, in software: the effects would make it crawl)
+function softwareGraphics(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return /swiftshader|llvmpipe|software|basic render/i.test(String(name));
+  } catch (problem) {
+    return false;
+  }
+}
+// The picture's finish (computers and tablets): soft shadows where things
+// meet (in corners, under trees, where walls meet the ground: "ambient
+// occlusion", from the picture's depth, so the scene isn't drawn twice), a
+// soft glow round bright things (lamps at night; computers only), and the
+// final colour. Tablets: the soft shadows at half size, no glow. Phones and
+// software drawing: none (the picture is drawn straight). Forced on or off
+// with localStorage "sunrise-world-effects" ("on" / "off"; for tests).
+function makeEffects(renderer, scene, camera, q) {
+  let level = q.effects || "none";
+  const forced = localStorage.getItem("sunrise-world-effects");
+  if (forced === "off") level = "none";
+  else if (forced === "on") level = level === "none" ? "half" : level;
+  else if (softwareGraphics(renderer)) level = "none";
+  if (level === "none") return null;
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size.x, size.y) });
+  const composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, size.x, size.y, { depthTexture: composer.readBuffer.depthTexture });
+  ao.updateGtaoMaterial({ radius: 1.0, distanceExponent: 1.3, thickness: 1.4, scale: 1.35, samples: level === "full" ? 16 : 8 });
+  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: level === "full" ? 16 : 8 });
+  ao.blendIntensity = 0.9;
+  if (level === "half") {
+    const own = ao.setSize.bind(ao);
+    ao.setSize = (w, h) => own(Math.ceil(w / 2), Math.ceil(h / 2));
+  }
+  composer.addPass(ao);
+  let bloom = null;
+  if (level === "full") {
+    bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.12, 0.4, 1.0); // (only what's brighter than white: lamps, glowing things)
+    composer.addPass(bloom);
+  }
+  composer.addPass(new OutputPass());
+  return {
+    level,
+    passes: () => composer.passes.map((p) => p.constructor.name),
+    render(dt) {
+      // (the soft shadows read the depth of the picture just drawn: the composer swaps its two pictures)
+      const depth = composer.readBuffer.depthTexture;
+      if (ao.depthTexture !== depth) ao.setGBuffer(depth);
+      composer.render(dt);
+    },
+    setSize(w, h, ratio) {
+      composer.setPixelRatio(ratio);
+      composer.setSize(w, h);
+    },
+    dispose() {
+      composer.dispose();
+      ao.dispose();
+      if (bloom) bloom.dispose();
+    },
+  };
+}
 // Sunrise's palette for the world (warm, soft, never harsh)
 export const palette = {
   skyTop: 0x7cc8f5,
@@ -69,7 +139,8 @@ export async function createWorldView(canvas, options) {
 
   const indoor = Boolean(options && options.indoor); // (inside your home: no sky, no sea, a warm room)
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(palette.skyHorizon, 40, 95);
+  const fog = new THREE.Fog(palette.skyHorizon, 40, 95); // (kept: inside your home, scene.fog is taken away)
+  scene.fog = fog;
   const sky = makeSky();
   const stars = makeStars();
   if (indoor) {
@@ -114,10 +185,11 @@ export async function createWorldView(canvas, options) {
   // finger on the move stick, or a tap on Jump, was read as turning the camera too
   // and the view jumped between the two fingers. Only fingers that started on the
   // picture count. Set before any finger is down: the camera adds these on touch)
-  const ownMove = controls._onPointerMove;
-  const ownUp = controls._onPointerUp;
-  controls._onPointerMove = (e) => controls._pointers.includes(e.pointerId) && ownMove(e);
-  controls._onPointerUp = (e) => controls._pointers.includes(e.pointerId) && ownUp(e);
+  const inner = /** @type {any} */ (controls); // (the camera's own insides: these aren't in its public list)
+  const ownMove = inner._onPointerMove;
+  const ownUp = inner._onPointerUp;
+  inner._onPointerMove = (e) => inner._pointers.includes(e.pointerId) && ownMove(e);
+  inner._onPointerUp = (e) => inner._pointers.includes(e.pointerId) && ownUp(e);
 
   const water = makeWater(q.waterDetail);
   const weather = makeWeather(q);
@@ -138,10 +210,20 @@ export async function createWorldView(canvas, options) {
     }
   }
 
+  // (soft lighting from all round, like a bright room: shiny things, gold and metal look it; not on phones)
+  let pmrem = null;
+  if (q.sheen) {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.12; // (a touch: more and the whole picture goes pale)
+  }
+  const effects = makeEffects(renderer, scene, camera, q);
+  renderer.info.autoReset = false; // (counted for the whole picture, effects and all: reset each picture)
   const resize = function () {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
+    if (effects) effects.setSize(w, h, renderer.getPixelRatio());
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
@@ -179,7 +261,10 @@ export async function createWorldView(canvas, options) {
     const t = clock.elapsedTime;
     for (const tick of tickers) tick(t, dt);
     controls.update();
-    renderer.render(scene, camera);
+    wind.value = t; // (grass and leaves sway)
+    renderer.info.reset();
+    if (effects) effects.render(dt);
+    else renderer.render(scene, camera);
     frames++;
     const now = performance.now();
     if (now - since >= 1000) {
@@ -220,7 +305,7 @@ export async function createWorldView(canvas, options) {
       sky.material.uniforms.horizon.value.setHex(time.horizon);
       scene.fog.color.setHex(time.horizon);
       hemi.color.setHex(time.sky);
-      hemi.intensity = time.hemi;
+      hemi.intensity = time.hemi * (scene.environment ? 0.92 : 1); // (the soft room light adds a little)
       sun.color.setHex(time.sun);
       sun.intensity = time.sunPower;
       sunAt = time.sunAt;
@@ -238,15 +323,15 @@ export async function createWorldView(canvas, options) {
         scene.fog.color.copy(sky.material.uniforms.horizon.value);
       }
       if (l.size) {
-        scene.fog.far = Math.max(95, l.size * 1.9);
-        scene.fog.near = Math.max(40, l.size * 0.8);
+        fog.far = Math.max(95, l.size * 1.9);
+        fog.near = Math.max(40, l.size * 0.8);
         camera.far = Math.max(700, l.size * 5);
         camera.updateProjectionMatrix();
       }
       // (the big world: the fog starts past the land near you and ends at the far-off land's edge)
       if (l.fog) {
-        scene.fog.near = l.fog[0];
-        scene.fog.far = l.fog[1];
+        fog.near = l.fog[0];
+        fog.far = l.fog[1];
         camera.far = Math.max(camera.far, l.fog[1] + 60);
         camera.updateProjectionMatrix();
       }
@@ -256,8 +341,11 @@ export async function createWorldView(canvas, options) {
     stop() {
       running = false;
       controls.dispose();
+      if (effects) effects.dispose();
+      if (pmrem) pmrem.dispose();
       renderer.dispose();
     },
+    effects: () => (effects ? { level: effects.level, passes: effects.passes() } : null),
     pixelRatio: () => ratio,
     weather,
     stars,
@@ -518,7 +606,10 @@ export function makeGround(size, kind, level, options) {
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
   // (both sides: a tile's sides show from any direction, no gaps)
-  groundMaterial = groundMaterial || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
+  if (!groundMaterial) {
+    groundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
+    grain(groundMaterial);
+  }
   const mesh = new THREE.Mesh(geometry, groundMaterial);
   mesh.receiveShadow = true;
   return { mesh, height };
@@ -530,24 +621,26 @@ export function makeGround(size, kind, level, options) {
 // world the graphics card still only sees small numbers: no wobble.
 const biomeColours = { f: new THREE.Color(0x3f8f55), d: new THREE.Color(0xc9c36a), c: new THREE.Color(0x79b39a), a: new THREE.Color(0x8fa88a) };
 export function makeSmoothGround(corner, kind, biome, options) {
+  // corner(a, b): heights for a, b from -1 to 17 (one past each edge, for
+  // soft shading across pieces); kind(i, j), biome(i, j): tiles from -1 to
+  // 16 (null where unknown). One point per corner, shared by its four tiles:
+  // smooth shading, and each corner's colour mixed from the tiles round it,
+  // so grass fades into sand and forest softly, no squares.
   const o = options || {};
   const theme = themes[o.theme] || themes.meadow;
-  const positions = [];
-  const colours = [];
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xdcd5dc), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xcfc0b2) /* (warm paving: on the smooth land paths have no cobbles yet) */, soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
   const bed = new THREE.Color(0xc9b58c); // (under the water)
   const g0 = new THREE.Color(theme.grass[0]);
   const gLight = new THREE.Color(theme.grass[2]);
   const gDark = new THREE.Color(theme.grass[1]);
-  const c = new THREE.Color();
-  const [wx, wz] = o.at || [0, 0]; // (the piece's corner, in tiles: for the grass's soft drift)
-  for (let j = 0; j < 16; j++)
-    for (let i = 0; i < 16; i++) {
+  const [wx, wz] = o.at || [0, 0]; // (the piece's corner, in tiles)
+  // each tile's colour (-1 … 16), worked out once
+  const tiles = new Array(18 * 18).fill(null);
+  for (let j = -1; j <= 16; j++)
+    for (let i = -1; i <= 16; i++) {
       const k = kind(i, j);
-      const h00 = corner(i, j);
-      const h10 = corner(i + 1, j);
-      const h01 = corner(i, j + 1);
-      const h11 = corner(i + 1, j + 1);
+      if (k === undefined) continue;
+      const c = new THREE.Color();
       if (!k) c.copy(bed);
       else if (k === "grass") {
         const x = wx + i;
@@ -557,23 +650,145 @@ export function makeSmoothGround(corner, kind, biome, options) {
         const b = biomeColours[biome(i, j)];
         if (b) c.lerp(b, 0.55);
         // (steep grass: a little darker, so hills have shape)
-        const steep = Math.max(h00, h10, h01, h11) - Math.min(h00, h10, h01, h11);
+        const steep = Math.max(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1)) - Math.min(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1));
         if (steep > 0.5) c.offsetHSL(0, -0.05, -Math.min(0.12, (steep - 0.5) * 0.08));
       } else c.copy(colourOf[k] || colourOf.sand);
-      if (k && k !== "grass") c.offsetHSL(0, 0, ((i * 31 + j * 17 + wx * 7 + wz * 3) % 7) * 0.004 - 0.012);
-      // (two triangles, the same way round as the steps: corner 0,0 to 1,1)
-      positions.push(i, h00, j, i, h01, j + 1, i + 1, h11, j + 1, i, h00, j, i + 1, h11, j + 1, i + 1, h10, j);
-      for (let v = 0; v < 6; v++) colours.push(c.r, c.g, c.b);
+      tiles[(j + 1) * 18 + (i + 1)] = c;
+    }
+  const positions = new Float32Array(17 * 17 * 3);
+  const normals = new Float32Array(17 * 17 * 3);
+  const colours = new Float32Array(17 * 17 * 3);
+  const n = new THREE.Vector3();
+  for (let b = 0; b <= 16; b++)
+    for (let a = 0; a <= 16; a++) {
+      const v = (b * 17 + a) * 3;
+      positions[v] = a;
+      positions[v + 1] = corner(a, b);
+      positions[v + 2] = b;
+      n.set(corner(a - 1, b) - corner(a + 1, b), 2, corner(a, b - 1) - corner(a, b + 1)).normalize();
+      normals[v] = n.x;
+      normals[v + 1] = n.y;
+      normals[v + 2] = n.z;
+      let r = 0;
+      let g = 0;
+      let bl = 0;
+      let count = 0;
+      for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) {
+        const c = tiles[(j + 1) * 18 + (i + 1)];
+        if (!c) continue;
+        r += c.r;
+        g += c.g;
+        bl += c.b;
+        count++;
+      }
+      colours[v] = count ? r / count : 0.6;
+      colours[v + 1] = count ? g / count : 0.75;
+      colours[v + 2] = count ? bl / count : 0.45;
+    }
+  // (two triangles a tile, the same way round as the steps: corner 0,0 to 1,1)
+  const index = [];
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++) {
+      const p = j * 17 + i;
+      index.push(p, p + 17, p + 18, p, p + 18, p + 1);
     }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-  geometry.computeVertexNormals();
-  groundMaterial = groundMaterial || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geometry, groundMaterial);
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  geometry.computeBoundingSphere();
+  if (!smoothMaterial) {
+    smoothMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+    grain(smoothMaterial);
+  }
+  const mesh = new THREE.Mesh(geometry, smoothMaterial);
   mesh.receiveShadow = true;
   mesh.position.set(wx - (o.half || 0), 0, wz - (o.half || 0));
   return { mesh };
+}
+let smoothMaterial = null;
+// Little changes to a material, made on the graphics card (grain, wind,
+// leaves): several can be on one material; each is a key (so the picture's
+// programs are kept apart) and a change to the shader's code
+function patch(material, key, change) {
+  const list = material.userData.patches || (material.userData.patches = []);
+  if (list.some((p) => p.key === key)) return;
+  list.push({ key, change });
+  material.onBeforeCompile = (shader) => list.forEach((p) => p.change(shader));
+  material.customProgramCacheKey = () => list.map((p) => p.key).join("|");
+}
+// The ground's fine grain: tiny soft speckles across it, so grass, sand and
+// paths look like surfaces, not flat paint (worked out on the graphics card)
+function grain(material) {
+  patch(material, "grain", function (shader) {
+    shader.vertexShader = "varying vec2 vGrain;\n" + shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    shader.fragmentShader =
+      "varying vec2 vGrain;\nfloat grainHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat grainNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(grainHash(i), grainHash(i + vec2(1.0, 0.0)), f.x), mix(grainHash(i + vec2(0.0, 1.0)), grainHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
+      shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= 0.92 + 0.1 * grainNoise(vGrain * 3.1) + 0.06 * grainNoise(vGrain * 11.3);");
+  });
+}
+// Wind: grass and leaves sway, all on one clock (engine's picture loop sets it)
+export const wind = { value: 0 };
+// material: sways above height "from" (in the model), "amount" a unit up; on the graphics card
+export function sway(material, amount, from) {
+  patch(material, "sway" + amount + ":" + from, function (shader) {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader =
+      "uniform float uWind;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  {
+    float lift = max(position.y - ${from.toFixed(3)}, 0.0);
+    #ifdef USE_INSTANCING
+      vec3 root = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #else
+      vec3 root = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #endif
+    float t = uWind * 1.6 + root.x * 0.37 + root.z * 0.29;
+    transformed.x += sin(t) * lift * ${amount.toFixed(4)};
+    transformed.z += sin(t * 0.83 + 1.7) * lift * ${(amount * 0.6).toFixed(4)};
+  }`,
+      );
+  });
+}
+// Leaves: clusters of little leaves on a plain green crown (bright in the
+// middle of each, darker in the creases between them), so trees and bushes
+// look leafy, not like smooth green balls. size: how many leaves a unit
+// (the model's own units, so each tree's leaves stay put as it sways)
+export function leafy(material, size) {
+  patch(material, "leafy" + size, function (shader) {
+    shader.vertexShader = "varying vec3 vLeaf;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vLeaf = position;");
+    shader.fragmentShader =
+      "varying vec3 vLeaf;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+  {
+    vec3 p = vLeaf * ${size.toFixed(2)};
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    vec3 b = step(0.5, f) - 1.0;
+    float d1 = 8.0;
+    float d2 = 8.0;
+    float tone = 0.5;
+    for (int x = 0; x < 2; x++)
+      for (int y = 0; y < 2; y++)
+        for (int z = 0; z < 2; z++) {
+          vec3 o = b + vec3(float(x), float(y), float(z));
+          vec3 c = cell + o;
+          vec3 h = fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+          float d = length(o + h - f);
+          if (d < d1) { d2 = d1; d1 = d; tone = h.z; } else if (d < d2) { d2 = d; }
+        }
+    // (each little cluster a touch lighter or darker; soft shade between them, not lines)
+    float middle = smoothstep(0.0, 0.9, d1);
+    float crease = smoothstep(0.0, 0.3, d2 - d1);
+    diffuseColor.rgb *= mix(1.1, 0.88, middle) * mix(0.86, 1.0, crease) * (0.88 + 0.24 * tone);
+  }`,
+      );
+  });
 }
 // The height on a smooth tile at fx, fz (0 … 1 across it): the same two triangles as drawn
 export function smoothHeight(h00, h10, h01, h11, fx, fz) {

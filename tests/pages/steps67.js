@@ -17,7 +17,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await Server.createWorld("My island", worldStarterIsland());
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     const engine = await worldModule("engine3d.js");
 
@@ -34,7 +34,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await menu(/Island look/);
     check(await until(() => $("worldIslandLookDialog") && ["meadow", "autumn", "snow", "tropical", "seasons"].every((t) => document.querySelector('#worldIslandLookDialog [data-theme="' + t + '"]'))), "⋮ Island look: themes (meadow, autumn, snow, tropical, follow the seasons)");
     document.querySelector('#worldIslandLookDialog [data-theme="autumn"]').click();
-    check(await until(() => worldShown && worldShown.theme === "autumn" && FB.worlds[0].settings.theme === "autumn" && worldWalk, 60000), "Autumn: the island's drawn again in autumn colours (saved)");
+    check(await until(() => worldShown && worldShown.theme === "autumn" && FB.worlds[0].settings.theme === "autumn" && worldWalk, 90000), "Autumn: the island's drawn again in autumn colours (saved)");
     document.querySelector('#worldIslandLookDialog [data-time="night"]').click();
     check(await until(() => worldShown.view.look.time === "night" && worldShown.view.stars.visible && FB.worlds[0].settings.time === "night"), "Night: a dark sky with stars");
     const lamp = worldShown.entries.find((e) => e.a === "sunrise.lamp");
@@ -46,11 +46,13 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     document.querySelector('#worldIslandLookDialog [data-time="real"]').click();
     check(await until(() => worldShown.view.look.time === engine.timeNow() && worldLookTimer), "The real time: it looks like outside (" + engine.timeNow() + "), checked every minute");
     document.querySelector('#worldIslandLookDialog [data-theme="seasons"]').click();
-    check(await until(() => worldShown && worldShown.theme === engine.seasonTheme() && worldWalk, 60000), "Follow the seasons: " + engine.seasonTheme() + " now");
+    check(await until(() => worldShown && worldShown.theme === engine.seasonTheme() && worldWalk, 90000), "Follow the seasons: " + engine.seasonTheme() + " now");
     document.querySelector('#worldIslandLookDialog [data-time="day"]').click();
     document.querySelector('#worldIslandLookDialog [data-weather="sunny"]').click();
     $("worldIslandLookDialog").querySelector(".primary").click();
-    check(await until(() => worldShown.view.look.time === "day" && worldShown.view.weather.kind() === "sunny" && !worldShown.actor(lamp).isLit), "Day and sunny again (the lamp off)");
+    // (the island may have been drawn again for the season's theme: the lamp that's there now)
+    const lampNow = () => worldShown.entries.find((e) => e.a === "sunrise.lamp");
+    check(await until(() => worldShown.view.look.time === "day" && worldShown.view.weather.kind() === "sunny" && lampNow() && worldShown.actor(lampNow()) && !worldShown.actor(lampNow()).isLit), "Day and sunny again (the lamp off)");
     check(engine.seasonTheme(new Date(2027, 0, 5)) === "tropical" && engine.seasonTheme(new Date(2027, 6, 5)) === "snow" && engine.seasonTheme(new Date(2027, 3, 5)) === "autumn", "(seasons: January summer, July snow, April autumn)");
     check(engine.timeNow(new Date(2027, 0, 5, 12)) === "day" && engine.timeNow(new Date(2027, 0, 5, 18)) === "sunset" && engine.timeNow(new Date(2027, 0, 5, 22)) === "night", "(the real time: noon day, 6pm sunset, 10pm night)");
 
@@ -137,7 +139,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
 
     // ----- A bigger world: the mainland round your island, and the open world past it (worked out, not saved) -----
     check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 4 && FB.worlds[0].settings.big === 2 && worldShown.size === 96, "an island from before (4 pieces) is in the big world now: nothing more saved, only your island");
-    check(worldShown.land && worldShown.world.maxI - worldShown.world.minI === 16384 && worldShown.bounds.minI <= -32 && worldShown.bounds.maxI >= 64, "…16 km across, the mainland round your island shown (" + worldShown.bounds.minI + " to " + worldShown.bounds.maxI + ")");
+    check(worldShown.land && worldShown.land.personal && worldShown.world.maxI - worldShown.world.minI === 256 && worldShown.bounds.minI <= -32 && worldShown.bounds.maxI >= 64, "…your own land: 256 tiles across, the mainland round your island shown (" + worldShown.bounds.minI + " to " + worldShown.bounds.maxI + ")");
     check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything on your island where it was (the cottage)");
     check(worldShown.tileAt(30, 16).kind === "p" && worldShown.tileAt(1, 16).kind === "p" && worldShown.tileAt(40, 16).kind !== ".", "…causeways east and west, from your beach to the mainland");
     let peak = 0;

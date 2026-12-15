@@ -19,3 +19,10 @@ tests/.cache/
 
 # Made by tools/build-site.sh (what Cloudflare Pages publishes)
 site/
+
+# Tools for checking the code (npm install): not part of Sunrise
+node_modules/
+
+# Preview pictures from tools\blender\make-model.ps1 (made again each build)
+tools/blender/previews/
+tools/blender/__pycache__/

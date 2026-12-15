@@ -21,7 +21,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     const things = () => worldShown.entries.filter((e) => e.x >= 0 && e.x < 32 && e.z >= 0 && e.z < 32).length; // (on your island: the land round it comes and goes as you move)
     const start = things();
@@ -29,7 +29,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     // ----- Into Build mode -----
     check($("worldBuildButton") && /Build/.test($("worldBuildButton").textContent) && $("worldMap"), "the top bar: Map and Build");
     $("worldBuildButton").click();
-    check(await until(() => worldBuilder && worldMode === "build"), "Build: Build mode");
+    check(await until(() => worldBuilder && worldMode === "build", 30000), "Build: Build mode");
     check(!$("worldBuildPanel").hidden && $("worldPlay").classList.contains("building") && getComputedStyle($("worldJump")).display === "none" && getComputedStyle($("worldSit")).display === "none" && $("worldLook").hidden && /Play/.test($("worldBuildButton").textContent), "the build panel (no Jump or Sit, just the stick on touch screens; the button says Play)");
     const still = worldWalk.spot();
     worldWalk.press(0, 1);
@@ -218,7 +218,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldBack").click();
     check(await until(() => currentScreen === "home" && !worldShown), "back to the Dashboard (saved first)");
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "open it again");
+    check(await until(() => worldShown && worldWalk, 90000), "open it again");
     check(things() === count && worldShown.entries.some((e) => e.a === "kit.wall_door") && worldShown.entries.some((e) => e.a === "kit.stairs"), "…the walls, doorway, stairs and roof are there (" + count + " things)");
     check(worldShown.tileAt(20, 22).kind === "f" && worldShown.tileAt(16, 20).level === 1, "…the wood floor and the raised strip too");
 

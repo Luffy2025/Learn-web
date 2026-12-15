@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "D:\\uv\\bin\\uvx.exe",
+      "args": ["mcp-for-blender"],
+      "env": {
+        "UV_CACHE_DIR": "D:\\uv\\cache"
+      }
+    }
+  }
+}

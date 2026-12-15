@@ -16,5 +16,7 @@ rock_moss.glb      Rock Medium            by Quaternius    https://poly.pizza/m/
 rocks_group.glb    Rocks                  by Quaternius    https://poly.pizza/m/Gl3pcrdnpW
 leafy_a.glb        (a leaf-card tree)     by Quaternius    https://poly.pizza/m/t9KbsfYdXz
 leafy_b.glb        (a leaf-card tree)     by Quaternius    https://poly.pizza/m/aVOxaHRPWe
+leafy_a_lite.glb, leafy_b_lite.glb: the same two trees made lighter by Sunrise
+for phones (a simpler trunk, two thirds of the leaf cards, 256 px pictures)
 
 Licence: https://creativecommons.org/publicdomain/zero/1.0/

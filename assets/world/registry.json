@@ -32,6 +32,14 @@
    "author": "Sunrise",
    "licence": "Sunrise",
    "file": "js/world/nature.js"
+  },
+  {
+   "name": "Isa Lousberg's plants (Poly Pizza)",
+   "author": "Isa Lousberg",
+   "site": "https://poly.pizza",
+   "source": "https://poly.pizza/m/pkmHvN1O2V",
+   "licence": "CC0 1.0",
+   "licenceFile": "plants/CREDITS.txt"
   }
  ],
  "items": [
@@ -1051,7 +1059,7 @@
   },
   {
    "id": "city.bush",
-   "name": "Bush",
+   "name": "Potted shrub",
    "category": "plants",
    "file": "kaykit-city/bush.gltf",
    "pack": "KayKit City Builder Bits 1.0",
@@ -1327,6 +1335,45 @@
    "price": null,
    "placeholder": false,
    "w": 1.8
+  },
+  {
+   "id": "plants.monstera",
+   "name": "Monstera plant",
+   "category": "decorations",
+   "file": "plants/monstera.glb",
+   "pack": "Isa Lousberg's plants (Poly Pizza)",
+   "author": "Isa Lousberg",
+   "licence": "CC0 1.0",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.6
+  },
+  {
+   "id": "plants.succulent",
+   "name": "Succulent bowl",
+   "category": "decorations",
+   "file": "plants/succulent.glb",
+   "pack": "Isa Lousberg's plants (Poly Pizza)",
+   "author": "Isa Lousberg",
+   "licence": "CC0 1.0",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.45
+  },
+  {
+   "id": "plants.pothos",
+   "name": "Pothos plant",
+   "category": "decorations",
+   "file": "plants/pothos.glb",
+   "pack": "Isa Lousberg's plants (Poly Pizza)",
+   "author": "Isa Lousberg",
+   "licence": "CC0 1.0",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.45
   }
  ]
 }

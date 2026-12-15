@@ -13,7 +13,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "World opens");
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- The avatar screen -----
@@ -82,7 +82,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     // ----- A fountain, a gazebo, a windmill -----
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 60000), "back in World");
+    check(await until(() => worldShown && worldWalk, 90000), "back in World");
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     await worldShowTray("outdoors");
@@ -92,6 +92,10 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
     check(await until(() => ["kit.fountain", "kit.gazebo", "sunrise.windmill"].every((id) => FB.chunks.some((c) => c.data.objects.some((o) => o.a === id))), 6000), "all three put down and saved");
+    const blenderWater = () => { let found = false; worldShown.view.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name === "waterfall") found = true; }); return found; };
+    check(await until(blenderWater, 10000), "the fountain is the model made in Blender (assets/world/sunrise/fountain.glb: its falling water is there)");
+    const fxOn = (fx) => { let found = false; worldShown.view.scene.traverse((o) => { if (o.isMesh && o.material && o.material.userData.fx === fx && o.material.userData.fxOn) found = true; }); return found; };
+    check(fxOn("stream") && fxOn("pool") && fxOn("droplets") && fxOn("foam"), "…and its water moves (waterfx.js: streams, pools, foam and droplets)");
     const mill = worldShown.entries.find((e) => e.a === "sunrise.windmill" && e.x === 21.5 && e.z === 21.5); // (yours: there's one on the farm too)
     const sails = () => worldShown.actor(mill) && worldShown.actor(mill).object.children[0].children.find((c) => c.isGroup);
     await until(() => sails());

@@ -102,7 +102,7 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; while (Dat
     check(currentScreen === "home" && /Your book is ready/.test($("homeMessage").textContent), "back on the Home page: Your book is ready");
 
     // ----- Rewards -----
-    funStats = { days: [], challenges: 0, streak: { now: 0, best: 0, drewToday: false }, messagesSent: 0, friends: 0, earned: {} };
+    funStats = { days: [], challenges: 0, streak: { now: 0, best: 0, drewToday: false, freezes: 0, freezesUsed: [] }, messagesSent: 0, friends: 0, earned: {} };
     refreshUnlocks(false);
     const gold = $("brushType").querySelector('option[value="gold"]');
     check(gold.disabled && /locked/.test(gold.textContent) && !isUnlocked("brush", "gold") && isUnlocked("brush", "pen"), "the Gold brush is locked at first (other brushes aren't)");
