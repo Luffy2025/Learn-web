@@ -119,6 +119,7 @@ keeps them).
 | Done | Source | Notes |
 |---|---|---|
 | Animals: sheep, cow, pig, horse, little bird, duck | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/animals/` + `CREDITS.txt`; slimmed (only Idle, Walk, Eat) |
+| Nature: 2 trees, a pine, 3 bushes, 3 rocks | Poly Pizza, CC0 on each page (Quaternius, Isa Lousberg) | `assets/world/nature/` + `CREDITS.txt`; pictures inside shrunk to 256 px (4.2 MB → 836 KB); leaves coloured by the island; on Low the trees stay made in code |
 
 **Getting packs** (found while downloading):
 

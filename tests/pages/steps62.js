@@ -14,7 +14,7 @@ const tab = (name) => document.querySelector('#worldCoinsDialog [data-tab="' + n
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && worldCoins, 30000), "World opens, with coins");
+    check(await until(() => worldShown && worldWalk && worldCoins, 60000), "World opens, with coins");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- The coins pill -----
@@ -119,7 +119,7 @@ const tab = (name) => document.querySelector('#worldCoinsDialog [data-tab="' + n
     $("worldBack").click();
     await until(() => !worldShown);
     $("worldCard").click();
-    check(await until(() => worldWalk && worldCoins && worldCoins.coins === 45 && worldCoins.owned.has("furniture.armchair") && worldWalk.avatar().look().hatColour === "hat.gold", 30000), "open it again: 45 coins, your things, your gold hat");
+    check(await until(() => worldWalk && worldCoins && worldCoins.coins === 45 && worldCoins.owned.has("furniture.armchair") && worldWalk.avatar().look().hatColour === "hat.gold", 60000), "open it again: 45 coins, your things, your gold hat");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

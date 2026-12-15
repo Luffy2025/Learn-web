@@ -14,7 +14,7 @@
 // walking: the ground's height at any spot, footprints (bumps) and seats.
 
 import { createWorldView, makeGround, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
-import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nature.js";
+import { trees, pines, rocks, flowers, grass, bushes, dock, seeded, loadNature } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
@@ -205,6 +205,7 @@ export async function showWorld(canvas, options) {
 
   // ----- The things: how each kind looks (loaded once) -----
   await loadRegistry(options.assetsBase);
+  await loadNature(options.assetsBase, options.quality === "low"); // (the real trees, bushes and rocks: once; made in code if they can't load)
   const looks = new Map(); // id → { parts, box, lift, sized, bumps, sit, item, roof }
   const partsOf = function (group) {
     group.updateMatrixWorld(true);
@@ -831,12 +832,92 @@ export async function showWorld(canvas, options) {
     view.scene.remove(g);
     g.traverse((o) => o.isMesh && o.geometry.isBoxGeometry && o.geometry.dispose());
   };
+  // (the thing you've picked in Build: a soft lavender glow round it, arrows to
+  // slide it (red: left and right, blue: front and back) and a ring to turn it)
+  const handleLook = {
+    glow: new THREE.MeshBasicMaterial({ color: 0xb197fc, transparent: true, opacity: 0.16, depthWrite: false }),
+    edge: new THREE.LineBasicMaterial({ color: 0x8a63d2 }),
+    x: new THREE.MeshBasicMaterial({ color: 0xff5a5a, depthTest: false }),
+    z: new THREE.MeshBasicMaterial({ color: 0x4d7cff, depthTest: false }),
+    turn: new THREE.MeshBasicMaterial({ color: 0x8a63d2, depthTest: false, transparent: true, opacity: 0.9 }),
+    hit: new THREE.MeshBasicMaterial({ visible: false }),
+  };
+  function handlesFor(f) {
+    const g = new THREE.Group();
+    const hx = f.hx + 0.08;
+    const hz = f.hz + 0.08;
+    const tall = Math.max(0.3, f.y1 - f.y0);
+    // the glow: a see-through box, and its edges
+    const box = new THREE.BoxGeometry(hx * 2, tall + 0.08, hz * 2);
+    const glow = new THREE.Mesh(box, handleLook.glow);
+    glow.position.y = tall / 2;
+    glow.rotation.y = f.r;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), handleLook.edge);
+    edges.position.copy(glow.position);
+    edges.rotation.y = f.r;
+    g.add(glow, edges);
+    // the arrows, along the island's own directions (what a drag along them does)
+    const far = Math.max(hx, hz) + 0.55;
+    const arrow = function (axis, sign) {
+      const a = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, far, 8), handleLook[axis]);
+      shaft.rotation.z = -Math.PI / 2;
+      shaft.position.x = far / 2;
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 14), handleLook[axis]);
+      head.rotation.z = -Math.PI / 2;
+      head.position.x = far + 0.1;
+      // (a fat invisible part: easy to grab with a finger)
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, far + 0.3, 6), handleLook.hit);
+      hit.rotation.z = -Math.PI / 2;
+      hit.position.x = (far + 0.3) / 2;
+      for (const m of [shaft, head, hit]) {
+        m.userData.handle = axis;
+        m.renderOrder = 10;
+      }
+      a.add(shaft, head, hit);
+      a.rotation.y = axis === "x" ? (sign > 0 ? 0 : Math.PI) : sign > 0 ? -Math.PI / 2 : Math.PI / 2;
+      a.position.y = 0.08;
+      return a;
+    };
+    g.add(arrow("x", 1), arrow("x", -1), arrow("z", 1), arrow("z", -1));
+    // the ring: drag round it to turn
+    const ringR = Math.max(hx, hz) + 0.3;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.035, 8, 48), handleLook.turn);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.05;
+    const ringHit = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.16, 6, 32), handleLook.hit);
+    ringHit.rotation.x = Math.PI / 2;
+    ringHit.position.y = 0.05;
+    for (const m of [ring, ringHit]) {
+      m.userData.handle = "turn";
+      m.renderOrder = 10;
+    }
+    g.add(ring, ringHit);
+    g.position.set(f.x, f.y0 + 0.02, f.z);
+    return g;
+  }
+  let handles = null;
   shown.outline = function (e) {
     drop(frame);
     frame = null;
+    if (handles) {
+      view.scene.remove(handles);
+      handles.traverse((o) => o.geometry && o.geometry.dispose());
+    }
+    handles = null;
     if (!e) return;
     frame = frameFor(footOf(e));
     view.scene.add(frame);
+    handles = handlesFor(footOf(e));
+    view.scene.add(handles);
+  };
+  // (which handle is under the finger or mouse: "x", "z", "turn", or null)
+  shown.handleAt = function (nx, ny) {
+    if (!handles) return null;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
+    const hit = ray.intersectObject(handles, true).find((h) => h.object.userData.handle);
+    return hit ? hit.object.userData.handle : null;
   };
   // A thing as one object, at the middle (for the ghost while placing, and the tray's pictures)
   shown.preview = function (id, w) {

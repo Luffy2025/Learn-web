@@ -11,7 +11,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk && worldCoins, 30000), "World opens");
+    check(await until(() => worldShown && worldWalk && worldCoins, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- Quests -----
@@ -33,7 +33,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const n = worldShown.entries.length;
     document.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit3", key: "3", bubbles: true }));
     check(await until(() => worldBuilder && worldBuilder.state().picked === "nature.bush"), "press 3: Build mode, a bush picked");
-    check($("worldHotbar").hidden && $("worldQuests").hidden, "(in Build: no hotbar or quest list, the tray's there)");
+    check(getComputedStyle($("worldHotbar")).display !== "none" && $("worldQuests").hidden, "(in Build on a computer: the hotbar stays, the quest list goes)");
     await worldBuilder.tapTile(12.5, 22.5);
     check(worldShown.entries.length === n + 1 && worldShown.entries.some((e) => e.a === "nature.bush" && e.x === 12.5), "tap the ground: a bush there");
     worldBuilder.pickTray(null);

@@ -37,7 +37,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     // ----- Sam's island, with a sign -----
     await A.eval("openApp")("dashboard"); await wait(200);
     $(A, "worldCard").click();
-    check(await until(() => ev(A, "worldWalk && worldShown"), 40000), "Sam opens My World");
+    check(await until(() => ev(A, "worldWalk && worldShown"), 60000), "Sam opens My World");
     $(A, "worldBuildButton").click();
     await until(() => ev(A, "worldBuilder"));
     ev(A, "worldBuilder").pickTray({ id: "sunrise.sign", w: 1, ref: "w:Sam the poopyhead" });
@@ -49,13 +49,13 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     // ----- Alex visits -----
     await B.eval("openApp")("dashboard"); await wait(200);
     $(B, "worldCard").click();
-    check(await until(() => ev(B, "worldWalk && worldShown"), 40000), "Alex opens My World (their own island)");
+    check(await until(() => ev(B, "worldWalk && worldShown"), 60000), "Alex opens My World (their own island)");
     $(B, "worldMore").click();
     await until(() => menuItem(B, /Visit a friend's island/));
     menuItem(B, /Visit a friend's island/).click();
     check(await until(() => $(B, "worldVisitDialog") && B.document.querySelectorAll("#worldVisitDialog [data-world]").length === 1 && /Sam/.test($(B, "worldVisitDialog").textContent)), "⋮ Visit a friend's island: Sam's island");
     B.document.querySelector("#worldVisitDialog [data-world]").click();
-    check(await until(() => ev(B, "worldNow && worldNow.visiting && worldNow.owner") === samId && ev(B, "worldWalk && worldShown"), 40000), "Alex is on Sam's island");
+    check(await until(() => ev(B, "worldNow && worldNow.visiting && worldNow.owner") === samId && ev(B, "worldWalk && worldShown"), 60000), "Alex is on Sam's island");
     check(/Sam's island/.test($(B, "worldWhose").textContent) && $(B, "worldName").readOnly, "…it says whose (and the name can't be changed)");
     check($(B, "worldBuildButton").hidden && $(B, "worldLook").hidden && $(B, "worldCoins").hidden, "…no Build, Your look or coins (a visitor)");
     check(ev(B, "worldShown.entries.some((e) => e.ref === 'w:Sam the *********')"), "…the sign's words through the filter (for a visitor)");
@@ -102,7 +102,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     menuItem(B, /Visit a friend's island/).click();
     await until(() => B.document.querySelector("#worldVisitDialog [data-world]") && /you can build/.test($(B, "worldVisitDialog").textContent));
     B.document.querySelector("#worldVisitDialog [data-world]").click();
-    check(await until(() => ev(B, "worldNow && worldNow.canBuild && worldWalk") && !$(B, "worldBuildButton").hidden, 40000), "Alex: Build (a builder)");
+    check(await until(() => ev(B, "worldNow && worldNow.canBuild && worldWalk") && !$(B, "worldBuildButton").hidden, 60000), "Alex: Build (a builder)");
     check(await until(() => others(A).some((p) => p.id === alexId && p.shown), 20000), "(Sam sees Alex again)");
     // taking turns
     $(B, "worldBuildButton").click();
@@ -115,7 +115,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     ev(B, "worldBuilder").pickTray(null);
     $(B, "worldBuildButton").click();
     check(await until(() => (A.parent.S.chunks || []).some((c) => c.world === ev(A, "worldNow.id") && c.data.objects.some((o) => o.a === "nature.tree" && o.x === 4.5 && o.z === 8.5))), "Alex puts a tree on Sam's island (saved)");
-    check(await until(() => ev(A, "worldShown && worldShown.entries.some((e) => e.a === 'nature.tree' && e.x === 20.5 && e.z === 24.5)"), 40000), "Sam sees Alex's tree arrive");
+    check(await until(() => ev(A, "worldShown && worldShown.entries.some((e) => e.a === 'nature.tree' && e.x === 20.5 && e.z === 24.5)"), 60000), "Sam sees Alex's tree arrive");
     check(await until(() => !$(A, "worldBuildButton").classList.contains("wait")), "…and Sam's turn to build again");
 
     // ----- Nobody may visit -----

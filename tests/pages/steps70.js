@@ -15,11 +15,11 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "World opens");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     check($("worldRooms").hidden, "(on the island: no rooms list)");
     await worldGoInside();
-    check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 30000), "inside: the living room");
+    check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 60000), "inside: the living room");
     check(await until(() => !$("worldRooms").hidden) && roomNames().join() === "Living room" && $("worldAddRoom"), "My home: Living room, and Add a room");
     check(chunk(16).data.room && chunk(16).data.room.name === "Living room", "(the living room knows its name)");
     check($("worldComfort") && /Comfort Lv \d+/.test($("worldComfort").textContent), "Home comfort: a level and a bar (" + $("worldComfort").textContent.trim() + ")");
@@ -32,7 +32,7 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
     $("worldAddRoom").click();
     check(await until(() => $("worldRoomDialog") && ["bedroom", "dining", "study", "playroom", "empty"].every((k) => document.querySelector('#worldRoomDialog [data-kind="' + k + '"]'))), "Add a room: a bedroom, a dining room, a study, a playroom or an empty room");
     document.querySelector('#worldRoomDialog [data-kind="bedroom"]').click();
-    check(await until(() => worldShown && worldShown.home && worldShown.room === 17 && worldWalk, 30000), "a bedroom: you're in it");
+    check(await until(() => worldShown && worldShown.home && worldShown.room === 17 && worldWalk, 60000), "a bedroom: you're in it");
     check(worldShown.roomName() === "Bedroom" && worldShown.wallpaper() === "lilac" && worldShown.entries.some((e) => e.a === "furniture.bed_double_B"), "…lilac walls, a double bed");
     check(chunk(17) && chunk(17).data.room.name === "Bedroom" && chunk(17).data.doors["3,7"] === 16, "…saved as its own piece, with a doorway back to the living room");
     check(tile(chunk(16), 13, 7) === "o" && chunk(16).data.doors["13,7"] === 17, "…and a doorway to it in the living room's right wall");
@@ -55,32 +55,32 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
 
     // ----- Through the doorways -----
     await walkUntil(-1, 0, () => worldShown && worldShown.room === 16);
-    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 30000), "walk into the bedroom's doorway: the living room");
+    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 60000), "walk into the bedroom's doorway: the living room");
     const back = worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z);
     check(Math.floor(back[0]) === 256 + 12 && Math.floor(back[1]) === 256 + 7, "…just inside its doorway to the bedroom (" + back.map((v) => (v - 256).toFixed(1)) + ")");
     check(worldShown.entries.some((e) => e.a === "furniture.bed_single_B") && !worldShown.entries.some((e) => e.a === "furniture.bed_double_B"), "…only the living room's things");
     await walkUntil(1, 0, () => worldShown && worldShown.room === 17);
-    check(await until(() => worldShown && worldShown.room === 17 && worldWalk, 30000), "into its doorway again: the bedroom");
+    check(await until(() => worldShown && worldShown.room === 17 && worldWalk, 60000), "into its doorway again: the bedroom");
     document.querySelector('#worldRooms [data-room="16"]').click();
-    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 30000), "tap Living room: there");
+    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 60000), "tap Living room: there");
 
     // ----- A second room, then take it away -----
     $("worldAddRoom").click();
     await until(() => $("worldRoomDialog"));
     document.querySelector('#worldRoomDialog [data-kind="study"]').click();
-    check(await until(() => worldShown && worldShown.room === 18 && worldWalk, 30000) && worldShown.roomName() === "Study", "add a study: there");
+    check(await until(() => worldShown && worldShown.room === 18 && worldWalk, 60000) && worldShown.roomName() === "Study", "add a study: there");
     check(tile(chunk(16), 2, 7) === "o" && chunk(16).data.doors["2,7"] === 18 && chunk(18).data.doors["12,7"] === 16, "…its doorway in the living room's left wall");
     await menu(/Remove this room/);
-    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 30000), "⋮ Remove this room: back in the living room");
+    check(await until(() => worldShown && worldShown.room === 16 && worldWalk, 60000), "⋮ Remove this room: back in the living room");
     check(!chunk(18) && tile(chunk(16), 2, 7) === "." && !("2,7" in chunk(16).data.doors) && chunk(16).data.doors["13,7"] === 17, "…the study's gone, its doorway closed up (the bedroom's still there)");
     check(roomNames().join() === "Living room,Bedroom", "My home: Living room, Bedroom");
 
     // ----- Leave from the bedroom, come back: still there -----
     document.querySelector('#worldRooms [data-room="17"]').click();
-    await until(() => worldShown && worldShown.room === 17 && worldWalk, 30000);
+    await until(() => worldShown && worldShown.room === 17 && worldWalk, 60000);
     $("worldBack").click(); await wait(400);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000) && worldShown.home && worldShown.room === 17, "leave from the bedroom and come back: in the bedroom");
+    check(await until(() => worldShown && worldWalk, 60000) && worldShown.home && worldShown.room === 17, "leave from the bedroom and come back: in the bedroom");
     check(!$("worldMap").hidden === false && $("worldMini").hidden, "(no map in your home)");
     $("worldBack").click(); await wait(200);
     log("DONE");

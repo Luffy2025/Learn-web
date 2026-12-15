@@ -184,15 +184,15 @@ export function startBuilding(shown, ui) {
     remember({ undo: () => (shown.setTiles(before), shown.finishTiles()), redo: () => (shown.setTiles(after), shown.finishTiles()) });
   }
 
-  // ----- Moving a thing by dragging it -----
+  // ----- Moving a thing by dragging it (anywhere, or along an arrow: axis "x" or "z") -----
   let moving = null;
-  function moveStart(e, point) {
-    moving = { e, from: { x: e.x, z: e.z }, dx: e.x - point.x, dz: e.z - point.z };
+  function moveStart(e, point, axis) {
+    moving = { e, from: { x: e.x, z: e.z }, dx: e.x - point.x, dz: e.z - point.z, axis: axis || null };
   }
   function moveTo(point) {
     if (!moving || !point) return;
-    const x = snap(point.x + moving.dx);
-    const z = snap(point.z + moving.dz);
+    const x = moving.axis === "z" ? moving.from.x : snap(point.x + moving.dx);
+    const z = moving.axis === "x" ? moving.from.z : snap(point.z + moving.dz);
     if (x === moving.e.x && z === moving.e.z) return;
     shown.change(moving.e, { x, z }, true);
     shown.outline(moving.e);
@@ -207,6 +207,31 @@ export function startBuilding(shown, ui) {
     remember({ undo: () => (shown.change(e, from), shown.outline(selected)), redo: () => (shown.change(e, to), shown.outline(selected)) });
   }
 
+  // ----- Turning a thing by dragging round its ring -----
+  let turning = null;
+  const angleTo = (e, p) => Math.atan2(p.x - e.x, p.z - e.z);
+  function turnStart(e, point) {
+    turning = { e, from: e.r, start: angleTo(e, point) };
+  }
+  function turnTo(point) {
+    if (!turning || !point) return;
+    const step = grid ? Math.PI / 4 : Math.PI / 12;
+    const r = tidyTurn(Math.round((turning.from + angleTo(turning.e, point) - turning.start) / step) * step);
+    if (r === turning.e.r) return;
+    shown.change(turning.e, { r }, true);
+    shown.outline(turning.e);
+  }
+  function turnEnd() {
+    if (!turning) return;
+    const { e, from } = turning;
+    turning = null;
+    shown.finishChange();
+    if (e.r === from) return;
+    const to = e.r;
+    turns[e.a] = to;
+    remember({ undo: () => (shown.change(e, { r: from }), shown.outline(selected)), redo: () => (shown.change(e, { r: to }), shown.outline(selected)) });
+  }
+
   // ----- The pointer (finger, mouse, pen) on the island -----
   const ndc = function (ev) {
     const r = canvas.getBoundingClientRect();
@@ -218,6 +243,7 @@ export function startBuilding(shown, ui) {
   const finish = function () {
     if (busy === "stroke") strokeEnd();
     if (busy === "move") moveEnd();
+    if (busy === "turn") turnEnd();
     busy = null;
     controls.enabled = true;
   };
@@ -241,6 +267,16 @@ export function startBuilding(shown, ui) {
       return;
     }
     if (selected && !picked) {
+      // (an arrow: slide it that way; the ring: turn it)
+      const handle = shown.handleAt ? shown.handleAt(nx, ny) : null;
+      const p0 = shown.pointOn(nx, ny);
+      if (handle && p0) {
+        busy = handle === "turn" ? "turn" : "move";
+        controls.enabled = false;
+        if (handle === "turn") turnStart(selected, p0);
+        else moveStart(selected, p0, handle);
+        return;
+      }
       const hit = shown.pick(nx, ny);
       if (hit === selected) {
         busy = "move";
@@ -254,6 +290,7 @@ export function startBuilding(shown, ui) {
     const [nx, ny] = ndc(ev);
     if (busy === "stroke") strokeAt(shown.pointOn(nx, ny));
     else if (busy === "move") moveTo(shown.pointOn(nx, ny));
+    else if (busy === "turn") turnTo(shown.pointOn(nx, ny));
     else if (picked && ev.pointerType === "mouse" && !fingers.size && ev.target === canvas) {
       // (a mouse: the thing follows it, see-through, before you click)
       const p = shown.pointOn(nx, ny);
@@ -335,6 +372,20 @@ export function startBuilding(shown, ui) {
       if (!selected) return;
       moveStart(selected, { x: selected.x, z: selected.z });
       moveTo({ x, z });
+      moveEnd();
+    },
+    // (for tests: drag an arrow ("x" or "z") by so many tiles; or the ring round to a spot)
+    dragHandle(handle, a, b) {
+      if (!selected) return;
+      const from = { x: selected.x, z: selected.z };
+      if (handle === "turn") {
+        turnStart(selected, { x: selected.x, z: selected.z + 1 });
+        turnTo({ x: selected.x + a, z: selected.z + b });
+        turnEnd();
+        return;
+      }
+      moveStart(selected, from, handle);
+      moveTo({ x: from.x + a, z: from.z + a });
       moveEnd();
     },
     stop() {

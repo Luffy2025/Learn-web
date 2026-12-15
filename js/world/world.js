@@ -1138,6 +1138,7 @@ function worldModeShown(mode) {
   }
   $id("worldPlay").hidden = !worldWalk;
   $id("worldPlay").classList.toggle("building", building); // (Build: just the stick, above the build panel)
+  $id("worldApp").classList.toggle("building", building);
   const visiting = Boolean(worldNow && worldNow.visiting);
   $id("worldLook").hidden = building || visiting;
   $id("worldBuildButton").hidden = visiting && !worldNow.canBuild;
@@ -1462,7 +1463,7 @@ function worldBuildChanged(s) {
   };
   const paintName = { g: "grass", s: "sand", p: "path", d: "soil", k: "stone", f: "wood floor", ".": "water" }[s.paint];
   let words = s.message;
-  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? "Drag it to move it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
+  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? "Drag it, or an arrow, to move it; drag round the ring to turn it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
   if (!words && s.tool === "paint") words = "Drag over the ground to paint it " + paintName + (s.paint === "." ? " (a pond, or more sea)." : ". Paint on the sea to make more land.");
   if (!words && s.tool === "height") words = "Drag over the ground to " + (s.height > 0 ? "raise it a step. Jump up, or put Stairs." : "lower it a step.");
   $id("worldBuildHint").textContent = words;
@@ -3537,12 +3538,13 @@ function worldHotbarRemember(item) {
     // (private browsing)
   }
   worldHotbarShow.made = "";
+  worldHotbarShow(); // (in Build on a computer: it's showing, so it changes straight away)
 }
 function worldHotbarShow() {
   const bar = document.getElementById("worldHotbar");
   if (!bar) return;
   const visiting = Boolean(worldNow && worldNow.visiting);
-  bar.hidden = !worldShown || !worldWalk || worldMode === "build" || (visiting && !worldNow.canBuild);
+  bar.hidden = !worldShown || !worldWalk || (visiting && !worldNow.canBuild); // (in Build too, on a computer: css/world.css)
   if (bar.hidden) return;
   const list = worldHotbarList();
   const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();

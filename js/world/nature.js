@@ -1,9 +1,14 @@
-// Sunrise World: nature made in code (trees, pines, rocks, flowers, grass)
-// and generated textures (wood grain), in the Sunrise low-poly style.
+// Sunrise World: nature: real models (CC0: Quaternius, Isa Lousberg;
+// assets/world/nature/, CREDITS.txt) for trees, pines, bushes and rocks,
+// several of each, their leaves in the island's colours (blossom, autumn,
+// snow); and made in code: flowers, grass, the dock's wood, and stand-ins
+// if the models can't load. (WORLD-PLAN sections 6 and 44)
 // Lots of the same thing are drawn as one (instancing), so a forest is fast.
 // (docs/WORLD-PLAN.md section 6: route 3, made in code)
 
 import { THREE } from "./engine3d.js";
+import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { mergeVertices } from "../vendor/three/BufferGeometryUtils.js";
 
 const greens = [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672];
 
@@ -35,7 +40,7 @@ function instanced(geometry, material, spots, scaleY) {
 }
 
 // Round trees: a trunk and a puffy crown of a few soft round balls
-export function trees(spots, look) {
+function codeTrees(spots, look) {
   const crowns = (look && look.crowns) || greens;
   const group = new THREE.Group();
   const trunk = new THREE.CylinderGeometry(0.1, 0.15, 0.9, 10);
@@ -63,7 +68,7 @@ export function trees(spots, look) {
 }
 
 // Pines: a trunk and three stacked cones
-export function pines(spots, look) {
+function codePines(spots, look) {
   const needles = (look && look.pine) || 0x3f9d6a;
   const group = new THREE.Group();
   const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 10);
@@ -79,7 +84,7 @@ export function pines(spots, look) {
 }
 
 // Bushes: a few puffy green balls, low to the ground
-export function bushes(spots, look) {
+function codeBushes(spots, look) {
   const leaves = (look && look.crowns) || greens;
   const ball = new THREE.IcosahedronGeometry(0.32, 1);
   const parts = [];
@@ -107,7 +112,7 @@ export function bushes(spots, look) {
 }
 
 // Rocks: squashed, smooth pebbly stones in soft greys
-export function rocks(spots) {
+function codeRocks(spots) {
   const geometry = new THREE.DodecahedronGeometry(0.35, 1);
   geometry.scale(1, 0.6, 1);
   return instanced(geometry, soft(0xffffff, { roughness: 1 }), spots.map((s, n) => Object.assign({ color: [0xb7b2ad, 0xa39e98, 0xc9c3bd][n % 3] }, s)));
@@ -194,4 +199,128 @@ export function dock(length) {
       group.add(m);
     }
   return group;
+}
+
+// ----- The real models -----
+// (each kind: a few models, how tall each is made, and which of its parts are
+// leaves: those take the island's colours)
+const kinds = {
+  tree: [["tree_round.glb", 2.5], ["tree_soft.glb", 2.3]],
+  pine: [["pine_soft.glb", 2.2]],
+  bush: [["bush_round.glb", 0.75], ["bush_large.glb", 0.85], ["bush_flowers.glb", 0.8]],
+  rock: [["rock_smooth.glb", 0.45], ["rock_moss.glb", 0.55], ["rocks_group.glb", 0.4]],
+};
+const isLeaf = (m) => /green|leaves/i.test(m.name || "") && !/flower/i.test(m.name || "");
+let models = null; // kind → [ [ { geometry, material, leaf } … ] (one list a model) ]
+let loading = null;
+// (low: a phone on Low quality: the trees stay the light ones made in code,
+// for the triangle budget; pines, bushes and rocks are real, they're light)
+export function loadNature(base, low) {
+  if (loading) return loading;
+  const loader = new GLTFLoader();
+  const folder = (base || "assets/world/") + "nature/";
+  const one = async function ([file, tall]) {
+    const got = await loader.loadAsync(folder + file);
+    got.scene.updateMatrixWorld(true);
+    const parts = [];
+    got.scene.traverse(function (o) {
+      if (!o.isMesh) return;
+      let g = o.geometry.clone();
+      g.applyMatrix4(o.matrixWorld);
+      const material = o.material.clone();
+      const leaf = isLeaf(material);
+      // (leaves: soft and round, not faceted: shared corners, smooth light)
+      if (leaf && !material.map) {
+        g.deleteAttribute("normal");
+        g = mergeVertices(g, 1e-4);
+        g.computeVertexNormals();
+        material.flatShading = false;
+      }
+      if (leaf) material.color.set(0xffffff); // (the colour comes from each tree)
+      if (material.map) material.alphaTest = Math.max(material.alphaTest || 0, 0.4);
+      parts.push({ geometry: g, material, leaf });
+    });
+    // (the right height, standing on the ground, in the middle)
+    const box = new THREE.Box3();
+    for (const p of parts) {
+      p.geometry.computeBoundingBox();
+      box.union(p.geometry.boundingBox);
+    }
+    const k = tall / Math.max(0.0001, box.max.y - box.min.y);
+    const mid = box.getCenter(new THREE.Vector3());
+    for (const p of parts) {
+      p.geometry.translate(-mid.x, -box.min.y, -mid.z);
+      p.geometry.scale(k, k, k);
+      p.geometry.computeBoundingSphere();
+    }
+    return parts;
+  };
+  loading = (async function () {
+    // (all at once: quicker to open)
+    const wanted = Object.entries(kinds).filter(([kind]) => !(low && kind === "tree"));
+    const got = await Promise.all(wanted.map(([, list]) => Promise.all(list.map(one))));
+    const out = {};
+    wanted.forEach(([kind], n) => (out[kind] = got[n]));
+    models = out;
+    return true;
+  })().catch(function () {
+    models = null; // (no models: the ones made in code)
+    return false;
+  });
+  return loading;
+}
+// Many of each model, each at its own spot, turn and size; leaves in their colours
+function fromModels(kind, spots, colourOf) {
+  const group = new THREE.Group();
+  const list = models[kind];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const r = seeded(17);
+  // (which model each spot gets: the same every time)
+  const pick = spots.map((s, n) => Math.floor(((Math.sin(n * 12.9898 + s.x * 78.233 + s.z * 37.719) * 43758.5453) % 1 + 1) % 1 * list.length));
+  const colours = spots.map((s) => colourOf(r));
+  list.forEach(function (parts, v) {
+    const mine = spots.map((s, n) => (pick[n] === v ? n : -1)).filter((n) => n >= 0);
+    if (!mine.length) return;
+    for (const part of parts) {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, mine.length);
+      mine.forEach(function (n, i) {
+        const s = spots[n];
+        e.set(0, s.turn || 0, 0);
+        q.setFromEuler(e);
+        m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.size, s.size * (s.tall || 1), s.size));
+        mesh.setMatrixAt(i, m);
+        if (part.leaf) mesh.setColorAt(i, new THREE.Color(colours[n]));
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+  });
+  return group;
+}
+export function trees(spots, look) {
+  if (!models || !models.tree) return codeTrees(spots, look);
+  const crowns = (look && look.crowns) || greens;
+  const blossoms = look && look.blossoms;
+  // (some in blossom: pink or lilac; the others green, a little different each)
+  return fromModels("tree", spots, function (r) {
+    const list = blossoms && r() < 0.3 ? blossoms : crowns;
+    return list[Math.floor(r() * list.length)];
+  });
+}
+export function pines(spots, look) {
+  if (!models) return codePines(spots, look);
+  const needles = (look && look.pine) || 0x3f9d6a;
+  return fromModels("pine", spots, () => needles);
+}
+export function bushes(spots, look) {
+  if (!models) return codeBushes(spots, look);
+  const leaves = (look && look.crowns) || greens;
+  return fromModels("bush", spots, (r) => leaves[Math.floor(r() * leaves.length)]);
+}
+export function rocks(spots) {
+  if (!models) return codeRocks(spots);
+  return fromModels("rock", spots, () => 0xffffff);
 }

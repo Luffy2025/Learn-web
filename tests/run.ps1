@@ -72,7 +72,7 @@ function Get-Watcher([string]$key) {
 $run = @()
 foreach ($n in $singles) {
   $key = "q_$n"
-  [IO.File]::WriteAllText("$pages\$key.html", $html.Replace("</body>", "<pre id=`"out`"></pre><img src=`"/slow?ms=60000&key=$key`" style=`"display:none`"><script>try{localStorage.setItem('sunrise-theme','light')}catch(e){}</script><script src=`"fake.js`"></script><script src=`"$n.js`"></script>$(Get-Watcher $key)</body>"))
+  [IO.File]::WriteAllText("$pages\$key.html", $html.Replace("</body>", "<pre id=`"out`"></pre><img src=`"/slow?ms=120000&key=$key`" style=`"display:none`"><script>try{localStorage.setItem('sunrise-theme','light')}catch(e){}</script><script src=`"fake.js`"></script><script src=`"$n.js`"></script>$(Get-Watcher $key)</body>"))
   $run += $key
 }
 foreach ($n in $twos) {

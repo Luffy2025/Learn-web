@@ -1,0 +1,18 @@
+Sunrise World: nature (trees, pines, bushes, rocks)
+
+All CC0 1.0 (public domain: free to use, change and share, no credit
+needed; credited here anyway, with thanks). Downloaded from Poly Pizza
+(each model's own page says CC0 1.0) on 15 December 2026. Sunrise makes
+each the right size and colours its leaves for the island's look.
+
+tree_round.glb     Tree                   by Quaternius    https://poly.pizza/m/i4QMw4L64D
+tree_soft.glb      Tree                   by Quaternius    https://poly.pizza/m/9nvGuZlbpE
+pine_soft.glb      Tree Large             by Isa Lousberg  https://poly.pizza/m/7QrrpRCYXd
+bush_round.glb     Bush                   by Isa Lousberg  https://poly.pizza/m/I5KhMKZKju
+bush_large.glb     Bush Large             by Isa Lousberg  https://poly.pizza/m/VKKkva9Whj
+bush_flowers.glb   Bush with Flowers      by Quaternius    https://poly.pizza/m/U1ymDy8tbY
+rock_smooth.glb    Rock                   by Quaternius    https://poly.pizza/m/Z6M4GNkgWt
+rock_moss.glb      Rock Medium            by Quaternius    https://poly.pizza/m/s1OJ3bBzqc
+rocks_group.glb    Rocks                  by Quaternius    https://poly.pizza/m/Gl3pcrdnpW
+
+Licence: https://creativecommons.org/publicdomain/zero/1.0/

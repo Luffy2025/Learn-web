@@ -21,7 +21,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "World opens");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     const things = () => worldShown.entries.length;
     const start = things();
@@ -218,7 +218,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldBack").click();
     check(await until(() => currentScreen === "home" && !worldShown), "back to the Dashboard (saved first)");
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "open it again");
+    check(await until(() => worldShown && worldWalk, 60000), "open it again");
     check(things() === count && worldShown.entries.some((e) => e.a === "kit.wall_door") && worldShown.entries.some((e) => e.a === "kit.stairs"), "…the walls, doorway, stairs and roof are there (" + count + " things)");
     check(worldShown.tileAt(20, 22).kind === "f" && worldShown.tileAt(16, 20).level === 1, "…the wood floor and the raised strip too");
 

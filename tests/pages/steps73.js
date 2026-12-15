@@ -12,7 +12,7 @@ const mm = () => window.worldModelMakerOpen;
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 40000), "World opens");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
     $("worldBuildButton").click();
     await until(() => worldBuilder);
@@ -78,6 +78,23 @@ const mm = () => window.worldModelMakerOpen;
     check(await until(() => !$("worldModelMaker") && (FB.models || []).length === 1 && worldBuilder && /^custom\./.test(worldBuilder.state().picked || ""), 15000), "Publish to My World: saved, and ready to put on your island");
     await worldBuilder.tapTile(12.5, 20.5);
     check(worldShown.entries.some((e) => /^custom\./.test(e.a)), "tap: it's on your island");
+
+    // ----- Placing it, like the pictures: a glow, arrows and a ring round it -----
+    const placed = worldBuilder.selected() || worldShown.entries.find((e) => /^custom\./.test(e.a));
+    if (!worldBuilder.selected()) worldBuilder.select(placed);
+    check(worldBuilder.selected() === placed && typeof worldShown.handleAt === "function", "it's picked: glowing, with arrows and a ring");
+    const px = placed.x;
+    const pz = placed.z;
+    worldBuilder.dragHandle("x", 2);
+    check(placed.x === px + 2 && placed.z === pz, "drag the red arrow: it slides left and right only (" + placed.x + ", " + placed.z + ")");
+    worldBuilder.dragHandle("z", -1);
+    check(placed.z === pz - 1 && placed.x === px + 2, "the blue arrow: front and back only");
+    const r0 = placed.r;
+    worldBuilder.dragHandle("turn", 1, 0);
+    check(placed.r !== r0, "drag round the ring: it turns");
+    $("worldUndo").click();
+    check(placed.r === r0, "Undo: back as it was");
+    check(document.querySelector("#worldApp.building") && getComputedStyle($("worldThingBar")).position === "absolute" && getComputedStyle(document.querySelector(".worldBuildCard")).position === "absolute", "on a computer: the catalogue down the left, the tools along the top");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

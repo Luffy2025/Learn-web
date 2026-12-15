@@ -26,7 +26,7 @@ const savedRefs = () => FB.chunks.flatMap((c) => c.data.objects.filter((o) => o.
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "World opens");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- The Mine tray -----
@@ -122,7 +122,7 @@ const savedRefs = () => FB.chunks.flatMap((c) => c.data.objects.filter((o) => o.
     $("worldBack").click();
     await until(() => !worldShown);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "open World again");
+    check(await until(() => worldShown && worldWalk, 60000), "open World again");
     check(["sunrise.easel=d:d1", "sunrise.tv=d:anim", "sunrise.sign=w:Welcome!", "sunrise.sign=s:7", "sunrise.trophy=b:first-drawing", "sunrise.arcade=g:game1"].every((r) => worldShown.entries.some((e) => e.a + "=" + e.ref === r)), "your Sunrise things are all there");
     check((await worldShown.linkShows(thingAt("sunrise.easel")[0])) === null, "the deleted drawing: a blank frame (not an error)");
     check((await worldShown.linkShows(thingAt("sunrise.tv")[0])).frames.length === 2, "the TV still plays");

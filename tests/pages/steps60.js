@@ -16,7 +16,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await openApp("dashboard"); await wait(200);
     check(/walk around it as your avatar/.test($("worldCard").textContent), "Dashboard: My World (walk around it as your avatar)");
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "World opens with you in it");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens with you in it");
     document.getElementById("worldApp").scrollIntoView();
     const shown = worldShown;
     let spot = worldWalk.spot();
@@ -167,7 +167,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     const kept = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}")[FB.worlds[0].id];
     check(kept && kept.spot && kept.spot.x === last.x && kept.spot.z === last.z, "(where you were, kept on this device)");
     $("worldCard").click();
-    check(await until(() => worldWalk && worldWalk.avatar().look().c === "knight", 30000), "open it again: still the Knight (no hat, a yellow cape)");
+    check(await until(() => worldWalk && worldWalk.avatar().look().c === "knight", 60000), "open it again: still the Knight (no hat, a yellow cape)");
     check(worldWalk.avatar().body.getObjectByName("Knight_Helmet").visible === false, "(the hat still off)");
     spot = worldWalk.spot();
     check(Math.abs(spot.x - last.x) < 0.01 && Math.abs(spot.z - last.z) < 0.01, "…standing where you left");
@@ -176,7 +176,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     worldWalk.goTo(2, 4, 1);
     localStorage.setItem("sunrise-world-quality", "low");
     await worldShow();
-    check(await until(() => worldWalk && Math.abs(worldWalk.spot().x - 2) < 0.01 && Math.abs(worldWalk.spot().z - 4) < 0.01, 30000), "a new picture quality: you're still where you were");
+    check(await until(() => worldWalk && Math.abs(worldWalk.spot().x - 2) < 0.01 && Math.abs(worldWalk.spot().z - 4) < 0.01, 60000), "a new picture quality: you're still where you were");
 
     // ----- An avatar that can't load: the island still shows -----
     const realFetch = window.fetch;

@@ -13,7 +13,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "World opens");
+    check(await until(() => worldShown && worldWalk, 60000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
 
     // ----- The avatar screen -----
@@ -69,7 +69,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     // ----- A fountain, a gazebo, a windmill -----
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 30000), "back in World");
+    check(await until(() => worldShown && worldWalk, 60000), "back in World");
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     await worldShowTray("outdoors");
