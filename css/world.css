@@ -829,10 +829,14 @@ html[data-theme="dark"] #worldApp .worldThingBar [data-do="delete"] {
 }
 
 /* ----- The map ----- */
+#worldMapDialog {
+  width: min(860px, calc(100vw - 24px));
+  max-width: none;
+}
 .worldMapCanvas {
   display: block;
   width: 100%;
-  max-width: 360px;
+  max-width: min(760px, calc(100dvh - 260px));
   height: auto;
   aspect-ratio: 1;
   margin: 8px auto;
@@ -3228,4 +3232,176 @@ html.calmMotion .worldFlash {
   #worldApp.building .worldQuestList {
     display: none;
   }
+}
+
+/* ----- Model Maker: the Material panel (dark, like the pictures), the colour wheel, category and tags ----- */
+.mmPart[data-proppane="style"] {
+  margin: 0 -10px;
+  padding: 4px 12px 12px;
+  border-radius: 16px;
+  background: #3b3552;
+  color: #f3eefc;
+}
+.mmPart[data-proppane="style"] h4 {
+  color: #f3eefc;
+}
+.mmPart[data-proppane="style"] h4 .ic {
+  color: #cbb8ff;
+}
+.mmPart[data-proppane="style"] .mmMat {
+  background: #4a4366;
+  color: #f3eefc;
+  box-shadow: none;
+}
+.mmPart[data-proppane="style"] .mmMat[aria-pressed="true"] {
+  border-color: #cbb8ff;
+  background: #5b5280;
+}
+.mmPart[data-proppane="style"] .mmSlider {
+  color: #f3eefc;
+}
+.mmPart[data-proppane="style"] .mmValue {
+  background: #4a4366;
+  color: #f3eefc;
+}
+.mmPart[data-proppane="style"] .mmPattern {
+  border-color: #5b5280;
+}
+.mmWheelRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mmWheel {
+  width: 170px;
+  height: 170px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.mmHexRow {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mmHex {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid #5b5280;
+  border-radius: 12px;
+  background: #4a4366;
+  color: #f3eefc;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 16px;
+}
+.mmPick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #5b5280;
+  border-radius: 12px;
+  background: #4a4366;
+  color: #f3eefc;
+}
+.mmPick[hidden] {
+  display: none;
+}
+.mmMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid var(--sr-lavender-soft);
+}
+.mmMetaRow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mmMetaName,
+.mmCategory,
+.mmTagAdd {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 10px;
+  background: white;
+  color: var(--sr-plum);
+  font-size: 16px;
+}
+.mmTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mmTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border-radius: 999px;
+  background: var(--sr-lavender-soft);
+  color: var(--sr-lavender);
+  font-size: 13px;
+  font-weight: 800;
+}
+.mmTag button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sr-lavender);
+}
+.mmTagAdd {
+  flex: 1;
+  min-width: 90px;
+}
+/* (Model info has more in it now: it scrolls) */
+.mmBottom > .mmInfo {
+  overflow-y: auto;
+}
+.mmPreviewBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.mmPreviewBox .mmPreviewCanvas {
+  height: 100%;
+}
+.mmPrevBtn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 250, 243, 0.85);
+  color: var(--sr-plum);
+  transform: translateY(-50%);
+}
+.mmPrevBtn[data-preview="-1"] {
+  left: 6px;
+}
+.mmPrevBtn[data-preview="1"] {
+  right: 6px;
+}
+.mmPreviewWhere {
+  font-weight: 600;
+  opacity: 0.8;
 }

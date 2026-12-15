@@ -136,9 +136,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await until(() => worldMode === "play");
 
     // ----- A bigger world: the mainland grows round your island -----
-    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 4, "(an island from before: 4 pieces)");
-    await menu(/Make the world bigger/);
-    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && worldShown && worldShown.size === 96 && worldWalk, 60000), "Make the world bigger: 96 × 96 tiles (36 pieces), in one go");
+    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && worldShown.size === 96, "an island from before (4 pieces) grew into the big world by itself when it opened: 96 × 96 tiles (36 pieces)");
     check(worldShown.bounds.minI === -32 && worldShown.bounds.maxI === 64, "…round your island (from -32 to 64)");
     check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything on your island where it was (the cottage)");
     check(worldShown.tileAt(30, 16).kind === "p" && worldShown.tileAt(1, 16).kind === "p" && worldShown.tileAt(40, 16).kind !== ".", "…causeways east and west, from your beach to the mainland");

@@ -43,6 +43,21 @@ const mm = () => window.worldModelMakerOpen;
     check(Math.abs(mm().model().parts[1].ro - 0.2) < 0.001, "Roughness: 0.2");
     q('[data-colour="#b197fc"]').click();
     check(mm().model().parts[1].c === "#b197fc", "Colour: lilac");
+    // ----- The Material panel: more materials, glow, a colour code, the wheel -----
+    q('[data-material="gold"]').click();
+    check(mm().model().parts[1].m === "gold" && q('[data-material="marble"]') && q('[data-material="brick"]'), "Material: gold (and marble, brick…)");
+    const glow = q('[data-slider="look-Emission"]');
+    glow.value = "0.5"; glow.dispatchEvent(new Event("input")); glow.dispatchEvent(new Event("change"));
+    check(Math.abs(mm().model().parts[1].em - 0.5) < 0.001, "Emission: it glows");
+    const hex = q(".mmHex");
+    hex.value = "#123456"; hex.dispatchEvent(new Event("change"));
+    check(mm().model().parts[1].c === "#123456", "type a colour code: #123456");
+    const wr = q(".mmWheel").getBoundingClientRect();
+    const ringY = wr.top + ((160 - 134) / 320) * wr.height;
+    const wx = wr.left + wr.width / 2;
+    q(".mmWheel").dispatchEvent(new PointerEvent("pointerdown", { clientX: wx, clientY: ringY, pointerId: 3, bubbles: true }));
+    q(".mmWheel").dispatchEvent(new PointerEvent("pointerup", { clientX: wx, clientY: ringY, pointerId: 3, bubbles: true }));
+    check(mm().model().parts[1].c !== "#123456" && q(".mmHex").value === mm().model().parts[1].c.toUpperCase(), "the colour wheel: tap the ring, a new colour (" + mm().model().parts[1].c + ")");
     // ----- Detail: a name; the handles move it -----
     q('[data-prop="detail"]').click();
     const nm = q(".mmPartName");
@@ -72,12 +87,29 @@ const mm = () => window.worldModelMakerOpen;
     q('[data-lib="templates"]').click();
     q('.mmTemplates [data-template="cafe"]').click();
     check(await until(() => mm().model().parts.length === 10 && mm().model().seat), "Templates: the café chair (10 parts, a seat)");
+    // ----- Model info: category and tags -----
+    const cat = q(".mmCategory");
+    cat.value = "furniture"; cat.dispatchEvent(new Event("change"));
+    check(mm().model().cat === "furniture", "Category: furniture");
+    for (const t of ["garden", "cosy"]) {
+      const box = q(".mmTagAdd");
+      box.value = t;
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    check(JSON.stringify(mm().model().tags) === '["garden","cosy"]' && document.querySelectorAll("#worldModelMaker .mmTag").length === 2, "Tags: #garden #cosy");
+    q(".mmTag button").click();
+    check(JSON.stringify(mm().model().tags) === '["cosy"]', "take a tag away");
+    if (!q(".mmPreview").hidden) {
+      q('[data-preview="1"]').click();
+      check(/Sunset/.test(q(".mmPreviewWhere").textContent), "Preview in World: the next garden (sunset)");
+    }
     // ----- Publish to My World -----
     q(".mmName").value = "Café chair"; q(".mmName").dispatchEvent(new Event("input"));
     q('[data-mm="publish"]').click();
     check(await until(() => !$("worldModelMaker") && (FB.models || []).length === 1 && worldBuilder && /^custom\./.test(worldBuilder.state().picked || ""), 15000), "Publish to My World: saved, and ready to put on your island");
     await worldBuilder.tapTile(12.5, 20.5);
     check(worldShown.entries.some((e) => /^custom\./.test(e.a)), "tap: it's on your island");
+    check(FB.models[0].parts.cat === "furniture" && JSON.stringify(FB.models[0].parts.tags) === '["cosy"]', "…saved with its category and tags");
 
     // ----- Placing it, like the pictures: a glow, arrows and a ring round it -----
     const placed = worldBuilder.selected() || worldShown.entries.find((e) => /^custom\./.test(e.a));

@@ -63,6 +63,9 @@ export const materials = [
   { id: "glass", name: "Glass" },
   { id: "stone", name: "Stone" },
   { id: "plastic", name: "Plastic" },
+  { id: "gold", name: "Gold" },
+  { id: "marble", name: "Marble" },
+  { id: "brick", name: "Brick" },
   { id: "shiny", name: "Shiny" },
   { id: "plain", name: "Plain" },
   { id: "drawing", name: "A drawing" },
@@ -74,6 +77,15 @@ export const patterns = [
   { id: "lace", name: "Lace" },
   { id: "polka", name: "Dots" },
   { id: "stripes", name: "Stripes" },
+];
+export const categories = [
+  { id: "furniture", name: "Furniture" },
+  { id: "decoration", name: "Decoration" },
+  { id: "building", name: "Building" },
+  { id: "nature", name: "Nature" },
+  { id: "lights", name: "Lights" },
+  { id: "toys", name: "Toys" },
+  { id: "other", name: "Other" },
 ];
 export const colours = ["#ffffff", "#fbe9cf", "#ffc9de", "#f783ac", "#ffd43b", "#b2f2bb", "#a5d8ff", "#b197fc", "#e03131", "#ff922b", "#51cf66", "#2b8a3e", "#4dabf7", "#1c3d7a", "#c8925a", "#3b2a26"];
 const shapeOf = (id) => shapes.find((s) => s.id === id);
@@ -191,10 +203,18 @@ export function cleanModel(raw) {
     if (out.t && Number.isFinite(Number(q.ts)) && Number(q.ts) !== 1) out.ts = round(num(q.ts, 0.25, 4, 1));
     if (Number.isFinite(Number(q.ro))) out.ro = round(num(q.ro, 0, 1, 0.8));
     if (Number.isFinite(Number(q.me))) out.me = round(num(q.me, 0, 1, 0));
+    if (Number.isFinite(Number(q.em)) && Number(q.em) > 0) out.em = round(num(q.em, 0, 1, 0));
     return [out];
   });
   const seat = m.seat && Number.isFinite(Number(m.seat.y)) ? { y: round(num(m.seat.y, 0.05, 2, 0.45)) } : null;
-  return { v: 1, parts, seat };
+  const out = { v: 1, parts, seat };
+  // (what kind of thing it is, and a few tags: for finding it in Build)
+  if (categories.some((c) => c.id === m.cat)) out.cat = m.cat;
+  const tags = (Array.isArray(m.tags) ? m.tags : [])
+    .map((t) => (typeof t === "string" ? t.trim().toLowerCase().replace(/^#/, "") : ""))
+    .filter((t) => /^[\p{L}\p{N} _-]{1,16}$/u.test(t));
+  if (tags.length) out.tags = [...new Set(tags)].slice(0, 5);
+  return out;
 }
 
 // ----- The shapes, in 3D (each fits a 1 × 1 × 1 box round its middle) -----
@@ -398,6 +418,47 @@ function grainTexture() {
   grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
   return grain;
 }
+// (marble with soft grey veins; bricks with pale mortar: white where the colour shows)
+const drawn = {};
+function drawnTexture(kind) {
+  if (drawn[kind]) return drawn[kind];
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const p = c.getContext("2d");
+  p.fillStyle = "#ffffff";
+  p.fillRect(0, 0, 128, 128);
+  if (kind === "marble") {
+    p.lineCap = "round";
+    for (let n = 0; n < 7; n++) {
+      p.strokeStyle = "rgba(120, 110, 140, " + (0.12 + (n % 3) * 0.06) + ")";
+      p.lineWidth = 1 + (n % 3);
+      p.beginPath();
+      let x = (n * 41) % 128;
+      let y = 0;
+      p.moveTo(x, y);
+      while (y < 128) {
+        x += Math.sin(y * 0.09 + n) * 6;
+        y += 8;
+        p.lineTo(x, y);
+      }
+      p.stroke();
+    }
+  } else {
+    p.fillStyle = "rgba(255, 255, 255, 1)";
+    p.fillRect(0, 0, 128, 128);
+    p.fillStyle = "rgba(90, 60, 50, 0.28)";
+    for (let row = 0; row < 8; row++) {
+      p.fillRect(0, row * 16, 128, 2);
+      for (let x = row % 2 ? 0 : 16; x < 128; x += 32) p.fillRect(x, row * 16, 2, 16);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(kind === "brick" ? 2 : 1, kind === "brick" ? 2 : 1);
+  drawn[kind] = t;
+  return t;
+}
 // (fabric: a soft woven look, very faint)
 let weave = null;
 function weaveTexture() {
@@ -421,7 +482,7 @@ function weaveTexture() {
 const looks = new Map();
 function materialOf(q, pictures) {
   const picture = q.m === "drawing" && pictures && pictures.get(q.d);
-  const key = [q.m, q.c, picture ? q.d : "", q.t || "", q.ts || 1, q.ro, q.me].join("|");
+  const key = [q.m, q.c, picture ? q.d : "", q.t || "", q.ts || 1, q.ro, q.me, q.em].join("|");
   if (looks.has(key)) return looks.get(key);
   const t = cottageTextures();
   const o = { color: q.c, roughness: 0.8, metalness: 0, side: THREE.DoubleSide };
@@ -433,6 +494,9 @@ function materialOf(q, pictures) {
   if (q.m === "plastic") Object.assign(o, { roughness: 0.45, metalness: 0 });
   if (q.m === "shiny") Object.assign(o, { roughness: 0.15, metalness: 0.1 });
   if (q.m === "glass") Object.assign(o, { transparent: true, opacity: 0.42, roughness: 0.05 });
+  if (q.m === "gold") Object.assign(o, { metalness: 0.9, roughness: 0.25 });
+  if (q.m === "marble") Object.assign(o, { map: drawnTexture("marble"), roughness: 0.15 });
+  if (q.m === "brick") Object.assign(o, { map: drawnTexture("brick"), roughness: 0.95 });
   if (q.t) {
     // (a pattern: drawn in the part's colour; repeated more when it's smaller)
     const tex = patternTexture(q.t, q.c).clone();
@@ -449,6 +513,8 @@ function materialOf(q, pictures) {
   }
   if (Number.isFinite(q.ro)) o.roughness = q.ro;
   if (Number.isFinite(q.me)) o.metalness = q.me;
+  // (glow: it shines in its own colour, even at night)
+  if (q.em) Object.assign(o, { emissive: q.c, emissiveIntensity: q.em * 1.6 });
   const m = new THREE.MeshStandardMaterial(o);
   looks.set(key, m);
   return m;
@@ -580,10 +646,13 @@ export function openModelMaker(host, options) {
     '<div class="mmTabs" role="tablist"><button type="button" role="tab" data-prop="style">Style</button><button type="button" role="tab" data-prop="detail">Detail</button><button type="button" role="tab" data-prop="behavior">Behavior</button></div>' +
     '<div class="mmPropBody">' +
     '<div class="mmPart" data-proppane="style">' +
-    '<h4 data-sec="material"><span class="mmH" data-icon="pencil"></span> Material preset</h4><div class="mmMaterials"></div>' +
-    '<h4 data-sec="paint"><span class="mmH" data-icon="palette"></span> Colour</h4><div class="mmColours"></div>' +
+    '<h4 data-sec="material"><span class="mmH" data-icon="sparkles"></span> Material</h4><div class="mmMaterials"></div>' +
+    '<h4 data-sec="paint"><span class="mmH" data-icon="palette"></span> Colour</h4>' +
+    '<div class="mmWheelRow"><canvas class="mmWheel" width="320" height="320" aria-label="Colour wheel: the ring for the colour, the middle for how light and strong"></canvas>' +
+    '<div class="mmHexRow"><input class="mmHex" maxlength="7" aria-label="Colour as a code, like #B79CFF" autocomplete="off" spellcheck="false" /><button type="button" class="mmPick" title="Pick a colour from the screen" aria-label="Pick a colour from the screen"></button></div></div>' +
+    '<div class="mmColours"></div>' +
     '<h4 data-sec="texture"><span class="mmH" data-icon="grid-3x3"></span> Texture</h4><div class="mmPatterns"></div>' +
-    '<div class="mmRow mmSliders" data-group="look"></div>' +
+    '<h4><span class="mmH" data-icon="sliders-horizontal"></span> Detail</h4><div class="mmRow mmSliders" data-group="look"></div>' +
     "</div>" +
     '<div class="mmPart" data-proppane="detail">' +
     '<div class="mmRow"><b>Name</b><input class="mmPartName" maxlength="30" aria-label="This part\'s name" autocomplete="off" /></div>' +
@@ -603,8 +672,12 @@ export function openModelMaker(host, options) {
     '<div class="mmBottom">' +
     '<section class="mmLayers mmPane" data-pane="parts" aria-label="Layers and parts"><h4><span class="mmLayersTitle">Layers / Parts</span></h4><ul class="mmTree" role="tree"></ul></section>' +
     '<section class="mmViews" aria-label="Views"></section>' +
-    '<section class="mmInfo mmPane" data-pane="info" aria-label="Model info"><h4>Model info</h4><dl class="mmInfoList"></dl><p class="mmBadge"></p></section>' +
-    '<section class="mmPreview" aria-label="In-world preview"><h4><span class="mmH" data-icon="play"></span> In-World Preview</h4><canvas class="mmPreviewCanvas" aria-label="Your model in a garden, next to someone your size"></canvas></section>' +
+    '<section class="mmInfo mmPane" data-pane="info" aria-label="Model info"><h4>Model info</h4><dl class="mmInfoList"></dl><p class="mmBadge"></p>' +
+    '<div class="mmMeta"><label class="mmMetaRow"><span>Name</span><input class="mmMetaName" maxlength="40" autocomplete="off" aria-label="Its name" /></label>' +
+    '<label class="mmMetaRow"><span>Category</span><select class="mmCategory" aria-label="What kind of thing it is"></select></label>' +
+    '<div class="mmMetaRow"><span>Tags</span><div class="mmTags"></div></div></div></section>' +
+    '<section class="mmPreview" aria-label="In-world preview"><h4><span class="mmH" data-icon="eye"></span> Preview in World<span class="mmPreviewWhere"></span></h4><div class="mmPreviewBox"><canvas class="mmPreviewCanvas" aria-label="Your model in a garden, next to someone your size"></canvas>' +
+    '<button type="button" class="mmPrevBtn" data-preview="-1" aria-label="The garden before"></button><button type="button" class="mmPrevBtn" data-preview="1" aria-label="The next garden"></button></div></section>' +
     "</div>" +
     "</div>" +
     '<div class="mmRow mmDeleteRow" hidden><button type="button" class="mmDelete" data-mm="delete"></button></div>';
@@ -623,6 +696,9 @@ export function openModelMaker(host, options) {
   $$(".mmH").forEach((s) => s.appendChild(iconElement(s.dataset.icon)));
   for (const [id, , icon] of rail) $('[data-rail="' + id + '"]').prepend(iconElement(icon));
   setIconLabel($('[data-mm="delete"]'), "trash-2", "Delete this model");
+  setIconLabel($(".mmPick"), "pipette");
+  setIconLabel($('[data-preview="-1"]'), "chevron-left");
+  setIconLabel($('[data-preview="1"]'), "chevron-right");
   $('[data-mm="delete"]').hidden = !o.onDelete;
   $(".mmName").value = name;
 
@@ -977,7 +1053,7 @@ export function openModelMaker(host, options) {
       const icon = Object.assign(document.createElement("span"), { className: "mmTileIcon" });
       icon.appendChild(iconElement("image"));
       b.prepend(icon);
-    } else thumbImg(b, { s: "ball", p: [0, 0, 0], r: [0, 0, 0], k: [0.5, 0.5, 0.5], c: { wood: "#e8c39e", fabric: "#ffc9de", metal: "#c9ced6", ceramic: "#fff8ee", glass: "#a5d8ff", stone: "#d9d2cc", plastic: "#ffd43b", shiny: "#b197fc", plain: "#e9e3f7" }[m.id], m: m.id, t: m.id === "fabric" ? "floral" : undefined });
+    } else thumbImg(b, { s: "ball", p: [0, 0, 0], r: [0, 0, 0], k: [0.5, 0.5, 0.5], c: { wood: "#e8c39e", fabric: "#ffc9de", metal: "#c9ced6", ceramic: "#fff8ee", glass: "#a5d8ff", stone: "#d9d2cc", plastic: "#ffd43b", shiny: "#b197fc", plain: "#e9e3f7", gold: "#f2c14e", marble: "#f4f1f6", brick: "#d9785b" }[m.id], m: m.id, t: m.id === "fabric" ? "floral" : undefined });
     b.addEventListener("click", async function () {
       if (!model.parts[at]) return;
       if (m.id === "drawing") {
@@ -1007,6 +1083,177 @@ export function openModelMaker(host, options) {
   more.setAttribute("aria-label", "Any colour");
   more.addEventListener("change", () => model.parts[at] && change(() => (model.parts[at].c = more.value)));
   colourBox.appendChild(more);
+  // ----- The colour wheel: the ring for the colour, the square in the middle for light and strong -----
+  const wheel = $(".mmWheel");
+  const wp = wheel.getContext("2d");
+  let hsv = { h: 0, s: 0, v: 1 };
+  const toHsv = function (hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = ((n >> 16) & 255) / 255;
+    const g = ((n >> 8) & 255) / 255;
+    const b = (n & 255) / 255;
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    let h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+  };
+  const toHex = function (c) {
+    const f = (k) => {
+      const x = (k + c.h / 60) % 6;
+      return c.v - c.v * c.s * Math.max(0, Math.min(x, 4 - x, 1));
+    };
+    return "#" + [f(5), f(3), f(1)].map((n) => Math.round(n * 255).toString(16).padStart(2, "0")).join("");
+  };
+  const W = 320;
+  const C = W / 2;
+  const RING = 134;
+  const SQ = 84; // (half the square's side)
+  function drawWheel() {
+    wp.clearRect(0, 0, W, W);
+    const ring = wp.createConicGradient(-Math.PI / 2, C, C);
+    for (let a = 0; a <= 360; a += 30) ring.addColorStop(a / 360, "hsl(" + a + ", 90%, 60%)");
+    wp.lineWidth = 30;
+    wp.strokeStyle = ring;
+    wp.beginPath();
+    wp.arc(C, C, RING, 0, Math.PI * 2);
+    wp.stroke();
+    // the square: the colour, whiter to the left, darker going down
+    wp.fillStyle = "hsl(" + hsv.h + ", 100%, 50%)";
+    wp.fillRect(C - SQ, C - SQ, SQ * 2, SQ * 2);
+    const white = wp.createLinearGradient(C - SQ, 0, C + SQ, 0);
+    white.addColorStop(0, "#fff");
+    white.addColorStop(1, "rgba(255,255,255,0)");
+    wp.fillStyle = white;
+    wp.fillRect(C - SQ, C - SQ, SQ * 2, SQ * 2);
+    const black = wp.createLinearGradient(0, C - SQ, 0, C + SQ);
+    black.addColorStop(0, "rgba(0,0,0,0)");
+    black.addColorStop(1, "#000");
+    wp.fillStyle = black;
+    wp.fillRect(C - SQ, C - SQ, SQ * 2, SQ * 2);
+    // where it is now
+    const mark = function (x, y) {
+      wp.lineWidth = 4;
+      wp.strokeStyle = "#fff";
+      wp.beginPath();
+      wp.arc(x, y, 10, 0, Math.PI * 2);
+      wp.stroke();
+      wp.lineWidth = 2;
+      wp.strokeStyle = "#3b2a26";
+      wp.beginPath();
+      wp.arc(x, y, 12, 0, Math.PI * 2);
+      wp.stroke();
+    };
+    const a = ((hsv.h - 90) * Math.PI) / 180;
+    mark(C + Math.cos(a) * RING, C + Math.sin(a) * RING);
+    mark(C - SQ + hsv.s * SQ * 2, C - SQ + (1 - hsv.v) * SQ * 2);
+  }
+  let wheelDrag = null;
+  const wheelAt = function (e) {
+    const r = wheel.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * W;
+    if (!wheelDrag) {
+      const d = Math.hypot(x - C, y - C);
+      wheelDrag = d > RING - 24 && d < RING + 24 ? "ring" : Math.abs(x - C) <= SQ && Math.abs(y - C) <= SQ ? "square" : null;
+      if (!wheelDrag) return false;
+      remember();
+    }
+    if (wheelDrag === "ring") hsv.h = ((Math.atan2(y - C, x - C) * 180) / Math.PI + 90 + 360) % 360;
+    else {
+      hsv.s = Math.max(0, Math.min(1, (x - (C - SQ)) / (SQ * 2)));
+      hsv.v = Math.max(0, Math.min(1, 1 - (y - (C - SQ)) / (SQ * 2)));
+    }
+    model.parts[at].c = toHex(hsv);
+    hexBox.value = model.parts[at].c.toUpperCase();
+    drawWheel();
+    redraw();
+    return true;
+  };
+  wheel.addEventListener("pointerdown", function (e) {
+    if (!model.parts[at]) return;
+    wheelDrag = null;
+    if (wheelAt(e)) wheel.setPointerCapture(e.pointerId);
+  });
+  wheel.addEventListener("pointermove", (e) => wheelDrag && wheelAt(e));
+  const wheelEnd = function () {
+    if (!wheelDrag) return;
+    wheelDrag = null;
+    model = cleanModel(model);
+    update();
+  };
+  wheel.addEventListener("pointerup", wheelEnd);
+  wheel.addEventListener("pointercancel", wheelEnd);
+  // the colour as a code, and a picker from the screen (where the browser has one)
+  const hexBox = $(".mmHex");
+  hexBox.addEventListener("change", function () {
+    let v = hexBox.value.trim();
+    if (!v.startsWith("#")) v = "#" + v;
+    if (/^#[0-9a-f]{3}$/i.test(v)) v = "#" + v.slice(1).split("").map((c) => c + c).join("");
+    if (!/^#[0-9a-f]{6}$/i.test(v) || !model.parts[at]) return panel();
+    change(() => (model.parts[at].c = v.toLowerCase()));
+  });
+  const pickButton = $(".mmPick");
+  pickButton.hidden = typeof window.EyeDropper !== "function";
+  pickButton.addEventListener("click", async function () {
+    if (!model.parts[at]) return;
+    try {
+      const got = await new window.EyeDropper().open();
+      if (got && /^#[0-9a-f]{6}$/i.test(got.sRGBHex)) change(() => (model.parts[at].c = got.sRGBHex.toLowerCase()));
+    } catch (problem) {
+      // (they changed their mind)
+    }
+  });
+  // ----- Model info: its name, its category, its tags -----
+  const metaName = $(".mmMetaName");
+  metaName.addEventListener("input", function () {
+    name = metaName.value;
+    $(".mmName").value = name;
+    changed = true;
+    layers();
+  });
+  const catBox = $(".mmCategory");
+  for (const c of [{ id: "", name: "Pick one…" }].concat(categories)) {
+    const op = document.createElement("option");
+    op.value = c.id;
+    op.textContent = c.name;
+    catBox.appendChild(op);
+  }
+  catBox.addEventListener("change", () => change(() => (model.cat = catBox.value || undefined)));
+  const tagBox = $(".mmTags");
+  function tags() {
+    tagBox.textContent = "";
+    for (const t of model.tags || []) {
+      const chip = document.createElement("span");
+      chip.className = "mmTag";
+      chip.textContent = "#" + t;
+      const x = document.createElement("button");
+      x.type = "button";
+      x.title = "Take away #" + t;
+      x.setAttribute("aria-label", x.title);
+      x.appendChild(iconElement("x"));
+      x.addEventListener("click", () => change(() => (model.tags = (model.tags || []).filter((y) => y !== t))));
+      chip.appendChild(x);
+      tagBox.appendChild(chip);
+    }
+    if ((model.tags || []).length < 5) {
+      const add = document.createElement("input");
+      add.className = "mmTagAdd";
+      add.maxLength = 16;
+      add.placeholder = "Add a tag";
+      add.setAttribute("aria-label", "Add a tag (press Enter)");
+      add.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== ",") return;
+        e.preventDefault();
+        const t = add.value.trim().replace(/^#/, "");
+        if (!t) return;
+        change(() => (model.tags = (model.tags || []).concat([t])));
+        const again = tagBox.querySelector(".mmTagAdd");
+        if (again) again.focus();
+      });
+      tagBox.appendChild(add);
+    }
+  }
   const patBox = $(".mmPatterns");
   for (const t of patterns) {
     const b = document.createElement("button");
@@ -1068,6 +1315,7 @@ export function openModelMaker(host, options) {
   slider("look", "Roughness", (q) => (Number.isFinite(q.ro) ? q.ro : materialOf(q).roughness), (q, v) => (q.ro = v), 0, 1, 0.05);
   slider("look", "Metallic", (q) => (Number.isFinite(q.me) ? q.me : materialOf(q).metalness), (q, v) => (q.me = v), 0, 1, 0.05);
   slider("look", "Pattern scale", (q) => q.ts || 1, (q, v) => (q.ts = v), 0.25, 4, 0.05);
+  slider("look", "Emission", (q) => q.em || 0, (q, v) => (q.em = v), 0, 1, 0.05);
   slider("move", "Left ↔ right", (q) => q.p[0], (q, v) => (q.p[0] = v), -1.5, 1.5, 0.01);
   slider("move", "Up ↕ down", (q) => q.p[1], (q, v) => (q.p[1] = v), 0, 3, 0.01);
   slider("move", "Front ↔ back", (q) => q.p[2], (q, v) => (q.p[2] = v), -1.5, 1.5, 0.01);
@@ -1311,6 +1559,26 @@ export function openModelMaker(host, options) {
     person.add(body, head);
     person.position.set(-1.0, 0, 0.2);
     s2.add(person);
+    // (where you see it: a sunny garden, at sunset, or at night: glowing parts shine)
+    const times = [
+      { name: "Garden", sky: 0xbfe6ff, hemi: 1.8, sun: 0xfff0dc, power: 2, ground: 0x93d873 },
+      { name: "Sunset", sky: 0xffc9a8, hemi: 1.1, sun: 0xff9f6b, power: 1.5, ground: 0x8fc46a },
+      { name: "Night", sky: 0x1d2340, hemi: 0.35, sun: 0x9db4ff, power: 0.3, ground: 0x3d5c45 },
+    ];
+    let time = 0;
+    const hemi2 = s2.children.find((x) => x.isHemisphereLight);
+    const setTime = function (n) {
+      time = (n + times.length) % times.length;
+      const t = times[time];
+      s2.background = new THREE.Color(t.sky);
+      hemi2.intensity = t.hemi;
+      sun2.color.setHex(t.sun);
+      sun2.intensity = t.power;
+      ground.material.color.setHex(t.ground);
+      $(".mmPreviewWhere").textContent = " · " + t.name;
+    };
+    $$("[data-preview]").forEach((b) => b.addEventListener("click", () => setTime(time + Number(b.dataset.preview))));
+    setTime(0);
     const c2 = new THREE.PerspectiveCamera(36, 1.6, 0.1, 40);
     let copy = null;
     let wait = null;
@@ -1360,7 +1628,13 @@ export function openModelMaker(host, options) {
       matBox.querySelectorAll("[data-material]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.material === q.m)));
       patBox.querySelectorAll("[data-pattern]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pattern === (q.t || ""))));
       if (document.activeElement !== partName) partName.value = q.n || (shapeOf(q.s) || {}).name || "";
+      if (!wheelDrag) hsv = toHsv(q.c);
+      drawWheel();
+      if (document.activeElement !== hexBox) hexBox.value = q.c.toUpperCase();
     }
+    if (document.activeElement !== metaName) metaName.value = name;
+    catBox.value = model.cat || "";
+    tags();
     seatBox.checked = Boolean(model.seat);
     $(".mmSeatHeight").hidden = !model.seat;
     if (model.seat) seatHeight.value = model.seat.y;
@@ -1520,6 +1794,7 @@ export function openModelMaker(host, options) {
   }
   $(".mmName").addEventListener("input", function () {
     name = this.value;
+    metaName.value = name;
     changed = true;
     layers();
   });

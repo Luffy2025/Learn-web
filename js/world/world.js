@@ -153,6 +153,22 @@ function worldStarterIsland() {
     }
   return chunks;
 }
+// An older, small world: the mainland added round it (and the causeways onto
+// your island's beach). Gives back the world's pieces, new ones and all.
+async function worldMakeBig(id, chunks) {
+  const island = chunks.filter((c) => !(c.cz === 16 && c.cx >= 16 && c.cx <= 19)); // (not your home's rooms)
+  const fresh = worldMainland(island);
+  if (!fresh.length) return chunks;
+  try {
+    worldSays("Your world is getting bigger: mountains, a forest, a lake, a farm…", true);
+    const mine = island.filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
+    if (worldCauseways(mine)) for (const c of mine) await Server.saveChunk(id, c.cx, c.cz, c.data, c.updated_at);
+    await Server.addChunks(id, fresh);
+    return await Server.worldChunks(id);
+  } catch (problem) {
+    return chunks; // (as it was: it'll try again next time)
+  }
+}
 // The mainland round your island: the pieces from -2 to 3 (tiles -32 to 63)
 // that aren't there yet. The same land every time (it's worked out, not random).
 function worldMainland(have) {
@@ -314,7 +330,10 @@ async function openWorld() {
       worlds = await Server.myWorlds();
     }
     const w = worlds[0];
-    const chunks = await Server.worldChunks(w.id);
+    let chunks = await Server.worldChunks(w.id);
+    // (a world made before the big world: the mainland grows round it now, by
+    // itself; your island stays just as it is; after that it's yours to change)
+    chunks = await worldMakeBig(w.id, chunks);
     worldNow = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visiting: false, canBuild: true, visitors: w.visitors || "friends" };
     worldNow.inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
     // (the room you were in, if it's still there)
@@ -1223,7 +1242,13 @@ async function worldTrayItems(cat) {
   if (cat === "models") {
     // Model Maker first, then the models you've made (their own pictures)
     const mine = await worldModels();
-    return [{ id: "model-maker", name: "Model Maker", maker: true }].concat(mine.map((m) => ({ id: "custom." + m.id, name: m.name, w: 1, picture: m.thumbnail })));
+    // (grouped by their category: furniture, decorations, buildings…; then by name)
+    const order = ["furniture", "decoration", "building", "nature", "lights", "toys", "other"];
+    const catOf = (m) => (m.parts && order.includes(m.parts.cat) ? m.parts.cat : "other");
+    const sorted = mine.slice().sort((a, b) => order.indexOf(catOf(a)) - order.indexOf(catOf(b)) || String(a.name).localeCompare(String(b.name)));
+    return [{ id: "model-maker", name: "Model Maker", maker: true }].concat(
+      sorted.map((m) => ({ id: "custom." + m.id, name: m.name, w: 1, picture: m.thumbnail, about: catOf(m) + ((m.parts && m.parts.tags) || []).map((t) => " #" + t).join("") })),
+    );
   }
   const made = worldParts.view.madeItems.filter((i) => i.category === cat);
   let registry = { items: [] };
@@ -1264,7 +1289,7 @@ async function worldShowTray(cat) {
     b.type = "button";
     b.className = "worldItem";
     b.dataset.item = item.id;
-    b.title = item.name;
+    b.title = item.name + (item.about ? " (" + item.about + ")" : "");
     b.setAttribute("aria-pressed", "false");
     const img = document.createElement("img");
     img.alt = "";
