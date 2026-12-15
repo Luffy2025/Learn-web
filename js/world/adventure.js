@@ -29,7 +29,7 @@ export function startAdventure(shown, o) {
   const every = new Map(); // (a stack → seconds since it last ran)
 
   const rulesOf = (e) => (e._rules = e._rules || o.clean(e.b || []));
-  const nameOf = (e) => e.n || ({ "sunrise.chest": "Treasure chest", "sunrise.door": "Door", "sunrise.lamp": "Lamp", "sunrise.portal": "Portal" }[e.a] || "");
+  const nameOf = (e) => e.n || ({ "sunrise.chest": "Treasure chest", "sunrise.door": "Door", "sunrise.lamp": "Lamp", "sunrise.lantern": "Garden lantern", "sunrise.lantern_ground": "Little lantern", "sunrise.portal": "Portal" }[e.a] || "");
   const note = (name) => String(name || "").trim().toLowerCase();
   for (const e of shown.entries) e._rules = null; // (rules may have changed in Build)
 

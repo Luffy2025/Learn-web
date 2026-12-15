@@ -27,7 +27,14 @@ export const kitItems = [
   { id: "kit.stairs", name: "Stairs", category: "build" },
   { id: "kit.fence", name: "Fence", category: "build" },
   { id: "kit.gate", name: "Gate", category: "build" },
+  { id: "kit.fence_wood", name: "Wooden fence", category: "build" },
+  { id: "kit.fence_stone", name: "Stone railing", category: "build" },
+  { id: "kit.arch_roses", name: "Rose arch", category: "build" },
   { id: "kit.hedge", name: "Hedge", category: "nature" },
+  { id: "kit.bed_tulips", name: "Tulip bed", category: "nature" },
+  { id: "kit.bed_lavender", name: "Lavender bed", category: "nature" },
+  { id: "kit.bed_sunflowers", name: "Sunflower bed", category: "nature" },
+  { id: "kit.bed_hydrangea", name: "Hydrangeas", category: "nature" },
 ];
 export const isRoof = (id) => /^kit\.roof/.test(id);
 
@@ -52,6 +59,18 @@ function materials() {
     hedge: new THREE.MeshStandardMaterial({ color: 0x4fa652, roughness: 0.95, flatShading: true }),
     ridge: new THREE.MeshStandardMaterial({ color: 0xa8432f, roughness: 0.8 }),
     roof,
+    // (fences, arches and flower beds: soft and round)
+    cream: new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.85 }),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x5cb455, roughness: 0.9 }),
+    soil: new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 1 }),
+    pink: new THREE.MeshStandardMaterial({ color: 0xff9fc4, roughness: 0.7 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: 0.7 }),
+    yellow: new THREE.MeshStandardMaterial({ color: 0xffd43b, roughness: 0.7 }),
+    lavender: new THREE.MeshStandardMaterial({ color: 0xa98bf0, roughness: 0.75 }),
+    blue: new THREE.MeshStandardMaterial({ color: 0x91a7ff, roughness: 0.75 }),
+    lilac: new THREE.MeshStandardMaterial({ color: 0xd8c4ff, roughness: 0.75 }),
+    petal: new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.7 }),
+    brown: new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 }),
   };
   return looks;
 }
@@ -75,6 +94,27 @@ export function kit(id) {
     return mesh;
   };
   const bump = (x, z, hx, hz, top) => bumps.push({ x, z, hx, hz, top });
+  // any shape, anywhere (turned ry round the up axis)
+  const part = function (geometry, material, x, y, z, ry, rz) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    if (ry) mesh.rotation.y = ry;
+    if (rz) mesh.rotation.z = rz;
+    group.add(mesh);
+    return mesh;
+  };
+  const r = (function () {
+    let s = 7;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  })();
+  // a wooden planter (a flower bed's box, with soil in it)
+  const planter = function (w, d) {
+    box(w, 0.2, d, m.wood, 0, 0.1, 0);
+    box(w - 0.08, 0.02, d - 0.08, m.soil, 0, 0.2, 0);
+    box(w + 0.04, 0.04, 0.06, m.trim, 0, 0.21, d / 2);
+    box(w + 0.04, 0.04, 0.06, m.trim, 0, 0.21, -d / 2);
+    bump(0, 0, w / 2, d / 2, 0.3);
+  };
   const wallBits = function (from, to, y0, y1) {
     // a piece of plaster wall from x = from to x = to, y0 to y1
     box(to - from, y1 - y0, T, m.plaster, (from + to) / 2, (y0 + y1) / 2, EDGE);
@@ -115,8 +155,14 @@ export function kit(id) {
     const h = 0.72;
     for (const x of [-0.46, 0.46]) box(0.08, h + 0.08, 0.08, m.white, x, (h + 0.08) / 2, EDGE);
     if (id === "kit.fence") {
+      // a white picket fence: pointed pickets on two rails
       for (const y of [0.22, 0.52]) box(1.0, 0.06, 0.04, m.white, 0, y, EDGE + 0.04);
-      for (let n = 0; n < 5; n++) box(0.1, h, 0.04, m.white, -0.32 + n * 0.16, h / 2, EDGE - 0.02);
+      const point = new THREE.ConeGeometry(0.071, 0.09, 4);
+      for (let n = 0; n < 5; n++) {
+        box(0.1, h - 0.06, 0.04, m.white, -0.32 + n * 0.16, (h - 0.06) / 2, EDGE - 0.02);
+        const tip = part(point, m.white, -0.32 + n * 0.16, h - 0.015, EDGE - 0.02, Math.PI / 4);
+        tip.scale.z = 0.4;
+      }
       bump(0, EDGE, 0.5, 0.06, h);
     } else {
       // a little arch over the opening
@@ -125,6 +171,117 @@ export function kit(id) {
       bump(-0.46, EDGE, 0.05, 0.06, h + 0.4);
       bump(0.46, EDGE, 0.05, 0.06, h + 0.4);
     }
+  } else if (id === "kit.fence_wood") {
+    // a country fence: two posts and two round rails
+    for (const x of [-0.45, 0.45]) {
+      part(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 8), m.wood, x, 0.4, EDGE);
+      part(new THREE.ConeGeometry(0.065, 0.08, 8), m.wood, x, 0.84, EDGE);
+    }
+    for (const y of [0.32, 0.62]) part(new THREE.CylinderGeometry(0.04, 0.04, 1.02, 8), m.wood, 0, y, EDGE + 0.03, 0, Math.PI / 2);
+    bump(0, EDGE, 0.5, 0.06, 0.8);
+  } else if (id === "kit.fence_stone") {
+    // a cream stone railing: a base, round balusters and a rail on top
+    box(1.0, 0.1, 0.18, m.cream, 0, 0.05, EDGE);
+    box(1.04, 0.08, 0.22, m.cream, 0, 0.72, EDGE);
+    for (const x of [-0.44, 0.44]) box(0.14, 0.64, 0.18, m.cream, x, 0.4, EDGE);
+    const baluster = new THREE.CylinderGeometry(0.035, 0.05, 0.58, 10);
+    const bulge = new THREE.SphereGeometry(0.065, 10, 8);
+    for (let n = 0; n < 4; n++) {
+      const x = -0.255 + n * 0.17;
+      part(baluster, m.cream, x, 0.39, EDGE);
+      part(bulge, m.cream, x, 0.28, EDGE);
+    }
+    bump(0, EDGE, 0.5, 0.1, 0.76);
+  } else if (id === "kit.arch_roses") {
+    // a garden arch you walk through, covered in leaves and roses
+    const h = 1.5;
+    const R = 0.47; // (as wide as a doorway: you fit through)
+    for (const x of [-R, R]) part(new THREE.CylinderGeometry(0.04, 0.04, h, 8), m.white, x, h / 2, 0);
+    part(new THREE.TorusGeometry(R, 0.04, 8, 20, Math.PI), m.white, 0, h, 0);
+    const blob = new THREE.IcosahedronGeometry(0.1, 1);
+    const rose = new THREE.IcosahedronGeometry(0.055, 1);
+    for (let n = 0; n < 26; n++) {
+      // (up one side, over the top, down the other)
+      const t = n / 25;
+      const onTop = t > 0.25 && t < 0.75;
+      const x = onTop ? -Math.cos((t - 0.25) * 2 * Math.PI) * R : t <= 0.25 ? -R : R;
+      const y = onTop ? h + Math.sin((t - 0.25) * 2 * Math.PI) * R : t <= 0.25 ? 0.3 + t * 4 * (h - 0.3) : 0.3 + (1 - t) * 4 * (h - 0.3);
+      // (the leaves stay on the outside of the posts, so the way through is clear)
+      const out = onTop ? 0 : Math.sign(x) * 0.03;
+      part(blob, m.leaf, x + out, y, (r() - 0.5) * 0.1);
+      if (n % 2 === 0) part(rose, n % 4 === 0 ? m.pink : m.petal, x + out + Math.sign(x) * 0.03, y + 0.05, (r() < 0.5 ? -1 : 1) * 0.08);
+    }
+    bump(-R, 0, 0.03, 0.05, h);
+    bump(R, 0, 0.03, 0.05, h);
+  } else if (id === "kit.bed_tulips") {
+    planter(0.92, 0.46);
+    const stem = new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5);
+    const cup = new THREE.SphereGeometry(0.045, 10, 8);
+    const leaf = new THREE.ConeGeometry(0.025, 0.14, 4);
+    const colours = [m.pink, m.red, m.yellow, m.petal];
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 3; j++) {
+        const x = -0.36 + i * 0.145 + (r() - 0.5) * 0.03;
+        const z = -0.13 + j * 0.13 + (r() - 0.5) * 0.03;
+        const tall = 0.85 + r() * 0.3;
+        const s = part(stem, m.leaf, x, 0.21 + 0.1 * tall, z);
+        s.scale.y = tall;
+        part(leaf, m.leaf, x + 0.02, 0.27, z, r() * 3);
+        const c = part(cup, colours[(i + j * 2) % colours.length], x, 0.21 + 0.2 * tall + 0.03, z);
+        c.scale.y = 1.35;
+      }
+  } else if (id === "kit.bed_lavender") {
+    planter(0.92, 0.46);
+    const tuft = new THREE.IcosahedronGeometry(0.07, 1);
+    const spike = new THREE.CylinderGeometry(0.018, 0.028, 0.18, 6);
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 2; j++) {
+        const x = -0.34 + i * 0.17;
+        const z = -0.1 + j * 0.2;
+        const t = part(tuft, m.leaf, x, 0.27, z);
+        t.scale.set(1.2, 0.8, 1.2);
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + r();
+          const sp = part(spike, k % 2 ? m.lavender : m.lilac, x + Math.sin(a) * 0.04, 0.42 + r() * 0.05, z + Math.cos(a) * 0.04);
+          sp.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25);
+        }
+      }
+  } else if (id === "kit.bed_sunflowers") {
+    planter(0.92, 0.46);
+    const stem = new THREE.CylinderGeometry(0.018, 0.022, 0.7, 6);
+    const face = new THREE.CylinderGeometry(0.09, 0.09, 0.025, 14);
+    const middle = new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12);
+    const leaf = new THREE.SphereGeometry(0.05, 8, 6);
+    for (let n = 0; n < 4; n++) {
+      const x = -0.3 + n * 0.2;
+      const z = (n % 2 ? 0.06 : -0.06);
+      const tall = 0.9 + r() * 0.25;
+      const s = part(stem, m.leaf, x, 0.2 + 0.35 * tall, z);
+      s.scale.y = tall;
+      const l = part(leaf, m.leaf, x + 0.06, 0.45, z);
+      l.scale.set(1.4, 0.3, 0.8);
+      const top = 0.2 + 0.7 * tall;
+      const f = part(face, m.yellow, x, top, z + 0.03);
+      f.rotation.x = Math.PI / 2 - 0.35;
+      const c = part(middle, m.brown, x, top + 0.005, z + 0.045);
+      c.rotation.x = Math.PI / 2 - 0.35;
+    }
+  } else if (id === "kit.bed_hydrangea") {
+    // a round hydrangea bush, with big soft flower balls
+    const leafBall = new THREE.IcosahedronGeometry(0.22, 2);
+    for (const [x, y, z, k] of [[0, 0.24, 0, 1.15], [0.22, 0.2, 0.08, 0.9], [-0.22, 0.2, -0.06, 0.95], [0.02, 0.2, -0.22, 0.85], [-0.04, 0.2, 0.22, 0.85]]) {
+      const b = part(leafBall, m.leaf, x, y, z);
+      b.scale.setScalar(k);
+    }
+    const flower = new THREE.IcosahedronGeometry(0.11, 2);
+    const colours = [m.blue, m.lilac, m.pink, m.lavender, m.blue, m.lilac, m.pink];
+    for (let n = 0; n < 7; n++) {
+      const a = (n / 7) * Math.PI * 2;
+      const up = n === 6 ? 0.5 : 0.4;
+      const out = n === 6 ? 0 : 0.2;
+      part(flower, colours[n], Math.sin(a) * out, up, Math.cos(a) * out);
+    }
+    bump(0, 0, 0.36, 0.36, 0.55);
   } else if (id === "kit.hedge") {
     box(1.0, 0.8, 0.5, m.hedge, 0, 0.4, 0);
     for (let n = 0; n < 5; n++) {

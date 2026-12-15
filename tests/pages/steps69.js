@@ -50,6 +50,46 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     worldBuilder.pickTray(null);
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
+
+    // ----- Lanterns, fences, flower beds -----
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    await worldShowTray("decorations");
+    check(document.querySelector('#worldTray [data-item="sunrise.lantern"]') && document.querySelector('#worldTray [data-item="sunrise.lantern_ground"]'), "Build → Decorations: a garden lantern and a little lantern");
+    await worldShowTray("build");
+    check(["kit.fence", "kit.fence_wood", "kit.fence_stone", "kit.arch_roses"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "Build → Build: fences (white picket, wooden, stone railing) and a rose arch");
+    await worldShowTray("nature");
+    check(["kit.bed_tulips", "kit.bed_lavender", "kit.bed_sunflowers", "kit.bed_hydrangea"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "Build → Nature: flower beds (tulips, lavender, sunflowers) and hydrangeas");
+    const put = [["sunrise.lantern", 11.5, 19.5], ["sunrise.lantern_ground", 12.5, 19.5], ["kit.fence_wood", 13.5, 19.5], ["kit.fence_stone", 14.5, 19.5], ["kit.arch_roses", 11.5, 21.5], ["kit.bed_tulips", 9.5, 19.5], ["kit.bed_lavender", 9.5, 20.5], ["kit.bed_sunflowers", 9.5, 21.5], ["kit.bed_hydrangea", 9.5, 22.5]];
+    for (const [id, x, z] of put) { worldBuilder.pickTray({ id, w: 1 }); await worldBuilder.tapTile(x, z); }
+    worldBuilder.pickTray(null);
+    check(put.every(([id, x, z]) => worldShown.entries.some((e) => e.a === id && e.x === x && e.z === z)), "all of them put down");
+    check(await until(() => put.every(([id]) => FB.chunks.some((c) => c.data.objects.some((o) => o.a === id))), 6000), "…and saved");
+    $("worldBuildButton").click();
+    await until(() => worldMode === "play");
+    // (the rose arch: you walk through it; a flower bed stops you)
+    const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.target.clone().sub(c.camera.position).setY(0).normalize(); worldWalk.press(dx * -a.z + dz * a.x, dx * a.x + dz * a.z); };
+    localStorage.setItem("sunrise-world-follow", "off");
+    worldWalk.followCamera(false);
+    worldWalk.goTo(...worldShown.toScene(11.5, 23), 0);
+    toward(0, -1);
+    let through = false;
+    for (let i = 0; i < 80; i++) { worldWalk.tick(0, 0.05); if (worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z)[1] < 20.6) through = true; }
+    worldWalk.press(0, 0);
+    check(through, "the rose arch: you walk through it");
+    worldWalk.goTo(...worldShown.toScene(7.5, 20.5), 0);
+    toward(1, 0);
+    let into = false;
+    for (let i = 0; i < 40; i++) { worldWalk.tick(0, 0.05); const t = worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z); if (t[0] > 9.1 && t[0] < 9.9) into = true; }
+    worldWalk.press(0, 0);
+    check(!into, "a flower bed: you can't walk through it");
+    // (night: the lanterns light up by themselves)
+    const lantern = worldShown.entries.find((e) => e.a === "sunrise.lantern");
+    const little = worldShown.entries.find((e) => e.a === "sunrise.lantern_ground");
+    worldShown.setLook({ time: "night" });
+    check(await until(() => worldShown.actor(lantern) && worldShown.actor(lantern).isLit && worldShown.actor(little).isLit), "night: the lanterns light up");
+    worldShown.setLook({ time: "day" });
+    check(await until(() => !worldShown.actor(lantern).isLit), "day: off again");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

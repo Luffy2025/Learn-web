@@ -18,7 +18,7 @@ import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nat
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
-import { actorItems, isActor, makeActor, actorBumps, vehicleOf } from "./actors.js";
+import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
 import { isHomeChunk, makeRoomWalls } from "./home.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
@@ -672,7 +672,7 @@ export async function showWorld(canvas, options) {
   shown.setLook = function (look) {
     view.setLook(Object.assign({}, look, { theme: themeName, size: N }));
     night = view.look.time === "night";
-    for (const e of entries) if (e.a === "sunrise.lamp" && e._actor) e._actor.light(night);
+    for (const e of entries) if (glowsAtNight(e.a) && e._actor) e._actor.light(night);
   };
   shown.isNight = () => night;
   // A vehicle moving with you in it: no saving and no new footprints meanwhile (quick)
@@ -712,7 +712,7 @@ export async function showWorld(canvas, options) {
       e._hidden = false;
       if (e._actor) {
         e._actor.open(false);
-        e._actor.light(e.a === "sunrise.lamp" && night);
+        e._actor.light(glowsAtNight(e.a) && night);
       }
     }
     for (const id of kinds) refreshKind(id);

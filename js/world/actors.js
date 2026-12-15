@@ -18,6 +18,8 @@ export const actorItems = [
   { id: "sunrise.chest", name: "Treasure chest", category: "adventure" },
   { id: "sunrise.door", name: "Door", category: "adventure" },
   { id: "sunrise.lamp", name: "Lamp", category: "adventure" },
+  { id: "sunrise.lantern", name: "Garden lantern", category: "decorations" },
+  { id: "sunrise.lantern_ground", name: "Little lantern", category: "decorations" },
   { id: "sunrise.portal", name: "Portal", category: "adventure" },
   { id: "sunrise.person_knight", name: "Knight", category: "adventure", person: "knight" },
   { id: "sunrise.person_mage", name: "Wizard", category: "adventure", person: "mage" },
@@ -30,11 +32,15 @@ export const actorItems = [
 // (phase 9: things you can ride: a boat on the sea, a go-kart on land)
 export const vehicleOf = (id) => (actorItems.find((a) => a.id === id) || {}).vehicle || null;
 export const isActor = (id) => actorItems.some((a) => a.id === id);
+// (lamps and lanterns: they light up by themselves at night)
+export const glowsAtNight = (id) => id === "sunrise.lamp" || id === "sunrise.lantern" || id === "sunrise.lantern_ground";
 
 const WALL = -0.5 + 0.06; // (a door stands on its tile's back edge, like a wall)
 export function actorBumps(id, open) {
   if (id === "sunrise.chest") return [{ x: 0, z: 0, hx: 0.36, hz: 0.24, top: 0.55 }];
   if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
+  if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
+  if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
@@ -53,6 +59,8 @@ function materials() {
     stone: new THREE.MeshStandardMaterial({ map: t.stone, roughness: 0.95 }),
     plaster: new THREE.MeshStandardMaterial({ map: t.plaster, roughness: 0.9 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x3b3b48, roughness: 0.4, metalness: 0.6 }),
+    cream: new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.8 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.35, metalness: 0.6 }),
   };
   return mats;
 }
@@ -107,6 +115,27 @@ export function makeActor(id, assetsBase) {
     body.add(mesh(new THREE.ConeGeometry(0.24, 0.2, 12, 1, true), m.metal, 0, 1.62, 0));
     glow = new THREE.MeshStandardMaterial({ color: 0xfff3bf, emissive: 0xffd43b, emissiveIntensity: 0, roughness: 0.4 });
     body.add(mesh(new THREE.SphereGeometry(0.11, 14, 10), glow, 0, 1.5, 0));
+  } else if (id === "sunrise.lantern" || id === "sunrise.lantern_ground") {
+    // a cosy lantern: brass corners, warm glass, a little roof (on a cream post, or on the ground)
+    const ground = id === "sunrise.lantern_ground";
+    const k = ground ? 1.45 : 1;
+    const y0 = ground ? 0 : 1.08;
+    if (!ground) {
+      body.add(mesh(new THREE.BoxGeometry(0.24, 0.1, 0.24), m.cream, 0, 0.05, 0));
+      body.add(mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), m.cream, 0, 0.55, 0));
+      body.add(mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), m.cream, 0, 1.06, 0));
+    }
+    const w = 0.17 * k;
+    const h = 0.24 * k;
+    body.add(mesh(new THREE.BoxGeometry(w + 0.04, 0.03, w + 0.04), m.brass, 0, y0 + 0.015, 0));
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) body.add(mesh(new THREE.BoxGeometry(0.02 * k, h, 0.02 * k), m.brass, (x * w) / 2, y0 + 0.03 + h / 2, (z * w) / 2));
+    glow = new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffb347, emissiveIntensity: 0, roughness: 0.3, transparent: true, opacity: 0.92 });
+    body.add(mesh(new THREE.BoxGeometry(w - 0.01, h - 0.02, w - 0.01), glow, 0, y0 + 0.03 + h / 2, 0));
+    const roof = mesh(new THREE.ConeGeometry(w * 0.85, 0.1 * k, 4), m.brass, 0, y0 + 0.03 + h + 0.05 * k, 0);
+    roof.rotation.y = Math.PI / 4;
+    body.add(roof);
+    const ring = mesh(new THREE.TorusGeometry(0.03 * k, 0.008 * k, 6, 12), m.brass, 0, y0 + 0.03 + h + 0.12 * k, 0);
+    body.add(ring);
   } else if (id === "sunrise.portal") {
     const ring = mesh(new THREE.TorusGeometry(0.62, 0.11, 10, 28), m.stone, 0, 0.78, 0);
     body.add(ring);

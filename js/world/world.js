@@ -3080,7 +3080,7 @@ function worldQuestCard() {
 // ----- The hotbar: your things, ready to put down (tap one, or press 1 to 9) -----
 // The things you last picked in Build (this device; your island and your home each have their own)
 const worldHotbarFirst = {
-  island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lamp", "Lamp", 1], ["city.bench", "Bench", 1.6], ["kit.fence", "Fence", 1], ["kit.hedge", "Hedge", 1], ["nature.rock", "Rock", 1], ["nature.pine", "Pine tree", 1.1]],
+  island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lantern", "Garden lantern", 1], ["kit.bed_lavender", "Lavender bed", 1], ["kit.fence", "Fence", 1], ["kit.bed_tulips", "Tulip bed", 1], ["kit.bed_hydrangea", "Hydrangeas", 1], ["kit.arch_roses", "Rose arch", 1]],
   home: [["furniture.table_small", "Small table", 0.9], ["furniture.chair_A_wood", "Wood chair", 0.72], ["furniture.rug_oval_B", "Rug", 2.55], ["furniture.shelf_A_small", "Shelf", 0.85], ["furniture.bed_single_B", "Bed", 2.1], ["furniture.lamp_table", "Table lamp", 0.85], ["furniture.cactus_small_A", "Cactus", 0.42], ["furniture.pictureframe_standing_A", "Picture frame", 0.42], ["furniture.book_set", "Books", 0.66]],
 };
 const worldHotbarKey = () => (worldNow ? worldNow.id + (worldNow.inside ? ":home" : "") : "");
@@ -3124,7 +3124,7 @@ function worldHotbarShow() {
   // (each thing's real size, from the models' list: so its little picture fits)
   let pictures = worldModule("assets.js")
     .then((a) => a.loadRegistry(worldParts.assetsBase))
-    .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.filter((i) => i.w).map((i) => [i.id, i.w]))))
+    .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.map((i) => [i.id, i.w]))))
     .catch(() => null);
   list.forEach(function (item, n) {
     const b = document.createElement("button");
@@ -3148,7 +3148,7 @@ function worldHotbarShow() {
     pictures = pictures.then(async function () {
       if (shown !== worldShown) return;
       try {
-        const url = await (await worldModule("build.js")).pictureOf(shown, item.id, (worldHotbarShow.sizes && worldHotbarShow.sizes[item.id]) || item.w);
+        const url = await (await worldModule("build.js")).pictureOf(shown, item.id, worldHotbarSize(item));
         if (url) img.src = url;
       } catch (problem) {
         // (no picture: the number still shows)
@@ -3156,6 +3156,8 @@ function worldHotbarShow() {
     });
   });
 }
+// (a thing's size: as the models' list has it, like the tray; things made in code: as kept)
+const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotbarShow.sizes ? worldHotbarShow.sizes[item.id] : item.w);
 // Use slot n: into Build mode with that thing picked (tap where it goes)
 async function worldHotbarUse(n) {
   const item = worldHotbarList()[n];
@@ -3163,7 +3165,7 @@ async function worldHotbarUse(n) {
   if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
   if (worldMode !== "build") await worldEnterBuild();
   if (!worldBuilder) return;
-  const w = (worldHotbarShow.sizes && worldHotbarShow.sizes[item.id]) || item.w;
+  const w = worldHotbarSize(item);
   worldBuilder.pickTray({ id: item.id, w, name: item.name });
   worldHotbarRemember(Object.assign({}, item, { w }));
 }
