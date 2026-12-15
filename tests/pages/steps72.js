@@ -25,12 +25,12 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     await worldBuilder.tapTile(20.5, 30.5);
     worldBuilder.pickTray(null);
     worldBuilder.select(null);
-    const duck = worldShown.entries.find((e) => e.a === "animal.duck");
+    const duck = worldShown.entries.find((e) => e.a === "animal.duck" && Math.abs(e.x - 20.5) < 0.6 && Math.abs(e.z - 30.5) < 0.6);
     check(duck && worldShown.groundAt(...worldShown.toScene(duck.x, duck.z)) === null, "a duck goes on the water");
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
     check(await until(() => ids.slice(0, 1).concat(["animal.cow", "animal.chick", "animal.duck"]).every((id) => FB.chunks.some((c) => c.data.objects.some((o) => o.a === id))), 6000), "all saved");
-    const sheep = worldShown.entries.find((e) => e.a === "animal.sheep");
+    const sheep = worldShown.entries.find((e) => e.a === "animal.sheep" && e.x === 12.5 && e.z === 20.5); // (yours: there are sheep on the farm too)
     const a = worldShown.actor(sheep);
     check(await until(() => a && a.object.children[0].children.length > 0, 20000), "the sheep is there (its model loaded)");
     const body = a.object.children[0];

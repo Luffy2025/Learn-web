@@ -4,6 +4,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
 // time goes on by hand (a twentieth of a second each), the same on a slow test computer
 const run = (n, each) => { for (let i = 0; i < n; i++) { worldWalk.tick(0, 0.05); if (each) each(worldWalk.spot()); } return worldWalk.spot(); };
 const runUntil = (fn, n = 400) => { for (let i = 0; i < n; i++) { worldWalk.tick(0, 0.05); if (fn(worldWalk.spot())) return true; } return false; };
+const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tablet"], high: [400, 1000000, "computer"] })[worldQuality()]; // (docs/WORLD-ASSETS.md section 6)
 (async () => {
   try {
     window.confirm = () => true;
@@ -25,7 +26,7 @@ const runUntil = (fn, n = 400) => { for (let i = 0; i < n; i++) { worldWalk.tick
     check(/arrow keys or WASD/.test($("worldHint").textContent), "the hint: arrow keys or WASD, Space, E");
     check(shown.seats.filter((s) => s.a === "city.bench").length === 1 && shown.seats.filter((s) => /chair/.test(s.a)).length === 2, "the bench and the two chairs are seats");
     const s = shown.view.stats();
-    check(s.calls < 150 && s.triangles < 100000, "with you there, still within the phone budget (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
+    check(s.calls < budget()[0] && s.triangles < budget()[1], "with you there, still within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
 
     // ----- Walk to the cottage: it stops you (you slide along it, never into it) -----
     let inside = false;

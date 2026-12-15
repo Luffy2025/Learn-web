@@ -1,49 +1,107 @@
-// Sunrise World: Model Maker (docs/WORLD-PLAN.md, phase 6)
+// Sunrise World: Model Maker (docs/WORLD-PLAN.md, phase 6; the big editor: section 42)
 //
-// Make your own 3D things out of parts: boxes, balls, cylinders, cones,
-// wedges, and shapes you draw (they're pushed out into 3D: "extruded").
-// Move, size and turn each part, give it a colour and a material (plain,
-// wood, stone, metal, glass, shiny, or one of your drawings on it), copy
-// it, mirror it. Start from a template (a chair, a table, a lamp, a sign)
-// or from nothing. A model can be a seat ("Sit on it"). Saved on the
-// server (custom_models, update 32), then it's in Build → My models, and
-// you place it like anything else (as "custom.<its id>").
+// A real little 3D editor: build your own things out of shapes (cube,
+// sphere, cylinder, cone, torus, pyramid, plane, wedge, capsule, tube,
+// rounded box, a shape you draw) and smart parts (a chair seat, a chair
+// back, an armrest, a turned leg, a cushion, a pillow, a table top, a
+// lampshade, a wheel). Move, turn and size each part with handles (or
+// numbers), give it a material (wood, fabric, metal, ceramic, glass,
+// stone, plastic, shiny, plain, or one of your drawings), a colour, a
+// pattern (gingham, flowers, lace, dots, stripes), roughness and shine.
+// Name parts, hide and lock them, copy, mirror, undo. A model can be a
+// seat ("Sit on it"). Saved on the server (custom_models, update 32),
+// then it's in Build → My models (placed as "custom.<its id>").
 //
 // A model is data, never code:
-//   { v: 1, parts: [{ s: shape (box ball cyl cone wedge ext), p: [x, y, z]
-//     (tiles; y up from the ground), r: [x, y, z] (turns, degrees),
-//     k: [width, height, depth], c: "#rrggbb", m: material, d: drawing id
-//     (m "drawing"), e: [[x, y], …] (ext: the drawn outline, -0.5 … 0.5) }],
+//   { v: 1, parts: [{ s: shape, p: [x, y, z] (tiles; y up from the ground),
+//     r: [x, y, z] (turns, degrees), k: [width, height, depth], c: "#rrggbb",
+//     m: material, d: drawing id (m "drawing"), e: [[x, y], …] (s "ext"),
+//     n: its name, h: hidden (in the editor), l: locked, t: pattern,
+//     ts: pattern size, ro: roughness 0…1, me: metal 0…1 }],
 //     seat: { y } (how high you sit) or null }
 //   buildModel(data, pictures) → a Group (pictures: drawing id → image)
 //   openModelMaker(host, options) → the editor, on top of the island
 
 import { THREE } from "./engine3d.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
+import { TransformControls } from "../vendor/three/TransformControls.js";
+import { RoundedBoxGeometry } from "../vendor/three/RoundedBoxGeometry.js";
+import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
 import { cottageTextures } from "./cottage.js";
 
 export const MOST_PARTS = 200;
+// The shapes ("primitives"), then the smart parts (ready-made pieces of furniture)
 export const shapes = [
-  { id: "box", name: "Box", icon: "box" },
-  { id: "ball", name: "Ball", icon: "circle" },
+  { id: "box", name: "Cube", icon: "box" },
+  { id: "ball", name: "Sphere", icon: "circle" },
   { id: "cyl", name: "Cylinder", icon: "cylinder" },
   { id: "cone", name: "Cone", icon: "cone" },
+  { id: "torus", name: "Torus", icon: "circle-dot" },
+  { id: "pyramid", name: "Pyramid", icon: "triangle" },
+  { id: "plane", name: "Plane", icon: "square" },
   { id: "wedge", name: "Wedge", icon: "triangle" },
+  { id: "capsule", name: "Capsule", icon: "circle" },
+  { id: "tube", name: "Tube", icon: "circle-dot" },
+  { id: "rbox", name: "Rounded box", icon: "square" },
   { id: "ext", name: "Draw a shape", icon: "pencil" },
+  // smart parts
+  { id: "seat", name: "Chair seat", icon: "armchair", smart: true, k: [0.6, 0.1, 0.56], c: "#e8c39e", m: "wood" },
+  { id: "back", name: "Chair back", icon: "armchair", smart: true, k: [0.6, 0.6, 0.06], c: "#e8c39e", m: "wood" },
+  { id: "arm", name: "Armrest", icon: "armchair", smart: true, k: [0.08, 0.36, 0.56], c: "#e8c39e", m: "wood" },
+  { id: "leg", name: "Turned leg", icon: "armchair", smart: true, k: [0.09, 0.42, 0.09], c: "#e8c39e", m: "wood" },
+  { id: "cushion", name: "Cushion", icon: "armchair", smart: true, k: [0.56, 0.12, 0.52], c: "#f783ac", m: "fabric", t: "gingham" },
+  { id: "pillow", name: "Pillow", icon: "armchair", smart: true, k: [0.42, 0.34, 0.14], c: "#ffc9de", m: "fabric", t: "floral" },
+  { id: "top", name: "Table top", icon: "box", smart: true, k: [0.9, 0.06, 0.7], c: "#e8c39e", m: "wood" },
+  { id: "shade", name: "Lampshade", icon: "cone", smart: true, k: [0.42, 0.32, 0.42], c: "#fff3bf", m: "fabric" },
+  { id: "wheel", name: "Wheel", icon: "circle-dot", smart: true, k: [0.5, 0.5, 0.14], c: "#3b2a26", m: "plastic" },
 ];
 export const materials = [
-  { id: "plain", name: "Plain" },
   { id: "wood", name: "Wood" },
-  { id: "stone", name: "Stone" },
+  { id: "fabric", name: "Fabric" },
   { id: "metal", name: "Metal" },
+  { id: "ceramic", name: "Ceramic" },
   { id: "glass", name: "Glass" },
+  { id: "stone", name: "Stone" },
+  { id: "plastic", name: "Plastic" },
   { id: "shiny", name: "Shiny" },
+  { id: "plain", name: "Plain" },
   { id: "drawing", name: "A drawing" },
 ];
-export const colours = ["#ffffff", "#3b2a26", "#e03131", "#ff922b", "#ffd43b", "#51cf66", "#2b8a3e", "#4dabf7", "#1c3d7a", "#b197fc", "#f783ac", "#c8925a"];
+export const patterns = [
+  { id: "", name: "None" },
+  { id: "gingham", name: "Gingham" },
+  { id: "floral", name: "Flowers" },
+  { id: "lace", name: "Lace" },
+  { id: "polka", name: "Dots" },
+  { id: "stripes", name: "Stripes" },
+];
+export const colours = ["#ffffff", "#fbe9cf", "#ffc9de", "#f783ac", "#ffd43b", "#b2f2bb", "#a5d8ff", "#b197fc", "#e03131", "#ff922b", "#51cf66", "#2b8a3e", "#4dabf7", "#1c3d7a", "#c8925a", "#3b2a26"];
+const shapeOf = (id) => shapes.find((s) => s.id === id);
+// (a new shape's size: most are half a tile each way; some are flatter or taller)
+const startSize = (id) => ({ plane: [0.8, 0.03, 0.8], torus: [0.6, 0.18, 0.6], capsule: [0.3, 0.6, 0.3], tube: [0.5, 0.6, 0.5] })[id] || [0.5, 0.5, 0.5];
 
-const part = (s, p, k, c, m, r) => ({ s, p, r: r || [0, 0, 0], k, c: c || "#c8925a", m: m || "plain" });
+const part = (s, p, k, c, m, r, more) => Object.assign({ s, p, r: r || [0, 0, 0], k, c: c || "#c8925a", m: m || "plain" }, more || {});
 export const templates = [
+  {
+    id: "cafe",
+    name: "Café chair",
+    model: {
+      v: 1,
+      seat: { y: 0.5 },
+      parts: [
+        part("seat", [0, 0.42, 0], [0.62, 0.08, 0.58], "#f1d3a8", "wood", null, { n: "Seat" }),
+        part("cushion", [0, 0.5, 0.02], [0.56, 0.1, 0.52], "#f783ac", "fabric", null, { n: "Seat cushion", t: "gingham" }),
+        part("leg", [-0.25, 0.19, -0.22], [0.09, 0.38, 0.09], "#f1d3a8", "wood", null, { n: "Leg back left" }),
+        part("leg", [0.25, 0.19, -0.22], [0.09, 0.38, 0.09], "#f1d3a8", "wood", null, { n: "Leg back right" }),
+        part("leg", [-0.25, 0.19, 0.22], [0.09, 0.38, 0.09], "#f1d3a8", "wood", null, { n: "Leg front left" }),
+        part("leg", [0.25, 0.19, 0.22], [0.09, 0.38, 0.09], "#f1d3a8", "wood", null, { n: "Leg front right" }),
+        part("back", [0, 0.8, -0.26], [0.62, 0.64, 0.06], "#f1d3a8", "wood", null, { n: "Backrest" }),
+        part("arm", [-0.31, 0.62, 0], [0.08, 0.36, 0.56], "#f1d3a8", "wood", null, { n: "Armrest left" }),
+        part("arm", [0.31, 0.62, 0], [0.08, 0.36, 0.56], "#f1d3a8", "wood", null, { n: "Armrest right" }),
+        part("pillow", [0.05, 0.74, -0.18], [0.36, 0.3, 0.13], "#fff0f6", "fabric", [-8, 0, 4], { n: "Pillow", t: "floral" }),
+      ],
+    },
+  },
   {
     id: "chair",
     name: "Chair",
@@ -51,12 +109,12 @@ export const templates = [
       v: 1,
       seat: { y: 0.46 },
       parts: [
-        part("box", [0, 0.42, 0], [0.62, 0.08, 0.6], "#c8925a", "wood"),
-        part("box", [-0.25, 0.19, -0.24], [0.07, 0.38, 0.07], "#c8925a", "wood"),
-        part("box", [0.25, 0.19, -0.24], [0.07, 0.38, 0.07], "#c8925a", "wood"),
-        part("box", [-0.25, 0.19, 0.24], [0.07, 0.38, 0.07], "#c8925a", "wood"),
-        part("box", [0.25, 0.19, 0.24], [0.07, 0.38, 0.07], "#c8925a", "wood"),
-        part("box", [0, 0.8, -0.27], [0.62, 0.62, 0.07], "#c8925a", "wood"),
+        part("box", [0, 0.42, 0], [0.62, 0.08, 0.6], "#c8925a", "wood", null, { n: "Seat" }),
+        part("box", [-0.25, 0.19, -0.24], [0.07, 0.38, 0.07], "#c8925a", "wood", null, { n: "Leg back left" }),
+        part("box", [0.25, 0.19, -0.24], [0.07, 0.38, 0.07], "#c8925a", "wood", null, { n: "Leg back right" }),
+        part("box", [-0.25, 0.19, 0.24], [0.07, 0.38, 0.07], "#c8925a", "wood", null, { n: "Leg front left" }),
+        part("box", [0.25, 0.19, 0.24], [0.07, 0.38, 0.07], "#c8925a", "wood", null, { n: "Leg front right" }),
+        part("box", [0, 0.8, -0.27], [0.62, 0.62, 0.07], "#c8925a", "wood", null, { n: "Backrest" }),
       ],
     },
   },
@@ -67,11 +125,11 @@ export const templates = [
       v: 1,
       seat: null,
       parts: [
-        part("box", [0, 0.74, 0], [1.0, 0.08, 0.8], "#c8925a", "wood"),
-        part("box", [-0.42, 0.35, -0.32], [0.08, 0.7, 0.08], "#c8925a", "wood"),
-        part("box", [0.42, 0.35, -0.32], [0.08, 0.7, 0.08], "#c8925a", "wood"),
-        part("box", [-0.42, 0.35, 0.32], [0.08, 0.7, 0.08], "#c8925a", "wood"),
-        part("box", [0.42, 0.35, 0.32], [0.08, 0.7, 0.08], "#c8925a", "wood"),
+        part("top", [0, 0.74, 0], [1.0, 0.08, 0.8], "#c8925a", "wood", null, { n: "Table top" }),
+        part("leg", [-0.42, 0.35, -0.32], [0.1, 0.7, 0.1], "#c8925a", "wood", null, { n: "Leg" }),
+        part("leg", [0.42, 0.35, -0.32], [0.1, 0.7, 0.1], "#c8925a", "wood", null, { n: "Leg" }),
+        part("leg", [-0.42, 0.35, 0.32], [0.1, 0.7, 0.1], "#c8925a", "wood", null, { n: "Leg" }),
+        part("leg", [0.42, 0.35, 0.32], [0.1, 0.7, 0.1], "#c8925a", "wood", null, { n: "Leg" }),
       ],
     },
   },
@@ -82,9 +140,9 @@ export const templates = [
       v: 1,
       seat: null,
       parts: [
-        part("cyl", [0, 0.03, 0], [0.36, 0.06, 0.36], "#3b2a26", "metal"),
-        part("cyl", [0, 0.68, 0], [0.06, 1.3, 0.06], "#3b2a26", "metal"),
-        part("cone", [0, 1.45, 0], [0.5, 0.4, 0.5], "#ffd43b", "plain"),
+        part("cyl", [0, 0.03, 0], [0.36, 0.06, 0.36], "#3b2a26", "metal", null, { n: "Base" }),
+        part("cyl", [0, 0.68, 0], [0.06, 1.3, 0.06], "#3b2a26", "metal", null, { n: "Stand" }),
+        part("shade", [0, 1.42, 0], [0.5, 0.38, 0.5], "#fff3bf", "fabric", null, { n: "Lampshade" }),
       ],
     },
   },
@@ -94,10 +152,10 @@ export const templates = [
     model: {
       v: 1,
       seat: null,
-      parts: [part("box", [0, 0.6, 0], [0.1, 1.2, 0.1], "#c8925a", "wood"), part("box", [0, 1.15, 0.06], [0.9, 0.5, 0.06], "#ffffff", "plain")],
+      parts: [part("box", [0, 0.6, 0], [0.1, 1.2, 0.1], "#c8925a", "wood", null, { n: "Post" }), part("box", [0, 1.15, 0.06], [0.9, 0.5, 0.06], "#ffffff", "plain", null, { n: "Board" })],
     },
   },
-  { id: "empty", name: "Start from nothing", model: { v: 1, seat: null, parts: [part("box", [0, 0.25, 0], [0.5, 0.5, 0.5], "#4dabf7", "plain")] } },
+  { id: "empty", name: "Start from nothing", model: { v: 1, seat: null, parts: [part("box", [0, 0.25, 0], [0.5, 0.5, 0.5], "#a5d8ff", "plain", null, { n: "Cube" })] } },
 ];
 
 // ----- Checking a model (from the server, or the editor): always a good one -----
@@ -106,7 +164,7 @@ const round = (v) => Math.round(v * 1000) / 1000;
 export function cleanModel(raw) {
   const m = raw && typeof raw === "object" ? raw : {};
   const parts = (Array.isArray(m.parts) ? m.parts : []).slice(0, MOST_PARTS).flatMap(function (q) {
-    if (!q || !shapes.some((s) => s.id === q.s)) return [];
+    if (!q || !shapeOf(q.s)) return [];
     const three = (a, lo, hi, d) => [0, 1, 2].map((n) => round(num(a && a[n], lo, hi, d[n])));
     const out = {
       s: q.s,
@@ -125,14 +183,89 @@ export function cleanModel(raw) {
       if (e.length < 3) return [];
       out.e = e;
     }
+    // (the extras: only when they're not the plain default)
+    if (typeof q.n === "string" && q.n.trim()) out.n = q.n.trim().slice(0, 30);
+    if (q.h === true) out.h = true;
+    if (q.l === true) out.l = true;
+    if (patterns.some((x) => x.id && x.id === q.t)) out.t = q.t;
+    if (out.t && Number.isFinite(Number(q.ts)) && Number(q.ts) !== 1) out.ts = round(num(q.ts, 0.25, 4, 1));
+    if (Number.isFinite(Number(q.ro))) out.ro = round(num(q.ro, 0, 1, 0.8));
+    if (Number.isFinite(Number(q.me))) out.me = round(num(q.me, 0, 1, 0));
     return [out];
   });
   const seat = m.seat && Number.isFinite(Number(m.seat.y)) ? { y: round(num(m.seat.y, 0.05, 2, 0.45)) } : null;
   return { v: 1, parts, seat };
 }
 
-// ----- Building it in 3D -----
+// ----- The shapes, in 3D (each fits a 1 × 1 × 1 box round its middle) -----
 const geometries = {};
+const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x || 0, y || 0, z || 0);
+function smartGeometry(s) {
+  if (s === "seat") return new RoundedBoxGeometry(1, 1, 1, 3, 0.18);
+  if (s === "top") return new RoundedBoxGeometry(1, 1, 1, 3, 0.25);
+  if (s === "rbox") return new RoundedBoxGeometry(1, 1, 1, 4, 0.18);
+  if (s === "cushion") {
+    const g = new RoundedBoxGeometry(1, 1, 1, 6, 0.45);
+    // (puffed up in the middle)
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      p.setY(i, p.getY(i) * (1 + 0.35 * (1 - Math.min(1, (x * x + z * z) * 3))));
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  if (s === "pillow") {
+    const g = new RoundedBoxGeometry(1, 1, 1, 8, 0.48);
+    // (thin at the edges, plump in the middle, corners pulled out a little)
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const edge = Math.min(1, Math.max(Math.abs(x), Math.abs(y)) * 2);
+      p.setZ(i, p.getZ(i) * (1 - 0.6 * edge * edge));
+      const corner = Math.abs(x) * Math.abs(y) * 4;
+      p.setX(i, x * (1 + 0.12 * corner));
+      p.setY(i, y * (1 + 0.12 * corner));
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  if (s === "leg") {
+    // a turned leg: a foot, a bulb, a slim neck, a collar, a top
+    const pts = [[0, -0.5], [0.34, -0.5], [0.38, -0.44], [0.26, -0.38], [0.22, -0.2], [0.34, -0.06], [0.4, 0.04], [0.3, 0.14], [0.2, 0.26], [0.32, 0.34], [0.42, 0.4], [0.42, 0.5], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
+    return new THREE.LatheGeometry(pts, 20);
+  }
+  if (s === "back") {
+    // a chair back: two posts, a curved top rail, a lower rail, four spindles
+    const parts = [box(0.12, 1, 1, -0.44, 0, 0), box(0.12, 1, 1, 0.44, 0, 0), box(1, 0.1, 1, 0, -0.2, 0)];
+    const rail = new THREE.Shape();
+    rail.moveTo(-0.5, 0.26);
+    rail.quadraticCurveTo(0, 0.46, 0.5, 0.26);
+    rail.lineTo(0.5, 0.42);
+    rail.quadraticCurveTo(0, 0.62, -0.5, 0.42);
+    rail.lineTo(-0.5, 0.26);
+    const top = new THREE.ExtrudeGeometry(rail, { depth: 1, bevelEnabled: false });
+    top.translate(0, -0.12, -0.5);
+    parts.push(top.index ? top.toNonIndexed() : top);
+    for (const x of [-0.24, -0.08, 0.08, 0.24]) parts.push(box(0.07, 0.5, 0.8, x, 0.07, 0));
+    return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+  }
+  if (s === "arm") {
+    // an armrest: from the back, along, curling down at the front
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.3, -0.5), new THREE.Vector3(0, 0.46, -0.1), new THREE.Vector3(0, 0.46, 0.28), new THREE.Vector3(0, 0.3, 0.46), new THREE.Vector3(0, -0.5, 0.4)]);
+    return new THREE.TubeGeometry(curve, 40, 0.45, 10, false);
+  }
+  if (s === "shade") return new THREE.CylinderGeometry(0.28, 0.5, 1, 32, 1, true);
+  if (s === "wheel") {
+    const tyre = new THREE.TorusGeometry(0.4, 0.1, 12, 32);
+    const hub = new THREE.CylinderGeometry(0.16, 0.16, 1, 20).rotateX(Math.PI / 2);
+    const spokes = [0, 1, 2].map((n) => box(0.06, 0.74, 0.6).rotateZ((n * Math.PI) / 3));
+    return mergeGeometries([tyre, hub, ...spokes].map((g) => (g.index ? g.toNonIndexed() : g)));
+  }
+  return null;
+}
 function geometryOf(q) {
   if (q.s === "ext") {
     const shape = new THREE.Shape(q.e.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -141,43 +274,186 @@ function geometryOf(q) {
     return g;
   }
   if (geometries[q.s]) return geometries[q.s];
-  let g;
-  if (q.s === "box") g = new THREE.BoxGeometry(1, 1, 1);
-  else if (q.s === "ball") g = new THREE.SphereGeometry(0.5, 20, 14);
-  else if (q.s === "cyl") g = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
-  else if (q.s === "cone") g = new THREE.ConeGeometry(0.5, 1, 24);
+  let g = smartGeometry(q.s);
+  if (g) {
+    // (whatever it is: fits the 1 × 1 × 1 box exactly, so its size is its size)
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    const size = b.getSize(new THREE.Vector3());
+    const mid = b.getCenter(new THREE.Vector3());
+    g.translate(-mid.x, -mid.y, -mid.z);
+    g.scale(1 / (size.x || 1), 1 / (size.y || 1), 1 / (size.z || 1));
+  } else if (q.s === "box") g = new THREE.BoxGeometry(1, 1, 1);
+  else if (q.s === "ball") g = new THREE.SphereGeometry(0.5, 24, 16);
+  else if (q.s === "cyl") g = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
+  else if (q.s === "cone") g = new THREE.ConeGeometry(0.5, 1, 28);
+  else if (q.s === "torus") g = new THREE.TorusGeometry(0.36, 0.14, 16, 36).rotateX(Math.PI / 2).scale(1 / 1, 1 / 0.28, 1 / 1);
+  else if (q.s === "pyramid") g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4);
+  else if (q.s === "plane") g = new THREE.BoxGeometry(1, 1, 1);
+  else if (q.s === "capsule") g = new THREE.CapsuleGeometry(0.25, 0.5, 8, 20).scale(2, 1, 2);
+  else if (q.s === "tube") g = new THREE.LatheGeometry([[0.34, -0.5], [0.5, -0.5], [0.5, 0.5], [0.34, 0.5], [0.34, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 32);
   else {
     // a wedge: a right-angled triangle, pushed out (a ramp)
     const tri = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(0.5, -0.5), new THREE.Vector2(-0.5, 0.5)]);
     g = new THREE.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: false });
     g.translate(0, 0, -0.5);
   }
+  if (q.s === "torus") {
+    g.computeBoundingBox();
+    const s = g.boundingBox.getSize(new THREE.Vector3());
+    g.scale(1 / s.x, 1 / s.y, 1 / s.z);
+  }
   geometries[q.s] = g;
   return g;
+}
+
+// ----- Patterns, drawn in code (the part's colour on a light ground) -----
+const patternCache = new Map();
+export function patternTexture(id, colour) {
+  const key = id + colour;
+  if (patternCache.has(key)) return patternCache.get(key);
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const p = c.getContext("2d");
+  const light = "#fffaf3";
+  p.fillStyle = light;
+  p.fillRect(0, 0, 128, 128);
+  p.fillStyle = colour;
+  if (id === "gingham") {
+    p.globalAlpha = 0.55;
+    for (let x = 0; x < 128; x += 32) p.fillRect(x, 0, 16, 128);
+    for (let y = 0; y < 128; y += 32) p.fillRect(0, y, 128, 16);
+    p.globalAlpha = 1;
+  } else if (id === "stripes") {
+    for (let x = 0; x < 128; x += 32) p.fillRect(x, 0, 14, 128);
+  } else if (id === "polka") {
+    for (let y = 0; y < 128; y += 32)
+      for (let x = 0; x < 128; x += 32) {
+        p.beginPath();
+        p.arc(x + (y % 64 ? 16 : 0) + 8, y + 16, 7, 0, Math.PI * 2);
+        p.fill();
+      }
+  } else if (id === "floral") {
+    for (const [x, y] of [[24, 28], [88, 20], [56, 72], [20, 104], [104, 96]]) {
+      for (let n = 0; n < 5; n++) {
+        const a = (n / 5) * Math.PI * 2;
+        p.fillStyle = colour;
+        p.beginPath();
+        p.arc(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 6, 0, Math.PI * 2);
+        p.fill();
+      }
+      p.fillStyle = "#ffd43b";
+      p.beginPath();
+      p.arc(x, y, 4, 0, Math.PI * 2);
+      p.fill();
+      p.fillStyle = "#69db7c";
+      p.beginPath();
+      p.ellipse(x + 12, y + 12, 6, 3, 0.6, 0, Math.PI * 2);
+      p.fill();
+    }
+  } else if (id === "lace") {
+    p.strokeStyle = colour;
+    p.lineWidth = 3;
+    for (let y = 0; y < 128; y += 32)
+      for (let x = 0; x < 128; x += 32) {
+        p.beginPath();
+        p.arc(x + 16, y + 16, 11, 0, Math.PI * 2);
+        p.stroke();
+        p.beginPath();
+        p.arc(x + 16, y + 16, 4, 0, Math.PI * 2);
+        p.fill();
+      }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  patternCache.set(key, t);
+  return t;
+}
+// (wood: light grain, so the colour you pick is the wood's colour)
+let grain = null;
+function grainTexture() {
+  if (grain) return grain;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const p = c.getContext("2d");
+  p.fillStyle = "#ffffff";
+  p.fillRect(0, 0, 128, 128);
+  for (let n = 0; n < 26; n++) {
+    const y = (n * 37) % 128;
+    p.strokeStyle = "rgba(110, 70, 30, " + (0.06 + (n % 4) * 0.035) + ")";
+    p.lineWidth = 1 + (n % 3);
+    p.beginPath();
+    p.moveTo(0, y);
+    p.bezierCurveTo(40, y + 4 * Math.sin(n), 90, y - 5 * Math.cos(n), 128, y + 2);
+    p.stroke();
+  }
+  p.fillStyle = "rgba(110, 70, 30, 0.12)";
+  p.beginPath();
+  p.ellipse(84, 58, 7, 4, 0, 0, Math.PI * 2);
+  p.fill();
+  grain = new THREE.CanvasTexture(c);
+  grain.colorSpace = THREE.SRGBColorSpace;
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  return grain;
+}
+// (fabric: a soft woven look, very faint)
+let weave = null;
+function weaveTexture() {
+  if (weave) return weave;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const p = c.getContext("2d");
+  p.fillStyle = "#ffffff";
+  p.fillRect(0, 0, 64, 64);
+  p.fillStyle = "rgba(0,0,0,0.06)";
+  for (let i = 0; i < 64; i += 4) {
+    p.fillRect(i, 0, 2, 64);
+    p.fillRect(0, i + 2, 64, 1);
+  }
+  weave = new THREE.CanvasTexture(c);
+  weave.colorSpace = THREE.SRGBColorSpace;
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.repeat.set(3, 3);
+  return weave;
 }
 const looks = new Map();
 function materialOf(q, pictures) {
   const picture = q.m === "drawing" && pictures && pictures.get(q.d);
-  const key = q.m + q.c + (picture ? "|" + q.d : "");
+  const key = [q.m, q.c, picture ? q.d : "", q.t || "", q.ts || 1, q.ro, q.me].join("|");
   if (looks.has(key)) return looks.get(key);
   const t = cottageTextures();
-  const o = { color: q.c, roughness: 0.8, metalness: 0 };
-  if (q.m === "wood") o.map = t.wood;
+  const o = { color: q.c, roughness: 0.8, metalness: 0, side: THREE.DoubleSide };
+  if (q.m === "wood") o.map = grainTexture();
   if (q.m === "stone") o.map = t.stone;
-  if (q.m === "metal") Object.assign(o, { metalness: 0.8, roughness: 0.3 });
+  if (q.m === "fabric") Object.assign(o, { map: weaveTexture(), roughness: 1 });
+  if (q.m === "metal") Object.assign(o, { metalness: 0.85, roughness: 0.3 });
+  if (q.m === "ceramic") Object.assign(o, { roughness: 0.18, metalness: 0 });
+  if (q.m === "plastic") Object.assign(o, { roughness: 0.45, metalness: 0 });
   if (q.m === "shiny") Object.assign(o, { roughness: 0.15, metalness: 0.1 });
-  if (q.m === "glass") Object.assign(o, { transparent: true, opacity: 0.45, roughness: 0.1 });
+  if (q.m === "glass") Object.assign(o, { transparent: true, opacity: 0.42, roughness: 0.05 });
+  if (q.t) {
+    // (a pattern: drawn in the part's colour; repeated more when it's smaller)
+    const tex = patternTexture(q.t, q.c).clone();
+    tex.needsUpdate = true;
+    const k = 2 / (q.ts || 1);
+    tex.repeat.set(k, k);
+    Object.assign(o, { map: tex, color: "#ffffff" });
+  }
   if (picture) {
     const tex = picture.isTexture ? picture : new THREE.Texture(picture);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     Object.assign(o, { map: tex, color: "#ffffff" });
   }
+  if (Number.isFinite(q.ro)) o.roughness = q.ro;
+  if (Number.isFinite(q.me)) o.metalness = q.me;
   const m = new THREE.MeshStandardMaterial(o);
   looks.set(key, m);
   return m;
 }
-export function buildModel(data, pictures) {
+export function buildModel(data, pictures, editor) {
   const model = cleanModel(data);
   const group = new THREE.Group();
   model.parts.forEach(function (q, n) {
@@ -187,12 +463,27 @@ export function buildModel(data, pictures) {
     mesh.scale.fromArray(q.k);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData.part = n;
+    if (editor && q.h) mesh.visible = false; // (hidden while you work: still there in the world)
     group.add(mesh);
   });
   return group;
 }
 // The drawings a model shows (to fetch their pictures first)
 export const drawingsIn = (data) => [...new Set(cleanModel(data).parts.filter((q) => q.m === "drawing").map((q) => q.d))];
+// How heavy a model is: triangles, materials, size (in tiles: a tile is about a metre)
+export function modelInfo(data) {
+  const model = cleanModel(data);
+  let tris = 0;
+  for (const q of model.parts) {
+    const g = geometryOf(q);
+    tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+  }
+  const group = buildModel(model);
+  const b = new THREE.Box3().setFromObject(group);
+  const s = b.isEmpty() ? new THREE.Vector3() : b.getSize(new THREE.Vector3());
+  const mats = new Set(model.parts.map((q) => [q.m, q.c, q.t || ""].join("|"))).size;
+  return { tris: Math.round(tris), parts: model.parts.length, materials: mats, size: [s.x, s.y, s.z].map((v) => Math.round(v * 10) / 10), light: tris <= 20000 && model.parts.length <= 120 };
+}
 
 // ----- A drawn outline → a few points, -0.5 … 0.5 (y up) -----
 export function outlineFrom(points, size) {
@@ -229,7 +520,7 @@ export function outlineFrom(points, size) {
 
 // ----- The editor -----
 // options: { model (data), name, pickDrawing() → id, picture(id) → image,
-//   onSave({ name, model, thumbnail }), onDelete(), onClose() }
+//   onSave({ name, model, thumbnail, publish }), onDelete(), onClose() }
 export function openModelMaker(host, options) {
   const o = options || {};
   let model = cleanModel(o.model);
@@ -239,80 +530,170 @@ export function openModelMaker(host, options) {
   const undoList = [];
   const redoList = [];
   const pictures = new Map(); // (drawing id → image: for parts with a drawing on them)
+  const small = () => window.matchMedia("(max-width: 1023px)").matches;
+  const lowQuality = window.matchMedia("(pointer: coarse) and (max-width: 1023px)").matches;
 
-  // The window
+  // ----- The window -----
   const box = document.createElement("div");
   box.id = "worldModelMaker";
   box.className = "worldModelMaker";
+  const rail = [
+    ["build", "Build", "box"],
+    ["edit", "Edit", "mouse-pointer-2"],
+    ["paint", "Paint", "brush"],
+    ["material", "Material", "layers"],
+    ["texture", "Texture", "grid-3x3"],
+    ["behavior", "Behavior", "sparkles"],
+    ["parts", "Layers", "layers"],
+    ["info", "Info", "info"],
+    ["settings", "Settings", "settings"],
+  ];
   box.innerHTML =
     '<div class="mmTop">' +
     '<button type="button" class="mmRound" data-mm="close" title="Close" aria-label="Close"></button>' +
-    '<input class="mmName" maxlength="40" aria-label="Your model\'s name" autocomplete="off" />' +
-    '<button type="button" class="mmRound" data-mm="undo" title="Undo" aria-label="Undo" disabled></button>' +
-    '<button type="button" class="mmRound" data-mm="redo" title="Redo" aria-label="Redo" disabled></button>' +
-    '<button type="button" class="mmSave primary" data-mm="save" aria-label="Save"><span>Save</span></button>' +
+    '<span class="mmBrand"><span class="mmLogo" aria-hidden="true"></span><b>Model Maker</b><em>Beta</em></span>' +
+    '<label class="mmTitle"><input class="mmName" maxlength="40" aria-label="Your model\'s name" autocomplete="off" /><span class="mmPen" aria-hidden="true"></span></label>' +
+    '<span class="mmTopEnd">' +
+    '<button type="button" class="mmRound" data-mm="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>' +
+    '<button type="button" class="mmRound" data-mm="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>' +
+    '<button type="button" class="mmSave" data-mm="save" aria-label="Save"><span>Save</span></button>' +
+    '<button type="button" class="mmPublish primary" data-mm="publish" aria-label="Publish to My World"><span>Publish to My World</span></button>' +
+    '<button type="button" class="mmRound" data-mm="more" title="More" aria-label="More"></button>' +
+    "</span>" +
     "</div>" +
-    '<div class="mmStage"><canvas class="mmCanvas" aria-label="Your model in 3D. Drag to turn it, pinch or scroll to zoom, tap a part to pick it."></canvas><p class="mmTip">Tap a part to pick it · drag to turn it round</p></div>' +
-    '<div class="mmPanel">' +
-    '<div class="mmRow"><b>Add a part</b><div class="mmAdd"></div></div>' +
-    '<div class="mmPart">' +
+    '<div class="mmBody">' +
+    '<nav class="mmRail" aria-label="Model Maker tools">' +
+    rail.map(([id, words]) => '<button type="button" data-rail="' + id + '" aria-pressed="false"><span>' + words + "</span></button>").join("") +
+    "</nav>" +
+    '<section class="mmLibrary mmPane" data-pane="build" aria-label="Shapes and parts">' +
+    '<div class="mmTabs" role="tablist"><button type="button" role="tab" data-lib="shapes">Primitives</button><button type="button" role="tab" data-lib="smart">Parts</button><button type="button" role="tab" data-lib="templates">Templates</button></div>' +
+    '<div class="mmLibBody"><div class="mmAdd" data-libpane="shapes"></div><h4 class="mmSmartHead" data-libpane="shapes"><span class="mmCrown" aria-hidden="true"></span> Smart Parts</h4><div class="mmAdd mmSmart" data-libpane="shapes smart"></div><div class="mmTemplates" data-libpane="templates"></div></div>' +
+    "</section>" +
+    '<div class="mmStage">' +
+    '<canvas class="mmCanvas" aria-label="Your model in 3D. Drag empty space to turn round it; drag the arrows to move a part; tap a part to pick it."></canvas>' +
+    '<div class="mmTools" role="toolbar" aria-label="Tools"></div>' +
+    '<div class="mmCam" role="toolbar" aria-label="Camera"></div>' +
+    '<div class="mmCube" aria-label="Views"><div class="mmCubeIn"></div></div>' +
+    '<p class="mmTip">Tap a part to pick it · drag the arrows to move it · drag the empty space to turn round</p>' +
+    "</div>" +
+    '<aside class="mmProps mmPane" data-pane="style detail behavior" aria-label="The picked part">' +
+    '<div class="mmTabs" role="tablist"><button type="button" role="tab" data-prop="style">Style</button><button type="button" role="tab" data-prop="detail">Detail</button><button type="button" role="tab" data-prop="behavior">Behavior</button></div>' +
+    '<div class="mmPropBody">' +
+    '<div class="mmPart" data-proppane="style">' +
+    '<h4 data-sec="material"><span class="mmH" data-icon="pencil"></span> Material preset</h4><div class="mmMaterials"></div>' +
+    '<h4 data-sec="paint"><span class="mmH" data-icon="palette"></span> Colour</h4><div class="mmColours"></div>' +
+    '<h4 data-sec="texture"><span class="mmH" data-icon="grid-3x3"></span> Texture</h4><div class="mmPatterns"></div>' +
+    '<div class="mmRow mmSliders" data-group="look"></div>' +
+    "</div>" +
+    '<div class="mmPart" data-proppane="detail">' +
+    '<div class="mmRow"><b>Name</b><input class="mmPartName" maxlength="30" aria-label="This part\'s name" autocomplete="off" /></div>' +
     '<div class="mmRow mmActions"></div>' +
-    '<div class="mmRow"><b>Colour</b><div class="mmColours"></div></div>' +
-    '<div class="mmRow"><b>Material</b><div class="mmMaterials"></div></div>' +
     '<div class="mmRow mmSliders" data-group="move"><b>Move</b></div>' +
     '<div class="mmRow mmSliders" data-group="size"><b>Size</b></div>' +
     '<div class="mmRow mmSliders" data-group="turn"><b>Turn</b></div>' +
     "</div>" +
-    '<p class="mmNone">Pick a part (tap it), or add one.</p>' +
-    '<div class="mmRow mmSeatRow"><label class="mmSeat"><input type="checkbox" /> <span>You can sit on it</span></label><span class="mmSeatHeight"></span></div>' +
-    '<div class="mmRow"><button type="button" class="mmDelete" data-mm="delete"></button></div>' +
-    "</div>";
+    '<div class="mmBehavior" data-proppane="behavior">' +
+    '<h4>Behaviour</h4><p class="mmAbout">What people can do with it on your island.</p>' +
+    '<div class="mmRow mmSeatRow"><label class="mmSeat"><input type="checkbox" /> <span>Sit: you can sit on it</span></label><span class="mmSeatHeight"><span class="mmAbout">How high you sit</span></span></div>' +
+    '<p class="mmAbout">More to come: light up, open, play an animation. (Things with rules on your island: Build → pick it → Rules.)</p>' +
+    "</div>" +
+    '<p class="mmNone">Pick a part (tap it), or add one from the left.</p>' +
+    "</div>" +
+    "</aside>" +
+    '<div class="mmBottom">' +
+    '<section class="mmLayers mmPane" data-pane="parts" aria-label="Layers and parts"><h4><span class="mmLayersTitle">Layers / Parts</span></h4><ul class="mmTree" role="tree"></ul></section>' +
+    '<section class="mmViews" aria-label="Views"></section>' +
+    '<section class="mmInfo mmPane" data-pane="info" aria-label="Model info"><h4>Model info</h4><dl class="mmInfoList"></dl><p class="mmBadge"></p></section>' +
+    '<section class="mmPreview" aria-label="In-world preview"><h4><span class="mmH" data-icon="play"></span> In-World Preview</h4><canvas class="mmPreviewCanvas" aria-label="Your model in a garden, next to someone your size"></canvas></section>' +
+    "</div>" +
+    "</div>" +
+    '<div class="mmRow mmDeleteRow" hidden><button type="button" class="mmDelete" data-mm="delete"></button></div>';
   host.appendChild(box);
   const $ = (s) => box.querySelector(s);
-  setIconLabel($('[data-mm="close"]'), "x");
+  const $$ = (s) => box.querySelectorAll(s);
+  setIconLabel($('[data-mm="close"]'), "arrow-left");
   setIconLabel($('[data-mm="undo"]'), "undo-2");
   setIconLabel($('[data-mm="redo"]'), "redo-2");
-  $('[data-mm="save"]').prepend(iconElement("check"));
+  setIconLabel($('[data-mm="more"]'), "ellipsis");
+  $('[data-mm="save"]').prepend(iconElement("save"));
+  $('[data-mm="publish"]').prepend(iconElement("box"));
+  $(".mmLogo").appendChild(iconElement("box"));
+  $(".mmPen").appendChild(iconElement("pencil"));
+  $(".mmCrown").appendChild(iconElement("crown"));
+  $$(".mmH").forEach((s) => s.appendChild(iconElement(s.dataset.icon)));
+  for (const [id, , icon] of rail) $('[data-rail="' + id + '"]').prepend(iconElement(icon));
   setIconLabel($('[data-mm="delete"]'), "trash-2", "Delete this model");
   $('[data-mm="delete"]').hidden = !o.onDelete;
   $(".mmName").value = name;
 
-  // The 3D preview: its own small view
+  // ----- The 3D view -----
   const canvas = $(".mmCanvas");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowQuality, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(lowQuality ? 1 : 2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !lowQuality;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeaf6ff);
-  scene.add(new THREE.HemisphereLight(0xd6ecff, 0xf3d9b1, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.2);
+  scene.background = new THREE.Color(0xe9e3f7);
+  scene.add(new THREE.HemisphereLight(0xfff4fb, 0xc9b8ee, 1.7));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
   sun.position.set(-3, 6, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
-  // the floor: one tile, with a grid, so sizes make sense
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.06, 40), new THREE.MeshStandardMaterial({ color: 0x8ed46b, roughness: 0.95 }));
+  // the floor: a lavender stage with a grid, so sizes make sense (a tile: one square)
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0xd9cef5, roughness: 0.9 }));
   floor.position.y = -0.03;
   floor.receiveShadow = true;
   scene.add(floor);
-  const grid = new THREE.GridHelper(3, 6, 0x6aa84f, 0x7fbf5f);
+  const grid = new THREE.GridHelper(4, 16, 0x9f86e0, 0xb9a8ec);
   grid.position.y = 0.002;
   scene.add(grid);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
-  camera.position.set(1.8, 1.7, 2.4);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
+  camera.position.set(1.9, 1.6, 2.5);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 0.5, 0);
+  controls.target.set(0, 0.45, 0);
   controls.enableDamping = true;
-  controls.maxPolarAngle = Math.PI * 0.49;
-  controls.minDistance = 0.8;
-  controls.maxDistance = 8;
+  controls.minDistance = 0.6;
+  controls.maxDistance = 9;
   let shown = null;
-  const picked = new THREE.Box3Helper(new THREE.Box3(), 0xff7e5f);
+  const picked = new THREE.Box3Helper(new THREE.Box3(), 0x8a63d2);
   scene.add(picked);
   const seatMark = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.01, 0.5), new THREE.MeshBasicMaterial({ color: 0xff7e5f, transparent: true, opacity: 0.45 }));
   scene.add(seatMark);
+  // (the handles: move, turn, size; arrows red, green and blue)
+  const gizmo = new TransformControls(camera, canvas);
+  gizmo.setSize(lowQuality ? 1.1 : 0.9);
+  const gizmoHelper = gizmo.getHelper();
+  scene.add(gizmoHelper);
+  let tool = "move";
+  let snap = true;
+  let wire = false;
+  const applySnap = function () {
+    gizmo.setTranslationSnap(snap ? 0.05 : null);
+    gizmo.setRotationSnap(snap ? THREE.MathUtils.degToRad(15) : null);
+    gizmo.setScaleSnap(snap ? 0.05 : null);
+  };
+  applySnap();
+  gizmo.addEventListener("dragging-changed", function (e) {
+    controls.enabled = !e.value;
+    if (e.value) remember(); // (one Undo for one drag)
+    else {
+      model = cleanModel(model);
+      update();
+    }
+  });
+  gizmo.addEventListener("objectChange", function () {
+    const mesh = gizmo.object;
+    const q = mesh && model.parts[mesh.userData.part];
+    if (!q) return;
+    q.p = mesh.position.toArray().map(round);
+    q.r = [mesh.rotation.x, mesh.rotation.y, mesh.rotation.z].map((v) => round((v * 180) / Math.PI));
+    q.k = mesh.scale.toArray().map((v) => round(Math.max(0.02, Math.abs(v))));
+    picked.box.setFromObject(mesh);
+    sliderValues();
+    info();
+  });
   const resize = function () {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
@@ -323,27 +704,41 @@ export function openModelMaker(host, options) {
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
   let running = true;
+  const cubeIn = $(".mmCubeIn");
   const frame = function () {
     if (!running) return;
     requestAnimationFrame(frame);
     controls.update();
     renderer.render(scene, camera);
+    // (the view cube turns with the camera)
+    const m = new THREE.Matrix4().copy(camera.matrixWorldInverse);
+    m.setPosition(0, 0, 0);
+    const e = m.elements;
+    cubeIn.style.setProperty("--cube", "matrix3d(" + [e[0], -e[1], e[2], 0, -e[4], e[5], -e[6], 0, e[8], -e[9], e[10], 0, 0, 0, 0, 1].join(",") + ")");
   };
   resize();
   requestAnimationFrame(frame);
 
   function redraw() {
     if (shown) scene.remove(shown);
-    shown = buildModel(model, pictures);
+    shown = buildModel(model, pictures, true);
+    if (wire) shown.traverse((x) => x.isMesh && (x.material = x.material.clone(), (x.material.wireframe = true)));
     scene.add(shown);
     const mesh = shown.children[at];
-    picked.visible = Boolean(mesh);
+    picked.visible = Boolean(mesh) && !(model.parts[at] && model.parts[at].h);
     if (mesh) {
       mesh.updateMatrixWorld(true);
       picked.box.setFromObject(mesh);
     }
+    // (the handles: on the picked part, unless it's locked or hidden, or you're just picking)
+    const q = model.parts[at];
+    if (mesh && q && !q.l && !q.h && tool !== "select") {
+      gizmo.attach(mesh);
+      gizmo.setMode(tool === "turn" ? "rotate" : tool === "size" ? "scale" : "translate");
+    } else gizmo.detach();
     seatMark.visible = Boolean(model.seat);
     if (model.seat) seatMark.position.set(0, model.seat.y, 0.05);
+    preview.later();
   }
   // Fetch the pictures of drawings on parts, then show them
   function fetchPictures() {
@@ -382,47 +777,216 @@ export function openModelMaker(host, options) {
     update();
   };
 
-  // ----- The panel -----
-  const add = $(".mmAdd");
+  // ----- Little pictures of each shape and material (drawn once, in this view) -----
+  const thumbs = [];
+  const thumbOf = function (q) {
+    return new Promise((done) => thumbs.push({ q, done }));
+  };
+  const drawThumbs = function () {
+    if (!thumbs.length || !running) return;
+    const was = [grid.visible, picked.visible, seatMark.visible, floor.visible, scene.background, gizmoHelper.visible];
+    const shownWas = shown && shown.visible;
+    grid.visible = picked.visible = seatMark.visible = floor.visible = gizmoHelper.visible = false;
+    if (shown) shown.visible = false;
+    scene.background = null;
+    const size = renderer.getSize(new THREE.Vector2());
+    renderer.setSize(96, 96, false);
+    renderer.setClearColor(0x000000, 0);
+    const shot = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
+    for (const { q, done } of thumbs.splice(0, 6)) {
+      const g = q.whole ? buildModel(q.whole) : buildModel({ parts: [q] });
+      scene.add(g);
+      const b = new THREE.Box3().setFromObject(g);
+      const mid = b.getCenter(new THREE.Vector3());
+      const r = Math.max(0.2, b.getSize(new THREE.Vector3()).length() / 2);
+      const d = r / Math.sin((30 * Math.PI) / 360);
+      shot.position.set(mid.x + d * 0.5, mid.y + d * 0.45, mid.z + d * 0.75);
+      shot.lookAt(mid);
+      renderer.render(scene, shot);
+      done(renderer.domElement.toDataURL("image/png"));
+      scene.remove(g);
+    }
+    renderer.setSize(size.x, size.y, false);
+    [grid.visible, picked.visible, seatMark.visible, floor.visible] = was;
+    scene.background = was[4];
+    gizmoHelper.visible = was[5];
+    if (shown) shown.visible = shownWas;
+    if (thumbs.length) requestAnimationFrame(drawThumbs);
+  };
+  const thumbImg = function (button, q) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = 56;
+    img.height = 56;
+    button.prepend(img);
+    thumbOf(q).then((url) => (img.src = url));
+  };
+
+  // ----- The library: shapes, smart parts, templates -----
+  const addPart = async function (s) {
+    if (model.parts.length >= MOST_PARTS) return window.tellUser("That's a lot of parts!", { words: "A model can have up to " + MOST_PARTS + " parts." });
+    let q;
+    if (s.id === "ext") {
+      const e = await drawOutline();
+      if (!e) return;
+      q = { s: "ext", e, p: [0, 0.3, 0], r: [0, 0, 0], k: [0.6, 0.6, 0.12], c: "#b197fc", m: "plain", n: "My shape" };
+    } else {
+      const k = s.k || startSize(s.id);
+      q = { s: s.id, p: [0, k[1] / 2 + 0.01, 0], r: [0, 0, 0], k, c: s.c || "#a5d8ff", m: s.m || "plain", n: s.name };
+      if (s.t) q.t = s.t;
+    }
+    change(() => {
+      model.parts.push(q);
+      at = model.parts.length - 1;
+    });
+  };
   for (const s of shapes) {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "mmTile";
     b.dataset.shape = s.id;
-    b.append(iconElement(s.icon), document.createTextNode(" " + s.name));
-    b.addEventListener("click", async function () {
-      if (model.parts.length >= MOST_PARTS) return window.tellUser("That's a lot of parts!", { words: "A model can have up to " + MOST_PARTS + " parts." });
-      let q;
-      if (s.id === "ext") {
-        const e = await drawOutline();
-        if (!e) return;
-        q = { s: "ext", e, p: [0, 0.3, 0], r: [0, 0, 0], k: [0.6, 0.6, 0.12], c: "#b197fc", m: "plain" };
-      } else q = { s: s.id, p: [0, 0.25, 0], r: [0, 0, 0], k: [0.5, 0.5, 0.5], c: "#4dabf7", m: "plain" };
-      change(() => {
-        model.parts.push(q);
-        at = model.parts.length - 1;
-      });
-    });
-    add.appendChild(b);
+    b.title = s.name;
+    const words = document.createElement("span");
+    words.textContent = s.name;
+    b.appendChild(words);
+    if (s.id === "ext") {
+      const icon = Object.assign(document.createElement("span"), { className: "mmTileIcon" });
+      icon.appendChild(iconElement("pencil"));
+      b.prepend(icon);
+    } else thumbImg(b, { s: s.id, p: [0, 0, 0], r: [0, 0, 0], k: s.k || startSize(s.id), c: s.smart ? s.c : "#b9a8ec", m: s.smart ? s.m : "plastic", t: s.t });
+    b.addEventListener("click", () => addPart(s));
+    $(s.smart ? ".mmSmart" : ".mmAdd").appendChild(b);
   }
-  const actions = $(".mmActions");
-  for (const [id, words, icon] of [["copy", "Copy", "copy"], ["mirror", "Mirror", "flip-horizontal-2"], ["next", "Next part", "chevron-right"], ["remove", "Delete", "trash-2"]]) {
+  for (const t of templates) {
     const b = document.createElement("button");
     b.type = "button";
-    b.dataset.act = id;
-    b.append(iconElement(icon), document.createTextNode(" " + words));
-    b.addEventListener("click", function () {
-      const q = model.parts[at];
-      if (!q && id !== "next") return;
-      if (id === "copy") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [q.p[0] + 0.15, q.p[1], q.p[2] + 0.15] })), (at = model.parts.length - 1)));
-      // (a mirror copy on the other side: left ↔ right)
-      if (id === "mirror") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [-q.p[0] || 0.3, q.p[1], q.p[2]], r: [q.r[0], -q.r[1], -q.r[2]], e: q.e ? q.e.map(([x, y]) => [-x, y]).reverse() : undefined })), (at = model.parts.length - 1)));
-      if (id === "remove") change(() => (model.parts.splice(at, 1), (at = Math.min(at, model.parts.length - 1))));
-      if (id === "next" && model.parts.length) {
-        at = (at + 1) % model.parts.length;
-        update();
-      }
+    b.className = "mmTile mmTemplate";
+    b.dataset.template = t.id;
+    const words = document.createElement("span");
+    words.textContent = t.name;
+    b.appendChild(words);
+    thumbImg(b, { whole: t.model }); // (a template's picture: the whole thing)
+    b.addEventListener("click", async function () {
+      if (changed && !(await window.askYesNo("Start again from the " + t.name.toLowerCase() + "?", { words: "What you've made so far goes (you can Undo).", yes: "Start again" }))) return;
+      change(() => {
+        model = cleanModel(JSON.parse(JSON.stringify(t.model)));
+        at = model.parts.length ? 0 : -1;
+      });
     });
-    actions.appendChild(b);
+    $(".mmTemplates").appendChild(b);
+  }
+  requestAnimationFrame(drawThumbs);
+  // library tabs
+  const showLib = function (id) {
+    $$("[data-lib]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.lib === id)));
+    $$("[data-libpane]").forEach((el) => (el.hidden = !el.dataset.libpane.split(" ").includes(id)));
+  };
+  $$("[data-lib]").forEach((b) => b.addEventListener("click", () => showLib(b.dataset.lib)));
+  showLib("shapes");
+
+  // ----- Tools over the view: pick, move, turn, size; grid; snap -----
+  const tools = $(".mmTools");
+  const toolButton = function (id, icon, words, fn) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.tool = id;
+    b.title = words;
+    b.setAttribute("aria-label", words);
+    b.appendChild(iconElement(icon));
+    b.addEventListener("click", fn);
+    return b;
+  };
+  const setTool = function (id) {
+    tool = id;
+    tools.querySelectorAll("[data-tool]").forEach((b) => b.dataset.tool !== "grid" && b.dataset.tool !== "snap" && b.setAttribute("aria-pressed", String(b.dataset.tool === id)));
+    redraw();
+  };
+  for (const [id, icon, words] of [["select", "mouse-pointer-2", "Pick (no handles)"], ["move", "move", "Move (drag the arrows)"], ["turn", "rotate-cw", "Turn (drag the rings)"], ["size", "maximize-2", "Size (drag the handles)"]]) tools.appendChild(toolButton(id, icon, words, () => setTool(id)));
+  const sep = document.createElement("span");
+  sep.className = "mmSep";
+  tools.appendChild(sep);
+  const gridButton = toolButton("grid", "grid-3x3", "Grid on and off", function () {
+    grid.visible = !grid.visible;
+    gridButton.setAttribute("aria-pressed", String(grid.visible));
+  });
+  gridButton.setAttribute("aria-pressed", "true");
+  tools.appendChild(gridButton);
+  const snapButton = toolButton("snap", "magnet", "Snap to steps", function () {
+    snap = !snap;
+    applySnap();
+    snapButton.setAttribute("aria-pressed", String(snap));
+  });
+  snapButton.setAttribute("aria-pressed", "true");
+  tools.appendChild(snapButton);
+  // the camera: pan, turn round, closer, further, fit
+  const cam = $(".mmCam");
+  const zoom = function (k) {
+    const dir = camera.position.clone().sub(controls.target);
+    const len = Math.min(controls.maxDistance, Math.max(controls.minDistance, dir.length() * k));
+    camera.position.copy(controls.target).add(dir.setLength(len));
+  };
+  const fit = function () {
+    const b = shown ? new THREE.Box3().setFromObject(shown) : new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
+    if (b.isEmpty()) return;
+    const mid = b.getCenter(new THREE.Vector3());
+    const r = Math.max(0.4, b.getSize(new THREE.Vector3()).length() / 2);
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    controls.target.copy(mid);
+    camera.position.copy(mid).add(dir.multiplyScalar(r / Math.sin((camera.fov * Math.PI) / 360)));
+  };
+  let panMode = false;
+  const panButton = toolButton("pan", "hand", "Pan (drag to slide the view)", function () {
+    panMode = !panMode;
+    controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = panMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    panButton.setAttribute("aria-pressed", String(panMode));
+    orbitButton.setAttribute("aria-pressed", String(!panMode));
+  });
+  const orbitButton = toolButton("orbit", "rotate-ccw", "Turn round (drag to turn the view)", function () {
+    if (panMode) panButton.click();
+  });
+  panButton.setAttribute("aria-pressed", "false");
+  orbitButton.setAttribute("aria-pressed", "true");
+  cam.append(panButton, orbitButton, toolButton("in", "plus", "Closer", () => zoom(0.8)), toolButton("out", "minus", "Further", () => zoom(1.25)), toolButton("fit", "maximize-2", "See it all", fit));
+  // the view cube: tap a side to look from there
+  const look = function (dir) {
+    const d = camera.position.distanceTo(controls.target);
+    camera.position.copy(controls.target).add(new THREE.Vector3(...dir).normalize().multiplyScalar(d));
+  };
+  for (const [side, words, dir] of [["front", "Front", [0, 0, 1]], ["back", "Back", [0, 0, -1]], ["right", "Right", [1, 0, 0]], ["left", "Left", [-1, 0, 0]], ["top", "Top", [0, 1, 0.001]], ["bottom", "Under", [0, -1, 0.001]]]) {
+    const f = document.createElement("button");
+    f.type = "button";
+    f.className = "mmFace mmFace-" + side;
+    f.textContent = words;
+    f.title = "Look from the " + words.toLowerCase();
+    f.addEventListener("click", () => look(dir));
+    cubeIn.appendChild(f);
+  }
+
+  // ----- The right side: style (material, colour, texture, roughness, shine), detail, behaviour -----
+  const matBox = $(".mmMaterials");
+  for (const m of materials) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mmTile mmMat";
+    b.dataset.material = m.id;
+    const words = document.createElement("span");
+    words.textContent = m.name;
+    b.appendChild(words);
+    if (m.id === "drawing") {
+      const icon = Object.assign(document.createElement("span"), { className: "mmTileIcon" });
+      icon.appendChild(iconElement("image"));
+      b.prepend(icon);
+    } else thumbImg(b, { s: "ball", p: [0, 0, 0], r: [0, 0, 0], k: [0.5, 0.5, 0.5], c: { wood: "#e8c39e", fabric: "#ffc9de", metal: "#c9ced6", ceramic: "#fff8ee", glass: "#a5d8ff", stone: "#d9d2cc", plastic: "#ffd43b", shiny: "#b197fc", plain: "#e9e3f7" }[m.id], m: m.id, t: m.id === "fabric" ? "floral" : undefined });
+    b.addEventListener("click", async function () {
+      if (!model.parts[at]) return;
+      if (m.id === "drawing") {
+        const id = o.pickDrawing ? await o.pickDrawing() : null;
+        if (!id) return;
+        change(() => Object.assign(model.parts[at], { m: "drawing", d: id, t: undefined }));
+      } else change(() => Object.assign(model.parts[at], { m: m.id, ro: undefined, me: undefined }));
+    });
+    matBox.appendChild(b);
   }
   const colourBox = $(".mmColours");
   for (const c of colours) {
@@ -439,26 +1003,32 @@ export function openModelMaker(host, options) {
   const more = document.createElement("input");
   more.type = "color";
   more.className = "mmMore";
+  more.title = "Any colour";
   more.setAttribute("aria-label", "Any colour");
   more.addEventListener("change", () => model.parts[at] && change(() => (model.parts[at].c = more.value)));
   colourBox.appendChild(more);
-  const matBox = $(".mmMaterials");
-  for (const m of materials) {
+  const patBox = $(".mmPatterns");
+  for (const t of patterns) {
     const b = document.createElement("button");
     b.type = "button";
-    b.dataset.material = m.id;
-    b.textContent = m.name;
-    b.addEventListener("click", async function () {
-      if (!model.parts[at]) return;
-      if (m.id === "drawing") {
-        const id = o.pickDrawing ? await o.pickDrawing() : null;
-        if (!id) return;
-        change(() => Object.assign(model.parts[at], { m: "drawing", d: id }));
-      } else change(() => (model.parts[at].m = m.id));
-    });
-    matBox.appendChild(b);
+    b.className = "mmPattern";
+    b.dataset.pattern = t.id;
+    b.title = t.name;
+    b.setAttribute("aria-label", "Pattern: " + t.name);
+    if (t.id) b.style.setProperty("--pattern", "url(" + patternTexture(t.id, "#f783ac").image.toDataURL() + ")");
+    else b.appendChild(iconElement("ban"));
+    b.addEventListener("click", () => model.parts[at] && change(() => (model.parts[at].t = t.id || undefined)));
+    patBox.appendChild(b);
   }
-  // Sliders: move (x, up, z), size (w, h, d), turn (three ways)
+  const upload = document.createElement("button");
+  upload.type = "button";
+  upload.className = "mmPattern mmPatternAdd";
+  upload.title = "One of your drawings";
+  upload.setAttribute("aria-label", "Put one of your drawings on it");
+  upload.appendChild(iconElement("plus"));
+  upload.addEventListener("click", () => matBox.querySelector('[data-material="drawing"]').click());
+  patBox.appendChild(upload);
+  // Sliders: look (roughness, metal, pattern size), move, size, turn
   const sliders = [];
   const slider = function (group, words, get, set, lo, hi, step) {
     const row = document.createElement("label");
@@ -472,6 +1042,8 @@ export function openModelMaker(host, options) {
     input.step = step;
     input.dataset.slider = group + "-" + words;
     input.setAttribute("aria-label", group + ": " + words);
+    const value = document.createElement("output");
+    value.className = "mmValue";
     let started = false;
     input.addEventListener("input", function () {
       const q = model.parts[at];
@@ -481,6 +1053,7 @@ export function openModelMaker(host, options) {
         started = true;
       }
       set(q, Number(input.value));
+      value.textContent = Number(input.value).toFixed(step < 1 ? 2 : 0);
       redraw();
     });
     input.addEventListener("change", function () {
@@ -488,10 +1061,13 @@ export function openModelMaker(host, options) {
       model = cleanModel(model);
       update();
     });
-    row.append(span, input);
+    row.append(span, input, value);
     box.querySelector('[data-group="' + group + '"]').appendChild(row);
-    sliders.push({ input, get });
+    sliders.push({ input, get, value, step });
   };
+  slider("look", "Roughness", (q) => (Number.isFinite(q.ro) ? q.ro : materialOf(q).roughness), (q, v) => (q.ro = v), 0, 1, 0.05);
+  slider("look", "Metallic", (q) => (Number.isFinite(q.me) ? q.me : materialOf(q).metalness), (q, v) => (q.me = v), 0, 1, 0.05);
+  slider("look", "Pattern scale", (q) => q.ts || 1, (q, v) => (q.ts = v), 0.25, 4, 0.05);
   slider("move", "Left ↔ right", (q) => q.p[0], (q, v) => (q.p[0] = v), -1.5, 1.5, 0.01);
   slider("move", "Up ↕ down", (q) => q.p[1], (q, v) => (q.p[1] = v), 0, 3, 0.01);
   slider("move", "Front ↔ back", (q) => q.p[2], (q, v) => (q.p[2] = v), -1.5, 1.5, 0.01);
@@ -501,7 +1077,44 @@ export function openModelMaker(host, options) {
   slider("turn", "Round", (q) => q.r[1], (q, v) => (q.r[1] = v), -180, 180, 5);
   slider("turn", "Tip forward", (q) => q.r[0], (q, v) => (q.r[0] = v), -180, 180, 5);
   slider("turn", "Tip sideways", (q) => q.r[2], (q, v) => (q.r[2] = v), -180, 180, 5);
-  // Seat
+  const sliderValues = function () {
+    const q = model.parts[at];
+    if (!q) return;
+    for (const s of sliders) {
+      s.input.value = s.get(q);
+      s.value.textContent = Number(s.input.value).toFixed(s.step < 1 ? 2 : 0);
+    }
+  };
+  // Detail: name, copy, mirror, centre, delete
+  const partName = $(".mmPartName");
+  partName.addEventListener("change", () => model.parts[at] && change(() => (model.parts[at].n = partName.value)));
+  const actions = $(".mmActions");
+  for (const [id, words, icon] of [["copy", "Copy", "copy"], ["mirror", "Mirror", "flip-horizontal-2"], ["ground", "Onto the floor", "arrow-down"], ["next", "Next part", "chevron-right"], ["remove", "Delete", "trash-2"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.act = id;
+    b.append(iconElement(icon), document.createTextNode(" " + words));
+    b.addEventListener("click", function () {
+      const q = model.parts[at];
+      if (!q && id !== "next") return;
+      if (id === "copy") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [q.p[0] + 0.15, q.p[1], q.p[2] + 0.15] })), (at = model.parts.length - 1)));
+      // (a mirror copy on the other side: left ↔ right)
+      if (id === "mirror") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [-q.p[0] || 0.3, q.p[1], q.p[2]], r: [q.r[0], -q.r[1], -q.r[2]], e: q.e ? q.e.map(([x, y]) => [-x, y]).reverse() : undefined, n: q.n ? q.n.replace(/\bleft\b/i, "§").replace(/\bright\b/i, "left").replace("§", "right") : undefined })), (at = model.parts.length - 1)));
+      if (id === "ground") {
+        // (its bottom on the floor)
+        const mesh = shown.children[at];
+        const b = new THREE.Box3().setFromObject(mesh);
+        change(() => (model.parts[at].p[1] = round(q.p[1] - b.min.y)));
+      }
+      if (id === "remove") change(() => (model.parts.splice(at, 1), (at = Math.min(at, model.parts.length - 1))));
+      if (id === "next" && model.parts.length) {
+        at = (at + 1) % model.parts.length;
+        update();
+      }
+    });
+    actions.appendChild(b);
+  }
+  // Behaviour: a seat
   const seatBox = $(".mmSeat input");
   const seatHeight = document.createElement("input");
   seatHeight.type = "range";
@@ -517,37 +1130,277 @@ export function openModelMaker(host, options) {
     redraw();
   });
   seatHeight.addEventListener("change", () => change(() => {}));
+  // right-side tabs
+  let propNow = "style";
+  const showProp = function (id) {
+    propNow = id;
+    $$("[data-prop]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.prop === id)));
+    $$("[data-proppane]").forEach((el) => el.classList.toggle("mmOff", el.dataset.proppane !== id));
+    panel();
+  };
+  $$("[data-prop]").forEach((b) => b.addEventListener("click", () => showProp(b.dataset.prop)));
 
+  // ----- The left rail: tools and panels (on a phone: which panel shows) -----
+  const railTo = function (id) {
+    $$("[data-rail]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rail === id)));
+    const pane = { build: "build", edit: "detail", paint: "style", material: "style", texture: "style", behavior: "behavior", parts: "parts", info: "info", settings: "settings" }[id];
+    box.dataset.pane = pane;
+    if (id === "edit") setTool("move");
+    if (["paint", "material", "texture"].includes(id)) {
+      showProp("style");
+      const h = box.querySelector('[data-sec="' + id + '"]');
+      if (h && !small()) h.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    if (id === "behavior") showProp("behavior");
+    if (id === "edit") showProp("detail");
+    if (id === "settings") openSettings();
+  };
+  $$("[data-rail]").forEach((b) => b.addEventListener("click", () => railTo(b.dataset.rail)));
+  function openSettings() {
+    const dialog = document.createElement("dialog");
+    dialog.id = "mmSettingsDialog";
+    const h = document.createElement("h3");
+    h.textContent = "Settings";
+    const list = document.createElement("div");
+    list.className = "worldChoices";
+    const option = function (words, on, flip) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(on()));
+      b.textContent = words;
+      b.addEventListener("click", () => (flip(), b.setAttribute("aria-pressed", String(on()))));
+      list.appendChild(b);
+    };
+    option("Show the grid", () => grid.visible, () => gridButton.click());
+    option("Snap to steps (0.05, 15°)", () => snap, () => snapButton.click());
+    option("See it as wires (wireframe)", () => wire, () => ((wire = !wire), redraw()));
+    const buttons = document.createElement("div");
+    buttons.className = "askButtons";
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "primary";
+    ok.textContent = "Done";
+    ok.addEventListener("click", () => dialog.close());
+    buttons.appendChild(ok);
+    dialog.append(h, list, buttons);
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+
+  // ----- Layers / parts -----
+  const tree = $(".mmTree");
+  function layers() {
+    $(".mmLayersTitle").textContent = "Layers / Parts (" + model.parts.length + ")";
+    tree.textContent = "";
+    const root = document.createElement("li");
+    root.className = "mmTreeRoot";
+    root.append(iconElement("folder-open"), document.createTextNode(" " + (name || "My model")));
+    tree.appendChild(root);
+    model.parts.forEach(function (q, n) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "treeitem");
+      li.setAttribute("aria-selected", String(n === at));
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "mmTreePick";
+      pick.dataset.part = String(n);
+      pick.append(iconElement("box"), document.createTextNode(" " + (q.n || (shapeOf(q.s) || {}).name || "Part")));
+      pick.addEventListener("click", () => ((at = n), update()));
+      const eye = document.createElement("button");
+      eye.type = "button";
+      eye.className = "mmTreeEye";
+      eye.title = q.h ? "Show it" : "Hide it (while you work)";
+      eye.setAttribute("aria-label", eye.title);
+      eye.setAttribute("aria-pressed", String(Boolean(q.h)));
+      eye.appendChild(iconElement(q.h ? "eye-off" : "eye"));
+      eye.addEventListener("click", () => change(() => (model.parts[n].h = !q.h || undefined)));
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "mmTreeLock";
+      lock.title = q.l ? "Unlock it" : "Lock it (no handles, can't be moved by accident)";
+      lock.setAttribute("aria-label", lock.title);
+      lock.setAttribute("aria-pressed", String(Boolean(q.l)));
+      lock.appendChild(iconElement(q.l ? "lock" : "lock-open"));
+      lock.addEventListener("click", () => change(() => (model.parts[n].l = !q.l || undefined)));
+      li.append(pick, eye, lock);
+      tree.appendChild(li);
+    });
+  }
+  // ----- Views (front, side, top, wires) -----
+  const views = $(".mmViews");
+  for (const [id, words, dir] of [["front", "Front", [0.35, 0.3, 1]], ["side", "Side", [1, 0.3, 0.05]], ["top", "Top", [0.01, 1, 0.05]], ["wire", "Wireframe", null]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mmView";
+    b.dataset.view = id;
+    b.append(iconElement(id === "wire" ? "grid-3x3" : id === "top" ? "chevron-down" : "eye"), Object.assign(document.createElement("span"), { textContent: words }));
+    b.addEventListener("click", function () {
+      if (dir) {
+        look(dir);
+        fit();
+      } else {
+        wire = !wire;
+        b.setAttribute("aria-pressed", String(wire));
+        redraw();
+      }
+    });
+    views.appendChild(b);
+  }
+  // ----- Model info -----
+  function info() {
+    const i = modelInfo(model);
+    const dl = $(".mmInfoList");
+    dl.textContent = "";
+    for (const [k, v] of [["Polygons", i.tris.toLocaleString()], ["Parts", String(i.parts)], ["Materials", String(i.materials)], ["Size (m)", i.size.join(" × ")]]) {
+      const dt = document.createElement("dt");
+      dt.textContent = k;
+      const dd = document.createElement("dd");
+      dd.textContent = v;
+      dl.append(dt, dd);
+    }
+    const badge = $(".mmBadge");
+    badge.textContent = "";
+    badge.classList.toggle("heavy", !i.light);
+    badge.append(iconElement(i.light ? "circle-check" : "triangle-alert"), document.createTextNode(i.light ? " Optimised" : " Heavy: fewer parts would be faster"));
+  }
+  // ----- In-world preview: your model in a little garden, next to someone your size -----
+  const preview = (function () {
+    const pc = $(".mmPreviewCanvas");
+    if (lowQuality) {
+      $(".mmPreview").hidden = true;
+      return { later() {}, stop() {} };
+    }
+    let r2 = null;
+    try {
+      r2 = new THREE.WebGLRenderer({ canvas: pc, antialias: true });
+    } catch (problem) {
+      $(".mmPreview").hidden = true;
+      return { later() {}, stop() {} };
+    }
+    r2.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    r2.outputColorSpace = THREE.SRGBColorSpace;
+    r2.toneMapping = THREE.ACESFilmicToneMapping;
+    const s2 = new THREE.Scene();
+    s2.background = new THREE.Color(0xbfe6ff);
+    s2.add(new THREE.HemisphereLight(0xfff4e6, 0x9ccf7a, 1.8));
+    const sun2 = new THREE.DirectionalLight(0xfff0dc, 2);
+    sun2.position.set(-3, 5, 4);
+    s2.add(sun2);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(4, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x93d873, roughness: 1 }));
+    s2.add(ground);
+    // a few flowers, a cobbled path, a little person for size (you're 1.25 tall)
+    const petal = new THREE.MeshStandardMaterial({ color: 0xf783ac });
+    const lilac = new THREE.MeshStandardMaterial({ color: 0xb197fc });
+    for (let n = 0; n < 18; n++) {
+      const a = n * 2.4;
+      const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), n % 2 ? petal : lilac);
+      f.position.set(Math.sin(a) * (1.3 + (n % 3) * 0.4), 0.12, Math.cos(a) * (1.3 + (n % 3) * 0.4) - 0.6);
+      s2.add(f);
+    }
+    for (let n = 0; n < 6; n++) {
+      const st = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.04, 0.32, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0xdcd5dc }));
+      st.position.set(-0.2 + (n % 2) * 0.46, 0.02, 1.3 - n * 0.36);
+      s2.add(st);
+    }
+    const person = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.45, 6, 14), new THREE.MeshStandardMaterial({ color: 0xb9a8ec }));
+    body.position.y = 0.42;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffd8c2 }));
+    head.position.y = 1.0;
+    person.add(body, head);
+    person.position.set(-1.0, 0, 0.2);
+    s2.add(person);
+    const c2 = new THREE.PerspectiveCamera(36, 1.6, 0.1, 40);
+    let copy = null;
+    let wait = null;
+    let turn = 0;
+    let going = true;
+    const draw = function () {
+      if (!going) return;
+      requestAnimationFrame(draw);
+      if (document.hidden) return;
+      turn += 0.004;
+      const w = pc.clientWidth || 200;
+      const h = pc.clientHeight || 120;
+      if (pc.width !== Math.round(w * r2.getPixelRatio())) r2.setSize(w, h, false);
+      c2.aspect = w / h;
+      c2.updateProjectionMatrix();
+      c2.position.set(Math.sin(turn) * 3.2, 1.7, Math.cos(turn) * 3.2);
+      c2.lookAt(-0.3, 0.55, 0);
+      r2.render(s2, c2);
+    };
+    requestAnimationFrame(draw);
+    return {
+      later() {
+        clearTimeout(wait);
+        wait = setTimeout(function () {
+          if (copy) s2.remove(copy);
+          copy = buildModel(model, pictures);
+          s2.add(copy);
+        }, 250);
+      },
+      stop() {
+        going = false;
+        clearTimeout(wait);
+        r2.dispose();
+      },
+    };
+  })();
+
+  // ----- Keeping the panels right -----
   function panel() {
     const q = model.parts[at];
-    $(".mmPart").hidden = !q;
-    $(".mmNone").hidden = Boolean(q);
+    $$(".mmPart").forEach((el) => (el.hidden = !q));
+    $(".mmNone").hidden = Boolean(q) || propNow === "behavior";
     if (q) {
-      for (const s of sliders) s.input.value = s.get(q);
+      sliderValues();
       colourBox.querySelectorAll(".mmColour").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colour === q.c)));
       more.value = q.c;
-      matBox.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.material === q.m)));
+      matBox.querySelectorAll("[data-material]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.material === q.m)));
+      patBox.querySelectorAll("[data-pattern]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pattern === (q.t || ""))));
+      if (document.activeElement !== partName) partName.value = q.n || (shapeOf(q.s) || {}).name || "";
     }
     seatBox.checked = Boolean(model.seat);
     $(".mmSeatHeight").hidden = !model.seat;
     if (model.seat) seatHeight.value = model.seat.y;
     $('[data-mm="undo"]').disabled = !undoList.length;
     $('[data-mm="redo"]').disabled = !redoList.length;
-    add.querySelectorAll("button").forEach((b) => (b.disabled = model.parts.length >= MOST_PARTS));
+    $$("[data-shape]").forEach((b) => (b.disabled = model.parts.length >= MOST_PARTS));
+    layers();
+    info();
   }
 
-  // Tap a part in the preview to pick it
+  // Tap a part in the view to pick it (not when you've just dragged)
   let down = null;
   canvas.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
   canvas.addEventListener("pointerup", function (e) {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || !shown) return;
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || !shown || gizmo.dragging) return;
+    if (gizmo.axis) return; // (on a handle)
     const r = canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hit = ray.intersectObjects(shown.children, false)[0];
+    const hit = ray.intersectObjects(shown.children.filter((m) => m.visible), false)[0];
     at = hit ? hit.object.userData.part : -1;
     update();
   });
+  // Keys: Ctrl+Z / Ctrl+Y, Delete, W E R (move, turn, size), Q (pick)
+  const keys = function (e) {
+    if (!box.isConnected || document.querySelector("dialog[open]")) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.key.toLowerCase() === "z") (e.preventDefault(), $('[data-mm="undo"]').click());
+    else if (ctrl && e.key.toLowerCase() === "y") (e.preventDefault(), $('[data-mm="redo"]').click());
+    else if (ctrl && e.key.toLowerCase() === "d") (e.preventDefault(), actions.querySelector('[data-act="copy"]').click());
+    else if (ctrl) return;
+    else if (e.key === "Delete" || e.key === "Backspace") actions.querySelector('[data-act="remove"]').click();
+    else if (e.key === "q") setTool("select");
+    else if (e.key === "w") setTool("move");
+    else if (e.key === "e") setTool("turn");
+    else if (e.key === "r") setTool("size");
+  };
+  document.addEventListener("keydown", keys);
 
   // Draw a shape (for "Draw a shape"): a finger or the mouse, then Done
   function drawOutline() {
@@ -635,14 +1488,18 @@ export function openModelMaker(host, options) {
     });
   }
 
-  // ----- Save, close -----
+  // ----- Save, publish, close -----
   function picture() {
     // the model on its own, from the front corner, for the tray
-    const was = [grid.visible, picked.visible, seatMark.visible, floor.visible, scene.background];
-    grid.visible = picked.visible = seatMark.visible = floor.visible = false;
+    const was = [grid.visible, picked.visible, seatMark.visible, floor.visible, scene.background, gizmoHelper.visible];
+    grid.visible = picked.visible = seatMark.visible = floor.visible = gizmoHelper.visible = false;
     scene.background = null;
+    const whole = buildModel(model, pictures);
+    const shownWas = shown.visible;
+    shown.visible = false;
+    scene.add(whole);
     const shot = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
-    const b = new THREE.Box3().setFromObject(shown);
+    const b = new THREE.Box3().setFromObject(whole);
     const middle = b.getCenter(new THREE.Vector3());
     const radius = Math.max(0.3, b.getSize(new THREE.Vector3()).length() / 2);
     const d = radius / Math.sin((32 * Math.PI) / 360);
@@ -654,13 +1511,17 @@ export function openModelMaker(host, options) {
     renderer.render(scene, shot);
     const url = renderer.domElement.toDataURL("image/png");
     renderer.setSize(size.x, size.y, false);
+    scene.remove(whole);
+    shown.visible = shownWas;
     [grid.visible, picked.visible, seatMark.visible, floor.visible] = was;
     scene.background = was[4];
+    gizmoHelper.visible = was[5];
     return url;
   }
   $(".mmName").addEventListener("input", function () {
     name = this.value;
     changed = true;
+    layers();
   });
   $('[data-mm="undo"]').addEventListener("click", function () {
     if (!undoList.length) return;
@@ -675,7 +1536,7 @@ export function openModelMaker(host, options) {
     update();
   });
   let saving = false;
-  async function save() {
+  async function save(publish) {
     if (saving) return false;
     if (!model.parts.length) {
       window.tellUser("Add a part first", { words: "A model needs at least one part." });
@@ -683,7 +1544,7 @@ export function openModelMaker(host, options) {
     }
     saving = true;
     try {
-      await o.onSave({ name: (name || "").trim().slice(0, 40) || "My model", model: cleanModel(model), thumbnail: picture() });
+      await o.onSave({ name: (name || "").trim().slice(0, 40) || "My model", model: cleanModel(model), thumbnail: picture(), publish: Boolean(publish) });
       changed = false;
       return true;
     } catch (problem) {
@@ -694,7 +1555,15 @@ export function openModelMaker(host, options) {
     }
   }
   $('[data-mm="save"]').addEventListener("click", async function () {
-    if (await save()) close();
+    if (await save(false)) close();
+  });
+  $('[data-mm="publish"]').addEventListener("click", async function () {
+    if (await save(true)) close();
+  });
+  $('[data-mm="more"]').addEventListener("click", function (e) {
+    const items = [{ icon: "maximize-2", label: "See it all", action: fit }];
+    if (o.onDelete) items.push({ icon: "trash-2", label: "Delete this model", action: () => $('[data-mm="delete"]').click() });
+    if (typeof window.showMenu === "function") window.showMenu(e.currentTarget, items);
   });
   $('[data-mm="close"]').addEventListener("click", async function () {
     if (changed && !(await window.askYesNo("Close without saving?", { words: "Your changes to this model won't be kept.", yes: "Close", danger: true }))) return;
@@ -705,12 +1574,18 @@ export function openModelMaker(host, options) {
   });
   function close() {
     running = false;
+    document.removeEventListener("keydown", keys);
     sizes.disconnect();
+    gizmo.detach();
+    gizmo.dispose();
     controls.dispose();
+    preview.stop();
     renderer.dispose();
     box.remove();
     if (o.onClose) o.onClose();
   }
+  showProp("style");
+  railTo("build");
   update();
 
   // (for tests: what's being made, and the helpers)
@@ -718,6 +1593,9 @@ export function openModelMaker(host, options) {
     model: () => cleanModel(model),
     pick: (n) => ((at = n), update()),
     picked: () => at,
+    tool: (id) => (id ? setTool(id) : tool),
+    gizmo: () => gizmo,
+    info: () => modelInfo(model),
     save,
     close,
     set: (fn) => change(() => fn(model.parts[at], model)),

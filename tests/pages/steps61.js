@@ -113,11 +113,11 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     worldBuilder.strokeTiles([[9, 22], [10, 22], [11, 22]]);
     check(["d", "d", "d"].join() === [9, 10, 11].map((i) => worldShown.tileAt(i, 22).kind).join(), "drag: soil (a garden bed)");
     worldBuilder.paint("g");
-    check(worldShown.tileAt(2, 16).kind === ".", "(a bit of sea at the edge)");
-    worldBuilder.strokeTiles([[2, 16], [3, 16]]);
-    check(worldShown.tileAt(2, 16).kind === "g" && worldShown.groundAt(...worldShown.toScene(2.5, 16.5)) !== null, "paint grass on the sea: more land");
+    check(worldShown.tileAt(2, 6).kind === ".", "(a bit of sea at the edge)");
+    worldBuilder.strokeTiles([[2, 6], [3, 6]]);
+    check(worldShown.tileAt(2, 6).kind === "g" && worldShown.groundAt(...worldShown.toScene(2.5, 6.5)) !== null, "paint grass on the sea: more land");
     $("worldUndo").click();
-    check(worldShown.tileAt(2, 16).kind === "." && worldShown.tileAt(9, 22).kind === "d", "Undo: the whole stroke goes back at once");
+    check(worldShown.tileAt(2, 6).kind === "." && worldShown.tileAt(9, 22).kind === "d", "Undo: the whole stroke goes back at once");
     worldBuilder.paint("f");
     worldBuilder.strokeTiles([[20, 22], [21, 22], [20, 23], [21, 23]]);
     check(await until(() => tileSaved(9, 22) === "d" && tileSaved(20, 22) === "f", 6000), "saved: the soil and a wood floor");
@@ -201,7 +201,10 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     check(await until(() => $("worldMapDialog") && $("worldMapDialog").open && $("worldMapCanvas").width > 0), "Map: your island from above");
     check($("worldMapGo").disabled && $("worldMapName").disabled, "(Go here and Name this place: after you tap a spot)");
     const r = $("worldMapCanvas").getBoundingClientRect();
-    $("worldMapCanvas").dispatchEvent(new MouseEvent("click", { clientX: r.left + r.width * (10 / 32), clientY: r.top + r.height * (21 / 32), bubbles: true }));
+    // (the map shows the whole world: from bounds.minI to bounds.maxI)
+    const mb = worldShown.bounds;
+    const span = Math.max(mb.maxI - mb.minI, mb.maxJ - mb.minJ);
+    $("worldMapCanvas").dispatchEvent(new MouseEvent("click", { clientX: r.left + r.width * ((10 - mb.minI) / span), clientY: r.top + r.height * ((21 - mb.minJ) / span), bubbles: true }));
     check(!$("worldMapGo").disabled && !$("worldMapName").disabled, "tap a spot: Go here, Name this place");
     window.prompt = () => "Garden"; // (fake.js asks with the browser's prompt: answered here)
     $("worldMapName").click();

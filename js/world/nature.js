@@ -41,7 +41,8 @@ export function trees(spots, look) {
   const trunk = new THREE.CylinderGeometry(0.1, 0.15, 0.9, 10);
   trunk.translate(0, 0.45, 0);
   group.add(instanced(trunk, soft(0x9a6a45), spots));
-  const crown = new THREE.IcosahedronGeometry(0.56, 3);
+  // (round enough, and light: hundreds of trees on a big island; on Low, simpler still)
+  const crown = new THREE.IcosahedronGeometry(0.56, look && look.low ? 1 : 2);
   crown.scale(1, 0.9, 1);
   const parts = [];
   const r = seeded(7);
@@ -80,7 +81,7 @@ export function pines(spots, look) {
 // Bushes: a few puffy green balls, low to the ground
 export function bushes(spots, look) {
   const leaves = (look && look.crowns) || greens;
-  const ball = new THREE.IcosahedronGeometry(0.32, 2);
+  const ball = new THREE.IcosahedronGeometry(0.32, 1);
   const parts = [];
   const r = seeded(11);
   for (const s of spots)

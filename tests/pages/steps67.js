@@ -4,6 +4,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
 const run = (n) => { for (let i = 0; i < n; i++) worldWalk.tick(0, 0.05); return worldWalk.spot(); };
 const menu = async (re) => { $("worldMore").click(); await until(() => [...document.querySelectorAll(".popMenu button")].some((b) => re.test(b.textContent))); [...document.querySelectorAll(".popMenu button")].find((b) => re.test(b.textContent)).click(); };
 const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.target.clone().sub(c.camera.position).setY(0).normalize(); worldWalk.press(dx * -a.z + dz * a.x, dx * a.x + dz * a.z); };
+const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tablet"], high: [400, 1000000, "computer"] })[worldQuality()]; // (docs/WORLD-ASSETS.md section 6)
 (async () => {
   try {
     window.confirm = () => true;
@@ -12,6 +13,8 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     localStorage.removeItem("sunrise-world-camera");
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
+    // (an island made before the big world: just the starter island, 4 pieces, like the ones people have)
+    await Server.createWorld("My island", worldStarterIsland());
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 30000), "World opens");
@@ -132,32 +135,38 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
 
-    // ----- A bigger island -----
-    await menu(/Make the island bigger/);
-    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 16 && worldShown && worldShown.size === 64 && worldWalk, 30000), "Make the island bigger: 64 × 64 tiles (16 pieces, a ring of sea)");
-    check(worldShown.bounds.minI === -16 && worldShown.bounds.maxI === 48, "…round the old one (from -16 to 48)");
-    check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything where it was (the cottage)");
-    check(worldShown.tileAt(-10, 10).kind === "." && worldShown.groundAt(...worldShown.toScene(-9.5, 10.5)) === null, "…new sea to paint on");
+    // ----- A bigger world: the mainland grows round your island -----
+    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 4, "(an island from before: 4 pieces)");
+    await menu(/Make the world bigger/);
+    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && worldShown && worldShown.size === 96 && worldWalk, 40000), "Make the world bigger: 96 × 96 tiles (36 pieces), in one go");
+    check(worldShown.bounds.minI === -32 && worldShown.bounds.maxI === 64, "…round your island (from -32 to 64)");
+    check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything on your island where it was (the cottage)");
+    check(worldShown.tileAt(30, 16).kind === "p" && worldShown.tileAt(1, 16).kind === "p" && worldShown.tileAt(40, 16).kind !== ".", "…causeways east and west, from your beach to the mainland");
+    let peak = 0;
+    for (let i = -20; i < 52; i++) for (let j = -30; j < -6; j++) { const t = worldShown.tileAt(i, j); if (t && t.level > peak) peak = t.level; }
+    check(peak >= 6, "…mountains in the north (" + peak + " steps high), with rock and snow");
+    check(worldShown.entries.some((e) => e.a === "sunrise.windmill") && worldShown.entries.filter((e) => e.a === "animal.sheep").length >= 3 && worldShown.entries.some((e) => e.a === "animal.duck"), "…a farm with a windmill and sheep, ducks on the lake");
+    check(worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length > 100, "…forests and meadow trees (" + worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length + ")");
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     worldBuilder.tool("paint");
     worldBuilder.paint("g");
-    worldBuilder.strokeTiles([[-10, 10], [-9, 10]]);
-    check(worldShown.tileAt(-10, 10).kind === "g", "paint land out there");
-    check(await until(() => { const c = FB.chunks.find((x) => x.world === FB.worlds[0].id && x.cx === -1 && x.cz === 0); return c && c.data.tiles[10 * 16 + 6] === "g"; }, 6000), "…saved (in its piece at -1, 0)");
+    worldBuilder.strokeTiles([[-30, -30], [-29, -30]]);
+    check(worldShown.tileAt(-30, -30).kind === "g", "paint land out in the far sea");
+    check(await until(() => { const c = FB.chunks.find((x) => x.world === FB.worlds[0].id && x.cx === -2 && x.cz === -2); return c && c.data.tiles[2 * 16 + 2] === "g"; }, 6000), "…saved (in its piece at -2, -2)");
     worldBuilder.tool("things");
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
     $("worldMap").click();
-    check(await until(() => $("worldMapDialog") && $("worldMapCanvas").width > 0), "the map shows the bigger island");
+    check(await until(() => $("worldMapDialog") && $("worldMapCanvas").width > 0), "the map shows the big world");
     $("worldMapDialog").querySelector(".primary").click();
-    await menu(/Make the island bigger/);
-    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && worldShown && worldShown.size === 96 && worldWalk, 40000), "bigger again: 96 × 96");
-    await menu(/Make the island bigger/);
+    let told = "";
+    window.tellUser = async (t) => (told = t);
+    await menu(/Make the world bigger/);
     await wait(300);
-    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36, "…and that's as big as it gets");
+    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && /as big as it gets/.test(told), "…and that's as big as it gets");
     const s = worldShown.view.stats();
-    check(s.calls > 0 && s.calls < 150, "a big island, still within the phone budget (" + s.calls + " draw calls)");
+    check(s.calls > 0 && s.calls < budget()[0] && s.triangles < budget()[1], "a big world, still within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

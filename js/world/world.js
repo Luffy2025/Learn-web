@@ -62,8 +62,37 @@ function showWorldCard() {
 }
 showWorldCard();
 
-// ----- The starter island (made once, then saved) -----
+// ----- The starter world (made once, then saved) -----
+// Your island in the middle (as it always was), and round it, across a
+// narrow channel, a big mainland: mountains in the north, a forest in the
+// east, a lake in the west, a farm, meadows, beaches, and lots of empty
+// land to build on (96 × 96 tiles: 36 pieces)
 function worldStarter() {
+  const island = worldStarterIsland();
+  worldCauseways(island);
+  return island.concat(worldMainland([]));
+}
+// (the causeways east and west from your island's beach to the mainland:
+// the part in your island's own pieces; true if any tile changed)
+function worldCauseways(island) {
+  let changed = false;
+  for (const c of island) {
+    if (c.cz !== 0 && c.cz !== 1) continue;
+    const t = c.data.tiles.split("");
+    for (let j = 0; j < 16; j++)
+      for (let i = 0; i < 16; i++) {
+        const gi = c.cx * 16 + i;
+        const gj = c.cz * 16 + j;
+        if (Math.abs(gj + 0.5 - 16) < 1.3 && (gi >= 27 || gi <= 4) && t[j * 16 + i] === ".") {
+          t[j * 16 + i] = "p";
+          changed = true;
+        }
+      }
+    c.data = Object.assign({}, c.data, { tiles: t.join("") });
+  }
+  return changed;
+}
+function worldStarterIsland() {
   const N = 32; // (2 × 2 chunks)
   const tiles = [];
   for (let j = 0; j < N; j++)
@@ -121,6 +150,130 @@ function worldStarter() {
         .filter((o) => Math.floor(o.x / 16) === cx && Math.floor(o.z / 16) === cz)
         .map((o) => Object.assign({}, o, { x: Math.round((o.x - cx * 16) * 100) / 100, z: Math.round((o.z - cz * 16) * 100) / 100 }));
       chunks.push({ cx, cz, data: { v: 1, tiles: t, objects: mine } });
+    }
+  return chunks;
+}
+// The mainland round your island: the pieces from -2 to 3 (tiles -32 to 63)
+// that aren't there yet. The same land every time (it's worked out, not random).
+function worldMainland(have) {
+  const has = new Set(have.map((c) => c.cx + "," + c.cz));
+  // (soft bumpy noise, the same for the same spot)
+  const hash = (x, y) => {
+    let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const smooth = (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const a = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * u;
+    const b = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * u;
+    return a + (b - a) * v;
+  };
+  const noise = (i, j) => smooth(i / 9, j / 9) * 0.65 + smooth(i / 4, j / 4 + 50) * 0.35; // (0 … 1)
+  const lake = { x: -17, z: 22, r: 4.6 };
+  const farm = { x0: 39, x1: 47, z0: 6, z1: 12 };
+  const tileAt = function (i, j) {
+    const dx = i + 0.5 - 16;
+    const dz = j + 0.5 - 16;
+    const r = Math.hypot(dx, dz);
+    const n = noise(i, j) * 2 - 1;
+    const inner = 23.5 + n * 1.2; // (the channel round your island: past its square pieces)
+    const outer = 42 + n * 3.5; // (the mainland's coast)
+    // (the causeways across the channel: east and west)
+    if (Math.abs(dz) < 1.3 && (i >= 26 || i <= 5) && r < inner + 1.5) return { t: "p", h: 0 };
+    if (r < inner || r > outer) return { t: ".", h: 0 };
+    // (a bay to the south: the dock looks out to the open sea)
+    if (dz > 0 && Math.abs(dx) < 9 + dz * 0.35) return { t: ".", h: 0 };
+    // (the lake, with a sandy edge)
+    const dl = Math.hypot(i + 0.5 - lake.x, j + 0.5 - lake.z) + n * 0.8;
+    if (dl < lake.r) return { t: ".", h: 0 };
+    if (dl < lake.r + 1.2) return { t: "s", h: 0 };
+    // (beaches: by the sea, the bay and the channel)
+    const beach = r > outer - 2.2 || r < inner + 1.4 || (dz > 0 && Math.abs(dx) < 11 + dz * 0.35);
+    // (the mountains, in the north: terraces of rock, snow on top)
+    let h = 0;
+    if (dz < -20) {
+      // (peaks and ridges: high in the middle of the north, lower to the sides and the coast)
+      const ridge = (smooth(i / 5, j / 5 + 20) - 0.5) * 4;
+      let m = (-dz - 21) / 1.3 + n * 2.2 + ridge - Math.max(0, Math.abs(dx) - 13) / 1.6;
+      m = Math.min(m, (outer - r - 1.2) * 1.4); // (down to the coast)
+      h = Math.max(0, Math.min(9, Math.floor(m)));
+    }
+    if (h >= 7) return { t: "w", h };
+    if (h >= 4) return { t: "k", h };
+    if (h > 0) return { t: "g", h };
+    if (beach) return { t: "s", h: 0 };
+    // (the farm's field)
+    if (i >= farm.x0 && i <= farm.x1 && j >= farm.z0 && j <= farm.z1) return { t: (i - farm.x0) % 3 === 2 ? "g" : "d", h: 0 };
+    return { t: "g", h: 0 };
+  };
+  // The tiles of every piece we'll make
+  const tiles = new Map();
+  for (let j = -32; j < 64; j++) for (let i = -32; i < 64; i++) tiles.set(i + "," + j, tileAt(i, j));
+  const t = (i, j) => tiles.get(Math.floor(i) + "," + Math.floor(j)) || { t: ".", h: 0 };
+  // Things: forest, meadow trees, flowers, rocks, the farm, animals
+  const objects = [];
+  let seed = 20261215;
+  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const put = (a, x, z, r, w) => objects.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round((r || 0) * 100) / 100, w: Math.round((w || 1) * 100) / 100 });
+  const near = (x, z, gap) => objects.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap && Math.hypot(o.x - x, o.z - z) < gap);
+  const onMain = (x, z) => Math.hypot(x - 16, z - 16) > 24;
+  const inFarm = (x, z) => x > farm.x0 - 2 && x < farm.x1 + 3 && z > farm.z0 - 3 && z < farm.z1 + 3;
+  for (let n = 0; n < 2600; n++) {
+    const x = -31 + rand() * 94;
+    const z = -31 + rand() * 94;
+    if (!onMain(x, z) || inFarm(x, z)) continue;
+    const here = t(x, z);
+    const dx = x - 16;
+    const dz = z - 16;
+    if (here.t === "g" && here.h === 0) {
+      // (the forest in the east: thick; elsewhere: here and there, with room to build)
+      const forest = dx > 17 && dz < 8;
+      const p = forest ? 0.55 : 0.07;
+      if (rand() < p && !near(x, z, forest ? 1.5 : 2.6)) put(rand() < (forest ? 0.45 : 0.3) ? "nature.pine" : "nature.tree", x, z, rand() * 6.28, 0.85 + rand() * 0.5);
+      else if (!forest && rand() < 0.04 && !near(x, z, 1.8)) put("nature.flowers", x, z, rand() * 6.28, 0.9 + rand() * 0.4);
+      else if (rand() < 0.012 && !near(x, z, 1.5)) put("nature.bush", x, z, rand() * 6.28, 0.8 + rand() * 0.4);
+    } else if ((here.t === "g" && here.h <= 3) && rand() < 0.2 && !near(x, z, 1.8)) put("nature.pine", x, z, rand() * 6.28, 0.8 + rand() * 0.4);
+    else if ((here.t === "k" || here.t === "s") && rand() < 0.03 && !near(x, z, 1.6)) put("nature.rock", x, z, rand() * 6.28, 0.7 + rand() * 0.8);
+  }
+  // the farm: a fence round the field, a windmill, animals
+  for (let x = farm.x0; x <= farm.x1; x++) {
+    put("kit.fence", x + 0.5, farm.z0 + 0.5, 0, 1);
+    put("kit.fence", x + 0.5, farm.z1 + 0.5, Math.PI, 1);
+  }
+  for (let z = farm.z0; z <= farm.z1; z++) {
+    put("kit.fence", farm.x0 + 0.5, z + 0.5, Math.PI / 2, 1);
+    if (z !== Math.round((farm.z0 + farm.z1) / 2)) put("kit.fence", farm.x1 + 0.5, z + 0.5, -Math.PI / 2, 1);
+  }
+  put("sunrise.windmill", farm.x1 + 3.5, farm.z0 - 1.5, -0.6, 1);
+  for (const [a, x, z] of [["animal.sheep", 38.5, 20.5], ["animal.sheep", 39.8, 21.6], ["animal.sheep", 37.6, 22.4], ["animal.cow", 44, 17.5], ["animal.pig", 46.5, 15.5], ["animal.horse", 42, 24], ["animal.chick", 41.5, 14.2], ["animal.chick", 42.2, 14.8]]) put(a, x, z, rand() * 6.28, 1);
+  // ducks on the lake
+  for (let n = 0; n < 3; n++) put("animal.duck", lake.x + Math.sin(n * 2.1) * 2, lake.z + Math.cos(n * 2.1) * 2, n * 2, 1);
+  // Into pieces of 16 × 16 (not your island's, not ones that are there)
+  const chunks = [];
+  for (let cz = -2; cz <= 3; cz++)
+    for (let cx = -2; cx <= 3; cx++) {
+      if ((cx === 0 || cx === 1) && (cz === 0 || cz === 1)) continue; // (your island)
+      if (has.has(cx + "," + cz)) continue;
+      let tt = "";
+      let hh = "";
+      for (let j = 0; j < 16; j++)
+        for (let i = 0; i < 16; i++) {
+          const k = tiles.get(cx * 16 + i + "," + (cz * 16 + j));
+          tt += k.t;
+          hh += k.h;
+        }
+      const mine = objects
+        .filter((o) => Math.floor(o.x / 16) === cx && Math.floor(o.z / 16) === cz)
+        .map((o) => Object.assign({}, o, { x: Math.round((o.x - cx * 16) * 100) / 100, z: Math.round((o.z - cz * 16) * 100) / 100 }));
+      const data = { v: 1, tiles: tt, objects: mine };
+      if (/[1-9]/.test(hh)) data.heights = hh;
+      chunks.push({ cx, cz, data });
     }
   return chunks;
 }
@@ -524,7 +677,7 @@ function worldBuild() {
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
         visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
-        visiting || worldNow.inside ? null : { icon: "maximize-2", label: "Make the island bigger", action: worldGrow },
+        visiting || worldNow.inside ? null : { icon: "maximize-2", label: "Make the world bigger", action: worldGrow },
         worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting || worldNow.canBuild) ? { icon: "trash-2", label: "Remove this room", action: worldRemoveRoom } : null,
         worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
@@ -1523,7 +1676,7 @@ function worldDrawMap(canvas, shown, places, spot, plain) {
   p.fillStyle = "#4fc0e0";
   p.fillRect(0, 0, canvas.width, canvas.height);
   p.translate(-b.minI * cell, -b.minJ * cell); // (a bigger island: its top left corner can be at minus tiles)
-  const colours = { g: "#93d873", s: "#f8e2b0", p: "#dcd5dc", d: "#9c6b45", k: "#c4beb7", f: "#d9a066", c: "#f3c4cf" };
+  const colours = { g: "#93d873", s: "#f8e2b0", p: "#dcd5dc", d: "#9c6b45", k: "#c4beb7", f: "#d9a066", c: "#f3c4cf", w: "#f4f7fb" };
   if (plain) {
     p.fillStyle = "#56cfe4";
     p.fillRect(0, 0, canvas.width, canvas.height);
@@ -2206,8 +2359,11 @@ async function worldOpenModelMaker(editId) {
       if (worldShown) await worldShown.forget("custom." + newId);
       if (worldBuilder) {
         await worldShowTray("models");
-        // (a new one: ready to put on your island with a tap)
-        if (!id) worldBuilder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
+        // (a new one, or Publish to My World: ready to put on your island with a tap)
+        if (!id || saved.publish) {
+          worldBuilder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
+          if (saved.publish) worldSays("Tap where it goes on your island.");
+        }
       }
     },
     onDelete: id
@@ -3079,19 +3235,26 @@ async function worldGrow() {
   const xs = island.map((c) => c.cx);
   const zs = island.map((c) => c.cz);
   const [x0, x1, z0, z1] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1];
-  const across = (x1 - x0 + 1) * 16;
-  if (across > 96) return tellUser("It's as big as it gets", { words: "Your island is 96 tiles across already." });
-  if (!(await askYesNo("Make your island bigger?", { words: "It gets a ring of sea round it (" + across + " × " + across + " tiles). Paint land on it in Build.", yes: "Make it bigger" }))) return;
-  const sea = { v: 1, tiles: ".".repeat(256), objects: [] };
-  const fresh = [];
-  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) if (!have.includes(cx + "," + cz)) fresh.push({ cx, cz, data: sea });
+  void [x0, x1, z0, z1];
+  // (the big world: your island, and the mainland round it, 96 × 96)
+  const fresh = worldMainland(island);
+  if (!fresh.length) return tellUser("It's as big as it gets", { words: "Your world is 96 tiles across already." });
+  if (!(await askYesNo("Make your world bigger?", { words: "A big mainland appears round your island (96 × 96 tiles): mountains in the north, a forest, a lake with ducks, a farm, meadows, and lots of land to build on. Your island stays just as it is.", yes: "Make it bigger" }))) return;
   try {
     await worldSaveNow();
+    // (the causeways' first bits, in your island's own pieces: saved carefully)
+    // (your island's pieces as they are now: with your latest changes and their newest save times)
+    const mine = worldShown.allChunks().filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
+    if (worldCauseways(mine))
+      for (const c of mine) {
+        const done = await Server.saveChunk(worldNow.id, c.cx, c.cz, c.data, c.updated_at);
+        if (!done || !done.ok) throw new Error("Your island was changed somewhere else; try again");
+      }
     await Server.addChunks(worldNow.id, fresh);
     worldNow.chunks = await Server.worldChunks(worldNow.id);
     worldStopKeepChunks = true;
     await worldShow();
-    worldSays("Your island is bigger! Paint land on the sea in Build (Paint).");
+    worldSays("Your world is bigger! Cross the causeways east or west to explore the mainland.");
     setTimeout(() => worldSays(""), 5000);
   } catch (problem) {
     worldSays("Couldn't make it bigger: " + friendlyError(problem), false, true);

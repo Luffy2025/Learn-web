@@ -25,7 +25,7 @@ import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
 export const CHUNK = 16;
-export const MAX_LEVEL = 4;
+export const MAX_LEVEL = 9; // (mountains: up to 9 steps high)
 export const MAX_THINGS = 600;
 export const paints = [
   { id: "g", name: "Grass", colour: "#8ed46b" },
@@ -38,7 +38,7 @@ export const paints = [
 ];
 const FURNITURE_FIT = 0.75; // (furniture, next to you: the size it should be)
 const SEAT_FORWARD = 0.14; // (where you sit: this much in front of the seat's middle)
-const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway" };
+const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway", w: "snow" };
 const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
 // The things made in code (the rest are in assets/world/registry.json)
 export const madeItems = [
@@ -314,7 +314,7 @@ export async function showWorld(canvas, options) {
       return;
     }
     if (growers[id]) {
-      layer = growers[id](mine.map(spotOf), themeLook);
+      layer = growers[id](mine.map(spotOf), Object.assign({ low: options.quality === "low" }, themeLook));
       layer.userData.own = true;
     } else if (look.linked) {
       // (each shows its own picture: one by one, not all in one go)
@@ -389,8 +389,17 @@ export async function showWorld(canvas, options) {
       if (got.frames.length > 1) playing.push({ glass, got });
     });
   }
+  // (things that move: only near you are drawn and moved; far ones rest: a big island stays light)
+  const near = options.quality === "low" ? 34 : 46;
   view.onTick(function (t, dt) {
-    for (const e of entries) if (e._actor && !e._hidden) e._actor.tick(dt || 0);
+    const c = view.controls.target;
+    for (const e of entries) {
+      if (!e._actor || e._hidden) continue;
+      const [x, z] = scene(e.x, e.z);
+      const close = Math.abs(x - c.x) < near && Math.abs(z - c.z) < near;
+      if (e._actor.object.visible !== close) e._actor.object.visible = close;
+      if (close) e._actor.tick(dt || 0);
+    }
     for (let n = playing.length - 1; n >= 0; n--) {
       const p = playing[n];
       if (!p.glass.parent || !p.glass.parent.parent) {

@@ -79,7 +79,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
     check(await until(() => ["kit.fountain", "kit.gazebo", "sunrise.windmill"].every((id) => FB.chunks.some((c) => c.data.objects.some((o) => o.a === id))), 6000), "all three put down and saved");
-    const mill = worldShown.entries.find((e) => e.a === "sunrise.windmill");
+    const mill = worldShown.entries.find((e) => e.a === "sunrise.windmill" && e.x === 21.5 && e.z === 21.5); // (yours: there's one on the farm too)
     const sails = () => worldShown.actor(mill) && worldShown.actor(mill).object.children[0].children.find((c) => c.isGroup);
     await until(() => sails());
     const r0 = sails().rotation.z;

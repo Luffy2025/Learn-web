@@ -1,6 +1,7 @@
 // Sunrise World, phase 1: Dashboard → My World, the starter island (made once, saved), the 3D view, renaming, quality, coming back, no 3D
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
+const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tablet"], high: [400, 1000000, "computer"] })[worldQuality()]; // (docs/WORLD-ASSETS.md section 6)
 (async () => {
   try {
     window.confirm = () => true;
@@ -14,7 +15,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check($("worldCard") && $("worldCard").offsetParent !== null && /My World/.test($("worldCard").textContent), "Dashboard: My World");
     $("worldCard").click();
     check(await until(() => currentScreen === "world" && !$("worldApp").hidden && !document.body.classList.contains("navOn")), "it opens World (the whole screen, no menu)");
-    check(await until(() => worldNow && (FB.worlds || []).length === 1 && (FB.chunks || []).length === 4), "the first time: a starter island, saved (1 world, 4 pieces)");
+    check(await until(() => worldNow && (FB.worlds || []).length === 1 && (FB.chunks || []).length === 36), "the first time: a starter world, saved (1 world, 36 pieces: your island and the mainland round it)");
     const objects = FB.chunks.flatMap((c) => c.data.objects);
     check(FB.worlds[0].name === "My island" && FB.chunks.every((c) => c.data.tiles.length === 256) && objects.some((o) => o.a === "sunrise.cottage") && objects.some((o) => o.a === "sunrise.dock") && objects.filter((o) => o.a === "nature.tree").length >= 8, "…with sand, grass, a path, a cottage, a dock and trees");
     check(objects.every((o) => o.x >= 0 && o.x < 16 && o.z >= 0 && o.z < 16), "(each thing kept in its own piece)");
@@ -26,7 +27,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(worldShown.placed.includes("sunrise.cottage") && worldShown.placed.filter((a) => a.startsWith("city.") || a.startsWith("furniture.")).length >= 8, "the cottage and the official things are there (" + worldShown.placed.length + " things)");
     await wait(300);
     const s = worldShown.view.stats();
-    check(s.calls > 0 && s.triangles > 1000 && s.calls < 150 && s.triangles < 100000, "drawn within the phone budget (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
+    check(s.calls > 0 && s.triangles > 1000 && s.calls < budget()[0] && s.triangles < budget()[1], "drawn within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
     check(!$("worldHint").hidden && /drag to look around/i.test($("worldHint").textContent), "a hint: drag to look around, pinch or scroll to zoom");
     check($("worldNote").hidden, "(no message in the way)");
 
@@ -51,7 +52,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}")[FB.worlds[0].id], "(where you were looking, kept for next time)");
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk && worldNow && worldNow.name === "Sunny Island", 30000), "open it again: the same island, its new name");
-    check(FB.worlds.length === 1 && FB.chunks.length === 4, "(no second island made)");
+    check(FB.worlds.length === 1 && FB.chunks.length === 36, "(no second world made)");
     $("worldBack").click(); await wait(200);
 
     // ----- A device without 3D -----
