@@ -236,9 +236,10 @@ export async function showWorld(canvas, options) {
     } else if (isLinked(id)) {
       const k = linkedLook(id);
       look = { linked: true, base: k.group, screen: k.screen, bumps: k.bumps, usable: k.usable, box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false };
-    } else if (/^kit\./.test(id)) {
-      const k = kit(id);
-      look = { parts: partsOf(k.group), box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false, bumps: k.bumps, roof: isRoof(id) };
+    } else if (/^kit\./.test(id) || id === "city.bench") {
+      // (the old city bench is shown as the cosy bench: every island's bench looks cosy)
+      const k = kit(id === "city.bench" ? "kit.bench" : id);
+      look = { parts: partsOf(k.group), box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false, bumps: k.bumps.length ? k.bumps : null, roof: isRoof(id), sit: k.sit || null };
     } else {
       const t = await template(id);
       look = { parts: t.parts, box: t.box, lift: -t.box.min.y, sized: true, sit: (t.item && t.item.sit) || null, item: t.item };

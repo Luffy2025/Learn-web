@@ -326,7 +326,7 @@ function worldSeatChanged(what) {
     use.title = verb[0] + " (F)";
     use.setAttribute("aria-label", verb[0] + (worldUseNow.e && worldUseNow.e.n ? ": " + worldUseNow.e.n : ""));
   }
-  const names = { "city.bench": "the bench", "furniture.couch": "the sofa", "furniture.couch_pillows": "the sofa", "furniture.armchair": "the armchair", "furniture.armchair_pillows": "the armchair" };
+  const names = { "city.bench": "the bench", "kit.bench": "the bench", "furniture.couch": "the sofa", "furniture.couch_pillows": "the sofa", "furniture.armchair": "the armchair", "furniture.armchair_pillows": "the armchair" };
   const where = what.seat ? names[what.seat] || (/stool/.test(what.seat) ? "the stool" : "the chair") : "";
   const words = what.sitting ? "Stand up" : where ? "Sit on " + where : "Sit down";
   button.querySelector("span").textContent = what.sitting ? "Stand" : "Sit";
@@ -852,7 +852,8 @@ async function worldTrayItems(cat) {
     // (offline: the things made in code still show)
   }
   const seen = {};
-  return made.concat(registry.items.filter((i) => i.tray !== false && kind.from.includes(i.category)).map((i) => ({ id: i.id, name: worldNiceName(i.name, seen), w: i.w })));
+  // (the old city bench: the cosy bench is in its place)
+  return made.concat(registry.items.filter((i) => i.tray !== false && i.id !== "city.bench" && kind.from.includes(i.category)).map((i) => ({ id: i.id, name: worldNiceName(i.name, seen), w: i.w })));
 }
 // "Chair A wood" → "Wood chair"; "Bed double B" → "Double bed 2" (the models' names are for makers)
 function worldNiceName(name, seen) {
@@ -3080,7 +3081,7 @@ function worldQuestCard() {
 // ----- The hotbar: your things, ready to put down (tap one, or press 1 to 9) -----
 // The things you last picked in Build (this device; your island and your home each have their own)
 const worldHotbarFirst = {
-  island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lantern", "Garden lantern", 1], ["kit.bed_lavender", "Lavender bed", 1], ["kit.fence", "Fence", 1], ["kit.bed_tulips", "Tulip bed", 1], ["kit.bed_hydrangea", "Hydrangeas", 1], ["kit.arch_roses", "Rose arch", 1]],
+  island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lantern", "Garden lantern", 1], ["kit.bench", "Cosy bench", 1], ["kit.fence", "Fence", 1], ["kit.bed_tulips", "Tulip bed", 1], ["kit.bed_hydrangea", "Hydrangeas", 1], ["kit.arch_roses", "Rose arch", 1]],
   home: [["furniture.table_small", "Small table", 0.9], ["furniture.chair_A_wood", "Wood chair", 0.72], ["furniture.rug_oval_B", "Rug", 2.55], ["furniture.shelf_A_small", "Shelf", 0.85], ["furniture.bed_single_B", "Bed", 2.1], ["furniture.lamp_table", "Table lamp", 0.85], ["furniture.cactus_small_A", "Cactus", 0.42], ["furniture.pictureframe_standing_A", "Picture frame", 0.42], ["furniture.book_set", "Books", 0.66]],
 };
 const worldHotbarKey = () => (worldNow ? worldNow.id + (worldNow.inside ? ":home" : "") : "");

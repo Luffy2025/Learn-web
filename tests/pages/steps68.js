@@ -46,6 +46,30 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     const face = worldWalk.spot().face;
     const gap1 = Math.abs(Math.atan2(Math.sin(camAngle() - face - Math.PI), Math.cos(camAngle() - face - Math.PI)));
     check(!near(camAngle(), a0, 0.2) && gap1 < gap0 - 0.3, "walk sideways: the camera swings round behind you (it looks where you look)");
+    // (running back towards the camera: it stays put; before, you span round and round)
+    worldWalk.goTo(...worldShown.toScene(12.5, 18.5), 0);
+    run(2);
+    const a2 = camAngle();
+    worldWalk.press(0, -1); // (the stick pulled back, or S: backwards)
+    run(6); // (you turn round to face the camera first)
+    const f0 = worldWalk.spot().face;
+    let most = 0;
+    for (let i = 0; i < 60; i++) { run(1); most = Math.max(most, Math.abs(Math.atan2(Math.sin(worldWalk.spot().face - f0), Math.cos(worldWalk.spot().face - f0)))); }
+    worldWalk.press(0, 0);
+    check(near(camAngle(), a2, 0.1) && most < 0.3, "run backwards: you run towards the camera, no spinning (the camera stays put)");
+    // (the beach: up onto the grass without jumping)
+    const beach = worldShown.toScene(11.5, 24.6);
+    worldWalk.goTo(beach[0], beach[1], 0);
+    run(2);
+    check(worldShown.tileAt(11, 24).kind === "s", "(on the sand)");
+    let onGrass = false;
+    for (let i = 0; i < 40 && !onGrass; i++) {
+      toward(0, -1); // (north, whichever way the camera looks)
+      run(1);
+      if (worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z)[1] < 23.7 && worldWalk.spot().y > 0.43) onGrass = true;
+    }
+    worldWalk.press(0, 0);
+    check(onGrass, "the beach: you walk up onto the grass (no jump)");
     await menu(/camera/i);
     check(localStorage.getItem("sunrise-world-follow") === "off", "⋮ The camera stays put (kept on this device)");
     const a1 = camAngle();
@@ -63,8 +87,7 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     worldWalk.goTo(door.x, door.z, door.face + Math.PI);
     run(2);
     check(await until(() => !$("worldUse").hidden && /Go in/.test($("worldUse").textContent)), "at the cottage door: Go in");
-    toward(0, -1);
-    for (let i = 0; i < 60 && !worldNow.inside; i++) { if (worldWalk) worldWalk.tick(0, 0.05); await wait(20); }
+    for (let i = 0; i < 60 && !worldNow.inside; i++) { if (worldWalk) { toward(0, -1); worldWalk.tick(0, 0.05); } await wait(20); }
     worldWalk && worldWalk.press(0, 0);
     check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 30000), "walk into the door: you're inside");
     check(worldShown.view.look.theme === "home" && !worldShown.view.stars.parent && worldShown.view.scene.fog === null, "…your own room: no island, no sea, no sky round it");

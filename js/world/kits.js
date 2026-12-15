@@ -30,6 +30,7 @@ export const kitItems = [
   { id: "kit.fence_wood", name: "Wooden fence", category: "build" },
   { id: "kit.fence_stone", name: "Stone railing", category: "build" },
   { id: "kit.arch_roses", name: "Rose arch", category: "build" },
+  { id: "kit.bench", name: "Cosy bench", category: "outdoors" },
   { id: "kit.hedge", name: "Hedge", category: "nature" },
   { id: "kit.bed_tulips", name: "Tulip bed", category: "nature" },
   { id: "kit.bed_lavender", name: "Lavender bed", category: "nature" },
@@ -94,6 +95,7 @@ export function kit(id) {
     return mesh;
   };
   const bump = (x, z, hx, hz, top) => bumps.push({ x, z, hx, hz, top });
+  let sit = null; // (a seat: how high, how far forward; like the models' list)
   // any shape, anywhere (turned ry round the up axis)
   const part = function (geometry, material, x, y, z, ry, rz) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -213,6 +215,32 @@ export function kit(id) {
     }
     bump(-R, 0, 0.03, 0.05, h);
     bump(R, 0, 0.03, 0.05, h);
+  } else if (id === "kit.bench") {
+    // a cosy garden bench: cream legs and arms, honey wood slats, a lilac cushion, a little sun on its back
+    const leg = new THREE.CylinderGeometry(0.035, 0.04, 0.4, 8);
+    for (const x of [-0.42, 0.42]) for (const z of [-0.13, 0.15]) part(leg, m.cream, x, 0.2, z);
+    for (const z of [-0.11, 0, 0.11]) box(0.96, 0.045, 0.1, m.wood, 0, 0.42, z);
+    box(0.86, 0.06, 0.3, m.lilac, 0, 0.475, 0.01);
+    // the back: two posts, three slats, a rail with a sun on it
+    for (const x of [-0.44, 0.44]) box(0.06, 0.52, 0.06, m.cream, x, 0.66, -0.17);
+    for (const y of [0.56, 0.68]) box(0.84, 0.06, 0.035, m.wood, 0, y, -0.175);
+    box(0.96, 0.08, 0.06, m.cream, 0, 0.86, -0.17);
+    const sun = part(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16), m.yellow, 0, 0.78, -0.15);
+    sun.rotation.x = Math.PI / 2;
+    for (let n = 0; n < 8; n++) {
+      const a = (n / 8) * Math.PI * 2;
+      const ray = part(new THREE.ConeGeometry(0.022, 0.05, 4), m.yellow, Math.sin(a) * 0.11, 0.78 + Math.cos(a) * 0.11, -0.15);
+      ray.rotation.z = -a;
+    }
+    // arms, and a pink pillow at one end
+    for (const x of [-0.47, 0.47]) {
+      box(0.07, 0.04, 0.36, m.cream, x, 0.62, -0.01);
+      box(0.05, 0.2, 0.05, m.cream, x, 0.52, 0.14);
+    }
+    const pillow = part(new THREE.SphereGeometry(0.11, 12, 8), m.pink, 0.3, 0.58, -0.08);
+    pillow.scale.set(1, 0.85, 0.45);
+    pillow.rotation.z = 0.25;
+    sit = { y: 0.52, z: 0.05 };
   } else if (id === "kit.bed_tulips") {
     planter(0.92, 0.46);
     const stem = new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5);
@@ -319,6 +347,6 @@ export function kit(id) {
   group.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
-  made[id] = { group: mergeByMaterial(group), bumps };
+  made[id] = { group: mergeByMaterial(group), bumps, sit };
   return made[id];
 }

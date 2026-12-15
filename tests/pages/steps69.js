@@ -58,13 +58,16 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(document.querySelector('#worldTray [data-item="sunrise.lantern"]') && document.querySelector('#worldTray [data-item="sunrise.lantern_ground"]'), "Build → Decorations: a garden lantern and a little lantern");
     await worldShowTray("build");
     check(["kit.fence", "kit.fence_wood", "kit.fence_stone", "kit.arch_roses"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "Build → Build: fences (white picket, wooden, stone railing) and a rose arch");
+    await worldShowTray("outdoors");
+    check(document.querySelector('#worldTray [data-item="kit.bench"]') && !document.querySelector('#worldTray [data-item="city.bench"]'), "Build → Outdoors: the cosy bench (in the old bench's place)");
     await worldShowTray("nature");
     check(["kit.bed_tulips", "kit.bed_lavender", "kit.bed_sunflowers", "kit.bed_hydrangea"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "Build → Nature: flower beds (tulips, lavender, sunflowers) and hydrangeas");
-    const put = [["sunrise.lantern", 11.5, 19.5], ["sunrise.lantern_ground", 12.5, 19.5], ["kit.fence_wood", 13.5, 19.5], ["kit.fence_stone", 14.5, 19.5], ["kit.arch_roses", 11.5, 21.5], ["kit.bed_tulips", 9.5, 19.5], ["kit.bed_lavender", 9.5, 20.5], ["kit.bed_sunflowers", 9.5, 21.5], ["kit.bed_hydrangea", 9.5, 22.5]];
+    const put = [["sunrise.lantern", 11.5, 19.5], ["sunrise.lantern_ground", 12.5, 19.5], ["kit.fence_wood", 13.5, 19.5], ["kit.fence_stone", 14.5, 19.5], ["kit.arch_roses", 11.5, 21.5], ["kit.bed_tulips", 9.5, 19.5], ["kit.bed_lavender", 9.5, 20.5], ["kit.bed_sunflowers", 9.5, 21.5], ["kit.bed_hydrangea", 9.5, 22.5], ["kit.bench", 14.5, 25.5]];
     for (const [id, x, z] of put) { worldBuilder.pickTray({ id, w: 1 }); await worldBuilder.tapTile(x, z); }
     worldBuilder.pickTray(null);
     check(put.every(([id, x, z]) => worldShown.entries.some((e) => e.a === id && e.x === x && e.z === z)), "all of them put down");
     check(await until(() => put.every(([id]) => FB.chunks.some((c) => c.data.objects.some((o) => o.a === id))), 6000), "…and saved");
+    check(worldShown.seats.some((x) => x.a === "kit.bench") && worldShown.seats.some((x) => x.a === "city.bench"), "the cosy bench is a seat (and the island's old bench, now cosy too)");
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
     // (the rose arch: you walk through it; a flower bed stops you)

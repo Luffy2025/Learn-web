@@ -16,7 +16,7 @@
 import { THREE } from "./engine3d.js";
 
 const RADIUS = 0.26; // (how wide you are, from the middle)
-const STEP = 0.18; // (how high you can step up without jumping)
+const STEP = 0.24; // (how high you can step up without jumping: from the beach onto the grass, yes; up a raised step, no)
 const SPEED = { walk: 1.7, run: 4.2 };
 const GRAVITY = 19;
 const JUMP = 5.8; // (about 0.9 of a tile high)
@@ -431,7 +431,8 @@ export function startWalking(shown, avatar, options) {
       for (const u of shown.usables || []) if (gap(u.bump, at.x, at.z) < 0.7) useNear = u;
       // (walking into your cottage's door: in you go)
       if (building) useNear = null;
-      if (useNear && useNear.verb === "enter" && want.d > 0.3 && gap(useNear.bump, at.x, at.z) < 0.3 && !going && o.onUse) {
+      // (close enough: the cottage's wall stops you a little way off, more or less depending on how fast the device draws)
+      if (useNear && useNear.verb === "enter" && want.d > 0.3 && gap(useNear.bump, at.x, at.z) < 0.5 && !going && o.onUse) {
         going = true;
         o.onUse(useNear);
       }
@@ -461,7 +462,13 @@ export function startWalking(shown, avatar, options) {
       const far = Math.hypot(dx, dz);
       if (far > 0.01) {
         const now = Math.atan2(dx, dz);
-        const next = turnTo(now, face + Math.PI, Math.min(1, dt * 2.2));
+        // (only when you're going away from the camera or sideways: running back
+        // towards it, it stays put, or you'd spin round and round)
+        let off = face + Math.PI - now;
+        while (off > Math.PI) off -= Math.PI * 2;
+        while (off < -Math.PI) off += Math.PI * 2;
+        const how = Math.abs(off) < 1.7 ? 1 : Math.abs(off) < 2.2 ? (2.2 - Math.abs(off)) / 0.5 : 0;
+        const next = turnTo(now, face + Math.PI, Math.min(1, dt * 2.2 * how));
         camera.position.x = controls.target.x + Math.sin(next) * far;
         camera.position.z = controls.target.z + Math.cos(next) * far;
       }

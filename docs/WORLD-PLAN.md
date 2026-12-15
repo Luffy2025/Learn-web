@@ -477,4 +477,11 @@ All made in code, in the cosy look. Checked by `steps69` (now 26 checks).
 - **Flower beds** (Build → Nature): wooden planters with soil and a **tulip bed** (pink, red, yellow and white), a **lavender bed**, a **sunflower bed**, and **hydrangeas** (a round bush with big blue, lilac and pink flower balls). You can't walk through them.
 - The hotbar starts with some of them (a garden lantern, the tulip and lavender beds, hydrangeas, the rose arch).
 - *Check*: they're in the trays; all put down and saved; you walk through the rose arch, not through a flower bed; at night the lanterns light up, by day they're off.
-- **Noticed** (not changed): the beach is 0.2 lower than the grass and you can step up 0.18, so going from the sand onto the grass needs a jump; and the city bench's little picture comes out as a close-up of one corner.
+
+## 32. A cosy bench, the beach step, running backwards (January 2027)
+
+- **A cosy bench** (`kit.bench`, Build → Outdoors, made in code): cream legs, arms and back, honey wood slats, a lilac cushion, a pink pillow and a little sun on its back; a seat, like the old one. It takes the old city bench's place: the city bench isn't in the tray any more, and any city bench already on an island is shown as the cosy bench (same seat), so every island's bench looks cosy without changing anything saved. It's in the hotbar to start.
+- **The beach**: you can step up 0.24 now (was 0.18), so you walk from the sand (0.2 lower) up onto the grass without jumping. A raised step (0.35) still needs a jump or stairs.
+- **Running backwards**: pulling the stick back (or S) turns you round and you run towards the camera, as before; but the follow camera used to try to swing round behind you, which turned "back" round with it, so you spun round and round. Now the camera swings only when you're going away from it or sideways (less and less the more you head towards it), and stays put while you run back towards it.
+- **Going in the cottage door**: the cottage's wall stops you a little way from the door, by a different amount depending on how fast the device draws; walking into the door now goes in from a little further off, so it always works (on a slow device it could miss before).
+- *Checks*: `steps68` (running backwards: no spinning, the camera stays put; from the beach up onto the grass, no jump), `steps69` (the cosy bench in Outdoors, not the city bench; it's a seat, and so is the island's old bench).
