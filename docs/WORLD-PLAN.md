@@ -508,3 +508,75 @@ Checked by `steps71` (24 checks).
 - **Key labels** (with a keyboard): next to you, little labels say what the keys do there: **E Sit on the bench** / **E Stand up**, **F Open** / **F Talk** / **F Go in**… (touch screens have the buttons).
 - **Take a photo** (Photo, down the right, or **R**): a flash, then the island as you see it (no buttons in it): **Draw on it** (a new drawing, "Photo of …", saved to your drawings and opened to draw on), **Download**, or Not now.
 - **A fountain** (round stone, water in its basin and falling from its bowl, a gold top), **a gazebo** (six white columns, a lavender dome, railings, flowers round its foot; walk in through the front, up onto its floor) and **a windmill** (cream, a lavender cap, four sails that always turn) in Build → Outdoors.
+
+## 35. Proper sizes, sitting properly, home comfort (December 2026)
+
+- **Sizes, next to you**: measured: you're 1.25 tall; a table was 0.9 (up to your chest) and a chair's back 1.04 (up to your head). Furniture is now three quarters of that (`FURNITURE_FIT` in `view.js`): a table comes to your waist, a chair fits you. Trees (2 tall), the cottage (3.8) and lamps stay as they are.
+- **Sitting properly**: you sat with your hips in the chair's back. Where you sit is now a little in front of the seat's middle (`SEAT_FORWARD`), so you sit on the seat with the back behind you (chairs, sofas, benches).
+- **Home comfort** ("My home", at the top): **Comfort Lv 1 to 10** with a bar. Points for every thing in your home (each room), more for different kinds, and for having in each room somewhere to sit, a table, a bed, a lamp or lantern, a plant, a rug, a picture and books or a shelf; for wallpaper, carpet and more rooms. Tap it: what would make it cosier. A new level: a banner. *Check* (`steps70`, now 29): a level and a bar, the tips, a bedroom makes it cosier.
+
+# Part 2: from the pictures (December 2026)
+
+The product owner sent 14 pictures of how Sunrise World should look and
+work, and a written brief. This part adds those requirements to the
+plan, a plan for each picture's screen, and the order to build them in.
+Assets (where models come from, the catalogue, tools and money): see
+[WORLD-ASSETS.md](WORLD-ASSETS.md).
+
+## 36. The requirements (the product owner's brief, short)
+
+- **Looks**: a beautiful, stylised, cosy 3D game like the pictures, not a basic 3D demo. Soft light and shadows, rounded detailed models, rich plants, detailed furniture, expressive avatars, smooth animations. Low-poly but not low quality. **Official things are real textured models** (GLB), not boxes and balls made in code (those only for placeholders and the user's Model Maker). See WORLD-ASSETS.
+- **Assets**: CC0 packs first (KayKit, Quaternius, Kenney), Poly Pizza and Sketchfab only with a clear licence, Meshy AI models and Blender with the product owner's OK; nothing paid without OK; nothing ripped; a registry of every model (id, source, licence, category, picture, size, collisions, materials, what you can do with it), so models can be swapped.
+- **A big world**: several connected areas (homes, a town centre, forest, mountains, beaches, rivers and lakes, farms, gardens, a castle, shops, secret places, more islands) with plenty of empty land to build on; loaded a piece at a time; you travel between them.
+- **Playing**: third-person camera behind you; a minimap, where you are, coins, quests, a hotbar, Build, Map, Avatar Studio, Shop, friends, settings, prompts. WASD, mouse camera, Space, **Shift to run**, a use key, number keys; a joystick on phones. Go into buildings, use things, sit, explore.
+- **Map editor**: the world from above, zoomable: select and move, terrain brush (raise, lower, flatten, smooth; size, strength, material, blending, grid), water, rivers and lakes, paths, landmarks, regions with names, markers, place plants, undo; terrain grass, soil, sand, rock, snow; a searchable object library; move, turn, size, copy, delete; save, play-test, publish (with privacy). The map is the real world.
+- **Avatar Studio**: a big turnable 3D you; hair, face, eyes, skin, body, tops, bottoms, dresses, outfits, shoes, hats, accessories, backpacks; free clothes to start, more for coins or quests; default / owned / for sale / quest reward / wearing clearly shown; try before buying; a wardrobe that keeps them; saved outfits, colours; one skeleton so clothes don't poke through; styles for everyone.
+- **Your house**: go in as yourself; rooms (living room, bedroom, kitchen, study, bathroom, games room, art studio, trophy room, your own); warm light, detailed furniture; sit on a sofa, rest on a bed, lamps on and off, TV animations, arcade games, books with stories, trophies, drawings in frames; walk between rooms.
+- **Decorate mode**: a furniture catalogue with search and kinds, what you own, grid or free placing, turn, size, walls and floors, wallpaper, materials, copy, undo, preview, save; an outline round what's picked; green where it fits, red where it doesn't; your own models too.
+- **Model Maker**: a real 3D editor (like Tinkercad, a simple Blender): a left toolbar, a shape and parts library, a big 3D view (perspective, front/back/side/top, orthographic, orbit, zoom, pan, grid, snap, axes, outlines, 3-axis handles, wireframe, full screen); shapes (cube, sphere, cylinder, cone, pyramid, torus, plane, wedge, capsule, tube, rounded box); move, rotate, scale, copy, delete, group, align, mirror, snap, undo, multi-select, hide, lock; later extrude, bevel, subdivide, cut, booleans; **smart parts** (seats, backs, legs, arms, cushions, pillows, table legs, doors, windows, roofs, arches, fences, wheels, flowers, handles, lampshades); materials (wood, fabric, metal, ceramic, glass, stone, plastic, paint) with colour, texture (your drawings too), pattern size, roughness, metal, see-through, glow; a layers list (name, group, hide, lock); statistics (triangles, parts, materials, size, warnings).
+- **Behaviours** for your models, without code: sit (where and facing), sleep, light, open, play an animation, launch a game, open, teleport, read a story.
+- **Preview and publish**: turnable, different light, next to an avatar, in a world; save, edit later, copy, place, share with friends; keep the parts so it can be changed.
+- **Quests, coins, shops**: coins from quests (a first model, a house, a lesson, a garden…); spend on clothes, furniture, buildings, pets, vehicles, parts, materials, world space; shops with 3D previews; the server checks everything; no real money, no second currency, no gambling.
+- **Sunrise's own things in the world**: drawings as paintings and textures, animations on TVs, games in arcades, badges as trophies, stories as books, your models, friends visiting.
+- **In a browser, smooth**: optimised GLB, compressed textures, instancing, LOD, chunks, caching, simple collisions, quality settings, mobile care; budgets for phone, tablet and computer; a small beautiful area first, then bigger.
+
+## 37. The pictures, screen by screen (what's there, what's next)
+
+| Picture | What it shows | Already in Sunrise World | Still to do |
+|---|---|---|---|
+| 1. The whole world from above | a big island with a village, castle, forest, farm, river, beaches, mountains, more islands | one island that grows to 96 × 96; themes, seasons, weather, day and night | **a big world of areas** (stage 3); real nature models (stage 1); rivers and cliffs (terrain heights exist: 4 steps) |
+| 2. The view from a balcony | you and your cat looking over the world | third-person view, pets, lanterns, flower beds | far views (a bigger world, LOD), soft glow, richer flowers (stage 1) |
+| 3. Walking (the path) | minimap, quests, coins, hotbar, Build/Map/Avatar/Shop on the right, key hints | **all of these** (round map, quest list, coins, 9-slot hotbar, lavender side buttons, key labels) | Shift to run, mail and calendar icons, the Sunrise World logo; NPC shopkeepers and stalls (models) |
+| 4. A picnic with friends | friends together, emotes panel, Sit / Talk / Take Photo prompts, a gazebo | friends on your island (up to 8), the emotes panel, prompts, Take a photo, a gazebo | eating and sharing a picnic, group photos, more emotes |
+| 5. Build mode | a Build Catalog down the left, a numbered hotbar, Grid ON, ✓ ↻ ✗ next to the thing, arrows | Build mode with kinds, a tray, grid, turn, copy, delete, undo; walk while building; the hotbar | **the catalogue down the left, ✓ ↻ ✗ next to the thing, move arrows, green/red** (stage 3/4) |
+| 6. Map Edit Mode | the world from above with regions, markers, terrain brush, object library, minimap, save/publish | Map (from above, named places, go there), paint and height tools in Build | **a real map editor** (stage 3): brushes with size and strength, water, regions, landmarks, an object library |
+| 7. Avatar Customisation | a big 3D you, tabs (hair, face, eyes, skin, outfit, shoes, accessories, backpack), outfit cards with prices, colours | the avatar screen (3D you on a stand, tabs, Randomize, saved outfits, shop colours) | **real clothes, hair and faces** (the Quaternius base characters and outfits, stage 5), prices on cards, try before buying |
+| 8. Your home | a detailed living room: sofa, TV, shelves, trophies, rooms list, Home Comfort, home quests | your home, 4 rooms, doorways, wallpaper, floors, Home Comfort, TVs and frames with your drawings, arcade machines | kitchen, bathroom and more room kinds (Restaurant Bits, Kenney furniture), home quests, warm lights in rooms |
+| 9. Decorate Mode | a furniture catalogue with kinds and search, an outline, a placement grid, arrows, Confirm / Cancel, Save Layout | Build at home (furniture, floors, wallpaper) | the same as picture 5, a search box, layouts |
+| 10 to 12. Model Maker | a real 3D editor: shapes, smart parts, materials and textures, properties, layers, stats, preview in the world | Model Maker (phase 6: parts, drawn shapes, templates, colours, your drawings, move/size/turn, copy, mirror, undo, seats) | **the big editor** (stage 6): 3-axis handles, views, smart parts, layers, stats, behaviours, preview beside an avatar |
+| 13. On the website | a World tab in Sunrise's top bar | World opens from the Dashboard | (Sunrise's own menu decides this: unchanged) |
+
+## 38. The stages (in order) and where we are
+
+1. **Looks** (the foundation): real nature, buildings and animals from CC0 packs (WORLD-ASSETS), a polished starter area, lighting and materials, quality settings. *Started*: cosy colours and light, made-in-code stand-ins, phones on Low. **Next: the starter area with real models** (needs the catalogue OK'd).
+2. **Avatar and playing**: done mostly (moving, camera, collisions, things to use, the HUD). To add: Shift to run, smoother sitting and lying down.
+3. **Map and building a big world**: areas, a bigger world (a database update: more pieces per world), the map editor.
+4. **Houses**: done mostly (rooms, decorating, comfort). To add: the left catalogue, ✓ ↻ ✗, green/red, more room kinds and furniture.
+5. **Avatar Studio and the economy**: coins, quests and shop exist; real clothes, hair, faces and a wardrobe need the base characters pack.
+6. **The Model Maker**: a big step up (3-axis handles, layers, smart parts, stats, behaviours).
+7. **Together**: friends visiting exists; group things and sharing models later.
+
+## 39. Honestly: limits
+
+- The pictures are painted concept art. A browser game on a phone can't draw exactly that; it can get **the same style** (soft, rounded, pastel, lots of flowers, warm light) with good models and lighting. Screenshots from the real game are the measure.
+- Some things in the pictures aren't in any free pack (plush toys, lots of cute clothes, a gazebo, a hot-air balloon). Those need Meshy (paid, with OK), Blender work, or a paid pack. Until then a made-in-code stand-in is shown and listed as one.
+- Blender isn't installed here yet; FBX packs need it (or a converter).
+
+## 40. Next step (asks the product owner first)
+
+The first polished starter area (stage 1), as a vertical slice:
+
+1. OK the catalogue (WORLD-ASSETS section 3) and say yes or no to Blender and to Meshy.
+2. Download the OK'd CC0 packs into their own folder, check their licences and what's really in them (which animals), pick the pieces.
+3. Swap the made-in-code trees, bushes, rocks, flowers and windmill for real ones, add animals that wander (sheep, chickens, ducks on water), keeping every id so saved islands don't change.
+4. Screenshots on phone and computer, within the budgets; then on to the bigger world (stage 3).

@@ -22,6 +22,11 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
     check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 30000), "inside: the living room");
     check(await until(() => !$("worldRooms").hidden) && roomNames().join() === "Living room" && $("worldAddRoom"), "My home: Living room, and Add a room");
     check(chunk(16).data.room && chunk(16).data.room.name === "Living room", "(the living room knows its name)");
+    check($("worldComfort") && /Comfort Lv \d+/.test($("worldComfort").textContent), "Home comfort: a level and a bar (" + $("worldComfort").textContent.trim() + ")");
+    const comfortBefore = worldComfort();
+    $("worldComfort").click();
+    check(await until(() => $("worldComfortDialog") && $("worldComfortDialog").querySelectorAll("li").length > 0), "tap it: what would make it cosier");
+    $("worldComfortDialog").querySelector(".primary").click();
 
     // ----- Add a bedroom -----
     $("worldAddRoom").click();
@@ -32,6 +37,7 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
     check(chunk(17) && chunk(17).data.room.name === "Bedroom" && chunk(17).data.doors["3,7"] === 16, "…saved as its own piece, with a doorway back to the living room");
     check(tile(chunk(16), 13, 7) === "o" && chunk(16).data.doors["13,7"] === 17, "…and a doorway to it in the living room's right wall");
     check(await until(() => roomNames().join() === "Living room,Bedroom") && document.querySelector('#worldRooms [aria-current="true"]').textContent === "Bedroom", "My home: Living room, Bedroom (you're in the bedroom)");
+    check(worldComfort().points > comfortBefore.points + 150 && worldComfort().level > comfortBefore.level, "…a bedroom makes it cosier (level " + comfortBefore.level + " → " + worldComfort().level + ")");
     const me = worldWalk.spot();
     const [mi, mj] = worldShown.toTiles(me.x, me.z);
     check(Math.floor(mi) === 17 * 16 + 4 && Math.floor(mj) === 256 + 7, "you came in by its doorway");

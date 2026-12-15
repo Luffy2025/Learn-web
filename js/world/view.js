@@ -35,6 +35,8 @@ export const paints = [
   { id: "f", name: "Wood floor", colour: "#d9a066" },
   { id: ".", name: "Water", colour: "#4fc0e0" },
 ];
+const FURNITURE_FIT = 0.75; // (furniture, next to you: the size it should be)
+const SEAT_FORWARD = 0.14; // (where you sit: this much in front of the seat's middle)
 const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway" };
 const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
 // The things made in code (the rest are in assets/world/registry.json)
@@ -255,7 +257,9 @@ export async function showWorld(canvas, options) {
   const scaleOf = function (e, look) {
     if (!look.sized) return 1;
     const s = look.box.getSize(new THREE.Vector3());
-    return (e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01);
+    // (furniture: three quarters the size it was, so a table comes to your waist and a chair fits you)
+    const fit = /^furniture\./.test(e.a) ? FURNITURE_FIT : 1;
+    return ((e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01)) * fit;
   };
   // (on the ground; a dock and a boat: at the sea)
   const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" ? 0 : topAt(e.x, e.z));
@@ -487,7 +491,8 @@ export async function showWorld(canvas, options) {
         bumps.push(bump);
         if (look.sit) {
           const k = scaleOf(e, look);
-          const fwd = (look.box.max.z - look.box.min.z) * k * (look.sit.z || 0);
+          // (a little further forward than the seat's middle: sitting, your hips are behind your feet)
+          const fwd = (look.box.max.z - look.box.min.z) * k * (look.sit.z || 0) + SEAT_FORWARD;
           seats.push({ a: e.a, x: f.x + fwd * Math.sin(e.r), z: f.z + fwd * Math.cos(e.r), y: f.y0 + (f.y1 - f.y0) * look.sit.y, r: e.r, bump });
         }
       }

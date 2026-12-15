@@ -3473,6 +3473,38 @@ function worldRoomsShow() {
   title.className = "worldRoomsTitle";
   title.append(iconElement("house"), document.createTextNode(" My home"));
   nav.appendChild(title);
+  // (how cosy it is: a level and a bar; tap for what would make it cosier)
+  const c = worldComfort();
+  const comfort = document.createElement("button");
+  comfort.type = "button";
+  comfort.id = "worldComfort";
+  comfort.className = "worldComfort";
+  comfort.title = "Home comfort: what makes it cosier";
+  const top = document.createElement("span");
+  top.className = "worldComfortTop";
+  top.append(iconElement("heart"), document.createTextNode(" Comfort Lv " + c.level));
+  const bar = document.createElement("span");
+  bar.className = "worldComfortBar";
+  bar.setAttribute("aria-label", c.points + " of " + c.next + " comfort points");
+  const fill = document.createElement("span");
+  fill.style.setProperty("--done", Math.round(c.part * 100) + "%");
+  bar.appendChild(fill);
+  const count = document.createElement("small");
+  count.textContent = c.level >= 10 ? c.points + " (the cosiest!)" : c.points + " / " + c.next;
+  comfort.append(top, bar, count);
+  comfort.addEventListener("click", worldComfortTips);
+  nav.appendChild(comfort);
+  // (a new level: hooray)
+  const key = "sunrise-world-comfort-" + worldNow.id;
+  const was = Number(localStorage.getItem(key) || 0);
+  if (!worldNow.visiting && c.level !== was) {
+    try {
+      localStorage.setItem(key, String(c.level));
+    } catch (problem) {
+      // (private browsing)
+    }
+    if (was && c.level > was) worldBanner("🏡 Home comfort level " + c.level + "!");
+  }
   const rooms = worldRoomChunks();
   for (const c of rooms) {
     const b = document.createElement("button");
@@ -3682,3 +3714,75 @@ document.addEventListener("keydown", function (e) {
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   worldTakePhoto();
 });
+
+// ----- Home comfort: how cosy your home is (all its rooms), a level from 1 to 10 -----
+const worldComfortLevels = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
+const worldComfortKinds = [
+  ["seat", "Somewhere to sit", 40, /chair|couch|armchair|stool|bench|pillow/],
+  ["table", "A table", 30, /table/],
+  ["bed", "A bed", 40, /bed_/],
+  ["light", "A lamp or a lantern", 40, /lamp|lantern/],
+  ["plant", "A plant", 30, /cactus|plant|flower|bed_tulips|bed_lavender|hydrangea/],
+  ["rug", "A rug", 30, /rug/],
+  ["picture", "A picture, poster or photo frame", 40, /picture|painting|poster|photo|frame/],
+  ["books", "Books or a shelf", 30, /book|shelf/],
+];
+function worldComfort() {
+  const rooms = worldRoomChunks().map(function (c) {
+    // (the room you're in: as it is now, with changes not saved yet)
+    if (worldShown && worldShown.home && worldShown.room === c.cx) return worldShown.allChunks().find((x) => x.cx === c.cx) || c;
+    return c;
+  });
+  let points = 0;
+  const tips = [];
+  for (const c of rooms) {
+    const things = (c.data && c.data.objects) || [];
+    const name = worldRoomName(c);
+    points += Math.min(things.length, 40) * 10; // (each thing)
+    points += new Set(things.map((o) => o.a)).size * 15; // (each different kind)
+    for (const [, words, worth, re] of worldComfortKinds) {
+      if (things.some((o) => re.test(o.a))) points += worth;
+      else tips.push(words + " in the " + name.toLowerCase());
+    }
+    if (c.data && c.data.wall && c.data.wall !== "cream") points += 30;
+    else tips.push("Wallpaper (Build → Paint) in the " + name.toLowerCase());
+    if (c.data && /c/.test(c.data.tiles || "")) points += 20;
+  }
+  points += Math.max(0, rooms.length - 1) * 150; // (more rooms)
+  if (rooms.length < 4) tips.push("Another room (Add a room)");
+  let level = 1;
+  for (let n = 0; n < worldComfortLevels.length; n++) if (points >= worldComfortLevels[n]) level = n + 1;
+  const from = worldComfortLevels[level - 1];
+  const next = level >= 10 ? points : worldComfortLevels[level];
+  return { points, level, next, part: level >= 10 ? 1 : (points - from) / Math.max(1, next - from), tips };
+}
+function worldComfortTips() {
+  const c = worldComfort();
+  let dialog = document.getElementById("worldComfortDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldComfortDialog";
+  const h = document.createElement("h3");
+  h.textContent = "Home comfort: level " + c.level;
+  const p = document.createElement("p");
+  p.className = "makerAddAbout";
+  p.textContent = c.level >= 10 ? "Your home is as cosy as it gets. Lovely!" : c.points + " comfort points; " + (c.next - c.points) + " more for level " + (c.level + 1) + ". Every thing in your home adds some, different kinds add more, and so does having these in each room:";
+  const ul = document.createElement("ul");
+  ul.className = "worldComfortTips";
+  for (const t of c.tips.slice(0, 8)) {
+    const li = document.createElement("li");
+    li.append(iconElement("sparkle"), document.createTextNode(" " + t));
+    ul.appendChild(li);
+  }
+  const buttons = document.createElement("div");
+  buttons.className = "askButtons";
+  const ok = document.createElement("button");
+  ok.type = "button";
+  ok.className = "primary";
+  ok.textContent = "OK";
+  ok.addEventListener("click", () => (dialog.close(), dialog.remove()));
+  buttons.appendChild(ok);
+  dialog.append(h, p, ul, buttons);
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}

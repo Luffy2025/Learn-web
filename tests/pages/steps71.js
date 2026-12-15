@@ -47,7 +47,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
 
     // ----- Key labels next to you -----
     const bench = worldShown.seats.find((s) => s.a === "city.bench");
-    worldWalk.goTo(bench.x + Math.sin(bench.r) * 0.9, bench.z + Math.cos(bench.r) * 0.9, bench.r + Math.PI);
+    worldWalk.goTo(bench.x + Math.sin(bench.r) * 0.7, bench.z + Math.cos(bench.r) * 0.7, bench.r + Math.PI);
     run(3);
     check(await until(() => $("worldPrompts") && !$("worldPrompts").hidden && /E\s*Sit on the bench/.test($("worldPrompts").textContent)), "next to the bench: E Sit on the bench, next to you");
     worldWalk.goTo(...worldShown.toScene(12.5, 22.5), 0);
