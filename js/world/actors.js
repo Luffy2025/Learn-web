@@ -20,6 +20,7 @@ export const actorItems = [
   { id: "sunrise.lamp", name: "Lamp", category: "adventure" },
   { id: "sunrise.lantern", name: "Garden lantern", category: "decorations" },
   { id: "sunrise.lantern_ground", name: "Little lantern", category: "decorations" },
+  { id: "sunrise.windmill", name: "Windmill", category: "outdoors" },
   { id: "sunrise.portal", name: "Portal", category: "adventure" },
   { id: "sunrise.person_knight", name: "Knight", category: "adventure", person: "knight" },
   { id: "sunrise.person_mage", name: "Wizard", category: "adventure", person: "mage" },
@@ -41,6 +42,7 @@ export function actorBumps(id, open) {
   if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
   if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
   if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
+  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 0.68, hz: 0.68, top: 4 }];
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
@@ -61,6 +63,9 @@ function materials() {
     metal: new THREE.MeshStandardMaterial({ color: 0x3b3b48, roughness: 0.4, metalness: 0.6 }),
     cream: new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.8 }),
     brass: new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.35, metalness: 0.6 }),
+    lavender: new THREE.MeshStandardMaterial({ color: 0xb197fc, roughness: 0.7 }),
+    sail: new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.8, side: THREE.DoubleSide }),
+    glass: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.2, emissive: 0x2a3a48, emissiveIntensity: 0.2 }),
   };
   return mats;
 }
@@ -136,6 +141,31 @@ export function makeActor(id, assetsBase) {
     body.add(roof);
     const ring = mesh(new THREE.TorusGeometry(0.03 * k, 0.008 * k, 6, 12), m.brass, 0, y0 + 0.03 + h + 0.12 * k, 0);
     body.add(ring);
+  } else if (id === "sunrise.windmill") {
+    // a cream windmill with a lavender cap and four sails that turn in the breeze
+    const tower = mesh(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 16), m.cream, 0, 1.3, 0);
+    body.add(tower);
+    body.add(mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.12, 16), m.wood, 0, 0.06, 0));
+    const cap = mesh(new THREE.ConeGeometry(0.66, 0.8, 16), m.lavender, 0, 3.0, 0);
+    body.add(cap);
+    const band = mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 24), m.wood, 0, 2.6, 0);
+    band.rotation.x = Math.PI / 2;
+    body.add(band);
+    // a door and two little windows
+    body.add(mesh(new THREE.BoxGeometry(0.36, 0.6, 0.06), m.dark, 0, 0.32, 0.7));
+    for (const y of [1.3, 2.0]) body.add(mesh(new THREE.CircleGeometry(0.12, 16), m.glass, 0, y, 0.62 - (y - 1.3) * 0.12));
+    hinge = new THREE.Group(); // (here: the sails, turning round their middle)
+    hinge.position.set(0, 2.45, 0.68);
+    body.add(hinge);
+    hinge.add(mesh(new THREE.SphereGeometry(0.1, 12, 8), m.wood, 0, 0, 0));
+    for (let n = 0; n < 4; n++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (n / 4) * Math.PI * 2;
+      arm.add(mesh(new THREE.BoxGeometry(0.06, 1.2, 0.04), m.wood, 0, 0.65, 0));
+      arm.add(mesh(new THREE.BoxGeometry(0.32, 0.95, 0.02), m.sail, 0.17, 0.72, 0.02));
+      hinge.add(arm);
+    }
+    a.windmill = true;
   } else if (id === "sunrise.portal") {
     const ring = mesh(new THREE.TorusGeometry(0.62, 0.11, 10, 28), m.stone, 0, 0.78, 0);
     body.add(ring);
@@ -220,7 +250,8 @@ export function makeActor(id, assetsBase) {
     faceTo = { x, z };
   };
   a.tick = function (dt) {
-    if (hinge) {
+    if (a.windmill) hinge.rotation.z -= dt * 0.9; // (the sails: always turning, slowly)
+    else if (hinge) {
       const want = a.isOpen ? openTo : 0;
       lidAt += (want - lidAt) * Math.min(1, dt * 6);
       if (id === "sunrise.door") hinge.rotation.y = lidAt;

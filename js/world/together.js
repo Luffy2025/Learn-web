@@ -17,6 +17,7 @@ export const gestures = [
   { id: "magic", emoji: "✨", words: "Magic", move: "Spellcast_Raise" },
   { id: "love", emoji: "❤️", words: "Love it", move: "Cheer" },
   { id: "haha", emoji: "😂", words: "Ha ha", move: "Interact" },
+  { id: "music", emoji: "🎵", words: "La la", move: "Spellcast_Raise" },
 ];
 // (the moves someone can be in: nothing else gets played)
 const moves = new Set(["Idle", "Walking_A", "Running_A", "Jump_Idle", "Jump_Land", "Sit_Chair_Down", "Sit_Chair_Idle", "Sit_Chair_StandUp", "Sit_Floor_Down", "Sit_Floor_Idle", "Sit_Floor_StandUp", "Cheer", "Interact", "Spellcast_Raise"]);
@@ -72,7 +73,7 @@ export function startTogether(shown, o) {
     const person = { name: p.name || "Someone", look: p.look, target: null, me: null, loading: true };
     // (where they were when they came: shown straight away, before they move)
     const s = p.spot;
-    if (s && [s.x, s.y, s.z, s.f].every(Number.isFinite)) person.target = { x: s.x, y: s.y, z: s.z, f: s.f, a: "Idle", in: s.in ? 1 : 0 };
+    if (s && [s.x, s.y, s.z, s.f].every(Number.isFinite)) person.target = { x: s.x, y: s.y, z: s.z, f: s.f, a: "Idle", in: Number(s.in) || 0 };
     people.set(p.id, person);
     try {
       // (their look, or if that can't load here, the plain one: always shown)
@@ -103,7 +104,10 @@ export function startTogether(shown, o) {
       const g = person.target;
       if (!me || !g) continue;
       // (in the home, or out on the island: you see the people where you are)
-      const here = (g.in || 0) === (o.inside && o.inside() ? 1 : 0);
+      // (in: 0 on the island, or which room of the home; old apps sent 1 for "inside")
+      const mine = o.inside ? Number(o.inside()) || 0 : 0;
+      const theirs = g.in === 1 ? 16 : g.in || 0;
+      const here = theirs === mine;
       me.root.visible = here;
       if (person.pet) person.pet.object.visible = here;
       // (smoothly to where they are now; straight there if it's far: a portal, a new spot)
@@ -137,7 +141,7 @@ export function startTogether(shown, o) {
     moved(p) {
       const person = people.get(p.id);
       if (!person || ![p.x, p.y, p.z, p.f].every(Number.isFinite)) return;
-      person.target = { x: p.x, y: p.y, z: p.z, f: p.f, a: typeof p.a === "string" ? p.a : "Idle", in: p.in ? 1 : 0 };
+      person.target = { x: p.x, y: p.y, z: p.z, f: p.f, a: typeof p.a === "string" ? p.a : "Idle", in: Number(p.in) || 0 };
     },
     // Someone made a gesture: { id, g }
     gesture(p) {

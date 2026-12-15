@@ -2036,3 +2036,395 @@ html[data-theme="dark"] #worldApp .worldAction:not(.near):not(.worldUse) {
     display: none;
   }
 }
+
+/* ----- Your home's rooms ("My home", right, under the buttons) ----- */
+.worldRooms {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 168px;
+  max-height: calc(100vh - 460px);
+  max-height: calc(100dvh - 460px);
+  min-height: 100px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 16px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.2);
+}
+.worldRooms[hidden] {
+  display: none;
+}
+.worldRoomsTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+.worldRoomsTitle .ic {
+  color: var(--sr-lavender);
+}
+.worldRooms button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+.worldRooms button[aria-current="true"] {
+  background: var(--sr-lavender);
+  color: white;
+}
+.worldRooms .worldRoomAdd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px dashed var(--sr-lavender-soft);
+  color: var(--sr-lavender);
+}
+@media (hover: hover) {
+  .worldRooms button:not([aria-current="true"]):hover {
+    background: var(--sr-lavender-soft);
+  }
+}
+@media (max-height: 560px) {
+  .worldRooms {
+    width: 150px;
+    max-height: calc(100vh - 170px);
+    max-height: calc(100dvh - 170px);
+  }
+}
+/* (the kinds of room to add) */
+.worldRoomKinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.worldRoomKinds button {
+  min-height: 56px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  font-size: 15px;
+  font-weight: 800;
+}
+@media (hover: hover) {
+  .worldRoomKinds button:hover {
+    border-color: var(--sr-lavender);
+  }
+}
+
+/* ----- Your look: the avatar screen (a stage on the left, tabs on the right) ----- */
+#worldLookDialog.worldAvatarScreen {
+  width: min(920px, calc(100vw - 24px));
+  max-width: none;
+  background: linear-gradient(160deg, #fff7fb, var(--sr-cream) 45%, #f3ecff);
+  color: var(--sr-plum);
+}
+.worldAvatarScreen h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sr-plum);
+}
+.worldAvatarScreen h3 .ic {
+  color: var(--sr-lavender);
+}
+.worldLookLayout {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 16px;
+  margin-top: 8px;
+}
+.worldLookStage {
+  position: relative;
+  min-height: 360px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 35%, #ffffff, #f6e8ff 55%, #e6dafb);
+  box-shadow: inset 0 0 0 2px var(--sr-lavender-soft);
+}
+.worldLookCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  touch-action: none;
+  cursor: grab;
+}
+.worldLookTurns {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.worldLookNoStage {
+  display: none;
+}
+.worldLookSide {
+  min-width: 0;
+}
+.worldLookTabs {
+  display: flex;
+  gap: 6px;
+}
+.worldLookTabs button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 4px 8px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 800;
+}
+.worldLookTabs button .ic {
+  color: var(--sr-lavender);
+}
+.worldLookTabs button[aria-selected="true"] {
+  border-color: var(--sr-lavender);
+  background: var(--sr-lavender);
+  color: white;
+}
+.worldLookTabs button[aria-selected="true"] .ic {
+  color: white;
+}
+.worldLookPart.worldTabOff,
+.worldLookNone.worldTabOff,
+.worldLookNone[hidden] {
+  display: none;
+}
+.worldAvatarScreen .worldLookChoices button:not(.worldSwatch) {
+  min-height: 56px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-plum);
+  font-weight: 800;
+}
+.worldAvatarScreen .worldLookChoices button:not(.worldSwatch)[aria-pressed="true"],
+html[data-theme="dark"] .worldAvatarScreen .worldLookChoices button:not(.worldSwatch)[aria-pressed="true"] {
+  border-color: var(--sr-lavender);
+  background: var(--sr-lavender-soft);
+}
+.worldAvatarScreen .worldChoices .worldSwatch[aria-pressed="true"] {
+  outline-color: var(--sr-lavender);
+}
+.worldAvatarScreen .askButtons {
+  gap: 10px;
+}
+.worldShuffle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 22px;
+  background: white;
+  color: var(--sr-lavender);
+  font-weight: 800;
+}
+#worldLookDialog.worldAvatarScreen .primary {
+  background: var(--sr-lavender);
+  border-color: var(--sr-lavender);
+}
+@media (max-width: 599px) {
+  .worldLookLayout {
+    grid-template-columns: 1fr;
+  }
+  .worldLookStage,
+  .worldLookCanvas {
+    min-height: 220px;
+    height: 220px;
+  }
+}
+@media (max-height: 560px) {
+  .worldLookLayout {
+    grid-template-columns: 200px 1fr;
+  }
+  .worldLookStage,
+  .worldLookCanvas {
+    min-height: 220px;
+  }
+}
+
+/* ----- Emotes (bottom right, over the buttons) ----- */
+.worldEmotes {
+  position: absolute;
+  right: calc(18px + var(--safe-right));
+  bottom: calc(112px + var(--safe-bottom));
+  z-index: 3;
+  width: 236px;
+  padding: 8px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 18px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.25);
+}
+.worldEmotesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 6px 6px;
+}
+.worldEmotesHead b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.worldEmotesHead .ic {
+  color: var(--sr-lavender);
+}
+.worldEmotesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.worldEmotesGrid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-plum);
+}
+.worldEmoji {
+  font-size: 26px;
+  line-height: 1.1;
+}
+.worldEmotesGrid small {
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .worldEmotesGrid button:hover {
+    border-color: var(--sr-lavender);
+  }
+}
+@media (max-height: 560px) {
+  .worldEmotes {
+    bottom: calc(96px + var(--safe-bottom));
+  }
+}
+
+/* ----- Key labels next to you ("E Sit", "F Open"), with a keyboard ----- */
+.worldPrompts {
+  position: absolute;
+  left: var(--prompt-x, 50%);
+  top: var(--prompt-y, 50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.worldPrompts[hidden],
+.worldPrompts.off {
+  display: none;
+}
+.worldPrompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 999px;
+  background: rgba(255, 250, 243, 0.95);
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(74, 53, 102, 0.2);
+}
+.worldPrompt kbd {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--sr-plum);
+  color: white;
+  font: inherit;
+}
+
+/* ----- Take a photo ----- */
+.worldFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: white;
+  pointer-events: none;
+  animation: worldFlash 0.45s ease-out forwards;
+}
+@keyframes worldFlash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+html.calmMotion .worldFlash {
+  animation: none;
+  opacity: 0;
+}
+.worldPhotoPicture {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border: 6px solid white;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.25);
+}
+#worldPhotoDialog {
+  width: min(720px, calc(100vw - 24px));
+  max-width: none;
+}
+#worldPhotoDialog .askButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+#worldPhotoDialog .askButtons > * {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-weight: 700;
+}
+.worldPhotoSave {
+  border: 2px solid var(--sr-lavender-soft);
+  background: white;
+  color: var(--sr-plum);
+  text-decoration: none;
+}

@@ -441,6 +441,12 @@ export function startWalking(shown, avatar, options) {
         going = true;
         o.onLeave();
       }
+      // (home: into a doorway: through to that room)
+      const doorTo = !building && shown.doorTo ? shown.doorTo(at.x, at.z) : null;
+      if (doorTo !== null && want.d > 0.05 && !going && o.onRoom) {
+        going = true;
+        o.onRoom(doorTo);
+      }
       say();
     }
 

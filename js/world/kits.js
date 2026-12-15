@@ -31,6 +31,8 @@ export const kitItems = [
   { id: "kit.fence_stone", name: "Stone railing", category: "build" },
   { id: "kit.arch_roses", name: "Rose arch", category: "build" },
   { id: "kit.bench", name: "Cosy bench", category: "outdoors" },
+  { id: "kit.fountain", name: "Fountain", category: "outdoors" },
+  { id: "kit.gazebo", name: "Gazebo", category: "outdoors" },
   { id: "kit.hedge", name: "Hedge", category: "nature" },
   { id: "kit.bed_tulips", name: "Tulip bed", category: "nature" },
   { id: "kit.bed_lavender", name: "Lavender bed", category: "nature" },
@@ -72,6 +74,8 @@ function materials() {
     lilac: new THREE.MeshStandardMaterial({ color: 0xd8c4ff, roughness: 0.75 }),
     petal: new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.7 }),
     brown: new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x7fdcef, roughness: 0.15, metalness: 0.05, emissive: 0x1d6f86, emissiveIntensity: 0.25, transparent: true, opacity: 0.85 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.35, metalness: 0.5 }),
   };
   return looks;
 }
@@ -241,6 +245,54 @@ export function kit(id) {
     pillow.scale.set(1, 0.85, 0.45);
     pillow.rotation.z = 0.25;
     sit = { y: 0.52, z: 0.05 };
+  } else if (id === "kit.fountain") {
+    // a round stone fountain: a wide basin, water, a column with a bowl, water falling
+    part(new THREE.CylinderGeometry(0.95, 1.0, 0.36, 40), m.cream, 0, 0.18, 0);
+    part(new THREE.TorusGeometry(0.95, 0.07, 10, 40), m.cream, 0, 0.36, 0).rotation.x = Math.PI / 2;
+    part(new THREE.CylinderGeometry(0.88, 0.88, 0.04, 40), m.water, 0, 0.32, 0);
+    part(new THREE.CylinderGeometry(0.12, 0.16, 0.7, 14), m.cream, 0, 0.6, 0);
+    part(new THREE.CylinderGeometry(0.4, 0.12, 0.14, 24), m.cream, 0, 0.98, 0);
+    part(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 24), m.water, 0, 1.04, 0);
+    part(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 10), m.cream, 0, 1.18, 0);
+    part(new THREE.SphereGeometry(0.08, 12, 8), m.gold, 0, 1.36, 0);
+    // (the water falling from the bowl, in a soft see-through skirt)
+    part(new THREE.CylinderGeometry(0.4, 0.62, 0.66, 24, 1, true), m.water, 0, 0.68, 0);
+    bump(0, 0, 0.98, 0.98, 0.45);
+  } else if (id === "kit.gazebo") {
+    // a white gazebo with a lavender roof: six columns, a floor you step up onto, railings
+    const R = 1.15;
+    part(new THREE.CylinderGeometry(R + 0.12, R + 0.18, 0.14, 6), m.cream, 0, 0.07, 0);
+    const column = new THREE.CylinderGeometry(0.06, 0.07, 1.9, 10);
+    const rail = new THREE.BoxGeometry(R, 0.05, 0.05);
+    for (let n = 0; n < 6; n++) {
+      // (columns either side of the front, so the way in is in the middle)
+      const a = ((n + 0.5) / 6) * Math.PI * 2;
+      const x = Math.sin(a) * R;
+      const z = Math.cos(a) * R;
+      part(column, m.white, x, 1.09, z);
+      bump(x, z, 0.07, 0.07, 2.1);
+      // (railings between the columns, but not at the front: the way in)
+      if (n === 0) continue;
+      const b = (n / 6) * Math.PI * 2;
+      for (const y of [0.42, 0.7]) {
+        const r = part(rail, m.white, Math.sin(b) * R * 0.866, y, Math.cos(b) * R * 0.866);
+        r.rotation.y = b + Math.PI / 2;
+      }
+    }
+    // the roof: a soft lavender dome, a ring, a little gold top
+    const dome = part(new THREE.SphereGeometry(R + 0.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m.lavender, 0, 2.02, 0);
+    dome.scale.y = 0.62;
+    part(new THREE.TorusGeometry(R + 0.2, 0.06, 8, 30), m.white, 0, 2.04, 0).rotation.x = Math.PI / 2;
+    part(new THREE.SphereGeometry(0.1, 12, 8), m.gold, 0, 2.95, 0);
+    part(new THREE.ConeGeometry(0.05, 0.22, 8), m.gold, 0, 3.1, 0);
+    // (flowers round its foot)
+    const bloom = new THREE.IcosahedronGeometry(0.09, 1);
+    for (let n = 0; n < 10; n++) {
+      const a = (n / 10) * Math.PI * 2 + 0.3;
+      if (Math.cos(a) > 0.8) continue;
+      part(bloom, n % 3 === 0 ? m.pink : n % 3 === 1 ? m.lilac : m.leaf, Math.sin(a) * (R + 0.3), 0.12, Math.cos(a) * (R + 0.3));
+    }
+    bump(0, 0, R + 0.15, R + 0.15, 0.14); // (the floor: you step up onto it)
   } else if (id === "kit.bed_tulips") {
     planter(0.92, 0.46);
     const stem = new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5);

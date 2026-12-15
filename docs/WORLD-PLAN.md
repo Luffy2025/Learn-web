@@ -485,3 +485,26 @@ All made in code, in the cosy look. Checked by `steps69` (now 26 checks).
 - **Running backwards**: pulling the stick back (or S) turns you round and you run towards the camera, as before; but the follow camera used to try to swing round behind you, which turned "back" round with it, so you spun round and round. Now the camera swings only when you're going away from it or sideways (less and less the more you head towards it), and stays put while you run back towards it.
 - **Going in the cottage door**: the cottage's wall stops you a little way from the door, by a different amount depending on how fast the device draws; walking into the door now goes in from a little further off, so it always works (on a slow device it could miss before).
 - *Checks*: `steps68` (running backwards: no spinning, the camera stays put; from the beach up onto the grass, no jump), `steps69` (the cosy bench in Outdoors, not the city bench; it's a seat, and so is the island's old bench).
+
+## 33. Rooms in your home (January 2027)
+
+Checked by `steps70` (26 checks).
+
+- Your home has rooms: the **living room** (the way in, chunk 16, 16, as before) and up to three more, each a chunk of its own (17, 18, 19 on row 16), shown on its own like the home is: its own walls, wallpaper, floor and things. Each piece knows its room's name (`data.room`) and its doorways (`data.doors`: tile → the room it leads to).
+- **Add a room** (in "My home", on the right under the buttons, when you're inside; the owner and builders): a **Bedroom** (lilac walls, carpet, a double bed…), a **Dining room** (honey walls, a table and four chairs…), a **Study** (mint walls, a desk, a bookshelf…), a **Playroom** (sky walls with stars, carpet, a low table and cushions…) or an **empty room**; only free things. A doorway opens in the living room (its right wall, then its left, then its back), and you're in the new room, by its doorway back.
+- **Doorways**: a dark passage with a wooden frame (and wall above it). Walk into one and, after a moment of dark, you're in that room, just inside its doorway back. The doormat in the living room still goes out to the island.
+- **My home** lists the rooms (yours highlighted): tap one to go there. ⋮ → **Remove this room** (not the living room; asks first): it goes with its things, and its doorway in the living room is closed up.
+- Leave World from a room and you come back in that room. "Where you were" is kept for each room.
+- People on your island see each other only in the same room (the live channel's `in` is now the room; 0 is the island; an old app's 1 counts as the living room).
+- *Check*: My home and Add a room; a bedroom (lilac, a double bed, its own piece with a doorway back, a doorway in the living room's right wall, only free things); a cactus saved in the bedroom; through the doorways both ways (in by the right doorway, only that room's things); tap a room; a study (left wall), removed (piece gone, doorway closed, the bedroom still there); leave from the bedroom and come back there.
+
+## 34. More from the pictures: the avatar screen, emotes, key labels, photos, a fountain, a gazebo, a windmill; phones on Low (January 2027)
+
+Checked by `steps71` (24 checks).
+
+- **Phones start on Low** picture quality (touch screens under 1024px wide, or a phone on its side), so they stay smooth; big tablets start on Medium, computers on High. ⋮ → Picture quality still changes it (kept on the device).
+- **The avatar screen** (Avatar): a big lavender-and-cream window like the picture: on the left, **you in 3D on a lavender stand with a gold rim**, gently moving (turn it with the arrows or by dragging); on the right, tabs with pictures: **Who, Hat, Cape, Pet, Outfits**, the choices as big cards and colour swatches (shop colours with their locks, as before); **Randomize** (someone, a hat or not, a cape in a free colour) and **Done**. On a phone the stand is on top and the tabs under it. (No 3D on the device: just the choices.)
+- **Emotes** (the smile button): a panel of six big emotes (👋 Hi, 🎉 Yay, ✨ Magic, ❤️ Love it, 😂 Ha ha, and new 🎵 La la); tap one; the button again or × closes it.
+- **Key labels** (with a keyboard): next to you, little labels say what the keys do there: **E Sit on the bench** / **E Stand up**, **F Open** / **F Talk** / **F Go in**… (touch screens have the buttons).
+- **Take a photo** (Photo, down the right, or **R**): a flash, then the island as you see it (no buttons in it): **Draw on it** (a new drawing, "Photo of …", saved to your drawings and opened to draw on), **Download**, or Not now.
+- **A fountain** (round stone, water in its basin and falling from its bowl, a gold top), **a gazebo** (six white columns, a lavender dome, railings, flowers round its foot; walk in through the front, up onto its floor) and **a windmill** (cream, a lavender cap, four sails that always turn) in Build → Outdoors.

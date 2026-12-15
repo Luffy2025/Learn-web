@@ -404,7 +404,7 @@ function makeWater(detail) {
 // column, so the island has sides (soil under the grass), and every
 // tile's colour varies a little
 export const LEVEL = 0.35;
-export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46, carpet: 0.47, doormat: 0.47 };
+export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46, carpet: 0.47, doormat: 0.47, doorway: 0.46 };
 let groundMaterial = null; // (one for every piece of ground)
 // (phase 9: options { theme, from: [i, j], to: [i, j] }: only that part, e.g. one chunk)
 export function makeGround(size, kind, level, options) {
@@ -416,7 +416,7 @@ export function makeGround(size, kind, level, options) {
   const colours = [];
   const height = groundHeight;
   const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748) };
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748), doorway: new THREE.Color(0x4a3426) };
   const c = new THREE.Color();
   const push = (points, colour) => {
     for (const p of points) {

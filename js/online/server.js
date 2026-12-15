@@ -417,6 +417,10 @@ const Server = {
   async worldChunks(id) {
     return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
   },
+  // A room of your home taken away (its piece of the world)
+  async removeChunk(id, cx, cz) {
+    answer(await this.client.from("world_chunks").delete().eq("world", id).eq("cx", cx).eq("cz", cz));
+  },
   // A bigger island (phase 9): new pieces round it
   async addChunks(id, chunks) {
     answer(await this.client.from("world_chunks").insert(chunks.map((c) => ({ world: id, cx: c.cx, cz: c.cz, data: c.data }))));

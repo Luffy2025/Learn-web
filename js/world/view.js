@@ -19,7 +19,7 @@ import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
-import { isHomeChunk, makeRoomWalls } from "./home.js";
+import { isHomeChunk, makeRoomWalls, HOME } from "./home.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
@@ -35,7 +35,7 @@ export const paints = [
   { id: "f", name: "Wood floor", colour: "#d9a066" },
   { id: ".", name: "Water", colour: "#4fc0e0" },
 ];
-const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat" };
+const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway" };
 const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
 // The things made in code (the rest are in assets/world/registry.json)
 export const madeItems = [
@@ -74,8 +74,12 @@ const throwAway = (g) => g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.
 
 export async function showWorld(canvas, options) {
   // (your home inside the cottage is a chunk of its own: shown on its own, never on the island)
+  // (home: one room at a time; options.home is the room's chunk (16 the living room), or true)
   const home = Boolean(options.home);
-  const ours = (options.chunks || []).filter((c) => isHomeChunk(c) === home);
+  const room = home ? (typeof options.home === "number" ? options.home : HOME) : null;
+  const ours = (options.chunks || []).filter((c) => (home ? isHomeChunk(c) && c.cx === room : !isHomeChunk(c)));
+  // (each room's name and its doorways: kept as they are when it's saved)
+  const roomInfo = home && ours[0] && ours[0].data ? { room: ours[0].data.room || null, doors: ours[0].data.doors && typeof ours[0].data.doors === "object" ? ours[0].data.doors : {} } : null;
   const chunkList = ours.map((c) => ({ cx: c.cx, cz: c.cz, since: c.updated_at || null }));
   let wallpaper = home && ours[0] && ours[0].data && typeof ours[0].data.wall === "string" ? ours[0].data.wall : "cream";
   // The whole world's tiles (a few chunks, all loaded). Phase 9: an island
@@ -648,7 +652,21 @@ export async function showWorld(canvas, options) {
     refreshWalls();
   };
   // Where you come in (home: just inside the door; island: in front of a cottage's door)
-  shown.comeIn = function () {
+  shown.comeIn = function (from) {
+    // (from another room: just inside the doorway that leads back there, facing in)
+    if (home && from && roomInfo) {
+      for (const [key, to] of Object.entries(roomInfo.doors)) {
+        if (to !== from) continue;
+        const [li, lj] = key.split(",").map(Number);
+        const i = room * CHUNK + li;
+        const j = HOME * CHUNK + lj;
+        for (const [di, dj] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const k = kindAt(i + di, j + dj);
+          if (!k || k === "doorway" || k === "doormat" || !groundHeight[k]) continue;
+          return { x: i + di + 0.5 + di * 0.4 - half, z: j + dj + 0.5 + dj * 0.4 - half, face: Math.atan2(di, dj) };
+        }
+      }
+    }
     if (home) {
       const mats = [];
       for (let i = minI; i < maxI; i++) for (let j = minJ; j < maxJ; j++) if (kindAt(i, j) === "doormat") mats.push([i, j]);
@@ -664,6 +682,17 @@ export async function showWorld(canvas, options) {
   };
   // (home: standing on the doormat = going out)
   shown.onDoormat = (x, z) => home && kindAt(Math.floor(x + half), Math.floor(z + half)) === "doormat";
+  // (home: standing in a doorway = going to the room it leads to; null: not a doorway)
+  shown.doorTo = function (x, z) {
+    if (!home || !roomInfo) return null;
+    const i = Math.floor(x + half);
+    const j = Math.floor(z + half);
+    if (kindAt(i, j) !== "doorway") return null;
+    const to = roomInfo.doors[i - room * CHUNK + "," + (j - HOME * CHUNK)];
+    return typeof to === "number" ? to : null;
+  };
+  shown.room = room;
+  shown.roomName = () => (roomInfo && roomInfo.room && roomInfo.room.name) || (room === HOME ? "Living room" : "Room");
   // ----- Phase 9: how big, its look, night -----
   shown.bounds = { minI, minJ, maxI, maxJ };
   shown.theme = themeName;
@@ -894,7 +923,11 @@ export async function showWorld(canvas, options) {
         heights += levelOf[n];
       }
     const data = { v: 1, tiles };
-    if (home) data.wall = wallpaper;
+    if (home) {
+      data.wall = wallpaper;
+      if (roomInfo && roomInfo.room) data.room = roomInfo.room;
+      if (roomInfo) data.doors = roomInfo.doors;
+    }
     if (/[1-9]/.test(heights)) data.heights = heights;
     data.objects = entries
       .filter((e) => chunkKey(e.x, e.z) === cx + "," + cz)

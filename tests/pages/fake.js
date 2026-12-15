@@ -122,6 +122,9 @@ Object.assign(Server, {
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
   async myCoins() { return FAKE_COINS.balance(); },
+  async removeChunk(id, cx, cz) {
+    FB.chunks = (FB.chunks || []).filter((c) => !(c.world === id && c.cx === cx && c.cz === cz));
+  },
   async addChunks(id, chunks) {
     FB.chunks = FB.chunks || [];
     if (FB.chunks.filter((c) => c.world === id).length + chunks.length > 64) throw new Error("new row violates row-level security policy");
