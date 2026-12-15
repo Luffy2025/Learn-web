@@ -9,6 +9,7 @@ const runUntil = (fn, n = 400) => { for (let i = 0; i < n; i++) { worldWalk.tick
     window.confirm = () => true;
     localStorage.removeItem("sunrise-world-quality");
     localStorage.removeItem("sunrise-world-camera");
+    localStorage.setItem("sunrise-world-follow", "off"); // (the camera stays put: this test walks in set directions)
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);

@@ -8,6 +8,7 @@ const tab = (name) => document.querySelector('#worldCoinsDialog [data-tab="' + n
     const told = [];
     tellUser = async (title, o) => told.push(title + ": " + ((o && o.words) || "")); // (fake.js keeps messages quiet: kept here instead)
     localStorage.setItem("sunrise-world-quality", "low");
+    localStorage.setItem("sunrise-world-follow", "off"); // (the camera stays put: these tests walk in set directions)
     localStorage.removeItem("sunrise-world-camera");
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);

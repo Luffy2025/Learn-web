@@ -1633,3 +1633,46 @@ html.calmMotion .worldBanner.pop {
   border-color: var(--sr-coral);
   color: white;
 }
+
+/* ----- Your home: the moment of dark going in and out, wallpaper ----- */
+.worldFade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #1c1412;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.worldFade.on {
+  opacity: 1;
+}
+html.calmMotion .worldFade {
+  transition: none;
+}
+.worldWallpapers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 2px 2px;
+  border-top: 1px dashed var(--sr-line);
+}
+.worldWallpapers[hidden],
+.worldCats [hidden],
+.worldTools [hidden],
+.worldPaints [hidden] {
+  display: none;
+}
+.worldWallpapers button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+}

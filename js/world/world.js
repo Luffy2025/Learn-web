@@ -161,6 +161,7 @@ async function openWorld() {
     const w = worlds[0];
     const chunks = await Server.worldChunks(w.id);
     worldNow = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visiting: false, canBuild: true, visitors: w.visitors || "friends" };
+    worldNow.inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
     worldMyLook = (w.settings || {}).avatar || null;
     document.getElementById("worldName").value = w.name;
     await worldShow();
@@ -177,12 +178,21 @@ function worldModule(name) {
   return import(new URL(name + (version ? "?v=" + version : ""), base).href);
 }
 // Where you were (your spot and the camera), kept on this device for next time
+// (inside your home and out on the island: each its own "where you were")
+const worldPlaceKey = () => worldNow.id + (worldNow.inside ? ":home" : "");
 function worldPlace() {
   try {
-    const place = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldNow.id];
+    const place = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldPlaceKey()];
     return place && place.spot ? place : null; // (phase 1 only kept the camera: start fresh)
   } catch (problem) {
     return null;
+  }
+}
+function worldWasInside(id) {
+  try {
+    return Boolean((JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[id + ":in"]);
+  } catch (problem) {
+    return false;
   }
 }
 function worldKeepPlace() {
@@ -190,7 +200,8 @@ function worldKeepPlace() {
   try {
     const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
     const spot = worldWalk.spot();
-    all[worldNow.id] = Object.assign(worldShown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
+    all[worldPlaceKey()] = Object.assign(worldShown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
+    all[worldNow.id + ":in"] = Boolean(worldNow.inside); // (left from inside your home: you come back there)
     localStorage.setItem("sunrise-world-camera", JSON.stringify(all));
   } catch (problem) {
     // (private browsing)
@@ -205,7 +216,11 @@ function worldStop() {
   if (worldBuilder) worldBuilder.stop();
   worldBuilder = null;
   worldModeShown("play");
-  if (worldShown && worldNow && !worldStopKeepChunks) worldNow.chunks = worldShown.allChunks(); // (with your changes)
+  if (worldShown && worldNow && !worldStopKeepChunks) {
+    // (with your changes: the island's pieces, or your home's, and the others as they were)
+    const now = worldShown.allChunks();
+    worldNow.chunks = worldNow.chunks.filter((c) => !now.some((n) => n.cx === c.cx && n.cz === c.cz)).concat(now);
+  }
   worldStopKeepChunks = false;
   if (worldWalk) worldWalk.stop();
   worldWalk = null;
@@ -231,11 +246,12 @@ async function worldShow() {
   try {
     const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
     worldParts = { avatar, walk, view, assetsBase };
-    const place = worldPlace();
+    // (coming in or out of your home: by the door; otherwise where you were)
+    const place = worldComing ? null : worldPlace();
     worldLinkData = null; // (your drawings, games… fetched again: the newest)
     worldModelList = null; // (your models: fetched again)
     worldVisitModels = null;
-    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData }, await worldLookNow()));
+    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: Boolean(worldNow.inside) }, await worldLookNow()));
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -254,8 +270,11 @@ async function worldShow() {
     }
     if (worldShown !== shown) return;
     worldWalk = walk.startWalking(shown, me, {
-      start: place && place.spot,
-      camera: place,
+      start: worldComing ? shown.comeIn() : place && place.spot,
+      camera: worldComing ? null : place,
+      indoor: Boolean(worldNow.inside),
+      followCamera: localStorage.getItem("sunrise-world-follow") !== "off",
+      onLeave: worldGoOutside,
       stick: document.getElementById("worldStick"),
       jump: document.getElementById("worldJump"),
       sit: document.getElementById("worldSit"),
@@ -263,6 +282,7 @@ async function worldShow() {
       onUse: (u) => worldUseThing(u),
       onVehicle: worldVehicleLeft,
     });
+    worldComing = false;
     worldApplyLook(); // (lamps on at night…)
     worldPetStart(); // (your pet, if you have one)
     worldSays("");
@@ -293,7 +313,7 @@ function worldSeatChanged(what) {
   use.hidden = !worldUseNow;
   if (worldUseNow) {
     const verb = worldUseNow.verb
-      ? { talk: ["Talk", "message-circle"], open: ["Open", "lock-open"], use: ["Use", "hand"], read: ["Read", "file-text"], push: ["Push", "hand"], ride: ["Get in", worldUseNow.vehicle === "boat" ? "sailboat" : "car"], getout: ["Get out", "log-out"] }[worldUseNow.verb] || ["Use", "hand"]
+      ? { talk: ["Talk", "message-circle"], open: ["Open", "lock-open"], use: ["Use", "hand"], read: ["Read", "file-text"], push: ["Push", "hand"], ride: ["Get in", worldUseNow.vehicle === "boat" ? "sailboat" : "car"], getout: ["Get out", "log-out"], enter: ["Go in", "house"] }[worldUseNow.verb] || ["Use", "hand"]
       : ["Play", "gamepad-2"];
     use.textContent = "";
     use.append(iconElement(verb[1]));
@@ -415,8 +435,9 @@ function worldBuild() {
         visiting ? { icon: "house", label: "Back to my island", action: () => openWorld() } : null,
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
-        visiting ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
-        visiting ? null : { icon: "maximize-2", label: "Make the island bigger", action: worldGrow },
+        visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
+        visiting || worldNow.inside ? null : { icon: "maximize-2", label: "Make the island bigger", action: worldGrow },
+        worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
         { icon: "info", label: "Who made the models", action: worldCredits },
       ].filter(Boolean),
@@ -714,6 +735,7 @@ function worldModeShown(mode) {
   const visiting = Boolean(worldNow && worldNow.visiting);
   $id("worldLook").hidden = building || visiting;
   $id("worldBuildButton").hidden = visiting && !worldNow.canBuild;
+  $id("worldMap").hidden = Boolean(worldNow && worldNow.inside);
   $id("worldName").readOnly = visiting;
   $id("worldWhose").hidden = !visiting;
   if (visiting) $id("worldWhose").textContent = nameOf(worldNow.owner) + "'s island";
@@ -749,8 +771,9 @@ async function worldEnterBuild() {
   if (worldWalk) worldWalk.pause(true);
   worldStopAdventure();
   worldModeShown("build");
+  worldBuildForPlace();
   worldBuilder = build.startBuilding(worldShown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon, canUse: (id) => worldOwns(id) });
-  worldShowTray(worldShowTray.now || "nature");
+  worldShowTray(worldNow.inside ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(worldBuilder.state());
 }
 function worldLeaveBuild() {
@@ -939,6 +962,7 @@ function worldBuildPanelSetUp() {
     { id: "d", name: "Soil", colour: "#9c6b45" },
     { id: "k", name: "Stone", colour: "#c4beb7" },
     { id: "f", name: "Wood floor", colour: "#d9a066" },
+    { id: "c", name: "Carpet", colour: "#f3c4cf" },
     { id: ".", name: "Water", colour: "#4fc0e0" },
   ]) {
     const b = document.createElement("button");
@@ -954,6 +978,30 @@ function worldBuildPanelSetUp() {
     b.addEventListener("click", () => worldBuilder && worldBuilder.paint(p.id));
     paintsPart.appendChild(b);
   }
+  // (home: wallpaper, with the floors)
+  const papers = document.createElement("div");
+  papers.id = "worldWallpapers";
+  papers.className = "worldWallpapers";
+  papers.hidden = true;
+  for (const [id, name, colour] of [["cream", "Cream", "#fbe9cf"], ["mint", "Mint stripes", "#b2f2bb"], ["rose", "Rose", "#ffc9c9"], ["sky", "Sky with stars", "#d0ebff"], ["honey", "Honey", "#ffe066"], ["lilac", "Lilac dots", "#e5dbff"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.wallpaper = id;
+    const dot = document.createElement("span");
+    dot.className = "worldPaintDot";
+    dot.style.setProperty("--swatch", colour);
+    const words = document.createElement("span");
+    words.textContent = name;
+    b.append(dot, words);
+    b.addEventListener("click", function () {
+      if (!worldShown || !worldShown.home) return;
+      worldShown.setWallpaper(id);
+      papers.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      worldSaveSoon();
+    });
+    papers.appendChild(b);
+  }
+  paintsPart.after(papers);
   document.querySelector('#worldHeightPart [data-height="1"]').prepend(iconElement("arrow-up"));
   document.querySelector('#worldHeightPart [data-height="-1"]').prepend(iconElement("arrow-down"));
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.height(Number(b.dataset.height))));
@@ -982,6 +1030,7 @@ function worldBuildChanged(s) {
   document.querySelectorAll("#worldBuildPanel [data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === s.tool)));
   $id("worldThingsPart").hidden = s.tool !== "things";
   $id("worldPaintPart").hidden = s.tool !== "paint";
+  $id("worldWallpapers").hidden = s.tool !== "paint" || !(worldShown && worldShown.home);
   $id("worldHeightPart").hidden = s.tool !== "height";
   document.querySelectorAll("#worldTray [data-item]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.item === s.picked)));
   document.querySelectorAll("#worldPaintPart [data-paint]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.paint === s.paint)));
@@ -2082,6 +2131,7 @@ function worldStopAdventure() {
 }
 // Using a thing: its rules (talk, open…), or an arcade machine's game
 function worldUseThing(u) {
+  if (u && u.verb === "enter") return worldGoInside();
   if (u && u.verb === "ride") return worldWalk && worldWalk.ride(u);
   if (u && u.verb === "getout") {
     if (worldWalk && !worldWalk.getOut()) {
@@ -2304,7 +2354,7 @@ async function worldJoin() {
   if (shown !== worldShown || !worldWalk || worldChannel) return;
   const pets = await worldModule("pets.js").catch(() => null);
   if (shown !== worldShown || worldTogether) return;
-  worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar, makePet: pets && pets.makePet });
+  worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar, makePet: pets && pets.makePet, inside: () => Boolean(worldNow && worldNow.inside) });
   worldJoinedAt = Date.now();
   try {
     worldChannel = Server.joinWorld(worldNow.id, { id: currentUser.id, name: worldMyName(), look: worldWalk.avatar().look(), at: worldJoinedAt }, {
@@ -2347,7 +2397,7 @@ function worldSendWhereIAm(force, dt) {
   if (force || (key !== worldSentLast && worldSentSince > 0.12) || worldSentSince > 2) {
     worldSentSince = 0;
     worldSentLast = key;
-    worldChannel.move({ x: s.x, y: s.y, z: s.z, f: s.face, a });
+    worldChannel.move({ x: s.x, y: s.y, z: s.z, f: s.face, a, in: worldNow && worldNow.inside ? 1 : 0 });
   }
 }
 function worldLeave() {
@@ -2717,10 +2767,11 @@ function worldVehicleLeft(e, from) {
 }
 // A bigger island: a ring of sea round it (32 → 64 → 96 tiles across), to paint land on
 async function worldGrow() {
-  if (!worldNow || worldNow.visiting || !worldShown) return;
-  const have = worldNow.chunks.map((c) => c.cx + "," + c.cz);
-  const xs = worldNow.chunks.map((c) => c.cx);
-  const zs = worldNow.chunks.map((c) => c.cz);
+  if (!worldNow || worldNow.visiting || !worldShown || worldNow.inside) return;
+  const island = worldNow.chunks.filter((c) => !(c.cx === 16 && c.cz === 16)); // (not your home)
+  const have = island.map((c) => c.cx + "," + c.cz);
+  const xs = island.map((c) => c.cx);
+  const zs = island.map((c) => c.cz);
   const [x0, x1, z0, z1] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1];
   const across = (x1 - x0 + 1) * 16;
   if (across > 96) return tellUser("It's as big as it gets", { words: "Your island is 96 tiles across already." });
@@ -2739,4 +2790,87 @@ async function worldGrow() {
   } catch (problem) {
     worldSays("Couldn't make it bigger: " + friendlyError(problem), false, true);
   }
+}
+
+// ----- Your home inside the cottage (js/world/home.js) -----
+let worldComing = false; // (coming in or out: start by the door)
+// Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
+function worldBuildForPlace() {
+  const inside = Boolean(worldNow && worldNow.inside);
+  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors"].includes(b.dataset.cat)));
+  document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
+  document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
+    const p = b.dataset.paint;
+    b.hidden = inside ? !["f", "k", "c", "."].includes(p) : p === "c";
+    b.querySelector("span:last-child").textContent = p === "." ? (inside ? "No floor" : "Water") : b.querySelector("span:last-child").textContent;
+  });
+  document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(worldShown && worldShown.home && worldShown.wallpaper() === b.dataset.wallpaper))));
+}
+// A moment of dark between the island and your home
+function worldFade(on) {
+  let f = document.getElementById("worldFade");
+  if (!f) {
+    f = document.createElement("div");
+    f.id = "worldFade";
+    f.className = "worldFade";
+    document.getElementById("worldApp").appendChild(f);
+  }
+  f.classList.toggle("on", Boolean(on));
+  return new Promise((done) => setTimeout(done, on ? 260 : 0));
+}
+async function worldGoInside() {
+  if (!worldNow || worldNow.inside || worldOpening) return;
+  worldOpening = true;
+  await worldFade(true);
+  await worldSaveNow();
+  worldStop(); // (the island: where you were, kept)
+  try {
+    if (!worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
+      // (the first time: a cosy starter room; saved if it's yours to build on)
+      const home = await worldModule("home.js");
+      const room = { cx: 16, cz: 16, data: home.starterHome() };
+      if (!worldNow.visiting || worldNow.canBuild) {
+        try {
+          await Server.addChunks(worldNow.id, [room]);
+          const fresh = await Server.worldChunks(worldNow.id);
+          worldNow.chunks = worldNow.visiting ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
+        } catch (problem) {
+          worldNow.chunks = worldNow.chunks.concat([room]);
+        }
+      } else worldNow.chunks = worldNow.chunks.concat([room]);
+    }
+    worldNow.inside = true;
+    worldComing = true;
+    worldStopKeepChunks = true;
+    await worldShow();
+  } catch (problem) {
+    worldSays("Couldn't go in: " + friendlyError(problem), false, true);
+  }
+  worldOpening = false;
+  worldFade(false);
+}
+async function worldGoOutside() {
+  if (!worldNow || !worldNow.inside || worldOpening) return;
+  worldOpening = true;
+  await worldFade(true);
+  await worldSaveNow();
+  worldStop();
+  worldNow.inside = false;
+  worldComing = true;
+  worldStopKeepChunks = true;
+  await worldShow();
+  worldOpening = false;
+  worldFade(false);
+}
+// The camera: swings round behind you, or stays where you put it (kept on this device)
+function worldToggleFollow() {
+  const off = localStorage.getItem("sunrise-world-follow") === "off";
+  try {
+    localStorage.setItem("sunrise-world-follow", off ? "on" : "off");
+  } catch (problem) {
+    // (private browsing)
+  }
+  if (worldWalk) worldWalk.followCamera(off);
+  worldSays(off ? "The camera follows you now (it swings round behind you as you walk)." : "The camera stays where you put it now (drag to turn it).");
+  setTimeout(() => worldSays(""), 3500);
 }

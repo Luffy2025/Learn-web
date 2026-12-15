@@ -5,7 +5,7 @@
 
 import { THREE } from "./engine3d.js";
 
-const greens = [0x5fb85a, 0x6cc464, 0x4fa652, 0x7fcf6a];
+const greens = [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672];
 
 // A little random, the same every time for the same seed
 export function seeded(seed) {
@@ -13,6 +13,8 @@ export function seeded(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 const flat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.9, flatShading: true }, extra || {}));
+// (the cosy look: round and smooth, soft light on it, no facets)
+const soft = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, extra || {}));
 
 // Many copies of one shape, each at its own place, turn, size and colour
 function instanced(geometry, material, spots, scaleY) {
@@ -32,25 +34,26 @@ function instanced(geometry, material, spots, scaleY) {
   return mesh;
 }
 
-// Round trees: a trunk and a puffy crown of a few low-poly balls
+// Round trees: a trunk and a puffy crown of a few soft round balls
 export function trees(spots, look) {
   const crowns = (look && look.crowns) || greens;
   const group = new THREE.Group();
-  const trunk = new THREE.CylinderGeometry(0.09, 0.14, 0.9, 6);
+  const trunk = new THREE.CylinderGeometry(0.1, 0.15, 0.9, 10);
   trunk.translate(0, 0.45, 0);
-  group.add(instanced(trunk, flat(0x8d5b3a), spots));
-  const crown = new THREE.IcosahedronGeometry(0.55, 0);
+  group.add(instanced(trunk, soft(0x9a6a45), spots));
+  const crown = new THREE.IcosahedronGeometry(0.56, 3);
+  crown.scale(1, 0.9, 1);
   const parts = [];
   const r = seeded(7);
   for (const s of spots)
     for (const [dx, dy, dz, k] of [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: crowns[Math.floor(r() * crowns.length)] });
-  group.add(instanced(crown, flat(0xffffff), parts));
+  group.add(instanced(crown, soft(0xffffff), parts));
   // a few apples or blossoms
   const dots = [];
   for (const s of spots.filter((_, n) => n % 2 === 0))
     for (let n = 0; n < 3; n++) dots.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, y: s.y + (1.0 + r() * 0.5) * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size + 0.3 * s.size, size: 0.07 * s.size, color: r() > 0.5 ? 0xff8787 : 0xfff3bf });
-  if (dots.length) group.add(instanced(new THREE.IcosahedronGeometry(1, 0), flat(0xffffff), dots));
+  if (dots.length) group.add(instanced(new THREE.IcosahedronGeometry(1, 2), soft(0xffffff), dots));
   return group;
 }
 
@@ -58,35 +61,35 @@ export function trees(spots, look) {
 export function pines(spots, look) {
   const needles = (look && look.pine) || 0x3f9d6a;
   const group = new THREE.Group();
-  const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 6);
+  const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 10);
   trunk.translate(0, 0.25, 0);
-  group.add(instanced(trunk, flat(0x7a4e30), spots));
+  group.add(instanced(trunk, soft(0x8a5a3a), spots));
   const parts = [];
   for (const s of spots)
     [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]].forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
-  const cone = new THREE.ConeGeometry(1, 1, 7);
+  const cone = new THREE.ConeGeometry(1, 1, 14);
   cone.translate(0, 0.5, 0);
-  group.add(instanced(cone, flat(0xffffff), parts));
+  group.add(instanced(cone, soft(0xffffff), parts));
   return group;
 }
 
 // Bushes: a few puffy green balls, low to the ground
 export function bushes(spots, look) {
   const leaves = (look && look.crowns) || greens;
-  const ball = new THREE.IcosahedronGeometry(0.32, 0);
+  const ball = new THREE.IcosahedronGeometry(0.32, 2);
   const parts = [];
   const r = seeded(11);
   for (const s of spots)
     for (const [dx, dy, dz, k] of [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
       parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
-  return instanced(ball, flat(0xffffff), parts);
+  return instanced(ball, soft(0xffffff), parts);
 }
 
-// Rocks: squashed, faceted stones in soft greys
+// Rocks: squashed, smooth pebbly stones in soft greys
 export function rocks(spots) {
-  const geometry = new THREE.DodecahedronGeometry(0.35, 0);
+  const geometry = new THREE.DodecahedronGeometry(0.35, 1);
   geometry.scale(1, 0.6, 1);
-  return instanced(geometry, flat(0xffffff, { roughness: 1 }), spots.map((s, n) => Object.assign({ color: [0xb7b2ad, 0xa39e98, 0xc9c3bd][n % 3] }, s)));
+  return instanced(geometry, soft(0xffffff, { roughness: 1 }), spots.map((s, n) => Object.assign({ color: [0xb7b2ad, 0xa39e98, 0xc9c3bd][n % 3] }, s)));
 }
 
 // Flowers: a stem and a five-petal head, in Sunrise colours
@@ -99,9 +102,9 @@ export function flowers(spots) {
   head.translate(0, 0.26, 0);
   const colours = [0xff6b9a, 0xffd43b, 0xb197fc, 0xff922b, 0xffffff];
   group.add(instanced(head, flat(0xffffff), spots.map((s, n) => Object.assign({}, s, { color: colours[n % colours.length] }))));
-  const middle = new THREE.SphereGeometry(0.035, 6, 4);
+  const middle = new THREE.SphereGeometry(0.035, 8, 6);
   middle.translate(0, 0.28, 0);
-  group.add(instanced(middle, flat(0xfff3bf), spots));
+  group.add(instanced(middle, soft(0xfff3bf), spots));
   return group;
 }
 
@@ -111,7 +114,7 @@ export function grass(spots) {
   blade.translate(0, 0.11, 0);
   const parts = [];
   for (const s of spots)
-    for (const [dx, dz, t] of [[0, 0, 0], [0.05, 0.03, 0.4], [-0.04, 0.04, -0.3]]) parts.push({ x: s.x + dx, y: s.y, z: s.z + dz, size: s.size, turn: t, color: 0x5fae4f });
+    for (const [dx, dz, t] of [[0, 0, 0], [0.05, 0.03, 0.4], [-0.04, 0.04, -0.3]]) parts.push({ x: s.x + dx, y: s.y, z: s.z + dz, size: s.size, turn: t, color: 0x6cbf55 });
   const mesh = instanced(blade, flat(0xffffff), parts);
   mesh.castShadow = false;
   return mesh;

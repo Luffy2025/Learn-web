@@ -14,7 +14,8 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
 (async () => {
   try {
     window.confirm = () => true;
-    localStorage.setItem("sunrise-world-quality", "low"); // (quicker on the test computer: it draws 3D without a graphics card)
+    localStorage.setItem("sunrise-world-quality", "low");
+    localStorage.setItem("sunrise-world-follow", "off"); // (the camera stays put: these tests walk in set directions) // (quicker on the test computer: it draws 3D without a graphics card)
     localStorage.removeItem("sunrise-world-camera");
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
@@ -100,7 +101,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
 
     // ----- Paint -----
     document.querySelector('#worldBuildPanel [data-tool="paint"]').click();
-    check(!$("worldPaintPart").hidden && $("worldThingsPart").hidden && document.querySelectorAll("#worldPaintPart [data-paint]").length === 7, "Paint: 7 paints (grass, sand, path, soil, stone, wood floor, water)");
+    check(!$("worldPaintPart").hidden && $("worldThingsPart").hidden && [...document.querySelectorAll("#worldPaintPart [data-paint]")].filter((b) => !b.hidden).length === 7, "Paint: 7 paints (grass, sand, path, soil, stone, wood floor, water)");
     document.querySelector('#worldPaintPart [data-paint="d"]').click();
     check(/paint it soil/.test($("worldBuildHint").textContent), "…the hint says drag to paint");
     worldBuilder.strokeTiles([[9, 22], [10, 22], [11, 22]]);
@@ -156,7 +157,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     worldWalk.goTo(...worldShown.toScene(16.5, 18.6), 0);
     toward(0, -1);
     let inDoor = false;
-    run(60, (p) => { const z = worldShown.toTiles(p.x, p.z)[1]; if (z < 16.6) inDoor = true; });
+    run(20, (p) => { const z = worldShown.toTiles(p.x, p.z)[1]; if (z < 16.6) inDoor = true; });
     worldWalk.press(0, 0);
     check(inDoor, "the doorway: you walk through");
 
@@ -177,7 +178,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     worldWalk.goTo(...worldShown.toScene(16.5, 23.6), 0);
     worldWalk.follow();
     toward(0, -1);
-    run(80, (p) => { if (p.y > 0.75) up = true; });
+    for (let i = 0; i < 80 && !up; i++) { worldWalk.tick(0, 0.05); if (worldWalk.spot().y > 0.75) up = true; } // (up: stop, not on to the cottage door)
     worldWalk.press(0, 0);
     check(up, "Stairs: up you go");
 

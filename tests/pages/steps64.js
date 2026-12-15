@@ -9,6 +9,7 @@ const picFrom = (colour) => { const c = document.createElement("canvas"); c.widt
   try {
     window.confirm = () => true;
     localStorage.setItem("sunrise-world-quality", "low");
+    localStorage.setItem("sunrise-world-follow", "off"); // (the camera stays put: these tests walk in set directions)
     localStorage.removeItem("sunrise-world-camera");
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     const now = new Date().toISOString();

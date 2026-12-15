@@ -42,13 +42,33 @@ export function startWalking(shown, avatar, options) {
   let landing = 0;
   let gestureLeft = 0; // (a gesture's move: it plays until you move)
   let ride = null; // (phase 9: riding a boat or a go-kart: { e, kind, from, boardedAt })
+  let going = false; // (in or out of your home: once)
   let glide = null; // (sliding onto a seat)
 
   // The camera: behind and above you, looking at you (or where it was)
   controls.enablePan = false;
   controls.minDistance = 2.5;
   controls.maxDistance = Math.max(18, shown.size);
-  if (o.camera) {
+  // The camera swings round behind you as you walk, so you see where you're
+  // going (o.followCamera false: it stays where you put it). Dragging to look
+  // round still works: it waits a moment after you let go
+  let followCamera = o.followCamera !== false;
+  let looking = false;
+  let lookedAt = -Infinity;
+  const lookStart = () => (looking = true);
+  const lookEnd = () => ((looking = false), (lookedAt = performance.now()));
+  controls.addEventListener("start", lookStart);
+  controls.addEventListener("end", lookEnd);
+  if (o.indoor) {
+    // (inside: looking into the room from the front, a little above; zoom, no turning round)
+    const k = camera.aspect < 1 ? 1.35 : 1;
+    controls.target.set(at.x, at.y + 0.6, at.z);
+    camera.position.set(at.x, at.y + 6 * k, at.z + 6.5 * k);
+    controls.enableRotate = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 13;
+    followCamera = false;
+  } else if (o.camera) {
     camera.position.fromArray(o.camera.p);
     controls.target.fromArray(o.camera.t);
   } else {
@@ -408,6 +428,16 @@ export function startWalking(shown, avatar, options) {
       // An arcade machine close by?
       useNear = null;
       for (const u of shown.usables || []) if (gap(u.bump, at.x, at.z) < 0.7) useNear = u;
+      // (walking into your cottage's door: in you go)
+      if (useNear && useNear.verb === "enter" && want.d > 0.3 && gap(useNear.bump, at.x, at.z) < 0.3 && !going && o.onUse) {
+        going = true;
+        o.onUse(useNear);
+      }
+      // (home: onto the doormat: out you go)
+      if (shown.onDoormat && shown.onDoormat(at.x, at.z) && want.d > 0.05 && !going && o.onLeave) {
+        going = true;
+        o.onLeave();
+      }
       say();
     }
 
@@ -422,6 +452,18 @@ export function startWalking(shown, avatar, options) {
     controls.target.x += at.x - before.x;
     controls.target.y += at.y - before.y;
     controls.target.z += at.z - before.z;
+    // …and, walking, swings round behind you (looking where you look)
+    if (followCamera && !looking && want.d > 0.05 && (mode === "move" || mode === "riding") && performance.now() - lookedAt > 1200) {
+      const dx = camera.position.x - controls.target.x;
+      const dz = camera.position.z - controls.target.z;
+      const far = Math.hypot(dx, dz);
+      if (far > 0.01) {
+        const now = Math.atan2(dx, dz);
+        const next = turnTo(now, face + Math.PI, Math.min(1, dt * 2.2));
+        camera.position.x = controls.target.x + Math.sin(next) * far;
+        camera.position.z = controls.target.z + Math.cos(next) * far;
+      }
+    }
   }
   view.onTick(tick);
   say();
@@ -436,6 +478,7 @@ export function startWalking(shown, avatar, options) {
     // (where you are now: for tests, and for coming back next time)
     spot: () => ({ x: round(at.x), y: round(at.y), z: round(at.z), face: round(face), mode, seat: seat ? seat.a || "floor" : null, near: near ? near.a : null }),
     avatar: () => me,
+    followCamera: (on) => (followCamera = Boolean(on)),
     ride: (use) => getIn(use),
     getOut,
     riding: () => (ride ? ride.kind : null),
@@ -526,6 +569,8 @@ export function startWalking(shown, avatar, options) {
     },
     stop() {
       stopped = true;
+      controls.removeEventListener("start", lookStart);
+      controls.removeEventListener("end", lookEnd);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);

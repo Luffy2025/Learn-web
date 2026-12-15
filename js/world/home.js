@@ -1,0 +1,144 @@
+// Sunrise World: your home inside the cottage
+//
+// Walk into your cottage's door and you're inside your own room: a space
+// of its own (no island round it), with walls, a floor, a door back out,
+// and your things. Decorate it in Build like the island: furniture,
+// floors (wood, stone, carpet, or no floor to make the room smaller),
+// wallpaper. Paint floor next to the room to make it bigger.
+// It's kept as one more chunk of your world, far from the island (at
+// HOME, HOME), so it's saved, shared with visitors and builders, and
+// carefully saved, like the rest.
+//   makeRoomWalls(kindAt, bounds, half, wallpaper) → a Group
+//   starterHome() → a chunk's data
+
+import { THREE } from "./engine3d.js";
+import { cottageTextures } from "./cottage.js";
+
+export const HOME = 16;
+export const isHomeChunk = (c) => c.cx === HOME && c.cz === HOME;
+export const WALL_HIGH = 2.2;
+const LOW = 0.32; // (the front walls: low, so you can see in)
+
+export const wallpapers = [
+  { id: "cream", name: "Cream", paper: "#fbe9cf", line: null },
+  { id: "mint", name: "Mint stripes", paper: "#d3f9d8", line: "#b2f2bb" },
+  { id: "rose", name: "Rose", paper: "#ffe3e3", line: "#ffc9c9", flowers: true },
+  { id: "sky", name: "Sky with stars", paper: "#d0ebff", line: null, stars: true },
+  { id: "honey", name: "Honey", paper: "#fff3bf", line: "#ffe066" },
+  { id: "lilac", name: "Lilac dots", paper: "#e5dbff", line: null, dots: true },
+];
+
+const papers = {};
+function wallMaterial(id) {
+  const w = wallpapers.find((x) => x.id === id) || wallpapers[0];
+  if (papers[w.id]) return papers[w.id];
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 256;
+  const p = c.getContext("2d");
+  p.fillStyle = w.paper;
+  p.fillRect(0, 0, 128, 256);
+  if (w.line)
+    for (let x = 0; x < 128; x += 32) {
+      p.fillStyle = w.line;
+      p.fillRect(x, 0, 12, 256);
+    }
+  if (w.flowers || w.stars || w.dots) {
+    for (let n = 0; n < 9; n++) {
+      const x = (n * 47) % 128;
+      const y = 20 + ((n * 71) % 150);
+      p.fillStyle = w.flowers ? "#ff8787" : w.stars ? "#ffffff" : "#b197fc";
+      p.beginPath();
+      if (w.stars) {
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 ? 3 : 7;
+          const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+          p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        }
+      } else p.arc(x, y, w.flowers ? 6 : 5, 0, Math.PI * 2);
+      p.fill();
+      if (w.flowers) {
+        p.fillStyle = "#ffd43b";
+        p.beginPath();
+        p.arc(x, y, 2.4, 0, Math.PI * 2);
+        p.fill();
+      }
+    }
+  }
+  // (a wooden band along the bottom, and a little rail)
+  const wood = cottageTextures().wood.image;
+  p.drawImage(wood, 0, 0, wood.width, wood.height, 0, 196, 128, 60);
+  p.fillStyle = "#c8925a";
+  p.fillRect(0, 190, 128, 6);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  papers[w.id] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+  return papers[w.id];
+}
+const trim = new THREE.MeshStandardMaterial({ color: 0xa0632d, roughness: 0.8 });
+const floorKinds = new Set(["floor", "stone", "carpet", "doormat", "grass", "sand", "path", "soil"]);
+
+// Walls round the floor: tall at the back and the sides, low at the front;
+// none round the doormat (the way out)
+export function makeRoomWalls(kindAt, b, half, wallpaper) {
+  const group = new THREE.Group();
+  const paper = wallMaterial(wallpaper);
+  const isFloor = (i, j) => floorKinds.has(kindAt(i, j));
+  const wall = function (x, z, w, d, h, low) {
+    const box = new THREE.BoxGeometry(w, h, d);
+    // (the paper: one tile wide, the whole height)
+    const uv = box.attributes.uv;
+    for (let n = 0; n < uv.count; n++) uv.setY(n, uv.getY(n) * (h / WALL_HIGH) + (1 - h / WALL_HIGH));
+    const m = new THREE.Mesh(box, low ? trim : paper);
+    m.position.set(x, h / 2, z);
+    m.receiveShadow = true;
+    m.castShadow = !low;
+    group.add(m);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.06, d + 0.02), trim);
+    top.position.set(x, h, z);
+    group.add(top);
+  };
+  for (let i = b.minI; i < b.maxI; i++)
+    for (let j = b.minJ; j < b.maxJ; j++) {
+      if (!isFloor(i, j) || kindAt(i, j) === "doormat") continue;
+      const x = i - half;
+      const z = j - half;
+      if (!isFloor(i, j - 1)) wall(x + 0.5, z + 0.06, 1.0, 0.12, WALL_HIGH); // (the back)
+      if (!isFloor(i - 1, j)) wall(x + 0.06, z + 0.5, 0.12, 1.0, WALL_HIGH); // (the left)
+      if (!isFloor(i + 1, j)) wall(x + 0.94, z + 0.5, 0.12, 1.0, WALL_HIGH); // (the right)
+      if (!isFloor(i, j + 1)) wall(x + 0.5, z + 0.94, 1.0, 0.12, LOW, true); // (the front: low)
+    }
+  return group;
+}
+
+// The first time: a cosy room (10 × 8), a rug, a table and two chairs, a
+// bed, a cabinet, a shelf, a plant, a lamp, a doormat by the door
+export function starterHome() {
+  const tiles = [];
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++) {
+      let t = ".";
+      if (i >= 3 && i <= 12 && j >= 3 && j <= 11) t = "f";
+      if ((i === 7 || i === 8) && j === 11) t = "x";
+      tiles.push(t);
+    }
+  const o = (a, x, z, r, w) => ({ a, x, z, r: r || 0, w: w || 1 });
+  return {
+    v: 1,
+    tiles: tiles.join(""),
+    wall: "cream",
+    objects: [
+      o("furniture.rug_oval_B", 7.9, 8.2, 0, 2.6),
+      o("furniture.table_small", 6.5, 5.6, 0, 0.9),
+      o("furniture.chair_A_wood", 5.6, 5.6, 1.57, 0.64),
+      o("furniture.chair_A_wood", 7.4, 5.6, -1.57, 0.64),
+      o("furniture.bed_single_B", 11.3, 4.9, 0, 2.1),
+      o("furniture.cabinet_small", 4.0, 3.6, 0, 0.85),
+      o("furniture.shelf_A_small", 9.2, 3.5, 0, 0.85),
+      o("furniture.cactus_medium_A", 12.3, 9.8, 0, 0.6),
+      o("furniture.armchair_pillows", 4.3, 9.0, 1.57, 1.0),
+      o("furniture.lamp_standing", 3.7, 10.5, 0, 0.6),
+    ],
+  };
+}

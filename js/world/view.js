@@ -19,6 +19,7 @@ import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf } from "./actors.js";
+import { isHomeChunk, makeRoomWalls } from "./home.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
@@ -34,7 +35,7 @@ export const paints = [
   { id: "f", name: "Wood floor", colour: "#d9a066" },
   { id: ".", name: "Water", colour: "#4fc0e0" },
 ];
-const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor" };
+const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat" };
 const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
 // The things made in code (the rest are in assets/world/registry.json)
 export const madeItems = [
@@ -72,7 +73,11 @@ function flowerPatches(spots) {
 const throwAway = (g) => g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
 
 export async function showWorld(canvas, options) {
-  const chunkList = (options.chunks || []).map((c) => ({ cx: c.cx, cz: c.cz, since: c.updated_at || null }));
+  // (your home inside the cottage is a chunk of its own: shown on its own, never on the island)
+  const home = Boolean(options.home);
+  const ours = (options.chunks || []).filter((c) => isHomeChunk(c) === home);
+  const chunkList = ours.map((c) => ({ cx: c.cx, cz: c.cz, since: c.updated_at || null }));
+  let wallpaper = home && ours[0] && ours[0].data && typeof ours[0].data.wall === "string" ? ours[0].data.wall : "cream";
   // The whole world's tiles (a few chunks, all loaded). Phase 9: an island
   // can grow (more chunks round it, even at minus numbers), so tiles go
   // from minI to maxI (and minJ to maxJ); the scene's middle stays at tile
@@ -87,14 +92,14 @@ export async function showWorld(canvas, options) {
   if (!chunkList.length) [minI, minJ, maxI, maxJ] = [0, 0, CHUNK, CHUNK];
   const W = maxI - minI;
   const N = Math.max(W, maxJ - minJ, CHUNK);
-  const half = CHUNK;
+  const half = home ? minI + CHUNK / 2 : CHUNK; // (home: its middle is the scene's middle)
   const at = (i, j) => (j - minJ) * W + (i - minI);
   const kindOf = new Array(W * (maxJ - minJ)).fill(".");
   const levelOf = new Uint8Array(W * (maxJ - minJ));
   const themeName = options.theme === "seasons" ? seasonTheme() : themes[options.theme] ? options.theme : "meadow";
   const themeLook = themes[themeName];
   const entries = [];
-  for (const c of options.chunks || []) {
+  for (const c of ours) {
     const d = c.data || {};
     for (let j = 0; j < CHUNK; j++)
       for (let i = 0; i < CHUNK; i++) {
@@ -127,7 +132,7 @@ export async function showWorld(canvas, options) {
   };
   const scene = (x, z) => [x - half, z - half];
 
-  const view = await createWorldView(canvas, { quality: options.quality });
+  const view = await createWorldView(canvas, { quality: options.quality, indoor: home });
   view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N });
   view.controls.target.set(0, 0.4, 0);
   view.controls.maxDistance = N * 1.6;
@@ -148,11 +153,22 @@ export async function showWorld(canvas, options) {
         view.scene.remove(old);
         old.geometry.dispose();
       }
-      const mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half }).mesh;
+      const mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half, indoor: home }).mesh;
       groundMeshes.set(key, mesh);
       view.scene.add(mesh);
       groundBuilds++;
     }
+    if (home) refreshWalls();
+  }
+  // (home: the walls round the floor, built again when the floor changes)
+  let walls = null;
+  function refreshWalls() {
+    if (walls) {
+      view.scene.remove(walls);
+      walls.traverse((o) => o.isMesh && o.geometry.dispose());
+    }
+    walls = makeRoomWalls(kindAt, { minI, minJ, maxI, maxJ }, half, wallpaper);
+    view.scene.add(walls);
   }
   const grounds = () => [...groundMeshes.values()];
   let extras = null;
@@ -458,6 +474,8 @@ export async function showWorld(canvas, options) {
       } else if (e.a === "sunrise.cottage") {
         // (the walls and the doorstep, not the roof)
         bumps.push({ x: x + 0.225 * Math.sin(e.r), z: z + 0.225 * Math.cos(e.r), r: e.r, hx: 1.9, hz: 1.725, top: e.y + 4 });
+        // (its door: go in, to your home)
+        if (!home) usables.push({ a: e.a, e, verb: "enter", bump: { x: x + 1.75 * Math.sin(e.r), z: z + 1.75 * Math.cos(e.r), r: e.r, hx: 0.45, hz: 0.25 } });
       } else {
         const f = footOf(e);
         const bump = { x: f.x, z: f.z, r: f.r, hx: f.hx, hz: f.hz, top: f.y1 };
@@ -619,6 +637,32 @@ export async function showWorld(canvas, options) {
     refreshBumps();
   };
   shown.pause = (on) => view.pause(on);
+  // ----- Home -----
+  shown.home = home;
+  shown.wallpaper = () => wallpaper;
+  shown.setWallpaper = function (id) {
+    if (!home || id === wallpaper) return;
+    wallpaper = id;
+    for (const c of chunkList) mark(c.cx * CHUNK, c.cz * CHUNK);
+    refreshWalls();
+  };
+  // Where you come in (home: just inside the door; island: in front of a cottage's door)
+  shown.comeIn = function () {
+    if (home) {
+      const mats = [];
+      for (let i = minI; i < maxI; i++) for (let j = minJ; j < maxJ; j++) if (kindAt(i, j) === "doormat") mats.push([i, j]);
+      if (!mats.length) return null;
+      const i = mats.reduce((a, m) => a + m[0], 0) / mats.length + 0.5;
+      const j = Math.min(...mats.map((m) => m[1])) - 0.8;
+      return { x: i - half, z: j - half, face: Math.PI };
+    }
+    const c = entries.find((e) => e.a === "sunrise.cottage");
+    if (!c) return null;
+    const [x, z] = scene(c.x, c.z);
+    return { x: x + 2.6 * Math.sin(c.r), z: z + 2.6 * Math.cos(c.r), face: c.r };
+  };
+  // (home: standing on the doormat = going out)
+  shown.onDoormat = (x, z) => home && kindAt(Math.floor(x + half), Math.floor(z + half)) === "doormat";
   // ----- Phase 9: how big, its look, night -----
   shown.bounds = { minI, minJ, maxI, maxJ };
   shown.theme = themeName;
@@ -849,6 +893,7 @@ export async function showWorld(canvas, options) {
         heights += levelOf[n];
       }
     const data = { v: 1, tiles };
+    if (home) data.wall = wallpaper;
     if (/[1-9]/.test(heights)) data.heights = heights;
     data.objects = entries
       .filter((e) => chunkKey(e.x, e.z) === cx + "," + cz)

@@ -98,7 +98,10 @@ export function startTogether(shown, o) {
       const me = person.me;
       const g = person.target;
       if (!me || !g) continue;
-      me.root.visible = true;
+      // (in the home, or out on the island: you see the people where you are)
+      const here = (g.in || 0) === (o.inside && o.inside() ? 1 : 0);
+      me.root.visible = here;
+      if (person.pet) person.pet.object.visible = here;
       // (smoothly to where they are now; straight there if it's far: a portal, a new spot)
       const far = Math.hypot(g.x - me.root.position.x, g.z - me.root.position.z) > 4;
       me.root.position.x += (g.x - me.root.position.x) * (far ? 1 : k);
@@ -130,7 +133,7 @@ export function startTogether(shown, o) {
     moved(p) {
       const person = people.get(p.id);
       if (!person || ![p.x, p.y, p.z, p.f].every(Number.isFinite)) return;
-      person.target = { x: p.x, y: p.y, z: p.z, f: p.f, a: typeof p.a === "string" ? p.a : "Idle" };
+      person.target = { x: p.x, y: p.y, z: p.z, f: p.f, a: typeof p.a === "string" ? p.a : "Idle", in: p.in ? 1 : 0 };
     },
     // Someone made a gesture: { id, g }
     gesture(p) {

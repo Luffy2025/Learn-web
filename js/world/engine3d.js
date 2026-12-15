@@ -35,7 +35,7 @@ export const palette = {
 
 // Island themes (phase 9): the colours of the grass, sand, water and trees
 export const themes = {
-  meadow: { name: "Meadow", grass: [0x8ed46b, 0x7fca62, 0x9bdc76], sand: 0xf4dca6, water: 0x4fc0e0, crowns: [0x5fb85a, 0x6cc464, 0x4fa652, 0x7fcf6a], pine: 0x3f9d6a },
+  meadow: { name: "Meadow", grass: [0x93d873, 0x80cc66, 0xa6e283], sand: 0xf8e2b0, water: 0x56cfe4, crowns: [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672], pine: 0x48a872 },
   autumn: { name: "Autumn", grass: [0xc2b25a, 0xb5a54f, 0xcfbd66], sand: 0xe9cf9a, water: 0x4aa8c9, crowns: [0xe8590c, 0xf08c00, 0xd9480f, 0xfab005], pine: 0x2f7a52 },
   snow: { name: "Snow", grass: [0xf3f6f9, 0xe8eef3, 0xfafcfe], sand: 0xe4e8ee, water: 0x3b8fc1, crowns: [0xdfe9e4, 0xcfe0d8, 0xe8f0ec, 0xd5e6dd], pine: 0x2b6b4f },
   tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e },
@@ -47,7 +47,7 @@ export function seasonTheme(date) {
 }
 // Times of day: the sky, the light, the fog
 export const times = {
-  day: { name: "Day", top: 0x7cc8f5, horizon: 0xffe2c6, sky: 0xd6ecff, hemi: 1.6, sun: 0xfff0d6, sunPower: 2.4, sunAt: [-14, 22, 10], exposure: 1.05, stars: false },
+  day: { name: "Day", top: 0x86cff7, horizon: 0xffe8d0, sky: 0xe2f0ff, hemi: 1.8, sun: 0xffeccc, sunPower: 2.2, sunAt: [-14, 22, 10], exposure: 1.08, stars: false },
   sunset: { name: "Sunset", top: 0x6c7ee1, horizon: 0xffb38a, sky: 0xffd8c2, hemi: 1.1, sun: 0xff9f6b, sunPower: 1.9, sunAt: [-24, 7, 8], exposure: 1.0, stars: false },
   night: { name: "Night", top: 0x0b1d3a, horizon: 0x2b3a67, sky: 0x6f84c7, hemi: 0.55, sun: 0xb8c7ff, sunPower: 0.45, sunAt: [12, 20, -10], exposure: 1.15, stars: true },
 };
@@ -67,12 +67,18 @@ export async function createWorldView(canvas, options) {
   renderer.shadowMap.enabled = q.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  const indoor = Boolean(options && options.indoor); // (inside your home: no sky, no sea, a warm room)
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(palette.skyHorizon, 40, 95);
   const sky = makeSky();
-  scene.add(sky);
   const stars = makeStars();
-  scene.add(stars);
+  if (indoor) {
+    scene.background = new THREE.Color(0x3d2f2b);
+    scene.fog = null;
+  } else {
+    scene.add(sky);
+    scene.add(stars);
+  }
 
   // Light: the sky and the ground, and a warm low sun
   const hemi = new THREE.HemisphereLight(0xd6ecff, palette.ground, 1.6);
@@ -106,9 +112,23 @@ export async function createWorldView(canvas, options) {
   controls.maxDistance = 60;
 
   const water = makeWater(q.waterDetail);
-  scene.add(water.mesh);
   const weather = makeWeather(q);
-  scene.add(weather.group);
+  if (!indoor) {
+    scene.add(water.mesh);
+    scene.add(weather.group);
+  } else {
+    // (a warm, cosy room light)
+    hemi.color.setHex(0xfff1e0);
+    hemi.groundColor.setHex(0x8d6748);
+    hemi.intensity = 1.7;
+    sun.color.setHex(0xffe8cc);
+    sun.intensity = 1.6;
+    if (q.shadows) {
+      const s = sun.shadow.camera;
+      s.left = s.bottom = -10;
+      s.right = s.top = 10;
+    }
+  }
 
   const resize = function () {
     const w = canvas.clientWidth || 1;
@@ -182,6 +202,11 @@ export async function createWorldView(canvas, options) {
     // Phase 9: the island's look: { theme, time, weather, size }
     setLook(look) {
       const l = look || {};
+      if (indoor) {
+        sunAt = [4, 12, 8];
+        view.look = { theme: "home", time: l.time || "day", weather: "sunny" };
+        return;
+      }
       const time = times[l.time] || times.day;
       sky.material.uniforms.top.value.setHex(time.top);
       sky.material.uniforms.horizon.value.setHex(time.horizon);
@@ -328,7 +353,7 @@ function makeSky() {
 function makeWater(detail) {
   const geometry = new THREE.PlaneGeometry(160, 160, detail, detail).toNonIndexed();
   geometry.rotateX(-Math.PI / 2);
-  const material = new THREE.MeshStandardMaterial({ color: palette.water, roughness: 0.25, metalness: 0.05, flatShading: true, transparent: true, opacity: 0.88 });
+  const material = new THREE.MeshStandardMaterial({ color: palette.water, roughness: 0.3, metalness: 0.02, transparent: true, opacity: 0.9 });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = -0.05;
   mesh.receiveShadow = true;
@@ -359,7 +384,7 @@ function makeWater(detail) {
 // column, so the island has sides (soil under the grass), and every
 // tile's colour varies a little
 export const LEVEL = 0.35;
-export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46 };
+export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46, carpet: 0.47, doormat: 0.47 };
 let groundMaterial = null; // (one for every piece of ground)
 // (phase 9: options { theme, from: [i, j], to: [i, j] }: only that part, e.g. one chunk)
 export function makeGround(size, kind, level, options) {
@@ -371,14 +396,27 @@ export function makeGround(size, kind, level, options) {
   const colours = [];
   const height = groundHeight;
   const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066) };
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748) };
   const c = new THREE.Color();
   const push = (points, colour) => {
     for (const p of points) {
       positions.push(p[0], p[1], p[2]);
-      colours.push(colour.r, colour.g, colour.b);
+      const k = typeof colour === "function" ? colour(p) : colour;
+      colours.push(k.r, k.g, k.b);
     }
   };
+  // (cosy: the grass's colour drifts softly across the island, no squares)
+  const g0 = new THREE.Color(theme.grass[0]);
+  const gLight = new THREE.Color(theme.grass[2]);
+  const gDark = new THREE.Color(theme.grass[1]);
+  const meadowAt = (p) => {
+    const x = p[0] + half;
+    const z = p[2] + half;
+    const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
+    return g0.clone().lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
+  };
+  const foam = new THREE.Color(0xf4fbff);
+  const isSea = (a, b) => height[kind(a, b)] === undefined;
   const half = o.half === undefined ? size / 2 : o.half;
   for (let i = i0; i < i1; i++)
     for (let j = j0; j < j1; j++) {
@@ -387,12 +425,27 @@ export function makeGround(size, kind, level, options) {
       const x0 = i - half;
       const z0 = j - half;
       const y = height[k] + raised(i, j);
-      if (k === "grass") c.setHex(theme.grass[(i * 7 + j * 13) % 3]);
-      else c.copy(colourOf[k]);
-      if (k === "stone" || k === "floor") c.offsetHSL(0, 0, (i + j) % 2 ? 0.03 : -0.02); // (paving and planks: a checker)
-      c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.006 - 0.018);
+      if (k !== "grass") {
+        c.copy(colourOf[k]);
+        if (k === "stone") c.offsetHSL(0, 0, (i + j) % 2 ? 0.025 : -0.015); // (paving: a soft checker)
+        if (k === "floor") c.offsetHSL(0, 0, i % 2 ? 0.02 : -0.012); // (floorboards: stripes)
+        c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.004 - 0.012);
+      }
       // the top
-      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], c);
+      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : c);
+      // (the sea washing on the shore: a strip of foam where land meets the sea)
+      if (!o.indoor && raised(i, j) === 0)
+        for (const [a, b, edge] of [
+          [i + 1, j, [[x0 + 1, z0], [x0 + 1, z0 + 1], [0.24, 0]]],
+          [i - 1, j, [[x0, z0 + 1], [x0, z0], [-0.24, 0]]],
+          [i, j + 1, [[x0 + 1, z0 + 1], [x0, z0 + 1], [0, 0.24]]],
+          [i, j - 1, [[x0, z0], [x0 + 1, z0], [0, -0.24]]],
+        ]) {
+          if (!isSea(a, b)) continue;
+          const [p, q, d] = edge;
+          const fy = 0.035;
+          push([[p[0], fy, p[1]], [p[0] + d[0], fy, p[1] + d[1]], [q[0] + d[0], fy, q[1] + d[1]], [p[0], fy, p[1]], [q[0] + d[0], fy, q[1] + d[1]], [q[0], fy, q[1]]], foam);
+        }
       // the sides (where the next tile is lower)
       const side = k === "sand" ? new THREE.Color(0xe0b872) : k === "stone" ? new THREE.Color(0xa39e98) : new THREE.Color(palette.soil);
       const nb = (a, b) => (height[kind(a, b)] === undefined ? -0.6 : height[kind(a, b)] + raised(a, b));
