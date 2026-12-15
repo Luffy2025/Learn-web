@@ -8,6 +8,7 @@ _Last updated: 22 December 2026_
 
 ## Where we are now
 
+- **Newest (5 January 2027): Sunrise World, phase 8: together.** ⋮ → **Visit a friend's island**: walk about it as yourself, play its adventures and games, but not change anything. Everyone on an island sees everyone else move (up to 8), with names over their heads and **gestures** (👋 🎉 ✨ ❤️ 😂). Your island's ⋮ → **Visitors and builders**: friends or nobody can visit; friends you choose can build too, taking turns. Words on a friend's island go through the word filter. Run `supabase/updates/update-33-visits.sql`.
 - **Newest (4 January 2027): Sunrise World, phase 7: adventures.** Build → **Adventure**: a treasure chest, a door, a lamp, a portal and people, and a ready-made **treasure hunt** (talk to the king to get the key, then open the chest). Any thing can have a name and **Rules**, made with Maker's blocks (World's own: when you talk to this, say, ask, quests, open, lights, take me to, notes, messages, if, repeat). In Play: Talk / Open / Use buttons, conversations at the bottom, your quests top left. No database update.
 - **Newest (3 January 2027): Sunrise World, phase 6: Model Maker.** Build → **My models** → Model Maker: make your own 3D things from parts (box, ball, cylinder, cone, wedge, or a shape you draw), starting from a template (chair, table, lamp, sign) or nothing; colours, materials (wood, stone, metal, glass, shiny, or one of your drawings), move, size, turn, copy, mirror, Undo; "You can sit on it". Save it and place it on your island like anything else (and sit on your own chair). Run `supabase/updates/update-32-models.sql`.
 - **Newest (2 January 2027): Sunrise World, phase 5: your Sunrise things on your island.** Build has a **Mine** tab: a painting and a poster for your walls, an easel and a photo frame (your drawings, or your profile picture), a sign (a sticker, or words), a trophy (a badge you've earned), an arcade machine (a Maker game: walk up and Play, then you're back on your island) and a TV (it plays your animation). The island keeps only which one, so changes show and a deleted drawing shows a blank frame. No database update.
@@ -151,6 +152,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     modelmaker.js     (3D) Model Maker: models made of parts, templates, the editor
     actors.js         (3D) things that do things: chest, door, lamp, portal, people
     adventure.js      rules at work: runs World's blocks (talk, quests, open, notes…) safely
+    together.js       (3D) everyone else on the island: their avatars, names, moves, gestures
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
     nature.js         (3D) trees, pines, rocks, flowers, grass and a dock, made in code; wood texture
     cottage.js        (3D) the starter cottage, made in code

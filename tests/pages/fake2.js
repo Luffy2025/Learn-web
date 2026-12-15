@@ -21,6 +21,10 @@ function presence(drawingId) {
   }
 }
 function needAuth() { if (!ME) throw new Error("JWT expired"); }
+// Sunrise World (update 33): who can visit or build an island
+const worldTeam = (id) => { const w = (S.worlds || []).find((x) => x.id === id); return w ? [w.owner].concat((S.worldMembers || []).filter((m) => m.world === id).map((m) => m.member)) : []; };
+const canEditWorld = (id, u) => { const w = (S.worlds || []).find((x) => x.id === id); return Boolean(w) && (w.owner === u || ((S.worldMembers || []).some((m) => m.world === id && m.member === u) && friendsWith(w.owner, u))); };
+const canVisitWorld = (id, u) => { const w = (S.worlds || []).find((x) => x.id === id); return Boolean(w) && (canEditWorld(id, u) || (w.visitors !== "nobody" && friendsWith(w.owner, u))); };
 
 Object.assign(Server, {
   uploadDrawingFile: undefined, // (no file storage: pictures stay inside, as before update 12)
@@ -596,6 +600,66 @@ Object.assign(Server, {
     S.versions.push(Object.assign(clone(r), { id: ++S.n, saved_by: ME.id, at: Date.now(), created_at: new Date().toISOString() }));
     const mine = S.versions.filter((v) => v.drawing_id === r.drawing_id);
     while (mine.length > 10) S.versions.splice(S.versions.indexOf(mine.shift()), 1);
+  },
+  // ----- Sunrise World: islands, visiting, building together (updates 30, 33) -----
+  async myWorlds() { needAuth(); S.worlds = S.worlds || []; return clone(S.worlds.filter((w) => w.owner === ME.id)); },
+  async createWorld(name, chunks) {
+    needAuth(); S.worlds = S.worlds || []; S.chunks = S.chunks || [];
+    const id = uid();
+    S.worlds.push({ id, owner: ME.id, name, theme: "meadow", settings: {}, visitors: "friends", updated_at: new Date().toISOString() });
+    for (const c of chunks) S.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: clone(c.data), updated_at: new Date().toISOString() });
+    return id;
+  },
+  async worldChunks(id) { needAuth(); return clone((S.chunks || []).filter((c) => c.world === id && canVisitWorld(id, ME.id))); },
+  async saveWorld(id, changes) { needAuth(); const w = (S.worlds || []).find((x) => x.id === id && x.owner === ME.id); if (w) Object.assign(w, clone(changes)); },
+  async saveChunk(id, cx, cz, data, since) {
+    needAuth();
+    if (!canEditWorld(id, ME.id)) throw new Error("new row violates row-level security policy");
+    const c = (S.chunks || []).find((x) => x.world === id && x.cx === cx && x.cz === cz);
+    if (!c || (since && c.updated_at !== since)) return { ok: false };
+    c.data = clone(data);
+    c.updated_at = new Date(Math.max(Date.now(), Date.parse(c.updated_at) + 1)).toISOString();
+    return { ok: true, updated_at: c.updated_at };
+  },
+  async friendWorlds() { needAuth(); return clone((S.worlds || []).filter((w) => w.owner !== ME.id && canVisitWorld(w.id, ME.id)).map((w) => ({ id: w.id, owner: w.owner, name: w.name, updated_at: w.updated_at, can_build: canEditWorld(w.id, ME.id) }))); },
+  async worldInfo(id) { needAuth(); const w = (S.worlds || []).find((x) => x.id === id && canVisitWorld(id, ME.id)); return w ? clone(w) : null; },
+  async worldPictures(id) {
+    needAuth(); if (!canVisitWorld(id, ME.id)) return [];
+    const refs = (S.chunks || []).filter((c) => c.world === id).flatMap((c) => (c.data.objects || []).map((o) => o.ref || ""));
+    const team = worldTeam(id);
+    return clone(Object.values(S.drawings).filter((d) => team.includes(d.owner) && refs.includes("d:" + d.id)).map((d) => ({ id: d.id, title: d.title, thumbnail: d.thumbnail })));
+  },
+  async worldDrawing() { return null; },
+  async worldGame() { return null; },
+  async worldModels() { return []; },
+  async worldStickers() { return []; },
+  async worldBadges() { return []; },
+  async cleanTexts(texts) { return texts.map((t) => String(t).replace(/poopyhead/gi, "*********")); },
+  async worldBuilders(id) { return (S.worldMembers || []).filter((m) => m.world === id).map((m) => m.member); },
+  async addBuilder(id, member) {
+    needAuth();
+    const w = (S.worlds || []).find((x) => x.id === id && x.owner === ME.id);
+    if (!w || !friendsWith(ME.id, member)) throw new Error("new row violates row-level security policy");
+    (S.worldMembers = S.worldMembers || []).push({ world: id, member });
+  },
+  async removeBuilder(id, member) { S.worldMembers = (S.worldMembers || []).filter((m) => !(m.world === id && m.member === member)); },
+  joinWorld(worldId, me, handlers) {
+    S.worldChannels = S.worldChannels || {};
+    if (!canVisitWorld(worldId, me.id)) { later(() => handlers.status && handlers.status("CHANNEL_ERROR")); return { move() {}, gesture() {}, changed() {}, setBuilding() {}, stop() {} }; }
+    const list = (S.worldChannels[worldId] = S.worldChannels[worldId] || []);
+    const c = { me: Object.assign({ building: false }, clone(me)), handlers };
+    list.push(c);
+    const sync = () => { for (const o of list) { const others = list.filter((x) => x !== o).map((x) => clone(x.me)); later(() => o.handlers.people(others)); } };
+    later(() => handlers.status && handlers.status("SUBSCRIBED"));
+    sync();
+    const send = (what, payload) => { for (const o of list) if (o !== c && o.handlers[what]) later(() => o.handlers[what](clone(payload))); };
+    return {
+      move: (p) => send("move", Object.assign({ id: me.id }, p)),
+      gesture: (g) => send("gesture", { id: me.id, g }),
+      changed: () => send("changed", { id: me.id }),
+      setBuilding(on) { c.me.building = Boolean(on); sync(); },
+      stop() { const n = list.indexOf(c); if (n >= 0) list.splice(n, 1); sync(); },
+    };
   },
   joinDrawing(drawingId, me, handlers) {
     if (!canEdit(drawingId, me.id)) { later(() => handlers.status("CHANNEL_ERROR")); return { send() {}, stop() {} }; }

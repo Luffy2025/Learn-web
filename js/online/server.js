@@ -417,6 +417,82 @@ const Server = {
   async worldChunks(id) {
     return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
   },
+  // Visiting and building together (update 33)
+  // Friends' islands you can visit: [{ id, owner, name, updated_at, can_build }]
+  async friendWorlds() {
+    return answer(await this.client.rpc("friend_worlds")) || [];
+  },
+  // One island (yours, or a friend's you can visit): { id, owner, name, settings, visitors }
+  async worldInfo(id) {
+    const rows = answer(await this.client.from("worlds").select("id, owner, name, settings, visitors").eq("id", id));
+    return rows[0] || null;
+  },
+  // What's on an island, for its visitors: only what's on it
+  async worldPictures(id) {
+    return answer(await this.client.rpc("world_pictures", { w: id })) || [];
+  },
+  async worldDrawing(id, drawing) {
+    return answer(await this.client.rpc("world_drawing", { w: id, d: drawing }));
+  },
+  async worldGame(id, game) {
+    return (answer(await this.client.rpc("world_game", { w: id, g: game })) || [])[0] || null;
+  },
+  async worldModels(id) {
+    return answer(await this.client.rpc("world_models", { w: id })) || [];
+  },
+  async worldStickers(id) {
+    return answer(await this.client.rpc("world_stickers", { w: id })) || [];
+  },
+  async worldBadges(id) {
+    return (answer(await this.client.rpc("world_badges", { w: id })) || []).map((r) => r.badge);
+  },
+  // Words through the rude-word filter (what a visitor sees)
+  async cleanTexts(texts) {
+    return answer(await this.client.rpc("clean_texts", { texts })) || texts;
+  },
+  // Builders: friends you let build on your island
+  async worldBuilders(id) {
+    return (answer(await this.client.from("world_members").select("member").eq("world", id)) || []).map((r) => r.member);
+  },
+  async addBuilder(id, member) {
+    answer(await this.client.from("world_members").insert({ world: id, member }));
+  },
+  async removeBuilder(id, member) {
+    answer(await this.client.from("world_members").delete().eq("world", id).eq("member", member));
+  },
+  // Being on an island together: where everyone is, gestures, whose turn it
+  // is to build, "it changed". handlers: { people(list), move(p), gesture(p), changed(), status(s) }
+  joinWorld(worldId, me, handlers) {
+    const channel = this.client.channel("world:" + worldId, {
+      config: { private: true, broadcast: { self: false }, presence: { key: me.id } },
+    });
+    let mine = { id: me.id, name: me.name, look: me.look, at: me.at, building: false };
+    channel
+      .on("broadcast", { event: "move" }, (m) => handlers.move && handlers.move(m.payload))
+      .on("broadcast", { event: "gesture" }, (m) => handlers.gesture && handlers.gesture(m.payload))
+      .on("broadcast", { event: "changed" }, (m) => handlers.changed && handlers.changed(m.payload))
+      .on("presence", { event: "sync" }, function () {
+        const state = channel.presenceState();
+        const people = [];
+        for (const key in state) if (key !== me.id && state[key][0]) people.push(state[key][0]);
+        handlers.people(people);
+      })
+      .subscribe(function (status) {
+        if (status === "SUBSCRIBED") channel.track(mine);
+        if (handlers.status) handlers.status(status);
+      });
+    const send = (event, payload) => channel.send({ type: "broadcast", event, payload });
+    return {
+      move: (p) => send("move", Object.assign({ id: me.id }, p)),
+      gesture: (g) => send("gesture", { id: me.id, g }),
+      changed: () => send("changed", { id: me.id }),
+      setBuilding(on) {
+        mine = Object.assign({}, mine, { building: Boolean(on) });
+        channel.track(mine);
+      },
+      stop: () => this.client.removeChannel(channel),
+    };
+  },
   // Your models (Model Maker, update 32)
   async myModels() {
     return answer(await this.client.from("custom_models").select("id, name, parts, thumbnail, updated_at").order("updated_at", { ascending: false })) || [];

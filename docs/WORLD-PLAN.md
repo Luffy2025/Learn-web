@@ -273,7 +273,7 @@ The questions as they were asked:
 - [x] Phase 5 (January 2027): paintings · signs · trophies · arcade (Maker) · TVs · photo frames (see section 22)
 - [x] Phase 6 (January 2027): Model Maker · templates · materials · drawing textures · extrude (see section 23)
 - [x] Phase 7 (January 2027): behaviours (Maker blocks) · characters · dialogue · own adventures (see section 24)
-- [ ] Phase 8: visiting · live together · gestures · co-building · reports
+- [x] Phase 8 (January 2027): visiting · live together · gestures · co-building (see section 25; reports: the app's existing ones for now)
 - [ ] Phase 9: bigger worlds · themes · weather · day/night · pets · vehicles · simulations
 
 ## 17. Phase 0: what was done, and what it found (December 2026)
@@ -402,3 +402,19 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - **Safe**: only blocks run (`js/world/adventure.js`), never code; each run stops after 3000 steps (it says so), repeats go up to 50, messages wait a moment (so they can't go round and round), and the same rule doesn't start again while it's still running.
 - Names and rules are kept with the island (`n` and `b` on each thing in the chunk); no database update. (When friends visit, phase 8: their rules run for them; the words they say should go through the word filter.)
 - **Tests**: `steps65` (33 checks: the plan's acceptance, a treasure hunt where the chest opens only once you've talked to the king; the rules editor; quests; a door that opens as you come near; a lamp; a rule that never stops is stopped; Build puts things back; coming back).
+
+## 25. Phase 8: what was done (January 2027)
+
+- **Database: update 33** (`supabase/updates/update-33-visits.sql`):
+  - `worlds.visitors`: **friends** (the default) or **nobody**. `can_visit_world(w)`: you can change it, or you're the owner's friend (not blocked) and friends may visit. Friends can now read the island and its pieces; only the owner and builders can change pieces, only the owner its name, settings and who may visit.
+  - `world_members`: **builders**, friends you let build (up to 8; only friends; you can stop being one). `can_edit_world` now includes them (while still friends).
+  - `friend_worlds()`: friends' islands you can visit (and whether you can build there).
+  - What's on an island, for visitors (only what's on it, only the owner's and builders' things, never deleted ones): `world_pictures`, `world_drawing` (a TV's animation), `world_models`, `world_game` (an arcade's game), `world_stickers`, `world_badges`.
+  - `clean_texts(texts)`: words through the rude-word filter. A visitor's app sends every sign, name, character's words and place name through it before showing the island (the owner can't get round it: it's the visitor's app).
+  - The live channel `world:<id>`: only people who can visit (two more policies on `realtime.messages`).
+  - Tests (PGlite): 19 more checks (a friend can visit, not change; not a friend, blocked or "nobody": can't; builders can change pieces, not the name; only what's on the island shows; the channel; the filter).
+- **Visiting** (`js/world/world.js`): ⋮ → **Visit a friend's island** (a list of your friends' islands) → you're there, as yourself (your own look), with whose island it is under its name. A visitor can walk about, sit, play its adventures and its arcade games, use its map: no Build, no renaming, no naming places, no coins or Your look. ⋮ → **Back to my island**.
+- **Together** (`js/world/together.js`): everyone on an island (up to 8; the 9th is told it's full) sees everyone else: their avatar in their look, their name over their head, walking, running, jumping and sitting where they really are (sent a few times a second when they move, and every 2 seconds anyway; smoothed in between), and "Here: …" at the top right. **Gestures** (the smile button): 👋 Hi, 🎉 Yay, ✨ Magic, ❤️ Love it, 😂 Ha ha: a move (the moves file got Cheer, Interact and Spellcast) and the picture over your head; everyone sees it.
+- **Building together**: your island's ⋮ → **Visitors and builders**: who can visit (friends or nobody) and which friends can build. Builders see Build on your island. **Turns**: whoever's in Build mode has the turn; the others' Build button waits ("Alex is building: you can build when they've finished"). When a change is saved, everyone else on the island gets the new island (careful saving still guards against two changes at once).
+- **Tests**: `two66` (29 checks in two windows: the plan's acceptance, two friends see each other move and a visitor can't change anything; a gesture; the filtered sign; a builder, turns, a builder's tree arriving; "Nobody"). The single-window tests have a quiet channel (`fake.js`); `fake2.js` has islands, builders and the live channel shared between the two windows.
+- **Later**: reporting something on a friend's island (the app's Report for now), chat on an island, visiting with more islands per person.

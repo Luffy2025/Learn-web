@@ -1541,3 +1541,78 @@ html.calmMotion .worldBanner.pop {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 }
+
+/* ----- Phase 8: together ----- */
+.worldNameWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.worldWhose {
+  padding: 0 6px;
+  overflow: hidden;
+  color: #8a6f66;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.worldWhose[hidden] {
+  display: none;
+}
+.worldName[readonly] {
+  cursor: default;
+}
+.worldPeople {
+  position: absolute;
+  top: calc(62px + var(--safe-top));
+  right: calc(10px + var(--safe-right));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(320px, calc(100vw - 150px));
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(40, 60, 90, 0.18);
+  pointer-events: none;
+}
+.worldPeople[hidden] {
+  display: none;
+}
+#worldApp .worldModeButton.wait {
+  opacity: 0.55;
+}
+.worldVisitIsland {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+.worldVisitList {
+  grid-template-columns: 1fr;
+}
+#worldVisitorsDialog > b {
+  display: block;
+  margin: 10px 0 6px;
+}
+#worldVisitorsDialog .askButtons,
+#worldVisitDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+#worldVisitorsDialog .primary {
+  min-width: 96px;
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}

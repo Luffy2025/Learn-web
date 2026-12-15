@@ -40,6 +40,7 @@ export function startWalking(shown, avatar, options) {
   let near = null; // (a seat close enough to sit on)
   let useNear = null; // (an arcade machine close enough to play)
   let landing = 0;
+  let gestureLeft = 0; // (a gesture's move: it plays until you move)
   let glide = null; // (sliding onto a seat)
 
   // The camera: behind and above you, looking at you (or where it was)
@@ -301,7 +302,8 @@ export function startWalking(shown, avatar, options) {
       }
       // How it moves: standing, walking, running
       landing = Math.max(0, landing - dt);
-      if (onGround && (landing === 0 || want.d > 0.05)) {
+      gestureLeft = want.d > 0.05 ? 0 : Math.max(0, gestureLeft - dt);
+      if (onGround && gestureLeft === 0 && (landing === 0 || want.d > 0.05)) {
         const speed = want.d * SPEED.run;
         if (want.d <= 0.05) me.play("Idle");
         else if (speed < 2.4) me.play("Walking_A", { speed: Math.max(0.6, speed / SPEED.walk) });
@@ -349,6 +351,13 @@ export function startWalking(shown, avatar, options) {
     // (where you are now: for tests, and for coming back next time)
     spot: () => ({ x: round(at.x), y: round(at.y), z: round(at.z), face: round(face), mode, seat: seat ? seat.a || "floor" : null, near: near ? near.a : null }),
     avatar: () => me,
+    // A gesture (phase 8): its move, for a moment (moving stops it)
+    gesture(move) {
+      if (mode !== "move" || !onGround || paused) return false;
+      gestureLeft = 2;
+      me.play(move, { once: true, fade: 0.1 });
+      return true;
+    },
     // Build mode: stand still (sitting: up you get, where you were)
     pause(on) {
       paused = Boolean(on);

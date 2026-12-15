@@ -122,6 +122,25 @@ Object.assign(Server, {
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
   async myCoins() { return FAKE_COINS.balance(); },
+  // Visiting and building together (update 33): one window here, so nobody else comes
+  async friendWorlds() { return []; },
+  async worldInfo(id) { const w = (FB.worlds || []).find((x) => x.id === id); return w ? JSON.parse(JSON.stringify(w)) : null; },
+  async worldPictures() { return []; },
+  async worldDrawing() { return null; },
+  async worldGame() { return null; },
+  async worldModels() { return []; },
+  async worldStickers() { return []; },
+  async worldBadges() { return []; },
+  async cleanTexts(texts) { return texts.map((t) => String(t).replace(/poopyhead/gi, "*********")); },
+  async worldBuilders(id) { return (FB.worldMembers || []).filter((m) => m.world === id).map((m) => m.member); },
+  async addBuilder(id, member) { (FB.worldMembers = FB.worldMembers || []).push({ world: id, member }); },
+  async removeBuilder(id, member) { FB.worldMembers = (FB.worldMembers || []).filter((m) => !(m.world === id && m.member === member)); },
+  joinWorld(id, me, handlers) {
+    FB.worldJoins = (FB.worldJoins || []).concat([{ id, me: JSON.parse(JSON.stringify(me)) }]);
+    setTimeout(() => (handlers.status && handlers.status("SUBSCRIBED"), handlers.people([])), 5);
+    const sent = (FB.worldSent = FB.worldSent || []);
+    return { move: (p) => sent.push(["move", p]), gesture: (g) => sent.push(["gesture", g]), changed: () => sent.push(["changed"]), setBuilding: (on) => sent.push(["building", on]), stop() {} };
+  },
   // Your models (Model Maker, update 32)
   async myModels() { return JSON.parse(JSON.stringify((FB.models || []).filter((m) => m.owner === FB.me.id))).reverse(); },
   async saveModel(id, changes) {
