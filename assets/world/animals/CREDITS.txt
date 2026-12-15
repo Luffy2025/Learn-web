@@ -11,5 +11,11 @@ pig.glb      Pig      by Quaternius    https://poly.pizza/m/TNvG3QUFlp  (its Jum
 horse.glb    Horse    by Quaternius    https://poly.pizza/m/qvTrSG9pZF
 chick.glb    Bird     by Isa Lousberg  https://poly.pizza/m/5gurZ5QVlE  (no moves: it bounces as it goes)
 duck.glb     Ducky    by Isa Lousberg  https://poly.pizza/m/gt2eYOyOvU  (no moves: it bobs on the water)
+fox.glb      Fox      by Quaternius    https://poly.pizza/m/Bc97C66HKi
+deer.glb     Deer     by Quaternius    https://poly.pizza/m/T6Cs7tmMHJ
+shiba.glb    Shiba Inu by Quaternius   https://poly.pizza/m/y4wdQpg767
+alpaca.glb   Alpaca   by Quaternius    https://poly.pizza/m/bCVFD48i2l
+pug.glb      Pug      by Quaternius    https://poly.pizza/m/1gXKv15ik8  (its Jump is used as its walk)
+frog.glb     Frog     by Quaternius    https://poly.pizza/m/9Z2V8fpazF  (its Jump is used as its walk)
 
 Licence: https://creativecommons.org/publicdomain/zero/1.0/

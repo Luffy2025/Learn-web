@@ -205,7 +205,7 @@ export async function showWorld(canvas, options) {
 
   // ----- The things: how each kind looks (loaded once) -----
   await loadRegistry(options.assetsBase);
-  await loadNature(options.assetsBase, options.quality === "low"); // (the real trees, bushes and rocks: once; made in code if they can't load)
+  await loadNature(options.assetsBase, options.quality || "high"); // (the real trees, bushes and rocks: once; made in code if they can't load)
   const looks = new Map(); // id → { parts, box, lift, sized, bumps, sit, item, roof }
   const partsOf = function (group) {
     group.updateMatrixWorld(true);
@@ -391,7 +391,7 @@ export async function showWorld(canvas, options) {
     });
   }
   // (things that move: only near you are drawn and moved; far ones rest: a big island stays light)
-  const near = options.quality === "low" ? 34 : 46;
+  const near = options.quality === "low" ? 28 : 46;
   view.onTick(function (t, dt) {
     const c = view.controls.target;
     for (const e of entries) {

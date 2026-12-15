@@ -213,10 +213,15 @@ const kinds = {
 const isLeaf = (m) => /green|leaves/i.test(m.name || "") && !/flower/i.test(m.name || "");
 let models = null; // kind → [ [ { geometry, material, leaf } … ] (one list a model) ]
 let loading = null;
-// (low: a phone on Low quality: the trees stay the light ones made in code,
-// for the triangle budget; pines, bushes and rocks are real, they're light)
-export function loadNature(base, low) {
+// quality: "low" (a phone: the trees stay the light ones made in code, for the
+// triangle budget; pines, bushes and rocks are real, they're light), "medium"
+// (the round trees), "high" (a computer: leafy trees too, full of little
+// leaves on curving trunks, mixed with the round ones)
+const leafy = [["leafy_a.glb", 2.9], ["leafy_b.glb", 3.1]];
+export function loadNature(base, quality) {
   if (loading) return loading;
+  const low = quality === "low" || quality === true;
+  if (quality === "high") kinds.tree = leafy.concat(kinds.tree);
   const loader = new GLTFLoader();
   const folder = (base || "assets/world/") + "nature/";
   const one = async function ([file, tall]) {
@@ -229,6 +234,12 @@ export function loadNature(base, low) {
       g.applyMatrix4(o.matrixWorld);
       const material = o.material.clone();
       const leaf = isLeaf(material);
+      // (leaves with a picture: the picture made grey and bright, so each tree's own colour shows true)
+      if (leaf && material.map && material.map.image) {
+        material.map = greyLeaves(material.map);
+        material.side = THREE.DoubleSide; // (leaf cards: seen from both sides, a full crown)
+        material.alphaTest = 0.3;
+      }
       // (leaves: soft and round, not faceted: shared corners, smooth light)
       if (leaf && !material.map) {
         g.deleteAttribute("normal");
@@ -257,7 +268,7 @@ export function loadNature(base, low) {
   };
   loading = (async function () {
     // (all at once: quicker to open)
-    const wanted = Object.entries(kinds).filter(([kind]) => !(low && kind === "tree"));
+    const wanted = Object.entries(kinds).filter(([kind]) => !(low && (kind === "tree" || kind === "pine")));
     const got = await Promise.all(wanted.map(([, list]) => Promise.all(list.map(one))));
     const out = {};
     wanted.forEach(([kind], n) => (out[kind] = got[n]));
@@ -268,6 +279,32 @@ export function loadNature(base, low) {
     return false;
   });
   return loading;
+}
+const sunny = new THREE.Color(0xe6f57a);
+function greyLeaves(tex) {
+  try {
+    const img = tex.image;
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const p = c.getContext("2d");
+    p.drawImage(img, 0, 0);
+    const d = p.getImageData(0, 0, c.width, c.height);
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const l = Math.min(255, (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) * 2.4 + 70);
+      px[i] = px[i + 1] = px[i + 2] = l;
+    }
+    p.putImageData(d, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.flipY = tex.flipY;
+    t.wrapS = tex.wrapS;
+    t.wrapT = tex.wrapT;
+    return t;
+  } catch (problem) {
+    return tex; // (as it is)
+  }
 }
 // Many of each model, each at its own spot, turn and size; leaves in their colours
 function fromModels(kind, spots, colourOf) {
@@ -291,7 +328,8 @@ function fromModels(kind, spots, colourOf) {
         q.setFromEuler(e);
         m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.size, s.size * (s.tall || 1), s.size));
         mesh.setMatrixAt(i, m);
-        if (part.leaf) mesh.setColorAt(i, new THREE.Color(colours[n]));
+        // (leaves drawn as little pictures: a sunnier, yellower green, like leaves in the light)
+        if (part.leaf) mesh.setColorAt(i, part.material.map ? new THREE.Color(colours[n]).lerp(sunny, 0.4) : new THREE.Color(colours[n]));
       });
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -311,7 +349,7 @@ export function trees(spots, look) {
   });
 }
 export function pines(spots, look) {
-  if (!models) return codePines(spots, look);
+  if (!models || !models.pine) return codePines(spots, look);
   const needles = (look && look.pine) || 0x3f9d6a;
   return fromModels("pine", spots, () => needles);
 }

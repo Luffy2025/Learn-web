@@ -18,6 +18,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     await worldShowTray("animals");
     const ids = ["animal.sheep", "animal.cow", "animal.pig", "animal.horse", "animal.chick", "animal.duck"];
     check(ids.every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "…sheep, a cow, a pig, a horse, a little bird, a duck");
+    check(["animal.fox", "animal.deer", "animal.shiba", "animal.alpaca", "animal.pug", "animal.frog"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "…and a fox, a deer, a Shiba dog, an alpaca, a pug, a frog");
     check(await until(() => document.querySelector('#worldTray [data-item="animal.sheep"] img[src^="data:image"]'), 20000), "…with their pictures");
     for (const [id, x, z] of [["animal.sheep", 12.5, 20.5], ["animal.cow", 20.5, 20.5], ["animal.chick", 13.5, 22.5]]) { worldBuilder.pickTray({ id, w: 1 }); await worldBuilder.tapTile(x, z); }
     // (the duck: on the sea)

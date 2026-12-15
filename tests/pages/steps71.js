@@ -28,6 +28,19 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     check(shown().join() === "Pet", "tap Pet: the pets");
     document.querySelector('#worldLookDialog [role="tab"][data-tab="cape"]').click();
     check(shown().join() === "Cape,Cape colour", "tap Cape: the cape and its colours");
+    // (like the pictures: cards with badges and prices, filters, the picked one big, Buy)
+    check(document.querySelector('#worldLookDialog [data-look="knight"] .worldCardBadge') && document.querySelector('#worldLookDialog .worldLookDetail h4'), "cards with a Default badge; the picked one big on the right");
+    const filt = document.querySelector("#worldLookDialog .worldLookFilters");
+    check(filt && !filt.hidden && ["all", "free", "shop"].every((f) => filt.querySelector('[data-filter="' + f + '"]')) && filt.querySelector(".worldLookSort"), "Outfit: filters (All, Free, Shop) and Sort");
+    const rainbow = document.querySelector('#worldLookDialog [data-colour="cape.rainbow"]');
+    check(rainbow && rainbow.querySelector(".worldCardBadge.price"), "a shop cape: its price on its card");
+    rainbow.click();
+    await wait(300);
+    check(!$("worldLookBuy").hidden && /Buy \(/.test($("worldLookBuy").textContent) && /Rainbow/i.test(document.querySelector(".worldLookDetail").textContent), "tap it: big on the right, with Buy (its price)");
+    document.querySelector('#worldLookDialog [data-filter="free"]').click();
+    check(getComputedStyle(rainbow).display === "none", "Free: only the free ones");
+    document.querySelector('#worldLookDialog [data-filter="all"]').click();
+    check($("worldLookKeep"), "Save Outfit, along the bottom");
     const before = JSON.stringify(worldWalk.avatar().look());
     let changed = false;
     for (let i = 0; i < 6 && !changed; i++) { $("worldLookShuffle").click(); changed = await until(() => JSON.stringify(worldWalk.avatar().look()) !== before, 4000); }

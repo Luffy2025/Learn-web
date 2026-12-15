@@ -268,8 +268,9 @@ function worldMainland(have) {
   }
   put("sunrise.windmill", farm.x1 + 3.5, farm.z0 - 1.5, -0.6, 1);
   for (const [a, x, z] of [["animal.sheep", 38.5, 20.5], ["animal.sheep", 39.8, 21.6], ["animal.sheep", 37.6, 22.4], ["animal.cow", 44, 17.5], ["animal.pig", 46.5, 15.5], ["animal.horse", 42, 24], ["animal.chick", 41.5, 14.2], ["animal.chick", 42.2, 14.8]]) put(a, x, z, rand() * 6.28, 1);
-  // ducks on the lake
+  // ducks on the lake; deer and a fox in the forest; an alpaca at the farm
   for (let n = 0; n < 3; n++) put("animal.duck", lake.x + Math.sin(n * 2.1) * 2, lake.z + Math.cos(n * 2.1) * 2, n * 2, 1);
+  for (const [a, x, z] of [["animal.deer", 44, -4], ["animal.deer", 46.5, -2], ["animal.fox", 40, 0.5], ["animal.alpaca", 36.5, 14.5]]) put(a, x, z, rand() * 6.28, 1);
   // Into pieces of 16 × 16 (not your island's, not ones that are there)
   const chunks = [];
   for (let cz = -2; cz <= 3; cz++)
@@ -733,10 +734,21 @@ function worldPickLook() {
   dialog = document.createElement("dialog");
   dialog.id = "worldLookDialog";
   dialog.className = "worldAvatarScreen";
-  const h = document.createElement("h3");
-  h.append(iconElement("sparkles"), document.createTextNode(" Your look"));
+  // (the top: back, and the title in a little banner)
+  const h = document.createElement("div");
+  h.className = "worldLookHead";
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "worldLookBack";
+  back.title = "Done";
+  back.setAttribute("aria-label", "Done");
+  back.appendChild(iconElement("arrow-left"));
+  back.addEventListener("click", () => dialog.close());
+  const title = document.createElement("h3");
+  title.append(iconElement("person-standing"), document.createTextNode(" Avatar Customization"));
+  h.append(back, title);
   const p = document.createElement("p");
-  p.className = "makerAddAbout";
+  p.className = "makerAddAbout worldLookAbout";
   p.textContent = "Who you are on your island. It changes straight away, and it's saved with your island.";
   // (left: you, on a little stage, turning; right: tabs and their choices)
   const layout = document.createElement("div");
@@ -756,13 +768,14 @@ function worldPickLook() {
   tabs.setAttribute("role", "tablist");
   side.appendChild(tabs);
   layout.append(stage, side);
-  const tabList = [["who", "Who", "user"], ["hat", "Hat", "crown"], ["cape", "Cape", "flag"], ["pet", "Pet", "heart"], ["outfits", "Outfits", "bookmark"]];
+  const tabList = [["who", "Character", "user"], ["hat", "Hat", "crown"], ["cape", "Outfit", "flag"], ["pet", "Pet", "heart"], ["outfits", "Wardrobe", "bookmark"]];
   let tabNow = "who";
   const showTab = function (id) {
     tabNow = id;
     tabs.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
     side.querySelectorAll(".worldLookPart").forEach((box) => box.classList.toggle("worldTabOff", box.dataset.tab !== id));
     side.querySelectorAll(".worldLookNone").forEach((n) => n.classList.toggle("worldTabOff", n.dataset.tab !== id));
+    if (typeof filterCards === "function") filterCards();
   };
   for (const [id, words, icon] of tabList) {
     const t = document.createElement("button");
@@ -896,6 +909,36 @@ function worldPickLook() {
       new ResizeObserver(size).observe(stageCanvas);
       frame = requestAnimationFrame(draw);
       await preview.show(look);
+      // (a little picture of each one, for their cards: drawn here, one by one)
+      const lights = new THREE.Scene();
+      lights.add(new THREE.HemisphereLight(0xfff4fb, 0xd9c8f5, 2.4));
+      const key = new THREE.DirectionalLight(0xfff0dc, 1.8);
+      key.position.set(2, 4, 3);
+      lights.add(key);
+      const shot = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
+      shot.position.set(0.7, 1.2, 2.5);
+      shot.lookAt(0, 0.72, 0);
+      for (const b of side.querySelectorAll("[data-look]")) {
+        if (!preview) return;
+        try {
+          const one = await worldParts.avatar.makeAvatar(worldParts.assetsBase, Object.assign({}, look, { c: b.dataset.look, cape: true }));
+          if (!preview) return one.stop();
+          lights.add(one.root);
+          one.update(0);
+          const was = renderer.getSize(new THREE.Vector2());
+          renderer.setSize(160, 160, false);
+          renderer.render(lights, shot);
+          const url = renderer.domElement.toDataURL("image/png");
+          renderer.setSize(was.x, was.y, false);
+          lights.remove(one.root);
+          one.stop();
+          b.querySelector(".worldCardPic").src = url;
+        } catch (problem) {
+          // (no picture: the name still shows)
+        }
+      }
+      showWearing();
+      if (detailOf) showDetail(detailOf);
     } catch (problem) {
       stage.classList.add("worldLookNoStage"); // (no 3D here: just the choices)
     }
@@ -914,6 +957,7 @@ function worldPickLook() {
     dialog.querySelectorAll("[data-colour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colour === String(look.colour))));
     dialog.querySelectorAll("[data-hatcolour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hatcolour === String(look.hatColour || ""))));
     dialog.querySelectorAll("[data-pet]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pet === String(look.pet || ""))));
+    if (typeof showWearing === "function" && dialog.querySelector(".worldLookWearing")) showWearing();
   };
   let changing = 0;
   async function change(to) {
@@ -1047,8 +1091,167 @@ function worldPickLook() {
     }
   };
   showOutfits();
+  // ----- Like the pictures: cards with a picture, a badge (Default, or a price), a tick on what you wear -----
+  const describe = {
+    knight: "A brave knight in shining armour, ready for an adventure.",
+    mage: "A wizard with a pointy hat, full of magic and stories.",
+    rogue: "An explorer who loves maps, forests and secret places.",
+    rogue_hooded: "A hooded explorer: quiet, clever, always curious.",
+    barbarian: "A strong, cheerful viking who loves the sea.",
+  };
+  const coinBadge = function (price) {
+    const s = document.createElement("em");
+    s.className = "worldCardBadge price";
+    s.append(iconElement("coins"), document.createTextNode(" " + price.toLocaleString()));
+    return s;
+  };
+  const defaultBadge = () => Object.assign(document.createElement("em"), { className: "worldCardBadge", textContent: "Default" });
+  const cardOf = function (b, picture, words) {
+    b.classList.add("worldCard");
+    if (picture) b.prepend(picture);
+    if (words && !b.querySelector(".worldCardName")) {
+      const name = document.createElement("span");
+      name.className = "worldCardName";
+      name.textContent = words;
+      b.appendChild(name);
+    }
+  };
+  side.querySelectorAll("[data-look]").forEach(function (b) {
+    const img = document.createElement("img");
+    img.className = "worldCardPic";
+    img.alt = "";
+    const words = b.textContent;
+    b.textContent = "";
+    cardOf(b, img, words);
+    b.appendChild(defaultBadge());
+    b.dataset.about = describe[b.dataset.look] || "";
+  });
+  side.querySelectorAll("[data-hat], [data-cape]").forEach(function (b) {
+    const on = b.dataset.hat === "true" || b.dataset.cape === "true";
+    const kind = b.dataset.hat !== undefined ? "hat" : "cape";
+    const words = on ? (kind === "hat" ? "Wear a hat" : "Wear a cape") : kind === "hat" ? "No hat" : "No cape";
+    b.textContent = "";
+    const pic = document.createElement("span");
+    pic.className = "worldCardIcon";
+    pic.appendChild(iconElement(on ? (kind === "hat" ? "crown" : "flag") : "ban"));
+    cardOf(b, pic, words);
+    b.appendChild(defaultBadge());
+    b.dataset.about = on ? "Put your " + kind + " on." : "Take your " + kind + " off.";
+  });
+  side.querySelectorAll(".worldSwatch").forEach(function (b) {
+    const value = b.dataset.colour !== undefined ? b.dataset.colour : b.dataset.hatcolour;
+    const sale = value && isNaN(Number(value)) ? worldShopItem(value) : null;
+    const name = (b.title || "").split(":")[0];
+    cardOf(b, null, name);
+    b.appendChild(sale ? coinBadge(sale.price) : defaultBadge());
+    if (sale) b.classList.add("worldCardShop");
+    b.dataset.about = (b.dataset.hatcolour !== undefined ? "A hat in " : "A cape in ") + name.toLowerCase() + (sale ? ". From the shop: try it on here first, then buy it." : ".");
+  });
+  side.querySelectorAll("[data-pet]").forEach(function (b) {
+    const words = b.textContent;
+    b.textContent = "";
+    const pic = document.createElement("span");
+    pic.className = "worldCardIcon";
+    pic.appendChild(iconElement(b.dataset.pet ? "heart" : "ban"));
+    cardOf(b, pic, words);
+    b.appendChild(defaultBadge());
+    b.dataset.about = b.dataset.pet ? "A " + words.toLowerCase() + " that follows you everywhere, and sits when you sit." : "Just you.";
+  });
+  // ----- Filters and sort (Hat and Outfit): all, free, from the shop; by price -----
+  const filters = document.createElement("div");
+  filters.className = "worldLookFilters";
+  let filterNow = "all";
+  const filterCards = function () {
+    side.querySelectorAll(".worldSwatch").forEach(function (b) {
+      const shop = b.classList.contains("worldCardShop");
+      b.classList.toggle("worldFiltered", (filterNow === "free" && shop) || (filterNow === "shop" && !shop));
+    });
+    filters.hidden = !["hat", "cape"].includes(tabNow);
+  };
+  for (const [id, words] of [["all", "All"], ["free", "Free"], ["shop", "Shop"]]) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.dataset.filter = id;
+    chip.textContent = words;
+    chip.setAttribute("aria-pressed", String(id === filterNow));
+    chip.addEventListener("click", function () {
+      filterNow = id;
+      filters.querySelectorAll("[data-filter]").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === id)));
+      filterCards();
+    });
+    filters.appendChild(chip);
+  }
+  const sort = document.createElement("select");
+  sort.className = "worldLookSort";
+  sort.setAttribute("aria-label", "Sort");
+  for (const [v, words] of [["recommended", "Sort: Recommended"], ["price", "Sort: Price"]]) sort.appendChild(Object.assign(document.createElement("option"), { value: v, textContent: words }));
+  sort.addEventListener("change", function () {
+    for (const list of side.querySelectorAll(".worldSwatches")) {
+      const cards = [...list.children];
+      const price = (b) => (b.classList.contains("worldCardShop") ? Number((b.querySelector(".price") || {}).textContent.replace(/\D/g, "")) || 0 : 0);
+      const order = sort.value === "price" ? cards.slice().sort((a, b) => price(a) - price(b)) : cards.slice().sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+      for (const c of order) list.appendChild(c);
+    }
+  });
+  side.querySelectorAll(".worldSwatches").forEach((list) => [...list.children].forEach((c, n) => (c.dataset.order = String(n))));
+  filters.appendChild(sort);
+  tabs.after(filters);
+  // ----- The picked thing, big, on the right: its picture, name, badge, what it is -----
+  const detail = document.createElement("aside");
+  detail.className = "worldLookDetail";
+  const detailPic = document.createElement("div");
+  detailPic.className = "worldLookDetailPic";
+  const detailName = document.createElement("h4");
+  const detailWords = document.createElement("p");
+  detail.append(detailPic, detailName, detailWords);
+  layout.appendChild(detail);
+  let detailOf = null;
+  const showDetail = function (b) {
+    if (!b) return;
+    detailOf = b;
+    detailPic.textContent = "";
+    const pic = b.querySelector(".worldCardPic, .worldCardIcon, .worldSwatchDot");
+    if (pic) detailPic.appendChild(pic.cloneNode(true));
+    detailName.textContent = "";
+    const name = b.querySelector(".worldCardName");
+    detailName.append(document.createTextNode(name ? name.textContent : ""));
+    const badge = b.querySelector(".worldCardBadge");
+    if (badge) detailName.appendChild(badge.cloneNode(true));
+    detailWords.textContent = b.dataset.about || "";
+    // Buy: a shop thing that isn't yours yet
+    const value = b.dataset.colour !== undefined ? b.dataset.colour : b.dataset.hatcolour;
+    const sale = value && isNaN(Number(value)) ? worldShopItem(value) : null;
+    buy.hidden = !(sale && !worldOwns(value));
+    if (sale) buy.lastChild.textContent = " Buy (" + sale.price.toLocaleString() + ")";
+    buy.dataset.item = sale ? value : "";
+  };
+  side.addEventListener("click", function (e) {
+    const b = e.target.closest(".worldCard");
+    if (b && side.contains(b)) showDetail(b);
+  });
+  // ----- Outfit preview (under the stage): what you're wearing now -----
+  const wearing = document.createElement("div");
+  wearing.className = "worldLookWearing";
+  stage.appendChild(wearing);
+  const showWearing = function () {
+    wearing.textContent = "";
+    const t = document.createElement("b");
+    t.textContent = "Outfit preview";
+    wearing.appendChild(t);
+    for (const sel of ['[data-look][aria-pressed="true"]', '.worldSwatch[data-colour][aria-pressed="true"]', '.worldSwatch[data-hatcolour][aria-pressed="true"]', '[data-pet][aria-pressed="true"]']) {
+      const b = side.querySelector(sel);
+      if (!b) continue;
+      const pic = b.querySelector(".worldCardPic, .worldCardIcon, .worldSwatchDot");
+      const tile = document.createElement("span");
+      tile.className = "worldLookWearTile";
+      tile.title = (b.querySelector(".worldCardName") || {}).textContent || "";
+      if (pic) tile.appendChild(pic.cloneNode(true));
+      wearing.appendChild(tile);
+    }
+  };
   showParts();
   showTab(tabNow);
+  showWearing();
   const close = document.createElement("div");
   close.className = "askButtons";
   // (Randomize: someone, a hat or not, a cape in a free colour)
@@ -1062,6 +1265,33 @@ function worldPickLook() {
     change({ c: any(parts.looks).id, hat: Math.random() < 0.7, cape: Math.random() < 0.8, colour: Math.floor(Math.random() * parts.capeColours.length), hatColour: null });
   });
   close.appendChild(shuffle);
+  // (Save Outfit: the same as Wardrobe → Save this outfit)
+  const keep = document.createElement("button");
+  keep.type = "button";
+  keep.id = "worldLookKeep";
+  keep.className = "worldShuffle";
+  keep.append(iconElement("bookmark"), document.createTextNode(" Save Outfit"));
+  keep.addEventListener("click", function () {
+    const add = document.getElementById("worldOutfitSave");
+    if (add) add.click();
+    else tellUser("Your wardrobe is full", { words: "You can keep 10 outfits. Forget one in Wardrobe first." });
+  });
+  close.appendChild(keep);
+  // (Buy: the shop thing you're looking at)
+  const buy = document.createElement("button");
+  buy.type = "button";
+  buy.id = "worldLookBuy";
+  buy.className = "worldBuyButton";
+  buy.hidden = true;
+  buy.append(iconElement("coins"), document.createTextNode(" Buy"));
+  buy.addEventListener("click", async function () {
+    const id = buy.dataset.item;
+    if (!id || !(await worldBuy(id))) return;
+    const b = detailOf;
+    if (b) b.click(); // (yours now: wear it)
+  });
+  close.appendChild(buy);
+  showDetail(side.querySelector('[data-look][aria-pressed="true"]'));
   const done = document.createElement("button");
   done.type = "button";
   done.className = "primary";

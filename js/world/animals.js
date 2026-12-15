@@ -1,5 +1,5 @@
 // Sunrise World: animals that live on your island (real animated models,
-// CC0: Quaternius; the duck by Isa Lousberg). Each wanders gently round
+// CC0: Quaternius; the duck and the little bird by Isa Lousberg). Each wanders gently round
 // the spot where you put it: stands about, eats, walks a little way, and
 // stays where it can be (land animals on land, at the same height; ducks
 // on the water). They don't get in your way.
@@ -18,6 +18,12 @@ const kinds = {
   "animal.pig": { name: "Pig", file: "pig.glb", tall: 0.6, speed: 0.5, roam: 2.4 },
   "animal.horse": { name: "Horse", file: "horse.glb", tall: 1.45, speed: 0.55, roam: 3.2 },
   "animal.chick": { name: "Little bird", file: "chick.glb", tall: 0.3, speed: 0.6, roam: 1.8 },
+  "animal.fox": { name: "Fox", file: "fox.glb", tall: 0.55, speed: 0.6, roam: 2.8 },
+  "animal.deer": { name: "Deer", file: "deer.glb", tall: 1.15, speed: 0.5, roam: 3.2 },
+  "animal.shiba": { name: "Shiba dog", file: "shiba.glb", tall: 0.55, speed: 0.65, roam: 2.6 },
+  "animal.alpaca": { name: "Alpaca", file: "alpaca.glb", tall: 1.1, speed: 0.4, roam: 2.4 },
+  "animal.pug": { name: "Pug", file: "pug.glb", tall: 0.36, speed: 0.5, roam: 1.8 },
+  "animal.frog": { name: "Frog", file: "frog.glb", tall: 0.22, speed: 0.45, roam: 1.6 },
   "animal.duck": { name: "Duck", file: "duck.glb", tall: 0.32, speed: 0.3, roam: 2.2, water: true },
 };
 export const animalItems = Object.entries(kinds).map(([id, k]) => ({ id, name: k.name, category: "animals", animal: true }));
