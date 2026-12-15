@@ -41,6 +41,7 @@ export function startWalking(shown, avatar, options) {
   let useNear = null; // (an arcade machine close enough to play)
   let landing = 0;
   let gestureLeft = 0; // (a gesture's move: it plays until you move)
+  let ride = null; // (phase 9: riding a boat or a go-kart: { e, kind, from, boardedAt })
   let glide = null; // (sliding onto a seat)
 
   // The camera: behind and above you, looking at you (or where it was)
@@ -75,6 +76,7 @@ export function startWalking(shown, avatar, options) {
       e.preventDefault(); // (and not clicking the button you last pressed)
       if (!e.repeat) jump();
     } else if (e.code === "KeyE" && !e.repeat) sit();
+    else if (e.code === "KeyF" && !e.repeat && mode === "riding") getOut();
     else if (e.code === "KeyF" && !e.repeat && useNear && o.onUse) o.onUse(useNear);
   };
   const onKeyUp = (e) => keys.delete(e.code);
@@ -189,6 +191,7 @@ export function startWalking(shown, avatar, options) {
   // ----- Jump and sit -----
   function jump() {
     if (paused) return;
+    if (mode === "riding") return getOut();
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
     fall = JUMP;
@@ -197,6 +200,7 @@ export function startWalking(shown, avatar, options) {
   }
   function sit() {
     if (paused) return;
+    if (mode === "riding") return getOut();
     if (mode === "sitting") return standUp();
     if (mode !== "move" || !onGround) return;
     if (near) {
@@ -222,7 +226,86 @@ export function startWalking(shown, avatar, options) {
     const now = mode + "|" + (near ? near.a : "") + "|" + (useNear ? useNear.a + useNear.ref : "");
     if (now === said) return;
     said = now;
-    if (o.onNear) o.onNear({ sitting: mode !== "move", seat: near ? near.a : null, use: mode === "move" ? useNear : null });
+    const use = mode === "riding" ? { verb: "getout", riding: ride.kind } : mode === "move" ? useNear : null;
+    if (o.onNear) o.onNear({ sitting: mode !== "move", riding: mode === "riding" ? ride.kind : null, seat: near ? near.a : null, use });
+  }
+
+  // ----- Riding (phase 9): a boat on the sea, a go-kart on land -----
+  function getIn(use) {
+    if (!use || !use.e || mode !== "move" || !onGround || paused) return false;
+    const e = use.e;
+    ride = { e, kind: use.vehicle, from: { x: e.x, z: e.z }, boardedAt: at.clone() };
+    mode = "riding";
+    face = e.r;
+    me.play(ride.kind === "boat" ? "Sit_Floor_Idle" : "Sit_Chair_Idle", { fade: 0.2 });
+    seatOn();
+    say();
+    return true;
+  }
+  function seatOn() {
+    const [x, z] = shown.toScene(ride.e.x, ride.e.z);
+    at.set(x, ride.e.y + (ride.kind === "boat" ? 0.12 : 0.34 - me.seatGap), z);
+  }
+  // (where a vehicle can go: a boat on open sea, inside the island's area; a go-kart on land, not through things)
+  function canGo(x, z) {
+    const b = shown.bounds;
+    if (ride.kind === "boat") {
+      if (b && (x < b.minI - 16 + 0.6 || z < b.minJ - 16 + 0.6 || x > b.maxI - 16 - 0.6 || z > b.maxJ - 16 - 0.6)) return false;
+      for (const [dx, dz] of [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]]) if (shown.groundAt(x + dx, z + dz) !== null) return false;
+      return true;
+    }
+    const y = ride.e.y;
+    for (const [dx, dz] of [[0, 0], [0.42, 0], [-0.42, 0], [0, 0.42], [0, -0.42]]) {
+      const g = shown.groundAt(x + dx, z + dz);
+      if (g === null || g > y + STEP + 0.01) return false;
+    }
+    for (const bp of shown.bumps) if (bp.e !== ride.e && bp.top > y + STEP && gap(bp, x, z) < 0.45) return false;
+    return true;
+  }
+  function drive(dt, want) {
+    const [x0, z0] = shown.toScene(ride.e.x, ride.e.z);
+    if (want.d > 0.05) {
+      ahead.subVectors(controls.target, camera.position).setY(0).normalize();
+      side.set(-ahead.z, 0, ahead.x);
+      const speed = ride.kind === "boat" ? 3.2 : 6;
+      const vx = (side.x * want.x + ahead.x * want.y) * speed;
+      const vz = (side.z * want.x + ahead.z * want.y) * speed;
+      let [nx, nz] = [x0 + vx * dt, z0 + vz * dt];
+      if (!canGo(nx, nz)) {
+        if (canGo(nx, z0)) nz = z0;
+        else if (canGo(x0, nz)) nx = x0;
+        else [nx, nz] = [x0, z0];
+      }
+      face = turnTo(face, Math.atan2(vx, vz), Math.min(1, dt * 6));
+      const [tx, tz] = shown.toTiles(nx, nz);
+      shown.moveQuiet(ride.e, { x: tx, z: tz, r: face });
+    }
+    seatOn();
+  }
+  // Get out: onto land close by (a boat: you need to be near the shore or the dock)
+  function getOut() {
+    if (mode !== "riding") return false;
+    const [x0, z0] = shown.toScene(ride.e.x, ride.e.z);
+    let spot = null;
+    for (let ring = 1; ring <= 6 && !spot; ring++)
+      for (let k = 0; k < ring * 8 && !spot; k++) {
+        const a = (k / (ring * 8)) * Math.PI * 2;
+        const px = x0 + Math.cos(a) * (0.5 + ring * 0.35);
+        const pz = z0 + Math.sin(a) * (0.5 + ring * 0.35);
+        const g = shown.groundAt(px, pz);
+        if (g !== null && free(px, pz, g)) spot = [px, pz, g];
+      }
+    if (!spot) return false;
+    const e = ride.e;
+    const from = ride.from;
+    at.set(spot[0], spot[2], spot[1]);
+    ride = null;
+    mode = "move";
+    onGround = true;
+    me.play("Idle", { fade: 0.2 });
+    if (o.onVehicle) o.onVehicle(e, from);
+    say();
+    return true;
   }
 
   // ----- Each picture -----
@@ -241,7 +324,9 @@ export function startWalking(shown, avatar, options) {
     before.copy(at);
     const want = wanted();
 
-    if (mode === "sitDown") {
+    if (mode === "riding") {
+      drive(dt, want);
+    } else if (mode === "sitDown") {
       if (glide) {
         // slide onto the seat, facing out
         glide.t = Math.min(1, glide.t + dt / 0.35);
@@ -351,6 +436,9 @@ export function startWalking(shown, avatar, options) {
     // (where you are now: for tests, and for coming back next time)
     spot: () => ({ x: round(at.x), y: round(at.y), z: round(at.z), face: round(face), mode, seat: seat ? seat.a || "floor" : null, near: near ? near.a : null }),
     avatar: () => me,
+    ride: (use) => getIn(use),
+    getOut,
+    riding: () => (ride ? ride.kind : null),
     // A gesture (phase 8): its move, for a moment (moving stops it)
     gesture(move) {
       if (mode !== "move" || !onGround || paused) return false;
@@ -364,6 +452,14 @@ export function startWalking(shown, avatar, options) {
       if (!paused) return;
       keys.clear();
       pressed.x = pressed.y = 0;
+      // (riding: out you get, onto land; if there's none near, back where you got in)
+      if (mode === "riding" && !getOut()) {
+        const r = ride;
+        at.copy(r.boardedAt);
+        ride = null;
+        mode = "move";
+        if (o.onVehicle) o.onVehicle(r.e, r.from);
+      }
       if (mode !== "move") {
         if (seat && seat.from) at.copy(seat.from);
         mode = "move";

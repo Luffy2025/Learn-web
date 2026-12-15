@@ -417,6 +417,10 @@ const Server = {
   async worldChunks(id) {
     return answer(await this.client.from("world_chunks").select("cx, cz, data, updated_at").eq("world", id));
   },
+  // A bigger island (phase 9): new pieces round it
+  async addChunks(id, chunks) {
+    answer(await this.client.from("world_chunks").insert(chunks.map((c) => ({ world: id, cx: c.cx, cz: c.cz, data: c.data }))));
+  },
   // Visiting and building together (update 33)
   // Friends' islands you can visit: [{ id, owner, name, updated_at, can_build }]
   async friendWorlds() {

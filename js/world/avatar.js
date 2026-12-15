@@ -57,6 +57,7 @@ export function cleanLook(look) {
     cape: l.cape !== false,
     colour: shopCapes[colour] || (Number.isInteger(colour) && colour >= 0 && colour < capeColours.length) ? colour : 0,
     hatColour: shopHats[l.hatColour] ? l.hatColour : null,
+    pet: ["cat", "dog", "bunny"].includes(l.pet) ? l.pet : null, // (phase 9: a pet that follows you)
   };
 }
 // The shop things a look uses (to check they're yours)

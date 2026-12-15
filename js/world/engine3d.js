@@ -33,6 +33,30 @@ export const palette = {
   deepWater: 0x2f93c7,
 };
 
+// Island themes (phase 9): the colours of the grass, sand, water and trees
+export const themes = {
+  meadow: { name: "Meadow", grass: [0x8ed46b, 0x7fca62, 0x9bdc76], sand: 0xf4dca6, water: 0x4fc0e0, crowns: [0x5fb85a, 0x6cc464, 0x4fa652, 0x7fcf6a], pine: 0x3f9d6a },
+  autumn: { name: "Autumn", grass: [0xc2b25a, 0xb5a54f, 0xcfbd66], sand: 0xe9cf9a, water: 0x4aa8c9, crowns: [0xe8590c, 0xf08c00, 0xd9480f, 0xfab005], pine: 0x2f7a52 },
+  snow: { name: "Snow", grass: [0xf3f6f9, 0xe8eef3, 0xfafcfe], sand: 0xe4e8ee, water: 0x3b8fc1, crowns: [0xdfe9e4, 0xcfe0d8, 0xe8f0ec, 0xd5e6dd], pine: 0x2b6b4f },
+  tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e },
+};
+// "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
+export function seasonTheme(date) {
+  const m = (date || new Date()).getMonth();
+  return m >= 2 && m <= 4 ? "autumn" : m >= 5 && m <= 7 ? "snow" : m === 11 || m <= 1 ? "tropical" : "meadow";
+}
+// Times of day: the sky, the light, the fog
+export const times = {
+  day: { name: "Day", top: 0x7cc8f5, horizon: 0xffe2c6, sky: 0xd6ecff, hemi: 1.6, sun: 0xfff0d6, sunPower: 2.4, sunAt: [-14, 22, 10], exposure: 1.05, stars: false },
+  sunset: { name: "Sunset", top: 0x6c7ee1, horizon: 0xffb38a, sky: 0xffd8c2, hemi: 1.1, sun: 0xff9f6b, sunPower: 1.9, sunAt: [-24, 7, 8], exposure: 1.0, stars: false },
+  night: { name: "Night", top: 0x0b1d3a, horizon: 0x2b3a67, sky: 0x6f84c7, hemi: 0.55, sun: 0xb8c7ff, sunPower: 0.45, sunAt: [12, 20, -10], exposure: 1.15, stars: true },
+};
+// "The real time": what it looks like outside right now
+export function timeNow(date) {
+  const h = (date || new Date()).getHours();
+  return h >= 7 && h < 17 ? "day" : (h >= 17 && h < 19) || (h >= 5 && h < 7) ? "sunset" : "night";
+}
+
 export async function createWorldView(canvas, options) {
   const q = qualities[(options && options.quality) || "high"] || qualities.high;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -45,12 +69,17 @@ export async function createWorldView(canvas, options) {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(palette.skyHorizon, 40, 95);
-  scene.add(makeSky());
+  const sky = makeSky();
+  scene.add(sky);
+  const stars = makeStars();
+  scene.add(stars);
 
   // Light: the sky and the ground, and a warm low sun
-  scene.add(new THREE.HemisphereLight(0xd6ecff, palette.ground, 1.6));
+  const hemi = new THREE.HemisphereLight(0xd6ecff, palette.ground, 1.6);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(palette.sun, 2.4);
   sun.position.set(-14, 22, 10);
+  scene.add(sun.target);
   if (q.shadows) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
@@ -67,7 +96,7 @@ export async function createWorldView(canvas, options) {
   }
   scene.add(sun);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 700);
   camera.position.set(18, 16, 22);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0.5, 0);
@@ -78,6 +107,8 @@ export async function createWorldView(canvas, options) {
 
   const water = makeWater(q.waterDetail);
   scene.add(water.mesh);
+  const weather = makeWeather(q);
+  scene.add(weather.group);
 
   const resize = function () {
     const w = canvas.clientWidth || 1;
@@ -96,7 +127,22 @@ export async function createWorldView(canvas, options) {
   let running = true;
   let paused = false; // (something covers the island, like Model Maker: no need to draw it)
   const clock = new THREE.Clock();
-  const tickers = [water.tick];
+  // (the sun and its shadows come with you: a big island, still sharp shadows where you are)
+  let sunAt = [-14, 22, 10];
+  const follow = function () {
+    const t = controls.target;
+    sun.position.set(t.x + sunAt[0], sunAt[1], t.z + sunAt[2]);
+    sun.target.position.set(t.x, 0, t.z);
+    water.mesh.position.x = Math.round(t.x / 4) * 4;
+    water.mesh.position.z = Math.round(t.z / 4) * 4;
+    // (the sky and the stars round the camera: never an edge to see, even from high up)
+    sky.position.copy(camera.position);
+    stars.position.set(camera.position.x, 0, camera.position.z);
+  };
+  // (a device that can't keep up: a slightly smaller picture, until it can)
+  let slow = 0;
+  let ratio = renderer.getPixelRatio();
+  const tickers = [water.tick, (t, dt) => weather.tick(t, dt, controls.target), follow];
   function frame() {
     if (!running) return;
     requestAnimationFrame(frame);
@@ -112,11 +158,18 @@ export async function createWorldView(canvas, options) {
       fps = Math.round((frames * 1000) / (now - since));
       frames = 0;
       since = now;
+      slow = fps < 28 ? slow + 1 : 0;
+      if (slow >= 3 && ratio > 1) {
+        ratio = Math.max(1, ratio - 0.25);
+        renderer.setPixelRatio(ratio);
+        resize();
+        slow = 0;
+      }
     }
   }
   requestAnimationFrame(frame);
 
-  return {
+  const view = {
     THREE,
     renderer,
     scene,
@@ -126,13 +179,135 @@ export async function createWorldView(canvas, options) {
     quality: q,
     onTick: (fn) => tickers.push(fn),
     pause: (on) => (paused = Boolean(on)),
+    // Phase 9: the island's look: { theme, time, weather, size }
+    setLook(look) {
+      const l = look || {};
+      const time = times[l.time] || times.day;
+      sky.material.uniforms.top.value.setHex(time.top);
+      sky.material.uniforms.horizon.value.setHex(time.horizon);
+      scene.fog.color.setHex(time.horizon);
+      hemi.color.setHex(time.sky);
+      hemi.intensity = time.hemi;
+      sun.color.setHex(time.sun);
+      sun.intensity = time.sunPower;
+      sunAt = time.sunAt;
+      renderer.toneMappingExposure = time.exposure;
+      stars.visible = time.stars;
+      const theme = themes[l.theme] || themes.meadow;
+      water.mesh.material.color.setHex(theme.water);
+      weather.set(l.weather || "sunny", time.stars);
+      // (cloudy, rain, snow: a greyer, dimmer day)
+      if (weather.grey) {
+        hemi.intensity *= 0.8;
+        sun.intensity *= 0.55;
+        sky.material.uniforms.top.value.lerp(new THREE.Color(0x9aa8b5), 0.6);
+        sky.material.uniforms.horizon.value.lerp(new THREE.Color(0xc9cfd6), 0.5);
+        scene.fog.color.copy(sky.material.uniforms.horizon.value);
+      }
+      if (l.size) {
+        scene.fog.far = Math.max(95, l.size * 1.9);
+        scene.fog.near = Math.max(40, l.size * 0.8);
+        camera.far = Math.max(700, l.size * 5);
+        camera.updateProjectionMatrix();
+      }
+      view.look = { theme: l.theme || "meadow", time: l.time || "day", weather: l.weather || "sunny" };
+    },
     stats: () => ({ fps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     stop() {
       running = false;
       controls.dispose();
       renderer.dispose();
     },
+    pixelRatio: () => ratio,
+    weather,
+    stars,
   };
+  return view;
+}
+
+// Stars (at night)
+function makeStars() {
+  const n = 500;
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const up = 0.15 + Math.random() * 0.85;
+    const r = 140;
+    p[i * 3] = Math.cos(a) * Math.sqrt(1 - up * up) * r;
+    p[i * 3 + 1] = up * r;
+    p[i * 3 + 2] = Math.sin(a) * Math.sqrt(1 - up * up) * r;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  const points = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, sizeAttenuation: true, fog: false, depthWrite: false }));
+  points.visible = false;
+  return points;
+}
+// Weather: rain or snow falling round you, clouds drifting over
+function makeWeather(q) {
+  const group = new THREE.Group();
+  const n = q.shadows ? 900 : 400;
+  const box = { w: 28, h: 14 };
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    p[i * 3] = (Math.random() - 0.5) * box.w;
+    p[i * 3 + 1] = Math.random() * box.h;
+    p[i * 3 + 2] = (Math.random() - 0.5) * box.w;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  const material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false });
+  const drops = new THREE.Points(g, material);
+  drops.frustumCulled = false;
+  drops.visible = false;
+  group.add(drops);
+  const clouds = new THREE.Group();
+  const puff = new THREE.IcosahedronGeometry(1, 1);
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, transparent: true, opacity: 0.92 });
+  for (let c = 0; c < 8; c++) {
+    const cloud = new THREE.Group();
+    for (let k = 0; k < 5; k++) {
+      const m = new THREE.Mesh(puff, white);
+      m.position.set(k * 1.6 - 3.2, Math.sin(k) * 0.4, (k % 2) * 0.8);
+      m.scale.setScalar(1.6 + (k % 3) * 0.5);
+      cloud.add(m);
+    }
+    cloud.position.set((c % 4) * 22 - 33, 20 + (c % 3) * 2, Math.floor(c / 4) * 30 - 15);
+    clouds.add(cloud);
+  }
+  clouds.visible = false;
+  group.add(clouds);
+  let kind = "sunny";
+  const w = {
+    group,
+    grey: false,
+    kind: () => kind,
+    set(how, night) {
+      kind = how;
+      drops.visible = how === "rainy" || how === "snowy";
+      clouds.visible = how !== "sunny";
+      w.grey = how !== "sunny";
+      material.size = how === "snowy" ? 0.16 : 0.07;
+      material.color.setHex(how === "snowy" ? 0xffffff : 0xa5c8e8);
+      white.color.setHex(night ? 0x56607a : how === "sunny" ? 0xffffff : 0xdde3ea);
+    },
+    tick(t, dt, target) {
+      if (clouds.visible) for (const c of clouds.children) {
+        c.position.x += dt * 0.8;
+        if (c.position.x > 50) c.position.x = -50;
+      }
+      if (!drops.visible) return;
+      drops.position.set(target.x, 0, target.z);
+      const fall = kind === "snowy" ? 1.2 : 9;
+      for (let i = 0; i < n; i++) {
+        p[i * 3 + 1] -= fall * dt;
+        if (kind === "snowy") p[i * 3] += Math.sin(t + i) * dt * 0.3;
+        if (p[i * 3 + 1] < 0) p[i * 3 + 1] += box.h;
+      }
+      g.attributes.position.needsUpdate = true;
+    },
+  };
+  return w;
 }
 
 // The sky: a big dome, blue at the top, peach at the horizon
@@ -157,6 +332,11 @@ function makeWater(detail) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = -0.05;
   mesh.receiveShadow = true;
+  // (and a big still sea all round it, far off in the fog: its edge is never seen)
+  const far = new THREE.Mesh(new THREE.RingGeometry(78, 600, 48, 1), material);
+  far.rotation.x = -Math.PI / 2;
+  far.position.y = -0.02;
+  mesh.add(far);
   const pos = geometry.attributes.position;
   const base = Float32Array.from(pos.array);
   return {
@@ -180,12 +360,18 @@ function makeWater(detail) {
 // tile's colour varies a little
 export const LEVEL = 0.35;
 export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46 };
-export function makeGround(size, kind, level) {
+let groundMaterial = null; // (one for every piece of ground)
+// (phase 9: options { theme, from: [i, j], to: [i, j] }: only that part, e.g. one chunk)
+export function makeGround(size, kind, level, options) {
+  const o = options || {};
+  const theme = themes[o.theme] || themes.meadow;
+  const [i0, j0] = o.from || [0, 0];
+  const [i1, j1] = o.to || [size, size];
   const positions = [];
   const colours = [];
   const height = groundHeight;
   const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
-  const colourOf = { sand: new THREE.Color(palette.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066) };
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066) };
   const c = new THREE.Color();
   const push = (points, colour) => {
     for (const p of points) {
@@ -193,15 +379,15 @@ export function makeGround(size, kind, level) {
       colours.push(colour.r, colour.g, colour.b);
     }
   };
-  const half = size / 2;
-  for (let i = 0; i < size; i++)
-    for (let j = 0; j < size; j++) {
+  const half = o.half === undefined ? size / 2 : o.half;
+  for (let i = i0; i < i1; i++)
+    for (let j = j0; j < j1; j++) {
       const k = kind(i, j);
       if (!k) continue;
       const x0 = i - half;
       const z0 = j - half;
       const y = height[k] + raised(i, j);
-      if (k === "grass") c.setHex(palette.grass[(i * 7 + j * 13) % 3]);
+      if (k === "grass") c.setHex(theme.grass[(i * 7 + j * 13) % 3]);
       else c.copy(colourOf[k]);
       if (k === "stone" || k === "floor") c.offsetHSL(0, 0, (i + j) % 2 ? 0.03 : -0.02); // (paving and planks: a checker)
       c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.006 - 0.018);
@@ -227,7 +413,8 @@ export function makeGround(size, kind, level) {
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
   // (both sides: a tile's sides show from any direction, no gaps)
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide }));
+  groundMaterial = groundMaterial || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, groundMaterial);
   mesh.receiveShadow = true;
   return { mesh, height };
 }

@@ -200,6 +200,8 @@ function worldStop() {
   worldKeepPlace();
   worldStopAdventure();
   worldLeave();
+  worldPetStop();
+  clearInterval(worldLookTimer);
   if (worldBuilder) worldBuilder.stop();
   worldBuilder = null;
   worldModeShown("play");
@@ -233,7 +235,7 @@ async function worldShow() {
     worldLinkData = null; // (your drawings, games… fetched again: the newest)
     worldModelList = null; // (your models: fetched again)
     worldVisitModels = null;
-    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData });
+    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData }, await worldLookNow()));
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -259,7 +261,10 @@ async function worldShow() {
       sit: document.getElementById("worldSit"),
       onNear: worldSeatChanged,
       onUse: (u) => worldUseThing(u),
+      onVehicle: worldVehicleLeft,
     });
+    worldApplyLook(); // (lamps on at night…)
+    worldPetStart(); // (your pet, if you have one)
     worldSays("");
     worldModeShown("play");
     document.getElementById("worldHint").hidden = false;
@@ -287,7 +292,9 @@ function worldSeatChanged(what) {
   const use = document.getElementById("worldUse");
   use.hidden = !worldUseNow;
   if (worldUseNow) {
-    const verb = worldUseNow.verb ? { talk: ["Talk", "message-circle"], open: ["Open", "lock-open"], use: ["Use", "hand"], read: ["Read", "file-text"], push: ["Push", "hand"] }[worldUseNow.verb] || ["Use", "hand"] : ["Play", "gamepad-2"];
+    const verb = worldUseNow.verb
+      ? { talk: ["Talk", "message-circle"], open: ["Open", "lock-open"], use: ["Use", "hand"], read: ["Read", "file-text"], push: ["Push", "hand"], ride: ["Get in", worldUseNow.vehicle === "boat" ? "sailboat" : "car"], getout: ["Get out", "log-out"] }[worldUseNow.verb] || ["Use", "hand"]
+      : ["Play", "gamepad-2"];
     use.textContent = "";
     use.append(iconElement(verb[1]));
     const words = document.createElement("span");
@@ -408,6 +415,8 @@ function worldBuild() {
         visiting ? { icon: "house", label: "Back to my island", action: () => openWorld() } : null,
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
+        visiting ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
+        visiting ? null : { icon: "maximize-2", label: "Make the island bigger", action: worldGrow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
         { icon: "info", label: "Who made the models", action: worldCredits },
       ].filter(Boolean),
@@ -464,6 +473,7 @@ function worldPickLook() {
   const hatColour = section("Hat colour");
   const cape = section("Cape");
   const colour = section("Cape colour");
+  const petPart = section("Pet");
   const outfits = section("Saved outfits");
   let outfitsChanged = false;
   const showParts = function () {
@@ -477,13 +487,17 @@ function worldPickLook() {
     dialog.querySelectorAll("[data-cape]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cape === String(look.cape))));
     dialog.querySelectorAll("[data-colour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.colour === String(look.colour))));
     dialog.querySelectorAll("[data-hatcolour]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hatcolour === String(look.hatColour || ""))));
+    dialog.querySelectorAll("[data-pet]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pet === String(look.pet || ""))));
   };
   let changing = 0;
   async function change(to) {
     look = parts.cleanLook(Object.assign({}, look, to));
     showParts();
     const me = worldWalk.avatar();
-    if (me.look().c === look.c) return me.dress(look);
+    if (me.look().c === look.c) {
+      me.dress(look);
+      return worldPetStart(look.pet);
+    }
     // (someone else: their file is loaded, then swapped in where you stand)
     const ticket = ++changing;
     try {
@@ -491,6 +505,7 @@ function worldPickLook() {
       if (ticket !== changing || !worldWalk) return next.stop();
       worldWalk.swap(next);
       next.dress(look);
+      worldPetStart(look.pet);
     } catch (problem) {
       worldSays("Couldn't change your look: " + friendlyError(problem), false, true);
     }
@@ -552,6 +567,15 @@ function worldPickLook() {
   hatColour.list.classList.add("worldSwatches");
   swatch(hatColour.list, "hatcolour", "", null, "As it comes");
   for (const [id, hex] of Object.entries(parts.shopHats)) swatch(hatColour.list, "hatcolour", id, hex, (worldShopItem(id) || { name: id }).name);
+  // A pet that follows you (phase 9)
+  for (const [value, words] of [["", "No pet"], ["cat", "Cat"], ["dog", "Dog"], ["bunny", "Bunny"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.pet = value;
+    b.textContent = words;
+    b.addEventListener("click", () => change({ pet: value || null }));
+    petPart.list.appendChild(b);
+  }
   // Saved outfits: your looks, to put on again with one tap (up to 10)
   outfits.list.classList.add("worldOutfits");
   const showOutfits = function () {
@@ -1153,7 +1177,9 @@ function worldOpenMap() {
   };
   canvas.addEventListener("click", function (e) {
     const r = canvas.getBoundingClientRect();
-    spot = { x: ((e.clientX - r.left) / r.width) * shown.size, z: ((e.clientY - r.top) / r.height) * shown.size };
+    const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
+    const span = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
+    spot = { x: b.minI + ((e.clientX - r.left) / r.width) * span, z: b.minJ + ((e.clientY - r.top) / r.height) * span };
     go.disabled = false;
     name.disabled = places().length >= 20;
     draw();
@@ -1173,7 +1199,8 @@ function worldOpenMap() {
 }
 // Draw the island from above: the ground, the things, your places, you
 function worldDrawMap(canvas, shown, places, spot) {
-  const size = shown.size;
+  const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
+  const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
   const css = canvas.clientWidth || 320;
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = canvas.height = Math.round(css * ratio);
@@ -1181,9 +1208,10 @@ function worldDrawMap(canvas, shown, places, spot) {
   const cell = canvas.width / size;
   p.fillStyle = "#4fc0e0";
   p.fillRect(0, 0, canvas.width, canvas.height);
+  p.translate(-b.minI * cell, -b.minJ * cell); // (a bigger island: its top left corner can be at minus tiles)
   const colours = { g: "#8ed46b", s: "#f4dca6", p: "#e3c193", d: "#9c6b45", k: "#c4beb7", f: "#d9a066" };
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
+  for (let j = b.minJ; j < b.maxJ; j++)
+    for (let i = b.minI; i < b.maxI; i++) {
       const t = shown.tileAt(i, j);
       if (!t || !colours[t.kind]) continue;
       p.fillStyle = colours[t.kind];
@@ -2054,6 +2082,14 @@ function worldStopAdventure() {
 }
 // Using a thing: its rules (talk, open…), or an arcade machine's game
 function worldUseThing(u) {
+  if (u && u.verb === "ride") return worldWalk && worldWalk.ride(u);
+  if (u && u.verb === "getout") {
+    if (worldWalk && !worldWalk.getOut()) {
+      worldSays("Get closer to land (or the dock) to get out.", false, true);
+      setTimeout(() => worldSays(""), 3000);
+    }
+    return;
+  }
   if (u && u.e) {
     if (worldAdventure) worldAdventure.use(u.e);
   } else worldPlayArcade(u);
@@ -2266,7 +2302,9 @@ async function worldJoin() {
     return;
   }
   if (shown !== worldShown || !worldWalk || worldChannel) return;
-  worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar });
+  const pets = await worldModule("pets.js").catch(() => null);
+  if (shown !== worldShown || worldTogether) return;
+  worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar, makePet: pets && pets.makePet });
   worldJoinedAt = Date.now();
   try {
     worldChannel = Server.joinWorld(worldNow.id, { id: currentUser.id, name: worldMyName(), look: worldWalk.avatar().look(), at: worldJoinedAt }, {
@@ -2564,4 +2602,141 @@ async function worldOpenVisitors() {
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
   dialog.showModal();
+}
+
+// ----- Bigger (phase 9): the island's look, pets, vehicles, more land -----
+let worldLookTimer = null;
+// The island's theme, time of day and weather, as it should look right now
+async function worldLookNow() {
+  const s = (worldNow && worldNow.settings) || {};
+  let engine = null;
+  try {
+    engine = await worldModule("engine3d.js");
+  } catch (problem) {
+    return {};
+  }
+  const time = s.time === "real" ? engine.timeNow() : engine.times[s.time] ? s.time : "day";
+  // (changing weather: a new one every ten minutes, the same for everyone there)
+  const changing = ["sunny", "sunny", "cloudy", "rainy", "sunny", "cloudy"];
+  const weather = s.weather === "changing" ? changing[Math.floor(Date.now() / 600000) % changing.length] : ["sunny", "cloudy", "rainy", "snowy"].includes(s.weather) ? s.weather : "sunny";
+  return { theme: s.theme || "meadow", time, weather };
+}
+async function worldApplyLook() {
+  if (!worldShown) return;
+  const look = await worldLookNow();
+  if (worldShown) worldShown.setLook(look);
+  // (the real time, or changing weather: looked at again every minute)
+  clearInterval(worldLookTimer);
+  const s = (worldNow && worldNow.settings) || {};
+  if (s.time === "real" || s.weather === "changing") worldLookTimer = setInterval(worldApplyLook, 60000);
+}
+// The island's look: theme, weather, time (your island's ⋮)
+function worldOpenIslandLook() {
+  if (!worldNow || worldNow.visiting) return;
+  const s = worldNow.settings || {};
+  const dialog = document.createElement("dialog");
+  dialog.id = "worldIslandLookDialog";
+  const h = document.createElement("h3");
+  h.textContent = "Island look";
+  dialog.append(h);
+  const group = function (title, key, choices, now) {
+    const b = document.createElement("b");
+    b.className = "worldIslandLookTitle";
+    b.textContent = title;
+    const list = document.createElement("div");
+    list.className = "worldChoices worldLookChoices";
+    for (const [value, words] of choices) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset[key] = value;
+      button.textContent = words;
+      button.setAttribute("aria-pressed", String(value === now));
+      button.addEventListener("click", async function () {
+        list.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
+        worldNow.settings = Object.assign({}, worldNow.settings, { [key]: value });
+        try {
+          await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
+        } catch (problem) {
+          worldSays("Not saved: " + friendlyError(problem), false, true);
+        }
+        // (a new theme: the whole island is drawn again; time and weather: straight away)
+        if (key === "theme") {
+          worldStopKeepChunks = false;
+          await worldShow();
+        } else worldApplyLook();
+      });
+      list.appendChild(button);
+    }
+    dialog.append(b, list);
+  };
+  group("Theme", "theme", [["meadow", "Meadow"], ["autumn", "Autumn"], ["snow", "Snow"], ["tropical", "Tropical"], ["seasons", "Follow the seasons"]], s.theme || "meadow");
+  group("Time of day", "time", [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"], ["real", "The real time"]], s.time || "day");
+  group("Weather", "weather", [["sunny", "Sunny"], ["cloudy", "Cloudy"], ["rainy", "Rain"], ["snowy", "Snow"], ["changing", "It changes"]], s.weather || "sunny");
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "primary";
+  done.textContent = "Done";
+  done.addEventListener("click", () => dialog.close());
+  close.appendChild(done);
+  dialog.append(close);
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+// Your pet: follows you about
+let worldPet = null;
+async function worldPetStart(kind) {
+  worldPetStop();
+  if (!worldShown || !worldWalk) return;
+  const want = kind === undefined ? worldWalk.avatar().look().pet : kind;
+  if (!want) return;
+  const pets = await worldModule("pets.js").catch(() => null);
+  const shown = worldShown;
+  if (!pets || !worldWalk || shown !== worldShown || worldPet) return;
+  worldPet = pets.makePet(want);
+  shown.view.scene.add(worldPet.object);
+  const pet = worldPet;
+  shown.view.onTick(function (t, dt) {
+    if (worldPet !== pet || !worldWalk) return;
+    const s = worldWalk.spot();
+    pet.tick(dt || 0, { x: s.x, y: s.y, z: s.z, face: s.face, sitting: s.mode !== "move" }, shown.groundAt);
+  });
+}
+function worldPetStop() {
+  if (worldPet) worldPet.stop();
+  worldPet = null;
+}
+// You got out of a boat or a go-kart: where you left it is saved (on your island)
+function worldVehicleLeft(e, from) {
+  if (!worldShown) return;
+  if (worldNow.visiting && !worldNow.canBuild) return worldShown.bumpsChanged(); // (a visitor: it goes back next time)
+  worldShown.commit(e, from);
+  worldSaveSoon();
+}
+// A bigger island: a ring of sea round it (32 → 64 → 96 tiles across), to paint land on
+async function worldGrow() {
+  if (!worldNow || worldNow.visiting || !worldShown) return;
+  const have = worldNow.chunks.map((c) => c.cx + "," + c.cz);
+  const xs = worldNow.chunks.map((c) => c.cx);
+  const zs = worldNow.chunks.map((c) => c.cz);
+  const [x0, x1, z0, z1] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1];
+  const across = (x1 - x0 + 1) * 16;
+  if (across > 96) return tellUser("It's as big as it gets", { words: "Your island is 96 tiles across already." });
+  if (!(await askYesNo("Make your island bigger?", { words: "It gets a ring of sea round it (" + across + " × " + across + " tiles). Paint land on it in Build.", yes: "Make it bigger" }))) return;
+  const sea = { v: 1, tiles: ".".repeat(256), objects: [] };
+  const fresh = [];
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) if (!have.includes(cx + "," + cz)) fresh.push({ cx, cz, data: sea });
+  try {
+    await worldSaveNow();
+    await Server.addChunks(worldNow.id, fresh);
+    worldNow.chunks = await Server.worldChunks(worldNow.id);
+    worldStopKeepChunks = true;
+    await worldShow();
+    worldSays("Your island is bigger! Paint land on the sea in Build (Paint).");
+    setTimeout(() => worldSays(""), 5000);
+  } catch (problem) {
+    worldSays("Couldn't make it bigger: " + friendlyError(problem), false, true);
+  }
 }

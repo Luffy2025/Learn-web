@@ -122,6 +122,11 @@ Object.assign(Server, {
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
   async myCoins() { return FAKE_COINS.balance(); },
+  async addChunks(id, chunks) {
+    FB.chunks = FB.chunks || [];
+    if (FB.chunks.filter((c) => c.world === id).length + chunks.length > 64) throw new Error("new row violates row-level security policy");
+    for (const c of chunks) FB.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: new Date().toISOString() });
+  },
   // Visiting and building together (update 33): one window here, so nobody else comes
   async friendWorlds() { return []; },
   async worldInfo(id) { const w = (FB.worlds || []).find((x) => x.id === id); return w ? JSON.parse(JSON.stringify(w)) : null; },

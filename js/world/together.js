@@ -81,6 +81,11 @@ export function startTogether(shown, o) {
       me.root.visible = Boolean(person.target);
       if (person.target) me.root.position.set(person.target.x, person.target.y, person.target.z);
       shown.view.scene.add(me.root);
+      // (their pet, phase 9)
+      if (p.look && p.look.pet && o.makePet) {
+        person.pet = o.makePet(p.look.pet);
+        shown.view.scene.add(person.pet.object);
+      }
     } catch (problem) {
       // (their avatar couldn't load: they're just not shown)
     }
@@ -106,6 +111,7 @@ export function startTogether(shown, o) {
       if (person.gestureLeft > 0) person.gestureLeft -= dt || 0;
       else if (moves.has(g.a)) me.play(g.a, { once: /Down|StandUp|Land/.test(g.a), speed: g.a === "Running_A" ? 1.1 : 1 });
       me.update(dt || 0);
+      if (person.pet) person.pet.tick(dt || 0, { x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, face: me.root.rotation.y, sitting: /^Sit/.test(g.a) }, shown.groundAt);
     }
   });
   return {
@@ -115,6 +121,7 @@ export function startTogether(shown, o) {
       for (const [id, person] of people)
         if (!here.has(id)) {
           if (person.me) person.me.stop();
+          if (person.pet) person.pet.stop();
           people.delete(id);
         }
       for (const p of list) if (!people.has(p.id)) add(p);
@@ -135,10 +142,13 @@ export function startTogether(shown, o) {
       bubble(person.me.root, gesture.id);
     },
     // (for tests and the screen: who's here, and where)
-    list: () => [...people.entries()].map(([id, p]) => ({ id, name: p.name, shown: Boolean(p.me && p.target), at: p.target ? { x: p.target.x, z: p.target.z } : null, move: p.target ? p.target.a : null, bubble: Boolean(p.me && p.me.root.getObjectByName("gestureBubble")) })),
+    list: () => [...people.entries()].map(([id, p]) => ({ id, name: p.name, shown: Boolean(p.me && p.target), at: p.target ? { x: p.target.x, z: p.target.z } : null, move: p.target ? p.target.a : null, bubble: Boolean(p.me && p.me.root.getObjectByName("gestureBubble")), pet: p.pet ? p.pet.kind : null })),
     stop() {
       stopped = true;
-      for (const person of people.values()) if (person.me) person.me.stop();
+      for (const person of people.values()) {
+        if (person.me) person.me.stop();
+        if (person.pet) person.pet.stop();
+      }
       people.clear();
     },
   };

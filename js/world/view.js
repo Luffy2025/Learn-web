@@ -13,12 +13,12 @@
 // chairs cost about the same as one. It also says where things are, for
 // walking: the ground's height at any spot, footprints (bumps) and seats.
 
-import { createWorldView, makeGround, THREE, LEVEL, groundHeight } from "./engine3d.js";
+import { createWorldView, makeGround, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
 import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
-import { actorItems, isActor, makeActor, actorBumps } from "./actors.js";
+import { actorItems, isActor, makeActor, actorBumps, vehicleOf } from "./actors.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
 import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
@@ -73,23 +73,32 @@ const throwAway = (g) => g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.
 
 export async function showWorld(canvas, options) {
   const chunkList = (options.chunks || []).map((c) => ({ cx: c.cx, cz: c.cz, since: c.updated_at || null }));
-  // The whole world's size in tiles (a few chunks, all loaded)
-  let maxX = 0;
-  let maxZ = 0;
+  // The whole world's tiles (a few chunks, all loaded). Phase 9: an island
+  // can grow (more chunks round it, even at minus numbers), so tiles go
+  // from minI to maxI (and minJ to maxJ); the scene's middle stays at tile
+  // 16, 16 (the middle of the first island), so nothing moves when it grows
+  let [minI, minJ, maxI, maxJ] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const c of chunkList) {
-    maxX = Math.max(maxX, (c.cx + 1) * CHUNK);
-    maxZ = Math.max(maxZ, (c.cz + 1) * CHUNK);
+    minI = Math.min(minI, c.cx * CHUNK);
+    minJ = Math.min(minJ, c.cz * CHUNK);
+    maxI = Math.max(maxI, (c.cx + 1) * CHUNK);
+    maxJ = Math.max(maxJ, (c.cz + 1) * CHUNK);
   }
-  const N = Math.max(maxX, maxZ, CHUNK);
-  const half = N / 2;
-  const kindOf = new Array(N * N).fill(".");
-  const levelOf = new Uint8Array(N * N);
+  if (!chunkList.length) [minI, minJ, maxI, maxJ] = [0, 0, CHUNK, CHUNK];
+  const W = maxI - minI;
+  const N = Math.max(W, maxJ - minJ, CHUNK);
+  const half = CHUNK;
+  const at = (i, j) => (j - minJ) * W + (i - minI);
+  const kindOf = new Array(W * (maxJ - minJ)).fill(".");
+  const levelOf = new Uint8Array(W * (maxJ - minJ));
+  const themeName = options.theme === "seasons" ? seasonTheme() : themes[options.theme] ? options.theme : "meadow";
+  const themeLook = themes[themeName];
   const entries = [];
   for (const c of options.chunks || []) {
     const d = c.data || {};
     for (let j = 0; j < CHUNK; j++)
       for (let i = 0; i < CHUNK; i++) {
-        const n = (c.cz * CHUNK + j) * N + c.cx * CHUNK + i;
+        const n = at(c.cx * CHUNK + i, c.cz * CHUNK + j);
         const t = typeof d.tiles === "string" ? d.tiles[j * CHUNK + i] : ".";
         kindOf[n] = kinds[t] ? t : ".";
         const h = typeof d.heights === "string" ? Number(d.heights[j * CHUNK + i]) : 0;
@@ -106,9 +115,9 @@ export async function showWorld(canvas, options) {
       entries.push(e);
     }
   }
-  const has = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
-  const kindAt = (i, j) => (has(i, j) ? kinds[kindOf[j * N + i]] || null : null);
-  const levelAt = (i, j) => (has(i, j) ? levelOf[j * N + i] : 0);
+  const has = (i, j) => i >= minI && j >= minJ && i < maxI && j < maxJ;
+  const kindAt = (i, j) => (has(i, j) ? kinds[kindOf[at(i, j)]] || null : null);
+  const levelAt = (i, j) => (has(i, j) ? levelOf[at(i, j)] : 0);
   // The top of the ground at a place in tiles (floats are fine)
   const topAt = function (x, z) {
     const i = Math.floor(x);
@@ -119,6 +128,7 @@ export async function showWorld(canvas, options) {
   const scene = (x, z) => [x - half, z - half];
 
   const view = await createWorldView(canvas, { quality: options.quality });
+  view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N });
   view.controls.target.set(0, 0.4, 0);
   view.controls.maxDistance = N * 1.6;
   const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
@@ -126,16 +136,25 @@ export async function showWorld(canvas, options) {
   view.camera.position.set(N * 0.55 * far, N * 0.5 * far, N * 0.7 * far);
   view.controls.update();
 
-  // ----- The ground and its little extras -----
-  let groundMesh = null;
-  function refreshGround() {
-    if (groundMesh) {
-      view.scene.remove(groundMesh);
-      groundMesh.geometry.dispose();
+  // ----- The ground (one piece per chunk: a change only builds its own piece again) and its little extras -----
+  const groundMeshes = new Map(); // "cx,cz" → its piece of ground
+  let groundBuilds = 0;
+  function refreshGround(keys) {
+    for (const key of keys || chunkList.map((c) => c.cx + "," + c.cz)) {
+      const [cx, cz] = key.split(",").map(Number);
+      if (!chunkList.some((c) => c.cx === cx && c.cz === cz)) continue;
+      const old = groundMeshes.get(key);
+      if (old) {
+        view.scene.remove(old);
+        old.geometry.dispose();
+      }
+      const mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half }).mesh;
+      groundMeshes.set(key, mesh);
+      view.scene.add(mesh);
+      groundBuilds++;
     }
-    groundMesh = makeGround(N, kindAt, levelAt).mesh;
-    view.scene.add(groundMesh);
   }
+  const grounds = () => [...groundMeshes.values()];
   let extras = null;
   function refreshExtras() {
     if (extras) {
@@ -146,8 +165,8 @@ export async function showWorld(canvas, options) {
     const tufts = [];
     const blooms = [];
     const taken = new Set(entries.map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < N; j++) {
+    for (let i = minI; i < maxI; i++)
+      for (let j = minJ; j < maxJ; j++) {
         if (kindAt(i, j) !== "grass" || taken.has(i + "," + j)) continue;
         const r = seeded(i * 7919 + j * 104729 + 1);
         const [x, z] = scene(i, j);
@@ -217,7 +236,8 @@ export async function showWorld(canvas, options) {
     const s = look.box.getSize(new THREE.Vector3());
     return (e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01);
   };
-  const settle = (e) => (e.y = e.a === "sunrise.dock" ? 0 : topAt(e.x, e.z));
+  // (on the ground; a dock and a boat: at the sea)
+  const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" ? 0 : topAt(e.x, e.z));
   const up = new THREE.Vector3(0, 1, 0);
   const matrixOf = function (e, look) {
     const [x, z] = scene(e.x, e.z);
@@ -266,7 +286,7 @@ export async function showWorld(canvas, options) {
       return;
     }
     if (growers[id]) {
-      layer = growers[id](mine.map(spotOf));
+      layer = growers[id](mine.map(spotOf), themeLook);
       layer.userData.own = true;
     } else if (look.linked) {
       // (each shows its own picture: one by one, not all in one go)
@@ -422,7 +442,8 @@ export async function showWorld(canvas, options) {
       const verb = ruleVerb(e);
       if (verb) usables.push({ a: e.a, e, verb, bump: footOf(e) });
       if (look.actor) {
-        for (const b of actorBumps(e.a, e._actor && e._actor.isOpen)) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
+        if (vehicleOf(e.a)) usables.push({ a: e.a, e, verb: "ride", vehicle: vehicleOf(e.a), bump: footOf(e) });
+        for (const b of actorBumps(e.a, e._actor && e._actor.isOpen)) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top, e });
         continue;
       }
       if (e.a === "nature.tree") bumps.push({ x, z, round: 0.24 * w, top: 9 });
@@ -480,13 +501,13 @@ export async function showWorld(canvas, options) {
   const chunkKey = (x, z) => Math.floor(x / CHUNK) + "," + Math.floor(z / CHUNK);
   const mark = (x, z) => since[chunkKey(x, z)] !== undefined && dirty.add(chunkKey(x, z));
 
-  shown.tileAt = (i, j) => (has(i, j) ? { kind: kindOf[j * N + i], level: levelOf[j * N + i] } : null);
+  shown.tileAt = (i, j) => (has(i, j) ? { kind: kindOf[at(i, j)], level: levelOf[at(i, j)] } : null);
   // Change tiles: [{ i, j, kind, level }] (either can be left out); true if anything changed
   shown.setTiles = function (list) {
     let changed = false;
     for (const t of list) {
       if (!has(t.i, t.j) || since[chunkKey(t.i, t.j)] === undefined) continue;
-      const n = t.j * N + t.i;
+      const n = at(t.i, t.j);
       if (t.kind !== undefined && (kinds[t.kind] || t.kind === ".") && kindOf[n] !== t.kind) {
         kindOf[n] = t.kind;
         changed = true;
@@ -502,7 +523,11 @@ export async function showWorld(canvas, options) {
       }
     }
     if (!changed) return false;
-    refreshGround();
+    // (only the pieces that changed, and the ones next door when a tile on the edge changed: their sides)
+    const pieces = new Set();
+    for (const t of list)
+      for (const [di, dj] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) pieces.add(chunkKey(t.i + di, t.j + dj));
+    refreshGround([...pieces]);
     // (things on those tiles move up or down with them)
     const near = new Set(list.map((t) => t.i + "," + t.j));
     let moved = false;
@@ -520,12 +545,13 @@ export async function showWorld(canvas, options) {
   };
   shown.finishTiles = refreshExtras; // (after a whole stroke: the grass and flowers again)
   // Keep a place inside the world (tiles)
-  const keepIn = (v) => Math.max(0, Math.min(N - 0.01, v));
+  const keepX = (v) => Math.max(minI, Math.min(maxI - 0.01, v));
+  const keepZ = (v) => Math.max(minJ, Math.min(maxJ - 0.01, v));
   shown.ensure = ensure;
   shown.add = function (e) {
     if (entries.length >= MAX_THINGS || !looks.get(e.a)) return false;
-    e.x = keepIn(e.x);
-    e.z = keepIn(e.z);
+    e.x = keepX(e.x);
+    e.z = keepZ(e.z);
     e.r = e.r || 0;
     e.w = e.w || 1;
     settle(e);
@@ -552,8 +578,8 @@ export async function showWorld(canvas, options) {
   // Move, turn or resize: { x, z, r, w }; quick = while dragging (what stops you: worked out at the end)
   shown.change = function (e, to, quick) {
     mark(e.x, e.z);
-    if (to.x !== undefined) e.x = keepIn(to.x);
-    if (to.z !== undefined) e.z = keepIn(to.z);
+    if (to.x !== undefined) e.x = keepX(to.x);
+    if (to.z !== undefined) e.z = keepZ(to.z);
     if (to.r !== undefined) e.r = to.r;
     if (to.w !== undefined) e.w = to.w;
     if (to.n !== undefined) {
@@ -593,6 +619,37 @@ export async function showWorld(canvas, options) {
     refreshBumps();
   };
   shown.pause = (on) => view.pause(on);
+  // ----- Phase 9: how big, its look, night -----
+  shown.bounds = { minI, minJ, maxI, maxJ };
+  shown.theme = themeName;
+  shown.groundBuilds = () => groundBuilds;
+  let night = false;
+  // the time of day and the weather (the theme is set when it's shown); lamps light up at night
+  shown.setLook = function (look) {
+    view.setLook(Object.assign({}, look, { theme: themeName, size: N }));
+    night = view.look.time === "night";
+    for (const e of entries) if (e.a === "sunrise.lamp" && e._actor) e._actor.light(night);
+  };
+  shown.isNight = () => night;
+  // A vehicle moving with you in it: no saving and no new footprints meanwhile (quick)
+  shown.moveQuiet = function (e, to) {
+    if (to.x !== undefined) e.x = keepX(to.x);
+    if (to.z !== undefined) e.z = keepZ(to.z);
+    if (to.r !== undefined) e.r = to.r;
+    settle(e);
+    const holder = e._actor && e._actor.object.parent;
+    if (holder) {
+      const [x, z] = scene(e.x, e.z);
+      holder.position.set(x, e.y, z);
+      holder.rotation.y = e.r;
+    }
+  };
+  // …and where it's left: saved (from: where it was when you got in)
+  shown.commit = function (e, from) {
+    if (from) mark(from.x, from.z);
+    mark(e.x, e.z);
+    refreshBumps();
+  };
   // ----- Rules at work (phase 7: js/world/adventure.js) -----
   shown.actor = (e) => e._actor || null;
   shown.named = (name) => entries.find((e) => e.n && e.n.toLowerCase() === String(name).toLowerCase()) || null;
@@ -611,7 +668,7 @@ export async function showWorld(canvas, options) {
       e._hidden = false;
       if (e._actor) {
         e._actor.open(false);
-        e._actor.light(false);
+        e._actor.light(e.a === "sunrise.lamp" && night);
       }
     }
     for (const id of kinds) refreshKind(id);
@@ -626,7 +683,7 @@ export async function showWorld(canvas, options) {
   // The ground (or the sea) under a point on the screen (-1 … 1): { x, z (tiles), i, j, land }
   shown.pointOn = function (nx, ny) {
     ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
-    const hit = ray.intersectObject(groundMesh, false)[0];
+    const hit = ray.intersectObjects(grounds(), false)[0];
     const p = hit ? hit.point : ray.ray.intersectPlane(sea, new THREE.Vector3());
     if (!p) return null;
     const x = p.x + half;
@@ -639,7 +696,7 @@ export async function showWorld(canvas, options) {
     const hits = ray.intersectObject(thingsGroup, true);
     let p = hits[0] && hits[0].point;
     if (!p) {
-      const g = ray.intersectObject(groundMesh, false)[0];
+      const g = ray.intersectObjects(grounds(), false)[0];
       p = g && g.point;
     }
     if (!p) return null;
@@ -787,7 +844,7 @@ export async function showWorld(canvas, options) {
     let heights = "";
     for (let j = 0; j < CHUNK; j++)
       for (let i = 0; i < CHUNK; i++) {
-        const n = (cz * CHUNK + j) * N + cx * CHUNK + i;
+        const n = at(cx * CHUNK + i, cz * CHUNK + j);
         tiles += kindOf[n];
         heights += levelOf[n];
       }

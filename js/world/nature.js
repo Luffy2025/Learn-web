@@ -33,7 +33,8 @@ function instanced(geometry, material, spots, scaleY) {
 }
 
 // Round trees: a trunk and a puffy crown of a few low-poly balls
-export function trees(spots) {
+export function trees(spots, look) {
+  const crowns = (look && look.crowns) || greens;
   const group = new THREE.Group();
   const trunk = new THREE.CylinderGeometry(0.09, 0.14, 0.9, 6);
   trunk.translate(0, 0.45, 0);
@@ -43,7 +44,7 @@ export function trees(spots) {
   const r = seeded(7);
   for (const s of spots)
     for (const [dx, dy, dz, k] of [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
-      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: greens[Math.floor(r() * greens.length)] });
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: crowns[Math.floor(r() * crowns.length)] });
   group.add(instanced(crown, flat(0xffffff), parts));
   // a few apples or blossoms
   const dots = [];
@@ -54,14 +55,15 @@ export function trees(spots) {
 }
 
 // Pines: a trunk and three stacked cones
-export function pines(spots) {
+export function pines(spots, look) {
+  const needles = (look && look.pine) || 0x3f9d6a;
   const group = new THREE.Group();
   const trunk = new THREE.CylinderGeometry(0.08, 0.12, 0.5, 6);
   trunk.translate(0, 0.25, 0);
   group.add(instanced(trunk, flat(0x7a4e30), spots));
   const parts = [];
   for (const s of spots)
-    [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]].forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: 0x3f9d6a, turn: y }));
+    [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]].forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
   const cone = new THREE.ConeGeometry(1, 1, 7);
   cone.translate(0, 0.5, 0);
   group.add(instanced(cone, flat(0xffffff), parts));
@@ -69,13 +71,14 @@ export function pines(spots) {
 }
 
 // Bushes: a few puffy green balls, low to the ground
-export function bushes(spots) {
+export function bushes(spots, look) {
+  const leaves = (look && look.crowns) || greens;
   const ball = new THREE.IcosahedronGeometry(0.32, 0);
   const parts = [];
   const r = seeded(11);
   for (const s of spots)
     for (const [dx, dy, dz, k] of [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
-      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: greens[Math.floor(r() * greens.length)] });
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
   return instanced(ball, flat(0xffffff), parts);
 }
 

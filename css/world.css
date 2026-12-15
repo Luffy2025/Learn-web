@@ -1616,3 +1616,20 @@ html.calmMotion .worldBanner.pop {
   border-color: var(--sr-coral);
   color: white;
 }
+
+/* ----- Phase 9: the island's look ----- */
+.worldIslandLookTitle {
+  display: block;
+  margin: 12px 0 6px;
+}
+#worldIslandLookDialog .askButtons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+#worldIslandLookDialog .primary {
+  min-width: 96px;
+  background: var(--sr-coral);
+  border-color: var(--sr-coral);
+  color: white;
+}

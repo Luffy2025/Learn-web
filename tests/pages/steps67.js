@@ -1,0 +1,165 @@
+// Sunrise World, phase 9: bigger: the island's look (themes, follow the seasons, time of day, night lamps, the real time, weather), a pet that follows you, a boat on the sea and a go-kart on land, a bigger island (a ring of sea, painted), the ground built a piece at a time, the map
+const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
+const run = (n) => { for (let i = 0; i < n; i++) worldWalk.tick(0, 0.05); return worldWalk.spot(); };
+const menu = async (re) => { $("worldMore").click(); await until(() => [...document.querySelectorAll(".popMenu button")].some((b) => re.test(b.textContent))); [...document.querySelectorAll(".popMenu button")].find((b) => re.test(b.textContent)).click(); };
+const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.target.clone().sub(c.camera.position).setY(0).normalize(); worldWalk.press(dx * -a.z + dz * a.x, dx * a.x + dz * a.z); };
+(async () => {
+  try {
+    window.confirm = () => true;
+    localStorage.setItem("sunrise-world-quality", "low");
+    localStorage.removeItem("sunrise-world-camera");
+    FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
+    await afterLogIn(); await wait(300);
+    await openApp("dashboard"); await wait(200);
+    $("worldCard").click();
+    check(await until(() => worldShown && worldWalk, 30000), "World opens");
+    document.getElementById("worldApp").scrollIntoView();
+    const engine = await worldModule("engine3d.js");
+
+    // ----- A lamp (for the night) -----
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    worldBuilder.pickTray({ id: "sunrise.lamp", w: 1 });
+    await worldBuilder.tapTile(17.5, 19.5);
+    worldBuilder.pickTray(null);
+    $("worldBuildButton").click();
+    await until(() => worldMode === "play");
+
+    // ----- The island's look -----
+    await menu(/Island look/);
+    check(await until(() => $("worldIslandLookDialog") && ["meadow", "autumn", "snow", "tropical", "seasons"].every((t) => document.querySelector('#worldIslandLookDialog [data-theme="' + t + '"]'))), "⋮ Island look: themes (meadow, autumn, snow, tropical, follow the seasons)");
+    document.querySelector('#worldIslandLookDialog [data-theme="autumn"]').click();
+    check(await until(() => worldShown && worldShown.theme === "autumn" && FB.worlds[0].settings.theme === "autumn" && worldWalk, 30000), "Autumn: the island's drawn again in autumn colours (saved)");
+    document.querySelector('#worldIslandLookDialog [data-time="night"]').click();
+    check(await until(() => worldShown.view.look.time === "night" && worldShown.view.stars.visible && FB.worlds[0].settings.time === "night"), "Night: a dark sky with stars");
+    const lamp = worldShown.entries.find((e) => e.a === "sunrise.lamp");
+    check(await until(() => worldShown.actor(lamp) && worldShown.actor(lamp).isLit), "…the lamp lights up by itself");
+    document.querySelector('#worldIslandLookDialog [data-weather="rainy"]').click();
+    check(await until(() => worldShown.view.weather.kind() === "rainy" && FB.worlds[0].settings.weather === "rainy"), "Rain: it rains");
+    document.querySelector('#worldIslandLookDialog [data-weather="snowy"]').click();
+    check(await until(() => worldShown.view.weather.kind() === "snowy"), "Snow: it snows");
+    document.querySelector('#worldIslandLookDialog [data-time="real"]').click();
+    check(await until(() => worldShown.view.look.time === engine.timeNow() && worldLookTimer), "The real time: it looks like outside (" + engine.timeNow() + "), checked every minute");
+    document.querySelector('#worldIslandLookDialog [data-theme="seasons"]').click();
+    check(await until(() => worldShown && worldShown.theme === engine.seasonTheme() && worldWalk, 30000), "Follow the seasons: " + engine.seasonTheme() + " now");
+    document.querySelector('#worldIslandLookDialog [data-time="day"]').click();
+    document.querySelector('#worldIslandLookDialog [data-weather="sunny"]').click();
+    $("worldIslandLookDialog").querySelector(".primary").click();
+    check(await until(() => worldShown.view.look.time === "day" && worldShown.view.weather.kind() === "sunny" && !worldShown.actor(lamp).isLit), "Day and sunny again (the lamp off)");
+    check(engine.seasonTheme(new Date(2027, 0, 5)) === "tropical" && engine.seasonTheme(new Date(2027, 6, 5)) === "snow" && engine.seasonTheme(new Date(2027, 3, 5)) === "autumn", "(seasons: January summer, July snow, April autumn)");
+    check(engine.timeNow(new Date(2027, 0, 5, 12)) === "day" && engine.timeNow(new Date(2027, 0, 5, 18)) === "sunset" && engine.timeNow(new Date(2027, 0, 5, 22)) === "night", "(the real time: noon day, 6pm sunset, 10pm night)");
+
+    // ----- A pet -----
+    $("worldLook").click();
+    await until(() => $("worldLookDialog"));
+    check(["", "cat", "dog", "bunny"].every((p) => document.querySelector('#worldLookDialog [data-pet="' + p + '"]')), "Your look: a pet (cat, dog, bunny)");
+    document.querySelector('#worldLookDialog [data-pet="cat"]').click();
+    check(await until(() => worldPet && worldPet.kind === "cat"), "a cat");
+    document.querySelector("#worldLookDialog .primary").click();
+    check(await until(() => FB.worlds[0].settings.avatar && FB.worlds[0].settings.avatar.pet === "cat"), "…saved with your look");
+    worldWalk.goTo(...worldShown.toScene(16.5, 21.5), 0);
+    toward(0, 1);
+    for (let i = 0; i < 30; i++) { worldWalk.tick(0, 0.05); worldPet.tick(0.05, Object.assign(worldWalk.spot(), { sitting: false }), worldShown.groundAt); }
+    worldWalk.press(0, 0);
+    for (let i = 0; i < 40; i++) { worldWalk.tick(0, 0.05); worldPet.tick(0.05, Object.assign(worldWalk.spot(), { sitting: false }), worldShown.groundAt); }
+    const me = worldWalk.spot();
+    const cat = worldPet.at();
+    check(Math.hypot(cat.x - me.x, cat.z - me.z) < 1.5, "walk: the cat follows you (" + Math.round(Math.hypot(cat.x - me.x, cat.z - me.z) * 10) / 10 + " away)");
+
+    // ----- A boat -----
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    worldBuilder.pickTray({ id: "sunrise.boat", w: 1 });
+    await worldBuilder.tapTile(17.5, 30.5);
+    const boat = worldBuilder.selected();
+    check(boat && boat.a === "sunrise.boat" && boat.y === 0, "Build → Adventure: a boat, on the sea");
+    worldBuilder.pickTray({ id: "sunrise.kart", w: 1 });
+    await worldBuilder.tapTile(16.5, 20.5);
+    const kart = worldBuilder.selected();
+    worldBuilder.pickTray(null);
+    worldBuilder.select(null);
+    $("worldBuildButton").click();
+    await until(() => worldMode === "play");
+    worldWalk.goTo(...worldShown.toScene(16.4, 30.5), 0);
+    run(3);
+    check(await until(() => !$("worldUse").hidden && /Get in/.test($("worldUse").textContent)), "on the dock, next to it: Get in");
+    $("worldUse").click();
+    check(worldWalk.riding() === "boat" && /Get out/.test($("worldUse").textContent), "Get in: you're in the boat (the button says Get out)");
+    const b0 = { x: boat.x, z: boat.z };
+    toward(1, 0);
+    run(12);
+    worldWalk.press(0, 0);
+    check(boat.x > b0.x + 1 && worldShown.groundAt(...worldShown.toScene(boat.x, boat.z)) === null, "sail: the boat goes over the sea (" + Math.round(boat.x * 10) / 10 + ")");
+    toward(0, -1);
+    run(200);
+    worldWalk.press(0, 0);
+    check(worldShown.groundAt(...worldShown.toScene(boat.x, boat.z)) === null, "…it can't sail onto land");
+    $("worldUse").click();
+    check(!worldWalk.riding() && worldShown.groundAt(worldWalk.spot().x, worldWalk.spot().z) !== null, "at the shore, Get out: you're out, standing on land");
+    check(await until(() => FB.chunks.some((c) => c.data.objects.some((o) => o.a === "sunrise.boat" && Math.abs(o.x + c.cx * 16 - boat.x) < 0.02)), 6000), "the boat stays where you left it (saved)");
+
+    // ----- A go-kart -----
+    worldWalk.goTo(...worldShown.toScene(15.5, 20.5), 0);
+    run(3);
+    check(await until(() => !$("worldUse").hidden && /Get in/.test($("worldUse").textContent)), "next to the go-kart: Get in");
+    $("worldUse").click();
+    check(worldWalk.riding() === "kart", "you're in the go-kart");
+    const k0 = { x: kart.x, z: kart.z };
+    toward(0, -1);
+    run(10);
+    worldWalk.press(0, 0);
+    const kartWent = Math.hypot(kart.x - k0.x, kart.z - k0.z);
+    check(kartWent > 2.5, "drive: faster than running (" + Math.round(kartWent * 10) / 10 + " tiles in half a second)");
+    toward(0, -1);
+    run(200);
+    worldWalk.press(0, 0);
+    check(kart.z > 12, "…it stops at the cottage (not through it: " + Math.round(kart.z * 10) / 10 + ")");
+    $("worldUse").click();
+    check(!worldWalk.riding(), "Get out");
+
+    // ----- The ground: built a piece at a time -----
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    worldBuilder.tool("paint");
+    const before = worldShown.groundBuilds();
+    worldBuilder.strokeTiles([[5, 5]]);
+    check(worldShown.groundBuilds() === before + 1, "paint a tile in the middle of a piece: only that piece is built again");
+    worldBuilder.strokeTiles([[15, 6]]);
+    check(worldShown.groundBuilds() === before + 3, "a tile on the edge: that piece and the one next to it");
+    worldBuilder.tool("things");
+    $("worldBuildButton").click();
+    await until(() => worldMode === "play");
+
+    // ----- A bigger island -----
+    await menu(/Make the island bigger/);
+    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 16 && worldShown && worldShown.size === 64 && worldWalk, 30000), "Make the island bigger: 64 × 64 tiles (16 pieces, a ring of sea)");
+    check(worldShown.bounds.minI === -16 && worldShown.bounds.maxI === 48, "…round the old one (from -16 to 48)");
+    check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything where it was (the cottage)");
+    check(worldShown.tileAt(-10, 10).kind === "." && worldShown.groundAt(...worldShown.toScene(-9.5, 10.5)) === null, "…new sea to paint on");
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    worldBuilder.tool("paint");
+    worldBuilder.paint("g");
+    worldBuilder.strokeTiles([[-10, 10], [-9, 10]]);
+    check(worldShown.tileAt(-10, 10).kind === "g", "paint land out there");
+    check(await until(() => { const c = FB.chunks.find((x) => x.world === FB.worlds[0].id && x.cx === -1 && x.cz === 0); return c && c.data.tiles[10 * 16 + 6] === "g"; }, 6000), "…saved (in its piece at -1, 0)");
+    worldBuilder.tool("things");
+    $("worldBuildButton").click();
+    await until(() => worldMode === "play");
+    $("worldMap").click();
+    check(await until(() => $("worldMapDialog") && $("worldMapCanvas").width > 0), "the map shows the bigger island");
+    $("worldMapDialog").querySelector(".primary").click();
+    await menu(/Make the island bigger/);
+    check(await until(() => FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36 && worldShown && worldShown.size === 96 && worldWalk, 40000), "bigger again: 96 × 96");
+    await menu(/Make the island bigger/);
+    await wait(300);
+    check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 36, "…and that's as big as it gets");
+    const s = worldShown.view.stats();
+    check(s.calls > 0 && s.calls < 150, "a big island, still within the phone budget (" + s.calls + " draw calls)");
+    $("worldBack").click(); await wait(200);
+    log("DONE");
+  } catch (e) {
+    log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);
+  }
+})();

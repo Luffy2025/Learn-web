@@ -274,7 +274,7 @@ The questions as they were asked:
 - [x] Phase 6 (January 2027): Model Maker · templates · materials · drawing textures · extrude (see section 23)
 - [x] Phase 7 (January 2027): behaviours (Maker blocks) · characters · dialogue · own adventures (see section 24)
 - [x] Phase 8 (January 2027): visiting · live together · gestures · co-building (see section 25; reports: the app's existing ones for now)
-- [ ] Phase 9: bigger worlds · themes · weather · day/night · pets · vehicles · simulations
+- [x] Phase 9 (January 2027): bigger worlds · themes · weather · day/night · pets · vehicles · optimisation (see section 26; simulations: later)
 
 ## 17. Phase 0: what was done, and what it found (December 2026)
 
@@ -418,3 +418,17 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - **Building together**: your island's ⋮ → **Visitors and builders**: who can visit (friends or nobody) and which friends can build. Builders see Build on your island. **Turns**: whoever's in Build mode has the turn; the others' Build button waits ("Alex is building: you can build when they've finished"). When a change is saved, everyone else on the island gets the new island (careful saving still guards against two changes at once).
 - **Tests**: `two66` (29 checks in two windows: the plan's acceptance, two friends see each other move and a visitor can't change anything; a gesture; the filtered sign; a builder, turns, a builder's tree arriving; "Nobody"). The single-window tests have a quiet channel (`fake.js`); `fake2.js` has islands, builders and the live channel shared between the two windows.
 - **Later**: reporting something on a friend's island (the app's Report for now), chat on an island, visiting with more islands per person.
+
+## 26. Phase 9: what was done (January 2027)
+
+Each with its own check (`steps67`, 40 checks):
+
+- **Bigger islands**: your island's ⋮ → **Make the island bigger**: a ring of sea round it (32 → 64 → 96 tiles across: 4, 16, then 36 pieces), to paint land on in Build. The scene's middle stays at tile 16, 16, so nothing moves; pieces can now be at minus numbers (`view.js`: tiles from `minI` to `maxI`). *Check*: 64 × 64, everything where it was, new land painted and saved in its piece at -1, 0; 96; no bigger.
+- **Themes and seasons**: ⋮ → **Island look**: Meadow, Autumn (orange and red trees, golden grass), Snow (white ground and trees), Tropical (bright grass, pale sand, turquoise sea), or **Follow the seasons** (like Sydney: summer at Christmas: tropical; autumn March to May; snow June to August; spring meadow). Kept in `worlds.settings.theme` (visitors see it too). *Check*: autumn drawn again and saved; the seasons by month.
+- **Time of day**: Day, Sunset, Night (a dark sky with stars; lamps light up by themselves) or **The real time** (day 7 to 5, sunset round 6 and 6, night; looked at every minute). *Check*: night, stars, the lamp lit; the real time; the hours.
+- **Weather**: Sunny, Cloudy (clouds drift over), Rain, Snow (falling round you, wherever you go), or **It changes** (every ten minutes, the same for everyone). Not sunny: a greyer, dimmer day. *Check*: rain, snow, back to sunny.
+- **Pets** (`js/world/pets.js`): Your look → **Pet**: a cat, a dog or a bunny (made in code) that trots after you, catches up if you're far, wags and sits when you sit. Saved with your look; people on the island with you see your pet (and you theirs). *Check*: a cat, saved, it follows you.
+- **Vehicles**: Build → Adventure: a **boat** (it floats on the sea: place it by the dock) and a **go-kart**. Next to one: **Get in**; you steer like walking (a boat only on open sea, inside your island's area; a go-kart on land, about one and a half times as fast as running, and not through things); **Get out** puts you on land close by (a boat: near the shore or the dock). Where you leave it is saved (on your island; a visitor's ride doesn't change it). *Check*: in the boat, it sails and can't go onto land, out at the shore, saved; the go-kart, faster, stops at the cottage.
+- **Faster** (for bigger islands): the ground is one piece per chunk, and a change builds only its own piece again (and the one next door for a tile on the edge); the sun and its shadows come with you; the sea near you moves, with a big still sea all round it; the sky follows the camera; a device that can't keep up (under 28 frames a second for 3 seconds) gets a slightly smaller picture until it can. *Check*: one piece for a middle tile, two for an edge tile; a 96-tile island within the phone budget.
+- **Simulations** (things that grow or change by themselves): later.
+- No database update (the island's look is in `worlds.settings`).

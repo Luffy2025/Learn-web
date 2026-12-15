@@ -24,7 +24,11 @@ export const actorItems = [
   { id: "sunrise.person_rogue", name: "Explorer", category: "adventure", person: "rogue" },
   { id: "sunrise.person_hooded", name: "Hooded explorer", category: "adventure", person: "rogue_hooded" },
   { id: "sunrise.person_barbarian", name: "Viking", category: "adventure", person: "barbarian" },
+  { id: "sunrise.boat", name: "Boat", category: "adventure", vehicle: "boat" },
+  { id: "sunrise.kart", name: "Go-kart", category: "adventure", vehicle: "kart" },
 ];
+// (phase 9: things you can ride: a boat on the sea, a go-kart on land)
+export const vehicleOf = (id) => (actorItems.find((a) => a.id === id) || {}).vehicle || null;
 export const isActor = (id) => actorItems.some((a) => a.id === id);
 
 const WALL = -0.5 + 0.06; // (a door stands on its tile's back edge, like a wall)
@@ -34,6 +38,7 @@ export function actorBumps(id, open) {
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
+  if (id === "sunrise.kart") return [{ x: 0, z: 0, hx: 0.36, hz: 0.55, top: 0.55 }];
   return []; // (a portal: walk into it)
 }
 
@@ -127,6 +132,38 @@ export function makeActor(id, assetsBase) {
     swirl = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, toneMapped: false }));
     swirl.position.set(0, 0.78, 0);
     body.add(swirl);
+  } else if (id === "sunrise.boat") {
+    // a little rowing boat (it floats: its middle is at sea level)
+    const outline = new THREE.Shape();
+    outline.moveTo(0, 0.95);
+    outline.quadraticCurveTo(0.55, 0.55, 0.5, -0.55);
+    outline.lineTo(0.42, -0.85);
+    outline.lineTo(-0.42, -0.85);
+    outline.lineTo(-0.5, -0.55);
+    outline.quadraticCurveTo(-0.55, 0.55, 0, 0.95);
+    const hull = new THREE.ExtrudeGeometry(outline, { depth: 0.32, bevelEnabled: false });
+    hull.rotateX(Math.PI / 2);
+    const red = new THREE.MeshStandardMaterial({ color: 0xe03131, roughness: 0.7 });
+    const h = mesh(hull, red, 0, 0.2, 0);
+    body.add(h);
+    body.add(mesh(new THREE.BoxGeometry(0.86, 0.04, 1.4), m.wood, 0, 0.12, -0.05));
+    body.add(mesh(new THREE.BoxGeometry(0.86, 0.06, 0.22), m.wood, 0, 0.2, -0.4));
+    body.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6), m.dark, 0, 0.7, 0.35));
+    const flag = mesh(new THREE.BoxGeometry(0.02, 0.22, 0.34), new THREE.MeshStandardMaterial({ color: 0xffd43b, roughness: 0.6 }), 0, 1.1, 0.2);
+    body.add(flag);
+  } else if (id === "sunrise.kart") {
+    const red = new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: 0.5 });
+    body.add(mesh(new THREE.BoxGeometry(0.62, 0.18, 1.0), red, 0, 0.22, 0));
+    body.add(mesh(new THREE.BoxGeometry(0.5, 0.3, 0.08), red, 0, 0.42, -0.36));
+    body.add(mesh(new THREE.BoxGeometry(0.44, 0.08, 0.36), m.metal, 0, 0.33, -0.15));
+    body.add(mesh(new THREE.BoxGeometry(0.6, 0.12, 0.2), m.metal, 0, 0.26, 0.45));
+    const wheel = new THREE.CylinderGeometry(0.14, 0.14, 0.1, 14);
+    wheel.rotateZ(Math.PI / 2);
+    for (const [x, z] of [[-0.36, 0.34], [0.36, 0.34], [-0.36, -0.34], [0.36, -0.34]]) body.add(mesh(wheel, m.metal, x, 0.14, z));
+    const steer = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.015, 6, 14), m.metal);
+    steer.position.set(0, 0.48, 0.2);
+    steer.rotation.x = -0.9;
+    body.add(steer);
   } else {
     const kind = actorItems.find((x) => x.id === id);
     if (!kind || !kind.person) throw new Error("No such thing: " + id);
