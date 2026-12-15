@@ -18,6 +18,7 @@ import { trees, pines, rocks, flowers, grass, bushes, dock, seeded } from "./nat
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage } from "./cottage.js";
 import { kit, kitItems, isRoof, roofMaterials } from "./kits.js";
+import { linkedItems, isLinked, linkedLook, screenMesh, blankTexture, pictureTexture } from "./linked.js";
 
 export const CHUNK = 16;
 export const MAX_LEVEL = 4;
@@ -43,6 +44,7 @@ export const madeItems = [
   ...kitItems.map((k) => Object.assign({ w: 1 }, k)),
   { id: "sunrise.cottage", name: "Cottage", category: "build", w: 1 },
   { id: "sunrise.dock", name: "Dock", category: "build", w: 6 },
+  ...linkedItems.map((k) => Object.assign({ w: 1 }, k)),
 ];
 const round2 = (v) => Math.round(v * 100) / 100;
 
@@ -86,7 +88,9 @@ export async function showWorld(canvas, options) {
       const x = c.cx * CHUNK + Number(o.x);
       const z = c.cz * CHUNK + Number(o.z);
       if (typeof o.a !== "string" || !Number.isFinite(x) || !Number.isFinite(z)) continue;
-      entries.push({ a: o.a, x, z, r: Number(o.r) || 0, w: Number(o.w) || 1 });
+      const e = { a: o.a, x, z, r: Number(o.r) || 0, w: Number(o.w) || 1 };
+      if (typeof o.ref === "string" && o.ref.length <= 160) e.ref = o.ref; // (phase 5: which drawing, game…)
+      entries.push(e);
     }
   }
   const has = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
@@ -160,6 +164,9 @@ export async function showWorld(canvas, options) {
     else if (id === "sunrise.cottage") {
       const g = makeCottage();
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
+    } else if (isLinked(id)) {
+      const k = linkedLook(id);
+      look = { linked: true, base: k.group, screen: k.screen, bumps: k.bumps, usable: k.usable, box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false };
     } else if (/^kit\./.test(id)) {
       const k = kit(id);
       look = { parts: partsOf(k.group), box: new THREE.Box3().setFromObject(k.group), lift: 0, sized: false, bumps: k.bumps, roof: isRoof(id) };
@@ -199,6 +206,7 @@ export async function showWorld(canvas, options) {
     if (old) {
       thingsGroup.remove(old);
       if (old.userData.own) throwAway(old);
+      else if (old.userData.linked) old.traverse((o) => o.isMesh && o.geometry.type === "PlaneGeometry" && (o.geometry.dispose(), o.material.dispose()));
       else old.traverse((o) => o.isInstancedMesh && o.dispose());
     }
     layers.delete(id);
@@ -209,6 +217,22 @@ export async function showWorld(canvas, options) {
     if (growers[id]) {
       layer = growers[id](mine.map(spotOf));
       layer.userData.own = true;
+    } else if (look.linked) {
+      // (each shows its own picture: one by one, not all in one go)
+      layer = new THREE.Group();
+      for (const e of mine) {
+        const holder = new THREE.Group();
+        const [x, z] = scene(e.x, e.z);
+        holder.position.set(x, e.y, z);
+        holder.rotation.y = e.r;
+        holder.add(look.base.clone());
+        const glass = screenMesh(look.screen);
+        glass.material.map = blankTexture();
+        holder.add(glass);
+        showLink(e, look, glass);
+        layer.add(holder);
+      }
+      layer.userData.linked = true;
     } else if (id === "sunrise.dock") {
       layer = new THREE.Group();
       for (const e of mine) {
@@ -237,6 +261,47 @@ export async function showWorld(canvas, options) {
     layers.set(id, layer);
     thingsGroup.add(layer);
   }
+  // ----- What your Sunrise things show (phase 5) -----
+  // options.links(ref, id) gives { picture, background } or { frames, fps }
+  // or null (gone: a blank). Each picture is fetched once.
+  const linkCache = new Map();
+  const playing = []; // (TVs: their frames, swapped as time goes by)
+  function linkTextures(e, look) {
+    const key = e.a + "|" + (e.ref || "");
+    if (!linkCache.has(key))
+      linkCache.set(
+        key,
+        Promise.resolve(e.ref && options.links ? options.links(e.ref, e.a) : null)
+          .then(function (got) {
+            if (!got) return null;
+            if (got.frames && got.frames.length) return { frames: got.frames.map((f) => pictureTexture(f, look.screen, got.background)), fps: got.fps || 8 };
+            if (got.picture) return { frames: [pictureTexture(got.picture, look.screen, got.background)], fps: 0 };
+            return null;
+          })
+          .catch(() => null),
+      );
+    return linkCache.get(key);
+  }
+  function showLink(e, look, glass) {
+    linkTextures(e, look).then(function (got) {
+      if (!got) return;
+      glass.material.map = got.frames[0];
+      glass.material.needsUpdate = true;
+      if (got.frames.length > 1) playing.push({ glass, got });
+    });
+  }
+  view.onTick(function (t) {
+    for (let n = playing.length - 1; n >= 0; n--) {
+      const p = playing[n];
+      if (!p.glass.parent || !p.glass.parent.parent) {
+        playing.splice(n, 1); // (gone: moved or deleted)
+        continue;
+      }
+      const frame = p.got.frames[Math.floor(t * p.got.fps) % p.got.frames.length];
+      if (p.glass.material.map !== frame) p.glass.material.map = frame;
+    }
+  });
+
   const tmp = new THREE.Matrix4();
   function placeInstance(e, layer, look) {
     const m = matrixOf(e, look);
@@ -288,12 +353,13 @@ export async function showWorld(canvas, options) {
     const lz = dx * Math.sin(f.r) + dz * Math.cos(f.r);
     return Math.abs(lx) <= f.hx + margin && Math.abs(lz) <= f.hz + margin;
   };
-  const shown = { view, size: N, half, placed: [], bumps: [], seats: [], docks: [], entries };
+  const shown = { view, size: N, half, placed: [], bumps: [], seats: [], docks: [], usables: [], entries };
   function refreshBumps() {
     const bumps = [];
     const seats = [];
     const docks = [];
     const placed = [];
+    const usables = [];
     for (const e of entries) {
       const look = looks.get(e.a);
       if (!look) continue;
@@ -307,6 +373,7 @@ export async function showWorld(canvas, options) {
       else if (e.a === "nature.flowers" || look.roof) continue;
       else if (e.a === "sunrise.dock") docks.push({ x, z, r: e.r, hx: 0.7, hz: w / 2, top: 0.38 });
       else if (look.bumps) {
+        if (look.usable) usables.push({ a: e.a, ref: e.ref || null, bump: footOf(e) });
         for (const b of look.bumps) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
       } else if (e.a === "sunrise.cottage") {
         // (the walls and the doorstep, not the roof)
@@ -323,6 +390,7 @@ export async function showWorld(canvas, options) {
       }
     }
     shown.bumps = bumps;
+    shown.usables = usables;
     shown.seats = seats;
     shown.docks = docks;
     shown.placed = placed;
@@ -425,9 +493,13 @@ export async function showWorld(canvas, options) {
     if (to.z !== undefined) e.z = keepIn(to.z);
     if (to.r !== undefined) e.r = to.r;
     if (to.w !== undefined) e.w = to.w;
+    if (to.ref !== undefined) {
+      if (to.ref) e.ref = to.ref;
+      else delete e.ref;
+    }
     mark(e.x, e.z);
     settle(e);
-    if (growers[e.a] || e.a === "sunrise.dock") refreshKind(e.a);
+    if (growers[e.a] || e.a === "sunrise.dock" || isLinked(e.a)) refreshKind(e.a);
     else redraw(e);
     if (!quick) refreshBumps();
   };
@@ -436,6 +508,8 @@ export async function showWorld(canvas, options) {
     refreshExtras();
   };
   shown.footOf = footOf;
+  // (for tests: what a Sunrise thing shows: { frames, fps }, or null for a blank)
+  shown.linkShows = (e) => (looks.get(e.a) && looks.get(e.a).linked ? linkTextures(e, looks.get(e.a)) : Promise.resolve(null));
 
   // ----- Pointing at it -----
   const ray = new THREE.Raycaster();
@@ -513,6 +587,14 @@ export async function showWorld(canvas, options) {
     if (!look) return null;
     if (growers[id]) return growers[id]([{ x: 0, y: 0, z: 0, size: w || 1, turn: 0.6 }]);
     if (id === "sunrise.dock") return dock(w || 4);
+    if (look.linked) {
+      const g = new THREE.Group();
+      g.add(look.base.clone());
+      const glass = screenMesh(look.screen);
+      glass.material.map = blankTexture();
+      g.add(glass);
+      return g;
+    }
     const g = new THREE.Group();
     const m = matrixOf({ a: id, x: half, z: half, y: 0, r: 0, w: w || (look.item && look.item.w) || 1 }, look);
     for (const part of look.parts) {
@@ -597,7 +679,9 @@ export async function showWorld(canvas, options) {
       }
     const data = { v: 1, tiles };
     if (/[1-9]/.test(heights)) data.heights = heights;
-    data.objects = entries.filter((e) => chunkKey(e.x, e.z) === cx + "," + cz).map((e) => ({ a: e.a, x: round2(e.x - cx * CHUNK), z: round2(e.z - cz * CHUNK), r: round2(e.r), w: round2(e.w || 1) }));
+    data.objects = entries
+      .filter((e) => chunkKey(e.x, e.z) === cx + "," + cz)
+      .map((e) => Object.assign({ a: e.a, x: round2(e.x - cx * CHUNK), z: round2(e.z - cz * CHUNK), r: round2(e.r), w: round2(e.w || 1) }, e.ref ? { ref: e.ref } : {}));
     return data;
   };
   shown.changed = () => dirty.size > 0;

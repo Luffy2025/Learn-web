@@ -222,7 +222,8 @@ async function worldShow() {
     const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
     worldParts = { avatar, walk, view, assetsBase };
     const place = worldPlace();
-    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase });
+    worldLinkData = null; // (your drawings, games… fetched again: the newest)
+    const shown = await view.showWorld(canvas, { chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink });
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -247,6 +248,7 @@ async function worldShow() {
       jump: document.getElementById("worldJump"),
       sit: document.getElementById("worldSit"),
       onNear: worldSeatChanged,
+      onUse: worldPlayArcade,
     });
     worldSays("");
     worldModeShown("play");
@@ -268,6 +270,9 @@ async function closeWorld() {
 function worldSeatChanged(what) {
   const button = document.getElementById("worldSit");
   if (!button) return;
+  // (an arcade machine close by: Play)
+  worldUseNow = what.use || null;
+  document.getElementById("worldUse").hidden = !worldUseNow;
   const names = { "city.bench": "the bench", "furniture.couch": "the sofa", "furniture.couch_pillows": "the sofa", "furniture.armchair": "the armchair", "furniture.armchair_pillows": "the armchair" };
   const where = what.seat ? names[what.seat] || (/stool/.test(what.seat) ? "the stool" : "the chair") : "";
   const words = what.sitting ? "Stand up" : where ? "Sit on " + where : "Sit down";
@@ -305,12 +310,14 @@ function worldBuild() {
     '<div id="worldPlay" class="worldPlay" hidden>' +
     '<div id="worldStick" class="worldStick" aria-hidden="true"><span class="worldKnob"></span></div>' +
     '<span class="worldSpacer"></span>' +
+    '<button type="button" id="worldUse" class="worldAction worldUse" title="Play (F)" aria-label="Play" hidden><span>Play</span></button>' +
     '<button type="button" id="worldSit" class="worldAction" title="Sit down (E)" aria-label="Sit down"><span>Sit</span></button>' +
     '<button type="button" id="worldJump" class="worldAction worldJump" title="Jump (Space)" aria-label="Jump"><span>Jump</span></button>' +
     "</div>" +
     '<div id="worldBuildPanel" class="worldBuildPanel" hidden>' +
     '<p id="worldBuildHint" class="worldBuildHint" role="status"></p>' +
     '<div id="worldThingBar" class="worldThingBar" hidden>' +
+    '<button type="button" data-do="change" title="Change what it shows" hidden><span>Change</span></button>' +
     '<button type="button" data-do="turn" title="Turn (R)"><span>Turn</span></button>' +
     '<button type="button" data-do="copy" title="Copy"><span>Copy</span></button>' +
     '<button type="button" data-do="delete" title="Delete (Delete key)"><span>Delete</span></button>' +
@@ -345,6 +352,8 @@ function worldBuild() {
   setIconLabel(document.getElementById("worldLook"), "person-standing");
   document.getElementById("worldJump").prepend(iconElement("arrow-up"));
   document.getElementById("worldSit").prepend(iconElement("armchair"));
+  document.getElementById("worldUse").prepend(iconElement("gamepad-2"));
+  document.getElementById("worldUse").addEventListener("click", () => worldUseNow && worldPlayArcade(worldUseNow));
   document.getElementById("worldLook").addEventListener("click", worldPickLook);
   setIconLabel(document.getElementById("worldMap"), "map");
   document.getElementById("worldBuildButton").prepend(iconElement("hammer"));
@@ -682,6 +691,7 @@ const worldCategories = [
   { id: "furniture", name: "Furniture", icon: "armchair", from: ["furniture", "lights"] },
   { id: "decorations", name: "Decorations", icon: "sparkles", from: ["decorations"] },
   { id: "outdoors", name: "Outdoors", icon: "flower-2", from: ["outdoors", "vehicles"] },
+  { id: "mine", name: "Mine", icon: "heart", from: [] },
 ];
 async function worldTrayItems(cat) {
   const kind = worldCategories.find((c) => c.id === cat);
@@ -742,9 +752,15 @@ async function worldShowTray(cat) {
       price.append(iconElement("coins"), document.createTextNode(" " + sale.price));
       b.append(price);
     }
-    b.addEventListener("click", function () {
+    b.addEventListener("click", async function () {
       if (!worldBuilder) return;
       if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
+      // (your Sunrise things: which drawing, game… first; tapping it again stops placing)
+      if (item.shows && worldBuilder.state().picked !== item.id) {
+        const ref = await worldChooseLink(item.id);
+        if (!ref || !worldBuilder) return;
+        return worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name, ref });
+      }
       worldBuilder.pickTray({ id: item.id, w: item.w, name: item.name });
     });
     tray.appendChild(b);
@@ -759,7 +775,7 @@ async function worldShowTray(cat) {
 }
 function worldBuildPanelSetUp() {
   const panel = document.getElementById("worldBuildPanel");
-  const icons = { things: "shapes", paint: "paint-roller", height: "mountain", turn: "rotate-cw", copy: "copy", delete: "trash-2", done: "check" };
+  const icons = { things: "shapes", paint: "paint-roller", height: "mountain", change: "image", turn: "rotate-cw", copy: "copy", delete: "trash-2", done: "check" };
   panel.querySelectorAll("[data-tool]").forEach(function (b) {
     b.prepend(iconElement(icons[b.dataset.tool]));
     b.addEventListener("click", () => worldBuilder && worldBuilder.tool(b.dataset.tool));
@@ -768,6 +784,7 @@ function worldBuildPanelSetUp() {
     b.prepend(iconElement(icons[b.dataset.do]));
     b.addEventListener("click", function () {
       if (!worldBuilder) return;
+      if (b.dataset.do === "change") worldChangeLink();
       if (b.dataset.do === "turn") worldBuilder.turn();
       if (b.dataset.do === "copy") worldBuilder.copy();
       if (b.dataset.do === "delete") worldBuilder.remove();
@@ -859,6 +876,7 @@ function worldBuildChanged(s) {
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.height) === s.height)));
   $id("worldGrid").setAttribute("aria-pressed", String(s.grid));
   $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
+  $id("worldThingBar").querySelector('[data-do="change"]').hidden = !worldLinkedItem(s.selected);
   $id("worldUndo").disabled = !s.canUndo;
   $id("worldRedo").disabled = !s.canRedo;
   const nameOf = (id) => {
@@ -1411,4 +1429,281 @@ async function worldCoinsHistory(body) {
     ul.appendChild(li);
   }
   body.appendChild(ul);
+}
+
+// ----- Your Sunrise things on your island (phase 5: js/world/linked.js) -----
+// A painting shows one of your drawings, a sign a sticker or words, a
+// trophy a badge, an arcade machine a game, a TV an animation. The island
+// keeps only which one (a "ref"); the pictures are fetched here.
+let worldUseNow = null; // (the arcade machine you're next to)
+let worldLinkData = null; // (your drawings, games, stickers, badges: fetched once each time World shows)
+const worldLinkedItem = (id) => (id && worldParts && worldParts.view ? worldParts.view.madeItems.find((i) => i.id === id && i.shows) : null) || null;
+function worldLinks() {
+  if (!worldLinkData)
+    worldLinkData = (async function () {
+      const quiet = (p) => p.catch(() => []);
+      const [drawings, games, friends, stickers, fun] = await Promise.all([
+        quiet(Server.listDrawings()),
+        quiet(Server.listCreations()),
+        quiet(Server.friendGames()),
+        quiet(Server.myStickers()),
+        quiet(Server.myFunStats()),
+      ]);
+      const me = currentUser && currentUser.id;
+      return {
+        drawings: (drawings || []).filter((d) => d.owner === me && !d.deleted_at),
+        games: games || [],
+        friends: (friends || []).filter((g) => g.owner !== me),
+        stickers: stickers || [],
+        badges: (((fun || [])[0] || {}).badges || []).map((b) => b.badge),
+      };
+    })();
+  return worldLinkData;
+}
+function worldLoadImage(src) {
+  return new Promise(function (done, fail) {
+    const img = new Image();
+    img.onload = () => done(img);
+    img.onerror = fail;
+    img.src = src;
+  });
+}
+// A badge as a picture: its colour, its icon, its name
+async function worldBadgePicture(id) {
+  const badge = typeof badgeList !== "undefined" ? badgeList.find((b) => b.id === id) : null;
+  if (!badge) return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const p = c.getContext("2d");
+  p.fillStyle = "#fff8e1";
+  p.fillRect(0, 0, 256, 256);
+  p.fillStyle = badge.colour;
+  p.beginPath();
+  p.arc(128, 104, 74, 0, Math.PI * 2);
+  p.fill();
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[badge.icon] || "") + "</svg>";
+  try {
+    p.drawImage(await worldLoadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)), 80, 56, 96, 96);
+  } catch (problem) {
+    // (just the colour)
+  }
+  p.fillStyle = "#3b2a26";
+  p.font = "700 26px system-ui, sans-serif";
+  p.textAlign = "center";
+  p.fillText(badge.name, 128, 222, 236);
+  return c;
+}
+// Words on a sign: as big as they fit
+function worldWordsPicture(words) {
+  const c = document.createElement("canvas");
+  c.width = 420;
+  c.height = 260;
+  const p = c.getContext("2d");
+  p.fillStyle = "#e9c48f";
+  p.fillRect(0, 0, c.width, c.height);
+  p.fillStyle = "#4a2f1d";
+  p.textAlign = "center";
+  p.textBaseline = "middle";
+  let size = 90;
+  p.font = "800 " + size + "px system-ui, sans-serif";
+  while (size > 24 && p.measureText(words).width > c.width - 40) {
+    size -= 4;
+    p.font = "800 " + size + "px system-ui, sans-serif";
+  }
+  p.fillText(words, c.width / 2, c.height / 2, c.width - 30);
+  return c;
+}
+// An animation's frames (a drawing with frames: animate.js), as pictures
+async function worldAnimation(id) {
+  const row = await Server.getDrawing(id);
+  if (!row || row.deleted_at) return null;
+  const s = row.state || {};
+  const frames = Array.isArray(s.frames) ? s.frames.slice(0, 24) : null;
+  if (!frames || frames.length < 2) return null;
+  const layers = (Array.isArray(s.layers) ? s.layers : []).filter((l) => l && !l.hidden);
+  const paper = !s.paper || s.paper === "white" || s.paper === "transparent" ? "#ffffff" : s.paper;
+  const out = [];
+  for (const frame of frames) {
+    const sources = layers.map((l) => (frame ? frame[l.id] : l.image)).filter((src) => typeof src === "string" && src.startsWith("data:image/"));
+    const images = await Promise.all(sources.map((src) => worldLoadImage(src).catch(() => null)));
+    const first = images.find(Boolean);
+    const w = first ? first.width : 320;
+    const h = first ? first.height : 240;
+    const k = Math.min(1, 320 / w);
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    const p = c.getContext("2d");
+    p.fillStyle = paper;
+    p.fillRect(0, 0, c.width, c.height);
+    for (const img of images) if (img) p.drawImage(img, 0, 0, c.width, c.height);
+    out.push(c);
+  }
+  return { frames: out, fps: Math.max(1, Math.min(24, Number(s.fps) || 8)) };
+}
+// What a thing shows (view.js asks): { picture, background } or { frames, fps }, or null (gone: blank)
+async function worldLink(ref, id) {
+  const data = await worldLinks();
+  const [kind, key] = [ref.slice(0, 2), ref.slice(2)];
+  if (ref === "me") {
+    const me = await Server.myProfile().catch(() => null);
+    return me && me.avatar ? { picture: await worldLoadImage(me.avatar) } : null;
+  }
+  if (kind === "d:") {
+    const d = data.drawings.find((x) => x.id === key);
+    if (!d) return null; // (deleted, or not yours: a blank frame)
+    if (id === "sunrise.tv") {
+      const moving = await worldAnimation(key).catch(() => null);
+      if (moving) return moving;
+    }
+    return d.thumbnail ? { picture: await worldLoadImage(d.thumbnail) } : null;
+  }
+  if (kind === "g:" || kind === "f:") {
+    const g = kind === "g:" ? data.games.find((x) => x.id === key) : data.friends.find((x) => x.game === key);
+    return g && g.thumbnail ? { picture: await worldLoadImage(g.thumbnail), background: "#1b1b2a" } : null;
+  }
+  if (kind === "s:") {
+    const s = data.stickers.find((x) => String(x.id) === key);
+    return s ? { picture: await worldLoadImage(s.picture), background: "#e9c48f" } : null;
+  }
+  if (kind === "w:") return { picture: worldWordsPicture(key) };
+  if (kind === "b:") {
+    if (!data.badges.includes(key)) return null;
+    const c = await worldBadgePicture(key);
+    return c ? { picture: c } : null;
+  }
+  return null;
+}
+// Which drawing (game, sticker, badge…) should it show? A window to pick one.
+// Gives back its ref, or null.
+async function worldChooseLink(id, current) {
+  const item = worldLinkedItem(id);
+  if (!item) return null;
+  const data = await worldLinks();
+  return new Promise(function (finish) {
+    let answer = null;
+    let dialog = document.getElementById("worldLinkDialog");
+    if (dialog) dialog.remove();
+    dialog = document.createElement("dialog");
+    dialog.id = "worldLinkDialog";
+    const h = document.createElement("h3");
+    h.textContent = item.name + ": " + { drawing: "which drawing?", photo: "which picture?", sign: "a sticker, or words?", badge: "which badge?", game: "which game?", animation: "which animation?" }[item.shows];
+    const p = document.createElement("p");
+    p.className = "makerAddAbout";
+    p.textContent = item.about;
+    const grid = document.createElement("div");
+    grid.className = "worldLinks";
+    const choice = function (ref, title, picture) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "worldLink";
+      b.dataset.ref = ref;
+      b.setAttribute("aria-pressed", String(ref === current));
+      if (picture instanceof HTMLElement) b.appendChild(picture);
+      else {
+        const img = document.createElement("img");
+        img.alt = "";
+        if (picture) img.src = picture;
+        b.appendChild(img);
+      }
+      const words = document.createElement("span");
+      words.textContent = title;
+      b.appendChild(words);
+      b.addEventListener("click", function () {
+        answer = ref;
+        dialog.close();
+      });
+      grid.appendChild(b);
+    };
+    const none = function (words) {
+      const n = document.createElement("p");
+      n.className = "makerAddAbout";
+      n.textContent = words;
+      grid.appendChild(n);
+    };
+    if (item.shows === "photo" && currentUser) choice("me", "Your profile picture", null);
+    if (["drawing", "photo", "animation"].includes(item.shows)) {
+      for (const d of data.drawings) choice("d:" + d.id, d.title || "Untitled drawing", d.thumbnail);
+      if (!data.drawings.length) none("You haven't saved any drawings yet. Draw one first (the Draw app), then put it here.");
+      if (item.shows === "animation") p.textContent += " Drawings with frames play; others stay still.";
+    }
+    if (item.shows === "game") {
+      for (const g of data.games) choice("g:" + g.id, g.title || "My game", g.thumbnail);
+      for (const g of data.friends) choice("f:" + g.game, g.title + " (" + nameOf(g.owner) + ")", g.thumbnail);
+      if (!data.games.length && !data.friends.length) none("No games yet. Make one in Games → Make your own game (or a friend can share one with you).");
+    }
+    if (item.shows === "sign") {
+      const words = document.createElement("button");
+      words.type = "button";
+      words.className = "worldLink worldLinkWords";
+      words.append(iconElement("type"), document.createTextNode(" Words…"));
+      words.addEventListener("click", async function () {
+        const typed = await askText("What should the sign say?", { placeholder: "Welcome!", most: 24, yes: "Put it up" });
+        if (!typed) return;
+        answer = "w:" + typed.slice(0, 24);
+        dialog.close();
+      });
+      grid.appendChild(words);
+      for (const s of data.stickers) choice("s:" + s.id, "Sticker", s.picture);
+      if (!data.stickers.length) none("(Stickers you make in the Draw app show here too.)");
+    }
+    if (item.shows === "badge") {
+      for (const b of data.badges) {
+        const badge = typeof badgeList !== "undefined" ? badgeList.find((x) => x.id === b) : null;
+        if (!badge) continue;
+        const dot = document.createElement("span");
+        dot.className = "worldLinkBadge";
+        dot.style.setProperty("--swatch", badge.colour);
+        dot.appendChild(iconElement(badge.icon));
+        choice("b:" + b, badge.name, dot);
+      }
+      if (!data.badges.length) none("No badges yet. Earn one by drawing (the Draw app shows how), then put its trophy here.");
+    }
+    const close = document.createElement("div");
+    close.className = "askButtons";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => dialog.close());
+    close.appendChild(cancel);
+    dialog.append(h, p, grid, close);
+    dialog.addEventListener("close", function () {
+      dialog.remove();
+      finish(answer);
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
+}
+// Change what the picked thing shows
+async function worldChangeLink() {
+  if (!worldBuilder) return;
+  const e = worldBuilder.selected();
+  if (!e || !worldLinkedItem(e.a)) return;
+  const ref = await worldChooseLink(e.a, e.ref);
+  if (ref && worldBuilder && worldBuilder.selected() === e) worldBuilder.setRef(e, ref);
+}
+// Play the game in an arcade machine (Maker's player), then back to your island
+async function worldPlayArcade(use) {
+  if (!use || !use.ref) return tellUser("This arcade machine has no game yet", { words: "Pick one in Build: tap the machine, then Change." });
+  const [kind, id] = [use.ref.slice(0, 2), use.ref.slice(2)];
+  let row = null;
+  try {
+    row = kind === "g:" ? await Server.getDrawing(id) : kind === "f:" ? await Server.sharedGame(id) : null;
+  } catch (problem) {
+    return tellUser("Couldn't start the game", { words: friendlyError(problem) });
+  }
+  if (!row || row.deleted_at) return tellUser("That game isn't there any more", { words: "Pick another one in Build: tap the machine, then Change." });
+  if (typeof makerPlay !== "function") return;
+  const pictures = {};
+  for (const [k, v] of Object.entries(row.pictures || {})) if (typeof v === "string" && v.startsWith("data:image/")) pictures[k] = v;
+  if (worldWalk) worldWalk.pause(true);
+  makerAfterPlay = function () {
+    showScreen("world");
+    if (worldWalk) worldWalk.pause(false);
+  };
+  makerBuild();
+  showScreen("maker");
+  await makerPlay(false, { title: row.title || "Game", state: makerCleanState(row.state, pictures), pictures });
+  if (kind === "f:") Server.playedGame(id).catch(function () {}); // (a friend's game: it counts for quests)
 }

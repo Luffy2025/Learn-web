@@ -122,6 +122,12 @@ Object.assign(Server, {
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
   async myCoins() { return FAKE_COINS.balance(); },
+  // Stickers, badges, friends' games (for World's Sunrise things, phase 5)
+  async myStickers() { return (FB.stickers || []).filter((s) => s.owner === FB.me.id).map(({ id, picture }) => ({ id, picture })); },
+  async myFunStats() { return [{ badges: (FB.badges || []).filter((b) => b.user === FB.me.id).map((b) => ({ badge: b.badge, earned_at: b.at || new Date().toISOString() })), days: [], challenges: 0 }]; },
+  async friendGames() { return JSON.parse(JSON.stringify(FB.sharedGames || [])); },
+  async sharedGame(id) { const g = (FB.sharedGames || []).find((x) => x.game === id); return g ? JSON.parse(JSON.stringify(g)) : null; },
+  async playedGame(id) { (FB.played = FB.played || []).push(id); },
   async questBoard() { return FAKE_COINS.board(); },
   async claimQuest(id) { return FAKE_COINS.claim(id); },
   async shopItems() { return JSON.parse(JSON.stringify(FAKE_COINS.shop)); },

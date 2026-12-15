@@ -1538,6 +1538,9 @@ function makerTogglePause() {
   b.setAttribute("aria-label", b.title);
   if (makerFrame) makerFrame.focus();
 }
+// (a game played from somewhere else, like an arcade machine in World:
+// where to go back to when it stops)
+let makerAfterPlay = null;
 function makerStopPlaying() {
   if (!makerPlaying) return;
   makerPlaying = false;
@@ -1554,6 +1557,13 @@ function makerStopPlaying() {
     });
   } else if (frame) frame.remove();
   makerPlaySource = null;
+  if (makerAfterPlay) {
+    const back = makerAfterPlay;
+    makerAfterPlay = null;
+    makerViewing = null;
+    back();
+    return;
+  }
   // (a friend's game: back to the Maker page)
   if (makerViewing) {
     makerViewing = null;

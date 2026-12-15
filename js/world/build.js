@@ -62,9 +62,10 @@ export function startBuilding(shown, ui) {
   const snap = (v) => (grid ? Math.floor(v) + 0.5 : Math.round(v * 20) / 20);
   const turnStep = () => (grid ? Math.PI / 2 : Math.PI / 4);
   const tidyTurn = (r) => Math.round((((r % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1000) / 1000;
-  async function place(id, x, z, w, r) {
+  async function place(id, x, z, w, r, ref) {
     await shown.ensure(id);
     const e = { a: id, x: snap(x), z: snap(z), r: r === undefined ? turns[id] || 0 : r, w: w || 1 };
+    if (ref) e.ref = ref; // (phase 5: which drawing, game… it shows)
     if (!shown.add(e)) {
       say("Your island is full of things! Take some away first.");
       return null;
@@ -78,7 +79,7 @@ export function startBuilding(shown, ui) {
     if (picked) {
       const sea = picked.id === "sunrise.dock";
       if (!point || (!point.land && !sea)) return say("Things go on land (paint some land first, or pick the Dock: it goes on the sea).");
-      return place(picked.id, point.x, point.z, picked.w);
+      return place(picked.id, point.x, point.z, picked.w, undefined, picked.ref);
     }
     select(thing);
   }
@@ -104,8 +105,16 @@ export function startBuilding(shown, ui) {
     if (!selected) return;
     const e = selected;
     if (ui.canUse && !ui.canUse(e.a)) return say("That's from the shop: buy it first (the coin button), then you can have more.");
-    const c = await place(e.a, e.x + 1, e.z, e.w, e.r);
+    const c = await place(e.a, e.x + 1, e.z, e.w, e.r, e.ref);
     if (c && !grid) shown.change(c, { x: e.x + 1, z: e.z });
+  }
+  // What a thing shows (a painting's drawing, an arcade's game…)
+  function setRef(e, ref) {
+    const before = e.ref || null;
+    if (!e || before === ref) return;
+    shown.change(e, { ref });
+    shown.outline(selected);
+    remember({ undo: () => (shown.change(e, { ref: before }), shown.outline(selected)), redo: () => (shown.change(e, { ref }), shown.outline(selected)) });
   }
   function remove() {
     if (!selected) return;
@@ -302,6 +311,7 @@ export function startBuilding(shown, ui) {
     turn,
     copy,
     remove,
+    setRef,
     undo,
     redo,
     picture,

@@ -38,6 +38,7 @@ export function startWalking(shown, avatar, options) {
   let mode = "move"; // move, sitDown, sitting, standUp
   let seat = null; // (the seat you're on; or { floor: true })
   let near = null; // (a seat close enough to sit on)
+  let useNear = null; // (an arcade machine close enough to play)
   let landing = 0;
   let glide = null; // (sliding onto a seat)
 
@@ -73,6 +74,7 @@ export function startWalking(shown, avatar, options) {
       e.preventDefault(); // (and not clicking the button you last pressed)
       if (!e.repeat) jump();
     } else if (e.code === "KeyE" && !e.repeat) sit();
+    else if (e.code === "KeyF" && !e.repeat && useNear && o.onUse) o.onUse(useNear);
   };
   const onKeyUp = (e) => keys.delete(e.code);
   const onBlur = () => keys.clear();
@@ -216,10 +218,10 @@ export function startWalking(shown, avatar, options) {
   // (tell the screen: sitting or not, a seat near or not)
   let said = "";
   function say() {
-    const now = mode + "|" + (near ? near.a : "");
+    const now = mode + "|" + (near ? near.a : "") + "|" + (useNear ? useNear.a + useNear.ref : "");
     if (now === said) return;
     said = now;
-    if (o.onNear) o.onNear({ sitting: mode !== "move", seat: near ? near.a : null });
+    if (o.onNear) o.onNear({ sitting: mode !== "move", seat: near ? near.a : null, use: mode === "move" ? useNear : null });
   }
 
   // ----- Each picture -----
@@ -316,6 +318,9 @@ export function startWalking(shown, avatar, options) {
         }
       }
       near = best;
+      // An arcade machine close by?
+      useNear = null;
+      for (const u of shown.usables || []) if (gap(u.bump, at.x, at.z) < 0.7) useNear = u;
       say();
     }
 

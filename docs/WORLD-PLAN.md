@@ -270,7 +270,7 @@ The questions as they were asked:
 - [x] Phase 2 (December 2026): avatar · walking · collisions · joystick · sitting · free outfits (see section 19)
 - [x] Phase 3 (December 2026): Build mode · tray · place/move/turn/copy/delete · undo · paint · paths · height · kits · map (see section 20)
 - [x] Phase 4 (January 2027): coins (ledger, claim, buy) · quests · shop · inventory · wardrobe · outfits (see section 21)
-- [ ] Phase 5: paintings · signs · trophies · arcade (Maker) · TVs · photo frames
+- [x] Phase 5 (January 2027): paintings · signs · trophies · arcade (Maker) · TVs · photo frames (see section 22)
 - [ ] Phase 6: Model Maker · templates · materials · drawing textures · extrude
 - [ ] Phase 7: behaviours (Maker blocks) · characters · dialogue · own adventures
 - [ ] Phase 8: visiting · live together · gestures · co-building · reports
@@ -363,3 +363,14 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 - **Without update 31**: no coin button, and everything is free (World works as in phase 3).
 - **Tests**: `steps62` (37 checks).
 - **Later**: more quests and things (they're rows in SQL), a coin sound and a little celebration, quests about visiting friends (phase 8).
+
+## 22. Phase 5: what was done (January 2027)
+
+- **Build → Mine** (a new tray tab): eight things made in code (`js/world/linked.js`): a **painting** and a **poster** (they hang on a wall: put them on the tile in front of it, turned like the wall), an **easel**, a **photo frame** on a little table, a **sign**, a **trophy**, an **arcade machine** and a **TV**.
+- Picking one asks **which**: one of your drawings (painting, poster, easel, photo frame, TV), your profile picture (photo frame), one of your stickers or some words (sign), a badge you've earned (trophy), one of your Maker games or a friend's shared game (arcade). Picked on the island, **Change** picks another (and Undo).
+- **The island keeps only which one** (a `ref` on the object: `d:<drawing>`, `g:<your game>`, `f:<a friend's game>`, `s:<sticker>`, `w:<words>`, `b:<badge>`, `me`), never a copy of the picture. The pictures are fetched when World shows, so a changed drawing shows its newest look, and **a deleted drawing shows a blank frame** (not an error).
+- **The TV plays an animation** (a drawing with frames, `animate.js`): its frames are put together from the drawing's layers (up to 24, at its own speed). A drawing without frames stays still.
+- **The arcade machine**: walk up to it and a yellow **Play** button appears (or press F): the game opens in Maker's player; stop it and you're back on your island where you were (`makerAfterPlay` in `maker.js`). A friend's game played this way counts for the quests.
+- Each thing shows its own picture, so these are drawn one by one (not in one go like the rest); there are only ever a few.
+- **No database update**: refs are kept in the chunk JSON like everything else. (When friends can visit, phase 8: they'll need to be able to see the linked drawings and games, and words on signs should go through the word filter.)
+- **Tests**: `steps63` (27 checks: the plan's acceptance: a drawing on your island, playing your Maker game in an arcade machine, a deleted drawing shows a blank frame; and the TV, signs, trophies, Change and Undo, coming back).
