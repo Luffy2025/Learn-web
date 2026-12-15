@@ -68,7 +68,8 @@ export function startWalking(shown, avatar, options) {
     controls.minDistance = 4;
     controls.maxDistance = 13;
     followCamera = false;
-  } else if (o.camera) {
+  } else if (o.camera && start === o.start) {
+    // (the camera where it was: only if you are where you were too, or it'd look at somewhere else)
     camera.position.fromArray(o.camera.p);
     controls.target.fromArray(o.camera.t);
   } else {

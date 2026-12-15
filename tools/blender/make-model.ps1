@@ -5,7 +5,8 @@
 #   tools\blender\make-model.ps1                  # every model in tools\blender\models
 #   tools\blender\make-model.ps1 lantern -NoPreview
 #
-# Each model goes to assets\world\sunrise\<name>.glb, and day and night
+# Each model goes to assets\world\sunrise\<name>.glb (a script can make
+# several: flowers.py makes flower_daisy.glb, flower_tulip.glb…), and day and night
 # preview pictures to tools\blender\previews\ (not saved in git).
 
 param(
@@ -38,6 +39,6 @@ foreach ($n in $Name) {
   # --factory-startup: ignore your own Blender settings and add-ons, so it builds the same every time
   $log = & $Blender -b --factory-startup --python-exit-code 1 --python $script -- @extra 2>&1
   $log | Where-Object { $_ -match "SUNRISE-MODEL|Error|Traceback|line \d+" } | ForEach-Object { Write-Host "  $_" }
-  if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) { Write-Host "  $n FAILED" -ForegroundColor Red; $failed += $n }
+  if ($LASTEXITCODE -ne 0 -or -not ($log -match "SUNRISE-MODEL wrote")) { Write-Host "  $n FAILED" -ForegroundColor Red; $failed += $n }
 }
 if ($failed) { exit 1 }

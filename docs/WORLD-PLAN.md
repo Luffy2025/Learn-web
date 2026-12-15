@@ -712,3 +712,4 @@ The product owner: "remove all these weird blob trees, replace them with the tre
 - **Far-off bushes**: the real bushes (the two lightest), not balls made in code.
 - Budgets still met: a computer looking over the island about 300 draw calls, 910 000 triangles; a phone on Low about 100 and 95 000.
 - *Check*: `steps74` (46: leafy near you, pictures further off, no blob trees).
+- **Fix (after 51)**: where you were is kept on the device; from when your own land was 16 km, it could be far past your 256-tile land's edge. World then opened with the land loaded round that far spot and the camera there, but you by the cottage: only sea in the map and the little map. Now a spot past the edge is forgotten (you start by your cottage), and the camera only goes back to where it was if you do too. *Check*: `steps74` (49).

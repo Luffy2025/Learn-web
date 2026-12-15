@@ -17,13 +17,16 @@ made from boxes and balls in code. Shapes made in code are fine for:
 - the user's own Model Maker (that's the point of it);
 - tiny details (a spark, a bubble, a glow).
 
-What's made in code today and should become real models: the trees,
-bushes, rocks, flowers and grass (`nature.js`), the fences, arches,
-flower beds, bench, fountain and gazebo (`kits.js`), the lanterns,
+What's made in code today and should become real models: the fences,
+arches, flower beds, bench and gazebo (`kits.js`), the lanterns,
 windmill, chest, door, portal, boat and go-kart (`actors.js`), the
 pets (`pets.js`) and the cottage (`cottage.js`). Each has an id that
 stays the same, so a real model can take its place without changing
 saved islands (the registry says which file draws it).
+
+Done (Sunrise's own models, made in Blender: see [BLENDER.md](BLENDER.md)):
+the fountain, the flowers, grass and pines, and new ferns, mushrooms,
+fallen logs, tree stumps and reeds.
 
 ## 2. Where models come from (in this order)
 

@@ -134,6 +134,17 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     $("worldTravel").click();
     check(await until(() => worldNow && !worldNow.shared && worldShown && worldShown.land.personal && worldWalk, 90000), "Home: back on your own land");
     check(await until(() => worldShown.settled() && worldShown.entries.some((e) => e.a === "sunrise.lantern" && e.x === 70.5), 30000) && worldShown.tileAt(70, 20).kind === "g", "…your land and lantern out in the sea are there");
+    // ----- Where you were, from when your land was 16 km: far past its edge now -----
+    $("worldBack").click(); await wait(400);
+    const places = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}");
+    places[FB.worlds[0].id] = { spot: { x: 1480, y: 3, z: -1210, face: 0 }, p: [1490, 12, -1200], t: [1480, 3, -1210] };
+    localStorage.setItem("sunrise-world-camera", JSON.stringify(places));
+    $("worldCard").click();
+    check(await until(() => worldShown && worldWalk && worldShown.settled(), 90000), "open World again, with where you were far past your land's edge");
+    const back = worldWalk.spot();
+    const camT = worldShown.view.controls.target;
+    check(Math.abs(back.x) < 4 && Math.abs(back.z - 2.5) < 4 && worldShown.groundAt(back.x, back.z) !== null && Math.abs(camT.x - back.x) < 3 && Math.abs(camT.z - back.z) < 3, "…you start by your cottage, the camera with you (not out at sea)");
+    check(worldShown.tileAt(16, 16) && worldShown.entries.some((e) => e.a === "sunrise.cottage"), "…and your island is there round you");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

@@ -15,7 +15,7 @@
 
 import { createWorldView, makeGround, makeSmoothGround, smoothHeight, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
 import { makeFarLand } from "./terrain.js";
-import { trees, pines, rocks, flowers, grass, bushes, dock, seeded, loadNature, pottedShrub, prepareTreeCards } from "./nature.js";
+import { trees, pines, rocks, flowers, grass, bushes, ferns, mushrooms, logs, stumps, reeds, dock, seeded, loadNature, pottedShrub, prepareTreeCards } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
 import { makeCottage, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
@@ -41,7 +41,9 @@ export const paints = [
 const FURNITURE_FIT = 0.75; // (furniture, next to you: the size it should be)
 const SEAT_FORWARD = 0.14; // (where you sit: this much in front of the seat's middle)
 const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway", w: "snow" };
-const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches };
+const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches, "nature.fern": ferns, "nature.mushrooms": mushrooms, "nature.log": logs, "nature.stump": stumps, "nature.reeds": reeds };
+// (small things you walk through: no bump)
+const walkThrough = new Set(["nature.flowers", "nature.fern", "nature.mushrooms", "nature.reeds"]);
 // The things made in code (the rest are in assets/world/registry.json)
 export const madeItems = [
   { id: "nature.tree", name: "Tree", category: "nature", w: 1 },
@@ -49,6 +51,11 @@ export const madeItems = [
   { id: "nature.bush", name: "Bush", category: "nature", w: 1 },
   { id: "nature.flowers", name: "Flowers", category: "nature", w: 1 },
   { id: "nature.rock", name: "Rock", category: "nature", w: 1 },
+  { id: "nature.fern", name: "Fern", category: "nature", w: 1 },
+  { id: "nature.mushrooms", name: "Mushrooms", category: "nature", w: 1 },
+  { id: "nature.log", name: "Fallen log", category: "nature", w: 1 },
+  { id: "nature.stump", name: "Tree stump", category: "nature", w: 1 },
+  { id: "nature.reeds", name: "Reeds", category: "nature", w: 1 },
   ...kitItems.map((k) => Object.assign({ w: 1 }, k)),
   { id: "sunrise.cottage", name: "Cottage", category: "build", w: 1 },
   { id: "sunrise.dock", name: "Dock", category: "build", w: 6 },
@@ -591,8 +598,8 @@ export async function showWorld(canvas, options) {
     const [x, z] = scene(e.x, e.z);
     const w = e.w || 1;
     if (growers[e.a]) {
-      const tall = { "nature.tree": 2.2, "nature.pine": 1.9, "nature.rock": 0.45, "nature.bush": 0.8, "nature.flowers": 0.35 }[e.a];
-      const wide = { "nature.tree": 0.6, "nature.pine": 0.55, "nature.rock": 0.38, "nature.bush": 0.5, "nature.flowers": 0.45 }[e.a];
+      const tall = { "nature.tree": 2.2, "nature.pine": 1.9, "nature.rock": 0.45, "nature.bush": 0.8, "nature.flowers": 0.35, "nature.fern": 0.42, "nature.mushrooms": 0.28, "nature.log": 0.42, "nature.stump": 0.43, "nature.reeds": 1.1 }[e.a];
+      const wide = { "nature.tree": 0.6, "nature.pine": 0.55, "nature.rock": 0.38, "nature.bush": 0.5, "nature.flowers": 0.45, "nature.fern": 0.45, "nature.mushrooms": 0.22, "nature.log": 0.8, "nature.stump": 0.42, "nature.reeds": 0.25 }[e.a];
       return { x, z, r: 0, hx: wide * w, hz: wide * w, y0: e.y, y1: e.y + tall * w, round: true };
     }
     if (e.a === "sunrise.dock") return { x, z, r: e.r, hx: 0.7, hz: w / 2, y0: 0, y1: 0.45 };
@@ -643,7 +650,9 @@ export async function showWorld(canvas, options) {
       else if (e.a === "nature.pine") bumps.push({ x, z, round: 0.26 * w, top: 9 });
       else if (e.a === "nature.rock") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.2 * w });
       else if (e.a === "nature.bush") bumps.push({ x, z, round: 0.36 * w, top: e.y + 0.6 * w });
-      else if (e.a === "nature.flowers" || look.roof) continue;
+      else if (e.a === "nature.stump") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.42 * w });
+      else if (e.a === "nature.log") bumps.push({ x, z, r: e.r, hx: 0.78 * w, hz: 0.2 * w, top: e.y + 0.4 * w });
+      else if (walkThrough.has(e.a) || look.roof) continue;
       else if (e.a === "sunrise.dock") docks.push({ x, z, r: e.r, hx: 0.7, hz: w / 2, top: 0.38 });
       else if (look.bumps) {
         if (look.usable && !verb) usables.push({ a: e.a, ref: e.ref || null, bump: footOf(e) });

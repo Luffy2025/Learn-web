@@ -164,13 +164,13 @@ js/                   what the buttons do (they load in the order in hello.html)
     animals.js        (3D) animals that wander about (real models: assets/world/animals/)
     home.js           (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
-    nature.js         (3D) trees, pines, rocks, flowers, grass and a dock, made in code; wood texture
+    nature.js         (3D) trees, pines, bushes, rocks, flowers, grass, ferns, mushrooms, logs, stumps, reeds: real models (CC0, and Sunrise's own from Blender), stand-ins made in code; the dock; wood texture
     cottage.js        (3D) the starter cottage, made in code
     assets.js         (3D) loading the official models (assets/world/registry.json)
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls
   assets/world/       official 3D models (KayKit by Kay Lousberg, CC0) and registry.json
     kaykit-characters/  the people (slim copies: no weapons) and moves.glb, their shared moves
-    sunrise/          Sunrise's own models, made in Blender (tools/blender, docs/BLENDER.md): the fountain, a lantern
+    sunrise/          Sunrise's own models, made in Blender (tools/blender, docs/BLENDER.md): the fountain, pines, flowers, grass, ferns, mushrooms, logs, stumps, reeds, a lantern
     unlocks.js        rewards you unlock with badges (brushes, profile looks)
     breaks.js         the take-a-break reminder
     artbook.js        Make a book: your drawings in a PDF to print

@@ -73,7 +73,9 @@ def args():
 
 
 def empty_scene():
+    """Start a model from nothing (also between models, in a script that makes several)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _materials.clear()  # (the old scene's materials are gone)
     s = bpy.context.scene
     s.unit_settings.system = "METRIC"
     s.unit_settings.scale_length = 1.0
@@ -171,7 +173,46 @@ def sphere(radius, mat, at=(0, 0, 0), segments=12, rings=8, squash=1.0, scale=No
     return _place(o, mat, at, rot)
 
 
-def lathe(profile, mat, at=(0, 0, 0), sides=32, wave=None, arc=None, name="lathe", uv="around"):
+def ribbon(path, widths, mat, side=None, name="ribbon"):
+    """A flat strip along a path: a grass blade, a leaf, a petal, a fern frond.
+
+    path: (x, y, z) points from the base to the tip. widths: one per point
+    (0 makes a point, like a blade's tip). side: which way the strip is wide,
+    one (x, y, z) for all, or one per point (to twist it); by default level
+    and across the path. u goes across it (0 to 1), v along it (0 at the base).
+    Give it a two-sided material: it's a single sheet.
+    """
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    pts = [Vector(p) for p in path]
+    rows = []
+    for i, p in enumerate(pts):
+        if side is None:
+            along = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            s = along.cross(Vector((0, 0, 1)))
+            s = s.normalized() if s.length > 1e-6 else Vector((1, 0, 0))
+        else:
+            s = Vector(side[i] if isinstance(side[0], (tuple, list)) else side).normalized()
+        w = widths[i]
+        v = i / (len(pts) - 1)
+        rows.append([(bm.verts.new(p), (0.5, v))] if w <= 1e-6 else [(bm.verts.new(p - s * w / 2), (0.0, v)), (bm.verts.new(p + s * w / 2), (1.0, v))])
+    for a, b in zip(rows, rows[1:]):
+        ring = a + b[::-1]
+        if len(ring) < 3:
+            continue
+        f = bm.faces.new([vv for vv, _ in ring])
+        for loop, (_, uv) in zip(f.loops, ring):
+            loop[uv_layer].uv = uv
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    return o
+
+
+def lathe(profile, mat, at=(0, 0, 0), sides=32, wave=None, arc=None, name="lathe", uv="around", rot=(0, 0, 0)):
     """Spin a side profile round the Z axis: basins, bowls, vases, columns.
 
     profile: (radius, height) points. Go up the outside and back down the
@@ -232,7 +273,7 @@ def lathe(profile, mat, at=(0, 0, 0), sides=32, wave=None, arc=None, name="lathe
     bm.free()
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
-    return _place(o, mat, at, (0, 0, 0))
+    return _place(o, mat, at, rot)
 
 
 def torus(radius, thickness, mat, at=(0, 0, 0), rot=(0, 0, 0), sides=16, ring_sides=6):
@@ -300,14 +341,17 @@ def triangles(o):
 
 
 def finish(name, opts, budget=None, smooth_angle=35):
-    """Join the parts into one model, export it, print its stats, render previews."""
+    """Join the parts into one model, export it, print its stats, render previews.
+
+    It's saved as <name>.glb in the --out folder, so a script can make
+    several models (call empty_scene() between them)."""
     _apply_all()
     o = _join(name)
     _tidy(o, smooth_angle)
     size = _pivot_bottom_middle(o)
     tris = triangles(o)
 
-    out = os.path.abspath(opts.out)
+    out = os.path.join(os.path.dirname(os.path.abspath(opts.out)), name + ".glb")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
@@ -384,6 +428,12 @@ def preview(o, name, folder, size):
     world.use_nodes = True
     s.world = world
     bg = world.node_tree.nodes["Background"]
+
+    # (parts the game colours itself (material "leaves", white in the file): green here, to judge them)
+    leaves = bpy.data.materials.get("leaves")
+    if leaves:
+        b = next(n for n in leaves.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Base Color"].default_value = colour("leaf")
 
     glow = bpy.data.materials.get("glow")
     glow_b = glow.node_tree.nodes["Principled BSDF"] if glow else None

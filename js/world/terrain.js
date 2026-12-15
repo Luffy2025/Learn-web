@@ -260,6 +260,36 @@ export function makeLand(seed, homePieces, km, opts) {
     else if (main === "f" && roll < 0.03) herd(rand() < 0.7 ? "animal.deer" : "animal.fox", 1);
     else if (main === "c" && roll < 0.02) herd("animal.fox", 1);
     else if (main === "d" && roll < 0.015) herd("animal.alpaca", 1);
+    // (the forest floor: ferns, mushrooms, fallen logs and stumps; reeds by lakes
+    // and rivers. Their own random numbers, added last: everything above stays
+    // exactly where it was)
+    let r2 = (hash(cx * 11 + 7, cz * 17 + 3) * 4294967296) >>> 0;
+    const rand2 = function () {
+      r2 = (r2 + 0x6d2b79f5) >>> 0;
+      let t = r2;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const wet = (x, z) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
+      const i = Math.floor(x) + dx;
+      const j = Math.floor(z) + dz;
+      return i >= 0 && i < 16 && j >= 0 && j < 16 && tiles[j * 16 + i] === ".";
+    });
+    const floor = main === "f" ? 14 : 4;
+    for (let n = 0; n < floor; n++) {
+      const x = 0.4 + rand2() * 15.2;
+      const z = 0.4 + rand2() * 15.2;
+      const roll2 = rand2();
+      const t = Math.floor(z) * 16 + Math.floor(x);
+      if (inTown(x, z) || tiles[t] !== "g" || steep[t] > 0.9) continue;
+      let a = null;
+      if (wet(x, z)) a = roll2 < 0.6 ? "nature.reeds" : null;
+      else if (biome[t] === "f") a = roll2 < 0.5 ? "nature.fern" : roll2 < 0.7 ? "nature.mushrooms" : roll2 < 0.85 ? "nature.stump" : "nature.log";
+      if (!a) continue;
+      const gap = a === "nature.log" ? 1.6 : 1.0;
+      if (!crowded(x, z, gap)) put(a, x, z, 0.85 + rand2() * 0.35);
+    }
     return out;
   }
 

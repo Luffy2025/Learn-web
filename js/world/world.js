@@ -522,12 +522,18 @@ async function worldShow() {
     const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
     worldParts = { avatar, walk, view, assetsBase };
     // (coming in or out of your home: by the door; otherwise where you were)
-    const place = worldComing ? null : worldPlace();
+    let place = worldComing ? null : worldPlace();
     worldLinkData = null; // (your drawings, games… fetched again: the newest)
     worldModelList = null; // (your models: fetched again)
     worldVisitModels = null;
     // (the big world: the land near where you'll be is made first)
     const land = worldNow.inside ? null : await worldLand();
+    // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
+    if (place && place.spot && land) {
+      const [i, j] = [place.spot.x + 16, place.spot.z + 16];
+      const [a, b, c, d] = land.bounds.map((v) => v * 16);
+      if (!(i >= a + 1 && j >= b + 1 && i < c - 1 && j < d - 1)) place = null;
+    }
     const near = worldComing ? { x: 16, z: 13.5 } : place && place.spot ? { x: place.spot.x + 16, z: place.spot.z + 16 } : null;
     const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: worldNow.inside ? worldNow.room || 16 : false, land, near, distance: worldDistance(), readOnly: Boolean(worldNow.shared) }, await worldLookNow()));
     if (!holder.contains(canvas)) {

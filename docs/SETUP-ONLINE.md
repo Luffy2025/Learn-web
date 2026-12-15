@@ -125,7 +125,7 @@ In the left menu, open **Authentication**.
      - `https://sunriseonline.pages.dev/**` (the new home, Cloudflare Pages)
      - `https://luffy2025.github.io/Learn-web/**` (the old address, GitHub
        Pages: it still works for people who already use it)
-     - `http://localhost:8000/**`, for testing on your computer
+     - `http://localhost:8080/**`, for testing on your computer (not 8000: a printing program, C-Lodop, uses that port here)
 
    These are where the links in emails go (confirming an email, "forgot
    password", changing your email). Sunrise asks for the website you're on;

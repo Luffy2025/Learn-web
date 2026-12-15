@@ -129,7 +129,11 @@ Python (`bpy`) directly: it's all just Blender.
 ### Check a model
 
 1. Look at the day and night pictures.
-2. A model only shows in the game once something uses it. For a building
+2. A model only shows in the game once something uses it. For nature
+   (pines, flowers, grass, ferns, the forest things), add it to `kinds` in
+   `js/world/nature.js` with how tall it's drawn: parts whose material is
+   `leaves` take the island's colours, and `feel` says how a kind sways.
+   For a building
    kit piece (`kit.…`), add it to `blenderModels` in `js/world/kits.js`:
    the piece keeps its id, so saved islands stay the same, and where you
    can't walk and where you sit still come from the code piece. Ask the
@@ -147,6 +151,10 @@ Python (`bpy`) directly: it's all just Blender.
 | Model | Script | Replaces | In the game yet? |
 |---|---|---|---|
 | Garden lantern | `models/lantern.py` | `sunrise.lantern` (code, `actors.js`) | No: the first test of Model Scripts |
+| Flowers: daisy, tulip (pink, yellow), lavender, hydrangea | `models/flowers.py` | the flowers made in code (in the grass, and Build's Flowers) | **Yes** (`nature.js`). 56 to 152 triangles each; they nod in the wind |
+| Grass tufts (short, tall) and a fern | `models/grass.py` | the grass made in code; the fern is new (`nature.fern`) | **Yes**. 18 and 20 triangles (thousands are drawn); fern 175; the island's colours |
+| Pines: tall, full, and a light one for phones | `models/pines.py` | `nature.pine` (the CC0 pine on computers, cones on phones) | **Yes**. Built like the leafy trees: cards with a painted picture of needle sprays (painted by the script), in whorls. About 1,000 triangles; the phone one 390 with a smaller picture. Drawn as solid cut-outs (`feel.pine` in `nature.js`) |
+| Mushrooms, fallen log, tree stump, reeds | `models/forest.py` | new: `nature.mushrooms`, `nature.log`, `nature.stump`, `nature.reeds` | **Yes**: in Build → Nature, and on forest floors (reeds by lakes and rivers) in newly worked-out land |
 | Fountain | `models/fountain.py` | `kit.fountain` (code, `kits.js`; also the one in the town square) | **Yes** (`kitLook` in `kits.js`; the code one if it can't load). 9,568 triangles (feature budget 3,000 to 10,000); moving water: pools, streams, foam, droplets |
 
 ---
