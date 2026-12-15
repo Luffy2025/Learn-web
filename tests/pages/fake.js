@@ -125,6 +125,7 @@ Object.assign(Server, {
   async addChunks(id, chunks) {
     FB.chunks = FB.chunks || [];
     if (FB.chunks.filter((c) => c.world === id).length + chunks.length > 64) throw new Error("new row violates row-level security policy");
+    for (const c of chunks) FAKE_COINS.check(null, c.data); // (like the server: shop things have to be yours)
     for (const c of chunks) FB.chunks.push({ world: id, cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: new Date().toISOString() });
   },
   // Visiting and building together (update 33): one window here, so nobody else comes

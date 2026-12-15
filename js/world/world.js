@@ -226,6 +226,7 @@ function worldStop() {
   worldWalk = null;
   if (worldShown) worldShown.stop();
   worldShown = null;
+  worldMiniShow(); // (no little map while there's no island)
 }
 // Show it in 3D (again, after the quality changes)
 async function worldShow() {
@@ -350,12 +351,23 @@ function worldBuild() {
     '<button type="button" id="worldBack" class="worldRound" title="Back to the Dashboard" aria-label="Back to the Dashboard"></button>' +
     '<span class="worldNameCard"><span class="worldLogo" aria-hidden="true"></span><span class="worldNameWords"><input id="worldName" class="worldName" maxlength="40" aria-label="Your world\'s name" autocomplete="off" /><small id="worldWhose" class="worldWhose" hidden></small></span></span>' +
     '<span class="worldSpacer"></span>' +
-    '<button type="button" id="worldMap" class="worldRound" title="Map" aria-label="Map"></button>' +
-    '<button type="button" id="worldBuildButton" class="worldRound worldModeButton" title="Build" aria-label="Build"><span>Build</span></button>' +
-    '<button type="button" id="worldLook" class="worldRound" title="Your look" aria-label="Your look"></button>' +
     '<button type="button" id="worldMore" class="worldRound" title="More" aria-label="More"></button>' +
     "</div>" +
+    // (down the right: big lavender buttons with their names)
+    '<div class="worldSide">' +
+    '<div class="worldSideButtons">' +
+    '<button type="button" id="worldBuildButton" class="worldSideButton worldModeButton" title="Build" aria-label="Build"><span>Build</span></button>' +
+    '<button type="button" id="worldMap" class="worldSideButton" title="Map" aria-label="Map"><span>Map</span></button>' +
+    '<button type="button" id="worldLook" class="worldSideButton" title="Your look" aria-label="Your look"><span>Avatar</span></button>' +
+    '<button type="button" id="worldShop" class="worldSideButton" title="Shop" aria-label="Shop" hidden><span>Shop</span></button>' +
+    "</div>" +
     '<p id="worldPeople" class="worldPeople" hidden></p>' +
+    "</div>" +
+    // (top left, under the coins: a little round map, north up, you in the middle)
+    '<div id="worldMini" class="worldMini" hidden>' +
+    '<button type="button" id="worldMiniMap" class="worldMiniMap" title="Open the map" aria-label="Open the map"><canvas id="worldMiniCanvas" class="worldMiniCanvas"></canvas><span class="worldMiniNorth" aria-hidden="true">N</span></button>' +
+    '<span class="worldMiniZoom"><button type="button" id="worldMiniIn" class="worldRound" title="Closer" aria-label="Map closer"></button><button type="button" id="worldMiniOut" class="worldRound" title="Further" aria-label="Map further"></button></span>' +
+    "</div>" +
     '<button type="button" id="worldCoins" class="worldCoins" title="Coins: quests and the shop" hidden><span class="worldCoinsNumber">0</span><span class="worldCoinsDot" hidden></span></button>' +
     '<div id="worldView" class="worldView"></div>' +
     '<div id="worldPlay" class="worldPlay" hidden>' +
@@ -406,7 +418,14 @@ function worldBuild() {
     '<p id="worldHint" class="worldHint" hidden></p>';
   setIconLabel(document.getElementById("worldBack"), "arrow-left");
   setIconLabel(document.getElementById("worldMore"), "ellipsis-vertical");
-  setIconLabel(document.getElementById("worldLook"), "person-standing");
+  document.getElementById("worldLook").prepend(iconElement("person-standing"));
+  document.getElementById("worldShop").prepend(iconElement("store"));
+  document.getElementById("worldShop").addEventListener("click", () => worldOpenCoins("shop"));
+  setIconLabel(document.getElementById("worldMiniIn"), "plus");
+  setIconLabel(document.getElementById("worldMiniOut"), "minus");
+  document.getElementById("worldMiniMap").addEventListener("click", worldOpenMap);
+  document.getElementById("worldMiniIn").addEventListener("click", () => worldMiniZoom(-1));
+  document.getElementById("worldMiniOut").addEventListener("click", () => worldMiniZoom(1));
   document.getElementById("worldJump").prepend(iconElement("arrow-up"));
   document.getElementById("worldSit").prepend(iconElement("armchair"));
   document.getElementById("worldUse").prepend(iconElement("gamepad-2"));
@@ -414,7 +433,7 @@ function worldBuild() {
   document.getElementById("worldGesture").addEventListener("click", worldPickGesture);
   document.getElementById("worldUse").addEventListener("click", () => worldUseNow && worldUseThing(worldUseNow));
   document.getElementById("worldLook").addEventListener("click", worldPickLook);
-  setIconLabel(document.getElementById("worldMap"), "map");
+  document.getElementById("worldMap").prepend(iconElement("map"));
   document.getElementById("worldBuildButton").prepend(iconElement("hammer"));
   document.getElementById("worldMap").addEventListener("click", worldOpenMap);
   document.getElementById("worldCoins").prepend(iconElement("coins"));
@@ -746,6 +765,8 @@ function worldModeShown(mode) {
   $id("worldWhose").hidden = !visiting;
   if (visiting) $id("worldWhose").textContent = nameOf(worldNow.owner) + "'s island";
   worldShowCoins();
+  $id("worldShop").hidden = building || $id("worldCoins").hidden;
+  worldMiniShow();
   if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
   button.textContent = "";
@@ -1117,6 +1138,8 @@ async function worldSaveNow() {
     // (another device changed it: show the newest)
     try {
       worldNow.chunks = await Server.worldChunks(id);
+      // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
+      if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldNow.inside = false;
       const wasBuilding = worldMode === "build";
       if (worldShown) worldShown.changed = () => false;
       worldStopKeepChunks = true;
@@ -1253,10 +1276,10 @@ function worldOpenMap() {
   draw();
 }
 // Draw the island from above: the ground, the things, your places, you
-function worldDrawMap(canvas, shown, places, spot) {
+function worldDrawMap(canvas, shown, places, spot, plain) {
   const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
   const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
-  const css = canvas.clientWidth || 320;
+  const css = plain ? 320 : canvas.clientWidth || 320;
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = canvas.height = Math.round(css * ratio);
   const p = canvas.getContext("2d");
@@ -1264,7 +1287,11 @@ function worldDrawMap(canvas, shown, places, spot) {
   p.fillStyle = "#4fc0e0";
   p.fillRect(0, 0, canvas.width, canvas.height);
   p.translate(-b.minI * cell, -b.minJ * cell); // (a bigger island: its top left corner can be at minus tiles)
-  const colours = { g: "#8ed46b", s: "#f4dca6", p: "#e3c193", d: "#9c6b45", k: "#c4beb7", f: "#d9a066" };
+  const colours = { g: "#93d873", s: "#f8e2b0", p: "#dcd5dc", d: "#9c6b45", k: "#c4beb7", f: "#d9a066", c: "#f3c4cf" };
+  if (plain) {
+    p.fillStyle = "#56cfe4";
+    p.fillRect(0, 0, canvas.width, canvas.height);
+  }
   for (let j = b.minJ; j < b.maxJ; j++)
     for (let i = b.minI; i < b.maxI; i++) {
       const t = shown.tileAt(i, j);
@@ -1308,6 +1335,7 @@ function worldDrawMap(canvas, shown, places, spot) {
     p.fillStyle = "#3b2a26";
     p.fillText(label, x * cell, z * cell - 10 * ratio);
   };
+  if (plain) return;
   for (const pl of places) pin(pl.x, pl.z, "#7048e8", pl.n);
   if (worldWalk && worldMode !== "build") {
     const me = worldWalk.spot();
@@ -2845,13 +2873,10 @@ async function worldGoInside() {
       const home = await worldModule("home.js");
       const room = { cx: 16, cz: 16, data: home.starterHome() };
       if (!worldNow.visiting || worldNow.canBuild) {
-        try {
-          await Server.addChunks(worldNow.id, [room]);
-          const fresh = await Server.worldChunks(worldNow.id);
-          worldNow.chunks = worldNow.visiting ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
-        } catch (problem) {
-          worldNow.chunks = worldNow.chunks.concat([room]);
-        }
+        // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
+        await Server.addChunks(worldNow.id, [room]);
+        const fresh = await Server.worldChunks(worldNow.id);
+        worldNow.chunks = worldNow.visiting ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
       } else worldNow.chunks = worldNow.chunks.concat([room]);
     }
     worldNow.inside = true;
@@ -2860,6 +2885,12 @@ async function worldGoInside() {
     await worldShow();
   } catch (problem) {
     worldSays("Couldn't go in: " + friendlyError(problem), false, true);
+    if (!worldShown) {
+      // (back out on the island, as it was)
+      worldNow.inside = false;
+      worldStopKeepChunks = true;
+      await worldShow();
+    }
   }
   worldOpening = false;
   worldFade(false);
@@ -2888,4 +2919,92 @@ function worldToggleFollow() {
   if (worldWalk) worldWalk.followCamera(off);
   worldSays(off ? "The camera follows you now (it swings round behind you as you walk)." : "The camera stays where you put it now (drag to turn it).");
   setTimeout(() => worldSays(""), 3500);
+}
+
+// ----- The little round map (top left): north up, you in the middle, an arrow the way you face -----
+const worldMiniSizes = [8, 13, 20, 30]; // (how many tiles from the middle to the edge)
+let worldMiniAt = 1;
+let worldMiniPicture = null; // { canvas, shown, made }: the whole island, drawn now and then
+function worldMiniZoom(by) {
+  worldMiniAt = Math.max(0, Math.min(worldMiniSizes.length - 1, worldMiniAt + by));
+  document.getElementById("worldMiniIn").disabled = worldMiniAt === 0;
+  document.getElementById("worldMiniOut").disabled = worldMiniAt === worldMiniSizes.length - 1;
+  worldMiniDraw(true);
+}
+function worldMiniShow() {
+  const mini = document.getElementById("worldMini");
+  if (!mini) return;
+  mini.hidden = !worldShown || !worldWalk || Boolean(worldNow && worldNow.inside);
+  document.getElementById("worldApp").classList.toggle("hasMini", !mini.hidden);
+  if (mini.hidden) return;
+  if (!worldMiniShow.ticking) {
+    worldMiniShow.ticking = true;
+    let last = 0;
+    const loop = (t) => {
+      if (t - last > 100) {
+        last = t;
+        worldMiniDraw(false);
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+}
+function worldMiniDraw(fresh) {
+  const mini = document.getElementById("worldMini");
+  const canvas = document.getElementById("worldMiniCanvas");
+  if (!mini || mini.hidden || !canvas || !worldShown || !worldWalk || document.hidden) return;
+  const shown = worldShown;
+  const now = performance.now();
+  // (the whole island: drawn again every couple of seconds, so new things show)
+  if (fresh || !worldMiniPicture || worldMiniPicture.shown !== shown || now - worldMiniPicture.made > 2000) {
+    const whole = (worldMiniPicture && worldMiniPicture.canvas) || document.createElement("canvas");
+    worldDrawMap(whole, shown, [], null, true);
+    worldMiniPicture = { canvas: whole, shown, made: now };
+  }
+  const css = canvas.clientWidth || 120;
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const px = Math.round(css * ratio);
+  if (canvas.width !== px) canvas.width = canvas.height = px;
+  const p = canvas.getContext("2d");
+  const b = shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
+  const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
+  const cell = worldMiniPicture.canvas.width / size; // (pixels a tile in the whole picture)
+  const me = worldWalk.spot();
+  const [ti, tj] = shown.toTiles(me.x, me.z);
+  const reach = worldMiniSizes[worldMiniAt];
+  p.fillStyle = "#56cfe4";
+  p.fillRect(0, 0, px, px);
+  p.drawImage(worldMiniPicture.canvas, (ti - b.minI - reach) * cell, (tj - b.minJ - reach) * cell, reach * 2 * cell, reach * 2 * cell, 0, 0, px, px);
+  const scale = px / (reach * 2);
+  // (friends here: little lavender dots)
+  if (worldTogether)
+    for (const f of worldTogether.list()) {
+      if (!f.at) continue;
+      const [fi, fj] = shown.toTiles(f.at.x, f.at.z);
+      p.fillStyle = "#8a63d2";
+      p.strokeStyle = "white";
+      p.lineWidth = 2 * ratio;
+      p.beginPath();
+      p.arc(px / 2 + (fi - ti) * scale, px / 2 + (fj - tj) * scale, 4.5 * ratio, 0, Math.PI * 2);
+      p.fill();
+      p.stroke();
+    }
+  // you: an arrow pointing the way you face
+  p.save();
+  p.translate(px / 2, px / 2);
+  p.rotate(Math.PI - me.face);
+  p.beginPath();
+  p.moveTo(0, -11 * ratio);
+  p.lineTo(8 * ratio, 8 * ratio);
+  p.lineTo(0, 4 * ratio);
+  p.lineTo(-8 * ratio, 8 * ratio);
+  p.closePath();
+  p.fillStyle = "#8a63d2";
+  p.strokeStyle = "white";
+  p.lineWidth = 2.5 * ratio;
+  p.lineJoin = "round";
+  p.stroke();
+  p.fill();
+  p.restore();
 }

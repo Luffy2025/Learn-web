@@ -20,6 +20,19 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     document.getElementById("worldApp").scrollIntoView();
     const id = FB.worlds[0].id;
 
+    // ----- Build, Map, Avatar, Shop down the right; the little round map -----
+    check(["worldBuildButton", "worldMap", "worldLook", "worldShop"].every((b) => $(b).closest(".worldSideButtons")) && /Avatar/.test($("worldLook").textContent), "down the right: Build, Map, Avatar, Shop (with their names)");
+    check(await until(() => !$("worldShop").hidden), "Shop shows (with the coins)");
+    $("worldShop").click();
+    check(await until(() => $("worldCoinsDialog") && $("worldCoinsDialog").querySelector("[data-shop]")), "Shop: opens the shop");
+    $("worldCoinsDialog").close(); $("worldCoinsDialog").remove();
+    check(!$("worldMini").hidden && $("worldMiniCanvas").width > 0, "a little round map, top left");
+    $("worldMiniIn").click(); $("worldMiniIn").click();
+    check($("worldMiniIn").disabled && !$("worldMiniOut").disabled, "+: closer (as close as it goes)");
+    $("worldMiniMap").click();
+    check(await until(() => $("worldMapDialog") && $("worldMapDialog").open), "tap it: the big map");
+    $("worldMapDialog").querySelector(".primary").click();
+
     // ----- The camera follows you -----
     worldWalk.goTo(...worldShown.toScene(12.5, 20.5), 0);
     run(2);
@@ -58,11 +71,12 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     check(await until(() => FB.chunks.some((c) => c.world === id && c.cx === 16 && c.cz === 16), 6000), "…your home is saved (a piece of its own)");
     const b = worldShown.bounds;
     check(b.maxI - b.minI === 16 && b.minI === 256, "…shown on its own (" + b.minI + " to " + b.maxI + ")");
-    check(["bed_single_B", "table_small", "lamp_standing"].every((a) => worldShown.entries.some((e) => e.a === a || (e.a || "").endsWith(a))), "…a cosy starter room (a bed, a table, a lamp…)");
+    check(["bed_single_B", "table_small", "chair_C"].every((a) => worldShown.entries.some((e) => e.a === a || (e.a || "").endsWith(a))), "…a cosy starter room (a bed, a table, a chair…)");
+    check(!worldShown.entries.some((e) => FAKE_COINS.refs({ a: e.a })[e.a]), "…only free things in it (shop things couldn't be saved)");
     check(worldShown.wallpaper() === "cream", "…cream wallpaper");
     const me = worldWalk.spot();
     check(worldShown.tileAt(Math.floor(me.x + b.minI + 8), Math.floor(me.z + b.minI + 8)).kind === "f", "you're standing just inside the door (on the floor)");
-    check($("worldMap").hidden, "(no map inside)");
+    check($("worldMap").hidden && $("worldMini").hidden, "(no map inside, and no little map)");
 
     // ----- Decorate -----
     $("worldBuildButton").click();

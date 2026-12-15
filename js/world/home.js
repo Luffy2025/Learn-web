@@ -137,8 +137,10 @@ export function starterHome() {
       o("furniture.cabinet_small", 4.0, 3.6, 0, 0.85),
       o("furniture.shelf_A_small", 9.2, 3.5, 0, 0.85),
       o("furniture.cactus_medium_A", 12.3, 9.8, 0, 0.6),
-      o("furniture.armchair_pillows", 4.3, 9.0, 1.57, 1.0),
-      o("furniture.lamp_standing", 3.7, 10.5, 0, 0.6),
+      // (only free things: shop things have to be bought first, or the room can't be saved)
+      o("furniture.chair_C", 4.2, 9.0, 1.57, 0.8),
+      o("furniture.pillow_A", 5.6, 10.3, 0.4, 0.55),
+      o("furniture.book_set", 9.2, 9.9, 0.3, 0.6),
     ],
   };
 }

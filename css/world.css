@@ -421,34 +421,176 @@ html[data-theme="dark"] .worldLookChoices button:not(.worldSwatch)[aria-pressed=
   color: white;
 }
 
-/* ----- Phase 3: Map and Build in the top bar ----- */
-.worldModeButton {
+/* ----- Build, Map, Avatar, Shop: big lavender buttons down the right ----- */
+.worldSide {
+  position: absolute;
+  top: calc(62px + var(--safe-top));
+  right: calc(10px + var(--safe-right));
+  z-index: 2;
   display: flex;
-  gap: 6px;
-  width: auto;
-  padding: 0 14px;
-  border-radius: 22px;
-  font-size: 14px;
-  font-weight: 700;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.worldSideButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.worldSide > *,
+.worldSideButtons > * {
+  pointer-events: auto;
+}
+.worldSideButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 68px;
+  min-height: 62px;
+  padding: 6px 4px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 18px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.2);
+}
+.worldSideButton .ic {
+  width: 24px;
+  height: 24px;
+  color: var(--sr-lavender);
+}
+.worldSideButton[hidden] {
+  display: none;
+}
+@media (hover: hover) {
+  .worldSideButton:hover {
+    border-color: var(--sr-lavender);
+  }
 }
 #worldApp .worldModeButton.on,
 html[data-theme="dark"] #worldApp .worldModeButton.on {
-  background: var(--sr-coral);
-  border-color: var(--sr-coral);
+  background: var(--sr-lavender);
+  border-color: var(--sr-lavender);
+  color: white;
+}
+#worldApp .worldModeButton.on .ic {
   color: white;
 }
 .worldRound[hidden] {
   display: none;
 }
 @media (max-width: 599px) {
-  .worldModeButton {
+  .worldSideButton {
+    width: 60px;
+    min-height: 56px;
+  }
+  .worldLogo {
+    display: none;
+  }
+}
+/* (a phone on its side: the buttons in a row at the top, just their pictures) */
+@media (max-height: 560px) {
+  .worldSide {
+    top: calc(10px + var(--safe-top));
+    right: calc(62px + var(--safe-right));
+  }
+  .worldSideButtons {
+    flex-direction: row;
+  }
+  .worldSideButton {
     width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 50%;
   }
-  .worldModeButton span,
-  .worldLogo {
+  .worldSideButton span {
     display: none;
+  }
+  .worldNameCard {
+    max-width: calc(100vw - 330px);
+  }
+}
+
+/* ----- The little round map (top left, under the coins) ----- */
+#worldApp {
+  --world-mini: 132px;
+}
+.worldMini {
+  position: absolute;
+  top: calc(116px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.worldMini[hidden] {
+  display: none;
+}
+.worldMiniMap {
+  position: relative;
+  width: var(--world-mini);
+  height: var(--world-mini);
+  padding: 0;
+  overflow: hidden;
+  border: 4px solid var(--sr-cream);
+  border-radius: 50%;
+  background: #56cfe4;
+  box-shadow: 0 0 0 2px var(--sr-lavender-soft), 0 5px 14px rgba(74, 53, 102, 0.25);
+}
+.worldMiniCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.worldMiniNorth {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.worldMiniZoom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: calc(var(--world-mini) - 94px);
+}
+.worldMiniZoom .worldRound:disabled {
+  opacity: 0.45;
+}
+/* (the quests go under the little map) */
+#worldApp.hasMini .worldQuestList {
+  top: calc(126px + var(--world-mini) + var(--safe-top));
+}
+@media (max-width: 599px) {
+  #worldApp {
+    --world-mini: 104px;
+  }
+}
+@media (max-height: 560px) {
+  #worldApp {
+    --world-mini: 96px;
+  }
+  .worldMini {
+    top: calc(108px + var(--safe-top));
+  }
+  #worldApp.hasMini .worldQuestList {
+    top: calc(116px + var(--world-mini) + var(--safe-top));
   }
 }
 
@@ -1687,4 +1829,41 @@ html.calmMotion .worldFade {
 .worldPlay.building .worldStick {
   width: 104px;
   height: 104px;
+}
+
+/* ----- The cosy look: cream and lavender on every floating control (both themes) ----- */
+.worldSide .worldPeople {
+  position: static;
+}
+#worldApp .worldRound,
+html[data-theme="dark"] #worldApp .worldRound,
+#worldApp .worldCoins,
+html[data-theme="dark"] #worldApp .worldCoins,
+#worldApp .worldNameCard,
+#worldApp .worldPeople,
+#worldApp .worldQuestList {
+  border: 2px solid var(--sr-lavender-soft);
+  background-color: var(--sr-cream);
+  color: var(--sr-plum);
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.2);
+}
+#worldApp .worldRound .ic,
+#worldApp .worldPeople .ic {
+  color: var(--sr-lavender);
+}
+#worldApp .worldCoins .ic {
+  color: #e8a400;
+}
+#worldApp .worldName {
+  color: var(--sr-plum);
+}
+#worldApp .worldAction:not(.near):not(.worldUse),
+html[data-theme="dark"] #worldApp .worldAction:not(.near):not(.worldUse) {
+  border: 2px solid var(--sr-lavender-soft);
+  background-color: var(--sr-cream);
+  color: var(--sr-plum);
+  box-shadow: 0 5px 14px rgba(74, 53, 102, 0.2);
+}
+#worldApp .worldAction:not(.near):not(.worldUse) .ic {
+  color: var(--sr-lavender);
 }

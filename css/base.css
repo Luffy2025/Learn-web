@@ -5,6 +5,11 @@
   --sr-orange: #ff9f43;
   --sr-peach: #feb47b;
   --sr-gold: #ffd166;
+  /* Sunrise World's cosy look: lavender and cream (the same in the dark theme) */
+  --sr-lavender: #8a63d2;
+  --sr-lavender-soft: #e6dafb;
+  --sr-cream: #fffaf3;
+  --sr-plum: #4a3566;
   --sr-deep: #e8590c; /* for words and links on light colours */
   --sr-text: #3b2a26; /* warm dark brown, instead of black */
   --sr-muted: #8a6f66;
