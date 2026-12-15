@@ -21,6 +21,8 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
 
     // ----- The 3D view -----
     check(await until(() => worldShown && worldWalk && $("worldCanvas"), 30000), "the island in 3D");
+    const loaded = performance.getEntriesByType("resource").map((r) => r.name);
+    check(["engine3d.js", "nature.js", "assets.js", "three.module.js", "three.core.js"].every((f) => loaded.some((u) => u.includes("/" + f + "?v="))) && !loaded.some((u) => /\/(engine3d|three\.core)\.js$/.test(u)), "the 3D files all load with the version (?v=), never an old saved copy");
     check(worldShown.placed.includes("sunrise.cottage") && worldShown.placed.filter((a) => a.startsWith("city.") || a.startsWith("furniture.")).length >= 8, "the cottage and the official things are there (" + worldShown.placed.length + " things)");
     await wait(300);
     const s = worldShown.view.stats();

@@ -202,7 +202,7 @@ tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TE
   some code runs as soon as its file loads, so it can only use files loaded
   before it. `undo.js` loads early because other files need `saveState` at
   once. A new file goes in the list in hello.html, before `start.js`.
-- **Version numbers:** every css and js file is loaded as `name.js?v=2026-12-06`. Browsers keep copies of files to load faster, so after changing any css or js file, change that date in hello.html (Find and Replace, every line). Then everyone gets the new files, and nobody runs half old, half new code. If Sunrise ever acts like an old version, press **Ctrl+F5** to reload everything.
+- **Version numbers:** every css and js file is loaded as `name.js?v=2026-12-06`. Browsers keep copies of files to load faster, so after changing any css or js file, change that date in hello.html (Find and Replace, every line). Then everyone gets the new files, and nobody runs half old, half new code. If Sunrise ever acts like an old version, press **Ctrl+F5** to reload everything. Sunrise World's 3D files (ES modules) load each other by name (`./engine3d.js`), so they're in the **import map** at the top of hello.html, which gives each one the same `?v=` (Find and Replace changes those too). A new World or Three.js file must be added to that list, or phones can keep an old saved copy of it (the offline helper, sw.js, keeps every file by its exact address).
 - **Testing on your computer:** double-clicking hello.html still works. Or run
   `python -m http.server 8000` in the folder and open
   `http://localhost:8000/hello.html`.

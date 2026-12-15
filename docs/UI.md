@@ -159,6 +159,6 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - [ ] Looked at it in **light and dark mode**.
 - [ ] Every new button is at least 44px on phones, and has words or an `aria-label`.
 - [ ] Ran the tests for what you changed ([TESTING.md](TESTING.md)). If a test checks the old design and you changed it on purpose, update the test.
-- [ ] Changed the version date (`?v=…`) in `hello.html`, in every line (Find and Replace), so phones get the new files.
+- [ ] Changed the version date (`?v=…`) in `hello.html`, in every line (Find and Replace), so phones get the new files. (A new file in `js/world/` or `js/vendor/three/`: also add it to the import map at the top of `hello.html`.)
 - [ ] A big change to how Sunrise looks: run `tests\screenshots.ps1` for new install screenshots.
 - [ ] Wrote it down in `PROJECT.md` (and here, if it's a new rule or building block).
