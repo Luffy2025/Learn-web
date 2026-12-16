@@ -17,6 +17,7 @@ import sys
 
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector
 
 # ---------------------------------------------------------------------------
@@ -212,6 +213,46 @@ def ribbon(path, widths, mat, side=None, name="ribbon"):
     return o
 
 
+def tube(path, radii, mat, sides=8, flatten=1.0, up=(0, 0, 1), name="tube"):
+    """A tube along a path, `radii` thick at each point (0: a point, like a tip):
+    hair locks, arms, legs, ribbons. flatten < 1 squashes it towards `up`
+    (a hair lock lying flat on the head: give `up` the way out of the head)."""
+    bm = bmesh.new()
+    pts = [Vector(p) for p in path]
+    n = len(pts)
+    rings = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = Vector(up).cross(t)
+        if a.length < 1e-6:
+            a = Vector((1, 0, 0)).cross(t)
+        a.normalize()
+        b = t.cross(a)
+        r = radii[i]
+        if r <= 1e-6:
+            rings.append(bm.verts.new(p))
+        else:
+            rings.append([bm.verts.new(p + (a * math.cos(th) + b * math.sin(th) * flatten) * r) for th in (2 * math.pi * k / sides for k in range(sides))])
+    for lo, hi in zip(rings, rings[1:]):
+        lo_ring, hi_ring = isinstance(lo, list), isinstance(hi, list)
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            if lo_ring and hi_ring:
+                bm.faces.new((lo[k], lo[k2], hi[k2], hi[k]))
+            elif lo_ring:
+                bm.faces.new((lo[k], lo[k2], hi))
+            elif hi_ring:
+                bm.faces.new((lo, hi[k2], hi[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    return o
+
+
 def lathe(profile, mat, at=(0, 0, 0), sides=32, wave=None, arc=None, name="lathe", uv="around", rot=(0, 0, 0)):
     """Spin a side profile round the Z axis: basins, bowls, vases, columns.
 
@@ -340,15 +381,364 @@ def triangles(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
-def finish(name, opts, budget=None, smooth_angle=35):
+# ---------------------------------------------------------------------------
+# Painted pictures (leaves, needles, petals) for cards, like the leafy trees'
+
+class Canvas:
+    """A square picture to paint on, see-through to start with, in soft strokes.
+
+    Sizes are given for a 512 picture and scaled (so a 256 one looks the same,
+    softer). x goes right, y goes up (y = 0 is the bottom: a card's base).
+    Colours are linear (0 to 1). For leaves the game will colour (material
+    "leaves"), paint dark: the game brightens leaf pictures a lot first.
+    """
+
+    def __init__(self, size):
+        self.size = size
+        self.s = size / 512
+        self.img = np.zeros((size, size, 4), np.float32)
+
+    def _window(self, x0, y0, x1, y1, pad):
+        lo_x, hi_x = int(max(0, min(x0, x1) - pad)), int(min(self.size, max(x0, x1) + pad + 1))
+        lo_y, hi_y = int(max(0, min(y0, y1) - pad)), int(min(self.size, max(y0, y1) + pad + 1))
+        if lo_x >= hi_x or lo_y >= hi_y:
+            return None
+        yy, xx = np.mgrid[lo_y:hi_y, lo_x:hi_x].astype(np.float32) + 0.5
+        return lo_x, hi_x, lo_y, hi_y, xx, yy
+
+    def _paint(self, w, a, colour):
+        lo_x, hi_x, lo_y, hi_y = w[:4]
+        patch = self.img[lo_y:hi_y, lo_x:hi_x]
+        a = a[..., None]
+        c = colour if isinstance(colour, np.ndarray) else np.array([*colour, 1.0], np.float32)
+        if c.ndim == 1:
+            c = np.broadcast_to(c, patch.shape)
+        patch[:] = patch * (1 - a) + c * a
+
+    def stroke(self, x0, y0, x1, y1, w0, w1, colour, soft=1.4):
+        """A tapered stroke, w0 wide at its start and w1 at its end."""
+        w = self._window(x0, y0, x1, y1, max(w0, w1) + 3)
+        if not w:
+            return
+        xx, yy = w[4], w[5]
+        dx, dy = x1 - x0, y1 - y0
+        t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / max(dx * dx + dy * dy, 1e-6), 0, 1)
+        d = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
+        r = (w0 + (w1 - w0) * t) / 2
+        self._paint(w, np.clip((r - d) / (soft * self.s) + 0.5, 0, 1), colour)
+
+    def disc(self, x, y, r, colour, soft=1.4):
+        w = self._window(x - r, y - r, x + r, y + r, 3)
+        if not w:
+            return
+        d = np.hypot(w[4] - x, w[5] - y)
+        self._paint(w, np.clip((r - d) / (soft * self.s) + 0.5, 0, 1), colour)
+
+    def fill(self, colour):
+        """Paint the whole picture one solid colour (a face's skin, for one)."""
+        self.img[:] = np.array([*colour, 1.0], np.float32)
+
+    def oval(self, x, y, rx, ry, colour, soft=1.4, angle=0.0):
+        """A soft-edged oval, rx across and ry up (turned by `angle`)."""
+        r = max(rx, ry)
+        w = self._window(x - r, y - r, x + r, y + r, 3)
+        if not w:
+            return
+        dx, dy = w[4] - x, w[5] - y
+        ca, sa = math.cos(angle), math.sin(angle)
+        u, v = (dx * ca + dy * sa) / rx, (-dx * sa + dy * ca) / ry
+        d = np.sqrt(u * u + v * v)
+        edge = soft * self.s / min(rx, ry)
+        self._paint(w, np.clip((1 - d) / edge + 0.5, 0, 1), colour)
+
+    def leaf(self, x, y, angle, length, width, base, tip, vein=True, soft=1.4):
+        """A pointed leaf from (x, y) along `angle`: darker at its foot and its
+        edges, lighter towards the tip, a fine vein down the middle."""
+        ca, sa = math.cos(angle), math.sin(angle)
+        ex, ey = x + ca * length, y + sa * length
+        w = self._window(x, y, ex, ey, width)
+        if not w:
+            return
+        xx, yy = w[4] - x, w[5] - y
+        u = (xx * ca + yy * sa) / length
+        v = (-xx * sa + yy * ca)
+        # (clipped at 0: sin(pi) comes out a hair below 0, and a power of that isn't a number, which would wipe the paint under it)
+        half = np.clip(np.sin(np.pi * np.clip(u, 0, 1)), 0, 1) ** 0.75 * width / 2
+        inside = (u >= 0) & (u <= 1)
+        a = np.where(inside, np.clip((half - np.abs(v)) / (soft * self.s) + 0.5, 0, 1), 0)
+        t = np.clip(u, 0, 1)[..., None]
+        b, tp = np.array(base, np.float32), np.array(tip, np.float32)
+        col = b + (tp - b) * t
+        edge = np.clip(np.abs(v) / np.maximum(half, 1e-3), 0, 1)[..., None]
+        col = col * (1 - 0.25 * edge)
+        if vein:
+            line = (np.abs(v) < 1.3 * self.s) & (u > 0.05) & (u < 0.85)
+            col = np.where(line[..., None], col * 0.7, col)
+        rgba = np.concatenate([col, np.ones_like(col[..., :1])], axis=-1)
+        self._paint(w, a, rgba)
+
+    def image(self, name):
+        """The finished picture, packed into the .blend (the .glb gets it)."""
+        img = bpy.data.images.new(name, self.size, self.size, alpha=True)
+        img.pixels.foreach_set(np.clip(self.img, 0, 1).ravel())
+        img.pack()
+        return img
+
+
+def picture_material(name, image, cutout=True, rough=0.8, two_sided=True):
+    """A material showing `image`: with see-through parts (cutout) or solid.
+    Two-sided unless told not (bark, wood: solid things are one-sided).
+    Name it "leaves" for the game to colour it, "blooms" for flowers the game
+    colours with the island's flower colours, "leaves_own" for leaves that
+    keep their own painted colours (a red maple)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.use_backface_culling = not two_sided
+    nodes = m.node_tree.nodes
+    b = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    m.node_tree.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    if cutout:
+        m.node_tree.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
+        m.surface_render_method = "BLENDED"
+    b.inputs["Roughness"].default_value = rough
+    _materials[name] = m
+    return m
+
+
+# ---------------------------------------------------------------------------
+# Bark and wood (trees, logs, stumps): painted pictures that tile, and
+# branches that carry them
+
+def _wrapped(canvas, fn):
+    """Paint something three times, a picture's width left and right too, so
+    whatever crosses the left or right edge comes back on the other side."""
+    for dx in (-canvas.size, 0, canvas.size):
+        fn(dx)
+
+
+def paint_bark(name, size=256, base="#7A5236", dark="#4E3322", light="#A57A55", seed=1, style="ridged", moss=0.0, bright=1.8):
+    """Bark that tiles both ways (u round the branch, v along it).
+
+    style "ridged": long wavy ridges and furrows (oak, broadleaf, logs);
+    "birch": cream bark with dark dashes across it and a few dark patches;
+    "smooth": fainter ridges (young trees, cherry, apple).
+    moss (0 to 1): soft green patches over it (ancient trees, old logs).
+    bright: how much lighter than the colours given it comes out (the game's
+    light makes bark look a lot darker than these: 1.8 looks like them there).
+    Birch bark is cream, not made lighter."""
+    import random as _random
+
+    rng = _random.Random(seed)
+    c = Canvas(size)
+    lin = lambda h: colour(h)[:3]
+    base_c, dark_c, light_c = np.array(lin(base)), np.array(lin(dark)), np.array(lin(light))
+    c.fill(tuple(base_c))
+    S = size
+    s = c.s
+
+    def wavy(x0, width, col, periods, amp, phase):
+        # (a stroke the whole height, its x a wave with whole periods: it meets itself top and bottom)
+        steps = 24
+        for i in range(steps):
+            y0, y1 = S * i / steps, S * (i + 1) / steps
+            xa = x0 + amp * math.sin(2 * math.pi * periods * i / steps + phase)
+            xb = x0 + amp * math.sin(2 * math.pi * periods * (i + 1) / steps + phase)
+            w = width * (0.75 + 0.25 * math.sin(2 * math.pi * (i / steps) * 2 + phase * 3))
+            _wrapped(c, lambda dx: c.stroke(xa + dx, y0 - 2, xb + dx, y1 + 2, w, w, tuple(col), soft=3.0))
+
+    if style == "birch":
+        cream = np.array(lin("#EDE6D6"))
+        c.fill(tuple(cream))
+        for _ in range(int(14)):
+            x = rng.uniform(0, S)
+            wavy(x, rng.uniform(10, 26) * s * 2, cream * rng.uniform(0.9, 1.03), 1, rng.uniform(2, 6) * s, rng.uniform(0, 6))
+        # the dark dashes across it (lenticels) and a few dark patches
+        for _ in range(36):
+            x, y = rng.uniform(0, S), rng.uniform(4, S - 4)
+            L = rng.uniform(14, 46) * s * 2
+            col = tuple(np.array(lin("#3A3430")) * rng.uniform(0.8, 1.4))
+            y2, w = y + rng.uniform(-2, 2) * s, rng.uniform(3, 6) * s * 2
+            _wrapped(c, lambda dx: c.stroke(x + dx, y, x + dx + L, y2, w, 1.5 * s, col, soft=2.0))
+        for _ in range(5):
+            x, y = rng.uniform(0, S), rng.uniform(S * 0.15, S * 0.85)
+            col = tuple(np.array(lin("#2E2A27")))
+            rx, ry = rng.uniform(16, 30) * s * 2, rng.uniform(5, 10) * s * 2
+            _wrapped(c, lambda dx: c.oval(x + dx, y, rx, ry, col, soft=4.0))
+        return c.image(name)
+
+    ridges = 9 if style == "ridged" else 6
+    strength = 1.0 if style == "ridged" else 0.45
+    for i in range(ridges):
+        x = S * (i + rng.uniform(-0.2, 0.2)) / ridges
+        # the furrow (dark), then the ridge's lit edge beside it
+        wavy(x, rng.uniform(5, 9) * s * 2, base_c + (dark_c - base_c) * strength, rng.choice((1, 2)), rng.uniform(3, 8) * s * 2, rng.uniform(0, 6))
+        wavy(x + rng.uniform(9, 14) * s * 2, rng.uniform(4, 7) * s * 2, base_c + (light_c - base_c) * strength * 0.8, rng.choice((1, 2)), rng.uniform(3, 7) * s * 2, rng.uniform(0, 6))
+    # little cross cracks and flecks, so it isn't only stripes
+    for _ in range(40 if style == "ridged" else 18):
+        x, y = rng.uniform(0, S), rng.uniform(6, S - 6)
+        L = rng.uniform(4, 10) * s * 2
+        col = tuple(base_c + (dark_c - base_c) * strength * rng.uniform(0.6, 1.0))
+        y2 = y + rng.uniform(-3, 3) * s
+        _wrapped(c, lambda dx: c.stroke(x + dx, y, x + dx + L, y2, 2.5 * s * 2, 1.0 * s, col, soft=2.0))
+    if moss > 0:
+        # (moss in the furrows: soft streaks of olive between bark and green, in a few patches, not spots)
+        mc = np.array(lin("#5E7A3A"))
+        for _ in range(int(5 * moss) + 1):
+            cx, cy = rng.uniform(0, S), rng.uniform(S * 0.15, S * 0.85)
+            for _ in range(14):
+                x, y = cx + rng.gauss(0, 18 * s * 2), cy + rng.gauss(0, 26 * s * 2)
+                L = rng.uniform(8, 22) * s * 2
+                col = tuple(base_c + (mc - base_c) * rng.uniform(0.35, 0.75))
+                w = rng.uniform(4, 9) * s * 2
+                _wrapped(c, lambda dx: c.stroke(x + dx, y - L / 2, x + dx, y + L / 2, w, w * 0.7, col, soft=4.0))
+    c.img[..., :3] *= bright
+    return c.image(name)
+
+
+def paint_rings(name, size=256, wood="#D9B07A", ring="#B9895A", bark="#6B4630", seed=1):
+    """A cut end of a log or stump: rings of pale and darker wood round a
+    dark heart, a few cracks from the middle, bark round the edge. The
+    picture's circle fills it (use it on a disc with "flat" uv)."""
+    import random as _random
+
+    rng = _random.Random(seed)
+    c = Canvas(size)
+    lin = lambda h: colour(h)[:3]
+    m = size / 2
+    c.disc(m, m, m, lin(bark), soft=2.0)
+    c.disc(m, m, m * 0.9, lin(wood), soft=2.0)
+    r = m * 0.84
+    while r > m * 0.06:
+        col = tuple(np.array(lin(ring)) * rng.uniform(0.85, 1.05))
+        cx, cy = m + rng.uniform(-2, 2) * c.s, m + rng.uniform(-2, 2) * c.s
+        c.disc(cx, cy, r, col, soft=2.0)
+        c.disc(cx, cy, r - rng.uniform(2.5, 4) * c.s * 2, tuple(np.array(lin(wood)) * rng.uniform(0.95, 1.05)), soft=2.0)
+        r -= rng.uniform(9, 16) * c.s * 2
+    c.disc(m, m, 6 * c.s * 2, lin(ring), soft=2.0)
+    for _ in range(3):
+        a = rng.uniform(0, 2 * math.pi)
+        L = m * rng.uniform(0.3, 0.6)
+        c.stroke(m, m, m + math.cos(a) * L, m + math.sin(a) * L, 4 * c.s * 2, 1 * c.s, tuple(np.array(lin(ring)) * 0.7), soft=2.0)
+    return c.image(name)
+
+
+def cut_end(centre, normal, radius, mat, sides=12, wobble=0.0, seed=1, name="cut_end"):
+    """A flat round face showing a whole picture (paint_rings: a cut log's or
+    stump's end), facing `normal`. wobble: an uneven edge (0.1: 10%)."""
+    import random as _random
+
+    rng = _random.Random(seed)
+    n = Vector(normal).normalized()
+    a = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized()
+    b = n.cross(a)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    c = Vector(centre)
+    mid = bm.verts.new(c)
+    ring = []
+    for i in range(sides):
+        th = 2 * math.pi * i / sides
+        f = 1 + rng.uniform(-wobble, wobble)
+        ring.append((bm.verts.new(c + (a * math.cos(th) + b * math.sin(th)) * radius * f), (0.5 + 0.5 * f * math.cos(th), 0.5 + 0.5 * f * math.sin(th))))
+    for i in range(sides):
+        (v0, uv0), (v1, uv1) = ring[i], ring[(i + 1) % sides]
+        f = bm.faces.new((mid, v0, v1))
+        for loop, uv in zip(f.loops, ((0.5, 0.5), uv0, uv1)):
+            loop[uv_layer].uv = uv
+    bm.normal_update()
+    bm.faces.ensure_lookup_table()
+    if bm.faces[0].normal.dot(n) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    return o
+
+
+def branch(path, radii, mat, sides=7, tile=1.2, u_wraps=1, up=(0, 0, 1), name="branch", cap=False):
+    """A round branch (or trunk, root, log) along `path`, `radii` thick at each
+    point, with uv for a bark picture: u once (or u_wraps times) round it, v
+    along it (one picture every `tile` metres). A radius of 0 makes a point.
+    cap: close the far end flat (a cut branch)."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    pts = [Vector(p) for p in path]
+    n = len(pts)
+    # (each ring's frame carried along the path, so it doesn't twist)
+    t0 = (pts[1] - pts[0]).normalized()
+    a = Vector(up).cross(t0)
+    if a.length < 1e-6:
+        a = Vector((1, 0, 0)).cross(t0)
+    a.normalize()
+    rings, vs = [], []
+    along = 0.0
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = (a - t * a.dot(t))
+        a = a.normalized() if a.length > 1e-6 else Vector((1, 0, 0)).cross(t).normalized()
+        b = t.cross(a)
+        if i:
+            along += (pts[i] - pts[i - 1]).length
+        vs.append(along / tile)
+        r = radii[i]
+        if r <= 1e-6:
+            rings.append(bm.verts.new(p))
+        else:
+            rings.append([bm.verts.new(p + (a * math.cos(th) + b * math.sin(th)) * r) for th in (2 * math.pi * k / sides for k in range(sides))])
+    for i in range(n - 1):
+        lo, hi = rings[i], rings[i + 1]
+        v0, v1 = vs[i], vs[i + 1]
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            u0, u1 = k / sides * u_wraps, (k + 1) / sides * u_wraps
+            if isinstance(lo, list) and isinstance(hi, list):
+                f = bm.faces.new((lo[k], lo[k2], hi[k2], hi[k]))
+                uvs = ((u0, v0), (u1, v0), (u1, v1), (u0, v1))
+            elif isinstance(lo, list):
+                f = bm.faces.new((lo[k], lo[k2], hi))
+                uvs = ((u0, v0), (u1, v0), ((u0 + u1) / 2, v1))
+            elif isinstance(hi, list):
+                f = bm.faces.new((lo, hi[k2], hi[k]))
+                uvs = (((u0 + u1) / 2, v0), (u1, v1), (u0, v1))
+            else:
+                continue
+            for loop, uv in zip(f.loops, uvs):
+                loop[uv_layer].uv = uv
+    if cap and isinstance(rings[-1], list):
+        f = bm.faces.new(rings[-1])
+        for loop in f.loops:
+            loop[uv_layer].uv = (0.5, vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    return o
+
+
+def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):
     """Join the parts into one model, export it, print its stats, render previews.
 
     It's saved as <name>.glb in the --out folder, so a script can make
-    several models (call empty_scene() between them)."""
+    several models (call empty_scene() between them). keep_origin: keep the
+    script's own (0, 0, 0) as the pivot (a building whose middle must stay the
+    middle of its walls, not of everything sticking out)."""
     _apply_all()
     o = _join(name)
     _tidy(o, smooth_angle)
-    size = _pivot_bottom_middle(o)
+    if keep_origin:
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        pts = [v.co for v in o.data.vertices]
+        size = Vector((max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts), max(p.z for p in pts) - min(p.z for p in pts)))
+    else:
+        size = _pivot_bottom_middle(o)
     tris = triangles(o)
 
     out = os.path.join(os.path.dirname(os.path.abspath(opts.out)), name + ".glb")
@@ -372,6 +762,89 @@ def finish(name, opts, budget=None, smooth_angle=35):
     if opts.preview:
         preview(o, name, os.path.abspath(opts.preview), size)
     return o
+
+
+def blend(a, b, t):
+    """Weights going from bone a (t <= 0) to bone b (t >= 1), smoothly."""
+    t = max(0.0, min(1.0, t))
+    t = t * t * (3 - 2 * t)
+    return {a: 1 - t, b: t}
+
+
+def finish_rigged(name, opts, rig, nodes, budget=None, smooth_angle=40, looks=None):
+    """Save a character bound to a skeleton (`rig`, an armature). nodes: the
+    parts by the name they get in the .glb (the game finds some by name, like
+    a hat to hide) -> [(object, rule)]. rule: a bone's name (the part moves
+    with that bone), or a function (x, y, z) -> {bone: weight} for parts that
+    bend between bones (a sleeve at the elbow). looks: {name: set of parts
+    shown}: a preview picture of each (one outfit at a time)."""
+    _apply_all()
+    made = []
+    for node, items in nodes.items():
+        objs = []
+        for o, rule in items:
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            groups = {}
+            for v in o.data.vertices:
+                ws = rule(*v.co) if callable(rule) else {rule: 1.0}
+                for bone, w in ws.items():
+                    if w <= 1e-4:
+                        continue
+                    if bone not in groups:
+                        groups[bone] = o.vertex_groups.new(name=bone)
+                    groups[bone].add([v.index], w, "REPLACE")
+            objs.append(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        if len(objs) > 1:
+            bpy.ops.object.join()
+        o = bpy.context.view_layer.objects.active
+        o.name = node
+        o.data.name = node
+        _tidy(o, smooth_angle)
+        o.parent = rig
+        mod = o.modifiers.new("rig", "ARMATURE")
+        mod.object = rig
+        made.append(o)
+    tris = sum(triangles(o) for o in made)
+    pts = [o.matrix_world @ v.co for o in made for v in o.data.vertices]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    size = hi - lo
+    out = os.path.join(os.path.dirname(os.path.abspath(opts.out)), name + ".glb")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for o in made:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=out,
+        export_format="GLB",
+        use_selection=True,
+        export_skins=True,
+        export_animations=False,
+        export_yup=True,
+        export_materials="EXPORT",
+    )
+    print(f"SUNRISE-MODEL name={name} tris={tris} size_m=({size.x:.2f}, {size.y:.2f}, {size.z:.2f}) parts={[o.name for o in made]} bottom={lo.z:.3f}")
+    print(f"SUNRISE-MODEL wrote {out} ({os.path.getsize(out) // 1024} KB)")
+    if budget and tris > budget:
+        print(f"SUNRISE-MODEL WARNING: {tris} triangles is over the budget of {budget}")
+    if opts.preview:
+        if looks:
+            # (one picture for each look: only its parts showing, e.g. one outfit)
+            for look, shown in looks.items():
+                for o in made:
+                    o.hide_render = o.name not in shown
+                preview(made[0], name + "_" + look, os.path.abspath(opts.preview), size)
+        else:
+            preview(made[0], name, os.path.abspath(opts.preview), size)
+    return made
 
 
 # ---------------------------------------------------------------------------
@@ -430,10 +903,40 @@ def preview(o, name, folder, size):
     bg = world.node_tree.nodes["Background"]
 
     # (parts the game colours itself (material "leaves", white in the file): green here, to judge them)
-    leaves = bpy.data.materials.get("leaves")
-    if leaves:
-        b = next(n for n in leaves.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        b.inputs["Base Color"].default_value = colour("leaf")
+    # (and leaf pictures, painted dark: made grey and bright, then green, like the game does)
+    for mname, tint in (("leaves", "leaf"), ("leaves_shade", "#4F7A4C"), ("blooms", "#F2B8CC")):
+        leaves = bpy.data.materials.get(mname)
+        if not leaves:
+            continue
+        nt = leaves.node_tree
+        b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+        if not tex:
+            b.inputs["Base Color"].default_value = colour(tint)
+            continue
+        if mname == "blooms":
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs[0].default_value = 1.0
+            nt.links.new(tex.outputs["Color"], mix.inputs[6])
+            mix.inputs[7].default_value = colour(tint)
+            nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+            continue
+        grey = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(tex.outputs["Color"], grey.inputs[0])
+        lift = nt.nodes.new("ShaderNodeMath")
+        lift.operation = "MULTIPLY_ADD"
+        lift.inputs[1].default_value = 5.0
+        lift.inputs[2].default_value = 0.08
+        nt.links.new(grey.outputs[0], lift.inputs[0])
+        tinted = nt.nodes.new("ShaderNodeMix")
+        tinted.data_type = "RGBA"
+        tinted.blend_type = "MULTIPLY"
+        tinted.inputs[0].default_value = 1.0
+        tinted.inputs[6].default_value = colour(tint)
+        nt.links.new(lift.outputs[0], tinted.inputs[7])
+        nt.links.new(tinted.outputs[2], b.inputs["Base Color"])
 
     glow = bpy.data.materials.get("glow")
     glow_b = glow.node_tree.nodes["Principled BSDF"] if glow else None

@@ -72,42 +72,51 @@ showWorldCard();
 
 // ----- The starter world -----
 // Your island in the middle (as it always was: the only part saved at the
-// start), and round it, across a narrow channel, a big mainland: mountains
-// in the north, a forest in the east, a lake in the west, a farm, meadows,
-// beaches (96 × 96 tiles). Past its coast, over the sea on three sand
-// causeways, the open world: 16 × 16 km, worked out from the world's seed
-// as you go (js/world/terrain.js). Nothing but your island is saved until
-// you change something: then only that piece.
+// start), in a lagoon, with causeways east and west; round it, joined on,
+// 2 × 2 km of land worked out from the world's seed as you go
+// (js/world/terrain.js, makePersonalLand): a valley between two mountain
+// ranges, hills, more ranges, a river, lakes, stones. Nothing but your
+// island is saved until you change something: then only that piece.
 function worldStarter() {
   const island = worldStarterIsland();
   worldCauseways(island);
   return island;
 }
-// The middle of every world (your island and the mainland), as made: "cx,cz" → data
+// The middle of every world (your island), as made: "cx,cz" → data
 let worldHomeCache = null;
 function worldHomePieces() {
   if (worldHomeCache) return worldHomeCache;
   const pieces = new Map();
-  for (const c of worldMainland([]).concat(worldStarter())) pieces.set(c.cx + "," + c.cz, c.data);
+  for (const c of worldStarter()) pieces.set(c.cx + "," + c.cz, c.data);
   worldHomeCache = pieces;
   return pieces;
 }
+// The mainland round your island as it was made before the land was 2 km
+// (so pieces saved then fit onto the new land: terrain.js, adopt)
+let worldOldCache = null;
+function worldOldPieces() {
+  if (worldOldCache) return worldOldCache;
+  worldOldCache = new Map();
+  for (const c of worldMainland([])) worldOldCache.set(c.cx + "," + c.cz, c.data);
+  return worldOldCache;
+}
 // ----- Two layers: your own land, and the big world -----
-// Your land: 256 × 256 tiles, yours to change (your island, the mainland,
-// sea round them to build out into). The big world: 8 × 8 km, the same for
+// Your land: an island of 128 × 128 m, yours to change (your house in the middle). The big world: 1 × 1 km, the same for
 // everyone (one seed), a town in the middle, to explore and meet people in
 // (not to change). Travel between them with Explore / Home.
 const WORLD_BIG_SEED = "sunrise-big-world-1";
-const WORLD_BIG_KM = 8;
-let worldLandNow = null; // (your land, as made: the same for every world)
+const WORLD_BIG_KM = 1; // (1 × 1 km: towns, forests, rivers, gardens; it can grow when it needs to)
+let worldLandNow = null; // (your land, as made: worked out from the world's own seed)
 let worldBigLand = null;
+let worldBenchLand = null;
 async function worldLand() {
   const terrain = await worldModule("terrain.js");
+  if (worldNow.bench) return (worldBenchLand = worldBenchLand || terrain.makeBenchLand());
   if (worldNow.shared) {
     if (!worldBigLand) worldBigLand = terrain.makeLand(terrain.seedOf(WORLD_BIG_SEED), null, WORLD_BIG_KM, { big: true });
     return worldBigLand;
   }
-  if (!worldLandNow) worldLandNow = terrain.makePersonalLand(worldHomePieces());
+  if (!worldLandNow || worldLandNow.of !== worldNow.id) worldLandNow = Object.assign(terrain.makePersonalLand(worldHomePieces(), terrain.seedOf(worldNow.id), worldOldPieces(), worldNow.chunks), { of: worldNow.id });
   return worldLandNow;
 }
 // The big world: no one's, the same for everyone; you're there as yourself, to look round
@@ -121,6 +130,26 @@ async function worldGoBig() {
   worldNow = worldBigNow();
   document.getElementById("worldName").value = worldNow.name;
   worldSays("Off to the big world…", true);
+  try {
+    await worldShow();
+  } finally {
+    worldOpening = false;
+    worldFade(false);
+  }
+}
+// The nature preview (docs/SUNRISE_NATURE_ART.md, section 17): a little place
+// laid out by hand, to walk round and try things in (Build works; nothing is
+// saved, it's the same fresh place each time)
+const worldBenchNow = () => ({ id: "bench", bench: true, shared: false, name: "Nature preview", settings: { theme: "storybook" }, chunks: [], owner: null, visiting: true, canBuild: true, visitors: "nobody", inside: false });
+async function worldGoBench() {
+  if (worldOpening || !currentUser || !worldNow) return;
+  worldOpening = true;
+  await worldFade(true);
+  await worldSaveNow();
+  worldStop();
+  worldNow = worldBenchNow();
+  document.getElementById("worldName").value = worldNow.name;
+  worldSays("Off to the nature preview…", true);
   try {
     await worldShow();
   } finally {
@@ -226,7 +255,7 @@ function worldStarterIsland() {
 // were saved (only where it's still sea there). The mainland round your
 // island isn't saved any more: it's worked out, like the rest.
 async function worldUpgrade(id, chunks) {
-  const home = worldHomePieces();
+  const home = worldOldPieces();
   const changed = [];
   const island = chunks.filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
   const before = island.map((c) => c.data.tiles);
@@ -479,7 +508,22 @@ function worldKeepPlace() {
     // (private browsing)
   }
 }
+// The nature preview: how fast it draws (frames a second, draw calls, triangles), once a second
+let worldStatsTimer = 0;
+function worldShowStats() {
+  clearInterval(worldStatsTimer);
+  const line = document.getElementById("worldStats");
+  line.hidden = !(worldNow && (worldNow.bench || localStorage.getItem("sunrise-world-stats") === "on"));
+  if (line.hidden) return;
+  worldStatsTimer = setInterval(function () {
+    if (!worldShown) return;
+    const s = worldShown.view.stats();
+    line.textContent = s.fps + " frames a second · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "");
+  }, 1000);
+}
 function worldStop() {
+  clearInterval(worldStatsTimer);
+  document.getElementById("worldStats").hidden = true;
   worldKeepPlace();
   worldStopAdventure();
   worldLeave();
@@ -541,6 +585,7 @@ async function worldShow() {
       return;
     }
     worldShown = shown;
+    worldShowStats();
     worldLoadCoins();
     worldSays("Getting your avatar ready…", true);
     let me;
@@ -751,13 +796,21 @@ function worldBuild() {
     '<button type="button" data-height="1" aria-pressed="true"><span>Raise</span></button>' +
     '<button type="button" data-height="-1" aria-pressed="false"><span>Lower</span></button>' +
     "</div>" +
+    '<div id="worldBrushPart" class="worldBuildPart worldHeights" role="group" aria-label="Brush" hidden>' +
+    '<button type="button" data-brush="1" aria-pressed="true"><span>Small brush</span></button>' +
+    '<button type="button" data-brush="3" aria-pressed="false"><span>Medium</span></button>' +
+    '<button type="button" data-brush="5" aria-pressed="false"><span>Big</span></button>' +
+    '<button type="button" data-strength="0.5" aria-pressed="false"><span>Light</span></button>' +
+    '<button type="button" data-strength="1" aria-pressed="true"><span>Full</span></button>' +
+    "</div>" +
     "</div>" +
     "</div>" +
     '<div id="worldQuests" class="worldQuestList" hidden><button type="button" id="worldQuestsHead" class="worldQuestsHead" aria-expanded="true"><span class="worldQuestsTitle">Quests</span></button><div id="worldQuestsBody" class="worldQuestsBody"><ul class="worldQuestIsland"></ul><ul class="worldQuestCoins"></ul></div></div>' +
     '<div id="worldTalk" class="worldTalk" hidden role="dialog" aria-modal="false" aria-labelledby="worldTalkName"><b id="worldTalkName" class="worldTalkName"></b><p id="worldTalkWords" class="worldTalkWords" aria-live="polite"></p><div id="worldTalkButtons" class="worldTalkButtons"></div></div>' +
     '<p id="worldBanner" class="worldBanner" role="status" hidden></p>' +
     '<p id="worldNote" class="worldNote" role="status" hidden></p>' +
-    '<p id="worldHint" class="worldHint" hidden></p>';
+    '<p id="worldHint" class="worldHint" hidden></p>' +
+    '<p id="worldStats" class="worldStats" role="status" hidden></p>';
   setIconLabel(document.getElementById("worldBack"), "arrow-left");
   setIconLabel(document.getElementById("worldMore"), "ellipsis-vertical");
   document.getElementById("worldLook").prepend(iconElement("person-standing"));
@@ -797,6 +850,7 @@ function worldBuild() {
       event.currentTarget,
       [
         visiting ? { icon: "house", label: "Back to my island", action: () => openWorld() } : null,
+        worldNow.bench || worldNow.inside ? null : { icon: "flower", label: "Nature preview (try the new look)", action: worldGoBench },
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
         visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
@@ -804,6 +858,7 @@ function worldBuild() {
         worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
         worldNow.inside ? null : { icon: "eye", label: "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", action: worldPickDistance },
+        { icon: "timer", label: (localStorage.getItem("sunrise-world-stats") === "on" ? "Hide" : "Show") + " speed (frames a second)", action: () => (localStorage.setItem("sunrise-world-stats", localStorage.getItem("sunrise-world-stats") === "on" ? "off" : "on"), worldShowStats()) },
         { icon: "info", label: "Who made the models", action: worldCredits },
       ].filter(Boolean),
     );

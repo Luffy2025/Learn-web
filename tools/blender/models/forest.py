@@ -56,18 +56,16 @@ k.finish("mushrooms", opts, budget=350)
 # --- a fallen log ---------------------------------------------------------
 k.empty_scene()
 rng = random.Random(8)
-bark = k.material("bark", "#7A5236", "wood")
-end = k.material("wood_end", "#D9B07A", "wood")
-ring = k.material("wood_ring", "#B9895A", "wood")
+# (painted bark and cut ends, like logs.py's)
+bark = k.picture_material("bark", k.paint_bark("log_bark", 256, "#7A5236", "#4A311F", "#A27A54", seed=8, moss=0.3), cutout=False, rough=0.92, two_sided=False)
+rings = k.picture_material("rings", k.paint_rings("log_rings", 256, seed=8), cutout=False, two_sided=False)
 moss = k.material("moss", "#6E9E4C", "leaves", rough=0.95)
 L, R = 1.6, 0.19
 lying = (0, math.pi / 2, 0)  # (turned to lie along x)
 k.lathe([(R, -L / 2), (R * 1.04, -L / 4), (R * 0.97, 0), (R * 1.03, L / 4), (R, L / 2)], bark, at=(0, 0, R), sides=12, wave=(7, 0.07), rot=lying)
 for sx in (-1, 1):
-    # the cut ends: pale wood with a darker ring, facing out
-    face = (0, sx * math.pi / 2, 0)
-    k.lathe([(R * 0.95, 0), (R * 0.62, 0.002), (0, 0.004)] if sx > 0 else [(0, 0.004), (R * 0.62, 0.002), (R * 0.95, 0)], end, at=(sx * L / 2, 0, R), sides=12, rot=face)
-    k.torus(R * 0.4, 0.008, ring, at=(sx * (L / 2 + 0.003), 0, R), rot=face, sides=12, ring_sides=3)
+    # the cut ends: rings of pale and darker wood, facing out
+    k.cut_end((sx * (L / 2 + 0.002), 0, R), (sx, 0, 0), R * 0.97, rings, sides=12, seed=4 + sx)
 # moss on top, a broken-off branch, two little mushrooms
 for mx in (-0.4, 0.15, 0.5):
     k.sphere(0.13, moss, at=(mx, rng.uniform(-0.04, 0.04), R * 1.88), segments=7, rings=4, scale=(1.6, 1.0, 0.32))
@@ -79,19 +77,15 @@ k.finish("log", opts, budget=700)
 # --- a tree stump ---------------------------------------------------------
 k.empty_scene()
 rng = random.Random(9)
-bark = k.material("bark", "#7A5236", "wood")
-end = k.material("wood_end", "#D9B07A", "wood")
-ring = k.material("wood_ring", "#B9895A", "wood")
+bark = k.picture_material("bark", k.paint_bark("stump_bark", 256, "#7A5236", "#4A311F", "#A27A54", seed=9, moss=0.3), cutout=False, rough=0.92, two_sided=False)
+rings = k.picture_material("rings", k.paint_rings("stump_rings", 256, seed=9), cutout=False, two_sided=False)
 moss = k.material("moss", "#6E9E4C", "leaves", rough=0.95)
 R, H = 0.26, 0.42
 # roots spreading at the foot (the lobes), then up to the cut top
 k.lathe([(0, 0), (R * 1.55, 0), (R * 1.15, 0.07), (R * 1.0, 0.18), (R * 0.97, H - 0.02), (R * 0.93, H)], bark, sides=15, wave=(5, 0.16))
-# the top: rings of pale and darker wood
-k.lathe([(R * 0.93, H), (R * 0.7, H + 0.004)], end, sides=15, wave=(5, 0.16))
-k.lathe([(R * 0.7, H + 0.004), (R * 0.6, H + 0.005)], ring, sides=15, wave=(5, 0.1))
-k.lathe([(R * 0.6, H + 0.005), (R * 0.3, H + 0.007)], end, sides=15)
-k.lathe([(R * 0.3, H + 0.007), (R * 0.22, H + 0.008)], ring, sides=12)
-k.lathe([(R * 0.22, H + 0.008), (0, H + 0.009)], end, sides=12)
+# the top: a lobed rim of bark, the rings picture inside it
+k.lathe([(R * 0.93, H), (R * 0.68, H + 0.004)], bark, sides=15, wave=(5, 0.16))
+k.cut_end((0, 0, H + 0.004), (0, 0, 1), R * 0.7, rings, sides=15)
 k.sphere(0.11, moss, at=(R * 0.9, -R * 0.7, 0.05), segments=7, rings=4, scale=(1.3, 1.1, 0.45))
 k.sphere(0.1, moss, at=(-R * 0.95, R * 0.5, 0.06), segments=7, rings=4, scale=(1.4, 1.2, 0.5))
 k.finish("stump", opts, budget=500)

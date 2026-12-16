@@ -40,6 +40,22 @@
    "source": "https://poly.pizza/m/pkmHvN1O2V",
    "licence": "CC0 1.0",
    "licenceFile": "plants/CREDITS.txt"
+  },
+  {
+   "name": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "site": "",
+   "source": "tools/blender/models/furniture.py, furniture_home.py",
+   "licence": "Sunrise's own",
+   "note": "made with Model Scripts in Blender (docs/BLENDER.md): cream, soft gold and pastels"
+  },
+  {
+   "name": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "site": "",
+   "source": "tools/blender/models/village_house.py, village_houses.py (with tools/blender/building_kit.py)",
+   "licence": "Sunrise's own",
+   "note": "made with Model Scripts in Blender (docs/BLENDER.md): storybook village houses, half-timbered, terracotta roofs"
   }
  ],
  "items": [
@@ -1374,6 +1390,325 @@
    "price": null,
    "placeholder": false,
    "w": 0.45
+  },
+  {
+   "id": "furniture.cosy_armchair",
+   "name": "Cosy armchair",
+   "category": "furniture",
+   "file": "sunrise/cosy_armchair.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.58,
+    "z": 0.07
+   },
+   "w": 1.4
+  },
+  {
+   "id": "furniture.cosy_sofa",
+   "name": "Cosy loveseat",
+   "category": "furniture",
+   "file": "sunrise/cosy_sofa.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.58,
+    "z": 0.07
+   },
+   "w": 2.4
+  },
+  {
+   "id": "furniture.cafe_table",
+   "name": "Café table",
+   "category": "furniture",
+   "file": "sunrise/cafe_table.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.2
+  },
+  {
+   "id": "furniture.cafe_chair",
+   "name": "Café chair",
+   "category": "furniture",
+   "file": "sunrise/cafe_chair.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.56,
+    "z": 0.0
+   },
+   "w": 0.72
+  },
+  {
+   "id": "furniture.cosy_bed",
+   "name": "Cosy bed",
+   "category": "furniture",
+   "file": "sunrise/cosy_bed.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.63
+  },
+  {
+   "id": "furniture.cosy_dresser",
+   "name": "Cosy dresser",
+   "category": "furniture",
+   "file": "sunrise/cosy_dresser.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.33
+  },
+  {
+   "id": "garden.picnic_table",
+   "name": "Picnic table",
+   "category": "outdoors",
+   "file": "sunrise/picnic_table.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.7,
+    "z": -0.41
+   },
+   "w": 2.0
+  },
+  {
+   "id": "furniture.cosy_bookshelf",
+   "name": "Cosy bookshelf",
+   "category": "furniture",
+   "file": "sunrise/cosy_bookshelf.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.33
+  },
+  {
+   "id": "furniture.coffee_table",
+   "name": "Coffee table",
+   "category": "furniture",
+   "file": "sunrise/coffee_table.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.2
+  },
+  {
+   "id": "furniture.floor_lamp",
+   "name": "Floor lamp",
+   "category": "lights",
+   "file": "sunrise/floor_lamp.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.67
+  },
+  {
+   "id": "furniture.round_rug",
+   "name": "Round rug",
+   "category": "decorations",
+   "file": "sunrise/round_rug.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.13
+  },
+  {
+   "id": "furniture.pouf",
+   "name": "Pouf",
+   "category": "furniture",
+   "file": "sunrise/pouf.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.9,
+    "z": 0.0
+   },
+   "w": 0.73
+  },
+  {
+   "id": "furniture.cosy_wardrobe",
+   "name": "Cosy wardrobe",
+   "category": "furniture",
+   "file": "sunrise/cosy_wardrobe.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.33
+  },
+  {
+   "id": "furniture.nightstand",
+   "name": "Bedside table",
+   "category": "furniture",
+   "file": "sunrise/nightstand.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.67
+  },
+  {
+   "id": "furniture.writing_desk",
+   "name": "Writing desk",
+   "category": "furniture",
+   "file": "sunrise/writing_desk.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.47
+  },
+  {
+   "id": "furniture.kitchen_counter",
+   "name": "Kitchen counter",
+   "category": "furniture",
+   "file": "sunrise/kitchen_counter.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.8
+  },
+  {
+   "id": "furniture.cosy_stove",
+   "name": "Cosy stove",
+   "category": "furniture",
+   "file": "sunrise/cosy_stove.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.93
+  },
+  {
+   "id": "furniture.bathtub",
+   "name": "Bathtub",
+   "category": "furniture",
+   "file": "sunrise/bathtub.glb",
+   "pack": "Sunrise cosy furniture (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.0
+  },
+  {
+   "id": "village.house",
+   "name": "Village house",
+   "category": "buildings",
+   "file": "sunrise/village_house.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 7.63
+  },
+  {
+   "id": "village.cottage",
+   "name": "Village cottage",
+   "category": "buildings",
+   "file": "sunrise/village_cottage.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 5.86
+  },
+  {
+   "id": "village.townhouse",
+   "name": "Townhouse",
+   "category": "buildings",
+   "file": "sunrise/village_townhouse.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 4.6
+  },
+  {
+   "id": "village.bakery",
+   "name": "Bakery",
+   "category": "buildings",
+   "file": "sunrise/village_bakery.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 6.79
+  },
+  {
+   "id": "village.tower_house",
+   "name": "Tower house",
+   "category": "buildings",
+   "file": "sunrise/village_tower_house.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 6.25
   }
  ]
 }

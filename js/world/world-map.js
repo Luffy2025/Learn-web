@@ -26,7 +26,7 @@ function worldOpenMap() {
   zooms.setAttribute("aria-label", "How much of the world");
   zooms.hidden = !shown.land;
   // (your own land: near you, or all of it; the big world: near you, this area, all of it)
-  const zoomChoices = shown.land && shown.land.big ? [["here", "Near you"], ["area", "This area (2 km)"], ["world", "Whole world (" + shown.land.km + " km)"]] : [["here", "Near you"], ["world", "All your land"]];
+  const zoomChoices = shown.land && shown.land.big ? [["here", "Near you"], ["area", "This area (300 m)"], ["world", "Whole world (" + shown.land.km + " km)"]] : [["here", "Near you"], ["world", "All your land"]];
   for (const [value, words] of zoomChoices) {
     const b = document.createElement("button");
     b.type = "button";
@@ -85,7 +85,7 @@ function worldOpenMap() {
   const area = function () {
     if (zoom === "world") return { i: shown.world.minI, j: shown.world.minJ, size: shown.world.maxI - shown.world.minI };
     const [i, j] = youAt();
-    return { i: Math.round(i - 1024), j: Math.round(j - 1024), size: 2048 };
+    return { i: Math.round(i - 150), j: Math.round(j - 150), size: 300 }; // (the world is 1 km: this area, 300 m round you)
   };
   const draw = () => (zoom === "here" ? worldDrawMap(canvas, shown, places(), spot) : worldDrawLandMap(canvas, shown, area(), places(), spot, youAt()));
   zooms.addEventListener("click", function (e) {

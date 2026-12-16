@@ -21,7 +21,6 @@ import sys
 
 import bmesh
 import bpy
-import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -35,25 +34,9 @@ def paint_needles(name, size, seed):
     """A spray of needles along a twig (the twig runs left to right through the
     middle), on a see-through background. Soft painted strokes."""
     rng = random.Random(seed)
-    img = np.zeros((size, size, 4), np.float32)
-    s = size / 512
-
-    def stroke(x0, y0, x1, y1, w0, w1, colour):
-        # a tapered stroke from (x0, y0) to (x1, y1), soft at its edge, painted over what's there
-        pad = max(w0, w1) + 3
-        lo_x, hi_x = int(max(0, min(x0, x1) - pad)), int(min(size, max(x0, x1) + pad + 1))
-        lo_y, hi_y = int(max(0, min(y0, y1) - pad)), int(min(size, max(y0, y1) + pad + 1))
-        if lo_x >= hi_x or lo_y >= hi_y:
-            return
-        yy, xx = np.mgrid[lo_y:hi_y, lo_x:hi_x].astype(np.float32) + 0.5
-        dx, dy = x1 - x0, y1 - y0
-        t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / max(dx * dx + dy * dy, 1e-6), 0, 1)
-        d = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
-        r = (w0 + (w1 - w0) * t) / 2
-        a = np.clip((r - d) / (1.4 * s) + 0.5, 0, 1)[..., None]
-        patch = img[lo_y:hi_y, lo_x:hi_x]
-        c = np.array([*colour, 1.0], np.float32)
-        patch[:] = patch * (1 - a) + c * a
+    canvas = k.Canvas(size)
+    s = canvas.s
+    stroke = canvas.stroke
 
     # (dark: the game brightens leaf pictures a lot before colouring them, so these keep
     # their light and dark needles there)
@@ -81,25 +64,7 @@ def paint_needles(name, size, seed):
     spray(size * 0.18, mid - 4 * s, math.radians(28), size * 0.62, size * 0.2, 22)
     spray(size * 0.18, mid + 4 * s, math.radians(-28), size * 0.62, size * 0.2, 22)
     spray(size * 0.01, mid, 0.0, size * 0.97, size * 0.24, 34)
-    image = bpy.data.images.new(name, size, size, alpha=True)
-    image.pixels.foreach_set(img.ravel())
-    image.pack()
-    return image
-
-
-def needles_material(image):
-    m = bpy.data.materials.new("leaves")
-    m.use_nodes = True
-    m.use_backface_culling = False  # (cards: seen from both sides)
-    m.surface_render_method = "BLENDED"
-    nodes = m.node_tree.nodes
-    b = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.image = image
-    m.node_tree.links.new(tex.outputs["Color"], b.inputs["Base Color"])
-    m.node_tree.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
-    b.inputs["Roughness"].default_value = 0.8
-    return m
+    return canvas.image(name)
 
 
 # --- the tree -----------------------------------------------------------------
@@ -107,7 +72,7 @@ def pine(name, tall, wide, tiers, per_tier, cards, picture, seed, budget):
     k.empty_scene()
     rng = random.Random(seed)
     bark = k.material("bark", "#7E5236", "wood")
-    needles = needles_material(paint_needles(name + "_needles", picture, seed))
+    needles = k.picture_material("leaves", paint_needles(name + "_needles", picture, seed))
     # (the trunk: thick at its foot, thin and hidden inside the crown at the top)
     k.lathe([(0, 0), (wide * 0.065, 0), (wide * 0.045, tall * 0.08), (wide * 0.02, tall * 0.6), (0, tall * 0.8)], bark, sides=7)
 

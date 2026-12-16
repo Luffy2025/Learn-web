@@ -21,7 +21,10 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(["animal.fox", "animal.deer", "animal.shiba", "animal.alpaca", "animal.pug", "animal.frog"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]')), "…and a fox, a deer, a Shiba dog, an alpaca, a pug, a frog");
     check(await until(() => document.querySelector('#worldTray [data-item="animal.sheep"] img[src^="data:image"]'), 20000), "…with their pictures");
     for (const [id, x, z] of [["animal.sheep", 12.5, 20.5], ["animal.cow", 20.5, 20.5], ["animal.chick", 13.5, 22.5]]) { worldBuilder.pickTray({ id, w: 1 }); await worldBuilder.tapTile(x, z); }
-    // (the duck: on the sea)
+    // (the duck: on a pond painted south of your island: it's on the land now, no sea round it)
+    const pond = [];
+    for (let i = 6; i < 32; i++) for (let j = 27; j < 32; j++) pond.push({ i, j, kind: "." });
+    worldShown.setTiles(pond);
     worldBuilder.pickTray({ id: "animal.duck", w: 1 });
     await worldBuilder.tapTile(20.5, 30.5);
     worldBuilder.pickTray(null);

@@ -264,4 +264,4 @@ These failed before the phone redesign too. They're not caused by recent changes
 
 - `steps`: "setup message when no keys" (it expects the message Sunrise shows when the server isn't set up).
 
-World tests wait up to 90 seconds for World to open (a big world with real leafy trees on a software renderer, two tests at once), and each single test page may run up to 180 seconds (two-window pages: 120); a test that finishes ends the wait straight away.
+World tests wait up to 90 seconds for World to open (a big world with real leafy trees on a software renderer, two tests at once), and each single test page may run up to 240 seconds (two-window pages: 120); a test that finishes ends the wait straight away.

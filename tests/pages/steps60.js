@@ -40,23 +40,26 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     run(10);
     check(worldWalk.avatar().playing() === "Idle", "let go: you stand still");
 
-    // ----- The sea stops you; the dock doesn't -----
+    // ----- Water: you wade into it (shallow); the dock: you walk on it -----
+    // (your island is on the land now, no sea round it: a pond painted south of it, and the dock put in it)
+    const pond = [];
+    for (let i = -40; i < 72; i++) for (let j = 27; j < 40; j++) pond.push({ i, j, kind: "." });
+    await shown.ensure("sunrise.dock");
+    check(shown.setTiles(pond) && shown.add({ a: "sunrise.dock", x: 16, z: 29.6, r: 0, w: 6 }), "(a pond south of your island, with the dock)");
     worldWalk.goTo(0, 2.5, 0);
-    let wet = false;
+    let waded = false;
     worldWalk.press(0.2, -1);
-    run(300, (p) => { if (shown.groundAt(p.x, p.z) === null) wet = true; });
-    const end = worldWalk.spot();
-    run(20);
-    check(!wet && worldWalk.spot().z === end.z && worldWalk.spot().x === end.x, "towards the sea: you stop at the edge, never in it (" + end.x + ", " + end.z + ")");
+    run(300, (p) => { if (shown.groundAt(p.x, p.z) === null && p.y < -0.05) waded = true; });
     worldWalk.press(0, 0);
+    check(waded, "into the pond: you wade in, your feet under the water");
     check(worldWalk.goTo(0, 11.5, 0), "the dock: you can stand on it");
     spot = run(5);
     check(Math.abs(spot.y - 0.38) < 0.03, "…on its boards (" + spot.y + ")");
     worldWalk.press(0, -1);
-    run(200, (p) => { if (shown.groundAt(p.x, p.z) === null) wet = true; });
+    run(40);
     worldWalk.press(0, 0);
     spot = worldWalk.spot();
-    check(!wet && spot.z > 15 && spot.z < 16.6, "walk to the end of the dock, and not off it (" + spot.z + ")");
+    check(spot.z > 13, "walk along the dock and off its end, into the water (" + spot.z + ", " + spot.y + ")");
 
     // ----- Jump -----
     worldWalk.goTo(0, 2.5, 0);
@@ -139,7 +142,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     // ----- Your look -----
     $("worldLook").click();
     check(await until(() => $("worldLookDialog") && $("worldLookDialog").open), "the person button: Your look");
-    check(document.querySelectorAll("#worldLookDialog [data-look]").length === 5 && document.querySelector('[data-look="rogue"]').getAttribute("aria-pressed") === "true", "5 people to be (the Explorer picked)");
+    check(document.querySelectorAll("#worldLookDialog [data-look]").length === 6 && document.querySelector('[data-look="rogue"]').getAttribute("aria-pressed") === "true", "6 people to be (the Explorer picked)");
     const hatPart = document.querySelector('#worldLookDialog [data-hat]').closest(".worldLookPart");
     check(hatPart.hidden, "(the Explorer has no hat: no hat choice)");
     document.querySelector('[data-look="knight"]').click();
@@ -156,6 +159,37 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(yellow, "Cape colour: Sunshine yellow");
     document.querySelector('[data-cape="false"]').click();
     check(cape.visible === false && document.querySelector('[data-colour]').closest(".worldLookPart").hidden, "Cape: off (no colour choice then)");
+    // (Pastel: Sunrise's own, made in Blender on the same skeleton: the same moves; her hat is a bow, her cape a skirt)
+    document.querySelector('[data-look="pastel"]').click();
+    check(await until(() => worldWalk.avatar().look().c === "pastel", 45000), "Pastel (made in Blender): you change straight away");
+    const pastel = worldWalk.avatar();
+    check(pastel.body.getObjectByName("Bow") && pastel.body.getObjectByName("Skirt") && hatPart.querySelector("b").textContent === "Bow" && document.querySelector('[data-cape]').closest(".worldLookPart").querySelector("b").textContent === "Skirt", "…her hat is a bow and her cape a skirt (the choices say so)");
+    document.querySelector('[data-cape="true"]').click();
+    document.querySelector('[data-colour="4"]').click();
+    let sky = false;
+    pastel.body.getObjectByName("Skirt").traverse((o) => { if (o.isMesh && o.material.color.getHexString() === "4dabf7") sky = true; });
+    check(sky, "Skirt colour: Sky blue");
+    // (her clothes and hair colour)
+    check(document.querySelectorAll("#worldLookDialog [data-outfit]").length === 4 && !document.querySelector("[data-outfit]").closest(".worldLookPart").hidden && document.querySelector('[data-cape]').closest(".worldLookPart").hidden, "Clothes: 4 outfits (her skirt is always worn: no on and off)");
+    document.querySelector('[data-outfit="hoodie"]').click();
+    const visible = (name) => { const o = pastel.body.getObjectByName(name); return Boolean(o && o.visible); };
+    check(await until(() => visible("Hoodie") && visible("Outfit_hoodie") && !visible("Skirt") && !visible("Outfit_sailor")), "the cosy hoodie: only its pieces show");
+    check(document.querySelector('[data-colour]').closest(".worldLookPart").querySelector("b").textContent === "Hoodie colour", "…and the colour choice is for the hoodie");
+    document.querySelector('[data-hair="1"]').click();
+    let pinkHair = false;
+    pastel.body.traverse((o) => { if (o.isMesh && /^hair/.test(o.material.name) && o.material.color.getHexString() === "f4a7c3") pinkHair = true; });
+    check(pinkHair && worldWalk.avatar().look().hair === 1 && worldWalk.avatar().look().outfit === "hoodie", "Hair colour: candy pink");
+    let leg = null; // (the loader drops the dot from bone names: "upperleg.l" is "upperlegl")
+    pastel.body.traverse((o) => { if (!leg && o.isBone && /^upperleg/.test(o.name)) leg = o; });
+    const still = leg.quaternion.clone();
+    pastel.play("Running_A", { fade: 0 });
+    pastel.update(0.25);
+    check(leg.quaternion.angleTo(still) > 0.05, "…and she runs with the same moves as everyone (her legs move)");
+    pastel.play("Idle", { fade: 0 });
+    document.querySelector('[data-look="knight"]').click();
+    check(await until(() => worldWalk.avatar().look().c === "knight", 45000), "back to the Knight");
+    document.querySelector('[data-hat="false"]').click();
+    document.querySelector('[data-colour="2"]').click();
     document.querySelector('[data-cape="true"]').click();
     document.querySelector("#worldLookDialog .primary").click();
     check(await until(() => { const a = FB.worlds[0].settings.avatar; return a && a.c === "knight" && a.hat === false && a.cape === true && a.colour === 2; }), "Done: saved with your island");

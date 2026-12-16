@@ -15,9 +15,9 @@
 
 import { createWorldView, makeGround, makeSmoothGround, smoothHeight, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
 import { makeFarLand } from "./terrain.js";
-import { trees, pines, rocks, flowers, grass, bushes, ferns, mushrooms, logs, stumps, reeds, dock, seeded, loadNature, pottedShrub, prepareTreeCards } from "./nature.js";
+import { trees, pines, rocks, flowers, grass, bushes, ferns, mushrooms, logs, stumps, reeds, dock, seeded, loadNature, pottedShrub, prepareTreeCards, setCardGlow, natureVariants } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
-import { makeCottage, mergeByMaterial } from "./cottage.js";
+import { cottageModel, mergeByMaterial } from "./cottage.js";
 import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
 import { isAnimal, animalBox, animalOnWater } from "./animals.js";
@@ -42,15 +42,28 @@ const FURNITURE_FIT = 0.75; // (furniture, next to you: the size it should be)
 const SEAT_FORWARD = 0.14; // (where you sit: this much in front of the seat's middle)
 const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", c: "carpet", x: "doormat", o: "doorway", w: "snow" };
 const growers = { "nature.tree": trees, "nature.pine": pines, "nature.rock": rocks, "nature.bush": bushes, "nature.flowers": flowerPatches, "nature.fern": ferns, "nature.mushrooms": mushrooms, "nature.log": logs, "nature.stump": stumps, "nature.reeds": reeds };
+// (one model of a kind: "nature.tree@willow" → ["nature.tree", "willow"]; the
+// plain id: any of its models, picked by where it is)
+const variantOf = (id) => {
+  const m = /^(nature\.[a-z]+)@([a-z_]+)$/.exec(id || "");
+  return m ? [m[1], m[2]] : [id, undefined];
+};
+const baseOf = (id) => variantOf(id)[0];
+const growerOf = (id) => growers[baseOf(id)];
 // (small things you walk through: no bump)
 const walkThrough = new Set(["nature.flowers", "nature.fern", "nature.mushrooms", "nature.reeds"]);
 // The things made in code (the rest are in assets/world/registry.json)
+// (each model of a kind on its own, first; then the mixed ones)
+const variantItems = [];
+for (const [kind, base, w] of [["tree", "nature.tree", 1], ["pine", "nature.pine", 1.1], ["bush", "nature.bush", 1], ["flower", "nature.flowers", 1], ["rock", "nature.rock", 1], ["log", "nature.log", 1], ["stump", "nature.stump", 1]])
+  for (const [name, words] of natureVariants[kind]) variantItems.push({ id: base + "@" + name, name: words, category: "nature", w });
 export const madeItems = [
-  { id: "nature.tree", name: "Tree", category: "nature", w: 1 },
-  { id: "nature.pine", name: "Pine tree", category: "nature", w: 1.1 },
-  { id: "nature.bush", name: "Bush", category: "nature", w: 1 },
-  { id: "nature.flowers", name: "Flowers", category: "nature", w: 1 },
-  { id: "nature.rock", name: "Rock", category: "nature", w: 1 },
+  ...variantItems,
+  { id: "nature.tree", name: "Mixed trees", category: "nature", w: 1 },
+  { id: "nature.pine", name: "Mixed pines", category: "nature", w: 1.1 },
+  { id: "nature.bush", name: "Mixed bushes", category: "nature", w: 1 },
+  { id: "nature.flowers", name: "Mixed flowers", category: "nature", w: 1 },
+  { id: "nature.rock", name: "Mixed rocks", category: "nature", w: 1 },
   { id: "nature.fern", name: "Fern", category: "nature", w: 1 },
   { id: "nature.mushrooms", name: "Mushrooms", category: "nature", w: 1 },
   { id: "nature.log", name: "Fallen log", category: "nature", w: 1 },
@@ -77,7 +90,7 @@ function flowerPatches(spots) {
   const all = [];
   for (const s of spots) {
     const r = seeded(Math.floor(s.x * 977 + s.z * 131 + 7));
-    for (let n = 0; n < 7; n++) all.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size, y: s.y, size: 1, turn: r() * 6 });
+    for (let n = 0; n < 7; n++) all.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size, y: s.y, size: 1, turn: r() * 6, v: s.v });
   }
   return flowers(all);
 }
@@ -102,7 +115,7 @@ export async function showWorld(canvas, options) {
   const savedData = new Map(); // "cx,cz" → a saved piece's data (shown when you're near it)
   const since = {}; // "cx,cz" → when it was last saved (careful saving); not there: never saved
   for (const c of ours) {
-    savedData.set(c.cx + "," + c.cz, c.data || {});
+    savedData.set(c.cx + "," + c.cz, land && land.adopt ? land.adopt(c.cx, c.cz, c.data || {}) : c.data || {}); // (your land: a piece saved before it was 2 km, fitted on)
     if (c.updated_at) since[c.cx + "," + c.cz] = c.updated_at;
   }
   // The edges, in tiles: the whole world's (the big world: 16 km), or all the pieces'
@@ -188,6 +201,30 @@ export async function showWorld(canvas, options) {
     return k ? groundHeight[k] + levelAt(i, j) * LEVEL : -0.2;
   };
   const scene = (x, z) => [x - half, z - half];
+  // The water's depth near you, for its look (see-through shallows, foam at the
+  // shore): the ground's top under 128 × 128 tiles round you. Where a stepped
+  // island has sea: shallow next to land, deep further out
+  function refreshWater() {
+    if (home || !view.waterDepth) return;
+    const SIZE = 128;
+    const ci = middle ? middle[0] * CHUNK + 8 : Math.round((minI + maxI) / 2);
+    const cj = middle ? middle[1] * CHUNK + 8 : Math.round((minJ + maxJ) / 2);
+    const i0 = ci - SIZE / 2;
+    const j0 = cj - SIZE / 2;
+    const heights = new Float32Array(SIZE * SIZE);
+    for (let b = 0; b < SIZE; b++)
+      for (let a = 0; a < SIZE; a++) {
+        const i = i0 + a;
+        const j = j0 + b;
+        const p = pieceAt(i, j);
+        let y;
+        if (p && p.corners) y = topAt(i + 0.5, j + 0.5);
+        else if (kindAt(i, j)) y = 0.4;
+        else y = kindAt(i + 1, j) || kindAt(i - 1, j) || kindAt(i, j + 1) || kindAt(i, j - 1) ? -0.15 : -1.4;
+        heights[b * SIZE + a] = y;
+      }
+    view.waterDepth(heights, i0 - half, j0 - half, SIZE);
+  }
   // A piece's tiles and things, from its data (saved, or worked out)
   function readPiece(cx, cz, data) {
     const d = data || {};
@@ -225,7 +262,9 @@ export async function showWorld(canvas, options) {
   // The big world: how far the land is shown round you (pieces each way), and
   // how far real trees are (further off: simpler ones, a lot lighter)
   let reach = land ? Math.max(2, Math.min(8, options.distance || { low: 3, medium: 4, high: 5 }[options.quality || "high"] || 4)) : 0;
-  const DETAIL = options.quality === "high" ? 2 : 1; // (the real leafy trees: on computers 2 pieces each way; tablets and phones, the pieces right round you)
+  const DETAIL = options.quality === "high" ? 2 : 1; // (the grass and flowers on the ground: on computers 2 pieces each way; tablets and phones, the pieces right round you)
+  // (the real leafy things, trees and bushes: within a circle round you (tiles); further off, their pictures. Leafy trees are heavy, with their shadows)
+  const TREES = { low: 16, medium: 20, high: 24 }[options.quality || "high"] || 20;
   let middle = null; // (the piece you're on: [cx, cz])
   if (land) {
     // (the first pieces: round where you'll start, all at once)
@@ -240,9 +279,10 @@ export async function showWorld(canvas, options) {
 
   const view = await createWorldView(canvas, { quality: options.quality, indoor: home });
   // (the big world: the far-off land, out to the fog; the fog starts past the land near you)
-  const farLand = land && land.far !== false ? makeFarLand(land, { cells: { low: 40, medium: 56, high: 72 }[options.quality || "high"] || 56, grass: themeLook.grass[0] }) : null;
-  const fog = () => (farLand ? [(reach + 0.5) * CHUNK * 0.9, farLand.reach * 0.95] : undefined);
+  const farLand = land && land.far !== false ? makeFarLand(land, { cells: { low: 48, medium: 80, high: 160 }[options.quality || "high"] || 80, step: options.quality === "high" || !options.quality ? 8 : 16, grass: themeLook.grass[0] }) : null;
+  const fog = () => (farLand ? [Math.max((reach + 0.5) * CHUNK * 1.3, farLand.reach * 0.3), farLand.reach] : undefined);
   view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N, fog: fog() });
+  setCardGlow(themeName === "storybook" ? 0.25 : 0); // (far-off tree pictures: a little light of their own under the storybook light)
   if (farLand) view.scene.add(farLand.mesh);
   view.controls.target.set(0, 0.4, 0);
   view.controls.maxDistance = N * 1.6;
@@ -289,7 +329,7 @@ export async function showWorld(canvas, options) {
           return u ? u.biome[u.n] : "m";
         };
         mesh = makeSmoothGround((a, b) => ys[(b + 1) * 19 + a + 1], kindNear, biomeNear, { theme: themeName, at: [i0, j0], half }).mesh;
-      } else mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half, indoor: home }).mesh;
+      } else mesh = makeGround(N, kindAt, levelAt, { theme: themeName, from: [cx * CHUNK, cz * CHUNK], to: [(cx + 1) * CHUNK, (cz + 1) * CHUNK], half, indoor: home, deep: Boolean(land) }).mesh;
       groundMeshes.set(key, mesh);
       // (a piece of open sea has no ground to draw: kept, not drawn, so it costs nothing)
       if (mesh.geometry.attributes.position.count > 0) view.scene.add(mesh);
@@ -309,7 +349,30 @@ export async function showWorld(canvas, options) {
   }
   const grounds = () => [...groundMeshes.values()];
   let extras = null;
+  // (soft patches across the land, the same for everyone: where the grass is
+  // lush, where flowers grow and which kind; 0 … 1)
+  const patchNoise = function (x, z, seed) {
+    const h = function (a, b) {
+      let n = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ seed;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    };
+    const xi = Math.floor(x);
+    const zi = Math.floor(z);
+    const u = (x - xi) * (x - xi) * (3 - 2 * (x - xi));
+    const v = (z - zi) * (z - zi) * (3 - 2 * (z - zi));
+    const a = h(xi, zi);
+    const b = h(xi + 1, zi);
+    const c = h(xi, zi + 1);
+    const d = h(xi + 1, zi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  // (the little extras' triangles at most, for each picture quality: more and
+  // the oldest thinned out evenly, so a phone stays smooth)
+  const EXTRAS = { low: 25000, medium: 170000, high: 380000 }[options.quality || "high"] || 170000;
+  const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   function refreshExtras() {
+    refreshWater(); // (the water's look follows the ground)
     if (extras) {
       view.scene.remove(extras);
       throwAway(extras);
@@ -317,10 +380,16 @@ export async function showWorld(canvas, options) {
     extras = new THREE.Group();
     const tufts = [];
     const blooms = [];
+    const shrubs = [];
+    const blossoms = []; // (flowering bushes by the paths)
+    const fronds = [];
     const taken = new Set(entries.map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
-    // (the big world: only on the pieces near you)
+    const q = view.quality.extras;
+    // (the big world: only on the pieces near you, fewer further off)
     const pieces = [...store.values()].filter((p) => !middle || Math.max(Math.abs(p.cx - middle[0]), Math.abs(p.cz - middle[1])) <= DETAIL);
-    for (const p of pieces)
+    for (const p of pieces) {
+      const ring = middle ? Math.max(Math.abs(p.cx - middle[0]), Math.abs(p.cz - middle[1])) : 0;
+      const near = [1, 0.55, 0.3][ring] || 0.3;
       for (let a = 0; a < CHUNK; a++)
         for (let b = 0; b < CHUNK; b++) {
           const i = p.cx * CHUNK + a;
@@ -329,21 +398,101 @@ export async function showWorld(canvas, options) {
           const r = seeded(i * 7919 + j * 104729 + 1);
           const [x, z] = scene(i, j);
           const y = p.corners ? 0 : topAt(i, j);
-          const n = Math.floor(r() * 3 * view.quality.extras);
-          for (let k = 0; k < n; k++) {
+          const at = (ox, oz) => (p.corners ? topAt(i + ox, j + oz) : y);
+          const biome = p.biome ? p.biome[b * CHUNK + a] : "m";
+          const dry = biome === "d" ? 0.35 : biome === "a" || biome === "c" ? 0.6 : 1;
+          // (lush patches: thick grass; thin between them)
+          const lush = patchNoise(i / 9, j / 9, 7) * 0.7 + patchNoise(i / 3.3, j / 3.3, 9) * 0.3;
+          // (next to a path, sand or paving: the grass spills over its edge)
+          const edge = sides.find(([di, dj]) => /[psk]/.test(letterAt(i + di, j + dj) || ""));
+          // (a dirt path's edge, out on the open land: thick with flowers, bushes and tall grass, like a garden walk)
+          const walk = Boolean(p.corners && edge && letterAt(i + edge[0], j + edge[1]) === "p");
+          // (and a little further from it, up its banks: still thick, with flowering bushes)
+          const bank = Boolean(p.corners && !walk && sides.some(([di, dj]) => letterAt(i + di * 2, j + dj * 2) === "p" || letterAt(i + di * 3, j + dj * 3) === "p"));
+          const spot = function (spill) {
+            let ox = r();
+            let oz = r();
+            if (spill && edge) {
+              // (pushed towards the edge, a little over it)
+              if (edge[0]) ox = edge[0] > 0 ? 0.45 + ox * 0.75 : 0.55 - ox * 0.75;
+              else oz = edge[1] > 0 ? 0.45 + oz * 0.75 : 0.55 - oz * 0.75;
+            }
+            return [ox, oz];
+          };
+          const tuftCount = Math.floor(((0.8 + 6.5 * lush * lush) * dry * near + (edge ? 2 : 0) + (walk ? 2 : 0) + (bank ? 1.5 : 0)) * q + r());
+          for (let k = 0; k < tuftCount; k++) {
+            const [ox, oz] = spot(k < 2);
+            // (by a path: tall, bright clumps)
+            tufts.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: 0.75 + r() * 0.55 + lush * 0.45 + (walk || bank ? 0.5 + r() * 0.4 : 0), turn: r() * 6, keep: r() });
+          }
+          // (flowers in patches: one kind to a patch, the kind changing across the land)
+          const f = patchNoise(i / 7 + 40, j / 7 + 40, 11);
+          const from = biome === "m" ? 0.58 : biome === "f" ? 0.7 : 0.8;
+          const bloomCount = Math.floor((f > from ? ((f - from) / (1 - from)) * 7 * dry : 0) * near * (0.5 + 0.5 * q) + (edge && r() < 0.25 ? 1 : 0) + (walk ? 2.5 * near : 0) + (bank ? 1.5 * near : 0) + r() * 0.6);
+          // (along a path the kinds mix in little clumps; elsewhere one kind to a patch)
+          const kind = Math.floor(patchNoise(i / (walk ? 2.5 : 13) + 80, j / (walk ? 2.5 : 13) + 80, 13) * 9);
+          for (let k = 0; k < bloomCount; k++) {
+            const [ox, oz] = spot(k === 0);
+            blooms.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: 0.85 + r() * 0.35, turn: r() * 6, v: kind, keep: r() });
+          }
+          // (the open land, near you, on computers and tablets: small bushes in the
+          // lushest places and along the paths; ferns on the forest floor)
+          if (!p.corners || ring > 1 || q < 0.5) continue;
+          if (r() < (lush > 0.7 ? 0.08 : 0.01) + (edge ? 0.06 : 0)) {
+            const ox = 0.2 + r() * 0.6;
+            const oz = 0.2 + r() * 0.6;
+            shrubs.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: 0.5 + r() * 0.4, turn: r() * 6, keep: r() });
+          }
+          // (by a path and up its banks: flowering bushes in clumps here and there, white, red, coral and yellow)
+          if ((walk || bank) && r() < (walk ? 0.6 : 0.45) * Math.min(1, Math.max(0, (patchNoise(i / 5 + 20, j / 5 + 20, 17) - 0.55) / 0.2))) { // (in separate clumps, open grass between: never a row along the path)
+            const ox = 0.15 + r() * 0.7;
+            const oz = 0.15 + r() * 0.7;
+            blossoms.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: 0.8 + r() * 0.55, turn: r() * 6, v: r() < 0.5 ? 2 : 3, keep: r() }); // (v: the flowering bushes, hydrangea and blossom)
+          }
+          if (biome === "f" && r() < 0.3) {
             const ox = r();
             const oz = r();
-            tufts.push({ x: x + ox, z: z + oz, y: p.corners ? topAt(i + ox, j + oz) : y, size: 0.8 + r() * 0.5, turn: r() * 6 });
+            fronds.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: 0.75 + r() * 0.5, turn: r() * 6, keep: r() });
           }
-          if (r() < 0.12 * view.quality.extras)
-            for (let k = 0; k < 3; k++) {
-              const ox = 0.2 + r() * 0.6;
-              const oz = 0.2 + r() * 0.6;
-              blooms.push({ x: x + ox, z: z + oz, y: p.corners ? topAt(i + ox, j + oz) : y, size: 1, turn: r() * 6 });
-            }
         }
-    if (tufts.length) extras.add(grass(tufts));
-    if (blooms.length) extras.add(flowers(blooms));
+    }
+    // (too many for this device: each kind thinned out evenly)
+    // (each piece its own share of the allowance, by how near it is: so a piece
+    // coming or going never thins out the plants on the others)
+    const weightOf = [1, 0.55, 0.3];
+    let weights = 0;
+    for (let dz = -DETAIL; dz <= DETAIL; dz++) for (let dx = -DETAIL; dx <= DETAIL; dx++) weights += weightOf[Math.max(Math.abs(dx), Math.abs(dz))] || 0.3;
+    const pieceOf = (s) => Math.floor((s.x + half) / CHUNK) + "," + Math.floor((s.z + half) / CHUNK);
+    const costs = new Map();
+    const add = (list, each) => list.forEach((s) => costs.set(pieceOf(s), (costs.get(pieceOf(s)) || 0) + each));
+    add(tufts, 19);
+    add(blooms, 110);
+    add(shrubs, 600);
+    add(blossoms, 600);
+    add(fronds, 175);
+    const shares = new Map();
+    for (const [key, cost] of costs) {
+      const [cx, cz] = key.split(",").map(Number);
+      const ring = middle ? Math.max(Math.abs(cx - middle[0]), Math.abs(cz - middle[1])) : 0;
+      shares.set(key, Math.min(1, (EXTRAS * (weightOf[ring] || 0.3)) / weights / Math.max(1, cost)));
+    }
+    let share = 1;
+    for (const v of shares.values()) share = Math.min(share, v);
+    const kept = (list) => list.filter((s) => s.keep < shares.get(pieceOf(s)));
+    const look = Object.assign({ low: options.quality === "low" }, themeLook);
+    const put = function (list, make, like, shadows = true) {
+      const some = kept(list);
+      if (!some.length) return;
+      const made = make(some, like || look);
+      if (!shadows) made.traverse((m) => (m.castShadow = false));
+      extras.add(made);
+    };
+    put(tufts, grass);
+    put(blooms, flowers);
+    put(shrubs, bushes);
+    put(blossoms, bushes, Object.assign({}, look, { blooms: [0xffffff, 0xfff6ee, 0xff5a4e, 0xff8a6e, 0xffd84a] }), false); // (hundreds: no shadows)
+    put(fronds, ferns);
+    extras.userData.counts = { grass: tufts.length, flowers: blooms.length, bushes: shrubs.length + blossoms.length, ferns: fronds.length, share };
     view.scene.add(extras);
   }
 
@@ -361,13 +510,13 @@ export async function showWorld(canvas, options) {
   async function ensure(id) {
     if (looks.has(id)) return looks.get(id);
     let look;
-    if (growers[id] || id === "sunrise.dock") look = { made: true };
+    if (growerOf(id) || id === "sunrise.dock") look = { made: true };
     else if (id === "city.bush") {
       // (the old pointed cone in a pot: now a round shrub in a terracotta pot, on every island)
       const g = pottedShrub();
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
     } else if (id === "sunrise.cottage") {
-      const g = makeCottage();
+      const g = await cottageModel(options.assetsBase);
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
     } else if (/^custom\./.test(id)) {
       // (your own model, from Model Maker: built from its parts, with its drawings on)
@@ -430,7 +579,7 @@ export async function showWorld(canvas, options) {
   view.scene.add(thingsGroup);
   const spotOf = function (e) {
     const [x, z] = scene(e.x, e.z);
-    return { x, z, y: e.y, size: e.w || 1, turn: e.r };
+    return { x, z, y: e.y, size: e.w || 1, turn: e.r, v: variantOf(e.a)[1] }; // (v: one model of its kind, or any)
   };
   function refreshKind(id) {
     const old = layers.get(id);
@@ -463,21 +612,22 @@ export async function showWorld(canvas, options) {
       thingsGroup.add(layer);
       return;
     }
-    if (growers[id]) {
+    if (growerOf(id)) {
       const look = Object.assign({ low: options.quality === "low" }, themeLook);
       if (middle) {
         // (the big world: real ones on the pieces near you; further off, simpler (lighter) ones; little flowers: only near)
         const close = [];
         const further = [];
-        for (const e of mine) (Math.max(Math.abs(Math.floor(e.x / CHUNK) - middle[0]), Math.abs(Math.floor(e.z / CHUNK) - middle[1])) <= DETAIL ? close : further).push(e);
+        const [mx, mz] = [middle[0] * CHUNK + 8, middle[1] * CHUNK + 8];
+        for (const e of mine) ((e.x - mx) * (e.x - mx) + (e.z - mz) * (e.z - mz) <= TREES * TREES ? close : further).push(e);
         layer = new THREE.Group();
-        if (close.length) layer.add(growers[id](close.map(spotOf), look));
-        if (further.length && id !== "nature.flowers") {
-          const simple = growers[id](further.map(spotOf), Object.assign({}, look, { far: true }));
+        if (close.length) layer.add(growerOf(id)(close.map(spotOf), look));
+        if (further.length && baseOf(id) !== "nature.flowers") {
+          const simple = growerOf(id)(further.map(spotOf), Object.assign({}, look, { far: true }));
           simple.traverse((o) => o.isMesh && (o.castShadow = false));
           layer.add(simple);
         }
-      } else layer = growers[id](mine.map(spotOf), look);
+      } else layer = growerOf(id)(mine.map(spotOf), look);
       layer.userData.own = true;
     } else if (look.linked) {
       // (each shows its own picture: one by one, not all in one go)
@@ -597,9 +747,9 @@ export async function showWorld(canvas, options) {
     const look = looks.get(e.a);
     const [x, z] = scene(e.x, e.z);
     const w = e.w || 1;
-    if (growers[e.a]) {
-      const tall = { "nature.tree": 2.2, "nature.pine": 1.9, "nature.rock": 0.45, "nature.bush": 0.8, "nature.flowers": 0.35, "nature.fern": 0.42, "nature.mushrooms": 0.28, "nature.log": 0.42, "nature.stump": 0.43, "nature.reeds": 1.1 }[e.a];
-      const wide = { "nature.tree": 0.6, "nature.pine": 0.55, "nature.rock": 0.38, "nature.bush": 0.5, "nature.flowers": 0.45, "nature.fern": 0.45, "nature.mushrooms": 0.22, "nature.log": 0.8, "nature.stump": 0.42, "nature.reeds": 0.25 }[e.a];
+    if (growerOf(e.a)) {
+      const tall = { "nature.tree": 2.2, "nature.pine": 1.9, "nature.rock": 0.45, "nature.bush": 0.8, "nature.flowers": 0.35, "nature.fern": 0.42, "nature.mushrooms": 0.28, "nature.log": 0.42, "nature.stump": 0.43, "nature.reeds": 1.1 }[baseOf(e.a)];
+      const wide = { "nature.tree": 0.6, "nature.pine": 0.55, "nature.rock": 0.38, "nature.bush": 0.5, "nature.flowers": 0.45, "nature.fern": 0.45, "nature.mushrooms": 0.22, "nature.log": 0.8, "nature.stump": 0.42, "nature.reeds": 0.25 }[baseOf(e.a)];
       return { x, z, r: 0, hx: wide * w, hz: wide * w, y0: e.y, y1: e.y + tall * w, round: true };
     }
     if (e.a === "sunrise.dock") return { x, z, r: e.r, hx: 0.7, hz: w / 2, y0: 0, y1: 0.45 };
@@ -617,6 +767,53 @@ export async function showWorld(canvas, options) {
       y0: e.y + (b.min.y + look.lift) * k,
       y1: e.y + (b.max.y + look.lift) * k,
     };
+  }
+  // Where a thing stops you when you walk: only the part at your height, so
+  // you walk under a street lamp's arm, a sunshade or a sign (the model in
+  // 24 slices, measured once; the slices lower than your head make its footprint)
+  const REACH = 1.7;
+  const slicesOf = function (look) {
+    if (look.slices) return look.slices;
+    const b = look.box;
+    const tall = b.max.y - b.min.y || 1;
+    const list = [];
+    const v = new THREE.Vector3();
+    for (const p of look.parts || []) {
+      const at = p.geometry.attributes.position;
+      if (!at) continue;
+      for (let i = 0; i < at.count; i++) {
+        v.fromBufferAttribute(at, i).applyMatrix4(p.matrix);
+        const n = Math.max(0, Math.min(23, Math.floor(((v.y - b.min.y) / tall) * 24)));
+        const s = list[n] || (list[n] = { x0: v.x, x1: v.x, z0: v.z, z1: v.z });
+        s.x0 = Math.min(s.x0, v.x);
+        s.x1 = Math.max(s.x1, v.x);
+        s.z0 = Math.min(s.z0, v.z);
+        s.z1 = Math.max(s.z1, v.z);
+      }
+    }
+    look.slices = list;
+    return list;
+  };
+  function bodyFoot(e) {
+    const f = footOf(e);
+    const look = looks.get(e.a);
+    if (!look || !look.parts || growerOf(e.a)) return f;
+    const k = scaleOf(e, look);
+    const b = look.box;
+    const tall = b.max.y - b.min.y || 1;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    slicesOf(look).forEach(function (s, n) {
+      if (!s || (n / 24) * tall * k >= REACH) return;
+      x0 = Math.min(x0, s.x0);
+      x1 = Math.max(x1, s.x1);
+      z0 = Math.min(z0, s.z0);
+      z1 = Math.max(z1, s.z1);
+    });
+    if (!(x1 >= x0)) return f; // (nothing low down: the whole of it)
+    const [x, z] = scene(e.x, e.z);
+    const cx = ((x0 + x1) / 2) * k;
+    const cz = ((z0 + z1) / 2) * k;
+    return Object.assign({}, f, { x: x + cx * Math.cos(e.r) + cz * Math.sin(e.r), z: z - cx * Math.sin(e.r) + cz * Math.cos(e.r), hx: ((x1 - x0) / 2) * k, hz: ((z1 - z0) / 2) * k });
   }
   const inFoot = function (f, x, z, margin) {
     const dx = x - f.x;
@@ -646,24 +843,25 @@ export async function showWorld(canvas, options) {
         for (const b of actorBumps(e.a, e._actor && e._actor.isOpen)) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top, e });
         continue;
       }
-      if (e.a === "nature.tree") bumps.push({ x, z, round: 0.24 * w, top: 9 });
-      else if (e.a === "nature.pine") bumps.push({ x, z, round: 0.26 * w, top: 9 });
-      else if (e.a === "nature.rock") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.2 * w });
-      else if (e.a === "nature.bush") bumps.push({ x, z, round: 0.36 * w, top: e.y + 0.6 * w });
-      else if (e.a === "nature.stump") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.42 * w });
-      else if (e.a === "nature.log") bumps.push({ x, z, r: e.r, hx: 0.78 * w, hz: 0.2 * w, top: e.y + 0.4 * w });
-      else if (walkThrough.has(e.a) || look.roof) continue;
+      const kindOf = baseOf(e.a);
+      if (kindOf === "nature.tree") bumps.push({ x, z, round: 0.24 * w, top: 9 });
+      else if (kindOf === "nature.pine") bumps.push({ x, z, round: 0.26 * w, top: 9 });
+      else if (kindOf === "nature.rock") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.2 * w });
+      else if (kindOf === "nature.bush") bumps.push({ x, z, round: 0.36 * w, top: e.y + 0.6 * w });
+      else if (kindOf === "nature.stump") bumps.push({ x, z, round: 0.3 * w, top: e.y + 0.42 * w });
+      else if (kindOf === "nature.log") bumps.push({ x, z, r: e.r, hx: 0.78 * w, hz: 0.2 * w, top: e.y + 0.4 * w });
+      else if (walkThrough.has(kindOf) || look.roof) continue;
       else if (e.a === "sunrise.dock") docks.push({ x, z, r: e.r, hx: 0.7, hz: w / 2, top: 0.38 });
       else if (look.bumps) {
         if (look.usable && !verb) usables.push({ a: e.a, ref: e.ref || null, bump: footOf(e) });
-        for (const b of look.bumps) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, top: e.y + b.top });
+        for (const b of look.bumps) bumps.push({ x: x + b.x * Math.cos(e.r) + b.z * Math.sin(e.r), z: z - b.x * Math.sin(e.r) + b.z * Math.cos(e.r), r: e.r, hx: b.hx, hz: b.hz, round: b.round, top: e.y + b.top });
       } else if (e.a === "sunrise.cottage") {
         // (the walls and the doorstep, not the roof)
         bumps.push({ x: x + 0.225 * Math.sin(e.r), z: z + 0.225 * Math.cos(e.r), r: e.r, hx: 1.9, hz: 1.725, top: e.y + 4 });
         // (its door: go in, to your home)
         if (!home) usables.push({ a: e.a, e, verb: "enter", bump: { x: x + 1.75 * Math.sin(e.r), z: z + 1.75 * Math.cos(e.r), r: e.r, hx: 0.45, hz: 0.25 } });
       } else {
-        const f = footOf(e);
+        const f = bodyFoot(e);
         const bump = { x: f.x, z: f.z, r: f.r, hx: f.hx, hz: f.hz, top: f.y1 };
         bumps.push(bump);
         if (look.sit) {
@@ -697,6 +895,18 @@ export async function showWorld(canvas, options) {
     const k = kindAt(i, j);
     if (!k) return null;
     return pieceAt(i, j).corners ? topAt(x + half, z + half) : groundHeight[k] + levelAt(i, j) * LEVEL;
+  };
+  // Shallow water you can wade into: the bottom under it (the scene), or null
+  // (dry land, or too deep: over about a metre). On the smooth land, the
+  // ground's own shape; painted water on steps, a knee-deep bottom
+  shown.wadeAt = function (x, z) {
+    const i = Math.floor(x + half);
+    const j = Math.floor(z + half);
+    if (kindAt(i, j) || home) return null;
+    const p = pieceAt(i, j);
+    if (!p) return null;
+    const bed = p.corners ? topAt(x + half, z + half) : -0.5;
+    return bed > -1.05 ? Math.min(bed, -0.06) : null;
   };
   // What could stop you near a spot (the scene): the pieces round it
   let bumpGrid = new Map();
@@ -964,7 +1174,7 @@ export async function showWorld(canvas, options) {
     }
     mark(e.x, e.z);
     settle(e);
-    if (growers[e.a] || e.a === "sunrise.dock" || isLinked(e.a)) refreshKind(e.a);
+    if (growerOf(e.a) || e.a === "sunrise.dock" || isLinked(e.a)) refreshKind(e.a);
     else redraw(e);
     if (!quick) refreshBumps();
   };
@@ -1253,7 +1463,7 @@ export async function showWorld(canvas, options) {
   shown.preview = function (id, w) {
     const look = looks.get(id);
     if (!look) return null;
-    if (growers[id]) return growers[id]([{ x: 0, y: 0, z: 0, size: w || 1, turn: 0.6 }]);
+    if (growerOf(id)) return growerOf(id)([{ x: 0, y: 0, z: 0, size: w || 1, turn: 0.6, v: variantOf(id)[1] }]);
     if (id === "sunrise.dock") return dock(w || 4);
     if (look.actor) {
       const a = makeActor(id, options.assetsBase);
@@ -1411,6 +1621,35 @@ export async function showWorld(canvas, options) {
   };
   shown.middle = () => middle && middle.slice();
   shown.pieceCount = () => store.size;
+  // How long the work round you takes (ms: the last time and the most), for
+  // finding what makes it slow (the Nature preview's readout, tests)
+  const timings = {};
+  const timed = (name, fn) =>
+    function (...args) {
+      const t0 = performance.now();
+      const result = fn.apply(this, args);
+      const t = timings[name] || (timings[name] = { last: 0, most: 0, times: 0, total: 0 });
+      t.last = performance.now() - t0;
+      t.most = Math.max(t.most, t.last);
+      t.times++;
+      t.total += t.last;
+      return result;
+    };
+  // @ts-ignore (the same function, timed)
+  refreshWater = timed("water", refreshWater);
+  // @ts-ignore (the same function, timed)
+  refreshGround = timed("ground", refreshGround);
+  // @ts-ignore (the same function, timed)
+  refreshExtras = timed("extras", refreshExtras);
+  // @ts-ignore (the same function, timed)
+  refreshKind = timed("kinds", refreshKind);
+  // @ts-ignore (the same function, timed)
+  refreshBumps = timed("bumps", refreshBumps);
+  // @ts-ignore (the same function, timed)
+  placeFar = timed("far", placeFar);
+  // @ts-ignore (the same function, timed)
+  restream = timed("pieces", restream);
+  shown.timings = () => JSON.parse(JSON.stringify(timings));
   shown.settled = () => !land || (!queue.length && !finishing && !needsFinish);
   shown.toTiles = (x, z) => [x + half, z + half];
   shown.kindAt = kindAt;

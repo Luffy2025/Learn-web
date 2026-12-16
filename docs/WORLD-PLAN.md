@@ -713,3 +713,232 @@ The product owner: "remove all these weird blob trees, replace them with the tre
 - Budgets still met: a computer looking over the island about 300 draw calls, 910 000 triangles; a phone on Low about 100 and 95 000.
 - *Check*: `steps74` (46: leafy near you, pictures further off, no blob trees).
 - **Fix (after 51)**: where you were is kept on the device; from when your own land was 16 km, it could be far past your 256-tile land's edge. World then opened with the land loaded round that far spot and the camera there, but you by the cottage: only sea in the map and the little map. Now a spot past the edge is forgotten (you start by your cottage), and the camera only goes back to where it was if you do too. *Check*: `steps74` (49).
+- **Fix (walking)**: you were stopped by thin air near a street lamp and round the fountain. Where a thing stops you was its whole box, so a lamp's arm over the path made a wall under it, and the round fountain stopped you at square corners. Now only the part of a model lower than your head stops you (the model measured in 24 slices, once), so you walk under a lamp's arm or a sunshade; the fountain stops you at its round edge. *Check*: `steps74` (52).
+
+## 52. Painted ground, rocky slopes and a softer sky (February 2027)
+
+The product owner showed a picture of a lush, painterly path through a meadow (soft dirt path, brushy grass, rock, warm haze) and asked for terrain like it. Step 1 of 2 (step 2: lots more plants growing low on the ground, and winding paths, once the Blender bushes are done).
+
+- **Painted ground** (`js/world/paint.js`): three little pictures painted in code when World opens (the same on every device, nothing to download): **grass** (brushy blades in clumps, sunny and shadowed), **bare ground** (dirt with grit and pebbles) and **rock** (layers with lit edges, cracks, a little moss). They're laid across the land on the graphics card and shade the ground's own colours (so themes, biomes and seasons still show). Each point of the ground says how bare it is (grass 0, dirt, sand, soil and gravel 1, paving and floors 2: just the colour), and the edge between grass and bare ground is made uneven, so paths have soft, natural edges, not squares. Your island (the steps) has the painted grass and sand too.
+- **The open land**: a deeper, richer green; paths are warm dirt; the town's plaza is pale gravel (stone tiles) and its roads dirt.
+- **Rocky slopes**: the steeper slopes (the mountains' sides) show rock, on the side they face; big rocks (1.3 to 2.5 times the size) lie on steep ground in land worked out from the seed (the land near home and pieces you saved keep what they have).
+- **The air**: a soft haze from about 12 m away (far things paler and warmer), then the fog as before; the **sky** has soft painted clouds that drift (lavender undersides; peach at sunset, dim at night, a sky full of grey cloud when it's cloudy or raining) and a warm glow round the sun. Phones: fewer layers of cloud. Where the picture is drawn without a graphics card (test computers), no clouds: too slow (localStorage `sunrise-world-clouds` = `on` shows them anyway).
+- **Fix**: travelling (Map → Go here) to high ground (a hill top or mountain over about 9 m) didn't work: where you can be put was measured from sea level, not from the ground there.
+- *Checks*: `steps74` (55: the painted ground on both kinds of land, rock on slopes, clouds; a stone plaza with dirt roads).
+
+## 53. Lush ground and winding trails (February 2027)
+
+Step 2 of the painterly look (section 52).
+
+- **Lots more on the ground** (view.js, the little extras: decoration only, never saved, you walk through them): grass in **lush patches** (up to about 7 tufts a tile where it's lush, 1 where it's thin; less in deserts and the cold), **flowers in patches**, one kind to a patch and the kind changing across the land (the Blender daisies, tulips, lavender, hydrangeas); next to a path, sand or paving the grass and a flower or two **spill over the edge**. On the open land near you (computers and tablets): **small bushes** (the Blender ones) in the lushest places and along the paths, and **ferns** on the forest floor. Fewer further from you; flowers no longer throw shadows (hundreds of them).
+- **An allowance**: the extras' triangles at most (phones 25 000, tablets 170 000, computers 380 000); over it, every kind is thinned out evenly.
+- **Winding trails** (terrain.js, the big world only: your own land stays as you made it): dirt paths about 2 tiles wide across the grass, where a soft noise crosses its middle (like the lines on a map of hills: they wander, cross and meet, and never just stop); two sizes of them, never up steep slopes or high up. Trees and bushes don't grow on them. Not on the far-off land or the Map (too thin to see there).
+- **Known (not new)**: in thick forests and woods of the big world, the leafy trees near you come to over a million triangles on computers (about 3 to 4 million with their shadows) and about 130 000 on phones: more than the budgets. Next: fewer real trees near you there, more of the pictures.
+- *Checks*: `steps74` (57: trails, grass and flowers near you); `steps61` waits up to 20 s for "changed somewhere else".
+
+## 54. The big world reworked: one land, mountain ranges and valleys (February 2027)
+
+The product owner: "I want the lands to be connected together, not just on an island, almost like an adventure RPG kind of map, with unbalanced hills and mountains. The image I sent you is like a valley between two mountains. I just need the terrain as realistic as possible."
+
+The big world's land (terrain.js, `bigShape`; your own land is unchanged):
+
+- **One land**, joined up all the way across: no more continents split by seas. The sea is only round the world's edge (its last 400 m or so), so the world ends at a coast, not a wall.
+- **The lie of the land**: low plains here, high uplands there, bent so nothing runs in straight lines.
+- **Hills**: big in some places, gentle in others; knolls and hollows everywhere, so nowhere is quite flat. The low ground levels out into flat plains and valley floors.
+- **Mountain ranges**: long chains winding across the land between its regions (two sizes of them). Each has a broad base with foothills and craggy ridges and peaks on top, with valleys between the ridges. They are up to about 270 m high, with bare rock above about 125 m, snow above about 165 m (lower where it's cold), and bare rock instead of sand on desert mountains. Gentle round the town; the ranges start about 300 m out.
+- **Rivers** wind along the low ground, each in its own wide, gentle valley; **lakes** here and there.
+- **How much of each**: about a quarter low plains and valleys (under 10 m), a quarter hills (10 to 30 m), a quarter uplands (30 to 120 m) and some mountains (over 120 m).
+- **The town**: still flat, with meadows round it (no cold pine lands or deserts within about 1 km).
+- **Smoother noise**: the hills and mountains use a smoother kind of noise (gradient noise), which gives slopes rather than squares. As before, the noise uses only + − × ÷, floor and square roots, so every device works out the same world.
+- **The far-off land** reaches further (computers about 900 m, tablets 640 m, phones 380 m). On computers it is in 8 m squares instead of 16 m, so mountains aren't faceted. Its steep sides show rock, as they do up close.
+- **The haze** builds up more slowly with distance, so mountains a few hundred metres away keep their colours and only the far ones fade. The fog starts further out in the big world.
+- **Pieces saved in the big world** (none yet: it's look-only) would keep their tiles; the heights under them come from the new land.
+- *Checks*: `steps74` (57). Its "live channel" check now works out the square km from where you are, not the spot you aimed at (up to 40 tiles apart).
+
+## 55. Your own land reworked: 2 km round your island, and stones (February 2027)
+
+The product owner, after section 54: "where are the stones, I only see hills; also I meant my island rework, not the world map". Decided: your island stays as it is, and the land round it is reworked; your land becomes 2 × 2 km; the big world keeps section 54.
+
+- **Your land** (terrain.js, `makePersonalLand` → `makeLand` with `personal`, `homeShape`): 2 048 × 2 048 tiles (128 × 128 pieces), worked out from the world's own seed (`seedOf(world id)`: each world different, the same on every device; a friend's land when you visit them). Only pieces you change are saved, as before (the server allows pieces anywhere from update 34).
+  - **Your island** (the 4 pieces, steps and all) is unchanged, in a **lagoon**, with a beach round it from about 21 to 30 tiles out; the **causeways** go on east and west over the lagoon at path height to the land.
+  - **A valley** runs east and west through the middle, between **two mountain ranges** about 340 m north and south. They always have a broad base, with ridged peaks and passes on top, about 80 to 200 m high.
+  - Further out: low plains and uplands, uneven hills, more ranges, a river in a wide valley, lakes, and the **sea** round the edge (the last 160 m).
+  - Gentle near your island; an **open meadow** there (fewer trees within about 170 m), forests further out; meadows (no cold or dry lands) within about 300 to 700 m.
+  - The old mainland (`worldMainland` in world.js) isn't made any more. It is kept only to fit **pieces saved before** onto the new land (`land.adopt`, in view.js when the saved pieces are read). A tile you changed is kept; the rest, and the heights, come from the new land. Things you put down are kept; things the old mainland made are swapped for the new land's. The piece is saved in the new form the next time you change it.
+  - **Far-off land** at home too (it's big now). **Map** → "All your land" shows the 2 km.
+- **Stones** (both worlds, `stones` in terrain.js, with their own random numbers so nothing else moves):
+  - boulders in little groups (a big one with 1 to 4 small ones round it), more on slopes and high up, now and then in a meadow;
+  - big rocky outcrops (about 3 to 5 times the size) on the steepest ground;
+  - cliffs (very steep ground) are bare rock tiles.
+- **Far-off land**: computers see about 640 m in 8 m squares (900 m was over the budget at home); its grass is the same deeper green as up close.
+- **Budget at home** (computer): about 950 000 triangles with shadows. The meadow round your island has fewer trees; the leafy trees are still most of it.
+- *Checks*:
+  - `steps74` (60: 2 km; joined-on smooth land; the valley between two ranges; stones; a piece saved before fitted on; paint sand on the land and it's saved);
+  - `steps67` (42: the mountains in the north with rock; the farm and ducks checks are gone).
+  - Test pages may now run up to 240 s (`tests/run.ps1`): World at home draws more on the test computers.
+
+## 56. Your island on the land, and a valley path (February 2027)
+
+The product owner, with a second picture (a dirt path between rocky banks, thick with flowering bushes in white, red and yellow, tall grass clumps and thin-trunked trees): "why am I surrounded by water, I want land. Go online and look at some real nature places to build the map." From real places (scree and talus: the rocks that fall from a cliff pile up at its foot, the biggest lowest down; high meadows above the tree line have no trees; rocky valleys are lush where water runs):
+
+- **No water round your island** (terrain.js, `onLand` in `adopt`; the map's look too): where your island's tiles are still the sea and the beach it was first made with, they're grass. What you changed stays, and nothing is saved until you change that piece. The dock it was made with is put away (there's no water for it); paint water to make a pond. The land round your island is level with its grass and rises gently from about 22 to 90 tiles out, all grass (no beach). Your island's grass is the same deeper green as the land (`deep` in makeGround).
+- **The valley path**: a winding dirt path from your island's east and west sides along the valley, out to about 900 m each way.
+- **Path edges like a garden walk** (view.js, the extras on the open land): more tall grass, flowers of several kinds mixed in little clumps, and many more small bushes; rocks by the edges here and there (terrain.js `stones`).
+- **Fallen rocks**: at the foot of steep ground.
+- **The tree line**: from about 80 m up (your land; the big world from about 80 too), fewer trees the higher you go, and none above about 120 m, only rocks.
+- **Less water**: your land's low ground is never under water (flat meadow); lakes are fewer and smaller; the coast at the very edge is only about 70 m.
+- *Checks*: `steps74` (60), `steps61` (painting sand on the island's grass; tapping water to say "things go on land"), `steps67`, `steps60` and `steps72` paint a pond south of the island (and put the dock back in it) for the boat, the dock walk and the duck.
+
+## 57. A lane like the picture (February 2027)
+
+The product owner sent the flowery-path picture again ("look at game nature places as reference, like this image"). What it has: the path sunk between banks, flowering bushes in clumps on the banks, tall grass, rocks, trees close by framing it, and a blue sky.
+
+- **The valley path** (terrain.js, `valleyGap`): sunk about 0.3 m, with gentle banks about 1.9 m high, 1.5 to 7.5 tiles out. They're gentle enough to stay green; the rock is boulders on the banks, 1.6 to 3.2 tiles from the path (`stones`). They start from about 34 tiles from your island.
+- **Trees** (`pathTrees`): about every 10 m, now one side and now the other, 3 to 5 tiles from the path. Other trees keep 7 tiles back, so the lane stays open.
+- **By any dirt path out on the open land** (view.js, the extras):
+  - flowering bushes (the Blender hydrangea and blossom bushes, in white, cream, red, coral and yellow, no shadows: there are hundreds) on the edges and up to 3 tiles out;
+  - flowers mixed in little clumps;
+  - tall, bright grass clumps.
+- **The day sky**: a clear blue top (0x4f97ec) and a warm white horizon (no more peach); more cloud (cover 0.5).
+- **Real leafy trees** (and bushes, rocks: everything with a picture further off) on computers only in the pieces right round you (`TREES`, 1), like tablets. Further off: their pictures. The grass and flowers still reach 2 pieces. About half the triangles: a computer on the lane about 690 000 with shadows (it was 1.2 to 1.4 million), so the "Known" forest problem in section 53 is fixed.
+- New: [SUNRISE_NATURE_ART.md](SUNRISE_NATURE_ART.md), the product owner's art direction for all nature work (Painterly Storybook Nature). Next: its section 17, a small benchmark scene, before the style goes across the whole world.
+- *Checks*: `steps74`, `steps67`, `steps61`, `steps60`, `steps73` pass.
+
+## 58. Plan: the Painterly Storybook Nature benchmark (next)
+
+From [SUNRISE_NATURE_ART.md](SUNRISE_NATURE_ART.md) section 17. Decided with the product owner: the benchmark is **its own place**; this session builds the scene, and the Blender session makes the models; today's lane, sky and trees stay as they are.
+
+**The place**: about 128 × 128 m, opened from World's ⋮ menu ("Nature preview"), like Explore. You walk round it as yourself; your land and the big world are untouched. It holds:
+- a winding dirt path;
+- a gentle slope;
+- a pond fed by a little stream, with a stone bridge over the stream;
+- rock formations;
+- the storybook cottage;
+- trees, bushes and flowers in layers, laid out by hand to match the reference pictures (not scattered).
+
+**This session (the scene)**:
+1. The place itself: its land, shaped by hand (smooth heights, editable), and the layout.
+2. **Ground that blends**: each corner of the ground holds how much grass, soil, sand, stone, moss and gravel it has (not one letter a tile), blended in the shader with painted textures, so edges are soft and never square.
+3. **A natural paint brush**: size, strength, a soft edge, blending, previews of each material. Raise and lower keep it looking right.
+4. **Water**: soft moving ripples, colour deeper in the middle, see-through shallows and a soft edge at the shore, lily pads and reeds.
+5. **Ground cover in layers**: moss, short grass, tall grass by rocks and trees, wildflowers in clusters, ferns under trees, shorter grass on the path.
+6. **Light**: warm sun, soft shadows and contact shadows, a soft sky, distance haze.
+7. **A speed readout** (FPS, draw calls, triangles) and real browser screenshots, for computers and phones.
+
+**The Blender session (the models)**: `tools/blender/models/<name>.py` → `assets/world/sunrise/<name>.glb`, as in [BLENDER.md](BLENDER.md). Each has variations, a lighter copy for phones or far away, painted textures, mostly matte, and is checked in the game.
+
+| Model | How many | About (triangles) | Notes |
+|---|---|---|---|
+| Broadleaf trees | 3 variations | 3 000 to 6 000; light copy about 800 | Curved branching trunks with bark, leaf clusters (no balls), irregular outlines, a few greens; sway in the wind |
+| Flowering trees | 2 (coral red, white) | 3 000 to 6 000 | Like picture 1's red-blossom trees |
+| Large ancient tree | 1 | up to 10 000 | Like picture 3: a huge, buttressed trunk with moss |
+| Flowering shrubs | 3 (white, red/coral, yellow) | 400 to 900 | Layered leaves with real flower heads, as in picture 1 |
+| Rocks | about 6: small, medium, large, a flat slab, 2 outcrop/cliff pieces | 200 to 1 500 | Weathered edges, cracks, moss on top; the outcrops stack into banks |
+| Stone bridge | 1 | 2 000 to 4 000 | An arch over a stream about 4 m wide |
+| Storybook cottage | 1 | 8 000 to 15 000 | Like picture 2: timber frame, steep tiled roofs, flower boxes, a chimney; modular parts later |
+| Ground plants | moss patch, small leafy plants, fallen leaves, wild grass | 20 to 200 | Thousands are drawn: keep them tiny |
+| Water plants | lily pads (some flowering), reeds | 20 to 150 | For the pond |
+| Rustic wooden fence | straight, corner, gate | 200 to 600 | Like picture 2 |
+
+Until a model arrives, the scene uses today's models in its place.
+
+## 59. Diagnosis: why World looks like a tech demo (December 2026)
+
+For [SUNRISE_NATURE_RENDERING.md](SUNRISE_NATURE_RENDERING.md) section 1, compared with the reference pictures (`docs/art-references/nature/`, especially `0-before-river-trench.png`). Each cause, then what's done or planned. "Preview" means the Nature preview place only (section 60), until it's approved.
+
+| Area | What it is now | Why it looks wrong | Change |
+|---|---|---|---|
+| **Lighting** (engine3d.js) | Sky light (hemisphere) 1.6 to 1.8, sun 2.2 to 2.4, ACES tone mapping, exposure about 1.05 | The sky light is nearly as strong as the sun: almost half the light comes from everywhere at once, so there are hardly any shaded sides; everything is flat and washed out | Preview: the sky light at 45%, the sun at 150% and warmer, exposure 92% (the "storybook" theme's `light`) |
+| **Colours** (themes) | Meadow greens 0x93d873 and others: lime pastels, made brighter still by ACES | The ground is "excessively bright green" | Preview: natural forest and olive greens (`storybook` theme) |
+| **Terrain material** (paint.js) | Vertex colours per tile and corner, times painted grass, dirt and rock pictures; rock on any slope over about 18 degrees, in horizontal layers | Rock stripes all over gentle banks and cliffs; colour changes by tiles | Done everywhere: weathered stone without layers, only on slopes over about 35 degrees. Next: ground that blends materials by amount at each corner (not one letter a tile), moss, and slope and height rules |
+| **Grass** (nature.js `grass`, the Blender tufts) | 18 to 20-triangle tufts of a few stiff blades, scattered in thousands | "Scattered sharp spikes", high contrast against the ground | Next: softer, wider, bent tufts in several shapes (Blender), denser near you with the ground's own grass picture blending them in |
+| **Trees** (the leafy leaf-card trees) | Two models, narrow canopies; real ones only in the pieces round you, pictures further off | Repetitive, too little mass; nothing sets the scale | Next (Blender session): broadleaf families with wide irregular canopies, five or more of each, large old trees |
+| **Distribution** (terrain.js `things`, view.js extras) | So many tries a piece by biome; extras by noise patches | Looks evenly scattered; bushes lined up along paths | Done: path bushes in separate clumps. Next: forests with edges and clearings, undergrowth under trees, riverbank plants ([SUNRISE_NATURE_GENERATION.md](SUNRISE_NATURE_GENERATION.md)) |
+| **Rivers and lakes** (terrain.js) | Channels cut 3 m deep within a couple of metres; lakes only below 10 m (a hard cut) | Trench walls; 11 m cliffs at some lakes | Done everywhere: a wide level floodplain and a shallow channel about 11 m across; lakes fade out with height. Steep water edges in a sample land: 392 to 717 down to 3 to 18 (those left are small, where the valley path meets a river) |
+| **Water** (engine3d.js `makeWater`) | One flat light-blue plane with small waves | "Flat solid blue" | Done everywhere: depth from a map of the ground under the water near you: see-through turquoise shallows, deeper blue in the middle, soft shore foam, moving ripples of light. You can wade into water up to about a metre deep (walk.js, slower). Next: a sky reflection (Fresnel), flow in rivers, ripples where you walk, lily pads; a cheaper version for phones |
+| **Sky** | A painted gradient with clouds in the shader, plus round white 3D puff clouds | The puffs look like balls | Preview: no puffs (the painted clouds stay) |
+| **Distance** | Far-off land in 8 m squares, soft haze | Mountains look like empty green meshes | Next: colour and saturation fading with distance, darker forest patches, rock and snow from slope and height on the far land |
+| **Rocks** | Three CC0 rock models | Plain, repeated | Next (Blender session): weathered families with moss, formations |
+
+**What the current setup can't do well** (recommendations):
+- **Light through trees**, soft ambient occlusion and reflections: possible with three.js post effects, but costly on phones. Use them on computers only (Graphics → High), with baked shading in the models for everyone.
+- **Real erosion and drainage** for every piece as you walk: too slow done live. Work it out once for large areas in a background worker and keep it, as SUNRISE_NATURE_GENERATION.md section 10 says.
+- **The test computers have no graphics card** (screenshots there run at 1 to 3 frames a second): real speed has to be measured on your own computer and phone. The preview shows frames a second, draw calls and triangles.
+
+## 60. The Nature preview (benchmark, first version: December 2026)
+
+World ⋮ → **Nature preview (try the new look)**. A place of its own (`worldGoBench` in world.js; `makeBenchLand` in terrain.js).
+
+- **Where**: 256 × 256 tiles. The place itself is the middle 128, laid out by hand; round it are wooded hills, then the far-off land.
+- **Not saved**: Build works (paint, raise and lower, put things down), but nothing is saved, and it's fresh each time. It has no live channel (just you) and no rooms; its cottage is to look at.
+- **What's in it** (`benchShape`, `benchObjects`):
+  - a gentle slope down to the south;
+  - a winding dirt lane west to east, a little sunk between gentle banks;
+  - a stream from the woods in the north in a shallow valley, under the bridge (for now: the lane at path height with stone railings), into a pond (shallow at the edges, about 1.7 m deep in the middle);
+  - the cottage by the pond, its garden path, fence, flower beds and a picnic table;
+  - tree groups (woods in the north, groups and single trees in the meadow, kept off the lane, an ancient tree by the stream);
+  - rock formations (a big rock with smaller ones round it) on the lane's banks, along the stream and in the woods;
+  - reeds round the pond, and ferns, logs and mushrooms in the woods.
+- **Its look** (the `storybook` theme in engine3d.js, only here): natural forest and olive greens; sky light 45%, sun 150%, exposure 92%; no round puff clouds.
+- **Speed readout**: frames a second, draw calls and triangles, once a second (`worldStats`). On the test computers (no graphics card): 160 to 225 draw calls, 510 000 to 570 000 triangles.
+- **Brush** (everywhere: Build → Paint, and Raise/Lower; build.js):
+  - Small (1 tile), Medium (3) or Big (5), Light or Full;
+  - a soft edge: towards the brush's edge only some tiles are done, each tile with one fixed number for the stroke, so passing nearer does more; together with the ground shader's uneven edges, a painted path gets a natural edge;
+  - the paint buttons show their painted textures.
+- **Also, everywhere** (defects, not the new style):
+  - the water's depth look, and wading;
+  - rivers without trenches, and lakes without cliffs;
+  - rock without stripes, only on steep ground;
+  - path bushes in separate clumps.
+
+**Still to do for the benchmark** (see section 59):
+- the Blender models (broadleaf tree families, shrubs, rocks, the stone bridge, the storybook cottage; section 58);
+- softer grass;
+- ground that blends materials;
+- a sky reflection on the water, and ripples where you walk;
+- far-off colours;
+- the five acceptance screenshots (a forest path, a meadow, a riverbank, a view from a hill, by the cottage), before and after.
+
+Nothing spreads to the whole world until the product owner approves.
+
+**Also set**: [SUNRISE_NATURE_RENDERING.md](SUNRISE_NATURE_RENDERING.md) (the visual overhaul) and [SUNRISE_NATURE_GENERATION.md](SUNRISE_NATURE_GENERATION.md) (rule-based generation in layers: data maps, drainage, biomes, placement rules, developer views, starting templates for your land; it isn't applied to saved worlds until keeping user changes is worked out). Its first step, after this benchmark: geography and water for one benchmark region, then biomes and vegetation, a screenshot after each layer.
+
+## 61. Each model on its own, nothing changing round you, forests, and speed (December 2026)
+
+The product owner: each different tree (and each model with variations) should be its own thing to put down; things round you change when new land loads; the trees are too far apart (a forest); it's laggy. The benchmark (section 60) is paused for this.
+
+- **Each model on its own** (view.js `variantOf`, nature.js `natureVariants`):
+  - Build → Nature lists every model by name, with its own picture: 12 trees (broadleaf, tall broadleaf, oak, birch, willow, cherry blossom, apple, maple, ancient, dead, two leafy), 2 pines, 4 bushes, 8 rocks, 5 flowers, 5 logs and 3 stumps;
+  - the id says which model, e.g. `nature.tree@willow`. A model is known by its name (from its file), so a phone, with its lighter set of trees, shows the same tree or a similar one;
+  - the mixed ones ("Mixed trees" and so on: any model, picked by where it is) are still there, and everything already placed is unchanged.
+- **Nothing changes round you as land loads**:
+  - A tree's (or bush's, rock's…) model and colour come from where it stands. Before, it came from its place in a list and a running sequence of random numbers, so trees round you changed when a new piece loaded, or when a tree changed from its far-off picture to the real model.
+  - The ground plants' allowance is now given out a piece at a time, by distance (before: shared over everything loaded, so loading a piece thinned plants everywhere).
+- **Forests** (terrain.js `forests`, your land and the big world): a forest map (soft noise; more in forest lands, less where it's dry; open meadow within about 30 to 90 m of your island and along your valley path). Inside a wood, a tree in almost every 3.4-tile cell, the oldest and biggest deep inside, smaller at the ragged edges; clearings where the map dips; a lone tree now and then in a meadow; pines where it's cold or high. The old even scatter of trees is gone in the new lands.
+- **Real trees in a circle round you** (computers 24 tiles, tablets 20, phones 16); further off, their pictures (before: the whole 3 × 3 pieces).
+- **Speed**:
+  - Measured: making a piece of land takes about 1.2 ms; the far-off land about 70 ms when it's worked out again (every 100 m or so). So the lag is drawing the frames (the graphics card), which the test computers can't measure.
+  - At High: up to twice the screen's pixels, the soft-shadow (ambient occlusion) and glow effects, and 2 048-pixel shadows.
+  - Now, when it's under 28 frames a second for 3 seconds, it goes one step lighter: first the effects off, then fewer pixels (down to 80%), then no sun shadows.
+  - ⋮ → **Show speed** shows frames a second, draw calls, triangles and how many steps lighter it went, in any world.
+  - `shown.timings()`: how long each job round you takes.
+- *Checks*: `steps74`, `steps61`, `steps76` (16) pass.
+
+## 62. Smaller maps: your island 128 m, the shared world 1 km (December 2026)
+
+The product owner's revised direction: Sunrise World is mainly a creative decorating, landscaping and social game, not a huge open-world adventure. Animal Crossing is the reference for your island's scale and freedom. Quality over size; no big empty land; the architecture stays able to grow; no saved world deleted or shrunk without a plan.
+
+- **Your island** (terrain.js `islandShape`, `makePersonalLand`):
+  - **Size:** 128 × 128 m (8 × 8 pieces, tiles -48 … 80, your house in the middle), with about 100 m of land across.
+  - **Shape:** an uneven coast with beaches, the sea shelving down beyond; gentle hills and a higher hill to the west; a pond north of your house with a little river from it to the east coast (shallow: you can wade over).
+  - **Growing things:** woods in clusters (a smaller forest map than the big world's), open meadow round your house to build on, stones.
+  - **Each world** has its own (from its seed).
+  - **Growing later:** room to grow to 256 × 256 (the `box` in `makePersonalLand`).
+- **Worlds saved before**: nothing is deleted or cut off. The island's edges grow to take in every piece saved further out (in the bigger lands of sections 55 to 61). Land painted out there that's now in the sea stays dry: dry tiles never sit below the water (view.js).
+- **The shared world** (`smallBigShape`; world.js `WORLD_BIG_KM` 1):
+  - **Size:** 1 × 1 km.
+  - **Shape:** the town in the middle with rolling meadows and woods round it; mountains along the north as a backdrop; hills rising to the east and west edges; a river from the mountains down to the sea along the south, with a beach; a lake in the west.
+  - **The Map:** "This area" is 300 m.
+  - **Growing later:** `bigShape` (the 8 km land) is kept for when it needs to grow.
+- **Build → Build** now has the buildings category: the five village buildings (village house, cottage, townhouse, bakery, tower house; the old city buildings stay hidden). Build's pictures are drawn from the models each time, with the version stamp, so they're always the newest.
+- *Checks*: `steps74` and `steps67` updated for the island and the 1 km world.

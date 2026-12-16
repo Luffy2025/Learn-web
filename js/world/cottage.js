@@ -7,6 +7,7 @@
 import { THREE } from "./engine3d.js";
 import { woodTexture, seeded } from "./nature.js";
 import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
+import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
 
 // Many little pieces → one shape per material (it looks the same, but the
 // graphics card draws it in a few goes instead of dozens: important on phones)
@@ -93,6 +94,28 @@ export function cottageTextures() {
     wood: woodTexture(),
   };
   return textures;
+}
+
+// The cottage made in Blender (tools/blender/models/cottage.py: the same
+// footprint and door), or the one made in code below if it can't load
+const version = new URL(import.meta.url).search;
+let blender = null;
+export function cottageModel(base) {
+  blender =
+    blender ||
+    new GLTFLoader()
+      .loadAsync((base || "assets/world/") + "sunrise/cottage.glb" + version)
+      .then(function (got) {
+        const group = mergeByMaterial(got.scene);
+        group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+        group.userData.footprint = [3.8, 3.5];
+        return group;
+      })
+      .catch(function (problem) {
+        console.warn("Couldn't load the cottage model: the one made in code", problem);
+        return null;
+      });
+  return blender.then((g) => g || makeCottage());
 }
 
 export function makeCottage() {

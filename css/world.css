@@ -192,6 +192,25 @@ html[data-theme="dark"] #worldApp .worldName {
 html.calmMotion .worldNote.busy::before {
   animation: none;
 }
+/* (the nature preview: how fast it draws) */
+.worldStats {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96px + var(--safe-bottom));
+  z-index: 2;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(59, 42, 38, 0.72);
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.worldStats[hidden] {
+  display: none;
+}
 .worldHint {
   position: absolute;
   left: 50%;
@@ -769,7 +788,11 @@ html[data-theme="dark"] #worldApp .worldModeButton.on {
   height: 22px;
   border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 6px;
-  background: var(--swatch);
+  background: var(--texture, none) center / 64px, var(--swatch);
+  background-blend-mode: overlay; /* (the painted look over the colour) */
+}
+.worldPaintDot.worldPaintDotRock {
+  background-blend-mode: normal; /* (stone: its picture has its own colours) */
 }
 #worldApp .worldBuildCard [aria-pressed="true"],
 #worldApp .worldItem[aria-pressed="true"] {

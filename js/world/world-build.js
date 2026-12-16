@@ -23,7 +23,7 @@ function worldModeShown(mode) {
   $id("worldMap").hidden = Boolean(worldNow && worldNow.inside);
   $id("worldName").readOnly = visiting;
   $id("worldWhose").hidden = !visiting;
-  if (visiting) $id("worldWhose").textContent = worldNow.shared ? "Everyone's world: explore it" : nameOf(worldNow.owner) + "'s island";
+  if (visiting) $id("worldWhose").textContent = worldNow.bench ? "Try things out: nothing here is saved" : worldNow.shared ? "Everyone's world: explore it" : nameOf(worldNow.owner) + "'s island";
   // (Explore: off to the big world; there: Home, back to your own land)
   const shared = Boolean(worldNow && worldNow.shared);
   const travel = $id("worldTravel");
@@ -94,7 +94,7 @@ function worldLeaveBuild() {
 // The kinds of things in the tray, and which registry kinds go in each
 const worldCategories = [
   { id: "nature", name: "Nature", icon: "tree-pine", from: ["plants"] },
-  { id: "build", name: "Build", icon: "house", from: [] },
+  { id: "build", name: "Build", icon: "house", from: ["buildings"] }, // (walls, roofs…, and whole buildings: the village houses)
   { id: "furniture", name: "Furniture", icon: "armchair", from: ["furniture", "lights"] },
   { id: "decorations", name: "Decorations", icon: "sparkles", from: ["decorations"] },
   { id: "outdoors", name: "Outdoors", icon: "flower-2", from: ["outdoors", "vehicles"] },
@@ -289,6 +289,19 @@ function worldBuildPanelSetUp() {
     b.addEventListener("click", () => worldBuilder && worldBuilder.paint(p.id));
     paintsPart.appendChild(b);
   }
+  // (each paint shows its painted look: the same pictures the ground uses)
+  worldModule("paint.js")
+    .then(function (m) {
+      const g = m.groundPictures();
+      const url = (t) => t.image.toDataURL("image/png");
+      const looks = { g: url(g.grass), s: url(g.bare), p: url(g.bare), d: url(g.bare), k: url(g.rock) };
+      paintsPart.querySelectorAll("[data-paint]").forEach(function (b) {
+        const dot = b.querySelector(".worldPaintDot");
+        if (looks[b.dataset.paint]) dot.style.setProperty("--texture", "url(" + looks[b.dataset.paint] + ")");
+        if (b.dataset.paint === "k") dot.classList.add("worldPaintDotRock");
+      });
+    })
+    .catch(() => {}); // (just the colours, then)
   // (home: wallpaper, with the floors)
   const papers = document.createElement("div");
   papers.id = "worldWallpapers";
@@ -316,6 +329,9 @@ function worldBuildPanelSetUp() {
   document.querySelector('#worldHeightPart [data-height="1"]').prepend(iconElement("arrow-up"));
   document.querySelector('#worldHeightPart [data-height="-1"]').prepend(iconElement("arrow-down"));
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.height(Number(b.dataset.height))));
+  // (the brush: how wide, and how strong; a soft, natural edge)
+  document.querySelectorAll("#worldBrushPart [data-brush]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.brush(Number(b.dataset.brush), 0)));
+  document.querySelectorAll("#worldBrushPart [data-strength]").forEach((b) => b.addEventListener("click", () => worldBuilder && worldBuilder.brush(0, Number(b.dataset.strength))));
   // Keys, on a computer
   document.addEventListener("keydown", function (e) {
     if (currentScreen !== "world" || worldMode !== "build" || !worldBuilder || document.getElementById("worldModelMaker")) return;
@@ -343,6 +359,9 @@ function worldBuildChanged(s) {
   $id("worldPaintPart").hidden = s.tool !== "paint";
   $id("worldWallpapers").hidden = s.tool !== "paint" || !(worldShown && worldShown.home);
   $id("worldHeightPart").hidden = s.tool !== "height";
+  $id("worldBrushPart").hidden = (s.tool !== "paint" && s.tool !== "height") || Boolean(worldShown && worldShown.home);
+  document.querySelectorAll("#worldBrushPart [data-brush]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.brush) === s.brush)));
+  document.querySelectorAll("#worldBrushPart [data-strength]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.strength) === s.strength)));
   document.querySelectorAll("#worldTray [data-item]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.item === s.picked)));
   document.querySelectorAll("#worldPaintPart [data-paint]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.paint === s.paint)));
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.height) === s.height)));
@@ -380,6 +399,12 @@ async function worldSaveNow() {
   clearTimeout(worldSaveTimer);
   if (worldSaving) await worldSaving;
   if (!worldShown || !worldNow || !worldShown.changed()) return;
+  if (worldNow.bench) {
+    // (the nature preview: changes stay while you're there, never saved)
+    worldShown.takeChanges();
+    worldSavedSays("Not saved (preview)");
+    return;
+  }
   const shown = worldShown;
   const id = worldNow.id;
   worldSaving = (async function () {

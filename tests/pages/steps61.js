@@ -56,6 +56,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     let wall = worldBuilder.selected();
     check(things() === start + 1 && wall && wall.a === "kit.wall" && wall.x === 20.5 && wall.z === 22.5, "tap: a wall, in the middle of the tile");
     check(!$("worldThingBar").hidden && !$("worldUndo").disabled, "…picked (Turn, Copy, Delete, Done), and Undo is on");
+    worldShown.setTiles([{ i: 0, j: 0, kind: "." }]); // (a bit of water: your island is on the land now)
     await worldBuilder.tapTile(0.5, 0.5);
     check(things() === start + 1 && /Things go on land/.test($("worldBuildHint").textContent), "on the sea: no (things go on land)");
     document.querySelector('#worldTray [data-item="kit.wall"]').click();
@@ -112,12 +113,12 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     check(/paint it soil/.test($("worldBuildHint").textContent), "…the hint says drag to paint");
     worldBuilder.strokeTiles([[9, 22], [10, 22], [11, 22]]);
     check(["d", "d", "d"].join() === [9, 10, 11].map((i) => worldShown.tileAt(i, 22).kind).join(), "drag: soil (a garden bed)");
-    worldBuilder.paint("g");
-    check(worldShown.tileAt(2, 6).kind === ".", "(a bit of sea at the edge)");
+    worldBuilder.paint("s");
+    check(worldShown.tileAt(2, 6).kind === "g", "(grass at the edge: your island is on the land, no sea round it)");
     worldBuilder.strokeTiles([[2, 6], [3, 6]]);
-    check(worldShown.tileAt(2, 6).kind === "g" && worldShown.groundAt(...worldShown.toScene(2.5, 6.5)) !== null, "paint grass on the sea: more land");
+    check(worldShown.tileAt(2, 6).kind === "s" && worldShown.groundAt(...worldShown.toScene(2.5, 6.5)) !== null, "paint sand on the grass");
     $("worldUndo").click();
-    check(worldShown.tileAt(2, 6).kind === "." && worldShown.tileAt(9, 22).kind === "d", "Undo: the whole stroke goes back at once");
+    check(worldShown.tileAt(2, 6).kind === "g" && worldShown.tileAt(9, 22).kind === "d", "Undo: the whole stroke goes back at once");
     worldBuilder.paint("f");
     worldBuilder.strokeTiles([[20, 22], [21, 22], [20, 23], [21, 23]]);
     check(await until(() => tileSaved(9, 22) === "d" && tileSaved(20, 22) === "f", 6000), "saved: the soil and a wood floor");
@@ -230,7 +231,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     piece.updated_at = new Date(Date.now() + 60000).toISOString(); // (saved somewhere else)
     choose("nature.tree");
     await worldBuilder.tapTile(24.5, 22.5);
-    check(await until(() => /changed somewhere else/.test($("worldNote").textContent), 8000), "your next save: it says the island changed somewhere else");
+    check(await until(() => /changed somewhere else/.test($("worldNote").textContent), 20000), "your next save: it says the island changed somewhere else (" + $("worldNote").textContent + " / " + $("worldSaved").textContent + ")");
     check(await until(() => worldShown && worldShown.entries.some((e) => e.a === "nature.rock" && e.x === 18.5 && e.z === 18.5), 20000), "…and shows the newest (with the other device's rock)");
     check(await until(() => worldBuilder && worldMode === "build"), "…still in Build mode");
     $("worldBack").click(); await wait(300);

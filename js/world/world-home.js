@@ -142,6 +142,7 @@ function worldFade(on) {
 }
 async function worldGoInside() {
   if (!worldNow || worldNow.inside || worldOpening) return;
+  if (worldNow.bench) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
   worldOpening = true;
   await worldFade(true);
   await worldSaveNow();

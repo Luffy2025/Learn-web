@@ -6,6 +6,10 @@ import { THREE } from "./engine3d.js";
 import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
 
 let registry = null;
+// (the list and Sunrise's own models get this file's version, ?v=… from hello.html:
+// the offline helper keeps a saved copy of a file for good, so a new list or a
+// rebuilt model needs a new address to reach people)
+const version = new URL(import.meta.url).search;
 const loaded = {}; // id → a Promise of the model
 const loader = new GLTFLoader();
 // (each file is fetched once, even if many models use it: a pack's colour picture)
@@ -16,7 +20,7 @@ const sharedMaterials = {};
 
 export async function loadRegistry(base) {
   if (registry) return registry;
-  const response = await fetch((base || "assets/world/") + "registry.json");
+  const response = await fetch((base || "assets/world/") + "registry.json" + version);
   if (!response.ok) throw new Error("Couldn't load World's things.");
   registry = await response.json();
   registry.base = base || "assets/world/";
@@ -30,7 +34,7 @@ export async function model(id) {
   const item = registry && registry.byId[id];
   if (!item) throw new Error("No such thing: " + id);
   if (!loaded[id])
-    loaded[id] = loader.loadAsync(registry.base + item.file).then(function (gltf) {
+    loaded[id] = loader.loadAsync(registry.base + item.file + (/^sunrise\//.test(item.file) ? version : "")).then(function (gltf) {
       const root = gltf.scene;
       const pack = item.file.split("/")[0];
       root.traverse(function (o) {

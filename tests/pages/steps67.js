@@ -73,7 +73,11 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     const cat = worldPet.at();
     check(Math.hypot(cat.x - me.x, cat.z - me.z) < 1.5, "walk: the cat follows you (" + Math.round(Math.hypot(cat.x - me.x, cat.z - me.z) * 10) / 10 + " away)");
 
-    // ----- A boat -----
+    // ----- A boat (on a pond painted south of your island: it's on the land now, no sea round it) -----
+    const pond = [];
+    for (let i = 6; i < 32; i++) for (let j = 27; j < 32; j++) pond.push({ i, j, kind: "." });
+    await worldShown.ensure("sunrise.dock");
+    check(worldShown.setTiles(pond) && worldShown.tileAt(17, 30).kind === "." && worldShown.add({ a: "sunrise.dock", x: 16, z: 29.6, r: 0, w: 6 }), "paint a pond south of your island, and put a dock in it");
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     worldBuilder.pickTray({ id: "sunrise.boat", w: 1 });
@@ -128,6 +132,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     worldBuilder.tool("paint");
+    worldBuilder.paint("d");
     const before = worldShown.groundBuilds();
     worldBuilder.strokeTiles([[5, 5]]);
     check(worldShown.groundBuilds() === before + 1, "paint a tile in the middle of a piece: only that piece is built again");
@@ -137,23 +142,22 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
 
-    // ----- A bigger world: the mainland round your island, and the open world past it (worked out, not saved) -----
+    // ----- Your island: 128 × 128 m round your house (worked out, not saved) -----
     check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 4 && FB.worlds[0].settings.big === 2 && worldShown.size === 96, "an island from before (4 pieces) is in the big world now: nothing more saved, only your island");
-    check(worldShown.land && worldShown.land.personal && worldShown.world.maxI - worldShown.world.minI === 256 && worldShown.bounds.minI <= -32 && worldShown.bounds.maxI >= 64, "…your own land: 256 tiles across, the mainland round your island shown (" + worldShown.bounds.minI + " to " + worldShown.bounds.maxI + ")");
+    check(worldShown.land && worldShown.land.personal && worldShown.world.maxI - worldShown.world.minI === 128 && worldShown.bounds.minI <= -32 && worldShown.bounds.maxI >= 64, "…your own land: an island 128 m across, shown round you (" + worldShown.bounds.minI + " to " + worldShown.bounds.maxI + ")");
     check(worldShown.entries.some((e) => e.a === "sunrise.cottage" && e.x === 16 && e.z === 10.4), "…everything on your island where it was (the cottage)");
-    check(worldShown.tileAt(30, 16).kind === "p" && worldShown.tileAt(1, 16).kind === "p" && worldShown.tileAt(40, 16).kind !== ".", "…causeways east and west, from your beach to the mainland");
+    check(worldShown.tileAt(30, 16).kind === "p" && worldShown.tileAt(1, 16).kind === "p" && worldShown.tileAt(40, 16).kind !== ".", "…causeways east and west, from your beach over the lagoon to the land");
     let peak = 0;
-    for (let i = -20; i < 52; i++) for (let j = -30; j < -6; j++) { const t = worldShown.tileAt(i, j); if (t && t.level > peak) peak = t.level; }
-    check(peak >= 6, "…mountains in the north (" + peak + " steps high), with rock and snow");
-    check(worldShown.entries.some((e) => e.a === "sunrise.windmill") && worldShown.entries.filter((e) => e.a === "animal.sheep").length >= 3 && worldShown.entries.some((e) => e.a === "animal.duck"), "…a farm with a windmill and sheep, ducks on the lake");
-    check(worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length > 100, "…forests and meadow trees (" + worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length + ")");
+    for (let x = -40; x < 72; x += 2) for (let z = -40; z < 72; z += 2) peak = Math.max(peak, worldShown.land.height(x, z));
+    check(peak > 3 && peak < 20, "…gentle hills, one higher (" + Math.round(peak) + " m)");
+    check(worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length > 10, "…open ground round your house, woods further out (" + worldShown.entries.filter((e) => e.a === "nature.tree" || e.a === "nature.pine").length + ")");
     $("worldBuildButton").click();
     await until(() => worldBuilder);
     worldBuilder.tool("paint");
-    worldBuilder.paint("g");
+    worldBuilder.paint("s");
     worldBuilder.strokeTiles([[-30, -30], [-29, -30]]);
-    check(worldShown.tileAt(-30, -30).kind === "g", "paint land out in the far sea");
-    check(await until(() => { const c = FB.chunks.find((x) => x.world === FB.worlds[0].id && x.cx === -2 && x.cz === -2); return c && c.data.tiles[2 * 16 + 2] === "g"; }, 6000), "…saved (its piece at -2, -2 is added: the first change there)");
+    check(worldShown.tileAt(-30, -30).kind === "s", "paint the land round your island (sand)");
+    check(await until(() => { const c = FB.chunks.find((x) => x.world === FB.worlds[0].id && x.cx === -2 && x.cz === -2); return c && c.data.tiles[2 * 16 + 2] === "s"; }, 6000), "…saved (its piece at -2, -2 is added: the first change there)");
     worldBuilder.tool("things");
     $("worldBuildButton").click();
     await until(() => worldMode === "play");

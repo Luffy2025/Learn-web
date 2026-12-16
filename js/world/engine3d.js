@@ -18,6 +18,7 @@ import { GTAOPass } from "../vendor/three/GTAOPass.js";
 import { UnrealBloomPass } from "../vendor/three/UnrealBloomPass.js";
 import { OutputPass } from "../vendor/three/OutputPass.js";
 import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
+import { paintShader, softHaze, storyGround } from "./paint.js";
 
 export { THREE };
 
@@ -108,6 +109,10 @@ export const themes = {
   meadow: { name: "Meadow", grass: [0x93d873, 0x80cc66, 0xa6e283], sand: 0xf8e2b0, water: 0x56cfe4, crowns: [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672], pine: 0x48a872, blossoms: [0xffb7d5, 0xf9a3c6, 0xd6b8f7], blooms: [0xa9c6ff, 0xc3a6f2, 0xffb3d1, 0xfff0f6] },
   autumn: { name: "Autumn", grass: [0xc2b25a, 0xb5a54f, 0xcfbd66], sand: 0xe9cf9a, water: 0x4aa8c9, crowns: [0xe8590c, 0xf08c00, 0xd9480f, 0xfab005], pine: 0x2f7a52 },
   snow: { name: "Snow", grass: [0xf3f6f9, 0xe8eef3, 0xfafcfe], sand: 0xe4e8ee, water: 0x3b8fc1, crowns: [0xdfe9e4, 0xcfe0d8, 0xe8f0ec, 0xd5e6dd], pine: 0x2b6b4f },
+  // (the nature preview's look, docs/SUNRISE_NATURE_ART.md: natural forest and
+  // olive greens, not lime; a strong warm sun and a weak sky light, so there
+  // are real sunlit and shaded sides; the painted sky's clouds, no round puffs)
+  storybook: { name: "Storybook", grass: [0x7aa652, 0x668f45, 0x92b860], sand: 0xe2cfa3, water: 0x4aa9c2, crowns: [0x5f9946, 0x6fa651, 0x4e8540, 0x86b35a], pine: 0x3d7452, blossoms: [0xf4a6c0, 0xffd1dc, 0xc9b3ec], blooms: [0xb8c9ff, 0xc9b1f0, 0xffc2d4, 0xfffaf0, 0xffe08a], tufts: [0x6f9b48, 0x79a650, 0x668e42, 0x84ab56], light: { hemi: 0.45, sun: 1.5, exposure: 0.92 }, puffs: false },
   tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e, blossoms: [0xff8fab, 0xffc078], blooms: [0xff6b9a, 0xffd43b, 0xff922b] },
 };
 // "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
@@ -117,9 +122,9 @@ export function seasonTheme(date) {
 }
 // Times of day: the sky, the light, the fog
 export const times = {
-  day: { name: "Day", top: 0x86cff7, horizon: 0xffe8d0, sky: 0xe2f0ff, hemi: 1.8, sun: 0xffeccc, sunPower: 2.2, sunAt: [-14, 22, 10], exposure: 1.08, stars: false },
-  sunset: { name: "Sunset", top: 0x6c7ee1, horizon: 0xffb38a, sky: 0xffd8c2, hemi: 1.1, sun: 0xff9f6b, sunPower: 1.9, sunAt: [-24, 7, 8], exposure: 1.0, stars: false },
-  night: { name: "Night", top: 0x0b1d3a, horizon: 0x2b3a67, sky: 0x6f84c7, hemi: 0.55, sun: 0xb8c7ff, sunPower: 0.45, sunAt: [12, 20, -10], exposure: 1.15, stars: true },
+  day: { name: "Day", top: 0x4f97ec, horizon: 0xeef0ea, sky: 0xe2f0ff, hemi: 1.8, sun: 0xffeccc, sunPower: 2.2, sunAt: [-14, 22, 10], exposure: 1.08, stars: false, clouds: [0xffffff, 0xc4c2ec], glow: 0xfff4d8 }, // (a clear blue, big white clouds with lavender shade: like a painted game sky)
+  sunset: { name: "Sunset", top: 0x6c7ee1, horizon: 0xffb38a, sky: 0xffd8c2, hemi: 1.1, sun: 0xff9f6b, sunPower: 1.9, sunAt: [-24, 7, 8], exposure: 1.0, stars: false, clouds: [0xffd6bc, 0xa996c8], glow: 0xffa070 },
+  night: { name: "Night", top: 0x0b1d3a, horizon: 0x2b3a67, sky: 0x6f84c7, hemi: 0.55, sun: 0xb8c7ff, sunPower: 0.45, sunAt: [12, 20, -10], exposure: 1.15, stars: true, clouds: [0x4b5784, 0x26304f], glow: 0x1c2440 },
 };
 // "The real time": what it looks like outside right now
 export function timeNow(date) {
@@ -138,10 +143,14 @@ export async function createWorldView(canvas, options) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const indoor = Boolean(options && options.indoor); // (inside your home: no sky, no sea, a warm room)
+  softHaze(); // (the fog starts softly close by: before anything is drawn)
   const scene = new THREE.Scene();
   const fog = new THREE.Fog(palette.skyHorizon, 40, 95); // (kept: inside your home, scene.fog is taken away)
   scene.fog = fog;
-  const sky = makeSky();
+  // (the clouds: fewer layers on phones; none where the picture is drawn without a graphics card,
+  // too slow, unless localStorage "sunrise-world-clouds" is "on": for pictures of it)
+  const noClouds = softwareGraphics(renderer) && localStorage.getItem("sunrise-world-clouds") !== "on";
+  const sky = makeSky(noClouds ? 0 : q.effects === "none" ? 3 : 5);
   const stars = makeStars();
   if (indoor) {
     scene.background = new THREE.Color(0x3d2f2b);
@@ -217,7 +226,7 @@ export async function createWorldView(canvas, options) {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.12; // (a touch: more and the whole picture goes pale)
   }
-  const effects = makeEffects(renderer, scene, camera, q);
+  let effects = makeEffects(renderer, scene, camera, q);
   renderer.info.autoReset = false; // (counted for the whole picture, effects and all: reset each picture)
   const resize = function () {
     const w = canvas.clientWidth || 1;
@@ -234,6 +243,7 @@ export async function createWorldView(canvas, options) {
   let frames = 0;
   let since = performance.now();
   let fps = 0;
+  let lighter = 0; // (how many steps lighter it's gone, to stay smooth)
   let running = true;
   let paused = false; // (something covers the island, like Model Maker: no need to draw it)
   const clock = new THREE.Clock();
@@ -262,6 +272,7 @@ export async function createWorldView(canvas, options) {
     for (const tick of tickers) tick(t, dt);
     controls.update();
     wind.value = t; // (grass and leaves sway)
+    sky.material.uniforms.time.value = t; // (the clouds drift)
     renderer.info.reset();
     if (effects) effects.render(dt);
     else renderer.render(scene, camera);
@@ -272,11 +283,20 @@ export async function createWorldView(canvas, options) {
       frames = 0;
       since = now;
       slow = fps < 28 ? slow + 1 : 0;
-      if (slow >= 3 && ratio > 1) {
-        ratio = Math.max(1, ratio - 0.25);
-        renderer.setPixelRatio(ratio);
-        resize();
+      // (too slow for 3 seconds: one step lighter, the costly things first: the
+      // soft-shadow and glow effects, then fewer pixels (down to 80%), then the
+      // sun's shadows. It keeps the look, and keeps you moving smoothly)
+      if (slow >= 3) {
         slow = 0;
+        if (effects) {
+          effects.dispose();
+          effects = null;
+        } else if (ratio > 0.8) {
+          ratio = Math.max(0.8, ratio - 0.25);
+          renderer.setPixelRatio(ratio);
+          resize();
+        } else if (sun.castShadow) sun.castShadow = false;
+        lighter++;
       }
     }
   }
@@ -301,8 +321,14 @@ export async function createWorldView(canvas, options) {
         return;
       }
       const time = times[l.time] || times.day;
-      sky.material.uniforms.top.value.setHex(time.top);
-      sky.material.uniforms.horizon.value.setHex(time.horizon);
+      const u = sky.material.uniforms;
+      u.top.value.setHex(time.top);
+      u.horizon.value.setHex(time.horizon);
+      u.cloudLit.value.setHex(time.clouds[0]);
+      u.cloudShade.value.setHex(time.clouds[1]);
+      u.glow.value.setHex(time.glow);
+      u.sunDir.value.set(time.sunAt[0], time.sunAt[1], time.sunAt[2]).normalize();
+      u.cover.value = 0.5; // (plenty of soft white cloud)
       scene.fog.color.setHex(time.horizon);
       hemi.color.setHex(time.sky);
       hemi.intensity = time.hemi * (scene.environment ? 0.92 : 1); // (the soft room light adds a little)
@@ -313,7 +339,18 @@ export async function createWorldView(canvas, options) {
       stars.visible = time.stars;
       const theme = themes[l.theme] || themes.meadow;
       water.mesh.material.color.setHex(theme.water);
-      weather.set(l.weather || "sunny", time.stars);
+      storyGround.value = l.theme === "storybook" ? 1 : 0; // (the storybook ground: only in the Nature preview, for now)
+      // (the storybook water: less glossy, little of the white room light in it (it
+      // made the water milky); the shader's own soft sky reflection instead)
+      water.mesh.material.roughness = l.theme === "storybook" ? 0.6 : 0.3;
+      water.mesh.material.envMapIntensity = l.theme === "storybook" ? 0.15 : 1;
+      water.sky(time.horizon, time.top);
+      weather.set(l.weather || "sunny", time.stars, theme.puffs === false);
+      if (theme.light) {
+        hemi.intensity *= theme.light.hemi;
+        sun.intensity *= theme.light.sun;
+        renderer.toneMappingExposure *= theme.light.exposure;
+      }
       // (cloudy, rain, snow: a greyer, dimmer day)
       if (weather.grey) {
         hemi.intensity *= 0.8;
@@ -321,6 +358,10 @@ export async function createWorldView(canvas, options) {
         sky.material.uniforms.top.value.lerp(new THREE.Color(0x9aa8b5), 0.6);
         sky.material.uniforms.horizon.value.lerp(new THREE.Color(0xc9cfd6), 0.5);
         scene.fog.color.copy(sky.material.uniforms.horizon.value);
+        u.cover.value = 0.78; // (a sky full of grey cloud)
+        u.cloudLit.value.lerp(new THREE.Color(0xdde1e6), 0.7);
+        u.cloudShade.value.lerp(new THREE.Color(0x98a1ad), 0.7);
+        u.glow.value.multiplyScalar(0.2);
       }
       if (l.size) {
         fog.far = Math.max(95, l.size * 1.9);
@@ -337,7 +378,9 @@ export async function createWorldView(canvas, options) {
       }
       view.look = { theme: l.theme || "meadow", time: l.time || "day", weather: l.weather || "sunny" };
     },
-    stats: () => ({ fps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
+    waterDepth: (heights, x, z, size) => water.depth(heights, x, z, size), // (the view: the ground under the water near you)
+    waterWade: (x, z) => water.wade(x, z), // (walking: rings round you in the water)
+    stats: () => ({ lighter, fps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     stop() {
       running = false;
       controls.dispose();
@@ -428,11 +471,11 @@ function makeWeather(q) {
     group,
     grey: false,
     kind: () => kind,
-    set(how, night) {
+    set(how, night, noPuffs) {
       kind = how;
       drops.visible = how === "rainy" || how === "snowy";
-      clouds.visible = how !== "sunny";
-      fair.visible = how === "sunny" && !night;
+      clouds.visible = how !== "sunny" && !noPuffs;
+      fair.visible = how === "sunny" && !night && !noPuffs;
       w.grey = how !== "sunny";
       material.size = how === "snowy" ? 0.16 : 0.07;
       material.color.setHex(how === "snowy" ? 0xffffff : 0xa5c8e8);
@@ -458,16 +501,47 @@ function makeWeather(q) {
   return w;
 }
 
-// The sky: a big dome, blue at the top, peach at the horizon
-function makeSky() {
+// The sky: a big dome, blue at the top, peach at the horizon, a warm glow
+// round the sun, and soft painted clouds drifting (worked out on the graphics
+// card; fewer layers of cloud on phones)
+function makeSky(steps) {
   const geometry = new THREE.SphereGeometry(150, 32, 16);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: { top: { value: new THREE.Color(palette.skyTop) }, horizon: { value: new THREE.Color(palette.skyHorizon) } },
+    uniforms: {
+      top: { value: new THREE.Color(palette.skyTop) },
+      horizon: { value: new THREE.Color(palette.skyHorizon) },
+      cloudLit: { value: new THREE.Color(0xffffff) },
+      cloudShade: { value: new THREE.Color(0xd4d2ee) },
+      glow: { value: new THREE.Color(0xfff0c8) },
+      sunDir: { value: new THREE.Vector3(-0.5, 0.75, 0.4).normalize() },
+      cover: { value: 0.42 },
+      time: { value: 0 },
+    },
     vertexShader: "varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform vec3 top; uniform vec3 horizon; varying vec3 p; void main() { float h = clamp(p.y * 1.6 + 0.05, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, pow(h, 0.8)), 1.0); }",
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 cloudLit; uniform vec3 cloudShade; uniform vec3 glow; uniform vec3 sunDir; uniform float cover; uniform float time;
+varying vec3 p;
+float skyHash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float skyNoise(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x), mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float skyClouds(vec2 q) { float s = 0.0; float a = 0.5; for (int i = 0; i < ${Math.max(steps, 1)}; i++) { s += a * skyNoise(q); q = q * 2.07 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+void main() {
+  vec3 d = normalize(p);
+  float h = clamp(d.y * 1.6 + 0.05, 0.0, 1.0);
+  vec3 col = mix(horizon, top, pow(h, 0.8));
+  float s = max(dot(d, sunDir), 0.0);
+  col += glow * (pow(s, 5.0) * 0.22 + pow(s, 60.0) * 0.45);
+  if (${steps} > 0 && d.y > 0.0) {
+    vec2 uv = d.xz / (d.y + 0.14) * 1.25 + vec2(time * 0.006, time * 0.002);
+    float n = skyClouds(uv);
+    float c = smoothstep(1.0 - cover, 1.18 - cover, n) * smoothstep(0.0, 0.22, d.y);
+    // (thicker, lit tops; soft lavender undersides; brushy where they thin out)
+    float lit = smoothstep(0.3, 0.9, skyClouds(uv * 1.9 + vec2(3.1, 7.7)) * 0.45 + (n - (1.0 - cover)) * 1.6 + s * 0.25);
+    col = mix(col, mix(cloudShade, cloudLit, lit), c * 0.9);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`,
   });
   return new THREE.Mesh(geometry, material);
 }
@@ -480,6 +554,45 @@ function makeWater(detail) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = -0.05;
   mesh.receiveShadow = true;
+  // (how deep it is near you: a little map of the ground under the water, set
+  // by the view. See-through and turquoise in the shallows, deeper blue in the
+  // middle, soft foam along the shore, gentle moving ripples of light)
+  const N = 128;
+  const depthData = new Uint8Array(N * N * 4).fill(255);
+  const depthMap = new THREE.DataTexture(depthData, N, N);
+  depthMap.magFilter = depthMap.minFilter = THREE.LinearFilter;
+  depthMap.needsUpdate = true;
+  const waterUniforms = { uDepth: { value: depthMap }, uDepthAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uWaterTime: { value: 0 }, uSkyLow: { value: new THREE.Color(0xeef0ea) }, uSkyHigh: { value: new THREE.Color(0x4f97ec) }, uWader: { value: new THREE.Vector3(0, 0, 0) } };
+  patch(material, "water-depth", function (shader) {
+    Object.assign(shader.uniforms, waterUniforms);
+    shader.vertexShader = "varying vec3 vWaterAt;\n" + shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vWaterAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader =
+      "varying vec3 vWaterAt;\nuniform sampler2D uDepth;\nuniform vec4 uDepthAt;\nuniform float uWaterTime;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;\nuniform vec3 uWader;\n" +
+      "float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
+      "float wNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        [
+          "#include <color_fragment>",
+          "  vec2 dUv = (vWaterAt.xz - uDepthAt.xy) / uDepthAt.z;",
+          "  float deep = 1.0;",
+          "  if (uDepthAt.w > 0.5 && dUv.x > 0.0 && dUv.y > 0.0 && dUv.x < 1.0 && dUv.y < 1.0) deep = texture2D(uDepth, dUv).r;",
+          "  float ripple = wNoise(vWaterAt.xz * 0.55 + vec2(uWaterTime * 0.16, uWaterTime * 0.11)) * 0.6 + wNoise(vWaterAt.xz * 1.6 - vec2(uWaterTime * 0.21, -uWaterTime * 0.14)) * 0.4;",
+          "  vec3 shallow = mix(diffuseColor.rgb, vec3(0.42, 0.85, 0.76), 0.4);",
+          "  diffuseColor.rgb = mix(shallow, diffuseColor.rgb * 0.62, smoothstep(0.05, 0.5, deep));",
+          "  diffuseColor.rgb += vec3(0.07) * smoothstep(0.55, 0.85, ripple);",
+          "  float foam = 1.0 - smoothstep(0.015, 0.06 + ripple * 0.05, deep);",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), foam * 0.7);",
+          "  diffuseColor.a = max(mix(0.5, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.8);",
+          "  float wd = distance(vWaterAt.xz, uWader.xy);",
+          "  float ring = (0.5 + 0.5 * sin(wd * 9.0 - uWaterTime * 7.0)) * (1.0 - smoothstep(0.2, 2.2, wd)) * uWader.z;",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.99, 1.0), ring * 0.45);",
+          "  float facing = clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0.0, 1.0);",
+          "  float fresnel = pow(1.0 - facing, 3.0);",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSkyLow, uSkyHigh, 0.6), fresnel * 0.3);",
+        ].join("\n"),
+      );
+  });
   // (and a big still sea all round it, far off in the fog: its edge is never seen)
   const far = new THREE.Mesh(new THREE.RingGeometry(78, 600, 48, 1), material);
   far.rotation.x = -Math.PI / 2;
@@ -497,6 +610,29 @@ function makeWater(detail) {
       }
       pos.needsUpdate = true;
       geometry.computeVertexNormals();
+      waterUniforms.uWaterTime.value = t;
+      waterUniforms.uWader.value.z *= 0.96; // (the rings round someone wading fade when they stop)
+    },
+    // The sky's colours, to see in the water (more of it the flatter you look across it)
+    sky(low, high) {
+      waterUniforms.uSkyLow.value.setHex(low);
+      waterUniforms.uSkyHigh.value.setHex(high);
+    },
+    // Someone wading here (the scene): rings spreading round them
+    wade(x, z) {
+      waterUniforms.uWader.value.set(x, z, 1);
+    },
+    // How deep the water is near you: heights (the ground's top, size × size
+    // samples, a tile each), from a corner (x, z in the scene)
+    depth(heights, x, z, size) {
+      const n = Math.min(N, size);
+      for (let b = 0; b < N; b++)
+        for (let a = 0; a < N; a++) {
+          const y = heights[Math.min(n - 1, b) * size + Math.min(n - 1, a)];
+          depthData[(b * N + a) * 4] = Math.round(Math.max(0, Math.min(1, -(y + 0.05) / 1.5)) * 255);
+        }
+      depthMap.needsUpdate = true;
+      waterUniforms.uDepthAt.value.set(x, z, n, 1);
     },
   };
 }
@@ -517,17 +653,20 @@ export function makeGround(size, kind, level, options) {
   const [i1, j1] = o.to || [size, size];
   const positions = [];
   const colours = [];
+  const bares = []; // (each point: 0 grass, 1 bare ground, 2 plain colour; paint.js)
   const height = groundHeight;
   const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
   const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748), doorway: new THREE.Color(0x4a3426), snow: new THREE.Color(0xf4f7fb) };
   const c = new THREE.Color();
-  const push = (points, colour) => {
+  const push = (points, colour, bare) => {
     for (const p of points) {
       positions.push(p[0], p[1], p[2]);
       const k = typeof colour === "function" ? colour(p) : colour;
       colours.push(k.r, k.g, k.b);
+      bares.push(bare === undefined ? 2 : bare);
     }
   };
+  const bareOf = { grass: 0, sand: 1, soil: 1 };
   // (cosy: the grass's colour drifts softly across the island, no squares)
   const g0 = new THREE.Color(theme.grass[0]);
   const gLight = new THREE.Color(theme.grass[2]);
@@ -536,7 +675,8 @@ export function makeGround(size, kind, level, options) {
     const x = p[0] + half;
     const z = p[2] + half;
     const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
-    return g0.clone().lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
+    const g = g0.clone().lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
+    return o.deep ? g.offsetHSL(0.01, 0.16, -0.12) : g; // (deep: on the land, the same green as the land round it)
   };
   const foam = new THREE.Color(0xf4fbff);
   const grout = new THREE.Color(0xbdb3b8);
@@ -557,7 +697,7 @@ export function makeGround(size, kind, level, options) {
         c.offsetHSL(0, 0, ((i * 31 + j * 17) % 7) * 0.004 - 0.012);
       }
       // the top
-      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : k === "path" ? grout : c);
+      push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : k === "path" ? grout : c, bareOf[k]);
       // (paths: cobblestones, four to a tile, a little raised from the lines between them)
       if (k === "path")
         for (let s = 0; s < 4; s++) {
@@ -598,17 +738,19 @@ export function makeGround(size, kind, level, options) {
       for (const [low, [a, b]] of faces) {
         if (low >= y) continue;
         const s = side.clone().offsetHSL(0, 0, -0.04);
-        push([a, [a[0], low, a[2]], [b[0], low, b[2]], a, [b[0], low, b[2]], b], s);
+        push([a, [a[0], low, a[2]], [b[0], low, b[2]], a, [b[0], low, b[2]], b], s, k === "stone" || k === "snow" || k === "floor" ? 2 : 1);
       }
     }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setAttribute("bare", new THREE.Float32BufferAttribute(bares, 1));
   geometry.computeVertexNormals();
   // (both sides: a tile's sides show from any direction, no gaps)
   if (!groundMaterial) {
     groundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
     grain(groundMaterial);
+    patch(groundMaterial, "paint", paintShader(false)); // (painted grass and dirt)
   }
   const mesh = new THREE.Mesh(geometry, groundMaterial);
   mesh.receiveShadow = true;
@@ -628,7 +770,7 @@ export function makeSmoothGround(corner, kind, biome, options) {
   // so grass fades into sand and forest softly, no squares.
   const o = options || {};
   const theme = themes[o.theme] || themes.meadow;
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xcfc0b2) /* (warm paving: on the smooth land paths have no cobbles yet) */, soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xc9a27c) /* (a warm dirt path) */, soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
   const bed = new THREE.Color(0xc9b58c); // (under the water)
   const g0 = new THREE.Color(theme.grass[0]);
   const gLight = new THREE.Color(theme.grass[2]);
@@ -636,6 +778,8 @@ export function makeSmoothGround(corner, kind, biome, options) {
   const [wx, wz] = o.at || [0, 0]; // (the piece's corner, in tiles)
   // each tile's colour (-1 … 16), worked out once
   const tiles = new Array(18 * 18).fill(null);
+  const bareTiles = new Float32Array(18 * 18); // (0 grass, 1 bare ground, 2 plain: paint.js)
+  const bareOf = { grass: 0, sand: 1, soil: 1, path: 1, stone: 1 }; // (stone: gravel)
   for (let j = -1; j <= 16; j++)
     for (let i = -1; i <= 16; i++) {
       const k = kind(i, j);
@@ -649,15 +793,18 @@ export function makeSmoothGround(corner, kind, biome, options) {
         c.copy(g0).lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
         const b = biomeColours[biome(i, j)];
         if (b) c.lerp(b, 0.55);
+        c.offsetHSL(0.01, 0.16, -0.12); // (the open land: a deeper, richer green, like a real meadow)
         // (steep grass: a little darker, so hills have shape)
         const steep = Math.max(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1)) - Math.min(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1));
         if (steep > 0.5) c.offsetHSL(0, -0.05, -Math.min(0.12, (steep - 0.5) * 0.08));
       } else c.copy(colourOf[k] || colourOf.sand);
       tiles[(j + 1) * 18 + (i + 1)] = c;
+      bareTiles[(j + 1) * 18 + (i + 1)] = !k ? 1 : k in bareOf ? bareOf[k] : 2;
     }
   const positions = new Float32Array(17 * 17 * 3);
   const normals = new Float32Array(17 * 17 * 3);
   const colours = new Float32Array(17 * 17 * 3);
+  const bares = new Float32Array(17 * 17);
   const n = new THREE.Vector3();
   for (let b = 0; b <= 16; b++)
     for (let a = 0; a <= 16; a++) {
@@ -673,9 +820,11 @@ export function makeSmoothGround(corner, kind, biome, options) {
       let g = 0;
       let bl = 0;
       let count = 0;
+      let bare = 0;
       for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) {
         const c = tiles[(j + 1) * 18 + (i + 1)];
         if (!c) continue;
+        bare += bareTiles[(j + 1) * 18 + (i + 1)];
         r += c.r;
         g += c.g;
         bl += c.b;
@@ -684,6 +833,7 @@ export function makeSmoothGround(corner, kind, biome, options) {
       colours[v] = count ? r / count : 0.6;
       colours[v + 1] = count ? g / count : 0.75;
       colours[v + 2] = count ? bl / count : 0.45;
+      bares[b * 17 + a] = count ? bare / count : 0;
     }
   // (two triangles a tile, the same way round as the steps: corner 0,0 to 1,1)
   const index = [];
@@ -696,11 +846,13 @@ export function makeSmoothGround(corner, kind, biome, options) {
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  geometry.setAttribute("bare", new THREE.BufferAttribute(bares, 1));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   if (!smoothMaterial) {
     smoothMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
     grain(smoothMaterial);
+    patch(smoothMaterial, "paint-rock", paintShader(true)); // (painted grass and dirt; rock on steep slopes)
   }
   const mesh = new THREE.Mesh(geometry, smoothMaterial);
   mesh.receiveShadow = true;

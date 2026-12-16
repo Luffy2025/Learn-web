@@ -30,6 +30,11 @@ export function startBuilding(shown, ui) {
   let selected = null; // (a thing on the island)
   let paintWith = "g";
   let heightWay = 1;
+  // (the brush, for painting and raising: how wide (tiles across), and how strong.
+  // Its edge is soft: the tiles near the edge are only some of them done, so a
+  // path or a patch has a natural, uneven edge, not a square one)
+  let brushSize = 1;
+  let brushStrength = 1;
   let grid = true;
   let message = "";
   const turns = {}; // (the last turn for each kind: fences keep going the same way)
@@ -38,7 +43,7 @@ export function startBuilding(shown, ui) {
 
   const tell = () => ui.onChange && ui.onChange(state());
   function state() {
-    return { tool, picked: picked && picked.id, selected: selected && selected.a, paint: paintWith, height: heightWay, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
+    return { tool, picked: picked && picked.id, selected: selected && selected.a, paint: paintWith, height: heightWay, brush: brushSize, strength: brushStrength, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
   }
   function say(words) {
     message = words || "";
@@ -156,10 +161,31 @@ export function startBuilding(shown, ui) {
   // ----- Painting and raising: a stroke over many tiles is one step -----
   let stroke = null;
   function strokeStart() {
-    stroke = { before: new Map(), after: new Map() };
+    stroke = { before: new Map(), after: new Map(), seed: Math.floor(Math.random() * 1e9) };
   }
+  // (a tile's own number for this stroke, 0 … 1: the same each time the brush passes)
+  const dice = (i, j) => {
+    let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ stroke.seed;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
   function strokeAt(point) {
     if (!stroke || !point) return;
+    // (a wider brush: the tiles round the point, all of them in the middle, fewer towards the edge)
+    if (brushSize > 1 && point.x !== undefined) {
+      const r = brushSize / 2;
+      for (let j = Math.floor(point.z - r); j <= Math.floor(point.z + r); j++)
+        for (let i = Math.floor(point.x - r); i <= Math.floor(point.x + r); i++) {
+          const d = Math.hypot(i + 0.5 - point.x, j + 0.5 - point.z);
+          const weight = d < r * 0.45 ? 1 : Math.max(0, 1 - (d - r * 0.45) / (r * 0.55));
+          if (dice(i, j) < weight * brushStrength) strokeOne({ i, j });
+        }
+      return;
+    }
+    if (brushStrength < 1 && dice(point.i, point.j) > brushStrength) return;
+    strokeOne(point);
+  }
+  function strokeOne(point) {
     const key = point.i + "," + point.j;
     if (stroke.before.has(key)) return;
     const was = shown.tileAt(point.i, point.j);
@@ -347,6 +373,11 @@ export function startBuilding(shown, ui) {
       heightWay = way > 0 ? 1 : -1;
       tell();
     },
+    brush(size, strength) {
+      if (size) brushSize = [1, 3, 5].includes(size) ? size : 1;
+      if (strength) brushStrength = strength < 1 ? 0.5 : 1;
+      tell();
+    },
     grid(on) {
       grid = Boolean(on);
       tell();
@@ -363,6 +394,12 @@ export function startBuilding(shown, ui) {
     picture,
     // (for tests: like tapping or dragging, but in tiles)
     tapTile: (x, z) => tapGround({ x, z, i: Math.floor(x), j: Math.floor(z), land: shown.kindAt(Math.floor(x), Math.floor(z)) !== null }, null),
+    // (for tests: one dab of the brush at a point, in tiles)
+    brushAt(x, z) {
+      strokeStart();
+      strokeAt({ x, z, i: Math.floor(x), j: Math.floor(z) });
+      strokeEnd();
+    },
     strokeTiles(list) {
       strokeStart();
       for (const [i, j] of list) strokeAt({ i, j });

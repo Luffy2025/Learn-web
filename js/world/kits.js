@@ -101,6 +101,7 @@ export function kit(id) {
     return mesh;
   };
   const bump = (x, z, hx, hz, top) => bumps.push({ x, z, hx, hz, top });
+  const ring = (x, z, r, top) => bumps.push({ x, z, hx: r, hz: r, top, round: r }); // (a round one: no corners to catch on)
   let sit = null; // (a seat: how high, how far forward; like the models' list)
   // any shape, anywhere (turned ry round the up axis)
   const part = function (geometry, material, x, y, z, ry, rz) {
@@ -259,7 +260,7 @@ export function kit(id) {
     part(new THREE.SphereGeometry(0.08, 12, 8), m.gold, 0, 1.36, 0);
     // (the water falling from the bowl, in a soft see-through skirt)
     part(new THREE.CylinderGeometry(0.4, 0.62, 0.66, 24, 1, true), m.water, 0, 0.68, 0);
-    bump(0, 0, 0.98, 0.98, 0.45);
+    ring(0, 0, 1.02, 0.45);
   } else if (id === "kit.gazebo") {
     // a white gazebo with a lavender roof: six columns, a floor you step up onto, railings
     const R = 1.15;

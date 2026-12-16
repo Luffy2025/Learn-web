@@ -43,6 +43,13 @@ export function makeLand(seed, homePieces, km, opts) {
   const s = seed >>> 0;
   const span = spanOf(km);
   const big = Boolean(opts && opts.big);
+  // opts.personal: your own land (2 km): your island in the middle, made by
+  // hand, and round it, joined on, a land like the big world's
+  const personal = Boolean(opts && opts.personal);
+  // opts.bench: the nature preview (docs/SUNRISE_NATURE_ART.md, section 17):
+  // a small place laid out by hand, to try the art direction out
+  const bench = Boolean(opts && opts.bench);
+  const wide = big || personal || bench; // (the new kind of land: mountain ranges, valleys…)
   const home = homePieces || new Map(); // "cx,cz" → data (the middle: made by hand, steps and all)
   // ----- Soft noise: the same number for the same spot and seed -----
   const hash = function (x, y) {
@@ -78,6 +85,61 @@ export function makeLand(seed, homePieces, km, opts) {
     }
     return sum / total;
   };
+  // (smoother noise for the big world's hills and mountains: slopes, not
+  // squares. -0.5 … 0.5, mostly near 0)
+  const GX = [1, -1, 0, 0, 0.7071, -0.7071, 0.7071, -0.7071];
+  const GZ = [0, 0, 1, -1, 0.7071, 0.7071, -0.7071, -0.7071];
+  const slope = function (xi, zi, fx, fz) {
+    const g = Math.floor(hash(xi, zi) * 8);
+    return GX[g] * fx + GZ[g] * fz;
+  };
+  const gnoise = function (x, z) {
+    const xi = Math.floor(x);
+    const zi = Math.floor(z);
+    const fx = x - xi;
+    const fz = z - zi;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+    const a = slope(xi, zi, fx, fz);
+    const b = slope(xi + 1, zi, fx - 1, fz);
+    const c = slope(xi, zi + 1, fx, fz - 1);
+    const d = slope(xi + 1, zi + 1, fx - 1, fz - 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  // (big shapes with smaller ones on top: -0.5 … 0.5)
+  const gfbm = function (x, z, size, octaves, shift) {
+    let sum = 0;
+    let amp = 0.5;
+    let total = 0;
+    let f = 1 / size;
+    for (let o = 0; o < octaves; o++) {
+      sum += gnoise(x * f + shift + o * 17.31, z * f - shift - o * 9.17) * amp;
+      total += amp;
+      amp *= 0.5;
+      f *= 2;
+    }
+    return sum / total;
+  };
+  // (sharp ridges: mountain ranges, 0 … 1. Each layer only adds detail where
+  // the one above it is high, so the ridges are craggy and the valleys between
+  // them smooth)
+  const ridged = function (x, z, size, octaves, shift) {
+    let sum = 0;
+    let amp = 0.5;
+    let total = 0;
+    let f = 1 / size;
+    let w = 1;
+    for (let o = 0; o < octaves; o++) {
+      let n = 1 - Math.abs(gnoise(x * f + shift + o * 17.31, z * f - shift - o * 9.17)) * 2.4;
+      n = n < 0 ? 0 : n * n * w;
+      w = clamp01(n * 1.6);
+      sum += n * amp;
+      total += amp;
+      amp *= 0.5;
+      f *= 2;
+    }
+    return sum / total;
+  };
 
   // ----- The land's height at a spot (tiles; the middle of your island is 16, 16) -----
   const bridgeAt = function (x, z) {
@@ -86,7 +148,230 @@ export function makeLand(seed, homePieces, km, opts) {
     // (east and west along the island's middle row; north up its middle column)
     return (dz >= -1 && dz <= 1 && (dx > 30 || dx < -30)) || (dz < -30 && dx >= -1 && dx <= 1);
   };
+  // The big world: one land, joined up all the way across like an adventure
+  // map (sea only past its edges): uneven hills, high uplands and low plains,
+  // and long curving mountain ranges with valleys between their ridges
+  const bigShape = function (x, z) {
+    const dx = x - 16;
+    const dz = z - 16;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    // (bent a little, so ranges and valleys curve instead of running straight)
+    const wx = x + gfbm(x, z, 1300, 3, 201) * 300;
+    const wz = z + gfbm(x, z, 1300, 3, 223) * 300;
+    const open = ease(60, 560, r); // (gentle round the town)
+    // (the lie of the land: low plains here, high uplands there)
+    let h = 7 + gfbm(wx, wz, 1700, 3, 11) * 60 * open;
+    // (hills: big in some places, gentle in others, never even)
+    const hilly = ease(-0.12, 0.16, gfbm(x, z, 1100, 2, 61));
+    h += gfbm(wx, wz, 300, 5, 31) * (6 + 50 * hilly) * open;
+    // (mountain ranges: long chains winding across the land, between the
+    // regions: a broad base with foothills, ridges and peaks on top, and
+    // valleys between the ridges)
+    const c1 = 1 - Math.abs(gfbm(wx, wz, 4200, 3, 47)) * 2;
+    const c2 = 1 - Math.abs(gfbm(wx, wz, 2600, 3, 53)) * 2;
+    const range = Math.max(ease(0.8, 0.97, c1), ease(0.86, 0.98, c2) * 0.75) * ease(260, 900, r);
+    if (range > 0) {
+      const m = ridged(wx, wz, 800, 7, 73);
+      h += range * range * (70 + m * 30 + m * m * 190);
+    }
+    // (the low ground levels out into flat plains and valley floors)
+    // (nowhere quite flat: knolls and hollows, bigger where it's hilly)
+    h += gfbm(x, z, 90, 4, 37) * (6 + 8 * hilly) * open;
+    if (h < 3) h = 3 - (3 - h) * 0.3;
+    // (rivers winding along the low ground, each in its own wide, gentle
+    // valley; and lakes here and there)
+    const rv = Math.abs(gfbm(wx, wz, 1500, 3, 79));
+    if (rv < 0.05 && h < 40 && r > 90) {
+      const low = 1 - ease(18, 40, h);
+      h += (1 - h) * ease(0.05, 0.014, rv) * low; // (the valley: a wide, level floodplain)
+      h += (-1 - h) * ease(0.016, 0.003, rv) * low; // (the water: gently sloping banks, deepest in the middle)
+    }
+    const lk = fbm(x, z, 320, 2, 91);
+    if (lk > 0.7 && h < 12 && r > 90) h += (-1 - h) * ease(0.7, 0.76, lk) * (1 - ease(5, 12, h)); // (fading out with height: no sudden cliffs)
+    // (the town in the middle: flat and dry)
+    const town = ease(72, 36, r);
+    if (town > 0) h += (1 - h) * town;
+    // (the sea past the edges of the world)
+    const edge = Math.max(Math.abs(dx), Math.abs(dz));
+    if (edge > span * CHUNK - 420) h = SEA_FLOOR + (h - SEA_FLOOR) * ease(span * CHUNK - 40, span * CHUNK - 420, edge);
+    return h;
+  };
+  // Your own land (2 km): your island sits in a long valley running east and
+  // west, between two mountain ranges to the north and south (like a valley
+  // between two mountains); past them, hills, more ranges and valleys, a
+  // river and lakes, and the sea round the edge. Round your island's square:
+  // a lagoon, a beach, and the causeways going on east and west at path height
+  // Your island (128 × 128 m, docs/WORLD-PLAN.md section 62: like an Animal
+  // Crossing island): about 100 m of land across round your house, an uneven
+  // coast with beaches, gentle hills and one higher hill to the west, a
+  // little river from a pond to the sea in the east, and flat open ground round
+  // your house to build on
+  const POND_AT = { x: 2, z: -16 };
+  const riverZ = (x) => POND_AT.z + (x - POND_AT.x) * 0.12 + gfbm(x, 3.3, 22, 2, 61) * 10;
+  const islandShape = function (x, z) {
+    const dx = x - 16;
+    const dz = z - 16;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    // (the coast: further out here, nearer there, smooth all round)
+    const ux = dx / (r + 1);
+    const uz = dz / (r + 1);
+    const coast = 50 + gfbm(ux * 2.2 + 9.1, uz * 2.2 - 4.3, 1, 3, 211) * 18;
+    const inland = coast - r;
+    if (inland < 0) return Math.max(SEA_FLOOR, 0.1 + inland * 0.22); // (the sea, shelving down)
+    // (a beach, then the land)
+    let h = 0.12 + Math.min(inland, 4) * 0.09;
+    const land = ease(3, 9, inland);
+    const open = ease(22, 36, r); // (flat round your house)
+    h += land * (0.15 + (gfbm(x, z, 34, 3, 31) + 0.12) * 5.5 * open + gfbm(x, z, 11, 2, 37) * 0.5 * open);
+    // (a higher hill to the west, gentle sides)
+    const hill = Math.sqrt((x + 18) * (x + 18) + (z - 20) * (z - 20));
+    h += land * ease(20, 4, hill) * 5;
+    // (the pond, and the river from it down to the sea: gentle banks, deeper in the middle)
+    const pond = Math.sqrt((x - POND_AT.x) * (x - POND_AT.x) + (z - POND_AT.z) * (z - POND_AT.z)) - 6 - gfbm(x, z, 6, 2, 53) * 3;
+    const gap = x > POND_AT.x ? Math.abs(z - riverZ(x)) - 1.6 - (x - POND_AT.x) * 0.03 : 99;
+    const wet = Math.min(pond, gap);
+    if (wet < 7) h += (0.35 - h) * ease(7, 2.5, wet);
+    if (wet < 2.5) h += (-0.8 - h) * ease(2.5, -0.5, wet);
+    return h;
+  };
+  const homeShape = function (x, z) {
+    const dx = x - 16;
+    const dz = z - 16;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    const sq = Math.max(Math.abs(dx), Math.abs(dz)) - 16; // (how far past your island's square)
+    const wx = x + gfbm(x, z, 650, 3, 201) * 180;
+    const wz = z + gfbm(x, z, 650, 3, 223) * 180;
+    const open = ease(10, 240, sq); // (gentle near your island)
+    let h = 5 + gfbm(wx, wz, 900, 3, 11) * 34 * open;
+    const hilly = ease(-0.12, 0.16, gfbm(x, z, 600, 2, 61));
+    h += gfbm(wx, wz, 170, 5, 31) * (4 + 34 * hilly) * open;
+    h += gfbm(x, z, 60, 3, 37) * (2.5 + 4 * hilly) * ease(12, 90, sq);
+    // (the two ranges either side of your valley, with peaks and passes;
+    // and more ranges further off)
+    const side = Math.abs(dz + gfbm(x, z, 800, 2, 17) * 240);
+    const valley = ease(250, 40, Math.abs(side - 340));
+    const peaks = 0.55 + 0.45 * ease(-0.18, 0.18, gfbm(wx, wz, 420, 2, 83));
+    const c1 = 1 - Math.abs(gfbm(wx, wz, 1500, 3, 47)) * 2;
+    const range = Math.max(valley * peaks, ease(0.82, 0.97, c1) * ease(420, 700, r));
+    h += valley * valley * 40; // (the ranges' broad base, all along)
+    if (range > 0) {
+      const m = ridged(wx, wz, 380, 6, 73);
+      h += range * range * (20 + m * 30 + m * m * 150);
+    }
+    if (h < 3) h = 1.5 + 1.5 * ease(-25, 3, h); // (low ground: flat meadow, never under water)
+    // (a river and lakes, away from your island)
+    const rv = Math.abs(gfbm(wx, wz, 900, 3, 79));
+    if (rv < 0.05 && h < 30 && r > 140) {
+      const low = (1 - ease(14, 30, h)) * ease(140, 220, r);
+      h += (1 - h) * ease(0.05, 0.014, rv) * low; // (a wide, level floodplain)
+      h += (-1 - h) * ease(0.016, 0.003, rv) * low; // (gently sloping banks, deepest in the middle)
+    }
+    const lk = fbm(x, z, 240, 2, 91);
+    if (lk > 0.75 && h < 12 && r > 160) h += (-1 - h) * ease(0.75, 0.8, lk) * (1 - ease(5, 12, h)); // (fading out with height: no sudden cliffs)
+    // (the valley path: sunk a little between raised banks, so it runs like a
+    // lane between rocky, flowery slopes; not right by your island)
+    const gap = valleyGap(x, z);
+    if (gap < 14) {
+      const deep = ease(34, 80, Math.abs(dx));
+      h += deep * (1.9 * ease(1.5, 7.5, gap) * (1 - ease(11, 18, gap)) - 0.3 * (1 - ease(1, 2.2, gap))); // (gentle enough to stay green: the rocks on them are boulders)
+    }
+    // (round your island: land, level with its grass, rising gently away)
+    if (r < 90) h = 0.45 + (h - 0.45) * ease(22, 90, r);
+    // (a thin coast at the very edge of your land)
+    const edge = Math.max(Math.abs(dx), Math.abs(dz));
+    if (edge > span * CHUNK - 70) h = SEA_FLOOR + (h - SEA_FLOOR) * ease(span * CHUNK - 5, span * CHUNK - 70, edge);
+    return h;
+  };
+  // (your land: a winding dirt path along your valley, east and west from your
+  // island's causeways, out to about 900 m each way)
+  // (how far from its middle line: tiles; far off, a big number)
+  const valleyGap = function (x, z) {
+    const dx = Math.abs(x - 16);
+    if (dx < 16 || dx > (personal ? 46 : 900)) return 999; // (your island: out to the beach)
+    return Math.abs(z - (16 + gfbm(x, 7.7, 230, 3, 141) * 110 * ease(24, 160, dx)));
+  };
+  const valleyPath = (x, z) => valleyGap(x, z) < 1.2;
+  // ----- The nature preview (128 × 128 tiles, -64 … 64 each way): a gentle
+  // slope down to the south, a winding lane between flowery banks from west to
+  // east, a stream from the woods in the north, under a little stone bridge,
+  // into a pond; a cottage by the pond; hills round the edge, like a glade -----
+  const benchLane = (x) => 18 + gfbm(x, 3.3, 70, 2, 141) * 24;
+  const benchStream = (z) => 30 + gfbm(5.5, z, 55, 2, 77) * 18;
+  // (a woodland trail north from the lane, through the woods)
+  const benchTrail = (z) => -18 + gfbm(4.4, z, 40, 2, 99) * 16;
+  const onTrail = (x, z) => z < benchLane(benchTrail(z)) && z > -62 && Math.abs(x - benchTrail(z)) < 0.95;
+  const POND = { x: 38, z: 44, r: 12 };
+  const benchShape = function (x, z) {
+    let h = 2.2 - z * 0.022 + gfbm(x, z, 46, 3, 31) * 3 + gfbm(x, z, 13, 2, 37) * 0.7;
+    // (gentle wooded hills round the edge, like a glade)
+    h += ease(30, 64, Math.max(Math.abs(x), Math.abs(z))) * 6;
+    // (the lane: a little sunk, between gentle banks)
+    const gap = Math.abs(z - benchLane(x));
+    h += 1.5 * ease(1.6, 6.5, gap) * (1 - ease(10, 17, gap)) - 0.3 * (1 - ease(1, 2.2, gap));
+    // (the stream, in a little ravine, and the pond)
+    const pond = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z)) - POND.r - gfbm(x, z, 9, 2, 53) * 5;
+    const sd = z < POND.z ? Math.abs(x - benchStream(z)) - 1.1 : 99;
+    const wet = Math.min(pond, sd);
+    // (a wide, low hollow round the water, then a gentle grassy shore)
+    if (wet < 22) h += (0.55 - h) * ease(22, 2.5, wet);
+    if (wet < 5) h += (-0.45 - h) * ease(5, -1, wet); // (shallow at the edge, so the shore is grass, not a rocky drop)
+    if (pond < -2) h += (-1.7 - h) * ease(-2, -8, pond); // (the pond: deeper in the middle)
+    // (the bridge: the lane over the stream, at path height)
+    if (gap < 1.7 && sd < 4) h = Math.max(h, 0.62);
+    return h;
+  };
+  const benchKind = function (x, z, h, steep) {
+    const gap = Math.abs(z - benchLane(x));
+    if (gap < 1.25) return "p";
+    if (Math.abs(x - 6) < 0.9 && z > benchLane(6) && z < 35.5) return "p"; // (the cottage's garden path)
+    if (onTrail(x, z)) return "p";
+    if (h < 0.08) return ".";
+    if (h < 0.3) return "s"; // (a little sandy shore)
+    if (steep > 1.7) return "k"; // (only real cliffs: the rock shows on slopes by itself)
+    return "g";
+  };
+  // The shared world at 1 × 1 km (docs/WORLD-PLAN.md section 62): the town in
+  // the middle, rolling meadows and woods round it, mountains along the north
+  // as a backdrop, hills rising to the east and west edges, a river from the
+  // mountains down to the sea along the south (with a beach), a lake in the west
+  const smallBigShape = function (x, z) {
+    const dx = x - 16;
+    const dz = z - 16;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    let h = 3 + gfbm(x, z, 260, 3, 11) * 14 * ease(60, 260, r);
+    const hilly = ease(-0.1, 0.15, gfbm(x, z, 300, 2, 61));
+    h += gfbm(x, z, 90, 4, 31) * (3 + 12 * hilly) * ease(50, 200, r);
+    h += gfbm(x, z, 30, 3, 37) * (1.5 + 2 * hilly) * ease(40, 120, r);
+    if (h < 2) h = 2 - (2 - h) * 0.3;
+    const north = ease(-200, -440, dz);
+    if (north > 0) {
+      const m = ridged(x, z, 160, 5, 73);
+      h += north * north * (50 + m * 40 + m * m * 110);
+    }
+    h += ease(330, 500, Math.abs(dx)) * 18;
+    // (the river: in a wide, gentle valley, wider towards the sea)
+    if (dz > -330) {
+      const gap = Math.abs(x - (140 + gfbm(4.4, z, 180, 2, 79) * 160)) - 2.5 - ease(-300, 400, dz) * 3;
+      const low = ease(-330, -260, dz);
+      if (gap < 16) h += (1 - h) * ease(16, 4, gap) * low;
+      if (gap < 4) h += (-1 - h) * ease(4, -0.5, gap) * low;
+    }
+    // (the lake)
+    const lake = Math.sqrt((x + 180) * (x + 180) + (z - 120) * (z - 120)) - 34 - gfbm(x, z, 20, 2, 91) * 14;
+    if (lake < 14) h += (0.8 - h) * ease(14, 3, lake);
+    if (lake < 3) h += (-1.4 - h) * ease(3, -6, lake);
+    // (the town: flat)
+    const town = ease(72, 36, r);
+    if (town > 0) h += (1 - h) * town;
+    // (the sea along the south)
+    const south = ease(370, 470, dz);
+    if (south > 0) h += (-2.2 - h) * south;
+    return h;
+  };
   const shape = function (x, z) {
+    if (big) return km && km <= 2 ? smallBigShape(x, z) : bigShape(x, z);
+    if (bench) return benchShape(x, z);
+    if (personal) return islandShape(x, z);
     const dx = x - 16;
     const dz = z - 16;
     const r = Math.sqrt(dx * dx + dz * dz);
@@ -124,23 +409,50 @@ export function makeLand(seed, homePieces, km, opts) {
     return h;
   };
   // How warm and how wet (for what grows where)
-  const climate = (x, z, h) => ({ warm: fbm(x, z, 2000, 2, 101) - Math.max(0, h) * 0.006, wet: fbm(x, z, 1600, 2, 131) });
+  // (how high things change: the big world's mountains are much higher)
+  const up = wide ? { cold: 0.0016, alpine: 75, snow: 165, coldSnow: 110, rock: 125, trail: 60 } : { cold: 0.006, alpine: 18, snow: 48, coldSnow: 26, rock: 34, trail: 22 };
+  const climate = function (x, z, h) {
+    let warm = fbm(x, z, 2000, 2, 101);
+    let wet = fbm(x, z, 1600, 2, 131);
+    // (meadows round the big world's town, and round your island)
+    const mild = wide ? (big ? ease(1100, 450, Math.sqrt((x - 16) * (x - 16) + (z - 16) * (z - 16))) : ease(700, 300, Math.sqrt((x - 16) * (x - 16) + (z - 16) * (z - 16)))) : 0;
+    if (mild > 0) {
+      warm += (0.5 - warm) * mild;
+      wet += (0.5 - wet) * mild;
+    }
+    return { warm: warm - Math.max(0, h) * up.cold, wet };
+  };
   const biomeOf = function (x, z, h) {
+    if (bench) return z < -24 ? "f" : "m"; // (woods in the north, meadow the rest)
     const c = climate(x, z, h);
-    if (h > 18) return "a";
+    if (h > up.alpine) return "a";
     if (c.warm < 0.42) return "c";
     if (c.warm > 0.58 && c.wet < 0.47) return "d";
     if (c.wet > 0.55) return "f";
     return "m";
   };
-  const kindOf = function (x, z, h, steep, bridge) {
+  // (the big world's trails: winding dirt paths across the grass, about 2 tiles
+  // wide, where a soft noise crosses the middle: like the lines on a map of
+  // the hills, they wander and meet but never just stop. Two sizes of them)
+  const trailAt = function (x, z) {
+    for (const [size, shift] of [[170, 151], [290, 163]]) {
+      const v = fbm(x, z, size, 2, shift) - 0.5;
+      if (Math.abs(v) > 0.03) continue;
+      const gx = fbm(x + 0.5, z, size, 2, shift) - fbm(x - 0.5, z, size, 2, shift);
+      const gz = fbm(x, z + 0.5, size, 2, shift) - fbm(x, z - 0.5, size, 2, shift);
+      if (Math.abs(v) < 0.95 * Math.hypot(gx, gz)) return true; // (within about a tile of the line)
+    }
+    return false;
+  };
+  const kindOf = function (x, z, h, steep, bridge, farOff) {
     if (h < 0.08) return ".";
     if (bridge) return "p";
-    if (h < 0.6) return "s";
+    if (h < 0.6 && !(personal && (x - 16) * (x - 16) + (z - 16) * (z - 16) < 34 * 34)) return "s"; // (a beach; not the meadow round your house, as low as its grass)
     const c = climate(x, z, h);
-    if (h > 48 || (c.warm < 0.4 && h > 26)) return "w";
-    if (steep > 1.4 || h > 34) return "k";
-    if (c.warm > 0.6 && c.wet < 0.4) return "s"; // (desert)
+    if (h > up.snow || (c.warm < 0.4 && h > up.coldSnow)) return "w";
+    if (steep > (wide ? 1.1 : 1.4) || h > up.rock) return "k"; // (cliffs: bare rock)
+    if (c.warm > 0.6 && c.wet < 0.4) return wide && h > 35 ? "k" : "s"; // (desert; its mountains bare rock)
+    if (wide && !farOff && h < up.trail && steep < 0.9 && trailAt(x, z)) return "p"; // (far off and on the map: too thin to see, they'd be dots)
     return "g";
   };
 
@@ -163,6 +475,7 @@ export function makeLand(seed, homePieces, km, opts) {
     let tiles = "";
     let biome = "";
     const hs = new Float32Array(256);
+    const tall = new Float32Array(256); // (each tile's height: no trees above the tree line)
     for (let j = 0; j < 16; j++)
       for (let i = 0; i < 16; i++) {
         const c00 = corners[j * 17 + i];
@@ -175,15 +488,17 @@ export function makeLand(seed, homePieces, km, opts) {
         const z = j0 + j + 0.5;
         const dx = x - 16;
         const dz = z - 16;
-        const bridge = !big && bridgeAt(x, z) && dx * dx + dz * dz < 82 * 82 && h <= BRIDGE + 0.01 && h > 0;
-        tiles += big && townPath(dx, dz) && h >= 0.08 ? "p" : kindOf(x, z, h, steep, bridge);
+        const bridge = !wide && bridgeAt(x, z) && dx * dx + dz * dz < 82 * 82 && h <= BRIDGE + 0.01 && h > 0;
+        const causeway = personal && h > 0.3 && valleyPath(x, z);
+        tiles += bench ? benchKind(x, z, h, steep) : big && townPath(dx, dz) && h >= 0.08 ? (dx * dx + dz * dz < 13 * 13 ? "k" : "p") : causeway ? "p" : kindOf(x, z, h, steep, bridge);
         biome += biomeOf(x, z, h);
         hs[j * 16 + i] = steep;
+        tall[j * 16 + i] = h;
       }
-    const piece = { corners, tiles, biome, objects: things(cx, cz, tiles, biome, hs) };
+    const piece = { corners, tiles, biome, objects: bench ? benchObjects(cx, cz) : things(cx, cz, tiles, biome, hs, tall) };
     return remember(key, piece);
   }
-  // The big world's town: a round plaza, and roads out of it north, south, east and west
+  // The big world's town: a round plaza (pale stone), and dirt roads out of it north, south, east and west
   const townPath = (dx, dz) => dx * dx + dz * dz < 13 * 13 || ((Math.abs(dx) < 1.5 || Math.abs(dz) < 1.5) && dx * dx + dz * dz < 64 * 64);
   // (what's in the town, in tiles: [thing, x, z, turn])
   /** @type {Array<[string, number, number, number]>} */
@@ -202,7 +517,7 @@ export function makeLand(seed, homePieces, km, opts) {
     townThings.push(["kit.gazebo", 38, -6, 0.6], ["kit.bed_lavender", 34, -3, 0.6], ["kit.bed_sunflowers", -6, 38, 0], ["animal.sheep", -10, 40, 0], ["animal.sheep", -8.5, 41.5, 2]);
   }
   // What grows in a piece (and now and then an animal or two)
-  function things(cx, cz, tiles, biome, steep) {
+  function things(cx, cz, tiles, biome, steep, tall) {
     let r = (hash(cx * 7 + 3, cz * 13 + 5) * 4294967296) >>> 0;
     const rand = function () {
       r = (r + 0x6d2b79f5) >>> 0;
@@ -215,7 +530,12 @@ export function makeLand(seed, homePieces, km, opts) {
     const put = (a, x, z, w) => out.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(rand() * 628) / 100, w: Math.round(w * 100) / 100 });
     const crowded = (x, z, gap) => out.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
     const main = biome[8 * 16 + 8];
-    const tries = { f: 44, m: 9, d: 4, c: 18, a: 6 }[main] || 6;
+    let tries = { f: 44, m: 9, d: 4, c: 18, a: 6 }[main] || 6;
+    // (your land: open meadow round your island, the trees thicker further out)
+    if (personal) {
+      const d = Math.sqrt((cx * CHUNK + 8 - 16) ** 2 + (cz * CHUNK + 8 - 16) ** 2);
+      tries = Math.round(tries * (0.3 + 0.7 * ease(40, 170, d)));
+    }
     // (the big world's town: its own things; nothing growing in the middle of it)
     const inTown = (x, z) => big && (cx * CHUNK + x - 16) ** 2 + (cz * CHUNK + z - 16) ** 2 < 40 * 40;
     if (big)
@@ -228,9 +548,22 @@ export function makeLand(seed, homePieces, km, opts) {
       const t = Math.floor(z) * 16 + Math.floor(x);
       const kind = tiles[t];
       const b = biome[t];
+      // (steep slopes: big rocks here and there, on the rocky ground)
+      if (steep[t] > 0.5 && (kind === "g" || kind === "k" || kind === "w") && rand() < 0.3 && !crowded(x, z, 2.2)) {
+        put("nature.rock", x, z, 1.3 + rand() * 1.2);
+        continue;
+      }
       if (steep[t] > 1.2) continue;
+      // (the tree line: high on the mountains, fewer trees, then none, only rocks)
+      const line = wide && tall ? (tall[t] - (up.rock - 45)) / 40 : 0;
+      if (line > 0 && (line > 1 || rand() < line)) {
+        if (rand() < 0.2 && !crowded(x, z, 1.5)) put("nature.rock", x, z, 0.6 + rand() * 0.9);
+        continue;
+      }
       if (kind === "g" || (kind === "w" && b !== "m")) {
         const size = 0.85 + rand() * 0.5;
+        // (your valley path: an open lane, its own trees framing it, the others further back)
+        if (personal && valleyGap(cx * CHUNK + x, cz * CHUNK + z) < 7) continue;
         let a;
         const roll = rand();
         if (b === "f") a = roll < 0.42 ? "nature.pine" : "nature.tree";
@@ -238,6 +571,7 @@ export function makeLand(seed, homePieces, km, opts) {
         else if (b === "d") a = roll < 0.5 ? "nature.rock" : "nature.bush";
         else a = roll < 0.5 ? "nature.tree" : roll < 0.75 ? "nature.bush" : "nature.flowers";
         const gap = a === "nature.flowers" || a === "nature.bush" ? 1.4 : 1.7;
+        if (wide && (a === "nature.tree" || a === "nature.pine")) continue; // (the new lands: trees grow in forests, below)
         if (!crowded(x, z, gap)) put(a, x, z, a === "nature.rock" ? 0.6 + rand() * 0.8 : size);
       } else if ((kind === "k" || kind === "s") && rand() < 0.25 && !crowded(x, z, 1.5)) put("nature.rock", x, z, 0.6 + rand() * 0.9);
     }
@@ -290,7 +624,263 @@ export function makeLand(seed, homePieces, km, opts) {
       const gap = a === "nature.log" ? 1.6 : 1.0;
       if (!crowded(x, z, gap)) put(a, x, z, 0.85 + rand2() * 0.35);
     }
+    if (wide) forests(cx, cz, tiles, biome, steep, tall, out, inTown);
+    if (wide) stones(cx, cz, tiles, biome, steep, out, inTown);
+    if (personal) pathTrees(cx, cz, tiles, out);
     return out;
+  }
+
+  // The nature preview's things, laid out by hand once (in tiles), then a
+  // piece's share. Layers: big trees in groups, small trees, flowering trees
+  // by the cottage, an ancient tree by the stream, rock formations on the
+  // banks and in the ravine, reeds round the pond, the cottage, its fence
+  // and garden, the bridge's railings (the bridge itself: next, in Blender)
+  let benchAll = null;
+  function benchObjects(cx, cz) {
+    if (!benchAll) {
+      benchAll = [];
+      let seed = 20270207;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const at = function (x, z) {
+        const h = shape(x, z);
+        const steep = Math.abs(shape(x + 1, z) - h) + Math.abs(shape(x, z + 1) - h);
+        return { h, steep, kind: benchKind(x, z, h, steep) };
+      };
+      const free = (x, z, gap) => !benchAll.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
+      const put = (a, x, z, w, r) => benchAll.push({ a, x, z, r: r === undefined ? rnd() * 6.28 : r, w });
+      const onGrass = (x, z) => at(x, z).kind === "g";
+      // (the cottage by the pond, its door to the lane, a little garden)
+      put("sunrise.cottage", 6, 39.5, 1, Math.PI);
+      for (const [x, z] of [[1.5, 35], [10.5, 35]]) put("kit.bed_hydrangea", x, z, 1, 0);
+      for (let x = -1; x <= 13; x += 2) if (Math.abs(x - 6) > 1.5) put("kit.fence_wood", x + 0.5, 34, 1, 0);
+      put("city.bench", 22, 38, 1.4, Math.PI / 2 + 0.4);
+      put("garden.picnic_table", 0, 30.5, 1, 0.3);
+      // (the bridge's stone railings: where the lane crosses the stream)
+      for (let x = -64; x < 64; x += 0.5) {
+        const z = benchLane(x);
+        if (Math.abs(x - benchStream(z)) < 0.4) {
+          for (const side of [-1.6, 1.6]) for (const dx of [-2, 0, 2]) put("kit.fence_stone", x + dx, z + side, 1, 0);
+          break;
+        }
+      }
+      // (trees: groups in the woods to the north; groups and single trees in the
+      // meadow, kept off the lane; flowering trees by the cottage; an ancient
+      // tree by the stream)
+      const group = function (x0, z0, n, spread, kind, sizes) {
+        for (let k = 0, made = 0; k < n * 6 && made < n; k++) {
+          const x = x0 + (rnd() - 0.5) * spread * 2;
+          const z = z0 + (rnd() - 0.5) * spread * 2;
+          if (!onGrass(x, z) || at(x, z).steep > 0.9 || Math.abs(z - benchLane(x)) < 3.2 || !free(x, z, 2.6)) continue;
+          put(kind, x, z, sizes[0] + rnd() * (sizes[1] - sizes[0]));
+          made++;
+        }
+      };
+      for (const [x, z, n] of [[-40, -44, 7], [-14, -40, 6], [8, -48, 5], [44, -42, 6], [-50, -16, 4], [-26, -8, 3], [52, -8, 4], [-48, 30, 4], [-24, 46, 3], [54, 26, 3]]) group(x, z, n, 9, "nature.tree", [0.95, 1.4]);
+      for (const [x, z] of [[-30, -50], [20, -56]]) group(x, z, 3, 6, "nature.pine", [1, 1.3]);
+      // (the hills round the edge: wooded, so the glade is closed in by trees)
+      for (let k = -56; k <= 56; k += 16) for (const [x, z] of [[k, -58], [k, 58], [-58, k], [58, k]]) group(x, z, 3, 5, "nature.tree", [1, 1.35]);
+      for (let k = -112; k <= 112; k += 22) for (const [x, z] of [[k, -84], [k, 84], [-84, k], [84, k], [k, -110], [k, 110], [-110, k], [110, k]]) group(x, z, 4, 8, rnd() < 0.3 ? "nature.pine" : "nature.tree", [1, 1.4]);
+      for (let x = -56; x < 58; x += 9 + rnd() * 5) {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const z = benchLane(x) + side * (3.6 + rnd() * 2);
+        if (onGrass(x, z) && free(x, z, 3)) put("nature.tree", x, z, 1.05 + rnd() * 0.35);
+      }
+      put("nature.tree", 41, -18, 2.3); // (the ancient tree)
+      // (the woodland trail: trees close on both sides, some leaning over it; undergrowth)
+      for (let z = -60; z < benchLane(benchTrail(-20)) - 4; z += 3 + rnd() * 2.5) {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const x = benchTrail(z) + side * (2.6 + rnd() * 3);
+        if (onGrass(x, z) && free(x, z, 2.4)) put(rnd() < 0.15 ? "nature.pine" : "nature.tree", x, z, 1 + rnd() * 0.5);
+        const ux = benchTrail(z) - side * (1.8 + rnd() * 2.5);
+        if (onGrass(ux, z) && free(ux, z, 1.2)) put(["nature.fern", "nature.fern", "nature.bush", "nature.log", "nature.mushrooms"][Math.floor(rnd() * 5)], ux, z, 0.8 + rnd() * 0.5);
+      }
+      for (let k = 0; k < 75; k++) {
+        const z = -62 + rnd() * 38;
+        const x = benchTrail(z) + (rnd() < 0.5 ? -1 : 1) * (4.5 + rnd() * 14);
+        if (onGrass(x, z) && free(x, z, 2.6)) put("nature.tree", x, z, 0.95 + rnd() * 0.5);
+      }
+      group(16, 44, 3, 5, "nature.tree", [0.8, 1]);
+      // (rock formations: a big rock with smaller ones round it, on the lane's
+      // banks, along the stream's ravine and in the woods; boulders in the meadow)
+      const formation = function (x, z, big) {
+        if (!free(x, z, 2) || at(x, z).kind === "." || at(x, z).kind === "p") return;
+        put("nature.rock", x, z, big);
+        for (let k = 0; k < 3 + Math.floor(rnd() * 3); k++) {
+          const sx = x + (rnd() - 0.5) * big * 2.4;
+          const sz = z + (rnd() - 0.5) * big * 2.4;
+          const t = at(sx, sz).kind;
+          if (t !== "." && t !== "p" && free(sx, sz, 0.9)) put("nature.rock", sx, sz, 0.4 + rnd() * big * 0.45);
+        }
+      };
+      for (let x = -58; x < 60; x += 7 + rnd() * 6) formation(x, benchLane(x) + (rnd() < 0.5 ? -1 : 1) * (2.6 + rnd() * 1.8), 1.4 + rnd() * 1.4);
+      for (let z = -60; z < POND.z - 10; z += 6 + rnd() * 5) formation(benchStream(z) + (rnd() < 0.5 ? -1 : 1) * (2.6 + rnd()), z, 1.2 + rnd() * 1.2);
+      for (const [x, z] of [[-34, -30], [-6, -26], [24, -36], [-44, 12], [48, 12]]) formation(x, z, 2 + rnd());
+      // (round the pond: reeds; logs and mushrooms in the woods)
+      for (let a = 0; a < 6.28; a += 0.32) {
+        const x = POND.x + Math.cos(a) * (POND.r + 2.5);
+        const z = POND.z + Math.sin(a) * (POND.r + 2.5);
+        if (rnd() < 0.55 && at(x, z).kind !== "." && free(x, z, 1.2)) put("nature.reeds", x, z, 0.9 + rnd() * 0.4);
+      }
+      for (let k = 0; k < 40; k++) {
+        const x = (rnd() - 0.5) * 110;
+        const z = -62 + rnd() * 36;
+        if (!onGrass(x, z) || !free(x, z, 1.5)) continue;
+        put(["nature.fern", "nature.fern", "nature.log", "nature.stump", "nature.mushrooms"][Math.floor(rnd() * 5)], x, z, 0.9 + rnd() * 0.4);
+      }
+    }
+    const out = [];
+    for (const o of benchAll)
+      if (Math.floor(o.x / CHUNK) === cx && Math.floor(o.z / CHUNK) === cz) out.push({ a: o.a, x: Math.round((o.x - cx * CHUNK) * 100) / 100, z: Math.round((o.z - cz * CHUNK) * 100) / 100, r: Math.round(o.r * 100) / 100, w: Math.round(o.w * 100) / 100 });
+    return out;
+  }
+
+  // Forests (docs/SUNRISE_NATURE_GENERATION.md section 6): a map of where the
+  // woods are (soft noise, more in forest lands, less where it's dry), with
+  // ragged edges and clearings; inside, a tree in almost every 3.4-tile cell,
+  // the biggest and oldest in the middle, smaller and younger at the edges; in
+  // the meadows, now and then a lone tree. Pines where it's cold or high up.
+  // Their own random numbers, so nothing else moves
+  const forestAt = function (x, z, b) {
+    const lean = { f: 0.13, c: 0.07, a: 0.02, d: -0.22, m: -0.03 }[b] || 0;
+    let f = ease(-0.02, 0.12, gfbm(x, z, personal ? 45 : 140, 3, 171) + lean);
+    if (personal) f *= ease(24, 38, Math.sqrt((x - 16) * (x - 16) + (z - 16) * (z - 16))); // (open ground round your house)
+    return f;
+  };
+  function forests(cx, cz, tiles, biome, steep, tall, out, inTown) {
+    let r5 = (hash(cx * 37 + 17, cz * 41 + 23) * 4294967296) >>> 0;
+    const rand5 = function () {
+      r5 = (r5 + 0x6d2b79f5) >>> 0;
+      let t = r5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const CELL = 3.4;
+    for (let gz = 0; gz < 16; gz += CELL)
+      for (let gx = 0; gx < 16; gx += CELL) {
+        const x = gx + 0.4 + rand5() * (CELL - 0.8);
+        const z = gz + 0.4 + rand5() * (CELL - 0.8);
+        const roll = rand5();
+        const pick = rand5();
+        const grow = rand5();
+        if (x > 15.6 || z > 15.6 || inTown(x, z)) continue;
+        const t = Math.floor(z) * 16 + Math.floor(x);
+        const kind = tiles[t];
+        const b = biome[t];
+        if (!(kind === "g" || (kind === "w" && b !== "m")) || steep[t] > 1.1) continue;
+        if (tall && tall[t] > up.rock - 5) continue; // (above the tree line)
+        if (personal && valleyGap(cx * CHUNK + x, cz * CHUNK + z) < 7) continue; // (your valley path's open lane)
+        const wx = cx * CHUNK + x;
+        const wz = cz * CHUNK + z;
+        const f = forestAt(wx, wz, b);
+        if (roll > (f > 0.05 ? 0.15 + f * 0.8 : 0.03)) continue;
+        if (out.some((o) => Math.abs(o.x - x) < 2.2 && Math.abs(o.z - z) < 2.2)) continue;
+        const cold = b === "c" || b === "a" || kind === "w";
+        const a = cold ? (pick < 0.85 ? "nature.pine" : "nature.tree") : b === "f" ? (pick < 0.3 ? "nature.pine" : "nature.tree") : "nature.tree";
+        // (older and bigger deep in the wood; younger at its edge and alone in a meadow)
+        const size = 0.7 + f * 0.45 + grow * 0.4;
+        out.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(grow * 628) / 100, w: Math.round(size * 100) / 100 });
+      }
+  }
+
+  // Your valley path: trees close by it, now one side, now the other, leaning
+  // over it (their own random numbers, added last)
+  function pathTrees(cx, cz, tiles, out) {
+    let r4 = (hash(cx * 29 + 13, cz * 31 + 7) * 4294967296) >>> 0;
+    const rand4 = function () {
+      r4 = (r4 + 0x6d2b79f5) >>> 0;
+      let t = r4;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let a = 4; a < 16; a += 10) {
+      const x = cx * CHUNK + a + rand4() * 3;
+      if (Math.abs(x - 16) < 60) continue;
+      for (let b = 0; b < 16; b++) {
+        const z = cz * CHUNK + b + 0.5;
+        if (valleyGap(x, z) >= 1.2) continue;
+        const side = rand4() < 0.5 ? -1 : 1;
+        const lz = b + 0.5 + side * (3.2 + rand4() * 1.8);
+        const lx = x - cx * CHUNK;
+        const t = Math.floor(lz) * 16 + Math.floor(lx);
+        if (lz < 0.4 || lz > 15.6 || tiles[t] !== "g" || out.some((o) => Math.abs(o.x - lx) < 2 && Math.abs(o.z - lz) < 2)) break;
+        out.push({ a: "nature.tree", x: Math.round(lx * 100) / 100, z: Math.round(lz * 100) / 100, r: Math.round(rand4() * 628) / 100, w: Math.round((1.05 + rand4() * 0.35) * 100) / 100 });
+        break;
+      }
+    }
+  }
+
+  // Stones (the new kinds of land): boulders in little groups (one big, a few
+  // small round it), more on slopes and high up, now and then in a meadow;
+  // and big rocky outcrops on the steepest ground. Their own random numbers,
+  // added last
+  function stones(cx, cz, tiles, biome, steep, out, inTown) {
+    let r3 = (hash(cx * 19 + 5, cz * 23 + 11) * 4294967296) >>> 0;
+    const rand3 = function () {
+      r3 = (r3 + 0x6d2b79f5) >>> 0;
+      let t = r3;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const put = (x, z, w) => out.push({ a: "nature.rock", x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(rand3() * 628) / 100, w: Math.round(w * 100) / 100 });
+    const near = (x, z, gap) => out.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
+    const ground = (x, z) => {
+      if (x < 0.3 || z < 0.3 || x > 15.7 || z > 15.7 || inTown(x, z)) return -1;
+      const t = Math.floor(z) * 16 + Math.floor(x);
+      return tiles[t] === "." || tiles[t] === "p" ? -1 : t;
+    };
+    let rocky = 0;
+    for (let n = 0; n < 256; n++) if (steep[n] > 0.6) rocky++;
+    rocky /= 256;
+    const main = biome[8 * 16 + 8];
+    const high = main === "a" || main === "c" || main === "d";
+    // (outcrops: big rocks on the steepest ground)
+    const crags = Math.floor(rocky * 5 + rand3() * 0.8);
+    for (let n = 0; n < crags; n++) {
+      const x = 1 + rand3() * 14;
+      const z = 1 + rand3() * 14;
+      const t = ground(x, z);
+      if (t < 0 || steep[t] < 0.8 || near(x, z, 3.5)) continue;
+      put(x, z, 2.8 + rand3() * 2.6);
+    }
+    // (along a dirt path: rocks by its edges here and there, like a rocky bank;
+    // at the foot of a cliff: the rocks that fell from it, bigger lower down)
+    for (let t = 0; t < 256; t++) {
+      const i = t % 16;
+      const j = (t - i) / 16;
+      const at = (a, b) => (a >= 0 && a < 16 && b >= 0 && b < 16 ? a + b * 16 : -1);
+      const sides = [at(i + 1, j), at(i - 1, j), at(i, j + 1), at(i, j - 1)];
+      if (tiles[t] === "p") {
+        if (rand3() > (personal ? 0.32 : 0.07)) continue; // (your valley path: rocky banks)
+        const off = sides[Math.floor(rand3() * 4)];
+        if (off < 0 || tiles[off] === "p" || tiles[off] === ".") continue;
+        const out = 1.6 + rand3() * 1.6; // (up on the bank, not on the path)
+        const x = i + 0.5 + ((off % 16) - i) * out + (rand3() - 0.5) * 0.6;
+        const z = j + 0.5 + (Math.floor(off / 16) - j) * out + (rand3() - 0.5) * 0.6;
+        if (ground(x, z) >= 0 && !near(x, z, 1.6)) put(x, z, 1.2 + rand3() * 1.8);
+      } else if (steep[t] < 0.5 && sides.some((n) => n >= 0 && steep[n] > 1.0) && rand3() < 0.3) {
+        const x = i + 0.2 + rand3() * 0.6;
+        const z = j + 0.2 + rand3() * 0.6;
+        if (ground(x, z) >= 0 && !near(x, z, 1.2)) put(x, z, 0.7 + rand3() * 1.2);
+      }
+    }
+    // (boulders in little groups)
+    const groups = Math.floor(rocky * 7 + (high ? 1.2 : 0.35) + rand3());
+    for (let n = 0; n < groups; n++) {
+      const x = 2 + rand3() * 12;
+      const z = 2 + rand3() * 12;
+      const t = ground(x, z);
+      if (t < 0 || near(x, z, 2.4)) continue;
+      put(x, z, (steep[t] > 0.4 ? 1.4 : 0.9) + rand3() * 1.4);
+      const small = 1 + Math.floor(rand3() * 4);
+      for (let k = 0; k < small; k++) {
+        const sx = x + (rand3() * 2 - 1) * 2.6; // (round the big one)
+        const sz = z + (rand3() * 2 - 1) * 2.6;
+        if (ground(sx, sz) >= 0 && !near(sx, sz, 0.9)) put(sx, sz, 0.35 + rand3() * 0.6);
+      }
+    }
   }
 
   // ----- The middle (your island and the mainland): its heights, for far off and the map -----
@@ -301,10 +891,12 @@ export function makeLand(seed, homePieces, km, opts) {
     const d = home.get(cx + "," + cz);
     if (!d) return null;
     const n = (j - cz * CHUNK) * CHUNK + (i - cx * CHUNK);
-    const k = kinds[typeof d.tiles === "string" ? d.tiles[n] : "."];
+    let t = typeof d.tiles === "string" ? d.tiles[n] : ".";
+    if (personal && (t === "." || t === "s")) t = "g"; // (your land: your island on the land, no sea round it)
+    const k = kinds[t];
     if (!k) return { h: SEA_FLOOR, t: "." };
     const lv = typeof d.heights === "string" ? Number(d.heights[n]) || 0 : 0;
-    return { h: groundHeight[k] + lv * LEVEL, t: d.tiles[n] };
+    return { h: groundHeight[k] + lv * LEVEL, t };
   };
 
   return {
@@ -333,51 +925,85 @@ export function makeLand(seed, homePieces, km, opts) {
       const m = homeHeight(Math.floor(i), Math.floor(j));
       if (m) return { h: m.h, t: m.t, b: "m" };
       const h = shape(i, j);
-      return { h, t: kindOf(i, j, h, 0, false), b: biomeOf(i, j, h) };
+      return { h, t: bench ? benchKind(i, j, h, 0) : kindOf(i, j, h, 0, false, true), b: biomeOf(i, j, h) };
     },
     // (for tests: how many pieces worked out and kept)
     kept: () => cache.size,
   };
 }
 
-// ----- Your own land (the two-layer world): 256 × 256 tiles (16 × 16
-// pieces, about 250 m), yours to change as you like: your island and the
-// mainland round it in the middle (made by world.js), and sea all round
-// them to the edge, to paint new land on. The big world (makeLand with
-// big) is somewhere else: you travel there and back.
-export const LAND_PIECES = 16;
-export function makePersonalLand(homePieces) {
-  const home = homePieces || new Map();
-  const [lo, hi] = [-7, 9]; // (pieces -7 … 8: your island, pieces 0 and 1, near the middle)
-  const inside = (cx, cz) => cx >= lo && cx < hi && cz >= lo && cz < hi;
-  const isHome = (cx, cz) => home.has(cx + "," + cz);
-  const sea = { v: 1, tiles: ".".repeat(256), objects: [] };
-  const kinds = { s: "sand", g: "grass", p: "path", d: "soil", k: "stone", f: "floor", w: "snow" };
-  const look = function (i, j) {
-    const cx = Math.floor(i / CHUNK);
-    const cz = Math.floor(j / CHUNK);
-    const d = home.get(cx + "," + cz);
-    const n = (Math.floor(j) - cz * CHUNK) * CHUNK + (Math.floor(i) - cx * CHUNK);
-    const k = d && typeof d.tiles === "string" ? kinds[d.tiles[n]] : null;
-    if (!k) return { h: SEA_FLOOR, t: ".", b: "m" };
-    const lv = typeof d.heights === "string" ? Number(d.heights[n]) || 0 : 0;
-    return { h: groundHeight[k] + lv * LEVEL, t: d.tiles[n], b: "m" };
+// ----- The nature preview (docs/SUNRISE_NATURE_ART.md, section 17): 128 ×
+// 128 tiles laid out by hand, the same for everyone; you can change it to try
+// things out, but nothing there is saved
+export function makeBenchLand() {
+  return Object.assign(makeLand(20270207, null, 0.25, { bench: true }), { bench: true }); // (256 tiles: the place in the middle 128, wooded hills round it, and the far-off land past them)
+}
+
+// ----- Your own land (the two-layer world): 2 × 2 km (128 × 128 pieces),
+// yours to change as you like. Your island in the middle (made by world.js,
+// steps and all, as it always was), and round it, joined on, a land worked
+// out from your world's seed like the big world's: your island in a valley
+// between two mountain ranges, hills, more ranges, a river, lakes, rocks,
+// and the sea round the edge. Only the pieces you change are saved. The big
+// world (makeLand with big) is somewhere else: you travel there and back.
+//   makePersonalLand(homePieces, seed, old)  old: the mainland as it was
+//   made before (so pieces saved then can be fitted onto the new land)
+export const LAND_KM = 2; // (only for working out the land's shape: the island is far smaller)
+export const LAND_PIECES = 8; // (your island: 8 × 8 pieces, 128 × 128 m; it can grow to 16 × 16 later)
+// saved: the world's saved pieces. A world made when your land was bigger
+// keeps everything: its edges grow to take in every piece saved out there
+export function makePersonalLand(homePieces, seed, old, saved) {
+  const land = makeLand(seed || 1, homePieces, LAND_KM, { personal: true });
+  const box = [-3, -3, 5, 5]; // (pieces -3 … 4: tiles -48 … 80, your house in the middle)
+  for (const c of saved || []) {
+    if (!c || !Number.isInteger(c.cx) || !Number.isInteger(c.cz) || (c.cz === 16 && c.cx >= 16 && c.cx <= 19)) continue; // (rooms: inside, not land)
+    box[0] = Math.min(box[0], c.cx);
+    box[1] = Math.min(box[1], c.cz);
+    box[2] = Math.max(box[2], c.cx + 1);
+    box[3] = Math.max(box[3], c.cz + 1);
+  }
+  land.bounds = box;
+  land.inside = (cx, cz) => cx >= box[0] && cx < box[2] && cz >= box[1] && cz < box[3];
+  land.km = ((box[2] - box[0]) * CHUNK) / 1000;
+  land.far = false; // (an island: all of it is shown near you, no far-off land needed)
+  const before = old || new Map();
+  const key = (o) => o.a + "," + o.x + "," + o.z;
+  // Your island on the land (no sea round it): where its sea and beach are as
+  // they were first made, grass; the dock (no water for it) put away. What
+  // you changed stays as it is
+  const onLand = function (made, data) {
+    if (!made || typeof made.tiles !== "string") return data;
+    let tiles = "";
+    let changed = false;
+    for (let n = 0; n < CHUNK * CHUNK; n++) {
+      const t = data.tiles[n];
+      const fill = t === made.tiles[n] && (t === "." || t === "s");
+      tiles += fill ? "g" : t;
+      changed = changed || fill;
+    }
+    const dock = (o) => o.a === "sunrise.dock" && (made.objects || []).some((m) => m.a === o.a && m.x === o.x && m.z === o.z);
+    const objects = Array.isArray(data.objects) ? data.objects.filter((o) => !dock(o)) : data.objects;
+    return changed || objects !== data.objects ? Object.assign({}, data, { tiles, objects }) : data;
   };
-  return {
+  return Object.assign(land, {
     personal: true,
-    far: false, // (no far-off land: it's all near)
-    span: 8,
-    bounds: [lo, lo, hi, hi],
-    km: (LAND_PIECES * CHUNK) / 1000,
-    inside,
-    isHome,
-    chunk: (cx, cz) => ({ data: home.get(cx + "," + cz) || sea }),
-    corners: () => new Float32Array(17 * 17),
-    biome: () => "m".repeat(256),
-    height: (i, j) => look(i, j).h,
-    look,
-    kept: () => 0,
-  };
+    // A piece saved before this land (steps, on the sea or the old mainland):
+    // what you changed kept, the rest the new land's (and the new land's heights)
+    adopt(cx, cz, data) {
+      if (!data || data.smooth || typeof data.tiles !== "string" || data.tiles.length !== CHUNK * CHUNK) return data;
+      if (land.isHome(cx, cz)) return onLand(homePieces.get(cx + "," + cz), data);
+      const was = before.get(cx + "," + cz);
+      const fresh = land.chunk(cx, cz).data;
+      let tiles = "";
+      for (let n = 0; n < CHUNK * CHUNK; n++) {
+        const t = data.tiles[n];
+        tiles += t === (was && typeof was.tiles === "string" ? was.tiles[n] : ".") ? fresh.tiles[n] : t;
+      }
+      const made = new Set(((was && was.objects) || []).map(key));
+      const yours = (Array.isArray(data.objects) ? data.objects : []).filter((o) => !made.has(key(o)));
+      return { v: 2, smooth: 1, tiles, objects: yours.concat(fresh.objects) };
+    },
+  });
 }
 
 // ----- The far-off land: one light mesh, a piece of land (16 tiles) a square,
@@ -387,10 +1013,11 @@ const farColours = {
   ".": new THREE.Color(0xd9c59a),
   s: new THREE.Color(0xf2d9a6),
   p: new THREE.Color(0xdcd5dc),
-  k: new THREE.Color(0xb9b2ab),
+  k: new THREE.Color(0x8f877f),
   w: new THREE.Color(0xf4f7fb),
   d: new THREE.Color(0x9c6b45),
 };
+const farRock = new THREE.Color(0x6e665f); // (steep mountain sides: bare rock)
 export const biomeTints = {
   f: new THREE.Color(0x3f8f55), // (forest: deep green)
   d: new THREE.Color(0xc9c36a), // (dry: golden)
@@ -399,7 +1026,9 @@ export const biomeTints = {
 };
 export function makeFarLand(land, options) {
   const o = options || {};
-  const cells = o.cells || 64; // (squares each way)
+  const step = o.step || CHUNK; // (tiles a square: 16, or 8 for finer hills)
+  const per = CHUNK / step; // (squares a piece)
+  const cells = Math.round((o.cells || 64) / (2 * per)) * 2 * per; // (squares each way)
   const grass = new THREE.Color(o.grass || 0x93d873);
   const n = cells + 1;
   const positions = new Float32Array(n * n * 3);
@@ -415,22 +1044,30 @@ export function makeFarLand(land, options) {
   mesh.name = "farLand";
   let middle = null; // [cx, cz]: the piece in the middle
   const c = new THREE.Color();
+  const looks = [];
   // Centre it on a piece (heights worked out again); half: the scene's offset
   function centre(cx, cz, half) {
     middle = [cx, cz];
-    const c0 = cx - cells / 2;
-    const r0 = cz - cells / 2;
     for (let b = 0; b < n; b++)
       for (let a = 0; a < n; a++) {
-        const i = (c0 + a) * CHUNK;
-        const j = (r0 + b) * CHUNK;
         const k = b * n + a;
-        const look = land.look(i, j);
-        positions[k * 3] = (a - cells / 2) * CHUNK;
+        const look = (looks[k] = land.look(cx * CHUNK + (a - cells / 2) * step, cz * CHUNK + (b - cells / 2) * step));
+        positions[k * 3] = (a - cells / 2) * step;
         positions[k * 3 + 1] = look.h - 0.12;
-        positions[k * 3 + 2] = (b - cells / 2) * CHUNK;
-        if (look.t === "g") c.copy(grass).lerp(biomeTints[look.b] || grass, look.b === "m" ? 0 : 0.7);
+        positions[k * 3 + 2] = (b - cells / 2) * step;
+      }
+    for (let b = 0; b < n; b++)
+      for (let a = 0; a < n; a++) {
+        const k = b * n + a;
+        const look = looks[k];
+        if (look.t === "g") c.copy(grass).lerp(biomeTints[look.b] || grass, look.b === "m" ? 0 : 0.7).offsetHSL(0.01, 0.16, -0.12); // (the same deeper green as up close)
         else c.copy(farColours[look.t] || farColours.s);
+        // (steep mountain sides: rock showing through, as up close)
+        const h = look.h;
+        const sx = Math.abs(looks[b * n + Math.min(n - 1, a + 1)].h - h) + Math.abs(looks[b * n + Math.max(0, a - 1)].h - h);
+        const sz = Math.abs(looks[Math.min(n - 1, b + 1) * n + a].h - h) + Math.abs(looks[Math.max(0, b - 1) * n + a].h - h);
+        const steep = (sx + sz) / (4 * step);
+        if (h > 0.08 && steep > 0.25 && look.t !== "w") c.lerp(farRock, Math.min(0.9, (steep - 0.25) * 2.5));
         colours[k * 3] = c.r;
         colours[k * 3 + 1] = c.g;
         colours[k * 3 + 2] = c.b;
@@ -442,12 +1079,12 @@ export function makeFarLand(land, options) {
   // The squares to draw: all but the pieces that are shown up close (loaded(cx, cz) → true)
   function hole(loaded) {
     if (!middle) return;
-    const c0 = middle[0] - cells / 2;
-    const r0 = middle[1] - cells / 2;
     const index = [];
     for (let b = 0; b < cells; b++)
       for (let a = 0; a < cells; a++) {
-        if (loaded(c0 + a, r0 + b) || !land.inside(c0 + a, r0 + b)) continue;
+        const pa = middle[0] + Math.floor((a - cells / 2) / per);
+        const pb = middle[1] + Math.floor((b - cells / 2) / per);
+        if (loaded(pa, pb) || !land.inside(pa, pb)) continue;
         const p = b * n + a;
         index.push(p, p + n, p + n + 1, p, p + n + 1, p + 1);
       }
@@ -459,7 +1096,7 @@ export function makeFarLand(land, options) {
     centre,
     hole,
     middle: () => middle,
-    reach: (cells / 2) * CHUNK, // (tiles from the middle to the edge)
+    reach: (cells / 2) * step, // (tiles from the middle to the edge)
     dispose() {
       geometry.dispose();
       material.dispose();

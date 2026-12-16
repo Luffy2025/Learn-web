@@ -20,13 +20,22 @@ made from boxes and balls in code. Shapes made in code are fine for:
 What's made in code today and should become real models: the fences,
 arches, flower beds, bench and gazebo (`kits.js`), the lanterns,
 windmill, chest, door, portal, boat and go-kart (`actors.js`), the
-pets (`pets.js`) and the cottage (`cottage.js`). Each has an id that
+pets (`pets.js`). Each has an id that
 stays the same, so a real model can take its place without changing
 saved islands (the registry says which file draws it).
 
 Done (Sunrise's own models, made in Blender: see [BLENDER.md](BLENDER.md)):
-the fountain, the flowers, grass and pines, and new ferns, mushrooms,
-fallen logs, tree stumps and reeds.
+the cottage, the fountain, the flowers, grass, bushes and pines, ten tree
+families (broadleaf, tall broadleaf, oak, birch, willow, cherry blossom,
+apple, maple, a huge old tree, a dead trunk; with the two CC0 leafy trees),
+new ferns, mushrooms, fallen logs (mossy, hollow, a fallen branch, a log
+pile), tree stumps (with roots, broken off) and reeds, eight rocks
+(boulders, mossy ones, a slab, a cluster, pebbles, a crag, a cairn), village
+houses (Build → Buildings: a house, a cottage, a townhouse, a bakery, a
+tower house), and a cosy furniture
+set (armchair, loveseat, café table and chair, bed, dresser, picnic table;
+for indoors: bookshelf, coffee table, floor lamp, round rug, pouf, wardrobe,
+bedside table, writing desk, kitchen counter, stove, bathtub).
 
 ## 2. Where models come from (in this order)
 

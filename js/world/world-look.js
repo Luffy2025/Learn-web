@@ -88,6 +88,9 @@ function worldPickLook() {
   noHat.dataset.tab = "hat";
   noHat.textContent = "This one doesn't wear a hat. Pick someone else under Who to wear one.";
   side.append(noHat);
+  // (people with outfits (Pastel): which one, and their hair colour)
+  const clothes = section("Clothes", "cape");
+  const hairPart = section("Hair colour", "who");
   const cape = section("Cape", "cape");
   const colour = section("Cape colour", "cape");
   const petPart = section("Pet", "pet");
@@ -197,10 +200,12 @@ function worldPickLook() {
       const shot = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
       shot.position.set(0.7, 1.2, 2.5);
       shot.lookAt(0, 0.72, 0);
-      for (const b of side.querySelectorAll("[data-look]")) {
+      for (const b of side.querySelectorAll("[data-look], [data-outfit]")) {
         if (!preview) return;
         try {
-          const one = await worldParts.avatar.makeAvatar(worldParts.assetsBase, Object.assign({}, look, { c: b.dataset.look, cape: true }));
+          // (a person; or Pastel in one of her outfits)
+          const who = b.dataset.look ? { c: b.dataset.look } : { c: parts.looks.find((k) => k.outfits).id, outfit: b.dataset.outfit };
+          const one = await worldParts.avatar.makeAvatar(worldParts.assetsBase, Object.assign({}, look, who, { cape: true }));
           if (!preview) return one.stop();
           lights.add(one.root);
           one.update(0);
@@ -225,6 +230,18 @@ function worldPickLook() {
   let outfitsChanged = false;
   const showParts = function () {
     const kind = parts.looks.find((k) => k.id === look.c);
+    // (what their "hat" and "cape" are: a bow and a skirt (or a dress, a hoodie…) for some)
+    const outfit = parts.outfitOf(kind, look);
+    const capeName = (outfit && outfit.capeName) || kind.capeName || "Cape";
+    hat.box.querySelector("b").textContent = kind.hatName || "Hat";
+    hatColour.box.querySelector("b").textContent = (kind.hatName || "Hat") + " colour";
+    cape.box.querySelector("b").textContent = capeName;
+    colour.box.querySelector("b").textContent = capeName + " colour";
+    clothes.box.hidden = !kind.outfits;
+    hairPart.box.hidden = !kind.hairColours;
+    cape.box.hidden = Boolean(kind.capeAlways); // (always worn: no on and off)
+    dialog.querySelectorAll("[data-outfit]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(outfit) && b.dataset.outfit === outfit.id)));
+    dialog.querySelectorAll("[data-hair]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hair === String(look.hair || 0))));
     hat.box.hidden = !kind.hat;
     noHat.hidden = Boolean(kind.hat);
     hatColour.box.hidden = !kind.hat || !look.hat;
@@ -269,6 +286,32 @@ function worldPickLook() {
     b.addEventListener("click", () => (pick(who.list, b), change({ c: k.id })));
     who.list.appendChild(b);
   }
+  // Clothes and hair colour (for people who have them: Pastel)
+  const dressy = parts.looks.find((k) => k.outfits);
+  if (dressy)
+    for (const o of dressy.outfits) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.outfit = o.id;
+      b.textContent = o.name;
+      b.addEventListener("click", () => (pick(clothes.list, b), change({ outfit: o.id })));
+      clothes.list.appendChild(b);
+    }
+  hairPart.list.classList.add("worldSwatches");
+  parts.hairColours.forEach(function (h, i) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.hair = String(i);
+    b.className = "worldSwatch";
+    b.title = h.name;
+    b.setAttribute("aria-label", h.name);
+    const dot = document.createElement("span");
+    dot.className = "worldSwatchDot";
+    dot.style.setProperty("--swatch", h.hex || "#efc2a0");
+    b.appendChild(dot);
+    b.addEventListener("click", () => (pick(hairPart.list, b), change({ hair: i })));
+    hairPart.list.appendChild(b);
+  });
   for (const [list, key] of [[hat.list, "hat"], [cape.list, "cape"]])
     for (const [value, words] of [[true, "On"], [false, "Off"]]) {
       const b = document.createElement("button");
@@ -405,6 +448,17 @@ function worldPickLook() {
     b.appendChild(defaultBadge());
     b.dataset.about = describe[b.dataset.look] || "";
   });
+  const aboutOutfit = { sailor: "A sailor collar, a pleated skirt, bell sleeves and fluffy leg warmers.", pinafore: "A pink ruffle dress with a white apron, little strawberries and red shoes.", hoodie: "A big cosy hoodie with bunny ears on the hood, striped socks and sneakers.", overalls: "Denim overalls over a sunny striped tee, with sneakers." };
+  side.querySelectorAll("[data-outfit]").forEach(function (b) {
+    const img = document.createElement("img");
+    img.className = "worldCardPic";
+    img.alt = "";
+    const words = b.textContent;
+    b.textContent = "";
+    cardOf(b, img, words);
+    b.appendChild(defaultBadge());
+    b.dataset.about = aboutOutfit[b.dataset.outfit] || "";
+  });
   side.querySelectorAll("[data-hat], [data-cape]").forEach(function (b) {
     const on = b.dataset.hat === "true" || b.dataset.cape === "true";
     const kind = b.dataset.hat !== undefined ? "hat" : "cape";
@@ -424,7 +478,7 @@ function worldPickLook() {
     cardOf(b, null, name);
     b.appendChild(sale ? coinBadge(sale.price) : defaultBadge());
     if (sale) b.classList.add("worldCardShop");
-    b.dataset.about = (b.dataset.hatcolour !== undefined ? "A hat in " : "A cape in ") + name.toLowerCase() + (sale ? ". From the shop: try it on here first, then buy it." : ".");
+    b.dataset.about = b.dataset.hair !== undefined ? "Your hair in " + name.toLowerCase() + "." : (b.dataset.hatcolour !== undefined ? "A hat in " : "A cape in ") + name.toLowerCase() + (sale ? ". From the shop: try it on here first, then buy it." : ".");
   });
   side.querySelectorAll("[data-pet]").forEach(function (b) {
     const words = b.textContent;
@@ -517,7 +571,7 @@ function worldPickLook() {
     const t = document.createElement("b");
     t.textContent = "Outfit preview";
     wearing.appendChild(t);
-    for (const sel of ['[data-look][aria-pressed="true"]', '.worldSwatch[data-colour][aria-pressed="true"]', '.worldSwatch[data-hatcolour][aria-pressed="true"]', '[data-pet][aria-pressed="true"]']) {
+    for (const sel of ['[data-look][aria-pressed="true"]', '[data-outfit][aria-pressed="true"]:not([hidden] *)', '.worldSwatch[data-hair][aria-pressed="true"]:not([hidden] *)', '.worldSwatch[data-colour][aria-pressed="true"]', '.worldSwatch[data-hatcolour][aria-pressed="true"]', '[data-pet][aria-pressed="true"]']) {
       const b = side.querySelector(sel);
       if (!b) continue;
       const pic = b.querySelector(".worldCardPic, .worldCardIcon, .worldSwatchDot");
@@ -541,7 +595,8 @@ function worldPickLook() {
   shuffle.append(iconElement("shuffle"), document.createTextNode(" Randomize"));
   shuffle.addEventListener("click", function () {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
-    change({ c: any(parts.looks).id, hat: Math.random() < 0.7, cape: Math.random() < 0.8, colour: Math.floor(Math.random() * parts.capeColours.length), hatColour: null });
+    const who = any(parts.looks);
+    change({ c: who.id, hat: Math.random() < 0.7, cape: Math.random() < 0.8, colour: Math.floor(Math.random() * parts.capeColours.length), hatColour: null, outfit: who.outfits ? any(who.outfits).id : undefined, hair: who.hairColours ? Math.floor(Math.random() * parts.hairColours.length) : undefined });
   });
   close.appendChild(shuffle);
   // (Save Outfit: the same as Wardrobe → Save this outfit)

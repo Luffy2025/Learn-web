@@ -192,8 +192,13 @@ export function startWalking(shown, avatar, options) {
   };
   const hits = (b, x, z) => gap(b, x, z) < RADIUS;
   // The floor under you: the ground, or the top of a thing you're on
+  // (the ground, or the bottom of shallow water you're wading in)
+  const groundOrBed = (x, z) => {
+    const g = shown.groundAt(x, z);
+    return g !== null || !shown.wadeAt ? g : shown.wadeAt(x, z);
+  };
   function floorAt(x, z, feet) {
-    let y = shown.groundAt(x, z);
+    let y = groundOrBed(x, z);
     if (y === null) return null;
     for (const b of shown.bumpsNear(x, z)) if (b.top <= feet + STEP && b.top > y && hits(b, x, z)) y = b.top; // (the big world: only what's near)
     return y;
@@ -201,9 +206,10 @@ export function startWalking(shown, avatar, options) {
   function free(x, z, feet) {
     // (not the sea, at your middle and all round your edge; and not a step
     // up that's too high: jump up it, or use stairs)
+    const step = feet < -0.05 ? 1.2 : STEP; // (in the water: you can climb out onto the bank)
     for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) {
-      const g = shown.groundAt(x + dx, z + dz);
-      if (g === null || g > feet + STEP + 0.01) return false;
+      const g = groundOrBed(x + dx, z + dz);
+      if (g === null || g > feet + step + 0.01) return false;
     }
     for (const b of shown.bumpsNear(x, z)) if (b.top > feet + STEP && hits(b, x, z)) return false;
     return true;
@@ -378,14 +384,16 @@ export function startWalking(shown, avatar, options) {
       // Which way: the stick's up is away from the camera
       ahead.subVectors(controls.target, camera.position).setY(0).normalize();
       side.set(-ahead.z, 0, ahead.x);
-      const vx = (side.x * want.x + ahead.x * want.y) * SPEED.run;
-      const vz = (side.z * want.x + ahead.z * want.y) * SPEED.run;
+      const wading = shown.groundAt(at.x, at.z) === null; // (in shallow water: slower, rings round you)
+      if (wading && want.d > 0.05 && shown.view.waterWade) shown.view.waterWade(at.x, at.z);
+      const vx = (side.x * want.x + ahead.x * want.y) * SPEED.run * (wading ? 0.55 : 1);
+      const vz = (side.z * want.x + ahead.z * want.y) * SPEED.run * (wading ? 0.55 : 1);
       if (want.d > 0.05) {
         // try the whole step; then just across, then just along (sliding on walls)
         const nx = at.x + vx * dt;
         const nz = at.z + vz * dt;
         const stuck = !free(at.x, at.z, at.y); // (inside something: you can always walk out)
-        if (stuck ? shown.groundAt(nx, nz) !== null : free(nx, nz, at.y)) at.set(nx, at.y, nz);
+        if (stuck ? groundOrBed(nx, nz) !== null : free(nx, nz, at.y)) at.set(nx, at.y, nz);
         else if (free(nx, at.z, at.y)) at.x = nx;
         else if (free(at.x, nz, at.y)) at.z = nz;
         face = turnTo(face, Math.atan2(vx, vz), Math.min(1, dt * 12));
@@ -568,7 +576,9 @@ export function startWalking(shown, avatar, options) {
     free: (x, z) => free(x, z, at.y),
     // (for tests: stand somewhere else, if you could stand there; the camera comes too)
     goTo(x, z, f) {
-      if (mode !== "move" || shown.groundAt(x, z) === null || !free(x, z, 9)) return false;
+      const ground = shown.groundAt(x, z);
+      // (not into the sea or a thing: any ground, however high; a hill top too)
+      if (mode !== "move" || ground === null || !free(x, z, ground + 9)) return false;
       const y = floorAt(x, z, 0);
       camera.position.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
       controls.target.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));

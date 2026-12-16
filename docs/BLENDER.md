@@ -108,6 +108,45 @@ k.finish("bench", opts, budget=3000)
   - `{"fx": "droplets"}`: splashes that jump up and fall back. See
     `droplets()` in `fountain.py`: each droplet carries its own timing.
   The water only moves in the game, not in the preview pictures.
+- **Painted pictures (cards, like the leafy trees):** `k.Canvas(size)` paints a
+  picture with soft strokes (`stroke`, `disc`, `leaf`), `canvas.image(name)`
+  finishes it, and `k.picture_material("leaves", image)` shows it on cards
+  (see-through where nothing's painted, or `cutout=False` for solid). Paint
+  leaves dark: the game brightens leaf pictures before colouring them. A
+  material called `blooms` is coloured with the island's flower colours. See
+  `bushes.py` and `pines.py`.
+- **Trees, bark and wood:** `k.paint_bark(name, size, base, dark, light,
+  style=...)` paints bark that repeats round and along a branch ("ridged",
+  "smooth", "birch"; `moss=` adds soft moss in the furrows; it comes out
+  lighter than the colours given, `bright=1.8`, because the game's light
+  darkens bark a lot). `k.paint_rings(name)` paints a cut end (rings, cracks,
+  bark round the edge). `k.branch(path, radii, mat)` makes a round branch,
+  trunk, root or log with the bark picture on it (`cap=True` closes its
+  end); `k.cut_end(centre, normal, radius, rings)` puts a cut end on.
+  `picture_material(..., two_sided=False)` for solid bark. A leaf material
+  called `leaves_own` keeps its own painted colours (the red maple). See
+  `trees.py` (a tree grown from a seed: trunk, limbs, branches, leaf
+  clusters like little bushes at their ends) and `logs.py`.
+- **Buildings:** `tools/blender/building_kit.py` has a storybook house's
+  parts: `Builder(seed, plaster=, tiles=, shutters=)` paints plaster, stone
+  and roof tiles, then `walls`, `base`, `gable_roof` (ridge along x or y;
+  `ends` for a roof that runs into another; `ridge_from` for a dormer),
+  half-timbering (`timber_wall`, `side_timber`, `beam`), `window`,
+  `round_window`, `door`; `done()` makes the flat faces before `k.finish`.
+  Timber under the eaves must stop short of the roof, or it pokes through.
+  `front_dormer`, `tower` and `cone_roof` too. Give each house its own
+  `tag`: the game shares one material per name between all the models in
+  `assets/world/sunrise/`, so two houses' "plaster" would both look like
+  the first one loaded (`tag` adds a word to the plaster, roof tiles,
+  shutters, door and ridge names).
+  See `village_house.py`.
+- **Characters (on a skeleton):** import the KayKit people's skeleton
+  (`rogue.glb`) and keep only its armature, build the body round it, then
+  `k.finish_rigged(name, opts, rig, nodes)`: each part gets a rule, a bone's
+  name or a function of where a point is giving bone weights (`k.blend(a, b,
+  t)` blends at a joint). The skeleton must stay exactly as it is (same bones,
+  same resting pose), or the moves file won't fit. `tube()` makes hair locks,
+  arms and legs; `Canvas.oval` paints eyes. See `avatar.py`.
 - **Material extras:** `rough=` and `metal=` change the kind's numbers;
   `alpha=` makes it see-through; `two_sided=True` is for thin sheets seen
   from both sides (falling water, leaf cards). Everything else is
@@ -133,6 +172,10 @@ Python (`bpy`) directly: it's all just Blender.
    (pines, flowers, grass, ferns, the forest things), add it to `kinds` in
    `js/world/nature.js` with how tall it's drawn: parts whose material is
    `leaves` take the island's colours, and `feel` says how a kind sways.
+   For furniture and other things you place, add it to
+   `assets/world/registry.json` (`file: "sunrise/<name>.glb"`, its width
+   `w`, and `sit` for a seat: how high and how far forward, as parts of its
+   size); `assets.js` gives Sunrise's own files the version.
    For a building
    kit piece (`kit.…`), add it to `blenderModels` in `js/world/kits.js`:
    the piece keeps its id, so saved islands stay the same, and where you
@@ -152,9 +195,19 @@ Python (`bpy`) directly: it's all just Blender.
 |---|---|---|---|
 | Garden lantern | `models/lantern.py` | `sunrise.lantern` (code, `actors.js`) | No: the first test of Model Scripts |
 | Flowers: daisy, tulip (pink, yellow), lavender, hydrangea | `models/flowers.py` | the flowers made in code (in the grass, and Build's Flowers) | **Yes** (`nature.js`). 56 to 152 triangles each; they nod in the wind |
-| Grass tufts (short, tall) and a fern | `models/grass.py` | the grass made in code; the fern is new (`nature.fern`) | **Yes**. 18 and 20 triangles (thousands are drawn); fern 175; the island's colours |
+| Grass tufts (short, tall) and a fern | `models/grass.py` | the grass made in code; the fern is new (`nature.fern`) | **Yes**. 18 and 20 triangles (thousands are drawn), each blade a painted picture (dark foot, light tip); fern 175; the island's colours |
+| Bushes: two leafy, a hydrangea bush, a blossom bush | `models/bushes.py` | `nature.bush` (the CC0 bushes) | **Yes**. Like the leafy trees: painted leaf-cluster cards round a shaded core; flower heads painted near-white and coloured by the game with the island's flower colours (`blooms` in the theme). 270 to 336 triangles; far off: simple soft balls |
 | Pines: tall, full, and a light one for phones | `models/pines.py` | `nature.pine` (the CC0 pine on computers, cones on phones) | **Yes**. Built like the leafy trees: cards with a painted picture of needle sprays (painted by the script), in whorls. About 1,000 triangles; the phone one 390 with a smaller picture. Drawn as solid cut-outs (`feel.pine` in `nature.js`) |
+| Trees: broadleaf, tall broadleaf, oak, birch, willow, cherry blossom, apple, maple, a huge old tree, a dead trunk; lighter copies for phones | `models/trees.py` | new, mixed with the two CC0 leafy trees in `nature.tree` | **Yes** (`leafy` and `leafyLite` in `nature.js`, each with how often it comes up: the old tree and the dead trunk rarely; the willow, birch, apple, cherry and old tree never pink or lilac all over). Painted bark that repeats; clusters of painted leaf cards; the cherry's flowers take the island's blossom colours, the maple keeps its red, the apple tree has apples. 916 to 3,724 triangles; phones 981 to 1,423 (no dead trunk on phones: its five materials are five draw calls in every piece); far off, pictures on crossed cards like the leafy trees |
+| Logs and stumps: a mossy log, a hollow log, a fallen branch, a log pile, a stump with roots, a broken stump | `models/logs.py` | new, mixed with `forest.py`'s log and stump in `nature.log` and `nature.stump` | **Yes**: on forest floors and in Build → Nature (the same room as the log and stump). Painted bark and cut ends; 298 to 1,078 triangles |
+| Rocks: a boulder, a round boulder, a mossy boulder, a slab, a cluster, pebbles, a layered crag, a cairn | `models/rocks.py` | `nature.rock` (the three CC0 rocks, no longer used) | **Yes**: everywhere rocks go (Build → Nature too); phones get the three boulders only (every kind of rock is another draw call in every piece). Big flat facets with bevelled edges (the outline of random points, wrapped tight), painted grey stone seen from the side it faces (box mapping), thick ragged moss cushions over the faces that look up. 224 to 1,625 triangles |
 | Mushrooms, fallen log, tree stump, reeds | `models/forest.py` | new: `nature.mushrooms`, `nature.log`, `nature.stump`, `nature.reeds` | **Yes**: in Build → Nature, and on forest floors (reeds by lakes and rivers) in newly worked-out land |
+| Pastel, an avatar | `models/avatar.py` | new: a person to be in Your look (`pastel` in `js/world/avatar.js`) | **Yes**. A chibi with a painted face, hair in 9 colours and a bow (her "hat"); four outfits in one file (sailor dress, strawberry pinafore, cosy hoodie, overalls), one shown at a time, each with a main piece in your colour. Built on the KayKit people's skeleton with her own proportions (a short slim body, long slender legs close together, narrow shoulders, short arms): the bones are moved, never turned, so she plays their moves file (`ownShape`: `fitMoves` in `avatar.js` shifts the few moves that move a bone to her joints). 7,200 to 8,200 triangles drawn, depending on the outfit (16,718 in the file, all four outfits) |
+| The cottage | `models/cottage.py` | `sunrise.cottage` (code, `cottage.js`; on every island) | **Yes** (`cottageModel` in `cottage.js`; the code one if it can't load). The same footprint and door, so walking round it and going in are unchanged. Painted plaster, stone and shingles, repeated at their real size. 6,526 triangles |
+| Cosy furniture: armchair, loveseat, café table and chair, bed, dresser, picnic table | `models/furniture.py` | new things in Build (`furniture.cosy_*`, `furniture.cafe_*`, `garden.picnic_table` in `registry.json`); the KayKit furniture stays | **Yes**. Cream, soft gold and pastels; 1,148 to 2,632 triangles each. Materials with the same name are shared between these files in the game, so a name always means the same colour |
+| Indoor furniture: bookshelf, coffee table, floor lamp, round rug, pouf, wardrobe, bedside table, writing desk, kitchen counter, stove, bathtub | `models/furniture_home.py` | new things in Build (`furniture.cosy_bookshelf`, `furniture.pouf`… in `registry.json`; the lamp under Lights, the rug under Decorations) | **Yes**. The same colours and material names as `furniture.py`; 676 to 3,824 triangles each; the pouf is a seat |
+| Village house | `models/village_house.py` (with `building_kit.py`) | new in Build → Buildings (`village.house` in `registry.json`, 7.6 tiles wide) | **Yes**. A storybook house: a tall steep front gable, half-timbering over cream plaster, the upper floor jutting out, a lower wing, a dormer, terracotta tiles, a stone chimney, an arched door under a little gabled hood, shutters and flower boxes. 11,910 triangles (small building budget 3,000 to 15,000). You walk round it, not into it |
+| More village houses: a little cottage, a townhouse, a bakery, a tower house | `models/village_houses.py` (with `building_kit.py`) | new in Build → Buildings (`village.cottage`, `village.townhouse`, `village.bakery`, `village.tower_house`) | **Yes**. The same style, each its own shape and colours: white plaster and a slate roof with dormers; three jutting storeys in pink with mustard shutters; butter yellow with a striped awning over a shop window, a bread sign and a bench; a round stone tower with a pointed roof. 5,606 to 8,662 triangles |
 | Fountain | `models/fountain.py` | `kit.fountain` (code, `kits.js`; also the one in the town square) | **Yes** (`kitLook` in `kits.js`; the code one if it can't load). 9,568 triangles (feature budget 3,000 to 10,000); moving water: pools, streams, foam, droplets |
 
 ---

@@ -11,7 +11,7 @@ let worldJoinedAt = 0;
 const worldMyName = () => (currentUser && (currentUser.displayName || currentUser.display_name || currentUser.username)) || "Me";
 async function worldJoin() {
   worldLeave();
-  if (!worldShown || !worldWalk || !worldNow || typeof Server.joinWorld !== "function") return;
+  if (!worldShown || !worldWalk || !worldNow || worldNow.bench || typeof Server.joinWorld !== "function") return; // (the nature preview: just you)
   const shown = worldShown;
   let together;
   try {
@@ -183,7 +183,7 @@ function worldSomeoneChanged() {
   worldSomeoneChanged.timer = setTimeout(worldReloadIsland, 700);
 }
 async function worldReloadIsland() {
-  if (!worldNow || !worldShown || worldMode === "build") return;
+  if (!worldNow || !worldShown || worldMode === "build" || worldNow.bench) return;
   try {
     let chunks = await Server.worldChunks(worldNow.id);
     if (worldNow.visiting) chunks = (await worldCleanForVisitor(chunks, worldNow.settings)).chunks;
