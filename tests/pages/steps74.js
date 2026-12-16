@@ -24,9 +24,10 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     const r = shown.distance();
     check(shown.pieceCount() === 64 && !shown.view.scene.getObjectByName("farLand"), "the whole island is shown (" + shown.pieceCount() + " pieces of 16 × 16; no far-off land needed; you see " + r + " pieces each way)");
     let dry = true;
-    for (let i = 28; i <= 50; i++) if (shown.groundAt(...shown.toScene(i + 0.5, 16)) === null) dry = false;
-    check(dry, "a causeway east from your island, over the lagoon to the land");
-    check(shown.tileAt(50, 16).kind !== "." && shown.tileAt(50, 16).smooth === true && shown.tileAt(16, 16).smooth === false, "round your island: land, joined on (smooth; your island still steps)");
+    // (the coast is at least 32 m from the island's middle (16, 16) whatever its seed: out to 44, always land)
+    for (let i = 28; i <= 44; i++) if (shown.groundAt(...shown.toScene(i + 0.5, 16)) === null) dry = false;
+    check(dry, "dry land east from your house towards the coast");
+    check(shown.tileAt(44, 16).kind !== "." && shown.tileAt(44, 16).smooth === true && shown.tileAt(16, 16).smooth === false, "round your island: land, joined on (smooth; your island still steps)");
     { // (an island: the sea all round its coast, beaches, a hill, a river from a pond; stones)
       const land = shown.land;
       const round = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => land.look(16 + Math.cos(k * 0.785) * 63, 16 + Math.sin(k * 0.785) * 63).t);
@@ -55,13 +56,13 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     const s1 = shown.view.stats();
     check(s1.calls > 0 && s1.calls < budget()[0] && s1.triangles < budget()[1], "within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s1.calls + " draw calls, " + Math.round(s1.triangles / 1000) + "k triangles)");
     // (build out into the sea: that piece is added to your world)
-    check(shown.setTiles([{ i: 70, j: 20, kind: "s" }, { i: 71, j: 20, kind: "s" }]) && shown.tileAt(70, 20).kind === "s", "paint the land round your island (sand)");
+    check(shown.setTiles([{ i: 70, j: 20, kind: "d" }, { i: 71, j: 20, kind: "d" }]) && shown.tileAt(70, 20).kind === "d", "paint the land round your house (soil: never there by itself, so it always changes)");
     await shown.ensure("sunrise.lantern");
     check(shown.add({ a: "sunrise.lantern", x: 70.5, z: 20.5, r: 0, w: 1 }), "…and put a lantern on it");
     worldSaveSoon();
     const piece = () => mine().find((c) => c.cx === 4 && c.cz === 1);
     check(await until(() => piece() && /Saved/.test($("worldSaved").textContent), 20000), "saved: that one piece is added (" + mine().length + " pieces: " + mine().map((c) => c.cx + "," + c.cz).join(" ") + "; " + $("worldSaved").textContent + ")");
-    check(piece() && piece().data.tiles[4 * 16 + 6] === "s" && piece().data.smooth === 1 && piece().data.objects.some((o) => o.a === "sunrise.lantern"), "…with your land and your lantern");
+    check(piece() && piece().data.tiles[4 * 16 + 6] === "d" && piece().data.smooth === 1 && piece().data.objects.some((o) => o.a === "sunrise.lantern"), "…with your land and your lantern");
     check(!shown.setTiles([{ i: 1100, j: 20, kind: "g" }]), "(past the edge of your land: nothing)");
     // (walking: a street lamp stops you at its post, not under its arm; the fountain is round)
     await shown.ensure("city.streetlight");
@@ -166,7 +167,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     // ----- Home -----
     $("worldTravel").click();
     check(await until(() => worldNow && !worldNow.shared && worldShown && worldShown.land.personal && worldWalk, 90000), "Home: back on your own land");
-    check(await until(() => worldShown.settled() && worldShown.entries.some((e) => e.a === "sunrise.lantern" && e.x === 70.5), 30000) && worldShown.tileAt(70, 20).kind === "s", "…your sand and lantern are there");
+    check(await until(() => worldShown.settled() && worldShown.entries.some((e) => e.a === "sunrise.lantern" && e.x === 70.5), 30000) && worldShown.tileAt(70, 20).kind === "d", "…your soil and lantern are there");
     // ----- Where you were, from when your land was 16 km: far past its edge now -----
     $("worldBack").click(); await wait(400);
     const places = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}");
@@ -178,6 +179,42 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     const camT = worldShown.view.controls.target;
     check(Math.abs(back.x) < 4 && Math.abs(back.z - 2.5) < 4 && worldShown.groundAt(back.x, back.z) !== null && Math.abs(camT.x - back.x) < 3 && Math.abs(camT.z - back.z) < 3, "…you start by your cottage, the camera with you (not out at sea)");
     check(worldShown.tileAt(16, 16) && worldShown.entries.some((e) => e.a === "sunrise.cottage"), "…and your island is there round you");
+    // ----- The example garden, as a starting layout round your cottage (docs/design/MY_LAND_PART1_PRD.md) -----
+    const cot = worldShown.entries.find((e) => e.a === "sunrise.cottage");
+    const garden = await worldModule("garden.js");
+    const fountainAt = garden.gardenPlan({ x: cot.x, z: cot.z, r: cot.r }, () => "g").things.find((t) => t.a === "kit.fountain");
+    // (something of yours where the fountain would go: it stays, and the fountain is left out)
+    $("worldBuildButton").click();
+    check(await until(() => worldBuilder, 30000), "(Build)");
+    await worldShown.ensure("kit.bench");
+    const myBench = { a: "kit.bench", x: fountainAt.x, z: fountainAt.z, r: 0, w: 1 };
+    worldShown.add(myBench);
+    worldShown.finishChange();
+    $("worldBuildButton").click();
+    await until(() => !worldBuilder);
+    const thingsBefore = worldShown.entries.length;
+    const courtTile = [Math.floor(fountainAt.x + 2), Math.floor(fountainAt.z)];
+    const tileBefore = worldShown.tileAt(...courtTile).kind;
+    $("worldMore").click();
+    await until(() => document.querySelectorAll(".popMenu button").length);
+    const gardenItem = [...document.querySelectorAll(".popMenu button")].find((b) => /Add the example garden/.test(b.textContent));
+    check(Boolean(gardenItem), "⋮ has Add the example garden");
+    const ownAsk = window.askYesNo;
+    window.askYesNo = async () => true;
+    const plantedFrom = Date.now();
+    gardenItem.click();
+    const has = (a) => worldShown.entries.some((e) => e.a === a);
+    check(await until(() => worldBuilder && has("garden.pergola") && has("kit.arch_roses") && /garden is in/.test($("worldNote").textContent), 120000), "…it plants the garden round your cottage (in Build, " + Math.round((Date.now() - plantedFrom) / 1000) + " s): " + $("worldNote").textContent + " missing: " + garden.gardenPlan({ x: cot.x, z: cot.z, r: cot.r }, () => "g").things.filter((t) => !worldShown.entries.some((e) => e.a === t.a && Math.abs(e.x - t.x) < 0.6 && Math.abs(e.z - t.z) < 0.6)).map((t) => t.a + "@" + t.x + "," + t.z + " near " + worldShown.thingsNear(t.x, t.z, t.room).map((e) => e.a).join("+")).join("; "));
+    window.askYesNo = ownAsk;
+    check(worldShown.tileAt(...courtTile).kind === "p" && has("garden.table") && worldShown.entries.filter((e) => e.a === "garden.chair").length === 6, "…paved paths and courtyard, a dining table and six chairs");
+    check(worldShown.entries.filter((e) => e.a === "garden.rose_trellis").length === 2 && worldShown.entries.filter((e) => e.a === "garden.planter").length >= 2, "…climbing roses and lavender pots by the cottage (the cottage itself isn't in the way)");
+    check(worldShown.entries.includes(myBench) && !has("kit.fountain"), "…your bench is still where you put it; the fountain is left out there");
+    worldBuilder.undo();
+    check(await until(() => !has("garden.pergola")) && worldShown.entries.length === thingsBefore && worldShown.tileAt(...courtTile).kind === tileBefore, "Undo takes the whole garden away again (" + worldShown.entries.length + " things, " + thingsBefore + " before)");
+    worldShown.remove(myBench);
+    worldShown.finishChange();
+    $("worldBuildButton").click();
+    await until(() => !worldBuilder);
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

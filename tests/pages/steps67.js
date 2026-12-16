@@ -172,7 +172,11 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await wait(100);
     check(FB.chunks.filter((c) => c.world === FB.worlds[0].id).length === 5, "(5 pieces saved: your island and the one you painted)");
     const s = worldShown.view.stats();
-    check(s.calls > 0 && s.calls < budget()[0] && s.triangles < budget()[1], "a big world, still within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles)");
+    // (what the draw calls are, in view: for when it's over)
+    const T = worldShown.view.THREE; const cam = worldShown.view.camera; const fr = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const by = {}; worldShown.view.scene.traverse((m) => { if (!m.isMesh || !m.visible) return; let vis = true; for (let p = m; p; p = p.parent) if (!p.visible) vis = false; if (!vis) return; if (m.frustumCulled && m.geometry.boundingSphere === null) m.geometry.computeBoundingSphere(); if (m.frustumCulled && !m.isInstancedMesh && !fr.intersectsObject(m)) return; let o = m, key = "other"; while (o) { if (o.userData && o.userData.id) { key = o.userData.id; break; } if (o.userData && o.userData.counts) { key = "extras"; break; } if (o.name) key = o.name; o = o.parent; } by[key] = (by[key] || 0) + 1; });
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => k + " " + v).join(", ");
+    check(s.calls > 0 && s.calls < budget()[0] && s.triangles < budget()[1], "a big world, still within the " + budget()[2] + " budget at " + worldQuality() + " quality (" + s.calls + " draw calls, " + Math.round(s.triangles / 1000) + "k triangles; " + top + ")");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

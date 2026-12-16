@@ -208,15 +208,27 @@ export function makeLand(seed, homePieces, km, opts) {
   // your house to build on
   const POND_AT = { x: 2, z: -16 };
   const riverZ = (x) => POND_AT.z + (x - POND_AT.x) * 0.12 + gfbm(x, 3.3, 22, 2, 61) * 10;
-  const islandShape = function (x, z) {
+  // (how far inland from the coast, in tiles: under 0, the sea)
+  const islandInland = function (x, z) {
     const dx = x - 16;
     const dz = z - 16;
     const r = Math.sqrt(dx * dx + dz * dz);
     // (the coast: further out here, nearer there, smooth all round)
     const ux = dx / (r + 1);
     const uz = dz / (r + 1);
-    const coast = 50 + gfbm(ux * 2.2 + 9.1, uz * 2.2 - 4.3, 1, 3, 211) * 18;
-    const inland = coast - r;
+    return 50 + gfbm(ux * 2.2 + 9.1, uz * 2.2 - 4.3, 1, 3, 211) * 18 - r;
+  };
+  // (how far from the pond or its river's edge, in tiles: under 0, in the water)
+  const freshWet = function (x, z) {
+    const pond = Math.sqrt((x - POND_AT.x) * (x - POND_AT.x) + (z - POND_AT.z) * (z - POND_AT.z)) - 6 - gfbm(x, z, 6, 2, 53) * 3;
+    const gap = x > POND_AT.x ? Math.abs(z - riverZ(x)) - 1.6 - (x - POND_AT.x) * 0.03 : 99;
+    return Math.min(pond, gap);
+  };
+  const islandShape = function (x, z) {
+    const dx = x - 16;
+    const dz = z - 16;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    const inland = islandInland(x, z);
     if (inland < 0) return Math.max(SEA_FLOOR, 0.1 + inland * 0.22); // (the sea, shelving down)
     // (a beach, then the land)
     let h = 0.12 + Math.min(inland, 4) * 0.09;
@@ -227,9 +239,7 @@ export function makeLand(seed, homePieces, km, opts) {
     const hill = Math.sqrt((x + 18) * (x + 18) + (z - 20) * (z - 20));
     h += land * ease(20, 4, hill) * 5;
     // (the pond, and the river from it down to the sea: gentle banks, deeper in the middle)
-    const pond = Math.sqrt((x - POND_AT.x) * (x - POND_AT.x) + (z - POND_AT.z) * (z - POND_AT.z)) - 6 - gfbm(x, z, 6, 2, 53) * 3;
-    const gap = x > POND_AT.x ? Math.abs(z - riverZ(x)) - 1.6 - (x - POND_AT.x) * 0.03 : 99;
-    const wet = Math.min(pond, gap);
+    const wet = freshWet(x, z);
     if (wet < 7) h += (0.35 - h) * ease(7, 2.5, wet);
     if (wet < 2.5) h += (-0.8 - h) * ease(2.5, -0.5, wet);
     return h;
@@ -301,13 +311,53 @@ export function makeLand(seed, homePieces, km, opts) {
   const benchTrail = (z) => -18 + gfbm(4.4, z, 40, 2, 99) * 16;
   const onTrail = (x, z) => z < benchLane(benchTrail(z)) && z > -62 && Math.abs(x - benchTrail(z)) < 0.95;
   const POND = { x: 38, z: 44, r: 12 };
+  // ----- The benchmark garden (My Land redesign Part 1 stage 7: Target A),
+  // round the preview's cottage: from the lane, a curving stone path through a
+  // rose arch in a wooden fence to a round fountain courtyard, on to the
+  // cottage's door; west, up a ramp, a raised seating terrace held by stone
+  // walls; east, a paved dining patio under a pergola; flower beds along the
+  // paths and round the courtyard, lanterns, garden trees framing it all, and
+  // the pond with its waterfall past the patio. All of it ordinary things and
+  // painted paths, so Build can change any of it -----
+  const COURT = { x: 6, z: 27, r: 3.4 };
+  const TERRACE = { x: -5.5, z: 29, hx: 3.6, hz: 3.2, up: 0.75 };
+  const PATIO = { x: 17, z: 31, hx: 2.7, hz: 2.7 };
+  const DOOR_Z = 36.8;
+  const entryZ = () => benchLane(6) + 1.3;
+  // (the path's middle line: a gentle S from the lane to the courtyard, a softer bend on to the door)
+  const gardenPathX = function (z) {
+    const e = entryZ();
+    if (z < COURT.z) return 6 + 1.7 * Math.sin(((z - e) / (COURT.z - e)) * Math.PI);
+    return 6 - 0.8 * Math.sin(((z - COURT.z) / (DOOR_Z - COURT.z)) * Math.PI);
+  };
+  const terraceOut = (x, z) => Math.hypot(Math.max(Math.abs(x - TERRACE.x) - TERRACE.hx, 0), Math.max(Math.abs(z - TERRACE.z) - TERRACE.hz, 0));
+  const RAMP_Z = 27.6; // (where the ramp goes up to the terrace, on its east side)
+  const gardenPaved = function (x, z) {
+    if (Math.hypot(x - COURT.x, z - COURT.z) < COURT.r) return true; // (the courtyard)
+    if (z > entryZ() - 0.4 && z < DOOR_Z && Math.abs(x - gardenPathX(z)) < 0.95) return true; // (the entrance path)
+    if (terraceOut(x, z) === 0) return true; // (the terrace)
+    if (Math.abs(x - PATIO.x) < PATIO.hx && Math.abs(z - PATIO.z) < PATIO.hz) return true; // (the dining patio)
+    if (x > TERRACE.x + TERRACE.hx - 0.5 && x < COURT.x - COURT.r + 0.6 && Math.abs(z - RAMP_Z) < 0.95) return true; // (to the terrace)
+    if (x > COURT.x + COURT.r - 0.6 && x < PATIO.x - PATIO.hx + 0.5 && Math.abs(z - (COURT.z + ((x - COURT.x - COURT.r) / (PATIO.x - PATIO.hx - COURT.x - COURT.r)) * (PATIO.z - COURT.z))) < 0.95) return true; // (to the patio)
+    return false;
+  };
+  // (how far into the garden: under 1 inside; the ground there is smoothed into gentle levels)
+  const gardenIn = (x, z) => Math.hypot((x - 5) / 19, (z - 30) / 15);
   const benchShape = function (x, z) {
     let h = 2.2 - z * 0.022 + gfbm(x, z, 46, 3, 31) * 3 + gfbm(x, z, 13, 2, 37) * 0.7;
     // (gentle wooded hills round the edge, like a glade)
     h += ease(30, 64, Math.max(Math.abs(x), Math.abs(z))) * 6;
-    // (the lane: a little sunk, between gentle banks)
+    // (the garden: smoothed into a gentle slope, the terrace raised, a ramp up to it)
+    const gi = gardenIn(x, z);
+    const inGarden = gi < 1.3 ? ease(1.3, 0.9, gi) : 0;
+    if (inGarden > 0) {
+      h += (1.7 - (z - 30) * 0.018 + gfbm(x, z, 23, 2, 41) * 0.25 - h) * inGarden;
+      const ramp = Math.abs(z - RAMP_Z) < 1.6 && x > TERRACE.x;
+      h += TERRACE.up * (1 - ease(0, ramp ? 3 : 0.5, terraceOut(x, z))) * inGarden;
+    }
+    // (the lane: a little sunk, between gentle banks; lower banks by the garden, so it opens onto the lane)
     const gap = Math.abs(z - benchLane(x));
-    h += 1.5 * ease(1.6, 6.5, gap) * (1 - ease(10, 17, gap)) - 0.3 * (1 - ease(1, 2.2, gap));
+    h += 1.5 * ease(1.6, 6.5, gap) * (1 - ease(10, 17, gap)) * (1 - 0.75 * inGarden) - 0.3 * (1 - ease(1, 2.2, gap));
     // (the stream, in a little ravine, and the pond)
     const pond = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z)) - POND.r - gfbm(x, z, 9, 2, 53) * 5;
     const sd = z < POND.z ? Math.abs(x - benchStream(z)) - 1.1 : 99;
@@ -323,7 +373,7 @@ export function makeLand(seed, homePieces, km, opts) {
   const benchKind = function (x, z, h, steep) {
     const gap = Math.abs(z - benchLane(x));
     if (gap < 1.25) return "p";
-    if (Math.abs(x - 6) < 0.9 && z > benchLane(6) && z < 35.5) return "p"; // (the cottage's garden path)
+    if (gardenPaved(x, z) && h > 0.3) return "p"; // (the garden's paths, courtyard, terrace and patio: stone paving)
     if (onTrail(x, z)) return "p";
     if (h < 0.08) return ".";
     if (h < 0.3) return "s"; // (a little sandy shore)
@@ -447,7 +497,9 @@ export function makeLand(seed, homePieces, km, opts) {
   const kindOf = function (x, z, h, steep, bridge, farOff) {
     if (h < 0.08) return ".";
     if (bridge) return "p";
-    if (h < 0.6 && !(personal && (x - 16) * (x - 16) + (z - 16) * (z - 16) < 34 * 34)) return "s"; // (a beach; not the meadow round your house, as low as its grass)
+    // (a beach; not the meadow round your house, as low as its grass; nor the pond's and river's
+    // banks on your island: grass down to the water, like a garden pond, sand only by the sea)
+    if (h < 0.6 && !(personal && (x - 16) * (x - 16) + (z - 16) * (z - 16) < 34 * 34) && !(personal && freshWet(x, z) < 7 && islandInland(x, z) > 6)) return "s";
     const c = climate(x, z, h);
     if (h > up.snow || (c.warm < 0.4 && h > up.coldSnow)) return "w";
     if (steep > (wide ? 1.1 : 1.4) || h > up.rock) return "k"; // (cliffs: bare rock)
@@ -627,6 +679,7 @@ export function makeLand(seed, homePieces, km, opts) {
     if (wide) forests(cx, cz, tiles, biome, steep, tall, out, inTown);
     if (wide) stones(cx, cz, tiles, biome, steep, out, inTown);
     if (personal) pathTrees(cx, cz, tiles, out);
+    if (personal) pondDressing(cx, cz, out);
     return out;
   }
 
@@ -649,12 +702,8 @@ export function makeLand(seed, homePieces, km, opts) {
       const free = (x, z, gap) => !benchAll.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
       const put = (a, x, z, w, r) => benchAll.push({ a, x, z, r: r === undefined ? rnd() * 6.28 : r, w });
       const onGrass = (x, z) => at(x, z).kind === "g";
-      // (the cottage by the pond, its door to the lane, a little garden)
+      // (the cottage by the pond, its door to the lane; its garden: below, after the rest, so nothing else grows in it)
       put("sunrise.cottage", 6, 39.5, 1, Math.PI);
-      for (const [x, z] of [[1.5, 35], [10.5, 35]]) put("kit.bed_hydrangea", x, z, 1, 0);
-      for (let x = -1; x <= 13; x += 2) if (Math.abs(x - 6) > 1.5) put("kit.fence_wood", x + 0.5, 34, 1, 0);
-      put("city.bench", 22, 38, 1.4, Math.PI / 2 + 0.4);
-      put("garden.picnic_table", 0, 30.5, 1, 0.3);
       // (the bridge's stone railings: where the lane crosses the stream)
       for (let x = -64; x < 64; x += 0.5) {
         const z = benchLane(x);
@@ -727,11 +776,84 @@ export function makeLand(seed, homePieces, km, opts) {
         if (!onGrass(x, z) || !free(x, z, 1.5)) continue;
         put(["nature.fern", "nature.fern", "nature.log", "nature.stump", "nature.mushrooms"][Math.floor(rnd() * 5)], x, z, 0.9 + rnd() * 0.4);
       }
+      benchGarden(rnd, at);
     }
     const out = [];
     for (const o of benchAll)
       if (Math.floor(o.x / CHUNK) === cx && Math.floor(o.z / CHUNK) === cz) out.push({ a: o.a, x: Math.round((o.x - cx * CHUNK) * 100) / 100, z: Math.round((o.z - cz * CHUNK) * 100) / 100, r: Math.round(o.r * 100) / 100, w: Math.round(o.w * 100) / 100 });
     return out;
+  }
+
+  // The benchmark garden's things (see COURT above), added to the preview's
+  // own: whatever else grew in the garden makes way (the cottage stays)
+  function benchGarden(rnd, at) {
+    const mine = [];
+    const put = (a, x, z, w, r) => mine.push({ a, x, z, r: r === undefined ? rnd() * 6.28 : r, w });
+    const e = entryZ();
+    // (the entrance: a rose arch on the path, a wooden fence either side along the lane)
+    const archX = gardenPathX(e + 1.2);
+    put("kit.arch_roses", archX, e + 1.2, 1, 0);
+    // (the fence follows the lane, as far from it as the arch, turned along it)
+    const back = e + 1.2 - benchLane(6);
+    for (let x = -13.5; x <= 21; x += 1) {
+      const z = benchLane(x) + back;
+      if (Math.abs(x - archX) > 1.2 && at(x, z).kind === "g") put("kit.fence_wood", x, z, 1, -Math.atan2(benchLane(x + 0.5) - benchLane(x - 0.5), 1));
+    }
+    // (the fountain courtyard: the fountain, four flower beds round it between the paths, little lanterns)
+    put("kit.fountain", COURT.x, COURT.z, 1, 0);
+    /** @type {[number, string][]} */ ([[0.8, "cottage"], [2.35, "lavender"], [3.95, "cottage"], [5.5, "wild"]]).forEach(function ([a, mix]) {
+      put("nature.border@" + mix, COURT.x + Math.cos(a) * (COURT.r + 1.1), COURT.z + Math.sin(a) * (COURT.r + 1.1), 0.9, -a + Math.PI / 2);
+    });
+    for (const a of [1.22, 4.37]) put("sunrise.lantern_ground", COURT.x + Math.cos(a) * (COURT.r - 0.3), COURT.z + Math.sin(a) * (COURT.r - 0.3), 0.7, 0);
+    // (the entrance path: beds along both sides, lanterns now one side, now the other)
+    for (let z = e + 3.2, n = 0; z < COURT.z - COURT.r - 0.8; z += 3, n++) {
+      const x = gardenPathX(z);
+      put("nature.border@" + (n % 2 ? "wild" : "cottage"), x - 2.1, z, 0.75, Math.PI / 2);
+      put("nature.border@" + (n % 2 ? "cottage" : "lavender"), x + 2.1, z, 0.75, Math.PI / 2);
+      if (n % 2 === 0) put("sunrise.lantern", x - 1.25, z + 1.4, 1, 0); // (lanterns: a few, each is several things to draw)
+    }
+    // (by the cottage's door: beds along its front, a lantern each side of the path)
+    for (const [x, mix] of /** @type {[number, string][]} */ ([[1.6, "cottage"], [10.4, "lavender"]])) put("nature.border@" + mix, x, DOOR_Z - 0.9, 1, 0);
+    for (const s of [-1, 1]) put("sunrise.lantern", gardenPathX(DOOR_Z - 2) + s * 1.3, DOOR_Z - 2, 1, 0);
+    // (climbing roses up the cottage's front corners; lavender pots either side of its door)
+    for (const s of [-1, 1]) put("garden.rose_trellis", 6 + s * 1.45, 37.6, 0.85, Math.PI); // (full height, about 2 m, just in front of the wall)
+    for (const s of [-1, 1]) put("garden.planter", 6 + s * 0.85, 37.35, 0.55, 0);
+    // (the raised seating terrace: stone walls round its front and sides, a gap for the ramp;
+    // benches looking out over the courtyard, lanterns at its corners, a bed along its back)
+    const T = TERRACE;
+    // (the east side: walls right up to the ramp (paved rows 27 and 28, z 27 to 29) on both sides)
+    for (const [z, w] of [[26.4, 1.2], [30, 2], [31.6, 1.2]]) put("garden.stone_wall", T.x + T.hx + 0.35, z, w, Math.PI / 2);
+    for (const side of [-1, 1]) for (let x = T.x - T.hx + 1; x <= T.x + T.hx; x += 2) put("garden.stone_wall", x, T.z + side * (T.hz + 0.35), 2, 0);
+    put("garden.bench", T.x - 0.9, T.z + 1.3, 1.6, Math.PI / 2);
+    put("garden.bench", T.x - 0.9, T.z - 1.4, 1.6, Math.PI / 2);
+    for (const [dx, dz] of [[1, 1], [1, -1]]) put("sunrise.lantern", T.x + dx * (T.hx - 0.4), T.z + dz * (T.hz - 0.4), 1, 0);
+    put("nature.border@lavender", T.x - T.hx + 0.9, T.z, 0.8, Math.PI / 2);
+    // (the dining patio under the pergola: a long table; beds and a tree beside it)
+    put("garden.pergola", PATIO.x, PATIO.z, 3.5, 0);
+    // (a long table with six chairs round it, the pergola's wood; lavender pots at the patio's corners)
+    put("garden.table", PATIO.x, PATIO.z, 1.8, 0);
+    for (const dx of [-0.58, 0, 0.58]) {
+      put("garden.chair", PATIO.x + dx, PATIO.z - 0.78, 0.5, 0);
+      put("garden.chair", PATIO.x + dx, PATIO.z + 0.78, 0.5, Math.PI);
+    }
+    for (const dx of [-1, 1]) put("garden.planter", PATIO.x + dx * (PATIO.hx - 0.35), PATIO.z + PATIO.hz - 0.35, 0.6, 0);
+    put("nature.border@cottage", PATIO.x, PATIO.z + PATIO.hz + 0.9, 0.9, 0);
+    put("nature.border@wild", PATIO.x + PATIO.hx + 0.9, PATIO.z - 0.5, 0.9, Math.PI / 2);
+    put("sunrise.lantern", PATIO.x - PATIO.hx - 0.4, PATIO.z - PATIO.hz - 0.4, 1, 0);
+    // (garden trees framing it: flowering ones by the entrance, broad ones behind the terrace and the patio,
+    // ovals behind the cottage; bushes softening the walls' ends)
+    for (const [a, x, z, w] of /** @type {[string, number, number, number][]} */ ([["nature.tree@garden_blossom", archX - 4.2, e + 3.4, 0.9], ["nature.tree@garden_blossom", archX + 4.6, e + 3.8, 0.85], ["nature.tree@garden_round", T.x - T.hx - 3, T.z - 1.5, 1.15], ["nature.tree@garden_spread", PATIO.x + 3.8, PATIO.z - 5, 1.1], ["nature.tree@garden_oval", -1.5, 45, 1.1], ["nature.tree@garden_oval", 13.5, 45.5, 1.05], ["nature.tree@garden_round", -12, 38, 1.2], ["nature.tree@garden_spread", 20.5, 40, 1]])) put(a, x, z, w);
+    for (const [x, z] of [[T.x + T.hx + 0.9, T.z - T.hz - 0.4], [T.x + T.hx + 0.9, T.z + T.hz + 0.6], [PATIO.x - PATIO.hx - 0.8, PATIO.z + PATIO.hz]]) put("nature.bush@hydrangea", x, z, 0.8);
+    // (the pond past the patio: dressed like your island's: a waterfall on the garden's side, rocks, reeds, lily pads)
+    for (const p of dressPond(POND, shape, Math.PI, rnd, () => 0)) put(p.a, p.x, p.z, p.w, p.r);
+    // (room for the garden: the preview's other things out of it, save the cottage)
+    const keep = new Set(["sunrise.cottage", "kit.fence_stone"]); // (the cottage; the bridge's railings)
+    for (let i = benchAll.length - 1; i >= 0; i--) {
+      const o = benchAll[i];
+      if (keep.has(o.a)) continue;
+      if (gardenIn(o.x, o.z) < 1.08 || mine.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < 1.4)) benchAll.splice(i, 1);
+    }
+    benchAll.push(...mine);
   }
 
   // Forests (docs/SUNRISE_NATURE_GENERATION.md section 6): a map of where the
@@ -776,7 +898,8 @@ export function makeLand(seed, homePieces, km, opts) {
         if (roll > (f > 0.05 ? 0.15 + f * 0.8 : 0.03)) continue;
         if (out.some((o) => Math.abs(o.x - x) < 2.2 && Math.abs(o.z - z) < 2.2)) continue;
         const cold = b === "c" || b === "a" || kind === "w";
-        const a = cold ? (pick < 0.85 ? "nature.pine" : "nature.tree") : b === "f" ? (pick < 0.3 ? "nature.pine" : "nature.tree") : "nature.tree";
+        // (your land: broadleaf woods, a few evergreens among them)
+        const a = cold ? (pick < 0.85 ? "nature.pine" : "nature.tree") : b === "f" ? (pick < (personal ? 0.12 : 0.3) ? "nature.pine" : "nature.tree") : "nature.tree";
         // (older and bigger deep in the wood; younger at its edge and alone in a meadow)
         const size = 0.7 + f * 0.45 + grow * 0.4;
         out.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(grow * 628) / 100, w: Math.round(size * 100) / 100 });
@@ -808,6 +931,109 @@ export function makeLand(seed, homePieces, km, opts) {
         out.push({ a: "nature.tree", x: Math.round(lx * 100) / 100, z: Math.round(lz * 100) / 100, r: Math.round(rand4() * 628) / 100, w: Math.round((1.05 + rand4() * 0.35) * 100) / 100 });
         break;
       }
+    }
+  }
+
+  // Your island's pond, dressed like a garden pond (My Land redesign Part 1
+  // stage 6): a small rock waterfall on its west bank spilling into it,
+  // rounded rocks beside it and here and there round the edge, clumps of reeds
+  // in the shallows, lily pads (some flowering) out on the water, never over
+  // the deepest part or on land. Laid out once (in tiles), then a piece's
+  // share; whatever grew where they go makes room
+  let pondAll = null;
+  function pondThings() {
+    if (pondAll) return pondAll;
+    let r5 = 0x2f6b1c3d;
+    const rand5 = function () {
+      r5 = (r5 + 0x6d2b79f5) >>> 0;
+      let t = r5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // (the waterfall: on the far side from your house (seen as you come to the pond), where the
+    // bank is furthest from the sea: grass, not beach)
+    const toHouse = Math.atan2(12 - POND_AT.z, 16 - POND_AT.x);
+    pondAll = dressPond(POND_AT, islandShape, toHouse + Math.PI, rand5, islandInland);
+    return pondAll;
+  }
+  // A pond's things, round its middle (x, z) on the land's shape: a waterfall
+  // round about the angle `side` (of nine spots there, the one `better` likes
+  // most), its foot just at the water, facing the middle, rounded rocks beside
+  // it; more rocks round the edge, reeds in the shallows, lily pads out on the
+  // water, never over the deepest part or on land
+  function dressPond(middle, landShape, side, rand5, better) {
+    const list = [];
+    const at = (a, r) => [middle.x + Math.cos(a) * r, middle.z + Math.sin(a) * r];
+    // (out from the middle along a, the first spot at least this high)
+    const edge = function (a, high) {
+      for (let r = 2; r < 24; r += 0.25) {
+        const [x, z] = at(a, r);
+        if (landShape(x, z) >= high) return [x, z, r];
+      }
+      return null;
+    };
+    const put = (a, x, z, r, w, keep) => list.push({ a, x, z, r, w, keep });
+    let fallAngle = side;
+    let best = -Infinity;
+    for (let q = -4; q <= 4; q++) {
+      const a = side + q * 0.25;
+      const b = edge(a, 0.05);
+      const score = b ? better(b[0], b[1]) - Math.abs(q) * 1e-6 : -Infinity; // (a tie: the nearest the side asked for)
+      if (score > best) {
+        best = score;
+        fallAngle = a;
+      }
+    }
+    // (its foot right at the water's edge, so the water falls into the pond, not onto the grass)
+    const fallAt = edge(fallAngle, -0.1);
+    if (fallAt) {
+      const [x, z] = fallAt;
+      put("nature.waterfall", x, z, Math.atan2(middle.x - x, middle.z - z), 1.1, 2.8);
+      for (const [sgn, kind, w] of /** @type {[number, string, number][]} */ ([[-1, "nature.rock@boulder_round", 0.9], [1, "nature.rock@mossy", 0.75], [1, "nature.rock@boulder_round", 0.55]])) {
+        const b = edge(fallAngle + sgn * (0.22 + w * 0.12), 0.1);
+        if (b) put(kind, b[0], b[1], rand5() * 6.28, w, 0.9);
+      }
+    }
+    // (rounded rocks here and there round the edge)
+    for (let n = 0; n < 4; n++) {
+      const b = edge(Math.PI * 0.35 + n * 1.25 + rand5() * 0.5, 0.15);
+      if (b) put(rand5() < 0.5 ? "nature.rock@boulder_round" : "nature.rock@mossy", b[0], b[1], rand5() * 6.28, 0.5 + rand5() * 0.4, 0.8);
+    }
+    // (reeds in clumps in the shallows)
+    for (const centre of [0.6, 2.2, 4.1]) {
+      for (let n = 0; n < 4; n++) {
+        const b = edge(centre + (rand5() - 0.5) * 0.35, -0.3 + rand5() * 0.35);
+        if (b) put("nature.reeds", b[0], b[1], rand5() * 6.28, 0.8 + rand5() * 0.4, 0.4);
+      }
+    }
+    // (lily pads out on the water: not too deep, not on the bank)
+    // (how far out its shore is, about: the lily pads are looked for within it)
+    let reach = 0;
+    for (let q = 0; q < 8; q++) reach += ((edge(q * 0.785, 0) || [0, 0, 8])[2]) / 8;
+    for (let n = 0; n < 120 && list.filter((o) => o.a === "nature.lily").length < 10; n++) {
+      const [x, z] = at(rand5() * 6.28, 1.5 + rand5() * (reach - 1));
+      const h = landShape(x, z);
+      if (h < -0.74 || h > -0.2 || list.some((o) => o.a === "nature.lily" && Math.hypot(o.x - x, o.z - z) < 1.6)) continue;
+      put("nature.lily", x, z, rand5() * 6.28, 0.8 + rand5() * 0.4, 0);
+    }
+    return list;
+  }
+  function pondDressing(cx, cz, out) {
+    // (room for them: what grew near one moves out of the way, in this piece even when
+    // the pond thing is just over its edge; the pond's own things never move each other)
+    const grown = out.length;
+    for (const p of pondThings()) {
+      const lx = p.x - cx * CHUNK;
+      const lz = p.z - cz * CHUNK;
+      if (p.keep && lx > -p.keep && lz > -p.keep && lx < CHUNK + p.keep && lz < CHUNK + p.keep)
+        for (let i = Math.min(grown, out.length) - 1; i >= 0; i--) if (Math.hypot(out[i].x - lx, out[i].z - lz) < p.keep) out.splice(i, 1);
+    }
+    for (const p of pondThings()) {
+      if (Math.floor(p.x / CHUNK) !== cx || Math.floor(p.z / CHUNK) !== cz) continue;
+      const lx = p.x - cx * CHUNK;
+      const lz = p.z - cz * CHUNK;
+      out.push({ a: p.a, x: Math.round(lx * 100) / 100, z: Math.round(lz * 100) / 100, r: Math.round(p.r * 100) / 100, w: Math.round(p.w * 100) / 100 });
     }
   }
 
@@ -915,6 +1141,8 @@ export function makeLand(seed, homePieces, km, opts) {
     },
     corners: (cx, cz) => open(cx, cz).corners,
     biome: (cx, cz) => open(cx, cz).biome,
+    // (where a path is laid with stone paving: the preview's benchmark garden)
+    paved: bench ? gardenPaved : null,
     // The height at a spot (tiles), for the far-off land and the map
     height(i, j) {
       const m = homeHeight(Math.floor(i), Math.floor(j));

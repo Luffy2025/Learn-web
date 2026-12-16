@@ -25,7 +25,7 @@ stays the same, so a real model can take its place without changing
 saved islands (the registry says which file draws it).
 
 Done (Sunrise's own models, made in Blender: see [BLENDER.md](BLENDER.md)):
-the cottage, the fountain, the flowers, grass, bushes and pines, ten tree
+the cottage, the fountain, the rose arch and flower beds, the flowers, grass, bushes and pines, ten tree
 families (broadleaf, tall broadleaf, oak, birch, willow, cherry blossom,
 apple, maple, a huge old tree, a dead trunk; with the two CC0 leafy trees),
 new ferns, mushrooms, fallen logs (mossy, hollow, a fallen branch, a log

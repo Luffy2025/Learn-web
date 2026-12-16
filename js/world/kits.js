@@ -220,8 +220,9 @@ export function kit(id) {
       part(blob, m.leaf, x + out, y, (r() - 0.5) * 0.1);
       if (n % 2 === 0) part(rose, n % 4 === 0 ? m.pink : m.petal, x + out + Math.sign(x) * 0.03, y + 0.05, (r() < 0.5 ? -1 : 1) * 0.08);
     }
-    bump(-R, 0, 0.03, 0.05, h);
-    bump(R, 0, 0.03, 0.05, h);
+    // (each side: the Blender model's trellis, two posts 0.22 apart)
+    bump(-R, 0, 0.05, 0.16, h);
+    bump(R, 0, 0.05, 0.16, h);
   } else if (id === "kit.bench") {
     // a cosy garden bench: cream legs and arms, honey wood slats, a lilac cushion, a little sun on its back
     const leg = new THREE.CylinderGeometry(0.035, 0.04, 0.4, 8);
@@ -410,7 +411,15 @@ export function kit(id) {
 // in assets/world/sunrise/. Same id, so saved islands don't change; where you
 // can't walk and where you sit still come from the code piece above. If the
 // model can't load, the code piece is shown instead.
-const blenderModels = { "kit.fountain": "fountain.glb" };
+const blenderModels = {
+  "kit.fountain": "fountain.glb",
+  // (tools/blender/models/garden.py)
+  "kit.arch_roses": "arch_roses.glb",
+  "kit.bed_tulips": "bed_tulips.glb",
+  "kit.bed_lavender": "bed_lavender.glb",
+  "kit.bed_sunflowers": "bed_sunflowers.glb",
+  "kit.bed_hydrangea": "bed_hydrangea.glb",
+};
 // (a model's address gets this file's version, ?v=… from hello.html: the
 // offline helper keeps a saved copy of every file for good, so a rebuilt
 // model needs a new address to be fetched, like the code)
@@ -427,8 +436,18 @@ export function kitLook(id, assetsBase) {
         const code = kit(id);
         // (its water moves: the effects its materials ask for, waterfx.js)
         const group = addWaterFx(mergeByMaterial(got.scene));
-        // (see-through parts, like water, don't throw a solid shadow)
-        group.traverse((o) => o.isMesh && (o.castShadow = !o.material.transparent));
+        group.traverse(function (o) {
+          if (!o.isMesh) return;
+          const material = o.material;
+          // (leaf pictures, like the rose's leaves: solid cut-outs, not blended see-through, so they sort right)
+          if (material.map && material.transparent) {
+            material.transparent = false;
+            material.depthWrite = true;
+            material.alphaTest = 0.4;
+          }
+          // (see-through parts, like water, don't throw a solid shadow)
+          o.castShadow = !material.transparent;
+        });
         return { group, bumps: code.bumps, sit: code.sit };
       })
       .catch(function (problem) {

@@ -942,3 +942,117 @@ The product owner's revised direction: Sunrise World is mainly a creative decora
   - **Growing later:** `bigShape` (the 8 km land) is kept for when it needs to grow.
 - **Build → Build** now has the buildings category: the five village buildings (village house, cottage, townhouse, bakery, tower house; the old city buildings stay hidden). Build's pictures are drawn from the models each time, with the version stamp, so they're always the newest.
 - *Checks*: `steps74` and `steps67` updated for the island and the 1 km world.
+
+## 63. My Land redesign, Part 2: colour and light presets (December 2026)
+
+Brief: [design/SUNRISE_MY_LAND_VISUAL_REDESIGN.md](design/SUNRISE_MY_LAND_VISUAL_REDESIGN.md). PRD, tasks, task review and result: [design/MY_LAND_PART2_PRD.md](design/MY_LAND_PART2_PRD.md).
+
+- World ⋮ → **Colour and light**: Classic, A (soft natural daylight), B (warm storybook sunlight) or C (muted painterly afternoon). It's for your land only (not the shared world, the Nature preview or rooms), kept on this device while it's being tried out, and the world's own settings are unchanged.
+- Each preset is a theme (`preset_a` … in engine3d.js) built on the brief's palette. It sets:
+  - **colours:** grass, tufts, foliage, blossoms, flowers, water, path, stone, soil and sand (`ground`); `natural` turns off the saturation boost;
+  - **light:** its own sun and sky light strengths and colours, the sky and haze colours, tone mapping (Neutral or AgX; ACES otherwise), exposure, and in C a lower afternoon sun;
+  - **sky:** no round puff clouds;
+  - **ground:** a gentler grass picture (`softGround`) and, in B and C, the storybook ground shading.
+- The screenshot and test switch `sunrise-world-steady` keeps the game from stepping itself lighter.
+- Next, after the product owner picks a preset: Part 1's models (grass tufts, trees, flowers, paving, cottage) and the benchmark garden.
+
+## 64. My Land redesign, Part 1 stages 1 to 3: grass, paving, the cottage's colours (December 2026)
+
+The product owner chose **B, warm storybook sunlight**. It's My Land's look wherever the land's theme is the default (Meadow): `worldLookNow` uses `preset_b`. ⋮ → Colour and light can still pick A, C or Classic (kept on the device). PRD, task review and results: [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md).
+
+- **Soft meadow grass** (`meadow.py`: `meadow_tuft`, `meadow_tuft_wide`, `meadow_tuft_tall`) in place of the dark spiky tufts, everywhere. On your land it's shorter by paths and longer by things.
+- **Natural stone paving** on stepped path tiles (engine3d.js `makeGround`): rounded irregular stones in three layouts, in the theme's colours (`ground.pavers`, `ground.joint`).
+- **Presets tint the cottage** (`theme.house`, applied in view.js to copies of its materials): a terracotta roof, cream frames, softer flower colours. Blossom colours lighter.
+- *Checks*: steps76, steps74, steps61, steps67, steps60.
+- **Code review fixes**:
+  - Classic now brings back the cottage's own colours (the presets recolour a copy of the shared model, not the model itself);
+  - ⋮ → Colour and light only shows where the theme is Meadow;
+  - long grass only round rocks, trees, logs, stumps and fences on your land, and short grass only by paths and paving;
+  - each paving stone in a tile has its own height (no flicker where they overlap), with better random numbers;
+  - the ground's shading switches are reset indoors;
+  - phones draw two kinds of grass, not three (the draw-call budget).
+
+  Tests: steps76 checks the cottage's colours after Classic, and steps74 paints soil, which is never there by itself.
+
+## 65. My Land redesign, Part 1 stage 4: garden trees (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Result: stage 4".
+
+- New `garden_trees.py`: tree_garden_round, tree_garden_oval, tree_garden_spread and tree_garden_blossom, with _lite copies. Broad canopies, picked most often in `nature.tree`, each in Build on its own.
+- Themes can set `blossomShare` (the presets: 0) and lighter pines. Your land's woods have fewer pines.
+- **Code review fixes**:
+  - A model's name now drops its folder (`../sunrise/`), so a tree picked in Build is that tree and the long grass by things shows. Before, the names never matched, and a random model was used.
+  - Phones get the broadleaf at the same weight as computers. They load seven trees (the four garden trees, broadleaf, oak, birch), keeping within the draw-call budget.
+  - Colour and light is for your own land only, not when visiting a friend; an unknown stored value counts as B everywhere.
+  - Phones get six-sided paving stones.
+  - The grass rules are worked out once a tile.
+
+  New test: steps76 checks that Build's tree names match the loaded models.
+- **Second code review fixes**:
+  - Putting a rock, tree or fence down no longer moves the flowers round it (every random number is drawn every time).
+  - Paving stones have 6 sides (phones 5): up to 24 triangles a tile.
+  - The presets' tone mapping is by day only; sunset and night keep ACES, which their colours were made for.
+  - The Colour and light dialog treats an unknown stored value as B.
+  - steps76 runs at High, for its model-name check.
+  - Known and accepted: lands saved before keep their old woods on the pieces that were saved, so new pieces next to them have fewer pines (a possible seam).
+- **Phones' draw calls** (steps67's budget wobbled between about 136 and 161 with the random island). The biggest users, from its new breakdown: ground pieces about 39, trees 27, the cottage 16, plants 15. Now:
+  - far-off trees on phones are pictures of two trees, not seven (about 10 fewer calls);
+  - phones have three kinds of flower, not five.
+
+  steps67's budget check now reports its draw calls by kind when it fails.
+
+## 66. My Land redesign, Part 1 stage 5: flower beds (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Result: stage 5".
+
+- New `garden_plants.py`: plant_lavender, plant_rose, plant_grass, plant_daisy, plant_groundcover and plant_foxglove. New kind `nature.plant` (each in Build → Nature).
+- New kind `nature.border`: a whole flower bed in natural layers on soft soil, with three mixes (`@cottage`, `@lavender`, `@wild`). It's made in view.js `borders()` from `bedMixes`; the soil is `bedSoil()` in nature.js.
+- `feel.plant.up`: the plants' normals point up, and `bothSidesLit` (engine3d.js) lights both sides of a card the same.
+- Plants and beds are near-only (`nearOnly` in view.js), like flowers.
+- **Code review fixes**:
+  - Build's see-through preview of a bed points the way the bed will go (it was turned about 34° more).
+  - The soil's shape and material are made once (moving a bed's preview made new ones every move); the preview's instance buffers are freed each move.
+  - On a slope, each plant of a bed stands on the ground where it is, and the soil tips to lie along the ground.
+  - A bed's footprint is a turned box the size of its soil, not a circle.
+  - Phones: a tree, flower or rock put down by name that phones don't load shows as the nearest one they do (a cherry tree as the flowering garden tree), not a random one. Far-off trees on phones are pictures of the round or the oval garden tree, whichever is nearer their shape.
+  - Far-off tree pictures get their little light of their own under presets B and C too, not only Storybook.
+  - Colour and light: if the land can't be drawn again, a message says so.
+  - Known and accepted: islands from before this batch have their unsaved grass and flowers in new places once (the fix that stops flowers moving when you put things down changed the order of the random numbers).
+
+## 67. My Land redesign, Part 1 stage 6: the pond (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Stage 6".
+
+- The water fades to clear at the shore (no hard cut along the ground's triangles); soft foam just off it.
+- Your island's pond and river have grass banks (terrain.js `freshWet`, `islandInland`).
+- New `pond.py`: pond_lilies, pond_lilies_flowering, pond_waterfall. New kinds `nature.lily` (on the water, rising and falling with it: engine3d.js `floating`) and `nature.waterfall` (its water flows: `flowing`).
+- Waves are worked out in the world (`waveAt`), not on the moving water sheet.
+- Your island's pond is dressed once (terrain.js `pondThings`): waterfall, rocks, reeds, lily pads.
+- **Code review fixes**: the pond's own things never clear each other (the waterfall was at risk), things in the next piece make room too; lily pads bob exactly with the water (not by their size) and stay still on land; the water sheet follows you before its waves are worked out; lily pads keep off the deepest middle; no shadows from lily pads and moving water.
+
+## 68. My Land redesign, Part 1 stage 7: the benchmark garden (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Stage 7".
+
+- The Nature preview has Target A's garden round its cottage (terrain.js `benchGarden`, `gardenPaved`, `COURT`, `TERRACE`, `PATIO`): rose arch and fence, curving paved path, fountain courtyard, raised terrace with stone walls, pergola patio, beds, lanterns, garden trees, the dressed pond (`dressPond`, shared with your island). Ordinary things: Build can change them; nothing is saved there.
+- The preview shows in look B (`worldBenchNow`).
+- New `garden_build.py`: garden_pergola, garden_stone_wall (registry `garden.pergola`, `garden.stone_wall`).
+- Stone paving on the smooth land where the land says (`land.paved`; engine3d.js `pavingOn`).
+- **Code review fixes**: paving freed with its ground piece; the preview pond's waterfall on the garden side; the ramp level and walled; the pergola's braces; the fence along the lane; the lane's bed kept, the bridge railings never cleared; square wall ends; steps76's paving check by name, its quality reset in `finally`.
+
+## 69. My Land redesign, Part 1 stage 8: cottage details and garden furniture (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Stage 8".
+
+- New `garden_furniture.py`: garden_table, garden_chair, garden_bench, garden_rose_trellis, garden_planter (registry `garden.table`, `garden.chair`, `garden.bench`, `garden.rose_trellis`, `garden.planter`; Build → Outdoors).
+- Warm window light at sunset and night for every "window_glass" (view.js `warmWindows`).
+- The benchmark garden uses them: a dining set under the pergola, benches on the terrace, climbing roses on the cottage, lavender pots.
+- **Code review fixes**: a name of its own for every new material (a pack's materials are shared by name); windows set as each house comes in, by day too, from a kept list; the climbing roses full height by the wall; seats on the cushions; steps76's window check exact and the look put back.
+
+## 70. The example garden on your land (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "The garden on your land".
+
+- World ⋮ → Add the example garden (your own land): the benchmark garden round your cottage, as one Build step Undo takes away. New `js/world/garden.js` (the layout, from the cottage); `build.js` `layout`; `view.js` `thingsNear`, `hold`.
+- Things you built are never moved: the garden goes round them. Trees, rocks and flowers in the way move aside.
+- The rock waterfall is about 2 m tall, its foot at the water's edge.

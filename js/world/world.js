@@ -140,7 +140,8 @@ async function worldGoBig() {
 // The nature preview (docs/SUNRISE_NATURE_ART.md, section 17): a little place
 // laid out by hand, to walk round and try things in (Build works; nothing is
 // saved, it's the same fresh place each time)
-const worldBenchNow = () => ({ id: "bench", bench: true, shared: false, name: "Nature preview", settings: { theme: "storybook" }, chunks: [], owner: null, visiting: true, canBuild: true, visitors: "nobody", inside: false });
+// (in My Land's own look, B: the benchmark garden (My Land redesign Part 1 stage 7) is shown as your land would be)
+const worldBenchNow = () => ({ id: "bench", bench: true, shared: false, name: "Nature preview", settings: { theme: "preset_b" }, chunks: [], owner: null, visiting: true, canBuild: true, visitors: "nobody", inside: false });
 async function worldGoBench() {
   if (worldOpening || !currentUser || !worldNow) return;
   worldOpening = true;
@@ -851,12 +852,14 @@ function worldBuild() {
       [
         visiting ? { icon: "house", label: "Back to my island", action: () => openWorld() } : null,
         worldNow.bench || worldNow.inside ? null : { icon: "flower", label: "Nature preview (try the new look)", action: worldGoBench },
+        worldCanGarden() ? { icon: "flower-2", label: "Add the example garden", action: worldAddGarden } : null,
         { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
         visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
         visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
         worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting || worldNow.canBuild) ? { icon: "trash-2", label: "Remove this room", action: worldRemoveRoom } : null,
         worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
         { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
+        worldNow.inside || worldNow.shared || worldNow.bench || worldNow.visiting || (worldNow.settings && worldNow.settings.theme && worldNow.settings.theme !== "meadow") ? null : { icon: "sun-moon", label: "Colour and light: " + worldPresetName() + " (change)", action: worldPickPreset },
         worldNow.inside ? null : { icon: "eye", label: "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", action: worldPickDistance },
         { icon: "timer", label: (localStorage.getItem("sunrise-world-stats") === "on" ? "Hide" : "Show") + " speed (frames a second)", action: () => (localStorage.setItem("sunrise-world-stats", localStorage.getItem("sunrise-world-stats") === "on" ? "off" : "on"), worldShowStats()) },
         { icon: "info", label: "Who made the models", action: worldCredits },

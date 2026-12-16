@@ -137,6 +137,103 @@ export function startBuilding(shown, ui) {
     select(null);
     remember({ undo: () => shown.add(e), redo: () => (shown.remove(e), selected === e && select(null)) });
   }
+  // ----- A whole layout in one go (the example garden: garden.js) -----
+  // plan: { tiles: [{ i, j, kind }], things: [{ a, x, z, r, w, room }] }. Paths
+  // painted; each thing put down unless something you built is in its way
+  // (then it's left out: the layout goes round your things); trees, rocks
+  // and flowers in its way move aside. One step: Undo takes it all away and
+  // brings back what moved. Gives back { added, skipped }
+  // (ignore: things that never count as in the way: the cottage the garden goes round)
+  async function layout(plan, ignore = []) {
+    select(null);
+    const before = [];
+    const after = [];
+    for (const t of plan.tiles) {
+      const was = shown.tileAt(t.i, t.j);
+      if (!was || was.kind === t.kind || !["g", "s"].includes(was.kind)) continue; // (grass and sand only: not ground you painted)
+      before.push({ i: t.i, j: t.j, kind: was.kind });
+      after.push({ i: t.i, j: t.j, kind: t.kind });
+    }
+    const added = [];
+    const moved = [];
+    let skipped = 0;
+    // (every model the layout needs, loaded together first: then it all goes in at once, not a model a frame)
+    const ids = [...new Set(plan.things.map((t) => t.a))];
+    const loaded = new Set();
+    await Promise.all(ids.map((id) => shown.ensure(id).then(() => loaded.add(id), () => null)));
+    shown.hold(true); // (all of it drawn once at the end: quick)
+    try {
+      if (after.length) {
+        shown.setTiles(after);
+        shown.finishTiles();
+      }
+      // (trees, rocks and flowers standing on the new paths move aside too)
+      const paved = new Set(after.map((t) => t.i + "," + t.j));
+      for (const e of [...shown.entries]) {
+        if (!/^nature\./.test(e.a) || ignore.includes(e) || !paved.has(Math.floor(e.x) + "," + Math.floor(e.z))) continue;
+        shown.remove(e);
+        moved.push(e);
+      }
+      for (const t of plan.things) {
+        if (ui.canUse && !ui.canUse(t.a)) {
+          skipped++;
+          continue;
+        }
+        // (what's there: the layout's own things never count, nor what it goes round)
+        const near = shown.thingsNear(t.x, t.z, t.room || 0).filter((e) => !added.includes(e) && !moved.includes(e) && !ignore.includes(e));
+        if (near.some((e) => !/^nature\./.test(e.a))) {
+          skipped++;
+          continue;
+        }
+        if (!loaded.has(t.a)) {
+          skipped++; // (a model that won't load: the rest still goes in)
+          continue;
+        }
+        // (what's in the way moves aside first, making room; if it still can't go in, they come back)
+        for (const n of near) shown.remove(n);
+        const e = { a: t.a, x: t.x, z: t.z, r: t.r || 0, w: t.w || 1 };
+        if (!shown.add(e)) {
+          for (const n of near) shown.add(n);
+          skipped++; // (that piece of land is full)
+          continue;
+        }
+        added.push(e);
+        moved.push(...near);
+      }
+    } finally {
+      shown.hold(false);
+      shown.finishChange();
+      // (one step, whatever happened: Undo takes all of it away)
+      if (added.length || after.length || moved.length) remember({ undo: () => take(), redo: () => put() });
+    }
+    function take() {
+      select(null);
+      shown.hold(true);
+      let lost = 0;
+      try {
+        for (const e of added) shown.remove(e);
+        for (const e of moved) if (!shown.add(e)) lost++;
+      } finally {
+        shown.hold(false);
+      }
+      if (lost) say(lost + (lost === 1 ? " tree, rock or flower" : " trees, rocks or flowers") + " couldn't come back: something's there now.");
+      if (before.length) (shown.setTiles(before), shown.finishTiles());
+      shown.finishChange();
+    }
+    function put() {
+      select(null);
+      if (after.length) (shown.setTiles(after), shown.finishTiles());
+      shown.hold(true);
+      try {
+        for (const e of moved) shown.remove(e);
+        for (const e of added) shown.add(e);
+      } finally {
+        shown.hold(false);
+      }
+      shown.finishChange();
+    }
+    return { added: added.length, skipped };
+  }
   function undo() {
     const step = undoList.pop();
     if (!step) return;
@@ -391,6 +488,7 @@ export function startBuilding(shown, ui) {
     setRules,
     undo,
     redo,
+    layout,
     picture,
     // (for tests: like tapping or dragging, but in tiles)
     tapTile: (x, z) => tapGround({ x, z, i: Math.floor(x), j: Math.floor(z), land: shown.kindAt(Math.floor(x), Math.floor(z)) !== null }, null),

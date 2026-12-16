@@ -78,6 +78,50 @@ async function worldEnterBuild() {
   worldShowTray(worldNow.inside ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(worldBuilder.state());
 }
+// The example garden (js/world/garden.js), as a starting layout round your
+// cottage: asked first, then put down in Build as one step Undo takes away
+const worldCanGarden = () => Boolean(worldNow && worldShown && !worldNow.visiting && !worldNow.shared && !worldNow.bench && !worldNow.inside);
+async function worldAddGarden() {
+  if (!worldCanGarden()) return;
+  // (your cottage: the one you come home to)
+  const cottageNow = () => worldShown && worldShown.entries.find((e) => e.a === "sunrise.cottage");
+  if (!cottageNow()) return tellUser("Put your cottage down first", { words: "The garden goes round your cottage. Put one down in Build → Build, then come back here." });
+  const yes = await askYesNo("Add the example garden?", {
+    words: "A garden round your cottage, like the Nature preview's: stone paths, a fountain courtyard, flower beds, a seating terrace, a dining pergola, lanterns and trees. Things you've built stay where they are, and the garden goes round them. Trees, rocks and flowers in the way (yours too) move aside, and the paths go over grass and sand only. Undo (in Build) takes it all away again and brings them back.",
+    yes: "Add the garden",
+  });
+  const cottage = cottageNow(); // (looked for again: it may have moved while you were asked)
+  if (!yes || !worldCanGarden() || !cottage) return;
+  await worldEnterBuild();
+  if (!worldBuilder) return;
+  let garden;
+  try {
+    garden = await worldModule("garden.js");
+  } catch (problem) {
+    return worldSays("Couldn't add the garden: " + friendlyError(problem), false, true);
+  }
+  worldSays("Planting the garden…", true);
+  const plan = garden.gardenPlan({ x: cottage.x, z: cottage.z, r: cottage.r }, (i, j) => {
+    const t = worldShown.tileAt(i, j);
+    return t ? t.kind : null;
+  });
+  let done;
+  try {
+    done = await worldBuilder.layout(plan, [cottage]);
+  } catch (problem) {
+    return worldSays("Couldn't finish the garden: " + friendlyError(problem) + " Undo takes away what went in.", false, true);
+  }
+  if (!done.added) return worldSays("There was no room for the garden round your cottage.", false, true);
+  // (standing where something went, like the fountain: onto the path in front of your door)
+  const you = worldWalk && worldWalk.spot();
+  if (you) {
+    const [ox, oz] = worldShown.toScene(0, 0);
+    const blocked = worldShown.thingsNear(you.x - ox, you.z - oz, 0.2).some((e) => e.a !== "sunrise.cottage" && !/^nature\./.test(e.a));
+    if (blocked) worldWalk.goTo(...worldShown.toScene(cottage.x + Math.sin(cottage.r) * 3.2, cottage.z + Math.cos(cottage.r) * 3.2), cottage.r);
+  }
+  worldSays("Your garden is in" + (done.skipped ? " (" + done.skipped + " pieces left out, where you'd built things)" : "") + ". Undo takes it away again.");
+  setTimeout(() => /garden is in/.test((document.getElementById("worldNote") || {}).textContent || "") && worldSays(""), 8000);
+}
 function worldLeaveBuild() {
   if (worldMode !== "build") return;
   if (worldChannel) worldChannel.setBuilding(false);

@@ -1499,6 +1499,105 @@
    "w": 2.0
   },
   {
+   "id": "garden.pergola",
+   "name": "Garden pergola",
+   "category": "outdoors",
+   "file": "sunrise/garden_pergola.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3.5
+  },
+  {
+   "id": "garden.stone_wall",
+   "name": "Stone garden wall",
+   "category": "outdoors",
+   "file": "sunrise/garden_stone_wall.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.0
+  },
+  {
+   "id": "garden.table",
+   "name": "Garden table",
+   "category": "outdoors",
+   "file": "sunrise/garden_table.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.8
+  },
+  {
+   "id": "garden.chair",
+   "name": "Garden chair",
+   "category": "outdoors",
+   "file": "sunrise/garden_chair.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.55,
+    "z": -0.05
+   },
+   "w": 0.5
+  },
+  {
+   "id": "garden.bench",
+   "name": "Garden bench",
+   "category": "outdoors",
+   "file": "sunrise/garden_bench.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.55,
+    "z": 0.0
+   },
+   "w": 1.6
+  },
+  {
+   "id": "garden.rose_trellis",
+   "name": "Climbing roses",
+   "category": "outdoors",
+   "file": "sunrise/garden_rose_trellis.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.0
+  },
+  {
+   "id": "garden.planter",
+   "name": "Lavender pot",
+   "category": "outdoors",
+   "file": "sunrise/garden_planter.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.7
+  },
+  {
    "id": "furniture.cosy_bookshelf",
    "name": "Cosy bookshelf",
    "category": "furniture",

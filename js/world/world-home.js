@@ -17,6 +17,15 @@ async function worldLookNow() {
   // (changing weather: a new one every ten minutes, the same for everyone there)
   const changing = ["sunny", "sunny", "cloudy", "rainy", "sunny", "cloudy"];
   const weather = s.weather === "changing" ? changing[Math.floor(Date.now() / 600000) % changing.length] : ["sunny", "cloudy", "rainy", "snowy"].includes(s.weather) ? s.weather : "sunny";
+  // (My Land's colour and light: B, warm storybook sunlight, chosen by the
+  // product owner (docs/design/MY_LAND_PART2_PRD.md), in place of the Meadow
+  // look; this device can pick A, C or Classic instead. Other themes (autumn,
+  // snow, tropical, the seasons) stay as they are)
+  const stored = localStorage.getItem("sunrise-world-preset");
+  const preset = ["a", "b", "c", "classic"].includes(stored || "") ? stored : "b"; // (anything else: B, as the menu says)
+  const myLand = worldNow && !worldNow.shared && !worldNow.bench && !worldNow.inside && !worldNow.visiting; // (your own land: a friend's island in their own look)
+  const meadow = !s.theme || s.theme === "meadow";
+  if (myLand && meadow && ["a", "b", "c"].includes(preset)) return { theme: "preset_" + preset, time, weather };
   return { theme: s.theme || "meadow", time, weather };
 }
 async function worldApplyLook() {

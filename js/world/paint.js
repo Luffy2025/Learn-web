@@ -218,10 +218,13 @@ export function groundPictures() {
 // yellow-green and forest green; moss and dark wet soil by the water; drier
 // grass and bare soil on slopes; lighter, more olive higher up; softer contrast
 export const storyGround = { value: 0 };
+// (My Land's colour presets: the grass picture's light and dark clumps gentler, so muted greens aren't blotchy)
+export const softGround = { value: 0 };
 export function paintShader(rock) {
   const p = groundPictures();
   return function (shader) {
     shader.uniforms.uStory = storyGround;
+    shader.uniforms.uSoft = softGround;
     shader.uniforms.paintGrass = { value: p.grass };
     shader.uniforms.paintBare = { value: p.bare };
     shader.uniforms.paintRock = { value: p.rock };
@@ -232,7 +235,7 @@ export function paintShader(rock) {
         "#include <project_vertex>\n  vBare = bare;\n  vPaintAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vPaintUp = normalize(mat3(modelMatrix) * objectNormal);",
       );
     shader.fragmentShader =
-      "uniform float uStory;\nuniform sampler2D paintGrass;\nuniform sampler2D paintBare;\nuniform sampler2D paintRock;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
+      "uniform float uStory;\nuniform float uSoft;\nuniform sampler2D paintGrass;\nuniform sampler2D paintBare;\nuniform sampler2D paintRock;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
       "float paintHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float paintNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(paintHash(i), paintHash(i + vec2(1.0, 0.0)), f.x), mix(paintHash(i + vec2(0.0, 1.0)), paintHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
       shader.fragmentShader.replace(
@@ -246,7 +249,8 @@ export function paintShader(rock) {
     vec3 grass = texture2D(paintGrass, at * 0.21).rgb * 2.0;
     grass *= mix(vec3(1.0), texture2D(paintGrass, at * 0.057 + 0.37).rgb * 2.0, 0.45); // (bigger, so it doesn't repeat)
     vec3 dirt = texture2D(paintBare, at * 0.29).rgb * 2.0;
-    grass = pow(grass, vec3(mix(1.35, 1.12, uStory))); // (deeper shadows between the clumps; softer in the storybook look)
+    grass = pow(grass, vec3(mix(1.35, 1.12, max(uStory, uSoft)))); // (deeper shadows between the clumps; softer in the storybook look and the presets)
+    grass = mix(grass, vec3(1.0), uSoft * 0.35); // (a preset: gentler clumps)
     vec3 shade = mix(grass, dirt, bareness);
     diffuseColor.rgb *= mix(shade, vec3(1.0), clamp(vBare - 1.0, 0.0, 1.0));
     if (uStory > 0.5 && vBare < 0.99) {

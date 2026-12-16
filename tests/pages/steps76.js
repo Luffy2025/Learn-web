@@ -4,7 +4,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
 (async () => {
   try {
     window.confirm = () => true;
-    localStorage.removeItem("sunrise-world-quality");
+    localStorage.setItem("sunrise-world-quality", "high"); // (High: its full set of models, which the name check below expects)
     localStorage.removeItem("sunrise-world-distance");
     localStorage.setItem("sunrise-world-follow", "off");
     FB.me = addUser("pia", "pia@drawlab.invalid", "password1");
@@ -22,8 +22,27 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const shown = worldShown;
     const land = shown.land;
     check(/nothing here is saved/.test($("worldWhose").textContent) && !$("worldBuildButton").hidden, "…it says nothing there is saved; Build is there (" + $("worldWhose").textContent + ")");
-    check(shown.view.look.theme === "storybook", "…the storybook look");
+    check(shown.view.look.theme === "preset_b", "…in My Land's own look (B, warm storybook sunlight)");
     check(await until(() => !$("worldStats").hidden && /frames a second/.test($("worldStats").textContent), 4000), "…and the speed readout (" + $("worldStats").textContent + ")");
+    // ----- The benchmark garden (My Land redesign Part 1 stage 7): ordinary things round the cottage, paved paths -----
+    const gardenIds = [];
+    for (let cx = -1; cx <= 1; cx++) for (let cz = 1; cz <= 3; cz++) for (const o of land.chunk(cx, cz).data.objects || []) gardenIds.push(o.a);
+    const has = (a) => gardenIds.includes(a);
+    check(has("kit.fountain") && has("kit.arch_roses") && has("garden.pergola") && has("garden.table") && gardenIds.filter((a) => a === "garden.chair").length === 6 && has("garden.bench") && has("garden.rose_trellis") && has("garden.planter") && gardenIds.filter((a) => a === "garden.stone_wall").length >= 4 && gardenIds.some((a) => /^nature\.border@/.test(a)), "The benchmark garden: fountain, rose arch, pergola with a table and six chairs, benches, climbing roses, pots, terrace walls, flower beds (" + gardenIds.length + " things)");
+    check(typeof land.paved === "function" && land.paved(6, 27) && !land.paved(-40, -40), "…its courtyard is paved; the rest of the land isn't");
+    // (stage 8: warm light in the cottage's windows at night, their own look by day)
+    const glassOf = () => { let g = null; shown.view.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name === "window_glass") g = o.material; }); return g; };
+    check(await until(() => glassOf(), 20000), "(the cottage's windows)");
+    const ownGlow = glassOf().emissiveIntensity;
+    shown.setLook({ time: "night" });
+    const nightGlow = glassOf() ? glassOf().emissiveIntensity : 0;
+    shown.setLook({ time: "day" });
+    const dayGlow = glassOf() ? glassOf().emissiveIntensity : 0;
+    await worldApplyLook(); // (the preview's own look again)
+    check(nightGlow > 1 && dayGlow === ownGlow && glassOf().emissive.getHex() !== 0xffb35c, "…lamplight in the windows at night, their own look by day (" + nightGlow + " / " + dayGlow + ")");
+    let pavedMeshes = 0;
+    shown.view.scene.traverse((o) => o.isMesh && o.name === "paving" && pavedMeshes++);
+    check(pavedMeshes > 0, "…and the paving stones are drawn (" + pavedMeshes + " pieces)");
     // ----- What's in it -----
     const all = [];
     let paths = 0;
@@ -49,7 +68,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(Boolean(shallow), "…its edge: shallow, you can wade in");
     // ----- Build: the brush; nothing saved -----
     $("worldBuildButton").click();
-    await until(() => worldBuilder);
+    check(await until(() => worldBuilder, 30000), "Build opens");
     worldBuilder.tool("paint");
     check(!$("worldBrushPart").hidden && document.querySelectorAll("#worldBrushPart [data-brush]").length === 3, "Paint: a brush, small, medium and big; light or full");
     document.querySelector('#worldBrushPart [data-brush="5"]').click();
@@ -70,9 +89,63 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     await until(() => document.querySelectorAll(".popMenu button").length);
     [...document.querySelectorAll(".popMenu button")].find((b) => /Back to my island/.test(b.textContent)).click();
     check(await until(() => worldNow && !worldNow.bench && worldShown && worldShown.land && worldShown.land.personal, 90000) && $("worldStats").hidden, "Back to my island: your own land again, no readout");
+    // ----- Each model on its own: Build's names match the models loaded (a tree you pick is that tree) -----
+    const nature = await worldModule("nature.js");
+    const treeNames = nature.modelNamesOf("tree");
+    const missingTrees = nature.natureVariants.tree.map(([n]) => n).filter((n) => !treeNames.includes(n));
+    check(treeNames.length > 4 && missingTrees.length === 0, "Build's trees are the models loaded, by name (" + (missingTrees.join(", ") || treeNames.length + " trees") + ")");
+    check(nature.modelNamesOf("grass").includes("meadow_tuft_tall"), "…and the long grass by rocks and trees is there by name (" + nature.modelNamesOf("grass").join(", ") + ")");
+    // ----- Flower beds (Part 1 stage 5): six garden plants, three beds of them in layers on soft soil -----
+    const plantNames = nature.modelNamesOf("plant");
+    const missingPlants = nature.natureVariants.plant.map(([n]) => n).filter((n) => !plantNames.includes(n));
+    check(plantNames.length === 6 && missingPlants.length === 0, "Build's garden plants are the models loaded, by name (" + (missingPlants.join(", ") || plantNames.join(", ")) + ")");
+    const viewModule = await worldModule("view.js");
+    const beds = viewModule.madeItems.filter((i) => /^nature\.border@/.test(i.id)).map((i) => i.id);
+    check(beds.length === 3, "…three flower beds to put down (" + beds.join(", ") + ")");
+    await worldShown.ensure("nature.border@cottage");
+    const bed = worldShown.preview("nature.border@cottage");
+    let bedPlants = 0;
+    let bedSoil = false;
+    const bedKinds = new Set();
+    bed.traverse(function (o) {
+      if (!o.isInstancedMesh) return;
+      if (o.material.alphaMap) bedSoil = true;
+      else {
+        bedPlants = Math.max(bedPlants, o.count);
+        if (/petals_/.test(o.material.name || "")) bedKinds.add(o.material.name);
+      }
+    });
+    // ----- The pond (Part 1 stage 6): lily pads and a waterfall, and your island's pond has them -----
+    check(nature.modelNamesOf("lily").join() === "lilies,lilies_flowering" && nature.modelNamesOf("waterfall").length === 1, "Lily pads, water lilies and a waterfall are loaded (" + nature.modelNamesOf("lily").join(", ") + ")");
+    let pondThings = [];
+    for (let cx = -3; cx <= 4; cx++) for (let cz = -3; cz <= 4; cz++) pondThings = pondThings.concat((worldShown.land.chunk(cx, cz).data.objects || []).filter((o) => /^nature\.(waterfall|lily)/.test(o.a)).map((o) => o.a));
+    check(pondThings.filter((a) => a === "nature.waterfall").length === 1 && pondThings.filter((a) => a === "nature.lily").length >= 3, "…your island's pond has its waterfall and lily pads (" + pondThings.length + " things)");
+    check(bedSoil && bedKinds.size >= 3 && bedPlants > 0, "…a cottage bed: soft soil under it, and at least three kinds of flower (" + [...bedKinds].join(", ") + ")");
+    // ----- My Land's colour and light presets (docs/design/MY_LAND_PART2_PRD.md) -----
+    const pickPreset = async function (value) {
+      $("worldMore").click();
+      await until(() => document.querySelectorAll(".popMenu button").length);
+      [...document.querySelectorAll(".popMenu button")].find((b) => /Colour and light/.test(b.textContent)).click();
+      await until(() => $("worldPresetDialog"));
+      $("worldPresetDialog").querySelector('[data-preset="' + value + '"]').click();
+    };
+    check(await until(() => worldShown && worldShown.settled(), 30000), "(your land, settled)");
+    await pickPreset("a");
+    check(await until(() => worldShown && worldShown.view.look.theme === "preset_a" && worldWalk, 60000) && worldShown.view.renderer.toneMapping === worldShown.view.THREE.NeutralToneMapping, "Colour and light: A, soft natural daylight (its colours, its tone mapping)");
+    check(localStorage.getItem("sunrise-world-preset") === "a" && worldNow.settings.theme !== "preset_a", "…kept on this device; the world's own settings unchanged");
+    await pickPreset("classic");
+    check(await until(() => worldShown && worldShown.view.look.theme === "meadow" && worldWalk, 60000) && worldShown.view.renderer.toneMapping === worldShown.view.THREE.ACESFilmicToneMapping && localStorage.getItem("sunrise-world-preset") === "classic", "…Classic, as it was");
+    let roof = null;
+    worldShown.view.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name === "roof_tiles") roof = o.material; });
+    check(roof && roof.color.r === 1 && roof.color.g === 1 && roof.color.b === 1, "…the cottage in its own colours again (the roof not tinted" + (roof ? ": " + roof.color.getHexString() : ": no roof found") + ")");
+    await pickPreset("b");
+    check(await until(() => worldShown && worldShown.view.look.theme === "preset_b" && worldWalk, 60000) && !localStorage.getItem("sunrise-world-preset"), "…and B, warm storybook sunlight: My Land's own look again");
     $("worldBack").click(); await wait(200);
+    localStorage.removeItem("sunrise-world-quality"); // (back to the device's own, for the pages after this one)
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);
+  } finally {
+    localStorage.removeItem("sunrise-world-quality"); // (back to the device's own, however it ended)
   }
 })();

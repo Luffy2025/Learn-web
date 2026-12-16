@@ -18,7 +18,7 @@ import { GTAOPass } from "../vendor/three/GTAOPass.js";
 import { UnrealBloomPass } from "../vendor/three/UnrealBloomPass.js";
 import { OutputPass } from "../vendor/three/OutputPass.js";
 import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
-import { paintShader, softHaze, storyGround } from "./paint.js";
+import { paintShader, softHaze, storyGround, softGround } from "./paint.js";
 
 export { THREE };
 
@@ -113,6 +113,45 @@ export const themes = {
   // olive greens, not lime; a strong warm sun and a weak sky light, so there
   // are real sunlit and shaded sides; the painted sky's clouds, no round puffs)
   storybook: { name: "Storybook", grass: [0x7aa652, 0x668f45, 0x92b860], sand: 0xe2cfa3, water: 0x4aa9c2, crowns: [0x5f9946, 0x6fa651, 0x4e8540, 0x86b35a], pine: 0x3d7452, blossoms: [0xf4a6c0, 0xffd1dc, 0xc9b3ec], blooms: [0xb8c9ff, 0xc9b1f0, 0xffc2d4, 0xfffaf0, 0xffe08a], tufts: [0x6f9b48, 0x79a650, 0x668e42, 0x84ab56], light: { hemi: 0.45, sun: 1.5, exposure: 0.92 }, puffs: false },
+  // (My Land's colour and light presets, docs/design/MY_LAND_PART2_PRD.md: the
+  // brief's muted palette (meadow #899B64, sunlit #A8B77C, shaded #65764D, olive
+  // foliage #788451, forest #3D6045, stone #A8A294, path stone #C6B9A3, dusty pink
+  // #D4A1A5, lavender #A39AC1, pond #648E91, soft yellow #E3D9AC), each under its
+  // own light. natural: the colours as given (no extra saturation); story: the
+  // soft storybook ground shading; light: the sun and sky, tone mapping, exposure)
+  preset_a: {
+    name: "A. Soft natural daylight",
+    grass: [0x899b64, 0x8f9f6a, 0xa8b77c], sand: 0xdccdae, water: 0x648e91,
+    crowns: [0x788451, 0x6f864e, 0x84935c, 0x617a4a], pine: 0x68845c, blossomShare: 0,
+    blossoms: [0xf4cfd1, 0xf9e2df, 0xd0c8e6], blooms: [0xd4a1a5, 0xa39ac1, 0xeee4d2, 0xe3d9ac],
+    tufts: [0x8a9b62, 0x96a76d, 0x7c8d58, 0x9daf8a],
+    ground: { path: 0xc6b9a3, stone: 0xa8a294, soil: 0x7d6249, pavers: [0xd2c6b0, 0xc6b9a3, 0xbcb2a2, 0xdbd1be, 0xb6ac9a, 0xcdb894], joint: 0x9a8f7c },
+    light: { hemi: 0.62, sun: 1.2, exposure: 1.0, tone: "Neutral", sunColour: 0xfff1df, skyColour: 0xdce6ee, top: 0x7ea7d1, horizon: 0xe8ebe5 },
+    house: { roof_tiles: [0.62, 0.98, 1.3], roof_ridge: 0xa8634c, frame_white: 0xeee4d2, bloom_pink: 0xd4a1a5, bloom_yellow: 0xe3d9ac, bloom_lilac: 0xa39ac1, pot_clay: 0xb67d61 },
+    puffs: false, natural: true,
+  },
+  preset_b: {
+    name: "B. Warm storybook sunlight",
+    grass: [0x8e9c61, 0x93a265, 0xb0b978], sand: 0xe3d2ac, water: 0x648e91,
+    crowns: [0x7d8752, 0x738a50, 0x8c985e, 0x637b49], pine: 0x6b875e, blossomShare: 0,
+    blossoms: [0xf6d2d3, 0xfae4e0, 0xd3cbe8], blooms: [0xd4a1a5, 0xa39ac1, 0xeee4d2, 0xe3d9ac, 0xc5a16b],
+    tufts: [0x8f9d61, 0x9aa96a, 0x82905a, 0xa3ae7c],
+    ground: { path: 0xcbbca2, stone: 0xaca393, soil: 0x80634a, pavers: [0xd6c7aa, 0xcbbca2, 0xc0b4a0, 0xe0d3b9, 0xb9ad97, 0xd0b98f], joint: 0x9b8e78 },
+    light: { hemi: 0.5, sun: 1.5, exposure: 0.98, tone: "Neutral", sunColour: 0xffe0b8, skyColour: 0xe2e6e2, top: 0x76a2d6, horizon: 0xeae8de },
+    house: { roof_tiles: [0.62, 0.98, 1.3], roof_ridge: 0xa8634c, frame_white: 0xeee4d2, bloom_pink: 0xd4a1a5, bloom_yellow: 0xe3d9ac, bloom_lilac: 0xa39ac1, pot_clay: 0xb67d61 },
+    puffs: false, natural: true, story: true,
+  },
+  preset_c: {
+    name: "C. Muted painterly afternoon",
+    grass: [0x8a9a66, 0x8e9d6b, 0xa8b37e], sand: 0xddcfb0, water: 0x5f8a8b,
+    crowns: [0x7c8a5c, 0x8f9d72, 0x6a7b54, 0x9daf8a], pine: 0x6c8562, blossomShare: 0,
+    blossoms: [0xefcdce, 0xf6e0dc, 0xccc5e2], blooms: [0xd4a1a5, 0xa39ac1, 0xe9dfcd, 0xdcd3a8],
+    tufts: [0x87956a, 0x919f72, 0x7a8862, 0x9daf8a],
+    ground: { path: 0xc4b8a2, stone: 0xa49f93, soil: 0x7a624c, pavers: [0xcdc2ac, 0xc4b8a2, 0xb9b0a0, 0xd6ccb9, 0xb2a998, 0xc8b48e], joint: 0x978d7b },
+    light: { hemi: 0.56, sun: 1.25, exposure: 1.02, tone: "AgX", sunColour: 0xffd8a6, skyColour: 0xdfe0d8, top: 0x86a8cc, horizon: 0xe6e2d6, sunAt: [-22, 13, 12] },
+    house: { roof_tiles: [0.62, 0.98, 1.3], roof_ridge: 0xa8634c, frame_white: 0xeee4d2, bloom_pink: 0xd4a1a5, bloom_yellow: 0xe3d9ac, bloom_lilac: 0xa39ac1, pot_clay: 0xb67d61 },
+    puffs: false, natural: true, story: true,
+  },
   tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e, blossoms: [0xff8fab, 0xffc078], blooms: [0xff6b9a, 0xffd43b, 0xff922b] },
 };
 // "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
@@ -262,7 +301,8 @@ export async function createWorldView(canvas, options) {
   // (a device that can't keep up: a slightly smaller picture, until it can)
   let slow = 0;
   let ratio = renderer.getPixelRatio();
-  const tickers = [water.tick, (t, dt) => weather.tick(t, dt, controls.target), follow];
+  // (follow first: the water sheet moves with you before its waves are worked out where it now is)
+  const tickers = [follow, water.tick, (t, dt) => weather.tick(t, dt, controls.target)];
   function frame() {
     if (!running) return;
     requestAnimationFrame(frame);
@@ -286,7 +326,7 @@ export async function createWorldView(canvas, options) {
       // (too slow for 3 seconds: one step lighter, the costly things first: the
       // soft-shadow and glow effects, then fewer pixels (down to 80%), then the
       // sun's shadows. It keeps the look, and keeps you moving smoothly)
-      if (slow >= 3) {
+      if (slow >= 3 && localStorage.getItem("sunrise-world-steady") !== "on") { // (steady: for screenshots and tests, never lighter)
         slow = 0;
         if (effects) {
           effects.dispose();
@@ -316,6 +356,8 @@ export async function createWorldView(canvas, options) {
     setLook(look) {
       const l = look || {};
       if (indoor) {
+        storyGround.value = 0; // (the ground's shading switches are shared: back to normal indoors)
+        softGround.value = 0;
         sunAt = [4, 12, 8];
         view.look = { theme: "home", time: l.time || "day", weather: "sunny" };
         return;
@@ -351,6 +393,26 @@ export async function createWorldView(canvas, options) {
         sun.intensity *= theme.light.sun;
         renderer.toneMappingExposure *= theme.light.exposure;
       }
+      // (a preset's own light: its tone mapping always; its sun, sky and haze colours by day)
+      const L = theme.light || {};
+      // (by day only: sunset and night keep their own colours, made for ACES)
+      renderer.toneMapping = time !== times.day ? THREE.ACESFilmicToneMapping : L.tone === "AgX" ? THREE.AgXToneMapping : L.tone === "Neutral" ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+      if (time === times.day) {
+        if (L.sunColour) sun.color.setHex(L.sunColour);
+        if (L.skyColour) hemi.color.setHex(L.skyColour);
+        if (L.top) u.top.value.setHex(L.top);
+        if (L.horizon) {
+          u.horizon.value.setHex(L.horizon);
+          scene.fog.color.setHex(L.horizon);
+          water.sky(L.horizon, L.top || time.top);
+        }
+        if (L.sunAt) {
+          sunAt = L.sunAt;
+          u.sunDir.value.set(L.sunAt[0], L.sunAt[1], L.sunAt[2]).normalize();
+        }
+      }
+      if (theme.story) storyGround.value = 1;
+      softGround.value = theme.natural ? 1 : 0; // (a preset: the grass picture's contrast gentler)
       // (cloudy, rain, snow: a greyer, dimmer day)
       if (weather.grey) {
         hemi.intensity *= 0.8;
@@ -581,9 +643,12 @@ function makeWater(detail) {
           "  vec3 shallow = mix(diffuseColor.rgb, vec3(0.42, 0.85, 0.76), 0.4);",
           "  diffuseColor.rgb = mix(shallow, diffuseColor.rgb * 0.62, smoothstep(0.05, 0.5, deep));",
           "  diffuseColor.rgb += vec3(0.07) * smoothstep(0.55, 0.85, ripple);",
-          "  float foam = 1.0 - smoothstep(0.015, 0.06 + ripple * 0.05, deep);",
-          "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), foam * 0.7);",
-          "  diffuseColor.a = max(mix(0.5, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.8);",
+          // (the shore: the water fades to clear where it meets the land, so its edge is the soft line of the
+          // depth, never the hard cut where the flat water crosses the ground's triangles; soft foam just off it)
+          "  float edge = smoothstep(0.0, 0.05, deep);",
+          "  float foam = edge * (1.0 - smoothstep(0.04, 0.1 + ripple * 0.06, deep));",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), foam * 0.55);",
+          "  diffuseColor.a = edge * max(mix(0.45, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.7);",
           "  float wd = distance(vWaterAt.xz, uWader.xy);",
           "  float ring = (0.5 + 0.5 * sin(wd * 9.0 - uWaterTime * 7.0)) * (1.0 - smoothstep(0.2, 2.2, wd)) * uWader.z;",
           "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.99, 1.0), ring * 0.45);",
@@ -603,10 +668,14 @@ function makeWater(detail) {
   return {
     mesh,
     tick(t) {
+      // (the waves where they are in the world, not on the moving sheet: they don't jump when it
+      // follows you, and things floating on them (lily pads: floating()) rise and fall with them)
+      const ox = mesh.position.x;
+      const oz = mesh.position.z;
       for (let i = 0; i < pos.count; i++) {
-        const x = base[i * 3];
-        const z = base[i * 3 + 2];
-        pos.array[i * 3 + 1] = Math.sin(x * 0.35 + t * 0.9) * 0.06 + Math.cos(z * 0.3 + t * 0.7) * 0.06;
+        const x = base[i * 3] + ox;
+        const z = base[i * 3 + 2] + oz;
+        pos.array[i * 3 + 1] = waveAt(x, z, t);
       }
       pos.needsUpdate = true;
       geometry.computeVertexNormals();
@@ -656,7 +725,8 @@ export function makeGround(size, kind, level, options) {
   const bares = []; // (each point: 0 grass, 1 bare ground, 2 plain colour; paint.js)
   const height = groundHeight;
   const raised = (i, j) => (level ? level(i, j) * LEVEL : 0);
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xe3c193), soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748), doorway: new THREE.Color(0x4a3426), snow: new THREE.Color(0xf4f7fb) };
+  const own = theme.ground || {};
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(own.path || 0xe3c193), soil: new THREE.Color(own.soil || 0x9c6b45), stone: new THREE.Color(own.stone || 0xc4beb7), floor: new THREE.Color(0xd9a066), carpet: new THREE.Color(0xf3c4cf), doormat: new THREE.Color(0x8d6748), doorway: new THREE.Color(0x4a3426), snow: new THREE.Color(0xf4f7fb) };
   const c = new THREE.Color();
   const push = (points, colour, bare) => {
     for (const p of points) {
@@ -676,11 +746,18 @@ export function makeGround(size, kind, level, options) {
     const z = p[2] + half;
     const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
     const g = g0.clone().lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
-    return o.deep ? g.offsetHSL(0.01, 0.16, -0.12) : g; // (deep: on the land, the same green as the land round it)
+    return o.deep && !theme.natural ? g.offsetHSL(0.01, 0.16, -0.12) : g; // (deep: on the land, the same green as the land round it; a preset's colours as they are)
   };
   const foam = new THREE.Color(0xf4fbff);
-  const grout = new THREE.Color(0xbdb3b8);
-  const cobbles = [0xdcd5dc, 0xd0c8d2, 0xe6e0e6, 0xd8cfd0, 0xcac2cc].map((h) => new THREE.Color(h));
+  const grout = new THREE.Color((theme.ground && theme.ground.joint) || 0xbdb3b8);
+  // (the paving stones' colours: the theme's, or the classic soft greys)
+  const pavers = ((theme.ground && theme.ground.pavers) || [0xdcd5dc, 0xd0c8d2, 0xe6e0e6, 0xd8cfd0, 0xcac2cc]).map((h) => new THREE.Color(h));
+  // (the stones' layouts in a tile: [middle x, middle z, size])
+  const layouts = [
+    [[0.36, 0.38, 0.28], [0.8, 0.24, 0.15], [0.78, 0.74, 0.18], [0.3, 0.84, 0.13]],
+    [[0.27, 0.27, 0.2], [0.73, 0.28, 0.2], [0.26, 0.73, 0.2], [0.74, 0.74, 0.21]],
+    [[0.25, 0.5, 0.23], [0.69, 0.29, 0.2], [0.71, 0.76, 0.2]],
+  ];
   const isSea = (a, b) => height[kind(a, b)] === undefined;
   const half = o.half === undefined ? size / 2 : o.half;
   for (let i = i0; i < i1; i++)
@@ -698,21 +775,37 @@ export function makeGround(size, kind, level, options) {
       }
       // the top
       push([[x0, y, z0], [x0, y, z0 + 1], [x0 + 1, y, z0 + 1], [x0, y, z0], [x0 + 1, y, z0 + 1], [x0 + 1, y, z0]], k === "grass" ? meadowAt : k === "path" ? grout : c, bareOf[k]);
-      // (paths: cobblestones, four to a tile, a little raised from the lines between them)
-      if (k === "path")
-        for (let s = 0; s < 4; s++) {
-          // (each stone a little different: not a grid of squares)
-          const h = (n) => (((i * 73 + j * 151 + s * 37 + n * 17) * 2654435761) >>> 0) / 4294967296;
-          const left = x0 + (s % 2) * 0.5;
-          const top = z0 + Math.floor(s / 2) * 0.5;
-          const p1 = [left + 0.03 + h(1) * 0.05, top + 0.03 + h(2) * 0.05];
-          const p2 = [left + 0.03 + h(3) * 0.05, top + 0.47 - h(4) * 0.05];
-          const p3 = [left + 0.47 - h(5) * 0.05, top + 0.47 - h(6) * 0.05];
-          const p4 = [left + 0.47 - h(7) * 0.05, top + 0.03 + h(8) * 0.05];
-          const st = cobbles[(((i * 5 + j * 3 + s * 7) % cobbles.length) + cobbles.length) % cobbles.length]; // (west of the island the tiles are minus numbers)
-          const sy = y + 0.014;
-          push([[p1[0], sy, p1[1]], [p2[0], sy, p2[1]], [p3[0], sy, p3[1]], [p1[0], sy, p1[1]], [p3[0], sy, p3[1]], [p4[0], sy, p4[1]]], st);
-        }
+      // (paths: natural stone paving, My Land redesign Part 1: three to five rounded,
+      // irregular stones a tile in one of three layouts (one big and three small,
+      // four, or three), each a soft eight-sided shape, turned and nudged, a little
+      // raised from the joints between them, in warm beiges and greys)
+      if (k === "path") {
+        const h = (n) => (Math.imul(i * 73 + j * 151 + n * 37, 2654435761) >>> 0) / 4294967296;
+        const layout = layouts[Math.floor(h(1) * layouts.length)];
+        layout.forEach(function ([cx, cz, r], s) {
+          const mx = x0 + cx + (h(10 + s) - 0.5) * 0.07;
+          const mz = z0 + cz + (h(20 + s) - 0.5) * 0.07;
+          const turn = h(30 + s) * 6.28;
+          const size = r * (1.08 + h(40 + s) * 0.14); // (big enough that the joints are narrow)
+          const sy = y + 0.012 + s * 0.003; // (each stone in a tile at its own height: where they overlap, no flicker)
+          const pick = h(60 + s);
+          const st = pick < 0.06 ? pavers[pavers.length - 1] : pavers[Math.floor((pick - 0.06) / 0.94 * (pavers.length - 1))]; // (the last colour, a warm gold: only now and then)
+          const rim = [];
+          const sides = o.low ? 5 : 6; // (rounded enough, and few triangles: up to 24 a tile, phones 20)
+          for (let v = 0; v < sides; v++) {
+            const a = turn + (v / sides) * 6.2832;
+            const rr = size * (0.84 + h(70 + s * 8 + v) * 0.2);
+            rim.push([Math.max(x0 + 0.02, Math.min(x0 + 0.98, mx + Math.cos(a) * rr)), Math.max(z0 + 0.02, Math.min(z0 + 0.98, mz + Math.sin(a) * rr))]);
+          }
+          const tris = [];
+          for (let v = 0; v < sides; v++) {
+            const a = rim[v];
+            const b = rim[(v + 1) % sides];
+            tris.push([mx, sy + 0.004, mz], [b[0], sy, b[1]], [a[0], sy, a[1]]);
+          }
+          push(tris, st);
+        });
+      }
       // (the sea washing on the shore: a strip of foam where land meets the sea)
       if (!o.indoor && raised(i, j) === 0)
         for (const [a, b, edge] of [
@@ -770,8 +863,12 @@ export function makeSmoothGround(corner, kind, biome, options) {
   // so grass fades into sand and forest softly, no squares.
   const o = options || {};
   const theme = themes[o.theme] || themes.meadow;
-  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(0xc9a27c) /* (a warm dirt path) */, soil: new THREE.Color(0x9c6b45), stone: new THREE.Color(0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
+  const own = theme.ground || {};
+  const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(own.path || 0xc9a27c) /* (a warm dirt path) */, soil: new THREE.Color(own.soil || 0x9c6b45), stone: new THREE.Color(own.stone || 0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
   const bed = new THREE.Color(0xc9b58c); // (under the water)
+  // (o.paved(i, j): a path tile laid with stone paving, like the island's paths; its joints' colour under the stones)
+  const paved = o.paved || null;
+  const joint = new THREE.Color((own.joint) || 0x9a8f7c);
   const g0 = new THREE.Color(theme.grass[0]);
   const gLight = new THREE.Color(theme.grass[2]);
   const gDark = new THREE.Color(theme.grass[1]);
@@ -793,11 +890,12 @@ export function makeSmoothGround(corner, kind, biome, options) {
         c.copy(g0).lerp(n > 0 ? gLight : gDark, Math.min(1, Math.abs(n) * 1.1));
         const b = biomeColours[biome(i, j)];
         if (b) c.lerp(b, 0.55);
-        c.offsetHSL(0.01, 0.16, -0.12); // (the open land: a deeper, richer green, like a real meadow)
+        if (!theme.natural) c.offsetHSL(0.01, 0.16, -0.12); // (the open land: a deeper, richer green, like a real meadow; a preset's colours as they are)
         // (steep grass: a little darker, so hills have shape)
         const steep = Math.max(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1)) - Math.min(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1));
         if (steep > 0.5) c.offsetHSL(0, -0.05, -Math.min(0.12, (steep - 0.5) * 0.08));
-      } else c.copy(colourOf[k] || colourOf.sand);
+      } else if (k === "path" && paved && paved(i, j)) c.copy(joint);
+      else c.copy(colourOf[k] || colourOf.sand);
       tiles[(j + 1) * 18 + (i + 1)] = c;
       bareTiles[(j + 1) * 18 + (i + 1)] = !k ? 1 : k in bareOf ? bareOf[k] : 2;
     }
@@ -857,9 +955,81 @@ export function makeSmoothGround(corner, kind, biome, options) {
   const mesh = new THREE.Mesh(geometry, smoothMaterial);
   mesh.receiveShadow = true;
   mesh.position.set(wx - (o.half || 0), 0, wz - (o.half || 0));
+  if (paved) {
+    const stones = pavingOn(corner, (i, j) => kind(i, j) === "path" && paved(i, j), theme, o.low);
+    if (stones) mesh.add(stones);
+  }
   return { mesh };
 }
 let smoothMaterial = null;
+// Stone paving on the smooth land (the benchmark garden's paths, courtyard and
+// terraces): the island's paving stones (rounded, irregular, three to five a
+// tile in warm beiges and greys), each lying on the ground's own slope there.
+// One mesh a piece; null if none
+let pavingMaterial = null;
+function pavingOn(corner, isPaved, theme, low) {
+  const pavers = ((theme.ground && theme.ground.pavers) || [0xd2c6b0, 0xc6b9a3, 0xbcb2a2, 0xdbd1be, 0xb6ac9a, 0xcdb894]).map((h) => new THREE.Color(h));
+  // (the ground's height in a tile, on its two triangles: as drawn, so the stones neither float nor sink)
+  const yAt = function (i, j, u, v) {
+    const c00 = corner(i, j);
+    const c10 = corner(i + 1, j);
+    const c01 = corner(i, j + 1);
+    const c11 = corner(i + 1, j + 1);
+    return v >= u ? c00 + (c11 - c01) * u + (c01 - c00) * v : c00 + (c10 - c00) * u + (c11 - c10) * v;
+  };
+  const positions = [];
+  const colours = [];
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++) {
+      if (!isPaved(i, j)) continue;
+      const h = (n) => (Math.imul(i * 73 + j * 151 + n * 37 + Math.round(corner(i, j) * 10), 2654435761) >>> 0) / 4294967296;
+      const layout = pavingLayouts[Math.floor(h(1) * pavingLayouts.length)];
+      layout.forEach(function ([cx, cz, r], s) {
+        const mx = cx + (h(10 + s) - 0.5) * 0.07;
+        const mz = cz + (h(20 + s) - 0.5) * 0.07;
+        const turn = h(30 + s) * 6.28;
+        const size = r * (1.08 + h(40 + s) * 0.14);
+        const lift = 0.02 + s * 0.003; // (each stone at its own height: no flicker where they overlap)
+        const pick = h(60 + s);
+        const st = pick < 0.06 ? pavers[pavers.length - 1] : pavers[Math.floor(((pick - 0.06) / 0.94) * (pavers.length - 1))];
+        const sides = low ? 5 : 6;
+        const rim = [];
+        for (let v = 0; v < sides; v++) {
+          const a = turn + (v / sides) * 6.2832;
+          const rr = size * (0.84 + h(70 + s * 8 + v) * 0.2);
+          const u = Math.max(0.02, Math.min(0.98, mx + Math.cos(a) * rr));
+          const w = Math.max(0.02, Math.min(0.98, mz + Math.sin(a) * rr));
+          rim.push([i + u, yAt(i, j, u, w) + lift, j + w]);
+        }
+        const top = [i + mx, yAt(i, j, mx, mz) + lift + 0.004, j + mz];
+        for (let v = 0; v < sides; v++) {
+          const a = rim[v];
+          const b = rim[(v + 1) % sides];
+          positions.push(...top, ...b, ...a);
+          for (let q = 0; q < 3; q++) colours.push(st.r, st.g, st.b);
+        }
+      });
+    }
+  if (!positions.length) return null;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  if (!pavingMaterial) {
+    pavingMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
+    grain(pavingMaterial);
+  }
+  const mesh = new THREE.Mesh(geometry, pavingMaterial);
+  mesh.name = "paving";
+  mesh.receiveShadow = true;
+  return mesh;
+}
+// (the stones' layouts in a tile: [middle x, middle z, size]; the island's paths' too)
+const pavingLayouts = [
+  [[0.36, 0.38, 0.28], [0.8, 0.24, 0.15], [0.78, 0.74, 0.18], [0.3, 0.84, 0.13]],
+  [[0.27, 0.27, 0.2], [0.73, 0.28, 0.2], [0.26, 0.73, 0.2], [0.74, 0.74, 0.21]],
+  [[0.25, 0.5, 0.23], [0.69, 0.29, 0.2], [0.71, 0.76, 0.2]],
+];
 // Little changes to a material, made on the graphics card (grain, wind,
 // leaves): several can be on one material; each is a key (so the picture's
 // programs are kept apart) and a change to the shader's code
@@ -882,13 +1052,50 @@ function grain(material) {
 }
 // Wind: grass and leaves sway, all on one clock (engine's picture loop sets it)
 export const wind = { value: 0 };
+// (the wind's clock in a shader: declared once, however many patches use it)
+const withWind = (src) => (src.includes("uniform float uWind;") ? src : "uniform float uWind;\n" + src);
+// The water's waves (the same sum as floating() below): how high at x, z (the scene) at time t
+export const waveAt = (x, z, t) => Math.sin(x * 0.35 + t * 0.9) * 0.06 + Math.cos(z * 0.3 + t * 0.7) * 0.06;
+// Floating on the water (lily pads): each copy rises and falls with the waves
+// where it is, all of it together (the clock is the wind's: the same as the water's)
+export function floating(material) {
+  patch(material, "floating", function (shader) {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader =
+      withWind(shader.vertexShader).replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  {
+    #ifdef USE_INSTANCING
+      vec3 root = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #else
+      vec3 root = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #endif
+    // (only on the water (put down on land: still); the height in the world, so not sized with the copy)
+    #ifdef USE_INSTANCING
+      float tall = length(instanceMatrix[1].xyz);
+    #else
+      float tall = 1.0;
+    #endif
+    float onWater = step(root.y, -0.035);
+    transformed.y += onWater * (sin(root.x * 0.35 + uWind * 0.9) * 0.06 + cos(root.z * 0.3 + uWind * 0.7) * 0.06) / max(tall, 0.01);
+  }`,
+      );
+  });
+}
+// Flowing water (a waterfall): its picture slides down it, over and over
+export function flowing(material) {
+  patch(material, "flowing", function (shader) {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader = withWind(shader.vertexShader).replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= uWind * 0.9;\n#endif");
+  });
+}
 // material: sways above height "from" (in the model), "amount" a unit up; on the graphics card
 export function sway(material, amount, from) {
   patch(material, "sway" + amount + ":" + from, function (shader) {
     shader.uniforms.uWind = wind;
     shader.vertexShader =
-      "uniform float uWind;\n" +
-      shader.vertexShader.replace(
+      withWind(shader.vertexShader).replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
   {
@@ -903,6 +1110,14 @@ export function sway(material, amount, from) {
     transformed.z += sin(t * 0.83 + 1.7) * lift * ${(amount * 0.6).toFixed(4)};
   }`,
       );
+  });
+}
+// Lit the same from both sides: a two-sided card's back is normally lit as if
+// it faced the other way (dark, with its light from above turned to below);
+// for little plants whose light points up, both sides catch the same light
+export function bothSidesLit(material) {
+  patch(material, "bothSides", function (shader) {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n#endif");
   });
 }
 // Leaves: clusters of little leaves on a plain green crown (bright in the

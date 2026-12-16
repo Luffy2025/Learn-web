@@ -739,6 +739,66 @@ function worldPickDistance() {
   document.body.appendChild(dialog);
   dialog.showModal();
 }
+// My Land's colour and light (being tried out: kept on this device; docs/design/MY_LAND_PART2_PRD.md)
+const worldPresets = [
+  ["classic", "Classic (as it was)"],
+  ["a", "A. Soft natural daylight"],
+  ["b", "B. Warm storybook sunlight"],
+  ["c", "C. Muted painterly afternoon"],
+];
+const worldPresetName = () => (worldPresets.find(([v]) => v === localStorage.getItem("sunrise-world-preset")) || worldPresets[2])[1]; // (anything else: B)
+function worldPickPreset() {
+  const raw = localStorage.getItem("sunrise-world-preset");
+  const now = worldPresets.some(([v]) => v === raw) ? raw : "b"; // (B: the look chosen for My Land; anything else counts as B too)
+  let dialog = document.getElementById("worldPresetDialog");
+  if (dialog) dialog.remove();
+  dialog = document.createElement("dialog");
+  dialog.id = "worldPresetDialog";
+  const h = document.createElement("h3");
+  h.textContent = "Colour and light";
+  const p = document.createElement("p");
+  p.className = "makerAddAbout";
+  p.textContent = "Try the new looks for your land: softer, natural colours and warmer light. (Kept on this device.)";
+  const list = document.createElement("div");
+  list.className = "worldChoices";
+  for (const [value, words] of worldPresets) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.preset = value;
+    b.className = value === now ? "on" : "";
+    b.setAttribute("aria-pressed", String(value === now));
+    b.textContent = words;
+    b.addEventListener("click", async function () {
+      try {
+        if (value === "b") localStorage.removeItem("sunrise-world-preset");
+        else localStorage.setItem("sunrise-world-preset", value);
+      } catch (problem) {
+        // (private browsing)
+      }
+      dialog.close();
+      if (value === now || !worldNow || worldNow.shared || worldNow.bench || worldNow.inside) return;
+      // (the land is drawn again in its new colours, with your changes)
+      worldStopKeepChunks = false;
+      try {
+        await worldShow();
+      } catch (problem) {
+        worldSays("Couldn't change the colour and light: " + friendlyError(problem), false, true);
+      }
+    });
+    list.appendChild(b);
+  }
+  const close = document.createElement("div");
+  close.className = "askButtons";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => dialog.close());
+  close.appendChild(cancel);
+  dialog.append(h, p, list, close);
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
 async function worldCredits() {
   let packs = [];
   try {
