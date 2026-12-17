@@ -212,7 +212,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 ## Checking the code (type checking, World's layers, core, screen and land)
 
-`npm run check` does five quick checks, in seconds, with no browser. It
+`npm run check` does six quick checks, in seconds, with no browser. It
 should say nothing wrong. Run it after changing anything in `js/world/`.
 
 1. **Type checking**: TypeScript reads World's modules (`js/world/**/*.js`,
@@ -241,6 +241,9 @@ should say nothing wrong. Run it after changing anything in `js/world/`.
    islands, My Land, the big world, the previews) and the seeded random
    give exactly the same numbers as before. A change here changes
    everyone's island: only with the product owner's yes.
+6. **World's import map** (`tests/node/world-importmap.mjs`): every World
+   module has its line in hello.html's import map, with its version, and
+   every line points at a file that's there.
 
 The first time on a computer: `npm install` (it gets TypeScript and the
 Three.js descriptions into `node_modules/`, which isn't saved in git). None

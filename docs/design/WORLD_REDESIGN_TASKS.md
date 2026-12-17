@@ -291,6 +291,25 @@ doesn't name it any more.
 
 ## Stage 5: finish
 
+**Where stage 5 stands** (after the night of 17–18 December): T5.3 done; the
+import map is now checked too. Not done, needing a decision first:
+
+- **T5.1** means moving the screen (worldShow, worldStop, worldBuild, the
+  prompts, the notes, where you were: about 430 lines of world.js) into the
+  core as a typed module (`core/screen.js`), with the stand-ins and the
+  tests' names (`worldShow`, `worldSaveNow`, `worldQuality`…) pointing at it.
+  That's a core change: under PROCESS.md it needs its design and a decision
+  record (0005) before the code. Proposed: the screen as `core/screen.js`;
+  the stand-ins move to compat.js (they're old names too); world.js keeps
+  the card, openWorld and loading main.js.
+- **T5.4** means typing the moved screens (the `@ts-nocheck` features: look,
+  map, coins, things, model-maker, adventures, home, together, build) and
+  the old files; mostly DOM types (a dialog is an HTMLDialogElement…) and
+  Sunrise's own names through `game.app` with their types in
+  js/types/globals.d.ts. One feature at a time, each with its tests.
+- **T5.2** (compat.js keeps only the tests' names) and **T5.5** (the layer
+  check without the old files' exemption) follow T5.1.
+
 ### T5.1 `world.js` is small
 - **Change**: `world.js` keeps only the Dashboard card, `openWorld` and loading `main.js`; the "old features" list is empty and goes.
 - **Done when**: under about 300 lines; World opens as before.
