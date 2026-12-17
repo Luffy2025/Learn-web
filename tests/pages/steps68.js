@@ -58,18 +58,30 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     worldWalk.press(0, 0);
     check(near(camAngle(), a2, 0.1) && most < 0.3, "run backwards: you run towards the camera, no spinning (the camera stays put)");
     // (the beach: up onto the grass without jumping)
-    const beach = worldShown.toScene(11.5, 24.6);
+    // (the island is made from the world's seed, so find a bit of beach with grass just north of it and nothing in the way)
+    const kind = (i, j) => (worldShown.tileAt(i, j) || {}).kind;
+    const clear = (i, j) => !worldShown.entries.some((e) => Math.abs(e.x - i - 0.5) < 3 && e.z <= j + 1 && e.z >= j - 4);
+    const spots = [];
+    for (let i = -48; i < 80; i++) for (let j = -48; j < 80; j++) if (kind(i, j) === "s" && kind(i, j - 1) === "g" && kind(i, j - 2) === "g" && kind(i, j - 3) === "g") spots.push([i, j]);
+    spots.sort((p, q) => Math.hypot(p[0] - 16, p[1] - 16) - Math.hypot(q[0] - 16, q[1] - 16)); // (the nearest to your house first)
+    const sand = spots.find(([i, j]) => clear(i, j)) || null;
+    check(Boolean(sand), "a beach with grass behind it (" + sand + ")");
+    if (sand) {
+    const beach = worldShown.toScene(sand[0] + 0.5, sand[1] + 0.6);
     worldWalk.goTo(beach[0], beach[1], 0);
     run(2);
-    check(worldShown.tileAt(11, 24).kind === "s", "(on the sand)");
+    check(kind(...worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z).map(Math.floor)) === "s", "(on the sand)");
+    const sandY = worldWalk.spot().y;
     let onGrass = false;
     for (let i = 0; i < 40 && !onGrass; i++) {
       toward(0, -1); // (north, whichever way the camera looks)
       run(1);
-      if (worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z)[1] < 23.7 && worldWalk.spot().y > 0.43) onGrass = true;
+      const [ti, tj] = worldShown.toTiles(worldWalk.spot().x, worldWalk.spot().z);
+      if (tj < sand[1] - 0.3 && kind(Math.floor(ti), Math.floor(tj)) === "g" && worldWalk.spot().y > sandY) onGrass = true;
     }
     worldWalk.press(0, 0);
     check(onGrass, "the beach: you walk up onto the grass (no jump)");
+    }
     await menu(/camera/i);
     check(localStorage.getItem("sunrise-world-follow") === "off", "⋮ The camera stays put (kept on this device)");
     const a1 = camAngle();

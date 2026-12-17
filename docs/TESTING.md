@@ -174,7 +174,26 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
 | `js/online/family.js`, `js/online/profilemore.js` | `two49`, `two41`, `steps35` |
 | `js/online/stickers.js`, `js/online/spotdiff.js`, `js/readaloud.js` | `two50`, `steps49` |
-| `js/world/*.js`, `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, `steps60`, `steps61`, `steps62`, `steps63`, `steps64`, `steps65`, `two66`, `steps67`, `steps68`, `steps69`, `steps70`, `steps71`, `steps72`, `steps73`, `steps74`, `two75`, `steps76`, `steps77`, `steps78` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
+| World: anything in `js/world/` | First `npm run check` (seconds: types, layers, the core, the screen's buttons and menu, the land's numbers). Then only the World part's tests below. All the World tests only when a change reaches every part of World (the core's lifecycle, `compat.js`, `world.js`'s opening and closing), at the end of a stage |
+| World's core (`core/`, `main.js`), opening and closing (`world.js` openWorld, worldShow, worldStop) | `steps59` (opening), `steps60` (you, coming back), `steps61` (saving), `two66` (visiting) |
+| World's screen: buttons and ⋮ (`core/ui.js`, worldScreenSlots) | `npm run check` (world-screen), then `steps59` |
+| Saving (`core/save.js`, world-build.js saving) | `steps61`, `steps74` (only your pieces saved) |
+| The land (`land/terrain.js`, `land/ground.js`, `util/random.js`) | `npm run check` (world-land); then the map you changed: `steps74` (My Land, the big world), `steps76` (Nature preview) |
+| The island maker (`land/island.js`, `world-island.js`) | `npm run check` (world-land), `steps77` |
+| The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
+| Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
+| You (`avatar.js`, `vrm.js`, `walk.js`, `world-look.js`) | `steps60`, `steps71` |
+| Build (`build.js`, `garden.js`, `world-build.js`) | `steps61`; `steps76` for the example garden |
+| Coins and the shop (`world-coins.js`) | `steps62`; the quest list and the hotbar: `steps69` |
+| Your things, rules and adventures (`world-things.js`, `linked.js`, `adventure.js`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
+| Model Maker (`modelmaker.js`) | `steps64`, `steps73` |
+| Home and rooms (`home.js`, `world-home.js`) | `steps68`, `steps70` |
+| Island look, pets, vehicles (`pets.js`, the look in `world.js`) | `steps67` |
+| Photo, gestures, the avatar screen | `steps71`; gestures others see: `two66` |
+| Animals (`animals.js`) | `steps72` |
+| Together (`together.js`, `world-together.js`) | `two66` (visits, builders), `two75` (the big world) |
+| The Map (`world-map.js`) | `steps74`; the mini-map: `steps61`, `steps67` |
+| `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, and the test for the part that shows the model |
 | `js/maker/blocks.js`, `js/maker/maker.js`, `js/maker/engine.js`, `js/maker/starters.js`, `js/online/padwindow.js` (raw) | `steps52`, `steps53`, `steps54`, `steps55`, `steps57`, `two56`, `two58`, `two48` |
 | `js/online/stories.js`, `js/online/qradd.js`, `js/online/voicefx.js`, `js/online/chatplaces.js`, `js/online/presence.js`, `js/online/watch.js`, `js/online/speedpaint.js` | `two51`, `two`, `two45` |
 | `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
@@ -292,9 +311,17 @@ tests\run.ps1 -list
 (Rule 6 above: one line each: the date, what was found, what changed, how
 much faster.)
 
-- Planned: after the World redesign's stage 1 (the product owner's request,
-  December 2026): time every World test, a finer World map (which World
-  part each test covers), copy only what changed, and less waiting.
+- 17 December 2026 (after the World redesign's stage 1, the product
+  owner's request). Found: (1) **`-parallel 1` wasn't one at a time**: the
+  runner only counted tests already running, so the next one started while
+  the last was still starting; World tests overlapped, slowed each other
+  (frames of 7 to 9 s) and failed on timing. Fixed in `run.ps1`: World tests
+  now take about half the time (steps68 53 → 28 s, steps72 41 → 30 s,
+  two75 95 → 34 s) and stopped failing on timing. (2) **The World map named
+  all 20 World tests for any change**: now one line per World part, usually
+  1 to 3 tests, with `npm run check` first. (3) Copying the files takes
+  1.4 s a run: not worth changing. (5) The runner ran at most 5 tests at once whatever `-parallel` said (Start-ThreadJob's own limit): it now follows `-parallel`. (4) two75 and steps68 had been failing
+  since the maps got smaller: fixed (they find today's places).
 
 ## Is it my change?
 
@@ -326,7 +353,5 @@ Add it to [the map](#which-tests-cover-what) too, so the next person knows when 
 These failed before the phone redesign too. They're not caused by recent changes:
 
 - `steps`: "setup message when no keys" (it expects the message Sunrise shows when the server isn't set up).
-- `two75`: "Alex travels 1.5 km away" (2 checks): the big world became 1 × 1 km (commit 86bece0) and the test still walks 1.5 km. To fix: travel within the world's edge, to another live-channel square.
-- `steps68`: "(on the sand)": the beach it walks to was on the old, bigger island (your land became 128 × 128 m in 86bece0). To fix: find a beach tile on today's island.
 
 World tests wait up to 90 seconds for World to open (a big world with real leafy trees on a software renderer, two tests at once), and each single test page may run up to 240 seconds (two-window pages: 120); a test that finishes ends the wait straight away.

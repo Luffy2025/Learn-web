@@ -9,7 +9,7 @@ Set by the product owner (December 2026): "every time I ask you to do something 
 3. **Write the code in one go.** Plan the whole change, then make it, not ten small edits each followed by a check.
 4. **Check logic in Node, not the browser.** Anything that's plain JavaScript (terrain, the island maker, layouts, checks) runs in Node in under a second. Copy the module to the scratchpad with a `package.json` of `{"type":"module"}` and run it there.
 5. **One test run, at the end.** Run only the test for what you changed (docs/TESTING.md says which), once, when the work is done. A little change never gets the full suite; a change to one part never gets the whole system's tests. Full suite only at the end of a whole PRD, after asking. The rules: docs/TESTING.md, "Testing effectively".
-6. **Never run World tests in parallel.** They time out when more than one runs at once on this computer (software 3D). Run them one at a time.
+6. **Never run World tests in parallel.** They time out when more than one runs at once on this computer (software 3D). Run them one at a time (`-parallel 1`: since December 2026 it really is one at a time).
 7. **Don't rerun for a known flaky check.** Note it and move on. Known flaky checks:
    - steps76: the brush dab (its soft edge is random).
    - steps67: the phone budget (random cows).

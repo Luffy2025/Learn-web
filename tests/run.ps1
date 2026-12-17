@@ -98,13 +98,15 @@ Remove-Item -Recurse -Force $profiles -ErrorAction SilentlyContinue
 # threads (quick to start); Windows PowerShell 5 starts a whole new
 # PowerShell for each one (a second or two slower each)
 $startJob = if (Get-Command Start-ThreadJob -ErrorAction SilentlyContinue) { "Start-ThreadJob" } else { "Start-Job" }
+# (Start-ThreadJob runs only 5 at once unless told: -parallel decides)
+$throttle = if ($startJob -eq "Start-ThreadJob") { @{ ThrottleLimit = [Math]::Max($parallel, 1) } } else { @{} }
 $jobs = @()
 try {
   foreach ($pg in $run) {
     $prof = "$profiles\$pg"; Copy-Item -Recurse $template $prof
     # (some tests need a big window for two Sunrise windows side by side; steps28 is phone-sized)
     $ws = if ($pg -match "two17|two20|two25|two27|steps19|steps21") { "2450,1600" } elseif ($pg -match "steps28") { "600,900" } else { "2050,900" }
-    $jobs += & $startJob -ScriptBlock { param($edge, $prof, $pg, $ws, $port, $edgeFlags)
+    $jobs += & $startJob @throttle -ScriptBlock { param($edge, $prof, $pg, $ws, $port, $edgeFlags)
       $t0 = Get-Date
       $o = & $edge @edgeFlags --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required --user-data-dir="$prof" --window-size=$ws --dump-dom "http://127.0.0.1:$port/pages/$pg.html" 2>$null | Out-String
       $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
@@ -119,7 +121,9 @@ try {
       if ($bad) { $line += "`n$bad" }
       [pscustomobject]@{ name = $name; text = $line; good = ($fail -eq 0 -and $finished) }
     } -ArgumentList $edge, $prof, $pg, $ws, $port, $edgeFlags
-    while (($jobs | Where-Object State -eq 'Running').Count -ge $parallel) { Start-Sleep -Milliseconds 300 }
+    # (every job not finished counts, the ones not started yet too: counting only
+    # "Running" let a second World test start alongside the first, even with -parallel 1)
+    while (($jobs | Where-Object { $_.State -notin 'Completed', 'Failed', 'Stopped' }).Count -ge $parallel) { Start-Sleep -Milliseconds 300 }
   }
   $results = $jobs | Wait-Job | Receive-Job
 } finally {

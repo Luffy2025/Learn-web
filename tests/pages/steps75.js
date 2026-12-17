@@ -44,9 +44,9 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     const before = others(A).find((p) => p.id === alexId).at;
     ev(B, "worldWalk.goNear(worldWalk.spot().x + 3, worldWalk.spot().z, 6)");
     check(await until(() => { const a = others(A).find((p) => p.id === alexId); return a && a.at && Math.abs(a.at.x - before.x) > 1; }, 10000), "Alex moves: Sam sees Alex move");
-    // (Alex goes far off: about 1.5 km, another square km)
-    await B.eval("(async () => { const s = worldShown; const [x, z] = s.toScene(1600, 16); await s.travel(x, z); worldWalk.goNear(x, z, 40); worldWalk.follow(); })()");
-    check(await until(() => !others(A).some((p) => p.id === alexId), 20000), "Alex travels 1.5 km away: Sam doesn't see Alex any more");
+    // (Alex goes far off: to the world's west side, about 400 m away, another live square (the world is 1 × 1 km))
+    await B.eval("(async () => { const s = worldShown; const [x, z] = s.toScene(-400, 16); await s.travel(x, z); worldWalk.goNear(x, z, 40); worldWalk.follow(); })()");
+    check(await until(() => !others(A).some((p) => p.id === alexId), 20000), "Alex travels 400 m away, to another square: Sam doesn't see Alex any more");
     check(await until(() => !others(B).some((p) => p.id === samId), 20000), "…nor Alex Sam");
     for (const w of [A, B]) $(w, "worldBack").click();
     await wait(300);
