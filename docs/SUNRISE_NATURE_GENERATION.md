@@ -1,5 +1,7 @@
 # Sunrise World — Nature-Based Procedural World Generation
 
+**This file is for the big shared world.** Your own island (My Land) follows [SUNRISE_MY_LAND_GENERATION_RULES.md](SUNRISE_MY_LAND_GENERATION_RULES.md) instead.
+
 **Set by the product owner, 16 December 2026.** It goes with [SUNRISE_NATURE_ART.md](SUNRISE_NATURE_ART.md) and [SUNRISE_NATURE_RENDERING.md](SUNRISE_NATURE_RENDERING.md). Progress is in [WORLD-PLAN.md](WORLD-PLAN.md).
 
 ## Objective

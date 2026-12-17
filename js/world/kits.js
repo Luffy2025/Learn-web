@@ -9,8 +9,10 @@
 //   kit("kit.wall") → { group (merged by material), bumps: [{ x, z, hx, hz, top }] }
 // bumps are where you can't walk (in the piece's own space, top: how high).
 
+import { seeded } from "./util/random.js";
 import { THREE, LEVEL } from "./engine3d.js";
-import { cottageTextures, mergeByMaterial } from "./cottage.js";
+import { cottageTextures } from "./cottage.js";
+import { mergeByMaterial } from "./util/geometry.js";
 import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
 import { addWaterFx } from "./waterfx.js";
 
@@ -112,10 +114,7 @@ export function kit(id) {
     group.add(mesh);
     return mesh;
   };
-  const r = (function () {
-    let s = 7;
-    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  })();
+  const r = seeded(7);
   // a wooden planter (a flower bed's box, with soil in it)
   const planter = function (w, d) {
     box(w, 0.2, d, m.wood, 0, 0.1, 0);
@@ -413,6 +412,7 @@ export function kit(id) {
 // model can't load, the code piece is shown instead.
 const blenderModels = {
   "kit.fountain": "fountain.glb",
+  "kit.gazebo": "gazebo.glb", // (tools/blender/models/landmarks.py)
   // (tools/blender/models/garden.py)
   "kit.arch_roses": "arch_roses.glb",
   "kit.bed_tulips": "bed_tulips.glb",

@@ -8,7 +8,11 @@ _Last updated: 22 December 2026_
 
 ## Where we are now
 
-- **Newest (17 February 2027): The example garden on your land.** World ⋮ → Add the example garden puts the Nature preview's garden round your cottage: stone paths, a fountain courtyard, a seating terrace, a dining pergola, flower beds, lanterns, climbing roses. Anything you built stays (the garden goes round it); Undo in Build takes it away. The rock waterfall is bigger, about 2 m, and stands in the water. No database update.
+- **World's code rearranged, stage 1 (nothing you can see changes).** Sunrise World is being rearranged into a core (the main control) with features that plug into it and maps as descriptions ([WORLD-ARCHITECTURE.md](WORLD-ARCHITECTURE.md); the plan: [design/WORLD_REDESIGN_PRD.md](design/WORLD_REDESIGN_PRD.md), its tasks and board: [design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md)). Stage 1: the core (`js/world/core/`: the game, events, the screen's slots, saving, this device's choices, coins and what you own, the old names), shared helpers (`js/world/util/`), `js/world/main.js`; `npm run check` also checks World's layers and the core. How work is done from now on: [PROCESS.md](PROCESS.md). No database update.
+- **Newest (20 February 2027): The island maker (for review).** My Land's own generation rules (docs/SUNRISE_MY_LAND_GENERATION_RULES.md; the big world keeps docs/SUNRISE_NATURE_GENERATION.md) have their own island maker: a gentle meadow island from a seed, with room to build (two or three open clearings, paths to them, to the beach and the pond), woods in pockets, one little pond, every island checked before it's shown. Try it in World → ⋮ → New island preview (nothing saved; ⋮ → Island report shows its checks and maps; Another island). Nobody's island changes: new people still get the old one until the product owner approves the new one. No database update.
+- **More land on your island (19 February 2027).** Your island is mostly land now: one little pond with grassy banks (no river, no lakes), the coast further out, and a soft sandy shoreline instead of zig-zag squares. Water anywhere on a piece saved before this (even a pond you painted) is land again, as the product owner asked; water you paint from now on stays. No database update.
+- **Lighter to draw (18 February 2027).** About a third fewer things to draw and a quarter fewer triangles with the garden, the same look: the grass counted properly, lanterns and Build pieces joined, nothing drawn out of sight, trees and plants of a kind drawn together. No database update.
+- **The example garden on your land (17 February 2027).** World ⋮ → Add the example garden puts the Nature preview's garden round your cottage: stone paths, a fountain courtyard, a seating terrace, a dining pergola, flower beds, lanterns, climbing roses. Anything you built stays (the garden goes round it); Undo in Build takes it away. The rock waterfall is bigger, about 2 m, and stands in the water. No database update.
 - **Garden furniture and warm windows (16 February 2027).** Build → Outdoors has a garden table, chairs and a bench in warm wood with sage cushions, climbing roses on a trellis and a lavender pot. At sunset and night the cottage's and houses' windows glow warm. The Nature preview's garden has a dining set under its pergola. No database update.
 - **A garden to look at (15 February 2027).** World ⋮ → Nature preview now has a whole garden round its cottage, like the design picture: a rose arch, a curving stone path, a fountain courtyard, a raised terrace with stone walls and benches, a dining pergola by the pond with its waterfall, flower beds and lanterns. It shows in My Land's warm look. Build → Outdoors has the Garden pergola and Stone garden wall. No database update.
 - **The pond (14 February 2027).** Your island's pond has grassy banks, a soft shoreline, a little rock waterfall, rounded rocks, reeds and lily pads (some with water lilies) that bob on the water. Build → Nature has Lily pads, Water lilies and Rock waterfall. No database update.
@@ -164,7 +168,10 @@ js/                   what the buttons do (they load in the order in hello.html)
     starters.js       Maker: Ready-made behaviours, starting points (Create a game) and Learn to build
     share.js          Maker: sharing games with friends, playing theirs, hearts, comments, remix
     together.js       Maker: building a game together (taking turns, careful saving), games on profiles
-  js/world/           Sunrise World (docs/WORLD-PLAN.md)
+  js/world/           Sunrise World (docs/WORLD-PLAN.md; its layout: docs/WORLD-ARCHITECTURE.md)
+    main.js           the entry: makes the game, lists every map and feature
+    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js)
+    util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
     world.js          the World screen: the Dashboard card, opening and saving your island, quality, credits
     view.js           (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
     avatar.js         (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
@@ -185,6 +192,8 @@ js/                   what the buttons do (they load in the order in hello.html)
     nature.js         (3D) trees, pines, bushes, rocks, flowers, grass, ferns, mushrooms, logs, stumps, reeds: real models (CC0, and Sunrise's own from Blender), stand-ins made in code; the dock; wood texture
     cottage.js        (3D) the starter cottage: the model made in Blender (sunrise/cottage.glb), or made in code if that can't load
     assets.js         (3D) loading the official models (assets/world/registry.json)
+    island.js         (3D) My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): the rules' numbers in one place, with a version; an island from a seed (coast, hills, clearings, paths, the pond, woods, trees, flowers), its checks, its maps
+    world-island.js   the New island preview (⋮) and its Island report: checks, numbers, maps, Another island
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls; three-vrm 3.6.1 (MIT, pixiv) for VRoid people
   assets/world/       official 3D models (KayKit by Kay Lousberg, CC0) and registry.json
     kaykit-characters/  the people (slim copies: no weapons) and moves.glb, their shared moves
@@ -233,7 +242,8 @@ manifest.webmanifest  Sunrise's name and icons, for installing it as an app
 icons/                the app icons (made from the logo)
 css/dark.css          dark mode's colours
 docs/                 this file, SETUP-ONLINE.md, RULES.md, TESTING.md (how we test) and UI.md (how screens look and work)
-tests/                the tests: run.ps1 runs them, pages/ has them (see docs/TESTING.md)
+tests/                the tests: run.ps1 runs them, pages/ has them, node/ has the quick Node checks: World's core, screen and land (see docs/TESTING.md)
+tools/check-world-layers.mjs  World's layer check (part of npm run check)
 ```
 
 - **Something that runs by itself** (like the canvas resizing) is started in `start.js`, once every file has loaded, because the browser can resize things while the files are still arriving.

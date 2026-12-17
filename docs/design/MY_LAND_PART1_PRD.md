@@ -6,17 +6,17 @@ Visual targets: `images/target-overhead.png` (Target A) and `images/palette.png`
 
 ## Stages (the brief's order, section 13)
 
-| Stage | What | Now? |
+| Stage | What | Status |
 |---|---|---|
-| 1 | **Grass**: soft, short meadow grass, not dark spikes | **Yes** |
-| 2 | **Paths**: natural stone paving, not square concrete tiles | **Yes** |
-| 3 | **Colour fixes on today's models** under B: the cottage roof terracotta, blossom dusty pink | **Yes** |
-| 4 | Trees: broad irregular canopies, a coherent set (fewer dark pines on My Land) | Next |
-| 5 | Flower beds in layers (ground cover, lavender, daisies, roses, hydrangeas, ornamental grass) | Next |
-| 6 | Pond, waterfall, lily pads, rounded rocks, reeds | Next |
-| 7 | The benchmark garden layout (Target A): curved entrance path, floral arch, fountain courtyard, pond and waterfall, raised seating terrace, dining pergola, fences, retaining walls, lanterns | Next |
-| 8 | Cottage details and matching garden furniture | Next |
-| 9 to 10 | Testing and speed | Each stage |
+| 1 | **Grass**: soft, short meadow grass, not dark spikes | Done |
+| 2 | **Paths**: natural stone paving, not square concrete tiles | Done |
+| 3 | **Colour fixes on today's models** under B: the cottage roof terracotta, blossom dusty pink | Done |
+| 4 | Trees: broad irregular canopies, a coherent set (fewer dark pines on My Land) | Done |
+| 5 | Flower beds in layers (ground cover, lavender, daisies, roses, hydrangeas, ornamental grass) | Done |
+| 6 | Pond, waterfall, lily pads, rounded rocks, reeds | Done |
+| 7 | The benchmark garden layout (Target A): curved entrance path, floral arch, fountain courtyard, pond and waterfall, raised seating terrace, dining pergola, fences, retaining walls, lanterns | Done |
+| 8 | Cottage details and matching garden furniture | Done |
+| 9 to 10 | Testing and speed | Done |
 
 ## Stage 1: Grass
 
@@ -287,3 +287,47 @@ After: `images/garden-on-my-land-overhead.png`, `images/garden-on-my-land-courty
 **Tests**: steps74 puts a bench of yours where the fountain would go, adds the garden from ⋮, and checks the paths, the dining set, the roses and pots by the cottage, that your bench stayed and the fountain was left out, and that Undo takes it all away. In the test browser (one frame a second) it takes about 25 s with Build opening; on a computer, a moment.
 
 **Code review fixes**: the cottage no longer counts as in the way (the roses, pots and front beds were always left out); nature in the way only moves once its replacement is in (else it comes straight back); one undo step even if something fails, and a model that won't load is left out; the question says your own trees and flowers move aside too; paths only on grass and sand; the selection is cleared; the cottage is the one you come home to, looked for again after you answer.
+
+## Speed (the brief's stages 9 and 10, December 2026)
+
+**PRD**: make My Land with the garden lighter to draw, without changing how it looks, measured on the same scene before and after.
+
+**Task review** (measured on the Nature preview's garden, which is the same every time; your island is random each run, so it can't be compared fairly):
+- Before: a computer 473 draw calls and 926 000 triangles; your island with the garden 495 and 893 000.
+- **Grass was counted wrong**: the grass budget still counted each clump as 19 triangles (the old grass); stage 1's meadow tufts are about 90. So computers drew about 590 000 triangles of grass and flowers against a budget of 380 000, and phones about 100 000 against 25 000.
+- **Lanterns**: 11 pieces each (7 draws on screen); the garden has 10.
+- **Every Build piece** was drawn even when out of sight (`frustumCulled = false`, from when things moved in Build), and drawn a piece per mesh even where meshes shared a material.
+- **Each variety of a tree or plant had its own layer**, so the mixed trees and a "Round garden tree" drew the same models twice, and the three flower beds each drew all six plants.
+
+**Done**:
+- **The grass budget counts each model as it really is** (`modelTriangles` in nature.js), with the budgets raised a little so it doesn't look bare: computers 450 000, tablets 220 000, phones 45 000 (if the models can't load, the old count and budget).
+- **Lanterns**: their still parts joined by material: three draws each.
+- **Build pieces**: parts sharing a material joined into one (their shared corners kept), and not drawn when out of sight (their bounds are worked out again whenever one moves).
+- **All varieties of a grower in one layer** (`refreshKind` by `baseOf`), each layer drawn again once, not once a variety. While you drag a tree or a bed, it's drawn on a little layer of its own; together again when you let go.
+- After (the same garden): **a computer 328 draw calls (−31%) and 695 000 triangles (−25%); a phone 155 draw calls and 164 000 triangles.**
+
+**Still to do on real devices**: frames a second can only be measured on your computer and phone (World ⋮ → Show speed); the test browser draws in software, about one frame a second.
+
+**Tests**: steps60, 61, 67, 69, 71, 72, 74 and 76 pass (steps67's save check failed once on timing, and passed again).
+
+**Code review fixes**: each layer drawn again once when pieces load or go (not once a variety); dragging draws only what you drag; joined parts keep their shared corners; a part with several materials is never joined; joined parts and the lanterns' pieces are freed; the flowering bushes counted as themselves; a weight of 0 counts as 0; the old count and budget if the models can't load.
+
+## Your island: more land, a little pond, a soft coast (December 2026)
+
+**From the product owner** (with a picture of their island): "fix the zig-zag sand edge on the coast, make the land better, why is the land covered half by water, we don't need water on the land, the pond is supposed to be little, not covering the whole island".
+
+**Diagnosis**:
+- The water inside the island was the island's own: a pond 6 to 9 m across that lowered the land 7 m round it, a river from it to the sea that widened as it went (about 8 m with its banks), and lakes wherever the hills' noise dipped below the water. The coast came in as close as 32 m from the middle, so much of the island's square was sea.
+- The coast's zig-zag had four causes: tiles counted as water up to 8 cm above the water's surface (tan squares along the shore); the bed under the water a different colour from the sand, changing tile by tile; the water's soft edge following the ground's 1 m triangles; and, far off, the water's depth only known 64 m round you.
+
+**Done**:
+- **The island**: the coast 51 to 59 m out (land fills most of its square); one little pond (about 4 to 5 m of water) with wide gentle grassy banks; no river; inland, the land never dips below a meadow, so no lakes. Its waterfall, rocks, reeds and lily pads as before, sized to it.
+- **A soft coast**: a tile is water only below the water's surface (`WATER_LINE`); the ground under the water is the sand itself, and at the water's edge the land's own colours; the water is clear exactly where it meets the land and its colour comes in over the first 30 cm, on a smoothed depth; soft foam just off the shore; the water's depth known over your whole island, two samples a metre; the waves 4 cm, not 12.
+- **Round your house**: the land eases to the height of your house's square of steps, so there's no step or line at its edge.
+- **Pieces you saved before** (all kinds: smooth, the old stepped pieces, your house's square): any water where the land is dry now becomes land (the product owner: "there is still water on the land", "we don't need water on the land"); the land's own old beach too; sand you painted stays. Pieces saved from now on are marked (`isle: 2`) and never changed again, so water you paint from now on stays.
+
+After: `images/island-reshaped.png`, `images/coast-soft-edge.png`.
+
+**Tests**: steps74 checks a little pond (and no river), and that a piece saved before has the old pond's water turned to land while painted water stays. steps60, 61, 67, 69, 71, 72, 74 and 76 pass.
+
+**Code review fixes**: pieces saved since are marked and never reshaped again (water or sand you paint later where the old pond was stays); the old island's pond banks were grass, so sand painted there isn't taken for its beach.

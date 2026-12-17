@@ -8,6 +8,31 @@ The short version:
 2. **The full suite is for the end of a big feature** (like the phone redesign), not for every change. **Ask the product owner before starting it.**
 3. **Look at it as well as testing it.** For anything you can see, open Sunrise in the browser at phone (375px), tablet (768px) and computer (1280px) sizes. The tests check what the code does; your eyes check that it looks right.
 
+## Testing effectively (set by the product owner)
+
+Most of the time goes on building, not on running tests over and over.
+Every test run has to earn its time.
+
+1. **Test what the change can break, not everything.** A little change:
+   its one test. A change to one part: that part's tests, not the whole
+   system. A test that can't fail because of this change isn't run.
+2. **Only tests that bring real value.** Fast checks first: `npm run check`
+   (seconds) catches what it can before any browser test. A browser test
+   runs only for what Node can't check.
+3. **One run, at the end.** Not after every edit. After a fix, only the
+   test that failed. Known flaky checks aren't rerun (WORKING_FAST rule 7).
+4. **The end of a stage**: the tests for what the stage changed, picked by
+   what it could break; the whole World list only when the stage changed
+   something every part of World uses (like the core).
+5. **The full suite only at the end of a whole PRD or big feature**, after
+   asking the product owner.
+6. **The tests themselves are reviewed once in a while**: after each PRD,
+   or when a run feels slow. Time every test; then speed up the slow ones,
+   merge the ones that check the same thing, drop the ones that never catch
+   anything, fix or list the flaky ones, and keep [the map](#which-tests-cover-what)
+   precise, so a change names few tests. Write what changed in
+   [Test reviews](#test-reviews).
+
 ---
 
 ## When to test what
@@ -18,7 +43,7 @@ The short version:
 | Before an ordinary commit | The tests for every part the commit changes | No |
 | A test failed and you changed the code | Only the test that failed (and any others for the same part) | No |
 | You changed a test (its expectations) | Only that test | No |
-| **The end of a big feature, or a batch of work** | **The full suite** | **Yes** |
+| **The end of a whole PRD or big feature** | **The full suite** | **Yes** |
 | A failure that looks like it has nothing to do with your change | The same test on the last commit, to see if it failed before ([below](#is-it-my-change)) | No (it's one test) |
 
 A **big feature** is one that changes many parts of Sunrise at once: a redesign, a new app, a change to how saving or the server works. Changing one window or one tool is not a big feature.
@@ -115,6 +140,9 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps72` | Sunrise World: animals (Build → Animals: six real models with pictures; put down and saved; the duck on the water; the sheep the right size, wandering, always on land; the duck always on the water; they don't stop you) |
 | `steps74` | Sunrise World, two layers: your own land (256 × 256 tiles: only your island saved, the causeway to the mainland, sea to build out into, a piece added when you change it, nothing past the edge), within the budget; a finger on the stick never turns the camera; Explore: the big world (8 km, the same for everyone from one seed, the town in the middle, look-only, the far-off land, its square-km live channel); the people near you shown (not far off, never blocked; someone walks up and appears); the map's three zooms and fast travel ~1.5 km (the town put away, the next channel); How far you see; the wind, soft room light, the effects forced on and within the budget; Home: your land and lantern there |
 | `two75` | Sunrise World, two layers, two windows: Sam and Alex (not friends) go Explore and meet in the town: each sees the other with a name, "Near you: Alex", Alex moves and Sam sees it; Alex travels 1.5 km: they don't see each other any more |
+| `steps76` | Sunrise World: the Nature preview (a place of its own, laid out by hand; My Land's look B; the speed readout); the benchmark garden (fountain, rose arch, pergola, table and chairs, benches, roses, pots, terrace walls, flower beds, paving); warm windows at night; the water's depth and wading; the brush; nothing saved; the garden on your land (⋮ → Add the example garden, one Undo); Colour and light A, B, C, Classic |
+| `steps77` | Sunrise World: My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): its numbers in one place with a version; six seeds, six islands passing every check (land, room to build, clearings, home plot, start, woods, steep land, hills, getting about, paths, water, edges, plants, nothing from the shop, the same seed the same island); the New island preview (⋮; nothing saved; Build works); the Island report (15 checks, the map's 7 layers, big enough buttons); Another island; your own island still made the old way |
+| `steps78` | Sunrise World: the new Explore world from the product owner's picture (docs/design/EXPLORE_WORLD_PRD.md): 4096 × 3072 m; the village (square, houses), the mountains with snow, the castle's plateau, the forest, the valley's cliff, the lake and rivers, the farm's fields, the beach, Luminous Isle, the volcano islet; the fountain, houses, windmill, fences, animals, dock, boat, waterfalls, bridges; every check; the same every time; ⋮ → New Explore world preview (4 × 3 km, look only), its report; Explore still goes to today's world |
 | `steps73` | Sunrise World: the big Model Maker (the layout; primitives and smart parts with pictures; material, texture, roughness, colour; a part's name; drag the move handles and Undo; turn; lock and hide in the layers; model info; the café chair template; Publish to My World and place it), then placing it like the pictures (arrows slide it one way only, the ring turns it, Undo; the catalogue on the left and tools along the top on a computer) |
 | `world-art.html` (by hand) | Sunrise World phase 0: the art direction test scene (official KayKit models, nature made in code, the Sunrise look). Not in `run.ps1`: open it through a local web server (`python -m http.server`) at `/tests/pages/world-art.html` (`?q=low` for Low); the box at the top shows draw calls, triangles and frames per second. Use it to check speed on a real phone |
 | `steps57` | Maker M5: the new blocks on the shelf, move towards's things, the boxes (points, lives, food), 16 sounds, Make a box (and not “points”), playing: send message → when I receive, every … seconds → copies that go to random places, chasing, next costume, a random number; What happened (×1, never and grey, ×N, Hide); the Virtual pet (boxes, costumes, getting hungry, Feed → a message → “Yum!”); lesson 7's first step |
@@ -146,7 +174,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/comics.js`, `js/online/requests.js`, `js/online/padwindow.js`, `js/online/suggest.js` | `two48` |
 | `js/online/family.js`, `js/online/profilemore.js` | `two49`, `two41`, `steps35` |
 | `js/online/stickers.js`, `js/online/spotdiff.js`, `js/readaloud.js` | `two50`, `steps49` |
-| `js/world/*.js`, `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, `steps60`, `steps61`, `steps62`, `steps63`, `steps64`, `steps65`, `two66`, `steps67`, `steps68`, `steps69`, `steps70`, `steps71`, `steps72`, `steps73`, `steps74`, `two75` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
+| `js/world/*.js`, `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, `steps60`, `steps61`, `steps62`, `steps63`, `steps64`, `steps65`, `two66`, `steps67`, `steps68`, `steps69`, `steps70`, `steps71`, `steps72`, `steps73`, `steps74`, `two75`, `steps76`, `steps77`, `steps78` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
 | `js/maker/blocks.js`, `js/maker/maker.js`, `js/maker/engine.js`, `js/maker/starters.js`, `js/online/padwindow.js` (raw) | `steps52`, `steps53`, `steps54`, `steps55`, `steps57`, `two56`, `two58`, `two48` |
 | `js/online/stories.js`, `js/online/qradd.js`, `js/online/voicefx.js`, `js/online/chatplaces.js`, `js/online/presence.js`, `js/online/watch.js`, `js/online/speedpaint.js` | `two51`, `two`, `two45` |
 | `js/editor/learn.js`, `js/online/seasons.js`, `js/online/breaks.js`, `js/online/artbook.js`, `js/online/unlocks.js` | `steps49`, `steps43`, `steps18` |
@@ -161,20 +189,46 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `js/online/profile.js`, `js/online/notices.js` | `two39`, `two41`, `two34`, `two` |
 | `js/online/games.js` (every game's screen) | `steps19`, `steps37`, `two20`, `two25`, `two39`, `two41` |
 
-## Checking the code (type checking)
+## Checking the code (type checking, World's layers, core, screen and land)
 
-`npm run check` reads World's modules (`js/world/*.js`, not the screen's
-`world*.js`) and says where something can't be right, e.g. a number used
-as words, a name spelt wrong, or a Three.js part used the wrong way. It
-changes nothing and builds nothing: Sunrise stays plain JavaScript. It
-should say nothing (no problems). The first time on a computer: `npm
-install` (it gets TypeScript and the Three.js descriptions into
-`node_modules/`, which isn't saved in git). The settings are in
-`tsconfig.json`; what the app's own scripts give World (like
-`iconElement`) is described in `js/types/globals.d.ts`; the `*.d.ts`
-files next to `js/vendor/three/` point at Three.js's own descriptions.
-None of these go on the website (`tools/build-site.sh` leaves them out).
-Run it after changing a World module, with the tests for it.
+`npm run check` does five quick checks, in seconds, with no browser. It
+should say nothing wrong. Run it after changing anything in `js/world/`.
+
+1. **Type checking**: TypeScript reads World's modules (`js/world/**/*.js`,
+   not the old screen files `world.js` and `world-*.js`) and says where
+   something can't be right, e.g. a number used as words, a name spelt
+   wrong, or a Three.js part used the wrong way. It changes nothing and
+   builds nothing: Sunrise stays plain JavaScript. The settings are in
+   `tsconfig.json`; what the app's own scripts give World (like
+   `iconElement`) is described in `js/types/globals.d.ts`; the `*.d.ts`
+   files next to `js/vendor/three/` point at Three.js's own descriptions.
+2. **World's layers** (`tools/check-world-layers.mjs`): every import in
+   `js/world/` goes downward (docs/WORLD-ARCHITECTURE.md → The layers): no
+   feature imports another, the core imports no feature or map, `land/`
+   draws nothing. It checks itself first (imports that must fail do).
+3. **World's core** (`tests/node/world-core.mjs`): Node checks of the core's
+   plain logic: events, this device's choices, coins and what you own, the
+   screen's slots, the lifecycle (the order features open and close, their
+   listeners taken away), saving (saved, a clash, not reachable, refused, the
+   preview).
+4. **World's screen** (`tests/node/world-screen.mjs`): the side and play
+   buttons and the ⋮ menu in 12 situations (your island, visiting, home,
+   the big world, the previews…) are the same as kept in
+   `tests/node/world-screen.json`. A change on purpose: run it with
+   `--update` and say so in the work's log.
+5. **World's land** (`tests/node/world-land.mjs`): every land maker (20
+   islands, My Land, the big world, the previews) and the seeded random
+   give exactly the same numbers as before. A change here changes
+   everyone's island: only with the product owner's yes.
+
+The first time on a computer: `npm install` (it gets TypeScript and the
+Three.js descriptions into `node_modules/`, which isn't saved in git). None
+of these go on the website (`tools/build-site.sh` leaves them out).
+
+**World's test names.** The World tests read World's state by its old names
+(`worldShown`, `worldWalk`, `worldBuilder`, `worldNow`, `worldMode` and
+others: the list is in docs/design/WORLD_REDESIGN_TASKS.md, Inventory). They
+keep working: `js/world/core/compat.js` points them at the core's state.
 
 ## How to run them
 
@@ -233,6 +287,15 @@ tests\run.ps1 -list
 - **Keep the fixed waits in the live two-window tests** (`two`, `two8`: chat and drawing together). Their waits also give the other window time to catch up for the next steps; shortening them made 6 checks fail and saved almost nothing.
 - Measure first: a test's own waiting is usually only a few seconds; the runner's start-up was most of the time.
 
+## Test reviews
+
+(Rule 6 above: one line each: the date, what was found, what changed, how
+much faster.)
+
+- Planned: after the World redesign's stage 1 (the product owner's request,
+  December 2026): time every World test, a finer World map (which World
+  part each test covers), copy only what changed, and less waiting.
+
 ## Is it my change?
 
 When a test fails and it doesn't look related to what you changed, check whether it failed before your change:
@@ -263,5 +326,7 @@ Add it to [the map](#which-tests-cover-what) too, so the next person knows when 
 These failed before the phone redesign too. They're not caused by recent changes:
 
 - `steps`: "setup message when no keys" (it expects the message Sunrise shows when the server isn't set up).
+- `two75`: "Alex travels 1.5 km away" (2 checks): the big world became 1 × 1 km (commit 86bece0) and the test still walks 1.5 km. To fix: travel within the world's edge, to another live-channel square.
+- `steps68`: "(on the sand)": the beach it walks to was on the old, bigger island (your land became 128 × 128 m in 86bece0). To fix: find a beach tile on today's island.
 
 World tests wait up to 90 seconds for World to open (a big world with real leafy trees on a software renderer, two tests at once), and each single test page may run up to 240 seconds (two-window pages: 120); a test that finishes ends the wait straight away.

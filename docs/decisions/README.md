@@ -1,0 +1,12 @@
+# Decisions
+
+Short records of the big decisions about how Sunrise is built, so nobody
+has to work out later why it is the way it is. How and when to write one:
+[PROCESS.md → Decision records](../PROCESS.md#decision-records).
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-keep-threejs-no-engine.md) | World keeps Three.js; no game engine | Accepted |
+| [0002](0002-core-and-features.md) | World is a core with features plugged in (not ECS) | Accepted |
+| [0003](0003-maps-are-descriptions.md) | Each map is a description naming its land maker and generation rules | Accepted |
+| [0004](0004-migrate-a-piece-at-a-time.md) | The redesign moves a piece at a time, World working after every step | Accepted |

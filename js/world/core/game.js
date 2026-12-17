@@ -1,0 +1,140 @@
+// Sunrise World's core: the game (docs/WORLD-ARCHITECTURE.md → The game object).
+// The one thing every part of World can count on: what's open (game.world,
+// game.map), you (game.me), the 3D view (game.shown), the mode, events, and
+// Sunrise's services (game.app). It grows a task at a time
+// (docs/design/WORLD_REDESIGN_TASKS.md); for now it holds World's state,
+// shared with the old screen files through core/compat.js.
+
+import { createEvents } from "./events.js";
+import { createDevice } from "./settings.js";
+import { createOwned } from "./owned.js";
+import { createUI } from "./ui.js";
+import { createSave } from "./save.js";
+
+/**
+ * @typedef {{ world: any, shown: any, me: any, parts: any, mode: string, builder: any, opening: boolean, owned: any, showingNewest: boolean }} WorldState
+ * @param {WorldState} state World's state (compat.js's worldState: the old names point at it too)
+ * @param {object} [app] Sunrise's services World uses (Server, showMenu, iconElement, friendlyError…)
+ * @param {Parameters<typeof createDevice>[0]} [storage] where this device's choices are kept (the browser's localStorage)
+ */
+export function createGame(state, app, storage) {
+  const events = createEvents();
+  const features = []; // every feature, in main.js's order
+  let opened = []; // the ones open now
+  const tickTimes = {}; // ms each open feature's tick took, last frame (Show speed)
+  const say = (what, f, problem) => console.error("World feature " + f.name + " (" + what + "):", problem);
+  // (each feature gets the game with its own on(): its listeners carry its name, so they go when it closes;
+  // frozen, so a feature writing game.something fails loudly instead of changing only its own copy)
+  const own = new Map(); // feature → its game
+  const gameOf = (f) => {
+    if (!own.has(f)) own.set(f, Object.freeze(Object.create(game, { on: { value: (event, fn) => events.on(event, fn, f.name) } })));
+    return own.get(f);
+  };
+  /** @param {keyof WorldState} key */
+  const shared = (key) => ({
+    get: () => state[key],
+    set: (value) => {
+      /** @type {any} */ (state)[key] = value;
+    },
+    enumerable: true,
+  });
+  const game = Object.defineProperties(
+    {
+      app: app || {},
+      /** @type {any} */ map: null, // the map description that's open (the map manager: stage 2)
+      device: createDevice(storage || globalThis.localStorage), // this device's choices
+      owned: createOwned(state, /** @type {any} */ (app || {}).Server), // your coins and what you own
+      ui: createUI(globalThis.document, /** @type {any} */ (app || {}).iconElement), // the screen's slots
+      events,
+      on: events.on,
+      emit: events.emit,
+      tickTimes,
+
+      // ----- The lifecycle (WORLD-ARCHITECTURE.md → The lifecycle) -----
+      // A feature: { name, maps?, when?, setup?, open?, close?, tick?, mode? }
+      addFeature(feature) {
+        if (!feature || !feature.name) throw new Error("A World feature needs a name");
+        if (features.some((f) => f.name === feature.name)) throw new Error("Two World features called " + feature.name);
+        features.push(feature);
+        if (feature.setup) feature.setup(gameOf(feature));
+      },
+      get features() {
+        return features.map((f) => f.name);
+      },
+      get openFeatures() {
+        return opened.map((f) => f.name);
+      },
+      // A map has opened and you're there: open the features that work here, in order
+      open() {
+        if (opened.length) game.close();
+        const mapId = game.map && game.map.id;
+        for (const f of features) {
+          if (f.maps && !(mapId && f.maps.includes(mapId))) continue; // (only on its maps)
+          if (f.when && !f.when(gameOf(f))) continue;
+          opened.push(f);
+          try {
+            const started = f.open && f.open(gameOf(f));
+            if (started && typeof started.catch === "function") started.catch((problem) => say("open", f, problem));
+          } catch (problem) {
+            say("open", f, problem);
+          }
+        }
+      },
+      // The map is going: close them, last opened first; their listeners go too
+      close() {
+        for (const f of opened.slice().reverse()) {
+          try {
+            if (f.close) f.close(gameOf(f));
+          } catch (problem) {
+            say("close", f, problem);
+          }
+          events.offOwner(f.name);
+        }
+        opened = [];
+      },
+      // Each frame: each open feature's tick, timed
+      tick(dt, t) {
+        for (const f of opened) {
+          if (!f.tick) continue;
+          const started = globalThis.performance ? performance.now() : Date.now();
+          try {
+            f.tick(gameOf(f), dt, t);
+          } catch (problem) {
+            say("tick", f, problem);
+          }
+          tickTimes[f.name] = (globalThis.performance ? performance.now() : Date.now()) - started;
+        }
+      },
+      // The 3D view's frames run the ticks (once for each view)
+      watchFrames(view) {
+        view.onTick((t, dt) => game.tick(dt || 0, t));
+      },
+      // Play ⇄ Build: tell the open features (only when it changes)
+      setMode(mode) {
+        if (state.mode === mode) return;
+        state.mode = mode;
+        for (const f of opened) {
+          try {
+            if (f.mode) f.mode(gameOf(f), mode);
+          } catch (problem) {
+            say("mode", f, problem);
+          }
+        }
+        events.emit("mode:changed", { mode });
+      },
+    },
+    {
+      world: shared("world"), // the world that's open (was worldNow)
+      shown: shared("shown"), // the 3D view (was worldShown)
+      me: shared("me"), // you, walking (was worldWalk)
+      parts: shared("parts"), // the 3D modules (was worldParts)
+      mode: shared("mode"), // "play" or "build" (was worldMode)
+      builder: shared("builder"), // Build mode while it's on (was worldBuilder)
+      opening: shared("opening"), // World is opening (was worldOpening)
+      showingNewest: shared("showingNewest"), // what's shown next is the newest from the server (was worldStopKeepChunks)
+    },
+  );
+  const a = /** @type {any} */ (app || {});
+  /** @type {any} */ (game).save = createSave(game, a.Server, { status: a.savedSays, problem: a.problemSays, friendly: a.friendlyError, clash: a.showNewest }); // saving the pieces that changed
+  return game;
+}

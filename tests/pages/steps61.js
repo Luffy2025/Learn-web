@@ -42,7 +42,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     worldWalk.goTo(still.x, still.z, still.face);
     worldWalk.press(0, 0);
     check(document.querySelectorAll("#worldCats [data-cat]").length >= 8 && $("worldGrid"), "the kinds of things (Nature, Build, Furniture, Decorations, Outdoors, Mine, My models, Adventure), and Grid");
-    check(await until(() => document.querySelector('#worldTray [data-item="nature.tree"]')), "Nature: trees, flowers…");
+    check(await until(() => document.querySelector('#worldTray [data-item="nature.tree"]'), 15000), "Nature: trees, flowers…"); // (75 things in the tray now: a few seconds in the test browser)
     document.querySelector('#worldCats [data-cat="furniture"]').click();
     check(await until(() => document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]') && document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]').title === "Wood chair"), "Furniture: with friendly names (Wood chair)");
     check(!document.querySelector('#worldTray [data-item^="city.building"]'), "(the modern city buildings aren't offered)");

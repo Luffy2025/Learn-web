@@ -13,7 +13,8 @@
 //   linkedLook(id) → { group, screen: { w, h, x, y, z, tilt }, bumps, usable }
 
 import { THREE } from "./engine3d.js";
-import { mergeByMaterial, cottageTextures } from "./cottage.js";
+import { cottageTextures } from "./cottage.js";
+import { mergeByMaterial } from "./util/geometry.js";
 
 export const linkedItems = [
   { id: "sunrise.painting", name: "Painting", category: "mine", shows: "drawing", about: "One of your drawings, in a frame, on a wall." },

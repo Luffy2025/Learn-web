@@ -1,20 +1,14 @@
-// Sunrise World: the World screen (docs/WORLD-PLAN.md, phases 1 to 3)
+// Sunrise World: the World screen (docs/WORLD-ARCHITECTURE.md).
 //
-// Dashboard → My World: your own island, in 3D. The first time, Sunrise
-// makes you a starter island (sand, grass, a path, a cottage, trees, a
-// dock) and saves it (update 30: worlds, world_chunks), so it's the same
-// on every device. Drag to look around, pinch or scroll to zoom.
-// Phase 2: you're there too, as your avatar (js/world/avatar.js): walk,
-// run, jump and sit (js/world/walk.js), with the keys on a computer or the
-// stick and buttons on a phone. The person button: your look (who you are,
-// hat, cape and its colour), saved with your island (worlds.settings.avatar).
-// Phase 3: Build (the hammer button): the tray of things (Nature, Build,
-// Furniture, Decorations, Outdoors), Paint, Height, Undo and Redo
-// (js/world/build.js); every change is saved a moment later, piece by
-// piece, carefully (if another device changed a piece, you get the newest).
-// The map button: your island from above, your named places, go there.
-// ⋮: the picture quality (Low, Medium, High: kept on this device), and who
-// made the models.
+// Dashboard → My World: your own land in 3D (your island; your home inside
+// the cottage; Explore, the big world; the previews in ⋮), with you there as
+// your avatar, Build, the map, coins and quests, your things, visiting
+// friends. The first time, Sunrise makes you a starter island and saves it
+// (update 30: worlds, world_chunks), so it's the same on every device.
+//
+// Being rearranged into a core and features that plug into it
+// (docs/design/WORLD_REDESIGN_TASKS.md): until that's done, this file and the
+// world-*.js next to it are the old layout.
 //
 // World's screen is in parts (ordinary scripts sharing their names, loaded
 // in this order by hello.html): this file (opening, the screen, the starter
@@ -28,15 +22,10 @@
 // nothing gets slower for anyone else. If a device can't show 3D (no
 // WebGL), it says so instead.
 
-let worldNow = null; // { id, name, settings, chunks }
-let worldShown = null; // the 3D view (js/world/view.js showWorld)
-let worldWalk = null; // you, walking (js/world/walk.js startWalking)
-let worldParts = null; // the modules: { avatar, walk, view, assetsBase }
-let worldMode = "play"; // play | build
-let worldBuilder = null; // Build mode (js/world/build.js startBuilding)
-let worldSaveTimer = null;
-let worldSaving = null; // (a save going on: a Promise)
-let worldOpening = false;
+// (worldNow, worldShown, worldWalk, worldParts, worldMode, worldBuilder,
+// worldOpening, worldCoins and worldStopKeepChunks are World's state:
+// js/world/core/compat.js, loaded first)
+let worldGame = null; // the game (js/world/main.js): made the first time World opens (worldStartGame)
 
 // ----- Dashboard: the My World card -----
 function worldCard() {
@@ -111,6 +100,28 @@ let worldBigLand = null;
 let worldBenchLand = null;
 async function worldLand() {
   const terrain = await worldModule("terrain.js");
+  // (the new Explore world, laid out by hand from the product owner's picture (js/world/explore.js): its preview)
+  if (worldNow.exploreTry) {
+    if (!worldLandNow || worldLandNow.of !== "explore-try") {
+      const explore = await worldModule("explore.js");
+      const isle = explore.makeExplore();
+      // (isle: its layout, for ⋮ → Island report, the way an island-maker land carries its plan)
+      worldLandNow = Object.assign(terrain.makeLand(terrain.seedOf(WORLD_BIG_SEED), null, 4, { big: true, isle }), { of: "explore-try", isle });
+    }
+    return worldLandNow;
+  }
+  // (an island from the island maker (js/world/island.js): the new island preview, or a world made with it (settings.isle: its template and version))
+  const made = worldNow.isleTry || (worldNow.settings && worldNow.settings.isle);
+  if (made && !worldNow.shared) {
+    const seed = worldNow.isleTry ? worldNow.isleTry.seed : terrain.seedOf(worldNow.id);
+    const key = worldNow.id + ":" + seed + ":" + made.t + ":" + made.v;
+    if (!worldLandNow || worldLandNow.of !== key) {
+      const maker = await worldModule("island.js");
+      const plan = maker.planIsland(seed, made.t, made.v);
+      worldLandNow = Object.assign(terrain.makePersonalLand(worldHomePieces(), seed, null, worldNow.chunks, plan), { of: key });
+    }
+    return worldLandNow;
+  }
   if (worldNow.bench) return (worldBenchLand = worldBenchLand || terrain.makeBenchLand());
   if (worldNow.shared) {
     if (!worldBigLand) worldBigLand = terrain.makeLand(terrain.seedOf(WORLD_BIG_SEED), null, WORLD_BIG_KM, { big: true });
@@ -437,6 +448,7 @@ async function openWorld() {
   worldBuild();
   showScreen("world");
   worldSays("Getting your island ready…", true);
+  const game = worldGameReady(); // (loading while the island loads)
   try {
     let worlds = await Server.myWorlds();
     if (!worlds.length) {
@@ -464,12 +476,47 @@ async function openWorld() {
     worldNow.room = worldNow.inside && chunks.some((c) => c.cx === was && c.cz === 16) ? was : 16;
     worldMyLook = (w.settings || {}).avatar || null;
     document.getElementById("worldName").value = w.name;
+    await game;
     await worldShow();
   } catch (problem) {
     const words = /worlds|relation|schema cache/.test(String(problem && problem.message)) ? "World needs the server's update 30 first (supabase/updates/update-30-world.sql)." : friendlyError(problem);
     worldSays(words, false, true);
   }
   worldOpening = false;
+}
+// The game (js/world/main.js, js/world/core/game.js): made once, before anything else, on every
+// way into World (opening it, visiting, and worldShow for everything else)
+function worldStartGame() {
+  if (!worldStartGame.made)
+    worldStartGame.made = worldModule("main.js")
+      .then((main) => {
+        worldGame = main.startWorld(worldState, { Server, showMenu, iconElement, friendlyError, savedSays: worldSavedSays, problemSays: (words) => worldSays(words, false, true), showNewest: worldShowNewest }, localStorage);
+        worldOldFeatures();
+        return worldGame;
+      })
+      .catch((problem) => {
+        worldStartGame.made = null; // (try again next time)
+        throw problem;
+      });
+  return worldStartGame.made;
+}
+// The game, and the screen's buttons from it, once the screen is there
+// (the screen shows first, with its busy note, so a slow network still answers the tap)
+function worldGameReady() {
+  const ready = worldStartGame().then(() => worldFillSlots());
+  ready.catch(() => {}); // (it's awaited later; a failure says so there)
+  return ready;
+}
+// The parts still in the old screen files, as features of the game (their
+// open and close: what worldShow and worldStop did by name). Each one leaves
+// this list when it moves into js/world/features/ (docs/design/WORLD_REDESIGN_TASKS.md).
+function worldOldFeatures() {
+  // (not a feature: building can finish a quest even when your avatar couldn't load and nothing opened)
+  worldGame.on("world:saved", () => worldRefreshQuests());
+  worldGame.addFeature({ name: "island-look", open: () => worldApplyLook(), close: () => clearInterval(worldLookTimer) }); // (lamps on at night…)
+  worldGame.addFeature({ name: "pets", open: () => worldPetStart(), close: () => worldPetStop() }); // (your pet, if you have one)
+  worldGame.addFeature({ name: "adventures", open: () => worldStartAdventure(), close: () => worldStopAdventure() });
+  worldGame.addFeature({ name: "together", open: (game) => (game.on("world:saved", () => worldChannel && worldChannel.changed()), worldJoin()), close: () => worldLeave() }); // (anyone else here: see each other, and the new island when it's saved)
 }
 // A World module (an ES module, next to this file, the same version)
 function worldModule(name) {
@@ -519,26 +566,20 @@ function worldShowStats() {
   worldStatsTimer = setInterval(function () {
     if (!worldShown) return;
     const s = worldShown.view.stats();
-    line.textContent = s.fps + " frames a second · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "");
+    // (frame time, the budget's measure (docs/PERFORMANCE.md): the worst frame in the last second, hitches over 50 ms, the slowest job)
+    line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "");
   }, 1000);
 }
 function worldStop() {
   clearInterval(worldStatsTimer);
   document.getElementById("worldStats").hidden = true;
   worldKeepPlace();
-  worldStopAdventure();
-  worldLeave();
-  worldPetStop();
-  clearInterval(worldLookTimer);
+  if (worldGame) worldGame.close(); // (the features, last opened first)
   if (worldBuilder) worldBuilder.stop();
   worldBuilder = null;
   worldModeShown("play");
-  if (worldShown && worldNow && !worldStopKeepChunks) {
-    // (with your changes: the island's pieces, or your home's, and the others as they were)
-    const now = worldShown.allChunks();
-    worldNow.chunks = worldNow.chunks.filter((c) => !now.some((n) => n.cx === c.cx && n.cz === c.cz)).concat(now);
-  }
-  worldStopKeepChunks = false;
+  // (with your changes: the island's pieces, or your home's, and the others as they were)
+  if (worldGame) worldGame.save.keep();
   if (worldWalk) worldWalk.stop();
   worldWalk = null;
   if (worldShown) worldShown.stop();
@@ -564,7 +605,7 @@ async function worldShow() {
   const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
   const assetsBase = new URL("../../assets/world/", base).href;
   try {
-    const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js")]);
+    const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js"), worldGameReady()]);
     worldParts = { avatar, walk, view, assetsBase };
     // (coming in or out of your home: by the door; otherwise where you were)
     let place = worldComing ? null : worldPlace();
@@ -615,13 +656,11 @@ async function worldShow() {
     });
     worldComing = false;
     worldComingFrom = null;
-    worldApplyLook(); // (lamps on at night…)
-    worldPetStart(); // (your pet, if you have one)
     worldSays("");
     worldModeShown("play");
     document.getElementById("worldHint").hidden = false;
-    worldStartAdventure();
-    worldJoin(); // (anyone else here: see each other)
+    worldGame.watchFrames(shown.view);
+    worldGame.open(); // (the features: island look, your pet, adventures, everyone else here…)
   } catch (problem) {
     worldSays("Couldn't show your island: " + (problem && problem.message ? problem.message : "something went wrong") + ".", false, true);
   }
@@ -724,6 +763,53 @@ function worldSays(words, busy, problem) {
 }
 
 // ----- The screen -----
+// The screen's buttons and the ⋮ menu, as slot entries (js/world/core/ui.js).
+// Each part's entries move into its feature as it moves (docs/design/WORLD_REDESIGN_TASKS.md);
+// whether a side button shows is still worked out in worldModeShown until then.
+function worldScreenSlots() {
+  const ui = worldGame.ui;
+  const side = (id, label, title, icon, run, more) => ui.sideButton(Object.assign({ id, label, title, ariaLabel: title, className: "worldSideButton", icon, run }, more));
+  side("worldBuildButton", "Build", "Build", "hammer", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()), { className: "worldSideButton worldModeButton", order: 10 });
+  side("worldTravel", "Explore", "Explore the big world", null, () => (worldNow && worldNow.shared ? worldGoHome() : worldGoBig()), { order: 20 }); // (its icon and words: worldModeShown)
+  side("worldMap", "Map", "Map", "map", worldOpenMap, { order: 30 });
+  side("worldLook", "Avatar", "Your look", "person-standing", worldPickLook, { order: 40 });
+  side("worldShop", "Shop", "Shop", "store", () => worldOpenCoins("shop"), { order: 50, hidden: true });
+  side("worldPhoto", "Photo", "Take a photo (R)", "camera", worldTakePhoto, { ariaLabel: "Take a photo", order: 60 });
+  const play = (id, label, title, ariaLabel, className, icon, run, more) => ui.playButton(Object.assign({ id, label, title, ariaLabel, className, icon, run }, more));
+  play("worldGesture", "Hi!", "A gesture: wave, cheer…", "A gesture", "worldAction", "smile", worldPickGesture, { order: 10 });
+  play("worldUse", "Play", "Play (F)", "Play", "worldAction worldUse", "gamepad-2", () => worldUseNow && worldUseThing(worldUseNow), { order: 20, hidden: true });
+  play("worldSit", "Sit", "Sit down (E)", "Sit down", "worldAction", "armchair", null, { order: 30 }); // (walking listens to it: walk.js)
+  play("worldJump", "Jump", "Jump (Space)", "Jump", "worldAction worldJump", "arrow-up", null, { order: 40 }); // (walking listens to it: walk.js)
+  // ⋮
+  const visiting = () => worldNow && worldNow.visiting;
+  const menu = (order, icon, label, when, run) => ui.menuItem({ order, icon, label, when, run });
+  menu(10, "house", "Back to my island", visiting, () => openWorld());
+  menu(20, "flower", "Nature preview (try the new look)", () => !(worldNow.bench || worldNow.inside), worldGoBench);
+  menu(30, "flower-2", "Add the example garden", () => worldCanGarden(), worldAddGarden);
+  menu(40, "layers", "Island report (checks and maps)", () => worldIslePlan(), worldIsleReport);
+  menu(50, "shuffle", "Another island", () => worldIslePlan(), () => worldGoIsleTry(worldNewIsleSeed()));
+  menu(60, "map", "New island preview (for review)", () => !(worldNow.isleTry || worldNow.inside), () => worldGoIsleTry());
+  menu(70, "map", "New Explore world preview (for review)", () => !(worldNow.exploreTry || worldNow.inside), worldGoExploreTry);
+  menu(80, "users", "Visit a friend's island", null, worldPickFriendWorld);
+  menu(90, "user-plus", "Visitors and builders", () => !visiting(), worldOpenVisitors);
+  menu(100, "sun-moon", "Island look: theme, weather, time", () => !(visiting() || worldNow.inside), worldOpenIslandLook);
+  menu(110, "trash-2", "Remove this room", () => worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting() || worldNow.canBuild), worldRemoveRoom);
+  menu(120, "camera", () => "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", () => !worldNow.inside, worldToggleFollow);
+  menu(130, "sliders-horizontal", () => "Picture quality: " + { low: "Low", medium: "Medium", high: "High" }[worldQuality()] + " (change)", null, worldPickQuality);
+  menu(140, "sun-moon", () => "Colour and light: " + worldPresetName() + " (change)", () => !(worldNow.inside || worldNow.shared || worldNow.bench || worldNow.visiting || (worldNow.settings && worldNow.settings.theme && worldNow.settings.theme !== "meadow")), worldPickPreset);
+  menu(150, "eye", () => "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", () => !worldNow.inside, worldPickDistance);
+  menu(160, "timer", () => (localStorage.getItem("sunrise-world-stats") === "on" ? "Hide" : "Show") + " speed (frames a second)", null, () => (localStorage.setItem("sunrise-world-stats", localStorage.getItem("sunrise-world-stats") === "on" ? "off" : "on"), worldShowStats()));
+  menu(170, "info", "Who made the models", null, worldCredits);
+}
+// The side and play buttons: once the game is there (worldGameReady)
+function worldFillSlots() {
+  const app = document.getElementById("worldApp");
+  if (app.dataset.slots) return;
+  app.dataset.slots = "yes";
+  worldScreenSlots();
+  worldGame.ui.fill("side", app.querySelector(".worldSideButtons"), worldGame);
+  worldGame.ui.fill("play", document.getElementById("worldPlay"), worldGame);
+}
 function worldBuild() {
   const app = document.getElementById("worldApp");
   if (app.dataset.built) return;
@@ -737,14 +823,7 @@ function worldBuild() {
     "</div>" +
     // (down the right: big lavender buttons with their names)
     '<div class="worldSide">' +
-    '<div class="worldSideButtons">' +
-    '<button type="button" id="worldBuildButton" class="worldSideButton worldModeButton" title="Build" aria-label="Build"><span>Build</span></button>' +
-    '<button type="button" id="worldTravel" class="worldSideButton" title="Explore the big world" aria-label="Explore the big world"><span>Explore</span></button>' +
-    '<button type="button" id="worldMap" class="worldSideButton" title="Map" aria-label="Map"><span>Map</span></button>' +
-    '<button type="button" id="worldLook" class="worldSideButton" title="Your look" aria-label="Your look"><span>Avatar</span></button>' +
-    '<button type="button" id="worldShop" class="worldSideButton" title="Shop" aria-label="Shop" hidden><span>Shop</span></button>' +
-    '<button type="button" id="worldPhoto" class="worldSideButton" title="Take a photo (R)" aria-label="Take a photo"><span>Photo</span></button>' +
-    "</div>" +
+    '<div class="worldSideButtons"></div>' + // (the side buttons: from the screen's slots, worldScreenSlots)
     '<p id="worldPeople" class="worldPeople" hidden></p>' +
     // (in your home: its rooms; tap one to go there)
     '<nav id="worldRooms" class="worldRooms" aria-label="Rooms" hidden></nav>' +
@@ -759,11 +838,7 @@ function worldBuild() {
     '<div id="worldPlay" class="worldPlay" hidden>' +
     '<div id="worldStick" class="worldStick" aria-hidden="true"><span class="worldKnob"></span></div>' +
     '<span class="worldSpacer"></span>' +
-    '<button type="button" id="worldGesture" class="worldAction" title="A gesture: wave, cheer…" aria-label="A gesture"><span>Hi!</span></button>' +
-    '<button type="button" id="worldUse" class="worldAction worldUse" title="Play (F)" aria-label="Play" hidden><span>Play</span></button>' +
-    '<button type="button" id="worldSit" class="worldAction" title="Sit down (E)" aria-label="Sit down"><span>Sit</span></button>' +
-    '<button type="button" id="worldJump" class="worldAction worldJump" title="Jump (Space)" aria-label="Jump"><span>Jump</span></button>' +
-    "</div>" +
+    "</div>" + // (the play buttons go after the spacer: from the screen's slots)
     // (your things, ready to put down: tap one, or press 1 to 9)
     '<div id="worldHotbar" class="worldHotbar" role="toolbar" aria-label="Things to put down" hidden></div>' +
     '<div id="worldBuildPanel" class="worldBuildPanel" hidden>' +
@@ -814,58 +889,19 @@ function worldBuild() {
     '<p id="worldStats" class="worldStats" role="status" hidden></p>';
   setIconLabel(document.getElementById("worldBack"), "arrow-left");
   setIconLabel(document.getElementById("worldMore"), "ellipsis-vertical");
-  document.getElementById("worldLook").prepend(iconElement("person-standing"));
-  document.getElementById("worldShop").prepend(iconElement("store"));
-  document.getElementById("worldShop").addEventListener("click", () => worldOpenCoins("shop"));
-  document.getElementById("worldPhoto").prepend(iconElement("camera"));
-  document.getElementById("worldPhoto").addEventListener("click", worldTakePhoto);
-  document.getElementById("worldTravel").addEventListener("click", () => (worldNow && worldNow.shared ? worldGoHome() : worldGoBig()));
   setIconLabel(document.getElementById("worldMiniIn"), "plus");
   setIconLabel(document.getElementById("worldMiniOut"), "minus");
   document.getElementById("worldMiniMap").addEventListener("click", worldOpenMap);
   document.getElementById("worldMiniIn").addEventListener("click", () => worldMiniZoom(-1));
   document.getElementById("worldMiniOut").addEventListener("click", () => worldMiniZoom(1));
-  document.getElementById("worldJump").prepend(iconElement("arrow-up"));
-  document.getElementById("worldSit").prepend(iconElement("armchair"));
-  document.getElementById("worldUse").prepend(iconElement("gamepad-2"));
-  document.getElementById("worldGesture").prepend(iconElement("smile"));
-  document.getElementById("worldGesture").addEventListener("click", worldPickGesture);
-  document.getElementById("worldUse").addEventListener("click", () => worldUseNow && worldUseThing(worldUseNow));
-  document.getElementById("worldLook").addEventListener("click", worldPickLook);
-  document.getElementById("worldMap").prepend(iconElement("map"));
-  document.getElementById("worldBuildButton").prepend(iconElement("hammer"));
-  document.getElementById("worldMap").addEventListener("click", worldOpenMap);
   document.getElementById("worldCoins").prepend(iconElement("coins"));
   document.getElementById("worldCoins").addEventListener("click", () => worldOpenCoins("quests"));
-  document.getElementById("worldBuildButton").addEventListener("click", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()));
   worldBuildPanelSetUp();
   const touch = window.matchMedia("(pointer: coarse)").matches;
   document.getElementById("worldHint").textContent = touch ? "Move with the stick · drag to look around · pinch to zoom" : "Walk: arrow keys or WASD · Space: jump · E: sit · drag to look around";
   app.querySelector(".worldLogo").appendChild(iconElement("sun"));
   document.getElementById("worldBack").addEventListener("click", closeWorld);
-  document.getElementById("worldMore").addEventListener("click", function (event) {
-    const q = worldQuality();
-    const label = { low: "Low", medium: "Medium", high: "High" };
-    const visiting = worldNow && worldNow.visiting;
-    showMenu(
-      event.currentTarget,
-      [
-        visiting ? { icon: "house", label: "Back to my island", action: () => openWorld() } : null,
-        worldNow.bench || worldNow.inside ? null : { icon: "flower", label: "Nature preview (try the new look)", action: worldGoBench },
-        worldCanGarden() ? { icon: "flower-2", label: "Add the example garden", action: worldAddGarden } : null,
-        { icon: "users", label: "Visit a friend's island", action: worldPickFriendWorld },
-        visiting ? null : { icon: "user-plus", label: "Visitors and builders", action: worldOpenVisitors },
-        visiting || worldNow.inside ? null : { icon: "sun-moon", label: "Island look: theme, weather, time", action: worldOpenIslandLook },
-        worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting || worldNow.canBuild) ? { icon: "trash-2", label: "Remove this room", action: worldRemoveRoom } : null,
-        worldNow.inside ? null : { icon: "camera", label: "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", action: worldToggleFollow },
-        { icon: "sliders-horizontal", label: "Picture quality: " + label[q] + " (change)", action: worldPickQuality },
-        worldNow.inside || worldNow.shared || worldNow.bench || worldNow.visiting || (worldNow.settings && worldNow.settings.theme && worldNow.settings.theme !== "meadow") ? null : { icon: "sun-moon", label: "Colour and light: " + worldPresetName() + " (change)", action: worldPickPreset },
-        worldNow.inside ? null : { icon: "eye", label: "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", action: worldPickDistance },
-        { icon: "timer", label: (localStorage.getItem("sunrise-world-stats") === "on" ? "Hide" : "Show") + " speed (frames a second)", action: () => (localStorage.setItem("sunrise-world-stats", localStorage.getItem("sunrise-world-stats") === "on" ? "off" : "on"), worldShowStats()) },
-        { icon: "info", label: "Who made the models", action: worldCredits },
-      ].filter(Boolean),
-    );
-  });
+  document.getElementById("worldMore").addEventListener("click", (event) => worldGame && showMenu(event.currentTarget, worldGame.ui.menu(worldGame)));
   const name = document.getElementById("worldName");
   name.addEventListener("change", async function () {
     const value = name.value.trim().slice(0, 40) || "My island";

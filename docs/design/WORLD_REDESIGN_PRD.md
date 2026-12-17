@@ -1,0 +1,243 @@
+# Sunrise World's structure: redesign PRD
+
+Status: **Approved** by the product owner (stages 1 to 5; stage 6 gets its own PRD). Track: **Core** ([PROCESS.md](../PROCESS.md#pick-the-track)).
+Tasks: [WORLD_REDESIGN_TASKS.md](WORLD_REDESIGN_TASKS.md).
+Decision records: [0001](../decisions/0001-keep-threejs-no-engine.md) to [0004](../decisions/0004-migrate-a-piece-at-a-time.md).
+The design (the how) is [WORLD-ARCHITECTURE.md](../WORLD-ARCHITECTURE.md).
+
+## 1. Problem
+
+Sunrise World has grown to about 18 700 lines in 33 files, feature by
+feature, phase by phase. It works, but adding to it is getting slower and
+riskier:
+
+- **No main control.** The screen is nine ordinary scripts sharing about
+  70 names any of them can change; they only work loaded in one order.
+  `world.js` starts and stops every feature by name (`worldShow`,
+  `worldStop`) and builds one big ⋮ menu with a condition for every item.
+- **No idea of a "map".** Five land makers (`makeLand`, `makePersonalLand`,
+  `makeBenchLand`, `planIsland`, `makeExplore`) are picked by a chain of
+  `if`s (`worldLand`) on flags spread over `worldNow` (`shared`, `bench`,
+  `isleTry`, `exploreTry`, `inside`, `visiting`). Each new map adds more.
+  My Land and the big world must keep separate generation rules (CLAUDE.md),
+  but nothing in the code's layout keeps them apart.
+- **Mixed files.** `world-home.js` holds three features (island look, pets
+  and vehicles, home and rooms), `world-things.js` three more (your things,
+  Model Maker, adventures).
+- **One giant function.** `view.js`'s `showWorld` is about 1 800 lines and
+  knows about every kind of thing (actors, animals, linked things, models,
+  home rooms).
+- **Not checked.** `npm run check` skips all the screen files.
+
+## 2. Goals
+
+1. A **main control (core)** that runs World, and **features that plug
+   into it**, each in its own place.
+2. **Maps** (My Land, your home, the big world, the previews) are each one
+   short description: which land maker, which generation rules, what you
+   can do there.
+3. **Adding a feature or a map** touches only its own files and one line
+   in a list.
+4. A layout that **lasts**: based on how established engines and studios do
+   it, with its rules written down and checked by a tool, so it doesn't
+   drift back into a tangle.
+5. **Guidelines** for building World onward, and a standard process for
+   big work ([PROCESS.md](../PROCESS.md)).
+
+## 3. Non-goals
+
+- **No game engine.** We keep Three.js (decision
+  [0001](../decisions/0001-keep-threejs-no-engine.md)).
+- **No ECS rewrite** (Entity Component System): not needed at World's
+  size (decision [0002](../decisions/0002-core-and-features.md)).
+- **Nothing the player can see changes.** No new features, no new look,
+  no changes to how land is generated, no database update.
+- **No big-bang rewrite.** The move is a piece at a time, World working
+  after every step (decision [0004](../decisions/0004-migrate-a-piece-at-a-time.md)).
+- **`view.js`'s split is not in this PRD** (it's phase 6 of the plan, its
+  own PRD later).
+- The rest of Sunrise (chat, Maker, the Dashboard) isn't changed.
+
+## 4. Requirements
+
+- **R1 (Must)**: a core (`js/world/core/`) owns World's state (the world,
+  the map, the mode, you, the 3D view), opening and closing, saving, the
+  frame loop, events and the screen's slots.
+- **R2 (Must)**: every feature listed in the architecture doc is a feature
+  module with the same shape (`setup`, `open`, `close`, optional `tick`,
+  `mode`, UI slots), in `js/world/features/NAME/`.
+- **R3 (Must)**: no feature imports another feature; the core imports no
+  feature. Only `js/world/main.js` lists them.
+- **R4 (Must)**: every map is a description in `js/world/maps/`, naming its
+  land maker and its generation rules doc. No more `if` chains on flags.
+- **R5 (Must)**: the layer rules are checked by a tool
+  (`npm run check` fails if a file imports from a layer above it, or a
+  feature imports another feature).
+- **R6 (Must)**: every World test passes unchanged after every step (the
+  names the tests use, `worldShown`, `worldWalk`, `worldBuilder`,
+  `worldNow`, `worldMode`, stay working).
+- **R7 (Must)**: within the performance budgets as before (PERFORMANCE.md):
+  the phone budget checks in steps60, 61, 67, 74 still pass.
+- **R8 (Must)**: old saved worlds open exactly as before.
+- **R9 (Should)**: all World files are type-checked (`npm run check`).
+- **R10 (Should)**: the core's logic (lifecycle order, events, map choice)
+  has Node checks that run in under a second.
+- **R11 (Should)**: Show speed can show each feature's time per frame.
+- **R12 (Could)**: shared helpers (`mergeByMaterial`, random and noise)
+  in one place (`js/world/util/`).
+
+## 5. Acceptance
+
+- R1–R4: [WORLD-ARCHITECTURE.md](../WORLD-ARCHITECTURE.md)'s file layout
+  is what's on disk; `world.js` is only the Dashboard card and opening
+  (under about 300 lines).
+- R3, R5: `npm run check` passes; a test import of one feature from another
+  makes it fail.
+- R6–R8: steps59 to steps78, two66 and two75 pass; the full suite at the
+  end (asked first).
+- R2 + goal 3: adding a pretend feature (a "hello" button) needs one new
+  folder and one line in `main.js`, nothing else.
+
+## 6. Constraints
+
+- WORKING_FAST: one test per step, at its end; World tests one at a time.
+- The import map in hello.html lists every World module; each moved or new
+  file needs its line (or phones keep old copies: PROJECT.md).
+- Children use Sunrise: nothing about what visitors can see or do changes.
+
+## 7. Success (afterwards)
+
+- The next new World feature is added without touching any other feature.
+- Code review of World changes finds no "wrong place" problems.
+- `world.js` and `view.js` stop growing.
+
+## 8. Decisions (the product owner: all approved)
+
+1. **The design** in WORLD-ARCHITECTURE.md is approved; decisions 0001 to
+   0004 are Accepted.
+2. **New maps** follow the feature track (with their generation rules doc).
+3. **Folders**: files move into their folders (`core/`, `maps/`,
+   `features/`, `render/`, `people/`, `land/`, `util/`) as each part is
+   worked on.
+4. **The trial**: the work stops after stage 3 (Pets) for the product owner
+   to look before the rest move.
+5. **Commits**: one commit per stage.
+6. **PROCESS.md is a rule** (RULES.md rule 6, linked from CLAUDE.md).
+
+## Stages
+
+Big (about 50 tasks), so in stages (PROCESS.md → Stages). Each one leaves
+World working and tested, ends with its Result, the product owner's
+approval and one commit.
+
+| Stage | Delivers | Why in this order |
+|---|---|---|
+| **1 Foundations** | The core (game, events, slots, lifecycle, saving, device settings, what you own), the shared helpers, the layer check, `main.js`; nothing moved yet | Everything else stands on it; the riskiest parts (the tests' old names, the order things start in) are proved first |
+| **2 Maps** | Every place a map description; the flags and the `if` chain gone | Small and contained; it's what keeps My Land's and the big world's rules apart |
+| **3 Trial: Pets** | The first real feature; **stop: the product owner looks** | Proves the feature shape on something small before 13 more |
+| **4 Features** | The other features moved, smallest first; Build and Together last | Each is its own task with its own test |
+| **5 Finish** | `world.js` small, only the test names kept, folders, type check and layer check strict, docs, the full suite | So it doesn't stay half-moved |
+| 6 `view.js` | Its own PRD, later | A change to drawing, with its own performance risk |
+
+Stage 4 has 17 tasks, just over the "about 15" guide; it's kept as one stage
+because every task is the same kind of move with its own test, and splitting
+it would only add a stop with nothing new to look at. Its Result is written
+in two parts if it runs long.
+
+## PRD review
+
+Checked against PROCESS.md step 2:
+
+- **Problem real and clear**: yes, with the files and functions named (§1).
+- **Goals checkable, non-goals written**: yes; "nothing the player can see
+  changes" made an always-Must (R6–R8).
+- **What, not how**: R1–R12 say what must be true; the how is
+  WORLD-ARCHITECTURE.md.
+- **Every Must has acceptance**: yes (§5). Added while reviewing: R3 and R5's
+  acceptance includes trying a forbidden import and seeing the check fail.
+- **Constraints**: budgets (R7), the import map, one test at a time, safety
+  (§6). Sizes: nothing new is placed, so SIZES.md isn't touched.
+- **Fits the architecture / who depends on it**: every test file using the
+  old names was counted (about 900 uses in 20 files); R6 keeps them working.
+- **Too big**: yes, so it's in stages (above).
+- **Open questions**: all answered (§8).
+- **Changed by the review**: stages added; the tasks moved to their own file
+  (the product owner's choice); while writing the tasks, four design details
+  were found (the pet model is shared with Together; the hotbar is Build's;
+  what you own is core data; `garden.js` is Build's): WORLD-ARCHITECTURE.md
+  is updated to match.
+
+## Result: stage 1
+
+**Approved by the product owner (17 December 2026).** Nothing you can see in World changed.
+
+**Built** (the 14 tasks, the log in [WORLD_REDESIGN_TASKS.md](WORLD_REDESIGN_TASKS.md)):
+
+- **The core**, `js/world/core/`: the game (World's state, and the lifecycle:
+  features open in order, close last-first, their listeners taken away, a
+  timed tick each frame, play ⇄ build), events, the screen's slots (the side
+  buttons, play buttons and ⋮ menu are now made from entries), saving, this
+  device's choices, coins and what you own, and the old names for the old
+  files and the tests (`compat.js`).
+- **`js/world/main.js`**: the one list of maps and features (empty until
+  stages 2 and 3). Four parts still in the old files (island look, pets,
+  adventures, together) open and close as features; quests refreshing after
+  a save is a core listener. Not yet features: stopping the builder, the
+  mini-map and the hotbar are still called by name in worldStop (they become
+  Build's and the Map's close in T4.6, T4.15, T4.17).
+- **Shared helpers**, `js/world/util/`: one copy each of the seeded random
+  and noise (17 copies before; different maths kept apart) and
+  `mergeByMaterial`.
+- **Checks**: `npm run check` now also checks World's layers (a tool that
+  tests itself first) and the core (54 Node checks, under a second).
+
+**Tested**: `npm run check` (types, layers, 55 core checks, and now kept:
+the screen's buttons and ⋮ menu in 12 situations, and the land's numbers:
+20 islands, My Land, the big world, the previews, all the same as before).
+Every World test once; after fixing, only the ones that had failed.
+All pass except two that broke before stage 1, when the maps got smaller
+(commit 86bece0): two75 walks 1.5 km in a 1 km world, steps68 looks for
+the old island's beach. Both are listed in TESTING.md's Known failures.
+
+**Stage review** (docs/REVIEWS.md: one code review by a fresh reviewer,
+plus a second on tests, data, security and performance):
+
+| Finding | Grade | Done |
+|---|---|---|
+| The World screen waited for the game's code to download before showing (a slow network: no answer to the tap) | Major | Fixed: the screen and "Getting your island ready…" show at once; the code loads alongside the island |
+| T1.2, T1.10, T1.11's "same as before" checks were run once, not kept, but stage 2 needs them | Major | Fixed: `tests/node/world-screen.mjs`, `tests/node/world-land.mjs`, in `npm run check` |
+| Not every World test the stage touched had been run | Major | Fixed: all run; see Tested |
+| Quests didn't refresh after building when your avatar couldn't load | Minor | Fixed: a core listener, not a feature |
+| A feature writing to its game would change only its own copy (stage 2 risk) | Minor | Fixed: frozen; a Node check |
+| A `let worldNow` in an old file would quietly split World's state | Minor | Fixed: the names can't be redeclared |
+| The layer check missed imports written from the site's root | Minor | Fixed |
+| Two dead fallbacks, a stray comment, the header's list of names, `worldGame` missing from the Inventory | Minor | Fixed |
+| The order of saving and closing differs from the design; a save clash runs a whole new show inside the save | Major (stage 2) | Written into T2.1: decided there, with the map manager |
+| `game.opening` set by five files | Minor (stage 2) | Written into T2.1: `go` owns it |
+| The events table lists events nothing sends yet | Minor | Fixed: WORLD-ARCHITECTURE.md says which are sent now and when the rest start |
+| Show speed doesn't show each feature's time yet (R11) | Minor | Written into T4.5 |
+| The old names are now on `window` | Nit | Kept: nothing outside the page can reach them |
+
+Checked and fine: saving sends exactly what it did (same timing, same
+"newest wins"); every device choice keeps its name; old saved worlds take
+the same path; no text from people goes into the page as HTML; visitors'
+rules unchanged; nothing new runs each frame except an empty loop.
+
+Also found by the tests, from the earlier (uncommitted) work, not stage 1:
+the Explore preview's ⋮ had no Island report (its land didn't carry its
+layout: fixed); steps77, steps61 waited too little for the island report
+and the 75-thing tray (limits raised); steps76 looked for the speed
+readout's old words (updated).
+
+**Different from the plan** (all in the log): the quality and distance rules
+stay in `world.js` until T4.5 (so there's only ever one copy);
+`game.settings.of` was missing a task (added to T4.3); `makeFarLand` draws,
+so it moves to render when terrain moves (T2.1); T1.12 left the builder,
+mini-map and hotbar stops as direct calls (above).
+
+**Readiness**: Sunrise works as before; one commit, so `git revert` undoes
+it. Stage 2 takes on T2.1's three decisions above.
+
+**Decided by the product owner**: stage 1 approved; one local commit with
+the earlier uncommitted work (the island maker, the Explore world, the new
+models and docs), which was in some of the same files.

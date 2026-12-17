@@ -1,0 +1,267 @@
+// Node checks of Sunrise World's core (docs/WORLD-ARCHITECTURE.md → Checks):
+// plain logic, no browser, under a second. Part of `npm run check`.
+//   node tests/node/world-core.mjs
+import { createEvents, EVENTS } from "../../js/world/core/events.js";
+import { createGame } from "../../js/world/core/game.js";
+import { createDevice, DEVICE_KEYS } from "../../js/world/core/settings.js";
+import { createOwned } from "../../js/world/core/owned.js";
+import { createUI } from "../../js/world/core/ui.js";
+import { createSave } from "../../js/world/core/save.js";
+
+let failed = 0;
+let passed = 0;
+const check = (ok, name) => (ok ? passed++ : (failed++, console.error("FAIL " + name)));
+const throws = (fn) => {
+  try {
+    fn();
+    return false;
+  } catch (e) {
+    return true;
+  }
+};
+
+// ----- Events (T1.6) -----
+{
+  const ev = createEvents();
+  const heard = [];
+  ev.on("map:opened", (d) => heard.push("a:" + d.map), "pets");
+  const offB = ev.on("map:opened", (d) => heard.push("b:" + d.map), "home");
+  ev.emit("map:opened", { map: "myLand" });
+  check(heard.join() === "a:myLand,b:myLand", "events: everyone listening hears it, with its data");
+  offB();
+  ev.emit("map:opened", { map: "home" });
+  check(heard.join() === "a:myLand,b:myLand,a:home", "events: off() stops one listener");
+  ev.on("mode:changed", () => heard.push("pets mode"), "pets");
+  ev.on("look:changed", () => heard.push("home look"), "home");
+  ev.offOwner("pets");
+  check(ev.count("map:opened") === 0 && ev.count("mode:changed") === 0 && ev.count("look:changed") === 1, "events: offOwner takes away all of one feature's listeners, nobody else's");
+  check(throws(() => ev.on("map:opend", () => {})), "events: a misspelt event name is an error (listening)");
+  check(throws(() => ev.emit("nothing", {})), "events: a misspelt event name is an error (telling)");
+  check(throws(() => ev.on("map:opened", "not a function")), "events: a listener must be a function");
+  const quiet = console.error;
+  console.error = () => {};
+  const after = [];
+  ev.on("world:saved", () => {
+    throw new Error("broken listener");
+  }, "broken");
+  ev.on("world:saved", () => after.push("still heard"), "fine");
+  ev.emit("world:saved", {});
+  console.error = quiet;
+  check(after.length === 1, "events: one listener going wrong doesn't stop the others");
+  const order = [];
+  ev.on("piece:changed", () => {
+    order.push(1);
+    ev.on("piece:changed", () => order.push("new"), "late");
+  }, "x");
+  ev.emit("piece:changed", { cx: 0, cz: 0 });
+  check(order.join() === "1", "events: a listener added while telling isn't told this time");
+  check(Object.isFrozen(EVENTS) && EVENTS.length === 8, "events: the list of events is fixed (8)");
+}
+
+// (a pretend localStorage)
+function memoryStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), map: m };
+}
+
+// ----- This device's choices (T1.8) -----
+{
+  const store = memoryStorage();
+  const device = createDevice(store);
+  device.set("quality", "low");
+  check(store.map.get("sunrise-world-quality") === "low" && device.get("quality") === "low", "device: kept under the same names as always (sunrise-world-quality)");
+  device.setJSON("hotbar", ["a", "b"]);
+  check(store.map.get("sunrise-world-hotbar") === '["a","b"]' && device.getJSON("hotbar", []).length === 2, "device: JSON choices (the hotbar)");
+  store.setItem("sunrise-world-camera", "{not json");
+  check(device.getJSON("camera", {}) && Object.keys(device.getJSON("camera", {})).length === 0, "device: a choice that can't be read counts as none");
+  device.set("comfort", "3", "16");
+  check(store.map.get("sunrise-world-comfort-16") === "3", "device: a name with more after it (a room's comfort)");
+  check(throws(() => device.get("qualty")) && throws(() => device.set("quality", "x", "16")), "device: a misspelt name is an error");
+  device.remove("quality");
+  check(device.get("quality") === null, "device: remove");
+  check(Object.values(DEVICE_KEYS).every((k) => k.startsWith("sunrise-")), "device: every name is Sunrise's own");
+}
+
+// ----- Coins and what you own (T1.9) -----
+{
+  const state = { owned: null };
+  const server = { myCoins: async () => 40, myInventory: async () => ["hat_gold"], shopItems: async () => [{ id: "hat_gold", price: 30 }, { id: "armchair", price: 20 }], questBoard: async () => [{ progress: 3, goal: 3, claimed: false }, { progress: 1, goal: 3, claimed: false }] };
+  const owned = createOwned(state, server);
+  check(owned.owns("armchair") && owned.item("armchair") === null && owned.questsReady() === 0, "owned: before the server says anything, everything is free");
+  await owned.load();
+  check(state.owned.coins === 40 && owned.data === state.owned, "owned: load keeps the server's numbers in World's state (what worldCoins reads)");
+  check(owned.owns("hat_gold") && !owned.owns("armchair") && owned.owns("bench"), "owned: bought, not bought, and not for sale");
+  check(owned.item("armchair").price === 20 && owned.questsReady() === 1, "owned: the shop's prices, and quests ready to collect");
+  server.questBoard = async () => [];
+  check((await owned.refreshQuests()) && owned.questsReady() === 0, "owned: the quests again");
+  server.myCoins = async () => {
+    throw new Error("update 31 isn't on the server");
+  };
+  await owned.load();
+  check(state.owned === null && owned.owns("armchair"), "owned: no update 31: nothing, and everything free");
+}
+
+// ----- The screen's slots (T1.10, T1.11) -----
+{
+  const ui = createUI();
+  const game = { world: { visiting: false } };
+  ui.menuItem({ order: 30, icon: "c", label: "Third", run: () => "c" });
+  ui.menuItem({ order: 10, icon: "a", label: (g) => "First " + (g.world.visiting ? "(visiting)" : "(home)"), run: () => "a" });
+  ui.menuItem({ order: 20, icon: "b", label: "Only at home", when: (g) => !g.world.visiting, run: () => "b" });
+  ui.menuItem({ order: 30, icon: "d", label: "Fourth (same order: added later)", run: () => "d" });
+  check(ui.menu(game).map((m) => m.icon).join("") === "abcd", "slots: in order (smaller first; the same order: added first)");
+  check(ui.menu(game)[0].label === "First (home)" && ui.menu(game)[0].action() === "a", "slots: a label can be worked out when the menu opens; its action is the entry's run");
+  game.world.visiting = true;
+  check(ui.menu(game).map((m) => m.icon).join("") === "acd" && ui.menu(game)[0].label === "First (visiting)", "slots: when() decides if it shows now");
+  ui.sideButton({ id: "b2", label: "Two", order: 2 });
+  ui.sideButton({ id: "b1", label: "One", order: 1 });
+  check(ui.entries("side", game).map((e) => e.id).join() === "b1,b2" && ui.entries("play", game).length === 0, "slots: each kind is its own list");
+  check(throws(() => ui.menuItem({ icon: "x" })) && throws(() => ui.entries("top", game)), "slots: an entry needs a label; there's no slot called top");
+}
+
+// ----- The game holds World's state, shared with the old names (T1.7) -----
+{
+  const state = { world: null, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false };
+  const game = createGame(state, { Server: "server" }, memoryStorage());
+  game.world = { id: "w1" };
+  game.mode = "build";
+  check(state.world && state.world.id === "w1" && state.mode === "build", "game: changing game.world and game.mode changes the shared state (what worldNow and worldMode read)");
+  state.shown = "view";
+  state.me = "you";
+  check(game.shown === "view" && game.me === "you", "game: a change made by the old names shows in game.shown and game.me");
+  check(game.app.Server === "server", "game: Sunrise's services are in game.app");
+  game.device.set("stats", "on");
+  check(game.device.get("stats") === "on", "game: this device's choices are game.device");
+  let heard = 0;
+  game.on("mode:changed", () => heard++, "x");
+  game.emit("mode:changed", { mode: "play" });
+  check(heard === 1 && game.events.count() === 1, "game: game.on and game.emit are World's events");
+}
+
+// ----- The lifecycle (T1.12) -----
+{
+  const state = { world: { visiting: false }, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false, owned: null };
+  const game = createGame(state, {}, memoryStorage());
+  const log = [];
+  const feature = (name, more) => Object.assign({ name, open: () => log.push("open " + name), close: () => log.push("close " + name) }, more);
+  game.addFeature(feature("island-look"));
+  game.addFeature(feature("pets", { mode: (g, m) => log.push("pets " + m), tick: () => log.push("pets tick") }));
+  game.addFeature(feature("adventures", { when: (g) => !g.world.visiting }));
+  game.addFeature(feature("together", { open: (g) => { log.push("open together"); g.on("look:changed", () => log.push("heard")); } }));
+  game.addFeature(feature("explore-only", { maps: ["bigWorld"] }));
+  check(throws(() => game.addFeature({ name: "pets" })) && throws(() => game.addFeature({})), "lifecycle: every feature has its own name");
+  game.open();
+  check(log.join() === "open island-look,open pets,open adventures,open together", "lifecycle: features open in order (today's: island look, pets, adventures, together)");
+  check(game.openFeatures.join() === "island-look,pets,adventures,together", "lifecycle: a feature for another map stays closed");
+  log.length = 0;
+  game.tick(0.016, 1);
+  check(log.join() === "pets tick" && typeof game.tickTimes.pets === "number", "lifecycle: each frame, the open features' ticks, timed (for Show speed)");
+  log.length = 0;
+  game.setMode("build");
+  game.setMode("build");
+  check(log.join() === "pets build" && state.mode === "build", "lifecycle: a new mode is told once (only when it changes)");
+  log.length = 0;
+  game.emit("look:changed", {});
+  game.close();
+  check(log.join() === "heard,close together,close adventures,close pets,close island-look", "lifecycle: close: last opened first");
+  log.length = 0;
+  game.emit("look:changed", {});
+  check(log.length === 0 && game.events.count() === 0 && game.openFeatures.length === 0, "lifecycle: a closed feature's listeners are gone");
+  state.world.visiting = true;
+  game.map = undefined;
+  game.open();
+  check(game.openFeatures.join() === "island-look,pets,together", "lifecycle: when() decides (no adventures when visiting)");
+  game.open();
+  check(game.openFeatures.join() === "island-look,pets,together", "lifecycle: opening again closes what was open first");
+  game.close();
+  {
+    // (a feature can't change the game by writing to its own copy: it fails loudly; the shared state still works)
+    const g3 = createGame(state, {}, memoryStorage());
+    let wrote = null;
+    g3.addFeature({ name: "writer", setup: (g) => { try { g.map = { id: "x" }; wrote = "no error"; } catch (problem) { wrote = "error"; } g.mode = "build"; } });
+    check(wrote === "error" && g3.map === null && state.mode === "build", "lifecycle: a feature writing to the game fails loudly; shared state still set");
+    state.mode = "play";
+  }
+  const quiet = console.error;
+  console.error = () => {};
+  log.length = 0;
+  const g2 = createGame(state, {}, memoryStorage());
+  g2.addFeature({ name: "broken", open: () => { throw new Error("x"); }, close: () => { throw new Error("y"); } });
+  g2.addFeature(feature("fine"));
+  g2.open();
+  g2.close();
+  console.error = quiet;
+  check(log.join() === "open fine,close fine", "lifecycle: one feature going wrong doesn't stop the others");
+}
+
+// ----- Saving (T1.13) -----
+{
+  const said = [];
+  const problems = [];
+  const sent = [];
+  const view = (changes) => {
+    const v = { marks: [], changed: () => changes.length > 0, takeChanges: () => changes.splice(0), saved: (cx, cz) => v.marks.push("saved " + cx), unsaved: (cx, cz) => v.marks.push("unsaved " + cx), allChunks: () => [{ cx: 1, cz: 0, data: "new" }] };
+    return v;
+  };
+  let answer = () => ({ ok: true, updated_at: "t" });
+  const server = { saveChunk: async (id, cx) => (sent.push(id + ":" + cx), answer(cx)), addChunk: async (id, cx) => (sent.push("add " + id + ":" + cx), answer(cx)) };
+  const heard = [];
+  const game = { world: { id: "w1", chunks: [{ cx: 0, cz: 0, data: "a" }, { cx: 1, cz: 0, data: "old" }] }, shown: null, showingNewest: false, emit: (e) => heard.push(e) };
+  const save = createSave(game, server, { status: (w) => said.push(w), problem: (w) => problems.push(w), friendly: (p) => p.message });
+  check((await save.now()).clash === false && sent.length === 0, "save: nothing on screen or nothing changed: nothing sent");
+  game.shown = view([{ cx: 1, cz: 0, data: "x" }, { cx: 2, cz: 0, data: "y", fresh: true }]);
+  let r = await save.now();
+  check(sent.join() === "w1:1,add w1:2" && game.shown.marks.join() === "saved 1,saved 2" && r.clash === false, "save: each changed piece sent (a new piece of land added)");
+  check(said.join() === "Saving…,Saved" && heard.join() === "world:saved", "save: Saving… Saved, and the event world:saved");
+  answer = () => ({ ok: false });
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  r = await save.now();
+  check(r.clash === true && r.shown === game.shown, "save: another device changed it: a clash (the newest is shown)");
+  said.length = 0;
+  heard.length = 0;
+  answer = () => {
+    throw new Error("Failed to fetch");
+  };
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  await save.now();
+  check(said.join() === "Saving…,Not saved: trying again soon" && game.shown.marks.join() === "unsaved 1" && heard.length === 0, "save: can't reach the server: not saved, kept to try again");
+  answer = () => {
+    throw new Error("buy it first");
+  };
+  said.length = 0;
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  await save.now();
+  check(said.join() === "Saving…,Not saved" && /buy it first Undo it, or buy it/.test(problems.join()), "save: refused (a shop thing that isn't yours): says why, doesn't try again");
+  said.length = 0;
+  sent.length = 0;
+  game.world.bench = true;
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  await save.now();
+  check(sent.length === 0 && said.join() === "Not saved (preview)" && !game.shown.changed(), "save: the Nature preview is never saved");
+  delete game.world.bench;
+  save.keep();
+  check(game.world.chunks.map((c) => c.cx + ":" + c.data).join() === "0:a,1:new", "save: leaving: the pieces on screen (with your changes) kept");
+  game.world.chunks = [{ cx: 1, cz: 0, data: "server" }];
+  game.showingNewest = true;
+  save.keep();
+  check(game.world.chunks[0].data === "server" && game.showingNewest === false, "save: leaving to show the newest from the server: this device's not kept (once)");
+  save.soon();
+  check(said[said.length - 1] === "Not saved yet…", "save: soon says Not saved yet…");
+  await save.now(); // (and stops the timer)
+  // (a clash, however the save started: the moment after a change too, not only save.now)
+  const newest = [];
+  answer = () => ({ ok: false });
+  const save2 = createSave(game, server, { clash: async (id) => newest.push(id) });
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  save2.soon();
+  await new Promise((done) => setTimeout(done, 1400));
+  check(newest.join() === "w1", "save: a clash shows the newest, also when the save started by itself a moment after a change");
+  game.shown = view([{ cx: 1, cz: 0 }]);
+  const was = game.shown;
+  const save3 = createSave(game, { saveChunk: async () => ((game.shown = view([])), { ok: false }) }, { clash: async (id) => newest.push("again") });
+  await save3.now();
+  check(newest.length === 1 && was !== game.shown, "save: no newest shown if another world is on screen by then");
+}
+
+console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));
+process.exit(failed ? 1 : 0);

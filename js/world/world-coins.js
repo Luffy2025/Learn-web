@@ -5,29 +5,20 @@
 // ----- Coins: quests and the shop (update 31) -----
 // The server counts and pays: the app only shows. (If update 31 isn't on
 // the server yet, there are no coins, and everything is free, as before.)
-let worldCoins = null; // { coins, owned: Set, shop: [{ id, kind, name, price }], board: [quests] }
+// (worldCoins: { coins, owned: Set, shop, board }: World's state, kept by the
+// core: js/world/core/owned.js, game.owned; the old name: core/compat.js)
 async function worldLoadCoins() {
-  try {
-    const [coins, owned, shop, board] = await Promise.all([Server.myCoins(), Server.myInventory(), Server.shopItems(), Server.questBoard()]);
-    worldCoins = { coins, owned: new Set(owned), shop, board };
-  } catch (problem) {
-    worldCoins = null;
-  }
+  if (worldGame) await worldGame.owned.load();
   worldShowCoins();
   if (worldBuilder && worldShowTray.now) worldShowTray(worldShowTray.now); // (the tray's locks)
 }
 async function worldRefreshQuests() {
-  if (!worldCoins) return;
-  try {
-    worldCoins.board = await Server.questBoard();
-    worldShowCoins();
-  } catch (problem) {
-    // (next time)
-  }
+  if (worldGame && (await worldGame.owned.refreshQuests())) worldShowCoins();
 }
-const worldShopItem = (id) => (worldCoins && worldCoins.shop.find((s) => s.id === id)) || null;
-const worldOwns = (id) => !worldShopItem(id) || worldCoins.owned.has(id);
-const worldQuestsReady = () => (worldCoins ? worldCoins.board.filter((q) => q.progress >= q.goal && !q.claimed).length : 0);
+// (the rules are the core's; before World has shown anything there's no shop: nothing for sale, everything yours)
+const worldShopItem = (id) => (worldGame ? worldGame.owned.item(id) : null);
+const worldOwns = (id) => (worldGame ? worldGame.owned.owns(id) : true);
+const worldQuestsReady = () => (worldGame ? worldGame.owned.questsReady() : 0);
 function worldShowCoins() {
   const pill = document.getElementById("worldCoins");
   if (!pill) return;

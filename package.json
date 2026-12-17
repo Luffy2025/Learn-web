@@ -1,9 +1,10 @@
 {
   "name": "sunrise",
   "private": true,
+  "type": "module",
   "description": "Sunrise: drawing, chat and games. No build step: the website is the files as they are (tools/build-site.sh). These are only tools for checking the code.",
   "scripts": {
-    "check": "tsc -p tsconfig.json"
+    "check": "tsc -p tsconfig.json && node tools/check-world-layers.mjs && node tests/node/world-core.mjs && node tests/node/world-screen.mjs && node tests/node/world-land.mjs"
   },
   "devDependencies": {
     "@types/three": "0.187.0",

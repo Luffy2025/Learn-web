@@ -7,6 +7,7 @@
 // Lots of the same thing are drawn as one (instancing), so a forest is fast.
 // (docs/WORLD-PLAN.md section 6: route 3, made in code)
 
+import { seeded } from "./util/random.js";
 import { THREE, sway, leafy as leafPattern, bothSidesLit, floating, flowing } from "./engine3d.js";
 import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
 import { mergeVertices, mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
@@ -15,11 +16,6 @@ const greens = [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672];
 const grassGreens = [0x6cbf55, 0x74c65c, 0x62b450, 0x7acb60];
 const forestGreens = [0x4f9a4a, 0x5aa552, 0x60ab4f];
 
-// A little random, the same every time for the same seed
-export function seeded(seed) {
-  let s = seed >>> 0 || 1;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
 // (a spot's own random numbers, from where it is: a thing's model and colour
 // never change when other things near it come or go, or as it changes from a
 // picture far off to the real model close up)
@@ -296,6 +292,22 @@ let models = null; // kind → [ [ { geometry, material, leaf, own } … ] (one 
 const nameOfModel = (file) => file.replace(/\?.*$/, "").replace(/^.*\//, "").replace(/\.glb$/, "").replace(/_lite$/, "").replace(/^(tree|rock|bush|flower|log|stump|pine|plant|pond)_/, "");
 /** @type {Record<string, string[]>} */
 let modelNames = {};
+// How many triangles one of a kind is drawn with, on average over its models (as loaded;
+// null before they are): for sharing out a budget, like the grass and flowers' (view.js)
+// (only: just these of its models, by number)
+export function modelTriangles(kind, only) {
+  if (!models || !models[kind] || !models[kind].length) return null;
+  const w = weights[kind] || [];
+  let total = 0;
+  let weight = 0;
+  models[kind].forEach(function (parts, i) {
+    if (only && !only.includes(i)) return;
+    const wi = w[i] ?? 1;
+    total += parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0) * wi;
+    weight += wi;
+  });
+  return weight ? total / weight : null;
+}
 // (for tests: the names of a kind's models, as loaded)
 export const modelNamesOf = (/** @type {string} */ kind) => (modelNames[kind] || []).slice();
 // The models you can put down one by one in Build (name, what it's called)

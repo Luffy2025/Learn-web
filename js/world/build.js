@@ -14,6 +14,7 @@
 // button) to look around, pinch or scroll to zoom.
 //   const build = startBuilding(shown, { surface, onChange, onEdit })
 
+import { hash01 } from "./util/random.js";
 import { THREE } from "./engine3d.js";
 
 const HISTORY = 100;
@@ -261,11 +262,7 @@ export function startBuilding(shown, ui) {
     stroke = { before: new Map(), after: new Map(), seed: Math.floor(Math.random() * 1e9) };
   }
   // (a tile's own number for this stroke, 0 … 1: the same each time the brush passes)
-  const dice = (i, j) => {
-    let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ stroke.seed;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
+  const dice = (i, j) => hash01(i, j, stroke.seed);
   function strokeAt(point) {
     if (!stroke || !point) return;
     // (a wider brush: the tiles round the point, all of them in the middle, fewer towards the edge)

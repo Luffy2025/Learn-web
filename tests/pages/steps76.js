@@ -23,7 +23,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const land = shown.land;
     check(/nothing here is saved/.test($("worldWhose").textContent) && !$("worldBuildButton").hidden, "…it says nothing there is saved; Build is there (" + $("worldWhose").textContent + ")");
     check(shown.view.look.theme === "preset_b", "…in My Land's own look (B, warm storybook sunlight)");
-    check(await until(() => !$("worldStats").hidden && /frames a second/.test($("worldStats").textContent), 4000), "…and the speed readout (" + $("worldStats").textContent + ")");
+    check(await until(() => !$("worldStats").hidden && / fps · worst \d+ ms/.test($("worldStats").textContent), 20000), "…and the speed readout (" + $("worldStats").textContent + ")");
     // ----- The benchmark garden (My Land redesign Part 1 stage 7): ordinary things round the cottage, paved paths -----
     const gardenIds = [];
     for (let cx = -1; cx <= 1; cx++) for (let cz = 1; cz <= 3; cz++) for (const o of land.chunk(cx, cz).data.objects || []) gardenIds.push(o.a);

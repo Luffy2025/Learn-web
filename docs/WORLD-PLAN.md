@@ -1056,3 +1056,31 @@ See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "The garden on yo
 - World ⋮ → Add the example garden (your own land): the benchmark garden round your cottage, as one Build step Undo takes away. New `js/world/garden.js` (the layout, from the cottage); `build.js` `layout`; `view.js` `thingsNear`, `hold`.
 - Things you built are never moved: the garden goes round them. Trees, rocks and flowers in the way move aside.
 - The rock waterfall is about 2 m tall, its foot at the water's edge.
+
+## 71. Speed: lighter to draw (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Speed".
+
+- The grass and flowers' budget counts each model's real triangles (`modelTriangles`); budgets 450 000 / 220 000 / 45 000.
+- Lanterns: still parts joined by material. Build pieces: parts sharing a material joined (`partsOf`), culled when out of sight.
+- A grower's varieties drawn as one layer (`refreshKind` by `baseOf`, `layerIds`); a dragged grower on its own little layer (`dragGrower`, `letGo`).
+- The Nature preview's garden: 473 → 328 draw calls, 926 000 → 695 000 triangles on a computer; 155 draw calls on a phone.
+
+## 72. Your island reshaped: more land, a little pond, a soft coast (December 2026)
+
+See [design/MY_LAND_PART1_PRD.md](design/MY_LAND_PART1_PRD.md) "Your island: more land, a little pond, a soft coast".
+
+- terrain.js `islandMaker`: your island's coast 55 ± 7 tiles out, one little pond, no river, no lakes (a meadow floor inland). In every piece saved before (smooth, old stepped, your house's square: `adopt`, `reshaped`, `onLand`), water where the land is dry now becomes land; old beach the land made too (`islandBefore`, `wasMade`). Pieces saved now carry `isle: 2` and are kept as they are.
+- Round your house's square of steps (tiles 0 to 32) the land eases to its height (0.45): no step at its edge.
+- Water tiles only below the surface (`WATER_LINE`, all lands). The shore: the bed is sand, the land's colours at the edge; the water clear exactly at the edge, soft on a smoothed depth; your whole island's depth, 2 samples a tile; waves 4 cm.
+
+## 73. My Land's island maker (for review, December 2026)
+
+The product owner's rules for making each person's island: [SUNRISE_MY_LAND_GENERATION_RULES.md](SUNRISE_MY_LAND_GENERATION_RULES.md) (the big world keeps [SUNRISE_NATURE_GENERATION.md](SUNRISE_NATURE_GENERATION.md)). What was built, the numbers, the pictures and where it differs from the rules: [design/MY_LAND_ISLAND_MAKER.md](design/MY_LAND_ISLAND_MAKER.md).
+
+- `js/world/island.js` (new, in the import map): `ISLAND_RULES` (every number from the rules' section 2 in one place, with a version), `planIsland(seed, template, version)` (the gentle meadow island, version 1, in the rules' order: coast, hills, the places kept free, the pond, the maps, the woods, trees, then the smaller things), `checkIsland` (the rules' section 12: 15 checks), `fingerprint`, `islandLayer` (the report's maps). An island that fails a check is made again from the next seed (up to 4 times), then a known good one. Only + − × ÷, sqrt and floor go into where things are. A new version never changes an island made with an older one: `MAKERS` keeps each.
+- `terrain.js`: `makeLand(…, { personal, isle })` and `makePersonalLand(…, isle)`: with a plan, the land's heights, tiles, woods/meadow/kept-free letters and what grows come from it; nothing saved before it to fit on (`adopt`: only your house's square's old sea, and not pieces saved since, `isle: 2`).
+- `world.js` `worldLand`: a world with `settings.isle` (`{ t, v }`: template and version) or the preview gets the maker's island; others, the island as before. **No world has `settings.isle` yet**: making it the default for new people waits for the product owner's approval (the rules' section 14, step 7).
+- `world-island.js` (new script): ⋮ → **New island preview (for review)** (like the Nature preview: just you, nothing saved, Build works); there ⋮ → **Island report** (`#worldIsleDialog`, medium: template, version, seed, which try; 15 checks ✓/✕ with their numbers; what grows; the map with 7 layers: ground, height, slope, water, woods, plants, kept free) and **Another island**.
+- `view.js`: on a maker's island the paths have short grass and little planted by them, and no wild flowers on the clearings and paths (biome letter `o`); its own flower patches instead.
+- Tests: `steps77`.

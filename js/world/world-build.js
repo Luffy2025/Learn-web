@@ -4,7 +4,7 @@
 
 // ----- Play and Build -----
 function worldModeShown(mode) {
-  worldMode = mode;
+  if (worldGame) worldGame.setMode(mode); // (tells the features; no game only if it never loaded)
   const $id = (id) => document.getElementById(id);
   if (!$id("worldBuildPanel")) return;
   const building = mode === "build";
@@ -429,91 +429,35 @@ function worldBuildChanged(s) {
 
 // ----- Saving your changes (a moment after you make them) -----
 function worldSaveSoon() {
-  worldSavedSays("Not saved yet…");
-  clearTimeout(worldSaveTimer);
-  worldSaveTimer = setTimeout(worldSaveNow, 1200);
+  if (worldGame) worldGame.save.soon();
 }
 function worldSavedSays(words) {
   const s = document.getElementById("worldSaved");
   if (s) s.textContent = words;
 }
-// Save the pieces that changed (one at a time; careful: if another device
-// changed a piece since, you get the newest island instead)
+// Save the pieces that changed (the core: js/world/core/save.js)
 async function worldSaveNow() {
-  clearTimeout(worldSaveTimer);
-  if (worldSaving) await worldSaving;
-  if (!worldShown || !worldNow || !worldShown.changed()) return;
-  if (worldNow.bench) {
-    // (the nature preview: changes stay while you're there, never saved)
-    worldShown.takeChanges();
-    worldSavedSays("Not saved (preview)");
-    return;
-  }
-  const shown = worldShown;
-  const id = worldNow.id;
-  worldSaving = (async function () {
-    worldSavedSays("Saving…");
-    let clash = false;
-    let failed = false;
-    let refused = false;
-    for (const c of shown.takeChanges()) {
-      try {
-        // (a piece of the open land you changed for the first time: added; the others: saved carefully)
-        const done = c.fresh ? await Server.addChunk(id, c.cx, c.cz, c.data) : await Server.saveChunk(id, c.cx, c.cz, c.data, c.since);
-        if (done && done.ok) shown.saved(c.cx, c.cz, done.updated_at);
-        else clash = true;
-      } catch (problem) {
-        if (c.fresh && /row-level security|check constraint/.test(String(problem && problem.message))) {
-          // (too many changed pieces, or a server from before the big world: trying again won't help)
-          worldSays("This piece can't be saved: your world keeps changes in up to 400 pieces of land (or the server needs update 34, supabase/updates/update-34-big-world.sql). Undo it, or build nearer your other things.", false, true);
-          shown.unsaved(c.cx, c.cz);
-          refused = true;
-          continue;
-        }
-        if (/buy it first/.test(String(problem && problem.message))) {
-          // (a shop thing that isn't yours: trying again won't help)
-          worldSays(friendlyError(problem) + " Undo it, or buy it (the coin button).", false, true);
-          shown.unsaved(c.cx, c.cz);
-          refused = true;
-          continue;
-        }
-        failed = true;
-        shown.unsaved(c.cx, c.cz);
-      }
-    }
-    if (failed) {
-      worldSavedSays("Not saved: trying again soon");
-      clearTimeout(worldSaveTimer);
-      worldSaveTimer = setTimeout(worldSaveNow, 5000);
-    } else if (refused) worldSavedSays("Not saved");
-    else {
-      worldSavedSays("Saved");
-      worldRefreshQuests(); // (building can finish a quest)
-      if (worldChannel) worldChannel.changed(); // (anyone else here: the new island)
-    }
-    return clash;
-  })();
-  const clash = await worldSaving;
-  worldSaving = null;
-  if (clash && worldShown === shown) {
-    // (another device changed it: show the newest)
-    try {
-      worldNow.chunks = await Server.worldChunks(id);
-      // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
-      if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldNow.inside = false;
-      if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === worldNow.room && c.cz === 16)) worldNow.room = 16;
-      const wasBuilding = worldMode === "build";
-      if (worldShown) worldShown.changed = () => false;
-      worldStopKeepChunks = true;
-      await worldShow();
-      if (wasBuilding) await worldEnterBuild();
-      worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
-      setTimeout(() => worldSays(""), 6000);
-    } catch (problem) {
-      worldSays("Not saved: " + friendlyError(problem), false, true);
-    }
+  if (worldGame) await worldGame.save.now();
+}
+// Another device changed a piece of this world: show the newest (the core
+// calls this when a save clashes; the map manager takes it over in stage 2)
+async function worldShowNewest(id) {
+  // (another device changed it: show the newest)
+  try {
+    worldNow.chunks = await Server.worldChunks(id);
+    // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
+    if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldNow.inside = false;
+    if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === worldNow.room && c.cz === 16)) worldNow.room = 16;
+    const wasBuilding = worldMode === "build";
+    if (worldShown) worldShown.changed = () => false;
+    worldStopKeepChunks = true;
+    await worldShow();
+    if (wasBuilding) await worldEnterBuild();
+    worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
+    setTimeout(() => worldSays(""), 6000);
+  } catch (problem) {
+    worldSays("Not saved: " + friendlyError(problem), false, true);
   }
 }
-let worldStopKeepChunks = false; // (showing the newest from the server: don't keep this device's)
 window.addEventListener("pagehide", () => worldSaveNow());
 document.addEventListener("visibilitychange", () => document.hidden && worldSaveNow());

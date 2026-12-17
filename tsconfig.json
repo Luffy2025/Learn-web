@@ -15,6 +15,6 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["js/world/*.js", "js/vendor/three/*.d.ts", "js/types/*.d.ts"],
+  "include": ["js/world/**/*.js", "js/vendor/three/*.d.ts", "js/types/*.d.ts"],
   "exclude": ["js/world/world.js", "js/world/world-*.js"]
 }

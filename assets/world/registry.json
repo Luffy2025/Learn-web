@@ -56,6 +56,14 @@
    "source": "tools/blender/models/village_house.py, village_houses.py (with tools/blender/building_kit.py)",
    "licence": "Sunrise's own",
    "note": "made with Model Scripts in Blender (docs/BLENDER.md): storybook village houses, half-timbered, terracotta roofs"
+  },
+  {
+   "name": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "site": "",
+   "source": "tools/blender/models/landmarks.py (with tools/blender/building_kit.py)",
+   "licence": "Sunrise's own",
+   "note": "made with Model Scripts in Blender (docs/BLENDER.md): a market stall, a clock tower, an old stone arch, a banner, a stone bridge you walk over (the windmill and the gazebo are the game's own pieces, drawn with these models)"
   }
  ],
  "items": [
@@ -1808,6 +1816,71 @@
    "price": null,
    "placeholder": false,
    "w": 6.25
+  },
+  {
+   "id": "village.market_stall",
+   "name": "Market stall",
+   "category": "outdoors",
+   "file": "sunrise/market_stall.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.67
+  },
+  {
+   "id": "village.clock_tower",
+   "name": "Clock tower",
+   "category": "buildings",
+   "file": "sunrise/clock_tower.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.42
+  },
+  {
+   "id": "landmark.ruin_arch",
+   "name": "Old stone arch",
+   "category": "outdoors",
+   "file": "sunrise/ruin_arch.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3.8
+  },
+  {
+   "id": "landmark.banner",
+   "name": "Banner",
+   "category": "decorations",
+   "file": "sunrise/banner.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.0
+  },
+  {
+   "id": "landmark.bridge_stone",
+   "name": "Stone bridge",
+   "category": "outdoors",
+   "file": "sunrise/bridge_stone.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 6.08
   }
  ]
 }

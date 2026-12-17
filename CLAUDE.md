@@ -1,6 +1,21 @@
 # Sunrise
 
-Follow the rules in [docs/RULES.md](docs/RULES.md).
+Follow the rules in [docs/RULES.md](docs/RULES.md). Work fast: [docs/WORKING_FAST.md](docs/WORKING_FAST.md)
+(set by the product owner: no slow screenshot loops, one test run at the end, ask instead of guessing).
+Any 3D work keeps to the performance budgets ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)) and the sizes ([docs/SIZES.md](docs/SIZES.md): everything in proportion to the avatar).
+
+**How work is done** ([docs/PROCESS.md](docs/PROCESS.md), set by the product owner):
+PRD → PRD review → tasks → task review → code → test → stage review → result
+(PRD: design + industry review; tasks: one review; no review per task;
+one code review per stage; the full set of reviews at the end of the PRD:
+the review standard for all work, [docs/REVIEWS.md](docs/REVIEWS.md));
+big work in stages. Templates: [docs/templates/](docs/templates/). Decisions:
+[docs/decisions/](docs/decisions/).
+
+**Sunrise World's layout** ([docs/WORLD-ARCHITECTURE.md](docs/WORLD-ARCHITECTURE.md)):
+a core, features that plug in, maps as descriptions; read "Where does it go?"
+before adding anything to World. The redesign in progress:
+[docs/design/WORLD_REDESIGN_TASKS.md](docs/design/WORLD_REDESIGN_TASKS.md) (its board).
 
 Before changing anything you can see (a screen, a button, a window), read
 [docs/UI.md](docs/UI.md). How to test: [docs/TESTING.md](docs/TESTING.md).
@@ -13,6 +28,11 @@ Before any nature, landscape, plant, terrain or outdoor-building work in Sunrise
 World, read [docs/SUNRISE_NATURE_ART.md](docs/SUNRISE_NATURE_ART.md) (Painterly
 Storybook Nature: set by the product owner; don't change it without asking),
 [docs/SUNRISE_NATURE_RENDERING.md](docs/SUNRISE_NATURE_RENDERING.md) (the visual
-quality overhaul) and [docs/SUNRISE_NATURE_GENERATION.md](docs/SUNRISE_NATURE_GENERATION.md)
-(how the world is generated). The benchmark comes first: nothing spreads to
+quality overhaul) and the generation rules for the map you are working on:
+
+- **The big shared world:** [docs/SUNRISE_NATURE_GENERATION.md](docs/SUNRISE_NATURE_GENERATION.md).
+- **My Land (each person's own island):** [docs/SUNRISE_MY_LAND_GENERATION_RULES.md](docs/SUNRISE_MY_LAND_GENERATION_RULES.md).
+  Set by the product owner. Any change to how My Land is generated must follow it.
+
+Don't mix the two sets of rules. The benchmark comes first: nothing spreads to
 the whole world until the product owner approves it.

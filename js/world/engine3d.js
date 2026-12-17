@@ -25,7 +25,7 @@ export { THREE };
 export const qualities = {
   low: { pixelRatio: 1, shadows: false, shadowSize: 0, waterDetail: 24, extras: 0.4, effects: "none", sheen: false },
   medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, waterDetail: 40, extras: 0.7, effects: "half", sheen: true },
-  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, waterDetail: 64, extras: 1, effects: "full", sheen: true },
+  high: { pixelRatio: 1.5, shadows: true, shadowSize: 2048, waterDetail: 64, extras: 1, effects: "full", sheen: true }, // (1.5, not 2: twice the screen's pixels cost four times as much, for little to see (docs/PERFORMANCE.md))
 };
 // (a device drawing without a graphics card, in software: the effects would make it crawl)
 function softwareGraphics(renderer) {
@@ -60,7 +60,8 @@ function makeEffects(renderer, scene, camera, q) {
   ao.updateGtaoMaterial({ radius: 1.0, distanceExponent: 1.3, thickness: 1.4, scale: 1.35, samples: level === "full" ? 16 : 8 });
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: level === "full" ? 16 : 8 });
   ao.blendIntensity = 0.9;
-  if (level === "half") {
+  {
+    // (the soft shadows at half size, on every device: a quarter of the cost, and they're soft anyway (docs/PERFORMANCE.md))
     const own = ao.setSize.bind(ao);
     ao.setSize = (w, h) => own(Math.ceil(w / 2), Math.ceil(h / 2));
   }
@@ -301,12 +302,31 @@ export async function createWorldView(canvas, options) {
   // (a device that can't keep up: a slightly smaller picture, until it can)
   let slow = 0;
   let ratio = renderer.getPixelRatio();
+  // (the frame-time budget (docs/PERFORMANCE.md): 60 frames a second on computers and tablets, 30 on phones (Low);
+  // under it for 3 seconds: a step lighter)
+  const target = q.effects === "none" && q.pixelRatio === 1 ? 28 : 50;
+  // (how long frames take: the worst in the last second, and hitches (a frame over 50 ms) since the start;
+  // the slowest job in the last second (view.job: what took the time))
+  let last = performance.now();
+  let worst = 0;
+  let worstShown = 0;
+  let hitches = 0;
+  let job = null;
+  let jobShown = null;
   // (follow first: the water sheet moves with you before its waves are worked out where it now is)
   const tickers = [follow, water.tick, (t, dt) => weather.tick(t, dt, controls.target)];
   function frame() {
     if (!running) return;
     requestAnimationFrame(frame);
-    if (document.hidden || paused) return; // (a hidden tab, or covered: nothing to draw)
+    if (document.hidden || paused) {
+      last = performance.now();
+      return; // (a hidden tab, or covered: nothing to draw)
+    }
+    const started = performance.now();
+    const gap = started - last;
+    last = started;
+    if (gap > worst) worst = gap;
+    if (gap > 50) hitches++;
     const dt = Math.min(clock.getDelta(), 0.1); // (seconds since the last picture)
     const t = clock.elapsedTime;
     for (const tick of tickers) tick(t, dt);
@@ -322,7 +342,11 @@ export async function createWorldView(canvas, options) {
       fps = Math.round((frames * 1000) / (now - since));
       frames = 0;
       since = now;
-      slow = fps < 28 ? slow + 1 : 0;
+      worstShown = Math.round(worst);
+      worst = 0;
+      jobShown = job;
+      job = null;
+      slow = fps < target ? slow + 1 : 0;
       // (too slow for 3 seconds: one step lighter, the costly things first: the
       // soft-shadow and glow effects, then fewer pixels (down to 80%), then the
       // sun's shadows. It keeps the look, and keeps you moving smoothly)
@@ -440,9 +464,13 @@ export async function createWorldView(canvas, options) {
       }
       view.look = { theme: l.theme || "meadow", time: l.time || "day", weather: l.weather || "sunny" };
     },
-    waterDepth: (heights, x, z, size) => water.depth(heights, x, z, size), // (the view: the ground under the water near you)
+    waterDepth: (heights, x, z, size, per) => water.depth(heights, x, z, size, per), // (the view: the ground under the water near you)
     waterWade: (x, z) => water.wade(x, z), // (walking: rings round you in the water)
-    stats: () => ({ lighter, fps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
+    // (a big job just done (its name, how long, ms): the slowest in each second is shown with the speed)
+    job(name, ms) {
+      if (!job || ms > job.ms) job = { name, ms: Math.round(ms) };
+    },
+    stats: () => ({ lighter, fps, worst: worstShown, hitches, job: jobShown, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     stop() {
       running = false;
       controls.dispose();
@@ -619,7 +647,7 @@ function makeWater(detail) {
   // (how deep it is near you: a little map of the ground under the water, set
   // by the view. See-through and turquoise in the shallows, deeper blue in the
   // middle, soft foam along the shore, gentle moving ripples of light)
-  const N = 128;
+  const N = 256; // (two samples a tile over 128 tiles: the shore's soft edge follows the land, not tile corners)
   const depthData = new Uint8Array(N * N * 4).fill(255);
   const depthMap = new THREE.DataTexture(depthData, N, N);
   depthMap.magFilter = depthMap.minFilter = THREE.LinearFilter;
@@ -638,17 +666,25 @@ function makeWater(detail) {
           "#include <color_fragment>",
           "  vec2 dUv = (vWaterAt.xz - uDepthAt.xy) / uDepthAt.z;",
           "  float deep = 1.0;",
-          "  if (uDepthAt.w > 0.5 && dUv.x > 0.0 && dUv.y > 0.0 && dUv.x < 1.0 && dUv.y < 1.0) deep = texture2D(uDepth, dUv).r;",
+          "  float exact = 1.0;",
+          // (a few samples round the spot, averaged: the shore's soft edge a smooth line, not the ground's metre triangles)
+          "  if (uDepthAt.w > 0.5 && dUv.x > 0.0 && dUv.y > 0.0 && dUv.x < 1.0 && dUv.y < 1.0) {",
+          "    exact = texture2D(uDepth, dUv).r;",
+          "    float o = 1.2 / uDepthAt.z;",
+          "    deep = texture2D(uDepth, dUv).r * 0.4 + (texture2D(uDepth, dUv + vec2(o, 0.0)).r + texture2D(uDepth, dUv - vec2(o, 0.0)).r + texture2D(uDepth, dUv + vec2(0.0, o)).r + texture2D(uDepth, dUv - vec2(0.0, o)).r) * 0.15;",
+          "  }",
           "  float ripple = wNoise(vWaterAt.xz * 0.55 + vec2(uWaterTime * 0.16, uWaterTime * 0.11)) * 0.6 + wNoise(vWaterAt.xz * 1.6 - vec2(uWaterTime * 0.21, -uWaterTime * 0.14)) * 0.4;",
           "  vec3 shallow = mix(diffuseColor.rgb, vec3(0.42, 0.85, 0.76), 0.4);",
           "  diffuseColor.rgb = mix(shallow, diffuseColor.rgb * 0.62, smoothstep(0.05, 0.5, deep));",
           "  diffuseColor.rgb += vec3(0.07) * smoothstep(0.55, 0.85, ripple);",
           // (the shore: the water fades to clear where it meets the land, so its edge is the soft line of the
           // depth, never the hard cut where the flat water crosses the ground's triangles; soft foam just off it)
-          "  float edge = smoothstep(0.0, 0.05, deep);",
-          "  float foam = edge * (1.0 - smoothstep(0.04, 0.1 + ripple * 0.06, deep));",
+          // (clear right where it meets the land (the exact depth there: nothing for the ground to cut off
+          // sharply), its colour coming in over the first 30 cm (the smoothed depth: a soft line, no jogs))
+          "  float edge = smoothstep(0.0, 0.06, exact) * smoothstep(0.0, 0.2, deep);",
+          "  float foam = smoothstep(0.0, 0.02, exact) * smoothstep(0.03, 0.1, deep) * (1.0 - smoothstep(0.12, 0.25 + ripple * 0.08, deep));", // (a soft band just off the shore, on the smoothed depth)
           "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), foam * 0.55);",
-          "  diffuseColor.a = edge * max(mix(0.45, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.7);",
+          "  diffuseColor.a = max(edge * mix(0.45, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.5);",
           "  float wd = distance(vWaterAt.xz, uWader.xy);",
           "  float ring = (0.5 + 0.5 * sin(wd * 9.0 - uWaterTime * 7.0)) * (1.0 - smoothstep(0.2, 2.2, wd)) * uWader.z;",
           "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.99, 1.0), ring * 0.45);",
@@ -693,15 +729,17 @@ function makeWater(detail) {
     },
     // How deep the water is near you: heights (the ground's top, size × size
     // samples, a tile each), from a corner (x, z in the scene)
-    depth(heights, x, z, size) {
-      const n = Math.min(N, size);
+    // (per: samples a tile; size: tiles across, so heights is (size × per)² samples)
+    depth(heights, x, z, size, per = 1) {
+      const count = size * per;
+      const n = Math.min(N, count);
       for (let b = 0; b < N; b++)
         for (let a = 0; a < N; a++) {
-          const y = heights[Math.min(n - 1, b) * size + Math.min(n - 1, a)];
+          const y = heights[Math.min(n - 1, b) * count + Math.min(n - 1, a)];
           depthData[(b * N + a) * 4] = Math.round(Math.max(0, Math.min(1, -(y + 0.05) / 1.5)) * 255);
         }
       depthMap.needsUpdate = true;
-      waterUniforms.uDepthAt.value.set(x, z, n, 1);
+      waterUniforms.uDepthAt.value.set(x, z, N / per, 1); // (the whole texture's width, in tiles: fewer samples than N fill its first part, the rest is the edge's)
     },
   };
 }
@@ -865,7 +903,9 @@ export function makeSmoothGround(corner, kind, biome, options) {
   const theme = themes[o.theme] || themes.meadow;
   const own = theme.ground || {};
   const colourOf = { sand: new THREE.Color(theme.sand), path: new THREE.Color(own.path || 0xc9a27c) /* (a warm dirt path) */, soil: new THREE.Color(own.soil || 0x9c6b45), stone: new THREE.Color(own.stone || 0xc4beb7), floor: new THREE.Color(0xd9a066), snow: new THREE.Color(0xf4f7fb) };
-  const bed = new THREE.Color(0xc9b58c); // (under the water)
+  // (under the water: the sand itself, so the shore has no line where sand meets water: the water's
+  // own colour shows how deep it is)
+  const bed = new THREE.Color(theme.sand);
   // (o.paved(i, j): a path tile laid with stone paving, like the island's paths; its joints' colour under the stones)
   const paved = o.paved || null;
   const joint = new THREE.Color((own.joint) || 0x9a8f7c);
@@ -919,9 +959,13 @@ export function makeSmoothGround(corner, kind, biome, options) {
       let bl = 0;
       let count = 0;
       let bare = 0;
-      for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) {
+      // (at the water's edge: the land's own colours, not the water's bed: the shore follows the
+      // water's soft edge, not tile corners; under deeper water, its sandy bed)
+      const round = [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]];
+      const dry = round.some(([i, j]) => tiles[(j + 1) * 18 + (i + 1)] && kind(i, j));
+      for (const [i, j] of round) {
         const c = tiles[(j + 1) * 18 + (i + 1)];
-        if (!c) continue;
+        if (!c || (dry && !kind(i, j))) continue;
         bare += bareTiles[(j + 1) * 18 + (i + 1)];
         r += c.r;
         g += c.g;
@@ -1055,7 +1099,9 @@ export const wind = { value: 0 };
 // (the wind's clock in a shader: declared once, however many patches use it)
 const withWind = (src) => (src.includes("uniform float uWind;") ? src : "uniform float uWind;\n" + src);
 // The water's waves (the same sum as floating() below): how high at x, z (the scene) at time t
-export const waveAt = (x, z, t) => Math.sin(x * 0.35 + t * 0.9) * 0.06 + Math.cos(z * 0.3 + t * 0.7) * 0.06;
+// (gentle: 4 cm. Bigger, and on a gently sloping beach the water's edge would follow the
+// water sheet's big triangles up and down the sand, a zig-zag; the ripples are drawn in its shader)
+export const waveAt = (x, z, t) => Math.sin(x * 0.35 + t * 0.9) * 0.02 + Math.cos(z * 0.3 + t * 0.7) * 0.02;
 // Floating on the water (lily pads): each copy rises and falls with the waves
 // where it is, all of it together (the clock is the wind's: the same as the water's)
 export function floating(material) {
@@ -1078,7 +1124,7 @@ export function floating(material) {
       float tall = 1.0;
     #endif
     float onWater = step(root.y, -0.035);
-    transformed.y += onWater * (sin(root.x * 0.35 + uWind * 0.9) * 0.06 + cos(root.z * 0.3 + uWind * 0.7) * 0.06) / max(tall, 0.01);
+    transformed.y += onWater * (sin(root.x * 0.35 + uWind * 0.9) * 0.02 + cos(root.z * 0.3 + uWind * 0.7) * 0.02) / max(tall, 0.01); // (waveAt)
   }`,
       );
   });

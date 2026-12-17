@@ -12,8 +12,24 @@
 
 import { THREE } from "./engine3d.js";
 import { cottageTextures } from "./cottage.js";
+import { mergeByMaterial } from "./util/geometry.js";
 import { makeAvatar } from "./avatar.js";
 import { animalItems, isAnimal, makeAnimal } from "./animals.js";
+import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+
+// The windmill made in Blender (tools/blender/models/landmarks.py): its body,
+// and its sails (their pivot is the hub, at WINDMILL_HUB in the body's space:
+// HUB in the script, Blender's -y being the game's +z). Loaded once, then
+// copied; if they can't load, the windmill made in code stays.
+const WINDMILL_HUB = [0, 2.78, 0.86];
+const modelVersion = new URL(import.meta.url).search;
+let windmillModels = null;
+function loadWindmill(assetsBase) {
+  const base = (assetsBase || "assets/world/") + "sunrise/";
+  const load = (file) => new GLTFLoader().loadAsync(base + file + modelVersion).then((got) => mergeByMaterial(got.scene));
+  windmillModels = windmillModels || Promise.all([load("windmill.glb"), load("windmill_sails.glb")]);
+  return windmillModels;
+}
 
 /** @type {Array<{ id: string, name: string, category: string, person?: string, vehicle?: string, animal?: boolean }>} */
 export const actorItems = [
@@ -45,7 +61,7 @@ export function actorBumps(id, open) {
   if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
   if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
   if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
-  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 0.68, hz: 0.68, top: 4 }];
+  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 0.8, hz: 0.8, top: 4 }];
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
@@ -145,6 +161,12 @@ export function makeActor(id, assetsBase) {
     body.add(roof);
     const ring = mesh(new THREE.TorusGeometry(0.03 * k, 0.008 * k, 6, 12), m.brass, 0, y0 + 0.03 + h + 0.12 * k, 0);
     body.add(ring);
+    // (its still parts joined by material: the cream post and the brass frame two things to draw, not
+    // ten; the glass stays its own, it lights up at night)
+    const still = new THREE.Group();
+    for (const part of [...body.children]) if (part.material !== glow) (body.remove(part), still.add(part));
+    for (const part of mergeByMaterial(still).children) body.add(part);
+    still.traverse((o) => o.isMesh && o.geometry.dispose()); // (the pieces, now joined)
   } else if (id === "sunrise.windmill") {
     // a cream windmill with a lavender cap and four sails that turn in the breeze
     const tower = mesh(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 16), m.cream, 0, 1.3, 0);
@@ -170,6 +192,17 @@ export function makeActor(id, assetsBase) {
       hinge.add(arm);
     }
     a.windmill = true;
+    // (the one made in Blender, when it's loaded: in place of the code one, the sails on the same hinge)
+    a.ready = loadWindmill(assetsBase)
+      .then(function ([tower, sails]) {
+        for (const part of [...body.children]) if (part !== hinge) body.remove(part);
+        hinge.clear();
+        body.add(tower.clone());
+        hinge.position.set(WINDMILL_HUB[0], WINDMILL_HUB[1], WINDMILL_HUB[2]);
+        hinge.add(sails.clone());
+        object.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+      })
+      .catch((problem) => console.warn("Couldn't load the windmill model: showing the one made in code", problem));
   } else if (id === "sunrise.portal") {
     const ring = mesh(new THREE.TorusGeometry(0.62, 0.11, 10, 28), m.stone, 0, 0.78, 0);
     body.add(ring);

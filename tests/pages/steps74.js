@@ -28,12 +28,17 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     for (let i = 28; i <= 44; i++) if (shown.groundAt(...shown.toScene(i + 0.5, 16)) === null) dry = false;
     check(dry, "dry land east from your house towards the coast");
     check(shown.tileAt(44, 16).kind !== "." && shown.tileAt(44, 16).smooth === true && shown.tileAt(16, 16).smooth === false, "round your island: land, joined on (smooth; your island still steps)");
-    { // (an island: the sea all round its coast, beaches, a hill, a river from a pond; stones)
+    { // (an island: the sea all round its coast, beaches, a hill, a little pond (no river); stones)
       const land = shown.land;
       const round = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => land.look(16 + Math.cos(k * 0.785) * 63, 16 + Math.sin(k * 0.785) * 63).t);
       let beach = 0, water = 0, top = 0;
       for (let x = -40; x < 72; x += 2) for (let z = -40; z < 72; z += 2) { const l = land.look(x, z); if (l.t === "s") beach++; if (l.t === "." && Math.hypot(x - 16, z - 16) < 40) water++; top = Math.max(top, l.h); }
-      check(round.every((t) => t === ".") && beach > 20 && water > 10 && top > 3, "…an island: sea all round, beaches, a river and a pond, a hill (" + Math.round(top) + " m)");
+      check(round.every((t) => t === ".") && beach > 20 && water > 0 && water < 12 && top > 3, "…an island: sea all round, beaches, a little pond (" + water + " water), a hill (" + Math.round(top) + " m)");
+      // (a piece saved before the island was reshaped: the old big pond's water there becomes land; water you painted stays)
+      const oldPond = land.adopt(0, -1, { v: 2, smooth: 1, tiles: ".".repeat(256), objects: [] });
+      const at = (i, j) => oldPond.tiles[(j + 16) * 16 + i];
+      const kept = land.adopt(0, -1, { v: 2, smooth: 1, isle: 2, tiles: ".".repeat(256), objects: [] });
+      check(at(6, -16) !== "." && at(14, -2) !== "." && kept.tiles[(14 + 0) + (-2 + 16) * 16] === ".", "…a piece saved before: its water is land now (" + at(6, -16) + at(14, -2) + "); in a piece saved since, water you paint stays");
       let stones = 0;
       for (let cx = -3; cx < 5; cx++) for (let cz = -3; cz < 5; cz++) if (!land.isHome(cx, cz)) stones += land.chunk(cx, cz).data.objects.filter((o) => o.a === "nature.rock").length;
       check(stones > 15, "…and stones about (" + stones + " in the pieces looked at)");
@@ -213,6 +218,16 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(await until(() => !has("garden.pergola")) && worldShown.entries.length === thingsBefore && worldShown.tileAt(...courtTile).kind === tileBefore, "Undo takes the whole garden away again (" + worldShown.entries.length + " things, " + thingsBefore + " before)");
     worldShown.remove(myBench);
     worldShown.finishChange();
+    // (a path painted out on your land, past your house's square: natural stone paving, like the square's (the redesign brief, section 7))
+    const pavingCount = () => { let n = 0; worldShown.view.scene.traverse((o) => o.isMesh && o.name === "paving" && n++); return n; };
+    const pavedBefore = pavingCount();
+    worldBuilder.tool("paint");
+    document.querySelector('#worldBrushPart [data-brush="1"]').click();
+    worldBuilder.paint("p");
+    worldBuilder.strokeTiles([[40, 40], [41, 40], [42, 41]]);
+    check(worldShown.tileAt(41, 40).kind === "p" && worldShown.land.paved(41.5, 40.5) && (await until(() => pavingCount() > pavedBefore, 8000)), "A path you paint out on your land is laid with stone paving (" + pavedBefore + " → " + pavingCount() + " paved pieces)");
+    worldBuilder.undo();
+    worldBuilder.tool("things");
     $("worldBuildButton").click();
     await until(() => !worldBuilder);
     $("worldBack").click(); await wait(200);

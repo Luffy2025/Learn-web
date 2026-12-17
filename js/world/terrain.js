@@ -1,27 +1,35 @@
-// Sunrise World, part 3: the big world (16 × 16 km to start; a tile is about
-// a metre, so 16 384 tiles each way, 1024 × 1024 pieces of 16 × 16).
-// Nothing like that is ever saved or downloaded: the land is worked out
-// from the world's seed, a piece at a time, only near you. Only the pieces
-// you change are saved (the server keeps your changes, not the world).
-//   const land = makeLand(seed, homePieces, km)
+// Sunrise World: land worked out from a seed. Nothing like it is saved or
+// downloaded: the land is worked out a piece (16 × 16 tiles; a tile is about
+// a metre) at a time, only near you, and only the pieces someone changes are
+// saved (the server keeps the changes, not the land).
+//   makeLand(seed, homePieces, km, opts)   opts.big: the big world (world.js:
+//                                          1 × 1 km); opts.personal: My Land;
+//                                          opts.bench: the Nature preview;
+//                                          opts.isle: a plan from island.js (My
+//                                          Land) or explore.js (Explore)
+//   makePersonalLand(homePieces, seed, old, saved, isle)   My Land: your island
+//                                          (128 × 128 m) on its land
+//   makeBenchLand()                        the Nature preview
+//   makeFarLand(land, options)             the far-off land, drawn (3D)
 //   land.chunk(cx, cz) → { data }        a piece: its tiles and its things
 //   land.corners(cx, cz) → 17 × 17 heights (the open land is smooth, not steps)
 //   land.biome(cx, cz) → 256 letters     (f forest, d dry, c cold, a high, m meadow)
 //   land.height(i, j), land.look(i, j)   for the far-off land and the map
-// In the middle: your island and the mainland round it (made by world.js,
-// steps and all, as before); round them, across a ring of sea with three
-// sand causeways, the open world: hills, mountains with snow, forests,
-// rivers, lakes, deserts, cold pine lands and other seas.
+// (makeLand with none of big, personal or bench is the old 16 km land with a
+// ring of sea and causeways: World doesn't use it any more.)
 // The same seed gives the same world on every device: only + − × ÷ and
 // floor (no sin or pow, which can differ a tiny bit from browser to browser).
 
 import { THREE, LEVEL, groundHeight } from "./engine3d.js";
-
+import { randomFrom, seeded, hash32, hash01 } from "./util/random.js";
 export const CHUNK = 16;
 export const WORLD_KM = 16;
 // (how many pieces each way from the middle: 16 km → 512)
 export const spanOf = (km) => Math.round(((km || WORLD_KM) * 1024) / CHUNK / 2);
 const SEA_FLOOR = -2.2;
+// (a tile is water only where the ground is under the water's surface (at -0.05), a little
+// below it: just above it, it's the shore (sand), so the coast's edge is the water's, not squares)
+const WATER_LINE = -0.03;
 const BRIDGE = 0.43; // (the causeways: as high as a path)
 
 // A world's seed from its id (so a world made before seeds still has one, the same everywhere)
@@ -49,15 +57,13 @@ export function makeLand(seed, homePieces, km, opts) {
   // opts.bench: the nature preview (docs/SUNRISE_NATURE_ART.md, section 17):
   // a small place laid out by hand, to try the art direction out
   const bench = Boolean(opts && opts.bench);
+  // opts.isle: your island made by the island maker (js/world/island.js, its plan), not the one below;
+  // or, for the big world, the Explore world laid out by hand (js/world/explore.js): the same hooks
+  const isle = (opts && (opts.personal || opts.big) && opts.isle) || null;
   const wide = big || personal || bench; // (the new kind of land: mountain ranges, valleys…)
   const home = homePieces || new Map(); // "cx,cz" → data (the middle: made by hand, steps and all)
   // ----- Soft noise: the same number for the same spot and seed -----
-  const hash = function (x, y) {
-    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ s;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
-  };
+  const hash = (x, y) => hash01(x, y, s);
   const noise = function (x, y) {
     const xi = Math.floor(x);
     const yi = Math.floor(y);
@@ -207,43 +213,64 @@ export function makeLand(seed, homePieces, km, opts) {
   // little river from a pond to the sea in the east, and flat open ground round
   // your house to build on
   const POND_AT = { x: 2, z: -16 };
-  const riverZ = (x) => POND_AT.z + (x - POND_AT.x) * 0.12 + gfbm(x, 3.3, 22, 2, 61) * 10;
-  // (how far inland from the coast, in tiles: under 0, the sea)
-  const islandInland = function (x, z) {
-    const dx = x - 16;
-    const dz = z - 16;
-    const r = Math.sqrt(dx * dx + dz * dz);
-    // (the coast: further out here, nearer there, smooth all round)
-    const ux = dx / (r + 1);
-    const uz = dz / (r + 1);
-    return 50 + gfbm(ux * 2.2 + 9.1, uz * 2.2 - 4.3, 1, 3, 211) * 18 - r;
+  // (the island's shape, with the coast this far out (tiles, round its middle) and, if pond
+  // is given, a pond of that size and, if river, a river from it to the sea)
+  const islandMaker = function (coast, wobble, pond, river) {
+    const riverZ = (x) => POND_AT.z + (x - POND_AT.x) * 0.12 + gfbm(x, 3.3, 22, 2, 61) * 10;
+    // (how far inland from the coast, in tiles: under 0, the sea)
+    const inlandAt = function (x, z) {
+      const dx = x - 16;
+      const dz = z - 16;
+      const r = Math.sqrt(dx * dx + dz * dz);
+      // (the coast: further out here, nearer there, smooth all round)
+      const ux = dx / (r + 1);
+      const uz = dz / (r + 1);
+      return coast + gfbm(ux * 2.2 + 9.1, uz * 2.2 - 4.3, 1, 3, 211) * wobble - r;
+    };
+    // (how far from the pond or its river's edge, in tiles: under 0, in the water)
+    const wetAt = function (x, z) {
+      const p = Math.sqrt((x - POND_AT.x) * (x - POND_AT.x) + (z - POND_AT.z) * (z - POND_AT.z)) - pond.r - gfbm(x, z, 6, 2, 53) * pond.wobble;
+      const gap = river && x > POND_AT.x ? Math.abs(z - riverZ(x)) - 1.6 - (x - POND_AT.x) * 0.03 : 99;
+      return Math.min(p, gap);
+    };
+    const shapeAt = function (x, z) {
+      const dx = x - 16;
+      const dz = z - 16;
+      const r = Math.sqrt(dx * dx + dz * dz);
+      const inland = inlandAt(x, z);
+      if (inland < 0) return Math.max(SEA_FLOOR, 0.1 + inland * 0.22); // (the sea, shelving down)
+      // (a beach, then the land)
+      let h = 0.12 + Math.min(inland, 4) * 0.09;
+      const land = ease(3, 9, inland);
+      const open = ease(22, 36, r); // (flat round your house)
+      h += land * (0.15 + (gfbm(x, z, 34, 3, 31) + 0.12) * 5.5 * open + gfbm(x, z, 11, 2, 37) * 0.5 * open);
+      // (a higher hill to the west, gentle sides)
+      const hill = Math.sqrt((x + 18) * (x + 18) + (z - 20) * (z - 20));
+      h += land * ease(20, 4, hill) * 5;
+      // (inland, never below a meadow: no lakes where the hills dip, the pond the only water; dips are flat meadows)
+      if (!river) h = Math.max(h, 0.12 + Math.min(inland, 4) * 0.09 + ease(4, 9, inland) * 0.2);
+      // (round your house's square of steps (tiles 0 to 32, level with its grass at 0.45): the land meets it flush, no step at its edge)
+      if (!river) {
+        const out = Math.max(Math.abs(dx), Math.abs(dz)) - 16;
+        if (out < 10) h += (0.45 - h) * ease(10, 0, out);
+      }
+      // (the pond: gentle grassy banks, deeper in the middle)
+      const wet = wetAt(x, z);
+      if (wet < pond.bank) h += (0.35 - h) * ease(pond.bank, pond.edge, wet);
+      if (wet < pond.edge) h += (-0.8 - h) * ease(pond.edge, -0.5, wet);
+      return h;
+    };
+    return { inlandAt, wetAt, shapeAt };
   };
-  // (how far from the pond or its river's edge, in tiles: under 0, in the water)
-  const freshWet = function (x, z) {
-    const pond = Math.sqrt((x - POND_AT.x) * (x - POND_AT.x) + (z - POND_AT.z) * (z - POND_AT.z)) - 6 - gfbm(x, z, 6, 2, 53) * 3;
-    const gap = x > POND_AT.x ? Math.abs(z - riverZ(x)) - 1.6 - (x - POND_AT.x) * 0.03 : 99;
-    return Math.min(pond, gap);
-  };
-  const islandShape = function (x, z) {
-    const dx = x - 16;
-    const dz = z - 16;
-    const r = Math.sqrt(dx * dx + dz * dz);
-    const inland = islandInland(x, z);
-    if (inland < 0) return Math.max(SEA_FLOOR, 0.1 + inland * 0.22); // (the sea, shelving down)
-    // (a beach, then the land)
-    let h = 0.12 + Math.min(inland, 4) * 0.09;
-    const land = ease(3, 9, inland);
-    const open = ease(22, 36, r); // (flat round your house)
-    h += land * (0.15 + (gfbm(x, z, 34, 3, 31) + 0.12) * 5.5 * open + gfbm(x, z, 11, 2, 37) * 0.5 * open);
-    // (a higher hill to the west, gentle sides)
-    const hill = Math.sqrt((x + 18) * (x + 18) + (z - 20) * (z - 20));
-    h += land * ease(20, 4, hill) * 5;
-    // (the pond, and the river from it down to the sea: gentle banks, deeper in the middle)
-    const wet = freshWet(x, z);
-    if (wet < 7) h += (0.35 - h) * ease(7, 2.5, wet);
-    if (wet < 2.5) h += (-0.8 - h) * ease(2.5, -0.5, wet);
-    return h;
-  };
+  // Your island now (December 2026): most of its square land, the coast 51 to 59 m out; one
+  // little pond (about 4 to 5 m across the water), no river through it
+  const island = islandMaker(55, 7, { r: 2.2, wobble: 1.2, bank: 9, edge: 1.6 }, false); // (wide gentle grassy banks: no steep bare earth round it)
+  // (and as it was made before: a smaller island, a big pond and a river to the sea. Only to tell
+  // which water and beach in a piece saved then was the land's own, not yours: adopt, below)
+  const islandBefore = islandMaker(50, 18, { r: 6, wobble: 3, bank: 7, edge: 2.5 }, true);
+  const islandInland = island.inlandAt;
+  const freshWet = island.wetAt;
+  const islandShape = island.shapeAt;
   const homeShape = function (x, z) {
     const dx = x - 16;
     const dz = z - 16;
@@ -375,7 +402,7 @@ export function makeLand(seed, homePieces, km, opts) {
     if (gap < 1.25) return "p";
     if (gardenPaved(x, z) && h > 0.3) return "p"; // (the garden's paths, courtyard, terrace and patio: stone paving)
     if (onTrail(x, z)) return "p";
-    if (h < 0.08) return ".";
+    if (h < WATER_LINE) return ".";
     if (h < 0.3) return "s"; // (a little sandy shore)
     if (steep > 1.7) return "k"; // (only real cliffs: the rock shows on slopes by itself)
     return "g";
@@ -419,9 +446,10 @@ export function makeLand(seed, homePieces, km, opts) {
     return h;
   };
   const shape = function (x, z) {
+    if (big && isle) return isle.heightAt(x, z);
     if (big) return km && km <= 2 ? smallBigShape(x, z) : bigShape(x, z);
     if (bench) return benchShape(x, z);
-    if (personal) return islandShape(x, z);
+    if (personal) return isle ? isle.heightAt(x, z) : islandShape(x, z);
     const dx = x - 16;
     const dz = z - 16;
     const r = Math.sqrt(dx * dx + dz * dz);
@@ -495,11 +523,11 @@ export function makeLand(seed, homePieces, km, opts) {
     return false;
   };
   const kindOf = function (x, z, h, steep, bridge, farOff) {
-    if (h < 0.08) return ".";
+    if (h < WATER_LINE) return "."; // (only what's really under the water: the coast's edge follows the shore, not squares)
     if (bridge) return "p";
     // (a beach; not the meadow round your house, as low as its grass; nor the pond's and river's
     // banks on your island: grass down to the water, like a garden pond, sand only by the sea)
-    if (h < 0.6 && !(personal && (x - 16) * (x - 16) + (z - 16) * (z - 16) < 34 * 34) && !(personal && freshWet(x, z) < 7 && islandInland(x, z) > 6)) return "s";
+    if (h < 0.6 && !(personal && (x - 16) * (x - 16) + (z - 16) * (z - 16) < 34 * 34) && !(personal && freshWet(x, z) < 10 && islandInland(x, z) > 6)) return "s";
     const c = climate(x, z, h);
     if (h > up.snow || (c.warm < 0.4 && h > up.coldSnow)) return "w";
     if (steep > (wide ? 1.1 : 1.4) || h > up.rock) return "k"; // (cliffs: bare rock)
@@ -516,7 +544,9 @@ export function makeLand(seed, homePieces, km, opts) {
     return v;
   };
   const isHome = (cx, cz) => home.has(cx + "," + cz);
-  const inside = (cx, cz) => cx >= -span && cx < span && cz >= -span && cz < span;
+  // (the land's edges, in pieces: a plan with its own (the Explore world: 4 × 3 km), or a square)
+  const box = isle && isle.bounds ? isle.bounds : [-span, -span, span, span];
+  const inside = (cx, cz) => cx >= box[0] && cx < box[2] && cz >= box[1] && cz < box[3];
   function open(cx, cz) {
     const key = cx + "," + cz;
     if (cache.has(key)) return cache.get(key);
@@ -542,12 +572,12 @@ export function makeLand(seed, homePieces, km, opts) {
         const dz = z - 16;
         const bridge = !wide && bridgeAt(x, z) && dx * dx + dz * dz < 82 * 82 && h <= BRIDGE + 0.01 && h > 0;
         const causeway = personal && h > 0.3 && valleyPath(x, z);
-        tiles += bench ? benchKind(x, z, h, steep) : big && townPath(dx, dz) && h >= 0.08 ? (dx * dx + dz * dz < 13 * 13 ? "k" : "p") : causeway ? "p" : kindOf(x, z, h, steep, bridge);
-        biome += biomeOf(x, z, h);
+        tiles += bench ? benchKind(x, z, h, steep) : isle ? isle.kindAt(x, z, h, steep) : big && townPath(dx, dz) && h >= 0.08 ? (dx * dx + dz * dz < 13 * 13 ? "k" : "p") : causeway ? "p" : kindOf(x, z, h, steep, bridge);
+        biome += isle ? isle.biomeAt(x, z) : biomeOf(x, z, h);
         hs[j * 16 + i] = steep;
         tall[j * 16 + i] = h;
       }
-    const piece = { corners, tiles, biome, objects: bench ? benchObjects(cx, cz) : things(cx, cz, tiles, biome, hs, tall) };
+    const piece = { corners, tiles, biome, objects: bench ? benchObjects(cx, cz) : isle ? isle.objectsIn(cx, cz) : things(cx, cz, tiles, biome, hs, tall) };
     return remember(key, piece);
   }
   // The big world's town: a round plaza (pale stone), and dirt roads out of it north, south, east and west
@@ -570,14 +600,7 @@ export function makeLand(seed, homePieces, km, opts) {
   }
   // What grows in a piece (and now and then an animal or two)
   function things(cx, cz, tiles, biome, steep, tall) {
-    let r = (hash(cx * 7 + 3, cz * 13 + 5) * 4294967296) >>> 0;
-    const rand = function () {
-      r = (r + 0x6d2b79f5) >>> 0;
-      let t = r;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand = randomFrom(hash32(cx * 7 + 3, cz * 13 + 5, s));
     const out = [];
     const put = (a, x, z, w) => out.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(rand() * 628) / 100, w: Math.round(w * 100) / 100 });
     const crowded = (x, z, gap) => out.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
@@ -649,14 +672,7 @@ export function makeLand(seed, homePieces, km, opts) {
     // (the forest floor: ferns, mushrooms, fallen logs and stumps; reeds by lakes
     // and rivers. Their own random numbers, added last: everything above stays
     // exactly where it was)
-    let r2 = (hash(cx * 11 + 7, cz * 17 + 3) * 4294967296) >>> 0;
-    const rand2 = function () {
-      r2 = (r2 + 0x6d2b79f5) >>> 0;
-      let t = r2;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand2 = randomFrom(hash32(cx * 11 + 7, cz * 17 + 3, s));
     const wet = (x, z) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
       const i = Math.floor(x) + dx;
       const j = Math.floor(z) + dz;
@@ -692,8 +708,7 @@ export function makeLand(seed, homePieces, km, opts) {
   function benchObjects(cx, cz) {
     if (!benchAll) {
       benchAll = [];
-      let seed = 20270207;
-      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const rnd = seeded(20270207);
       const at = function (x, z) {
         const h = shape(x, z);
         const steep = Math.abs(shape(x + 1, z) - h) + Math.abs(shape(x, z + 1) - h);
@@ -869,14 +884,7 @@ export function makeLand(seed, homePieces, km, opts) {
     return f;
   };
   function forests(cx, cz, tiles, biome, steep, tall, out, inTown) {
-    let r5 = (hash(cx * 37 + 17, cz * 41 + 23) * 4294967296) >>> 0;
-    const rand5 = function () {
-      r5 = (r5 + 0x6d2b79f5) >>> 0;
-      let t = r5;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand5 = randomFrom(hash32(cx * 37 + 17, cz * 41 + 23, s));
     const CELL = 3.4;
     for (let gz = 0; gz < 16; gz += CELL)
       for (let gx = 0; gx < 16; gx += CELL) {
@@ -909,14 +917,7 @@ export function makeLand(seed, homePieces, km, opts) {
   // Your valley path: trees close by it, now one side, now the other, leaning
   // over it (their own random numbers, added last)
   function pathTrees(cx, cz, tiles, out) {
-    let r4 = (hash(cx * 29 + 13, cz * 31 + 7) * 4294967296) >>> 0;
-    const rand4 = function () {
-      r4 = (r4 + 0x6d2b79f5) >>> 0;
-      let t = r4;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand4 = randomFrom(hash32(cx * 29 + 13, cz * 31 + 7, s));
     for (let a = 4; a < 16; a += 10) {
       const x = cx * CHUNK + a + rand4() * 3;
       if (Math.abs(x - 16) < 60) continue;
@@ -943,14 +944,7 @@ export function makeLand(seed, homePieces, km, opts) {
   let pondAll = null;
   function pondThings() {
     if (pondAll) return pondAll;
-    let r5 = 0x2f6b1c3d;
-    const rand5 = function () {
-      r5 = (r5 + 0x6d2b79f5) >>> 0;
-      let t = r5;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand5 = randomFrom(0x2f6b1c3d);
     // (the waterfall: on the far side from your house (seen as you come to the pond), where the
     // bank is furthest from the sea: grass, not beach)
     const toHouse = Math.atan2(12 - POND_AT.z, 16 - POND_AT.x);
@@ -1042,14 +1036,7 @@ export function makeLand(seed, homePieces, km, opts) {
   // and big rocky outcrops on the steepest ground. Their own random numbers,
   // added last
   function stones(cx, cz, tiles, biome, steep, out, inTown) {
-    let r3 = (hash(cx * 19 + 5, cz * 23 + 11) * 4294967296) >>> 0;
-    const rand3 = function () {
-      r3 = (r3 + 0x6d2b79f5) >>> 0;
-      let t = r3;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    const rand3 = randomFrom(hash32(cx * 19 + 5, cz * 23 + 11, s));
     const put = (x, z, w) => out.push({ a: "nature.rock", x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round(rand3() * 628) / 100, w: Math.round(w * 100) / 100 });
     const near = (x, z, gap) => out.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap);
     const ground = (x, z) => {
@@ -1128,9 +1115,9 @@ export function makeLand(seed, homePieces, km, opts) {
   return {
     seed: s,
     span,
-    bounds: [-span, -span, span, span], // (in pieces: the first ones in, the first ones past)
+    bounds: box.slice(), // (in pieces: the first ones in, the first ones past)
     big,
-    km: km || WORLD_KM,
+    km: isle && isle.bounds ? Math.round(((isle.bounds[2] - isle.bounds[0]) * CHUNK) / 100) / 10 + " × " + Math.round(((isle.bounds[3] - isle.bounds[1]) * CHUNK) / 100) / 10 : km || WORLD_KM,
     inside,
     isHome,
     // A piece: { data } (the middle: as made by hand; the open land: smooth)
@@ -1140,6 +1127,17 @@ export function makeLand(seed, homePieces, km, opts) {
       return { data: { v: 2, smooth: 1, tiles: p.tiles, objects: p.objects } };
     },
     corners: (cx, cz) => open(cx, cz).corners,
+    // (your land: was this water (".") or beach ("s") made by the land itself before your island was
+    // reshaped, here (tiles)? Then a piece saved since can take the land as it is now: adopt)
+    wasMade: personal && !isle
+      ? function (x, z, t) {
+          const r = Math.hypot(x - 16, z - 16);
+          const h = islandBefore.shapeAt(x, z);
+          // (as it was made: its pond's and river's banks grass, not beach)
+          const bank = islandBefore.wetAt(x, z) < 7 && islandBefore.inlandAt(x, z) > 6;
+          return (h < 0.08 ? "." : h < 0.6 && r >= 34 && !bank ? "s" : null) === t;
+        }
+      : null,
     biome: (cx, cz) => open(cx, cz).biome,
     // (where a path is laid with stone paving: the preview's benchmark garden)
     paved: bench ? gardenPaved : null,
@@ -1153,6 +1151,7 @@ export function makeLand(seed, homePieces, km, opts) {
       const m = homeHeight(Math.floor(i), Math.floor(j));
       if (m) return { h: m.h, t: m.t, b: "m" };
       const h = shape(i, j);
+      if (isle) return { h, t: isle.kindAt(i, j, h), b: isle.biomeAt(i, j) };
       return { h, t: bench ? benchKind(i, j, h, 0) : kindOf(i, j, h, 0, false, true), b: biomeOf(i, j, h) };
     },
     // (for tests: how many pieces worked out and kept)
@@ -1180,8 +1179,10 @@ export const LAND_KM = 2; // (only for working out the land's shape: the island 
 export const LAND_PIECES = 8; // (your island: 8 × 8 pieces, 128 × 128 m; it can grow to 16 × 16 later)
 // saved: the world's saved pieces. A world made when your land was bigger
 // keeps everything: its edges grow to take in every piece saved out there
-export function makePersonalLand(homePieces, seed, old, saved) {
-  const land = makeLand(seed || 1, homePieces, LAND_KM, { personal: true });
+// isle: an island from the island maker (js/world/island.js: planIsland), for a world made with it
+// (its settings.isle) or the new island preview; without it, the island as it's been made till now
+export function makePersonalLand(homePieces, seed, old, saved, isle) {
+  const land = makeLand(seed || 1, homePieces, LAND_KM, { personal: true, isle: isle || null });
   const box = [-3, -3, 5, 5]; // (pieces -3 … 4: tiles -48 … 80, your house in the middle)
   for (const c of saved || []) {
     if (!c || !Number.isInteger(c.cx) || !Number.isInteger(c.cz) || (c.cz === 16 && c.cx >= 16 && c.cx <= 19)) continue; // (rooms: inside, not land)
@@ -1200,12 +1201,13 @@ export function makePersonalLand(homePieces, seed, old, saved) {
   // they were first made, grass; the dock (no water for it) put away. What
   // you changed stays as it is
   const onLand = function (made, data) {
-    if (!made || typeof made.tiles !== "string") return data;
+    if (!made || typeof made.tiles !== "string") made = { tiles: "", objects: [] };
     let tiles = "";
     let changed = false;
     for (let n = 0; n < CHUNK * CHUNK; n++) {
       const t = data.tiles[n];
-      const fill = t === made.tiles[n] && (t === "." || t === "s");
+      // (its old sea and beach as first made: grass; and any water at all: your island has no water but its pond)
+      const fill = t === "." || (t === made.tiles[n] && t === "s");
       tiles += fill ? "g" : t;
       changed = changed || fill;
     }
@@ -1213,11 +1215,41 @@ export function makePersonalLand(homePieces, seed, old, saved) {
     const objects = Array.isArray(data.objects) ? data.objects.filter((o) => !dock(o)) : data.objects;
     return changed || objects !== data.objects ? Object.assign({}, data, { tiles, objects }) : data;
   };
+  // A smooth piece saved before your island was reshaped: the water and the beach the land made
+  // then (the old island's big pond, its river, its coast; or the 2 km land's lagoon round your
+  // island) become the land as it is now; water or sand you painted yourself stays
+  const reshaped = function (cx, cz, data) {
+    const fresh = land.chunk(cx, cz).data;
+    let tiles = "";
+    let changed = false;
+    for (let n = 0; n < CHUNK * CHUNK; n++) {
+      const t = data.tiles[n];
+      const now = fresh.tiles[n];
+      let take = t;
+      // (water: wherever the land is dry now (no water on your island but its pond and the sea); beach: the land's own old beach)
+      if (t === "." && now !== ".") take = now;
+      else if (t === "s" && now !== t && land.wasMade(cx * CHUNK + (n % CHUNK) + 0.5, cz * CHUNK + Math.floor(n / CHUNK) + 0.5, t)) take = now;
+      tiles += take;
+      changed = changed || take !== t;
+    }
+    return changed ? Object.assign({}, data, { tiles }) : data;
+  };
   return Object.assign(land, {
     personal: true,
+    // (your land: every path you paint is laid with natural stone paving, like your house's square's
+    // paths (My Land redesign, the brief's section 7), so you can make gardens like the benchmark's
+    // yourself; for an earth look, paint Soil)
+    paved: () => true,
     // A piece saved before this land (steps, on the sea or the old mainland):
     // what you changed kept, the rest the new land's (and the new land's heights)
+    isle: isle || null,
     adopt(cx, cz, data) {
+      // (an island from the island maker: nothing saved before it to fit on; only your house's square's old sea)
+      if (isle) return data && data.isle !== 2 && !data.smooth && typeof data.tiles === "string" && data.tiles.length === CHUNK * CHUNK && land.isHome(cx, cz) ? onLand(homePieces.get(cx + "," + cz), data) : data; // (saved since: as it is, your own water too)
+      if (data && data.isle === 2) return data; // (saved since your island was reshaped: as it is)
+      // (saved before your island was reshaped: its old water and beach the new land)
+      if (data && data.smooth && data.isle !== 2 && typeof data.tiles === "string" && data.tiles.length === CHUNK * CHUNK) return reshaped(cx, cz, data);
+      if (data && data.smooth) return data;
       if (!data || data.smooth || typeof data.tiles !== "string" || data.tiles.length !== CHUNK * CHUNK) return data;
       if (land.isHome(cx, cz)) return onLand(homePieces.get(cx + "," + cz), data);
       const was = before.get(cx + "," + cz);
@@ -1225,7 +1257,7 @@ export function makePersonalLand(homePieces, seed, old, saved) {
       let tiles = "";
       for (let n = 0; n < CHUNK * CHUNK; n++) {
         const t = data.tiles[n];
-        tiles += t === (was && typeof was.tiles === "string" ? was.tiles[n] : ".") ? fresh.tiles[n] : t;
+        tiles += t === (was && typeof was.tiles === "string" ? was.tiles[n] : ".") || (t === "." && fresh.tiles[n] !== ".") ? fresh.tiles[n] : t;
       }
       const made = new Set(((was && was.objects) || []).map(key));
       const yours = (Array.isArray(data.objects) ? data.objects : []).filter((o) => !made.has(key(o)));

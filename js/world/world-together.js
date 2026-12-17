@@ -300,6 +300,7 @@ async function worldVisit(info) {
   worldBuild();
   showScreen("world");
   worldSays("Going to " + nameOf(info.owner) + "'s island…", true);
+  const game = worldGameReady(); // (loading while the island loads)
   try {
     const [row, chunks] = await Promise.all([Server.worldInfo(info.id), Server.worldChunks(info.id)]);
     if (!row || !chunks.length) throw new Error("You can't visit that island now (it might be closed to visitors).");
@@ -310,6 +311,7 @@ async function worldVisit(info) {
     const clean = await worldCleanForVisitor(chunks, row.settings || {});
     worldNow = { id: row.id, name: row.name, settings: clean.settings, chunks: clean.chunks, owner: row.owner, visiting: true, canBuild: Boolean(info.can_build) };
     document.getElementById("worldName").value = row.name;
+    await game;
     await worldShow();
   } catch (problem) {
     worldSays(friendlyError(problem), false, true);
