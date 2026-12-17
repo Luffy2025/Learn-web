@@ -10,7 +10,7 @@ let worldUseNow = null; // (the arcade machine you're next to)
 let worldLinkData = null; // (your drawings, games, stickers, badges: fetched once each time World shows)
 const worldLinkedItem = (id) => (id && worldParts && worldParts.view ? worldParts.view.madeItems.find((i) => i.id === id && i.shows) : null) || null;
 function worldLinks() {
-  if (!worldLinkData && worldNow && worldNow.visiting) {
+  if (!worldLinkData && worldVisiting()) {
     // (a friend's island: only what's on it, from the server)
     const id = worldNow.id;
     const quiet = (p) => Promise.resolve(p).catch(() => []);
@@ -92,7 +92,7 @@ function worldWordsPicture(words) {
 }
 // An animation's frames (a drawing with frames: animate.js), as pictures
 async function worldAnimation(id) {
-  const row = worldNow && worldNow.visiting ? { state: await Server.worldDrawing(worldNow.id, id) } : await Server.getDrawing(id);
+  const row = worldVisiting() ? { state: await Server.worldDrawing(worldNow.id, id) } : await Server.getDrawing(id);
   if (!row || row.deleted_at || !row.state) return null;
   const s = row.state || {};
   const frames = Array.isArray(s.frames) ? s.frames.slice(0, 24) : null;
@@ -270,7 +270,7 @@ async function worldPlayArcade(use) {
   const [kind, id] = [use.ref.slice(0, 2), use.ref.slice(2)];
   let row = null;
   try {
-    if (kind === "g:" && worldNow.visiting) row = await Server.worldGame(worldNow.id, id);
+    if (kind === "g:" && worldVisiting()) row = await Server.worldGame(worldNow.id, id);
     else row = kind === "g:" ? await Server.getDrawing(id) : kind === "f:" ? await Server.sharedGame(id) : null;
   } catch (problem) {
     return tellUser("Couldn't start the game", { words: friendlyError(problem) });
@@ -299,7 +299,7 @@ function worldModels() {
 }
 // A model's parts, for view.js (by its id)
 async function worldModelData(id) {
-  const list = worldNow && worldNow.visiting ? await (worldVisitModels = worldVisitModels || Server.worldModels(worldNow.id).catch(() => [])) : await worldModels();
+  const list = worldVisiting() ? await (worldVisitModels = worldVisitModels || Server.worldModels(worldNow.id).catch(() => [])) : await worldModels();
   const m = list.find((x) => x.id === id);
   return m ? m.parts : null;
 }

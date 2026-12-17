@@ -234,11 +234,11 @@ function memoryStorage() {
   check(said.join() === "Saving…,Not saved" && /buy it first Undo it, or buy it/.test(problems.join()), "save: refused (a shop thing that isn't yours): says why, doesn't try again");
   said.length = 0;
   sent.length = 0;
-  game.world.bench = true;
+  game.map = { id: "naturePreview", preview: true };
   game.shown = view([{ cx: 1, cz: 0 }]);
   await save.now();
   check(sent.length === 0 && said.join() === "Not saved (preview)" && !game.shown.changed(), "save: the Nature preview is never saved");
-  delete game.world.bench;
+  game.map = null;
   save.keep();
   check(game.world.chunks.map((c) => c.cx + ":" + c.data).join() === "0:a,1:new", "save: leaving: the pieces on screen (with your changes) kept");
   game.world.chunks = [{ cx: 1, cz: 0, data: "server" }];
@@ -261,6 +261,102 @@ function memoryStorage() {
   const save3 = createSave(game, { saveChunk: async () => ((game.shown = view([])), { ok: false }) }, { clash: async (id) => newest.push("again") });
   await save3.now();
   check(newest.length === 1 && was !== game.shown, "save: no newest shown if another world is on screen by then");
+}
+
+// ----- The maps (T2.1, T2.7, T2.9): which map, whose, as whom; going somewhere in order -----
+{
+  const state = { world: null, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false, owned: null, showingNewest: false };
+  const steps = [];
+  const made = [];
+  const list = [
+    { id: "a", land: async (g) => (made.push("a:" + g.world.id), { of: "a" }), key: (g) => g.world.id, slot: "land" },
+    { id: "b", land: async () => (made.push("b"), { of: "b" }), slot: "land" },
+    { id: "c" },
+  ];
+  let clash = false;
+  const app = {
+    Server: { saveChunk: async () => ({ ok: !clash }), addChunk: async () => ({ ok: true }) },
+    fade: (on) => steps.push("fade " + on),
+    stop: () => steps.push("stop"),
+    show: () => steps.push("show " + game.map.id + " " + game.session),
+    busy: (w) => steps.push("say " + w),
+    takeNewest: () => steps.push("newest"),
+    newestSays: () => steps.push("newest said"),
+  };
+  const game = createGame(state, app, memoryStorage(), list);
+  check(throws(() => createGame(state, app, memoryStorage(), [{ id: "x" }, { id: "x" }])) && throws(() => game.maps.get("nowhere")), "maps: two with one id, or an unknown one: an error");
+  game.maps.enter("a", { world: { id: "w1", chunks: [] }, session: "own" });
+  check(game.map.id === "a" && state.world.id === "w1" && game.session === "own" && game.canBuild === true, "maps: enter: the map, the world, yours (you can build)");
+  game.maps.enter("c", { world: { id: "w2", chunks: [] }, session: "visiting", canBuild: false });
+  check(game.session === "visiting" && game.canBuild === false, "maps: visiting: not yours, no building unless made a builder");
+  game.maps.enter("a");
+  check(game.session === "visiting" && state.world.id === "w2", "maps: enter with no world or session keeps them (in and out of a home)");
+  const l1 = await game.maps.land();
+  const l2 = await game.maps.land();
+  check(l1 === l2 && made.join() === "a:w2", "maps: the land is made once while it's the same");
+  game.maps.enter("b");
+  await game.maps.land();
+  game.maps.enter("a");
+  await game.maps.land();
+  check(made.join() === "a:w2,b,a:w2", "maps: maps sharing a slot make it again after the other (as worldLandNow did)");
+  game.maps.enter("c");
+  check((await game.maps.land()) === null, "maps: a map with no land (your home): none");
+  state.shown = { changed: () => true, takeChanges: () => [{ cx: 0, cz: 0, data: {} }], saved: () => {}, unsaved: () => {}, allChunks: () => [] };
+  state.world = { id: "w3", chunks: [] };
+  game.maps.enter("c", { session: "own" });
+  steps.length = 0;
+  const went = await game.go("a", { world: { id: "w4", chunks: [] }, session: "preview", canBuild: true, say: "Off…", before: () => steps.push("before " + game.map.id) });
+  check(went && steps.join() === "fade true,stop,before c,say Off…,show a preview,fade false", "go: darken, save, stop, the caller's step, the new map, say, show, light again (" + steps.join() + ")");
+  check(game.opening === false && game.canBuild === true, "go: done: not opening any more");
+  game.opening = true;
+  check((await game.go("b")) === false, "go: one at a time (a second go while going: no)");
+  game.opening = false;
+  state.shown = { changed: () => true, takeChanges: () => [{ cx: 0, cz: 0, data: {} }], saved: () => {}, unsaved: () => {}, allChunks: () => [] };
+  clash = true;
+  steps.length = 0;
+  await game.go("b", { fade: false });
+  check(steps.join() === "stop,newest,show b preview,newest said", "go: a save that clashed: the newest taken before showing, said after; no second show (" + steps.join() + ")");
+  state.shown = { changed: () => true, takeChanges: () => [{ cx: 0, cz: 0, data: {} }], saved: () => {}, unsaved: () => {}, allChunks: () => [] };
+  steps.length = 0;
+  await game.go("c", { fade: false, world: { id: "elsewhere", chunks: [] } });
+  check(steps.join() === "stop,show c preview", "go: a clash on the way to another world: nothing taken or said (" + steps.join() + ")");
+  state.shown = { changed: () => true, takeChanges: () => [{ cx: 0, cz: 0, data: {} }], saved: () => {}, unsaved: () => {}, allChunks: () => [] };
+  app.takeNewest = () => (steps.push("newest failed"), false);
+  const g2 = createGame(state, app, memoryStorage(), list);
+  g2.maps.enter("c", { session: "own" });
+  steps.length = 0;
+  await g2.go("b", { fade: false });
+  check(/^stop,newest failed,show [a-z]+ [a-z]+$/.test(steps.join()), "go: the newest couldn't be fetched: not said to be the newest (" + steps.join() + ")");
+  clash = false;
+  steps.length = 0;
+  const put = await game.go("a", { fade: false, before: () => Promise.reject(new Error("no")), failed: async () => steps.push("failed, opening " + game.opening) });
+  check(put === false && steps.join() === "stop,failed, opening true" && game.opening === false, "go: the caller's step failed: its failed() runs while still going (" + steps.join() + ")");
+  clash = false;
+  let failedGo = false;
+  try {
+    await game.go("c", { before: () => Promise.reject(new Error("no")) });
+  } catch (problem) {
+    failedGo = true;
+  }
+  check(failedGo && game.opening === false && game.map.id === "c", "go: if the caller's step fails: still where you were, not stuck opening");
+}
+// (the real maps: each has its rules doc, and the right land for each kind of world)
+{
+  const { MAPS } = await import("../../js/world/main.js");
+  const { existsSync } = await import("node:fs");
+  const ids = MAPS.map((m) => m.id).join();
+  check(ids === "myLand,home,bigWorld,naturePreview,islandPreview,explorePreview", "maps: the six maps (" + ids + ")");
+  const root = new URL("../../", import.meta.url);
+  check(MAPS.every((m) => m.rules === null || existsSync(new URL(m.rules, root))), "maps: every map's rules doc is there");
+  const byId = Object.fromEntries(MAPS.map((m) => [m.id, m]));
+  check(byId.myLand.rules === "docs/SUNRISE_MY_LAND_GENERATION_RULES.md" && byId.bigWorld.rules === "docs/SUNRISE_NATURE_GENERATION.md", "maps: My Land and the big world keep their own rules (never mixed)");
+  check(byId.myLand.saved && !byId.bigWorld.saved && byId.home.indoor && byId.bigWorld.big && byId.explorePreview.big && byId.naturePreview.preview && byId.islandPreview.preview && byId.explorePreview.preview && !byId.myLand.preview, "maps: what each map is (saved, indoors, big, a preview)");
+  const g = (world, options) => ({ world, mapOptions: options || {} });
+  const fresh = await byId.myLand.land(g({ id: "w-new", settings: {}, chunks: byId.myLand.starter() }));
+  const made = await byId.myLand.land(g({ id: "w-isle", settings: { isle: { t: "meadow", v: null } }, chunks: [] }));
+  const preview = await byId.islandPreview.land(g(byId.islandPreview.world(), { seed: 77 }));
+  check(fresh.personal && !fresh.isle && made.isle && preview.isle && byId.home.land === undefined, "maps: a new world: the island the old way; an island-maker world and the island preview: the maker's plan; home: no land");
+  check(byId.myLand.key(g({ id: "w1", settings: {} })) !== byId.myLand.key(g({ id: "w1", settings: { isle: { t: "meadow", v: 1 } } })), "maps: My Land's land is made again when the world changes how it's made");
 }
 
 console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));

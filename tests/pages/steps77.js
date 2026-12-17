@@ -21,7 +21,7 @@ const menuItem = async (re) => {
     check(worldShown.land.personal && !worldShown.land.isle, "…your own island is made the way it always was (not by the island maker, until the product owner says so)");
     const myId = worldNow.id;
     // ----- The island maker -----
-    const maker = await worldModule("island.js");
+    const maker = await worldModule("land/island.js");
     const T = maker.ISLAND_RULES.templates.meadow;
     check(maker.ISLAND_RULES.version === 1 && maker.ISLAND_RULES.template === "meadow" && T.map === 128 && T.land[0] === 0.6 && T.buildable === 0.5 && T.clearings.size === 12, "The rules' numbers, in one place, with a version (meadow, 128 m, land 60–75 %, half of it to build on, 12 m clearings)");
     const seeds = [11, 222, 3333, 44444, 555555, 6666666];
@@ -46,7 +46,7 @@ const menuItem = async (re) => {
     check(Boolean(go), "⋮ has New island preview (for review)");
     localStorage.setItem("sunrise-isle-try-seed", "3333");
     go.click();
-    check(await until(() => worldNow && worldNow.isleTry && worldShown && worldShown.land.isle && worldWalk && worldShown.settled(), 90000), "…it opens: an island from the island maker");
+    check(await until(() => worldNow && worldGame.map.id === "islandPreview" && worldShown && worldShown.land.isle && worldWalk && worldShown.settled(), 90000), "…it opens: an island from the island maker");
     const land = worldShown.land;
     const plan = land.isle;
     check(plan.seed === 3333 && plan === maker.planIsland(3333, "meadow", 1), "…from its seed (" + plan.seed + ")");
@@ -106,17 +106,17 @@ const menuItem = async (re) => {
     check(layerButtons.every((b) => b.getBoundingClientRect().height >= 44), "…its buttons big enough for a finger");
     // ----- Another island -----
     [...dlg.querySelectorAll("button")].find((b) => /Another island/.test(b.textContent)).click();
-    check(await until(() => worldNow && worldNow.isleTry && worldNow.isleTry.seed !== 3333 && worldShown && worldShown.land.isle && worldShown.land.isle.seed === worldNow.isleTry.seed && worldWalk && worldShown.settled(), 90000), "Another island: a new seed, a new island (" + (worldNow.isleTry && worldNow.isleTry.seed) + ")");
+    check(await until(() => worldNow && worldGame.map.id === "islandPreview" && worldGame.mapOptions.seed !== 3333 && worldShown && worldShown.land.isle && worldShown.land.isle.seed === worldGame.mapOptions.seed && worldWalk && worldShown.settled(), 90000), "Another island: a new seed, a new island (" + (worldGame.map.id === "islandPreview" && worldGame.map.id === "islandPreview".seed) + ")");
     check(worldShown.land.isle.report.ok, "…which passes its checks too");
     // ----- Home again: your own island, as it was -----
     const back = await menuItem(/Back to my island/);
     back.click();
-    check(await until(() => worldNow && worldNow.id === myId && !worldNow.bench && worldShown && worldWalk && worldShown.settled(), 90000) && !worldShown.land.isle, "Back to my island: made the old way, as before");
+    check(await until(() => worldNow && worldNow.id === myId && !worldGame.map.preview && worldShown && worldWalk && worldShown.settled(), 90000) && !worldShown.land.isle, "Back to my island: made the old way, as before");
     // ----- A world made with the island maker (settings.isle): what you change stays (the rules' sections 10 and 12: editing) -----
     const row = FB.worlds.find((w) => w.id === myId);
     row.settings = Object.assign({}, row.settings, { isle: { t: "meadow", v: 1 } });
     await openWorld();
-    const terrain = await worldModule("terrain.js");
+    const terrain = await worldModule("land/terrain.js");
     check(await until(() => worldShown && worldShown.land.isle && worldWalk && worldShown.settled(), 90000) && worldShown.land.isle.seed === terrain.seedOf(myId) && worldShown.land.isle.version === 1, "A world made with the island maker keeps it (settings.isle: meadow, version 1, its own seed)");
     const ours = worldShown.land.isle;
     const spot = ours.parts.clearings[0];

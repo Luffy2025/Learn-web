@@ -26,8 +26,7 @@ const FLAT = {
   "kits.js": "render", "waterfx.js": "render", "paint.js": "render", "assets.js": "render",
   // (drawn by view.js: render until stage 6)
   "actors.js": "render", "animals.js": "render", "linked.js": "render", "modelmaker.js": "render", "home.js": "render",
-  "avatar.js": "people", "vrm.js": "people", "walk.js": "people", "pets.js": "people",
-  "terrain.js": "land", "island.js": "land", "explore.js": "land",
+  "avatar.js": "people", "vrm.js": "people", "walk.js": "people",
   "garden.js": "feature:build", "build.js": "feature:build", "adventure.js": "feature:adventures", "together.js": "feature:together",
   "main.js": "entry",
 };
@@ -36,7 +35,6 @@ const CLASSIC = /^world(-[a-z]+)?\.js$/;
 
 // Allowed for now, each with when it stops being allowed
 const ALLOWED = [
-  { from: "terrain.js", to: "engine3d.js", until: "T2.1 (makeFarLand moves to render)" },
 ];
 
 // Which part a file is: { part, name } (name: a feature's or map's own name)

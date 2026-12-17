@@ -99,9 +99,9 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     worldWalk.goTo(door.x, door.z, door.face + Math.PI);
     run(2);
     check(await until(() => !$("worldUse").hidden && /Go in/.test($("worldUse").textContent)), "at the cottage door: Go in");
-    for (let i = 0; i < 60 && !worldNow.inside; i++) { if (worldWalk) { toward(0, -1); worldWalk.tick(0, 0.05); } await wait(20); }
+    for (let i = 0; i < 60 && !worldGame.map.indoor; i++) { if (worldWalk) { toward(0, -1); worldWalk.tick(0, 0.05); } await wait(20); }
     worldWalk && worldWalk.press(0, 0);
-    check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 90000), "walk into the door: you're inside");
+    check(await until(() => worldGame.map.indoor && worldShown && worldShown.home && worldWalk, 90000), "walk into the door: you're inside");
     check(worldShown.view.look.theme === "home" && !worldShown.view.stars.parent && worldShown.view.scene.fog === null, "…your own room: no island, no sea, no sky round it");
     check(await until(() => FB.chunks.some((c) => c.world === id && c.cx === 16 && c.cz === 16), 6000), "…your home is saved (a piece of its own)");
     const b = worldShown.bounds;
@@ -132,9 +132,9 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
     // ----- Walk out over the doormat -----
     worldWalk.goTo(...worldShown.toScene(264, 265.6), 0);
     toward(0, 1);
-    for (let i = 0; i < 60 && worldNow.inside; i++) { if (worldWalk) worldWalk.tick(0, 0.05); await wait(20); }
+    for (let i = 0; i < 60 && worldGame.map.indoor; i++) { if (worldWalk) worldWalk.tick(0, 0.05); await wait(20); }
     worldWalk && worldWalk.press(0, 0);
-    check(await until(() => !worldNow.inside && worldShown && !worldShown.home && worldWalk, 90000), "walk onto the doormat: you're back outside");
+    check(await until(() => !worldGame.map.indoor && worldShown && !worldShown.home && worldWalk, 90000), "walk onto the doormat: you're back outside");
     const out = worldWalk.spot();
     const front = worldShown.comeIn();
     check(Math.hypot(out.x - front.x, out.z - front.z) < 0.5 && worldShown.view.look.theme !== "home", "…in front of the cottage door");
@@ -142,7 +142,7 @@ const near = (a, b, d = 0.35) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a
 
     // ----- And back in: the room as you left it -----
     $("worldUse").click();
-    check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 90000), "Go in (the button) again");
+    check(await until(() => worldGame.map.indoor && worldShown && worldShown.home && worldWalk, 90000), "Go in (the button) again");
     check(worldShown.wallpaper() === "mint" && worldShown.tileAt(260, 260).kind === "c", "…your room as you left it");
     $("worldBack").click(); await wait(400);
     $("worldCard").click();

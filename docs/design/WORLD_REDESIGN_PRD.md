@@ -241,3 +241,73 @@ it. Stage 2 takes on T2.1's three decisions above.
 **Decided by the product owner**: stage 1 approved; one local commit with
 the earlier uncommitted work (the island maker, the Explore world, the new
 models and docs), which was in some of the same files.
+
+## Result: stages 2 and 3
+
+**Done overnight, at the product owner's request ("no need to stop"); for
+their approval.** Nothing you can see in World changed.
+
+**Built** (the log in [WORLD_REDESIGN_TASKS.md](WORLD_REDESIGN_TASKS.md)):
+
+- **Maps** (stage 2): the map manager (`core/maps.js`: `game.go`, the one
+  way from one place to another) and six maps as descriptions
+  (`maps/`: My Land, home, the big world, the Nature, island and Explore
+  previews), each with its own generation rules doc. The flags on the world
+  (`bench`, `isleTry`, `exploreTry`, `shared`, `inside`, `visiting`,
+  `canBuild`) are gone: which map is open and as whom you're there is the
+  core's (`game.map`, `game.session`, `game.canBuild`). The land is plain
+  data in `land/` (the starter island moved there from world.js; the far-off
+  land's drawing moved to `render/`), so the layer check has no exceptions
+  left. The core sends `map:opened` and `map:closing`.
+- **Pets** (stage 3): the first feature in the feature shape
+  (`features/pets/index.js`, about 50 lines, in place of `worldPetStart`,
+  `worldPetStop` and `worldPet` in world-home.js). Side by side, for the
+  product owner's look (T3.3): the old code started the pet itself, loaded
+  its model, and hooked its own per-frame function on the 3D view; the
+  feature only says `open` (your pet out), `tick` (follow you), `close`
+  (put away) and listens for `look:changed` (you picked another pet). The
+  core opens and closes it on every map, times its tick for Show speed and
+  takes its listener away when it closes. The design held: no change to
+  WORLD-ARCHITECTURE.md was needed for it.
+
+**Decisions taken in T2.1** (from stage 1's review): saving comes first when
+going somewhere (the view must still be there to save from: the design doc
+said otherwise and is corrected); a save that clashes while going somewhere
+takes the newest without a second show; `game.go` owns "opening" for every
+trip (opening World and visiting a friend still set it themselves: they
+load from the server first).
+
+**Tested**: `npm run check` (types, layers with no exceptions, 76 core checks
+including the map manager and the real maps, the screen's buttons and menu
+in 14 situations, the land's numbers); the ⋮ menu and buttons compared with
+the old code in 14 real situations (each place's real flags): the same.
+World tests, one at a time: steps59, 60, 61, 67, 68, 70, 74, 76, 77, 78,
+two66, two75 pass.
+
+**Stage review** (one code review by a fresh reviewer, docs/REVIEWS.md):
+
+| Finding | Grade | Done |
+|---|---|---|
+| After a save clash, "this is the newest" was said even when the newest couldn't be fetched, or over another world | Major | Fixed: said only if it was fetched, and only staying in the same world (Node checks) |
+| Going into your home failing (the server) showed the island again after the light came back, and let another trip start | Minor | Fixed: `go`'s `failed` step, while still dark and still going (a Node check) |
+| A save clash while starting a visit was silent | Minor | Fixed: saved before "opening", as opening World does |
+| Inside your home, ⋮ → Island report was hidden for an island-maker island | Minor | Fixed: your island's land kept (`game.maps.keptLand`) |
+| The island maker and the Explore layout (87 KB) loaded every time World opened | Minor | Fixed: loaded only when a map needs them |
+| Docs: pets.js in the file list and test map; land/'s files; look:changed's date; the game object's new parts | Minor | Fixed |
+| Plan drift not written down: world-island.js (the previews' screens: going there, the Island report) is still there; the ⋮ preview items are still in worldScreenSlots, not from the maps | Minor | Written here and in the log: they move with the screens in stage 4/5 (T5.1) |
+| The big world's seed copied in the Explore preview | Nit | Fixed: `BIG_WORLD_SEED` in land/terrain.js |
+| `worldPet` (for the tests) reads into a feature from compat.js | Nit | Kept: read only, tests only (T5.2 decides) |
+
+Checked and fine (the reviewer): no old flag left anywhere; each flag's
+meaning mapped right for every place; land caching the same as before; the
+starter island moved unchanged; every trip keeps the old order (dark, save,
+stop, the new place, show, light); Pets starts, follows, changes and goes as
+before; the layers clean.
+
+**Different from the plan**: Home still goes through opening World (it
+loads your world from the server again); steps67 loads the starter island
+from `land/starter.js` (the test names: 34); stages 2 and 3 are one commit
+(stage 3 was built while stage 2's tests ran, in the same files).
+
+**Readiness**: Sunrise works as before; `git revert` of the commit undoes
+both stages. Stage 4 moves the rest of the screen files into features.

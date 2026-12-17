@@ -5,13 +5,20 @@
 // world.js (the Dashboard card, opening) loads this when World first opens.
 
 import { createGame } from "./core/game.js";
+import myLand from "./maps/my-land.js";
+import home from "./maps/home.js";
+import bigWorld from "./maps/big-world.js";
+import naturePreview from "./maps/nature-preview.js";
+import islandPreview from "./maps/island-preview.js";
+import explorePreview from "./maps/explore-preview.js";
+import pets from "./features/pets/index.js";
 
-// The maps (stage 2 of docs/design/WORLD_REDESIGN_TASKS.md)
-export const MAPS = [];
+// The maps (docs/WORLD-ARCHITECTURE.md → Maps)
+export const MAPS = [myLand, home, bigWorld, naturePreview, islandPreview, explorePreview];
 
-// The features, in the order they open (stage 3 on). The parts still in the
-// old screen files are added after these by world.js (worldOldFeatures).
-export const FEATURES = [];
+// The features, in the order they open. The parts still in the old screen
+// files are added after these by world.js (worldOldFeatures).
+export const FEATURES = [pets];
 
 /**
  * Make the game, with every map and feature
@@ -20,7 +27,7 @@ export const FEATURES = [];
  * @param {Parameters<typeof createGame>[2]} storage this device's choices (localStorage)
  */
 export function startWorld(state, app, storage) {
-  const game = createGame(state, app, storage);
+  const game = createGame(state, app, storage, MAPS);
   for (const feature of FEATURES) game.addFeature(feature);
   return game;
 }

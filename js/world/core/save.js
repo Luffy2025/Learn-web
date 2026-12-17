@@ -29,15 +29,17 @@ export function createSave(game, server, hooks) {
     },
     // Save now (however it started: now, or a moment after a change); → { clash, shown }.
     // A clash (another device changed a piece) while the same world is still on
-    // screen: hooks.clash shows the newest, before this finishes.
+    // screen: hooks.clash shows the newest, before this finishes; but not while
+    // going somewhere (game.go: it takes the newest itself, with no second show
+    // inside the first).
     async now() {
       clearTimeout(timer);
       if (saving) await saving;
       const shown = game.shown;
       const world = game.world;
       if (!shown || !world || !shown.changed()) return { clash: false, shown };
-      if (world.bench) {
-        // (the nature preview: changes stay while you're there, never saved)
+      if (game.map && game.map.preview) {
+        // (a preview: changes stay while you're there, never saved)
         shown.takeChanges();
         status("Not saved (preview)");
         return { clash: false, shown };
@@ -86,7 +88,7 @@ export function createSave(game, server, hooks) {
       })();
       const clash = await saving;
       saving = null;
-      if (clash && game.shown === shown && hooks && hooks.clash) await hooks.clash(id);
+      if (clash && game.shown === shown && !game.opening && hooks && hooks.clash) await hooks.clash(id);
       return { clash, shown };
     },
     // Leaving a world on screen: keep its pieces (with your changes) in game.world,

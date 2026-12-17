@@ -18,7 +18,7 @@
 // old maker in MAKERS and add the new one beside it.
 
 // ----- The rules' numbers, in one place (section 2; change them here, nowhere else) -----
-import { randomFrom, noiseFrom, mix } from "./util/random.js";
+import { randomFrom, noiseFrom, mix } from "../util/random.js";
 
 export const ISLAND_RULES = {
   version: 1, // (the newest maker's version: a world made with it keeps it, settings.isle)

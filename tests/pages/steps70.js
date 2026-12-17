@@ -19,7 +19,7 @@ const roomNames = () => [...document.querySelectorAll("#worldRooms [data-room]")
     document.getElementById("worldApp").scrollIntoView();
     check($("worldRooms").hidden, "(on the island: no rooms list)");
     await worldGoInside();
-    check(await until(() => worldNow.inside && worldShown && worldShown.home && worldWalk, 90000), "inside: the living room");
+    check(await until(() => worldGame.map.indoor && worldShown && worldShown.home && worldWalk, 90000), "inside: the living room");
     check(await until(() => !$("worldRooms").hidden) && roomNames().join() === "Living room" && $("worldAddRoom"), "My home: Living room, and Add a room");
     check(chunk(16).data.room && chunk(16).data.room.name === "Living room", "(the living room knows its name)");
     check($("worldComfort") && /Comfort Lv \d+/.test($("worldComfort").textContent), "Home comfort: a level and a bar (" + $("worldComfort").textContent.trim() + ")");

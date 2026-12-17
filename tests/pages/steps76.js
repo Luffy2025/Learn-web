@@ -18,7 +18,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const item = [...document.querySelectorAll(".popMenu button")].find((b) => /Nature preview/.test(b.textContent));
     check(Boolean(item), "⋮ has Nature preview");
     item.click();
-    check(await until(() => worldNow && worldNow.bench && worldShown && worldShown.land.bench && worldWalk && worldShown.settled(), 90000), "…it opens: a place of its own");
+    check(await until(() => worldNow && worldGame.map.preview && worldShown && worldShown.land.bench && worldWalk && worldShown.settled(), 90000), "…it opens: a place of its own");
     const shown = worldShown;
     const land = shown.land;
     check(/nothing here is saved/.test($("worldWhose").textContent) && !$("worldBuildButton").hidden, "…it says nothing there is saved; Build is there (" + $("worldWhose").textContent + ")");
@@ -88,7 +88,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     $("worldMore").click();
     await until(() => document.querySelectorAll(".popMenu button").length);
     [...document.querySelectorAll(".popMenu button")].find((b) => /Back to my island/.test(b.textContent)).click();
-    check(await until(() => worldNow && !worldNow.bench && worldShown && worldShown.land && worldShown.land.personal, 90000) && $("worldStats").hidden, "Back to my island: your own land again, no readout");
+    check(await until(() => worldNow && !worldGame.map.preview && worldShown && worldShown.land && worldShown.land.personal, 90000) && $("worldStats").hidden, "Back to my island: your own land again, no readout");
     // ----- Each model on its own: Build's names match the models loaded (a tree you pick is that tree) -----
     const nature = await worldModule("nature.js");
     const treeNames = nature.modelNamesOf("tree");

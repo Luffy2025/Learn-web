@@ -18,7 +18,7 @@ const menuItem = async (re) => {
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk && worldShown.settled(), 90000), "World opens: your own land");
     // ----- The layout -----
-    const explore = await worldModule("explore.js");
+    const explore = await worldModule("land/explore.js");
     const t0 = performance.now();
     const w = explore.makeExplore();
     const made = Math.round(performance.now() - t0);
@@ -69,7 +69,7 @@ const menuItem = async (re) => {
     const go = await menuItem(/New Explore world preview/);
     check(Boolean(go), "⋮ has New Explore world preview (for review)");
     go.click();
-    check(await until(() => worldNow && worldNow.exploreTry && worldShown && worldShown.land.big && worldWalk && worldShown.settled(), 120000), "…it opens");
+    check(await until(() => worldNow && worldGame.map.id === "explorePreview" && worldShown && worldShown.land.big && worldWalk && worldShown.settled(), 120000), "…it opens");
     const land = worldShown.land;
     check(land.bounds.join() === "-127,-95,129,97" && land.inside(-127, -95) && !land.inside(129, 0) && /4\.1 × 3\.1/.test(String(land.km)), "…4 × 3 km (" + land.km + " km)");
     check(JSON.stringify(land.chunk(0, 0).data.objects) === JSON.stringify(w.objectsIn(0, 0)), "…its land is the layout's");
@@ -87,9 +87,9 @@ const menuItem = async (re) => {
     // ----- Today's Explore world: as it was -----
     const home = await menuItem(/Back to my island/);
     home.click();
-    check(await until(() => worldNow && !worldNow.bench && !worldNow.shared && worldShown && worldWalk && worldShown.settled(), 90000), "Back home");
+    check(await until(() => worldNow && !worldGame.map.preview && !worldGame.map.big && worldShown && worldWalk && worldShown.settled(), 90000), "Back home");
     $("worldTravel").click();
-    check(await until(() => worldNow && worldNow.shared && !worldNow.exploreTry && worldShown && worldWalk && worldShown.settled(), 120000) && !worldShown.land.isle && worldShown.land.bounds.join() === "-32,-32,32,32", "Explore still goes to today's world (1 × 1 km) until the product owner approves the new one");
+    check(await until(() => worldNow && worldGame.map.big && worldGame.map.id !== "explorePreview" && worldShown && worldWalk && worldShown.settled(), 120000) && !worldShown.land.isle && worldShown.land.bounds.join() === "-32,-32,32,32", "Explore still goes to today's world (1 × 1 km) until the product owner approves the new one");
     $("worldBack").click(); await wait(200);
     log("DONE");
   } catch (e) {

@@ -93,7 +93,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     // ----- Explore: the big world -----
     check(!$("worldTravel").hidden && /Explore/.test($("worldTravel").textContent), "Explore (down the right)");
     $("worldTravel").click();
-    check(await until(() => worldNow && worldNow.shared && worldShown && worldShown !== shown && worldWalk, 90000), "Explore: you're in the big world");
+    check(await until(() => worldNow && worldGame.map.big && worldShown && worldShown !== shown && worldWalk, 90000), "Explore: you're in the big world");
     check(await until(() => worldShown.settled(), 30000), "…and the land round you is ready");
     shown = worldShown;
     const land = shown.land;
@@ -104,7 +104,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(!shown.setTiles([{ i: 20, j: 20, kind: "g" }]) && !shown.add({ a: "kit.fountain", x: 20, z: 20, r: 0, w: 1 }), "(nothing in it can be changed)");
     check(Boolean(shown.view.scene.getObjectByName("farLand")), "…the far-off land out to the mist");
     // (the same seed, the same land: on every device)
-    const terrain = await worldModule("terrain.js");
+    const terrain = await worldModule("land/terrain.js");
     const again = terrain.makeLand(terrain.seedOf("sunrise-big-world-1"), null, 1, { big: true });
     check(JSON.stringify(land.chunk(12, -10).data) === JSON.stringify(again.chunk(12, -10).data) && land.corners(12, -10).join() === again.corners(12, -10).join(), "the same land for everyone (one seed: tiles, things, heights)");
     const seen = new Set();
@@ -171,7 +171,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     localStorage.removeItem("sunrise-world-effects");
     // ----- Home -----
     $("worldTravel").click();
-    check(await until(() => worldNow && !worldNow.shared && worldShown && worldShown.land.personal && worldWalk, 90000), "Home: back on your own land");
+    check(await until(() => worldNow && !worldGame.map.big && worldShown && worldShown.land.personal && worldWalk, 90000), "Home: back on your own land");
     check(await until(() => worldShown.settled() && worldShown.entries.some((e) => e.a === "sunrise.lantern" && e.x === 70.5), 30000) && worldShown.tileAt(70, 20).kind === "d", "…your soil and lantern are there");
     // ----- Where you were, from when your land was 16 km: far past its edge now -----
     $("worldBack").click(); await wait(400);

@@ -47,7 +47,7 @@ function worldOpenMap() {
   name.id = "worldMapName";
   name.disabled = true;
   name.append(iconElement("map-pin"), document.createTextNode(" Name this place"));
-  name.hidden = Boolean(worldNow.visiting); // (a friend's island: their places, not yours to change)
+  name.hidden = Boolean(worldVisiting()); // (a friend's island: their places, not yours to change)
   const homeButton = document.createElement("button");
   homeButton.type = "button";
   homeButton.id = "worldMapHome";
@@ -139,7 +139,7 @@ function worldOpenMap() {
       x.setAttribute("aria-label", "Take away " + p.n);
       x.title = "Take away";
       x.append(iconElement("x"));
-      x.hidden = Boolean(worldNow.visiting);
+      x.hidden = Boolean(worldVisiting());
       x.addEventListener("click", async function () {
         await savePlaces(places().filter((q) => q !== p));
         showPlaces();
@@ -339,7 +339,7 @@ function worldMiniZoom(by) {
 function worldMiniShow() {
   const mini = document.getElementById("worldMini");
   if (!mini) return;
-  mini.hidden = !worldShown || !worldWalk || Boolean(worldNow && worldNow.inside);
+  mini.hidden = !worldShown || !worldWalk || Boolean(worldMap().indoor);
   document.getElementById("worldApp").classList.toggle("hasMini", !mini.hidden);
   if (mini.hidden) return;
   if (!worldMiniShow.ticking) {

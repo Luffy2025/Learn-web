@@ -23,7 +23,7 @@ async function worldLookNow() {
   // snow, tropical, the seasons) stay as they are)
   const stored = localStorage.getItem("sunrise-world-preset");
   const preset = ["a", "b", "c", "classic"].includes(stored || "") ? stored : "b"; // (anything else: B, as the menu says)
-  const myLand = worldNow && !worldNow.shared && !worldNow.bench && !worldNow.inside && !worldNow.visiting; // (your own land: a friend's island in their own look)
+  const myLand = worldNow && !worldMap().big && !worldMap().preview && !worldMap().indoor && !worldVisiting(); // (your own land: a friend's island in their own look)
   const meadow = !s.theme || s.theme === "meadow";
   if (myLand && meadow && ["a", "b", "c"].includes(preset)) return { theme: "preset_" + preset, time, weather };
   return { theme: s.theme || "meadow", time, weather };
@@ -39,7 +39,7 @@ async function worldApplyLook() {
 }
 // The island's look: theme, weather, time (your island's ⋮)
 function worldOpenIslandLook() {
-  if (!worldNow || worldNow.visiting) return;
+  if (!worldNow || worldVisiting()) return;
   const s = worldNow.settings || {};
   const dialog = document.createElement("dialog");
   dialog.id = "worldIslandLookDialog";
@@ -92,33 +92,10 @@ function worldOpenIslandLook() {
   document.body.appendChild(dialog);
   dialog.showModal();
 }
-// Your pet: follows you about
-let worldPet = null;
-async function worldPetStart(kind) {
-  worldPetStop();
-  if (!worldShown || !worldWalk) return;
-  const want = kind === undefined ? worldWalk.avatar().look().pet : kind;
-  if (!want) return;
-  const pets = await worldModule("pets.js").catch(() => null);
-  const shown = worldShown;
-  if (!pets || !worldWalk || shown !== worldShown || worldPet) return;
-  worldPet = pets.makePet(want);
-  shown.view.scene.add(worldPet.object);
-  const pet = worldPet;
-  shown.view.onTick(function (t, dt) {
-    if (worldPet !== pet || !worldWalk) return;
-    const s = worldWalk.spot();
-    pet.tick(dt || 0, { x: s.x, y: s.y, z: s.z, face: s.face, sitting: s.mode !== "move" }, shown.groundAt);
-  });
-}
-function worldPetStop() {
-  if (worldPet) worldPet.stop();
-  worldPet = null;
-}
 // You got out of a boat or a go-kart: where you left it is saved (on your island)
 function worldVehicleLeft(e, from) {
   if (!worldShown) return;
-  if (worldNow.visiting && !worldNow.canBuild) return worldShown.bumpsChanged(); // (a visitor: it goes back next time)
+  if (worldVisiting() && !worldGame.canBuild) return worldShown.bumpsChanged(); // (a visitor: it goes back next time)
   worldShown.commit(e, from);
   worldSaveSoon();
 }
@@ -127,7 +104,7 @@ let worldComing = false; // (coming in or out: start by the door)
 let worldComingFrom = null; // (from another room of your home: by the doorway from it)
 // Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
 function worldBuildForPlace() {
-  const inside = Boolean(worldNow && worldNow.inside);
+  const inside = Boolean(worldMap().indoor);
   document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors", "animals"].includes(b.dataset.cat)));
   document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
   document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
@@ -150,53 +127,37 @@ function worldFade(on) {
   return new Promise((done) => setTimeout(done, on ? 260 : 0));
 }
 async function worldGoInside() {
-  if (!worldNow || worldNow.inside || worldOpening) return;
-  if (worldNow.bench) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop(); // (the island: where you were, kept)
-  try {
-    if (!worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
-      // (the first time: a cosy starter room; saved if it's yours to build on)
-      const home = await worldModule("home.js");
-      const room = { cx: 16, cz: 16, data: home.starterHome() };
-      if (!worldNow.visiting || worldNow.canBuild) {
-        // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
-        await Server.addChunks(worldNow.id, [room]);
-        const fresh = await Server.worldChunks(worldNow.id);
-        worldNow.chunks = worldNow.visiting ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
-      } else worldNow.chunks = worldNow.chunks.concat([room]);
-    }
-    worldNow.inside = true;
-    worldNow.room = 16; // (in through the front door: the living room)
-    worldComing = true;
-    worldStopKeepChunks = true;
-    await worldShow();
-  } catch (problem) {
-    worldSays("Couldn't go in: " + friendlyError(problem), false, true);
-    if (!worldShown) {
-      // (back out on the island, as it was)
-      worldNow.inside = false;
+  if (!worldNow || worldMap().indoor || worldOpening) return;
+  if (worldMap().preview) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
+  await worldGame.go("home", {
+    before: async () => {
+      // (the island: where you were, kept)
+      if (!worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
+        // (the first time: a cosy starter room; saved if it's yours to build on)
+        const home = await worldModule("home.js");
+        const room = { cx: 16, cz: 16, data: home.starterHome() };
+        if (!worldVisiting() || worldGame.canBuild) {
+          // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
+          await Server.addChunks(worldNow.id, [room]);
+          const fresh = await Server.worldChunks(worldNow.id);
+          worldNow.chunks = worldVisiting() ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
+        } else worldNow.chunks = worldNow.chunks.concat([room]);
+      }
+      worldNow.room = 16; // (in through the front door: the living room)
+      worldComing = true;
+      worldStopKeepChunks = true;
+    },
+    // (back out on the island, as it was: still dark, still going)
+    failed: async (problem) => {
+      worldSays("Couldn't go in: " + friendlyError(problem), false, true);
       worldStopKeepChunks = true;
       await worldShow();
-    }
-  }
-  worldOpening = false;
-  worldFade(false);
+    },
+  });
 }
 async function worldGoOutside() {
-  if (!worldNow || !worldNow.inside || worldOpening) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  worldNow.inside = false;
-  worldComing = true;
-  worldStopKeepChunks = true;
-  await worldShow();
-  worldOpening = false;
-  worldFade(false);
+  if (!worldNow || !worldMap().indoor || worldOpening) return;
+  await worldGame.go("myLand", { before: () => ((worldComing = true), (worldStopKeepChunks = true)) });
 }
 // The camera: swings round behind you, or stays where you put it (kept on this device)
 function worldToggleFollow() {
@@ -215,25 +176,15 @@ function worldToggleFollow() {
 const worldRoomChunks = () => (worldNow ? worldNow.chunks.filter((c) => c.cz === 16 && c.cx >= 16 && c.cx <= 19).sort((a, b) => a.cx - b.cx) : []);
 const worldRoomName = (c) => (c && c.data && c.data.room && c.data.room.name) || (c && c.cx === 16 ? "Living room" : "Room");
 async function worldGoRoom(cx) {
-  if (!worldNow || !worldNow.inside || worldOpening || cx === worldNow.room) return;
+  if (!worldNow || !worldMap().indoor || worldOpening || cx === worldNow.room) return;
   if (!worldNow.chunks.some((c) => c.cx === cx && c.cz === 16)) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
   const from = worldNow.room || 16;
-  worldStop();
-  worldNow.room = cx;
-  worldComing = true;
-  worldComingFrom = from;
-  worldStopKeepChunks = true;
-  await worldShow();
-  worldOpening = false;
-  worldFade(false);
+  await worldGame.go("home", { before: () => ((worldNow.room = cx), (worldComing = true), (worldComingFrom = from), (worldStopKeepChunks = true)) });
 }
 function worldRoomsShow() {
   const nav = document.getElementById("worldRooms");
   if (!nav) return;
-  nav.hidden = !worldNow || !worldNow.inside || !worldShown || worldMode === "build";
+  nav.hidden = !worldNow || !worldMap().indoor || !worldShown || worldMode === "build";
   if (nav.hidden) return;
   nav.textContent = "";
   const title = document.createElement("b");
@@ -264,7 +215,7 @@ function worldRoomsShow() {
   // (a new level: hooray)
   const key = "sunrise-world-comfort-" + worldNow.id;
   const was = Number(localStorage.getItem(key) || 0);
-  if (!worldNow.visiting && c.level !== was) {
+  if (!worldVisiting() && c.level !== was) {
     try {
       localStorage.setItem(key, String(c.level));
     } catch (problem) {
@@ -282,7 +233,7 @@ function worldRoomsShow() {
     b.addEventListener("click", () => worldGoRoom(c.cx));
     nav.appendChild(b);
   }
-  if (rooms.length < 4 && (!worldNow.visiting || worldNow.canBuild)) {
+  if (rooms.length < 4 && (!worldVisiting() || worldGame.canBuild)) {
     const add = document.createElement("button");
     add.type = "button";
     add.id = "worldAddRoom";
@@ -332,81 +283,75 @@ async function worldPickRoom() {
 }
 // A new room: its own piece, and a doorway to it in the living room (both saved, carefully)
 async function worldAddRoom(kindId) {
-  if (!worldNow || !worldNow.inside || worldOpening) return;
+  if (!worldNow || !worldMap().indoor || worldOpening) return;
   const home = await worldModule("home.js");
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  try {
-    const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
-    const used = new Set(worldRoomChunks().map((c) => c.cx));
-    const cx = [17, 18, 19].find((x) => !used.has(x));
-    const doors = Object.assign({}, (living && living.data && living.data.doors) || {});
-    const slot = home.doorSlots.find((s) => !(s.living.join(",") in doors));
-    if (!living || !cx || !slot) throw new Error("Your home has as many rooms as it can (4)");
-    await Server.addChunks(worldNow.id, [{ cx, cz: 16, data: home.starterRoom(kindId, slot) }]);
-    // (the doorway in the living room)
-    const data = JSON.parse(JSON.stringify(living.data));
-    const n = slot.living[1] * 16 + slot.living[0];
-    data.tiles = data.tiles.slice(0, n) + "o" + data.tiles.slice(n + 1);
-    data.doors = Object.assign(doors, { [slot.living.join(",")]: cx });
-    const done = await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
-    if (!done || !done.ok) throw new Error("Your living room was changed somewhere else; try again");
-    worldNow.chunks = await Server.worldChunks(worldNow.id);
-    worldNow.room = cx;
-    worldComingFrom = 16;
-  } catch (problem) {
-    worldSays("Couldn't add a room: " + friendlyError(problem), false, true);
-    try {
-      worldNow.chunks = await Server.worldChunks(worldNow.id);
-    } catch (again) {
-      // (as it was)
-    }
-  }
-  worldComing = true;
-  worldStopKeepChunks = true;
-  await worldShow();
-  worldOpening = false;
-  worldFade(false);
+  await worldGame.go("home", {
+    before: async () => {
+      try {
+        const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
+        const used = new Set(worldRoomChunks().map((c) => c.cx));
+        const cx = [17, 18, 19].find((x) => !used.has(x));
+        const doors = Object.assign({}, (living && living.data && living.data.doors) || {});
+        const slot = home.doorSlots.find((s) => !(s.living.join(",") in doors));
+        if (!living || !cx || !slot) throw new Error("Your home has as many rooms as it can (4)");
+        await Server.addChunks(worldNow.id, [{ cx, cz: 16, data: home.starterRoom(kindId, slot) }]);
+        // (the doorway in the living room)
+        const data = JSON.parse(JSON.stringify(living.data));
+        const n = slot.living[1] * 16 + slot.living[0];
+        data.tiles = data.tiles.slice(0, n) + "o" + data.tiles.slice(n + 1);
+        data.doors = Object.assign(doors, { [slot.living.join(",")]: cx });
+        const done = await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
+        if (!done || !done.ok) throw new Error("Your living room was changed somewhere else; try again");
+        worldNow.chunks = await Server.worldChunks(worldNow.id);
+        worldNow.room = cx;
+        worldComingFrom = 16;
+      } catch (problem) {
+        worldSays("Couldn't add a room: " + friendlyError(problem), false, true);
+        try {
+          worldNow.chunks = await Server.worldChunks(worldNow.id);
+        } catch (again) {
+          // (as it was)
+        }
+      }
+      worldComing = true;
+      worldStopKeepChunks = true;
+    },
+  });
 }
 // Take a room away (not the living room): its things go with it
 async function worldRemoveRoom() {
-  if (!worldNow || !worldNow.inside || !worldNow.room || worldNow.room === 16 || worldOpening) return;
+  if (!worldNow || !worldMap().indoor || !worldNow.room || worldNow.room === 16 || worldOpening) return;
   const room = worldNow.chunks.find((c) => c.cx === worldNow.room && c.cz === 16);
   if (!(await askYesNo("Remove the " + worldRoomName(room).toLowerCase() + "?", { words: "It goes, with everything in it, and its doorway in the living room is closed up.", yes: "Remove it" }))) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
   const gone = worldNow.room;
-  worldStop();
-  try {
-    await Server.removeChunk(worldNow.id, gone, 16);
-    const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
-    const data = JSON.parse(JSON.stringify(living.data));
-    for (const [key, to] of Object.entries(data.doors || {})) {
-      if (to !== gone) continue;
-      const [i, j] = key.split(",").map(Number);
-      const n = j * 16 + i;
-      data.tiles = data.tiles.slice(0, n) + "." + data.tiles.slice(n + 1);
-      delete data.doors[key];
-    }
-    await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
-  } catch (problem) {
-    worldSays("Couldn't remove it: " + friendlyError(problem), false, true);
-  }
-  try {
-    worldNow.chunks = await Server.worldChunks(worldNow.id);
-  } catch (problem) {
-    // (as it was)
-  }
-  worldNow.room = 16;
-  worldComing = true;
-  worldComingFrom = gone; // (no doorway from it now: by the front door)
-  worldStopKeepChunks = true;
-  await worldShow();
-  worldOpening = false;
-  worldFade(false);
+  await worldGame.go("home", {
+    before: async () => {
+      try {
+        await Server.removeChunk(worldNow.id, gone, 16);
+        const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
+        const data = JSON.parse(JSON.stringify(living.data));
+        for (const [key, to] of Object.entries(data.doors || {})) {
+          if (to !== gone) continue;
+          const [i, j] = key.split(",").map(Number);
+          const n = j * 16 + i;
+          data.tiles = data.tiles.slice(0, n) + "." + data.tiles.slice(n + 1);
+          delete data.doors[key];
+        }
+        await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
+      } catch (problem) {
+        worldSays("Couldn't remove it: " + friendlyError(problem), false, true);
+      }
+      try {
+        worldNow.chunks = await Server.worldChunks(worldNow.id);
+      } catch (problem) {
+        // (as it was)
+      }
+      worldNow.room = 16;
+      worldComing = true;
+      worldComingFrom = gone; // (no doorway from it now: by the front door)
+      worldStopKeepChunks = true;
+    },
+  });
 }
 
 // ----- Home comfort: how cosy your home is (all its rooms), a level from 1 to 10 -----

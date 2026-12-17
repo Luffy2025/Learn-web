@@ -17,17 +17,17 @@ function worldModeShown(mode) {
   $id("worldPlay").hidden = !worldWalk;
   $id("worldPlay").classList.toggle("building", building); // (Build: just the stick, above the build panel)
   $id("worldApp").classList.toggle("building", building);
-  const visiting = Boolean(worldNow && worldNow.visiting);
+  const visiting = Boolean(worldVisiting());
   $id("worldLook").hidden = building || visiting;
-  $id("worldBuildButton").hidden = visiting && !worldNow.canBuild;
-  $id("worldMap").hidden = Boolean(worldNow && worldNow.inside);
+  $id("worldBuildButton").hidden = visiting && !worldGame.canBuild;
+  $id("worldMap").hidden = Boolean(worldMap().indoor);
   $id("worldName").readOnly = visiting;
   $id("worldWhose").hidden = !visiting;
-  if (visiting) $id("worldWhose").textContent = worldNow.bench ? "Try things out: nothing here is saved" : worldNow.shared ? "Everyone's world: explore it" : nameOf(worldNow.owner) + "'s island";
+  if (visiting) $id("worldWhose").textContent = worldMap().preview ? "Try things out: nothing here is saved" : worldMap().big ? "Everyone's world: explore it" : nameOf(worldNow.owner) + "'s island";
   // (Explore: off to the big world; there: Home, back to your own land)
-  const shared = Boolean(worldNow && worldNow.shared);
+  const shared = Boolean(worldMap().big);
   const travel = $id("worldTravel");
-  travel.hidden = building || Boolean(worldNow && worldNow.inside);
+  travel.hidden = building || Boolean(worldMap().indoor);
   travel.textContent = "";
   travel.append(iconElement(shared ? "house" : "mountain"));
   const travelWords = document.createElement("span");
@@ -55,7 +55,7 @@ function worldModeShown(mode) {
 }
 async function worldEnterBuild() {
   if (!worldShown || worldMode === "build") return;
-  if (worldNow.visiting && !worldNow.canBuild) return;
+  if (worldVisiting() && !worldGame.canBuild) return;
   const builder = worldPeopleNow.find((p) => p.building);
   if (builder) {
     worldSays((builder.name || "Someone") + " is building: you can build when they've finished.", false, true);
@@ -75,12 +75,12 @@ async function worldEnterBuild() {
   worldModeShown("build");
   worldBuildForPlace();
   worldBuilder = build.startBuilding(worldShown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon, canUse: (id) => worldOwns(id) });
-  worldShowTray(worldNow.inside ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
+  worldShowTray(worldMap().indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(worldBuilder.state());
 }
 // The example garden (js/world/garden.js), as a starting layout round your
 // cottage: asked first, then put down in Build as one step Undo takes away
-const worldCanGarden = () => Boolean(worldNow && worldShown && !worldNow.visiting && !worldNow.shared && !worldNow.bench && !worldNow.inside);
+const worldCanGarden = () => Boolean(worldNow && worldShown && !worldVisiting() && !worldMap().big && !worldMap().preview && !worldMap().indoor);
 async function worldAddGarden() {
   if (!worldCanGarden()) return;
   // (your cottage: the one you come home to)
@@ -439,25 +439,35 @@ function worldSavedSays(words) {
 async function worldSaveNow() {
   if (worldGame) await worldGame.save.now();
 }
-// Another device changed a piece of this world: show the newest (the core
-// calls this when a save clashes; the map manager takes it over in stage 2)
-async function worldShowNewest(id) {
-  // (another device changed it: show the newest)
+// Another device changed a piece of this world: take the newest from the
+// server (game.go calls this when its save clashed, before showing where
+// you're going; → false if the server couldn't be reached)
+async function worldTakeNewest() {
   try {
-    worldNow.chunks = await Server.worldChunks(id);
-    // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
-    if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldNow.inside = false;
-    if (worldNow.inside && !worldNow.chunks.some((c) => c.cx === worldNow.room && c.cz === 16)) worldNow.room = 16;
-    const wasBuilding = worldMode === "build";
-    if (worldShown) worldShown.changed = () => false;
-    worldStopKeepChunks = true;
-    await worldShow();
-    if (wasBuilding) await worldEnterBuild();
-    worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
-    setTimeout(() => worldSays(""), 6000);
+    worldNow.chunks = await Server.worldChunks(worldNow.id);
   } catch (problem) {
     worldSays("Not saved: " + friendlyError(problem), false, true);
+    return false;
   }
+  // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
+  if (worldMap().indoor && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldGame.maps.enter("myLand");
+  if (worldMap().indoor && !worldNow.chunks.some((c) => c.cx === worldNow.room && c.cz === 16)) worldNow.room = 16;
+  return true;
+}
+function worldNewestSays() {
+  worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
+  setTimeout(() => worldSays(""), 6000);
+}
+// A save clashed while you're here (the core calls this; not while going
+// somewhere): show the newest, the same place
+async function worldShowNewest() {
+  if (!(await worldTakeNewest())) return;
+  const wasBuilding = worldMode === "build";
+  if (worldShown) worldShown.changed = () => false;
+  worldStopKeepChunks = true;
+  await worldShow();
+  if (wasBuilding) await worldEnterBuild();
+  worldNewestSays();
 }
 window.addEventListener("pagehide", () => worldSaveNow());
 document.addEventListener("visibilitychange", () => document.hidden && worldSaveNow());

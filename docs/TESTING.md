@@ -188,7 +188,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | Your things, rules and adventures (`world-things.js`, `linked.js`, `adventure.js`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
 | Model Maker (`modelmaker.js`) | `steps64`, `steps73` |
 | Home and rooms (`home.js`, `world-home.js`) | `steps68`, `steps70` |
-| Island look, pets, vehicles (`pets.js`, the look in `world.js`) | `steps67` |
+| Island look, pets, vehicles (`features/pets/`, `people/pet-model.js`, the look in `world.js`) | `steps67` |
+| The maps and going somewhere (`core/maps.js`, `maps/`, `land/starter.js`) | `npm run check` (the map checks), then the map you changed: `steps74` (My Land, the big world), `steps68` (home), `steps76`, `steps77`, `steps78` (the previews), `two66` (visiting) |
 | Photo, gestures, the avatar screen | `steps71`; gestures others see: `two66` |
 | Animals (`animals.js`) | `steps72` |
 | Together (`together.js`, `world-together.js`) | `two66` (visits, builders), `two75` (the big world) |

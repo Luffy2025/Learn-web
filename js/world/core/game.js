@@ -10,17 +10,20 @@ import { createDevice } from "./settings.js";
 import { createOwned } from "./owned.js";
 import { createUI } from "./ui.js";
 import { createSave } from "./save.js";
+import { createMaps } from "./maps.js";
 
 /**
  * @typedef {{ world: any, shown: any, me: any, parts: any, mode: string, builder: any, opening: boolean, owned: any, showingNewest: boolean }} WorldState
  * @param {WorldState} state World's state (compat.js's worldState: the old names point at it too)
  * @param {object} [app] Sunrise's services World uses (Server, showMenu, iconElement, friendlyError…)
  * @param {Parameters<typeof createDevice>[0]} [storage] where this device's choices are kept (the browser's localStorage)
+ * @param {any[]} [mapList] the maps (main.js MAPS: the core never imports them)
  */
-export function createGame(state, app, storage) {
+export function createGame(state, app, storage, mapList) {
   const events = createEvents();
   const features = []; // every feature, in main.js's order
   let opened = []; // the ones open now
+  let here = false; // a map is open and you're there (between open and close)
   const tickTimes = {}; // ms each open feature's tick took, last frame (Show speed)
   const say = (what, f, problem) => console.error("World feature " + f.name + " (" + what + "):", problem);
   // (each feature gets the game with its own on(): its listeners carry its name, so they go when it closes;
@@ -41,7 +44,10 @@ export function createGame(state, app, storage) {
   const game = Object.defineProperties(
     {
       app: app || {},
-      /** @type {any} */ map: null, // the map description that's open (the map manager: stage 2)
+      /** @type {any} */ map: null, // the map description that's open (core/maps.js)
+      /** @type {string | null} */ session: null, // as whom you're here: "own", "visiting" or "preview"
+      canBuild: false, // you may build here (yours, or a friend made you a builder, or a preview)
+      /** @type {any} */ mapOptions: {}, // the open map's own choices (the island preview's seed)
       device: createDevice(storage || globalThis.localStorage), // this device's choices
       owned: createOwned(state, /** @type {any} */ (app || {}).Server), // your coins and what you own
       ui: createUI(globalThis.document, /** @type {any} */ (app || {}).iconElement), // the screen's slots
@@ -61,6 +67,10 @@ export function createGame(state, app, storage) {
       get features() {
         return features.map((f) => f.name);
       },
+      // A feature by its name (or null): what it shows of itself, for the old names (compat.js)
+      feature(name) {
+        return features.find((f) => f.name === name) || null;
+      },
       get openFeatures() {
         return opened.map((f) => f.name);
       },
@@ -79,9 +89,13 @@ export function createGame(state, app, storage) {
             say("open", f, problem);
           }
         }
+        here = true;
+        events.emit("map:opened", { map: game.map });
       },
       // The map is going: close them, last opened first; their listeners go too
       close() {
+        if (here) events.emit("map:closing", { map: game.map });
+        here = false;
         for (const f of opened.slice().reverse()) {
           try {
             if (f.close) f.close(gameOf(f));
@@ -136,5 +150,7 @@ export function createGame(state, app, storage) {
   );
   const a = /** @type {any} */ (app || {});
   /** @type {any} */ (game).save = createSave(game, a.Server, { status: a.savedSays, problem: a.problemSays, friendly: a.friendlyError, clash: a.showNewest }); // saving the pieces that changed
+  /** @type {any} */ (game).maps = createMaps(game, mapList || [], { fade: a.fade, stop: a.stop, show: a.show, say: a.busy, newest: a.takeNewest, newestSays: a.newestSays }); // the maps (core/maps.js)
+  /** @type {any} */ (game).go = (/** @type {string} */ id, /** @type {any} */ options) => /** @type {any} */ (game).maps.go(id, options); // go to a map
   return game;
 }

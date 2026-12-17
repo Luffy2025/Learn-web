@@ -14,7 +14,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     // (an island made before the big world: just the starter island, 4 pieces, like the ones people have)
-    await Server.createWorld("My island", worldStarterIsland());
+    await Server.createWorld("My island", (await worldModule("land/starter.js")).starterIsland()); // (moved out of world.js in stage 2)
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 90000), "World opens");

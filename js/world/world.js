@@ -59,115 +59,29 @@ function showWorldCard() {
 }
 showWorldCard();
 
-// ----- The starter world -----
-// Your island in the middle (as it always was: the only part saved at the
-// start), in a lagoon, with causeways east and west; round it, joined on,
-// 2 × 2 km of land worked out from the world's seed as you go
-// (js/world/terrain.js, makePersonalLand): a valley between two mountain
-// ranges, hills, more ranges, a river, lakes, stones. Nothing but your
-// island is saved until you change something: then only that piece.
-function worldStarter() {
-  const island = worldStarterIsland();
-  worldCauseways(island);
-  return island;
-}
-// The middle of every world (your island), as made: "cx,cz" → data
-let worldHomeCache = null;
-function worldHomePieces() {
-  if (worldHomeCache) return worldHomeCache;
-  const pieces = new Map();
-  for (const c of worldStarter()) pieces.set(c.cx + "," + c.cz, c.data);
-  worldHomeCache = pieces;
-  return pieces;
-}
-// The mainland round your island as it was made before the land was 2 km
-// (so pieces saved then fit onto the new land: terrain.js, adopt)
-let worldOldCache = null;
-function worldOldPieces() {
-  if (worldOldCache) return worldOldCache;
-  worldOldCache = new Map();
-  for (const c of worldMainland([])) worldOldCache.set(c.cx + "," + c.cz, c.data);
-  return worldOldCache;
-}
-// ----- Two layers: your own land, and the big world -----
-// Your land: an island of 128 × 128 m, yours to change (your house in the middle). The big world: 1 × 1 km, the same for
-// everyone (one seed), a town in the middle, to explore and meet people in
-// (not to change). Travel between them with Explore / Home.
-const WORLD_BIG_SEED = "sunrise-big-world-1";
-const WORLD_BIG_KM = 1; // (1 × 1 km: towns, forests, rivers, gardens; it can grow when it needs to)
-let worldLandNow = null; // (your land, as made: worked out from the world's own seed)
-let worldBigLand = null;
-let worldBenchLand = null;
-async function worldLand() {
-  const terrain = await worldModule("terrain.js");
-  // (the new Explore world, laid out by hand from the product owner's picture (js/world/explore.js): its preview)
-  if (worldNow.exploreTry) {
-    if (!worldLandNow || worldLandNow.of !== "explore-try") {
-      const explore = await worldModule("explore.js");
-      const isle = explore.makeExplore();
-      // (isle: its layout, for ⋮ → Island report, the way an island-maker land carries its plan)
-      worldLandNow = Object.assign(terrain.makeLand(terrain.seedOf(WORLD_BIG_SEED), null, 4, { big: true, isle }), { of: "explore-try", isle });
-    }
-    return worldLandNow;
-  }
-  // (an island from the island maker (js/world/island.js): the new island preview, or a world made with it (settings.isle: its template and version))
-  const made = worldNow.isleTry || (worldNow.settings && worldNow.settings.isle);
-  if (made && !worldNow.shared) {
-    const seed = worldNow.isleTry ? worldNow.isleTry.seed : terrain.seedOf(worldNow.id);
-    const key = worldNow.id + ":" + seed + ":" + made.t + ":" + made.v;
-    if (!worldLandNow || worldLandNow.of !== key) {
-      const maker = await worldModule("island.js");
-      const plan = maker.planIsland(seed, made.t, made.v);
-      worldLandNow = Object.assign(terrain.makePersonalLand(worldHomePieces(), seed, null, worldNow.chunks, plan), { of: key });
-    }
-    return worldLandNow;
-  }
-  if (worldNow.bench) return (worldBenchLand = worldBenchLand || terrain.makeBenchLand());
-  if (worldNow.shared) {
-    if (!worldBigLand) worldBigLand = terrain.makeLand(terrain.seedOf(WORLD_BIG_SEED), null, WORLD_BIG_KM, { big: true });
-    return worldBigLand;
-  }
-  if (!worldLandNow || worldLandNow.of !== worldNow.id) worldLandNow = Object.assign(terrain.makePersonalLand(worldHomePieces(), terrain.seedOf(worldNow.id), worldOldPieces(), worldNow.chunks), { of: worldNow.id });
-  return worldLandNow;
+// ----- Where you are: the maps (js/world/maps/, the map manager: core/maps.js) -----
+// Your land (an island of 128 × 128 m, yours to change), your home, the big
+// world (1 × 1 km, the same for everyone, to explore and meet people in) and
+// the previews. Which one is open, and as whom you're there, is the core's:
+// game.map, game.session, game.canBuild (no flags on worldNow).
+const worldMap = () => (worldGame && worldGame.map) || {};
+const worldAt = (id) => worldMap().id === id;
+const worldVisiting = () => Boolean(worldGame && worldGame.map && worldGame.session !== "own"); // (not your own: a friend's island, the big world, a preview)
+// The open map's land (plain data from land/: made once, kept while it's the same)
+function worldLand() {
+  return worldGame.maps.land();
 }
 // The big world: no one's, the same for everyone; you're there as yourself, to look round
-const worldBigNow = () => ({ id: "big", shared: true, name: "Sunrise World", settings: {}, chunks: [], owner: null, visiting: true, canBuild: false, visitors: "everyone", inside: false });
-async function worldGoBig() {
-  if (worldOpening || !currentUser || !worldNow || worldNow.shared) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  worldNow = worldBigNow();
-  document.getElementById("worldName").value = worldNow.name;
-  worldSays("Off to the big world…", true);
-  try {
-    await worldShow();
-  } finally {
-    worldOpening = false;
-    worldFade(false);
-  }
+function worldGoBig() {
+  if (!currentUser || !worldNow || worldMap().big) return;
+  return worldGame.go("bigWorld", { world: worldGame.maps.get("bigWorld").world(), session: "visiting", canBuild: false, say: "Off to the big world…" });
 }
 // The nature preview (docs/SUNRISE_NATURE_ART.md, section 17): a little place
 // laid out by hand, to walk round and try things in (Build works; nothing is
-// saved, it's the same fresh place each time)
-// (in My Land's own look, B: the benchmark garden (My Land redesign Part 1 stage 7) is shown as your land would be)
-const worldBenchNow = () => ({ id: "bench", bench: true, shared: false, name: "Nature preview", settings: { theme: "preset_b" }, chunks: [], owner: null, visiting: true, canBuild: true, visitors: "nobody", inside: false });
-async function worldGoBench() {
-  if (worldOpening || !currentUser || !worldNow) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  worldNow = worldBenchNow();
-  document.getElementById("worldName").value = worldNow.name;
-  worldSays("Off to the nature preview…", true);
-  try {
-    await worldShow();
-  } finally {
-    worldOpening = false;
-    worldFade(false);
-  }
+// saved, it's the same fresh place each time; in My Land's own look, B)
+function worldGoBench() {
+  if (!currentUser || !worldNow) return;
+  return worldGame.go("naturePreview", { world: worldGame.maps.get("naturePreview").world(), session: "preview", canBuild: true, say: "Off to the nature preview…" });
 }
 // Back to your own land, from anywhere (the big world, a friend's island)
 async function worldGoHome() {
@@ -181,246 +95,6 @@ function worldDistance() {
   const pick = localStorage.getItem("sunrise-world-distance");
   return pick === "near" ? base - 1 : pick === "far" ? Math.min(8, base + 2) : base;
 }
-// (the causeways east and west from your island's beach to the mainland:
-// the part in your island's own pieces; true if any tile changed)
-function worldCauseways(island) {
-  let changed = false;
-  for (const c of island) {
-    if (c.cz !== 0 && c.cz !== 1) continue;
-    const t = c.data.tiles.split("");
-    for (let j = 0; j < 16; j++)
-      for (let i = 0; i < 16; i++) {
-        const gi = c.cx * 16 + i;
-        const gj = c.cz * 16 + j;
-        if (Math.abs(gj + 0.5 - 16) < 1.3 && (gi >= 27 || gi <= 4) && t[j * 16 + i] === ".") {
-          t[j * 16 + i] = "p";
-          changed = true;
-        }
-      }
-    c.data = Object.assign({}, c.data, { tiles: t.join("") });
-  }
-  return changed;
-}
-function worldStarterIsland() {
-  const N = 32; // (2 × 2 chunks)
-  const tiles = [];
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      const d = Math.hypot(i + 0.5 - 16, (j + 0.5 - 16) * 1.12);
-      let t = ".";
-      if (d < 12.6) t = "s";
-      if (d < 10.4) t = "g";
-      // a path from the cottage's door down to the dock
-      if (t !== "." && (i === 15 || i === 16) && j >= 13 && j <= 27) t = d < 10.4 ? "p" : "s";
-      tiles.push(t);
-    }
-  const objects = [];
-  const thing = (a, x, z, r, w) => objects.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round((r || 0) * 100) / 100, w: w || 1 });
-  thing("sunrise.cottage", 16, 10.4, 0, 1);
-  thing("sunrise.dock", 16, 29.6, 0, 6);
-  thing("city.bench", 19.4, 16.2, -Math.PI / 2, 1.6);
-  thing("city.streetlight", 14, 18, 0, 0.5);
-  thing("city.streetlight", 14, 24, 0, 0.5);
-  thing("furniture.table_small", 11.2, 15.6, 0, 0.9);
-  thing("furniture.chair_A_wood", 10.2, 15.4, Math.PI / 2, 0.7);
-  thing("furniture.chair_A_wood", 12.2, 15.8, -Math.PI / 2, 0.7);
-  thing("city.bush", 12.4, 11.6, 0, 1.1);
-  thing("city.bush", 19.6, 11.4, 0.5, 1.0);
-  thing("city.bush", 21.2, 20.2, 1, 1.1);
-  // trees, pines and rocks, kept off the cottage, the path and the dock
-  let seed = 20261227;
-  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const free = (x, z, gap) => {
-    if (x > 12.5 && x < 19.5 && z > 7.5 && z < 13.8) return false; // (the cottage)
-    if (x > 14 && x < 18 && z > 12.5) return false; // (the path)
-    if (x > 9 && x < 13.5 && z > 14 && z < 17.5) return false; // (the table)
-    return !objects.some((o) => Math.hypot(o.x - x, o.z - z) < gap);
-  };
-  const scatter = (a, n, onSand, gap, sizes) => {
-    for (let tries = 0, made = 0; made < n && tries < 400; tries++) {
-      const x = 4 + rand() * 24;
-      const z = 4 + rand() * 24;
-      const t = tiles[Math.floor(z) * N + Math.floor(x)];
-      if (!(onSand ? t === "s" || t === "g" : t === "g") || !free(x, z, gap)) continue;
-      thing(a, x, z, rand() * 6.28, sizes[0] + rand() * (sizes[1] - sizes[0]));
-      made++;
-    }
-  };
-  scatter("nature.tree", 13, false, 1.8, [0.85, 1.25]);
-  scatter("nature.pine", 8, false, 1.6, [0.9, 1.3]);
-  scatter("nature.rock", 9, true, 1.2, [0.6, 1.3]);
-  // Into 4 chunks of 16 × 16
-  const chunks = [];
-  for (let cz = 0; cz < 2; cz++)
-    for (let cx = 0; cx < 2; cx++) {
-      let t = "";
-      for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) t += tiles[(cz * 16 + j) * N + cx * 16 + i];
-      const mine = objects
-        .filter((o) => Math.floor(o.x / 16) === cx && Math.floor(o.z / 16) === cz)
-        .map((o) => Object.assign({}, o, { x: Math.round((o.x - cx * 16) * 100) / 100, z: Math.round((o.z - cz * 16) * 100) / 100 }));
-      chunks.push({ cx, cz, data: { v: 1, tiles: t, objects: mine } });
-    }
-  return chunks;
-}
-// A world from before the big world (once): the causeways onto your
-// island's beach, and on over the sea to the open land, in the pieces that
-// were saved (only where it's still sea there). The mainland round your
-// island isn't saved any more: it's worked out, like the rest.
-async function worldUpgrade(id, chunks) {
-  const home = worldOldPieces();
-  const changed = [];
-  const island = chunks.filter((c) => (c.cx === 0 || c.cx === 1) && (c.cz === 0 || c.cz === 1)).map((c) => ({ cx: c.cx, cz: c.cz, data: JSON.parse(JSON.stringify(c.data)), updated_at: c.updated_at }));
-  const before = island.map((c) => c.data.tiles);
-  worldCauseways(island);
-  island.forEach((c, n) => c.data.tiles !== before[n] && changed.push(c));
-  for (const c of chunks) {
-    const want = home.get(c.cx + "," + c.cz);
-    if (!want || island.some((m) => m.cx === c.cx && m.cz === c.cz) || !c.data || typeof c.data.tiles !== "string") continue;
-    const t = c.data.tiles.split("");
-    let any = false;
-    for (let n = 0; n < t.length; n++)
-      if (t[n] === "." && want.tiles[n] === "p") {
-        t[n] = "p";
-        any = true;
-      }
-    if (any) changed.push({ cx: c.cx, cz: c.cz, data: Object.assign({}, c.data, { tiles: t.join("") }), updated_at: c.updated_at });
-  }
-  if (!changed.length) return chunks;
-  try {
-    for (const c of changed) await Server.saveChunk(id, c.cx, c.cz, c.data, c.updated_at);
-    return await Server.worldChunks(id);
-  } catch (problem) {
-    return chunks; // (as it was: it'll try again next time)
-  }
-}
-// The mainland round your island: the pieces from -2 to 3 (tiles -32 to 63)
-// that aren't there yet. The same land every time (it's worked out, not random).
-function worldMainland(have) {
-  const has = new Set(have.map((c) => c.cx + "," + c.cz));
-  // (soft bumpy noise, the same for the same spot)
-  const hash = (x, y) => {
-    let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  const smooth = (x, y) => {
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    const fx = x - xi;
-    const fy = y - yi;
-    const u = fx * fx * (3 - 2 * fx);
-    const v = fy * fy * (3 - 2 * fy);
-    const a = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * u;
-    const b = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * u;
-    return a + (b - a) * v;
-  };
-  const noise = (i, j) => smooth(i / 9, j / 9) * 0.65 + smooth(i / 4, j / 4 + 50) * 0.35; // (0 … 1)
-  const lake = { x: -17, z: 22, r: 4.6 };
-  const farm = { x0: 39, x1: 47, z0: 6, z1: 12 };
-  const tileAt = function (i, j) {
-    const dx = i + 0.5 - 16;
-    const dz = j + 0.5 - 16;
-    const r = Math.hypot(dx, dz);
-    const n = noise(i, j) * 2 - 1;
-    const inner = 23.5 + n * 1.2; // (the channel round your island: past its square pieces)
-    const outer = 42 + n * 3.5; // (the mainland's coast)
-    // (the causeways across the channel: east and west)
-    if (Math.abs(dz) < 1.3 && (i >= 26 || i <= 5) && r < inner + 1.5) return { t: "p", h: 0 };
-    // (part 3: and on from the coast, over the sea to the open world: east, west and north)
-    if (r > outer - 1.5 && ((Math.abs(dz) < 1.3 && Math.abs(dx) > 20) || (dz < -20 && Math.abs(dx) < 1.3))) return { t: "p", h: 0 };
-    if (r < inner || r > outer) return { t: ".", h: 0 };
-    // (a bay to the south: the dock looks out to the open sea)
-    if (dz > 0 && Math.abs(dx) < 9 + dz * 0.35) return { t: ".", h: 0 };
-    // (the lake, with a sandy edge)
-    const dl = Math.hypot(i + 0.5 - lake.x, j + 0.5 - lake.z) + n * 0.8;
-    if (dl < lake.r) return { t: ".", h: 0 };
-    if (dl < lake.r + 1.2) return { t: "s", h: 0 };
-    // (beaches: by the sea, the bay and the channel)
-    const beach = r > outer - 2.2 || r < inner + 1.4 || (dz > 0 && Math.abs(dx) < 11 + dz * 0.35);
-    // (the mountains, in the north: terraces of rock, snow on top)
-    let h = 0;
-    if (dz < -20) {
-      // (peaks and ridges: high in the middle of the north, lower to the sides and the coast)
-      const ridge = (smooth(i / 5, j / 5 + 20) - 0.5) * 4;
-      let m = (-dz - 21) / 1.3 + n * 2.2 + ridge - Math.max(0, Math.abs(dx) - 13) / 1.6;
-      m = Math.min(m, (outer - r - 1.2) * 1.4); // (down to the coast)
-      h = Math.max(0, Math.min(9, Math.floor(m)));
-    }
-    if (h >= 7) return { t: "w", h };
-    if (h >= 4) return { t: "k", h };
-    if (h > 0) return { t: "g", h };
-    if (beach) return { t: "s", h: 0 };
-    // (the farm's field)
-    if (i >= farm.x0 && i <= farm.x1 && j >= farm.z0 && j <= farm.z1) return { t: (i - farm.x0) % 3 === 2 ? "g" : "d", h: 0 };
-    return { t: "g", h: 0 };
-  };
-  // The tiles of every piece we'll make
-  const tiles = new Map();
-  for (let j = -32; j < 64; j++) for (let i = -32; i < 64; i++) tiles.set(i + "," + j, tileAt(i, j));
-  const t = (i, j) => tiles.get(Math.floor(i) + "," + Math.floor(j)) || { t: ".", h: 0 };
-  // Things: forest, meadow trees, flowers, rocks, the farm, animals
-  const objects = [];
-  let seed = 20261215;
-  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const put = (a, x, z, r, w) => objects.push({ a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: Math.round((r || 0) * 100) / 100, w: Math.round((w || 1) * 100) / 100 });
-  const near = (x, z, gap) => objects.some((o) => Math.abs(o.x - x) < gap && Math.abs(o.z - z) < gap && Math.hypot(o.x - x, o.z - z) < gap);
-  const onMain = (x, z) => Math.hypot(x - 16, z - 16) > 24;
-  const inFarm = (x, z) => x > farm.x0 - 2 && x < farm.x1 + 3 && z > farm.z0 - 3 && z < farm.z1 + 3;
-  for (let n = 0; n < 2600; n++) {
-    const x = -31 + rand() * 94;
-    const z = -31 + rand() * 94;
-    if (!onMain(x, z) || inFarm(x, z)) continue;
-    const here = t(x, z);
-    const dx = x - 16;
-    const dz = z - 16;
-    if (here.t === "g" && here.h === 0) {
-      // (the forest in the east: thick; elsewhere: here and there, with room to build)
-      const forest = dx > 17 && dz < 8;
-      const p = forest ? 0.55 : 0.07;
-      if (rand() < p && !near(x, z, forest ? 1.5 : 2.6)) put(rand() < (forest ? 0.45 : 0.3) ? "nature.pine" : "nature.tree", x, z, rand() * 6.28, 0.85 + rand() * 0.5);
-      else if (!forest && rand() < 0.04 && !near(x, z, 1.8)) put("nature.flowers", x, z, rand() * 6.28, 0.9 + rand() * 0.4);
-      else if (rand() < 0.012 && !near(x, z, 1.5)) put("nature.bush", x, z, rand() * 6.28, 0.8 + rand() * 0.4);
-    } else if ((here.t === "g" && here.h <= 3) && rand() < 0.2 && !near(x, z, 1.8)) put("nature.pine", x, z, rand() * 6.28, 0.8 + rand() * 0.4);
-    else if ((here.t === "k" || here.t === "s") && rand() < 0.03 && !near(x, z, 1.6)) put("nature.rock", x, z, rand() * 6.28, 0.7 + rand() * 0.8);
-  }
-  // the farm: a fence round the field, a windmill, animals
-  for (let x = farm.x0; x <= farm.x1; x++) {
-    put("kit.fence", x + 0.5, farm.z0 + 0.5, 0, 1);
-    put("kit.fence", x + 0.5, farm.z1 + 0.5, Math.PI, 1);
-  }
-  for (let z = farm.z0; z <= farm.z1; z++) {
-    put("kit.fence", farm.x0 + 0.5, z + 0.5, Math.PI / 2, 1);
-    if (z !== Math.round((farm.z0 + farm.z1) / 2)) put("kit.fence", farm.x1 + 0.5, z + 0.5, -Math.PI / 2, 1);
-  }
-  put("sunrise.windmill", farm.x1 + 3.5, farm.z0 - 1.5, -0.6, 1);
-  for (const [a, x, z] of [["animal.sheep", 38.5, 20.5], ["animal.sheep", 39.8, 21.6], ["animal.sheep", 37.6, 22.4], ["animal.cow", 44, 17.5], ["animal.pig", 46.5, 15.5], ["animal.horse", 42, 24], ["animal.chick", 41.5, 14.2], ["animal.chick", 42.2, 14.8]]) put(a, x, z, rand() * 6.28, 1);
-  // ducks on the lake; deer and a fox in the forest; an alpaca at the farm
-  for (let n = 0; n < 3; n++) put("animal.duck", lake.x + Math.sin(n * 2.1) * 2, lake.z + Math.cos(n * 2.1) * 2, n * 2, 1);
-  for (const [a, x, z] of [["animal.deer", 44, -4], ["animal.deer", 46.5, -2], ["animal.fox", 40, 0.5], ["animal.alpaca", 36.5, 14.5]]) put(a, x, z, rand() * 6.28, 1);
-  // Into pieces of 16 × 16 (not your island's, not ones that are there)
-  const chunks = [];
-  for (let cz = -2; cz <= 3; cz++)
-    for (let cx = -2; cx <= 3; cx++) {
-      if ((cx === 0 || cx === 1) && (cz === 0 || cz === 1)) continue; // (your island)
-      if (has.has(cx + "," + cz)) continue;
-      let tt = "";
-      let hh = "";
-      for (let j = 0; j < 16; j++)
-        for (let i = 0; i < 16; i++) {
-          const k = tiles.get(cx * 16 + i + "," + (cz * 16 + j));
-          tt += k.t;
-          hh += k.h;
-        }
-      const mine = objects
-        .filter((o) => Math.floor(o.x / 16) === cx && Math.floor(o.z / 16) === cz)
-        .map((o) => Object.assign({}, o, { x: Math.round((o.x - cx * 16) * 100) / 100, z: Math.round((o.z - cz * 16) * 100) / 100 }));
-      const data = { v: 1, tiles: tt, objects: mine };
-      if (/[1-9]/.test(hh)) data.heights = hh;
-      chunks.push({ cx, cz, data });
-    }
-  return chunks;
-}
-
 // ----- Opening World -----
 function worldQuality() {
   const saved = localStorage.getItem("sunrise-world-quality");
@@ -454,14 +128,16 @@ async function openWorld() {
     if (!worlds.length) {
       // The first time: a starter island, saved straight away
       worldSays("Making your island…", true);
-      await Server.createWorld("My island", worldStarter());
+      await game;
+      await Server.createWorld("My island", worldGame.maps.get("myLand").starter());
       worlds = await Server.myWorlds();
     }
     const w = worlds[0];
     let chunks = await Server.worldChunks(w.id);
     // (a world made before the big world: the causeways out to the open land, once)
     if (!(w.settings && w.settings.big >= 2)) {
-      chunks = await worldUpgrade(w.id, chunks);
+      await game;
+      chunks = await worldGame.maps.get("myLand").upgrade(w.id, chunks, Server);
       w.settings = Object.assign({}, w.settings, { big: 2 });
       try {
         await Server.saveWorld(w.id, { settings: w.settings });
@@ -469,14 +145,15 @@ async function openWorld() {
         // (next time, then)
       }
     }
-    worldNow = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visiting: false, canBuild: true, visitors: w.visitors || "friends" };
-    worldNow.inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
+    const world = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visitors: w.visitors || "friends" };
+    const inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
     // (the room you were in, if it's still there)
     const was = worldWasInside(w.id, true);
-    worldNow.room = worldNow.inside && chunks.some((c) => c.cx === was && c.cz === 16) ? was : 16;
+    world.room = inside && chunks.some((c) => c.cx === was && c.cz === 16) ? was : 16;
     worldMyLook = (w.settings || {}).avatar || null;
-    document.getElementById("worldName").value = w.name;
     await game;
+    worldGame.maps.enter(inside ? "home" : "myLand", { world, session: "own" });
+    document.getElementById("worldName").value = w.name;
     await worldShow();
   } catch (problem) {
     const words = /worlds|relation|schema cache/.test(String(problem && problem.message)) ? "World needs the server's update 30 first (supabase/updates/update-30-world.sql)." : friendlyError(problem);
@@ -490,7 +167,26 @@ function worldStartGame() {
   if (!worldStartGame.made)
     worldStartGame.made = worldModule("main.js")
       .then((main) => {
-        worldGame = main.startWorld(worldState, { Server, showMenu, iconElement, friendlyError, savedSays: worldSavedSays, problemSays: (words) => worldSays(words, false, true), showNewest: worldShowNewest }, localStorage);
+        worldGame = main.startWorld(
+          worldState,
+          {
+            Server,
+            showMenu,
+            iconElement,
+            friendlyError,
+            savedSays: worldSavedSays,
+            problemSays: (words) => worldSays(words, false, true),
+            showNewest: worldShowNewest,
+            // (going somewhere, game.go: what the screen does)
+            fade: worldFade,
+            stop: worldStop,
+            show: () => ((document.getElementById("worldName").value = worldNow.name), worldShow()),
+            busy: (words) => worldSays(words, true),
+            takeNewest: worldTakeNewest,
+            newestSays: worldNewestSays,
+          },
+          localStorage,
+        );
         worldOldFeatures();
         return worldGame;
       })
@@ -514,7 +210,6 @@ function worldOldFeatures() {
   // (not a feature: building can finish a quest even when your avatar couldn't load and nothing opened)
   worldGame.on("world:saved", () => worldRefreshQuests());
   worldGame.addFeature({ name: "island-look", open: () => worldApplyLook(), close: () => clearInterval(worldLookTimer) }); // (lamps on at night…)
-  worldGame.addFeature({ name: "pets", open: () => worldPetStart(), close: () => worldPetStop() }); // (your pet, if you have one)
   worldGame.addFeature({ name: "adventures", open: () => worldStartAdventure(), close: () => worldStopAdventure() });
   worldGame.addFeature({ name: "together", open: (game) => (game.on("world:saved", () => worldChannel && worldChannel.changed()), worldJoin()), close: () => worldLeave() }); // (anyone else here: see each other, and the new island when it's saved)
 }
@@ -526,7 +221,7 @@ function worldModule(name) {
 }
 // Where you were (your spot and the camera), kept on this device for next time
 // (inside your home and out on the island: each its own "where you were")
-const worldPlaceKey = () => worldNow.id + (worldNow.inside ? ":home" + (worldNow.room && worldNow.room !== 16 ? ":" + worldNow.room : "") : "");
+const worldPlaceKey = () => worldNow.id + (worldMap().indoor ? ":home" + (worldNow.room && worldNow.room !== 16 ? ":" + worldNow.room : "") : "");
 function worldPlace() {
   try {
     const place = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldPlaceKey()];
@@ -549,7 +244,7 @@ function worldKeepPlace() {
     const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
     const spot = worldWalk.spot();
     all[worldPlaceKey()] = Object.assign(worldShown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
-    all[worldNow.id + ":in"] = Boolean(worldNow.inside); // (left from inside your home: you come back there)
+    all[worldNow.id + ":in"] = Boolean(worldMap().indoor); // (left from inside your home: you come back there)
     all[worldNow.id + ":room"] = worldNow.room || 16; // (…in the same room)
     localStorage.setItem("sunrise-world-camera", JSON.stringify(all));
   } catch (problem) {
@@ -561,7 +256,7 @@ let worldStatsTimer = 0;
 function worldShowStats() {
   clearInterval(worldStatsTimer);
   const line = document.getElementById("worldStats");
-  line.hidden = !(worldNow && (worldNow.bench || localStorage.getItem("sunrise-world-stats") === "on"));
+  line.hidden = !(worldNow && (worldMap().preview || localStorage.getItem("sunrise-world-stats") === "on"));
   if (line.hidden) return;
   worldStatsTimer = setInterval(function () {
     if (!worldShown) return;
@@ -613,7 +308,7 @@ async function worldShow() {
     worldModelList = null; // (your models: fetched again)
     worldVisitModels = null;
     // (the big world: the land near where you'll be is made first)
-    const land = worldNow.inside ? null : await worldLand();
+    const land = worldMap().indoor ? null : await worldLand();
     // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
     if (place && place.spot && land) {
       const [i, j] = [place.spot.x + 16, place.spot.z + 16];
@@ -621,7 +316,7 @@ async function worldShow() {
       if (!(i >= a + 1 && j >= b + 1 && i < c - 1 && j < d - 1)) place = null;
     }
     const near = worldComing ? { x: 16, z: 13.5 } : place && place.spot ? { x: place.spot.x + 16, z: place.spot.z + 16 } : null;
-    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: worldNow.inside ? worldNow.room || 16 : false, land, near, distance: worldDistance(), readOnly: Boolean(worldNow.shared) }, await worldLookNow()));
+    const shown = await view.showWorld(canvas, Object.assign({ chunks: worldNow.chunks, quality: worldQuality(), assetsBase, links: worldLink, customModel: worldModelData, home: worldMap().indoor ? worldNow.room || 16 : false, land, near, distance: worldDistance(), readOnly: Boolean(worldMap().readOnly) }, await worldLookNow()));
     if (!holder.contains(canvas)) {
       shown.stop(); // (closed, or shown again, while it was loading)
       return;
@@ -632,7 +327,7 @@ async function worldShow() {
     worldSays("Getting your avatar ready…", true);
     let me;
     try {
-      me = await avatar.makeAvatar(assetsBase, worldNow.visiting ? worldMyLook : worldNow.settings.avatar);
+      me = await avatar.makeAvatar(assetsBase, worldVisiting() ? worldMyLook : worldNow.settings.avatar);
     } catch (problem) {
       // (the island without you: you can still look around it)
       worldSays("Couldn't load your avatar (" + (problem && problem.message ? problem.message : "something went wrong") + "). Try again later; you can still look around.", false, true);
@@ -643,7 +338,7 @@ async function worldShow() {
     worldWalk = walk.startWalking(shown, me, {
       start: worldComing ? shown.comeIn(worldComingFrom) : place && place.spot,
       camera: worldComing ? null : place,
-      indoor: Boolean(worldNow.inside),
+      indoor: Boolean(worldMap().indoor),
       followCamera: localStorage.getItem("sunrise-world-follow") !== "off",
       onLeave: worldGoOutside,
       onRoom: worldGoRoom,
@@ -770,7 +465,7 @@ function worldScreenSlots() {
   const ui = worldGame.ui;
   const side = (id, label, title, icon, run, more) => ui.sideButton(Object.assign({ id, label, title, ariaLabel: title, className: "worldSideButton", icon, run }, more));
   side("worldBuildButton", "Build", "Build", "hammer", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()), { className: "worldSideButton worldModeButton", order: 10 });
-  side("worldTravel", "Explore", "Explore the big world", null, () => (worldNow && worldNow.shared ? worldGoHome() : worldGoBig()), { order: 20 }); // (its icon and words: worldModeShown)
+  side("worldTravel", "Explore", "Explore the big world", null, () => (worldMap().big ? worldGoHome() : worldGoBig()), { order: 20 }); // (its icon and words: worldModeShown)
   side("worldMap", "Map", "Map", "map", worldOpenMap, { order: 30 });
   side("worldLook", "Avatar", "Your look", "person-standing", worldPickLook, { order: 40 });
   side("worldShop", "Shop", "Shop", "store", () => worldOpenCoins("shop"), { order: 50, hidden: true });
@@ -781,23 +476,23 @@ function worldScreenSlots() {
   play("worldSit", "Sit", "Sit down (E)", "Sit down", "worldAction", "armchair", null, { order: 30 }); // (walking listens to it: walk.js)
   play("worldJump", "Jump", "Jump (Space)", "Jump", "worldAction worldJump", "arrow-up", null, { order: 40 }); // (walking listens to it: walk.js)
   // ⋮
-  const visiting = () => worldNow && worldNow.visiting;
+  const visiting = () => worldVisiting();
   const menu = (order, icon, label, when, run) => ui.menuItem({ order, icon, label, when, run });
   menu(10, "house", "Back to my island", visiting, () => openWorld());
-  menu(20, "flower", "Nature preview (try the new look)", () => !(worldNow.bench || worldNow.inside), worldGoBench);
+  menu(20, "flower", "Nature preview (try the new look)", () => !(worldMap().preview || worldMap().indoor), worldGoBench);
   menu(30, "flower-2", "Add the example garden", () => worldCanGarden(), worldAddGarden);
   menu(40, "layers", "Island report (checks and maps)", () => worldIslePlan(), worldIsleReport);
   menu(50, "shuffle", "Another island", () => worldIslePlan(), () => worldGoIsleTry(worldNewIsleSeed()));
-  menu(60, "map", "New island preview (for review)", () => !(worldNow.isleTry || worldNow.inside), () => worldGoIsleTry());
-  menu(70, "map", "New Explore world preview (for review)", () => !(worldNow.exploreTry || worldNow.inside), worldGoExploreTry);
+  menu(60, "map", "New island preview (for review)", () => !(worldAt("islandPreview") || worldMap().indoor), () => worldGoIsleTry());
+  menu(70, "map", "New Explore world preview (for review)", () => !(worldAt("explorePreview") || worldMap().indoor), worldGoExploreTry);
   menu(80, "users", "Visit a friend's island", null, worldPickFriendWorld);
   menu(90, "user-plus", "Visitors and builders", () => !visiting(), worldOpenVisitors);
-  menu(100, "sun-moon", "Island look: theme, weather, time", () => !(visiting() || worldNow.inside), worldOpenIslandLook);
-  menu(110, "trash-2", "Remove this room", () => worldNow.inside && worldNow.room && worldNow.room !== 16 && (!visiting() || worldNow.canBuild), worldRemoveRoom);
-  menu(120, "camera", () => "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", () => !worldNow.inside, worldToggleFollow);
+  menu(100, "sun-moon", "Island look: theme, weather, time", () => !(visiting() || worldMap().indoor), worldOpenIslandLook);
+  menu(110, "trash-2", "Remove this room", () => worldMap().indoor && worldNow.room && worldNow.room !== 16 && (!visiting() || worldGame.canBuild), worldRemoveRoom);
+  menu(120, "camera", () => "Camera: " + (localStorage.getItem("sunrise-world-follow") === "off" ? "stays where you put it" : "follows you") + " (change)", () => !worldMap().indoor, worldToggleFollow);
   menu(130, "sliders-horizontal", () => "Picture quality: " + { low: "Low", medium: "Medium", high: "High" }[worldQuality()] + " (change)", null, worldPickQuality);
-  menu(140, "sun-moon", () => "Colour and light: " + worldPresetName() + " (change)", () => !(worldNow.inside || worldNow.shared || worldNow.bench || worldNow.visiting || (worldNow.settings && worldNow.settings.theme && worldNow.settings.theme !== "meadow")), worldPickPreset);
-  menu(150, "eye", () => "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", () => !worldNow.inside, worldPickDistance);
+  menu(140, "sun-moon", () => "Colour and light: " + worldPresetName() + " (change)", () => !(worldMap().indoor || worldMap().big || worldMap().preview || worldVisiting() || (worldNow.settings && worldNow.settings.theme && worldNow.settings.theme !== "meadow")), worldPickPreset);
+  menu(150, "eye", () => "How far you see: " + ({ near: "Near", far: "Far" }[localStorage.getItem("sunrise-world-distance")] || "Normal") + " (change)", () => !worldMap().indoor, worldPickDistance);
   menu(160, "timer", () => (localStorage.getItem("sunrise-world-stats") === "on" ? "Hide" : "Show") + " speed (frames a second)", null, () => (localStorage.setItem("sunrise-world-stats", localStorage.getItem("sunrise-world-stats") === "on" ? "off" : "on"), worldShowStats()));
   menu(170, "info", "Who made the models", null, worldCredits);
 }

@@ -5,21 +5,6 @@
 // (height, slope, water, woods, plants, what's kept free); Another island
 // makes the next one.
 
-// (the preview: a world of its own, the nature preview's way: just you, nothing saved)
-const worldIsleTryNow = (seed) => ({
-  id: "isle-try",
-  bench: true,
-  isleTry: { seed: seed >>> 0, t: "meadow", v: null },
-  shared: false,
-  name: "New island preview",
-  settings: { theme: "preset_b" },
-  chunks: worldStarter().map((c) => ({ cx: c.cx, cz: c.cz, data: c.data })),
-  owner: null,
-  visiting: true,
-  canBuild: true,
-  visitors: "nobody",
-  inside: false,
-});
 function worldIsleSeed() {
   try {
     const kept = Number(localStorage.getItem("sunrise-isle-try-seed"));
@@ -38,40 +23,21 @@ async function worldGoIsleTry(seed) {
   } catch (problem) {
     // (private browsing)
   }
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  worldNow = worldIsleTryNow(s);
-  document.getElementById("worldName").value = worldNow.name;
-  worldSays("Making a new island…", true);
-  try {
-    await worldShow();
-  } finally {
-    worldOpening = false;
-    worldFade(false);
-  }
+  // (the preview: a world of its own, the nature preview's way: just you, nothing saved; maps/island-preview.js)
+  await worldGame.go("islandPreview", { world: worldGame.maps.get("islandPreview").world(), session: "preview", canBuild: true, options: { seed: s }, say: "Making a new island…" });
 }
-// (the island maker's plan for the world shown now (or the new Explore world's), or null: an island made the old way)
-const worldIslePlan = () => (worldLandNow && worldLandNow.isle && worldNow && (worldNow.isleTry || worldNow.exploreTry || (worldNow.settings && worldNow.settings.isle)) ? worldLandNow.isle : null);
+// (the island maker's plan for the land shown now (or the new Explore world's layout), or null: land made the old way;
+// in your home: your island's)
+const worldIslePlan = () => {
+  const land = worldShown && worldShown.land ? worldShown.land : worldMap().indoor && worldGame ? worldGame.maps.keptLand("myLand") : null;
+  return (land && land.isle) || null;
+};
 
 // ----- The new Explore world's preview (docs/design/EXPLORE_WORLD_PRD.md): the product owner's map, 4 × 3 km;
 // like the big world (look only, nothing saved), just you -----
 async function worldGoExploreTry() {
   if (worldOpening || !currentUser || !worldNow) return;
-  worldOpening = true;
-  await worldFade(true);
-  await worldSaveNow();
-  worldStop();
-  worldNow = Object.assign(worldBigNow(), { id: "explore-try", bench: true, exploreTry: { v: 1 }, name: "New Explore world (preview)", settings: { theme: "preset_b" } });
-  document.getElementById("worldName").value = worldNow.name;
-  worldSays("Off to the new Explore world…", true);
-  try {
-    await worldShow();
-  } finally {
-    worldOpening = false;
-    worldFade(false);
-  }
+  await worldGame.go("explorePreview", { world: worldGame.maps.get("explorePreview").world(), session: "preview", canBuild: false, say: "Off to the new Explore world…" });
 }
 
 // ----- The island report -----
@@ -79,7 +45,7 @@ async function worldIsleReport() {
   const plan = worldIslePlan();
   if (!plan) return;
   if (plan.template === "explore") return worldExploreReport(plan);
-  const maker = await worldModule("island.js");
+  const maker = await worldModule("land/island.js");
   let dialog = document.getElementById("worldIsleDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -193,7 +159,7 @@ async function worldIsleReport() {
 
 // (the new Explore world's report: its checks (made on a 4 m grid the first time: a second or two) and maps)
 async function worldExploreReport(world) {
-  const explore = await worldModule("explore.js");
+  const explore = await worldModule("land/explore.js");
   worldSays("Checking the world…", true);
   await new Promise((done) => setTimeout(done, 30));
   const report = world.check();

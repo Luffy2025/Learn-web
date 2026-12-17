@@ -108,7 +108,7 @@ js/world/
   render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js
                         (until stage 6, also the 3D parts view.js draws: actors.js animals.js linked.js modelmaker.js home.js)
   people/               avatar.js vrm.js walk.js pet-model.js (pets: yours and other people's)
-  land/                 terrain.js island.js explore.js
+  land/                 terrain.js island.js explore.js starter.js (the starter island) ground.js (the ground's heights)
   util/                 random.js (seeded random, noise) geometry.js (mergeByMaterial…)
 ```
 
@@ -170,6 +170,8 @@ game.save.soon() / .now()
 game.settings.of("pets")  // this feature's part of the saved settings (see Saved data)
 game.device.get("quality")// this device's choices (localStorage)
 game.say(words, options)  // the note at the top (was worldSays)
+game.session / game.canBuild / game.mapOptions  // as whom you're here, may you build, the map's own choices (the island preview's seed)
+game.feature(name)        // a feature by name (the old names for the tests: compat.js)
 game.on(event, fn) / game.emit(event, data)
 game.ui.*                 // the slots (below)
 ```
@@ -183,7 +185,11 @@ events (events don't promise an order).
 openWorld()                           (world.js: from the Dashboard)
   └─ game made once (main.js): every feature's setup(game)   — put its buttons, menu items in the slots
 game.go(map)
-  1  close the old map: features' close(game) in REVERSE order; save.now(); the 3D view stopped
+  1  close the old map: save.now() first (while the view still has your changes);
+     emit "map:closing"; features' close(game) in REVERSE order; the 3D view stopped.
+     A save that clashed: the newest taken from the server here (no second show).
+     Then the caller's own step (options.before), and the new map entered
+     (game.map, game.world, game.session, game.canBuild)
   2  the map's land:   map.land(game)        (land/: plain data)
   3  the 3D view:      render/view.js showWorld(…)
   4  you:              people/avatar, people/walk
@@ -301,7 +307,19 @@ export default {
 | `islandPreview` | `isleTry` | `planIsland` → `makePersonalLand` | SUNRISE_MY_LAND_GENERATION_RULES.md |
 
 **Visiting** isn't a map: it's `game.session === "visiting"` on someone
-else's `myLand` or `home`. A map's generation rules come from its `rules`,
+else's `myLand` or `home` (`game.canBuild`: a builder). The previews are
+`game.session === "preview"`; the big world is "visiting" (no one's).
+
+What a map description says about itself (the old flags' jobs):
+`saved`, `build`, `people` ("none" · "visitors" · "near"), `indoor` (home),
+`big` (open land you travel round; Explore takes you home from it),
+`readOnly` (the view can't be changed), `preview` (try things out: nothing
+saved, nobody else), `slot`/`key` (its land is kept while the key is the
+same; maps sharing a slot keep one land between them), `land(game)`, and
+for some `world()` (the world record it makes: the big world, the
+previews). Since stage 2 nothing reads flags on the world: the old screen
+files ask `worldMap()` / `worldAt(id)` / `worldVisiting()` (world.js) until
+they move. A map's generation rules come from its `rules`,
 so My Land's and the big world's rules can't get mixed (CLAUDE.md).
 
 ---
@@ -328,10 +346,10 @@ Three ways, in this order of preference:
 | `people:changed` | together | `{ count }` |
 | `thing:used` | core | `{ thing }` |
 
-Sent today (after stage 1): `mode:changed` and `world:saved`. The others
-start when their sender moves: `map:opened` and `map:closing` with the map
-manager (stage 2), `piece:changed`, `look:changed`, `people:changed` and
-`thing:used` with Build, Look, Together and things (stage 4).
+Sent today (after stage 3): `map:opened`, `map:closing`, `mode:changed`,
+`world:saved` and `look:changed` (Your look, still in world-look.js: Pets
+listens). The others start when their sender moves: `piece:changed`,
+`people:changed` and `thing:used` with Build, Together and things (stage 4).
 
 Event rules (from the known event-bus pitfalls):
 

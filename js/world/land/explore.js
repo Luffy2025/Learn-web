@@ -16,7 +16,7 @@
 //   world.bounds               in pieces: [first x, first z, past x, past z]
 //   world.check()              the rules' checks (docs/SUNRISE_MY_LAND_GENERATION_RULES.md
 //                              section 12) on a 4 m grid, and the report's maps
-import { noiseFrom, randomFrom, mix } from "./util/random.js";
+import { noiseFrom, randomFrom, mix } from "../util/random.js";
 
 export const EXPLORE = { version: 1, width: 4096, depth: 3072, seed: 20270220 };
 

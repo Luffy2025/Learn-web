@@ -37,7 +37,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     check(await until(() => ev(A, "worldWalk && worldShown") && ev(B, "worldWalk && worldShown"), 90000), "Sam and Alex (not friends) each open their own land");
     check(others(A).length === 0 && others(B).length === 0, "(at home, nobody else there)");
     for (const w of [A, B]) $(w, "worldTravel").click();
-    check(await until(() => ev(A, "worldNow && worldNow.shared && worldWalk") && ev(B, "worldNow && worldNow.shared && worldWalk"), 90000), "both go Explore: the big world");
+    check(await until(() => ev(A, "worldNow && worldGame.map.big && worldWalk") && ev(B, "worldNow && worldGame.map.big && worldWalk"), 90000), "both go Explore: the big world");
     check(await until(() => others(A).some((p) => p.id === alexId && p.name === "Alex") && others(B).some((p) => p.id === samId && p.name === "Sam"), 20000), "in the town, they see each other (names over their heads)");
     check(await until(() => /Near you: Alex/.test($(A, "worldPeople").textContent)), "Sam: \"Near you: Alex\"");
     // (Alex walks a little: Sam sees it)

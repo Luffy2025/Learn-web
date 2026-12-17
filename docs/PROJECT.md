@@ -170,8 +170,11 @@ js/                   what the buttons do (they load in the order in hello.html)
     together.js       Maker: building a game together (taking turns, careful saving), games on profiles
   js/world/           Sunrise World (docs/WORLD-PLAN.md; its layout: docs/WORLD-ARCHITECTURE.md)
     main.js           the entry: makes the game, lists every map and feature
-    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js)
+    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js), maps.js (the map manager: game.go)
     util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
+    maps/             the maps, as descriptions: my-land, home, big-world, nature-preview, island-preview, explore-preview
+    land/             the land, plain data: terrain.js, island.js (the island maker), explore.js, starter.js (the starter island), ground.js
+    render/           drawing that's moved into its folder so far: far-land.js
     world.js          the World screen: the Dashboard card, opening and saving your island, quality, credits
     view.js           (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
     avatar.js         (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
@@ -185,14 +188,15 @@ js/                   what the buttons do (they load in the order in hello.html)
     actors.js         (3D) things that do things: chest, door, lamp, portal, people
     adventure.js      rules at work: runs World's blocks (talk, quests, open, notes…) safely
     together.js       (3D) everyone else on the island: their avatars, names, moves, gestures
-    pets.js           (3D) pets: a cat, a dog, a bunny, following you
+    people/pet-model.js (3D) pets: a cat, a dog, a bunny (yours, and other people's in Together)
+    features/pets/    the Pets feature: your pet following you (the first feature in the feature shape)
     animals.js        (3D) animals that wander about (real models: assets/world/animals/)
     home.js           (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
     nature.js         (3D) trees, pines, bushes, rocks, flowers, grass, ferns, mushrooms, logs, stumps, reeds: real models (CC0, and Sunrise's own from Blender), stand-ins made in code; the dock; wood texture
     cottage.js        (3D) the starter cottage: the model made in Blender (sunrise/cottage.glb), or made in code if that can't load
     assets.js         (3D) loading the official models (assets/world/registry.json)
-    island.js         (3D) My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): the rules' numbers in one place, with a version; an island from a seed (coast, hills, clearings, paths, the pond, woods, trees, flowers), its checks, its maps
+    land/island.js    (3D) My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): the rules' numbers in one place, with a version; an island from a seed (coast, hills, clearings, paths, the pond, woods, trees, flowers), its checks, its maps
     world-island.js   the New island preview (⋮) and its Island report: checks, numbers, maps, Another island
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls; three-vrm 3.6.1 (MIT, pixiv) for VRoid people
   assets/world/       official 3D models (KayKit by Kay Lousberg, CC0) and registry.json

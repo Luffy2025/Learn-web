@@ -19,6 +19,7 @@ import { UnrealBloomPass } from "../vendor/three/UnrealBloomPass.js";
 import { OutputPass } from "../vendor/three/OutputPass.js";
 import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 import { paintShader, softHaze, storyGround, softGround } from "./paint.js";
+import { LEVEL, groundHeight } from "./land/ground.js";
 
 export { THREE };
 
@@ -749,8 +750,7 @@ function makeWater(detail) {
 // steps it's raised (phase 3: 0 … 4, LEVEL each). Each tile is a little
 // column, so the island has sides (soil under the grass), and every
 // tile's colour varies a little
-export const LEVEL = 0.35;
-export const groundHeight = { grass: 0.45, path: 0.43, sand: 0.25, soil: 0.47, stone: 0.44, floor: 0.46, carpet: 0.47, doormat: 0.47, doorway: 0.46, snow: 0.46 };
+export { LEVEL, groundHeight }; // (the ground's heights: land/ground.js, plain data the land uses too)
 let groundMaterial = null; // (one for every piece of ground)
 // (phase 9: options { theme, from: [i, j], to: [i, j] }: only that part, e.g. one chunk)
 export function makeGround(size, kind, level, options) {

@@ -54,7 +54,35 @@
    "timer | Show speed (frames a second) | worldShowStats()",
    "info | Who made the models | worldCredits()"
   ],
+  "your island, made by the island maker": [
+   "flower | Nature preview (try the new look) | worldGoBench()",
+   "layers | Island report (checks and maps) | worldIsleReport()",
+   "shuffle | Another island | worldGoIsleTry(42)",
+   "map | New island preview (for review) | worldGoIsleTry()",
+   "map | New Explore world preview (for review) | worldGoExploreTry()",
+   "users | Visit a friend's island | worldPickFriendWorld()",
+   "user-plus | Visitors and builders | worldOpenVisitors()",
+   "sun-moon | Island look: theme, weather, time | worldOpenIslandLook()",
+   "camera | Camera: follows you (change) | worldToggleFollow()",
+   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
+   "sun-moon | Colour and light: B, warm storybook (change) | worldPickPreset()",
+   "eye | How far you see: Normal (change) | worldPickDistance()",
+   "timer | Show speed (frames a second) | worldShowStats()",
+   "info | Who made the models | worldCredits()"
+  ],
   "visiting a friend": [
+   "house | Back to my island | openWorld()",
+   "flower | Nature preview (try the new look) | worldGoBench()",
+   "map | New island preview (for review) | worldGoIsleTry()",
+   "map | New Explore world preview (for review) | worldGoExploreTry()",
+   "users | Visit a friend's island | worldPickFriendWorld()",
+   "camera | Camera: follows you (change) | worldToggleFollow()",
+   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
+   "eye | How far you see: Normal (change) | worldPickDistance()",
+   "timer | Show speed (frames a second) | worldShowStats()",
+   "info | Who made the models | worldCredits()"
+  ],
+  "visiting as a builder": [
    "house | Back to my island | openWorld()",
    "flower | Nature preview (try the new look) | worldGoBench()",
    "map | New island preview (for review) | worldGoIsleTry()",
@@ -121,7 +149,6 @@
   ],
   "the island preview": [
    "house | Back to my island | openWorld()",
-   "flower | Nature preview (try the new look) | worldGoBench()",
    "layers | Island report (checks and maps) | worldIsleReport()",
    "shuffle | Another island | worldGoIsleTry(42)",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
@@ -134,7 +161,8 @@
   ],
   "the Explore preview": [
    "house | Back to my island | openWorld()",
-   "flower | Nature preview (try the new look) | worldGoBench()",
+   "layers | Island report (checks and maps) | worldIsleReport()",
+   "shuffle | Another island | worldGoIsleTry(42)",
    "map | New island preview (for review) | worldGoIsleTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "camera | Camera: follows you (change) | worldToggleFollow()",

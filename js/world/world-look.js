@@ -263,7 +263,7 @@ function worldPickLook() {
     const me = worldWalk.avatar();
     if (me.look().c === look.c) {
       me.dress(look);
-      return worldPetStart(look.pet);
+      return worldGame.emit("look:changed", { avatar: look }); // (your pet, if it changed: features/pets)
     }
     // (someone else: their file is loaded, then swapped in where you stand)
     const ticket = ++changing;
@@ -272,7 +272,7 @@ function worldPickLook() {
       if (ticket !== changing || !worldWalk) return next.stop();
       worldWalk.swap(next);
       next.dress(look);
-      worldPetStart(look.pet);
+      worldGame.emit("look:changed", { avatar: look });
     } catch (problem) {
       worldSays("Couldn't change your look: " + friendlyError(problem), false, true);
     }
@@ -776,7 +776,7 @@ function worldPickPreset() {
         // (private browsing)
       }
       dialog.close();
-      if (value === now || !worldNow || worldNow.shared || worldNow.bench || worldNow.inside) return;
+      if (value === now || !worldNow || worldMap().big || worldMap().preview || worldMap().indoor) return;
       // (the land is drawn again in its new colours, with your changes)
       worldStopKeepChunks = false;
       try {

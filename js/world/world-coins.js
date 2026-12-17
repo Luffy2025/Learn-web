@@ -22,7 +22,7 @@ const worldQuestsReady = () => (worldGame ? worldGame.owned.questsReady() : 0);
 function worldShowCoins() {
   const pill = document.getElementById("worldCoins");
   if (!pill) return;
-  pill.hidden = !worldCoins || Boolean(worldNow && worldNow.visiting); // (your coins: at home)
+  pill.hidden = !worldCoins || Boolean(worldVisiting()); // (your coins: at home)
   if (!worldCoins) return;
   pill.querySelector(".worldCoinsNumber").textContent = String(worldCoins.coins);
   worldQuestCard();
@@ -288,7 +288,7 @@ function worldQuestCard() {
   const box = document.getElementById("worldQuests");
   if (!box) return;
   const island = worldShowQuests.island || [];
-  const visiting = Boolean(worldNow && worldNow.visiting);
+  const visiting = Boolean(worldVisiting());
   // (coin quests: the ones ready to collect first, then the closest to done; three at most)
   const coins = worldCoins && !visiting
     ? worldCoins.board
@@ -358,7 +358,7 @@ const worldHotbarFirst = {
   island: [["nature.tree", "Tree", 1], ["nature.flowers", "Flowers", 1], ["nature.bush", "Bush", 1], ["sunrise.lantern", "Garden lantern", 1], ["kit.bench", "Cosy bench", 1], ["kit.fence", "Fence", 1], ["kit.bed_tulips", "Tulip bed", 1], ["kit.bed_hydrangea", "Hydrangeas", 1], ["kit.arch_roses", "Rose arch", 1]],
   home: [["furniture.table_small", "Small table", 0.9], ["furniture.chair_A_wood", "Wood chair", 0.72], ["furniture.rug_oval_B", "Rug", 2.55], ["furniture.shelf_A_small", "Shelf", 0.85], ["furniture.bed_single_B", "Bed", 2.1], ["furniture.lamp_table", "Table lamp", 0.85], ["furniture.cactus_small_A", "Cactus", 0.42], ["furniture.pictureframe_standing_A", "Picture frame", 0.42], ["furniture.book_set", "Books", 0.66]],
 };
-const worldHotbarKey = () => (worldNow ? worldNow.id + (worldNow.inside ? ":home" : "") : "");
+const worldHotbarKey = () => (worldNow ? worldNow.id + (worldMap().indoor ? ":home" : "") : "");
 function worldHotbarList() {
   let kept = null;
   try {
@@ -366,7 +366,7 @@ function worldHotbarList() {
   } catch (problem) {
     kept = null;
   }
-  const first = worldHotbarFirst[worldNow && worldNow.inside ? "home" : "island"].map(([id, name, w]) => ({ id, name, w }));
+  const first = worldHotbarFirst[worldMap().indoor ? "home" : "island"].map(([id, name, w]) => ({ id, name, w }));
   const list = Array.isArray(kept) ? kept.filter((i) => i && typeof i.id === "string") : [];
   for (const i of first) if (list.length < 9 && !list.some((x) => x.id === i.id)) list.push(i);
   return list.slice(0, 9);
@@ -388,8 +388,8 @@ function worldHotbarRemember(item) {
 function worldHotbarShow() {
   const bar = document.getElementById("worldHotbar");
   if (!bar) return;
-  const visiting = Boolean(worldNow && worldNow.visiting);
-  bar.hidden = !worldShown || !worldWalk || (visiting && !worldNow.canBuild); // (in Build too, on a computer: css/world.css)
+  const visiting = Boolean(worldVisiting());
+  bar.hidden = !worldShown || !worldWalk || (visiting && !worldGame.canBuild); // (in Build too, on a computer: css/world.css)
   if (bar.hidden) return;
   const list = worldHotbarList();
   const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
@@ -437,7 +437,7 @@ const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotb
 // Use slot n: into Build mode with that thing picked (tap where it goes)
 async function worldHotbarUse(n) {
   const item = worldHotbarList()[n];
-  if (!item || !worldShown || (worldNow.visiting && !worldNow.canBuild)) return;
+  if (!item || !worldShown || (worldVisiting() && !worldGame.canBuild)) return;
   if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
   if (worldMode !== "build") await worldEnterBuild();
   if (!worldBuilder) return;

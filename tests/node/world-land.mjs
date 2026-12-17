@@ -2,7 +2,7 @@
 // random list, taken when they were proved unchanged by stage 1 (T1.2).
 // A change here changes everyone's island and the shared world: only on
 // purpose, with the product owner's yes (then: node tests/node/world-land.mjs --show,
-// and copy the new numbers in). Stage 2 moves these files into land/ (T2.1, T2.2): the paths follow.
+// and copy the new numbers in).
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -22,7 +22,7 @@ const SAME = {
   random: "3307b3c36c517487",
 };
 const h = (v) => createHash("sha256").update(JSON.stringify(v, (k, x) => (ArrayBuffer.isView(x) ? Array.from(x) : typeof x === "function" ? undefined : x))).digest("hex").slice(0, 16);
-const [island, terrain, explore, R] = await Promise.all([load("island.js"), load("terrain.js"), load("explore.js"), load("util/random.js")]);
+const [island, terrain, explore, R] = await Promise.all([load("land/island.js"), load("land/terrain.js"), load("land/explore.js"), load("util/random.js")]);
 const out = {};
 const plans = [];
 for (let s = 1; s <= 20; s++) plans.push(island.fingerprint(island.planIsland(s))); // (20 islands from the island maker)

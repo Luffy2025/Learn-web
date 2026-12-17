@@ -16,7 +16,7 @@
 // walking: the ground's height at any spot, footprints (bumps) and seats.
 
 import { createWorldView, makeGround, makeSmoothGround, smoothHeight, THREE, LEVEL, groundHeight, themes, seasonTheme } from "./engine3d.js";
-import { makeFarLand } from "./terrain.js";
+import { makeFarLand } from "./render/far-land.js";
 import { trees, pines, rocks, flowers, grass, bushes, ferns, mushrooms, logs, stumps, reeds, lilies, waterfalls, plants, bedSoil, modelTriangles, dock, loadNature, pottedShrub, prepareTreeCards, setCardGlow, natureVariants } from "./nature.js";
 import { loadRegistry, template } from "./assets.js";
 import { seeded, hash01 } from "./util/random.js";

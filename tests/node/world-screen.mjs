@@ -19,13 +19,19 @@ const slotsFn = source.slice(start, source.indexOf("\n}\n", start) + 3);
 
 // (what the entries may call: each one records its name)
 const names = ["openWorld", "worldGoBench", "worldAddGarden", "worldIsleReport", "worldGoIsleTry", "worldGoExploreTry", "worldPickFriendWorld", "worldOpenVisitors", "worldOpenIslandLook", "worldRemoveRoom", "worldToggleFollow", "worldPickQuality", "worldPickPreset", "worldPickDistance", "worldShowStats", "worldCredits", "worldLeaveBuild", "worldEnterBuild", "worldGoHome", "worldGoBig", "worldOpenMap", "worldPickLook", "worldOpenCoins", "worldTakePhoto", "worldPickGesture", "worldUseThing"];
+// (the maps' own settings, as in js/world/maps/: what the screen asks about)
+const MAPS = { myLand: {}, home: { indoor: true }, bigWorld: { big: true, readOnly: true }, naturePreview: { preview: true }, islandPreview: { preview: true }, explorePreview: { preview: true, big: true, readOnly: true } };
 function run(situation) {
   const calls = [];
   const env = {};
   for (const n of names) env[n] = (...a) => calls.push(n + "(" + a.join(",") + ")");
   const store = new Map(Object.entries(situation.store || {}));
   env.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
-  env.worldNow = situation.now;
+  const map = Object.assign({ id: situation.map }, MAPS[situation.map]);
+  env.worldNow = situation.world;
+  env.worldMap = () => map;
+  env.worldAt = (id) => map.id === id;
+  env.worldVisiting = () => situation.session !== "own";
   env.worldMode = "play";
   env.worldUseNow = null;
   env.worldQuality = () => situation.quality || "high";
@@ -34,7 +40,7 @@ function run(situation) {
   env.worldPresetName = () => "B, warm storybook";
   env.worldNewIsleSeed = () => 42;
   const ui = createUI();
-  const game = { ui };
+  const game = { ui, canBuild: situation.canBuild !== undefined ? situation.canBuild : situation.session === "own" };
   new Function(...Object.keys(env), "worldGame", slotsFn + "; worldScreenSlots();")(...Object.values(env), game);
   const menu = ui.menu(game).map((m) => {
     calls.length = 0;
@@ -44,20 +50,22 @@ function run(situation) {
   const buttons = [...ui.entries("side"), ...ui.entries("play")].map((e) => [e.id, e.className, e.title, e.ariaLabel || e.label, Boolean(e.hidden), e.label, e.icon || null].join(" | "));
   return { menu, buttons };
 }
-const own = { id: "w1", visiting: false, canBuild: true, settings: {} };
+const own = { id: "w1", settings: {} };
 const situations = {
-  "your island": { now: own },
-  "your island, example garden possible, low quality, camera off, far, speed on": { now: own, garden: true, quality: "low", store: { "sunrise-world-follow": "off", "sunrise-world-distance": "far", "sunrise-world-stats": "on" } },
-  "your island, autumn theme": { now: { ...own, settings: { theme: "autumn" } } },
-  "visiting a friend": { now: { ...own, visiting: true, canBuild: false } },
-  "visiting as a builder, in a bedroom": { now: { ...own, visiting: true, canBuild: true, inside: true, room: 17 } },
-  "visiting, in a bedroom (not a builder)": { now: { ...own, visiting: true, canBuild: false, inside: true, room: 17 } },
-  "at home (the first room)": { now: { ...own, inside: true, room: 16 } },
-  "at home, a study": { now: { ...own, inside: true, room: 18 } },
-  "the big world": { now: { ...own, shared: true, visiting: true } },
-  "the Nature preview": { now: { ...own, bench: true, visiting: true } },
-  "the island preview": { now: { ...own, isleTry: { seed: 5 }, visiting: true }, isle: { plan: 1 } },
-  "the Explore preview": { now: { ...own, exploreTry: true, visiting: true } },
+  "your island": { world: own, map: "myLand", session: "own" },
+  "your island, example garden possible, low quality, camera off, far, speed on": { world: own, map: "myLand", session: "own", garden: true, quality: "low", store: { "sunrise-world-follow": "off", "sunrise-world-distance": "far", "sunrise-world-stats": "on" } },
+  "your island, autumn theme": { world: { ...own, settings: { theme: "autumn" } }, map: "myLand", session: "own" },
+  "your island, made by the island maker": { world: { ...own, settings: { isle: { t: "meadow", v: 1 } } }, map: "myLand", session: "own", isle: { plan: 1 } },
+  "visiting a friend": { world: own, map: "myLand", session: "visiting", canBuild: false },
+  "visiting as a builder": { world: own, map: "myLand", session: "visiting", canBuild: true },
+  "visiting as a builder, in a bedroom": { world: { ...own, room: 17 }, map: "home", session: "visiting", canBuild: true },
+  "visiting, in a bedroom (not a builder)": { world: { ...own, room: 17 }, map: "home", session: "visiting", canBuild: false },
+  "at home (the first room)": { world: { ...own, room: 16 }, map: "home", session: "own" },
+  "at home, a study": { world: { ...own, room: 18 }, map: "home", session: "own" },
+  "the big world": { world: { id: "big", settings: {} }, map: "bigWorld", session: "visiting", canBuild: false },
+  "the Nature preview": { world: { id: "bench", settings: { theme: "preset_b" } }, map: "naturePreview", session: "preview", canBuild: true },
+  "the island preview": { world: { id: "isle-try", settings: { theme: "preset_b" } }, map: "islandPreview", session: "preview", canBuild: true, isle: { plan: 1 } },
+  "the Explore preview": { world: { id: "explore-try", settings: { theme: "preset_b" } }, map: "explorePreview", session: "preview", canBuild: false, isle: { plan: 2 } },
 };
 const now = { buttons: run(situations["your island"]).buttons, menus: {} };
 for (const [name, s] of Object.entries(situations)) now.menus[name] = run(s).menu;

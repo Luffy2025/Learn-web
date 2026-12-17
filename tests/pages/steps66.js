@@ -55,7 +55,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     menuItem(B, /Visit a friend's island/).click();
     check(await until(() => $(B, "worldVisitDialog") && B.document.querySelectorAll("#worldVisitDialog [data-world]").length === 1 && /Sam/.test($(B, "worldVisitDialog").textContent)), "⋮ Visit a friend's island: Sam's island");
     B.document.querySelector("#worldVisitDialog [data-world]").click();
-    check(await until(() => ev(B, "worldNow && worldNow.visiting && worldNow.owner") === samId && ev(B, "worldWalk && worldShown"), 90000), "Alex is on Sam's island");
+    check(await until(() => ev(B, "worldGame && worldGame.session === 'visiting' && worldNow.owner") === samId && ev(B, "worldWalk && worldShown"), 90000), "Alex is on Sam's island");
     check(/Sam's island/.test($(B, "worldWhose").textContent) && $(B, "worldName").readOnly, "…it says whose (and the name can't be changed)");
     check($(B, "worldBuildButton").hidden && $(B, "worldLook").hidden && $(B, "worldCoins").hidden, "…no Build, Your look or coins (a visitor)");
     check(ev(B, "worldShown.entries.some((e) => e.ref === 'w:Sam the *********')"), "…the sign's words through the filter (for a visitor)");
@@ -102,7 +102,7 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     menuItem(B, /Visit a friend's island/).click();
     await until(() => B.document.querySelector("#worldVisitDialog [data-world]") && /you can build/.test($(B, "worldVisitDialog").textContent));
     B.document.querySelector("#worldVisitDialog [data-world]").click();
-    check(await until(() => ev(B, "worldNow && worldNow.canBuild && worldWalk") && !$(B, "worldBuildButton").hidden, 90000), "Alex: Build (a builder)");
+    check(await until(() => ev(B, "worldGame && worldGame.canBuild && worldWalk") && !$(B, "worldBuildButton").hidden, 90000), "Alex: Build (a builder)");
     check(await until(() => others(A).some((p) => p.id === alexId && p.shown), 20000), "(Sam sees Alex again)");
     // taking turns
     $(B, "worldBuildButton").click();

@@ -31,4 +31,20 @@ var worldState = { world: null, shown: null, me: null, parts: null, mode: "play"
       enumerable: true,
     });
   }
+  // (things that moved into a feature, by their old names: read only, for the tests)
+  const inFeatures = {
+    worldPet: ["pets", "pet"], // your pet (features/pets)
+  };
+  for (const [old, [feature, key]] of Object.entries(inFeatures)) {
+    Object.defineProperty(window, old, {
+      get: () => {
+        // @ts-ignore (world.js's worldGame: an ordinary script's name, made when World opens)
+        const game = typeof worldGame !== "undefined" ? worldGame : null;
+        const f = game && game.feature(feature);
+        return f ? f[key] : null;
+      },
+      configurable: false,
+      enumerable: true,
+    });
+  }
 })();
