@@ -7,10 +7,10 @@
 // Lots of the same thing are drawn as one (instancing), so a forest is fast.
 // (docs/WORLD-PLAN.md section 6: route 3, made in code)
 
-import { seeded } from "./util/random.js";
+import { seeded } from "../util/random.js";
 import { THREE, sway, leafy as leafPattern, bothSidesLit, floating, flowing } from "./engine3d.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
-import { mergeVertices, mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
+import { mergeVertices, mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
 
 const greens = [0x6cc35a, 0x7fd068, 0x5cb455, 0x8fd672];
 const grassGreens = [0x6cbf55, 0x74c65c, 0x62b450, 0x7acb60];

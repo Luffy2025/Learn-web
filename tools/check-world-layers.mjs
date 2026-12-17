@@ -19,15 +19,9 @@ const VENDOR = join(ROOT, "js", "vendor");
 // The layers, lowest first
 const LEVEL = { vendor: 1, util: 2, land: 3, render: 3, people: 3, core: 4, map: 5, feature: 5, entry: 6 };
 
-// Files still at the top of js/world (the old layout): which part each one is,
-// until it moves into its folder (docs/design/WORLD_REDESIGN_TASKS.md)
+// The files at the top of js/world: only the entry (everything else is in its
+// folder since stage 5; the old screen files are CLASSIC, below)
 const FLAT = {
-  "engine3d.js": "render", "view.js": "render", "nature.js": "render", "cottage.js": "render",
-  "kits.js": "render", "waterfx.js": "render", "paint.js": "render", "assets.js": "render",
-  // (drawn by view.js: render until stage 6)
-  "actors.js": "render", "animals.js": "render", "linked.js": "render", "modelmaker.js": "render", "home.js": "render",
-  "avatar.js": "people", "vrm.js": "people", "walk.js": "people",
-
   "main.js": "entry",
 };
 // The old screen files (ordinary scripts, not modules): checked from stage 5 (T5.5)

@@ -28,7 +28,7 @@ async function worldGoInside() {
       // (the island: where you were, kept)
       if (!game.world.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
         // (the first time: a cosy starter room; saved if it's yours to build on)
-        const home = await worldModule("home.js");
+        const home = await worldModule("render/home.js");
         const room = { cx: 16, cz: 16, data: home.starterHome() };
         if (!(Boolean(game.map) && game.session !== "own") || worldGame.canBuild) {
           // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
@@ -126,7 +126,7 @@ function worldRoomsShow() {
 }
 // Which kind of room? (each starts with its own wallpaper, floor and free things)
 async function worldPickRoom() {
-  const home = await worldModule("home.js");
+  const home = await worldModule("render/home.js");
   let dialog = document.getElementById("worldRoomDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -165,7 +165,7 @@ async function worldPickRoom() {
 // A new room: its own piece, and a doorway to it in the living room (both saved, carefully)
 async function worldAddRoom(kindId) {
   if (!game.world || !(game.map || {}).indoor || worldOpening) return;
-  const home = await worldModule("home.js");
+  const home = await worldModule("render/home.js");
   await worldGame.go("home", {
     before: async () => {
       try {

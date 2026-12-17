@@ -7,9 +7,9 @@
 // cape's colour. It's saved with your island (worlds.settings.avatar).
 //   const me = await makeAvatar(base, look) → { root, play(name), update(dt), … }
 
-import { THREE } from "./engine3d.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
-import * as SkeletonUtils from "../vendor/three/SkeletonUtils.js";
+import { THREE } from "../render/engine3d.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
+import * as SkeletonUtils from "../../vendor/three/SkeletonUtils.js";
 
 export const looks = [
   { id: "rogue", name: "Explorer", file: "rogue.glb", hat: null, cape: "Rogue_Cape" },

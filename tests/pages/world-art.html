@@ -22,9 +22,9 @@
 <script type="module">
   // The art direction test (docs/WORLD-PLAN.md phase 0): official KayKit
   // models + nature made in code + the Sunrise look, on Low or High (?q=low)
-  import { createWorldView, makeGround, THREE } from "../../js/world/engine3d.js";
-  import { trees, pines, rocks, flowers, grass, dock, seeded } from "../../js/world/nature.js";
-  import { loadRegistry, model } from "../../js/world/assets.js";
+  import { createWorldView, makeGround, THREE } from "../../js/world/render/engine3d.js";
+  import { trees, pines, rocks, flowers, grass, dock, seeded } from "../../js/world/render/nature.js";
+  import { loadRegistry, model } from "../../js/world/render/assets.js";
 
   const quality = new URLSearchParams(location.search).get("q") || "high";
   const view = await createWorldView(document.getElementById("view"), { quality });

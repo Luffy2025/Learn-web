@@ -11,8 +11,8 @@
 // plain (paving, floors: only the colour). The edge between grass and bare
 // ground is made uneven, so paths have soft, natural edges.
 // softHaze() makes the fog start softly close by: far things paler and warmer.
-import * as THREE from "../vendor/three/three.module.js";
-import { randomFrom } from "./util/random.js";
+import * as THREE from "../../vendor/three/three.module.js";
+import { randomFrom } from "../util/random.js";
 
 const SIZE = 256;
 function canvas() {

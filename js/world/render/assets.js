@@ -3,7 +3,7 @@
 // Everything gets the Sunrise touch: soft shadows, gently rough materials.
 
 import { THREE } from "./engine3d.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 
 let registry = null;
 // (the list and Sunrise's own models get this file's version, ?v=… from hello.html:

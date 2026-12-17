@@ -9,11 +9,11 @@
 //   kit("kit.wall") → { group (merged by material), bumps: [{ x, z, hx, hz, top }] }
 // bumps are where you can't walk (in the piece's own space, top: how high).
 
-import { seeded } from "./util/random.js";
+import { seeded } from "../util/random.js";
 import { THREE, LEVEL } from "./engine3d.js";
 import { cottageTextures } from "./cottage.js";
-import { mergeByMaterial } from "./util/geometry.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { mergeByMaterial } from "../util/geometry.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 import { addWaterFx } from "./waterfx.js";
 
 export const WALL_H = 1.8;

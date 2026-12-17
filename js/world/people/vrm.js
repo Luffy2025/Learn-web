@@ -9,9 +9,9 @@
 //   const clips = movesFor(url, vrm, moves)     → the moves, for this VRM
 //   tick(vrm, dt)                               → each frame (sway, blink)
 
-import { THREE } from "./engine3d.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
-import { VRMLoaderPlugin, VRMUtils } from "../vendor/three/three-vrm.module.js";
+import { THREE } from "../render/engine3d.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
+import { VRMLoaderPlugin, VRMUtils } from "../../vendor/three/three-vrm.module.js";
 
 // The file, downloaded once; each person made from it is read from it afresh
 // (a VRM can't be copied like a plain model: its hair, face and bones go together)

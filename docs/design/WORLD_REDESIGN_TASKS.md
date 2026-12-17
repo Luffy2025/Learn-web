@@ -43,7 +43,7 @@ counts as reviewed once) · anything bigger is split.
 | 2 Maps | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ · T2.6 ☑ · T2.7 ☑ · T2.8 ☑ · T2.9 ☑ | ☐ |
 | 3 Trial: Pets | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ | ☐ |
 | 4 Features (4a: T4.1–T4.7; 4b: T4.8–T4.17) | T4.1 ☑ · T4.2 ☑ · T4.3 ☑ · T4.4 ☑ · T4.5 ☑ · T4.6 ☑ · T4.7 ☑ · T4.8 ☑ · T4.9 ☑ · T4.10 ☑ · T4.11 ☑ · T4.12 ☑ · T4.13 ☑ · T4.14 ☑ · T4.15 ☑ · T4.16 ☑ · T4.17 ☑ | ☐ |
-| 5 Finish | T5.1 ☐ · T5.2 ☐ · T5.3 ☐ · T5.4 ☐ · T5.5 ☐ · T5.6 ☐ · T5.7 ☐ | ☐ |
+| 5 Finish | T5.1 ☐ · T5.2 ☐ · T5.3 ☑ · T5.4 ☐ · T5.5 ☐ · T5.6 ☐ · T5.7 ☐ | ☐ |
 | 6 `view.js` | Its own PRD, later | none |
 
 ---
@@ -389,6 +389,7 @@ doesn't name it any more.
 - T4.11, T4.12 Home: `features/home/` (in and out, rooms, comfort); the fade and where you come in stay the screen's (world.js: worldShow uses them). `world-home.js` gone. Test: steps68, 70.
 - T4.13, T4.14 Together: `features/together/` with `together.js`. Found by two66: a local named `game` in the moved visit hid the feature's game (fixed). `world-together.js` gone. Test: steps71, 74, two66, two75.
 - T4.15–T4.17 Build: `features/build/` with `build.js`, `garden.js` and the hotbar; saving stays the screen's (world.js) until stage 5; the build panel is set up once the game is there. `world-build.js` and `world-coins.js` gone. Stopping the builder stays in worldStop. Test: steps61, 62, 69, 72, 76.
+- T5.3: the drawing files → `render/` (engine3d, view, nature, cottage, kits, waterfx, paint, assets; and actors, animals, linked, modelmaker, home, which view.js draws for the features), avatar, vrm, walk → `people/`; every import, module name, the import map and the tests' paths rewritten by a tool; the layer table keeps only `main.js` at the top. Two slow redraws in steps74 (the big world's channel, the paving) wait 20 s, not 8 (the test browser draws in software). Test: steps59, 67, 72, 74, 76.
 ## Inventory (T1.1)
 
 **Shared names** (written by → read by; all `let`/`const` in classic scripts, none in strict mode, so T1.7's getters and setters work):

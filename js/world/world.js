@@ -419,7 +419,7 @@ async function worldShow() {
   const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
   const assetsBase = new URL("../../assets/world/", base).href;
   try {
-    const [view, avatar, walk] = await Promise.all([worldModule("view.js"), worldModule("avatar.js"), worldModule("walk.js"), worldGameReady()]);
+    const [view, avatar, walk] = await Promise.all([worldModule("render/view.js"), worldModule("people/avatar.js"), worldModule("people/walk.js"), worldGameReady()]);
     worldParts = { avatar, walk, view, assetsBase };
     // (coming in or out of your home: by the door; otherwise where you were)
     let place = worldComing ? null : worldPlace();

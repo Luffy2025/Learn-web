@@ -12,10 +12,10 @@
 
 import { THREE } from "./engine3d.js";
 import { cottageTextures } from "./cottage.js";
-import { mergeByMaterial } from "./util/geometry.js";
-import { makeAvatar } from "./avatar.js";
+import { mergeByMaterial } from "../util/geometry.js";
+import { makeAvatar } from "../people/avatar.js";
 import { animalItems, isAnimal, makeAnimal } from "./animals.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 
 // The windmill made in Blender (tools/blender/models/landmarks.py): its body,
 // and its sails (their pivot is the hub, at WINDMILL_HUB in the body's space:

@@ -15,7 +15,7 @@
 //   const build = startBuilding(shown, { surface, onChange, onEdit })
 
 import { hash01 } from "../../util/random.js";
-import { THREE } from "../../engine3d.js";
+import { THREE } from "../../render/engine3d.js";
 
 const HISTORY = 100;
 // The tray's little pictures: one small 3D painter for the whole visit,

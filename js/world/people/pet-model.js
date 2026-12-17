@@ -7,7 +7,7 @@
 //   const pet = makePet("cat") → { object, tick(dt, owner, groundAt) }
 //   owner: { x, y, z, face, sitting }
 
-import { THREE } from "../engine3d.js";
+import { THREE } from "../render/engine3d.js";
 
 export const petKinds = [
   { id: "cat", name: "Cat" },

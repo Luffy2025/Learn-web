@@ -38,14 +38,14 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const a = worldShown.actor(sheep);
     check(await until(() => a && a.object.children[0].children.length > 0, 20000), "the sheep is there (its model loaded)");
     const body = a.object.children[0];
-    { const T = (await worldModule("engine3d.js")).THREE; const bx = new T.Box3().setFromObject(a.object, true); const h = bx.max.y - bx.min.y; check(h > 0.6 && h < 0.9, "…sheep-sized next to you (" + h.toFixed(2) + " tall; you're 1.25)"); }
+    { const T = (await worldModule("render/engine3d.js")).THREE; const bx = new T.Box3().setFromObject(a.object, true); const h = bx.max.y - bx.min.y; check(h > 0.6 && h < 0.9, "…sheep-sized next to you (" + h.toFixed(2) + " tall; you're 1.25)"); }
     const start = body.position.clone();
     let moved = false;
     // (time goes by: it wanders)
     for (let i = 0; i < 400 && !moved; i++) { a.tick(0.05); if (body.position.distanceTo(start) > 0.3) moved = true; }
     check(moved, "the sheep wanders about (" + body.position.distanceTo(start).toFixed(2) + " from its spot)");
     let onLand = true;
-    const p = new (await worldModule("engine3d.js")).THREE.Vector3();
+    const p = new (await worldModule("render/engine3d.js")).THREE.Vector3();
     for (let i = 0; i < 600; i++) { a.tick(0.05); p.set(0, 0, 0); body.localToWorld(p); if (worldShown.groundAt(p.x, p.z) === null) onLand = false; }
     check(onLand, "…always on land");
     const d = worldShown.actor(duck);

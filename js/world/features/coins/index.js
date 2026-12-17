@@ -235,7 +235,7 @@ async function worldCoinsShop(body, focusId) {
     img.alt = "";
     img.width = 64;
     img.height = 64;
-    if (build && game.shown) app().module("assets.js").then((a) => a.loadRegistry(game.parts.assetsBase)).then((r) => build.pictureOf(game.shown, item.id, (r.byId[item.id] || {}).w)).then((url) => url && (img.src = url)).catch(() => {});
+    if (build && game.shown) app().module("render/assets.js").then((a) => a.loadRegistry(game.parts.assetsBase)).then((r) => build.pictureOf(game.shown, item.id, (r.byId[item.id] || {}).w)).then((url) => url && (img.src = url)).catch(() => {});
     return img;
   });
   section("For your avatar", outfits, function (item) {

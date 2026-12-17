@@ -23,10 +23,10 @@
 //   openModelMaker(host, options) → the editor, on top of the island
 
 import { THREE } from "./engine3d.js";
-import { OrbitControls } from "../vendor/three/OrbitControls.js";
-import { TransformControls } from "../vendor/three/TransformControls.js";
-import { RoundedBoxGeometry } from "../vendor/three/RoundedBoxGeometry.js";
-import { mergeGeometries } from "../vendor/three/BufferGeometryUtils.js";
+import { OrbitControls } from "../../vendor/three/OrbitControls.js";
+import { TransformControls } from "../../vendor/three/TransformControls.js";
+import { RoundedBoxGeometry } from "../../vendor/three/RoundedBoxGeometry.js";
+import { mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
 import { cottageTextures } from "./cottage.js";
 
 export const MOST_PARTS = 200;

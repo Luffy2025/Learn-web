@@ -90,7 +90,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     [...document.querySelectorAll(".popMenu button")].find((b) => /Back to my island/.test(b.textContent)).click();
     check(await until(() => worldNow && !worldGame.map.preview && worldShown && worldShown.land && worldShown.land.personal, 90000) && $("worldStats").hidden, "Back to my island: your own land again, no readout");
     // ----- Each model on its own: Build's names match the models loaded (a tree you pick is that tree) -----
-    const nature = await worldModule("nature.js");
+    const nature = await worldModule("render/nature.js");
     const treeNames = nature.modelNamesOf("tree");
     const missingTrees = nature.natureVariants.tree.map(([n]) => n).filter((n) => !treeNames.includes(n));
     check(treeNames.length > 4 && missingTrees.length === 0, "Build's trees are the models loaded, by name (" + (missingTrees.join(", ") || treeNames.length + " trees") + ")");
@@ -99,7 +99,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     const plantNames = nature.modelNamesOf("plant");
     const missingPlants = nature.natureVariants.plant.map(([n]) => n).filter((n) => !plantNames.includes(n));
     check(plantNames.length === 6 && missingPlants.length === 0, "Build's garden plants are the models loaded, by name (" + (missingPlants.join(", ") || plantNames.join(", ")) + ")");
-    const viewModule = await worldModule("view.js");
+    const viewModule = await worldModule("render/view.js");
     const beds = viewModule.madeItems.filter((i) => /^nature\.border@/.test(i.id)).map((i) => i.id);
     check(beds.length === 3, "…three flower beds to put down (" + beds.join(", ") + ")");
     await worldShown.ensure("nature.border@cottage");

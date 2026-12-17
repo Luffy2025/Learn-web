@@ -1,7 +1,7 @@
 // Sunrise World: the far-off land, drawn (Three.js): one light mesh, out to
 // the edge of the fog, worked out from the land (land/terrain.js). Moved out
 // of terrain.js (T2.1) so the land stays plain data with no drawing code.
-import { THREE } from "../engine3d.js";
+import { THREE } from "./engine3d.js";
 import { CHUNK } from "../land/terrain.js";
 
 // ----- The far-off land: one light mesh, a piece of land (16 tiles) a square,

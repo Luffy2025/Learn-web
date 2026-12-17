@@ -8,8 +8,8 @@
 //   (assets/world/animals/, CREDITS.txt beside them; docs/WORLD-ASSETS.md)
 
 import { THREE } from "./engine3d.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
-import * as SkeletonUtils from "../vendor/three/SkeletonUtils.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
+import * as SkeletonUtils from "../../vendor/three/SkeletonUtils.js";
 
 // (how tall each is next to you: you're 1.25; how fast it walks; how far it goes)
 const kinds = {

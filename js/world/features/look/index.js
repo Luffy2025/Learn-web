@@ -102,7 +102,7 @@ function pickLook(game) {
   let preview = null;
   (async function () {
     try {
-      const { THREE } = await app.module("engine3d.js");
+      const { THREE } = await app.module("render/engine3d.js");
       const renderer = new THREE.WebGLRenderer({ canvas: stageCanvas, antialias: app.quality() !== "low", alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, app.quality() === "low" ? 1 : 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;

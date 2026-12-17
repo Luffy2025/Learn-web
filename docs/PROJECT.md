@@ -174,25 +174,26 @@ js/                   what the buttons do (they load in the order in hello.html)
     util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
     maps/             the maps, as descriptions: my-land, home, big-world, nature-preview, island-preview, explore-preview
     land/             the land, plain data: terrain.js, island.js (the island maker), explore.js, starter.js (the starter island), ground.js
-    render/           drawing that's moved into its folder so far: far-land.js
+    render/           the 3D drawing (Three.js): engine3d, view, nature, cottage, kits, waterfx, paint, assets, far-land; and what view.js draws for the features (actors, animals, linked, modelmaker, home)
+    people/           you and others in 3D: avatar, vrm, walk, pet-model
     world.js          the World screen: the Dashboard card, opening World, showing and stopping the 3D view, the screen's buttons; the old names the other old files and the tests still use
-    view.js           (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
-    avatar.js         (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
-    walk.js           (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you
-    kits.js           (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge; pieces drawn by a Blender model instead (kitLook: the fountain)
-    waterfx.js        (3D) moving water on the graphics card for Blender models (pools, streams, foam, droplets)
-    vrm.js            (3D) people made in VRoid Studio (VRM files): loading them, everyone's moves fitted to them, swinging hair, blinking (docs/VROID.md)
-    linked.js         (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
-    modelmaker.js     (3D) Model Maker: models made of parts, templates, the editor
-    actors.js         (3D) things that do things: chest, door, lamp, portal, people
+    render/view.js    (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
+    people/avatar.js  (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
+    people/walk.js    (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you
+    render/kits.js    (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge; pieces drawn by a Blender model instead (kitLook: the fountain)
+    render/waterfx.js (3D) moving water on the graphics card for Blender models (pools, streams, foam, droplets)
+    people/vrm.js     (3D) people made in VRoid Studio (VRM files): loading them, everyone's moves fitted to them, swinging hair, blinking (docs/VROID.md)
+    render/linked.js  (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
+    render/modelmaker.js (3D) Model Maker: models made of parts, templates, the editor
+    render/actors.js  (3D) things that do things: chest, door, lamp, portal, people
     people/pet-model.js (3D) pets: a cat, a dog, a bunny (yours, and other people's in Together)
     features/         the features, each in its own folder (index.js in the feature shape): pets, photo, vehicles, island-look, look (Your look), map, coins, things (your Sunrise things), model-maker, adventures (with adventure.js), home, together (with together.js: everyone else here, in 3D), build (Build mode, the tray, the example garden, the hotbar; with build.js: placing and picking in 3D, and garden.js)
-    animals.js        (3D) animals that wander about (real models: assets/world/animals/)
-    home.js           (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
-    engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
-    nature.js         (3D) trees, pines, bushes, rocks, flowers, grass, ferns, mushrooms, logs, stumps, reeds: real models (CC0, and Sunrise's own from Blender), stand-ins made in code; the dock; wood texture
-    cottage.js        (3D) the starter cottage: the model made in Blender (sunrise/cottage.glb), or made in code if that can't load
-    assets.js         (3D) loading the official models (assets/world/registry.json)
+    render/animals.js (3D) animals that wander about (real models: assets/world/animals/)
+    render/home.js    (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
+    render/engine3d.js (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground
+    render/nature.js  (3D) trees, pines, bushes, rocks, flowers, grass, ferns, mushrooms, logs, stumps, reeds: real models (CC0, and Sunrise's own from Blender), stand-ins made in code; the dock; wood texture
+    render/cottage.js (3D) the starter cottage: the model made in Blender (sunrise/cottage.glb), or made in code if that can't load
+    render/assets.js  (3D) loading the official models (assets/world/registry.json)
     land/island.js    (3D) My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): the rules' numbers in one place, with a version; an island from a seed (coast, hills, clearings, paths, the pond, woods, trees, flowers), its checks, its maps
     world-island.js   the New island preview (⋮) and its Island report: checks, numbers, maps, Another island
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls; three-vrm 3.6.1 (MIT, pixiv) for VRoid people

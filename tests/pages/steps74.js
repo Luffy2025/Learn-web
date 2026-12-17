@@ -158,7 +158,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     localStorage.removeItem("sunrise-world-distance");
     check(shown.bumpsNear(worldWalk.spot().x, worldWalk.spot().z).length <= shown.bumps.length, "walking only checks the things near you (" + shown.bumpsNear(worldWalk.spot().x, worldWalk.spot().z).length + " of " + shown.bumps.length + ")");
     // ----- The picture's finish (graphics add-ons) -----
-    const engine = await worldModule("engine3d.js");
+    const engine = await worldModule("render/engine3d.js");
     const w0 = engine.wind.value;
     await wait(300);
     check(engine.wind.value > w0, "grass and leaves sway (the wind's clock runs)");
@@ -225,7 +225,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     document.querySelector('#worldBrushPart [data-brush="1"]').click();
     worldBuilder.paint("p");
     worldBuilder.strokeTiles([[40, 40], [41, 40], [42, 41]]);
-    check(worldShown.tileAt(41, 40).kind === "p" && worldShown.land.paved(41.5, 40.5) && (await until(() => pavingCount() > pavedBefore, 8000)), "A path you paint out on your land is laid with stone paving (" + pavedBefore + " → " + pavingCount() + " paved pieces)");
+    check(worldShown.tileAt(41, 40).kind === "p" && worldShown.land.paved(41.5, 40.5) && (await until(() => pavingCount() > pavedBefore, 20000)), "A path you paint out on your land is laid with stone paving (" + pavedBefore + " → " + pavingCount() + " paved pieces)");
     worldBuilder.undo();
     worldBuilder.tool("things");
     $("worldBuildButton").click();

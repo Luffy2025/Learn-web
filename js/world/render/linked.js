@@ -14,7 +14,7 @@
 
 import { THREE } from "./engine3d.js";
 import { cottageTextures } from "./cottage.js";
-import { mergeByMaterial } from "./util/geometry.js";
+import { mergeByMaterial } from "../util/geometry.js";
 
 export const linkedItems = [
   { id: "sunrise.painting", name: "Painting", category: "mine", shows: "drawing", about: "One of your drawings, in a frame, on a wall." },

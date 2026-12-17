@@ -24,7 +24,7 @@ async function worldOpenModelMaker(editId) {
   if (!game.shown || document.getElementById("worldModelMaker")) return;
   let maker;
   try {
-    maker = await worldModule("modelmaker.js");
+    maker = await worldModule("render/modelmaker.js");
   } catch (problem) {
     return worldSays("Couldn't open Model Maker: " + friendlyError(problem), false, true);
   }

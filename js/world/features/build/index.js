@@ -172,7 +172,7 @@ async function worldTrayItems(cat) {
   const made = game.parts.view.madeItems.filter((i) => i.category === cat);
   let registry = { items: [] };
   try {
-    registry = await (await worldModule("assets.js")).loadRegistry(game.parts.assetsBase);
+    registry = await (await worldModule("render/assets.js")).loadRegistry(game.parts.assetsBase);
   } catch (problem) {
     // (offline: the things made in code still show)
   }
@@ -339,7 +339,7 @@ function worldBuildPanelSetUp() {
     paintsPart.appendChild(b);
   }
   // (each paint shows its painted look: the same pictures the ground uses)
-  worldModule("paint.js")
+  worldModule("render/paint.js")
     .then(function (m) {
       const g = m.groundPictures();
       const url = (t) => t.image.toDataURL("image/png");
@@ -479,7 +479,7 @@ function worldHotbarShow() {
   bar.textContent = "";
   const shown = game.shown;
   // (each thing's real size, from the models' list: so its little picture fits)
-  let pictures = worldModule("assets.js")
+  let pictures = worldModule("render/assets.js")
     .then((a) => a.loadRegistry(game.parts.assetsBase))
     .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.map((i) => [i.id, i.w]))))
     .catch(() => null);

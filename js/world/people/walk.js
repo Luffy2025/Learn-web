@@ -13,7 +13,7 @@
 // The camera follows you; drag to look around you, pinch or scroll to zoom.
 //   const walk = startWalking(shown, avatar, { stick, jump, sit, onNear })
 
-import { THREE } from "./engine3d.js";
+import { THREE } from "../render/engine3d.js";
 
 const RADIUS = 0.26; // (how wide you are, from the middle)
 const STEP = 0.24; // (how high you can step up without jumping: from the beach onto the grass, yes; up a raised step, no)

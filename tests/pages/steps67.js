@@ -19,7 +19,7 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 90000), "World opens");
     document.getElementById("worldApp").scrollIntoView();
-    const engine = await worldModule("engine3d.js");
+    const engine = await worldModule("render/engine3d.js");
 
     // ----- A lamp (for the night) -----
     $("worldBuildButton").click();

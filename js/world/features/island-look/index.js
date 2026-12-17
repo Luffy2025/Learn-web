@@ -2,7 +2,7 @@
 // weather (saved with the world: ⋮ → Island look), and My Land's colour and
 // light (A, B, C or Classic, kept on this device: ⋮ → Colour and light).
 // The real time and changing weather are looked at again every minute.
-import { times, timeNow } from "../../engine3d.js";
+import { times, timeNow } from "../../render/engine3d.js";
 
 const PRESETS = [
   ["classic", "Classic (as it was)"],

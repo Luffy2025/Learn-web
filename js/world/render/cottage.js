@@ -6,9 +6,9 @@
 
 import { THREE } from "./engine3d.js";
 import { woodTexture } from "./nature.js";
-import { seeded } from "./util/random.js";
-import { mergeByMaterial } from "./util/geometry.js";
-import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
+import { seeded } from "../util/random.js";
+import { mergeByMaterial } from "../util/geometry.js";
+import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 
 function canvasTexture(w, h, draw, repeat) {
   const c = document.createElement("canvas");

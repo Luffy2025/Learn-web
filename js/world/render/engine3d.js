@@ -10,16 +10,16 @@
 // low-poly water that moves. Low quality keeps the same look, just cheaper
 // (no real shadows, a smaller picture, fewer little things).
 
-import * as THREE from "../vendor/three/three.module.js";
-import { OrbitControls } from "../vendor/three/OrbitControls.js";
-import { EffectComposer } from "../vendor/three/EffectComposer.js";
-import { RenderPass } from "../vendor/three/RenderPass.js";
-import { GTAOPass } from "../vendor/three/GTAOPass.js";
-import { UnrealBloomPass } from "../vendor/three/UnrealBloomPass.js";
-import { OutputPass } from "../vendor/three/OutputPass.js";
-import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
+import * as THREE from "../../vendor/three/three.module.js";
+import { OrbitControls } from "../../vendor/three/OrbitControls.js";
+import { EffectComposer } from "../../vendor/three/EffectComposer.js";
+import { RenderPass } from "../../vendor/three/RenderPass.js";
+import { GTAOPass } from "../../vendor/three/GTAOPass.js";
+import { UnrealBloomPass } from "../../vendor/three/UnrealBloomPass.js";
+import { OutputPass } from "../../vendor/three/OutputPass.js";
+import { RoomEnvironment } from "../../vendor/three/RoomEnvironment.js";
 import { paintShader, softHaze, storyGround, softGround } from "./paint.js";
-import { LEVEL, groundHeight } from "./land/ground.js";
+import { LEVEL, groundHeight } from "../land/ground.js";
 
 export { THREE };
 
