@@ -1,24 +1,30 @@
-// Sunrise World: the map (near you, this area, the whole world) and the little round map.
-// One of World's parts (js/world/world.js and the world-*.js next to it):
-// ordinary scripts that share their names, loaded in order by hello.html.
+// @ts-nocheck (moved unchanged from world-map.js, an old screen file never type-checked: typed in T5.4)
+// Sunrise World's feature: the Map (the side button and the mini-map): your
+// land drawn from above with you, the others here and your named places
+// (settings.places: Name this place, Go there); the big world's map in three
+// zooms with fast travel.
+
+let game = null; // (the game: set up once)
+const app = () => game.app;
+
 
 // ----- The map: your island from above, your named places -----
 function worldOpenMap() {
-  if (!worldShown || !worldNow) return;
-  const shown = worldShown;
+  if (!game.shown || !game.world) return;
+  const shown = game.shown;
   let dialog = document.getElementById("worldMapDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
   dialog.id = "worldMapDialog";
   const h = document.createElement("h3");
-  h.textContent = "Map of " + (worldNow.name || "your island");
+  h.textContent = "Map of " + (game.world.name || "your island");
   const canvas = document.createElement("canvas");
   canvas.id = "worldMapCanvas";
   canvas.className = "worldMapCanvas";
   canvas.setAttribute("aria-label", "A map of your island. Tap a spot to go there or to name it.");
   const note = document.createElement("p");
   note.className = "makerAddAbout";
-  note.textContent = worldMode === "build" ? "Tap a spot: Look here, or name it." : "Tap a spot: go there, or name it (a garden, a house…).";
+  note.textContent = game.mode === "build" ? "Tap a spot: Look here, or name it." : "Tap a spot: go there, or name it (a garden, a house…).";
   // (the big world: how much of it the map shows)
   const zooms = document.createElement("div");
   zooms.className = "worldMapZooms";
@@ -41,18 +47,18 @@ function worldOpenMap() {
   go.type = "button";
   go.id = "worldMapGo";
   go.disabled = true;
-  go.append(iconElement(worldMode === "build" ? "eye" : "person-standing"), document.createTextNode(worldMode === "build" ? " Look here" : " Go here"));
+  go.append(app().iconElement(game.mode === "build" ? "eye" : "person-standing"), document.createTextNode(game.mode === "build" ? " Look here" : " Go here"));
   const name = document.createElement("button");
   name.type = "button";
   name.id = "worldMapName";
   name.disabled = true;
-  name.append(iconElement("map-pin"), document.createTextNode(" Name this place"));
-  name.hidden = Boolean(worldVisiting()); // (a friend's island: their places, not yours to change)
+  name.append(app().iconElement("map-pin"), document.createTextNode(" Name this place"));
+  name.hidden = Boolean((Boolean(game.map) && game.session !== "own")); // (a friend's island: their places, not yours to change)
   const homeButton = document.createElement("button");
   homeButton.type = "button";
   homeButton.id = "worldMapHome";
   const bigWorld = Boolean(shown.land && shown.land.big);
-  homeButton.append(iconElement("house"), document.createTextNode(bigWorld ? " Go to the town" : worldMode === "build" ? " Look at home" : " Go home"));
+  homeButton.append(app().iconElement("house"), document.createTextNode(bigWorld ? " Go to the town" : game.mode === "build" ? " Look at home" : " Go home"));
   homeButton.hidden = !shown.land;
   buttons.append(go, name, homeButton);
   const list = document.createElement("ul");
@@ -72,11 +78,11 @@ function worldOpenMap() {
 
   let spot = null; // (tiles)
   let zoom = "here";
-  const places = () => (Array.isArray(worldNow.settings.places) ? worldNow.settings.places : []);
+  const places = () => (Array.isArray(game.world.settings.places) ? game.world.settings.places : []);
   // (what the map shows, in tiles: near you, the pieces that are shown; further: the land from far off)
   const youAt = function () {
-    if (worldWalk && worldMode !== "build") {
-      const me = worldWalk.spot();
+    if (game.me && game.mode !== "build") {
+      const me = game.me.spot();
       return shown.toTiles(me.x, me.z);
     }
     const t = shown.view.controls.target;
@@ -101,45 +107,45 @@ function worldOpenMap() {
     dialog.close();
     const [sx, sz] = shown.toScene(x, z);
     // (far off: the land there made ready first)
-    if (shown.travel && !shown.ready(sx, sz) && !(await shown.travel(sx, sz))) return worldSays("That's past the edge of the world.", false, true);
-    if (worldShown !== shown) return;
-    if (worldMode === "build" || !worldWalk) {
+    if (shown.travel && !shown.ready(sx, sz) && !(await shown.travel(sx, sz))) return app().say("That's past the edge of the world.", false, true);
+    if (game.shown !== shown) return;
+    if (game.mode === "build" || !game.me) {
       // (Build mode: the camera looks there)
       const c = shown.view.controls;
       const offset = shown.view.camera.position.clone().sub(c.target);
       c.target.set(sx, Math.max(0.5, shown.groundAt(sx, sz) || 0), sz);
       shown.view.camera.position.copy(c.target).add(offset);
       c.update();
-    } else if (!worldWalk.goNear(sx, sz, shown.land ? 24 : 6)) worldSays("You can't stand there (the sea?). Try another spot.", false, true);
+    } else if (!game.me.goNear(sx, sz, shown.land ? 24 : 6)) app().say("You can't stand there (the sea?). Try another spot.", false, true);
   };
   homeButton.addEventListener("click", () => (bigWorld ? goTo(16, 24) : goTo(16, 13.5)));
   const savePlaces = async function (list) {
-    worldNow.settings = Object.assign({}, worldNow.settings, { places: list });
+    game.world.settings = Object.assign({}, game.world.settings, { places: list });
     try {
-      await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
+      await app().Server.saveWorld(game.world.id, { settings: game.world.settings });
     } catch (problem) {
-      worldSays("Not saved: " + friendlyError(problem), false, true);
+      app().say("Not saved: " + app().friendlyError(problem), false, true);
     }
   };
   const showPlaces = function () {
     list.textContent = "";
     for (const p of places()) {
       const li = document.createElement("li");
-      li.append(iconElement("map-pin"));
+      li.append(app().iconElement("map-pin"));
       const words = document.createElement("span");
       words.textContent = p.n;
       const g = document.createElement("button");
       g.type = "button";
-      g.textContent = worldMode === "build" ? "Look" : "Go";
-      g.setAttribute("aria-label", (worldMode === "build" ? "Look at " : "Go to ") + p.n);
+      g.textContent = game.mode === "build" ? "Look" : "Go";
+      g.setAttribute("aria-label", (game.mode === "build" ? "Look at " : "Go to ") + p.n);
       g.addEventListener("click", () => goTo(p.x, p.z));
       const x = document.createElement("button");
       x.type = "button";
       x.className = "worldPlaceRemove";
       x.setAttribute("aria-label", "Take away " + p.n);
       x.title = "Take away";
-      x.append(iconElement("x"));
-      x.hidden = Boolean(worldVisiting());
+      x.append(app().iconElement("x"));
+      x.hidden = Boolean((Boolean(game.map) && game.session !== "own"));
       x.addEventListener("click", async function () {
         await savePlaces(places().filter((q) => q !== p));
         showPlaces();
@@ -318,8 +324,8 @@ function worldDrawMap(canvas, shown, places, spot, plain) {
   };
   if (plain) return;
   for (const pl of places) pin(pl.x, pl.z, "#7048e8", pl.n);
-  if (worldWalk && worldMode !== "build") {
-    const me = worldWalk.spot();
+  if (game.me && game.mode !== "build") {
+    const me = game.me.spot();
     const [x, z] = shown.toTiles(me.x, me.z);
     pin(x, z, "#ff7e5f", "You");
   }
@@ -339,7 +345,7 @@ function worldMiniZoom(by) {
 function worldMiniShow() {
   const mini = document.getElementById("worldMini");
   if (!mini) return;
-  mini.hidden = !worldShown || !worldWalk || Boolean(worldMap().indoor);
+  mini.hidden = !game.shown || !game.me || Boolean((game.map || {}).indoor);
   document.getElementById("worldApp").classList.toggle("hasMini", !mini.hidden);
   if (mini.hidden) return;
   if (!worldMiniShow.ticking) {
@@ -358,8 +364,8 @@ function worldMiniShow() {
 function worldMiniDraw(fresh) {
   const mini = document.getElementById("worldMini");
   const canvas = document.getElementById("worldMiniCanvas");
-  if (!mini || mini.hidden || !canvas || !worldShown || !worldWalk || document.hidden) return;
-  const shown = worldShown;
+  if (!mini || mini.hidden || !canvas || !game.shown || !game.me || document.hidden) return;
+  const shown = game.shown;
   const now = performance.now();
   // (the whole island: drawn again every couple of seconds, so new things show)
   const moved = worldMiniPicture && worldMiniPicture.b && shown.bounds && (worldMiniPicture.b.minI !== shown.bounds.minI || worldMiniPicture.b.minJ !== shown.bounds.minJ || worldMiniPicture.b.maxI !== shown.bounds.maxI || worldMiniPicture.b.maxJ !== shown.bounds.maxJ);
@@ -376,7 +382,7 @@ function worldMiniDraw(fresh) {
   const b = worldMiniPicture.b || shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
   const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
   const cell = worldMiniPicture.canvas.width / size; // (pixels a tile in the whole picture)
-  const me = worldWalk.spot();
+  const me = game.me.spot();
   const [ti, tj] = shown.toTiles(me.x, me.z);
   const reach = worldMiniSizes[worldMiniAt];
   p.fillStyle = "#56cfe4";
@@ -384,8 +390,8 @@ function worldMiniDraw(fresh) {
   p.drawImage(worldMiniPicture.canvas, (ti - b.minI - reach) * cell, (tj - b.minJ - reach) * cell, reach * 2 * cell, reach * 2 * cell, 0, 0, px, px);
   const scale = px / (reach * 2);
   // (friends here: little lavender dots)
-  if (worldTogether)
-    for (const f of worldTogether.list()) {
+  if (app().together())
+    for (const f of app().together().list()) {
       if (!f.at) continue;
       const [fi, fj] = shown.toTiles(f.at.x, f.at.z);
       p.fillStyle = "#8a63d2";
@@ -414,3 +420,28 @@ function worldMiniDraw(fresh) {
   p.fill();
   p.restore();
 }
+
+export default {
+  name: "map",
+  owns: ["places"], // (its part of the world's saved settings)
+  setup(g) {
+    game = g;
+    g.ui.sideButton({ id: "worldMap", label: "Map", title: "Map", ariaLabel: "Map", className: "worldSideButton", icon: "map", run: worldOpenMap, order: 30 });
+  },
+  open() {
+    worldMiniShow();
+  },
+  mode() {
+    worldMiniShow(); // (no little map while building)
+  },
+  close() {
+    // (no little map while there's no island)
+    const mini = document.getElementById("worldMini");
+    if (mini) mini.hidden = true;
+    const screen = document.getElementById("worldApp");
+    if (screen) screen.classList.remove("hasMini");
+  },
+  // (the mini-map's own buttons, made with the screen: world.js)
+  openMap: () => worldOpenMap(),
+  zoom: (by) => worldMiniZoom(by),
+};

@@ -14,6 +14,7 @@ export const EVENTS = Object.freeze([
   "look:changed", // { avatar }
   "people:changed", // { count }
   "thing:used", // { thing }
+  "vehicle:left", // { e, from }: you got out of a boat or a go-kart (walk.js), here: e, where you got in: from
 ]);
 
 export function createEvents() {

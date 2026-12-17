@@ -1,104 +1,7 @@
-// Sunrise World: the island's look, pets and vehicles, your home and its rooms, home comfort.
+// Sunrise World: your home and its rooms, home comfort.
 // One of World's parts (js/world/world.js and the world-*.js next to it):
 // ordinary scripts that share their names, loaded in order by hello.html.
 
-// ----- Bigger (phase 9): the island's look, pets, vehicles, more land -----
-let worldLookTimer = null;
-// The island's theme, time of day and weather, as it should look right now
-async function worldLookNow() {
-  const s = (worldNow && worldNow.settings) || {};
-  let engine = null;
-  try {
-    engine = await worldModule("engine3d.js");
-  } catch (problem) {
-    return {};
-  }
-  const time = s.time === "real" ? engine.timeNow() : engine.times[s.time] ? s.time : "day";
-  // (changing weather: a new one every ten minutes, the same for everyone there)
-  const changing = ["sunny", "sunny", "cloudy", "rainy", "sunny", "cloudy"];
-  const weather = s.weather === "changing" ? changing[Math.floor(Date.now() / 600000) % changing.length] : ["sunny", "cloudy", "rainy", "snowy"].includes(s.weather) ? s.weather : "sunny";
-  // (My Land's colour and light: B, warm storybook sunlight, chosen by the
-  // product owner (docs/design/MY_LAND_PART2_PRD.md), in place of the Meadow
-  // look; this device can pick A, C or Classic instead. Other themes (autumn,
-  // snow, tropical, the seasons) stay as they are)
-  const stored = localStorage.getItem("sunrise-world-preset");
-  const preset = ["a", "b", "c", "classic"].includes(stored || "") ? stored : "b"; // (anything else: B, as the menu says)
-  const myLand = worldNow && !worldMap().big && !worldMap().preview && !worldMap().indoor && !worldVisiting(); // (your own land: a friend's island in their own look)
-  const meadow = !s.theme || s.theme === "meadow";
-  if (myLand && meadow && ["a", "b", "c"].includes(preset)) return { theme: "preset_" + preset, time, weather };
-  return { theme: s.theme || "meadow", time, weather };
-}
-async function worldApplyLook() {
-  if (!worldShown) return;
-  const look = await worldLookNow();
-  if (worldShown) worldShown.setLook(look);
-  // (the real time, or changing weather: looked at again every minute)
-  clearInterval(worldLookTimer);
-  const s = (worldNow && worldNow.settings) || {};
-  if (s.time === "real" || s.weather === "changing") worldLookTimer = setInterval(worldApplyLook, 60000);
-}
-// The island's look: theme, weather, time (your island's ⋮)
-function worldOpenIslandLook() {
-  if (!worldNow || worldVisiting()) return;
-  const s = worldNow.settings || {};
-  const dialog = document.createElement("dialog");
-  dialog.id = "worldIslandLookDialog";
-  const h = document.createElement("h3");
-  h.textContent = "Island look";
-  dialog.append(h);
-  const group = function (title, key, choices, now) {
-    const b = document.createElement("b");
-    b.className = "worldIslandLookTitle";
-    b.textContent = title;
-    const list = document.createElement("div");
-    list.className = "worldChoices worldLookChoices";
-    for (const [value, words] of choices) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset[key] = value;
-      button.textContent = words;
-      button.setAttribute("aria-pressed", String(value === now));
-      button.addEventListener("click", async function () {
-        list.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
-        worldNow.settings = Object.assign({}, worldNow.settings, { [key]: value });
-        try {
-          await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
-        } catch (problem) {
-          worldSays("Not saved: " + friendlyError(problem), false, true);
-        }
-        // (a new theme: the whole island is drawn again; time and weather: straight away)
-        if (key === "theme") {
-          worldStopKeepChunks = false;
-          await worldShow();
-        } else worldApplyLook();
-      });
-      list.appendChild(button);
-    }
-    dialog.append(b, list);
-  };
-  group("Theme", "theme", [["meadow", "Meadow"], ["autumn", "Autumn"], ["snow", "Snow"], ["tropical", "Tropical"], ["seasons", "Follow the seasons"]], s.theme || "meadow");
-  group("Time of day", "time", [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"], ["real", "The real time"]], s.time || "day");
-  group("Weather", "weather", [["sunny", "Sunny"], ["cloudy", "Cloudy"], ["rainy", "Rain"], ["snowy", "Snow"], ["changing", "It changes"]], s.weather || "sunny");
-  const close = document.createElement("div");
-  close.className = "askButtons";
-  const done = document.createElement("button");
-  done.type = "button";
-  done.className = "primary";
-  done.textContent = "Done";
-  done.addEventListener("click", () => dialog.close());
-  close.appendChild(done);
-  dialog.append(close);
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
-// You got out of a boat or a go-kart: where you left it is saved (on your island)
-function worldVehicleLeft(e, from) {
-  if (!worldShown) return;
-  if (worldVisiting() && !worldGame.canBuild) return worldShown.bumpsChanged(); // (a visitor: it goes back next time)
-  worldShown.commit(e, from);
-  worldSaveSoon();
-}
 // ----- Your home inside the cottage (js/world/home.js) -----
 let worldComing = false; // (coming in or out: start by the door)
 let worldComingFrom = null; // (from another room of your home: by the doorway from it)
@@ -159,19 +62,6 @@ async function worldGoOutside() {
   if (!worldNow || !worldMap().indoor || worldOpening) return;
   await worldGame.go("myLand", { before: () => ((worldComing = true), (worldStopKeepChunks = true)) });
 }
-// The camera: swings round behind you, or stays where you put it (kept on this device)
-function worldToggleFollow() {
-  const off = localStorage.getItem("sunrise-world-follow") === "off";
-  try {
-    localStorage.setItem("sunrise-world-follow", off ? "on" : "off");
-  } catch (problem) {
-    // (private browsing)
-  }
-  if (worldWalk) worldWalk.followCamera(off);
-  worldSays(off ? "The camera follows you now (it swings round behind you as you walk)." : "The camera stays where you put it now (drag to turn it).");
-  setTimeout(() => worldSays(""), 3500);
-}
-
 // ----- The rooms of your home: walk through a doorway, or tap one in "My home" -----
 const worldRoomChunks = () => (worldNow ? worldNow.chunks.filter((c) => c.cz === 16 && c.cx >= 16 && c.cx <= 19).sort((a, b) => a.cx - b.cx) : []);
 const worldRoomName = (c) => (c && c.data && c.data.room && c.data.room.name) || (c && c.cx === 16 ? "Living room" : "Room");

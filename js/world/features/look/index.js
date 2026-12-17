@@ -1,12 +1,15 @@
-// Sunrise World: your look (the avatar screen) and photos.
-// One of World's parts (js/world/world.js and the world-*.js next to it):
-// ordinary scripts that share their names, loaded in order by hello.html.
+// @ts-nocheck (moved unchanged from world-look.js, an old screen file never type-checked: typed in T5.4)
+// Sunrise World's feature: your look (the Avatar side button): who you are,
+// hat, cape, colours, outfits, shop things; shown straight away on you and on
+// a 3D you in the window. Saved with your island (settings.avatar, outfits);
+// the others there see your new look. Sends look:changed (Pets listens).
 
 // ----- Your look: who you are, hat, cape, its colour (shown straight away) -----
-function worldPickLook() {
-  if (!worldWalk || !worldParts) return;
-  const parts = worldParts.avatar;
-  const before = parts.cleanLook(worldNow.settings.avatar);
+function pickLook(game) {
+  const app = game.app;
+  if (!game.me || !game.parts) return;
+  const parts = game.parts.avatar;
+  const before = parts.cleanLook(game.world.settings.avatar);
   let look = Object.assign({}, before);
   let dialog = document.getElementById("worldLookDialog");
   if (dialog) dialog.remove();
@@ -21,10 +24,10 @@ function worldPickLook() {
   back.className = "worldLookBack";
   back.title = "Done";
   back.setAttribute("aria-label", "Done");
-  back.appendChild(iconElement("arrow-left"));
+  back.appendChild(app.iconElement("arrow-left"));
   back.addEventListener("click", () => dialog.close());
   const title = document.createElement("h3");
-  title.append(iconElement("person-standing"), document.createTextNode(" Avatar Customization"));
+  title.append(app.iconElement("person-standing"), document.createTextNode(" Avatar Customization"));
   h.append(back, title);
   const p = document.createElement("p");
   p.className = "makerAddAbout worldLookAbout";
@@ -61,7 +64,7 @@ function worldPickLook() {
     t.type = "button";
     t.dataset.tab = id;
     t.setAttribute("role", "tab");
-    t.append(iconElement(icon), Object.assign(document.createElement("span"), { textContent: words }));
+    t.append(app.iconElement(icon), Object.assign(document.createElement("span"), { textContent: words }));
     t.addEventListener("click", () => showTab(id));
     tabs.appendChild(t);
   }
@@ -99,9 +102,9 @@ function worldPickLook() {
   let preview = null;
   (async function () {
     try {
-      const { THREE } = await worldModule("engine3d.js");
-      const renderer = new THREE.WebGLRenderer({ canvas: stageCanvas, antialias: worldQuality() !== "low", alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, worldQuality() === "low" ? 1 : 2));
+      const { THREE } = await app.module("engine3d.js");
+      const renderer = new THREE.WebGLRenderer({ canvas: stageCanvas, antialias: app.quality() !== "low", alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, app.quality() === "low" ? 1 : 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
       scene.add(new THREE.HemisphereLight(0xfff4fb, 0xd9c8f5, 2.2));
@@ -147,7 +150,7 @@ function worldPickLook() {
         async show(l) {
           if (me && made === l.c) return me.dress(l);
           made = l.c;
-          const next = await worldParts.avatar.makeAvatar(worldParts.assetsBase, l);
+          const next = await game.parts.avatar.makeAvatar(game.parts.assetsBase, l);
           if (!preview || made !== l.c) return next.stop();
           if (me) {
             holder.remove(me.root);
@@ -173,7 +176,7 @@ function worldPickLook() {
         b.className = "worldRound";
         b.title = words;
         b.setAttribute("aria-label", words);
-        b.append(iconElement(icon));
+        b.append(app.iconElement(icon));
         b.addEventListener("pointerdown", () => (spin = way));
         for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => (spin = 0));
         b.addEventListener("click", () => (turn += way * 0.6));
@@ -205,7 +208,7 @@ function worldPickLook() {
         try {
           // (a person; or Pastel in one of her outfits)
           const who = b.dataset.look ? { c: b.dataset.look } : { c: parts.looks.find((k) => k.outfits).id, outfit: b.dataset.outfit };
-          const one = await worldParts.avatar.makeAvatar(worldParts.assetsBase, Object.assign({}, look, who, { cape: true }));
+          const one = await game.parts.avatar.makeAvatar(game.parts.assetsBase, Object.assign({}, look, who, { cape: true }));
           if (!preview) return one.stop();
           lights.add(one.root);
           one.update(0);
@@ -260,21 +263,21 @@ function worldPickLook() {
     look = parts.cleanLook(Object.assign({}, look, to));
     showParts();
     if (preview) preview.show(look).catch(() => {});
-    const me = worldWalk.avatar();
+    const me = game.me.avatar();
     if (me.look().c === look.c) {
       me.dress(look);
-      return worldGame.emit("look:changed", { avatar: look }); // (your pet, if it changed: features/pets)
+      return game.emit("look:changed", { avatar: look }); // (your pet, if it changed: features/pets)
     }
     // (someone else: their file is loaded, then swapped in where you stand)
     const ticket = ++changing;
     try {
-      const next = await parts.makeAvatar(worldParts.assetsBase, look);
-      if (ticket !== changing || !worldWalk) return next.stop();
-      worldWalk.swap(next);
+      const next = await parts.makeAvatar(game.parts.assetsBase, look);
+      if (ticket !== changing || !game.me) return next.stop();
+      game.me.swap(next);
       next.dress(look);
-      worldGame.emit("look:changed", { avatar: look });
+      game.emit("look:changed", { avatar: look });
     } catch (problem) {
-      worldSays("Couldn't change your look: " + friendlyError(problem), false, true);
+      app.say("Couldn't change your look: " + app.friendlyError(problem), false, true);
     }
   }
   for (const k of parts.looks) {
@@ -332,14 +335,14 @@ function worldPickLook() {
     dot.className = "worldSwatchDot" + (hex === "rainbow" ? " rainbow" : hex ? "" : " plain");
     if (hex && hex !== "rainbow") dot.style.setProperty("--swatch", hex);
     b.appendChild(dot);
-    const sale = typeof value === "string" && value ? worldShopItem(value) : null;
+    const sale = typeof value === "string" && value ? game.owned.item(value) : null;
     const lock = function () {
-      const locked = Boolean(sale) && !worldOwns(value);
+      const locked = Boolean(sale) && !game.owned.owns(value);
       b.classList.toggle("locked", locked);
       b.title = name + (locked ? ": " + sale.price + " coins in the shop" : "");
       b.setAttribute("aria-label", b.title);
       if (locked && !b.querySelector(".worldLock")) {
-        const ic = iconElement("lock");
+        const ic = app.iconElement("lock");
         ic.classList.add("worldLock");
         b.appendChild(ic);
       }
@@ -347,7 +350,7 @@ function worldPickLook() {
     };
     lock();
     b.addEventListener("click", async function () {
-      if (sale && !worldOwns(value) && !(await worldBuy(value))) return;
+      if (sale && !game.owned.owns(value) && !(await app.buy(value))) return;
       lock();
       pick(list, b);
       change({ [key === "hatcolour" ? "hatColour" : "colour"]: value || null });
@@ -356,10 +359,10 @@ function worldPickLook() {
   };
   colour.list.classList.add("worldSwatches");
   parts.capeColours.forEach((c, i) => swatch(colour.list, "colour", i, c.hex, c.name));
-  for (const [id, hex] of Object.entries(parts.shopCapes)) swatch(colour.list, "colour", id, hex, (worldShopItem(id) || { name: id }).name);
+  for (const [id, hex] of Object.entries(parts.shopCapes)) swatch(colour.list, "colour", id, hex, (game.owned.item(id) || { name: id }).name);
   hatColour.list.classList.add("worldSwatches");
   swatch(hatColour.list, "hatcolour", "", null, "As it comes");
-  for (const [id, hex] of Object.entries(parts.shopHats)) swatch(hatColour.list, "hatcolour", id, hex, (worldShopItem(id) || { name: id }).name);
+  for (const [id, hex] of Object.entries(parts.shopHats)) swatch(hatColour.list, "hatcolour", id, hex, (game.owned.item(id) || { name: id }).name);
   // A pet that follows you (phase 9)
   for (const [value, words] of [["", "No pet"], ["cat", "Cat"], ["dog", "Dog"], ["bunny", "Bunny"]]) {
     const b = document.createElement("button");
@@ -373,7 +376,7 @@ function worldPickLook() {
   outfits.list.classList.add("worldOutfits");
   const showOutfits = function () {
     outfits.list.textContent = "";
-    const saved = Array.isArray(worldNow.settings.outfits) ? worldNow.settings.outfits : [];
+    const saved = Array.isArray(game.world.settings.outfits) ? game.world.settings.outfits : [];
     saved.forEach(function (o, n) {
       const row = document.createElement("span");
       row.className = "worldOutfit";
@@ -388,9 +391,9 @@ function worldPickLook() {
       x.className = "worldOutfitRemove";
       x.title = "Forget " + o.n;
       x.setAttribute("aria-label", x.title);
-      x.append(iconElement("x"));
+      x.append(app.iconElement("x"));
       x.addEventListener("click", function () {
-        worldNow.settings = Object.assign({}, worldNow.settings, { outfits: saved.filter((_, k) => k !== n) });
+        game.world.settings = Object.assign({}, game.world.settings, { outfits: saved.filter((_, k) => k !== n) });
         outfitsChanged = true;
         showOutfits();
       });
@@ -401,11 +404,11 @@ function worldPickLook() {
       const add = document.createElement("button");
       add.type = "button";
       add.id = "worldOutfitSave";
-      add.append(iconElement("plus"), document.createTextNode(" Save this outfit"));
+      add.append(app.iconElement("plus"), document.createTextNode(" Save this outfit"));
       add.addEventListener("click", async function () {
         const name = await askText("Name this outfit", { placeholder: "My party look", most: 20, yes: "Save it" });
         if (!name) return;
-        worldNow.settings = Object.assign({}, worldNow.settings, { outfits: saved.concat([{ n: name.slice(0, 20), look: Object.assign({}, look) }]) });
+        game.world.settings = Object.assign({}, game.world.settings, { outfits: saved.concat([{ n: name.slice(0, 20), look: Object.assign({}, look) }]) });
         outfitsChanged = true;
         showOutfits();
       });
@@ -424,7 +427,7 @@ function worldPickLook() {
   const coinBadge = function (price) {
     const s = document.createElement("em");
     s.className = "worldCardBadge price";
-    s.append(iconElement("coins"), document.createTextNode(" " + price.toLocaleString()));
+    s.append(app.iconElement("coins"), document.createTextNode(" " + price.toLocaleString()));
     return s;
   };
   const defaultBadge = () => Object.assign(document.createElement("em"), { className: "worldCardBadge", textContent: "Default" });
@@ -466,14 +469,14 @@ function worldPickLook() {
     b.textContent = "";
     const pic = document.createElement("span");
     pic.className = "worldCardIcon";
-    pic.appendChild(iconElement(on ? (kind === "hat" ? "crown" : "flag") : "ban"));
+    pic.appendChild(app.iconElement(on ? (kind === "hat" ? "crown" : "flag") : "ban"));
     cardOf(b, pic, words);
     b.appendChild(defaultBadge());
     b.dataset.about = on ? "Put your " + kind + " on." : "Take your " + kind + " off.";
   });
   side.querySelectorAll(".worldSwatch").forEach(function (b) {
     const value = b.dataset.colour !== undefined ? b.dataset.colour : b.dataset.hatcolour;
-    const sale = value && isNaN(Number(value)) ? worldShopItem(value) : null;
+    const sale = value && isNaN(Number(value)) ? game.owned.item(value) : null;
     const name = (b.title || "").split(":")[0];
     cardOf(b, null, name);
     b.appendChild(sale ? coinBadge(sale.price) : defaultBadge());
@@ -485,7 +488,7 @@ function worldPickLook() {
     b.textContent = "";
     const pic = document.createElement("span");
     pic.className = "worldCardIcon";
-    pic.appendChild(iconElement(b.dataset.pet ? "heart" : "ban"));
+    pic.appendChild(app.iconElement(b.dataset.pet ? "heart" : "ban"));
     cardOf(b, pic, words);
     b.appendChild(defaultBadge());
     b.dataset.about = b.dataset.pet ? "A " + words.toLowerCase() + " that follows you everywhere, and sits when you sit." : "Just you.";
@@ -553,8 +556,8 @@ function worldPickLook() {
     detailWords.textContent = b.dataset.about || "";
     // Buy: a shop thing that isn't yours yet
     const value = b.dataset.colour !== undefined ? b.dataset.colour : b.dataset.hatcolour;
-    const sale = value && isNaN(Number(value)) ? worldShopItem(value) : null;
-    buy.hidden = !(sale && !worldOwns(value));
+    const sale = value && isNaN(Number(value)) ? game.owned.item(value) : null;
+    buy.hidden = !(sale && !game.owned.owns(value));
     if (sale) buy.lastChild.textContent = " Buy (" + sale.price.toLocaleString() + ")";
     buy.dataset.item = sale ? value : "";
   };
@@ -592,7 +595,7 @@ function worldPickLook() {
   shuffle.type = "button";
   shuffle.id = "worldLookShuffle";
   shuffle.className = "worldShuffle";
-  shuffle.append(iconElement("shuffle"), document.createTextNode(" Randomize"));
+  shuffle.append(app.iconElement("shuffle"), document.createTextNode(" Randomize"));
   shuffle.addEventListener("click", function () {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
     const who = any(parts.looks);
@@ -604,11 +607,11 @@ function worldPickLook() {
   keep.type = "button";
   keep.id = "worldLookKeep";
   keep.className = "worldShuffle";
-  keep.append(iconElement("bookmark"), document.createTextNode(" Save Outfit"));
+  keep.append(app.iconElement("bookmark"), document.createTextNode(" Save Outfit"));
   keep.addEventListener("click", function () {
     const add = document.getElementById("worldOutfitSave");
     if (add) add.click();
-    else tellUser("Your wardrobe is full", { words: "You can keep 10 outfits. Forget one in Wardrobe first." });
+    else app.tellUser("Your wardrobe is full", { words: "You can keep 10 outfits. Forget one in Wardrobe first." });
   });
   close.appendChild(keep);
   // (Buy: the shop thing you're looking at)
@@ -617,10 +620,10 @@ function worldPickLook() {
   buy.id = "worldLookBuy";
   buy.className = "worldBuyButton";
   buy.hidden = true;
-  buy.append(iconElement("coins"), document.createTextNode(" Buy"));
+  buy.append(app.iconElement("coins"), document.createTextNode(" Buy"));
   buy.addEventListener("click", async function () {
     const id = buy.dataset.item;
-    if (!id || !(await worldBuy(id))) return;
+    if (!id || !(await app.buy(id))) return;
     const b = detailOf;
     if (b) b.click(); // (yours now: wear it)
   });
@@ -636,251 +639,24 @@ function worldPickLook() {
   dialog.addEventListener("close", async function () {
     if (preview) preview.stop();
     dialog.remove();
-    if ((JSON.stringify(look) === JSON.stringify(before) && !outfitsChanged) || !worldNow) return;
-    worldNow.settings = Object.assign({}, worldNow.settings, { avatar: look });
-    worldMyLook = look;
-    worldJoin(); // (the others see your new look)
+    if ((JSON.stringify(look) === JSON.stringify(before) && !outfitsChanged) || !game.world) return;
+    game.world.settings = Object.assign({}, game.world.settings, { avatar: look });
+    app.setMyLook(look);
+    app.rejoin(); // (the others see your new look)
     try {
-      await Server.saveWorld(worldNow.id, { settings: worldNow.settings });
+      await app.Server.saveWorld(game.world.id, { settings: game.world.settings });
     } catch (problem) {
-      worldSays("Your look isn't saved: " + friendlyError(problem), false, true);
+      app.say("Your look isn't saved: " + app.friendlyError(problem), false, true);
     }
   });
   document.body.appendChild(dialog);
   dialog.showModal();
 }
 
-async function worldPickQuality() {
-  const now = worldQuality();
-  const choices = [["low", "Low: fastest (no real shadows)"], ["medium", "Medium"], ["high", "High: the most detail"]];
-  let dialog = document.getElementById("worldQualityDialog");
-  if (dialog) dialog.remove();
-  dialog = document.createElement("dialog");
-  dialog.id = "worldQualityDialog";
-  const h = document.createElement("h3");
-  h.textContent = "Picture quality";
-  const p = document.createElement("p");
-  p.className = "makerAddAbout";
-  p.textContent = "Lower is faster on older phones. It looks the same style either way. (Kept on this device.)";
-  const list = document.createElement("div");
-  list.className = "worldChoices";
-  for (const [value, words] of choices) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.quality = value;
-    b.className = value === now ? "on" : "";
-    b.setAttribute("aria-pressed", String(value === now));
-    b.textContent = words;
-    b.addEventListener("click", function () {
-      try {
-        localStorage.setItem("sunrise-world-quality", value);
-      } catch (problem) {
-        // (private browsing)
-      }
-      dialog.close();
-      if (value !== now && worldNow) worldShow();
-    });
-    list.appendChild(b);
-  }
-  const close = document.createElement("div");
-  close.className = "askButtons";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.textContent = "Cancel";
-  cancel.addEventListener("click", () => dialog.close());
-  close.appendChild(cancel);
-  dialog.append(h, p, list, close);
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
-// How far you see (the big world): nearer is lighter for older phones
-function worldPickDistance() {
-  const now = localStorage.getItem("sunrise-world-distance") || "normal";
-  const choices = [["near", "Near: the lightest"], ["normal", "Normal"], ["far", "Far: see more of the world (slower)"]];
-  let dialog = document.getElementById("worldDistanceDialog");
-  if (dialog) dialog.remove();
-  dialog = document.createElement("dialog");
-  dialog.id = "worldDistanceDialog";
-  const h = document.createElement("h3");
-  h.textContent = "How far you see";
-  const p = document.createElement("p");
-  p.className = "makerAddAbout";
-  p.textContent = "The land near you is drawn properly, and further off more simply, out to the mist. (Kept on this device.)";
-  const list = document.createElement("div");
-  list.className = "worldChoices";
-  for (const [value, words] of choices) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.distance = value;
-    b.className = value === now ? "on" : "";
-    b.setAttribute("aria-pressed", String(value === now));
-    b.textContent = words;
-    b.addEventListener("click", function () {
-      try {
-        localStorage.setItem("sunrise-world-distance", value);
-      } catch (problem) {
-        // (private browsing)
-      }
-      dialog.close();
-      if (worldShown && worldShown.setDistance) worldShown.setDistance(worldDistance());
-    });
-    list.appendChild(b);
-  }
-  const close = document.createElement("div");
-  close.className = "askButtons";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.textContent = "Cancel";
-  cancel.addEventListener("click", () => dialog.close());
-  close.appendChild(cancel);
-  dialog.append(h, p, list, close);
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
-// My Land's colour and light (being tried out: kept on this device; docs/design/MY_LAND_PART2_PRD.md)
-const worldPresets = [
-  ["classic", "Classic (as it was)"],
-  ["a", "A. Soft natural daylight"],
-  ["b", "B. Warm storybook sunlight"],
-  ["c", "C. Muted painterly afternoon"],
-];
-const worldPresetName = () => (worldPresets.find(([v]) => v === localStorage.getItem("sunrise-world-preset")) || worldPresets[2])[1]; // (anything else: B)
-function worldPickPreset() {
-  const raw = localStorage.getItem("sunrise-world-preset");
-  const now = worldPresets.some(([v]) => v === raw) ? raw : "b"; // (B: the look chosen for My Land; anything else counts as B too)
-  let dialog = document.getElementById("worldPresetDialog");
-  if (dialog) dialog.remove();
-  dialog = document.createElement("dialog");
-  dialog.id = "worldPresetDialog";
-  const h = document.createElement("h3");
-  h.textContent = "Colour and light";
-  const p = document.createElement("p");
-  p.className = "makerAddAbout";
-  p.textContent = "Try the new looks for your land: softer, natural colours and warmer light. (Kept on this device.)";
-  const list = document.createElement("div");
-  list.className = "worldChoices";
-  for (const [value, words] of worldPresets) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.preset = value;
-    b.className = value === now ? "on" : "";
-    b.setAttribute("aria-pressed", String(value === now));
-    b.textContent = words;
-    b.addEventListener("click", async function () {
-      try {
-        if (value === "b") localStorage.removeItem("sunrise-world-preset");
-        else localStorage.setItem("sunrise-world-preset", value);
-      } catch (problem) {
-        // (private browsing)
-      }
-      dialog.close();
-      if (value === now || !worldNow || worldMap().big || worldMap().preview || worldMap().indoor) return;
-      // (the land is drawn again in its new colours, with your changes)
-      worldStopKeepChunks = false;
-      try {
-        await worldShow();
-      } catch (problem) {
-        worldSays("Couldn't change the colour and light: " + friendlyError(problem), false, true);
-      }
-    });
-    list.appendChild(b);
-  }
-  const close = document.createElement("div");
-  close.className = "askButtons";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.textContent = "Cancel";
-  cancel.addEventListener("click", () => dialog.close());
-  close.appendChild(cancel);
-  dialog.append(h, p, list, close);
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
-async function worldCredits() {
-  let packs = [];
-  try {
-    const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
-    const response = await fetch(new URL("../../assets/world/registry.json", base).href);
-    packs = (await response.json()).packs || [];
-  } catch (problem) {
-    // (offline: still say the main thing)
-  }
-  const words = packs.length ? packs.map((p) => p.name + ": " + p.author + " (" + p.licence + ")").join(" · ") : "Models by Kay Lousberg (KayKit, CC0) and made in Sunrise.";
-  tellUser("Who made the models", { words: words + ". The 3D is drawn with Three.js (MIT licence)." });
-}
-
-// ----- Take a photo: the island as you see it (no buttons in it) -----
-function worldTakePhoto() {
-  if (!worldShown || !worldWalk) return;
-  const v = worldShown.view;
-  let picture = "";
-  try {
-    v.renderer.render(v.scene, v.camera); // (drawn now, so the picture is there to copy)
-    picture = v.renderer.domElement.toDataURL("image/jpeg", 0.9);
-  } catch (problem) {
-    return worldSays("Couldn't take a photo: " + friendlyError(problem), false, true);
-  }
-  // (a flash)
-  const flash = document.createElement("div");
-  flash.className = "worldFlash";
-  document.getElementById("worldApp").appendChild(flash);
-  setTimeout(() => flash.remove(), 450);
-  let dialog = document.getElementById("worldPhotoDialog");
-  if (dialog) dialog.remove();
-  dialog = document.createElement("dialog");
-  dialog.id = "worldPhotoDialog";
-  const h = document.createElement("h3");
-  h.append(iconElement("camera"), document.createTextNode(" Your photo"));
-  const img = document.createElement("img");
-  img.className = "worldPhotoPicture";
-  img.alt = "A photo of " + ((worldNow && worldNow.name) || "the island");
-  img.src = picture;
-  const note = document.createElement("p");
-  note.className = "makerAddAbout";
-  note.textContent = "Keep it as one of your drawings (and draw on it), or save it to this device.";
-  const buttons = document.createElement("div");
-  buttons.className = "askButtons";
-  const keep = document.createElement("button");
-  keep.type = "button";
-  keep.id = "worldPhotoKeep";
-  keep.append(iconElement("brush"), document.createTextNode(" Draw on it"));
-  keep.addEventListener("click", async function () {
-    dialog.close();
-    dialog.remove();
-    const pic = new Image();
-    pic.src = picture;
-    try {
-      await pic.decode();
-    } catch (problem) {
-      return;
-    }
-    const title = ("Photo of " + ((worldNow && worldNow.name) || "my island")).slice(0, 60);
-    await closeWorld();
-    await startFromTemplate({ title, picture: pic, parts: [] }); // (a new drawing, saved straight away: templates.js)
-  });
-  const save = document.createElement("a");
-  save.className = "worldPhotoSave";
-  save.href = picture;
-  save.download = "sunrise-world-photo.jpg";
-  save.append(iconElement("download"), document.createTextNode(" Download"));
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "primary";
-  close.textContent = "Not now";
-  close.addEventListener("click", () => (dialog.close(), dialog.remove()));
-  buttons.append(keep, save, close);
-  dialog.append(h, img, note, buttons);
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
-document.addEventListener("keydown", function (e) {
-  const app = document.getElementById("worldApp");
-  if (!app || app.hidden || !worldShown || worldMode !== "play" || e.code !== "KeyR" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (document.querySelector("dialog[open]")) return;
-  const t = e.target;
-  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-  worldTakePhoto();
-});
+export default {
+  name: "look",
+  owns: ["avatar", "outfits"], // (its part of the world's saved settings)
+  setup(game) {
+    game.ui.sideButton({ id: "worldLook", label: "Avatar", title: "Your look", ariaLabel: "Your look", className: "worldSideButton", icon: "person-standing", run: () => pickLook(game), order: 40 });
+  },
+};

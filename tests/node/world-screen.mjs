@@ -1,6 +1,7 @@
 // World's screen: the side and play buttons and the ⋮ menu, in 12 situations,
 // the same as when stage 1 proved them identical to the old screen (T1.10, T1.11).
-// It runs world.js's worldScreenSlots with stand-ins for what the entries call,
+// It runs world.js's worldScreenSlots and every feature's setup (main.js) with
+// stand-ins for what the entries call,
 // and compares each button (id, classes, title, aria-label, hidden, words, icon,
 // order) and each menu item (icon, words, what it calls) with world-screen.json.
 // A change on purpose: node tests/node/world-screen.mjs --update, and say so.
@@ -12,6 +13,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const WORLD = resolve(HERE, "../../js/world");
 const KEPT = resolve(HERE, "world-screen.json");
 const { createUI } = await import(pathToFileURL(resolve(WORLD, "core/ui.js")).href);
+const { createChoices } = await import(pathToFileURL(resolve(WORLD, "core/choices.js")).href);
+// (the features put their own buttons and menu items in: main.js's list; their setup may listen for keys)
+if (!globalThis.document) globalThis.document = /** @type {any} */ ({ addEventListener: () => {}, getElementById: () => null, querySelector: () => null });
+const { FEATURES } = await import(pathToFileURL(resolve(WORLD, "main.js")).href);
 const source = readFileSync(resolve(WORLD, "world.js"), "utf8").replace(/\r\n/g, "\n");
 const start = source.indexOf("function worldScreenSlots() {");
 if (start < 0) throw new Error("worldScreenSlots not found in world.js");
@@ -40,8 +45,19 @@ function run(situation) {
   env.worldPresetName = () => "B, warm storybook";
   env.worldNewIsleSeed = () => 42;
   const ui = createUI();
-  const game = { ui, canBuild: situation.canBuild !== undefined ? situation.canBuild : situation.session === "own" };
+  const device = { get: (k) => env.localStorage.getItem({ preset: "sunrise-world-preset", follow: "sunrise-world-follow", distance: "sunrise-world-distance", stats: "sunrise-world-stats" }[k]), quality: () => env.worldQuality() };
+  const game = { ui, map, session: situation.session, world: situation.world, device, canBuild: situation.canBuild !== undefined ? situation.canBuild : situation.session === "own" };
   new Function(...Object.keys(env), "worldGame", slotsFn + "; worldScreenSlots();")(...Object.values(env), game);
+  // (the core's own items: recorded as the core's)
+  const cui = Object.assign(Object.create(ui), { menuItem: (e) => ui.menuItem(Object.assign({}, e, { run: () => calls.push("(core)") })) });
+  createChoices(Object.assign(Object.create(game), { ui: cui }));
+  // (a feature's own entries: what they do is the feature's, so they're recorded by its name)
+  for (const f of FEATURES) {
+    if (!f.setup) continue;
+    const mine = (e) => Object.assign({}, e, { run: () => calls.push("(" + f.name + ")") });
+    const fui = Object.assign(Object.create(ui), { menuItem: (e) => ui.menuItem(mine(e)), sideButton: (e) => ui.sideButton(mine(e)), playButton: (e) => ui.playButton(mine(e)) });
+    f.setup(Object.assign(Object.create(game), { ui: fui, on: () => () => {}, events: { on: () => () => {} }, app: {}, mode: "play" }));
+  }
   const menu = ui.menu(game).map((m) => {
     calls.length = 0;
     m.action();

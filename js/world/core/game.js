@@ -6,11 +6,12 @@
 // shared with the old screen files through core/compat.js.
 
 import { createEvents } from "./events.js";
-import { createDevice } from "./settings.js";
+import { createDevice, createWorldSettings } from "./settings.js";
 import { createOwned } from "./owned.js";
 import { createUI } from "./ui.js";
 import { createSave } from "./save.js";
 import { createMaps } from "./maps.js";
+import { createChoices } from "./choices.js";
 
 /**
  * @typedef {{ world: any, shown: any, me: any, parts: any, mode: string, builder: any, opening: boolean, owned: any, showingNewest: boolean }} WorldState
@@ -145,11 +146,14 @@ export function createGame(state, app, storage, mapList) {
       mode: shared("mode"), // "play" or "build" (was worldMode)
       builder: shared("builder"), // Build mode while it's on (was worldBuilder)
       opening: shared("opening"), // World is opening (was worldOpening)
+      coinData: shared("owned"), // your coins and what you own, as the server said: { coins, owned, shop, board } (was worldCoins; the rules: game.owned)
       showingNewest: shared("showingNewest"), // what's shown next is the newest from the server (was worldStopKeepChunks)
     },
   );
   const a = /** @type {any} */ (app || {});
   /** @type {any} */ (game).save = createSave(game, a.Server, { status: a.savedSays, problem: a.problemSays, friendly: a.friendlyError, clash: a.showNewest }); // saving the pieces that changed
+  /** @type {any} */ (game).choices = createChoices(game); // the core's own ⋮ items: camera, quality, how far you see, speed, credits
+  /** @type {any} */ (game).settings = createWorldSettings(game, a.Server, (name) => game.feature(name)); // each feature's part of the world's settings
   /** @type {any} */ (game).maps = createMaps(game, mapList || [], { fade: a.fade, stop: a.stop, show: a.show, say: a.busy, newest: a.takeNewest, newestSays: a.newestSays }); // the maps (core/maps.js)
   /** @type {any} */ (game).go = (/** @type {string} */ id, /** @type {any} */ options) => /** @type {any} */ (game).maps.go(id, options); // go to a map
   return game;

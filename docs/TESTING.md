@@ -182,7 +182,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | The island maker (`land/island.js`, `world-island.js`) | `npm run check` (world-land), `steps77` |
 | The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
 | Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
-| You (`avatar.js`, `vrm.js`, `walk.js`, `world-look.js`) | `steps60`, `steps71` |
+| You (`avatar.js`, `vrm.js`, `walk.js`, `features/look/`) | `steps60`, `steps71`; shop things: `steps62` |
+| The core's own ⋮ items (`core/choices.js`: camera, quality, how far you see, speed, credits) | `npm run check` (world-screen), `steps59`, `steps74` (how far you see) |
 | Build (`build.js`, `garden.js`, `world-build.js`) | `steps61`; `steps76` for the example garden |
 | Coins and the shop (`world-coins.js`) | `steps62`; the quest list and the hotbar: `steps69` |
 | Your things, rules and adventures (`world-things.js`, `linked.js`, `adventure.js`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |

@@ -18,13 +18,13 @@
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
-   "sun-moon | Island look: theme, weather, time | worldOpenIslandLook()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "sun-moon | Colour and light: B, warm storybook (change) | worldPickPreset()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sun-moon | Island look: theme, weather, time | (island-look)",
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "sun-moon | Colour and light: B. Warm storybook sunlight (change) | (island-look)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "your island, example garden possible, low quality, camera off, far, speed on": [
    "flower | Nature preview (try the new look) | worldGoBench()",
@@ -33,13 +33,13 @@
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
-   "sun-moon | Island look: theme, weather, time | worldOpenIslandLook()",
-   "camera | Camera: stays where you put it (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: Low (change) | worldPickQuality()",
-   "sun-moon | Colour and light: B, warm storybook (change) | worldPickPreset()",
-   "eye | How far you see: Far (change) | worldPickDistance()",
-   "timer | Hide speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sun-moon | Island look: theme, weather, time | (island-look)",
+   "camera | Camera: stays where you put it (change) | (core)",
+   "sliders-horizontal | Picture quality: Low (change) | (core)",
+   "sun-moon | Colour and light: B. Warm storybook sunlight (change) | (island-look)",
+   "eye | How far you see: Far (change) | (core)",
+   "timer | Hide speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "your island, autumn theme": [
    "flower | Nature preview (try the new look) | worldGoBench()",
@@ -47,12 +47,12 @@
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
-   "sun-moon | Island look: theme, weather, time | worldOpenIslandLook()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sun-moon | Island look: theme, weather, time | (island-look)",
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "your island, made by the island maker": [
    "flower | Nature preview (try the new look) | worldGoBench()",
@@ -62,13 +62,13 @@
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
-   "sun-moon | Island look: theme, weather, time | worldOpenIslandLook()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "sun-moon | Colour and light: B, warm storybook (change) | worldPickPreset()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sun-moon | Island look: theme, weather, time | (island-look)",
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "sun-moon | Colour and light: B. Warm storybook sunlight (change) | (island-look)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "visiting a friend": [
    "house | Back to my island | openWorld()",
@@ -76,11 +76,11 @@
    "map | New island preview (for review) | worldGoIsleTry()",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "visiting as a builder": [
    "house | Back to my island | openWorld()",
@@ -88,41 +88,41 @@
    "map | New island preview (for review) | worldGoIsleTry()",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "visiting as a builder, in a bedroom": [
    "house | Back to my island | openWorld()",
    "users | Visit a friend's island | worldPickFriendWorld()",
    "trash-2 | Remove this room | worldRemoveRoom()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "visiting, in a bedroom (not a builder)": [
    "house | Back to my island | openWorld()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "at home (the first room)": [
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "at home, a study": [
    "users | Visit a friend's island | worldPickFriendWorld()",
    "user-plus | Visitors and builders | worldOpenVisitors()",
    "trash-2 | Remove this room | worldRemoveRoom()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "the big world": [
    "house | Back to my island | openWorld()",
@@ -130,22 +130,22 @@
    "map | New island preview (for review) | worldGoIsleTry()",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "the Nature preview": [
    "house | Back to my island | openWorld()",
    "map | New island preview (for review) | worldGoIsleTry()",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "the island preview": [
    "house | Back to my island | openWorld()",
@@ -153,11 +153,11 @@
    "shuffle | Another island | worldGoIsleTry(42)",
    "map | New Explore world preview (for review) | worldGoExploreTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ],
   "the Explore preview": [
    "house | Back to my island | openWorld()",
@@ -165,11 +165,11 @@
    "shuffle | Another island | worldGoIsleTry(42)",
    "map | New island preview (for review) | worldGoIsleTry()",
    "users | Visit a friend's island | worldPickFriendWorld()",
-   "camera | Camera: follows you (change) | worldToggleFollow()",
-   "sliders-horizontal | Picture quality: High (change) | worldPickQuality()",
-   "eye | How far you see: Normal (change) | worldPickDistance()",
-   "timer | Show speed (frames a second) | worldShowStats()",
-   "info | Who made the models | worldCredits()"
+   "camera | Camera: follows you (change) | (core)",
+   "sliders-horizontal | Picture quality: High (change) | (core)",
+   "eye | How far you see: Normal (change) | (core)",
+   "timer | Show speed (frames a second) | (core)",
+   "info | Who made the models | (core)"
   ]
  }
 }

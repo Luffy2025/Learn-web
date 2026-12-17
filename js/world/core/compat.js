@@ -34,6 +34,8 @@ var worldState = { world: null, shown: null, me: null, parts: null, mode: "play"
   // (things that moved into a feature, by their old names: read only, for the tests)
   const inFeatures = {
     worldPet: ["pets", "pet"], // your pet (features/pets)
+    worldApplyLook: ["island-look", "apply"], // the island's look again (features/island-look)
+    worldLookTimer: ["island-look", "timer"], // its minute timer
   };
   for (const [old, [feature, key]] of Object.entries(inFeatures)) {
     Object.defineProperty(window, old, {

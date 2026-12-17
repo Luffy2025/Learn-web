@@ -41,7 +41,6 @@ function worldModeShown(mode) {
   worldRoomsShow();
   worldQuestCard();
   worldHotbarShow();
-  worldMiniShow();
   if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
   button.textContent = "";

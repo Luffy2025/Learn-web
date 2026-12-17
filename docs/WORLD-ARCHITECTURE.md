@@ -347,8 +347,8 @@ Three ways, in this order of preference:
 | `thing:used` | core | `{ thing }` |
 
 Sent today (after stage 3): `map:opened`, `map:closing`, `mode:changed`,
-`world:saved` and `look:changed` (Your look, still in world-look.js: Pets
-listens). The others start when their sender moves: `piece:changed`,
+`world:saved`, `look:changed` (Your look: Pets listens) and `vehicle:left`
+(walking, when you get out of a boat or a go-kart: Vehicles listens). The others start when their sender moves: `piece:changed`,
 `people:changed` and `thing:used` with Build, Together and things (stage 4).
 
 Event rules (from the known event-bus pitfalls):

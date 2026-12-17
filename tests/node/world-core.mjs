@@ -55,7 +55,7 @@ const throws = (fn) => {
   }, "x");
   ev.emit("piece:changed", { cx: 0, cz: 0 });
   check(order.join() === "1", "events: a listener added while telling isn't told this time");
-  check(Object.isFrozen(EVENTS) && EVENTS.length === 8, "events: the list of events is fixed (8)");
+  check(Object.isFrozen(EVENTS) && EVENTS.length === 9, "events: the list of events is fixed (9)");
 }
 
 // (a pretend localStorage)
@@ -359,5 +359,34 @@ function memoryStorage() {
   check(byId.myLand.key(g({ id: "w1", settings: {} })) !== byId.myLand.key(g({ id: "w1", settings: { isle: { t: "meadow", v: 1 } } })), "maps: My Land's land is made again when the world changes how it's made");
 }
 
+// ----- A feature's part of the world's saved settings (T4.3) -----
+{
+  const state = { world: { id: "w1", settings: { theme: "autumn", avatar: { c: 1 } } }, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false, owned: null, showingNewest: false };
+  const saved = [];
+  const game = createGame(state, { Server: { saveWorld: async (id, row) => saved.push(id + ":" + JSON.stringify(row.settings)) } }, memoryStorage(), []);
+  game.addFeature({ name: "look", owns: ["theme", "time"] });
+  game.addFeature({ name: "other" });
+  const mine = game.settings.of("look");
+  check(mine.get("theme") === "autumn" && mine.get("time") === undefined, "settings.of: reads its own keys");
+  await mine.set("time", "night");
+  check(state.world.settings.time === "night" && state.world.settings.avatar.c === 1 && saved.join() === 'w1:{"theme":"autumn","avatar":{"c":1},"time":"night"}', "settings.of: saves its key with the world, the others kept");
+  check(throws(() => mine.get("avatar")) && throws(() => game.settings.of("other").get("theme")), "settings.of: a key it doesn't own is an error (two features never share one)");
+}
+// ----- Picture quality and how far you see (T4.5) -----
+{
+  const phone = (q) => ({ matches: /max-width: 1023px/.test(q) || /pointer: coarse/.test(q) });
+  const tablet = (q) => ({ matches: q === "(pointer: coarse)" });
+  const computer = () => ({ matches: false });
+  const store = memoryStorage();
+  check(createDevice(store, phone).quality() === "low" && createDevice(store, tablet).quality() === "medium" && createDevice(store, computer).quality() === "high", "device: quality worked out: phones low, tablets medium, computers high");
+  const d = createDevice(store, phone);
+  d.set("quality", "high");
+  check(d.quality() === "high" && d.distance() === 5, "device: quality as chosen; how far you see follows it");
+  d.set("distance", "near");
+  check(d.distance() === 4, "device: near: one piece less");
+  d.set("distance", "far");
+  d.set("quality", "low");
+  check(d.distance() === 5 && (d.set("quality", "high"), d.distance()) === 7, "device: far: two more, never past 8");
+}
 console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));
 process.exit(failed ? 1 : 0);
