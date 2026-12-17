@@ -60,7 +60,15 @@ async function worldGoRoom(cx) {
   if (!game.world || !(game.map || {}).indoor || worldOpening || cx === game.world.room) return;
   if (!game.world.chunks.some((c) => c.cx === cx && c.cz === 16)) return;
   const from = game.world.room || 16;
-  await worldGame.go("home", { before: () => ((game.world.room = cx), (worldComing = true), (worldComingFrom = from), (worldStopKeepChunks = true)) });
+  await worldGame.go("home", {
+    before: () => {
+      // (the room again from the newest pieces: after a clash it may have gone, removed on another device: the living room then)
+      game.world.room = game.world.chunks.some((c) => c.cx === cx && c.cz === 16) ? cx : 16;
+      worldComing = true;
+      worldComingFrom = from;
+      worldStopKeepChunks = true;
+    },
+  });
 }
 function worldRoomsShow() {
   const nav = document.getElementById("worldRooms");
