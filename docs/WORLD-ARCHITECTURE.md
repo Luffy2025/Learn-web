@@ -124,14 +124,14 @@ not all at once. Each move changes its line in hello.html's import map.
 | `world.js`: worldLand, worldGoBig, worldGoBench, worldGoHome, starter island | `core/maps.js`, `maps/*` |
 | `world.js` + `world-build.js`: saving (worldSaveSoon, worldSaveNow) | `core/save.js` |
 | `world-build.js`: Build mode, tray, garden + `build.js`, `garden.js` | `features/build/` (`kits.js`, `paint.js` stay in render) |
-| `world-coins.js`: the hotbar (it starts Build) | `features/build/hotbar.js` |
+| `world-coins.js`: the hotbar (it starts Build) | `features/build/` (in its index.js) |
 | `world-coins.js`: coins, what you own, prices (the data) | `core/owned.js` (Build and Look use it too) |
 | `world-coins.js`: quests, shop, history (the windows) | `features/coins/` |
 | `world-together.js` + `together.js` | `features/together/` |
 | `world-map.js` | `features/map/` (map, mini-map, named places) |
 | `world-look.js`: your look, outfits | `features/look/` |
 | `world-look.js`: photo | `features/photo/` |
-| `world-look.js`: quality, distance, credits | `core/settings.js`, `core/ui.js` |
+| `world-look.js`: quality, distance, credits | `core/settings.js` (the rules), `core/choices.js` (the ⋮ items) |
 | `world-look.js`: colour and light presets; `world-home.js`: island look | `features/island-look/` |
 | `world-home.js`: pets | `features/pets/` |
 | `pets.js` (used by Pets and by Together for other people's pets) | `people/pet-model.js` |

@@ -8,7 +8,7 @@
 //   const together = startTogether(shown, { assetsBase, makeAvatar })
 //   together.people(list) · together.moved(p) · together.gesture(p) · together.bubble(root, g)
 
-import { THREE } from "./engine3d.js";
+import { THREE } from "../../engine3d.js";
 
 export const MOST_PEOPLE = 8;
 export const gestures = [

@@ -177,24 +177,24 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | World: anything in `js/world/` | First `npm run check` (seconds: types, layers, the core, the screen's buttons and menu, the land's numbers). Then only the World part's tests below. All the World tests only when a change reaches every part of World (the core's lifecycle, `compat.js`, `world.js`'s opening and closing), at the end of a stage |
 | World's core (`core/`, `main.js`), opening and closing (`world.js` openWorld, worldShow, worldStop) | `steps59` (opening), `steps60` (you, coming back), `steps61` (saving), `two66` (visiting) |
 | World's screen: buttons and ⋮ (`core/ui.js`, worldScreenSlots) | `npm run check` (world-screen), then `steps59` |
-| Saving (`core/save.js`, world-build.js saving) | `steps61`, `steps74` (only your pieces saved) |
+| Saving (`core/save.js`; the screen's part in `world.js`) | `steps61`, `steps74` (only your pieces saved) |
 | The land (`land/terrain.js`, `land/ground.js`, `util/random.js`) | `npm run check` (world-land); then the map you changed: `steps74` (My Land, the big world), `steps76` (Nature preview) |
 | The island maker (`land/island.js`, `world-island.js`) | `npm run check` (world-land), `steps77` |
 | The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
 | Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
 | You (`avatar.js`, `vrm.js`, `walk.js`, `features/look/`) | `steps60`, `steps71`; shop things: `steps62` |
 | The core's own ⋮ items (`core/choices.js`: camera, quality, how far you see, speed, credits) | `npm run check` (world-screen), `steps59`, `steps74` (how far you see) |
-| Build (`build.js`, `garden.js`, `world-build.js`) | `steps61`; `steps76` for the example garden |
-| Coins and the shop (`world-coins.js`) | `steps62`; the quest list and the hotbar: `steps69` |
-| Your things, rules and adventures (`world-things.js`, `linked.js`, `adventure.js`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
+| Build (`features/build/`: Build, the tray, the garden, the hotbar) | `steps61`; `steps76` for the example garden |
+| Coins and the shop (`features/coins/`) | `steps62`; the quest list and the hotbar: `steps69` |
+| Your things, rules and adventures (`features/things/`, `features/adventures/`, `linked.js`; Model Maker: `features/model-maker/`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
 | Model Maker (`modelmaker.js`) | `steps64`, `steps73` |
-| Home and rooms (`home.js`, `world-home.js`) | `steps68`, `steps70` |
-| Island look, pets, vehicles (`features/pets/`, `people/pet-model.js`, the look in `world.js`) | `steps67` |
+| Home and rooms (`home.js`, `features/home/`) | `steps68`, `steps70` |
+| Island look, pets, vehicles, photo (`features/island-look/`, `features/pets/`, `people/pet-model.js`, `features/vehicles/`; photo: `features/photo/`, `steps71`) | `steps67` |
 | The maps and going somewhere (`core/maps.js`, `maps/`, `land/starter.js`) | `npm run check` (the map checks), then the map you changed: `steps74` (My Land, the big world), `steps68` (home), `steps76`, `steps77`, `steps78` (the previews), `two66` (visiting) |
 | Photo, gestures, the avatar screen | `steps71`; gestures others see: `two66` |
 | Animals (`animals.js`) | `steps72` |
-| Together (`together.js`, `world-together.js`) | `two66` (visits, builders), `two75` (the big world) |
-| The Map (`world-map.js`) | `steps74`; the mini-map: `steps61`, `steps67` |
+| Together (`features/together/`) | `two66` (visits, builders), `two75` (the big world) |
+| The Map (`features/map/`) | `steps74`; the mini-map: `steps61`, `steps67` |
 | `assets/world/` (and `tools/blender/` after a rebuild) | `steps59`, and the test for the part that shows the model |
 | `js/maker/blocks.js`, `js/maker/maker.js`, `js/maker/engine.js`, `js/maker/starters.js`, `js/online/padwindow.js` (raw) | `steps52`, `steps53`, `steps54`, `steps55`, `steps57`, `two56`, `two58`, `two48` |
 | `js/online/stories.js`, `js/online/qradd.js`, `js/online/voicefx.js`, `js/online/chatplaces.js`, `js/online/presence.js`, `js/online/watch.js`, `js/online/speedpaint.js` | `two51`, `two`, `two45` |

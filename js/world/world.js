@@ -59,6 +59,123 @@ function showWorldCard() {
 }
 showWorldCard();
 
+// ----- Build: the Build feature (features/build) -----
+// (the old names, for the screen and the tests, until the screen moves)
+const worldBuildFeature = () => (worldGame ? worldGame.feature("build") : null);
+const worldModeShown = (mode) => worldBuildFeature() && worldBuildFeature().modeShown(mode);
+const worldEnterBuild = () => worldBuildFeature().enter();
+const worldLeaveBuild = () => worldBuildFeature().leave();
+function worldShowTray(cat) {
+  return worldBuildFeature().showTray(cat);
+}
+Object.defineProperty(worldShowTray, "now", { get: () => (worldBuildFeature() ? worldBuildFeature().trayNow : undefined) });
+const worldBuildPanelSetUp = () => worldBuildFeature().panelSetUp();
+const worldAddGarden = () => worldBuildFeature().addGarden();
+const worldCanGarden = () => Boolean(worldBuildFeature() && worldBuildFeature().canGarden());
+const worldBuildChanged = (s) => worldBuildFeature().changed(s);
+const worldHotbarShow = () => worldBuildFeature() && worldBuildFeature().hotbarShow();
+
+// ----- Coins: quests and the shop: the Coins feature (features/coins) -----
+// (the old names, for Build, your things, the screen and the tests, until they move)
+// (the rules are the core's; before World has shown anything there's no shop: nothing for sale, everything yours)
+const worldShopItem = (id) => (worldGame ? worldGame.owned.item(id) : null);
+const worldOwns = (id) => (worldGame ? worldGame.owned.owns(id) : true);
+const worldCoinsFeature = () => (worldGame ? worldGame.feature("coins") : null);
+const worldLoadCoins = async () => worldCoinsFeature() && worldCoinsFeature().load();
+const worldShowCoins = () => worldCoinsFeature() && worldCoinsFeature().show();
+const worldQuestCard = () => worldCoinsFeature() && worldCoinsFeature().questCard();
+const worldOpenCoins = (tab, focusId) => worldCoinsFeature() && worldCoinsFeature().openCoins(tab, focusId);
+const worldBuy = (id) => (worldCoinsFeature() ? worldCoinsFeature().buy(id) : false);
+const worldClaim = (id) => worldCoinsFeature() && worldCoinsFeature().claim(id);
+
+
+// ----- Saving your changes (a moment after you make them) -----
+function worldSaveSoon() {
+  if (worldGame) worldGame.save.soon();
+}
+function worldSavedSays(words) {
+  const s = document.getElementById("worldSaved");
+  if (s) s.textContent = words;
+}
+// Save the pieces that changed (the core: js/world/core/save.js)
+async function worldSaveNow() {
+  if (worldGame) await worldGame.save.now();
+}
+// Another device changed a piece of this world: take the newest from the
+// server (game.go calls this when its save clashed, before showing where
+// you're going; → false if the server couldn't be reached)
+async function worldTakeNewest() {
+  try {
+    worldNow.chunks = await Server.worldChunks(worldNow.id);
+  } catch (problem) {
+    worldSays("Not saved: " + friendlyError(problem), false, true);
+    return false;
+  }
+  // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
+  if (worldMap().indoor && !worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) worldGame.maps.enter("myLand");
+  if (worldMap().indoor && !worldNow.chunks.some((c) => c.cx === worldNow.room && c.cz === 16)) worldNow.room = 16;
+  return true;
+}
+function worldNewestSays() {
+  worldSays("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
+  setTimeout(() => worldSays(""), 6000);
+}
+// A save clashed while you're here (the core calls this; not while going
+// somewhere): show the newest, the same place
+async function worldShowNewest() {
+  if (!(await worldTakeNewest())) return;
+  const wasBuilding = worldMode === "build";
+  if (worldShown) worldShown.changed = () => false;
+  worldStopKeepChunks = true;
+  await worldShow();
+  if (wasBuilding) await worldEnterBuild();
+  worldNewestSays();
+}
+window.addEventListener("pagehide", () => worldSaveNow());
+document.addEventListener("visibilitychange", () => document.hidden && worldSaveNow());
+
+// ----- Together: the Together feature (features/together) -----
+let worldMyLook = null; // (your look: from your own island, wherever you are)
+// (the old names, for the screen and the tests, until the screen moves)
+const worldTogetherFeature = () => (worldGame ? worldGame.feature("together") : null);
+const worldJoin = () => worldTogetherFeature() && worldTogetherFeature().join();
+const worldSendWhereIAm = (force, dt) => worldTogetherFeature().sendWhereIAm(force, dt);
+const worldEveryoneHere = (list) => worldTogetherFeature().everyoneHere(list);
+const worldEveryoneMoved = (m) => worldTogetherFeature().everyoneMoved(m);
+const worldPickNear = () => worldTogetherFeature().pickNear();
+const worldPickGesture = (event) => worldTogetherFeature().pickGesture(event);
+const worldGesture = (id) => worldTogetherFeature().gesture(id);
+const worldCleanForVisitor = (chunks, settings) => worldTogetherFeature().cleanForVisitor(chunks, settings);
+const worldPickFriendWorld = () => worldTogetherFeature().pickFriendWorld();
+const worldOpenVisitors = () => worldTogetherFeature().openVisitors();
+
+// ----- Your home: the Home feature (features/home) -----
+// (where you come in: by the door, or by the doorway from another room; read by worldShow)
+let worldComing = false;
+let worldComingFrom = null;
+// A moment of dark between the island and your home
+function worldFade(on) {
+  let f = document.getElementById("worldFade");
+  if (!f) {
+    f = document.createElement("div");
+    f.id = "worldFade";
+    f.className = "worldFade";
+    document.getElementById("worldApp").appendChild(f);
+  }
+  f.classList.toggle("on", Boolean(on));
+  return new Promise((done) => setTimeout(done, on ? 260 : 0));
+}
+// (the old names, for the screen and the tests, until the screen moves)
+const worldHomeFeature = () => (worldGame ? worldGame.feature("home") : null);
+const worldGoInside = () => worldHomeFeature().goInside();
+const worldGoOutside = () => worldHomeFeature().goOutside();
+const worldGoRoom = (cx) => worldHomeFeature().goRoom(cx);
+const worldRoomsShow = () => worldHomeFeature() && worldHomeFeature().roomsShow();
+const worldAddRoom = (kindId) => worldHomeFeature().addRoom(kindId);
+const worldRemoveRoom = () => worldHomeFeature().removeRoom();
+const worldBuildForPlace = () => worldHomeFeature() && worldHomeFeature().buildForPlace();
+const worldComfort = () => worldHomeFeature().comfort();
+
 // ----- Where you are: the maps (js/world/maps/, the map manager: core/maps.js) -----
 // Your land (an island of 128 × 128 m, yours to change), your home, the big
 // world (1 × 1 km, the same for everyone, to explore and meet people in) and
@@ -137,6 +254,7 @@ async function openWorld() {
       }
     }
     const world = { id: w.id, name: w.name, settings: w.settings || {}, chunks, owner: currentUser.id, visitors: w.visitors || "friends" };
+    await game;
     const inside = worldWasInside(w.id) && chunks.some((c) => c.cx === 16 && c.cz === 16);
     // (the room you were in, if it's still there)
     const was = worldWasInside(w.id, true);
@@ -181,6 +299,7 @@ function worldStartGame() {
             startFromTemplate,
             tellUser,
             askYesNo,
+            askText,
             nameOf,
             buy: worldBuy,
             quality: worldQuality,
@@ -188,14 +307,13 @@ function worldStartGame() {
             together: () => worldTogether,
             showTray: (cat) => worldShowTray(cat),
             trayNow: () => worldShowTray.now,
-            islandQuests: () => worldShowQuests.island,
+            islandQuests: () => worldGame.feature("adventures").islandQuests(),
             module: worldModule,
             rejoin: worldJoin,
             setMyLook: (look) => (worldMyLook = look),
           },
           localStorage,
         );
-        worldOldFeatures();
         return worldGame;
       })
       .catch((problem) => {
@@ -211,13 +329,6 @@ function worldGameReady() {
   ready.catch(() => {}); // (it's awaited later; a failure says so there)
   return ready;
 }
-// The parts still in the old screen files, as features of the game (their
-// open and close: what worldShow and worldStop did by name). Each one leaves
-// this list when it moves into js/world/features/ (docs/design/WORLD_REDESIGN_TASKS.md).
-function worldOldFeatures() {
-  worldGame.addFeature({ name: "adventures", open: () => worldStartAdventure(), close: () => worldStopAdventure() });
-  worldGame.addFeature({ name: "together", open: (game) => (game.on("world:saved", () => worldChannel && worldChannel.changed()), worldJoin()), close: () => worldLeave() }); // (anyone else here: see each other, and the new island when it's saved)
-}
 // A World module (an ES module, next to this file, the same version)
 function worldModule(name) {
   const base = (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
@@ -229,7 +340,7 @@ function worldModule(name) {
 const worldPlaceKey = () => worldNow.id + (worldMap().indoor ? ":home" + (worldNow.room && worldNow.room !== 16 ? ":" + worldNow.room : "") : "");
 function worldPlace() {
   try {
-    const place = (JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {})[worldPlaceKey()];
+    const place = worldGame.device.getJSON("camera", {})[worldPlaceKey()];
     return place && place.spot ? place : null; // (phase 1 only kept the camera: start fresh)
   } catch (problem) {
     return null;
@@ -237,7 +348,7 @@ function worldPlace() {
 }
 function worldWasInside(id, room) {
   try {
-    const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
+    const all = worldGame.device.getJSON("camera", {});
     return room ? Number(all[id + ":room"]) || 16 : Boolean(all[id + ":in"]);
   } catch (problem) {
     return room ? 16 : false;
@@ -246,12 +357,12 @@ function worldWasInside(id, room) {
 function worldKeepPlace() {
   if (!worldShown || !worldWalk || !worldNow) return;
   try {
-    const all = JSON.parse(localStorage.getItem("sunrise-world-camera") || "{}") || {};
+    const all = worldGame.device.getJSON("camera", {});
     const spot = worldWalk.spot();
     all[worldPlaceKey()] = Object.assign(worldShown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
     all[worldNow.id + ":in"] = Boolean(worldMap().indoor); // (left from inside your home: you come back there)
     all[worldNow.id + ":room"] = worldNow.room || 16; // (…in the same room)
-    localStorage.setItem("sunrise-world-camera", JSON.stringify(all));
+    worldGame.device.setJSON("camera", all);
   } catch (problem) {
     // (private browsing)
   }
@@ -261,14 +372,19 @@ let worldStatsTimer = 0;
 function worldShowStats() {
   clearInterval(worldStatsTimer);
   const line = document.getElementById("worldStats");
-  line.hidden = !(worldNow && (worldMap().preview || localStorage.getItem("sunrise-world-stats") === "on"));
+  line.hidden = !(worldNow && (worldMap().preview || worldGame.device.get("stats") === "on"));
   if (line.hidden) return;
   worldStatsTimer = setInterval(function () {
     if (!worldShown) return;
     const s = worldShown.view.stats();
     // (frame time, the budget's measure (docs/PERFORMANCE.md): the worst frame in the last second, hitches over 50 ms, the slowest job)
-    line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "");
+    line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "") + worldFeatureTime();
   }, 1000);
+}
+// (each open feature's time a frame, the core's timed ticks: the slowest, if it's worth a mention)
+function worldFeatureTime() {
+  const [name, ms] = Object.entries(worldGame.tickTimes).sort((a, b) => b[1] - a[1])[0] || [];
+  return name && ms >= 0.5 ? " · " + name + " " + ms.toFixed(1) + " ms a frame" : "";
 }
 function worldStop() {
   clearInterval(worldStatsTimer);
@@ -284,8 +400,7 @@ function worldStop() {
   worldWalk = null;
   if (worldShown) worldShown.stop();
   worldShown = null;
-  worldHotbarShow.made = "";
-  worldHotbarShow();
+  if (worldGame) worldGame.feature("build").hotbarReset(); // (made again next time: features/build)
 }
 // Show it in 3D (again, after the quality changes)
 async function worldShow() {
@@ -308,9 +423,8 @@ async function worldShow() {
     worldParts = { avatar, walk, view, assetsBase };
     // (coming in or out of your home: by the door; otherwise where you were)
     let place = worldComing ? null : worldPlace();
-    worldLinkData = null; // (your drawings, games… fetched again: the newest)
-    worldModelList = null; // (your models: fetched again)
-    worldVisitModels = null;
+    worldGame.feature("things").reset(); // (your drawings, games… fetched again: the newest)
+    worldGame.feature("model-maker").reset(); // (your models: fetched again)
     // (the big world: the land near where you'll be is made first)
     const land = worldMap().indoor ? null : await worldLand();
     // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
@@ -343,7 +457,7 @@ async function worldShow() {
       start: worldComing ? shown.comeIn(worldComingFrom) : place && place.spot,
       camera: worldComing ? null : place,
       indoor: Boolean(worldMap().indoor),
-      followCamera: localStorage.getItem("sunrise-world-follow") !== "off",
+      followCamera: worldGame.device.get("follow") !== "off",
       onLeave: worldGoOutside,
       onRoom: worldGoRoom,
       stick: document.getElementById("worldStick"),
@@ -497,6 +611,7 @@ function worldFillSlots() {
   worldScreenSlots();
   worldGame.ui.fill("side", app.querySelector(".worldSideButtons"), worldGame);
   worldGame.ui.fill("play", document.getElementById("worldPlay"), worldGame);
+  worldBuildPanelSetUp(); // (the build panel: Build's, once the game is there)
 }
 function worldBuild() {
   const app = document.getElementById("worldApp");
@@ -584,7 +699,6 @@ function worldBuild() {
   document.getElementById("worldMiniOut").addEventListener("click", () => worldGame && worldGame.feature("map").zoom(1));
   document.getElementById("worldCoins").prepend(iconElement("coins"));
   document.getElementById("worldCoins").addEventListener("click", () => worldOpenCoins("quests"));
-  worldBuildPanelSetUp();
   const touch = window.matchMedia("(pointer: coarse)").matches;
   document.getElementById("worldHint").textContent = touch ? "Move with the stick · drag to look around · pinch to zoom" : "Walk: arrow keys or WASD · Space: jump · E: sit · drag to look around";
   app.querySelector(".worldLogo").appendChild(iconElement("sun"));

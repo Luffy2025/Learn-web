@@ -31,19 +31,19 @@ function worldShowCoins() {
   const dot = pill.querySelector(".worldCoinsDot");
   dot.hidden = !ready;
   dot.textContent = String(ready);
-  pill.setAttribute("aria-label", worldCoins.coins + " coins" + (ready ? ", " + ready + " quest" + (ready > 1 ? "s" : "") + " ready to collect" : "") + ". Quests and the shop");
+  pill.setAttribute("aria-label", game.coinData.coins + " coins" + (ready ? ", " + ready + " quest" + (ready > 1 ? "s" : "") + " ready to collect" : "") + ". Quests and the shop");
   const open = document.getElementById("worldCoinsDialog");
-  if (open && open.open) open.querySelector(".worldCoinsTitle").textContent = worldCoins.coins + " coins";
+  if (open && open.open) open.querySelector(".worldCoinsTitle").textContent = game.coinData.coins + " coins";
 }
 // Buy something (asks first). The server checks the price and your coins.
 async function worldBuy(id) {
   const item = game.owned.item(id);
   if (!item || !game.coinData) return false;
   if (game.coinData.coins < item.price) {
-    await app().tellUser("Not enough coins yet", { words: item.name + " costs " + item.price + " coins, and you have " + worldCoins.coins + ". Do quests to get more (the coin button)." });
+    await app().tellUser("Not enough coins yet", { words: item.name + " costs " + item.price + " coins, and you have " + game.coinData.coins + ". Do quests to get more (the coin button)." });
     return false;
   }
-  if (!(await app().askYesNo("Buy " + item.name + "?", { words: "It costs " + item.price + " coins (you have " + worldCoins.coins + ").", yes: "Buy it" }))) return false;
+  if (!(await app().askYesNo("Buy " + item.name + "?", { words: "It costs " + item.price + " coins (you have " + game.coinData.coins + ").", yes: "Buy it" }))) return false;
   try {
     game.coinData.coins = await app().Server.buyItem(id);
     game.coinData.owned.add(id);
@@ -225,7 +225,7 @@ async function worldCoinsShop(body, focusId) {
   };
   let build = null;
   try {
-    build = await app().module("build.js");
+    build = await app().module("features/build/build.js");
   } catch (problem) {
     // (no pictures: names still)
   }
@@ -301,7 +301,7 @@ function worldQuestCard() {
   const left = island.filter((q) => !q.done).length + coins.length;
   const head = document.getElementById("worldQuestsHead");
   // (closed or open: as you left it; on a phone it starts closed, there's not much room)
-  const kept = localStorage.getItem("sunrise-world-quests");
+  const kept = game.device.get("quests");
   const closed = kept === "closed" || (!kept && window.matchMedia("(max-width: 599px), (max-height: 560px)").matches);
   head.textContent = "";
   const title = document.createElement("span");
@@ -314,7 +314,7 @@ function worldQuestCard() {
     worldQuestCard.ready = true;
     head.addEventListener("click", function () {
       try {
-        localStorage.setItem("sunrise-world-quests", document.getElementById("worldQuestsBody").hidden ? "open" : "closed");
+        game.device.set("quests", document.getElementById("worldQuestsBody").hidden ? "open" : "closed");
       } catch (problem) {
         // (private browsing)
       }

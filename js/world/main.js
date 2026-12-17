@@ -18,13 +18,21 @@ import islandLook from "./features/island-look/index.js";
 import look from "./features/look/index.js";
 import map from "./features/map/index.js";
 import coins from "./features/coins/index.js";
+import things from "./features/things/index.js";
+import modelMaker from "./features/model-maker/index.js";
+import adventures from "./features/adventures/index.js";
+import homeFeature from "./features/home/index.js";
+import together from "./features/together/index.js";
+import build from "./features/build/index.js";
 
 // The maps (docs/WORLD-ARCHITECTURE.md → Maps)
 export const MAPS = [myLand, home, bigWorld, naturePreview, islandPreview, explorePreview];
 
 // The features, in the order they open. The parts still in the old screen
-// files are added after these by world.js (worldOldFeatures).
-export const FEATURES = [islandLook, look, map, coins, pets, photo, vehicles];
+// files: none left (stage 4).
+// (in the order they opened before they were features: island look, your pet,
+// adventures and everyone else here first; the rest after)
+export const FEATURES = [islandLook, pets, adventures, together, look, map, coins, things, modelMaker, homeFeature, photo, vehicles, build];
 
 /**
  * Make the game, with every map and feature

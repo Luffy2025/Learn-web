@@ -1,9 +1,13 @@
-// Sunrise World: visiting friends, seeing each other, building in turns.
-// One of World's parts (js/world/world.js and the world-*.js next to it):
-// ordinary scripts that share their names, loaded in order by hello.html.
+// @ts-nocheck (moved unchanged from world-together.js, an old screen file never type-checked: typed in T5.4)
+// Sunrise World's feature: together. Everyone else here (together.js draws
+// them: names, moves, gestures, pets), each island's live channel, the big
+// world's people near you, visiting a friend's island, visitors and
+// builders, building in turns. (Sunrise's own names, and the old screen
+// files', are read directly until they move and T5.4 types them.)
+
+let game = null; // (the game: set up once)
 
 // ----- Together: visiting friends, seeing each other, building in turns (phase 8) -----
-let worldMyLook = null; // (your look: from your own island, wherever you are)
 let worldChannel = null; // (the island's live channel: Server.joinWorld)
 let worldTogether = null; // (everyone else here: js/world/together.js)
 let worldPeopleNow = []; // (who's here: [{ id, name, look, at, building }])
@@ -11,26 +15,26 @@ let worldJoinedAt = 0;
 const worldMyName = () => (currentUser && (currentUser.displayName || currentUser.display_name || currentUser.username)) || "Me";
 async function worldJoin() {
   worldLeave();
-  if (!worldShown || !worldWalk || !worldNow || worldMap().preview || typeof Server.joinWorld !== "function") return; // (the nature preview: just you)
-  const shown = worldShown;
+  if (!game.shown || !game.me || !game.world || (game.map || {}).preview || typeof Server.joinWorld !== "function") return; // (the nature preview: just you)
+  const shown = game.shown;
   let together;
   try {
-    together = await worldModule("together.js");
+    together = await import("./together.js");
   } catch (problem) {
     return;
   }
-  if (shown !== worldShown || !worldWalk || worldChannel) return;
-  const pets = await worldModule("people/pet-model.js").catch(() => null);
-  if (shown !== worldShown || worldTogether) return;
-  worldTogether = together.startTogether(shown, { assetsBase: worldParts.assetsBase, makeAvatar: worldParts.avatar.makeAvatar, makePet: pets && pets.makePet, inside: () => (worldMap().indoor ? worldNow.room || 16 : 0) });
+  if (shown !== game.shown || !game.me || worldChannel) return;
+  const pets = await import("../../people/pet-model.js").catch(() => null);
+  if (shown !== game.shown || worldTogether) return;
+  worldTogether = together.startTogether(shown, { assetsBase: game.parts.assetsBase, makeAvatar: game.parts.avatar.makeAvatar, makePet: pets && pets.makePet, inside: () => ((game.map || {}).indoor ? game.world.room || 16 : 0) });
   worldJoinedAt = Date.now();
   try {
-    const s = worldWalk.spot();
+    const s = game.me.spot();
     // (the big world: the live channel for the square km you're in)
-    if (worldMap().big) worldRegion = worldRegionKey();
-    worldChannel = Server.joinWorld(worldMap().big ? worldRegion : worldNow.id, { id: currentUser.id, name: worldMyName(), look: worldWalk.avatar().look(), at: worldJoinedAt, spot: { x: s.x, y: s.y, z: s.z, f: s.face, in: worldMap().indoor ? worldNow.room || 16 : 0 } }, {
+    if ((game.map || {}).big) worldRegion = worldRegionKey();
+    worldChannel = Server.joinWorld((game.map || {}).big ? worldRegion : game.world.id, { id: currentUser.id, name: worldMyName(), look: game.me.avatar().look(), at: worldJoinedAt, spot: { x: s.x, y: s.y, z: s.z, f: s.face, in: (game.map || {}).indoor ? game.world.room || 16 : 0 } }, {
       people(list) {
-        if (worldMap().big) return worldEveryoneHere(list); // (the big world: only the ones near you are shown)
+        if ((game.map || {}).big) return worldEveryoneHere(list); // (the big world: only the ones near you are shown)
         // (up to 8 others: if it's full, the newest one waits)
         if (list.filter((p) => (p.at || 0) < worldJoinedAt).length >= together.MOST_PEOPLE) {
           worldLeave();
@@ -41,14 +45,14 @@ async function worldJoin() {
         if (worldTogether) worldTogether.people(list);
         worldShowPeople();
       },
-      move: (p) => (worldMap().big ? worldEveryoneMoved(p) : worldTogether && worldTogether.moved(p)),
+      move: (p) => ((game.map || {}).big ? worldEveryoneMoved(p) : worldTogether && worldTogether.moved(p)),
       gesture: (p) => worldTogether && worldTogether.gesture(p),
       changed: worldSomeoneChanged,
       status(status, problem) {
         // (couldn't connect: say so, and try again in a little while)
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           worldSays("Couldn't connect to see who else is here" + (problem && problem.message ? " (" + problem.message + ")" : "") + ". Trying again…", false, true);
-          if (shown === worldShown) setTimeout(() => shown === worldShown && worldJoin(), 6000);
+          if (shown === game.shown) setTimeout(() => shown === game.shown && worldJoin(), 6000);
         } else if (status === "SUBSCRIBED") {
           worldSendWhereIAm(true);
         }
@@ -61,9 +65,9 @@ async function worldJoin() {
   if (!shown.togetherTick) {
     shown.togetherTick = true;
     shown.view.onTick(function (t, dt) {
-      if (worldShown !== shown) return;
+      if (game.shown !== shown) return;
       worldSendWhereIAm(false, dt || 0);
-      if (worldMap().big) worldBigTick(dt || 0);
+      if ((game.map || {}).big) worldBigTick(dt || 0);
     });
   }
 }
@@ -71,15 +75,15 @@ async function worldJoin() {
 let worldSentSince = 0;
 let worldSentLast = "";
 function worldSendWhereIAm(force, dt) {
-  if (!worldChannel || !worldWalk) return;
+  if (!worldChannel || !game.me) return;
   worldSentSince += dt || 0;
-  const s = worldWalk.spot();
-  const a = worldWalk.avatar().playing();
+  const s = game.me.spot();
+  const a = game.me.avatar().playing();
   const key = [s.x, s.y, s.z, s.face, a].join();
   if (force || (key !== worldSentLast && worldSentSince > 0.12) || worldSentSince > 2) {
     worldSentSince = 0;
     worldSentLast = key;
-    worldChannel.move({ x: s.x, y: s.y, z: s.z, f: s.face, a, in: worldMap().indoor ? worldNow.room || 16 : 0 }); // (in: which room of the home, 0 the island)
+    worldChannel.move({ x: s.x, y: s.y, z: s.z, f: s.face, a, in: (game.map || {}).indoor ? game.world.room || 16 : 0 }); // (in: which room of the home, 0 the island)
   }
 }
 // ----- The big world: everyone near you can see you, and you them -----
@@ -94,8 +98,8 @@ let worldEveryone = new Map(); // id → { p (who), at: { x, z } (the scene), la
 let worldRegion = "";
 let worldBigWait = 0;
 function worldRegionKey() {
-  const s = worldWalk.spot();
-  const [i, j] = worldShown.toTiles(s.x, s.z);
+  const s = game.me.spot();
+  const [i, j] = game.shown.toTiles(s.x, s.z);
   return "big:" + Math.floor(i / WORLD_REGION) + ":" + Math.floor(j / WORLD_REGION);
 }
 function worldEveryoneHere(list) {
@@ -116,8 +120,8 @@ function worldEveryoneMoved(m) {
 }
 // (who's shown: the nearest, within reach; checked every second)
 function worldPickNear() {
-  if (!worldTogether || !worldWalk) return;
-  const me = worldWalk.spot();
+  if (!worldTogether || !game.me) return;
+  const me = game.me.spot();
   const hidden = new Set((typeof blocked !== "undefined" && Array.isArray(blocked) ? blocked : []).map((b) => b.id));
   const near = [...worldEveryone.values()]
     .filter((e) => e.at && !hidden.has(e.p.id))
@@ -160,7 +164,7 @@ function worldShowPeople() {
   if (!pill) return;
   pill.hidden = !worldPeopleNow.length;
   pill.textContent = "";
-  if (worldPeopleNow.length && worldMap().big) {
+  if (worldPeopleNow.length && (game.map || {}).big) {
     // (the big world: how many, and the nearest few)
     const names = worldPeopleNow.slice(0, 3).map((p) => p.name || "Someone").join(", ");
     pill.append(iconElement("users"), document.createTextNode(" Near you: " + names + (worldPeopleNow.length > 3 ? " +" + (worldPeopleNow.length - 3) : "")));
@@ -172,22 +176,22 @@ function worldShowPeople() {
   const button = document.getElementById("worldBuildButton");
   const builder = worldPeopleNow.find((p) => p.building);
   if (button) {
-    button.classList.toggle("wait", Boolean(builder) && worldMode !== "build");
-    if (builder && worldMode !== "build") button.title = builder.name + " is building: your turn after";
+    button.classList.toggle("wait", Boolean(builder) && game.mode !== "build");
+    if (builder && game.mode !== "build") button.title = builder.name + " is building: your turn after";
   }
 }
 // Someone saved a change to the island: show the new one (unless you're building)
 function worldSomeoneChanged() {
-  if (worldMode === "build") return;
+  if (game.mode === "build") return;
   clearTimeout(worldSomeoneChanged.timer);
   worldSomeoneChanged.timer = setTimeout(worldReloadIsland, 700);
 }
 async function worldReloadIsland() {
-  if (!worldNow || !worldShown || worldMode === "build" || worldMap().preview) return;
+  if (!game.world || !game.shown || game.mode === "build" || (game.map || {}).preview) return;
   try {
-    let chunks = await Server.worldChunks(worldNow.id);
-    if (worldVisiting()) chunks = (await worldCleanForVisitor(chunks, worldNow.settings)).chunks;
-    worldNow.chunks = chunks;
+    let chunks = await Server.worldChunks(game.world.id);
+    if ((Boolean(game.map) && game.session !== "own")) chunks = (await worldCleanForVisitor(chunks, game.world.settings)).chunks;
+    game.world.chunks = chunks;
     worldStopKeepChunks = true;
     await worldShow();
   } catch (problem) {
@@ -198,7 +202,7 @@ async function worldReloadIsland() {
 async function worldPickGesture(event) {
   let together;
   try {
-    together = await worldModule("together.js");
+    together = await import("./together.js");
   } catch (problem) {
     return;
   }
@@ -243,11 +247,11 @@ async function worldPickGesture(event) {
   void event;
 }
 async function worldGesture(id) {
-  if (!worldWalk) return;
-  const together = await worldModule("together.js");
+  if (!game.me) return;
+  const together = await import("./together.js");
   const g = together.gestures.find((x) => x.id === id);
-  if (!g || !worldWalk.gesture(g.move)) return;
-  together.bubble(worldWalk.avatar().root, id);
+  if (!g || !game.me.gesture(g.move)) return;
+  together.bubble(game.me.avatar().root, id);
   if (worldChannel) worldChannel.gesture(id);
 }
 // Words on a friend's island (signs, names, what people say, places) through the filter first
@@ -292,7 +296,7 @@ async function worldCleanForVisitor(chunks, settings) {
 // Visit a friend's island
 async function worldVisit(info) {
   if (worldOpening || !currentUser) return;
-  if (worldShown) {
+  if (game.shown) {
     // (saved first, before opening: a clash shows the newest of your island, as opening World does)
     await worldSaveNow();
     worldStop();
@@ -301,7 +305,7 @@ async function worldVisit(info) {
   worldBuild();
   showScreen("world");
   worldSays("Going to " + nameOf(info.owner) + "'s island…", true);
-  const game = worldGameReady(); // (loading while the island loads)
+  const ready = worldGameReady(); // (loading while the island loads)
   try {
     const [row, chunks] = await Promise.all([Server.worldInfo(info.id), Server.worldChunks(info.id)]);
     if (!row || !chunks.length) throw new Error("You can't visit that island now (it might be closed to visitors).");
@@ -311,7 +315,7 @@ async function worldVisit(info) {
     }
     const clean = await worldCleanForVisitor(chunks, row.settings || {});
     const world = { id: row.id, name: row.name, settings: clean.settings, chunks: clean.chunks, owner: row.owner, room: 16 };
-    await game;
+    await ready;
     worldGame.maps.enter("myLand", { world, session: "visiting", canBuild: Boolean(info.can_build) });
     document.getElementById("worldName").value = row.name;
     await worldShow();
@@ -365,11 +369,11 @@ async function worldPickFriendWorld() {
 }
 // Your island: who can visit, and which friends can build
 async function worldOpenVisitors() {
-  if (!worldNow || worldVisiting()) return;
+  if (!game.world || (Boolean(game.map) && game.session !== "own")) return;
   let friendsList = [];
   let builders = [];
   try {
-    [friendsList, builders] = await Promise.all([Server.myFriends(), Server.worldBuilders(worldNow.id)]);
+    [friendsList, builders] = await Promise.all([Server.myFriends(), Server.worldBuilders(game.world.id)]);
   } catch (problem) {
     return tellUser("Couldn't open it", { words: friendlyError(problem) });
   }
@@ -387,11 +391,11 @@ async function worldOpenVisitors() {
     b.type = "button";
     b.dataset.visitors = value;
     b.textContent = words;
-    b.setAttribute("aria-pressed", String((worldNow.visitors || "friends") === value));
+    b.setAttribute("aria-pressed", String((game.world.visitors || "friends") === value));
     b.addEventListener("click", async function () {
       try {
-        await Server.saveWorld(worldNow.id, { visitors: value });
-        worldNow.visitors = value;
+        await Server.saveWorld(game.world.id, { visitors: value });
+        game.world.visitors = value;
         who.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       } catch (problem) {
         tellUser("Not saved", { words: friendlyError(problem) });
@@ -415,8 +419,8 @@ async function worldOpenVisitors() {
     b.addEventListener("click", async function () {
       const on = b.getAttribute("aria-pressed") !== "true";
       try {
-        if (on) await Server.addBuilder(worldNow.id, f.id);
-        else await Server.removeBuilder(worldNow.id, f.id);
+        if (on) await Server.addBuilder(game.world.id, f.id);
+        else await Server.removeBuilder(game.world.id, f.id);
         b.setAttribute("aria-pressed", String(on));
       } catch (problem) {
         tellUser("Not saved", { words: friendlyError(problem) });
@@ -443,3 +447,38 @@ async function worldOpenVisitors() {
   document.body.appendChild(dialog);
   dialog.showModal();
 }
+
+export default {
+  name: "together",
+  setup(g) {
+    game = g;
+  },
+  open(g) {
+    g.on("world:saved", () => worldChannel && worldChannel.changed()); // (the others here: the new island)
+    worldJoin();
+  },
+  close() {
+    worldLeave();
+  },
+  // (what the old screen files and the tests still ask of it: world.js's old names, compat.js)
+  get people() {
+    return worldPeopleNow;
+  },
+  get channel() {
+    return worldChannel;
+  },
+  get others() {
+    return worldTogether;
+  },
+  join: () => worldJoin(),
+  sendWhereIAm: (force, dt) => worldSendWhereIAm(force, dt),
+  everyoneHere: (list) => worldEveryoneHere(list),
+  everyoneMoved: (m) => worldEveryoneMoved(m),
+  pickNear: () => worldPickNear(),
+  pickGesture: (event) => worldPickGesture(event),
+  gesture: (id) => worldGesture(id),
+  cleanForVisitor: (chunks, settings) => worldCleanForVisitor(chunks, settings),
+  visit: (info) => worldVisit(info),
+  pickFriendWorld: () => worldPickFriendWorld(),
+  openVisitors: () => worldOpenVisitors(),
+};

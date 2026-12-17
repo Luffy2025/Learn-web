@@ -36,6 +36,10 @@ var worldState = { world: null, shown: null, me: null, parts: null, mode: "play"
     worldPet: ["pets", "pet"], // your pet (features/pets)
     worldApplyLook: ["island-look", "apply"], // the island's look again (features/island-look)
     worldLookTimer: ["island-look", "timer"], // its minute timer
+    worldAdventure: ["adventures", "adventure"], // the rules at work (features/adventures)
+    worldTogether: ["together", "others"], // everyone else here (features/together)
+    worldPeopleNow: ["together", "people"], // who's here
+    worldChannel: ["together", "channel"], // the island's live channel
   };
   for (const [old, [feature, key]] of Object.entries(inFeatures)) {
     Object.defineProperty(window, old, {

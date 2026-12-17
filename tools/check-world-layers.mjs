@@ -27,7 +27,7 @@ const FLAT = {
   // (drawn by view.js: render until stage 6)
   "actors.js": "render", "animals.js": "render", "linked.js": "render", "modelmaker.js": "render", "home.js": "render",
   "avatar.js": "people", "vrm.js": "people", "walk.js": "people",
-  "garden.js": "feature:build", "build.js": "feature:build", "adventure.js": "feature:adventures", "together.js": "feature:together",
+
   "main.js": "entry",
 };
 // The old screen files (ordinary scripts, not modules): checked from stage 5 (T5.5)

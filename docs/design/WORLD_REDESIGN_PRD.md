@@ -311,3 +311,52 @@ from `land/starter.js` (the test names: 34); stages 2 and 3 are one commit
 
 **Readiness**: Sunrise works as before; `git revert` of the commit undoes
 both stages. Stage 4 moves the rest of the screen files into features.
+
+## Result: stage 4 (4a and 4b)
+
+**Done at the product owner's request ("no stops"); for their approval.**
+Nothing you can see in World changed.
+
+**Built**: every part of World's screen is now a feature in
+`js/world/features/`, listed in `main.js` and opened, closed and timed by
+the core: Photo, Vehicles, Island look, Your look, Map, Coins, Your things,
+Model Maker, Adventures, Home, Together, Build (with the hotbar), and Pets
+from stage 3. The core has its own ⋮ items (`core/choices.js`), the
+quality and distance rules (`core/settings.js`), a feature's own part of
+the world's settings (`game.settings.of`), and a new event `vehicle:left`.
+Six old screen files are gone (`world-look.js`, `world-map.js`,
+`world-home.js`, `world-together.js`, `world-build.js`, `world-coins.js`);
+`world-things.js` and `world-island.js` keep only a few lines and the
+previews' screens.
+
+**How**: each part moved unchanged but for World's own names (renamed by a
+tool outside strings and comments); Sunrise's own names are read directly;
+the moved screens are marked for typing in T5.4. The old names other old
+code and the tests call are one-line stand-ins in world.js (stage 5 takes
+them away); the tests' names for a feature's state read through compat.js.
+
+**Tested**: `npm run check` (83 core checks, the screen in 14 situations,
+the land); each task's World tests, one at a time; at the end, steps61, 62,
+69, 72, 74, 76, two66, two75 again: all pass.
+
+**Stage reviews** (4a and 4b: one code review each, by fresh reviewers):
+no blockers. Fixed: four old coin names and a string renamed by mistake;
+`askText` and the quest list's choice through the game; Show speed's
+feature times (R11); world.js's own device reads; the hotbar not made
+again after World showed again (it reset a stand-in, not the real thing);
+a local name hiding the feature's game in the moved visit (it stopped
+visits: two66 caught it); the build panel set up before the game existed;
+docs. Kept and written in the log: Look and Map save their own settings
+directly (only Island look uses `settings.of`); features keep their game in
+a module variable (World makes one game); `worldMyLook` stays the
+screen's (your avatar is made before you're there).
+
+**Changed in the tests** (behaviour the same): steps74 waits 20 s, not 8,
+for the big world's live channel (about 9 s in the test browser, which
+draws in software: the features opening there now include the mini-map's
+first drawing of the 1 km world); steps74 loads the garden from its new
+folder.
+
+**Readiness**: Sunrise works as before; `git revert` of the two commits
+undoes stage 4. Stage 5 makes world.js small, takes the stand-ins away,
+moves the render and people files and types the moved screens.

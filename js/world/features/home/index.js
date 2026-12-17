@@ -1,13 +1,16 @@
-// Sunrise World: your home and its rooms, home comfort.
-// One of World's parts (js/world/world.js and the world-*.js next to it):
-// ordinary scripts that share their names, loaded in order by hello.html.
+// @ts-nocheck (moved unchanged from world-home.js, an old screen file never type-checked: typed in T5.4)
+// Sunrise World's feature: your home inside the cottage (its 3D part: home.js,
+// drawn by view.js; its map: maps/home.js). Going in and out, the rooms
+// (walk through a doorway or tap one in "My home"; add or take away a room),
+// Build at home, and home comfort. (Sunrise's own names, and the old screen
+// files', are read directly until they move and T5.4 types them.)
+
+let game = null; // (the game: set up once)
 
 // ----- Your home inside the cottage (js/world/home.js) -----
-let worldComing = false; // (coming in or out: start by the door)
-let worldComingFrom = null; // (from another room of your home: by the doorway from it)
 // Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
 function worldBuildForPlace() {
-  const inside = Boolean(worldMap().indoor);
+  const inside = Boolean((game.map || {}).indoor);
   document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors", "animals"].includes(b.dataset.cat)));
   document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
   document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
@@ -15,38 +18,26 @@ function worldBuildForPlace() {
     b.hidden = inside ? !["f", "k", "c", "."].includes(p) : p === "c";
     b.querySelector("span:last-child").textContent = p === "." ? (inside ? "No floor" : "Water") : b.querySelector("span:last-child").textContent;
   });
-  document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(worldShown && worldShown.home && worldShown.wallpaper() === b.dataset.wallpaper))));
-}
-// A moment of dark between the island and your home
-function worldFade(on) {
-  let f = document.getElementById("worldFade");
-  if (!f) {
-    f = document.createElement("div");
-    f.id = "worldFade";
-    f.className = "worldFade";
-    document.getElementById("worldApp").appendChild(f);
-  }
-  f.classList.toggle("on", Boolean(on));
-  return new Promise((done) => setTimeout(done, on ? 260 : 0));
+  document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(game.shown && game.shown.home && game.shown.wallpaper() === b.dataset.wallpaper))));
 }
 async function worldGoInside() {
-  if (!worldNow || worldMap().indoor || worldOpening) return;
-  if (worldMap().preview) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
+  if (!game.world || (game.map || {}).indoor || worldOpening) return;
+  if ((game.map || {}).preview) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
   await worldGame.go("home", {
     before: async () => {
       // (the island: where you were, kept)
-      if (!worldNow.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
+      if (!game.world.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
         // (the first time: a cosy starter room; saved if it's yours to build on)
         const home = await worldModule("home.js");
         const room = { cx: 16, cz: 16, data: home.starterHome() };
-        if (!worldVisiting() || worldGame.canBuild) {
+        if (!(Boolean(game.map) && game.session !== "own") || worldGame.canBuild) {
           // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
-          await Server.addChunks(worldNow.id, [room]);
-          const fresh = await Server.worldChunks(worldNow.id);
-          worldNow.chunks = worldVisiting() ? (await worldCleanForVisitor(fresh, worldNow.settings)).chunks : fresh;
-        } else worldNow.chunks = worldNow.chunks.concat([room]);
+          await Server.addChunks(game.world.id, [room]);
+          const fresh = await Server.worldChunks(game.world.id);
+          game.world.chunks = (Boolean(game.map) && game.session !== "own") ? (await worldCleanForVisitor(fresh, game.world.settings)).chunks : fresh;
+        } else game.world.chunks = game.world.chunks.concat([room]);
       }
-      worldNow.room = 16; // (in through the front door: the living room)
+      game.world.room = 16; // (in through the front door: the living room)
       worldComing = true;
       worldStopKeepChunks = true;
     },
@@ -59,22 +50,22 @@ async function worldGoInside() {
   });
 }
 async function worldGoOutside() {
-  if (!worldNow || !worldMap().indoor || worldOpening) return;
+  if (!game.world || !(game.map || {}).indoor || worldOpening) return;
   await worldGame.go("myLand", { before: () => ((worldComing = true), (worldStopKeepChunks = true)) });
 }
 // ----- The rooms of your home: walk through a doorway, or tap one in "My home" -----
-const worldRoomChunks = () => (worldNow ? worldNow.chunks.filter((c) => c.cz === 16 && c.cx >= 16 && c.cx <= 19).sort((a, b) => a.cx - b.cx) : []);
+const worldRoomChunks = () => (game.world ? game.world.chunks.filter((c) => c.cz === 16 && c.cx >= 16 && c.cx <= 19).sort((a, b) => a.cx - b.cx) : []);
 const worldRoomName = (c) => (c && c.data && c.data.room && c.data.room.name) || (c && c.cx === 16 ? "Living room" : "Room");
 async function worldGoRoom(cx) {
-  if (!worldNow || !worldMap().indoor || worldOpening || cx === worldNow.room) return;
-  if (!worldNow.chunks.some((c) => c.cx === cx && c.cz === 16)) return;
-  const from = worldNow.room || 16;
-  await worldGame.go("home", { before: () => ((worldNow.room = cx), (worldComing = true), (worldComingFrom = from), (worldStopKeepChunks = true)) });
+  if (!game.world || !(game.map || {}).indoor || worldOpening || cx === game.world.room) return;
+  if (!game.world.chunks.some((c) => c.cx === cx && c.cz === 16)) return;
+  const from = game.world.room || 16;
+  await worldGame.go("home", { before: () => ((game.world.room = cx), (worldComing = true), (worldComingFrom = from), (worldStopKeepChunks = true)) });
 }
 function worldRoomsShow() {
   const nav = document.getElementById("worldRooms");
   if (!nav) return;
-  nav.hidden = !worldNow || !worldMap().indoor || !worldShown || worldMode === "build";
+  nav.hidden = !game.world || !(game.map || {}).indoor || !game.shown || game.mode === "build";
   if (nav.hidden) return;
   nav.textContent = "";
   const title = document.createElement("b");
@@ -103,9 +94,9 @@ function worldRoomsShow() {
   comfort.addEventListener("click", worldComfortTips);
   nav.appendChild(comfort);
   // (a new level: hooray)
-  const key = "sunrise-world-comfort-" + worldNow.id;
+  const key = "sunrise-world-comfort-" + game.world.id;
   const was = Number(localStorage.getItem(key) || 0);
-  if (!worldVisiting() && c.level !== was) {
+  if (!(Boolean(game.map) && game.session !== "own") && c.level !== was) {
     try {
       localStorage.setItem(key, String(c.level));
     } catch (problem) {
@@ -119,11 +110,11 @@ function worldRoomsShow() {
     b.type = "button";
     b.dataset.room = String(c.cx);
     b.textContent = worldRoomName(c);
-    if (c.cx === (worldNow.room || 16)) b.setAttribute("aria-current", "true");
+    if (c.cx === (game.world.room || 16)) b.setAttribute("aria-current", "true");
     b.addEventListener("click", () => worldGoRoom(c.cx));
     nav.appendChild(b);
   }
-  if (rooms.length < 4 && (!worldVisiting() || worldGame.canBuild)) {
+  if (rooms.length < 4 && (!(Boolean(game.map) && game.session !== "own") || worldGame.canBuild)) {
     const add = document.createElement("button");
     add.type = "button";
     add.id = "worldAddRoom";
@@ -173,32 +164,32 @@ async function worldPickRoom() {
 }
 // A new room: its own piece, and a doorway to it in the living room (both saved, carefully)
 async function worldAddRoom(kindId) {
-  if (!worldNow || !worldMap().indoor || worldOpening) return;
+  if (!game.world || !(game.map || {}).indoor || worldOpening) return;
   const home = await worldModule("home.js");
   await worldGame.go("home", {
     before: async () => {
       try {
-        const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
+        const living = game.world.chunks.find((c) => c.cx === 16 && c.cz === 16);
         const used = new Set(worldRoomChunks().map((c) => c.cx));
         const cx = [17, 18, 19].find((x) => !used.has(x));
         const doors = Object.assign({}, (living && living.data && living.data.doors) || {});
         const slot = home.doorSlots.find((s) => !(s.living.join(",") in doors));
         if (!living || !cx || !slot) throw new Error("Your home has as many rooms as it can (4)");
-        await Server.addChunks(worldNow.id, [{ cx, cz: 16, data: home.starterRoom(kindId, slot) }]);
+        await Server.addChunks(game.world.id, [{ cx, cz: 16, data: home.starterRoom(kindId, slot) }]);
         // (the doorway in the living room)
         const data = JSON.parse(JSON.stringify(living.data));
         const n = slot.living[1] * 16 + slot.living[0];
         data.tiles = data.tiles.slice(0, n) + "o" + data.tiles.slice(n + 1);
         data.doors = Object.assign(doors, { [slot.living.join(",")]: cx });
-        const done = await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
+        const done = await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
         if (!done || !done.ok) throw new Error("Your living room was changed somewhere else; try again");
-        worldNow.chunks = await Server.worldChunks(worldNow.id);
-        worldNow.room = cx;
+        game.world.chunks = await Server.worldChunks(game.world.id);
+        game.world.room = cx;
         worldComingFrom = 16;
       } catch (problem) {
         worldSays("Couldn't add a room: " + friendlyError(problem), false, true);
         try {
-          worldNow.chunks = await Server.worldChunks(worldNow.id);
+          game.world.chunks = await Server.worldChunks(game.world.id);
         } catch (again) {
           // (as it was)
         }
@@ -210,15 +201,15 @@ async function worldAddRoom(kindId) {
 }
 // Take a room away (not the living room): its things go with it
 async function worldRemoveRoom() {
-  if (!worldNow || !worldMap().indoor || !worldNow.room || worldNow.room === 16 || worldOpening) return;
-  const room = worldNow.chunks.find((c) => c.cx === worldNow.room && c.cz === 16);
+  if (!game.world || !(game.map || {}).indoor || !game.world.room || game.world.room === 16 || worldOpening) return;
+  const room = game.world.chunks.find((c) => c.cx === game.world.room && c.cz === 16);
   if (!(await askYesNo("Remove the " + worldRoomName(room).toLowerCase() + "?", { words: "It goes, with everything in it, and its doorway in the living room is closed up.", yes: "Remove it" }))) return;
-  const gone = worldNow.room;
+  const gone = game.world.room;
   await worldGame.go("home", {
     before: async () => {
       try {
-        await Server.removeChunk(worldNow.id, gone, 16);
-        const living = worldNow.chunks.find((c) => c.cx === 16 && c.cz === 16);
+        await Server.removeChunk(game.world.id, gone, 16);
+        const living = game.world.chunks.find((c) => c.cx === 16 && c.cz === 16);
         const data = JSON.parse(JSON.stringify(living.data));
         for (const [key, to] of Object.entries(data.doors || {})) {
           if (to !== gone) continue;
@@ -227,16 +218,16 @@ async function worldRemoveRoom() {
           data.tiles = data.tiles.slice(0, n) + "." + data.tiles.slice(n + 1);
           delete data.doors[key];
         }
-        await Server.saveChunk(worldNow.id, 16, 16, data, living.updated_at);
+        await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
       } catch (problem) {
         worldSays("Couldn't remove it: " + friendlyError(problem), false, true);
       }
       try {
-        worldNow.chunks = await Server.worldChunks(worldNow.id);
+        game.world.chunks = await Server.worldChunks(game.world.id);
       } catch (problem) {
         // (as it was)
       }
-      worldNow.room = 16;
+      game.world.room = 16;
       worldComing = true;
       worldComingFrom = gone; // (no doorway from it now: by the front door)
       worldStopKeepChunks = true;
@@ -259,7 +250,7 @@ const worldComfortKinds = [
 function worldComfort() {
   const rooms = worldRoomChunks().map(function (c) {
     // (the room you're in: as it is now, with changes not saved yet)
-    if (worldShown && worldShown.home && worldShown.room === c.cx) return worldShown.allChunks().find((x) => x.cx === c.cx) || c;
+    if (game.shown && game.shown.home && game.shown.room === c.cx) return game.shown.allChunks().find((x) => x.cx === c.cx) || c;
     return c;
   });
   let points = 0;
@@ -315,3 +306,19 @@ function worldComfortTips() {
   document.body.appendChild(dialog);
   dialog.showModal();
 }
+
+export default {
+  name: "home",
+  setup(g) {
+    game = g;
+  },
+  // (what the old screen files and the tests still ask of it: world.js's old names)
+  goInside: () => worldGoInside(),
+  goOutside: () => worldGoOutside(),
+  goRoom: (cx) => worldGoRoom(cx),
+  roomsShow: () => worldRoomsShow(),
+  addRoom: (kindId) => worldAddRoom(kindId),
+  removeRoom: () => worldRemoveRoom(),
+  buildForPlace: () => worldBuildForPlace(),
+  comfort: () => worldComfort(),
+};

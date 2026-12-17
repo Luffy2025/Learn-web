@@ -42,7 +42,7 @@ counts as reviewed once) · anything bigger is split.
 | 1 Foundations | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ · T1.7 ☑ · T1.8 ☑ · T1.9 ☑ · T1.10 ☑ · T1.11 ☑ · T1.12 ☑ · T1.13 ☑ · T1.14 ☑ | ☑ |
 | 2 Maps | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ · T2.6 ☑ · T2.7 ☑ · T2.8 ☑ · T2.9 ☑ | ☐ |
 | 3 Trial: Pets | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ | ☐ |
-| 4 Features | T4.1 ☐ · T4.2 ☐ · T4.3 ☐ · T4.4 ☐ · T4.5 ☐ · T4.6 ☐ · T4.7 ☐ · T4.8 ☐ · T4.9 ☐ · T4.10 ☐ · T4.11 ☐ · T4.12 ☐ · T4.13 ☐ · T4.14 ☐ · T4.15 ☐ · T4.16 ☐ · T4.17 ☐ | ☐ |
+| 4 Features (4a: T4.1–T4.7; 4b: T4.8–T4.17) | T4.1 ☑ · T4.2 ☑ · T4.3 ☑ · T4.4 ☑ · T4.5 ☑ · T4.6 ☑ · T4.7 ☑ · T4.8 ☑ · T4.9 ☑ · T4.10 ☑ · T4.11 ☑ · T4.12 ☑ · T4.13 ☑ · T4.14 ☑ · T4.15 ☑ · T4.16 ☑ · T4.17 ☑ | ☐ |
 | 5 Finish | T5.1 ☐ · T5.2 ☐ · T5.3 ☐ · T5.4 ☐ · T5.5 ☐ · T5.6 ☐ · T5.7 ☐ | ☐ |
 | 6 `view.js` | Its own PRD, later | none |
 
@@ -373,6 +373,22 @@ doesn't name it any more.
 - T3.3: the product owner asked for no stops tonight: the side-by-side is in the PRD's Result: stages 2 and 3, for when they look.
 - Stage 2's tests: steps59, 60, 61, 68, 70, 74, 76, 77, 78, two66, two75 (two66 first failed: my test edit broke its quoting; fixed). steps67 needed one setup line changed: it made its world with `worldStarterIsland()`, now in `land/starter.js` (the test names: 34).
 
+- Stage 4 is 17 tasks, past the ~15 a stage may have: split into 4a (T4.1–T4.7) and 4b (T4.8–T4.17), each with its own review. 4a was committed before its review came back (the product owner asked for no stops; its findings were fixed in 4b's commit).
+- How the screens moved (every task): each old screen part moved into `features/NAME/index.js` unchanged but for World's own names, renamed by a tool outside strings and comments (`worldNow` → `game.world`, `worldWalk` → `game.me`, `worldShown` → `game.shown`, `worldCoins` → `game.coinData`…); Sunrise's own names (Server, askText, the Maker's) still read directly. The big moved screens are marked `@ts-nocheck` (never type-checked as old scripts: typed in T5.4). The old names the other old files and the tests still call stay as one-line stand-ins in world.js (they go in stage 5: T5.1, T5.2); the tests' names that are a feature's state read through compat.js (`worldPet`, `worldApplyLook`, `worldLookTimer`, `worldAdventure`, `worldTogether`, `worldPeopleNow`, `worldChannel`). Features open in the order they did before (island look, pets, adventures, together, then the rest): Together opened after the Map once and joined the big world late.
+- T4.1 Photo: `features/photo/` (its button, the R key). Test: steps71.
+- T4.2 Vehicles: `features/vehicles/`; walking's onVehicle sends a new event, `vehicle:left` (9 events). Test: steps67.
+- T4.3 Island look: `game.settings.of(name)` (a feature's own keys of the world's saved settings; Node checks) and `features/island-look/` (owns theme, time, weather; its ⋮ items). Test: steps67, steps76.
+- T4.4 Your look: `features/look/` (the Avatar button). Plan detail: `worldMyLook` stays the screen's (your avatar is made before you're there, so it can't be `game.me.look()`). Test: steps60, 62, 71.
+- T4.5 The core's own items: `core/choices.js` (camera, quality, how far you see, speed, credits) and the quality and distance rules in `core/settings.js` (Node checks); world.js's own device reads through `game.device`; Show speed shows the slowest feature's time a frame (R11). `world-look.js` gone. Test: steps59, 74.
+- T4.6 Map: `features/map/` (the button, the mini-map, places). `world-map.js` gone. Test: steps61, 68, 74.
+- T4.7 Coins: `features/coins/` (the pill, the coins window, the Shop button, the quest list); the quests refresh after every save, set up once. Test: steps62, 68, 69 (one rename inside a string, "worldCoins", found and fixed: the tool since renames outside strings only).
+- 4a review (one code review): no blockers; fixed: four reads of the old coins name, `askText` through `game.app`, the quest list's choice through `game.device`, the speed readout's feature times, world.js's device reads, docs. Kept, written here: Look and Map own their settings keys but still save the world's settings themselves (only Island look goes through `settings.of`); features keep their game in a module variable (World makes one game).
+- T4.8 Your things: `features/things/`. Test: steps63.
+- T4.9 Model Maker: `features/model-maker/`. Test: steps64, 73.
+- T4.10 Adventures: `features/adventures/` with `adventure.js`. Test: steps65.
+- T4.11, T4.12 Home: `features/home/` (in and out, rooms, comfort); the fade and where you come in stay the screen's (world.js: worldShow uses them). `world-home.js` gone. Test: steps68, 70.
+- T4.13, T4.14 Together: `features/together/` with `together.js`. Found by two66: a local named `game` in the moved visit hid the feature's game (fixed). `world-together.js` gone. Test: steps71, 74, two66, two75.
+- T4.15–T4.17 Build: `features/build/` with `build.js`, `garden.js` and the hotbar; saving stays the screen's (world.js) until stage 5; the build panel is set up once the game is there. `world-build.js` and `world-coins.js` gone. Stopping the builder stays in worldStop. Test: steps61, 62, 69, 72, 76.
 ## Inventory (T1.1)
 
 **Shared names** (written by → read by; all `let`/`const` in classic scripts, none in strict mode, so T1.7's getters and setters work):

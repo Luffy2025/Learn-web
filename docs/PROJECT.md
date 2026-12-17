@@ -170,26 +170,23 @@ js/                   what the buttons do (they load in the order in hello.html)
     together.js       Maker: building a game together (taking turns, careful saving), games on profiles
   js/world/           Sunrise World (docs/WORLD-PLAN.md; its layout: docs/WORLD-ARCHITECTURE.md)
     main.js           the entry: makes the game, lists every map and feature
-    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js), maps.js (the map manager: game.go)
+    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js), maps.js (the map manager: game.go), choices.js (the core's own ⋮ items: camera, quality, how far you see, speed, credits)
     util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
     maps/             the maps, as descriptions: my-land, home, big-world, nature-preview, island-preview, explore-preview
     land/             the land, plain data: terrain.js, island.js (the island maker), explore.js, starter.js (the starter island), ground.js
     render/           drawing that's moved into its folder so far: far-land.js
-    world.js          the World screen: the Dashboard card, opening and saving your island, quality, credits
+    world.js          the World screen: the Dashboard card, opening World, showing and stopping the 3D view, the screen's buttons; the old names the other old files and the tests still use
     view.js           (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
     avatar.js         (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
     walk.js           (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you
-    build.js          (3D) Build mode: placing, picking, dragging, turning, painting, height, undo, the tray's pictures
     kits.js           (3D) the building kit, made in code: walls, doorway, roofs, stairs, fences, gates, hedge; pieces drawn by a Blender model instead (kitLook: the fountain)
     waterfx.js        (3D) moving water on the graphics card for Blender models (pools, streams, foam, droplets)
     vrm.js            (3D) people made in VRoid Studio (VRM files): loading them, everyone's moves fitted to them, swinging hair, blinking (docs/VROID.md)
     linked.js         (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
     modelmaker.js     (3D) Model Maker: models made of parts, templates, the editor
     actors.js         (3D) things that do things: chest, door, lamp, portal, people
-    adventure.js      rules at work: runs World's blocks (talk, quests, open, notes…) safely
-    together.js       (3D) everyone else on the island: their avatars, names, moves, gestures
     people/pet-model.js (3D) pets: a cat, a dog, a bunny (yours, and other people's in Together)
-    features/pets/    the Pets feature: your pet following you (the first feature in the feature shape)
+    features/         the features, each in its own folder (index.js in the feature shape): pets, photo, vehicles, island-look, look (Your look), map, coins, things (your Sunrise things), model-maker, adventures (with adventure.js), home, together (with together.js: everyone else here, in 3D), build (Build mode, the tray, the example garden, the hotbar; with build.js: placing and picking in 3D, and garden.js)
     animals.js        (3D) animals that wander about (real models: assets/world/animals/)
     home.js           (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
     engine3d.js       (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground

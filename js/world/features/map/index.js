@@ -173,7 +173,7 @@ function worldOpenMap() {
   name.addEventListener("click", async function () {
     if (!spot) return;
     const here = spot;
-    const words = await askText("Name this place", { placeholder: "My garden", most: 24, yes: "Add it" });
+    const words = await app().askText("Name this place", { placeholder: "My garden", most: 24, yes: "Add it" });
     if (!words) return;
     await savePlaces(places().concat([{ n: words.slice(0, 24), x: Math.round(here.x * 10) / 10, z: Math.round(here.z * 10) / 10 }]));
     showPlaces();

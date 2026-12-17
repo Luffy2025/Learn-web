@@ -116,7 +116,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(trails >= 3, "winding trails across the open land (in " + trails + " of the pieces looked at)");
     const extras = []; shown.view.scene.traverse((o) => o.userData && o.userData.counts && extras.push(o.userData.counts));
     check(extras.length === 1 && extras[0].grass > 500 && extras[0].flowers > 0, "on the ground near you: lots of grass and patches of flowers (" + JSON.stringify(extras[0]) + ")");
-    check(await until(() => (FB.worldJoins || []).some((j) => j.id === "big:0:0")), "its live channel: the square km you're in (big:0:0)");
+    check(await until(() => (FB.worldJoins || []).some((j) => j.id === "big:0:0"), 20000), "its live channel: the square km you're in (big:0:0)"); // (about 9 s in the test browser, which draws in software: the big world's first mini-map is drawn as you arrive)
     // ----- Everyone near you -----
     const me = worldWalk.spot();
     const look = { c: "mage", colour: 4 };
@@ -186,7 +186,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(worldShown.tileAt(16, 16) && worldShown.entries.some((e) => e.a === "sunrise.cottage"), "…and your island is there round you");
     // ----- The example garden, as a starting layout round your cottage (docs/design/MY_LAND_PART1_PRD.md) -----
     const cot = worldShown.entries.find((e) => e.a === "sunrise.cottage");
-    const garden = await worldModule("garden.js");
+    const garden = await worldModule("features/build/garden.js");
     const fountainAt = garden.gardenPlan({ x: cot.x, z: cot.z, r: cot.r }, () => "g").things.find((t) => t.a === "kit.fountain");
     // (something of yours where the fountain would go: it stays, and the fountain is left out)
     $("worldBuildButton").click();

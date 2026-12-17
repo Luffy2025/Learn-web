@@ -406,7 +406,7 @@ function pickLook(game) {
       add.id = "worldOutfitSave";
       add.append(app.iconElement("plus"), document.createTextNode(" Save this outfit"));
       add.addEventListener("click", async function () {
-        const name = await askText("Name this outfit", { placeholder: "My party look", most: 20, yes: "Save it" });
+        const name = await app.askText("Name this outfit", { placeholder: "My party look", most: 20, yes: "Save it" });
         if (!name) return;
         game.world.settings = Object.assign({}, game.world.settings, { outfits: saved.concat([{ n: name.slice(0, 20), look: Object.assign({}, look) }]) });
         outfitsChanged = true;
