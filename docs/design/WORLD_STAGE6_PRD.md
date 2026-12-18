@@ -1,6 +1,6 @@
 # World redesign, stage 6: finishing the design: core PRD
 
-Status: Approved (the product owner: "go on with stage 6", 18 December 2026; reviewed: design and industry)
+Status: Done and signed off (approved: "go on with stage 6"; the result: "approve stage 6", 18 December 2026; reviewed: design and industry)
 Track: Core
 Decision record: docs/decisions/0006-broadcasts-are-events-requests-are-asks.md
 Asked for by: the product owner (the redesign's final review, open items 1 to 8)
@@ -229,8 +229,8 @@ Tasks: [WORLD_STAGE6_TASKS.md](WORLD_STAGE6_TASKS.md)
 ## Result
 
 Built, December 2026 (stages 6a to 6d; the board and the log:
-[WORLD_STAGE6_TASKS.md](WORLD_STAGE6_TASKS.md)). Waiting for the product
-owner's sign-off.
+[WORLD_STAGE6_TASKS.md](WORLD_STAGE6_TASKS.md)). **Signed off** by the
+product owner ("approve stage 6", 18 December 2026).
 
 - **R1**: the big world's arrival, 3 runs each, one at a time, at b4e6309
   and now. Medians: there 13.9 → 14.4 s, the live channel 24.1 → 24.8 s
