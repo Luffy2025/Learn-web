@@ -179,7 +179,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | World's screen: buttons and ⋮ (`core/ui.js`, worldScreenSlots) | `npm run check` (world-screen), then `steps59` |
 | Saving (`core/save.js`; the screen's part in `world.js`) | `steps61`, `steps74` (only your pieces saved) |
 | The land (`land/terrain.js`, `land/ground.js`, `util/random.js`) | `npm run check` (world-land); then the map you changed: `steps74` (My Land, the big world), `steps76` (Nature preview) |
-| The island maker (`land/island.js`, `world-island.js`) | `npm run check` (world-land), `steps77` |
+| The island maker and the previews (`land/island.js`, `features/previews/`) | `npm run check` (world-land), `steps77` |
 | The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
 | Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
 | You (`avatar.js`, `vrm.js`, `walk.js`, `features/look/`) | `steps60`, `steps71`; shop things: `steps62` |
@@ -187,7 +187,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | Build (`features/build/`: Build, the tray, the garden, the hotbar) | `steps61`; `steps76` for the example garden |
 | Coins and the shop (`features/coins/`) | `steps62`; the quest list and the hotbar: `steps69` |
 | Your things, rules and adventures (`features/things/`, `features/adventures/`, `linked.js`; Model Maker: `features/model-maker/`) | `steps63`; rules and adventures: `steps65` (and the Maker tests: the arcade, and World's blocks in Maker's editor) |
-| Model Maker (`modelmaker.js`) | `steps64`, `steps73` |
+| Model Maker (`features/model-maker/`, its `modelmaker.js`) | `steps64`, `steps73` |
 | Home and rooms (`home.js`, `features/home/`) | `steps68`, `steps70` |
 | Island look, pets, vehicles, photo (`features/island-look/`, `features/pets/`, `people/pet-model.js`, `features/vehicles/`; photo: `features/photo/`, `steps71`) | `steps67` |
 | The maps and going somewhere (`core/maps.js`, `maps/`, `land/starter.js`) | `npm run check` (the map checks), then the map you changed: `steps74` (My Land, the big world), `steps68` (home), `steps76`, `steps77`, `steps78` (the previews), `two66` (visiting) |
@@ -212,7 +212,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 ## Checking the code (type checking, World's layers, core, screen and land)
 
-`npm run check` does six quick checks, in seconds, with no browser. It
+`npm run check` does seven quick checks, in seconds, with no browser. It
 should say nothing wrong. Run it after changing anything in `js/world/`.
 
 1. **Type checking**: TypeScript reads all of World (`js/world/**/*.js`,
@@ -246,6 +246,10 @@ should say nothing wrong. Run it after changing anything in `js/world/`.
 6. **World's import map** (`tests/node/world-importmap.mjs`): every World
    module has its line in hello.html's import map, with its version, and
    every line points at a file that's there.
+7. **World's screen** (`tests/node/world-screen-logic.mjs`): core/screen.js
+   with a stand-in page: where you were, taking the newest after a save
+   clash (and its fallbacks, and a visitor's word filter), stopping with
+   features left out, a device without 3D.
 
 The first time on a computer: `npm install` (it gets TypeScript and the
 Three.js descriptions into `node_modules/`, which isn't saved in git). None

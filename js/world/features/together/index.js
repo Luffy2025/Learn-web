@@ -175,12 +175,7 @@ function worldShowPeople() {
     pill.append(iconElement("users"), document.createTextNode(" Here: " + worldPeopleNow.map((p) => p.name || "Someone").join(", ")));
     pill.title = pill.textContent;
   }
-  const button = document.getElementById("worldBuildButton");
-  const builder = worldPeopleNow.find((p) => p.building);
-  if (button) {
-    button.classList.toggle("wait", Boolean(builder) && game.mode !== "build");
-    if (builder && game.mode !== "build") button.title = builder.name + " is building: your turn after";
-  }
+  game.emit("people:changed", { people: worldPeopleNow }); // (who's here: Build shows if someone else is building)
 }
 // Someone saved a change to the island: show the new one (unless you're building)
 function worldSomeoneChanged() {
@@ -457,17 +452,21 @@ export default {
   },
   open(g) {
     g.on("world:saved", () => worldChannel && worldChannel.changed()); // (the others here: the new island)
+    g.on("look:saved", () => worldJoin()); // (Look: the others here see your new look)
     worldJoin();
   },
   close() {
     worldLeave();
   },
   // (what the old screen files and the tests still ask of it: world.js's old names, compat.js)
+  // (asks: methods only, so a Together that's left out is skipped safely)
+  peopleHere: () => worldPeopleNow, // who's here now
+  builder: () => worldPeopleNow.find((p) => p.building) || null, // the one building now, if anyone
+  setBuilding: (on) => worldChannel && worldChannel.setBuilding(on), // tell the others you're building (or not)
+  othersHere: () => (worldTogether ? worldTogether.list() : []), // everyone else here, where they are (the map's dots)
+  // (read by the tests' old names, through core/compat.js: worldPeopleNow, worldTogether)
   get people() {
     return worldPeopleNow;
-  },
-  get channel() {
-    return worldChannel;
   },
   get others() {
     return worldTogether;

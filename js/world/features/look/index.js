@@ -639,11 +639,12 @@ function pickLook(game) {
     if (preview) preview.stop();
     dialog.remove();
     if ((JSON.stringify(look) === JSON.stringify(before) && !outfitsChanged) || !game.world) return;
-    game.world.settings = Object.assign({}, game.world.settings, { avatar: look });
+    const saving = game.settings.of("look").setMany({ avatar: look, outfits: game.world.settings.outfits || [] }); // (your look and outfits: one save)
+    saving.catch(() => {}); // (said below)
     app.setMyLook(look);
-    game.ask("together").join(); // (the others see your new look)
+    game.emit("look:saved", { avatar: look }); // (Together: the others see your new look)
     try {
-      await app.Server.saveWorld(game.world.id, { settings: game.world.settings });
+      await saving;
     } catch (problem) {
       app.say("Your look isn't saved: " + app.friendlyError(problem), false, true);
     }
@@ -656,6 +657,6 @@ export default {
   name: "look",
   owns: ["avatar", "outfits"], // (its part of the world's saved settings)
   setup(game) {
-    game.ui.sideButton({ id: "worldLook", label: "Avatar", title: "Your look", ariaLabel: "Your look", className: "worldSideButton", icon: "person-standing", run: () => pickLook(game), order: 40 });
+    game.ui.sideButton({ id: "worldLook", label: "Avatar", title: "Your look", ariaLabel: "Your look", className: "worldSideButton", icon: "person-standing", run: () => pickLook(game), order: 40, when: (g) => g.mode !== "build" && !(Boolean(g.map) && g.session !== "own") });
   },
 };

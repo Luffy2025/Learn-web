@@ -86,6 +86,7 @@ export function createMaps(game, list, hooks) {
           } catch (problem) {
             if (!o.failed) throw problem;
             await o.failed(problem);
+            if (fresh && h.newestSays) h.newestSays(); // (where you were is shown again: the newest, say so)
             return false;
           }
         }

@@ -378,7 +378,7 @@ Both are well inside the phone budget (150 calls, 100,000 triangles). **Still to
 ## 23. Phase 6: what was done (January 2027)
 
 - **Database: update 32** (`supabase/updates/update-32-models.sql`): `custom_models` (name, parts as JSON, a picture). Only you can see or change your models (visiting widens it later). Up to 30 models each, 1 to 200 parts a model, about 60 KB; the name goes through the word filter; every change gets a new time. Tests (PGlite): 10 more checks.
-- **Model Maker** (`js/world/modelmaker.js`): Build → **My models** → Model Maker. Start from a template (**chair**, **table**, **lamp**, **sign**) or from nothing, or change one of yours. It covers the island (the island stops drawing meanwhile), with the model on a round tile of grass (drag to turn it, pinch to zoom, tap a part to pick it) and the parts panel:
+- **Model Maker** (`js/world/features/model-maker/modelmaker.js`): Build → **My models** → Model Maker. Start from a template (**chair**, **table**, **lamp**, **sign**) or from nothing, or change one of yours. It covers the island (the island stops drawing meanwhile), with the model on a round tile of grass (drag to turn it, pinch to zoom, tap a part to pick it) and the parts panel:
   - **Add a part**: box, ball, cylinder, cone, wedge, or **Draw a shape** (draw round it in one go; it becomes a part you can make thick: extruded).
   - The picked part: **Copy**, **Mirror** (a copy on the other side), **Next part**, **Delete**; **Colour** (12, or any colour); **Material** (plain, wood, stone, metal, glass, shiny, or **one of your drawings** on it); sliders to **move** it, **size** it and **turn** it three ways.
   - **You can sit on it** (and how high): a chair from the template already is.

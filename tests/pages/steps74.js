@@ -92,6 +92,10 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     c._pointers.length = 0; delete c._pointerPositions[1];
     // ----- Explore: the big world -----
     check(!$("worldTravel").hidden && /Explore/.test($("worldTravel").textContent), "Explore (down the right)");
+    // (the arrival's budget, below: how long from Explore to the big world's live channel)
+    const exploreAt = performance.now();
+    let joinedIn = 0;
+    const joinWatch = setInterval(() => { if (!joinedIn && (FB.worldJoins || []).some((j) => j.id === "big:0:0")) joinedIn = performance.now() - exploreAt; }, 100);
     $("worldTravel").click();
     check(await until(() => worldNow && worldGame.map.big && worldShown && worldShown !== shown && worldWalk, 90000), "Explore: you're in the big world");
     check(await until(() => worldShown.settled(), 30000), "…and the land round you is ready");
@@ -117,6 +121,9 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     const extras = []; shown.view.scene.traverse((o) => o.userData && o.userData.counts && extras.push(o.userData.counts));
     check(extras.length === 1 && extras[0].grass > 500 && extras[0].flowers > 0, "on the ground near you: lots of grass and patches of flowers (" + JSON.stringify(extras[0]) + ")");
     check(await until(() => (FB.worldJoins || []).some((j) => j.id === "big:0:0"), 20000), "its live channel: the square km you're in (big:0:0)"); // (about 9 s in the test browser, which draws in software: the big world's first mini-map is drawn as you arrive)
+    clearInterval(joinWatch);
+    if (!joinedIn) joinedIn = performance.now() - exploreAt; // (the wait above saw it first: now, within a tenth of a second)
+    check(joinedIn > 0 && joinedIn < 27300, "the arrival's budget: the big world's live channel within 27.3 s of Explore (" + Math.round(joinedIn) + " ms; measured with a probe in the test browser: median 24.8 s, + 10 %: docs/design/WORLD_STAGE6_TASKS.md, T6.1)");
     // ----- Everyone near you -----
     const me = worldWalk.spot();
     const look = { c: "mage", colour: 4 };

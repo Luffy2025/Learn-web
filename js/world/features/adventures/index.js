@@ -173,7 +173,7 @@ function worldBanner(words) {
 // Your quests on this island (from its rules), top left
 function worldShowQuests(list) {
   worldShowQuests.island = list;
-  game.ask("coins").questCard();
+  game.emit("quests:changed", {}); // (the quest list: features/coins)
 }
 function worldSound(name) {
   if (typeof playSunriseNotes !== "function") return;
@@ -309,8 +309,14 @@ export default {
   setup(g) {
     game = g;
   },
-  open() {
+  open(g) {
     worldStartAdventure();
+    g.on("thing:used", ({ use }) => worldUseThing(use)); // (the one listener: using the thing near you)
+  },
+  // (Build: the rules wait; back to playing: they start again)
+  mode(g, m) {
+    if (m === "build") worldStopAdventure();
+    else worldStartAdventure();
   },
   close() {
     worldStopAdventure();

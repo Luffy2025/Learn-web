@@ -63,7 +63,7 @@ declare global {
     askYesNo?: (title: string, options?: { words?: string; yes?: string; no?: string; danger?: boolean }) => Promise<boolean>;
     friendlyError?: (problem: unknown) => string;
     showMenu?: (near: Element, items: Array<{ icon?: string; label: string; action: () => unknown } | null>) => void;
-    worldModelMakerOpen?: boolean; // (World's Model Maker is open: Maker's keys wait)
+    worldModelMakerOpen?: any; // (World's Model Maker while it's open (its editor): Maker's keys wait)
     EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
   }
 }

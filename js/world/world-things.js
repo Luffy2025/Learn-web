@@ -4,7 +4,7 @@
 
 // ----- Your Sunrise things: the Things feature (features/things) -----
 // (the old names, for the page and the tests)
-const worldThingsFeature = () => (worldGame ? worldGame.feature("things") : null);
+const worldThingsFeature = () => (worldGame ? worldGame.ask("things") : null);
 const worldLink = (ref, id) => worldThingsFeature().link(ref, id);
 const worldLinkedItem = (id) => (worldThingsFeature() ? worldThingsFeature().linkedItem(id) : null);
 const worldChooseLink = (id, current) => worldThingsFeature().chooseLink(id, current);
@@ -12,16 +12,15 @@ const worldChangeLink = () => worldThingsFeature().changeLink();
 const worldPlayArcade = (use) => worldThingsFeature().playArcade(use);
 
 // ----- Your own models: the Model Maker feature (features/model-maker) -----
-const worldModelsFeature = () => (worldGame ? worldGame.feature("model-maker") : null);
+const worldModelsFeature = () => (worldGame ? worldGame.ask("model-maker") : null);
 const worldModels = () => worldModelsFeature().models();
 const worldModelData = (id) => worldModelsFeature().modelData(id);
 const worldOpenModelMaker = (editId) => worldModelsFeature().openModelMaker(editId);
 
 // ----- Adventures: the Adventures feature (features/adventures) -----
-const worldAdventuresFeature = () => (worldGame ? worldGame.feature("adventures") : null);
+const worldAdventuresFeature = () => (worldGame ? worldGame.ask("adventures") : null);
 const worldStartAdventure = () => worldAdventuresFeature() && worldAdventuresFeature().start();
 const worldStopAdventure = () => worldAdventuresFeature() && worldAdventuresFeature().stop();
-const worldUseThing = (u) => worldAdventuresFeature().use(u);
 const worldTalk = (name, words, buttons) => worldAdventuresFeature().talk(name, words, buttons);
 const worldBanner = (words) => worldAdventuresFeature() && worldAdventuresFeature().banner(words);
 const worldOpenRules = (e) => worldAdventuresFeature().openRules(e);

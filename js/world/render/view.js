@@ -23,7 +23,6 @@ import { seeded, hash01 } from "../util/random.js";
 import { cottageModel } from "./cottage.js";
 import { mergeByMaterial } from "../util/geometry.js";
 import { mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
-import { buildModel, drawingsIn } from "./modelmaker.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
 import { isAnimal, animalBox, animalOnWater } from "./animals.js";
 import { isHomeChunk, makeRoomWalls, HOME } from "./home.js";
@@ -697,15 +696,11 @@ export async function showWorld(canvas, options) {
         });
       look = { parts: partsOf(g), box: new THREE.Box3().setFromObject(g), lift: 0, sized: false };
     } else if (/^custom\./.test(id)) {
-      // (your own model, from Model Maker: built from its parts, with its drawings on)
-      const data = options.customModel ? await options.customModel(id.slice(7)) : null;
-      if (!data) throw new Error("No such model: " + id);
-      const pictures = new Map();
-      for (const d of drawingsIn(data)) {
-        const got = options.links ? await Promise.resolve(options.links("d:" + d, id)).catch(() => null) : null;
-        if (got && got.picture) pictures.set(d, got.picture);
-      }
-      const g = mergeByMaterial(buildModel(data, pictures));
+      // (your own model, built by Model Maker from its parts, with its drawings on: options.customModel)
+      const made = options.customModel ? await options.customModel(id.slice(7)) : null;
+      if (!made) throw new Error("No such model: " + id);
+      const data = { seat: made.seat };
+      const g = mergeByMaterial(made.model);
       const box = new THREE.Box3().setFromObject(g);
       const tall = box.max.y - box.min.y || 1;
       const deep = box.max.z - box.min.z || 1;

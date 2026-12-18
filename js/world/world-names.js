@@ -2,7 +2,7 @@
 // redesign), each a one-line stand-in for where it lives now: the core
 // (game.screen, game.maps…) or a feature (game.ask(name)). Kept for the tests
 // (docs/TESTING.md → World's test names) and the page (world.js: its
-// buttons and menu, world-island.js: the previews); nothing new uses them.
+// buttons and menu); nothing new uses them.
 
 // ----- The screen (core/screen.js) -----
 const worldShow = () => worldGame.screen.show();
@@ -27,13 +27,6 @@ function worldGoBig() {
   if (!currentUser || !worldNow || worldMap().big) return;
   return worldGame.go("bigWorld", { world: worldGame.maps.get("bigWorld").world(), session: "visiting", canBuild: false, say: "Off to the big world…" });
 }
-// The nature preview (docs/SUNRISE_NATURE_ART.md, section 17): a little place
-// laid out by hand, to walk round and try things in (Build works; nothing is
-// saved, it's the same fresh place each time; in My Land's own look, B)
-function worldGoBench() {
-  if (!currentUser || !worldNow) return;
-  return worldGame.go("naturePreview", { world: worldGame.maps.get("naturePreview").world(), session: "preview", canBuild: true, say: "Off to the nature preview…" });
-}
 // Back to your own land, from anywhere (the big world, a friend's island)
 async function worldGoHome() {
   await worldFade(true);
@@ -43,13 +36,12 @@ async function worldGoHome() {
 // ----- Build: the Build feature (features/build) -----
 // (the old names, for the screen and the tests, until the screen moves)
 const worldBuildFeature = () => (worldGame ? worldGame.ask("build") : null);
-const worldModeShown = (mode) => worldBuildFeature() && worldBuildFeature().modeShown(mode);
 const worldEnterBuild = () => worldBuildFeature().enter();
 const worldLeaveBuild = () => worldBuildFeature().leave();
 function worldShowTray(cat) {
   return worldBuildFeature().showTray(cat);
 }
-Object.defineProperty(worldShowTray, "now", { get: () => (worldBuildFeature() ? worldBuildFeature().trayNow : undefined) });
+Object.defineProperty(worldShowTray, "now", { get: () => (worldBuildFeature() ? worldBuildFeature().tray() : undefined) });
 const worldBuildPanelSetUp = () => worldBuildFeature().panelSetUp();
 const worldAddGarden = () => worldBuildFeature().addGarden();
 const worldCanGarden = () => Boolean(worldBuildFeature() && worldBuildFeature().canGarden());

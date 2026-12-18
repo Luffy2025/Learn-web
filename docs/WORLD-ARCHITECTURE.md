@@ -7,14 +7,16 @@ How big work is done: [PROCESS.md](PROCESS.md).
 
 Status: **approved** by the product owner, and **built** (the migration's
 stages 1 to 5, December 2026: the board in
-[design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md)). What's
-still the old way, on purpose and written down: the previews' screens
-(world-island.js, a little of world-things.js), the old names the tests read
-(world-names.js, core/compat.js), the two exceptions in
-[decision 0005](decisions/0005-the-screen-in-the-core.md), and features
-still asking each other by name (`game.ask`, safe if one is left out) with
-Build deciding some of the others' buttons: stage 6 makes those events and
-the slots' `when` (the open items: design/WORLD_REDESIGN_PRD.md, Final review).
+[design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md); stage 6,
+the open items, December 2026:
+[design/WORLD_STAGE6_TASKS.md](design/WORLD_STAGE6_TASKS.md)). News goes
+through the lifecycle or an event, a request is `game.ask(name).method()`
+(safe if that feature is left out), and each button says when it shows
+with its `when` ([decision 0006](decisions/0006-broadcasts-are-events-requests-are-asks.md)).
+What's still the old way, on purpose and written down: the old names the
+tests and the page read (world-names.js, world-things.js, core/compat.js),
+the two exceptions in [decision 0005](decisions/0005-the-screen-in-the-core.md),
+and render's catalogue of things in the world (decision 0006).
 
 Contents: [Why this design](#why-this-design) ·
 [The layers](#the-layers) · [The folders](#the-folders) ·
@@ -80,12 +82,12 @@ Rules:
 4. **Only the entry knows everything.** `main.js` is the one place that
    lists every map and feature (the "composition root").
 
-**One exception for now:** `render/view.js` still knows some kinds of
-things that belong to features (actors, animals, linked things, custom
-models, home rooms). That's stage 6: things will register their 3D makers
-with the core, and `view.js` will ask instead of importing. Until then
-those files live in `render/` with it (so the layer check has nothing to
-allow), and nothing new joins them.
+**Render's catalogue** ([decision 0006](decisions/0006-broadcasts-are-events-requests-are-asks.md)):
+`render/view.js` draws every kind of thing in the world, so the files that
+make them (actors, animals, linked things, kits, home rooms) stay in
+`render/` with it. The one that belonged to a feature, Model Maker's
+`modelmaker.js`, moved to the feature in stage 6: the view is given the
+models built (`customModel`), and doesn't import it.
 
 ---
 
@@ -94,7 +96,7 @@ allow), and nothing new joins them.
 ```
 js/world/
   world.js              (classic script) the Dashboard card, opening and closing World, the bare page; loads main.js
-  world-names.js        (classic script) the old names, one-line stand-ins, for the tests and the previews' screens
+  world-names.js        (classic script) the old names, one-line stand-ins, for the tests and the page (world.js)
   main.js               the entry: makes the game, lists the maps and features
   core/
     game.js             the game object: state, opening and closing, the lifecycle, the frame loop
@@ -112,11 +114,11 @@ js/world/
     my-land.js  home.js  big-world.js  explore-preview.js  nature-preview.js  island-preview.js
   features/
     build/  coins/  together/  map/  look/  photo/  island-look/  pets/  vehicles/
-    home/  things/  model-maker/  adventures/
+    home/  things/  model-maker/  adventures/  previews/
       index.js          the feature (its shape: below)
       *.js              its other parts (its screens, its 3D part)
   render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js far-land.js
-                        (until stage 6, also the 3D parts view.js draws: actors.js animals.js linked.js modelmaker.js home.js)
+                        (and render's catalogue of things in the world: actors.js animals.js linked.js kits.js home.js: decision 0006)
   people/               avatar.js vrm.js walk.js pet-model.js (pets: yours and other people's)
   land/                 terrain.js island.js explore.js starter.js (the starter island) ground.js (the ground's heights)
   util/                 random.js (seeded random, noise) geometry.js (mergeByMaterial…)
@@ -146,12 +148,12 @@ not all at once. Each move changes its line in hello.html's import map.
 | `world-home.js`: pets | `features/pets/` |
 | `pets.js` (used by Pets and by Together for other people's pets) | `people/pet-model.js` |
 | `world-home.js`: vehicles | `features/vehicles/` |
-| `world-home.js`: home, rooms, comfort | `features/home/` + `maps/home.js` (`home.js`'s 3D part: render until stage 6) |
-| `world-things.js`: your things | `features/things/` (`linked.js`: render until stage 6) |
-| `world-things.js`: models | `features/model-maker/` (`modelmaker.js`: render until stage 6) |
+| `world-home.js`: home, rooms, comfort | `features/home/` + `maps/home.js` (`home.js`'s 3D part: in render's catalogue, decision 0006) |
+| `world-things.js`: your things | `features/things/` (`linked.js`: in render's catalogue, decision 0006) |
+| `world-things.js`: models | `features/model-maker/` (with `modelmaker.js` since stage 6: the view gets models built) |
 | `world-things.js`: rules, talk, quests + `adventure.js` | `features/adventures/` |
-| `animals.js` (no screen code) | render until stage 6, then `features/animals/` |
-| `world-island.js` + flags `isleTry`, `exploreTry`, `bench` | `maps/island-preview.js`, `maps/explore-preview.js`, `maps/nature-preview.js` (their reports: in the map) |
+| `animals.js` (no screen code) | stays in render's catalogue (decision 0006: the view draws them) |
+| `world-island.js` + flags `isleTry`, `exploreTry`, `bench` | `maps/island-preview.js`, `maps/explore-preview.js`, `maps/nature-preview.js`; their ⋮ items and reports: `features/previews/` (stage 6) |
 | `cottage.js` `mergeByMaterial`; noise in `terrain.js`, `island.js`; `seeded` in `nature.js` | `util/geometry.js`, `util/random.js` |
 
 ---
@@ -182,7 +184,8 @@ game.device.get("quality")// this device's choices (localStorage)
 game.say(words, options)  // the note at the top (was worldSays)
 game.session / game.canBuild / game.mapOptions  // as whom you're here, may you build, the map's own choices (the island preview's seed)
 game.feature(name)        // a feature by name (the old names for the tests: compat.js)
-game.ask(name)            // ask another feature (until stage 6's events): skipped if it isn't there
+game.ask(name)            // ask another feature for something (a method of its export): skipped if it isn't there
+game.redraw()             // the screen as it should look now: the shared parts, each feature's redraw, each button's when
 game.screen.*             // the screen: show, stop, where you were… (core/screen.js)
 game.on(event, fn) / game.emit(event, data)
 game.ui.*                 // the slots (below)
@@ -209,7 +212,9 @@ game.go(map)
                        and whose `when(game)` (if any) is true
   6  emit "map:opened"
 every frame:          each open feature's tick(game, dt)   (timed for Show speed)
-game.setMode(m):      each open feature's mode(game, m); emit "mode:changed"
+game.setMode(m):      each open feature's mode(game, m); emit "mode:changed"; game.redraw()
+game.redraw():        the screen's shared parts; every feature's redraw(game) (open or not);
+                      every button's when (ui.refresh). Also on show (before step 5) and at stop
 closeWorld():         step 1, then the screen goes
 ```
 
@@ -281,7 +286,7 @@ export default {
 | `things` | Your Sunrise things: paintings, TV, arcade, signs, trophies | steps63 |
 | `model-maker` | Making your own models | steps64 |
 | `adventures` | Rules, talking, quests, doors, the treasure hunt | steps65 |
-| `animals` | Animals that wander (a feature from stage 6) | steps72 |
+| `previews` | The previews' ⋮ items and their reports (for review) | steps76, 77, 78 |
 
 ---
 
@@ -347,26 +352,38 @@ Three ways, in this order of preference:
 3. **Events** only for *broadcast* news, where the sender doesn't care
    who listens or in what order:
 
-| Event | Sent by | Data |
-|---|---|---|
-| `map:opened` | core | `{ map }` |
-| `map:closing` | core | `{ map }` |
-| `mode:changed` | core | `{ mode }` |
-| `piece:changed` | core (save) | `{ cx, cz }` |
-| `world:saved` | core (save) | `{}` |
-| `look:changed` | look | `{ avatar }` |
-| `people:changed` | together | `{ count }` |
-| `thing:used` | core | `{ thing }` |
+| Event | Sent by | Data | Who listens |
+|---|---|---|---|
+| `map:opened` | core | `{ map }` | (features that redo something per place) |
+| `map:closing` | core | `{ map }` | |
+| `mode:changed` | core (after each feature's `mode`) | `{ mode }` | |
+| `world:saved` | core (save) | `{}` | coins (quests), together (the newest for the others) |
+| `look:changed` | look (each change, while you choose) | `{ avatar }` | pets |
+| `look:saved` | look (the look window closed, saved) | `{ avatar }` | together (the others here see it) |
+| `people:changed` | together | `{ people }` | build (whose turn: its button) |
+| `thing:used` | core (the screen) | `{ use }` | adventures (the one listener) |
+| `vehicle:left` | core (walking) | `{ e, from }` | vehicles |
+| `owned:changed` | coins | `{}` | build (the tray's locks) |
+| `quests:changed` | adventures | `{}` | coins (the quest list) |
+| `models:changed` | model-maker (a model saved or deleted) | `{}` | build (its Models tray) |
 
-Sent today (after stage 3): `map:opened`, `map:closing`, `mode:changed`,
-`world:saved`, `look:changed` (Your look: Pets listens) and `vehicle:left`
-(walking, when you get out of a boat or a go-kart: Vehicles listens). The others start when their sender moves: `piece:changed`,
-`people:changed` and `thing:used` with Build, Together and things (stage 4).
+The catalogue, each event's data and how emitting works (now, in order,
+each caught, no queue; `game.events.trace` logs them) are in
+`core/events.js` (decision 0006).
 
 Event rules (from the known event-bus pitfalls):
 
 - Every event is in the list in `core/events.js` (a misspelt name is an error, not silence).
 - Listen with `game.on` inside `open`: the core removes it at `close` for you (no leaks).
+  The exception: news a feature must hear even when it isn't open (it keeps
+  something for good, not only while open) is heard with `game.events.on`
+  in `setup`, once: Build's `owned:changed` and `models:changed` (its tray),
+  Coins' `world:saved` and `quests:changed` (the quest list): they stay right
+  even if your avatar couldn't load.
+- One request stays an ask: after placing the treasure hunt, Adventures asks
+  Build to redraw its panel for the builder's new state
+  (`game.ask("build").changed(state)`): one feature, at once, in order, so a
+  request, not news.
 - No event sends a reply, and nothing waits for an event to be handled.
 - A new event is added to the table above in the same change.
 
@@ -459,7 +476,7 @@ place they're kept). The stages:
 | 3 Trial: Pets | The first real feature; the product owner looks before the rest |
 | 4 Features | The rest moved, smallest first; Build and Together last |
 | 5 Finish | `world.js` small, folders, strict checks, docs, the full suite |
-| 6 `view.js` | Its own PRD later: things register their 3D makers; `view.js` split |
+| 6 The open items | Its own PRD ([design/WORLD_STAGE6_PRD.md](design/WORLD_STAGE6_PRD.md)): requests are asks, news is events, buttons have `when`, previews a feature, render keeps its catalogue (decision 0006) |
 
 ### Risks
 | Risk | What we do |

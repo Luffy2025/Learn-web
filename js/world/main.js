@@ -24,6 +24,7 @@ import adventures from "./features/adventures/index.js";
 import homeFeature from "./features/home/index.js";
 import together from "./features/together/index.js";
 import build from "./features/build/index.js";
+import previews from "./features/previews/index.js";
 
 // The maps (docs/WORLD-ARCHITECTURE.md → Maps)
 export const MAPS = [myLand, home, bigWorld, naturePreview, islandPreview, explorePreview];
@@ -32,7 +33,7 @@ export const MAPS = [myLand, home, bigWorld, naturePreview, islandPreview, explo
 // files: none left (stage 4).
 // (in the order they opened before they were features: island look, your pet,
 // adventures and everyone else here first; the rest after)
-export const FEATURES = [islandLook, pets, adventures, together, look, map, coins, things, modelMaker, homeFeature, photo, vehicles, build];
+export const FEATURES = [islandLook, pets, adventures, together, look, map, coins, things, modelMaker, homeFeature, photo, vehicles, build, previews];
 
 /**
  * Make the game, with every map and feature

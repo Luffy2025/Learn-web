@@ -1,28 +1,51 @@
-// Sunrise World's core: events (docs/WORLD-ARCHITECTURE.md → Talking between parts).
-// Only for news anyone may hear, in no particular order ("the map opened",
-// "your look changed"). Anything that must happen in order goes through the
-// lifecycle (open, close, tick, mode) instead.
-// Every event is in the list below: a name that isn't is an error, not silence.
-// A feature's listeners are taken away together (offOwner) when it closes.
+// Sunrise World's core: events (docs/WORLD-ARCHITECTURE.md → Talking between parts;
+// docs/decisions/0006-broadcasts-are-events-requests-are-asks.md).
+// Only for news anyone may hear ("the map opened", "your look changed"):
+// nobody answers, and no listener depends on another's order. Anything that
+// must happen in order goes through the lifecycle (open, close, tick, mode);
+// a request that needs an answer is game.ask(name).method().
+//
+// How emitting works: the listeners run now, in the order they were added,
+// each in its own try (one that goes wrong doesn't stop the others); an emit
+// from inside a listener runs at once too (no queue: nothing in World emits in
+// a loop). Set `events.trace = true` (game.events.trace) to log each event and
+// how many heard it. A feature's listeners are taken away together when it
+// closes. An event that describes something that stays true (the mode, who's
+// here) has a value to read too, so a feature that opens late reads that.
+//
+// The catalogue: every event and its data. A name that isn't here is an error.
+
+/** @typedef {{ map: any }} MapNews the map (a description, maps/*.js) */
+/** @typedef {{ mode: string }} ModeNews "play" or "build" (to read: game.mode) */
+/** @typedef {{ avatar: any }} LookNews your new look (features/look) */
+/** @typedef {{ people: any[] }} PeopleNews who's here now (features/together; to read: game.ask("together").peopleHere()) */
+/** @typedef {{ use: any }} UseNews the thing near you that you used (core/screen.js; one listener: features/adventures) */
+/** @typedef {{ e: any, from: any }} VehicleNews you got out of a boat or a go-kart: here (e), where you got in (from) */
 
 export const EVENTS = Object.freeze([
-  "map:opened", // { map }
-  "map:closing", // { map }
-  "mode:changed", // { mode }
-  "piece:changed", // { cx, cz }
-  "world:saved", // {}
-  "look:changed", // { avatar }
-  "people:changed", // { count }
-  "thing:used", // { thing }
-  "vehicle:left", // { e, from }: you got out of a boat or a go-kart (walk.js), here: e, where you got in: from
+  "map:opened", // MapNews: a map opened and you're there (after the features opened)
+  "map:closing", // MapNews: the map is going (before the features close)
+  "mode:changed", // ModeNews: play ⇄ build (after each open feature's mode hook)
+  "world:saved", // {}: your changes were saved (quests can be done by building; the others here: the newest)
+  "look:changed", // LookNews (each change, while you choose)
+  "look:saved", // LookNews: your new look is saved (features/together: the others here see it)
+  "people:changed", // PeopleNews
+  "thing:used", // UseNews
+  "vehicle:left", // VehicleNews
+  "owned:changed", // {}: your coins or what you own changed (features/coins: the Build tray's locks)
+  "quests:changed", // {}: this island's quests changed (features/adventures: the quest list redraws)
+  "models:changed", // {}: one of your own models was saved or deleted (features/model-maker: Build's Models tray)
 ]);
 
 export function createEvents() {
   const lists = new Map(); // event → [{ fn, owner }]
+  /** @type {any} */
+  let events;
   const known = function (event) {
     if (!EVENTS.includes(event)) throw new Error("World has no event called " + JSON.stringify(event) + " (js/world/core/events.js)");
   };
-  return {
+  events = {
+    trace: false, // (true: each event logged, with how many heard it)
     // Listen; owner: who's listening (a feature's name), so its listeners can go together
     on(event, fn, owner) {
       known(event);
@@ -39,7 +62,9 @@ export function createEvents() {
     // Tell everyone listening. One listener going wrong doesn't stop the others.
     emit(event, data) {
       known(event);
-      for (const entry of (lists.get(event) || []).slice()) {
+      const list = (lists.get(event) || []).slice();
+      if (events.trace) console.log("World event " + event, data, "→ " + list.length + " heard it" + (list.length ? " (" + list.map((e) => e.owner || "the core").join(", ") + ")" : ""));
+      for (const entry of list) {
         try {
           entry.fn(data);
         } catch (problem) {
@@ -60,4 +85,5 @@ export function createEvents() {
       return n;
     },
   };
+  return events;
 }

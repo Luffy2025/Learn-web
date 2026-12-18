@@ -45,7 +45,7 @@ function run(situation) {
   env.worldNewIsleSeed = () => 42;
   const ui = createUI();
   const device = { get: (k) => env.localStorage.getItem({ preset: "sunrise-world-preset", follow: "sunrise-world-follow", distance: "sunrise-world-distance", stats: "sunrise-world-stats" }[k]), quality: () => env.worldQuality() };
-  const game = { ui, map, session: situation.session, world: situation.world, device, canBuild: situation.canBuild !== undefined ? situation.canBuild : situation.session === "own" };
+  const game = { ui, map, session: situation.session, world: situation.world, device, shown: situation.isle && !MAPS[situation.map].indoor ? { land: { isle: situation.isle } } : null, maps: { keptLand: () => (situation.isle ? { isle: situation.isle } : null) }, canBuild: situation.canBuild !== undefined ? situation.canBuild : situation.session === "own" };
   new Function(...Object.keys(env), "worldGame", slotsFn + "; worldScreenSlots();")(...Object.values(env), game);
   // (the core's own items: recorded as the core's)
   const cui = Object.assign(Object.create(ui), { menuItem: (e) => ui.menuItem(Object.assign({}, e, { run: () => calls.push("(core)") })) });
@@ -53,7 +53,9 @@ function run(situation) {
   // (a feature's own entries: what they do is the feature's, so they're recorded by its name)
   for (const f of FEATURES) {
     if (!f.setup) continue;
-    const mine = (e) => Object.assign({}, e, { run: () => calls.push("(" + f.name + ")") });
+    // (and which of its functions: so a swapped or wrong action shows)
+    const what = (run) => (run ? run.name || String(run).replace(/\s+/g, " ").slice(0, 80) : "nothing");
+    const mine = (e) => Object.assign({}, e, { run: () => calls.push("(" + f.name + ": " + what(e.run) + ")") });
     const fui = Object.assign(Object.create(ui), { menuItem: (e) => ui.menuItem(mine(e)), sideButton: (e) => ui.sideButton(mine(e)), playButton: (e) => ui.playButton(mine(e)) });
     f.setup(Object.assign(Object.create(game), { ui: fui, on: () => () => {}, events: { on: () => () => {} }, app: {}, mode: "play" }));
   }
@@ -62,8 +64,10 @@ function run(situation) {
     m.action();
     return m.icon + " | " + m.label + " | " + calls.join(" ");
   });
-  const buttons = [...ui.entries("side"), ...ui.entries("play")].map((e) => [e.id, e.className, e.title, e.ariaLabel || e.label, Boolean(e.hidden), e.label, e.icon || null].join(" | "));
-  return { menu, buttons };
+  const buttons = [...ui.all("side"), ...ui.all("play")].map((e) => [e.id, e.className, e.title, e.ariaLabel || e.label, Boolean(e.hidden), e.label, e.icon || null].join(" | "));
+  // (which buttons show, as the core's redraw shows them: in play, and in Build; the coins loaded)
+  const shows = (mode) => [...ui.all("side"), ...ui.all("play")].filter((e) => (e.when ? e.when(Object.assign(Object.create(game), { mode, coinData: { coins: 0 } })) : !e.hidden)).map((e) => e.id).join(",");
+  return { menu, buttons, showing: { play: shows("play"), build: shows("build") } };
 }
 const own = { id: "w1", settings: {} };
 const situations = {
@@ -82,8 +86,12 @@ const situations = {
   "the island preview": { world: { id: "isle-try", settings: { theme: "preset_b" } }, map: "islandPreview", session: "preview", canBuild: true, isle: { plan: 1 } },
   "the Explore preview": { world: { id: "explore-try", settings: { theme: "preset_b" } }, map: "explorePreview", session: "preview", canBuild: false, isle: { plan: 2 } },
 };
-const now = { buttons: run(situations["your island"]).buttons, menus: {} };
-for (const [name, s] of Object.entries(situations)) now.menus[name] = run(s).menu;
+const now = { buttons: run(situations["your island"]).buttons, menus: {}, showing: {} };
+for (const [name, s] of Object.entries(situations)) {
+  const r = run(s);
+  now.menus[name] = r.menu;
+  now.showing[name] = r.showing;
+}
 
 if (process.argv.includes("--update")) {
   writeFileSync(KEPT, JSON.stringify(now, null, 1) + "\n");
@@ -93,6 +101,8 @@ if (process.argv.includes("--update")) {
 const kept = JSON.parse(readFileSync(KEPT, "utf8"));
 const bad = [];
 if (JSON.stringify(kept.buttons) !== JSON.stringify(now.buttons)) bad.push("the side and play buttons:\n    was " + kept.buttons.join("\n        ") + "\n    now " + now.buttons.join("\n        "));
+for (const name of Object.keys(situations))
+  if (JSON.stringify((kept.showing || {})[name]) !== JSON.stringify(now.showing[name])) bad.push("the buttons showing, " + name + ":\n    was " + JSON.stringify((kept.showing || {})[name]) + "\n    now " + JSON.stringify(now.showing[name]));
 for (const name of Object.keys(situations))
   if (JSON.stringify(kept.menus[name]) !== JSON.stringify(now.menus[name])) bad.push("the ⋮ menu, " + name + ":\n    was " + (kept.menus[name] || []).join("\n        ") + "\n    now " + now.menus[name].join("\n        "));
 if (bad.length) {

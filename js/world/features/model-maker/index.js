@@ -1,12 +1,12 @@
-// Sunrise World's feature: your own models (Model Maker: modelmaker.js, which
-// view.js also uses to draw them): the list of your models, a model's parts
-// for the 3D view, opening Model Maker from the tray (a template, or editing
+// Sunrise World's feature: your own models (Model Maker: modelmaker.js, its
+// editor and its builder): the list of your models, a model built for the
+// 3D view (with its drawings on), opening Model Maker from the tray (a template, or editing
 // one). (Sunrise's own names, like Server and the Maker's, are read directly:
 // they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 
-// ----- Your own models (phase 6: Model Maker, js/world/modelmaker.js) -----
+// ----- Your own models (phase 6: Model Maker, ./modelmaker.js) -----
 let worldModelList = null; // (your models: { id, name, parts, thumbnail }, fetched once each time World shows)
 let worldVisitModels = null; // (on a friend's island: the models on it)
 function worldModels() {
@@ -19,12 +19,25 @@ async function worldModelData(id) {
   const m = list.find((x) => x.id === id);
   return m ? m.parts : null;
 }
+// A model of yours, built for the 3D view: its parts, with its drawings on
+// (their pictures from Things); modelmaker.js loaded only when it's needed
+async function worldModelBuilt(id) {
+  const data = await worldModelData(id);
+  if (!data) return null;
+  const maker = await import("./modelmaker.js");
+  const pictures = new Map();
+  for (const d of maker.drawingsIn(data)) {
+    const got = await Promise.resolve(game.ask("things").link("d:" + d, "custom." + id)).catch(() => null);
+    if (got && got.picture) pictures.set(d, got.picture);
+  }
+  return { model: maker.buildModel(data, pictures), seat: data.seat };
+}
 // Model Maker: start from a template (or change one of yours)
 async function worldOpenModelMaker(editId) {
   if (!game.shown || document.getElementById("worldModelMaker")) return;
   let maker;
   try {
-    maker = await game.app.module("render/modelmaker.js");
+    maker = await import("./modelmaker.js");
   } catch (problem) {
     return game.app.say("Couldn't open Model Maker: " + friendlyError(problem), false, true);
   }
@@ -51,8 +64,8 @@ async function worldOpenModelMaker(editId) {
       worldModelList = null;
       await worldModels();
       if (game.shown) await game.shown.forget("custom." + newId);
+      game.emit("models:changed", {}); // (Build: its Models tray)
       if (game.builder) {
-        await game.ask("build").showTray("models");
         // (a new one, or Publish to My World: ready to put on your island with a tap)
         if (!id || saved.publish) {
           game.builder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
@@ -77,7 +90,7 @@ async function worldOpenModelMaker(editId) {
             game.save.soon();
           }
           worldModelList = null;
-          if (game.builder) game.ask("build").showTray("models");
+          game.emit("models:changed", {}); // (Build: its Models tray)
           return true;
         }
       : null,
@@ -161,5 +174,6 @@ export default {
   reset: () => ((worldModelList = null), (worldVisitModels = null)), // (your models: fetched again, each time World shows)
   models: () => worldModels(),
   modelData: (id) => worldModelData(id),
+  modelBuilt: (id) => worldModelBuilt(id),
   openModelMaker: (editId) => worldOpenModelMaker(editId),
 };

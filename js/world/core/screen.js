@@ -160,14 +160,14 @@ export function createScreen(game) {
     game.close(); // (the features, last opened first)
     if (game.builder) game.builder.stop();
     game.builder = null;
-    feature("build").modeShown("play");
+    game.setMode("play");
     // (with your changes: the island's pieces, or your home's, and the others as they were)
     game.save.keep();
     if (game.me) game.me.stop();
     game.me = null;
     if (game.shown) game.shown.stop();
     game.shown = null;
-    feature("build").hotbarReset(); // (made again next time)
+    game.redraw(); // (no island: its buttons, the hotbar, the rooms… as they should be)
   }
   // Show the open map in 3D (again, after the quality changes)
   async function show() {
@@ -212,7 +212,7 @@ export function createScreen(game) {
             quality: game.device.quality(),
             assetsBase,
             links: (/** @type {any} */ ref, /** @type {any} */ id) => things.link(ref, id),
-            customModel: (/** @type {any} */ id) => models.modelData(id),
+            customModel: (/** @type {any} */ id) => models.modelBuilt(id),
             home: map().indoor ? game.world.room || 16 : false,
             land,
             near,
@@ -252,13 +252,14 @@ export function createScreen(game) {
         jump: $("worldJump"),
         sit: $("worldSit"),
         onNear: seatChanged,
-        onUse: (/** @type {any} */ u) => feature("adventures").use(u),
+        onUse: (/** @type {any} */ u) => game.emit("thing:used", { use: u }), // (features/adventures)
         onVehicle: (/** @type {any} */ e, /** @type {any} */ from) => game.emit("vehicle:left", { e, from }), // (features/vehicles)
       });
       screen.coming = false;
       screen.comingFrom = null;
       app().say("");
-      feature("build").modeShown("play");
+      game.setMode("play");
+      game.redraw();
       $("worldHint").hidden = false;
       game.watchFrames(shown.view);
       game.open(); // (the features: island look, your pet, adventures, everyone else here…)
@@ -304,7 +305,34 @@ export function createScreen(game) {
     if (s) s.textContent = words;
   }
 
+  // The page's shared parts as they should be now (game.redraw): the play bar, the
+  // page's look in Build, the name (yours to change only on your own island), whose
+  // island it is, Explore's words (Home in the big world), the hint
+  function page() {
+    if (typeof document === "undefined" || !document.getElementById("worldBuildPanel")) return; // (no page: Node checks)
+    const building = game.mode === "build";
+    const vis = visiting();
+    $("worldPlay").hidden = !game.me;
+    $("worldPlay").classList.toggle("building", building); // (Build: just the stick, above the build panel)
+    $("worldApp").classList.toggle("building", building);
+    /** @type {HTMLInputElement} */ ($("worldName")).readOnly = vis;
+    $("worldWhose").hidden = !vis;
+    if (vis) $("worldWhose").textContent = map().preview ? "Try things out: nothing here is saved" : map().big ? "Everyone's world: explore it" : app().nameOf(game.world.owner) + "'s island";
+    // (Explore: off to the big world; there: Home, back to your own land)
+    const shared = Boolean(map().big);
+    const travel = $("worldTravel");
+    travel.textContent = "";
+    travel.append(app().iconElement(shared ? "house" : "mountain"));
+    const words = document.createElement("span");
+    words.textContent = shared ? "Home" : "Explore";
+    travel.append(words);
+    travel.title = shared ? "Back to your own land" : "Explore the big world";
+    travel.setAttribute("aria-label", travel.title);
+    if (building) $("worldHint").hidden = true;
+  }
+
   const screen = {
+    page,
     show,
     stop,
     showStats,

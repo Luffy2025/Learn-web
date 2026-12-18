@@ -49,13 +49,13 @@ const throws = (fn) => {
   console.error = quiet;
   check(after.length === 1, "events: one listener going wrong doesn't stop the others");
   const order = [];
-  ev.on("piece:changed", () => {
+  ev.on("owned:changed", () => {
     order.push(1);
-    ev.on("piece:changed", () => order.push("new"), "late");
+    ev.on("owned:changed", () => order.push("new"), "late");
   }, "x");
-  ev.emit("piece:changed", { cx: 0, cz: 0 });
+  ev.emit("owned:changed", { cx: 0, cz: 0 });
   check(order.join() === "1", "events: a listener added while telling isn't told this time");
-  check(Object.isFrozen(EVENTS) && EVENTS.length === 9, "events: the list of events is fixed (9)");
+  check(Object.isFrozen(EVENTS) && EVENTS.length === 12, "events: the list of events is fixed (12)");
 }
 
 // (a pretend localStorage)
@@ -331,6 +331,14 @@ function memoryStorage() {
   steps.length = 0;
   const put = await game.go("a", { fade: false, before: () => Promise.reject(new Error("no")), failed: async () => steps.push("failed, opening " + game.opening) });
   check(put === false && steps.join() === "stop,failed, opening true" && game.opening === false, "go: the caller's step failed: its failed() runs while still going (" + steps.join() + ")");
+  app.takeNewest = () => (steps.push("newest"), true);
+  const g3 = createGame(state, app, memoryStorage(), list);
+  g3.maps.enter("c", { session: "own" });
+  state.shown = { changed: () => true, takeChanges: () => [{ cx: 0, cz: 0, data: {} }], saved: () => {}, unsaved: () => {}, allChunks: () => [] };
+  clash = true;
+  steps.length = 0;
+  await g3.go("a", { fade: false, before: () => Promise.reject(new Error("no")), failed: async () => steps.push("failed") });
+  check(steps.join() === "stop,newest,failed,newest said", "go: a clash, then the trip failed: where you were again, and it says it's the newest (" + steps.join() + ")");
   clash = false;
   let failedGo = false;
   try {
@@ -371,6 +379,16 @@ function memoryStorage() {
   await mine.set("time", "night");
   check(state.world.settings.time === "night" && state.world.settings.avatar.c === 1 && saved.join() === 'w1:{"theme":"autumn","avatar":{"c":1},"time":"night"}', "settings.of: saves its key with the world, the others kept");
   check(throws(() => mine.get("avatar")) && throws(() => game.settings.of("other").get("theme")), "settings.of: a key it doesn't own is an error (two features never share one)");
+  saved.length = 0;
+  await mine.setMany({ theme: "snow", time: "day" });
+  check(saved.length === 1 && state.world.settings.theme === "snow" && state.world.settings.time === "day" && state.world.settings.avatar.c === 1, "settings.of: setMany saves its keys together, in one save");
+  let refused = false;
+  try {
+    await mine.setMany({ theme: "x", avatar: 1 });
+  } catch (problem) {
+    refused = true;
+  }
+  check(refused && state.world.settings.theme === "snow" && saved.length === 1, "settings.of: setMany with a key it doesn't own: nothing changed, nothing saved");
 }
 // ----- Picture quality and how far you see (T4.5) -----
 {
@@ -394,6 +412,45 @@ function memoryStorage() {
   const game = createGame(state, {}, memoryStorage(), []);
   game.addFeature({ name: "here", hello: () => "hi" });
   check(game.ask("here").hello() === "hi" && game.ask("gone").anything() === undefined && game.feature("gone") === null, "ask: a feature that's there answers; one left out of main.js is skipped, never an error");
+}
+// ----- The events catalogue: tracing (T6.7) -----
+{
+  const ev = createEvents();
+  const logged = [];
+  const log = console.log;
+  console.log = (...a) => logged.push(a.join(" "));
+  ev.on("owned:changed", () => {}, "coins");
+  ev.emit("owned:changed", {});
+  ev.trace = true;
+  ev.emit("owned:changed", {});
+  console.log = log;
+  check(logged.length === 1 && /owned:changed/.test(logged[0]) && /1 heard it \(coins\)/.test(logged[0]), "events: tracing logs each event and who heard it, only when it's on");
+  check(EVENTS.includes("owned:changed") && !EVENTS.includes("piece:changed"), "events: the catalogue: owned:changed in, piece:changed (never sent) out");
+}
+// ----- Asks are methods only (T6.8): every ask in World's code names a method of that feature -----
+{
+  const { FEATURES } = await import("../../js/world/main.js");
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = fileURLToPath(new URL("../../js/world/", import.meta.url));
+  const byName = Object.fromEntries(FEATURES.map((f) => [f.name, f]));
+  const files = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : n.endsWith(".js") ? [join(dir, n)] : []));
+  const stand = { worldBuildFeature: "build", worldCoinsFeature: "coins", worldTogetherFeature: "together", worldHomeFeature: "home", worldThingsFeature: "things", worldModelsFeature: "model-maker", worldAdventuresFeature: "adventures" }; // (world-names.js's and world-things.js's helpers)
+  const bad = [];
+  let asks = 0;
+  for (const f of files(root)) {
+    const text = readFileSync(f, "utf8");
+    const found = [...text.matchAll(/(?:ask|feature)\("([a-z-]+)"\)\.([A-Za-z]+)/g)].map((m) => [m[1], m[2]]).concat([...text.matchAll(new RegExp("(" + Object.keys(stand).join("|") + ")\\(\\)\\.([A-Za-z]+)", "g"))].map((m) => [stand[m[1]], m[2]]));
+    // (an ask held in a name: const models = game.ask("model-maker"); … models.modelBuilt)
+    for (const m of text.matchAll(/(?:const|let) ([A-Za-z]+) = (?:[a-z]+\.ask|feature)\("([a-z-]+)"\);/g)) for (const u of text.matchAll(new RegExp("\\b" + m[1] + "\\.([A-Za-z]+)", "g"))) found.push([m[2], u[1]]);
+    for (const [name, key] of found) {
+      asks++;
+      const d = byName[name] && Object.getOwnPropertyDescriptor(byName[name], key);
+      if (!d || typeof d.value !== "function") bad.push(f.split(/[\\/]js[\\/]world[\\/]/)[1] + ": " + name + "." + key + (d ? " (a value, not a method)" : " (no such method)"));
+    }
+  }
+  check(asks > 30 && bad.length === 0, "asks: every ask names a method of that feature (" + asks + " asks" + (bad.length ? "; " + [...new Set(bad)].join("; ") : "") + ")");
 }
 console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));
 process.exit(failed ? 1 : 0);

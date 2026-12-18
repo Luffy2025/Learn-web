@@ -175,10 +175,10 @@ js/                   what the buttons do (they load in the order in hello.html)
     util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
     maps/             the maps, as descriptions: my-land, home, big-world, nature-preview, island-preview, explore-preview
     land/             the land, plain data: terrain.js, island.js (the island maker), explore.js, starter.js (the starter island), ground.js
-    render/           the 3D drawing (Three.js): engine3d, view, nature, cottage, kits, waterfx, paint, assets, far-land; and what view.js draws for the features (actors, animals, linked, modelmaker, home)
+    render/           the 3D drawing (Three.js): engine3d, view, nature, cottage, kits, waterfx, paint, assets, far-land; and render's catalogue of things in the world (actors, animals, linked, kits, home: decision 0006)
     people/           you and others in 3D: avatar, vrm, walk, pet-model
     world.js          the World screen's page: the Dashboard card, opening and closing World, the bare page and its buttons, the note, loading the game (the screen's logic: core/screen.js)
-    world-names.js    the old names the tests and the previews' screens still use, each a one-line stand-in
+    world-names.js    the old names the tests and the page still use, each a one-line stand-in
     render/view.js    (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
     people/avatar.js  (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
     people/walk.js    (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you
@@ -186,7 +186,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     render/waterfx.js (3D) moving water on the graphics card for Blender models (pools, streams, foam, droplets)
     people/vrm.js     (3D) people made in VRoid Studio (VRM files): loading them, everyone's moves fitted to them, swinging hair, blinking (docs/VROID.md)
     render/linked.js  (3D) your Sunrise things: painting, poster, easel, photo frame, sign, trophy, arcade, TV
-    render/modelmaker.js (3D) Model Maker: models made of parts, templates, the editor
+    features/model-maker/modelmaker.js (3D) Model Maker: models made of parts, templates, the editor
     render/actors.js  (3D) things that do things: chest, door, lamp, portal, people
     people/pet-model.js (3D) pets: a cat, a dog, a bunny (yours, and other people's in Together)
     features/         the features, each in its own folder (index.js in the feature shape): pets, photo, vehicles, island-look, look (Your look), map, coins, things (your Sunrise things), model-maker, adventures (with adventure.js), home, together (with together.js: everyone else here, in 3D), build (Build mode, the tray, the example garden, the hotbar; with build.js: placing and picking in 3D, and garden.js)
@@ -197,7 +197,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     render/cottage.js (3D) the starter cottage: the model made in Blender (sunrise/cottage.glb), or made in code if that can't load
     render/assets.js  (3D) loading the official models (assets/world/registry.json)
     land/island.js    (3D) My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): the rules' numbers in one place, with a version; an island from a seed (coast, hills, clearings, paths, the pond, woods, trees, flowers), its checks, its maps
-    world-island.js   the New island preview (⋮) and its Island report: checks, numbers, maps, Another island
+    features/previews/ the Nature, island and Explore previews (⋮) and their reports: checks, numbers, maps, Another island
   js/vendor/three/    Three.js 0.187 (MIT) and its glTF loader and camera controls; three-vrm 3.6.1 (MIT, pixiv) for VRoid people
   assets/world/       official 3D models (KayKit by Kay Lousberg, CC0) and registry.json
     kaykit-characters/  the people (slim copies: no weapons) and moves.glb, their shared moves

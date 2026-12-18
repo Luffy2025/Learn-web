@@ -16,7 +16,8 @@ const app = () => game.app;
 async function worldLoadCoins() {
   await game.owned.load();
   worldShowCoins();
-  if (game.builder && game.ask("build").trayNow) game.ask("build").showTray(game.ask("build").trayNow); // (the tray's locks)
+  game.ui.refresh(game); // (the Shop button: shown once there are coins)
+  game.emit("owned:changed", {}); // (your coins and things: Build's tray shows its locks again)
 }
 async function worldRefreshQuests() {
   if (await game.owned.refreshQuests()) worldShowCoins();
@@ -49,7 +50,7 @@ async function worldBuy(id) {
     game.coinData.coins = await app().Server.buyItem(id);
     game.coinData.owned.add(id);
     worldShowCoins();
-    if (game.builder && game.ask("build").trayNow) game.ask("build").showTray(game.ask("build").trayNow);
+    game.emit("owned:changed", {});
     return true;
   } catch (problem) {
     await app().tellUser("Couldn't buy it", { words: app().friendlyError(problem) });
@@ -359,8 +360,14 @@ export default {
   name: "coins",
   setup(g) {
     game = g;
-    g.ui.sideButton({ id: "worldShop", label: "Shop", title: "Shop", ariaLabel: "Shop", className: "worldSideButton", icon: "store", run: () => worldOpenCoins("shop"), order: 50, hidden: true });
+    g.ui.sideButton({ id: "worldShop", label: "Shop", title: "Shop", ariaLabel: "Shop", className: "worldSideButton", icon: "store", run: () => worldOpenCoins("shop"), order: 50, when: (g) => g.mode !== "build" && Boolean(g.coinData) && !(Boolean(g.map) && g.session !== "own") });
     g.events.on("world:saved", () => worldRefreshQuests()); // (building can finish a quest; even when your avatar couldn't load: for good, not only while it's open)
+    g.events.on("quests:changed", () => worldQuestCard()); // (this island's quests: features/adventures)
+  },
+  // (its own parts on the screen as they should be now: game.redraw)
+  redraw() {
+    worldShowCoins();
+    worldQuestCard();
   },
   // (what the page and the tests ask of it: world-names.js's old names)
   load: () => worldLoadCoins(),

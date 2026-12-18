@@ -22,12 +22,12 @@
 //   buildModel(data, pictures) → a Group (pictures: drawing id → image)
 //   openModelMaker(host, options) → the editor, on top of the island
 
-import { THREE } from "./engine3d.js";
-import { OrbitControls } from "../../vendor/three/OrbitControls.js";
-import { TransformControls } from "../../vendor/three/TransformControls.js";
-import { RoundedBoxGeometry } from "../../vendor/three/RoundedBoxGeometry.js";
-import { mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
-import { cottageTextures } from "./cottage.js";
+import { THREE } from "../../render/engine3d.js";
+import { OrbitControls } from "../../../vendor/three/OrbitControls.js";
+import { TransformControls } from "../../../vendor/three/TransformControls.js";
+import { RoundedBoxGeometry } from "../../../vendor/three/RoundedBoxGeometry.js";
+import { mergeGeometries } from "../../../vendor/three/BufferGeometryUtils.js";
+import { cottageTextures } from "../../render/cottage.js";
 
 export const MOST_PARTS = 200;
 // The shapes ("primitives"), then the smart parts (ready-made pieces of furniture)

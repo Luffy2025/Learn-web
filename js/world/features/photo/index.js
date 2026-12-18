@@ -71,7 +71,7 @@ function takePhoto(game) {
 export default {
   name: "photo",
   setup(game) {
-    game.ui.sideButton({ id: "worldPhoto", label: "Photo", title: "Take a photo (R)", ariaLabel: "Take a photo", className: "worldSideButton", icon: "camera", run: () => takePhoto(game), order: 60 });
+    game.ui.sideButton({ id: "worldPhoto", label: "Photo", title: "Take a photo (R)", ariaLabel: "Take a photo", className: "worldSideButton", icon: "camera", run: () => takePhoto(game), order: 60, when: (g) => g.mode !== "build" });
     // (R, while you're playing and nothing else has the keys)
     document.addEventListener("keydown", function (e) {
       const app = document.getElementById("worldApp");

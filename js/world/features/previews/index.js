@@ -1,3 +1,13 @@
+// Sunrise World's feature: the previews, for the product owner's review: the
+// Nature preview, the new island preview (an island from the island maker,
+// land/island.js: Another island, ⋮ → Island report: its seed, numbers, checks
+// and maps) and the new Explore world's preview (land/explore.js, its report).
+// Nothing in them is saved. Their maps: maps/nature-preview.js,
+// island-preview.js, explore-preview.js. (Sunrise's own names, like
+// currentUser, are read directly: the app's, typed in js/types/globals.d.ts.)
+
+let game = null; // (the game: set up once)
+
 // ----- The new island preview (docs/SUNRISE_MY_LAND_GENERATION_RULES.md) -----
 // An island from the island maker (js/world/island.js), to walk round and
 // check before it's what new people get: like the nature preview, nothing is
@@ -7,7 +17,7 @@
 
 function worldIsleSeed() {
   try {
-    const kept = Number(localStorage.getItem("sunrise-isle-try-seed"));
+    const kept = Number(game.device.get("isleTrySeed"));
     if (kept > 0) return kept >>> 0;
   } catch (problem) {
     // (private browsing)
@@ -16,28 +26,28 @@ function worldIsleSeed() {
 }
 const worldNewIsleSeed = () => (Math.floor(Math.random() * 4294967295) + 1) >>> 0;
 async function worldGoIsleTry(seed) {
-  if (worldState.opening || !currentUser || !worldNow) return;
+  if (game.opening || !currentUser || !game.world) return;
   const s = (seed || worldIsleSeed()) >>> 0;
   try {
-    localStorage.setItem("sunrise-isle-try-seed", String(s));
+    game.device.set("isleTrySeed", String(s));
   } catch (problem) {
     // (private browsing)
   }
   // (the preview: a world of its own, the nature preview's way: just you, nothing saved; maps/island-preview.js)
-  await worldGame.go("islandPreview", { world: worldGame.maps.get("islandPreview").world(), session: "preview", canBuild: true, options: { seed: s }, say: "Making a new island…" });
+  await game.go("islandPreview", { world: game.maps.get("islandPreview").world(), session: "preview", canBuild: true, options: { seed: s }, say: "Making a new island…" });
 }
 // (the island maker's plan for the land shown now (or the new Explore world's layout), or null: land made the old way;
 // in your home: your island's)
 const worldIslePlan = () => {
-  const land = worldShown && worldShown.land ? worldShown.land : worldMap().indoor && worldGame ? worldGame.maps.keptLand("myLand") : null;
+  const land = game.shown && game.shown.land ? game.shown.land : (game.map || {}).indoor && game ? game.maps.keptLand("myLand") : null;
   return (land && land.isle) || null;
 };
 
 // ----- The new Explore world's preview (docs/design/EXPLORE_WORLD_PRD.md): the product owner's map, 4 × 3 km;
 // like the big world (look only, nothing saved), just you -----
 async function worldGoExploreTry() {
-  if (worldState.opening || !currentUser || !worldNow) return;
-  await worldGame.go("explorePreview", { world: worldGame.maps.get("explorePreview").world(), session: "preview", canBuild: false, say: "Off to the new Explore world…" });
+  if (game.opening || !currentUser || !game.world) return;
+  await game.go("explorePreview", { world: game.maps.get("explorePreview").world(), session: "preview", canBuild: false, say: "Off to the new Explore world…" });
 }
 
 // ----- The island report -----
@@ -45,7 +55,7 @@ async function worldIsleReport() {
   const plan = worldIslePlan();
   if (!plan) return;
   if (plan.template === "explore") return worldExploreReport(plan);
-  const maker = await worldModule("land/island.js");
+  const maker = await game.app.module("land/island.js");
   let dialog = document.getElementById("worldIsleDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -159,11 +169,11 @@ async function worldIsleReport() {
 
 // (the new Explore world's report: its checks (made on a 4 m grid the first time: a second or two) and maps)
 async function worldExploreReport(world) {
-  const explore = await worldModule("land/explore.js");
-  worldSays("Checking the world…", true);
+  const explore = await game.app.module("land/explore.js");
+  game.app.say("Checking the world…", true);
   await new Promise((done) => setTimeout(done, 30));
   const report = world.check();
-  worldSays("", false);
+  game.app.say("", false);
   let dialog = document.getElementById("worldIsleDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -230,3 +240,29 @@ async function worldExploreReport(world) {
   draw("ground");
   /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
+
+// ----- The Nature preview (docs/SUNRISE_NATURE_ART.md, section 17): a little place
+// laid out by hand, to walk round and try things in (Build works; nothing is
+// saved, it's the same fresh place each time; in My Land's own look, B) -----
+function worldGoBench() {
+  if (!currentUser || !game.world) return;
+  return game.go("naturePreview", { world: game.maps.get("naturePreview").world(), session: "preview", canBuild: true, say: "Off to the nature preview…" });
+}
+
+const inPreview = (g, id) => Boolean(g.map && g.map.id === id);
+const indoor = (g) => Boolean(g.map && g.map.indoor);
+
+export default {
+  name: "previews",
+  setup(g) {
+    game = g;
+    const menu = (order, icon, label, when, run) => g.ui.menuItem({ order, icon, label, when, run });
+    menu(20, "flower", "Nature preview (try the new look)", (x) => !((x.map && x.map.preview) || indoor(x)), worldGoBench);
+    menu(40, "layers", "Island report (checks and maps)", () => worldIslePlan(), worldIsleReport);
+    menu(50, "shuffle", "Another island", () => worldIslePlan(), () => worldGoIsleTry(worldNewIsleSeed()));
+    menu(60, "map", "New island preview (for review)", (x) => !(inPreview(x, "islandPreview") || indoor(x)), () => worldGoIsleTry());
+    menu(70, "map", "New Explore world preview (for review)", (x) => !(inPreview(x, "explorePreview") || indoor(x)), worldGoExploreTry);
+  },
+  // (what the tests ask of it)
+  islePlan: () => worldIslePlan(),
+};

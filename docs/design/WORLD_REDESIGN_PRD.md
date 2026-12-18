@@ -467,7 +467,7 @@ failure, from before) and `steps53`'s Stop and Escape checks (a 100 ms wait
 when 8 run at once; alone: 22 of 22; Maker, untouched by the redesign: added
 to the known flaky checks). All 20 World tests pass.
 
-**For the product owner to decide**: approve stages 2 to 5 and the final
-review (their Results above), and the open items 1 to 8: which go into a
-stage 6, and when.
+**Decided by the product owner (18 December 2026)**: stages 2 to 5, the
+final review and the test changes approved ("approve all"); the open items
+go into stage 6, now ("go on with stage 6").
 

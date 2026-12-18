@@ -4,6 +4,8 @@
 // isn't here is an error (a misspelt name would quietly read nothing).
 // Features ask through game.device: game.device.get("hotbar").
 // The quality and distance rules are here too (game.device.quality(), distance()).
+// (render/engine3d.js reads its three test switches, steady, clouds and effects, itself:
+// render is below the core and can't reach game.device; their names are listed here.)
 
 export const DEVICE_KEYS = Object.freeze({
   // the core's
@@ -104,6 +106,12 @@ export function createWorldSettings(game, server, featureOf) {
         async set(/** @type {string} */ key, /** @type {any} */ value) {
           mine(key);
           game.world.settings = Object.assign({}, game.world.settings, { [key]: value });
+          await server.saveWorld(game.world.id, { settings: game.world.settings });
+        },
+        // (several of its keys, saved together: one save)
+        async setMany(/** @type {Record<string, any>} */ values) {
+          for (const key of Object.keys(values)) mine(key);
+          game.world.settings = Object.assign({}, game.world.settings, values);
           await server.saveWorld(game.world.id, { settings: game.world.settings });
         },
       };

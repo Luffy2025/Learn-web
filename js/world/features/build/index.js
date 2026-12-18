@@ -9,50 +9,38 @@ let game = null; // (the game: set up once)
 // (what these functions keep on themselves between calls)
 worldHotbarShow.made = undefined;
 worldHotbarShow.sizes = undefined;
-worldModeShown.watching = undefined;
+worldBuildRedraw.watching = undefined;
 worldShowTray.now = undefined;
 worldShowTray.ticket = undefined;
 
 // ----- Play and Build -----
-function worldModeShown(mode) {
-  if (game) game.setMode(mode); // (tells the features; no game only if it never loaded)
+// Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
+function worldBuildForPlace() {
+  const inside = Boolean((game.map || {}).indoor);
+  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors", "animals"].includes(b.dataset.cat)));
+  document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
+  document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
+    const p = b.dataset.paint;
+    b.hidden = inside ? !["f", "k", "c", "."].includes(p) : p === "c";
+    b.querySelector("span:last-child").textContent = p === "." ? (inside ? "No floor" : "Water") : b.querySelector("span:last-child").textContent;
+  });
+  document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(game.shown && game.shown.home && game.shown.wallpaper() === b.dataset.wallpaper))));
+}
+
+// Build's own parts on the screen as they should be now (game.redraw): its panel,
+// its button (Build ⇄ Play), the hotbar (made again after World stopped)
+function worldBuildRedraw() {
   const $id = (id) => document.getElementById(id);
   if (!$id("worldBuildPanel")) return;
-  const building = mode === "build";
+  const building = game.mode === "build";
   $id("worldBuildPanel").hidden = !building;
   // (the stick sits just above the build panel, however tall it is)
-  if (building && !worldModeShown.watching && typeof ResizeObserver === "function") {
-    worldModeShown.watching = new ResizeObserver(() => $id("worldApp").style.setProperty("--world-build-h", $id("worldBuildPanel").offsetHeight + "px"));
-    worldModeShown.watching.observe($id("worldBuildPanel"));
+  if (building && !worldBuildRedraw.watching && typeof ResizeObserver === "function") {
+    worldBuildRedraw.watching = new ResizeObserver(() => $id("worldApp").style.setProperty("--world-build-h", $id("worldBuildPanel").offsetHeight + "px"));
+    worldBuildRedraw.watching.observe($id("worldBuildPanel"));
   }
-  $id("worldPlay").hidden = !game.me;
-  $id("worldPlay").classList.toggle("building", building); // (Build: just the stick, above the build panel)
-  $id("worldApp").classList.toggle("building", building);
-  const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
-  $id("worldLook").hidden = building || visiting;
-  $id("worldBuildButton").hidden = visiting && !game.canBuild;
-  $id("worldMap").hidden = Boolean((game.map || {}).indoor);
-  /** @type {HTMLInputElement} */ ($id("worldName")).readOnly = visiting;
-  $id("worldWhose").hidden = !visiting;
-  if (visiting) $id("worldWhose").textContent = (game.map || {}).preview ? "Try things out: nothing here is saved" : (game.map || {}).big ? "Everyone's world: explore it" : nameOf(game.world.owner) + "'s island";
-  // (Explore: off to the big world; there: Home, back to your own land)
-  const shared = Boolean((game.map || {}).big);
-  const travel = $id("worldTravel");
-  travel.hidden = building || Boolean((game.map || {}).indoor);
-  travel.textContent = "";
-  travel.append(iconElement(shared ? "house" : "mountain"));
-  const travelWords = document.createElement("span");
-  travelWords.textContent = shared ? "Home" : "Explore";
-  travel.append(travelWords);
-  travel.title = shared ? "Back to your own land" : "Explore the big world";
-  travel.setAttribute("aria-label", travel.title);
-  game.ask("coins").show();
-  $id("worldShop").hidden = building || $id("worldCoins").hidden;
-  $id("worldPhoto").hidden = building;
-  game.ask("home").roomsShow();
-  game.ask("coins").questCard();
+  if (!game.shown) worldHotbarShow.made = ""; // (World stopped: made again next time)
   worldHotbarShow();
-  if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
   button.textContent = "";
   button.append(iconElement(building ? "person-standing" : "hammer"));
@@ -62,17 +50,26 @@ function worldModeShown(mode) {
   button.title = building ? "Back to playing" : "Build";
   button.setAttribute("aria-label", button.title);
   button.classList.toggle("on", building);
+  worldBuildWait(game.ask("together").peopleHere() || []);
+}
+// Someone else here is building: the Build button says to wait (people:changed, and at each redraw)
+function worldBuildWait(people) {
+  const button = document.getElementById("worldBuildButton");
+  const builder = people.find((p) => p.building);
+  if (!button) return;
+  button.classList.toggle("wait", Boolean(builder) && game.mode !== "build");
+  if (builder && game.mode !== "build") button.title = builder.name + " is building: your turn after";
 }
 async function worldEnterBuild() {
   if (!game.shown || game.mode === "build") return;
   if ((Boolean(game.map) && game.session !== "own") && !game.canBuild) return;
-  const builder = game.ask("together").people.find((p) => p.building);
+  const builder = game.ask("together").builder();
   if (builder) {
     game.app.say((builder.name || "Someone") + " is building: you can build when they've finished.", false, true);
     setTimeout(() => game.app.say(""), 4000);
     return;
   }
-  if (game.ask("together").channel) game.ask("together").channel.setBuilding(true);
+  game.ask("together").setBuilding(true);
   let build;
   try {
     build = await import("./build.js");
@@ -81,9 +78,8 @@ async function worldEnterBuild() {
   }
   if (!game.shown || game.mode === "build") return;
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
-  game.ask("adventures").stop();
-  worldModeShown("build");
-  game.ask("home").buildForPlace();
+  game.setMode("build"); // (each feature hears it in order: Adventures stops its rules…)
+  worldBuildForPlace();
   game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(game.builder.state());
@@ -134,16 +130,15 @@ async function worldAddGarden() {
 }
 function worldLeaveBuild() {
   if (game.mode !== "build") return;
-  if (game.ask("together").channel) game.ask("together").channel.setBuilding(false);
+  game.ask("together").setBuilding(false);
   if (game.builder) game.builder.stop();
   game.builder = null;
   if (game.me) {
     game.me.pause(false);
     game.me.follow();
   }
-  worldModeShown("play");
+  game.setMode("play"); // (Adventures starts its rules again…)
   game.save.now();
-  game.ask("adventures").start();
 }
 // The kinds of things in the tray, and which registry kinds go in each
 const worldCategories = [
@@ -448,7 +443,7 @@ const worldHotbarKey = () => (game.world ? game.world.id + ((game.map || {}).ind
 function worldHotbarList() {
   let kept = null;
   try {
-    kept = (JSON.parse(localStorage.getItem("sunrise-world-hotbar") || "{}") || {})[worldHotbarKey()];
+    kept = game.device.getJSON("hotbar", {})[worldHotbarKey()];
   } catch (problem) {
     kept = null;
   }
@@ -460,11 +455,11 @@ function worldHotbarList() {
 function worldHotbarRemember(item) {
   if (!item || item.shows || item.maker || item.example || !game.world) return;
   try {
-    const all = JSON.parse(localStorage.getItem("sunrise-world-hotbar") || "{}") || {};
+    const all = game.device.getJSON("hotbar", {});
     const list = worldHotbarList().filter((i) => i.id !== item.id);
     list.unshift({ id: item.id, name: item.name, w: item.w });
     all[worldHotbarKey()] = list.slice(0, 9);
-    localStorage.setItem("sunrise-world-hotbar", JSON.stringify(all));
+    game.device.setJSON("hotbar", all);
   } catch (problem) {
     // (private browsing)
   }
@@ -547,20 +542,23 @@ export default {
   setup(g) {
     game = g;
     worldHotbarKeys();
+    // (Coins: the tray's locks; for good, not only while open: you can build even if your avatar couldn't load)
+    g.events.on("owned:changed", () => game.builder && worldShowTray.now && worldShowTray(worldShowTray.now));
+    g.events.on("models:changed", () => game.builder && worldShowTray("models")); // (Model Maker: a model saved or deleted)
+  },
+  open(g) {
+    worldBuildWait(game.ask("together").peopleHere() || []); // (who's building now: read, then heard)
+    g.on("people:changed", ({ people }) => worldBuildWait(people)); // (Together: someone else building)
   },
   // (what the old screen files and the tests still ask of it: world.js's old names)
-  modeShown: (mode) => worldModeShown(mode),
+  redraw: () => worldBuildRedraw(),
   enter: () => worldEnterBuild(),
   leave: () => worldLeaveBuild(),
   showTray: (cat) => worldShowTray(cat),
-  get trayNow() {
-    return worldShowTray.now;
-  },
+  tray: () => worldShowTray.now, // the tray's kind showing now (or none)
   panelSetUp: () => worldBuildPanelSetUp(),
   addGarden: () => worldAddGarden(),
   canGarden: () => worldCanGarden(),
   changed: (s) => worldBuildChanged(s),
   hotbarShow: () => worldHotbarShow(),
-  // (World stopped: the hotbar is made again next time it shows)
-  hotbarReset: () => ((worldHotbarShow.made = ""), worldHotbarShow()),
 };

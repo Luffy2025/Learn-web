@@ -12,18 +12,6 @@ const worldFreshPieces = async () => {
 };
 
 // ----- Your home inside the cottage (js/world/home.js) -----
-// Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
-function worldBuildForPlace() {
-  const inside = Boolean((game.map || {}).indoor);
-  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => (b.hidden = inside && ["nature", "outdoors", "animals"].includes(b.dataset.cat)));
-  document.querySelector('#worldBuildPanel [data-tool="height"]').hidden = inside;
-  document.querySelectorAll("#worldPaintPart [data-paint]").forEach(function (b) {
-    const p = b.dataset.paint;
-    b.hidden = inside ? !["f", "k", "c", "."].includes(p) : p === "c";
-    b.querySelector("span:last-child").textContent = p === "." ? (inside ? "No floor" : "Water") : b.querySelector("span:last-child").textContent;
-  });
-  document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(game.shown && game.shown.home && game.shown.wallpaper() === b.dataset.wallpaper))));
-}
 async function worldGoInside() {
   if (!game.world || (game.map || {}).indoor || game.opening) return;
   if ((game.map || {}).preview) return game.app.say("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
@@ -106,11 +94,15 @@ function worldRoomsShow() {
   comfort.addEventListener("click", worldComfortTips);
   nav.appendChild(comfort);
   // (a new level: hooray)
-  const key = "sunrise-world-comfort-" + game.world.id;
-  const was = Number(localStorage.getItem(key) || 0);
+  let was = 0;
+  try {
+    was = Number(game.device.get("comfort", game.world.id) || 0);
+  } catch (problem) {
+    // (private browsing)
+  }
   if (!(Boolean(game.map) && game.session !== "own") && c.level !== was) {
     try {
-      localStorage.setItem(key, String(c.level));
+      game.device.set("comfort", String(c.level), game.world.id);
     } catch (problem) {
       // (private browsing)
     }
@@ -221,16 +213,23 @@ async function worldRemoveRoom() {
     before: async () => {
       try {
         await Server.removeChunk(game.world.id, gone, 16);
-        const living = game.world.chunks.find((c) => c.cx === 16 && c.cz === 16);
-        const data = JSON.parse(JSON.stringify(living.data));
-        for (const [key, to] of Object.entries(data.doors || {})) {
-          if (to !== gone) continue;
-          const [i, j] = key.split(",").map(Number);
-          const n = j * 16 + i;
-          data.tiles = data.tiles.slice(0, n) + "." + data.tiles.slice(n + 1);
-          delete data.doors[key];
+        // (its doorway in the living room closed up; if the living room was changed
+        // somewhere else meanwhile, once more from the newest, then say so)
+        let living = game.world.chunks.find((c) => c.cx === 16 && c.cz === 16);
+        for (let tries = 0; tries < 2; tries++) {
+          const data = JSON.parse(JSON.stringify(living.data));
+          for (const [key, to] of Object.entries(data.doors || {})) {
+            if (to !== gone) continue;
+            const [i, j] = key.split(",").map(Number);
+            const n = j * 16 + i;
+            data.tiles = data.tiles.slice(0, n) + "." + data.tiles.slice(n + 1);
+            delete data.doors[key];
+          }
+          const done = await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
+          if (done && done.ok) break;
+          if (tries === 1) game.app.say("The room's gone, but your living room was changed somewhere else, so its doorway is still there: take another look.", false, true);
+          else living = (await Server.worldChunks(game.world.id)).find((c) => c.cx === 16 && c.cz === 16) || living;
         }
-        await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
       } catch (problem) {
         game.app.say("Couldn't remove it: " + friendlyError(problem), false, true);
       }
@@ -325,6 +324,10 @@ export default {
   setup(g) {
     game = g;
   },
+  // (its own part on the screen as it should be now: the rooms, at home; game.redraw)
+  redraw() {
+    worldRoomsShow();
+  },
   // (what the old screen files and the tests still ask of it: world.js's old names)
   goInside: () => worldGoInside(),
   goOutside: () => worldGoOutside(),
@@ -332,6 +335,5 @@ export default {
   roomsShow: () => worldRoomsShow(),
   addRoom: (kindId) => worldAddRoom(kindId),
   removeRoom: () => worldRemoveRoom(),
-  buildForPlace: () => worldBuildForPlace(),
   comfort: () => worldComfort(),
 };

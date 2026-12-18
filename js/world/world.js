@@ -220,27 +220,22 @@ function worldFade(on) {
 // ----- The screen -----
 // The screen's buttons and the ⋮ menu, as slot entries (js/world/core/ui.js).
 // Each part's entries move into its feature as it moves (docs/design/WORLD_REDESIGN_TASKS.md);
-// whether a side button shows is still worked out in worldModeShown until then.
+// whether a side button shows: its when(game), checked again by the core's redraw.
 function worldScreenSlots() {
   const ui = worldGame.ui;
   const side = (id, label, title, icon, run, more) => ui.sideButton(Object.assign({ id, label, title, ariaLabel: title, className: "worldSideButton", icon, run }, more));
-  side("worldBuildButton", "Build", "Build", "hammer", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()), { className: "worldSideButton worldModeButton", order: 10 });
-  side("worldTravel", "Explore", "Explore the big world", null, () => (worldMap().big ? worldGoHome() : worldGoBig()), { order: 20 }); // (its icon and words: worldModeShown)
+  side("worldBuildButton", "Build", "Build", "hammer", () => (worldMode === "build" ? worldLeaveBuild() : worldEnterBuild()), { className: "worldSideButton worldModeButton", order: 10, when: (g) => !(g.map && g.session !== "own") || g.canBuild });
+  side("worldTravel", "Explore", "Explore the big world", null, () => (worldMap().big ? worldGoHome() : worldGoBig()), { order: 20, when: (g) => g.mode !== "build" && !(g.map || {}).indoor }); // (its icon and words: the screen's page step, core/screen.js)
   const play = (id, label, title, ariaLabel, className, icon, run, more) => ui.playButton(Object.assign({ id, label, title, ariaLabel, className, icon, run }, more));
   play("worldGesture", "Hi!", "A gesture: wave, cheer…", "A gesture", "worldAction", "smile", worldPickGesture, { order: 10 });
-  play("worldUse", "Play", "Play (F)", "Play", "worldAction worldUse", "gamepad-2", () => worldGame.screen.useNow && worldUseThing(worldGame.screen.useNow), { order: 20, hidden: true });
+  play("worldUse", "Play", "Play (F)", "Play", "worldAction worldUse", "gamepad-2", () => worldGame.screen.useNow && worldGame.emit("thing:used", { use: worldGame.screen.useNow }), { order: 20, hidden: true });
   play("worldSit", "Sit", "Sit down (E)", "Sit down", "worldAction", "armchair", null, { order: 30 }); // (walking listens to it: walk.js)
   play("worldJump", "Jump", "Jump (Space)", "Jump", "worldAction worldJump", "arrow-up", null, { order: 40 }); // (walking listens to it: walk.js)
   // ⋮
   const visiting = () => worldVisiting();
   const menu = (order, icon, label, when, run) => ui.menuItem({ order, icon, label, when, run });
   menu(10, "house", "Back to my island", visiting, () => openWorld());
-  menu(20, "flower", "Nature preview (try the new look)", () => !(worldMap().preview || worldMap().indoor), worldGoBench);
   menu(30, "flower-2", "Add the example garden", () => worldCanGarden(), worldAddGarden);
-  menu(40, "layers", "Island report (checks and maps)", () => worldIslePlan(), worldIsleReport);
-  menu(50, "shuffle", "Another island", () => worldIslePlan(), () => worldGoIsleTry(worldNewIsleSeed()));
-  menu(60, "map", "New island preview (for review)", () => !(worldAt("islandPreview") || worldMap().indoor), () => worldGoIsleTry());
-  menu(70, "map", "New Explore world preview (for review)", () => !(worldAt("explorePreview") || worldMap().indoor), worldGoExploreTry);
   menu(80, "users", "Visit a friend's island", null, worldPickFriendWorld);
   menu(90, "user-plus", "Visitors and builders", () => !visiting(), worldOpenVisitors);
   menu(110, "trash-2", "Remove this room", () => worldMap().indoor && worldNow.room && worldNow.room !== 16 && (!visiting() || worldGame.canBuild), worldRemoveRoom);

@@ -121,9 +121,8 @@ function worldOpenMap() {
   };
   homeButton.addEventListener("click", () => (bigWorld ? goTo(16, 24) : goTo(16, 13.5)));
   const savePlaces = async function (list) {
-    game.world.settings = Object.assign({}, game.world.settings, { places: list });
     try {
-      await app().Server.saveWorld(game.world.id, { settings: game.world.settings });
+      await game.settings.of("map").set("places", list);
     } catch (problem) {
       app().say("Not saved: " + app().friendlyError(problem), false, true);
     }
@@ -391,18 +390,17 @@ function worldMiniDraw(fresh) {
   p.drawImage(worldMiniPicture.canvas, (ti - b.minI - reach) * cell, (tj - b.minJ - reach) * cell, reach * 2 * cell, reach * 2 * cell, 0, 0, px, px);
   const scale = px / (reach * 2);
   // (friends here: little lavender dots)
-  if (game.ask("together").others && game.ask("together").others.list)
-    for (const f of game.ask("together").others.list()) {
-      if (!f.at) continue;
-      const [fi, fj] = shown.toTiles(f.at.x, f.at.z);
-      p.fillStyle = "#8a63d2";
-      p.strokeStyle = "white";
-      p.lineWidth = 2 * ratio;
-      p.beginPath();
-      p.arc(px / 2 + (fi - ti) * scale, px / 2 + (fj - tj) * scale, 4.5 * ratio, 0, Math.PI * 2);
-      p.fill();
-      p.stroke();
-    }
+  for (const f of game.ask("together").othersHere() || []) {
+    if (!f.at) continue;
+    const [fi, fj] = shown.toTiles(f.at.x, f.at.z);
+    p.fillStyle = "#8a63d2";
+    p.strokeStyle = "white";
+    p.lineWidth = 2 * ratio;
+    p.beginPath();
+    p.arc(px / 2 + (fi - ti) * scale, px / 2 + (fj - tj) * scale, 4.5 * ratio, 0, Math.PI * 2);
+    p.fill();
+    p.stroke();
+  }
   // you: an arrow pointing the way you face
   p.save();
   p.translate(px / 2, px / 2);
@@ -427,7 +425,7 @@ export default {
   owns: ["places"], // (its part of the world's saved settings)
   setup(g) {
     game = g;
-    g.ui.sideButton({ id: "worldMap", label: "Map", title: "Map", ariaLabel: "Map", className: "worldSideButton", icon: "map", run: worldOpenMap, order: 30 });
+    g.ui.sideButton({ id: "worldMap", label: "Map", title: "Map", ariaLabel: "Map", className: "worldSideButton", icon: "map", run: worldOpenMap, order: 30, when: (g) => !(g.map || {}).indoor });
   },
   open() {
     worldMiniShow();

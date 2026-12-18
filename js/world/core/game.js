@@ -147,6 +147,22 @@ export function createGame(state, app, storage, mapList) {
           }
         }
         events.emit("mode:changed", { mode });
+        game.redraw();
+      },
+      // The screen as it should look now (a map shown, World stopped, the mode changed):
+      // the screen's shared parts, then each feature's own (its redraw: open or not,
+      // as the old screen did), then every button's when (decision 0006)
+      redraw() {
+        if (/** @type {any} */ (game).screen) /** @type {any} */ (game).screen.page();
+        for (const f of features) {
+          if (!f.redraw) continue;
+          try {
+            f.redraw(gameOf(f));
+          } catch (problem) {
+            say("redraw", f, problem);
+          }
+        }
+        game.ui.refresh(game);
       },
     },
     {
