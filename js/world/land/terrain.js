@@ -1184,7 +1184,8 @@ export const LAND_PIECES = 8; // (your island: 8 × 8 pieces, 128 × 128 m; it c
 // (its settings.isle) or the new island preview; without it, the island as it's been made till now
 export function makePersonalLand(homePieces, seed, old, saved, isle) {
   const land = makeLand(seed || 1, homePieces, LAND_KM, { personal: true, isle: isle || null });
-  const box = [-3, -3, 5, 5]; // (pieces -3 … 4: tiles -48 … 80, your house in the middle)
+  // (pieces -3 … 4: tiles -48 … 80, your house in the middle; an island maker's bigger map (Lantern Cove, 192 m): all of it)
+  const box = isle && isle.map ? [Math.floor(isle.map.x0 / CHUNK), Math.floor(isle.map.x0 / CHUNK), Math.ceil((isle.map.x0 + isle.map.size) / CHUNK), Math.ceil((isle.map.x0 + isle.map.size) / CHUNK)] : [-3, -3, 5, 5];
   for (const c of saved || []) {
     if (!c || !Number.isInteger(c.cx) || !Number.isInteger(c.cz) || (c.cz === 16 && c.cx >= 16 && c.cx <= 19)) continue; // (rooms: inside, not land)
     box[0] = Math.min(box[0], c.cx);

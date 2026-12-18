@@ -16,12 +16,14 @@ export default {
   build: true,
   people: "none",
   slot: "land",
-  key: (game) => String(game.mapOptions.seed),
-  // (the world for a seed: the starter island's pieces, in look B)
-  world: () => ({ id: "isle-try", name: "New island preview", settings: { theme: "preset_b" }, chunks: starter().map((c) => ({ cx: c.cx, cz: c.cz, data: c.data })), owner: null, visitors: "nobody" }),
+  key: (game) => String(game.mapOptions.seed) + ":" + (game.mapOptions.template || "meadow"),
+  // (the world for a seed: the starter island's pieces, in look B; Lantern Cove in its own (look B's light, its own grass:
+  // docs/design/lantern-cove/section-02/brief.md))
+  world: (template) => ({ id: "isle-try", name: template === "lantern" ? "Lantern Cove preview" : "New island preview", settings: { theme: template === "lantern" ? "lantern" : "preset_b" }, chunks: starter().map((c) => ({ cx: c.cx, cz: c.cz, data: c.data })), owner: null, visitors: "nobody" }),
   async land(game) {
     const seed = game.mapOptions.seed;
     const { planIsland } = await import("../land/island.js"); // (loaded only when needed: it's big)
-    return makePersonalLand(homePieces(), seed, null, game.world.chunks, planIsland(seed, "meadow", null));
+    // (which template: the gentle meadow (a new island each seed), or a preset like Lantern Cove (docs/design/lantern-cove/README.md))
+    return makePersonalLand(homePieces(), seed, null, game.world.chunks, planIsland(seed, game.mapOptions.template || "meadow", null));
   },
 };

@@ -215,6 +215,14 @@ export async function showWorld(canvas, options) {
     return p && p.lift ? p.lift[local(p, i, j)] : 0;
   };
   const round4 = [[0, 0], [-1, 0], [0, -1], [-1, -1]];
+  // (Lantern Cove (its brief's section 03): the shore as the land shaped it, a smooth slope into the water; the
+  // ground only pushed under the water (or up out of it) where you painted water or land yourself)
+  const smoothShore = Boolean(land && land.isle && land.isle.smoothShore);
+  const naturalLetter = function (i, j) {
+    const [cx, cz] = [Math.floor(i / CHUNK), Math.floor(j / CHUNK)];
+    if (!land.inside(cx, cz) || land.isHome(cx, cz)) return letterAt(i, j);
+    return land.chunk(cx, cz).data.tiles[(j - cz * CHUNK) * CHUNK + (i - cx * CHUNK)];
+  };
   function cornerAt(i, j) {
     let p = null;
     for (const [a, b] of round4) {
@@ -239,6 +247,7 @@ export async function showWorld(canvas, options) {
       if (l > up) up = l;
       if (l < down) down = l;
       const t = letterAt(i + a, j + b);
+      if (smoothShore && t === naturalLetter(i + a, j + b)) continue;
       if (t === ".") wet = true;
       else if (t) dry = true;
     }
@@ -353,6 +362,10 @@ export async function showWorld(canvas, options) {
   // The big world: how far the land is shown round you (pieces each way), and
   // how far real trees are (further off: simpler ones, a lot lighter)
   let reach = land ? Math.max(2, Math.min(8, options.distance || { low: 3, medium: 4, high: 5 }[options.quality || "high"] || 4)) : 0;
+  // (an island (no far-off land): all of it is shown, wherever you are; on a bigger one (Lantern Cove, 192 m), the
+  // pieces round you as far as its far edge: from your house, 5 each way missed its west and north coasts' last 16 m)
+  const whole = land && land.far === false && land.bounds ? Math.max(land.bounds[2] - land.bounds[0], land.bounds[3] - land.bounds[1]) : 0;
+  if (whole > 11) reach = whole;
   const DETAIL = options.quality === "high" ? 2 : 1; // (the grass and flowers on the ground: on computers 2 pieces each way; tablets and phones, the pieces right round you)
   // (the real leafy things, trees and bushes: within a circle round you (tiles); further off, their pictures. Leafy trees are heavy, with their shadows)
   const TREES = { low: 16, medium: 20, high: 24 }[options.quality || "high"] || 20;
@@ -368,7 +381,9 @@ export async function showWorld(canvas, options) {
       }
   } else for (const c of ours) readPiece(c.cx, c.cz, c.data);
 
-  const view = await createWorldView(canvas, { quality: options.quality, indoor: home });
+  // (an island bigger than 128 m (Lantern Cove, 192): the sea's sheet twice its size, so wherever you look from, its far coast has sea)
+  const bigIsle = land && land.isle && land.isle.map && land.isle.map.size > 128 ? land.isle.map.size : 0;
+  const view = await createWorldView(canvas, { quality: options.quality, indoor: home, waterSize: bigIsle ? bigIsle * 2 : 160 });
   const windowGlass = new Set(); // (the houses' window glass, found as they come in: warmWindows)
   // (the big world: the far-off land, out to the fog; the fog starts past the land near you)
   // (the Explore world, 4 × 3 km: coarser squares, out further, so its mountains and landmarks show from far off (docs/design/EXPLORE_WORLD_PRD.md, stage 3))
@@ -379,7 +394,10 @@ export async function showWorld(canvas, options) {
       : null;
   // (its landmarks, far off: one stand-in mesh for them all)
   const farThings = wide && farLand ? makeFarThings(land.isle.landmarks, { half, height: (x, z) => Math.max(land.look(x, z).h, -2.2) }) : null;
-  const fog = () => (farLand ? [Math.max((reach + 0.5) * CHUNK * 1.3, farLand.reach * 0.3), farLand.reach] : undefined);
+  // (an island bigger than 128 m: the fog pushed out with it (the 128 m island's, 77 to 182 m, × its size / 128), so its far side isn't lost in the haze)
+  // (Lantern Cove: its harbour's water calmer than the open shore)
+  if (land && land.isle && land.isle.harbour && view.waterCalm) view.waterCalm(land.isle.harbour.x - half, land.isle.harbour.z - half, land.isle.harbour.r);
+  const fog = () => (farLand ? [Math.max((reach + 0.5) * CHUNK * 1.3, farLand.reach * 0.3), farLand.reach] : bigIsle ? [Math.round(bigIsle * 0.6), Math.round(bigIsle * 1.43)] : undefined);
   view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N, fog: fog() });
   setCardGlow(themeName === "storybook" || themeLook.story ? 0.25 : 0); // (far-off tree pictures: a little light of their own under the storybook light, and the presets B and C like it)
   if (farLand) view.scene.add(farLand.mesh);
@@ -500,6 +518,9 @@ export async function showWorld(canvas, options) {
     const tallBy = new Set(entries.filter((e) => /^nature\.(rock|tree|pine|log|stump)|fence/.test(e.a)).map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
     const q = view.quality.extras;
     const calm = Boolean(land && land.isle); // (an island from the island maker: js/world/island.js)
+    // (Lantern Cove (its brief's section 02): a short lawn, its look in the ground's paint; no grass tufts (the product
+    // owner: they didn't fit the lawn), no wild bushes or flowers: the ground on its own)
+    const cove = Boolean(themeLook.cove);
     // (the big world: only on the pieces near you, fewer further off)
     const pieces = [...store.values()].filter((p) => !middle || Math.max(Math.abs(p.cx - middle[0]), Math.abs(p.cz - middle[1])) <= DETAIL);
     // (what's on each piece and round its edge, as a short string: things put down or taken away change it)
@@ -563,19 +584,25 @@ export async function showWorld(canvas, options) {
           const mine = Boolean(land && land.personal);
           const kept = mine && sides.some(([di, dj]) => /[pk]/.test(letterAt(i + di, j + dj) || "")); // (next to a path or paving)
           const byThing = mine && sides.some(([di, dj]) => tallBy.has(i + di + "," + (j + dj)));
-          const tuftCount = Math.floor(((0.8 + 6.5 * lush * lush) * dry * near + (edge ? 2 : 0) + (walk ? 2 : 0) + (bank ? 1.5 : 0)) * q + r());
+          const tuftCount = cove ? 0 : Math.floor(((0.8 + 6.5 * lush * lush) * dry * near + (edge ? 2 : 0) + (walk ? 2 : 0) + (bank ? 1.5 : 0)) * q + r());
           for (let k = 0; k < tuftCount; k++) {
             const [ox, oz] = spot(k < 2);
             // (the big world: tall, bright clumps by its paths; your land: as worked out above)
             // (every number drawn every time, whatever is nearby: so putting a rock or a fence down never moves the flowers round it)
             const grow = r();
             const longer = r();
+            if (cove) {
+              const wide = 0.85 + r() * 0.4;
+              const turn = r() * 6;
+              tufts.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: wide, tall: kept ? 0.18 + grow * 0.08 : biome === "f" ? 0.62 + grow * 0.2 : 0.34 + grow * 0.12, turn, keep: r() }); // (14 cm tufts at 0.34 to 0.46: about 4 to 7 cm)
+              continue;
+            }
             tufts.push({ x: x + ox, z: z + oz, y: at(ox, oz), size: (0.75 + r() * 0.55 + lush * 0.45 + (!kept && (walk || bank) ? 0.5 + grow * 0.4 : 0)) * (kept ? 0.7 : 1), turn: r() * 6, keep: r(), v: byThing && !kept && longer < 0.6 ? "meadow_tuft_tall" : undefined });
           }
           // (flowers in patches: one kind to a patch, the kind changing across the land)
           const f = patchNoise(i / 7 + 40, j / 7 + 40, 11);
           const from = biome === "o" ? 2 : calm ? 0.7 : biome === "m" ? 0.58 : biome === "f" ? 0.7 : 0.8; // (the island maker's islands: its own flower patches, fewer wild ones)
-          const bloomCount = Math.floor((f > from ? ((f - from) / (1 - from)) * 7 * dry : 0) * near * (0.5 + 0.5 * q) + (edge && r() < 0.25 ? 1 : 0) + (walk ? 2.5 * near : 0) + (bank ? 1.5 * near : 0) + r() * 0.6);
+          const bloomCount = cove ? 0 : Math.floor((f > from ? ((f - from) / (1 - from)) * 7 * dry : 0) * near * (0.5 + 0.5 * q) + (edge && r() < 0.25 ? 1 : 0) + (walk ? 2.5 * near : 0) + (bank ? 1.5 * near : 0) + r() * 0.6);
           // (along a path the kinds mix in little clumps; elsewhere one kind to a patch)
           const kind = Math.floor(patchNoise(i / (walk ? 2.5 : 13) + 80, j / (walk ? 2.5 : 13) + 80, 13) * 9);
           for (let k = 0; k < bloomCount; k++) {
@@ -584,7 +611,7 @@ export async function showWorld(canvas, options) {
           }
           // (the open land, near you, on computers and tablets: small bushes in the
           // lushest places and along the paths; ferns on the forest floor)
-          if (!p.corners || ring > 1 || q < 0.5) continue;
+          if (!p.corners || ring > 1 || q < 0.5 || cove) continue;
           if (r() < (lush > 0.7 ? 0.08 : 0.01) + (edge ? 0.06 : 0)) {
             const ox = 0.2 + r() * 0.6;
             const oz = 0.2 + r() * 0.6;
@@ -1928,7 +1955,7 @@ export async function showWorld(canvas, options) {
   shown.distance = () => reach;
   shown.setDistance = function (n) {
     if (!land) return;
-    reach = Math.max(2, Math.min(8, n));
+    reach = whole > 11 ? whole : Math.max(2, Math.min(8, n));
     view.setLook(Object.assign({}, view.look, { size: N, fog: fog() }));
     restream(true);
   };

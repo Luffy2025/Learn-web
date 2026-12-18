@@ -19,6 +19,7 @@
 
 // ----- The rules' numbers, in one place (section 2; change them here, nowhere else) -----
 import { randomFrom, noiseFrom, mix } from "../util/random.js";
+import { makeLanternCove1 } from "./lantern-cove.js";
 
 export const ISLAND_RULES = {
   version: 1, // (the newest maker's version: a world made with it keeps it, settings.isle)
@@ -51,6 +52,26 @@ export const ISLAND_RULES = {
       flowers: { patches: [6, 9], per: [4, 7] },
       retries: 4, // (an island that fails its checks: made again from the next seed, this many times)
       fallbackSeed: 20270317, // (and then this one, checked to pass)
+    },
+    // (Lantern Cove: the product owner's starter island, laid out by hand from their brief and overhead
+    // (docs/design/lantern-cove/README.md; land/lantern-cove.js). Section 01: the coast, the heights, the places kept)
+    lantern: {
+      name: "Lantern Cove",
+      versions: [1],
+      map: 192, // (bigger than the meadow's 128: the product owner's choice, so the overhead's proportions fit)
+      seaMargin: 7,
+      land: [0.62, 0.66],
+      landAim: [0.63, 0.65],
+      buildable: 0.5,
+      minPatch: 36,
+      woods: [0.2, 0.3],
+      woodsAim: 0.23,
+      steep: 0.1,
+      steepDeg: 20,
+      buildDeg: 5,
+      walkDeg: 20,
+      retries: 0, // (laid out by hand: the same island whatever the seed)
+      fallbackSeed: 1,
     },
   },
 };
@@ -699,7 +720,7 @@ function makeMeadow1(seed, T) {
 }
 
 // The makers: template → version → maker. Keep every old one: a world made with it keeps its island
-const MAKERS = { meadow: { 1: makeMeadow1 } };
+const MAKERS = { meadow: { 1: makeMeadow1 }, lantern: { 1: makeLanternCove1 } };
 
 // ----- 11–12. The checks: is this island good to give someone? -----
 const SPAWN = { x: 16, z: 20 }; // (in front of your house, in its square)
@@ -925,13 +946,13 @@ export function planIsland(seed, template, version) {
   for (let attempt = 0; attempt <= T.retries && !plan; attempt++) {
     const made = attempt ? mix(seed, 7000 + attempt) : seed >>> 0;
     const p = Object.assign(make(made, T), { made, attempt });
-    p.report = checkIsland(p, T);
+    p.report = p.check ? p.check() : checkIsland(p, T); // (a template with checks of its own: Lantern Cove's)
     if (p.report.ok) plan = p;
     else first = first || p;
   }
   if (!plan) {
     plan = Object.assign(make(T.fallbackSeed, T), { made: T.fallbackSeed, attempt: -1, fallback: true });
-    plan.report = checkIsland(plan, T);
+    plan.report = plan.check ? plan.check() : checkIsland(plan, T);
     plan.failed = first && first.report;
     if (typeof console !== "undefined") console.warn("Island maker: seed " + (seed >>> 0) + " failed its checks; the known good island instead", first && first.report.checks.filter((c) => !c.ok));
   }

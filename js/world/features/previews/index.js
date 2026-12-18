@@ -25,7 +25,7 @@ function worldIsleSeed() {
   return worldNewIsleSeed();
 }
 const worldNewIsleSeed = () => (Math.floor(Math.random() * 4294967295) + 1) >>> 0;
-async function worldGoIsleTry(seed) {
+async function worldGoIsleTry(seed, template) {
   if (game.opening || !currentUser || !game.world) return;
   const s = (seed || worldIsleSeed()) >>> 0;
   try {
@@ -34,7 +34,7 @@ async function worldGoIsleTry(seed) {
     // (private browsing)
   }
   // (the preview: a world of its own, the nature preview's way: just you, nothing saved; maps/island-preview.js)
-  await game.go("islandPreview", { world: game.maps.get("islandPreview").world(), session: "preview", canBuild: true, options: { seed: s }, say: "Making a new island…" });
+  await game.go("islandPreview", { world: game.maps.get("islandPreview").world(template), session: "preview", canBuild: true, options: { seed: s, template: template || "meadow" }, say: template === "lantern" ? "Off to Lantern Cove…" : "Making a new island…" });
 }
 // (the island maker's plan for the land shown now (or the new Explore world's layout), or null: land made the old way;
 // in your home: your island's)
@@ -262,6 +262,8 @@ export default {
     menu(40, "layers", "Island report (checks and maps)", (x) => !inPreview(x, "bigWorld") && Boolean(worldIslePlan()), worldIsleReport);
     menu(50, "shuffle", "Another island", (x) => !inPreview(x, "bigWorld") && Boolean(worldIslePlan()), () => worldGoIsleTry(worldNewIsleSeed()));
     menu(60, "map", "New island preview (for review)", (x) => !(inPreview(x, "islandPreview") || indoor(x)), () => worldGoIsleTry());
+    // (the preset starter island, laid out by hand: docs/design/lantern-cove/README.md)
+    menu(65, "map", "Lantern Cove preview (for review)", (x) => !indoor(x) && !(inPreview(x, "islandPreview") && x.mapOptions && x.mapOptions.template === "lantern"), () => worldGoIsleTry(1, "lantern"));
     menu(70, "map", "New Explore world preview (for review)", (x) => !(inPreview(x, "explorePreview") || indoor(x)), worldGoExploreTry);
   },
   // (what the tests ask of it)

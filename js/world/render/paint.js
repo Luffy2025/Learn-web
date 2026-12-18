@@ -210,11 +210,21 @@ export function groundPictures() {
 export const storyGround = { value: 0 };
 // (My Land's colour presets: the grass picture's light and dark clumps gentler, so muted greens aren't blotchy)
 export const softGround = { value: 0 };
+// (Lantern Cove's lawn, its brief's section 02 (docs/design/lantern-cove/section-02/brief.md): below)
+export const coveGround = { value: 0 };
+// (its colours as shades of its olive lawn (#919F60), worked out in linear light: sage #879C70, light tips #ADBA72;
+// and the warm earth, #B49A75, as it is)
+const lin = (h) => [16, 8, 0].map((sh) => { const c = ((h >> sh) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const vec = (a) => "vec3(" + a.map((v) => v.toFixed(4)).join(", ") + ")";
+const OLIVE = lin(0x919f60);
+const ratio = (h) => vec(lin(h).map((v, k) => v / OLIVE[k]));
+const COVE = { sage: ratio(0x879c70), tips: ratio(0xadba72), earth: vec(lin(0xb49a75)), damp: vec(lin(0xc39c78)) };
 export function paintShader(rock) {
   const p = groundPictures();
   return function (shader) {
     shader.uniforms.uStory = storyGround;
     shader.uniforms.uSoft = softGround;
+    shader.uniforms.uCove = coveGround;
     shader.uniforms.paintGrass = { value: p.grass };
     shader.uniforms.paintBare = { value: p.bare };
     shader.uniforms.paintRock = { value: p.rock };
@@ -225,12 +235,13 @@ export function paintShader(rock) {
         "#include <project_vertex>\n  vBare = bare;\n  vPaintAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vPaintUp = normalize(mat3(modelMatrix) * objectNormal);",
       );
     shader.fragmentShader =
-      "uniform float uStory;\nuniform float uSoft;\nuniform sampler2D paintGrass;\nuniform sampler2D paintBare;\nuniform sampler2D paintRock;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
+      "uniform float uStory;\nuniform float uSoft;\nuniform float uCove;\nuniform sampler2D paintGrass;\nuniform sampler2D paintBare;\nuniform sampler2D paintRock;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
       "float paintHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float paintNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(paintHash(i), paintHash(i + vec2(1.0, 0.0)), f.x), mix(paintHash(i + vec2(0.0, 1.0)), paintHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
-      shader.fragmentShader.replace(
+      shader.fragmentShader.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.5, coveDamp);").replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+  float coveDamp = 0.0; // (Lantern Cove: damp sand, a soft sheen (the roughness, below))
   {
     vec2 at = vPaintAt.xz;
     float wobble = paintNoise(at * 0.55) * 0.6 + paintNoise(at * 1.7) * 0.4;
@@ -241,6 +252,10 @@ export function paintShader(rock) {
     vec3 dirt = texture2D(paintBare, at * 0.29).rgb * 2.0;
     grass = pow(grass, vec3(mix(1.35, 1.12, max(uStory, uSoft)))); // (deeper shadows between the clumps; softer in the storybook look and the presets)
     grass = mix(grass, vec3(1.0), uSoft * 0.35); // (a preset: gentler clumps)
+    float cove = step(0.5, uCove);
+    // (Lantern Cove: low-contrast brush marks, a little clearer close by, fading into the lawn's colour further off: no
+    // dark specks, no glitter when moving)
+    grass = mix(grass, vec3(1.0), cove * mix(0.3, 0.72, smoothstep(6.0, 40.0, length(vViewPosition))));
     vec3 shade = mix(grass, dirt, bareness);
     diffuseColor.rgb *= mix(shade, vec3(1.0), clamp(vBare - 1.0, 0.0, 1.0));
     if (uStory > 0.5 && vBare < 0.99) {
@@ -251,12 +266,50 @@ export function paintShader(rock) {
       tint = mix(tint, vec3(0.74, 0.92, 0.80), smoothstep(0.62, 0.85, paintNoise(at * 0.03 + 3.0)));
       diffuseColor.rgb *= mix(vec3(1.0), tint, lush);
       // (by the water: moss, then dark wet soil right at the edge)
-      float damp = 1.0 - smoothstep(0.25, 1.6, vPaintAt.y);
+      float damp = (1.0 - smoothstep(0.25, 1.6, vPaintAt.y)) * (1.0 - cove); // (not on Lantern Cove: its lawns are low, all of them would be mossy)
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.70), damp * 0.6 * lush);
       // (higher up: lighter and more olive)
       diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06, 1.04, 0.9), smoothstep(4.0, 12.0, vPaintAt.y) * lush);
     }
-    if (uStory > 0.5) {
+    if (cove > 0.5) {
+      // Lantern Cove's lawn: colour at three sizes, softly joined (no stripes, no painted shadows)
+      float lush = 1.0 - bareness;
+      // (4 to 9 m: broad olive and sage areas, their edges wandering, following the slopes)
+      vec2 w = at + (vec2(paintNoise(at * 0.07), paintNoise(at * 0.07 + 11.0)) - 0.5) * 10.0 + vPaintAt.y * 3.0;
+      float broad = paintNoise(w * 0.16) * 0.6 + paintNoise(w * 0.31 + 5.0) * 0.4;
+      vec3 tint = mix(vec3(1.0), ${COVE.sage}, smoothstep(0.45, 0.72, broad) * 0.6);
+      tint = mix(tint, ${COVE.tips}, smoothstep(0.64, 0.86, paintNoise(w * 0.11 + 21.0)) * 0.35);
+      // (0.4 to 1.5 m: broken patches of lighter tips and cooler green, quiet ground between)
+      float mid = paintNoise(at * 1.3 + 3.0) * 0.65 + paintNoise(at * 2.9 + 8.0) * 0.35;
+      float gate = smoothstep(0.42, 0.68, paintNoise(at * 0.33 + 17.0));
+      tint *= mix(vec3(1.0), ${COVE.tips}, smoothstep(0.6, 0.78, mid) * gate * 0.45);
+      tint *= mix(vec3(1.0), ${COVE.sage}, smoothstep(0.4, 0.24, mid) * (1.0 - gate) * 0.35);
+      diffuseColor.rgb *= mix(vec3(1.0), tint, lush);
+      // (where the lawn meets a path or paving: little irregular bites of warm earth, 3 to 12 cm; not by the sand
+      // (pale: the grass just thins out there))
+      float edge = clamp(bareness * (1.0 - bareness) * 4.0, 0.0, 1.0);
+      float sandy = smoothstep(0.35, 0.5, dot(vColor.rgb, vec3(0.3, 0.5, 0.2)));
+      float bite = smoothstep(0.7, 0.78, paintNoise(at * 10.0 + 31.0) * 0.7 + paintNoise(at * 23.0) * 0.3) * edge * (1.0 - sandy);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${COVE.earth} * (0.85 + 0.3 * dirt.r), bite * 0.85);
+    }
+    if (cove > 0.5) {
+      // Lantern Cove's beaches (its brief's section 03): dry sand matte, softly mottled, broad soft strokes and a few
+      // low-contrast flecks; a broken strip of damp sand where the last wave went back, a soft sheen on it; under the
+      // water, warm sand showing through, a little darker deeper down (the water's colour takes over)
+      float sand = smoothstep(0.35, 0.5, dot(vColor.rgb, vec3(0.3, 0.5, 0.2))) * bareness;
+      if (sand > 0.001) {
+        diffuseColor.rgb /= mix(vec3(1.0), dirt, 0.55 * sand); // (the grit and pebbles' contrast more than halved)
+        vec2 r = vec2(at.x * 0.8 + at.y * 0.6, at.y * 0.8 - at.x * 0.6);
+        diffuseColor.rgb *= mix(1.0, 0.96 + 0.07 * paintNoise(r * vec2(0.35, 1.6)) + 0.03 * paintNoise(at * 0.12 + 9.0), sand);
+        float y = vPaintAt.y + (wobble - 0.5) * 0.035;
+        float damp = (1.0 - smoothstep(-0.005, 0.045, y)) * smoothstep(-0.12, -0.04, vPaintAt.y) * mix(0.75, 1.0, smoothstep(0.3, 0.6, paintNoise(at * 0.9 + 4.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${COVE.damp} * (0.94 + 0.12 * dirt.g), damp * 0.8 * sand);
+        coveDamp = damp * sand;
+        float under = smoothstep(-0.04, -0.12, vPaintAt.y);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.8, 0.72) * mix(1.0, 0.7, smoothstep(-0.1, -1.6, vPaintAt.y)), under * sand); // (warm sand under the water, a little darker deeper down)
+      }
+    }
+    if (uStory > 0.5 && cove < 0.5) {
       // (at the water's edge and under the water: dark wet soil and pebbles, so
       // the water looks deep and clear, not milky over pale sand)
       float wet = 1.0 - smoothstep(-0.1, 0.32, vPaintAt.y + (wobble - 0.5) * 0.2);

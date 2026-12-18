@@ -18,7 +18,7 @@ import { GTAOPass } from "../../vendor/three/GTAOPass.js";
 import { UnrealBloomPass } from "../../vendor/three/UnrealBloomPass.js";
 import { OutputPass } from "../../vendor/three/OutputPass.js";
 import { RoomEnvironment } from "../../vendor/three/RoomEnvironment.js";
-import { paintShader, softHaze, storyGround, softGround } from "./paint.js";
+import { paintShader, softHaze, storyGround, softGround, coveGround } from "./paint.js";
 import { LEVEL, groundHeight } from "../land/ground.js";
 
 export { THREE };
@@ -156,6 +156,17 @@ export const themes = {
   },
   tropical: { name: "Tropical", grass: [0x7ed957, 0x6fcf4b, 0x8fe063], sand: 0xffe8a3, water: 0x38d9c9, crowns: [0x40c057, 0x2f9e44, 0x51cf66, 0x37b24d], pine: 0x2b8a3e, blossoms: [0xff8fab, 0xffc078], blooms: [0xff6b9a, 0xffd43b, 0xff922b] },
 };
+// (Lantern Cove's ground, its brief's section 02 (docs/design/lantern-cove/section-02/brief.md): look B's light, fog and water,
+// its own grass: an olive lawn (#919F60) with cooler sage patches (#879C70) and lighter tips (#ADBA72), a deeper
+// green at the woods' edges (#738657), drier grass by the sand (#B9B67D), warm earth in little bites at the lawn's
+// edges (#B49A75); low-contrast brush marks, no dark specks. Only on Lantern Cove, for the product owner's review)
+themes.lantern = Object.assign({}, themes.preset_b, {
+  name: "Lantern Cove",
+  grass: [0x919f60, 0x879c70, 0xadba72],
+  sand: 0xe8c99d, // (section 03: pale biscuit)
+  tufts: [0xa3b06a, 0xadba72, 0x9cab6a, 0xa8b47a], // (light tips: small tufts seen from above read as soft light marks, not dark specks)
+  cove: { woods: 0x738657, dry: 0xb9b67d, earth: 0xb49a75 },
+});
 // "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
 export function seasonTheme(date) {
   const m = (date || new Date()).getMonth();
@@ -241,7 +252,9 @@ export async function createWorldView(canvas, options) {
   inner._onPointerMove = (e) => inner._pointers.includes(e.pointerId) && ownMove(e);
   inner._onPointerUp = (e) => inner._pointers.includes(e.pointerId) && ownUp(e);
 
-  const water = makeWater(q.waterDetail);
+  // (options.waterSize: the sea's sheet, metres across (160); a bigger island a bigger one, so its far coast has sea too)
+  const waterSize = (options && options.waterSize) || 160;
+  const water = makeWater(Math.round((q.waterDetail * Math.sqrt(waterSize / 160)) / 2) * 2, waterSize);
   const weather = makeWeather(q);
   if (!indoor) {
     scene.add(water.mesh);
@@ -383,6 +396,7 @@ export async function createWorldView(canvas, options) {
       if (indoor) {
         storyGround.value = 0; // (the ground's shading switches are shared: back to normal indoors)
         softGround.value = 0;
+        coveGround.value = 0;
         sunAt = [4, 12, 8];
         view.look = { theme: "home", time: l.time || "day", weather: "sunny" };
         return;
@@ -409,8 +423,9 @@ export async function createWorldView(canvas, options) {
       storyGround.value = l.theme === "storybook" ? 1 : 0; // (the storybook ground: only in the Nature preview, for now)
       // (the storybook water: less glossy, little of the white room light in it (it
       // made the water milky); the shader's own soft sky reflection instead)
-      water.mesh.material.roughness = l.theme === "storybook" ? 0.6 : 0.3;
-      water.mesh.material.envMapIntensity = l.theme === "storybook" ? 0.15 : 1;
+      water.mesh.material.roughness = l.theme === "storybook" ? 0.6 : theme.cove ? 0.42 : 0.3;
+      water.mesh.material.envMapIntensity = l.theme === "storybook" ? 0.15 : theme.cove ? 0.25 : 1; // (Lantern Cove: a narrow, broken sun glint, no glassy mirror)
+      water.cove(Boolean(theme.cove));
       water.sky(time.horizon, time.top);
       weather.set(l.weather || "sunny", time.stars, theme.puffs === false);
       if (theme.light) {
@@ -438,6 +453,7 @@ export async function createWorldView(canvas, options) {
       }
       if (theme.story) storyGround.value = 1;
       softGround.value = theme.natural ? 1 : 0; // (a preset: the grass picture's contrast gentler)
+      coveGround.value = theme.cove ? 1 : 0; // (Lantern Cove's own grass)
       // (cloudy, rain, snow: a greyer, dimmer day)
       if (weather.grey) {
         hemi.intensity *= 0.8;
@@ -467,6 +483,7 @@ export async function createWorldView(canvas, options) {
     },
     waterDepth: (heights, x, z, size, per) => water.depth(heights, x, z, size, per), // (the view: the ground under the water near you)
     waterWade: (x, z) => water.wade(x, z), // (walking: rings round you in the water)
+    waterCalm: (x, z, r) => water.calm(x, z, r), // (Lantern Cove: its harbour's calm water)
     // (a big job just done (its name, how long, ms): the slowest in each second is shown with the speed)
     job(name, ms) {
       if (!job || ms > job.ms) job = { name, ms: Math.round(ms) };
@@ -638,8 +655,8 @@ void main() {
 }
 
 // Low-poly water that gently moves (the shape changes a little each frame)
-function makeWater(detail) {
-  const geometry = new THREE.PlaneGeometry(160, 160, detail, detail).toNonIndexed();
+function makeWater(detail, size = 160) {
+  const geometry = new THREE.PlaneGeometry(size, size, detail, detail).toNonIndexed();
   geometry.rotateX(-Math.PI / 2);
   const material = new THREE.MeshStandardMaterial({ color: palette.water, roughness: 0.3, metalness: 0.02, transparent: true, opacity: 0.9 });
   const mesh = new THREE.Mesh(geometry, material);
@@ -653,12 +670,28 @@ function makeWater(detail) {
   const depthMap = new THREE.DataTexture(depthData, N, N);
   depthMap.magFilter = depthMap.minFilter = THREE.LinearFilter;
   depthMap.needsUpdate = true;
-  const waterUniforms = { uDepth: { value: depthMap }, uDepthAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uWaterTime: { value: 0 }, uSkyLow: { value: new THREE.Color(0xeef0ea) }, uSkyHigh: { value: new THREE.Color(0x4f97ec) }, uWader: { value: new THREE.Vector3(0, 0, 0) } };
+  const waterUniforms = { uDepth: { value: depthMap }, uDepthAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uWaterTime: { value: 0 }, uSkyLow: { value: new THREE.Color(0xeef0ea) }, uSkyHigh: { value: new THREE.Color(0x4f97ec) }, uWader: { value: new THREE.Vector3(0, 0, 0) }, uCoveSea: { value: 0 }, uCalm: { value: new THREE.Vector3(0, 0, 0) } };
   patch(material, "water-depth", function (shader) {
     Object.assign(shader.uniforms, waterUniforms);
-    shader.vertexShader = "varying vec3 vWaterAt;\n" + shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vWaterAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.vertexShader =
+      "varying vec3 vWaterAt;\nuniform float uWaterTime;\nuniform float uCoveSea;\nuniform vec3 uCalm;\n" +
+      "float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
+      "float sNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x), mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  if (uCoveSea > 0.5) {
+    // (Lantern Cove (its brief's section 03): each small wave washes 20 to 45 cm up a beach's gentle sand and back,
+    // about every 4 to 7 seconds, its timing changing along the shore; the harbour calmer, half the height)
+    vec3 w = (modelMatrix * vec4(position, 1.0)).xyz;
+    float calm = uCalm.z > 0.0 ? 1.0 - 0.5 * (1.0 - smoothstep(uCalm.z * 0.6, uCalm.z, distance(w.xz, uCalm.xy))) : 1.0;
+    float when = sNoise(w.xz * 0.025) * 6.2832;
+    float swash = sin(uWaterTime * 1.14 + when) * 0.65 + sin(uWaterTime * 0.86 + when * 1.7 + 1.3) * 0.35;
+    transformed.y = transformed.y * calm + swash * 0.045 * calm; // (the shore's last metre under water falls about 1 in 4.5: ±4.5 cm is about 20 cm each way)
+  }`,
+      ).replace("#include <project_vertex>", "#include <project_vertex>\n  vWaterAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader =
-      "varying vec3 vWaterAt;\nuniform sampler2D uDepth;\nuniform vec4 uDepthAt;\nuniform float uWaterTime;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;\nuniform vec3 uWader;\n" +
+      "varying vec3 vWaterAt;\nuniform sampler2D uDepth;\nuniform vec4 uDepthAt;\nuniform float uWaterTime;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;\nuniform vec3 uWader;\nuniform float uCoveSea;\nuniform vec3 uCalm;\n" +
       "float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float wNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
       shader.fragmentShader.replace(
@@ -668,9 +701,11 @@ function makeWater(detail) {
           "  vec2 dUv = (vWaterAt.xz - uDepthAt.xy) / uDepthAt.z;",
           "  float deep = 1.0;",
           "  float exact = 1.0;",
+          "  float groundY = -2.0;", // (the ground's own height there (Lantern Cove's shore: where the water's edge is as it washes up and back))
           // (a few samples round the spot, averaged: the shore's soft edge a smooth line, not the ground's metre triangles)
           "  if (uDepthAt.w > 0.5 && dUv.x > 0.0 && dUv.y > 0.0 && dUv.x < 1.0 && dUv.y < 1.0) {",
           "    exact = texture2D(uDepth, dUv).r;",
+          "    groundY = texture2D(uDepth, dUv).g * 1.2 - 0.6;",
           "    float o = 1.2 / uDepthAt.z;",
           "    deep = texture2D(uDepth, dUv).r * 0.4 + (texture2D(uDepth, dUv + vec2(o, 0.0)).r + texture2D(uDepth, dUv - vec2(o, 0.0)).r + texture2D(uDepth, dUv + vec2(0.0, o)).r + texture2D(uDepth, dUv - vec2(0.0, o)).r) * 0.15;",
           "  }",
@@ -686,17 +721,38 @@ function makeWater(detail) {
           "  float foam = smoothstep(0.0, 0.02, exact) * smoothstep(0.03, 0.1, deep) * (1.0 - smoothstep(0.12, 0.25 + ripple * 0.08, deep));", // (a soft band just off the shore, on the smoothed depth)
           "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), foam * 0.55);",
           "  diffuseColor.a = max(edge * mix(0.45, 0.93, smoothstep(0.0, 0.3, deep)), foam * 0.5);",
+          // Lantern Cove's sea: its brief's colours by depth (#A4BFA5 under 0.4 m, the sand showing; #659E95 to 1.5 m;
+          // #427885 beyond), see-through in the shallows; at the moving edge, a broken warm cream line of foam with gaps,
+          // thinning into flecks; no fixed rings round the island
+          "  if (uCoveSea > 0.5) {",
+          "    float m = deep * 1.5;",
+          "    vec3 sea = mix(vec3(0.3712, 0.5210, 0.3763), vec3(0.1301, 0.3419, 0.3005), smoothstep(0.15, 0.9, m));",
+          "    sea = mix(sea, vec3(0.0545, 0.1878, 0.2346), smoothstep(0.8, 1.5, m));",
+          "    float far = smoothstep(25.0, 70.0, length(vViewPosition));",
+          "    sea += vec3(0.025) * smoothstep(0.6, 0.85, ripple) * (1.0 - far) * smoothstep(0.1, 0.6, m);", // (soft moving light, gentler further off: no flashing)
+          "    float wet = vWaterAt.y - groundY;", // (how deep the water is right here, as it washes up and back)
+          "    float calm = uCalm.z > 0.0 ? smoothstep(uCalm.z * 0.6, uCalm.z, distance(vWaterAt.xz, uCalm.xy)) : 1.0;",
+          "    float along = wNoise(vWaterAt.xz * 0.55 + vec2(uWaterTime * 0.05, 0.0)) * 0.7 + wNoise(vWaterAt.xz * 1.9) * 0.3;",
+          "    float lip = smoothstep(0.0, 0.003, wet) * (1.0 - smoothstep(0.016, 0.034, wet + (along - 0.5) * 0.012));", // (the leading edge: 5 to 15 cm on the shore's slope)
+          "    float gaps = smoothstep(0.38, 0.55, along);",
+          "    float flecks = (1.0 - smoothstep(0.025, 0.07, wet)) * smoothstep(0.7, 0.82, wNoise(vWaterAt.xz * 6.5 + vec2(0.0, uWaterTime * 0.3)));",
+          "    float foam = (lip * gaps + flecks * 0.5) * mix(0.75, 1.0, calm) * (1.0 - smoothstep(0.08, 0.2, m));",
+          "    diffuseColor.rgb = mix(sea, vec3(0.8963, 0.8308, 0.6939), foam * 0.85);",
+          "    float clear = mix(0.24, 0.52, smoothstep(0.0, 0.45, m));",
+          "    clear = mix(clear, 0.86, smoothstep(0.45, 1.5, m));",
+          "    diffuseColor.a = max(clear * smoothstep(0.0, 0.02, wet), foam * 0.8);", // (the very edge clear: the sand shows through the first ripple)
+          "  }",
           "  float wd = distance(vWaterAt.xz, uWader.xy);",
           "  float ring = (0.5 + 0.5 * sin(wd * 9.0 - uWaterTime * 7.0)) * (1.0 - smoothstep(0.2, 2.2, wd)) * uWader.z;",
           "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.99, 1.0), ring * 0.45);",
           "  float facing = clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0.0, 1.0);",
           "  float fresnel = pow(1.0 - facing, 3.0);",
-          "  diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSkyLow, uSkyHigh, 0.6), fresnel * 0.3);",
+          "  diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSkyLow, uSkyHigh, 0.6), fresnel * (0.3 - 0.14 * uCoveSea));", // (Lantern Cove: less pale sky in it, its blue-green kept)
         ].join("\n"),
       );
   });
   // (and a big still sea all round it, far off in the fog: its edge is never seen)
-  const far = new THREE.Mesh(new THREE.RingGeometry(78, 600, 48, 1), material);
+  const far = new THREE.Mesh(new THREE.RingGeometry(size / 2 - 2, 600 + size, 48, 1), material); // (from the sheet's edge)
   far.rotation.x = -Math.PI / 2;
   far.position.y = -0.02;
   mesh.add(far);
@@ -724,6 +780,13 @@ function makeWater(detail) {
       waterUniforms.uSkyLow.value.setHex(low);
       waterUniforms.uSkyHigh.value.setHex(high);
     },
+    // Lantern Cove's sea (its brief's section 03): on or off; and its calm harbour (x, z in the scene, r)
+    cove(on) {
+      waterUniforms.uCoveSea.value = on ? 1 : 0;
+    },
+    calm(x, z, r) {
+      waterUniforms.uCalm.value.set(x, z, r || 0);
+    },
     // Someone wading here (the scene): rings spreading round them
     wade(x, z) {
       waterUniforms.uWader.value.set(x, z, 1);
@@ -738,6 +801,7 @@ function makeWater(detail) {
         for (let a = 0; a < N; a++) {
           const y = heights[Math.min(n - 1, b) * count + Math.min(n - 1, a)];
           depthData[(b * N + a) * 4] = Math.round(Math.max(0, Math.min(1, -(y + 0.05) / 1.5)) * 255);
+          depthData[(b * N + a) * 4 + 1] = Math.round(Math.max(0, Math.min(1, (y + 0.6) / 1.2)) * 255); // (the ground's height, finely: −0.6 … 0.6 m)
         }
       depthMap.needsUpdate = true;
       waterUniforms.uDepthAt.value.set(x, z, N / per, 1); // (the whole texture's width, in tiles: fewer samples than N fill its first part, the rest is the edge's)
@@ -780,6 +844,7 @@ export function makeGround(size, kind, level, options) {
   const gLight = new THREE.Color(theme.grass[2]);
   const gDark = new THREE.Color(theme.grass[1]);
   const meadowAt = (p) => {
+    if (theme.cove) return g0.clone(); // (Lantern Cove: the olive lawn, its patches painted on the graphics card (paint.js): no stripes)
     const x = p[0] + half;
     const z = p[2] + half;
     const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
@@ -923,7 +988,15 @@ export function makeSmoothGround(corner, kind, biome, options) {
       if (k === undefined) continue;
       const c = new THREE.Color();
       if (!k) c.copy(bed);
-      else if (k === "grass") {
+      else if (k === "grass" && theme.cove) {
+        // (Lantern Cove: the olive lawn, no stripes; deeper green in the woods; drier next to the sand.
+        // Its patches are painted on the graphics card: paint.js)
+        c.copy(g0);
+        if (biome(i, j) === "f") c.lerp(coveWoods || (coveWoods = new THREE.Color(theme.cove.woods)), 0.85);
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => kind(i + di, j + dj) === "sand")) c.lerp(coveDry || (coveDry = new THREE.Color(theme.cove.dry)), 0.75);
+        const steep = Math.max(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1)) - Math.min(corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1));
+        if (steep > 0.5) c.offsetHSL(0, -0.04, -Math.min(0.08, (steep - 0.5) * 0.06));
+      } else if (k === "grass") {
         const x = wx + i;
         const z = wz + j;
         const n = Math.sin(x * 0.23 + z * 0.11) * 0.5 + Math.sin(x * 0.07 - z * 0.19 + 1.3) * 0.35 + Math.sin((x + z) * 0.41) * 0.15;
@@ -1006,6 +1079,8 @@ export function makeSmoothGround(corner, kind, biome, options) {
   return { mesh };
 }
 let smoothMaterial = null;
+let coveWoods = null;
+let coveDry = null;
 // Stone paving on the smooth land (the benchmark garden's paths, courtyard and
 // terraces): the island's paving stones (rounded, irregular, three to five a
 // tile in warm beiges and greys), each lying on the ground's own slope there.
