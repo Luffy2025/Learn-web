@@ -1,0 +1,324 @@
+// Sunrise World's core: the screen (docs/decisions/0005-the-screen-in-the-core.md).
+// Showing a map in 3D and stopping it, you on it, where you were (kept on this
+// device), the speed readout, the Sit and Use buttons with their key labels
+// beside you, and the notes when a save clashed. The page itself (its bare
+// markup, the note at the top) is world.js's, made before the game loads.
+
+/** @param {string} id */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/**
+ * @param {any} game the game (core/game.js)
+ */
+export function createScreen(game) {
+  const app = () => game.app;
+  // A feature the screen asks something of (the old screen's jobs: until stage 6 makes them
+  // events), or a stand-in that does nothing if that feature isn't in main.js's list
+  const NONE = new Proxy({}, { get: () => () => undefined });
+  const feature = (/** @type {string} */ name) => game.feature(name) || NONE;
+  const map = () => game.map || {};
+  const visiting = () => Boolean(game.map && game.session !== "own");
+  let statsTimer = 0;
+  let movingPrompts = false;
+
+  // ----- Where you were (your spot and the camera), kept on this device for next time -----
+  // (inside your home and out on the island: each its own "where you were")
+  const placeKey = () => game.world.id + (map().indoor ? ":home" + (game.world.room && game.world.room !== 16 ? ":" + game.world.room : "") : "");
+  function place() {
+    try {
+      const p = game.device.getJSON("camera", {})[placeKey()];
+      return p && p.spot ? p : null; // (phase 1 only kept the camera: start fresh)
+    } catch (problem) {
+      return null;
+    }
+  }
+  /** @param {string} id @param {boolean} [room] */
+  function wasInside(id, room) {
+    try {
+      const all = game.device.getJSON("camera", {});
+      return room ? Number(all[id + ":room"]) || 16 : Boolean(all[id + ":in"]);
+    } catch (problem) {
+      return room ? 16 : false;
+    }
+  }
+  function keepPlace() {
+    if (!game.shown || !game.me || !game.world) return;
+    try {
+      const all = game.device.getJSON("camera", {});
+      const spot = game.me.spot();
+      all[placeKey()] = Object.assign(game.shown.camera(), { spot: { x: spot.x, z: spot.z, face: spot.face } });
+      all[game.world.id + ":in"] = Boolean(map().indoor); // (left from inside your home: you come back there)
+      all[game.world.id + ":room"] = game.world.room || 16; // (…in the same room)
+      game.device.setJSON("camera", all);
+    } catch (problem) {
+      // (private browsing)
+    }
+  }
+
+  // ----- How fast it draws (the previews, or Show speed): once a second -----
+  function featureTime() {
+    // (each open feature's time a frame, the core's timed ticks: the slowest, if it's worth a mention)
+    const [name, ms] = Object.entries(/** @type {Record<string, number>} */ (game.tickTimes)).sort((a, b) => b[1] - a[1])[0] || [];
+    return name && ms >= 0.5 ? " · " + name + " " + ms.toFixed(1) + " ms a frame" : "";
+  }
+  function showStats() {
+    clearInterval(statsTimer);
+    const line = $("worldStats");
+    line.hidden = !(game.world && (map().preview || game.device.get("stats") === "on"));
+    if (line.hidden) return;
+    statsTimer = setInterval(function () {
+      if (!game.shown) return;
+      const s = game.shown.view.stats();
+      // (frame time, the budget's measure (docs/PERFORMANCE.md): the worst frame in the last second, hitches over 50 ms, the slowest job)
+      line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "") + featureTime();
+    }, 1000);
+  }
+
+  // ----- The Sit and Use buttons, and the keys' labels beside you -----
+  /** @param {[string, string][]} list */
+  function prompts(list) {
+    let box = document.getElementById("worldPrompts");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "worldPrompts";
+      box.className = "worldPrompts";
+      box.setAttribute("aria-hidden", "true"); // (the buttons say the same, for everyone)
+      $("worldApp").appendChild(box);
+    }
+    const keys = !window.matchMedia("(pointer: coarse)").matches;
+    box.textContent = "";
+    box.hidden = !keys || !list.length;
+    for (const [key, words] of list) {
+      const pill = document.createElement("span");
+      pill.className = "worldPrompt";
+      const k = document.createElement("kbd");
+      k.textContent = key;
+      pill.append(k, document.createTextNode(words));
+      box.appendChild(pill);
+    }
+    if (!box.hidden && !movingPrompts) {
+      // (follow you on the screen: beside your head)
+      movingPrompts = true;
+      const move = function () {
+        const b = document.getElementById("worldPrompts");
+        if (!b || b.hidden || !game.shown || !game.me) {
+          movingPrompts = false;
+          return;
+        }
+        const p = game.me.avatar().root.position.clone();
+        p.y += 1.3;
+        p.project(game.shown.view.camera);
+        const rect = $("worldView").getBoundingClientRect();
+        b.style.setProperty("--prompt-x", Math.round(((p.x + 1) / 2) * rect.width + 46) + "px");
+        b.style.setProperty("--prompt-y", Math.round(((1 - p.y) / 2) * rect.height) + "px");
+        b.classList.toggle("off", game.mode !== "play" || !$("worldTalk").hidden);
+        requestAnimationFrame(move);
+      };
+      requestAnimationFrame(move);
+    }
+  }
+  const SEATS = /** @type {Record<string, string>} */ ({ "city.bench": "the bench", "kit.bench": "the bench", "furniture.couch": "the sofa", "furniture.couch_pillows": "the sofa", "furniture.armchair": "the armchair", "furniture.armchair_pillows": "the armchair" });
+  const VERBS = /** @type {Record<string, string[]>} */ ({ talk: ["Talk", "message-circle"], open: ["Open", "lock-open"], use: ["Use", "hand"], read: ["Read", "file-text"], push: ["Push", "hand"], getout: ["Get out", "log-out"], enter: ["Go in", "house"] });
+  // The Sit button: Sit (on a seat when one's close), or Stand up; the Use button: what's close you can use
+  /** @param {any} what */
+  function seatChanged(what) {
+    const button = document.getElementById("worldSit");
+    if (!button) return;
+    screen.useNow = what.use || null;
+    const use = $("worldUse");
+    use.hidden = !screen.useNow;
+    if (screen.useNow) {
+      const u = screen.useNow;
+      const verb = u.verb ? (u.verb === "ride" ? ["Get in", u.vehicle === "boat" ? "sailboat" : "car"] : VERBS[u.verb] || ["Use", "hand"]) : ["Play", "gamepad-2"];
+      use.textContent = "";
+      use.append(app().iconElement(verb[1]));
+      const words = document.createElement("span");
+      words.textContent = verb[0];
+      use.append(words);
+      use.title = verb[0] + " (F)";
+      use.setAttribute("aria-label", verb[0] + (u.e && u.e.n ? ": " + u.e.n : ""));
+    }
+    const where = what.seat ? SEATS[what.seat] || (/stool/.test(what.seat) ? "the stool" : "the chair") : "";
+    const words = what.sitting ? "Stand up" : where ? "Sit on " + where : "Sit down";
+    button.querySelector("span").textContent = what.sitting ? "Stand" : "Sit";
+    button.title = words + " (E)";
+    button.setAttribute("aria-label", words);
+    button.classList.toggle("near", Boolean(where) && !what.sitting);
+    // (with a keyboard: little key labels next to you, "E Sit on the bench", "F Open")
+    /** @type {[string, string][]} */
+    const list = [];
+    if (where && !what.sitting) list.push(["E", words]);
+    if (what.sitting) list.push(["E", "Stand up"]);
+    if (screen.useNow) list.push(["F", use.title.replace(" (F)", "")]);
+    prompts(list);
+  }
+
+  // ----- Stopping and showing -----
+  function stop() {
+    clearInterval(statsTimer);
+    $("worldStats").hidden = true;
+    keepPlace();
+    game.close(); // (the features, last opened first)
+    if (game.builder) game.builder.stop();
+    game.builder = null;
+    feature("build").modeShown("play");
+    // (with your changes: the island's pieces, or your home's, and the others as they were)
+    game.save.keep();
+    if (game.me) game.me.stop();
+    game.me = null;
+    if (game.shown) game.shown.stop();
+    game.shown = null;
+    feature("build").hotbarReset(); // (made again next time)
+  }
+  // Show the open map in 3D (again, after the quality changes)
+  async function show() {
+    await game.save.now();
+    stop();
+    const holder = $("worldView");
+    holder.textContent = "";
+    if (!app().has3D()) {
+      app().say("This device can't show 3D worlds (its browser has 3D graphics, called WebGL, turned off or missing). Try another device, or a newer browser.", false, true);
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.id = "worldCanvas";
+    canvas.setAttribute("aria-label", "Your island, in 3D. Drag to look around, pinch or scroll to zoom.");
+    holder.appendChild(canvas);
+    const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
+    const assetsBase = new URL("../../assets/world/", base).href;
+    try {
+      // (the 3D modules, loaded alongside the screen's buttons: only when World shows)
+      const [view, avatar, walk] = await Promise.all([import("../render/view.js"), import("../people/avatar.js"), import("../people/walk.js"), app().ready()]);
+      game.parts = { avatar, walk, view, assetsBase };
+      // (coming in or out of your home: by the door; otherwise where you were)
+      let where = screen.coming ? null : place();
+      feature("things").reset(); // (your drawings, games… fetched again: the newest)
+      feature("model-maker").reset(); // (your models: fetched again)
+      // (the big world: the land near where you'll be is made first)
+      const land = map().indoor ? null : await game.maps.land();
+      // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
+      if (where && where.spot && land) {
+        const [i, j] = [where.spot.x + 16, where.spot.z + 16];
+        const [a, b, c, d] = land.bounds.map((/** @type {number} */ v) => v * 16);
+        if (!(i >= a + 1 && j >= b + 1 && i < c - 1 && j < d - 1)) where = null;
+      }
+      const near = screen.coming ? { x: 16, z: 13.5 } : where && where.spot ? { x: where.spot.x + 16, z: where.spot.z + 16 } : null;
+      const things = feature("things");
+      const models = feature("model-maker");
+      const shown = await view.showWorld(
+        canvas,
+        Object.assign(
+          {
+            chunks: game.world.chunks,
+            quality: game.device.quality(),
+            assetsBase,
+            links: (/** @type {any} */ ref, /** @type {any} */ id) => things.link(ref, id),
+            customModel: (/** @type {any} */ id) => models.modelData(id),
+            home: map().indoor ? game.world.room || 16 : false,
+            land,
+            near,
+            distance: game.device.distance(),
+            readOnly: Boolean(map().readOnly),
+          },
+          feature("island-look").lookNow(game),
+        ),
+      );
+      if (!holder.contains(canvas)) {
+        shown.stop(); // (closed, or shown again, while it was loading)
+        return;
+      }
+      game.shown = shown;
+      showStats();
+      feature("coins").load();
+      app().say("Getting your avatar ready…", true);
+      let me;
+      try {
+        me = await avatar.makeAvatar(assetsBase, visiting() ? app().myLook() : game.world.settings.avatar);
+      } catch (problem) {
+        // (the island without you: you can still look around it)
+        app().say("Couldn't load your avatar (" + (problem && problem.message ? problem.message : "something went wrong") + "). Try again later; you can still look around.", false, true);
+        $("worldHint").hidden = false;
+        return;
+      }
+      if (game.shown !== shown) return;
+      const home = feature("home");
+      game.me = walk.startWalking(shown, me, {
+        start: screen.coming ? shown.comeIn(screen.comingFrom) : where && where.spot,
+        camera: screen.coming ? null : where,
+        indoor: Boolean(map().indoor),
+        followCamera: game.device.get("follow") !== "off",
+        onLeave: () => home.goOutside(),
+        onRoom: (/** @type {number} */ cx) => home.goRoom(cx),
+        stick: $("worldStick"),
+        jump: $("worldJump"),
+        sit: $("worldSit"),
+        onNear: seatChanged,
+        onUse: (/** @type {any} */ u) => feature("adventures").use(u),
+        onVehicle: (/** @type {any} */ e, /** @type {any} */ from) => game.emit("vehicle:left", { e, from }), // (features/vehicles)
+      });
+      screen.coming = false;
+      screen.comingFrom = null;
+      app().say("");
+      feature("build").modeShown("play");
+      $("worldHint").hidden = false;
+      game.watchFrames(shown.view);
+      game.open(); // (the features: island look, your pet, adventures, everyone else here…)
+    } catch (problem) {
+      app().say("Couldn't show your island: " + (problem && problem.message ? problem.message : "something went wrong") + ".", false, true);
+    }
+  }
+
+  // ----- A save that clashed (another device changed a piece of this world) -----
+  // Take the newest from the server (game.go calls this before showing where you're going; → false if it couldn't)
+  async function takeNewest() {
+    try {
+      game.world.chunks = await app().Server.worldChunks(game.world.id);
+    } catch (problem) {
+      app().say("Not saved: " + app().friendlyError(problem), false, true);
+      return false;
+    }
+    // (inside your home, but it isn't on the server: back out on the island, never an empty screen)
+    if (map().indoor && !game.world.chunks.some((/** @type {any} */ c) => c.cx === 16 && c.cz === 16)) game.maps.enter("myLand");
+    if (map().indoor && !game.world.chunks.some((/** @type {any} */ c) => c.cx === game.world.room && c.cz === 16)) game.world.room = 16;
+    return true;
+  }
+  function newestSays() {
+    app().say("Your island was changed somewhere else (another device?), so this is the newest. Your last change might need doing again.", false, true);
+    setTimeout(() => app().say(""), 6000);
+  }
+  // A save clashed while you're here (the core calls this; not while going somewhere): show the newest, the same place
+  async function showNewest() {
+    if (!(await takeNewest())) return;
+    const wasBuilding = game.mode === "build";
+    if (game.shown) game.shown.changed = () => false;
+    game.showingNewest = true;
+    await show();
+    if (wasBuilding) await feature("build").enter();
+    newestSays();
+  }
+  // "Not saved yet… / Saving… / Saved" (by the Build panel)
+  /** @param {string} words */
+  function savedSays(words) {
+    const s = document.getElementById("worldSaved");
+    if (s) s.textContent = words;
+  }
+
+  const screen = {
+    show,
+    stop,
+    showStats,
+    seatChanged,
+    prompts,
+    place,
+    wasInside,
+    keepPlace,
+    takeNewest,
+    newestSays,
+    showNewest,
+    savedSays,
+    /** @type {any} */ useNow: null, // (the thing next to you that you can use: the Play/Use button)
+    coming: false, // (coming in or out of your home: start by the door…)
+    /** @type {number | null} */ comingFrom: null, // (…or by the doorway from this room)
+  };
+  return screen;
+}

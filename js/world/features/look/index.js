@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-look.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: your look (the Avatar side button): who you are,
 // hat, cape, colours, outfits, shop things; shown straight away on you and on
 // a 3D you in the window. Saved with your island (settings.avatar, outfits);
@@ -25,7 +24,7 @@ function pickLook(game) {
   back.title = "Done";
   back.setAttribute("aria-label", "Done");
   back.appendChild(app.iconElement("arrow-left"));
-  back.addEventListener("click", () => dialog.close());
+  back.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   const title = document.createElement("h3");
   title.append(app.iconElement("person-standing"), document.createTextNode(" Avatar Customization"));
   h.append(back, title);
@@ -170,7 +169,7 @@ function pickLook(game) {
         },
       };
       // (turn: hold the arrows, or drag the stage)
-      for (const [icon, way, words] of [["rotate-ccw", -1, "Turn left"], ["rotate-cw", 1, "Turn right"]]) {
+      for (const [icon, way, words] of /** @type {[string, number, string][]} */ ([["rotate-ccw", -1, "Turn left"], ["rotate-cw", 1, "Turn right"]])) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "worldRound";
@@ -219,7 +218,7 @@ function pickLook(game) {
           renderer.setSize(was.x, was.y, false);
           lights.remove(one.root);
           one.stop();
-          b.querySelector(".worldCardPic").src = url;
+          /** @type {HTMLImageElement} */ (b.querySelector(".worldCardPic")).src = url;
         } catch (problem) {
           // (no picture: the name still shows)
         }
@@ -315,8 +314,8 @@ function pickLook(game) {
     b.addEventListener("click", () => (pick(hairPart.list, b), change({ hair: i })));
     hairPart.list.appendChild(b);
   });
-  for (const [list, key] of [[hat.list, "hat"], [cape.list, "cape"]])
-    for (const [value, words] of [[true, "On"], [false, "Off"]]) {
+  for (const [list, key] of /** @type {[HTMLElement, string][]} */ ([[hat.list, "hat"], [cape.list, "cape"]]))
+    for (const [value, words] of /** @type {[boolean, string][]} */ ([[true, "On"], [false, "Off"]])) {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset[key] = String(value);
@@ -525,11 +524,11 @@ function pickLook(game) {
     for (const list of side.querySelectorAll(".worldSwatches")) {
       const cards = [...list.children];
       const price = (b) => (b.classList.contains("worldCardShop") ? Number((b.querySelector(".price") || {}).textContent.replace(/\D/g, "")) || 0 : 0);
-      const order = sort.value === "price" ? cards.slice().sort((a, b) => price(a) - price(b)) : cards.slice().sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+      const order = sort.value === "price" ? cards.slice().sort((a, b) => price(a) - price(b)) : cards.slice().sort((a, b) => Number(/** @type {HTMLElement} */ (a).dataset.order) - Number(/** @type {HTMLElement} */ (b).dataset.order));
       for (const c of order) list.appendChild(c);
     }
   });
-  side.querySelectorAll(".worldSwatches").forEach((list) => [...list.children].forEach((c, n) => (c.dataset.order = String(n))));
+  side.querySelectorAll(".worldSwatches").forEach((list) => [...list.children].forEach((c, n) => (/** @type {HTMLElement} */ (c).dataset.order = String(n))));
   filters.appendChild(sort);
   tabs.after(filters);
   // ----- The picked thing, big, on the right: its picture, name, badge, what it is -----
@@ -562,7 +561,7 @@ function pickLook(game) {
     buy.dataset.item = sale ? value : "";
   };
   side.addEventListener("click", function (e) {
-    const b = e.target.closest(".worldCard");
+    const b = /** @type {HTMLElement} */ (e.target).closest(".worldCard");
     if (b && side.contains(b)) showDetail(b);
   });
   // ----- Outfit preview (under the stage): what you're wearing now -----
@@ -633,7 +632,7 @@ function pickLook(game) {
   done.type = "button";
   done.className = "primary";
   done.textContent = "Done";
-  done.addEventListener("click", () => dialog.close());
+  done.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   close.appendChild(done);
   dialog.append(close);
   dialog.addEventListener("close", async function () {
@@ -650,7 +649,7 @@ function pickLook(game) {
     }
   });
   document.body.appendChild(dialog);
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
 
 export default {

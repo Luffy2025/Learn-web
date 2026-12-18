@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-together.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: together. Everyone else here (together.js draws
 // them: names, moves, gestures, pets), each island's live channel, the big
 // world's people near you, visiting a friend's island, visitors and
@@ -6,6 +5,9 @@
 // files', are read directly until they move and T5.4 types them.)
 
 let game = null; // (the game: set up once)
+// (what these functions keep on themselves between calls)
+worldPickNear.key = undefined;
+worldSomeoneChanged.timer = undefined;
 
 // ----- Together: visiting friends, seeing each other, building in turns (phase 8) -----
 let worldChannel = null; // (the island's live channel: Server.joinWorld)
@@ -38,7 +40,7 @@ async function worldJoin() {
         // (up to 8 others: if it's full, the newest one waits)
         if (list.filter((p) => (p.at || 0) < worldJoinedAt).length >= together.MOST_PEOPLE) {
           worldLeave();
-          worldSays("This island is full (" + together.MOST_PEOPLE + " people are here). Try again in a little while.", false, true);
+          game.app.say("This island is full (" + together.MOST_PEOPLE + " people are here). Try again in a little while.", false, true);
           return;
         }
         worldPeopleNow = list;
@@ -51,7 +53,7 @@ async function worldJoin() {
       status(status, problem) {
         // (couldn't connect: say so, and try again in a little while)
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          worldSays("Couldn't connect to see who else is here" + (problem && problem.message ? " (" + problem.message + ")" : "") + ". Trying again…", false, true);
+          game.app.say("Couldn't connect to see who else is here" + (problem && problem.message ? " (" + problem.message + ")" : "") + ". Trying again…", false, true);
           if (shown === game.shown) setTimeout(() => shown === game.shown && worldJoin(), 6000);
         } else if (status === "SUBSCRIBED") {
           worldSendWhereIAm(true);
@@ -192,8 +194,8 @@ async function worldReloadIsland() {
     let chunks = await Server.worldChunks(game.world.id);
     if ((Boolean(game.map) && game.session !== "own")) chunks = (await worldCleanForVisitor(chunks, game.world.settings)).chunks;
     game.world.chunks = chunks;
-    worldStopKeepChunks = true;
-    await worldShow();
+    game.showingNewest = true;
+    await game.screen.show();
   } catch (problem) {
     // (next time)
   }
@@ -295,34 +297,34 @@ async function worldCleanForVisitor(chunks, settings) {
 }
 // Visit a friend's island
 async function worldVisit(info) {
-  if (worldOpening || !currentUser) return;
+  if (game.opening || !currentUser) return;
   if (game.shown) {
     // (saved first, before opening: a clash shows the newest of your island, as opening World does)
-    await worldSaveNow();
-    worldStop();
+    await game.save.now();
+    game.screen.stop();
   }
-  worldOpening = true;
-  worldBuild();
+  game.opening = true;
+  game.app.buildPage();
   showScreen("world");
-  worldSays("Going to " + nameOf(info.owner) + "'s island…", true);
-  const ready = worldGameReady(); // (loading while the island loads)
+  game.app.say("Going to " + nameOf(info.owner) + "'s island…", true);
+  const ready = game.app.ready(); // (loading while the island loads)
   try {
     const [row, chunks] = await Promise.all([Server.worldInfo(info.id), Server.worldChunks(info.id)]);
     if (!row || !chunks.length) throw new Error("You can't visit that island now (it might be closed to visitors).");
-    if (!worldMyLook) {
+    if (!game.app.myLook()) {
       const mine = await Server.myWorlds().catch(() => []);
-      worldMyLook = mine[0] && mine[0].settings ? mine[0].settings.avatar || null : null;
+      game.app.setMyLook(mine[0] && mine[0].settings ? mine[0].settings.avatar || null : null);
     }
     const clean = await worldCleanForVisitor(chunks, row.settings || {});
     const world = { id: row.id, name: row.name, settings: clean.settings, chunks: clean.chunks, owner: row.owner, room: 16 };
     await ready;
-    worldGame.maps.enter("myLand", { world, session: "visiting", canBuild: Boolean(info.can_build) });
-    document.getElementById("worldName").value = row.name;
-    await worldShow();
+    game.maps.enter("myLand", { world, session: "visiting", canBuild: Boolean(info.can_build) });
+    /** @type {HTMLInputElement} */ (document.getElementById("worldName")).value = row.name;
+    await game.screen.show();
   } catch (problem) {
-    worldSays(friendlyError(problem), false, true);
+    game.app.say(friendlyError(problem), false, true);
   }
-  worldOpening = false;
+  game.opening = false;
 }
 // Which friend's island? (the ⋮ menu)
 async function worldPickFriendWorld() {

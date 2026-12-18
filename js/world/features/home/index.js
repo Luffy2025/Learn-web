@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-home.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: your home inside the cottage (its 3D part: home.js,
 // drawn by view.js; its map: maps/home.js). Going in and out, the rooms
 // (walk through a doorway or tap one in "My home"; add or take away a room),
@@ -21,52 +20,52 @@ function worldBuildForPlace() {
   document.querySelectorAll("#worldWallpapers [data-wallpaper]").forEach((b) => b.setAttribute("aria-pressed", String(Boolean(game.shown && game.shown.home && game.shown.wallpaper() === b.dataset.wallpaper))));
 }
 async function worldGoInside() {
-  if (!game.world || (game.map || {}).indoor || worldOpening) return;
-  if ((game.map || {}).preview) return worldSays("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
-  await worldGame.go("home", {
+  if (!game.world || (game.map || {}).indoor || game.opening) return;
+  if ((game.map || {}).preview) return game.app.say("This cottage is just to look at (the nature preview)", false); // (no rooms here: they'd need saving)
+  await game.go("home", {
     before: async () => {
       // (the island: where you were, kept)
       if (!game.world.chunks.some((c) => c.cx === 16 && c.cz === 16)) {
         // (the first time: a cosy starter room; saved if it's yours to build on)
-        const home = await worldModule("render/home.js");
+        const home = await game.app.module("render/home.js");
         const room = { cx: 16, cz: 16, data: home.starterHome() };
-        if (!(Boolean(game.map) && game.session !== "own") || worldGame.canBuild) {
+        if (!(Boolean(game.map) && game.session !== "own") || game.canBuild) {
           // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
           await Server.addChunks(game.world.id, [room]);
           const fresh = await Server.worldChunks(game.world.id);
-          game.world.chunks = (Boolean(game.map) && game.session !== "own") ? (await worldCleanForVisitor(fresh, game.world.settings)).chunks : fresh;
+          game.world.chunks = (Boolean(game.map) && game.session !== "own") ? (await game.feature("together").cleanForVisitor(fresh, game.world.settings)).chunks : fresh;
         } else game.world.chunks = game.world.chunks.concat([room]);
       }
       game.world.room = 16; // (in through the front door: the living room)
-      worldComing = true;
-      worldStopKeepChunks = true;
+      game.screen.coming = true;
+      game.showingNewest = true;
     },
     // (back out on the island, as it was: still dark, still going)
     failed: async (problem) => {
-      worldSays("Couldn't go in: " + friendlyError(problem), false, true);
-      worldStopKeepChunks = true;
-      await worldShow();
+      game.app.say("Couldn't go in: " + friendlyError(problem), false, true);
+      game.showingNewest = true;
+      await game.screen.show();
     },
   });
 }
 async function worldGoOutside() {
-  if (!game.world || !(game.map || {}).indoor || worldOpening) return;
-  await worldGame.go("myLand", { before: () => ((worldComing = true), (worldStopKeepChunks = true)) });
+  if (!game.world || !(game.map || {}).indoor || game.opening) return;
+  await game.go("myLand", { before: () => ((game.screen.coming = true), (game.showingNewest = true)) });
 }
 // ----- The rooms of your home: walk through a doorway, or tap one in "My home" -----
 const worldRoomChunks = () => (game.world ? game.world.chunks.filter((c) => c.cz === 16 && c.cx >= 16 && c.cx <= 19).sort((a, b) => a.cx - b.cx) : []);
 const worldRoomName = (c) => (c && c.data && c.data.room && c.data.room.name) || (c && c.cx === 16 ? "Living room" : "Room");
 async function worldGoRoom(cx) {
-  if (!game.world || !(game.map || {}).indoor || worldOpening || cx === game.world.room) return;
+  if (!game.world || !(game.map || {}).indoor || game.opening || cx === game.world.room) return;
   if (!game.world.chunks.some((c) => c.cx === cx && c.cz === 16)) return;
   const from = game.world.room || 16;
-  await worldGame.go("home", {
+  await game.go("home", {
     before: () => {
       // (the room again from the newest pieces: after a clash it may have gone, removed on another device: the living room then)
       game.world.room = game.world.chunks.some((c) => c.cx === cx && c.cz === 16) ? cx : 16;
-      worldComing = true;
-      worldComingFrom = from;
-      worldStopKeepChunks = true;
+      game.screen.coming = true;
+      game.screen.comingFrom = from;
+      game.showingNewest = true;
     },
   });
 }
@@ -110,7 +109,7 @@ function worldRoomsShow() {
     } catch (problem) {
       // (private browsing)
     }
-    if (was && c.level > was) worldBanner("🏡 Home comfort level " + c.level + "!");
+    if (was && c.level > was) game.feature("adventures").banner("🏡 Home comfort level " + c.level + "!");
   }
   const rooms = worldRoomChunks();
   for (const c of rooms) {
@@ -122,7 +121,7 @@ function worldRoomsShow() {
     b.addEventListener("click", () => worldGoRoom(c.cx));
     nav.appendChild(b);
   }
-  if (rooms.length < 4 && (!(Boolean(game.map) && game.session !== "own") || worldGame.canBuild)) {
+  if (rooms.length < 4 && (!(Boolean(game.map) && game.session !== "own") || game.canBuild)) {
     const add = document.createElement("button");
     add.type = "button";
     add.id = "worldAddRoom";
@@ -134,7 +133,7 @@ function worldRoomsShow() {
 }
 // Which kind of room? (each starts with its own wallpaper, floor and free things)
 async function worldPickRoom() {
-  const home = await worldModule("render/home.js");
+  const home = await game.app.module("render/home.js");
   let dialog = document.getElementById("worldRoomDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -152,7 +151,7 @@ async function worldPickRoom() {
     b.dataset.kind = k.id;
     b.textContent = k.name;
     b.addEventListener("click", function () {
-      dialog.close();
+      /** @type {HTMLDialogElement} */ (dialog).close();
       dialog.remove();
       worldAddRoom(k.id);
     });
@@ -164,17 +163,17 @@ async function worldPickRoom() {
   cancel.type = "button";
   cancel.className = "primary";
   cancel.textContent = "Not now";
-  cancel.addEventListener("click", () => (dialog.close(), dialog.remove()));
+  cancel.addEventListener("click", () => (/** @type {HTMLDialogElement} */ (dialog).close(), dialog.remove()));
   buttons.appendChild(cancel);
   dialog.append(h, note, list, buttons);
   document.body.appendChild(dialog);
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
 // A new room: its own piece, and a doorway to it in the living room (both saved, carefully)
 async function worldAddRoom(kindId) {
-  if (!game.world || !(game.map || {}).indoor || worldOpening) return;
-  const home = await worldModule("render/home.js");
-  await worldGame.go("home", {
+  if (!game.world || !(game.map || {}).indoor || game.opening) return;
+  const home = await game.app.module("render/home.js");
+  await game.go("home", {
     before: async () => {
       try {
         const living = game.world.chunks.find((c) => c.cx === 16 && c.cz === 16);
@@ -193,27 +192,27 @@ async function worldAddRoom(kindId) {
         if (!done || !done.ok) throw new Error("Your living room was changed somewhere else; try again");
         game.world.chunks = await Server.worldChunks(game.world.id);
         game.world.room = cx;
-        worldComingFrom = 16;
+        game.screen.comingFrom = 16;
       } catch (problem) {
-        worldSays("Couldn't add a room: " + friendlyError(problem), false, true);
+        game.app.say("Couldn't add a room: " + friendlyError(problem), false, true);
         try {
           game.world.chunks = await Server.worldChunks(game.world.id);
         } catch (again) {
           // (as it was)
         }
       }
-      worldComing = true;
-      worldStopKeepChunks = true;
+      game.screen.coming = true;
+      game.showingNewest = true;
     },
   });
 }
 // Take a room away (not the living room): its things go with it
 async function worldRemoveRoom() {
-  if (!game.world || !(game.map || {}).indoor || !game.world.room || game.world.room === 16 || worldOpening) return;
+  if (!game.world || !(game.map || {}).indoor || !game.world.room || game.world.room === 16 || game.opening) return;
   const room = game.world.chunks.find((c) => c.cx === game.world.room && c.cz === 16);
   if (!(await askYesNo("Remove the " + worldRoomName(room).toLowerCase() + "?", { words: "It goes, with everything in it, and its doorway in the living room is closed up.", yes: "Remove it" }))) return;
   const gone = game.world.room;
-  await worldGame.go("home", {
+  await game.go("home", {
     before: async () => {
       try {
         await Server.removeChunk(game.world.id, gone, 16);
@@ -228,7 +227,7 @@ async function worldRemoveRoom() {
         }
         await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
       } catch (problem) {
-        worldSays("Couldn't remove it: " + friendlyError(problem), false, true);
+        game.app.say("Couldn't remove it: " + friendlyError(problem), false, true);
       }
       try {
         game.world.chunks = await Server.worldChunks(game.world.id);
@@ -236,15 +235,16 @@ async function worldRemoveRoom() {
         // (as it was)
       }
       game.world.room = 16;
-      worldComing = true;
-      worldComingFrom = gone; // (no doorway from it now: by the front door)
-      worldStopKeepChunks = true;
+      game.screen.coming = true;
+      game.screen.comingFrom = gone; // (no doorway from it now: by the front door)
+      game.showingNewest = true;
     },
   });
 }
 
 // ----- Home comfort: how cosy your home is (all its rooms), a level from 1 to 10 -----
 const worldComfortLevels = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
+/** @type {[string, string, number, RegExp][]} */
 const worldComfortKinds = [
   ["seat", "Somewhere to sit", 40, /chair|couch|armchair|stool|bench|pillow/],
   ["table", "A table", 30, /table/],
@@ -308,11 +308,11 @@ function worldComfortTips() {
   ok.type = "button";
   ok.className = "primary";
   ok.textContent = "OK";
-  ok.addEventListener("click", () => (dialog.close(), dialog.remove()));
+  ok.addEventListener("click", () => (/** @type {HTMLDialogElement} */ (dialog).close(), dialog.remove()));
   buttons.appendChild(ok);
   dialog.append(h, p, ul, buttons);
   document.body.appendChild(dialog);
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
 
 export default {

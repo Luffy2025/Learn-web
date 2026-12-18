@@ -10,3 +10,4 @@ has to work out later why it is the way it is. How and when to write one:
 | [0002](0002-core-and-features.md) | World is a core with features plugged in (not ECS) | Accepted |
 | [0003](0003-maps-are-descriptions.md) | Each map is a description naming its land maker and generation rules | Accepted |
 | [0004](0004-migrate-a-piece-at-a-time.md) | The redesign moves a piece at a time, World working after every step | Accepted |
+| [0005](0005-the-screen-in-the-core.md) | World's screen logic moves into the core (`core/screen.js`) | Accepted |

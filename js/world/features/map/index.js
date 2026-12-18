@@ -1,10 +1,11 @@
-// @ts-nocheck (moved unchanged from world-map.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: the Map (the side button and the mini-map): your
 // land drawn from above with you, the others here and your named places
 // (settings.places: Name this place, Go there); the big world's map in three
 // zooms with fast travel.
 
 let game = null; // (the game: set up once)
+// (what these functions keep on themselves between calls)
+worldMiniShow.ticking = undefined;
 const app = () => game.app;
 
 
@@ -69,12 +70,12 @@ function worldOpenMap() {
   done.type = "button";
   done.className = "primary";
   done.textContent = "Close";
-  done.addEventListener("click", () => dialog.close());
+  done.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   close.appendChild(done);
   dialog.append(h, zooms, canvas, note, buttons, list, close);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 
   let spot = null; // (tiles)
   let zoom = "here";
@@ -95,7 +96,7 @@ function worldOpenMap() {
   };
   const draw = () => (zoom === "here" ? worldDrawMap(canvas, shown, places(), spot) : worldDrawLandMap(canvas, shown, area(), places(), spot, youAt()));
   zooms.addEventListener("click", function (e) {
-    const b = e.target.closest("[data-zoom]");
+    const b = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest("[data-zoom]"));
     if (!b) return;
     zoom = b.dataset.zoom;
     zooms.querySelectorAll("[data-zoom]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -104,7 +105,7 @@ function worldOpenMap() {
     draw();
   });
   const goTo = async function (x, z) {
-    dialog.close();
+    /** @type {HTMLDialogElement} */ (dialog).close();
     const [sx, sz] = shown.toScene(x, z);
     // (far off: the land there made ready first)
     if (shown.travel && !shown.ready(sx, sz) && !(await shown.travel(sx, sz))) return app().say("That's past the edge of the world.", false, true);
@@ -338,8 +339,8 @@ let worldMiniAt = 1;
 let worldMiniPicture = null; // { canvas, shown, made }: the whole island, drawn now and then
 function worldMiniZoom(by) {
   worldMiniAt = Math.max(0, Math.min(worldMiniSizes.length - 1, worldMiniAt + by));
-  document.getElementById("worldMiniIn").disabled = worldMiniAt === 0;
-  document.getElementById("worldMiniOut").disabled = worldMiniAt === worldMiniSizes.length - 1;
+  /** @type {HTMLButtonElement} */ (document.getElementById("worldMiniIn")).disabled = worldMiniAt === 0;
+  /** @type {HTMLButtonElement} */ (document.getElementById("worldMiniOut")).disabled = worldMiniAt === worldMiniSizes.length - 1;
   worldMiniDraw(true);
 }
 function worldMiniShow() {
@@ -377,8 +378,8 @@ function worldMiniDraw(fresh) {
   const css = canvas.clientWidth || 120;
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const px = Math.round(css * ratio);
-  if (canvas.width !== px) canvas.width = canvas.height = px;
-  const p = canvas.getContext("2d");
+  if (/** @type {HTMLCanvasElement} */ (canvas).width !== px) /** @type {HTMLCanvasElement} */ (canvas).width = /** @type {HTMLCanvasElement} */ (canvas).height = px;
+  const p = /** @type {HTMLCanvasElement} */ (canvas).getContext("2d");
   const b = worldMiniPicture.b || shown.bounds || { minI: 0, minJ: 0, maxI: shown.size, maxJ: shown.size };
   const size = Math.max(b.maxI - b.minI, b.maxJ - b.minJ);
   const cell = worldMiniPicture.canvas.width / size; // (pixels a tile in the whole picture)

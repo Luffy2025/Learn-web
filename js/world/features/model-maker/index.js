@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-things.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: your own models (Model Maker: modelmaker.js, which
 // view.js also uses to draw them): the list of your models, a model's parts
 // for the 3D view, opening Model Maker from the tray (a template, or editing
@@ -24,9 +23,9 @@ async function worldOpenModelMaker(editId) {
   if (!game.shown || document.getElementById("worldModelMaker")) return;
   let maker;
   try {
-    maker = await worldModule("render/modelmaker.js");
+    maker = await game.app.module("render/modelmaker.js");
   } catch (problem) {
-    return worldSays("Couldn't open Model Maker: " + friendlyError(problem), false, true);
+    return game.app.say("Couldn't open Model Maker: " + friendlyError(problem), false, true);
   }
   const mine = await worldModels();
   let start = editId ? mine.find((m) => m.id === editId) : null;
@@ -42,21 +41,21 @@ async function worldOpenModelMaker(editId) {
     model: start.parts,
     name: start.name,
     pickDrawing: async function () {
-      const ref = await worldChooseLink("sunrise.painting");
+      const ref = await game.feature("things").chooseLink("sunrise.painting");
       return ref && ref.startsWith("d:") ? ref.slice(2) : null;
     },
-    picture: (drawing) => worldLink("d:" + drawing, "custom").then((got) => (got ? got.picture : null)),
+    picture: (drawing) => game.feature("things").link("d:" + drawing, "custom").then((got) => (got ? got.picture : null)),
     onSave: async function (saved) {
       const newId = await Server.saveModel(id, { name: saved.name, parts: saved.model, thumbnail: saved.thumbnail });
       worldModelList = null;
       await worldModels();
       if (game.shown) await game.shown.forget("custom." + newId);
       if (game.builder) {
-        await worldShowTray("models");
+        await game.feature("build").showTray("models");
         // (a new one, or Publish to My World: ready to put on your island with a tap)
         if (!id || saved.publish) {
           game.builder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
-          if (saved.publish) worldSays("Tap where it goes on your island.");
+          if (saved.publish) game.app.say("Tap where it goes on your island.");
         }
       }
     },
@@ -74,10 +73,10 @@ async function worldOpenModelMaker(editId) {
           for (const e of placed) game.shown.remove(e);
           if (placed.length) {
             game.shown.finishChange();
-            worldSaveSoon();
+            game.save.soon();
           }
           worldModelList = null;
-          if (game.builder) worldShowTray("models");
+          if (game.builder) game.feature("build").showTray("models");
           return true;
         }
       : null,

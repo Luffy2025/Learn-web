@@ -86,13 +86,15 @@ layer check allows exactly those imports and nothing new.
 
 ```
 js/world/
-  world.js              (classic script) the Dashboard card and openWorld(); loads main.js when World opens
+  world.js              (classic script) the Dashboard card, opening and closing World, the bare page; loads main.js
+  world-names.js        (classic script) the old names, one-line stand-ins, for the tests and the previews' screens
   main.js               the entry: makes the game, lists the maps and features
   core/
     game.js             the game object: state, opening and closing, the lifecycle, the frame loop
     maps.js             the map manager: go to a map, the land for it, coming back
     events.js           the list of events and on/emit (listeners removed for you)
     ui.js               the screen and its slots: side buttons, ⋮ menu, play buttons, panels, notes
+    screen.js           the screen: showing and stopping the 3D view, where you were, the Sit and Use buttons (decision 0005)
     save.js             saving pieces (soon / now), carefully (newest wins)
     owned.js            your coins and what you own (from the server): Build, Look and Coins all ask here
     settings.js         this device's choices (game.device: quality, distance, camera…) and each feature's saved settings (game.settings.of)
@@ -120,7 +122,7 @@ not all at once. Each move changes its line in hello.html's import map.
 | Today | Goes to |
 |---|---|
 | `world.js`: card, openWorld, closeWorld | `world.js` (stays, small) |
-| `world.js`: worldShow, worldStop, worldPlace, worldSays, screen building | `core/game.js`, `core/ui.js` |
+| `world.js`: worldShow, worldStop, worldPlace, screen building | `core/screen.js` (decision 0005); the bare page and the note stay in world.js |
 | `world.js`: worldLand, worldGoBig, worldGoBench, worldGoHome, starter island | `core/maps.js`, `maps/*` |
 | `world.js` + `world-build.js`: saving (worldSaveSoon, worldSaveNow) | `core/save.js` |
 | `world-build.js`: Build mode, tray, garden + `build.js`, `garden.js` | `features/build/` (`kits.js`, `paint.js` stay in render) |
@@ -318,7 +320,7 @@ saved, nobody else), `slot`/`key` (its land is kept while the key is the
 same; maps sharing a slot keep one land between them), `land(game)`, and
 for some `world()` (the world record it makes: the big world, the
 previews). Since stage 2 nothing reads flags on the world: the old screen
-files ask `worldMap()` / `worldAt(id)` / `worldVisiting()` (world.js) until
+files ask `worldMap()` / `worldAt(id)` / `worldVisiting()` (world-names.js) until
 they move. A map's generation rules come from its `rules`,
 so My Land's and the big world's rules can't get mixed (CLAUDE.md).
 

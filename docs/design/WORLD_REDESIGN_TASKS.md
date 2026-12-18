@@ -43,7 +43,7 @@ counts as reviewed once) · anything bigger is split.
 | 2 Maps | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ · T2.6 ☑ · T2.7 ☑ · T2.8 ☑ · T2.9 ☑ | ☐ |
 | 3 Trial: Pets | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ | ☐ |
 | 4 Features (4a: T4.1–T4.7; 4b: T4.8–T4.17) | T4.1 ☑ · T4.2 ☑ · T4.3 ☑ · T4.4 ☑ · T4.5 ☑ · T4.6 ☑ · T4.7 ☑ · T4.8 ☑ · T4.9 ☑ · T4.10 ☑ · T4.11 ☑ · T4.12 ☑ · T4.13 ☑ · T4.14 ☑ · T4.15 ☑ · T4.16 ☑ · T4.17 ☑ | ☐ |
-| 5 Finish | T5.1 ☐ · T5.2 ☐ · T5.3 ☑ · T5.4 ☐ · T5.5 ☐ · T5.6 ☐ · T5.7 ☐ | ☐ |
+| 5 Finish | T5.1 ☑ · T5.2 ☐ · T5.3 ☑ · T5.4 ☑ · T5.5 ☐ · T5.6 ☐ · T5.7 ☐ | ☐ |
 | 6 `view.js` | Its own PRD, later | none |
 
 ---
@@ -409,6 +409,9 @@ import map is now checked too. Not done, needing a decision first:
 - T4.13, T4.14 Together: `features/together/` with `together.js`. Found by two66: a local named `game` in the moved visit hid the feature's game (fixed). `world-together.js` gone. Test: steps71, 74, two66, two75.
 - T4.15–T4.17 Build: `features/build/` with `build.js`, `garden.js` and the hotbar; saving stays the screen's (world.js) until stage 5; the build panel is set up once the game is there. `world-build.js` and `world-coins.js` gone. Stopping the builder stays in worldStop. Test: steps61, 62, 69, 72, 76.
 - T5.3: the drawing files → `render/` (engine3d, view, nature, cottage, kits, waterfx, paint, assets; and actors, animals, linked, modelmaker, home, which view.js draws for the features), avatar, vrm, walk → `people/`; every import, module name, the import map and the tests' paths rewritten by a tool; the layer table keeps only `main.js` at the top. Two slow redraws in steps74 (the big world's channel, the paving) wait 20 s, not 8 (the test browser draws in software). Test: steps59, 67, 72, 74, 76.
+- T5.1 (the product owner's go-ahead, 18 December; decision record 0005): the screen's logic → `core/screen.js` (`game.screen`: show, stop, where you were, the speed readout, the Sit and Use buttons and their key labels, the notes when a save clashed), typed. world.js keeps what must work before the game loads: the card, opening and closing World, the screen's bare page, the note, the fade, loading main.js (365 lines: about 110 are the page's markup). The old names → `world-names.js` (an ordinary script, for the tests and the previews' screens). Home's "where you come in" and the Use button's thing are the screen's (`game.screen.coming`, `useNow`). Found by steps59: a test takes 3D away by replacing `worldHas3D`, so the game's service looks it up each time. Test: steps59, 60, 61, 68, 70, 71, 74, two66, then all the World tests.
+- T5.4: every feature without `@ts-nocheck`, and the old files no longer left out: all of js/world type-checked. World's old names inside the features → `game.app`, `game.screen`, `game.save`, `game.owned`, `game.feature(name)` (a tool, only names the module doesn't define); DOM types by casts where the checker pointed (a dialog is an HTMLDialogElement…); the state some functions keep on themselves declared at the top; Sunrise's own names World reads (Server, currentUser, Maker's blocks…) and World's shared state by its old names declared in js/types/globals.d.ts; a selector lookup gives an HTML element (Sunrise only looks those up). Test: all the World tests.
+- T5.1 and T5.4 review (one code review): no blockers. Fixed: the screen asked features by name with no guard (a feature left out of main.js broke stopping World): a feature that isn't there is skipped, and decision 0005 says so, with the stage 6 plan; the 3D modules load alongside the screen's buttons again (they'd become part of loading the game); decision 0005 matched to the code (and its two exceptions written down: Sunrise's own services read directly; the screen asks some features by name); the type declarations of the tests' read-only names, `blocked`, `makerId`, `learnPeople`, `openApp`; six stand-ins nobody used; docs. Test: all 20 World tests (before the fixes), then steps59, 60, 74.
 ## Inventory (T1.1)
 
 **Shared names** (written by → read by; all `let`/`const` in classic scripts, none in strict mode, so T1.7's getters and setters work):
@@ -429,8 +432,8 @@ import map is now checked too. Not done, needing a decision first:
 | `worldChannel`, `worldPeopleNow` | world-together | build, together | together (T4.13) |
 | `worldTogether` | world-together | map, together | together (T4.13) |
 | `worldLinkedItem` | world-things | build, things | things (T4.8) |
-| `worldUseNow`, `worldLinkData`, `worldModelList`, `worldVisitModels` | world, world-things | the same | things, model-maker (T4.8, T4.9) |
-| `worldComing`, `worldComingFrom` | world, world-home | the same | home (T4.12) |
+| `worldUseNow`, `worldLinkData`, `worldModelList`, `worldVisitModels` | world, world-things | the same | things, model-maker (T4.8, T4.9); `worldUseNow` became the screen's (`game.screen.useNow`, T5.1) |
+| `worldComing`, `worldComingFrom` | world, world-home | the same | the screen's (`game.screen.coming`, `comingFrom`, T5.1) |
 | `worldLookTimer` | world-home | world, home | island-look (T4.3) |
 | `worldCanGarden` | world-build | world, build | build (T4.16) |
 | `worldPresetName` | world-look | world, look | island-look (T4.3) |

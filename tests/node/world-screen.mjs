@@ -38,7 +38,6 @@ function run(situation) {
   env.worldAt = (id) => map.id === id;
   env.worldVisiting = () => situation.session !== "own";
   env.worldMode = "play";
-  env.worldUseNow = null;
   env.worldQuality = () => situation.quality || "high";
   env.worldCanGarden = () => Boolean(situation.garden);
   env.worldIslePlan = () => situation.isle || null;

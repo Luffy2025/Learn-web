@@ -2,7 +2,8 @@
   // Type checking (npm run check): TypeScript reads the JavaScript and the
   // notes in it (JSDoc) and says where something can't be right, e.g. a
   // number used as a word. Nothing is built or changed: Sunrise stays plain
-  // JavaScript. Checked so far: World's modules (more files can be added).
+  // JavaScript. Checked: all of Sunrise World (js/world/: its modules and its
+  // old ordinary scripts); Sunrise's own names World reads: js/types/globals.d.ts.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -15,6 +16,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["js/world/**/*.js", "js/vendor/three/*.d.ts", "js/types/*.d.ts"],
-  "exclude": ["js/world/world.js", "js/world/world-*.js"]
+  "include": ["js/world/**/*.js", "js/vendor/three/*.d.ts", "js/types/*.d.ts"]
 }

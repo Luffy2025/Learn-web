@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-things.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: your Sunrise things on your island (linked.js
 // draws them; view.js asks here for their pictures): paintings of your
 // drawings, TVs playing animations, signs, badges, stickers, arcade machines
@@ -196,7 +195,7 @@ async function worldChooseLink(id, current) {
       b.appendChild(words);
       b.addEventListener("click", function () {
         answer = ref;
-        dialog.close();
+        /** @type {HTMLDialogElement} */ (dialog).close();
       });
       grid.appendChild(b);
     };
@@ -226,7 +225,7 @@ async function worldChooseLink(id, current) {
         const typed = await askText("What should the sign say?", { placeholder: "Welcome!", most: 24, yes: "Put it up" });
         if (!typed) return;
         answer = "w:" + typed.slice(0, 24);
-        dialog.close();
+        /** @type {HTMLDialogElement} */ (dialog).close();
       });
       grid.appendChild(words);
       for (const s of data.stickers) choice("s:" + s.id, "Sticker", s.picture);
@@ -249,7 +248,7 @@ async function worldChooseLink(id, current) {
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.textContent = "Cancel";
-    cancel.addEventListener("click", () => dialog.close());
+    cancel.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
     close.appendChild(cancel);
     dialog.append(h, p, grid, close);
     dialog.addEventListener("close", function () {
@@ -257,7 +256,7 @@ async function worldChooseLink(id, current) {
       finish(answer);
     });
     document.body.appendChild(dialog);
-    dialog.showModal();
+    /** @type {HTMLDialogElement} */ (dialog).showModal();
   });
 }
 // Change what the picked thing shows

@@ -56,7 +56,7 @@ async function worldIsleReport() {
   x.title = "Close";
   x.setAttribute("aria-label", "Close");
   x.appendChild(iconElement("x"));
-  x.addEventListener("click", () => dialog.close());
+  x.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   const h = document.createElement("h3");
   h.textContent = "Island report";
   const about = document.createElement("p");
@@ -139,14 +139,14 @@ async function worldIsleReport() {
   const close = document.createElement("button");
   close.type = "button";
   close.textContent = "Close";
-  close.addEventListener("click", () => dialog.close());
+  close.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   const again = document.createElement("button");
   again.type = "button";
   again.className = "primary";
   again.textContent = "Another island";
   again.prepend(iconElement("shuffle"));
   again.addEventListener("click", function () {
-    dialog.close();
+    /** @type {HTMLDialogElement} */ (dialog).close();
     worldGoIsleTry(worldNewIsleSeed());
   });
   buttons.append(close, again);
@@ -154,7 +154,7 @@ async function worldIsleReport() {
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
   draw("ground");
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
 
 // (the new Explore world's report: its checks (made on a 4 m grid the first time: a second or two) and maps)
@@ -174,7 +174,7 @@ async function worldExploreReport(world) {
   x.title = "Close";
   x.setAttribute("aria-label", "Close");
   x.appendChild(iconElement("x"));
-  x.addEventListener("click", () => dialog.close());
+  x.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   const h = document.createElement("h3");
   h.textContent = "Explore world report";
   const about = document.createElement("p");
@@ -222,11 +222,11 @@ async function worldExploreReport(world) {
   const close = document.createElement("button");
   close.type = "button";
   close.textContent = "Close";
-  close.addEventListener("click", () => dialog.close());
+  close.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   buttons.append(close);
   dialog.append(x, h, about, list, canvas, layers, buttons);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
   draw("ground");
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
 }

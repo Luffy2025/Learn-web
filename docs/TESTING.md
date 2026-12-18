@@ -215,8 +215,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 `npm run check` does six quick checks, in seconds, with no browser. It
 should say nothing wrong. Run it after changing anything in `js/world/`.
 
-1. **Type checking**: TypeScript reads World's modules (`js/world/**/*.js`,
-   not the old screen files `world.js` and `world-*.js`) and says where
+1. **Type checking**: TypeScript reads all of World (`js/world/**/*.js`,
+   the old screen files too) and says where
    something can't be right, e.g. a number used as words, a name spelt
    wrong, or a Three.js part used the wrong way. It changes nothing and
    builds nothing: Sunrise stays plain JavaScript. The settings are in

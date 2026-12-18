@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-build.js and world-coins.js, old screen files never type-checked: typed in T5.4)
 // Sunrise World's feature: Build. Play ⇄ Build, the build panel (the tray of
 // things by kind, Grid and Free, Paint, Height, Turn, Copy, Delete, Undo),
 // the example garden, Build at home, and the hotbar (your things, ready to
@@ -7,10 +6,16 @@
 // screen files', are read directly until T5.4 types them.)
 
 let game = null; // (the game: set up once)
+// (what these functions keep on themselves between calls)
+worldHotbarShow.made = undefined;
+worldHotbarShow.sizes = undefined;
+worldModeShown.watching = undefined;
+worldShowTray.now = undefined;
+worldShowTray.ticket = undefined;
 
 // ----- Play and Build -----
 function worldModeShown(mode) {
-  if (worldGame) worldGame.setMode(mode); // (tells the features; no game only if it never loaded)
+  if (game) game.setMode(mode); // (tells the features; no game only if it never loaded)
   const $id = (id) => document.getElementById(id);
   if (!$id("worldBuildPanel")) return;
   const building = mode === "build";
@@ -25,9 +30,9 @@ function worldModeShown(mode) {
   $id("worldApp").classList.toggle("building", building);
   const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
   $id("worldLook").hidden = building || visiting;
-  $id("worldBuildButton").hidden = visiting && !worldGame.canBuild;
+  $id("worldBuildButton").hidden = visiting && !game.canBuild;
   $id("worldMap").hidden = Boolean((game.map || {}).indoor);
-  $id("worldName").readOnly = visiting;
+  /** @type {HTMLInputElement} */ ($id("worldName")).readOnly = visiting;
   $id("worldWhose").hidden = !visiting;
   if (visiting) $id("worldWhose").textContent = (game.map || {}).preview ? "Try things out: nothing here is saved" : (game.map || {}).big ? "Everyone's world: explore it" : nameOf(game.world.owner) + "'s island";
   // (Explore: off to the big world; there: Home, back to your own land)
@@ -41,11 +46,11 @@ function worldModeShown(mode) {
   travel.append(travelWords);
   travel.title = shared ? "Back to your own land" : "Explore the big world";
   travel.setAttribute("aria-label", travel.title);
-  worldShowCoins();
+  game.feature("coins").show();
   $id("worldShop").hidden = building || $id("worldCoins").hidden;
   $id("worldPhoto").hidden = building;
-  worldRoomsShow();
-  worldQuestCard();
+  game.feature("home").roomsShow();
+  game.feature("coins").questCard();
   worldHotbarShow();
   if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
@@ -60,26 +65,26 @@ function worldModeShown(mode) {
 }
 async function worldEnterBuild() {
   if (!game.shown || game.mode === "build") return;
-  if ((Boolean(game.map) && game.session !== "own") && !worldGame.canBuild) return;
-  const builder = worldPeopleNow.find((p) => p.building);
+  if ((Boolean(game.map) && game.session !== "own") && !game.canBuild) return;
+  const builder = game.feature("together").people.find((p) => p.building);
   if (builder) {
-    worldSays((builder.name || "Someone") + " is building: you can build when they've finished.", false, true);
-    setTimeout(() => worldSays(""), 4000);
+    game.app.say((builder.name || "Someone") + " is building: you can build when they've finished.", false, true);
+    setTimeout(() => game.app.say(""), 4000);
     return;
   }
-  if (worldChannel) worldChannel.setBuilding(true);
+  if (game.feature("together").channel) game.feature("together").channel.setBuilding(true);
   let build;
   try {
     build = await import("./build.js");
   } catch (problem) {
-    return worldSays("Couldn't open Build mode: " + friendlyError(problem), false, true);
+    return game.app.say("Couldn't open Build mode: " + friendlyError(problem), false, true);
   }
   if (!game.shown || game.mode === "build") return;
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
-  worldStopAdventure();
+  game.feature("adventures").stop();
   worldModeShown("build");
-  worldBuildForPlace();
-  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: worldSaveSoon, canUse: (id) => worldOwns(id) });
+  game.feature("home").buildForPlace();
+  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(game.builder.state());
 }
@@ -103,9 +108,9 @@ async function worldAddGarden() {
   try {
     garden = await import("./garden.js");
   } catch (problem) {
-    return worldSays("Couldn't add the garden: " + friendlyError(problem), false, true);
+    return game.app.say("Couldn't add the garden: " + friendlyError(problem), false, true);
   }
-  worldSays("Planting the garden…", true);
+  game.app.say("Planting the garden…", true);
   const plan = garden.gardenPlan({ x: cottage.x, z: cottage.z, r: cottage.r }, (i, j) => {
     const t = game.shown.tileAt(i, j);
     return t ? t.kind : null;
@@ -114,9 +119,9 @@ async function worldAddGarden() {
   try {
     done = await game.builder.layout(plan, [cottage]);
   } catch (problem) {
-    return worldSays("Couldn't finish the garden: " + friendlyError(problem) + " Undo takes away what went in.", false, true);
+    return game.app.say("Couldn't finish the garden: " + friendlyError(problem) + " Undo takes away what went in.", false, true);
   }
-  if (!done.added) return worldSays("There was no room for the garden round your cottage.", false, true);
+  if (!done.added) return game.app.say("There was no room for the garden round your cottage.", false, true);
   // (standing where something went, like the fountain: onto the path in front of your door)
   const you = game.me && game.me.spot();
   if (you) {
@@ -124,12 +129,12 @@ async function worldAddGarden() {
     const blocked = game.shown.thingsNear(you.x - ox, you.z - oz, 0.2).some((e) => e.a !== "sunrise.cottage" && !/^nature\./.test(e.a));
     if (blocked) game.me.goTo(...game.shown.toScene(cottage.x + Math.sin(cottage.r) * 3.2, cottage.z + Math.cos(cottage.r) * 3.2), cottage.r);
   }
-  worldSays("Your garden is in" + (done.skipped ? " (" + done.skipped + " pieces left out, where you'd built things)" : "") + ". Undo takes it away again.");
-  setTimeout(() => /garden is in/.test((document.getElementById("worldNote") || {}).textContent || "") && worldSays(""), 8000);
+  game.app.say("Your garden is in" + (done.skipped ? " (" + done.skipped + " pieces left out, where you'd built things)" : "") + ". Undo takes it away again.");
+  setTimeout(() => /garden is in/.test((document.getElementById("worldNote") || {}).textContent || "") && game.app.say(""), 8000);
 }
 function worldLeaveBuild() {
   if (game.mode !== "build") return;
-  if (worldChannel) worldChannel.setBuilding(false);
+  if (game.feature("together").channel) game.feature("together").channel.setBuilding(false);
   if (game.builder) game.builder.stop();
   game.builder = null;
   if (game.me) {
@@ -137,8 +142,8 @@ function worldLeaveBuild() {
     game.me.follow();
   }
   worldModeShown("play");
-  worldSaveNow();
-  worldStartAdventure();
+  game.save.now();
+  game.feature("adventures").start();
 }
 // The kinds of things in the tray, and which registry kinds go in each
 const worldCategories = [
@@ -160,7 +165,7 @@ async function worldTrayItems(cat) {
   }
   if (cat === "models") {
     // Model Maker first, then the models you've made (their own pictures)
-    const mine = await worldModels();
+    const mine = await game.feature("model-maker").models();
     // (grouped by their category: furniture, decorations, buildings…; then by name)
     const order = ["furniture", "decoration", "building", "nature", "lights", "toys", "other"];
     const catOf = (m) => (m.parts && order.includes(m.parts.cat) ? m.parts.cat : "other");
@@ -172,7 +177,7 @@ async function worldTrayItems(cat) {
   const made = game.parts.view.madeItems.filter((i) => i.category === cat);
   let registry = { items: [] };
   try {
-    registry = await (await worldModule("render/assets.js")).loadRegistry(game.parts.assetsBase);
+    registry = await (await game.app.module("render/assets.js")).loadRegistry(game.parts.assetsBase);
   } catch (problem) {
     // (offline: the things made in code still show)
   }
@@ -217,8 +222,8 @@ async function worldShowTray(cat) {
     const name = document.createElement("span");
     name.textContent = item.name;
     b.append(img, name);
-    const sale = worldShopItem(item.id);
-    if (sale && !worldOwns(item.id)) {
+    const sale = game.owned.item(item.id);
+    if (sale && !game.owned.owns(item.id)) {
       // (from the shop: tap to see it there)
       b.classList.add("locked");
       b.title = item.name + ": " + sale.price + " coins in the shop";
@@ -239,12 +244,12 @@ async function worldShowTray(cat) {
     }
     b.addEventListener("click", async function () {
       if (!game.builder) return;
-      if (item.maker) return worldOpenModelMaker();
-      if (item.example) return worldPlaceTreasureHunt();
-      if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
+      if (item.maker) return game.feature("model-maker").openModelMaker();
+      if (item.example) return game.feature("adventures").placeTreasureHunt();
+      if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.feature("coins").openCoins("shop", item.id);
       // (your Sunrise things: which drawing, game… first; tapping it again stops placing)
       if (item.shows && game.builder.state().picked !== item.id) {
-        const ref = await worldChooseLink(item.id);
+        const ref = await game.feature("things").chooseLink(item.id);
         if (!ref || !game.builder) return;
         return game.builder.pickTray({ id: item.id, w: item.w, name: item.name, ref });
       }
@@ -277,9 +282,9 @@ function worldBuildPanelSetUp() {
     b.prepend(iconElement(icons[b.dataset.do]));
     b.addEventListener("click", function () {
       if (!game.builder) return;
-      if (b.dataset.do === "change") worldChangeLink();
-      if (b.dataset.do === "edit" && game.builder.selected()) worldOpenModelMaker(game.builder.selected().a.slice(7));
-      if (b.dataset.do === "rules" && game.builder.selected()) worldOpenRules(game.builder.selected());
+      if (b.dataset.do === "change") game.feature("things").changeLink();
+      if (b.dataset.do === "edit" && game.builder.selected()) game.feature("model-maker").openModelMaker(game.builder.selected().a.slice(7));
+      if (b.dataset.do === "rules" && game.builder.selected()) game.feature("adventures").openRules(game.builder.selected());
       if (b.dataset.do === "turn") game.builder.turn();
       if (b.dataset.do === "copy") game.builder.copy();
       if (b.dataset.do === "delete") game.builder.remove();
@@ -339,7 +344,7 @@ function worldBuildPanelSetUp() {
     paintsPart.appendChild(b);
   }
   // (each paint shows its painted look: the same pictures the ground uses)
-  worldModule("render/paint.js")
+  game.app.module("render/paint.js")
     .then(function (m) {
       const g = m.groundPictures();
       const url = (t) => t.image.toDataURL("image/png");
@@ -370,7 +375,7 @@ function worldBuildPanelSetUp() {
       if (!game.shown || !game.shown.home) return;
       game.shown.setWallpaper(id);
       papers.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      worldSaveSoon();
+      game.save.soon();
     });
     papers.appendChild(b);
   }
@@ -385,7 +390,7 @@ function worldBuildPanelSetUp() {
   document.addEventListener("keydown", function (e) {
     if (currentScreen !== "world" || game.mode !== "build" || !game.builder || document.getElementById("worldModelMaker")) return;
     const t = e.target;
-    if ((t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) || document.querySelector("dialog[open]")) return;
+    if ((t && (/** @type {HTMLElement} */ (t).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(/** @type {HTMLElement} */ (t).tagName))) || document.querySelector("dialog[open]")) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (ctrl && key === "z" && !e.shiftKey) game.builder.undo();
@@ -416,10 +421,10 @@ function worldBuildChanged(s) {
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.height) === s.height)));
   $id("worldGrid").setAttribute("aria-pressed", String(s.grid));
   $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
-  $id("worldThingBar").querySelector('[data-do="change"]').hidden = !worldLinkedItem(s.selected);
+  $id("worldThingBar").querySelector('[data-do="change"]').hidden = !game.feature("things").linkedItem(s.selected);
   $id("worldThingBar").querySelector('[data-do="edit"]').hidden = !/^custom\./.test(s.selected || "");
-  $id("worldUndo").disabled = !s.canUndo;
-  $id("worldRedo").disabled = !s.canRedo;
+  /** @type {HTMLButtonElement} */ ($id("worldUndo")).disabled = !s.canUndo;
+  /** @type {HTMLButtonElement} */ ($id("worldRedo")).disabled = !s.canRedo;
   const nameOf = (id) => {
     const b = document.querySelector('#worldTray [data-item="' + id + '"]');
     return b ? b.title : "it";
@@ -470,7 +475,7 @@ function worldHotbarShow() {
   const bar = document.getElementById("worldHotbar");
   if (!bar) return;
   const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
-  bar.hidden = !game.shown || !game.me || (visiting && !worldGame.canBuild); // (in Build too, on a computer: css/world.css)
+  bar.hidden = !game.shown || !game.me || (visiting && !game.canBuild); // (in Build too, on a computer: css/world.css)
   if (bar.hidden) return;
   const list = worldHotbarList();
   const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
@@ -479,7 +484,7 @@ function worldHotbarShow() {
   bar.textContent = "";
   const shown = game.shown;
   // (each thing's real size, from the models' list: so its little picture fits)
-  let pictures = worldModule("render/assets.js")
+  let pictures = game.app.module("render/assets.js")
     .then((a) => a.loadRegistry(game.parts.assetsBase))
     .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.map((i) => [i.id, i.w]))))
     .catch(() => null);
@@ -498,8 +503,8 @@ function worldHotbarShow() {
     key.className = "worldSlotKey";
     key.textContent = String(n + 1);
     b.append(img, key);
-    const sale = worldShopItem(item.id);
-    if (sale && !worldOwns(item.id)) b.classList.add("locked");
+    const sale = game.owned.item(item.id);
+    if (sale && !game.owned.owns(item.id)) b.classList.add("locked");
     b.addEventListener("click", () => worldHotbarUse(n));
     bar.appendChild(b);
     pictures = pictures.then(async function () {
@@ -518,8 +523,8 @@ const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotb
 // Use slot n: into Build mode with that thing picked (tap where it goes)
 async function worldHotbarUse(n) {
   const item = worldHotbarList()[n];
-  if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !worldGame.canBuild)) return;
-  if (worldShopItem(item.id) && !worldOwns(item.id)) return worldOpenCoins("shop", item.id);
+  if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !game.canBuild)) return;
+  if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.feature("coins").openCoins("shop", item.id);
   if (game.mode !== "build") await worldEnterBuild();
   if (!game.builder) return;
   const w = worldHotbarSize(item);
@@ -532,7 +537,7 @@ const worldHotbarKeys = () => document.addEventListener("keydown", function (e) 
   if (!app || app.hidden || !game.shown || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (!/^Digit[1-9]$/.test(e.code) || document.querySelector("dialog[open]")) return;
   const t = e.target;
-  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (t && (/** @type {HTMLElement} */ (t).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(/** @type {HTMLElement} */ (t).tagName))) return;
   e.preventDefault();
   worldHotbarUse(Number(e.code.slice(5)) - 1);
 });

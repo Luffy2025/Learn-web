@@ -12,6 +12,7 @@ import { createUI } from "./ui.js";
 import { createSave } from "./save.js";
 import { createMaps } from "./maps.js";
 import { createChoices } from "./choices.js";
+import { createScreen } from "./screen.js";
 
 /**
  * @typedef {{ world: any, shown: any, me: any, parts: any, mode: string, builder: any, opening: boolean, owned: any, showingNewest: boolean }} WorldState
@@ -152,6 +153,7 @@ export function createGame(state, app, storage, mapList) {
   );
   const a = /** @type {any} */ (app || {});
   /** @type {any} */ (game).save = createSave(game, a.Server, { status: a.savedSays, problem: a.problemSays, friendly: a.friendlyError, clash: a.showNewest }); // saving the pieces that changed
+  /** @type {any} */ (game).screen = createScreen(game); // the screen: showing and stopping, where you were, the Sit and Use buttons (decision 0005)
   /** @type {any} */ (game).choices = createChoices(game); // the core's own ⋮ items: camera, quality, how far you see, speed, credits
   /** @type {any} */ (game).settings = createWorldSettings(game, a.Server, (name) => game.feature(name)); // each feature's part of the world's settings
   /** @type {any} */ (game).maps = createMaps(game, mapList || [], { fade: a.fade, stop: a.stop, show: a.show, say: a.busy, newest: a.takeNewest, newestSays: a.newestSays }); // the maps (core/maps.js)

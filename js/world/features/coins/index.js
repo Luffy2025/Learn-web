@@ -1,10 +1,11 @@
-// @ts-nocheck (moved unchanged from world-coins.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: coins (the coin pill), quests and the shop (the
 // coins window: Quests, Shop, History; the Shop side button), and the quest
 // list under the little map. The data is the core's (game.owned: coins, what
 // you own, prices); the server counts and pays: this only shows.
 
 let game = null; // (the game: set up once)
+// (what these functions keep on themselves between calls)
+worldQuestCard.ready = undefined;
 const app = () => game.app;
 
 // ----- Coins: quests and the shop (update 31) -----
@@ -33,7 +34,7 @@ function worldShowCoins() {
   dot.textContent = String(ready);
   pill.setAttribute("aria-label", game.coinData.coins + " coins" + (ready ? ", " + ready + " quest" + (ready > 1 ? "s" : "") + " ready to collect" : "") + ". Quests and the shop");
   const open = document.getElementById("worldCoinsDialog");
-  if (open && open.open) open.querySelector(".worldCoinsTitle").textContent = game.coinData.coins + " coins";
+  if (open && /** @type {HTMLDialogElement} */ (open).open) open.querySelector(".worldCoinsTitle").textContent = game.coinData.coins + " coins";
 }
 // Buy something (asks first). The server checks the price and your coins.
 async function worldBuy(id) {
@@ -109,13 +110,13 @@ function worldOpenCoins(tab, focusId) {
   done.type = "button";
   done.className = "primary";
   done.textContent = "Close";
-  done.addEventListener("click", () => dialog.close());
+  done.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
   close.appendChild(done);
   dialog.append(h, about, tabs, body, close);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);
-  dialog.showModal();
-  dialog.worldShow = show;
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
+  /** @type {any} */ (dialog).worldShow = show;
   show(tab || "quests");
   // (the newest from the server: a quest you've just finished)
   Promise.all([app().Server.myCoins(), app().Server.questBoard()])

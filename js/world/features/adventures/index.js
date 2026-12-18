@@ -1,4 +1,3 @@
-// @ts-nocheck (moved unchanged from world-things.js, an old screen file never type-checked: typed in T5.4)
 // Sunrise World's feature: adventures. Rules on things (Maker's blocks:
 // adventure.js runs them): talking, quests, doors that open, sounds, the
 // treasure hunt example; the rules editor; the banner and the talk box.
@@ -6,6 +5,9 @@
 // directly until they move and T5.4 types them.)
 
 let game = null; // (the game: set up once)
+// (what these functions keep on themselves between calls)
+worldBanner.timer = undefined;
+worldShowQuests.island = undefined;
 
 // ----- Rules: things that do things (phase 7: js/world/adventure.js) -----
 // World's own blocks, in Maker's block editor (set "world": never in a
@@ -89,7 +91,7 @@ async function worldStartAdventure() {
       const me = game.me.spot();
       actor.face(me.x, me.z);
     },
-    problem: (name, problem) => worldSays((name ? name + ": " : "") + (problem && problem.message ? problem.message : "its rules stopped"), false, true),
+    problem: (name, problem) => game.app.say((name ? name + ": " : "") + (problem && problem.message ? problem.message : "its rules stopped"), false, true),
     cancel: () => worldTalkClose(null),
   });
   // (each picture: who you're near, the timers)
@@ -108,18 +110,18 @@ function worldStopAdventure() {
 }
 // Using a thing: its rules (talk, open…), or an arcade machine's game
 function worldUseThing(u) {
-  if (u && u.verb === "enter") return worldGoInside();
+  if (u && u.verb === "enter") return game.feature("home").goInside();
   if (u && u.verb === "ride") return game.me && game.me.ride(u);
   if (u && u.verb === "getout") {
     if (game.me && !game.me.getOut()) {
-      worldSays("Get closer to land (or the dock) to get out.", false, true);
-      setTimeout(() => worldSays(""), 3000);
+      game.app.say("Get closer to land (or the dock) to get out.", false, true);
+      setTimeout(() => game.app.say(""), 3000);
     }
     return;
   }
   if (u && u.e) {
     if (worldAdventure) worldAdventure.use(u.e);
-  } else worldPlayArcade(u);
+  } else game.feature("things").playArcade(u);
 }
 // Talking: a box at the bottom with who's talking, the words, and Next (or the answers)
 let worldTalkDone = null;
@@ -143,7 +145,7 @@ function worldTalk(name, words, buttons) {
     box.hidden = false;
     document.getElementById("worldPlay").classList.add("talking");
     if (game.me) game.me.pause(true); // (you stand still while you talk)
-    row.firstChild.focus();
+    /** @type {HTMLElement} */ (row.firstChild).focus();
   });
 }
 function worldTalkClose(value) {
@@ -171,7 +173,7 @@ function worldBanner(words) {
 // Your quests on this island (from its rules), top left
 function worldShowQuests(list) {
   worldShowQuests.island = list;
-  worldQuestCard();
+  game.feature("coins").questCard();
 }
 function worldSound(name) {
   if (typeof playSunriseNotes !== "function") return;
@@ -221,8 +223,8 @@ function worldOpenRules(e) {
   done.className = "primary";
   done.textContent = "Done";
   let keep = false;
-  cancel.addEventListener("click", () => dialog.close());
-  done.addEventListener("click", () => ((keep = true), dialog.close()));
+  cancel.addEventListener("click", () => /** @type {HTMLDialogElement} */ (dialog).close());
+  done.addEventListener("click", () => ((keep = true), /** @type {HTMLDialogElement} */ (dialog).close()));
   close.append(cancel, done);
   dialog.append(h, label, p, holder, close);
   dialog.addEventListener("close", function () {
@@ -230,7 +232,7 @@ function worldOpenRules(e) {
     if (keep && game.builder) game.builder.setRules(e, { n: name.value.trim().slice(0, 30), b: makerCleanStacks(stacks, "world") });
   });
   document.body.appendChild(dialog);
-  dialog.showModal();
+  /** @type {HTMLDialogElement} */ (dialog).showModal();
   const named = () => (game.shown ? game.shown.entries.filter((x) => x.n && x !== e).map((x) => [x.n, x.n]) : []);
   const ed = makerBlocksEditor(holder, {
     stacks,
@@ -243,8 +245,8 @@ function worldOpenRules(e) {
     setStacks: (s) => (stacks = s),
   });
   if (ed && ed.show) ed.show();
-  dialog.worldEditor = ed; // (for tests)
-  dialog.worldStacks = () => stacks;
+  /** @type {any} */ (dialog).worldEditor = ed; // (for tests)
+  /** @type {any} */ (dialog).worldStacks = () => stacks;
 }
 // The example: a king with a key, and a treasure chest that only opens once you've talked to him
 async function worldPlaceTreasureHunt() {
@@ -297,9 +299,9 @@ async function worldPlaceTreasureHunt() {
     ],
   });
   game.builder.pickTray(null);
-  worldBuildChanged(game.builder.state());
-  worldSays("A king and a treasure chest! Press Play, then talk to the king.");
-  setTimeout(() => worldSays(""), 5000);
+  game.feature("build").changed(game.builder.state());
+  game.app.say("A king and a treasure chest! Press Play, then talk to the king.");
+  setTimeout(() => game.app.say(""), 5000);
 }
 
 export default {

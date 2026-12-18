@@ -170,13 +170,14 @@ js/                   what the buttons do (they load in the order in hello.html)
     together.js       Maker: building a game together (taking turns, careful saving), games on profiles
   js/world/           Sunrise World (docs/WORLD-PLAN.md; its layout: docs/WORLD-ARCHITECTURE.md)
     main.js           the entry: makes the game, lists every map and feature
-    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js), maps.js (the map manager: game.go), choices.js (the core's own ⋮ items: camera, quality, how far you see, speed, credits)
+    core/             the main control: game.js (state, the lifecycle), events.js, ui.js (the screen's slots), save.js, settings.js (this device's choices), owned.js (coins, what you own), compat.js (the old names: an ordinary script, loaded before world.js), maps.js (the map manager: game.go), screen.js (showing and stopping the 3D view, where you were, the Sit and Use buttons), choices.js (the core's own ⋮ items: camera, quality, how far you see, speed, credits)
     util/             helpers for every part: random.js (seeded random and noise), geometry.js (mergeByMaterial)
     maps/             the maps, as descriptions: my-land, home, big-world, nature-preview, island-preview, explore-preview
     land/             the land, plain data: terrain.js, island.js (the island maker), explore.js, starter.js (the starter island), ground.js
     render/           the 3D drawing (Three.js): engine3d, view, nature, cottage, kits, waterfx, paint, assets, far-land; and what view.js draws for the features (actors, animals, linked, modelmaker, home)
     people/           you and others in 3D: avatar, vrm, walk, pet-model
-    world.js          the World screen: the Dashboard card, opening World, showing and stopping the 3D view, the screen's buttons; the old names the other old files and the tests still use
+    world.js          the World screen's page: the Dashboard card, opening and closing World, the bare page and its buttons, the note, loading the game (the screen's logic: core/screen.js)
+    world-names.js    the old names the tests and the previews' screens still use, each a one-line stand-in
     render/view.js    (3D, loaded only when World opens) a world from its saved pieces; the ground's height, footprints and seats
     people/avatar.js  (3D) your avatar: the people (KayKit, and Pastel, made in Blender on the same skeleton), their moves, your look (hat, cape, colour; a person can call them something else, like a bow and a skirt)
     people/walk.js    (3D) walking: keys, the stick, jump, sit, bumping into things, the camera following you

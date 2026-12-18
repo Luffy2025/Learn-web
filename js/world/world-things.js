@@ -4,7 +4,6 @@
 
 // ----- Your Sunrise things: the Things feature (features/things) -----
 // (the old names, for the screen, Build and adventures, until they move)
-let worldUseNow = null; // (the thing you're next to that you can use: the Play button)
 const worldThingsFeature = () => (worldGame ? worldGame.feature("things") : null);
 const worldLink = (ref, id) => worldThingsFeature().link(ref, id);
 const worldLinkedItem = (id) => (worldThingsFeature() ? worldThingsFeature().linkedItem(id) : null);
