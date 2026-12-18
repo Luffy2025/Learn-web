@@ -226,7 +226,9 @@ should say nothing wrong. Run it after changing anything in `js/world/`.
 2. **World's layers** (`tools/check-world-layers.mjs`): every import in
    `js/world/` goes downward (docs/WORLD-ARCHITECTURE.md → The layers): no
    feature imports another, the core imports no feature or map, `land/`
-   draws nothing. It checks itself first (imports that must fail do).
+   draws nothing; the old screen files (world.js, world-*.js) load only
+   modules that are there (their `worldModule("…")`). It checks itself first
+   (imports that must fail do).
 3. **World's core** (`tests/node/world-core.mjs`): Node checks of the core's
    plain logic: events, this device's choices, coins and what you own, the
    screen's slots, the lifecycle (the order features open and close, their
@@ -249,10 +251,19 @@ The first time on a computer: `npm install` (it gets TypeScript and the
 Three.js descriptions into `node_modules/`, which isn't saved in git). None
 of these go on the website (`tools/build-site.sh` leaves them out).
 
-**World's test names.** The World tests read World's state by its old names
-(`worldShown`, `worldWalk`, `worldBuilder`, `worldNow`, `worldMode` and
-others: the list is in docs/design/WORLD_REDESIGN_TASKS.md, Inventory). They
-keep working: `js/world/core/compat.js` points them at the core's state.
+**World's test names.** The World tests read World by its old names, kept
+for them (and only them): World's state (`worldNow`, `worldShown`, `worldWalk`,
+`worldMode`, `worldBuilder`, `worldCoins`) and a feature's (`worldPet`,
+`worldApplyLook`, `worldLookTimer`, `worldAdventure`, `worldTogether`,
+`worldPeopleNow`) through `js/world/core/compat.js`; and functions (`worldShow`,
+`worldSaveNow`, `worldSaveSoon`, `worldQuality`, `worldPickDistance`,
+`worldShowTray`, `worldEnterBuild`, `worldLoadCoins`, `worldClaim`,
+`worldGoInside`, `worldAddRoom`, `worldComfort`, `worldSendWhereIAm`,
+`worldEveryoneHere`, `worldEveryoneMoved`, `worldPickNear`, `worldGesture`,
+`worldMap`…) as one-line stand-ins in `js/world/world-names.js`. **A new test
+uses the game instead**: `worldGame.map`, `worldGame.session`,
+`worldGame.feature("pets").pet`, `worldGame.screen`, `worldGame.save`…; no
+new old name is added.
 
 ## How to run them
 

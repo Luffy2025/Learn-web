@@ -17,8 +17,8 @@
 // nothing gets slower for anyone else. If a device can't show 3D (no
 // WebGL), it says so instead.
 
-// (worldNow, worldShown, worldWalk, worldParts, worldMode, worldBuilder,
-// worldOpening, worldCoins and worldStopKeepChunks are World's state:
+// (worldNow, worldShown, worldWalk, worldMode, worldBuilder and worldCoins are
+// World's state by the names the tests read; the rest: worldState:
 // js/world/core/compat.js, loaded first)
 let worldGame = null; // the game (js/world/main.js): made the first time World opens (worldStartGame)
 let worldMyLook = null; // (your look: from your own island, wherever you are)
@@ -65,13 +65,13 @@ function worldHas3D() {
   }
 }
 async function openWorld() {
-  if (worldOpening || !currentUser) return;
+  if (worldState.opening || !currentUser) return;
   if (worldShown) {
     // (from a friend's island: back to yours)
     await worldGame.save.now();
     worldGame.screen.stop();
   }
-  worldOpening = true;
+  worldState.opening = true;
   worldBuild();
   showScreen("world");
   worldSays("Getting your island ready…", true);
@@ -113,7 +113,7 @@ async function openWorld() {
     const words = /worlds|relation|schema cache/.test(String(problem && problem.message)) ? "World needs the server's update 30 first (supabase/updates/update-30-world.sql)." : friendlyError(problem);
     worldSays(words, false, true);
   }
-  worldOpening = false;
+  worldState.opening = false;
 }
 // The game (js/world/main.js, js/world/core/game.js): made once, before anything else, on every
 // way into World (opening it, visiting, and worldShow for everything else)

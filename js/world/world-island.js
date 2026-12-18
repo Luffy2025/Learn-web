@@ -16,7 +16,7 @@ function worldIsleSeed() {
 }
 const worldNewIsleSeed = () => (Math.floor(Math.random() * 4294967295) + 1) >>> 0;
 async function worldGoIsleTry(seed) {
-  if (worldOpening || !currentUser || !worldNow) return;
+  if (worldState.opening || !currentUser || !worldNow) return;
   const s = (seed || worldIsleSeed()) >>> 0;
   try {
     localStorage.setItem("sunrise-isle-try-seed", String(s));
@@ -36,7 +36,7 @@ const worldIslePlan = () => {
 // ----- The new Explore world's preview (docs/design/EXPLORE_WORLD_PRD.md): the product owner's map, 4 × 3 km;
 // like the big world (look only, nothing saved), just you -----
 async function worldGoExploreTry() {
-  if (worldOpening || !currentUser || !worldNow) return;
+  if (worldState.opening || !currentUser || !worldNow) return;
   await worldGame.go("explorePreview", { world: worldGame.maps.get("explorePreview").world(), session: "preview", canBuild: false, say: "Off to the new Explore world…" });
 }
 

@@ -7,7 +7,6 @@
 
 // ----- The screen (core/screen.js) -----
 const worldShow = () => worldGame.screen.show();
-const worldShowStats = () => worldGame && worldGame.screen.showStats();
 const worldSaveSoon = () => worldGame && worldGame.save.soon();
 const worldSaveNow = async () => worldGame && (await worldGame.save.now());
 window.addEventListener("pagehide", () => worldSaveNow());
@@ -55,17 +54,12 @@ Object.defineProperty(worldShowTray, "now", { get: () => (worldBuildFeature() ? 
 const worldBuildPanelSetUp = () => worldBuildFeature().panelSetUp();
 const worldAddGarden = () => worldBuildFeature().addGarden();
 const worldCanGarden = () => Boolean(worldBuildFeature() && worldBuildFeature().canGarden());
-const worldBuildChanged = (s) => worldBuildFeature().changed(s);
-const worldHotbarShow = () => worldBuildFeature() && worldBuildFeature().hotbarShow();
 
 // ----- Coins: quests and the shop: the Coins feature (features/coins) -----
 // (the old names, for Build, your things, the screen and the tests, until they move)
 // (the rules are the core's; before World has shown anything there's no shop: nothing for sale, everything yours)
-const worldShopItem = (id) => (worldGame ? worldGame.owned.item(id) : null);
 const worldCoinsFeature = () => (worldGame ? worldGame.feature("coins") : null);
 const worldLoadCoins = async () => worldCoinsFeature() && worldCoinsFeature().load();
-const worldShowCoins = () => worldCoinsFeature() && worldCoinsFeature().show();
-const worldQuestCard = () => worldCoinsFeature() && worldCoinsFeature().questCard();
 const worldOpenCoins = (tab, focusId) => worldCoinsFeature() && worldCoinsFeature().openCoins(tab, focusId);
 const worldBuy = (id) => (worldCoinsFeature() ? worldCoinsFeature().buy(id) : false);
 const worldClaim = (id) => worldCoinsFeature() && worldCoinsFeature().claim(id);
@@ -81,7 +75,6 @@ const worldEveryoneMoved = (m) => worldTogetherFeature().everyoneMoved(m);
 const worldPickNear = () => worldTogetherFeature().pickNear();
 const worldPickGesture = (event) => worldTogetherFeature().pickGesture(event);
 const worldGesture = (id) => worldTogetherFeature().gesture(id);
-const worldCleanForVisitor = (chunks, settings) => worldTogetherFeature().cleanForVisitor(chunks, settings);
 const worldPickFriendWorld = () => worldTogetherFeature().pickFriendWorld();
 const worldOpenVisitors = () => worldTogetherFeature().openVisitors();
 
@@ -89,11 +82,7 @@ const worldOpenVisitors = () => worldTogetherFeature().openVisitors();
 // (the old names, for the screen and the tests, until the screen moves)
 const worldHomeFeature = () => (worldGame ? worldGame.feature("home") : null);
 const worldGoInside = () => worldHomeFeature().goInside();
-const worldGoOutside = () => worldHomeFeature().goOutside();
-const worldGoRoom = (cx) => worldHomeFeature().goRoom(cx);
-const worldRoomsShow = () => worldHomeFeature() && worldHomeFeature().roomsShow();
 const worldAddRoom = (kindId) => worldHomeFeature().addRoom(kindId);
 const worldRemoveRoom = () => worldHomeFeature().removeRoom();
-const worldBuildForPlace = () => worldHomeFeature() && worldHomeFeature().buildForPlace();
 const worldComfort = () => worldHomeFeature().comfort();
 

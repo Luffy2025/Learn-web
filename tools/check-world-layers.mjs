@@ -8,7 +8,7 @@
 // each rule must fail (so a broken check can't quietly pass everything).
 //   node tools/check-world-layers.mjs
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,7 +20,7 @@ const VENDOR = join(ROOT, "js", "vendor");
 const LEVEL = { vendor: 1, util: 2, land: 3, render: 3, people: 3, core: 4, map: 5, feature: 5, entry: 6 };
 
 // The files at the top of js/world: only the entry (everything else is in its
-// folder since stage 5; the old screen files are CLASSIC, below)
+// folder since stage 5; the old screen files (CLASSIC, below) are the page: the top layer)
 const FLAT = {
   "main.js": "entry",
 };
@@ -37,7 +37,7 @@ function partOf(file) {
   if (rel.startsWith("..")) return relative(VENDOR, file).startsWith("..") ? { part: "outside" } : { part: "vendor" };
   const [top, second] = rel.split("/");
   if (!second) {
-    if (CLASSIC.test(top)) return { part: "classic" };
+    if (CLASSIC.test(top)) return { part: "entry" }; // (the old screen files: the page, the top layer; they load modules by name: worldModule("…"))
     const p = FLAT[top];
     if (!p) return { part: "unknown" };
     const [part, name] = p.split(":");
@@ -54,7 +54,6 @@ function problem(fromFile, toFile) {
   const a = partOf(fromFile);
   const b = partOf(toFile);
   const name = (f) => relative(WORLD, f).split(sep).join("/");
-  if (a.part === "classic") return null; // (the old screen files: from stage 5)
   if (ALLOWED.some((x) => name(fromFile) === x.from && name(toFile) === x.to)) return null;
   if (a.part === "unknown") return "isn't in the layer table (tools/check-world-layers.mjs: FLAT, or put it in its folder)";
   if (b.part === "outside") return "imports from outside World and vendor";
@@ -120,10 +119,16 @@ if (self.length) {
 const found = [];
 let count = 0;
 for (const file of filesIn(WORLD)) {
-  for (const spec of importsOf(file)) {
+  // (an old screen file loads World's modules by name, from js/world: worldModule("land/island.js"))
+  const byName = CLASSIC.test(relative(WORLD, file)) ? [...readFileSync(file, "utf8").matchAll(/worldModule\(\s*"([^"]+)"\s*\)/g)].map((m) => "./" + m[1]) : [];
+  for (const spec of [...importsOf(file), ...byName]) {
     if (!spec.startsWith(".") && !spec.startsWith("/")) continue; // (only World's own and vendor files)
     count++;
-    const to = spec.startsWith("/") ? resolve(ROOT, "." + spec.split("?")[0]) : resolve(dirname(file), spec);
+    const to = spec.startsWith("/") ? resolve(ROOT, "." + spec.split("?")[0]) : resolve(dirname(file), spec.split("?")[0]);
+    if (!existsSync(to)) {
+      found.push(relative(ROOT, file).split(sep).join("/") + " → " + spec + ": no such file");
+      continue;
+    }
     const why = problem(file, to);
     if (why) found.push(relative(ROOT, file).split(sep).join("/") + " → " + spec + ": " + why);
   }

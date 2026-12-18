@@ -5,10 +5,13 @@ How Sunrise World is laid out: a **core** (the main control) that runs it,
 What it's for: [design/WORLD_REDESIGN_PRD.md](design/WORLD_REDESIGN_PRD.md).
 How big work is done: [PROCESS.md](PROCESS.md).
 
-Status: **approved** by the product owner. Until the migration is finished,
-the code is part old layout, part new; the board in
-[design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md) says
-which task it's at.
+Status: **approved** by the product owner, and **built** (the migration's
+stages 1 to 5, December 2026: the board in
+[design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md)). What's
+still the old way, on purpose and written down: the previews' screens
+(world-island.js, a little of world-things.js), the old names the tests read
+(world-names.js, core/compat.js), and the two exceptions in
+[decision 0005](decisions/0005-the-screen-in-the-core.md) (stage 6).
 
 Contents: [Why this design](#why-this-design) ·
 [The layers](#the-layers) · [The folders](#the-folders) ·

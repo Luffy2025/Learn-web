@@ -39,19 +39,15 @@ declare global {
   var worldNow: any;
   var worldShown: any;
   var worldWalk: any;
-  var worldParts: any;
   var worldMode: string;
   var worldBuilder: any;
-  var worldOpening: boolean;
   var worldCoins: any;
-  var worldStopKeepChunks: boolean;
   const worldPet: any; // (read only: a feature's, through compat.js)
   const worldApplyLook: any; // (read only: a feature's, through compat.js)
   const worldLookTimer: any; // (read only: a feature's, through compat.js)
   const worldAdventure: any; // (read only: a feature's, through compat.js)
   const worldTogether: any; // (read only: a feature's, through compat.js)
   const worldPeopleNow: any[]; // (read only: a feature's, through compat.js)
-  const worldChannel: any; // (read only: a feature's, through compat.js)
   function iconElement(name: string): SVGElement;
   function setIconLabel(button: Element, icon: string, words?: string): void;
   // (Sunrise only ever looks up HTML elements by selector: what they find is one)

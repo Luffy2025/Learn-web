@@ -4,10 +4,10 @@
 // An ordinary script (not a module), loaded by hello.html just before
 // world.js, so the old names work from the very first moment.
 // World's state is one object, worldState. js/world/core/game.js reads and
-// changes it as game.world, game.shown…; the old screen files (world.js,
-// world-*.js) and the tests still use the old names, which point at the
-// same state. The list shrinks as parts move into features; at the end only
-// the names the tests use are left (docs/design/WORLD_REDESIGN_TASKS.md, T5.2).
+// changes it as game.world, game.shown…. The names below are the ones the
+// tests read (docs/TESTING.md → World's test names: T5.2); the old files
+// (world.js, world-*.js) use them too. A new test reads the game instead
+// (worldGame.map, worldGame.feature(name)…), and nothing new is added here.
 
 var worldState = { world: null, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false, owned: null, showingNewest: false };
 
@@ -16,12 +16,9 @@ var worldState = { world: null, shown: null, me: null, parts: null, mode: "play"
     worldNow: "world", // { id, name, settings, chunks… }: the world that's open
     worldShown: "shown", // the 3D view (view.js showWorld)
     worldWalk: "me", // you, walking (walk.js startWalking)
-    worldParts: "parts", // the modules: { avatar, walk, view, assetsBase }
     worldMode: "mode", // "play" or "build"
     worldBuilder: "builder", // Build mode (build.js startBuilding)
-    worldOpening: "opening", // (World is opening: not again)
     worldCoins: "owned", // your coins and what you own (core/owned.js)
-    worldStopKeepChunks: "showingNewest", // (what comes next is the newest from the server: don't keep this device's pieces)
   };
   for (const [old, key] of Object.entries(oldNames)) {
     Object.defineProperty(window, old, {
@@ -39,7 +36,6 @@ var worldState = { world: null, shown: null, me: null, parts: null, mode: "play"
     worldAdventure: ["adventures", "adventure"], // the rules at work (features/adventures)
     worldTogether: ["together", "others"], // everyone else here (features/together)
     worldPeopleNow: ["together", "people"], // who's here
-    worldChannel: ["together", "channel"], // the island's live channel
   };
   for (const [old, [feature, key]] of Object.entries(inFeatures)) {
     Object.defineProperty(window, old, {
