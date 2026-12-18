@@ -2,8 +2,8 @@
 // things by kind, Grid and Free, Paint, Height, Turn, Copy, Delete, Undo),
 // the example garden, Build at home, and the hotbar (your things, ready to
 // put down: tap one or press 1 to 9). build.js places and picks in 3D;
-// garden.js lays out the example garden. (Sunrise's own names, and the old
-// screen files', are read directly until T5.4 types them.)
+// garden.js lays out the example garden. (Sunrise's own names, like Server and the Maker's, are read directly:
+// they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 // (what these functions keep on themselves between calls)
@@ -46,11 +46,11 @@ function worldModeShown(mode) {
   travel.append(travelWords);
   travel.title = shared ? "Back to your own land" : "Explore the big world";
   travel.setAttribute("aria-label", travel.title);
-  game.feature("coins").show();
+  game.ask("coins").show();
   $id("worldShop").hidden = building || $id("worldCoins").hidden;
   $id("worldPhoto").hidden = building;
-  game.feature("home").roomsShow();
-  game.feature("coins").questCard();
+  game.ask("home").roomsShow();
+  game.ask("coins").questCard();
   worldHotbarShow();
   if (building) $id("worldHint").hidden = true;
   const button = $id("worldBuildButton");
@@ -66,13 +66,13 @@ function worldModeShown(mode) {
 async function worldEnterBuild() {
   if (!game.shown || game.mode === "build") return;
   if ((Boolean(game.map) && game.session !== "own") && !game.canBuild) return;
-  const builder = game.feature("together").people.find((p) => p.building);
+  const builder = game.ask("together").people.find((p) => p.building);
   if (builder) {
     game.app.say((builder.name || "Someone") + " is building: you can build when they've finished.", false, true);
     setTimeout(() => game.app.say(""), 4000);
     return;
   }
-  if (game.feature("together").channel) game.feature("together").channel.setBuilding(true);
+  if (game.ask("together").channel) game.ask("together").channel.setBuilding(true);
   let build;
   try {
     build = await import("./build.js");
@@ -81,9 +81,9 @@ async function worldEnterBuild() {
   }
   if (!game.shown || game.mode === "build") return;
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
-  game.feature("adventures").stop();
+  game.ask("adventures").stop();
   worldModeShown("build");
-  game.feature("home").buildForPlace();
+  game.ask("home").buildForPlace();
   game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(game.builder.state());
@@ -134,7 +134,7 @@ async function worldAddGarden() {
 }
 function worldLeaveBuild() {
   if (game.mode !== "build") return;
-  if (game.feature("together").channel) game.feature("together").channel.setBuilding(false);
+  if (game.ask("together").channel) game.ask("together").channel.setBuilding(false);
   if (game.builder) game.builder.stop();
   game.builder = null;
   if (game.me) {
@@ -143,7 +143,7 @@ function worldLeaveBuild() {
   }
   worldModeShown("play");
   game.save.now();
-  game.feature("adventures").start();
+  game.ask("adventures").start();
 }
 // The kinds of things in the tray, and which registry kinds go in each
 const worldCategories = [
@@ -165,7 +165,7 @@ async function worldTrayItems(cat) {
   }
   if (cat === "models") {
     // Model Maker first, then the models you've made (their own pictures)
-    const mine = await game.feature("model-maker").models();
+    const mine = await game.ask("model-maker").models();
     // (grouped by their category: furniture, decorations, buildings…; then by name)
     const order = ["furniture", "decoration", "building", "nature", "lights", "toys", "other"];
     const catOf = (m) => (m.parts && order.includes(m.parts.cat) ? m.parts.cat : "other");
@@ -244,12 +244,12 @@ async function worldShowTray(cat) {
     }
     b.addEventListener("click", async function () {
       if (!game.builder) return;
-      if (item.maker) return game.feature("model-maker").openModelMaker();
-      if (item.example) return game.feature("adventures").placeTreasureHunt();
-      if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.feature("coins").openCoins("shop", item.id);
+      if (item.maker) return game.ask("model-maker").openModelMaker();
+      if (item.example) return game.ask("adventures").placeTreasureHunt();
+      if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
       // (your Sunrise things: which drawing, game… first; tapping it again stops placing)
       if (item.shows && game.builder.state().picked !== item.id) {
-        const ref = await game.feature("things").chooseLink(item.id);
+        const ref = await game.ask("things").chooseLink(item.id);
         if (!ref || !game.builder) return;
         return game.builder.pickTray({ id: item.id, w: item.w, name: item.name, ref });
       }
@@ -282,9 +282,9 @@ function worldBuildPanelSetUp() {
     b.prepend(iconElement(icons[b.dataset.do]));
     b.addEventListener("click", function () {
       if (!game.builder) return;
-      if (b.dataset.do === "change") game.feature("things").changeLink();
-      if (b.dataset.do === "edit" && game.builder.selected()) game.feature("model-maker").openModelMaker(game.builder.selected().a.slice(7));
-      if (b.dataset.do === "rules" && game.builder.selected()) game.feature("adventures").openRules(game.builder.selected());
+      if (b.dataset.do === "change") game.ask("things").changeLink();
+      if (b.dataset.do === "edit" && game.builder.selected()) game.ask("model-maker").openModelMaker(game.builder.selected().a.slice(7));
+      if (b.dataset.do === "rules" && game.builder.selected()) game.ask("adventures").openRules(game.builder.selected());
       if (b.dataset.do === "turn") game.builder.turn();
       if (b.dataset.do === "copy") game.builder.copy();
       if (b.dataset.do === "delete") game.builder.remove();
@@ -421,7 +421,7 @@ function worldBuildChanged(s) {
   document.querySelectorAll("#worldHeightPart [data-height]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.height) === s.height)));
   $id("worldGrid").setAttribute("aria-pressed", String(s.grid));
   $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
-  $id("worldThingBar").querySelector('[data-do="change"]').hidden = !game.feature("things").linkedItem(s.selected);
+  $id("worldThingBar").querySelector('[data-do="change"]').hidden = !game.ask("things").linkedItem(s.selected);
   $id("worldThingBar").querySelector('[data-do="edit"]').hidden = !/^custom\./.test(s.selected || "");
   /** @type {HTMLButtonElement} */ ($id("worldUndo")).disabled = !s.canUndo;
   /** @type {HTMLButtonElement} */ ($id("worldRedo")).disabled = !s.canRedo;
@@ -524,7 +524,7 @@ const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotb
 async function worldHotbarUse(n) {
   const item = worldHotbarList()[n];
   if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !game.canBuild)) return;
-  if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.feature("coins").openCoins("shop", item.id);
+  if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
   if (game.mode !== "build") await worldEnterBuild();
   if (!game.builder) return;
   const w = worldHotbarSize(item);

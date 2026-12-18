@@ -388,5 +388,12 @@ function memoryStorage() {
   d.set("quality", "low");
   check(d.distance() === 5 && (d.set("quality", "high"), d.distance()) === 7, "device: far: two more, never past 8");
 }
+// ----- Asking a feature that isn't there (game.ask) -----
+{
+  const state = { world: null, shown: null, me: null, parts: null, mode: "play", builder: null, opening: false, owned: null, showingNewest: false };
+  const game = createGame(state, {}, memoryStorage(), []);
+  game.addFeature({ name: "here", hello: () => "hi" });
+  check(game.ask("here").hello() === "hi" && game.ask("gone").anything() === undefined && game.feature("gone") === null, "ask: a feature that's there answers; one left out of main.js is skipped, never an error");
+}
 console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));
 process.exit(failed ? 1 : 0);

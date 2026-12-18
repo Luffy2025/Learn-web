@@ -10,8 +10,11 @@ stages 1 to 5, December 2026: the board in
 [design/WORLD_REDESIGN_TASKS.md](design/WORLD_REDESIGN_TASKS.md)). What's
 still the old way, on purpose and written down: the previews' screens
 (world-island.js, a little of world-things.js), the old names the tests read
-(world-names.js, core/compat.js), and the two exceptions in
-[decision 0005](decisions/0005-the-screen-in-the-core.md) (stage 6).
+(world-names.js, core/compat.js), the two exceptions in
+[decision 0005](decisions/0005-the-screen-in-the-core.md), and features
+still asking each other by name (`game.ask`, safe if one is left out) with
+Build deciding some of the others' buttons: stage 6 makes those events and
+the slots' `when` (the open items: design/WORLD_REDESIGN_PRD.md, Final review).
 
 Contents: [Why this design](#why-this-design) ·
 [The layers](#the-layers) · [The folders](#the-folders) ·
@@ -80,8 +83,9 @@ Rules:
 **One exception for now:** `render/view.js` still knows some kinds of
 things that belong to features (actors, animals, linked things, custom
 models, home rooms). That's stage 6: things will register their 3D makers
-with the core, and `view.js` will ask instead of importing. Until then the
-layer check allows exactly those imports and nothing new.
+with the core, and `view.js` will ask instead of importing. Until then
+those files live in `render/` with it (so the layer check has nothing to
+allow), and nothing new joins them.
 
 ---
 
@@ -99,6 +103,7 @@ js/world/
     ui.js               the screen and its slots: side buttons, ⋮ menu, play buttons, panels, notes
     screen.js           the screen: showing and stopping the 3D view, where you were, the Sit and Use buttons (decision 0005)
     save.js             saving pieces (soon / now), carefully (newest wins)
+    choices.js          the core's own ⋮ items: the camera, picture quality, how far you see, speed, credits
     owned.js            your coins and what you own (from the server): Build, Look and Coins all ask here
     settings.js         this device's choices (game.device: quality, distance, camera…) and each feature's saved settings (game.settings.of)
     compat.js           the old names (worldShown, worldWalk…) pointing at the core's state: an ordinary
@@ -110,7 +115,7 @@ js/world/
     home/  things/  model-maker/  adventures/
       index.js          the feature (its shape: below)
       *.js              its other parts (its screens, its 3D part)
-  render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js
+  render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js far-land.js
                         (until stage 6, also the 3D parts view.js draws: actors.js animals.js linked.js modelmaker.js home.js)
   people/               avatar.js vrm.js walk.js pet-model.js (pets: yours and other people's)
   land/                 terrain.js island.js explore.js starter.js (the starter island) ground.js (the ground's heights)
@@ -177,6 +182,8 @@ game.device.get("quality")// this device's choices (localStorage)
 game.say(words, options)  // the note at the top (was worldSays)
 game.session / game.canBuild / game.mapOptions  // as whom you're here, may you build, the map's own choices (the island preview's seed)
 game.feature(name)        // a feature by name (the old names for the tests: compat.js)
+game.ask(name)            // ask another feature (until stage 6's events): skipped if it isn't there
+game.screen.*             // the screen: show, stop, where you were… (core/screen.js)
 game.on(event, fn) / game.emit(event, data)
 game.ui.*                 // the slots (below)
 ```

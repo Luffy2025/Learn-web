@@ -182,7 +182,7 @@ export default {
     clearInterval(timer);
     timer = null;
   },
-  // (asked by world.js's worldShow before the island is drawn, until stage 5)
+  // (asked by the screen (core/screen.js) before the island is drawn)
   lookNow,
   // (the old names the tests use, through core/compat.js)
   get timer() {

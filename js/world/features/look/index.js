@@ -349,7 +349,7 @@ function pickLook(game) {
     };
     lock();
     b.addEventListener("click", async function () {
-      if (sale && !game.owned.owns(value) && !(await app.buy(value))) return;
+      if (sale && !game.owned.owns(value) && !(await game.ask("coins").buy(value))) return;
       lock();
       pick(list, b);
       change({ [key === "hatcolour" ? "hatColour" : "colour"]: value || null });
@@ -622,7 +622,7 @@ function pickLook(game) {
   buy.append(app.iconElement("coins"), document.createTextNode(" Buy"));
   buy.addEventListener("click", async function () {
     const id = buy.dataset.item;
-    if (!id || !(await app.buy(id))) return;
+    if (!id || !(await game.ask("coins").buy(id))) return;
     const b = detailOf;
     if (b) b.click(); // (yours now: wear it)
   });
@@ -641,7 +641,7 @@ function pickLook(game) {
     if ((JSON.stringify(look) === JSON.stringify(before) && !outfitsChanged) || !game.world) return;
     game.world.settings = Object.assign({}, game.world.settings, { avatar: look });
     app.setMyLook(look);
-    app.rejoin(); // (the others see your new look)
+    game.ask("together").join(); // (the others see your new look)
     try {
       await app.Server.saveWorld(game.world.id, { settings: game.world.settings });
     } catch (problem) {

@@ -2,7 +2,8 @@
 // draws them; view.js asks here for their pictures): paintings of your
 // drawings, TVs playing animations, signs, badges, stickers, arcade machines
 // with your games; choosing and changing what a thing shows. (Sunrise's own
-// names, like Server and the Maker's, are read directly until T5.4.)
+// names, like Server and the Maker's, are read directly: they're the app's,
+// typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 

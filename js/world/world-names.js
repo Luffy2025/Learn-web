@@ -1,9 +1,8 @@
 // Sunrise World: the old names (ordinary scripts' names from before the
 // redesign), each a one-line stand-in for where it lives now: the core
-// (game.screen, game.maps…) or a feature (game.feature(name)). Kept for the
-// tests (docs/design/WORLD_REDESIGN_TASKS.md, Inventory: their names) and the
-// previews' screens (world-island.js, world-things.js) until they move;
-// nothing new uses them (docs/WORLD-ARCHITECTURE.md → Building onward).
+// (game.screen, game.maps…) or a feature (game.ask(name)). Kept for the tests
+// (docs/TESTING.md → World's test names) and the page (world.js: its
+// buttons and menu, world-island.js: the previews); nothing new uses them.
 
 // ----- The screen (core/screen.js) -----
 const worldShow = () => worldGame.screen.show();
@@ -43,7 +42,7 @@ async function worldGoHome() {
 }
 // ----- Build: the Build feature (features/build) -----
 // (the old names, for the screen and the tests, until the screen moves)
-const worldBuildFeature = () => (worldGame ? worldGame.feature("build") : null);
+const worldBuildFeature = () => (worldGame ? worldGame.ask("build") : null);
 const worldModeShown = (mode) => worldBuildFeature() && worldBuildFeature().modeShown(mode);
 const worldEnterBuild = () => worldBuildFeature().enter();
 const worldLeaveBuild = () => worldBuildFeature().leave();
@@ -56,9 +55,9 @@ const worldAddGarden = () => worldBuildFeature().addGarden();
 const worldCanGarden = () => Boolean(worldBuildFeature() && worldBuildFeature().canGarden());
 
 // ----- Coins: quests and the shop: the Coins feature (features/coins) -----
-// (the old names, for Build, your things, the screen and the tests, until they move)
+// (the old names, for the page and the tests)
 // (the rules are the core's; before World has shown anything there's no shop: nothing for sale, everything yours)
-const worldCoinsFeature = () => (worldGame ? worldGame.feature("coins") : null);
+const worldCoinsFeature = () => (worldGame ? worldGame.ask("coins") : null);
 const worldLoadCoins = async () => worldCoinsFeature() && worldCoinsFeature().load();
 const worldOpenCoins = (tab, focusId) => worldCoinsFeature() && worldCoinsFeature().openCoins(tab, focusId);
 const worldBuy = (id) => (worldCoinsFeature() ? worldCoinsFeature().buy(id) : false);
@@ -67,7 +66,7 @@ const worldClaim = (id) => worldCoinsFeature() && worldCoinsFeature().claim(id);
 
 // ----- Together: the Together feature (features/together) -----
 // (the old names, for the screen and the tests, until the screen moves)
-const worldTogetherFeature = () => (worldGame ? worldGame.feature("together") : null);
+const worldTogetherFeature = () => (worldGame ? worldGame.ask("together") : null);
 const worldJoin = () => worldTogetherFeature() && worldTogetherFeature().join();
 const worldSendWhereIAm = (force, dt) => worldTogetherFeature().sendWhereIAm(force, dt);
 const worldEveryoneHere = (list) => worldTogetherFeature().everyoneHere(list);
@@ -80,7 +79,7 @@ const worldOpenVisitors = () => worldTogetherFeature().openVisitors();
 
 // ----- Your home: the Home feature (features/home) -----
 // (the old names, for the screen and the tests, until the screen moves)
-const worldHomeFeature = () => (worldGame ? worldGame.feature("home") : null);
+const worldHomeFeature = () => (worldGame ? worldGame.ask("home") : null);
 const worldGoInside = () => worldHomeFeature().goInside();
 const worldAddRoom = (kindId) => worldHomeFeature().addRoom(kindId);
 const worldRemoveRoom = () => worldHomeFeature().removeRoom();

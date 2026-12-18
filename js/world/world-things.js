@@ -3,7 +3,7 @@
 // ordinary scripts that share their names, loaded in order by hello.html.
 
 // ----- Your Sunrise things: the Things feature (features/things) -----
-// (the old names, for the screen, Build and adventures, until they move)
+// (the old names, for the page and the tests)
 const worldThingsFeature = () => (worldGame ? worldGame.feature("things") : null);
 const worldLink = (ref, id) => worldThingsFeature().link(ref, id);
 const worldLinkedItem = (id) => (worldThingsFeature() ? worldThingsFeature().linkedItem(id) : null);

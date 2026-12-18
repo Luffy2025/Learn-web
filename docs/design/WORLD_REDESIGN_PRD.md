@@ -391,3 +391,83 @@ as before (the old screens loaded with every page; now with World).
 - Stage 5's T5.1 and T5.4 (and T5.2, T5.5 after them): see the tasks file,
   "Where stage 5 stands". Then the final review (the full set on the whole
   redesign) and the full suite.
+
+## Final review (the full set, docs/REVIEWS.md, on the whole redesign)
+
+Two fresh reviewers: A (code, architecture, UI, readiness), B (tests, data,
+security, performance). No blockers.
+
+**Fixed after the final review:**
+
+- Features called each other by name with nothing in between (about 35
+  places), and a feature left out of main.js broke others (entering Build
+  with no Adventures; opening World with no Build). Now every call from a
+  feature, the page or the screen into another feature goes through
+  `game.ask(name)`: a feature that isn't there is skipped, never an error
+  (a Node check). The cross-feature routes through `game.app` (buy, the
+  tray, quests, rejoin, everyone here) are gone: one way, not two.
+- A visiting builder saw the owner's words unfiltered after a save clash or
+  after adding or taking away a room (it was so before the redesign too):
+  every fresh fetch of a visitor's pieces now goes through the visitor's
+  word filter.
+- A device without 3D downloaded about 2 MB of the 3D part before it was
+  told it can't show it: World now checks first.
+- The import map's version is checked against world.js's (a mismatch would
+  load a module twice).
+- Comments and docs that described the old layout; the layer tool's dead
+  branch.
+
+**Accepted deviations** (written here for the product owner):
+
+- R6 "every World test passes unchanged": the tests read World through the
+  game where the old flags went (`worldGame.map`, `session`, `canBuild`:
+  steps66, 67, 68, 70, 72, 74, 75, 76, 77, 78), load moved files from their
+  folders, and some waits are longer (steps61 tray 8 → 15 s; steps74 the big
+  world's channel 8 → 20 s and the paving 8 → 20 s; steps76 the speed
+  readout 4 → 20 s, and its new words; steps77 the island report 5 → 20 s).
+  two75 and steps68 changed for the smaller maps (before the redesign).
+  steps67 loads the starter island from land/starter.js.
+- world.js is 367 lines, not about 300: about 110 are the page's markup.
+
+**Open, for stage 6 or the product owner:**
+
+1. **Measure arriving in the big world** (the longer waits above were
+   never measured: Show speed's worst frame on arrival, before the redesign
+   and now); if it's slower, draw the first full-world mini-map later.
+2. **Features still talk to each other by name** (`game.ask`), not by
+   events; **Build still decides other features' buttons** (Look, Map, Shop,
+   Photo, Explore) in its mode change, and Together the Build button:
+   stage 6 moves these to events and the slots' `when`.
+3. The screen asks some features by name (decision 0005); view.js draws some
+   features' things (render/: stage 6).
+4. Three events nobody sends yet: `piece:changed`, `people:changed`,
+   `thing:used`.
+5. Some writes bypass the new rules: Look and Map save the world's settings
+   themselves (not `game.settings.of`); the hotbar, comfort, the island
+   preview's seed and engine3d read the device's choices directly (not
+   `game.device`). The keys are the same, so nothing is lost.
+6. A save clash on a trip into your home that then fails says nothing
+   about the newest island; taking a room away ignores a clash on the living
+   room (as before).
+7. Paths with no browser test: a save clash during a trip, going in
+   failing, a visiting builder in the home, the hotbar after World opens
+   again; `core/screen.js` has no Node checks of its own.
+8. The previews' screens (world-island.js) and the old names for the tests
+   (world-names.js, compat.js) are still ordinary scripts.
+
+**Readiness**: Sunrise works as before (all World tests pass; the full
+suite: below). To undo: `git revert` the redesign's commits (stage 1's
+commit also holds the island maker and the Explore world). Players could
+notice only item 1 (if it's real) and item 6 (rare).
+
+**The full suite** (T5.7, 18 December 2026; the product owner: "go on, no
+stop"): the 58 other tests 8 at once, then the 20 World tests one at a time.
+76 of 78 pass first time: `steps` "setup message when no keys" (a known
+failure, from before) and `steps53`'s Stop and Escape checks (a 100 ms wait
+when 8 run at once; alone: 22 of 22; Maker, untouched by the redesign: added
+to the known flaky checks). All 20 World tests pass.
+
+**For the product owner to decide**: approve stages 2 to 5 and the final
+review (their Results above), and the open items 1 to 8: which go into a
+stage 6, and when.
+

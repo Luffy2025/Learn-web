@@ -43,7 +43,7 @@ counts as reviewed once) · anything bigger is split.
 | 2 Maps | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ · T2.6 ☑ · T2.7 ☑ · T2.8 ☑ · T2.9 ☑ | ☐ |
 | 3 Trial: Pets | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ | ☐ |
 | 4 Features (4a: T4.1–T4.7; 4b: T4.8–T4.17) | T4.1 ☑ · T4.2 ☑ · T4.3 ☑ · T4.4 ☑ · T4.5 ☑ · T4.6 ☑ · T4.7 ☑ · T4.8 ☑ · T4.9 ☑ · T4.10 ☑ · T4.11 ☑ · T4.12 ☑ · T4.13 ☑ · T4.14 ☑ · T4.15 ☑ · T4.16 ☑ · T4.17 ☑ | ☐ |
-| 5 Finish | T5.1 ☑ · T5.2 ☑ · T5.3 ☑ · T5.4 ☑ · T5.5 ☑ · T5.6 ☑ · T5.7 ☐ | ☐ |
+| 5 Finish | T5.1 ☑ · T5.2 ☑ · T5.3 ☑ · T5.4 ☑ · T5.5 ☑ · T5.6 ☑ · T5.7 ☑ | ☑ (for approval) |
 | 6 `view.js` | Its own PRD, later | none |
 
 ---
@@ -415,6 +415,8 @@ import map is now checked too. Not done, needing a decision first:
 - T5.2: compat.js keeps only names the tests read (worldParts, worldOpening, worldStopKeepChunks, worldChannel gone: the old files write `worldState.opening`); world-names.js keeps only stand-ins something uses (11 unused gone); TESTING.md lists World's test names and says new tests use the game. Test: steps59, 77, 78.
 - T5.5: the layer check without the old files' exemption: they're the top layer, and each module they load by name (`worldModule("…")`) must be there (checked by breaking one on purpose). No allowances left. Test: `npm run check`.
 - T5.6: WORLD-ARCHITECTURE.md's status (built; what's still the old way, on purpose), PROJECT.md's news and file list, TESTING.md; decisions 0001–0005 Accepted.
+- Final review (the full set, two fresh reviewers): no blockers; fixed: features calling each other with nothing in between (`game.ask`: a feature left out is skipped), the cross-feature routes through `game.app`, visitors' word filter on every fresh fetch, the 3D check before downloading the 3D part, the import map's version checked, comments and docs. The rest: the PRD's open items (stage 6).
+- T5.7: the full suite: 76 of 78 first time (`steps`'s known failure; steps53's timing when 8 run at once, alone 22 of 22); all 20 World tests pass.
 ## Inventory (T1.1)
 
 **Shared names** (written by → read by; all `let`/`const` in classic scripts, none in strict mode, so T1.7's getters and setters work):

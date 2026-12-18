@@ -16,7 +16,7 @@ const app = () => game.app;
 async function worldLoadCoins() {
   await game.owned.load();
   worldShowCoins();
-  if (game.builder && app().trayNow()) app().showTray(app().trayNow()); // (the tray's locks)
+  if (game.builder && game.ask("build").trayNow) game.ask("build").showTray(game.ask("build").trayNow); // (the tray's locks)
 }
 async function worldRefreshQuests() {
   if (await game.owned.refreshQuests()) worldShowCoins();
@@ -49,7 +49,7 @@ async function worldBuy(id) {
     game.coinData.coins = await app().Server.buyItem(id);
     game.coinData.owned.add(id);
     worldShowCoins();
-    if (game.builder && app().trayNow()) app().showTray(app().trayNow());
+    if (game.builder && game.ask("build").trayNow) game.ask("build").showTray(game.ask("build").trayNow);
     return true;
   } catch (problem) {
     await app().tellUser("Couldn't buy it", { words: app().friendlyError(problem) });
@@ -289,7 +289,7 @@ async function worldCoinsHistory(body) {
 function worldQuestCard() {
   const box = document.getElementById("worldQuests");
   if (!box) return;
-  const island = app().islandQuests() || [];
+  const island = game.ask("adventures").islandQuests() || [];
   const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
   // (coin quests: the ones ready to collect first, then the closest to done; three at most)
   const coins = game.coinData && !visiting
@@ -362,7 +362,7 @@ export default {
     g.ui.sideButton({ id: "worldShop", label: "Shop", title: "Shop", ariaLabel: "Shop", className: "worldSideButton", icon: "store", run: () => worldOpenCoins("shop"), order: 50, hidden: true });
     g.events.on("world:saved", () => worldRefreshQuests()); // (building can finish a quest; even when your avatar couldn't load: for good, not only while it's open)
   },
-  // (what the old screen files still ask of it, until they move: world-coins.js's old names)
+  // (what the page and the tests ask of it: world-names.js's old names)
   load: () => worldLoadCoins(),
   refresh: () => worldRefreshQuests(),
   show: () => worldShowCoins(),

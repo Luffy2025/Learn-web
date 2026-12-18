@@ -1,10 +1,15 @@
 // Sunrise World's feature: your home inside the cottage (its 3D part: home.js,
 // drawn by view.js; its map: maps/home.js). Going in and out, the rooms
 // (walk through a doorway or tap one in "My home"; add or take away a room),
-// Build at home, and home comfort. (Sunrise's own names, and the old screen
-// files', are read directly until they move and T5.4 types them.)
+// Build at home, and home comfort. (Sunrise's own names, like Server and the Maker's, are read directly:
+// they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
+// (the world's pieces fresh from the server: a visitor's through the visitor's word filter, as when they came)
+const worldFreshPieces = async () => {
+  const fresh = await Server.worldChunks(game.world.id);
+  return game.session === "own" ? fresh : (await game.ask("together").cleanForVisitor(fresh, game.world.settings)).chunks;
+};
 
 // ----- Your home inside the cottage (js/world/home.js) -----
 // Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
@@ -33,7 +38,7 @@ async function worldGoInside() {
           // (if it can't be saved, you don't go in: a room only on this device would lose your changes)
           await Server.addChunks(game.world.id, [room]);
           const fresh = await Server.worldChunks(game.world.id);
-          game.world.chunks = (Boolean(game.map) && game.session !== "own") ? (await game.feature("together").cleanForVisitor(fresh, game.world.settings)).chunks : fresh;
+          game.world.chunks = (Boolean(game.map) && game.session !== "own") ? (await game.ask("together").cleanForVisitor(fresh, game.world.settings)).chunks : fresh;
         } else game.world.chunks = game.world.chunks.concat([room]);
       }
       game.world.room = 16; // (in through the front door: the living room)
@@ -109,7 +114,7 @@ function worldRoomsShow() {
     } catch (problem) {
       // (private browsing)
     }
-    if (was && c.level > was) game.feature("adventures").banner("🏡 Home comfort level " + c.level + "!");
+    if (was && c.level > was) game.ask("adventures").banner("🏡 Home comfort level " + c.level + "!");
   }
   const rooms = worldRoomChunks();
   for (const c of rooms) {
@@ -190,13 +195,13 @@ async function worldAddRoom(kindId) {
         data.doors = Object.assign(doors, { [slot.living.join(",")]: cx });
         const done = await Server.saveChunk(game.world.id, 16, 16, data, living.updated_at);
         if (!done || !done.ok) throw new Error("Your living room was changed somewhere else; try again");
-        game.world.chunks = await Server.worldChunks(game.world.id);
+        game.world.chunks = await worldFreshPieces();
         game.world.room = cx;
         game.screen.comingFrom = 16;
       } catch (problem) {
         game.app.say("Couldn't add a room: " + friendlyError(problem), false, true);
         try {
-          game.world.chunks = await Server.worldChunks(game.world.id);
+          game.world.chunks = await worldFreshPieces();
         } catch (again) {
           // (as it was)
         }
@@ -230,7 +235,7 @@ async function worldRemoveRoom() {
         game.app.say("Couldn't remove it: " + friendlyError(problem), false, true);
       }
       try {
-        game.world.chunks = await Server.worldChunks(game.world.id);
+        game.world.chunks = await worldFreshPieces();
       } catch (problem) {
         // (as it was)
       }

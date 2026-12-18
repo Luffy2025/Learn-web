@@ -1,8 +1,8 @@
 // Sunrise World's feature: together. Everyone else here (together.js draws
 // them: names, moves, gestures, pets), each island's live channel, the big
 // world's people near you, visiting a friend's island, visitors and
-// builders, building in turns. (Sunrise's own names, and the old screen
-// files', are read directly until they move and T5.4 types them.)
+// builders, building in turns. (Sunrise's own names, like Server and the Maker's, are read directly:
+// they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 // (what these functions keep on themselves between calls)

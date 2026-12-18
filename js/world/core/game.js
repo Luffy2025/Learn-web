@@ -21,6 +21,9 @@ import { createScreen } from "./screen.js";
  * @param {Parameters<typeof createDevice>[0]} [storage] where this device's choices are kept (the browser's localStorage)
  * @param {any[]} [mapList] the maps (main.js MAPS: the core never imports them)
  */
+// (what game.ask gives for a feature that isn't there: every method does nothing)
+const NONE = new Proxy({}, { get: (target, key) => (key === "then" ? undefined : () => undefined) });
+
 export function createGame(state, app, storage, mapList) {
   const events = createEvents();
   const features = []; // every feature, in main.js's order
@@ -72,6 +75,13 @@ export function createGame(state, app, storage, mapList) {
       // A feature by its name (or null): what it shows of itself, for the old names (compat.js)
       feature(name) {
         return features.find((f) => f.name === name) || null;
+      },
+      // Ask another feature for something: the feature, or a stand-in that does nothing
+      // (and gives undefined) if it isn't in main.js's list, so leaving a feature out
+      // never breaks another. Features talk to each other this way until stage 6 makes
+      // these events (docs/decisions/0005-the-screen-in-the-core.md).
+      ask(name) {
+        return features.find((f) => f.name === name) || NONE;
       },
       get openFeatures() {
         return opened.map((f) => f.name);

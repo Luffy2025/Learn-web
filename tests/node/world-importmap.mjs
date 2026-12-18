@@ -18,8 +18,12 @@ for (const f of files(join(ROOT, "js", "world"))) {
   else if (!/\?v=/.test(map[key])) problems.push(key + ": its line has no version (?v=)");
 }
 for (const [key, to] of Object.entries(map)) if (key.startsWith("./js/") && !existsSync(join(ROOT, to.split("?")[0]))) problems.push(key + ": points at a file that isn't there");
+// (world.js loads modules by name with its own version (worldModule): the import map's must be the same, or a module would load twice)
+const tag = /<script src="js\/world\/world\.js\?v=([^"]+)"/.exec(page);
+if (!tag) problems.push("hello.html: no world.js script tag with a version");
+else for (const [key, to] of Object.entries(map)) if (key.startsWith("./js/world/") && !to.endsWith("?v=" + tag[1])) problems.push(key + ": its version isn't world.js's (" + tag[1] + ")");
 if (problems.length) {
   console.error("hello.html's import map:\n  " + problems.join("\n  "));
   process.exit(1);
 }
-console.log("World import map: every module listed, with its version");
+console.log("World import map: every module listed, with world.js's version");

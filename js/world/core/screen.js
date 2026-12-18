@@ -13,9 +13,8 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export function createScreen(game) {
   const app = () => game.app;
   // A feature the screen asks something of (the old screen's jobs: until stage 6 makes them
-  // events), or a stand-in that does nothing if that feature isn't in main.js's list
-  const NONE = new Proxy({}, { get: () => () => undefined });
-  const feature = (/** @type {string} */ name) => game.feature(name) || NONE;
+  // events); one that isn't in main.js's list is skipped (game.ask)
+  const feature = (/** @type {string} */ name) => game.ask(name);
   const map = () => game.map || {};
   const visiting = () => Boolean(game.map && game.session !== "own");
   let statsTimer = 0;
@@ -272,7 +271,9 @@ export function createScreen(game) {
   // Take the newest from the server (game.go calls this before showing where you're going; → false if it couldn't)
   async function takeNewest() {
     try {
-      game.world.chunks = await app().Server.worldChunks(game.world.id);
+      const fresh = await app().Server.worldChunks(game.world.id);
+      // (a visitor's through the visitor's word filter, as when they came)
+      game.world.chunks = visiting() ? (await feature("together").cleanForVisitor(fresh, game.world.settings)).chunks : fresh;
     } catch (problem) {
       app().say("Not saved: " + app().friendlyError(problem), false, true);
       return false;

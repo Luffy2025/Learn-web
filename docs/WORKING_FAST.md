@@ -14,6 +14,7 @@ Set by the product owner (December 2026): "every time I ask you to do something 
    - steps76: the brush dab (its soft edge is random).
    - steps67: the phone budget (random cows).
    - steps74: blob trees when the models load slowly.
+   - steps53: "Stop: back to editing" and "Escape: stop playing" when 8 tests run at once (a fixed 100 ms wait; alone it passes).
 8. **Screenshots only when the product owner asks, or once for a final check.** Each one takes 2 to 5 minutes (the test browser draws 3D in software, about 1 frame a second).
    - At most one batch, two scenes at a time.
    - Get the scene script right in Node or by reading it first: a wrong camera wastes a whole run.

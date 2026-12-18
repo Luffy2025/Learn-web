@@ -1,7 +1,8 @@
 // Sunrise World's feature: your own models (Model Maker: modelmaker.js, which
 // view.js also uses to draw them): the list of your models, a model's parts
 // for the 3D view, opening Model Maker from the tray (a template, or editing
-// one). (Sunrise's own names, like Server, are read directly until T5.4.)
+// one). (Sunrise's own names, like Server and the Maker's, are read directly:
+// they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 
@@ -41,17 +42,17 @@ async function worldOpenModelMaker(editId) {
     model: start.parts,
     name: start.name,
     pickDrawing: async function () {
-      const ref = await game.feature("things").chooseLink("sunrise.painting");
+      const ref = await game.ask("things").chooseLink("sunrise.painting");
       return ref && ref.startsWith("d:") ? ref.slice(2) : null;
     },
-    picture: (drawing) => game.feature("things").link("d:" + drawing, "custom").then((got) => (got ? got.picture : null)),
+    picture: (drawing) => game.ask("things").link("d:" + drawing, "custom").then((got) => (got ? got.picture : null)),
     onSave: async function (saved) {
       const newId = await Server.saveModel(id, { name: saved.name, parts: saved.model, thumbnail: saved.thumbnail });
       worldModelList = null;
       await worldModels();
       if (game.shown) await game.shown.forget("custom." + newId);
       if (game.builder) {
-        await game.feature("build").showTray("models");
+        await game.ask("build").showTray("models");
         // (a new one, or Publish to My World: ready to put on your island with a tap)
         if (!id || saved.publish) {
           game.builder.pickTray({ id: "custom." + newId, w: 1, name: saved.name });
@@ -76,7 +77,7 @@ async function worldOpenModelMaker(editId) {
             game.save.soon();
           }
           worldModelList = null;
-          if (game.builder) game.feature("build").showTray("models");
+          if (game.builder) game.ask("build").showTray("models");
           return true;
         }
       : null,

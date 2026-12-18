@@ -1,4 +1,4 @@
-// World's screen: the side and play buttons and the ⋮ menu, in 12 situations,
+// World's screen: the side and play buttons and the ⋮ menu, in 14 situations,
 // the same as when stage 1 proved them identical to the old screen (T1.10, T1.11).
 // It runs world.js's worldScreenSlots and every feature's setup (main.js) with
 // stand-ins for what the entries call,

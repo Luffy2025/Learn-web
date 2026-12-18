@@ -58,7 +58,6 @@ function problem(fromFile, toFile) {
   if (a.part === "unknown") return "isn't in the layer table (tools/check-world-layers.mjs: FLAT, or put it in its folder)";
   if (b.part === "outside") return "imports from outside World and vendor";
   if (b.part === "unknown") return "imports " + name(toFile) + ", which isn't in the layer table";
-  if (b.part === "classic") return "imports an old screen file";
   if (a.part === "land" && (b.part === "render" || b.part === "people" || b.part === "vendor")) return "land is plain data: no drawing code or Three.js";
   if (a.part === "core" && (b.part === "feature" || b.part === "map")) return "the core never imports a " + b.part + " (main.js lists them)";
   if ((a.part === "feature" || a.part === "map") && (b.part === "feature" || b.part === "map") && !(a.part === b.part && a.name === b.name))

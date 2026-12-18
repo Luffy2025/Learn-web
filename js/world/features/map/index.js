@@ -391,8 +391,8 @@ function worldMiniDraw(fresh) {
   p.drawImage(worldMiniPicture.canvas, (ti - b.minI - reach) * cell, (tj - b.minJ - reach) * cell, reach * 2 * cell, reach * 2 * cell, 0, 0, px, px);
   const scale = px / (reach * 2);
   // (friends here: little lavender dots)
-  if (app().together())
-    for (const f of app().together().list()) {
+  if (game.ask("together").others && game.ask("together").others.list)
+    for (const f of game.ask("together").others.list()) {
       if (!f.at) continue;
       const [fi, fj] = shown.toTiles(f.at.x, f.at.z);
       p.fillStyle = "#8a63d2";

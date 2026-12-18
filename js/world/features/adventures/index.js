@@ -1,8 +1,8 @@
 // Sunrise World's feature: adventures. Rules on things (Maker's blocks:
 // adventure.js runs them): talking, quests, doors that open, sounds, the
 // treasure hunt example; the rules editor; the banner and the talk box.
-// (Sunrise's own names, and the old screen files' (worldSays…), are read
-// directly until they move and T5.4 types them.)
+// (Sunrise's own names, like Server and the Maker's, are read directly:
+// they're the app's, typed in js/types/globals.d.ts. Other features: game.ask.)
 
 let game = null; // (the game: set up once)
 // (what these functions keep on themselves between calls)
@@ -110,7 +110,7 @@ function worldStopAdventure() {
 }
 // Using a thing: its rules (talk, open…), or an arcade machine's game
 function worldUseThing(u) {
-  if (u && u.verb === "enter") return game.feature("home").goInside();
+  if (u && u.verb === "enter") return game.ask("home").goInside();
   if (u && u.verb === "ride") return game.me && game.me.ride(u);
   if (u && u.verb === "getout") {
     if (game.me && !game.me.getOut()) {
@@ -121,7 +121,7 @@ function worldUseThing(u) {
   }
   if (u && u.e) {
     if (worldAdventure) worldAdventure.use(u.e);
-  } else game.feature("things").playArcade(u);
+  } else game.ask("things").playArcade(u);
 }
 // Talking: a box at the bottom with who's talking, the words, and Next (or the answers)
 let worldTalkDone = null;
@@ -173,7 +173,7 @@ function worldBanner(words) {
 // Your quests on this island (from its rules), top left
 function worldShowQuests(list) {
   worldShowQuests.island = list;
-  game.feature("coins").questCard();
+  game.ask("coins").questCard();
 }
 function worldSound(name) {
   if (typeof playSunriseNotes !== "function") return;
@@ -299,7 +299,7 @@ async function worldPlaceTreasureHunt() {
     ],
   });
   game.builder.pickTray(null);
-  game.feature("build").changed(game.builder.state());
+  game.ask("build").changed(game.builder.state());
   game.app.say("A king and a treasure chest! Press Play, then talk to the king.");
   setTimeout(() => game.app.say(""), 5000);
 }

@@ -8,7 +8,7 @@
  * @param {any} game the game (core/game.js)
  * @param {any[]} list the maps (main.js MAPS)
  * @param {{ fade?: (on: boolean) => any, stop?: () => any, show?: () => any, say?: (words: string) => any, newest?: () => any, newestSays?: () => any }} [hooks]
- *   what the screen does (world.js until stage 5): darken, stop what's shown, show, a busy note, take the newest from the server and say so
+ *   what the screen does (world.js and core/screen.js): darken, stop what's shown, show, a busy note, take the newest from the server and say so
  */
 export function createMaps(game, list, hooks) {
   const h = hooks || {};

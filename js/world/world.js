@@ -71,9 +71,14 @@ async function openWorld() {
     await worldGame.save.now();
     worldGame.screen.stop();
   }
-  worldState.opening = true;
   worldBuild();
   showScreen("world");
+  if (!worldHas3D()) {
+    // (before loading anything: a device without 3D needn't download the 3D part)
+    worldSays("This device can't show 3D worlds (its browser has 3D graphics, called WebGL, turned off or missing). Try another device, or a newer browser.", false, true);
+    return;
+  }
+  worldState.opening = true;
   worldSays("Getting your island ready…", true);
   const game = worldGameReady(); // (loading while the island loads)
   try {
@@ -150,15 +155,9 @@ function worldStartGame() {
             askYesNo,
             askText,
             nameOf,
-            buy: worldBuy,
             quality: () => worldGame.device.quality(),
             showStats: () => worldGame.screen.showStats(),
-            together: () => worldTogether,
-            showTray: (cat) => worldShowTray(cat),
-            trayNow: () => worldShowTray.now,
-            islandQuests: () => worldGame.feature("adventures").islandQuests(),
             module: worldModule,
-            rejoin: worldJoin,
             setMyLook: (look) => (worldMyLook = look),
           },
           localStorage,
@@ -337,9 +336,9 @@ function worldBuild() {
   setIconLabel(document.getElementById("worldMore"), "ellipsis-vertical");
   setIconLabel(document.getElementById("worldMiniIn"), "plus");
   setIconLabel(document.getElementById("worldMiniOut"), "minus");
-  document.getElementById("worldMiniMap").addEventListener("click", () => worldGame && worldGame.feature("map").openMap()); // (features/map)
-  document.getElementById("worldMiniIn").addEventListener("click", () => worldGame && worldGame.feature("map").zoom(-1));
-  document.getElementById("worldMiniOut").addEventListener("click", () => worldGame && worldGame.feature("map").zoom(1));
+  document.getElementById("worldMiniMap").addEventListener("click", () => worldGame && worldGame.ask("map").openMap()); // (features/map)
+  document.getElementById("worldMiniIn").addEventListener("click", () => worldGame && worldGame.ask("map").zoom(-1));
+  document.getElementById("worldMiniOut").addEventListener("click", () => worldGame && worldGame.ask("map").zoom(1));
   document.getElementById("worldCoins").prepend(iconElement("coins"));
   document.getElementById("worldCoins").addEventListener("click", () => worldOpenCoins("quests"));
   const touch = window.matchMedia("(pointer: coarse)").matches;
