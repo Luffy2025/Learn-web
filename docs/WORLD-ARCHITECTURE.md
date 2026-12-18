@@ -511,10 +511,19 @@ place they're kept). The stages:
    needs something new from the core, that's a core request (core track first).
 2. Make `features/NAME/index.js` with the feature shape (copy `features/pets/`).
 3. Add one line to `main.js`'s feature list, and its files to hello.html's import map.
-4. Buttons and menu items through `game.ui` slots; saved settings through
-   `game.settings.of(NAME)` (add its keys to [Saved data](#saved-data)).
-5. Its own test (TESTING.md: writing a new test), plus Node checks for its plain logic.
-6. Add it to [The features](#the-features).
+4. Buttons and menu items through `game.ui` slots, each with its `when`
+   (when it shows: the core redraws them after a map opens and a mode
+   change); its own panel's look in its `redraw` hook. Saved settings
+   through `game.settings.of(NAME)` (add its keys to [Saved data](#saved-data));
+   this device's choices through `game.device`, never `localStorage`.
+5. Talking to others ([decision 0006](decisions/0006-broadcasts-are-events-requests-are-asks.md)):
+   news it has (something changed) is an **event** (add it to `core/events.js`
+   and the [events table](#talking-between-parts)); something it needs from
+   another feature is a request, `game.ask(NAME).method()` (a method in that
+   feature's export: the Node check makes sure). Never tell another feature
+   news by name, and never import it.
+6. Its own test (TESTING.md: writing a new test), plus Node checks for its plain logic.
+7. Add it to [The features](#the-features).
 
 ### Adding a map
 
@@ -530,7 +539,10 @@ place they're kept). The stages:
 
 1. **Downward only**, features never import features (the tool checks).
 2. **No new global names.** Everything goes through `game`.
-3. **Ordered work in the lifecycle; events only for news.** Every event in the list.
+3. **Ordered work in the lifecycle; events only for news; requests are asks.**
+   Every event in the catalogue (`core/events.js`) and the table; listen in
+   `open` (in `setup` only for news it must hear even when closed); every
+   `game.ask(name).x` is a method. Buttons say when they show (`when`).
 4. **Whatever `open` makes, `close` takes away** (3D objects, timers, listeners).
 5. **`tick` is cheap**: no new objects each frame, no searching all things;
    heavy work is spread over frames (PERFORMANCE.md: never a big job in one frame).
@@ -550,7 +562,8 @@ place they're kept). The stages:
 - [ ] `open` and `close` match: everything made is taken away
 - [ ] `tick` is cheap; within the budgets (phone too)
 - [ ] Works on every map in its `maps` list, as a visitor and in a preview (or says it doesn't)
-- [ ] Saved settings only its own keys; old saves open
+- [ ] Saved settings only its own keys; device choices through `game.device`; old saves open
+- [ ] News as events (in the catalogue and the table), requests as asks; buttons with `when`
 - [ ] Its test checks the new thing; `npm run check` says nothing
 - [ ] This doc and the feature/map tables still true
 
