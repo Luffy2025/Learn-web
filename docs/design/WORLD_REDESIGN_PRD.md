@@ -1,6 +1,6 @@
 # Sunrise World's structure: redesign PRD
 
-Status: **Approved** by the product owner (stages 1 to 5; stage 6 gets its own PRD). Track: **Core** ([PROCESS.md](../PROCESS.md#pick-the-track)).
+Status: **Done**: stages 1 to 6 built and signed off by the product owner (December 2026; stage 6 had its own PRD, [WORLD_STAGE6_PRD.md](WORLD_STAGE6_PRD.md)). Track: **Core** ([PROCESS.md](../PROCESS.md#pick-the-track)).
 Tasks: [WORLD_REDESIGN_TASKS.md](WORLD_REDESIGN_TASKS.md).
 Decision records: [0001](../decisions/0001-keep-threejs-no-engine.md) to [0004](../decisions/0004-migrate-a-piece-at-a-time.md).
 The design (the how) is [WORLD-ARCHITECTURE.md](../WORLD-ARCHITECTURE.md).
@@ -471,3 +471,5 @@ to the known flaky checks). All 20 World tests pass.
 final review and the test changes approved ("approve all"); the open items
 go into stage 6, now ("go on with stage 6").
 
+**Finished (18 December 2026)**: stage 6 signed off ("approve stage 6"):
+the whole redesign is done.

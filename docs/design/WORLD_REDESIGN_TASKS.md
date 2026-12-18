@@ -44,7 +44,7 @@ counts as reviewed once) · anything bigger is split.
 | 3 Trial: Pets | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ | ☑ |
 | 4 Features (4a: T4.1–T4.7; 4b: T4.8–T4.17) | T4.1 ☑ · T4.2 ☑ · T4.3 ☑ · T4.4 ☑ · T4.5 ☑ · T4.6 ☑ · T4.7 ☑ · T4.8 ☑ · T4.9 ☑ · T4.10 ☑ · T4.11 ☑ · T4.12 ☑ · T4.13 ☑ · T4.14 ☑ · T4.15 ☑ · T4.16 ☑ · T4.17 ☑ | ☑ |
 | 5 Finish | T5.1 ☑ · T5.2 ☑ · T5.3 ☑ · T5.4 ☑ · T5.5 ☑ · T5.6 ☑ · T5.7 ☑ | ☑ |
-| 6 Finishing the design | Its own PRD: [WORLD_STAGE6_PRD.md](WORLD_STAGE6_PRD.md), tasks: [WORLD_STAGE6_TASKS.md](WORLD_STAGE6_TASKS.md) | ☐ |
+| 6 Finishing the design | Its own PRD: [WORLD_STAGE6_PRD.md](WORLD_STAGE6_PRD.md), tasks: [WORLD_STAGE6_TASKS.md](WORLD_STAGE6_TASKS.md) | ☑ |
 
 ---
 
