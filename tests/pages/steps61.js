@@ -46,6 +46,25 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
     document.querySelector('#worldCats [data-cat="furniture"]').click();
     check(await until(() => document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]') && document.querySelector('#worldTray [data-item="furniture.chair_A_wood"]').title === "Wood chair"), "Furniture: with friendly names (Wood chair)");
     check(!document.querySelector('#worldTray [data-item^="city.building"]'), "(the modern city buildings aren't offered)");
+    // ----- Groups inside a kind, and the search box -----
+    const groupButton = (g) => document.querySelector('#worldGroups [data-group="' + g + '"]');
+    check(!$("worldGroups").hidden && ["all", "seats", "beds", "tables", "lights"].every(groupButton) && groupButton("all").getAttribute("aria-pressed") === "true", "Furniture has groups: All, Seats, Beds, Tables & desks, Lights…");
+    groupButton("beds").click();
+    check(await until(() => groupButton("beds") && groupButton("beds").getAttribute("aria-pressed") === "true") && [...document.querySelectorAll("#worldTray [data-item]")].every((b) => /bed|nightstand/.test(b.dataset.item)) && document.querySelector('#worldTray [data-item="furniture.cosy_bed"]'), "…Beds shows only beds");
+    const typeFind = (words) => {
+      $("worldFind").value = words;
+      $("worldFind").dispatchEvent(new Event("input"));
+    };
+    typeFind("jacaranda");
+    check(await until(() => document.querySelector('#worldTray [data-item="nature.tree@jacaranda"]') && document.querySelectorAll("#worldTray [data-item]").length < 4, 15000) && $("worldGroups").hidden && !document.querySelector('#worldCats [data-cat][aria-pressed="true"]'), "search: jacaranda finds the jacaranda (from Nature, while Furniture was picked)");
+    typeFind("lamps");
+    check(await until(() => document.querySelector('#worldTray [data-item="furniture.lamp_standing"]') && document.querySelector('#worldTray [data-item="furniture.lamp_table"]'), 15000), "…lamps finds the lamps");
+    typeFind("zzqq");
+    check(await until(() => document.querySelector("#worldTray .worldTrayEmpty") && !document.querySelector("#worldTray [data-item]")), "…nothing found: it says so");
+    document.querySelector('#worldCats [data-cat="nature"]').click();
+    check(await until(() => $("worldFind").value === "" && document.querySelector('#worldTray [data-item="nature.tree"]') && groupButton("trees"), 15000), "tapping a kind empties the search: Nature again, with its groups");
+    groupButton("trees").click();
+    check(await until(() => groupButton("trees").getAttribute("aria-pressed") === "true") && [...document.querySelectorAll("#worldTray [data-item]")].every((b) => /tree|pine|wisteria|palm/.test(b.dataset.item)), "…Trees shows only trees");
     document.querySelector('#worldCats [data-cat="build"]').click();
     check(await until(() => ["kit.wall", "kit.wall_window", "kit.wall_door", "kit.roof_slope", "kit.stairs", "kit.fence", "kit.gate"].every((id) => document.querySelector('#worldTray [data-item="' + id + '"]'))), "Build: walls, windows, a doorway, roofs, stairs, fences, gates");
 

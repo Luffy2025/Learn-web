@@ -12,6 +12,7 @@ worldHotbarShow.sizes = undefined;
 worldBuildRedraw.watching = undefined;
 worldShowTray.now = undefined;
 worldShowTray.ticket = undefined;
+worldShowTray.group = undefined;
 
 // ----- Play and Build -----
 // Build at home: furniture and the like (no trees or cars), floors and wallpaper (no height)
@@ -81,6 +82,8 @@ async function worldEnterBuild() {
   game.setMode("build"); // (each feature hears it in order: Adventures stops its rules…)
   worldBuildForPlace();
   game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
+  const find = /** @type {HTMLInputElement | null} */ (document.getElementById("worldFind"));
+  if (find) find.value = ""; // (Build opens on a kind, not an old search)
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(game.builder.state());
 }
@@ -152,6 +155,22 @@ const worldCategories = [
   { id: "adventure", name: "Adventure", icon: "flag", from: [] },
   { id: "animals", name: "Animals", icon: "egg", from: [] },
 ];
+// Smaller groups inside the big kinds: a thing goes in the first group whose words fit its id or
+// name; the last group has the rest. A group with nothing in it doesn't show
+/** @type {Record<string, [string, string, RegExp][]>} */
+const worldGroups = {
+  nature: [["trees", "Trees", /^(?!.*stump).*(tree|pine|wisteria|palm)/], ["bushes", "Bushes", /bush|hedge|fern/], ["flowers", "Flowers & plants", /flower|plant|border|bed|tulip|lavender|sunflower|hydrangea|lil(y|ies)|cactus|succulent/], ["rocks", "Rocks & water", /rock|waterfall|reeds|pond/], ["more", "Logs & more", /./]],
+  build: [["houses", "Houses", /village\.|cottage|house|bakery|tower/], ["walls", "Walls & roofs", /wall|roof|door|stairs|window/], ["fences", "Fences & paths", /fence|gate|railing|arch|dock|path|bridge/], ["more", "More", /./]],
+  furniture: [["lights", "Lights", /lamp|light/], ["beds", "Beds", /bed|nightstand/], ["seats", "Seats", /chair|couch|sofa|stool|pouf|bench/], ["tables", "Tables & desks", /table|desk/], ["storage", "Storage", /shelf|cabinet|dresser|wardrobe/], ["kitchen", "Kitchen & bath", /kitchen|stove|bath|counter|sink/], ["more", "More", /./]],
+  decorations: [["pictures", "Pictures", /picture/], ["rugs", "Rugs & pillows", /rug|pillow/], ["plants", "House plants", /plants\.|monstera|succulent|pothos|cactus/], ["books", "Books", /book/], ["lanterns", "Lanterns", /lantern|lamp|light|candle/], ["more", "More", /./]],
+  outdoors: [["garden", "Garden", /garden\.|bench|fountain|gazebo|pergola|trellis|planter|picnic/], ["cars", "Cars", /city\.car/], ["town", "Town", /city\./], ["landmarks", "Landmarks", /landmark|market|windmill|clock|well|arch|bridge/], ["more", "More", /./]],
+};
+/** @param {string} cat @param {{ id: string, name: string }} item */
+const worldGroupOf = (cat, item) => {
+  const text = (item.id + " " + item.name).toLowerCase();
+  const found = (worldGroups[cat] || []).find(([, , words]) => words.test(text));
+  return found ? found[0] : null;
+};
 async function worldTrayItems(cat) {
   const kind = worldCategories.find((c) => c.id === cat);
   if (cat === "adventure") {
@@ -193,15 +212,75 @@ function worldNiceName(name, seen) {
   seen[nice] = (seen[nice] || 0) + 1;
   return seen[nice] > 1 ? nice + " " + seen[nice] : nice;
 }
-async function worldShowTray(cat) {
+// The words in the search box (none: the kind picked shows)
+const worldFindWords = () => {
+  const box = /** @type {HTMLInputElement | null} */ (document.getElementById("worldFind"));
+  return box ? box.value.trim().toLowerCase() : "";
+};
+// Every thing, in every kind you can use here, whose name (or id, kind or group) has all the words
+// typed ("trees": tree too). The ones whose names start with them first
+async function worldFindItems(text) {
+  const words = text.split(/\s+/).filter(Boolean).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+  const inside = Boolean((game.map || {}).indoor);
+  const kinds = worldCategories.filter((c) => !(inside && ["nature", "outdoors", "animals"].includes(c.id)));
+  const lists = await Promise.all(kinds.map((c) => worldTrayItems(c.id).catch(() => [])));
+  const seen = new Set();
+  const found = [];
+  lists.forEach(function (items, n) {
+    const kind = kinds[n];
+    for (const item of items) {
+      if (item.maker || item.example || seen.has(item.id)) continue;
+      const group = (worldGroups[kind.id] || []).find(([g]) => g === worldGroupOf(kind.id, item));
+      const hay = [item.name, item.id.replace(/[._@]/g, " "), kind.name, group && group[0] !== "more" ? group[1] : "", item.about || ""].join(" ").toLowerCase();
+      if (!words.every((w) => hay.includes(w))) continue;
+      seen.add(item.id);
+      const name = item.name.toLowerCase();
+      const rank = name.startsWith(words[0]) ? 0 : words.every((w) => name.includes(w)) ? 1 : 2;
+      found.push({ item: Object.assign({}, item, { about: item.about || kind.name }), rank, n: found.length });
+    }
+  });
+  return found.sort((a, b) => a.rank - b.rank || a.n - b.n).map((f) => f.item);
+}
+// The tray: the kind picked (cat), in its group (worldShowTray.group); or, with words in the search box,
+// what they find in every kind
+async function worldShowTray(cat, group) {
+  if (cat !== worldShowTray.now) worldShowTray.group = "all";
+  if (group) worldShowTray.group = group;
   worldShowTray.now = cat;
-  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
+  const find = worldFindWords();
+  document.querySelectorAll("#worldCats [data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(!find && b.dataset.cat === cat)));
   const tray = document.getElementById("worldTray");
+  const groupsBar = document.getElementById("worldGroups");
   const ticket = (worldShowTray.ticket = (worldShowTray.ticket || 0) + 1);
-  const items = await worldTrayItems(cat);
+  let items = find ? await worldFindItems(find) : await worldTrayItems(cat);
   if (ticket !== worldShowTray.ticket) return;
+  // (the kind's groups: All and each group that has something in it)
+  const groups = find ? [] : (worldGroups[cat] || []).filter(([g]) => items.some((i) => worldGroupOf(cat, i) === g));
+  if (!groups.some(([g]) => g === worldShowTray.group)) worldShowTray.group = "all";
+  groupsBar.textContent = "";
+  groupsBar.hidden = groups.length < 2;
+  document.getElementById("worldThingsPart").classList.toggle("worldNoGroups", groupsBar.hidden);
+  if (!groupsBar.hidden) {
+    for (const [g, name] of [["all", "All"], ...groups]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.group = g;
+      b.textContent = name;
+      b.setAttribute("aria-pressed", String(g === worldShowTray.group));
+      b.addEventListener("click", () => worldShowTray(cat, g));
+      groupsBar.appendChild(b);
+    }
+    if (worldShowTray.group !== "all") items = items.filter((i) => i.maker || i.example || worldGroupOf(cat, i) === worldShowTray.group);
+  }
   tray.textContent = "";
   tray.scrollLeft = 0;
+  tray.scrollTop = 0;
+  if (find && !items.length) {
+    const none = document.createElement("p");
+    none.className = "worldTrayEmpty";
+    none.textContent = "Nothing called \u201c" + find + "\u201d. Try another word, like tree, chair or lamp.";
+    tray.appendChild(none);
+  }
   let pictures = Promise.resolve();
   for (const item of items) {
     const b = document.createElement("button");
@@ -290,6 +369,22 @@ function worldBuildPanelSetUp() {
   setIconLabel(document.getElementById("worldRedo"), "redo-2");
   document.getElementById("worldUndo").addEventListener("click", () => game.builder && game.builder.undo());
   document.getElementById("worldRedo").addEventListener("click", () => game.builder && game.builder.redo());
+  // (the search box: what you type finds things in every kind; tapping a kind empties it)
+  const find = /** @type {HTMLInputElement} */ (document.getElementById("worldFind"));
+  find.previousElementSibling.appendChild(iconElement("search"));
+  let findSoon = 0;
+  find.addEventListener("input", function () {
+    clearTimeout(findSoon);
+    findSoon = window.setTimeout(() => game.builder && worldShowTray(worldShowTray.now || "nature"), 150);
+  });
+  find.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && find.value) {
+      e.stopPropagation();
+      find.value = "";
+      worldShowTray(worldShowTray.now || "nature");
+    }
+    if (e.key === "Enter") find.blur(); // (a phone's keyboard goes away; the things found stay)
+  });
   const cats = document.getElementById("worldCats");
   for (const c of worldCategories) {
     const b = document.createElement("button");
@@ -300,7 +395,10 @@ function worldBuildPanelSetUp() {
     const words = document.createElement("span");
     words.textContent = c.name;
     b.append(words);
-    b.addEventListener("click", () => worldShowTray(c.id));
+    b.addEventListener("click", function () {
+      find.value = "";
+      worldShowTray(c.id);
+    });
     cats.appendChild(b);
   }
   const grid = document.createElement("button");

@@ -312,7 +312,7 @@ export function modelTriangles(kind, only) {
 export const modelNamesOf = (/** @type {string} */ kind) => (modelNames[kind] || []).slice();
 // The models you can put down one by one in Build (name, what it's called)
 export const natureVariants = {
-  tree: [["garden_round", "Round garden tree"], ["garden_oval", "Oval garden tree"], ["garden_spread", "Spreading garden tree"], ["garden_blossom", "Flowering garden tree"], ["broadleaf", "Broadleaf tree"], ["broadleaf_tall", "Tall broadleaf"], ["oak", "Oak"], ["birch", "Birch"], ["willow", "Willow"], ["blossom", "Cherry blossom"], ["apple", "Apple tree"], ["maple", "Maple"], ["ancient", "Ancient tree"], ["snag", "Dead tree"], ["leafy_a", "Leafy tree"], ["leafy_b", "Round leafy tree"]],
+  tree: [["garden_round", "Round garden tree"], ["garden_oval", "Oval garden tree"], ["garden_spread", "Spreading garden tree"], ["garden_blossom", "Flowering garden tree"], ["broadleaf", "Broadleaf tree"], ["broadleaf_tall", "Tall broadleaf"], ["oak", "Oak"], ["birch", "Birch"], ["willow", "Willow"], ["blossom", "Cherry blossom"], ["apple", "Apple tree"], ["maple", "Maple"], ["jacaranda", "Jacaranda"], ["ancient", "Ancient tree"], ["snag", "Dead tree"], ["leafy_a", "Leafy tree"], ["leafy_b", "Round leafy tree"]],
   pine: [["tall", "Tall pine"], ["full", "Full pine"]],
   bush: [["leafy", "Leafy bush"], ["leafy_wide", "Wide leafy bush"], ["hydrangea", "Hydrangea bush"], ["blossom", "Blossom bush"]],
   rock: [["boulder", "Boulder"], ["boulder_round", "Round boulder"], ["mossy", "Mossy rock"], ["slab", "Flat stone"], ["cluster", "Rock cluster"], ["pebbles", "Pebbles"], ["crag", "Crag"], ["cairn", "Cairn"]],
@@ -345,13 +345,16 @@ const leafy = [
   [ours("tree_broadleaf.glb"), 3.1, 0.8], [ours("tree_broadleaf_tall.glb"), 3.6, 0.6], [ours("tree_oak.glb"), 2.9],
   [ours("tree_birch.glb"), 3.4, 0.8, G], [ours("tree_willow.glb"), 2.9, 0.4, G], [ours("tree_blossom.glb"), 2.2, 0.5, G],
   [ours("tree_apple.glb"), 1.9, 0.35, G], [ours("tree_maple.glb"), 1.7, 0.35, G], [ours("tree_ancient.glb"), 5, 0.25, G], [ours("tree_snag.glb"), 1.3, 0.2, G],
+  // (the jacaranda (tools/blender/models/jacaranda.py): its own lilac, petals under it; never picked at random
+  // (weight 0): only where it's put by name, the Explore world's avenue and Build)
+  [ours("tree_jacaranda.glb"), 3.8, 0, G],
 ];
 // (phones: lighter copies, fewer leaf cards and smaller pictures)
 /** @type {ModelItem[]} */
 const leafyLite = [
   [ours("tree_garden_round_lite.glb"), 3.2, 1.6], [ours("tree_garden_oval_lite.glb"), 3.3, 1.2], [ours("tree_garden_spread_lite.glb"), 3.0, 1.0], [ours("tree_garden_blossom_lite.glb"), 2.9, 0.6, G],
-  [ours("tree_broadleaf_lite.glb"), 3.1, 0.8], [ours("tree_oak_lite.glb"), 2.9], [ours("tree_birch_lite.glb"), 3.4, 0.8, G],
-  // (seven trees on phones, not eleven: every kind of tree is more to draw in every piece. A tree put down as
+  [ours("tree_broadleaf_lite.glb"), 3.1, 0.8], [ours("tree_oak_lite.glb"), 2.9], [ours("tree_birch_lite.glb"), 3.4, 0.8, G], [ours("tree_jacaranda_lite.glb"), 3.8, 0, G],
+  // (the jacaranda only where it's put by name (weight 0). Seven trees picked on phones, not eleven: every kind of tree is more to draw in every piece. A tree put down as
   // one they don't have (a leafy tree, a cherry, an apple…) shows as one of these. No dead trunk either)
 ];
 export function loadNature(base, quality) {
@@ -448,7 +451,7 @@ export function loadNature(base, quality) {
     const got = await Promise.all(wanted.map(([kind, list]) => Promise.all(list.map((item) => one(item, kind)))));
     const out = {};
     wanted.forEach(([kind], n) => (out[kind] = got[n]));
-    weights = Object.fromEntries(wanted.map(([kind, list]) => [kind, list.map((item) => item[2] || 1)]));
+    weights = Object.fromEntries(wanted.map(([kind, list]) => [kind, list.map((item) => item[2] ?? 1)]));
     greenOnly = Object.fromEntries(wanted.map(([kind, list]) => [kind, list.map((item) => Boolean(item[3] && item[3].green))]));
     models = out;
     return true;
@@ -695,10 +698,10 @@ function cardTrees(spots, look) {
   });
   const white = new THREE.Color(0xffffff);
   // (phones: far off, every tree is a picture of one of the first two, the round and the oval garden
-  // tree (each picture is two more things to draw): whichever is nearer its shape, colours as close up.
+  // tree (each picture is two more things to draw): whichever is nearer its shape, colours as close up. A tree in its own colours (the jacaranda) keeps its own picture.
   // So a tall tree stays tall, but on a phone a far tree can change a little as you come near)
   const shapeOf = (c) => c.tall / Math.max(0.01, c.half);
-  const nearest = cards.list.map((c) => (cards.list.length < 2 || Math.abs(shapeOf(c) - shapeOf(cards.list[0])) <= Math.abs(shapeOf(c) - shapeOf(cards.list[1])) ? 0 : 1));
+  const nearest = cards.list.map((c, v) => (c.own ? v : cards.list.length < 2 || Math.abs(shapeOf(c) - shapeOf(cards.list[0])) <= Math.abs(shapeOf(c) - shapeOf(cards.list[1])) ? 0 : 1));
   const shown = lightCards ? pick.map((v) => nearest[v] || 0) : pick;
   cards.list.forEach(function (c, v) {
     const mine = spots.map((s, n) => (shown[n] === v ? n : -1)).filter((n) => n >= 0);

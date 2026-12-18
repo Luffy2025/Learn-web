@@ -304,7 +304,9 @@ function worldBuild() {
     '<button type="button" id="worldRedo" class="worldSmall" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>' +
     "</div>" +
     '<div id="worldThingsPart" class="worldBuildPart">' +
+    '<label class="worldFind"><span class="worldFindIcon"></span><input id="worldFind" type="search" placeholder="Search things" aria-label="Search things" autocomplete="off" enterkeyhint="search"></label>' +
     '<div id="worldCats" class="worldCats" role="group" aria-label="Kinds of things"></div>' +
+    '<div id="worldGroups" class="worldGroups" role="group" aria-label="Groups" hidden></div>' +
     '<div id="worldTray" class="worldTray"></div>' +
     "</div>" +
     '<div id="worldPaintPart" class="worldBuildPart worldPaints" hidden></div>' +

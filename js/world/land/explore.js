@@ -542,6 +542,31 @@ export function makeExplore(seed) {
     // (stage 5: the Flower Garden's white pavilion in its middle, eight wisteria trees round it between the arches)
     put("kit.garden_pavilion", at("gardenGazebo").x, at("gardenGazebo").z, 0, 1);
     for (let k = 1; k < 16; k += 2) put("kit.wisteria", GARDEN.at[0] + DIRS[k][0] * 46, GARDEN.at[1] + DIRS[k][1] * 46, k * 0.7, 1);
+    // (the jacaranda avenue: lilac jacarandas in pairs either side of the road to the Flower Garden, every 9 m,
+    // their crowns meeting over it, fallen petals under them (tools/blender/models/jacaranda.py). Only where the
+    // ground round a tree is level to 35 cm out to 4.5 m (its petals, out to 5.5 m, lie flat), on land, off the river, clear of houses)
+    const avenue = roads.find((r) => r.to === "garden").pts;
+    let walked = 0;
+    let next = 6;
+    for (let k = 1; k < avenue.length - 1; k++) {
+      const [ax, az] = avenue[k];
+      walked += Math.hypot(ax - avenue[k - 1][0], az - avenue[k - 1][1]);
+      if (walked < next) continue;
+      next += 9;
+      const tx = avenue[k + 1][0] - avenue[k - 1][0];
+      const tz = avenue[k + 1][1] - avenue[k - 1][1];
+      const len = Math.hypot(tx, tz) || 1;
+      for (const sgn of [-1, 1]) {
+        const x = ax - (tz / len) * 4.7 * sgn;
+        const z = az + (tx / len) * 4.7 * sgn;
+        const round = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5]].map(([dx, dz]) => heightAt(x + dx, z + dz));
+        if (Math.max(...round) - Math.min(...round) > 0.35 || Math.min(...round) < 0.5) continue;
+        const river = riverNear(x, z);
+        if ((river && river.d < (river.line.w[1] + 8) / 2) || keptClear(x, z, 3) || dist(GARDEN.at, x, z) < GARDEN.r + 4) continue;
+        if (houses.some((h) => (h.x - x) ** 2 + (h.z - z) ** 2 < 9 * 9)) continue;
+        put("nature.tree@jacaranda", x, z, walked * 1.7, 1.85 + ((k * 7) % 5) * 0.04);
+      }
+    }
     put("kit.gazebo", at("lakeGazebo").x, at("lakeGazebo").z, 0.6, 1);
     put("kit.ice_crystals", ISLE.at[0] + 12, ISLE.at[1] - 10, 0, 1);
   }
@@ -594,6 +619,7 @@ export function makeExplore(seed) {
         const k = kindAt(x, z, h, steep);
         const road = roadNear(x, z);
         if (road && road.d < road.line.w / 2 + 2.5) continue;
+        if (road && road.line.to === "garden" && road.d < 10) continue; // (the jacaranda avenue: its own trees and petals, nothing else)
         if (k === "." || k === "p" || kept(x, z) || fieldAt(x, z)) {
           // (reeds in the shallows by the banks)
           if (k === "." && h > -0.35 && roll < 0.35) add("nature.reeds", x, z, 0.9 + size * 0.4);

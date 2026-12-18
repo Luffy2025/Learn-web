@@ -809,9 +809,93 @@ html[data-theme="dark"] #worldApp .worldModeButton.on {
 .worldCats .worldGrid {
   margin-left: auto;
 }
+/* (Things: the search box, the kinds, a kind's groups, the tray. Phones and tablets: the kinds on top,
+   then the search box and the groups side by side, then the tray; a computer: one under another) */
+#worldThingsPart:not([hidden]) {
+  display: grid;
+  grid-template-areas: "cats cats" "find groups" "tray tray";
+  grid-template-columns: minmax(140px, 36%) minmax(0, 1fr);
+  column-gap: 6px;
+}
+#worldThingsPart.worldNoGroups {
+  grid-template-areas: "cats cats" "find find" "tray tray";
+}
+.worldCats {
+  grid-area: cats;
+  min-width: 0;
+}
+.worldFind {
+  position: relative;
+  display: block;
+  grid-area: find;
+  margin-top: 6px;
+}
+.worldFindIcon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  display: flex;
+  color: #8a6f66;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.worldFindIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.worldFind input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px 0 36px;
+  border: 2px solid var(--sr-line);
+  border-radius: 12px;
+  background: white;
+  color: #3b2a26;
+  font-size: 14px;
+}
+.worldFind input:focus {
+  border-color: var(--sr-lavender);
+  outline: none;
+}
+html[data-theme="dark"] #worldApp .worldFind input {
+  background: white;
+  color: #3b2a26;
+}
+.worldGroups {
+  display: flex;
+  grid-area: groups;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.worldGroups[hidden] {
+  display: none;
+}
+.worldGroups button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--sr-line);
+  border-radius: 22px;
+  background: white;
+  color: #3b2a26;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.worldTrayEmpty {
+  margin: 8px 4px;
+  color: #8a6f66;
+  font-size: 14px;
+}
 .worldTray {
   display: flex;
+  grid-area: tray;
   gap: 8px;
+  min-width: 0;
   padding: 8px 2px 2px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -3271,11 +3355,24 @@ html.calmMotion .worldFlash {
     flex-basis: 100%;
     text-align: left;
   }
-  #worldThingsPart {
+  #worldThingsPart,
+  #worldThingsPart:not([hidden]) {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
+  }
+  .worldFind {
+    margin: 0 0 6px;
+  }
+  .worldGroups {
+    flex: none;
+    margin: 6px 0 0;
+  }
+  .worldGroups button {
+    min-height: 36px;
+    border-color: var(--sr-lavender-soft);
+    color: var(--sr-plum);
   }
   #worldThingsPart[hidden] {
     display: none;
@@ -3284,10 +3381,29 @@ html.calmMotion .worldFlash {
     flex-wrap: wrap;
     overflow: visible;
   }
+  /* (the kinds three across, a little lower: room for the things) */
+  .worldCats:not([hidden]) {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
   .worldCats button {
-    flex: 1 0 auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 6px;
     border-color: var(--sr-lavender-soft);
     color: var(--sr-plum);
+  }
+  .worldCats .worldGrid {
+    margin-left: 0;
+  }
+  .worldCats button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .worldCats [data-cat] > svg {
+    display: none; /* (three across: the words, not cut off) */
   }
   .worldTray {
     display: grid;
