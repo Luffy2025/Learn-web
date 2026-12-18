@@ -30,7 +30,7 @@ Storybook Nature: set by the product owner; don't change it without asking),
 [docs/SUNRISE_NATURE_RENDERING.md](docs/SUNRISE_NATURE_RENDERING.md) (the visual
 quality overhaul) and the generation rules for the map you are working on:
 
-- **The big shared world:** [docs/SUNRISE_NATURE_GENERATION.md](docs/SUNRISE_NATURE_GENERATION.md).
+- **The Explore world (where Explore takes you):** the product owner's map, [docs/design/EXPLORE_WORLD_PRD.md](docs/design/EXPLORE_WORLD_PRD.md), with My Land's generation rules below (decision [0007](docs/decisions/0007-the-explore-world.md)). [docs/SUNRISE_NATURE_GENERATION.md](docs/SUNRISE_NATURE_GENERATION.md) was the old 1 km big world's.
 - **My Land (each person's own island):** [docs/SUNRISE_MY_LAND_GENERATION_RULES.md](docs/SUNRISE_MY_LAND_GENERATION_RULES.md).
   Set by the product owner. Any change to how My Land is generated must follow it.
 

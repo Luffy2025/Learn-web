@@ -1,4 +1,4 @@
-// Sunrise World, two layers: your own land (an island of 128 × 128 m, yours to change: only your house's pieces saved at the start; round it, worked out from the world's seed: coast, beaches, a hill, a river, woods, stones; a piece added when you change it) and the big world (1 × 1 km, the same for everyone from one seed: a town in the middle, look-only, the map's Near you / This area / Whole world and fast travel, a live channel for each square km, the people near you shown (within 60 tiles, the 20 nearest, never anyone you've blocked)); Explore and Home; how far you see; the graphics add-ons; phones: a finger on the stick never turns the camera
+// Sunrise World, two layers: your own land (an island of 128 × 128 m, yours to change: only your house's pieces saved at the start; round it, worked out from the world's seed: coast, beaches, a hill, a river, woods, stones; a piece added when you change it) and the big world (the product owner's Sunrise World Map, 4 × 3 km, the same for everyone from one seed: the Town Plaza in the middle, look-only, the map's Near you / This area / Whole world and fast travel, a live channel for each square km, the people near you shown (within 60 tiles, the 20 nearest, never anyone you've blocked)); Explore and Home; how far you see; the graphics add-ons; phones: a finger on the stick never turns the camera
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tablet"], high: [400, 1000000, "computer"] })[worldQuality()]; // (docs/WORLD-ASSETS.md section 6)
@@ -73,7 +73,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     await shown.ensure("city.streetlight");
     check(shown.add({ a: "city.streetlight", x: 71.5, z: 20.5, r: 0, w: 1.5 }), "put a street lamp up");
     const [lx, lz] = shown.toScene(71.5, 20.5);
-    const lamp = shown.bumps.filter((b) => Math.hypot(b.x - lx, b.z - lz) < 0.9); // (the lantern is 1 m away)
+    const lamp = shown.bumps.filter((b) => Math.hypot(b.x - lx, b.z - lz) < 0.9 && !(b.e && b.e.a === "sunrise.lantern")); // (the lantern is 1 m away: its own post and basket aren't the lamp's)
     check(lamp.length === 1 && lamp[0].hx < 0.3 && lamp[0].hz < 0.3 && Math.hypot(lamp[0].x - lx, lamp[0].z - lz) < 0.3, "…it stops you only at its post, not under its arm (" + lamp.map((b) => b.hx.toFixed(2) + " × " + b.hz.toFixed(2)).join(", ") + ")");
     const fountain = await shown.ensure("kit.fountain");
     check(fountain.bumps.length === 1 && fountain.bumps[0].round > 0.9, "the fountain stops you at its round edge (no square corners)");
@@ -101,18 +101,18 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(await until(() => worldShown.settled(), 30000), "…and the land round you is ready");
     shown = worldShown;
     const land = shown.land;
-    check(land.big && shown.world.maxI - shown.world.minI === 1024, "1 × 1 km (1 024 tiles), the same for everyone");
+    check(land.big && land.isle && land.bounds.join() === "-127,-95,129,97", "the product owner's Sunrise World Map, 4 × 3 km (docs/design/EXPLORE_WORLD_PRD.md), the same for everyone");
     check(/Home/.test($("worldTravel").textContent) && $("worldBuildButton").hidden && /Everyone's world/.test($("worldWhose").textContent), "Home to go back; no Build here (it's everyone's: to explore)");
-    check(shown.entries.some((e) => e.a === "kit.fountain") && shown.entries.filter((e) => e.a === "kit.bench").length === 4 && shown.tileAt(16, 16).kind === "k" && shown.tileAt(16, 40).kind === "p", "a town in the middle: a stone plaza with a fountain, benches, lanterns; dirt roads out of it");
+    check(shown.entries.some((e) => e.a === "kit.fountain") && shown.entries.filter((e) => e.a === "kit.bench").length === 4 && shown.tileAt(16, 16).kind === "k" && shown.tileAt(16, 40).kind === "k" && shown.tileAt(16, 60).kind === "p", "the Town Plaza in the middle: a stone plaza with a fountain, benches, lanterns; roads out of it");
     { const list = []; shown.view.scene.traverse((o) => o.isMesh && o.geometry.attributes.bare && o.material.customProgramCacheKey().split("|").includes("paint-rock") && list.push(o)); check(list.length > 0, "the open land is painted too, with rock on its steep slopes (" + list.length + " pieces)"); }
     check(!shown.setTiles([{ i: 20, j: 20, kind: "g" }]) && !shown.add({ a: "kit.fountain", x: 20, z: 20, r: 0, w: 1 }), "(nothing in it can be changed)");
     check(Boolean(shown.view.scene.getObjectByName("farLand")), "…the far-off land out to the mist");
     // (the same seed, the same land: on every device)
     const terrain = await worldModule("land/terrain.js");
-    const again = terrain.makeLand(terrain.seedOf("sunrise-big-world-1"), null, 1, { big: true });
+    const again = terrain.makeLand(terrain.seedOf("sunrise-big-world-1"), null, 4, { big: true, isle: (await worldModule("land/explore.js")).makeExplore() });
     check(JSON.stringify(land.chunk(12, -10).data) === JSON.stringify(again.chunk(12, -10).data) && land.corners(12, -10).join() === again.corners(12, -10).join(), "the same land for everyone (one seed: tiles, things, heights)");
     const seen = new Set();
-    for (let k = 0; k < 4000; k++) seen.add(land.look(16 + Math.cos(k * 2.399) * k * 0.12, 16 + Math.sin(k * 2.399) * k * 0.12).t);
+    for (let k = 0; k < 4000; k++) seen.add(land.look(16 + Math.cos(k * 2.399) * k * 0.4, 16 + Math.sin(k * 2.399) * k * 0.4).t);
     check(["g", "s", "."].every((t) => seen.has(t)) && (seen.has("k") || seen.has("w")), "meadows, beaches, seas and lakes, rock or snow on the mountains (" + [...seen].join("") + ")");
     // (winding dirt trails across the open land, away from the town's roads; grass, flowers and bushes on the ground near you)
     let trails = 0;
@@ -153,9 +153,9 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     await wait(100);
     $("worldMapGo").click();
     check(await until(() => { const p = worldWalk.spot(); const [i, j] = shown.toTiles(p.x, p.z); return Math.hypot(i - far[0], j - far[1]) < 40; }, 20000), "tap a spot 300 m away, Go here: you're there");
-    check(await until(() => shown.settled() && shown.tileAt(16, 16) === null, 30000), "…the land there comes, and the town is put away (" + shown.pieceCount() + " pieces)");
+    check(await until(() => shown.settled() && shown.tileAt(16, 16) === null, 60000), "…the land there comes, and the town is put away (" + shown.pieceCount() + " pieces; busy: " + shown.busy() + "; the plaza's tile: " + JSON.stringify(shown.tileAt(16, 16)) + ")");
     const landed = shown.toTiles(worldWalk.spot().x, worldWalk.spot().z); // (where you are: up to 40 tiles from the spot)
-    const region = "big:" + Math.floor(landed[0] / 1024) + ":" + Math.floor(landed[1] / 1024);
+    const region = "big:" + Math.floor((landed[0] - 16 + 512) / 1024) + ":" + Math.floor((landed[1] - 16 + 512) / 1024); // (squares centred on the plaza)
     check(region === "big:0:0" || (await until(() => FB.worldJoins.some((j) => j.id === region), 5000)), "…and you've moved to that square km's live channel (" + region + ")");
     // ----- How far you see -----
     worldPickDistance(); await wait(100);

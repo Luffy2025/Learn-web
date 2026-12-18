@@ -1779,6 +1779,32 @@
    "w": 5.86
   },
   {
+   "id": "village.lilac_cottage",
+   "name": "Lilac cottage",
+   "category": "buildings",
+   "file": "sunrise/lilac_cottage.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 9.38
+  },
+  {
+   "id": "village.lilac_house",
+   "name": "Purple-roofed house",
+   "category": "buildings",
+   "file": "sunrise/lilac_house.glb",
+   "pack": "Sunrise buildings (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 9.38
+  },
+  {
    "id": "village.townhouse",
    "name": "Townhouse",
    "category": "buildings",
@@ -1828,7 +1854,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.67
+   "w": 3.34
   },
   {
    "id": "village.clock_tower",
@@ -1841,7 +1867,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.42
+   "w": 3.39
   },
   {
    "id": "landmark.ruin_arch",

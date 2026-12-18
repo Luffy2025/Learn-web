@@ -117,10 +117,10 @@ js/world/
     home/  things/  model-maker/  adventures/  previews/
       index.js          the feature (its shape: below)
       *.js              its other parts (its screens, its 3D part)
-  render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js far-land.js
+  render/               engine3d.js view.js nature.js cottage.js kits.js waterfx.js paint.js assets.js far-land.js far-things.js (far-off landmarks)
                         (and render's catalogue of things in the world: actors.js animals.js linked.js kits.js home.js: decision 0006)
   people/               avatar.js vrm.js walk.js pet-model.js (pets: yours and other people's)
-  land/                 terrain.js island.js explore.js starter.js (the starter island) ground.js (the ground's heights)
+  land/                 terrain.js island.js explore.js (+ explore-layout.js, explore-checks.js: the Explore world) starter.js (the starter island) ground.js (the ground's heights)
   util/                 random.js (seeded random, noise) geometry.js (mergeByMaterial…)
 ```
 
@@ -318,7 +318,7 @@ export default {
 |---|---|---|---|
 | `myLand` | (none) | `makePersonalLand` (+ `planIsland` for new islands, once approved) | SUNRISE_MY_LAND_GENERATION_RULES.md |
 | `home` | `inside` | none (rooms) | none |
-| `bigWorld` | `shared` | `makeLand(… big)` | SUNRISE_NATURE_GENERATION.md |
+| `bigWorld` | `shared` | `makeLand(… big, isle: makeExplore)` (since 18 December 2026) | design/EXPLORE_WORLD_PRD.md |
 | `explorePreview` | `exploreTry` | `makeExplore` | design/EXPLORE_WORLD_PRD.md |
 | `naturePreview` | `bench` | `makeBenchLand` | SUNRISE_NATURE_RENDERING.md |
 | `islandPreview` | `isleTry` | `planIsland` → `makePersonalLand` | SUNRISE_MY_LAND_GENERATION_RULES.md |

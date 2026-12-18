@@ -26,6 +26,7 @@ node_modules/
 # Preview pictures from tools\blender\make-model.ps1 (made again each build)
 tools/blender/previews/
 tools/blender/__pycache__/
+tools/blender/models/__pycache__/
 
 # Reference pictures for docs/SUNRISE_NATURE_ART.md: some are screenshots of
 # other games, so they stay on this computer (not in git, not on the site)

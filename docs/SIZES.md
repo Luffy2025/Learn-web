@@ -10,6 +10,8 @@ Set by the product owner (December 2026): "a house smaller than a human makes no
 4. **The automatic size check** (`steps79`) measures every model the game can load and fails if one is out of its range. Run it after adding or changing a model, and after any layout that scales things.
 5. **The scale (w) is only for variety**, within about ±25%, never to fix a model that's the wrong size. A wrong-sized model is fixed in its own file (the Blender script, or the registry's size).
 
+6. **Heights are to the top of the thing itself:** a flag, a weathervane, a finial or a chimney on top doesn't count (the product owner, 18 December 2026).
+
 ## The size table (heights in metres; chibi style: people are short, so things are a little smaller than real life, never smaller than the avatar where real ones are bigger)
 
 | Thing | Height | Notes |
@@ -18,9 +20,20 @@ Set by the product owner (December 2026): "a house smaller than a human makes no
 | Door | 1.9–2.4 | taller than the avatar |
 | Cottage, village house | 5–9 | at least 3 × the avatar; a door that fits the avatar |
 | Tower house, windmill | 8–14 | landmarks |
-| Castle (stage 2) | 20–40 | a landmark seen from far off |
+| Castle | 20–40 | a landmark seen from far off |
+| Clock tower, lighthouse | 12–18 | landmarks (the Explore world) |
+| Watchtower | 6–10 | |
+| Banner (on its pole) | 3–4.5 | |
+| Bunting | 2.6 m up or more at its lowest | you walk under it |
+| Scarecrow | 1.7–2.0 | |
+| Hay bale (round) | 1.2–1.6 across | |
+| Wheat | 0.8–1.2 | |
+| Fairy mushroom (storybook) | 0.8–2 | |
+| Tree house deck | 4–7 m up | its hut: a door the avatar fits (1.85 m) |
+| Floating island (Event Island) | 30–60 across, 40 m up | |
 | Barn | 6–9 | |
 | Market stall | 2.5–3.5 | |
+| Kiosk (the harbour's) | 3–4 | a door 2 m high |
 | Fence | 0.8–1.2 | about waist height |
 | Stone wall (garden) | 0.6–1.2 | |
 | Bench, chair (seat) | 0.4–0.5 to the seat | |
@@ -28,6 +41,13 @@ Set by the product owner (December 2026): "a house smaller than a human makes no
 | Lantern (standing) | 1.8–2.6 | |
 | Pergola, arch | 2.4–3.2 | you walk under it |
 | Gazebo | 3–4.5 | |
+| Garden pavilion | 5–8 | the Flower Garden's |
+| Wisteria | 4–5.5 | |
+| Crystals (cluster) | 1–4 | |
+| Palm tree | 6–9 | |
+| Beach umbrella | 2.2–2.6 | |
+| Sun lounger | 0.4 to its seat, 1.9 long | |
+| Sailboat | 5–7 long, its mast 6–8 | |
 | Fountain | 1.2–2.5 | |
 | Mature tree | 4–8 | the island maker's rules |
 | Young tree | 3–4.5 | |
@@ -41,6 +61,6 @@ Set by the product owner (December 2026): "a house smaller than a human makes no
 | Waterfall (cliff, Explore world) | as tall as the cliff | one model the cliff's height (stage 2), not small ones stacked |
 | Dock | 0.4–0.8 above the water | |
 | Boat | 1–2 | the avatar fits in it |
-| Animals | sheep 0.7–0.9, cow 1.1–1.4, deer 1.1–1.4, fox 0.4–0.6, duck 0.3–0.5 | |
+| Animals | sheep 0.7–0.9, cow 1.1–1.4, deer 1.1–1.4, fox 0.4–0.6, duck 0.3–0.5, swan 0.7–0.9 (to its head) | |
 
 When a new kind of thing comes in, add its row here first.

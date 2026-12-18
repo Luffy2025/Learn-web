@@ -15,7 +15,9 @@ A Model Script: see docs/BLENDER.md. Makes several models:
 
 Each is the same size as its code piece in js/world/kits.js, standing on
 (0, 0, 0) in the middle of its tile (keep_origin), so the code piece's
-"where you can't walk" still fits. The arch's posts stay at x = ±0.47:
+"where you can't walk" still fits. The arch is built at the code piece's
+size, then made 1.2 x bigger (2.6 m tall: docs/SIZES.md, an arch 2.4 to
+3.2 m), so its posts are at x = ±0.56 (the code piece's bumps say the same):
 the way through stays as wide as a doorway, and nothing hangs into it.
 
 Materials keep their own colours (none is called "leaves" or "blooms":
@@ -299,6 +301,9 @@ def arch_roses():
         sx = rng.choice((-1, 1))
         x = sx * rng.uniform(R + 0.04, R + 0.22)
         k.sphere(0.018, pinks[n % 2], at=(x, rng.uniform(-0.2, 0.2), 0.004), segments=6, rings=3, scale=(1, 0.7, 0.12))
+    for o in bpy.data.objects:  # (1.2 x bigger, round the origin: see the top)
+        o.location = o.location * 1.2
+        o.scale = o.scale * 1.2
     k.finish("arch_roses", opts, budget=8000, smooth_angle=40, keep_origin=True)
 
 

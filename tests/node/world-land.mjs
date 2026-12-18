@@ -16,8 +16,8 @@ const SAME = {
   myLand: "9496e4062570c11b",
   myLandIsle: "e8974bc11f4c7dff",
   bench: "8780c4d349434731",
-  explore: "07342d0274ca5115",
-  exploreLand: "d2ca0f9198ae2e78",
+  explore: "09f1ecbcbfbc674b",
+  exploreLand: "96fe6eba5fbbbc86",
   seeded: "4c9ec0deddfd3319",
   random: "3307b3c36c517487",
 };
@@ -43,7 +43,7 @@ out.myLandIsle = h(sample(terrain.makePersonalLand(new Map(), 77, null, [], isla
 out.bench = h(sample(terrain.makeBenchLand(), -8, 8, 2));
 const ex = explore.makeExplore();
 out.explore = h(explore.checkExplore(ex, explore.makeExplore).numbers);
-out.exploreLand = h(sample(terrain.makeLand(terrain.seedOf("sunrise-big-world"), null, 4, { big: true, isle: ex }), -60, 60, 13));
+out.exploreLand = h(sample(terrain.makeLand(terrain.seedOf(terrain.BIG_WORLD_SEED), null, 4, { big: true, isle: ex }), -60, 60, 13));
 const seq = (r, n) => Array.from({ length: n }, () => r());
 out.seeded = h([seq(R.seeded(0), 500), seq(R.seeded(7), 500), seq(R.seeded(20270207), 500), seq(R.seeded(-5.5), 50)]);
 out.random = h([seq(R.randomFrom(0), 500), seq(R.randomFrom(123456789), 500), R.mix(5, 9), R.noiseFrom(3)(1.3, 2.7, 10, 4, 0.5)]);

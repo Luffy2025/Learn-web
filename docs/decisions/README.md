@@ -12,3 +12,4 @@ has to work out later why it is the way it is. How and when to write one:
 | [0004](0004-migrate-a-piece-at-a-time.md) | The redesign moves a piece at a time, World working after every step | Accepted |
 | [0005](0005-the-screen-in-the-core.md) | World's screen logic moves into the core (`core/screen.js`) | Accepted |
 | [0006](0006-broadcasts-are-events-requests-are-asks.md) | News is the lifecycle or an event; requests are asks; render keeps its catalogue | Accepted |
+| [0007](0007-the-explore-world.md) | The Explore world is the product owner's map, with My Land's generation rules | Accepted |

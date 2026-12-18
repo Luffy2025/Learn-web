@@ -23,6 +23,7 @@ import { seeded, hash01 } from "../util/random.js";
 import { cottageModel } from "./cottage.js";
 import { mergeByMaterial } from "../util/geometry.js";
 import { mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
+import { makeFarThings } from "./far-things.js";
 import { actorItems, isActor, makeActor, actorBumps, vehicleOf, glowsAtNight } from "./actors.js";
 import { isAnimal, animalBox, animalOnWater } from "./animals.js";
 import { isHomeChunk, makeRoomWalls, HOME } from "./home.js";
@@ -370,11 +371,19 @@ export async function showWorld(canvas, options) {
   const view = await createWorldView(canvas, { quality: options.quality, indoor: home });
   const windowGlass = new Set(); // (the houses' window glass, found as they come in: warmWindows)
   // (the big world: the far-off land, out to the fog; the fog starts past the land near you)
-  const farLand = land && land.far !== false ? makeFarLand(land, { cells: { low: 48, medium: 80, high: 160 }[options.quality || "high"] || 80, step: options.quality === "high" || !options.quality ? 8 : 16, grass: themeLook.grass[0] }) : null;
+  // (the Explore world, 4 × 3 km: coarser squares, out further, so its mountains and landmarks show from far off (docs/design/EXPLORE_WORLD_PRD.md, stage 3))
+  const wide = Boolean(land && land.isle && land.isle.landmarks);
+  const farLand =
+    land && land.far !== false
+      ? makeFarLand(land, wide ? { cells: { low: 100, medium: 160, high: 200 }[options.quality || "high"] || 160, step: 16, grass: themeLook.grass[0] } : { cells: { low: 48, medium: 80, high: 160 }[options.quality || "high"] || 80, step: options.quality === "high" || !options.quality ? 8 : 16, grass: themeLook.grass[0] })
+      : null;
+  // (its landmarks, far off: one stand-in mesh for them all)
+  const farThings = wide && farLand ? makeFarThings(land.isle.landmarks, { half, height: (x, z) => Math.max(land.look(x, z).h, -2.2) }) : null;
   const fog = () => (farLand ? [Math.max((reach + 0.5) * CHUNK * 1.3, farLand.reach * 0.3), farLand.reach] : undefined);
   view.setLook({ theme: themeName, time: options.time, weather: options.weather, size: N, fog: fog() });
   setCardGlow(themeName === "storybook" || themeLook.story ? 0.25 : 0); // (far-off tree pictures: a little light of their own under the storybook light, and the presets B and C like it)
   if (farLand) view.scene.add(farLand.mesh);
+  if (farThings) view.scene.add(farThings.mesh);
   view.controls.target.set(0, 0.4, 0);
   view.controls.maxDistance = N * 1.6;
   const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
@@ -710,6 +719,7 @@ export async function showWorld(canvas, options) {
       // (a person: about the size of you; the others: measured once)
       let box;
       if (/^sunrise\.person_/.test(id)) box = new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.3, 0.3));
+      else if (id === "sunrise.lantern") box = new THREE.Box3(new THREE.Vector3(-0.18, 0, -0.18), new THREE.Vector3(0.46, 2.3, 0.18)); // (its model's size, tools/blender/models/lantern.py: the code one measured now is smaller)
       else if (isAnimal(id)) box = animalBox(id); // (an animal: about its size, before it's loaded)
       else box = new THREE.Box3().setFromObject(makeActor(id, options.assetsBase).object);
       look = { actor: true, box, lift: 0, sized: false };
@@ -735,9 +745,9 @@ export async function showWorld(canvas, options) {
     const fit = /^furniture\./.test(e.a) ? FURNITURE_FIT : 1;
     return ((e.w || (look.item && look.item.w) || 1) / Math.max(s.x, s.z, 0.01)) * fit;
   };
-  // (on the ground; a dock and a boat: at the sea)
+  // (on the ground; a dock and a boat (a sailboat too): at the sea)
   // (lily pads: on the water (its middle height), or on the ground where there's none)
-  const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" || animalOnWater(e.a) ? 0 : baseOf(e.a) === "nature.lily" ? Math.max(topAt(e.x, e.z), -0.04) : topAt(e.x, e.z));
+  const settle = (e) => (e.y = e.a === "sunrise.dock" || e.a === "sunrise.boat" || e.a === "kit.sailboat" || animalOnWater(e.a) ? 0 : baseOf(e.a) === "nature.lily" ? Math.max(topAt(e.x, e.z), -0.04) : topAt(e.x, e.z));
   const up = new THREE.Vector3(0, 1, 0);
   const matrixOf = function (e, look) {
     const [x, z] = scene(e.x, e.z);
@@ -894,7 +904,9 @@ export async function showWorld(canvas, options) {
       if (!e._actor || e._hidden) continue;
       const [x, z] = scene(e.x, e.z);
       const close = Math.abs(x - c.x) < near && Math.abs(z - c.z) < near;
-      if (e._actor.object.visible !== close) e._actor.object.visible = close;
+      // (a windmill, a landmark, stays in sight while its piece is loaded; only its sails rest when far)
+      const seen = close || Boolean(e._actor.windmill);
+      if (e._actor.object.visible !== seen) e._actor.object.visible = seen;
       if (close) e._actor.tick(dt || 0);
     }
     for (let n = playing.length - 1; n >= 0; n--) {
@@ -1232,6 +1244,7 @@ export async function showWorld(canvas, options) {
       if (!m || Math.max(Math.abs(m[0] - middle[0]), Math.abs(m[1] - middle[1])) > 6) farLand.centre(middle[0], middle[1], half);
       farLand.hole((cx, cz) => groundMeshes.has(cx + "," + cz));
     }
+    if (farThings) farThings.hole((cx, cz) => groundMeshes.has(cx + "," + cz));
     let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const p of store.values()) {
       a = Math.min(a, p.cx * CHUNK);
@@ -1791,17 +1804,22 @@ export async function showWorld(canvas, options) {
     if (!id || !at) return;
     const thing = shown.preview(id, at.w, 0);
     if (!thing) return;
-    thing.traverse(function (o) {
-      if (!o.isMesh || !o.material) return;
-      if (!ghostLook.has(o.material)) {
-        const m = o.material.clone();
-        m.transparent = true;
-        m.opacity = 0.55;
-        m.depthWrite = false;
-        ghostLook.set(o.material, m);
-      }
-      o.material = ghostLook.get(o.material);
-    });
+    const seeThrough = () =>
+      thing.traverse(function (o) {
+        if (!o.isMesh || !o.material || o.material.userData.ghost) return;
+        if (!ghostLook.has(o.material)) {
+          const m = o.material.clone();
+          m.transparent = true;
+          m.opacity = 0.55;
+          m.depthWrite = false;
+          m.userData.ghost = true;
+          ghostLook.set(o.material, m);
+        }
+        o.material = ghostLook.get(o.material);
+      });
+    seeThrough();
+    // (a thing whose model comes a moment later, like the lantern: see-through too once it's there)
+    if (thing.userData.ready) thing.userData.ready.then(seeThrough, () => {});
     const e = { a: id, x: at.x, z: at.z, r: at.r || 0, w: at.w || 1 };
     settle(e);
     const [x, z] = scene(e.x, e.z);
@@ -1946,6 +1964,10 @@ export async function showWorld(canvas, options) {
   restream = timed("pieces", restream);
   shown.timings = () => JSON.parse(JSON.stringify(timings));
   shown.settled = () => !land || (!queue.length && !finishing && !needsFinish && !waterJob);
+  // (the far-off land and landmarks: how far it reaches (tiles), how many landmarks' stand-ins are drawn)
+  shown.far = () => ({ reach: farLand ? farLand.reach : 0, landmarks: farThings ? farThings.count() : 0 });
+  // (what it's still doing, for the tests' messages: pieces to load, the finishing, the water)
+  shown.busy = () => [queue.length ? queue.length + " pieces to load" : "", finishing || needsFinish ? "finishing" : "", waterJob ? "water" : ""].filter(Boolean).join(", ") || "nothing";
   shown.toTiles = (x, z) => [x + half, z + half];
   shown.kindAt = kindAt;
   shown.missing = missing;
@@ -1953,6 +1975,7 @@ export async function showWorld(canvas, options) {
   shown.stop = function () {
     stopped = true;
     if (farLand) farLand.dispose();
+    if (farThings) farThings.dispose();
     view.stop();
   };
   return shown;

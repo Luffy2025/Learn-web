@@ -258,8 +258,9 @@ export default {
     game = g;
     const menu = (order, icon, label, when, run) => g.ui.menuItem({ order, icon, label, when, run });
     menu(20, "flower", "Nature preview (try the new look)", (x) => !((x.map && x.map.preview) || indoor(x)), worldGoBench);
-    menu(40, "layers", "Island report (checks and maps)", () => worldIslePlan(), worldIsleReport);
-    menu(50, "shuffle", "Another island", () => worldIslePlan(), () => worldGoIsleTry(worldNewIsleSeed()));
+    // (not in the Explore world everyone visits: there it's for the previews; elsewhere as before)
+    menu(40, "layers", "Island report (checks and maps)", (x) => !inPreview(x, "bigWorld") && Boolean(worldIslePlan()), worldIsleReport);
+    menu(50, "shuffle", "Another island", (x) => !inPreview(x, "bigWorld") && Boolean(worldIslePlan()), () => worldGoIsleTry(worldNewIsleSeed()));
     menu(60, "map", "New island preview (for review)", (x) => !(inPreview(x, "islandPreview") || indoor(x)), () => worldGoIsleTry());
     menu(70, "map", "New Explore world preview (for review)", (x) => !(inPreview(x, "explorePreview") || indoor(x)), worldGoExploreTry);
   },

@@ -17,17 +17,28 @@ import { makeAvatar } from "../people/avatar.js";
 import { animalItems, isAnimal, makeAnimal } from "./animals.js";
 import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 
-// The windmill made in Blender (tools/blender/models/landmarks.py): its body,
-// and its sails (their pivot is the hub, at WINDMILL_HUB in the body's space:
-// HUB in the script, Blender's -y being the game's +z). Loaded once, then
-// copied; if they can't load, the windmill made in code stays.
+// The windmill made in Blender (Build's sunrise.windmill, and the Explore
+// world's farm's) is the farm's, tools/blender/models/farm.py:
+// landmarks.py's windmill built FARM_SCALE × bigger, 10 m (docs/SIZES.md: 8-14 m).
+// Its body, and its sails, whose pivot is the hub: WINDMILL_HUB (HUB in
+// landmarks.py, Blender's -y being the game's +z) × FARM_SCALE. Loaded once,
+// then copied; if they can't load, the windmill made in code stays.
 const WINDMILL_HUB = [0, 2.78, 0.86];
+const FARM_SCALE = 2.2;
 const modelVersion = new URL(import.meta.url).search;
 let windmillModels = null;
+// (the garden lantern made in Blender, tools/blender/models/lantern.py: 2.3 m,
+// docs/SIZES.md's 1.8 to 2.6 m; its glass is the material "glow")
+let lanternModel = null;
+function loadLantern(assetsBase) {
+  const file = (assetsBase || "assets/world/") + "sunrise/lantern.glb" + modelVersion;
+  lanternModel = lanternModel || new GLTFLoader().loadAsync(file).then((got) => mergeByMaterial(got.scene));
+  return lanternModel;
+}
 function loadWindmill(assetsBase) {
   const base = (assetsBase || "assets/world/") + "sunrise/";
   const load = (file) => new GLTFLoader().loadAsync(base + file + modelVersion).then((got) => mergeByMaterial(got.scene));
-  windmillModels = windmillModels || Promise.all([load("windmill.glb"), load("windmill_sails.glb")]);
+  windmillModels = windmillModels || Promise.all([load("farm_windmill.glb"), load("farm_windmill_sails.glb")]);
   return windmillModels;
 }
 
@@ -59,9 +70,10 @@ const WALL = -0.5 + 0.06; // (a door stands on its tile's back edge, like a wall
 export function actorBumps(id, open) {
   if (id === "sunrise.chest") return [{ x: 0, z: 0, hx: 0.36, hz: 0.24, top: 0.55 }];
   if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
-  if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
+  // (the garden lantern: its post and foot, and its hanging basket, at head height, out on its arm)
+  if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.18, hz: 0.18, top: 2.3 }, { x: 0.34, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
   if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
-  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 0.8, hz: 0.8, top: 4 }];
+  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 1.8, hz: 1.8, top: 9 }];
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
@@ -167,6 +179,29 @@ export function makeActor(id, assetsBase) {
     for (const part of [...body.children]) if (part.material !== glow) (body.remove(part), still.add(part));
     for (const part of mergeByMaterial(still).children) body.add(part);
     still.traverse((o) => o.isMesh && o.geometry.dispose()); // (the pieces, now joined)
+    // (the standing one: the model made in Blender when it's loaded, in place of the code one;
+    // its glass, its own copy, is what lights up)
+    if (!ground)
+      a.ready = loadLantern(assetsBase)
+        .then(function (model) {
+          for (const part of [...body.children]) {
+            body.remove(part);
+            part.traverse((o) => o.isMesh && o.geometry.dispose()); // (the code one's own shapes; its materials are shared)
+          }
+          const copy = model.clone();
+          copy.traverse(function (o) {
+            if (!o.isMesh) return;
+            o.castShadow = o.receiveShadow = true;
+            if (o.material.name !== "glow") return;
+            o.material = o.material.clone();
+            o.material.emissive.set(0xffb347);
+            o.material.emissiveIntensity = a.isLit ? 1.6 : 0;
+            o.castShadow = false;
+            glow = o.material;
+          });
+          body.add(copy);
+        })
+        .catch((problem) => console.warn("Couldn't load the lantern model: showing the one made in code", problem));
   } else if (id === "sunrise.windmill") {
     // a cream windmill with a lavender cap and four sails that turn in the breeze
     const tower = mesh(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 16), m.cream, 0, 1.3, 0);
@@ -192,13 +227,17 @@ export function makeActor(id, assetsBase) {
       hinge.add(arm);
     }
     a.windmill = true;
+    // (Build's windmill is the farm's too: 10 m, docs/SIZES.md's 8 to 14 m; the 4.5 m one was too small)
+    body.scale.setScalar(FARM_SCALE); // (the code one, grown; the Blender one is its own size)
     // (the one made in Blender, when it's loaded: in place of the code one, the sails on the same hinge)
     a.ready = loadWindmill(assetsBase)
       .then(function ([tower, sails]) {
         for (const part of [...body.children]) if (part !== hinge) body.remove(part);
         hinge.clear();
         body.add(tower.clone());
-        hinge.position.set(WINDMILL_HUB[0], WINDMILL_HUB[1], WINDMILL_HUB[2]);
+        const k = FARM_SCALE;
+        body.scale.setScalar(1);
+        hinge.position.set(WINDMILL_HUB[0] * k, WINDMILL_HUB[1] * k, WINDMILL_HUB[2] * k);
         hinge.add(sails.clone());
         object.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
       })

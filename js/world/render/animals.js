@@ -25,7 +25,11 @@ const kinds = {
   "animal.pug": { name: "Pug", file: "pug.glb", tall: 0.36, speed: 0.5, roam: 1.8 },
   "animal.frog": { name: "Frog", file: "frog.glb", tall: 0.22, speed: 0.45, roam: 1.6 },
   "animal.duck": { name: "Duck", file: "duck.glb", tall: 0.32, speed: 0.3, roam: 2.2, water: true },
+  // (ours: made in Blender, in assets/world/sunrise/: tools/blender/models/harbour.py)
+  "animal.swan": { name: "Swan", file: "swan.glb", ours: true, tall: 0.8, speed: 0.25, roam: 3, water: true },
 };
+// (our own models' addresses carry this file's version: the offline helper keeps every file for good)
+const modelVersion = new URL(import.meta.url).search;
 export const animalItems = Object.entries(kinds).map(([id, k]) => ({ id, name: k.name, category: "animals", animal: true }));
 export const isAnimal = (id) => Boolean(kinds[id]);
 export const animalOnWater = (id) => Boolean(kinds[id] && kinds[id].water);
@@ -73,7 +77,7 @@ export function makeAnimal(id, assetsBase) {
     if (playing) playing.fadeOut(0.3);
     playing = next;
   };
-  a.ready = load((assetsBase || "assets/world/") + "animals/" + k.file).then(function (file) {
+  a.ready = load((assetsBase || "assets/world/") + (k.ours ? "sunrise/" + k.file + modelVersion : "animals/" + k.file)).then(function (file) {
     if (gone) return; // (put away before it came)
     const model = SkeletonUtils.clone(file.scene);
     model.traverse(function (o) {
@@ -121,7 +125,7 @@ export function makeAnimal(id, assetsBase) {
     if (mixer) mixer.update(dt);
     // (no walk of its own: a soft bounce and a wobble as it goes; no eat: it bows its head)
     if (inner) {
-      if (target && !moves.Walk) {
+      if (target && !moves.Walk && !k.water) { // (on the water: it glides, no bounce)
         gait += dt * (6 + k.speed * 8);
         inner.position.y = Math.abs(Math.sin(gait)) * 0.05 * k.tall * 2;
         inner.rotation.z = Math.sin(gait) * 0.06;

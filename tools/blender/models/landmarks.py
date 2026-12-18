@@ -2,8 +2,9 @@
 Script: see docs/BLENDER.md. Makes several models:
 
   windmill          a tapered cream windmill on a round stone foot, a brown
-                    shingled cap, a door and round windows (the body; the game's
-                    sunrise.windmill actor puts the sails on it and turns them)
+                    shingled cap, a door and round windows, 4.5 m: farm.py builds
+                    it 2.2 x bigger (farm_windmill, 10 m), which is what the game
+                    shows for sunrise.windmill and farm.windmill (keep it 4.5 m here)
   windmill_sails    its four lattice sails with cream canvas, pivot at the hub
                     (the hub is at HUB below, in the windmill's own space)
   gazebo            a white six-column gazebo on a stone floor, railings (open at
@@ -42,6 +43,15 @@ import building_kit as b  # noqa: E402
 opts = k.args()
 UP = Vector((0, 0, 1))
 HUB = (0.0, -0.86, 2.78)  # (the windmill's sails turn round this point; js/world/actors.js uses it too)
+
+
+def grow(s):
+    """Make everything in the scene s times bigger, round the origin (to its size in docs/SIZES.md)."""
+    for o in bpy.data.objects:
+        o.location = o.location * s
+        o.scale = o.scale * s
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
 
 def lin(hex_colour):
@@ -355,6 +365,7 @@ def market_stall():
         k.lathe([(0, 0), (r * 0.7, 0.01), (r, r * 0.6), (r * 0.8, r * 1.1), (0.0, r * 1.15)], pumpkin, at=(x, y, 0), sides=16, wave=(8, 0.07))
         k.cylinder(0.018, 0.07, k.material("stalk", "#6C7A34", "wood"), at=(x, y, r * 1.2), sides=5)
     house.done()
+    grow(1.25)  # (2.9 m: docs/SIZES.md, a market stall 2.5 to 3.5 m)
     k.finish("market_stall", opts, budget=8000, keep_origin=True)
 
 
@@ -435,6 +446,7 @@ def clock_tower():
     # the roof: four-sided, pointed, a gold weathervane on top
     house.cone_roof(0, 0, H * math.sqrt(2), 7.94, 2.3, sides=4, over=0.25)
     house.done()
+    grow(1.4)  # (15 m, its door 2 m: docs/SIZES.md, a clock tower 12 to 18 m)
     k.finish("clock_tower", opts, budget=9000, keep_origin=True)
 
 

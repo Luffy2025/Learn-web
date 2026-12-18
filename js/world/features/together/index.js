@@ -102,7 +102,8 @@ let worldBigWait = 0;
 function worldRegionKey() {
   const s = game.me.spot();
   const [i, j] = game.shown.toTiles(s.x, s.z);
-  return "big:" + Math.floor(i / WORLD_REGION) + ":" + Math.floor(j / WORLD_REGION);
+  // (squares centred on the Town Plaza's fountain, tile 16, 16: no border runs through the plaza, where everyone meets)
+  return "big:" + Math.floor((i - 16 + WORLD_REGION / 2) / WORLD_REGION) + ":" + Math.floor((j - 16 + WORLD_REGION / 2) / WORLD_REGION);
 }
 function worldEveryoneHere(list) {
   const ids = new Set(list.map((p) => p.id));

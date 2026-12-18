@@ -357,7 +357,7 @@ function memoryStorage() {
   const root = new URL("../../", import.meta.url);
   check(MAPS.every((m) => m.rules === null || existsSync(new URL(m.rules, root))), "maps: every map's rules doc is there");
   const byId = Object.fromEntries(MAPS.map((m) => [m.id, m]));
-  check(byId.myLand.rules === "docs/SUNRISE_MY_LAND_GENERATION_RULES.md" && byId.bigWorld.rules === "docs/SUNRISE_NATURE_GENERATION.md", "maps: My Land and the big world keep their own rules (never mixed)");
+  check(byId.myLand.rules === "docs/SUNRISE_MY_LAND_GENERATION_RULES.md" && byId.bigWorld.rules === "docs/design/EXPLORE_WORLD_PRD.md" && byId.bigWorld.rules !== byId.myLand.rules, "maps: My Land and the big world keep their own rules (never mixed; the big world's: the Explore world's plan, decision 0007)");
   check(byId.myLand.saved && !byId.bigWorld.saved && byId.home.indoor && byId.bigWorld.big && byId.explorePreview.big && byId.naturePreview.preview && byId.islandPreview.preview && byId.explorePreview.preview && !byId.myLand.preview, "maps: what each map is (saved, indoors, big, a preview)");
   const g = (world, options) => ({ world, mapOptions: options || {} });
   const fresh = await byId.myLand.land(g({ id: "w-new", settings: {}, chunks: byId.myLand.starter() }));

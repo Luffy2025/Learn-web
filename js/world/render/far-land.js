@@ -43,13 +43,21 @@ export function makeFarLand(land, options) {
   let middle = null; // [cx, cz]: the piece in the middle
   const c = new THREE.Color();
   const looks = [];
+  // (the land's look at each point, kept: moving on only works out the new edge, not all of it again
+  // (docs/PERFORMANCE.md: no big job in one frame); the points no longer in it are let go)
+  let known = new Map();
   // Centre it on a piece (heights worked out again); half: the scene's offset
   function centre(cx, cz, half) {
     middle = [cx, cz];
+    const keep = new Map();
     for (let b = 0; b < n; b++)
       for (let a = 0; a < n; a++) {
         const k = b * n + a;
-        const look = (looks[k] = land.look(cx * CHUNK + (a - cells / 2) * step, cz * CHUNK + (b - cells / 2) * step));
+        const x = cx * CHUNK + (a - cells / 2) * step;
+        const z = cz * CHUNK + (b - cells / 2) * step;
+        const key = x * 65536 + z;
+        const look = (looks[k] = known.get(key) || land.look(x, z));
+        keep.set(key, look);
         positions[k * 3] = (a - cells / 2) * step;
         positions[k * 3 + 1] = look.h - 0.12;
         positions[k * 3 + 2] = (b - cells / 2) * step;
@@ -70,6 +78,7 @@ export function makeFarLand(land, options) {
         colours[k * 3 + 1] = c.g;
         colours[k * 3 + 2] = c.b;
       }
+    known = keep;
     geometry.attributes.position.needsUpdate = true;
     geometry.attributes.color.needsUpdate = true;
     mesh.position.set(cx * CHUNK - half, 0, cz * CHUNK - half);

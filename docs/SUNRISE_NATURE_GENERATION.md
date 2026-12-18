@@ -1,6 +1,6 @@
 # Sunrise World — Nature-Based Procedural World Generation
 
-**This file is for the big shared world.** Your own island (My Land) follows [SUNRISE_MY_LAND_GENERATION_RULES.md](SUNRISE_MY_LAND_GENERATION_RULES.md) instead.
+**This file was for the old 1 km big world.** Since 18 December 2026 Explore goes to the product owner's map ([design/EXPLORE_WORLD_PRD.md](design/EXPLORE_WORLD_PRD.md), decision [0007](decisions/0007-the-explore-world.md)), which follows the My Land rules. Your own island (My Land) follows [SUNRISE_MY_LAND_GENERATION_RULES.md](SUNRISE_MY_LAND_GENERATION_RULES.md) instead.
 
 **Set by the product owner, 16 December 2026.** It goes with [SUNRISE_NATURE_ART.md](SUNRISE_NATURE_ART.md) and [SUNRISE_NATURE_RENDERING.md](SUNRISE_NATURE_RENDERING.md). Progress is in [WORLD-PLAN.md](WORLD-PLAN.md).
 
