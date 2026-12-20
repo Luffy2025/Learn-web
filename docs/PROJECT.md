@@ -189,7 +189,7 @@ js/                   what the buttons do (they load in the order in hello.html)
     features/model-maker/modelmaker.js (3D) Model Maker: models made of parts, templates, the editor
     render/actors.js  (3D) things that do things: chest, door, lamp, portal, people
     people/pet-model.js (3D) pets: a cat, a dog, a bunny (yours, and other people's in Together)
-    features/         the features, each in its own folder (index.js in the feature shape): pets, photo, vehicles, island-look, look (Your look), map, coins, things (your Sunrise things), model-maker, adventures (with adventure.js), home, together (with together.js: everyone else here, in 3D), build (Build mode, the tray (its search box and groups), the example garden, the hotbar; with build.js: placing and picking in 3D, and garden.js)
+    features/         the features, each in its own folder (index.js in the feature shape): pets, photo, vehicles, island-look, look (Your look), map, coins, things (your Sunrise things), model-maker, adventures (with adventure.js), home, together (with together.js: everyone else here, in 3D), build (Build mode, the tray (its search box and groups), the example garden, the hotbar; with build.js: placing and picking in 3D; the garden layout itself is land/garden.js)
     render/animals.js (3D) animals that wander about (real models: assets/world/animals/)
     render/home.js    (3D) your home inside the cottage: a starter room, walls round the floor, wallpapers
     render/engine3d.js (3D) the Three.js view and the Sunrise look: sky, sun, shadows, water, the ground

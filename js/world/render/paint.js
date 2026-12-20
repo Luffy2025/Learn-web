@@ -212,6 +212,12 @@ export const storyGround = { value: 0 };
 export const softGround = { value: 0 };
 // (Lantern Cove's lawn, its brief's section 02 (docs/design/lantern-cove/section-02/brief.md): below)
 export const coveGround = { value: 0 };
+// The far-off lawn (docs/ASSET_GUIDELINES.md section 9, rule 9; how games do it: Breath of the Wild's ground tinted to its
+// grass, Unreal's landscape turning the grass's colour further off, Ghost of Tsushima's field a terrain texture past its
+// grass): where the tufts thin out, the lawn takes on their colour and soft tuft-sized clumps, so a field reads as grass
+// with or without them and where they end can't be seen. Set by view.js each picture: you (scene), band (x: all tufts
+// to here, y: from here only the far ones, z: none past here), tint (the tufts' colour over the lawn's, each channel), on
+export const lawn = { you: { value: new THREE.Vector3() }, band: { value: new THREE.Vector3(10, 30, 60) }, tint: { value: new THREE.Vector3(1, 1, 1) }, on: { value: 0 } };
 // (its colours as shades of its olive lawn (#919F60), worked out in linear light: sage #879C70, light tips #ADBA72;
 // and the warm earth, #B49A75, as it is)
 const lin = (h) => [16, 8, 0].map((sh) => { const c = ((h >> sh) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -228,6 +234,10 @@ export function paintShader(rock) {
     shader.uniforms.paintGrass = { value: p.grass };
     shader.uniforms.paintBare = { value: p.bare };
     shader.uniforms.paintRock = { value: p.rock };
+    shader.uniforms.uLawnYou = lawn.you;
+    shader.uniforms.uLawnBand = lawn.band;
+    shader.uniforms.uLawnTint = lawn.tint;
+    shader.uniforms.uLawnOn = lawn.on;
     shader.vertexShader =
       "attribute float bare;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
       shader.vertexShader.replace(
@@ -235,6 +245,7 @@ export function paintShader(rock) {
         "#include <project_vertex>\n  vBare = bare;\n  vPaintAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vPaintUp = normalize(mat3(modelMatrix) * objectNormal);",
       );
     shader.fragmentShader =
+      "uniform vec3 uLawnYou;\nuniform vec3 uLawnBand;\nuniform vec3 uLawnTint;\nuniform float uLawnOn;\n" +
       "uniform float uStory;\nuniform float uSoft;\nuniform float uCove;\nuniform sampler2D paintGrass;\nuniform sampler2D paintBare;\nuniform sampler2D paintRock;\nvarying float vBare;\nvarying vec3 vPaintAt;\nvarying vec3 vPaintUp;\n" +
       "float paintHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float paintNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(paintHash(i), paintHash(i + vec2(1.0, 0.0)), f.x), mix(paintHash(i + vec2(0.0, 1.0)), paintHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
@@ -270,6 +281,17 @@ export function paintShader(rock) {
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.70), damp * 0.6 * lush);
       // (higher up: lighter and more olive)
       diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06, 1.04, 0.9), smoothstep(4.0, 12.0, vPaintAt.y) * lush);
+    }
+    if (uLawnOn > 0.5 && cove < 0.5) {
+      // (the far-off lawn: the tufts' colour, and soft darker and lighter clumps about a tuft across, coming in as they
+      // thin out; the clumps quieter far off, where they'd be smaller than a pixel and shimmer)
+      float lush = 1.0 - bareness;
+      float d = distance(vPaintAt.xz, uLawnYou.xz);
+      float far = smoothstep(uLawnBand.x, uLawnBand.y, d);
+      float clumps = paintNoise(at * 2.3) * 0.6 + paintNoise(at * 5.1 + 3.0) * 0.4;
+      float contrast = 1.0 - smoothstep(uLawnBand.z * 0.6, uLawnBand.z * 1.2, d);
+      vec3 tufty = uLawnTint * mix(1.0, mix(0.84, 1.12, clumps), contrast);
+      diffuseColor.rgb *= mix(vec3(1.0), tufty, far * 0.8 * lush);
     }
     if (cove > 0.5) {
       // Lantern Cove's lawn: colour at three sizes, softly joined (no stripes, no painted shadows)

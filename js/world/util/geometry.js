@@ -12,6 +12,7 @@ export function mergeByMaterial(group) {
   const byMaterial = new Map();
   group.traverse(function (o) {
     if (!o.isMesh) return;
+    if (/^COL_/.test(o.name)) return; // (a model's built-in collision (docs/COLLISION.md): never drawn; tools/collide.mjs reads it)
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(name)) g.deleteAttribute(name);
     if (!g.attributes.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
