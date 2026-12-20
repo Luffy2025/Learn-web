@@ -273,6 +273,7 @@ def done(name, objs_tile=0.9, budget=900):
     for o in bpy.context.scene.objects:
         if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("stone"):
             box_uv(o, objs_tile)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=38)
 
 

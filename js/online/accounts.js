@@ -213,13 +213,17 @@ async function afterLogIn() {
   refreshInbox(); // drawings shared with you (Notifications)
   refreshNotices(); // calls and invites of the last 3 days (notices.js)
   if (chatToOpen) appMode = "chat"; // (tapped a notification)
-  if (appMode === "chat") showChatApp();
+  const worldLinkGood = typeof worldLinkToOpen !== "undefined" && worldLinkToOpen && !worldLinkToOpen.problem; // (worldlink.js)
+  if (worldLinkGood) {
+    // (a development link into World: straight there, no Home page first (nor its tour))
+  } else if (appMode === "chat") showChatApp();
   else if (appMode === "draw") await showHome("home");
   else if (appMode === "dashboard") await showHome("dashboard");
   else if (appMode === "games") showGamesApp();
   else showApps();
   if (chatToOpen && appMode === "chat") openChatFromNotification(chatToOpen);
   chatToOpen = null; // (only once)
+  if (typeof worldLinkToOpen !== "undefined" && worldLinkToOpen) openWorldLink(worldLinkToOpen); // (a development link into World: worldlink.js)
   if (callFromAlert) pickUpCallFromAlert(callFromAlert.id, callFromAlert.answer); // (tapped a call notification: calls.js)
   else checkForRingingCall(); // (a friend calling right now? calls.js)
   callFromAlert = null;

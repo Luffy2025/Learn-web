@@ -82,6 +82,7 @@ def cottage(name, seed, plaster, tiles, door, ridge, shutters, dormers, tag):
     pots(b, (-0.85, 0.85), Y0 - 0.3, b.rng)
     b.done()
     grow(S)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=15000, smooth_angle=30)
 
 
@@ -100,6 +101,7 @@ def village_well():
     k.cylinder(0.17, 0.26, b.oak, at=(0, 0, 1.0), sides=10, radius_top=0.2)  # (the bucket)
     b.gable_roof(-1.25, 1.25, -0.8, 0.8, 2.3, 0.8, along="x", over_end=0.15, over_eave=0.2, wall=False)
     b.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("village_well", opts, budget=3000, keep_origin=True)
 
 

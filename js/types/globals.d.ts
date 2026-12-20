@@ -9,6 +9,10 @@ declare global {
   let currentUser: any;
   let currentScreen: string;
   function friendlyError(problem: unknown): string;
+  function showHome(which: string): Promise<void>; // (js/online/: the Home and Dashboard pages)
+  let worldLinkToOpen: any; // (js/online/worldlink.js: a development link into World, or null)
+  let appMode: string; // (js/online/server.js: which page the address names)
+  function setAppMode(mode: string): void;
   function tellUser(title: string, options?: { words?: string }): Promise<unknown>;
   function askYesNo(title: string, options?: { words?: string; yes?: string; no?: string; danger?: boolean }): Promise<boolean>;
   function askText(title: string, options?: any): Promise<string | null>;

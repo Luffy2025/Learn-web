@@ -60,12 +60,14 @@ def lavender_picture(name, seed):
     rng = random.Random(seed)
     c = k.Canvas(128)
     s = c.size
+    # (the canvas's y goes up, 0 at the card's base in the soil: stems up from the bottom, the flower spikes at the top.
+    # It was painted the other way up, so the pots showed bare stems over flowers lying in the soil)
     for _ in range(12):
         x = rng.uniform(0.15, 0.85) * s
-        c.stroke(x, s * 0.98, x + rng.uniform(-8, 8), s * 0.35, 2 * c.s, 1.2 * c.s, lin("#7E9068"))
-        top = s * rng.uniform(0.05, 0.3)
+        c.stroke(x, s * 0.02, x + rng.uniform(-8, 8), s * 0.65, 2 * c.s, 1.2 * c.s, lin("#7E9068"))
+        top = s * rng.uniform(0.7, 0.95)
         for i in range(8):
-            y = top + i * s * 0.035
+            y = top - i * s * 0.035
             c.oval(x + rng.uniform(-2, 2), y, s * 0.028, s * 0.02, lin("#A39AC1", rng.uniform(0.9, 1.15)))
     return c.image(name)
 
@@ -93,6 +95,7 @@ def table():
             bx((0.08, 0.08, 0.7), dark, at=(sx * 0.78, sy * 0.33, 0.36), bevel=0.012)
         bx((0.06, 0.66, 0.08), dark, at=(sx * 0.78, 0, 0.62), bevel=0.01)
     bx((1.5, 0.06, 0.08), dark, at=(0, 0, 0.18), bevel=0.01)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_table", opts, budget=1400)
 
 
@@ -109,6 +112,7 @@ def chair():
     for i in range(3):
         bx((0.4, 0.025, 0.07), wood, at=(0, 0.22 + i * 0.008, 0.62 + i * 0.12), rot=(math.radians(-6), 0, 0), bevel=0.008)
     bx((0.42, 0.4, 0.05), sage, at=(0, 0.0, 0.49), bevel=0.02)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_chair", opts, budget=1100)
 
 
@@ -127,6 +131,7 @@ def bench():
     for i in range(3):
         bx((W - 0.06, 0.03, 0.08), wood, at=(0, 0.24 + i * 0.008, 0.6 + i * 0.13), rot=(math.radians(-6), 0, 0), bevel=0.008)
     bx((W - 0.1, 0.42, 0.06), sage, at=(0, -0.01, 0.49), bevel=0.025)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_bench", opts, budget=1500)
 
 
@@ -150,6 +155,7 @@ def rose_trellis():
         card((x, -0.04 - rng.uniform(0, 0.06), z - 0.2), 0.42, 0.42, roses, a, tilt=rng.uniform(-0.2, 0.2))
     for _ in range(4):
         card((rng.uniform(-W / 2, W / 2), -0.05, H - 0.15), 0.4, 0.3, roses, rng.uniform(-0.5, 0.5), tilt=-0.6)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_rose_trellis", opts, budget=900)
 
 
@@ -168,7 +174,9 @@ def planter():
     for q in range(5):  # (leaves trailing over the rim)
         a = q / 5 * TAU + rng.uniform(-0.2, 0.2)
         c, s = math.cos(a), math.sin(a)
-        k.ribbon([(c * 0.22, s * 0.22, 0.47), (c * 0.38, s * 0.38, 0.28)], [0.22, 0.2], leaves, side=(-s, c, 0))
+        # (up from the soil, over the rim (0.31 out, 0.45 up), then hanging down outside it: never through the clay)
+        k.ribbon([(c * 0.2, s * 0.2, 0.44), (c * 0.32, s * 0.32, 0.5), (c * 0.38, s * 0.38, 0.42), (c * 0.39, s * 0.39, 0.3)], [0.14, 0.2, 0.19, 0.15], leaves, side=(-s, c, 0))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_planter", opts, budget=300)
 
 

@@ -149,6 +149,7 @@ def lilies(name, flowers):
         (p0, s0), (p1, s1) = spots[0], spots[2]
         lily((p0[0], p0[1], 0.0), 0.13, pink, pink, centre)
         lily((p1[0], p1[1], 0.0), 0.11, white, white, centre)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=220 if flowers else 90)
 
 
@@ -172,6 +173,8 @@ def waterfall():
     k.ribbon([(0.0, 0.22, 0.97), (0.0, -0.08, 0.95), (0.0, -0.2, 0.7), (0.0, -0.26, 0.38), (0.0, -0.3, 0.04)], [0.3, 0.32, 0.34, 0.37, 0.42], fall, side=(1, 0, 0))
     foam = k.picture_material("water_foam", foam_picture("waterfall_foam", 21))
     k.ribbon([(0.0, -0.05, 0.03), (0.0, -0.75, 0.03)], [0.8, 0.8], foam, side=(1, 0, 0))
+    k.collide_parts(skip=("water", "fall", "foam", "mist"))  # (its stones (docs/COLLISION.md))
+    k.collide_water()  # (its falling water: a wall at any height)
     k.finish("pond_waterfall", opts, budget=2400)
 
 

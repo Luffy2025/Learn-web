@@ -57,6 +57,7 @@ def farm_windmill():
 
     def bigger(name, o, **kw):
         grow(S)
+        k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
         finish("farm_" + name, o, **kw)
 
     k.finish = bigger
@@ -117,6 +118,7 @@ def barn():
     k.box((0.9, 0.04, 0.06), house.gold, at=(0, 0, zr + 0.85))
     k.box((0.25, 0.03, 0.25), house.gold, at=(0.4, 0, zr + 0.85), rot=(0, math.pi / 4, 0))
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("barn", opts, budget=8000, keep_origin=True)
 
 
@@ -137,6 +139,7 @@ def scarecrow():
     k.cylinder(0.36, 0.04, hat, at=(0, 0, 1.76), sides=16)
     k.cylinder(0.18, 0.2, hat, at=(0, 0, 1.86), sides=16, radius_top=0.12)
     k.cylinder(0.1, 0.25, straw, at=(0, 0, 0.75), sides=8, radius_top=0.2)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("scarecrow", opts, budget=1500, keep_origin=True)
 
 
@@ -147,6 +150,7 @@ def hay_bale():
     k.cylinder(0.75, 1.2, hay, at=(0, 0, 0.75), rot=(math.pi / 2, 0, 0), sides=16, bevel=0.08, segments=2)
     for y in (-0.61, 0.61):
         k.torus(0.45, 0.03, end, at=(0, y, 0.75), rot=(math.pi / 2, 0, 0), sides=16, ring_sides=4)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("hay_bale", opts, budget=800, keep_origin=True)
 
 
@@ -190,6 +194,7 @@ def wheat_patch():
     o = bpy.data.objects.new("wheat", me)
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(picture)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("wheat_patch", opts, budget=200, keep_origin=True)
 
 
@@ -208,6 +213,7 @@ def veg_patch():
                 k.sphere(0.22, cabbage, at=(x, y, 0.28), segments=6, rings=4, squash=0.8)
             else:
                 k.cylinder(0.12, 0.3, carrot, at=(x, y, 0.27), sides=4, radius_top=0.2)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("veg_patch", opts, budget=3000, keep_origin=True)
 
 

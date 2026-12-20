@@ -1,0 +1,5 @@
+Start Lantern Cove Section 08 only. Read Lantern-Cove-08.md and inspect both local images before making changes.
+
+Complete Lily Falls on My Land. Use 08A-layout.png for placement and the open southwest bank. Use 08B-eye-level.png for materials, scale cues and atmosphere. Refine the single northeast pond, fit the low cascade into the existing hillside and place the rocks, reeds, lily pads and flowers now. Keep the southwest approach clear even where the eye-level reference shows rocks.
+
+Preserve Sections 01–07, player edits, the ocean, the shared world and all building clearings. Do not add a second water body or a stream. Show the overhead and player views, report any missing assets or unchecked details, then stop for visual approval.

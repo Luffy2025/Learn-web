@@ -121,6 +121,7 @@ def plaza_clock_tower():
     # the roof: tall, eight-sided, purple tiles, a gold top
     house.cone_roof(0, 0, H * 1.45, BELFRY_TOP + 0.34, 3.4, sides=8, over=0.4)  # (wide enough to cover the square cornice's corners)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plaza_clock_tower", opts, budget=15000, keep_origin=True)
 
 
@@ -177,6 +178,7 @@ def plaza_paving():
     for loop_uv in me.uv_layers.active.data:
         u, v = loop_uv.uv
         loop_uv.uv = (u / (2 * R_PAVING) + 0.5, v / (2 * R_PAVING) + 0.5)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plaza_paving", opts, budget=1000, keep_origin=True)
 
 
@@ -221,6 +223,7 @@ def bunting(name, span):
         o = bpy.data.objects.new("flag", me)
         bpy.context.scene.collection.objects.link(o)
         o.data.materials.append(flags)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=2500, keep_origin=True)
 
 
@@ -247,6 +250,7 @@ def plaza_lamp():
     k.cylinder(0.17, 0.04, iron, at=(0, 0, 2.38), sides=8)
     k.cylinder(0.17, 0.12, gold, at=(0, 0, 2.46), sides=8, radius_top=0.03)
     k.sphere(0.035, gold, at=(0, 0, 2.56), segments=8, rings=5)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plaza_lamp", opts, budget=2500, keep_origin=True)
 
 

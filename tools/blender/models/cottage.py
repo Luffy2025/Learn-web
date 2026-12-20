@@ -237,4 +237,5 @@ window(-0.9, D / 2, WZ, (0, 1))
 window(0.9, D / 2, WZ, (0, 1))
 
 build_faces()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cottage", opts, budget=15000, smooth_angle=30, keep_origin=True)

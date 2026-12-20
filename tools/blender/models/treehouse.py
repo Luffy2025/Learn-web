@@ -82,6 +82,7 @@ def treehouse():
         z = 0.3 + i * 0.3
         k.box((0.06, 0.6, 0.06), wood, at=(lx + z * 0.06 - 0.17, 0, z), segments=1)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("treehouse", opts, budget=9000, keep_origin=True)
 
 
@@ -100,6 +101,7 @@ def mushrooms(name, cap_hex, seed):
             a = rng.uniform(0, 2 * math.pi)
             t = rng.uniform(0.25, 0.8)
             k.sphere(r * 0.12, spot, at=(x + math.cos(a) * r * t, y + math.sin(a) * r * t, h + r * 0.55 * math.sqrt(max(0.05, 1 - t * t)) - 0.01), segments=6, rings=4, squash=0.4)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=3000, keep_origin=True)
 
 

@@ -101,6 +101,7 @@ for n in range(3):
     k.box((0.22, 0.17, 0.035), k.material("book_" + str(n), BOOKS[n], "cloth"), at=(0.25, 0.0, shelves[3] + 0.04 + n * 0.036), rot=(0, 0, rng.uniform(-0.15, 0.15)), bevel=0.004, segments=1)
 k.lathe([(0, shelves[1] + 0.02), (0.05, shelves[1] + 0.02), (0.065, shelves[1] + 0.1), (0.04, shelves[1] + 0.18), (0, shelves[1] + 0.18)], m["vase"], at=(W / 2 - 0.15, 0, 0), sides=14)
 little_plant(m, (-0.3, 0.0, H + 0.035), 1.1)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cosy_bookshelf", opts, budget=4000)
 
 # --- the coffee table ------------------------------------------------------------------
@@ -121,6 +122,7 @@ for n, col in enumerate(("#9DB7E5", "#F4B6C2")):
 k.lathe([(0, H), (0.03, H), (0.045, H + 0.06), (0.042, H + 0.065), (0, H + 0.03)], m["white"], at=(0.18, -0.05, 0), sides=14)  # a teacup
 k.torus(0.018, 0.005, m["white"], at=(0.225, -0.05, H + 0.035), rot=(math.pi / 2, 0, 0), sides=10, ring_sides=4)
 k.lathe([(0, H), (0.065, H), (0.07, H + 0.006), (0, H + 0.006)], m["white"], at=(0.18, -0.05, 0), sides=16)  # its saucer
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("coffee_table", opts, budget=2500)
 
 # --- the floor lamp ----------------------------------------------------------------------
@@ -133,6 +135,7 @@ shade = k.material("lampshade", "#FBF1DE", "cloth", two_sided=True, emit="#FFD9A
 k.lathe([(0.26, 1.28), (0.24, 1.36), (0.2, 1.5), (0.16, 1.62)], shade, sides=36, wave=(18, 0.04))
 k.sphere(0.06, m["glow"], at=(0, 0, 1.38), segments=10, rings=8)
 k.torus(0.26, 0.008, m["gold"], at=(0, 0, 1.28), sides=36, ring_sides=4)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("floor_lamp", opts, budget=2000)
 
 # --- the round rug ------------------------------------------------------------------------
@@ -145,6 +148,7 @@ for n, (r, hex_, name) in enumerate(rings):
     prof = [(r, zt), (inner, zt)] if inner > 0 else [(r, zt), (0, zt)]
     k.lathe(prof, mat, sides=48, wave=(16, 0.05) if n == 0 else None)
 k.lathe([(0.0, 0.0), (0.92, 0.0), (0.96, 0.012), (0.92, 0.0125)], k.material("rug_cream", "#F3E8D6", "cloth"), sides=48, wave=(16, 0.05))  # its edge
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("round_rug", opts, budget=1500)
 
 # --- the pouf -------------------------------------------------------------------------------
@@ -153,6 +157,7 @@ m = mats()
 k.cylinder(0.3, 0.36, m["pink"], at=(0, 0, 0.2), sides=28, bevel=0.1, segments=4)
 k.torus(0.29, 0.016, m["gold"], at=(0, 0, 0.03), sides=28, ring_sides=5)
 k.sphere(0.03, m["cream"], at=(0, 0, 0.385), segments=10, rings=6, squash=0.5)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("pouf", opts, budget=1500)
 
 # --- the wardrobe -------------------------------------------------------------------------
@@ -169,6 +174,7 @@ for sx in (-1, 1):  # two doors with sage panels and gold handles
     k.cylinder(0.012, 0.16, m["gold"], at=(sx * 0.05, -D / 2 - 0.04, 1.0), sides=8)
 k.box((0.012, 0.03, H - 0.2), m["oak"], at=(0, -D / 2 - 0.006, 0.07 + (H - 0.07) / 2), segments=1)
 k.sphere(0.045, m["gold"], at=(0, 0, H + W / 2 * 0.38 + 0.02), segments=10, rings=8)  # a little finial
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cosy_wardrobe", opts, budget=2500)
 
 # --- the bedside table ---------------------------------------------------------------------
@@ -184,6 +190,7 @@ k.sphere(0.018, m["gold"], at=(0, -D / 2 - 0.025, H - 0.14), segments=8, rings=6
 k.lathe([(0, H + 0.03), (0.06, H + 0.03), (0.065, H + 0.05), (0.02, H + 0.07), (0.015, H + 0.2), (0, H + 0.2)], m["gold"], at=(0.08, 0.04, 0), sides=14)
 shade = k.material("lampshade", "#FBF1DE", "cloth", two_sided=True, emit="#FFD9A0", emit_strength=0.25)
 k.lathe([(0.11, H + 0.18), (0.1, H + 0.22), (0.07, H + 0.3)], shade, at=(0.08, 0.04, 0), sides=24, wave=(12, 0.05))
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("nightstand", opts, budget=1500)
 
 # --- the writing desk ----------------------------------------------------------------------
@@ -205,6 +212,7 @@ k.lathe([(0, H), (0.035, H), (0.035, H + 0.1), (0, H + 0.1)], m["vase"], at=(-0.
 for n, col in enumerate(("#F2C46D", "#E58C8A", "#8FC1A9")):
     k.cylinder(0.006, 0.15, k.material("book_" + str(BOOKS.index(col)), col, "cloth"), at=(-0.3 + (n - 1) * 0.012, 0.1, H + 0.12), rot=(0.1 * (n - 1), 0.08, 0), sides=6)
 k.box((0.28, 0.2, 0.01), m["white"], at=(-0.02, -0.06, H + 0.005), rot=(0, 0, 0.15), segments=1)  # paper
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("writing_desk", opts, budget=3000)
 
 # --- the kitchen counter -------------------------------------------------------------------
@@ -232,6 +240,7 @@ for n in range(4):
     k.tube([V((-0.45, 0.12, H + 0.1)), tip], [0.005, 0.004], m["leaf"], sides=5)
     k.sphere(0.026, m["pink"] if n % 2 else m["lavender"], at=tuple(tip), segments=8, rings=6, squash=0.8)
 k.box((0.3, 0.2, 0.025), m["oak"], at=(-0.12, 0.05, H + 0.037), rot=(0, 0, -0.2), bevel=0.01, segments=1)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("kitchen_counter", opts, budget=3500)
 
 # --- the stove -------------------------------------------------------------------------------
@@ -254,6 +263,7 @@ kettle = k.material("kettle_pink", "#F2A6B8", "ceramic")
 k.lathe([(0, H), (0.09, H), (0.1, H + 0.06), (0.085, H + 0.13), (0.04, H + 0.16), (0, H + 0.165)], kettle, at=(-0.17, -0.12, 0), sides=18)
 k.tube([V((-0.08, -0.12, H + 0.05)), V((-0.02, -0.12, H + 0.1)), V((0.0, -0.12, H + 0.13))], [0.016, 0.012, 0.01], kettle, sides=6)
 k.torus(0.07, 0.01, m["gold"], at=(-0.17, -0.12, H + 0.17), rot=(math.pi / 2, 0, 0), sides=14, ring_sides=4)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cosy_stove", opts, budget=3000)
 
 # --- the bathtub -------------------------------------------------------------------------------
@@ -274,4 +284,5 @@ for n in range(16):  # bubbles
     a = rng.uniform(0, 2 * math.pi)
     r = rng.uniform(0, 0.32)
     k.sphere(rng.uniform(0.04, 0.08), m["white"], at=(math.cos(a) * r * 1.75, math.sin(a) * r, 0.53), segments=10, rings=6, squash=0.7)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("bathtub", opts, budget=4000)

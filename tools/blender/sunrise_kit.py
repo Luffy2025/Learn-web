@@ -75,6 +75,8 @@ def args():
 
 def empty_scene():
     """Start a model from nothing (also between models, in a script that makes several)."""
+    _collide_none[0] = False
+    _pending_tree[0] = None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _materials.clear()  # (the old scene's materials are gone)
     s = bpy.context.scene
@@ -331,6 +333,346 @@ def pyramid(width, height, mat, at=(0, 0, 0), sides=4, bevel=0.0, segments=2, to
 # ---------------------------------------------------------------------------
 # Finishing: join, pivot, smooth, export, preview
 
+# ----- Collision, built into the model (docs/COLLISION.md, docs/design/MODEL_COLLISION_PRD.md) -----
+# A model's collision is parts named COL_ exported in its GLB, never drawn: the game and Node's checks read them
+# (js/world/physics/shapes.js collisionShapes). A little bigger than the model, never smaller. Upright only (turned
+# round the up axis): what stops you is where you'd walk.
+#   collide_box((w, d, h), at=(x, y, z_bottom), turn=radians)   a box, its bottom at z_bottom
+#   collide_cylinder(radius, h, at=(x, y, z_bottom))            an upright cylinder (a trunk, a post, a column of water)
+#   collide_parts()                                             from the model's own parts: a box round each part at your
+#                                                               height (a post, a wall, a seat), touching ones joined
+#   collide_none()                                              stops nothing (flowers, grass): said, so no warning
+#   collide_trunk()                                             a tree's trunk: round all its bark from a step up to your head
+#   collide_crown(above)                                        a tree's leaves (COL_crown_*): for the camera, never for
+#                                                               walking (as studios' collision channels: only the trunk stops you)
+_collide_count = [0]
+
+
+def _collide_object(kind, verts, faces):
+    _collide_count[0] += 1
+    me = bpy.data.meshes.new(f"COL_{kind}_{_collide_count[0]}")
+    me.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new(me.name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def collide_box(size, at=(0, 0, 0), turn=0.0):
+    w, d, h = size
+    c, s_ = math.cos(turn), math.sin(turn)
+    corners = [(x * w / 2, y * d / 2) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    verts = [(at[0] + cx * c - cy * s_, at[1] + cx * s_ + cy * c, at[2] + z) for z in (0, h) for cx, cy in corners]
+    faces = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return _collide_object("box", verts, faces)
+
+
+def collide_cylinder(radius, h, at=(0, 0, 0), sides=16):
+    ring = [(at[0] + radius * math.cos(2 * math.pi * k / sides), at[1] + radius * math.sin(2 * math.pi * k / sides)) for k in range(sides)]
+    verts = [(x, y, at[2] + z) for z in (0, h) for x, y in ring]
+    faces = [tuple(range(sides)), tuple(range(2 * sides - 1, sides - 1, -1))] + [(k, (k + 1) % sides, sides + (k + 1) % sides, sides + k) for k in range(sides)]
+    return _collide_object("cyl", verts, faces)
+
+
+_collide_none = [False]
+SOFT_PARTS = ("leaf", "leaves", "needle", "bloom", "petal", "blossom", "flower", "grass", "foam", "mist", "ivy")
+
+
+def collide_none():
+    """This model stops nothing (flowers, grass, ferns: you walk through): said, so building it gives no warning."""
+    _collide_none[0] = True
+
+
+def _solid_objects():
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or o.name.startswith("COL_"):
+            continue
+        names = " ".join((m.name if m else "") for m in o.data.materials).lower()
+        if names and all(any(w in (m.name.lower() if m else "") for w in SOFT_PARTS) for m in o.data.materials):
+            continue  # (all leaves or flowers: never in your way)
+        yield o
+
+
+def _points_in(o, low, high, step=0.05):
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    pts = list(vs)
+    for e in o.data.edges:
+        a, b = vs[e.vertices[0]], vs[e.vertices[1]]
+        n = int((b - a).length / step)
+        pts += [a.lerp(b, i / (n + 1)) for i in range(1, n + 1)]
+    return [p for p in pts if low <= p.z <= high]
+
+
+def _clusters(pts, cell=0.1, gap=2):
+    """The points in separate groups, seen from above: those within `gap` cells (10 cm) of each other together. One part
+    can stand in several places at your height (an arch's two legs joined over your head, a wall with a doorway): each
+    gets its own box, so the opening between them stays open."""
+    cells = {}
+    for p in pts:
+        cells.setdefault((int(math.floor(p.x / cell)), int(math.floor(p.y / cell))), []).append(p)
+    seen = set()
+    groups = []
+    for start in cells:
+        if start in seen:
+            continue
+        seen.add(start)
+        todo = [start]
+        group = []
+        while todo:
+            cx, cy = todo.pop()
+            group += cells[(cx, cy)]
+            for dx in range(-gap, gap + 1):
+                for dy in range(-gap, gap + 1):
+                    n = (cx + dx, cy + dy)
+                    if n in cells and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+        groups.append(group)
+    return groups
+
+
+def _fit_box(pts):
+    """The smallest upright box round the points (turned to fit): (cx, cy, w, d, turn, z0, z1)."""
+    best = None
+    for k in range(36):
+        a = math.pi * k / 36
+        c, s_ = math.cos(a), math.sin(a)
+        us = [p.x * c + p.y * s_ for p in pts]
+        vs = [-p.x * s_ + p.y * c for p in pts]
+        area = (max(us) - min(us)) * (max(vs) - min(vs))
+        if best is None or area < best[0]:
+            best = (area, a, (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2, max(us) - min(us), max(vs) - min(vs))
+    _, a, mu, mv, w, d = best
+    c, s_ = math.cos(a), math.sin(a)
+    return [mu * c - mv * s_, mu * s_ + mv * c, w, d, a, min(p.z for p in pts), max(p.z for p in pts)]
+
+
+def collide_parts(low=0.25, high=1.7, margin=0.05, merge=1.3, min_size=0.03, skip=(), floor=0.0):
+    """What stops you, from the model's own parts (as Unreal's collision from a model's parts, made when the model is):
+    each separate part (a post, a beam, a wall, a seat) that's solid between `low` (lower: you step onto it) and `high`
+    (over your head: you walk under it) gets an upright box round it there, `margin` bigger; boxes that touch, when
+    one box round both is no more than `merge` times their floor, become one. Leaves and flowers are left out."""
+    bpy.context.view_layer.update()  # (where the parts are now: a script that moved or sized them after making them (the rose arch, 1.2 x) isn't seen till this)
+    boxes = []
+    for o in _solid_objects():
+        if skip and any(m and any(w in m.name.lower() for w in skip) for m in o.data.materials):
+            continue
+        pts = _points_in(o, low, high)
+        if len(pts) < 2:
+            continue
+        zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
+        for group in _clusters(pts):
+            if len(group) < 2:
+                continue
+            b = _fit_box(group)
+            if max(b[2], b[3]) < min_size:
+                continue
+            # (a part reaching down below a step (a post on the ground): its box from the model's floor; one reaching up past
+            # your head (a building's wall): its real top, so it's a wall from a bridge or a cliff's top too)
+            if min(zs) < low:
+                b[5] = floor
+            b[6] = max(b[6], max(zs))
+            boxes.append(b)
+    # (join boxes that touch when it costs little: a bench's slats, a wall's stones)
+    def corners(b):
+        cx, cy, w, d, a, z0, z1 = b
+        c, s_ = math.cos(a), math.sin(a)
+        return [Vector((cx + u * w / 2 * c - v * d / 2 * s_, cy + u * w / 2 * s_ + v * d / 2 * c, z)) for u in (-1, 1) for v in (-1, 1) for z in (z0, z1)]
+    joined = True
+    while joined and len(boxes) > 1:
+        joined = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                if math.hypot(a[0] - b[0], a[1] - b[1]) > (math.hypot(a[2], a[3]) + math.hypot(b[2], b[3])) / 2 + 0.05:
+                    continue
+                both = _fit_box(corners(a) + corners(b))
+                if both[2] * both[3] <= merge * (a[2] * a[3] + b[2] * b[3]):
+                    boxes[i] = both
+                    boxes.pop(j)
+                    joined = True
+                    break
+            if joined:
+                break
+    made = []
+    for cx, cy, w, d, a, z0, z1 in boxes:
+        bottom = z0  # (from the ground when its part reaches down there; else from its own bottom)
+        made.append(collide_box((w + 2 * margin, d + 2 * margin, z1 - bottom + margin), at=(cx, cy, bottom), turn=a))
+    return made
+
+
+def collide_water(part="water_fall", margin=0.05):
+    """Falling water (a waterfall's column): stacked cylinders round it from its foot to its top (COL_water_*): a wall
+    at any height, never walked into, over or stood on."""
+    made = collide_trunk(low=-50, high=500, part=part, margin=margin) or []
+    for c in made:
+        c.name = c.data.name = c.name.replace("COL_cyl", "COL_water")
+    return made
+
+
+def collide_trunk(low=0.25, high=1.7, part="bark", margin=0.08):
+    """A trunk (or any one part, by its material's name): an upright cylinder round all of it between `low` (lower, you
+    step onto it) and `high` (over your head), from the ground up to `high`, `margin` more round it."""
+    bpy.context.view_layer.update()  # (where the parts are now, after any moving or sizing)
+    pts = []
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or o.name.startswith("COL_") or not any(m and part in m.name for m in o.data.materials):
+            continue
+        vs = [o.matrix_world @ v.co for v in o.data.vertices]
+        pts += vs
+        # (along its edges too, every 5 cm: a long trunk has corners only at its ends)
+        for e in o.data.edges:
+            a, b = vs[e.vertices[0]], vs[e.vertices[1]]
+            n = int((b - a).length / 0.05)
+            pts += [a.lerp(b, i / (n + 1)) for i in range(1, n + 1)]
+    pts = [p for p in pts if low <= p.z <= high]
+    if not pts:
+        return None
+    low, high = max(low, min(p.z for p in pts)), min(high, max(p.z for p in pts))
+    # (in two bands, stacked: from the ground (or its own foot, if lower) to half way, then to `high`, each round its own
+    # part (a trunk forking just under your head isn't one fat cylinder))
+    mid = (low + high) / 2
+    made = []
+    for z0, z1, base in ((low, mid, min(0.0, low)), (mid, high, mid)):
+        band = [p for p in pts if z0 <= p.z <= z1]
+        if not band:
+            continue
+        cx = (min(p.x for p in band) + max(p.x for p in band)) / 2
+        cy = (min(p.y for p in band) + max(p.y for p in band)) / 2
+        r = max(math.hypot(p.x - cx, p.y - cy) for p in band) + margin
+        made.append(collide_cylinder(r, z1 - base, at=(cx, cy, base)))
+    return made or None
+
+
+_pending_tree = [None]
+
+
+def _drawn_heights():
+    """How tall the game draws each nature model (js/world/render/nature.js: one place for it): {file name: metres}."""
+    import re
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "js", "world", "render", "nature.js"), encoding="utf-8").read()
+    return {m.group(1): float(m.group(2)) for m in re.finditer(r'(?:ours\("|\[")([a-z0-9_]+)\.glb"\)?, ([\d.]+)', src)}
+
+
+def collide_tree(part="bark"):
+    """A tree, at the size the game draws it (nature.js): its trunk (round its bark, two stacked bands) from a step up to
+    your head as drawn, or to where its leaves begin if that's higher; its crown (the camera's, not walking's) above.
+    Made when it's exported (it needs its name, for how tall it's drawn)."""
+    bpy.context.view_layer.update()  # (where the parts are now, after any moving or sizing)
+    _pending_tree[0] = part
+
+
+def _tree_collision(o):
+    part = _pending_tree[0]
+    _pending_tree[0] = None
+    me = o.data
+    vs = [o.matrix_world @ v.co for v in me.vertices]
+    tall = max(v.z for v in vs) - min(v.z for v in vs)
+    drawn = _drawn_heights().get(o.name.replace("_lite", "")) or _drawn_heights().get(o.name) or tall
+    scale = tall / drawn  # (Blender's metres a metre as drawn)
+    bark, leaf = [], []
+    for poly in me.polygons:
+        name = (me.materials[poly.material_index].name.lower() if me.materials[poly.material_index] else "")
+        ids = list(poly.vertices)
+        if part in name:
+            for a in range(len(ids)):
+                p, q = vs[ids[a]], vs[ids[(a + 1) % len(ids)]]
+                n = int((q - p).length / (0.05 * scale)) + 1
+                bark += [p.lerp(q, i / n) for i in range(n)]
+        elif any(w in name for w in ("leaf", "leaves", "needle", "bloom", "petal", "blossom")):
+            leaf += [vs[i].z for i in ids]
+    start = sorted(leaf)[len(leaf) // 50] if leaf else tall * 0.45
+    high = max(start, 1.7 * scale)
+    low = 0.25 * scale
+    mid = (low + high) / 2
+    core = None  # (the trunk's middle and width, from its lower band)
+    for z0, z1, base in ((low, mid, 0.0), (mid, high, mid)):
+        band = [p for p in bark if z0 <= p.z <= z1]
+        # (higher up: only the trunk itself (near its core); limbs spreading out at your head are the crown's, as
+        # studios give branches no walking collision)
+        if core:
+            band = [p for p in band if math.hypot(p.x - core[0], p.y - core[1]) <= core[2] * 1.5 + 0.1 * scale]
+        if not band:
+            continue
+        cx = (min(p.x for p in band) + max(p.x for p in band)) / 2
+        cy = (min(p.y for p in band) + max(p.y for p in band)) / 2
+        r = max(math.hypot(p.x - cx, p.y - cy) for p in band)
+        core = core or (cx, cy, r)
+        collide_cylinder(r + 0.08 * scale, z1 - base, at=(cx, cy, base))
+    # (the crown: the camera's)
+    crown = [v for v in vs if v.z > high]
+    if crown:
+        for z0, z1 in ((high, min(max(v.z for v in crown), high + max(0.3, tall * 0.15))), (high + max(0.3, tall * 0.15), max(v.z for v in crown))):
+            band = [v for v in crown if z0 <= v.z <= z1]
+            if not band or z1 <= z0:
+                continue
+            cx = (min(p.x for p in band) + max(p.x for p in band)) / 2
+            cy = (min(p.y for p in band) + max(p.y for p in band)) / 2
+            r = max(math.hypot(p.x - cx, p.y - cy) for p in band)
+            c = collide_cylinder(r, z1 - z0, at=(cx, cy, z0))
+            c.name = c.data.name = c.name.replace("COL_cyl", "COL_crown")
+    print(f"SUNRISE-MODEL {o.name}: trunk to {high / scale:.2f} m as drawn ({drawn} m tall), crown above")
+
+
+def collide_crown(above, band=1.0):
+    """A tree's crown (or any top part): upright cylinders round the model higher than `above` metres, stacked: its lowest
+    `band` metres as wide as it is there (a crown is narrow at its bottom), then the rest to its top (call it when the
+    model's parts are made, before finish)."""
+    bpy.context.view_layer.update()  # (where the parts are now, after any moving or sizing)
+    pts = []
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or o.name.startswith("COL_"):
+            continue
+        pts += [o.matrix_world @ v.co for v in o.data.vertices]
+    pts = [p for p in pts if p.z > above]
+    if not pts:
+        return None
+    lo = min(p.z for p in pts)
+    hi = max(p.z for p in pts)
+    made = []
+    for z0, z1 in ((lo, min(hi, lo + band)), (lo + band, hi)):
+        part = [p for p in pts if z0 <= p.z <= z1]
+        if not part or z1 <= z0:
+            continue
+        cx = (min(p.x for p in part) + max(p.x for p in part)) / 2
+        cy = (min(p.y for p in part) + max(p.y for p in part)) / 2
+        r = max(math.hypot(p.x - cx, p.y - cy) for p in part)
+        c = collide_cylinder(r, z1 - z0, at=(cx, cy, z0))
+        c.name = c.data.name = c.name.replace("COL_cyl", "COL_crown")  # (leaves: for the camera, not for walking)
+        made.append(c)
+    return made
+
+
+def _collision_parts():
+    return [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("COL_")]
+
+
+def shift_collision(shift):
+    """A script that moves its model itself (its own pivot): its collision moved the same."""
+    M = __import__("mathutils").Matrix
+    for c in _collision_parts():
+        c.data.transform(c.matrix_world)
+        c.matrix_world = M.Identity(4)
+        c.data.transform(M.Translation(-shift))
+
+
+def clear_collision():
+    """Take away the collision parts (after a model's exported: the next model in the same script starts with none)."""
+    for c in _collision_parts():
+        bpy.data.objects.remove(c, do_unlink=True)
+
+
+def export_selection(o):
+    """Select the model and its collision for exporting (a script with its own finish uses this before exporting)."""
+    if _pending_tree[0]:
+        _tree_collision(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    for c in _collision_parts():
+        c.select_set(True)
+    if not _collision_parts() and not _collide_none[0]:
+        print(f"SUNRISE-MODEL WARNING: {o.name} has no collision (collide_parts, collide_tree, collide_none…: docs/COLLISION.md)")
+
+
 def _apply_all():
     for o in list(bpy.context.scene.objects):
         if o.type != "MESH":
@@ -341,7 +683,7 @@ def _apply_all():
 
 
 def _join(name):
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("COL_")]
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
@@ -362,6 +704,11 @@ def _pivot_bottom_middle(o):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.data.transform(__import__("mathutils").Matrix.Translation(-shift))
     o.location = (0, 0, 0)
+    # (its collision moves with it)
+    for c in _collision_parts():
+        c.data.transform(c.matrix_world)
+        c.matrix_world = __import__("mathutils").Matrix.Identity(4)
+        c.data.transform(__import__("mathutils").Matrix.Translation(-shift))
     return hi - lo
 
 
@@ -743,8 +1090,7 @@ def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):
 
     out = os.path.join(os.path.dirname(os.path.abspath(opts.out)), name + ".glb")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    bpy.ops.object.select_all(action="DESELECT")
-    o.select_set(True)
+    export_selection(o)
     bpy.ops.export_scene.gltf(
         filepath=out,
         export_format="GLB",
@@ -759,6 +1105,7 @@ def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):
     print(f"SUNRISE-MODEL wrote {out} ({os.path.getsize(out) // 1024} KB)")
     if budget and tris > budget:
         print(f"SUNRISE-MODEL WARNING: {tris} triangles is over the budget of {budget}")
+    clear_collision()
     if opts.preview:
         preview(o, name, os.path.abspath(opts.preview), size)
     return o

@@ -74,7 +74,11 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(shown.add({ a: "city.streetlight", x: 71.5, z: 20.5, r: 0, w: 1.5 }), "put a street lamp up");
     const [lx, lz] = shown.toScene(71.5, 20.5);
     const lamp = shown.bumps.filter((b) => Math.hypot(b.x - lx, b.z - lz) < 0.9 && !(b.e && b.e.a === "sunrise.lantern")); // (the lantern is 1 m away: its own post and basket aren't the lamp's)
-    check(lamp.length === 1 && lamp[0].hx < 0.3 && lamp[0].hz < 0.3 && Math.hypot(lamp[0].x - lx, lamp[0].z - lz) < 0.3, "…it stops you only at its post, not under its arm (" + lamp.map((b) => b.hx.toFixed(2) + " × " + b.hz.toFixed(2)).join(", ") + ")");
+    // (its shape is where it's solid (docs/COLLISION.md): asked by walking's own rule, at its post and under its arm)
+    const { gap } = await worldModule("physics/shapes.js");
+    const lampStops = (x, z) => lamp.length === 1 && gap(lamp[0], x, z) < 0.26;
+    const arm = [[-0.9, 0], [0.9, 0], [0, -0.9], [0, 0.9]].filter(([dx, dz]) => !lampStops(lx + dx, lz + dz)).length;
+    check(lamp.length === 1 && lampStops(lx, lz) && arm >= 3, "…it stops you only at its post, not under its arm (blocked at its post: " + lampStops(lx, lz) + "; free 0.9 m out: " + arm + " of 4 ways)");
     const fountain = await shown.ensure("kit.fountain");
     check(fountain.bumps.length === 1 && fountain.bumps[0].round > 0.9, "the fountain stops you at its round edge (no square corners)");
     // (the painted ground: grass, dirt and sand pictures on the ground; the sky's clouds)
@@ -193,7 +197,7 @@ const mine = () => FB.chunks.filter((c) => c.world === FB.worlds[0].id);
     check(worldShown.tileAt(16, 16) && worldShown.entries.some((e) => e.a === "sunrise.cottage"), "…and your island is there round you");
     // ----- The example garden, as a starting layout round your cottage (docs/design/MY_LAND_PART1_PRD.md) -----
     const cot = worldShown.entries.find((e) => e.a === "sunrise.cottage");
-    const garden = await worldModule("features/build/garden.js");
+    const garden = await worldModule("land/garden.js");
     const fountainAt = garden.gardenPlan({ x: cot.x, z: cot.z, r: cot.r }, () => "g").things.find((t) => t.a === "kit.fountain");
     // (something of yours where the fountain would go: it stays, and the fountain is left out)
     $("worldBuildButton").click();

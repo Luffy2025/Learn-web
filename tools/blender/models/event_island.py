@@ -91,6 +91,7 @@ def event_island():
     for sx in (-0.55, 0.55):
         for sy in (-0.55, 0.55):
             k.cylinder(0.02, 2.2, basket, at=(bx + sx, by + sy, bz - 3.6), sides=4)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("event_island", opts, budget=12000, keep_origin=True)
 
 

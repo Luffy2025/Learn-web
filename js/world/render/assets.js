@@ -4,6 +4,7 @@
 
 import { THREE } from "./engine3d.js";
 import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
+import { collisionOf } from "../physics/shapes.js";
 
 let registry = null;
 // (the list and Sunrise's own models get this file's version, ?v=… from hello.html:
@@ -36,6 +37,21 @@ export async function model(id) {
   if (!loaded[id])
     loaded[id] = loader.loadAsync(registry.base + item.file + (/^sunrise\//.test(item.file) ? version : "")).then(function (gltf) {
       const root = gltf.scene;
+      // (its built-in collision (COL_ parts, made with the model: docs/COLLISION.md): kept as shapes, never drawn)
+      root.updateMatrixWorld(true);
+      const cols = [];
+      root.traverse((o) => o.isMesh && /^COL_/.test(o.name) && cols.push(o));
+      const v = new THREE.Vector3();
+      collisions[id] = collisionOf(cols.map((o) => {
+        const at = o.geometry.attributes.position;
+        const points = [];
+        for (let i = 0; i < at.count; i++) {
+          v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+          points.push(v.x, v.y, v.z);
+        }
+        return { name: o.name, points };
+      }));
+      for (const o of cols) o.removeFromParent();
       const pack = item.file.split("/")[0];
       root.traverse(function (o) {
         if (!o.isMesh) return;
@@ -67,13 +83,17 @@ export async function model(id) {
 // kind is drawn in one go): its shapes, materials and where each sits,
 // and its box (at its own size)
 const templates = {};
+const collisions = {}; // (each model's built-in collision, in its own metres)
 export function template(id) {
   if (!templates[id])
     templates[id] = model(id).then(function (root) {
       root.updateMatrixWorld(true);
       const parts = [];
       root.traverse((o) => o.isMesh && parts.push({ geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone() }));
-      return { parts, box: new THREE.Box3().setFromObject(root), item: registry.byId[id] };
+      // (its collision: built into its file, or for a bought model, kept in the registry: tools/kaykit-collision.mjs)
+      const item = registry.byId[id];
+      const own = collisions[id] && collisions[id].length ? collisions[id] : item && Array.isArray(item.collision) && item.collision.length ? item.collision : null;
+      return { parts, box: new THREE.Box3().setFromObject(root), item, collision: own };
     });
   return templates[id];
 }

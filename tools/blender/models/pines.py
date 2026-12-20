@@ -122,6 +122,7 @@ def pine(name, tall, wide, tiers, per_tier, cards, picture, seed, budget):
     o = bpy.data.objects.new("branches", me)
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(needles)
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 

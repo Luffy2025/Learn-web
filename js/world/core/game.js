@@ -53,6 +53,7 @@ export function createGame(state, app, storage, mapList) {
       /** @type {string | null} */ session: null, // as whom you're here: "own", "visiting" or "preview"
       canBuild: false, // you may build here (yours, or a friend made you a builder, or a preview)
       /** @type {any} */ mapOptions: {}, // the open map's own choices (the island preview's seed)
+      /** @type {any} */ arriveAt: null, // where you'll stand when the next map shows ({ x, z, face }, the scene): a development link
       device: createDevice(storage || globalThis.localStorage), // this device's choices
       owned: createOwned(state, /** @type {any} */ (app || {}).Server), // your coins and what you own
       ui: createUI(globalThis.document, /** @type {any} */ (app || {}).iconElement), // the screen's slots

@@ -113,6 +113,7 @@ def pergola():
                 a = q * math.pi / 2 + rng.uniform(-0.3, 0.3) + j
                 card((sx * P + math.cos(a) * 0.08, sy * P + math.sin(a) * 0.08, z), 0.46, 0.6, roses, a + math.pi / 2, tilt=0.05)
     stone_uv()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_pergola", opts, budget=2400)
 
 
@@ -143,6 +144,7 @@ def stone_wall():
         stone(rng, (x + w / 2, 0.0, z - 0.03), (w / 2 + 0.04, 0.27, 0.06), st, n=10, segments=1, top_flat=0.6, angular=0.5)
         x += w
     stone_uv()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_stone_wall", opts, budget=1900)
 
 

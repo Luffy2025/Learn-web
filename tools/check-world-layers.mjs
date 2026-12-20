@@ -17,7 +17,7 @@ const WORLD = join(ROOT, "js", "world");
 const VENDOR = join(ROOT, "js", "vendor");
 
 // The layers, lowest first
-const LEVEL = { vendor: 1, util: 2, land: 3, render: 3, people: 3, core: 4, map: 5, feature: 5, entry: 6 };
+const LEVEL = { vendor: 1, util: 2, land: 3, physics: 3, render: 3, people: 3, core: 4, map: 5, feature: 5, entry: 6 };
 
 // The files at the top of js/world: only the entry (everything else is in its
 // folder since stage 5; the old screen files (CLASSIC, below) are the page: the top layer)
@@ -45,7 +45,7 @@ function partOf(file) {
   }
   if (top === "features") return { part: "feature", name: second };
   if (top === "maps") return { part: "map", name: second.replace(/\.js$/, "") };
-  if (["util", "land", "render", "people", "core"].includes(top)) return { part: top };
+  if (["util", "land", "physics", "render", "people", "core"].includes(top)) return { part: top };
   return { part: "unknown" };
 }
 
@@ -58,7 +58,9 @@ function problem(fromFile, toFile) {
   if (a.part === "unknown") return "isn't in the layer table (tools/check-world-layers.mjs: FLAT, or put it in its folder)";
   if (b.part === "outside") return "imports from outside World and vendor";
   if (b.part === "unknown") return "imports " + name(toFile) + ", which isn't in the layer table";
-  if (a.part === "land" && (b.part === "render" || b.part === "people" || b.part === "vendor")) return "land is plain data: no drawing code or Three.js";
+  if (a.part === "land" && (b.part === "render" || b.part === "people" || b.part === "vendor" || b.part === "physics")) return "land is plain data: no drawing code or Three.js";
+  // (physics: walking's rules, the same in Node's checks: only plain land/ and util/random.js, never drawing, Three.js or people)
+  if (a.part === "physics" && !(b.part === "physics" || b.part === "land" || name(toFile) === "util/random.js")) return "physics is plain: only land/ and util/random.js (docs/design/CORE_DEV_TOOLS_PRD.md)";
   if (a.part === "core" && (b.part === "feature" || b.part === "map")) return "the core never imports a " + b.part + " (main.js lists them)";
   if ((a.part === "feature" || a.part === "map") && (b.part === "feature" || b.part === "map") && !(a.part === b.part && a.name === b.name))
     return "a " + a.part + " never imports another " + b.part + " (" + a.name + " → " + b.name + ")";
@@ -97,6 +99,10 @@ const mustFail = [
   ["features/pets/index.js", "features/home/index.js"], // feature → feature
   ["maps/home.js", "features/home/index.js"], // map → feature
   ["features/pets/index.js", "main.js"], // upward to the entry
+  ["physics/x.js", "render/view.js"], // physics with drawing code
+  ["physics/x.js", "util/geometry.js"], // physics with a helper that brings Three.js
+  ["physics/x.js", "../vendor/three/three.module.js"], // physics with Three.js
+  ["physics/x.js", "people/walk.js"], // physics with people
 ];
 const mustPass = [
   ["features/pets/index.js", "features/pets/model.js"],
@@ -105,10 +111,23 @@ const mustPass = [
   ["render/view.js", "land/terrain.js"],
   ["main.js", "features/pets/index.js"],
   ["util/geometry.js", "../vendor/three/three.module.js"],
+  ["physics/x.js", "land/ground.js"],
+  ["physics/x.js", "util/random.js"],
+  ["render/view.js", "physics/ground.js"],
 ];
 const self = [];
 for (const [a, b] of mustFail) if (!problem(w(a), w(b))) self.push("should fail but passed: " + a + " → " + b);
 for (const [a, b] of mustPass) if (problem(w(a), w(b))) self.push("should pass but failed: " + a + " → " + b + " (" + problem(w(a), w(b)) + ")");
+// (physics never touches the page or the clock: the same in Node and the game, and the same every run)
+const NOT_PLAIN = /\b(document|window|navigator|performance|requestAnimationFrame|fetch|localStorage)\b|\bDate\b|\bMath\.random\b/;
+const plainProblem = (text) => {
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+  const m = NOT_PLAIN.exec(code);
+  return m ? "uses " + m[0] + " (physics is plain: no page, no clock, no chance)" : null;
+};
+if (!plainProblem("const t = performance.now();")) self.push("should fail but passed: physics using the clock");
+if (!plainProblem("const r = Math.random();")) self.push("should fail but passed: physics using Math.random");
+if (plainProblem("// performance and Date only in a note\nconst a = 1;")) self.push("should pass but failed: physics naming the clock in a note");
 if (self.length) {
   console.error("The layer check is broken:\n  " + self.join("\n  "));
   process.exit(1);
@@ -130,6 +149,10 @@ for (const file of filesIn(WORLD)) {
     }
     const why = problem(file, to);
     if (why) found.push(relative(ROOT, file).split(sep).join("/") + " → " + spec + ": " + why);
+  }
+  if (partOf(file).part === "physics") {
+    const why = plainProblem(readFileSync(file, "utf8"));
+    if (why) found.push(relative(ROOT, file).split(sep).join("/") + ": " + why);
   }
 }
 if (found.length) {

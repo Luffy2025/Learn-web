@@ -84,4 +84,5 @@ k.lathe([(0.0, top), (w * 0.95, top), (w * 0.95, top + 0.02), (w * 0.62, top + 0
 k.sphere(0.028, gold, at=(0, 0, top + 0.18), segments=12, rings=8)
 k.torus(0.026, 0.006, gold, at=(0, 0, top + 0.225), rot=(math.pi / 2, 0, 0), sides=14, ring_sides=6)
 
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("lantern", opts, budget=3000, keep_origin=True)

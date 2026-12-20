@@ -82,7 +82,18 @@
     "y": 0.4,
     "z": 0.08
    },
-   "w": 1.53
+   "w": 1.53,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.05,
+     "r": 0,
+     "hx": 0.9784,
+     "hz": 0.8784,
+     "y0": 0,
+     "y1": 1.3025
+    }
+   ]
   },
   {
    "id": "furniture.armchair_pillows",
@@ -99,7 +110,18 @@
     "y": 0.4,
     "z": 0.08
    },
-   "w": 1.53
+   "w": 1.53,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.05,
+     "r": 0,
+     "hx": 0.9784,
+     "hz": 0.8784,
+     "y0": 0,
+     "y1": 1.3025
+    }
+   ]
   },
   {
    "id": "furniture.bed_double_A",
@@ -112,7 +134,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.63
+   "w": 2.63,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.6286,
+     "hz": 1.5786,
+     "y0": 0,
+     "y1": 1.0786
+    }
+   ]
   },
   {
    "id": "furniture.bed_double_B",
@@ -125,7 +158,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.63
+   "w": 2.63,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.6286,
+     "hz": 1.5786,
+     "y0": 0,
+     "y1": 1.0786
+    }
+   ]
   },
   {
    "id": "furniture.bed_single_A",
@@ -138,7 +182,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.55
+   "w": 2.55,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.8784,
+     "hz": 1.5784,
+     "y0": 0,
+     "y1": 1.0784
+    }
+   ]
   },
   {
    "id": "furniture.bed_single_B",
@@ -151,7 +206,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.55
+   "w": 2.55,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.8784,
+     "hz": 1.5784,
+     "y0": 0,
+     "y1": 1.0784
+    }
+   ]
   },
   {
    "id": "furniture.book_set",
@@ -164,7 +230,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.66
+   "w": 0.66,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.005,
+     "r": 0,
+     "hx": 0.4688,
+     "hz": 0.2613,
+     "y0": -0.25,
+     "y1": 0.3288
+    }
+   ]
   },
   {
    "id": "furniture.book_single",
@@ -177,7 +254,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.31
+   "w": 0.31,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.005,
+     "r": 0,
+     "hx": 0.2085,
+     "hz": 0.261,
+     "y0": -0.25,
+     "y1": 0.3285
+    }
+   ]
   },
   {
    "id": "furniture.cabinet_medium",
@@ -190,7 +278,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0008,
+     "r": 0,
+     "hx": 1.0784,
+     "hz": 0.5792,
+     "y0": 0,
+     "y1": 1.0784
+    }
+   ]
   },
   {
    "id": "furniture.cabinet_medium_decorated",
@@ -203,7 +302,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.73
+   "w": 1.73,
+   "collision": [
+    {
+     "x": 0.0208,
+     "z": 0.0008,
+     "r": 0,
+     "hx": 1.0995,
+     "hz": 0.5795,
+     "y0": 0,
+     "y1": 1.9057
+    }
+   ]
   },
   {
    "id": "furniture.cabinet_small",
@@ -216,7 +326,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0007,
+     "r": 0,
+     "hx": 0.5786,
+     "hz": 0.5794,
+     "y0": 0,
+     "y1": 1.0786
+    }
+   ]
   },
   {
    "id": "furniture.cabinet_small_decorated",
@@ -229,7 +350,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.94
+   "w": 0.94,
+   "collision": [
+    {
+     "x": -0.0206,
+     "z": 0.052,
+     "r": 0,
+     "hx": 0.6021,
+     "hz": 0.6303,
+     "y0": 0,
+     "y1": 1.6958
+    }
+   ]
   },
   {
    "id": "furniture.cactus_medium_A",
@@ -242,7 +374,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.75
+   "w": 0.75,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.5011,
+     "hz": 0.4804,
+     "y0": 0,
+     "y1": 0.9055
+    }
+   ]
   },
   {
    "id": "furniture.cactus_medium_B",
@@ -255,7 +398,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.75
+   "w": 0.75,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.5011,
+     "hz": 0.4804,
+     "y0": 0,
+     "y1": 0.9055
+    }
+   ]
   },
   {
    "id": "furniture.cactus_small_A",
@@ -268,7 +422,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.42
+   "w": 0.42,
+   "collision": [
+    {
+     "x": 0.0047,
+     "z": 0.0036,
+     "r": -2.269,
+     "hx": 0.2455,
+     "hz": 0.1713,
+     "y0": 0,
+     "y1": 0.631
+    }
+   ]
   },
   {
    "id": "furniture.cactus_small_B",
@@ -281,7 +446,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.42
+   "w": 0.42,
+   "collision": [
+    {
+     "x": 0.0047,
+     "z": 0.0036,
+     "r": -2.269,
+     "hx": 0.2455,
+     "hz": 0.1713,
+     "y0": 0,
+     "y1": 0.631
+    }
+   ]
   },
   {
    "id": "furniture.chair_A",
@@ -298,7 +474,18 @@
     "y": 0.37,
     "z": 0.06
    },
-   "w": 0.72
+   "w": 0.72,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0476,
+     "r": 0,
+     "hx": 0.4532,
+     "hz": 0.5008,
+     "y0": 0,
+     "y1": 1.3366
+    }
+   ]
   },
   {
    "id": "furniture.chair_A_wood",
@@ -315,7 +502,18 @@
     "y": 0.37,
     "z": 0.06
    },
-   "w": 0.72
+   "w": 0.72,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0476,
+     "r": 0,
+     "hx": 0.4532,
+     "hz": 0.5008,
+     "y0": 0,
+     "y1": 1.3366
+    }
+   ]
   },
   {
    "id": "furniture.chair_B",
@@ -332,7 +530,18 @@
     "y": 0.37,
     "z": 0.06
    },
-   "w": 0.72
+   "w": 0.72,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0476,
+     "r": 0,
+     "hx": 0.4533,
+     "hz": 0.5008,
+     "y0": 0,
+     "y1": 1.3366
+    }
+   ]
   },
   {
    "id": "furniture.chair_B_wood",
@@ -349,7 +558,18 @@
     "y": 0.37,
     "z": 0.06
    },
-   "w": 0.72
+   "w": 0.72,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0476,
+     "r": 0,
+     "hx": 0.4533,
+     "hz": 0.5008,
+     "y0": 0,
+     "y1": 1.3366
+    }
+   ]
   },
   {
    "id": "furniture.chair_C",
@@ -366,7 +586,18 @@
     "y": 0.37,
     "z": 0.06
    },
-   "w": 0.8
+   "w": 0.8,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0928,
+     "r": 0,
+     "hx": 0.453,
+     "hz": 0.5458,
+     "y0": 0,
+     "y1": 1.2809
+    }
+   ]
   },
   {
    "id": "furniture.chair_stool",
@@ -383,7 +614,18 @@
     "y": 1,
     "z": 0
    },
-   "w": 0.64
+   "w": 0.64,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.4531,
+     "hz": 0.4531,
+     "y0": 0,
+     "y1": 0.5781
+    }
+   ]
   },
   {
    "id": "furniture.chair_stool_wood",
@@ -400,7 +642,18 @@
     "y": 1,
     "z": 0
    },
-   "w": 0.64
+   "w": 0.64,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.4531,
+     "hz": 0.4531,
+     "y0": 0,
+     "y1": 0.5781
+    }
+   ]
   },
   {
    "id": "furniture.couch",
@@ -417,7 +670,18 @@
     "y": 0.4,
     "z": 0.08
    },
-   "w": 2.55
+   "w": 2.55,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.05,
+     "r": 0,
+     "hx": 1.5784,
+     "hz": 0.8784,
+     "y0": 0,
+     "y1": 1.3025
+    }
+   ]
   },
   {
    "id": "furniture.couch_pillows",
@@ -434,7 +698,18 @@
     "y": 0.4,
     "z": 0.08
    },
-   "w": 2.55
+   "w": 2.55,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.05,
+     "r": 0,
+     "hx": 1.5784,
+     "hz": 0.8784,
+     "y0": 0,
+     "y1": 1.3025
+    }
+   ]
   },
   {
    "id": "furniture.lamp_standing",
@@ -447,7 +722,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.5784,
+     "hz": 0.5784,
+     "y0": 0,
+     "y1": 2.5984
+    }
+   ]
   },
   {
    "id": "furniture.lamp_table",
@@ -460,7 +746,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.5343,
+     "hz": 0.5343,
+     "y0": -0.0017,
+     "y1": 1.0984
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_large_A",
@@ -473,7 +770,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.86
+   "w": 0.86,
+   "collision": [
+    {
+     "x": 0.005,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.5833,
+     "hz": 0.1783,
+     "y0": -0.6,
+     "y1": 0.6783
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_large_B",
@@ -486,7 +794,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.1,
+     "r": 0,
+     "hx": 1.0784,
+     "hz": 0.1784,
+     "y0": -0.6,
+     "y1": 0.6784
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_medium",
@@ -499,7 +818,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.59
+   "w": 0.59,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.4291,
+     "hz": 0.1791,
+     "y0": -0.45,
+     "y1": 0.5291
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_small_A",
@@ -512,7 +842,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.42
+   "w": 0.42,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.3294,
+     "hz": 0.1794,
+     "y0": -0.3,
+     "y1": 0.3794
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_small_B",
@@ -525,7 +866,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.59
+   "w": 0.59,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.4291,
+     "hz": 0.1791,
+     "y0": -0.22,
+     "y1": 0.2991
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_small_C",
@@ -538,7 +890,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.42
+   "w": 0.42,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.3294,
+     "hz": 0.1794,
+     "y0": -0.25,
+     "y1": 0.3294
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_standing_A",
@@ -551,7 +914,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.42
+   "w": 0.42,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0773,
+     "r": 0,
+     "hx": 0.3294,
+     "hz": 0.2103,
+     "y0": -0.001,
+     "y1": 0.6969
+    }
+   ]
   },
   {
    "id": "furniture.pictureframe_standing_B",
@@ -564,7 +938,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.59
+   "w": 0.59,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0465,
+     "r": 0,
+     "hx": 0.4291,
+     "hz": 0.1816,
+     "y0": -0.0002,
+     "y1": 0.5471
+    }
+   ]
   },
   {
    "id": "furniture.pillow_A",
@@ -681,7 +1066,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.2437,
+     "r": 0,
+     "hx": 1.0644,
+     "hz": 0.3221,
+     "y0": -0.3,
+     "y1": 0.1784
+    }
+   ]
   },
   {
    "id": "furniture.shelf_A_small",
@@ -694,7 +1090,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.2434,
+     "r": 0,
+     "hx": 0.5644,
+     "hz": 0.3218,
+     "y0": -0.3,
+     "y1": 0.1784
+    }
+   ]
   },
   {
    "id": "furniture.shelf_B_large",
@@ -707,7 +1114,27 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": -0.9,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.1634,
+     "hz": 0.1634,
+     "y0": -0.1,
+     "y1": 0.3784
+    },
+    {
+     "x": 0.9,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.1634,
+     "hz": 0.1634,
+     "y0": -0.1,
+     "y1": 0.3784
+    }
+   ]
   },
   {
    "id": "furniture.shelf_B_large_decorated",
@@ -720,7 +1147,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.2048,
+     "r": 0,
+     "hx": 1.0634,
+     "hz": 0.2795,
+     "y0": -0.1,
+     "y1": 0.7959
+    }
+   ]
   },
   {
    "id": "furniture.shelf_B_small",
@@ -733,7 +1171,27 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": -0.4,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.1634,
+     "hz": 0.1634,
+     "y0": -0.1,
+     "y1": 0.3784
+    },
+    {
+     "x": 0.4,
+     "z": 0.1,
+     "r": 0,
+     "hx": 0.1634,
+     "hz": 0.1634,
+     "y0": -0.1,
+     "y1": 0.3784
+    }
+   ]
   },
   {
    "id": "furniture.shelf_B_small_decorated",
@@ -746,7 +1204,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.85
+   "w": 0.85,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.289,
+     "r": 0,
+     "hx": 0.5634,
+     "hz": 0.3608,
+     "y0": -0.1,
+     "y1": 0.99
+    }
+   ]
   },
   {
    "id": "furniture.table_low",
@@ -759,7 +1228,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.04
+   "w": 2.04,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.2784,
+     "hz": 0.8284,
+     "y0": 0,
+     "y1": 0.5784
+    }
+   ]
   },
   {
    "id": "furniture.table_medium",
@@ -772,7 +1252,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.7
+   "w": 1.7,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0784,
+     "hz": 1.0784,
+     "y0": 0,
+     "y1": 1.0784
+    }
+   ]
   },
   {
    "id": "furniture.table_medium_long",
@@ -785,7 +1276,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.55
+   "w": 2.55,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.5784,
+     "hz": 1.0784,
+     "y0": 0,
+     "y1": 1.0784
+    }
+   ]
   },
   {
    "id": "furniture.table_small",
@@ -798,7 +1300,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.9
+   "w": 0.9,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.5741,
+     "hz": 0.5741,
+     "y0": 0,
+     "y1": 1.0741
+    }
+   ]
   },
   {
    "id": "city.base",
@@ -812,7 +1325,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.bench",
@@ -829,7 +1353,18 @@
     "y": 0.45,
     "z": 0.05
    },
-   "w": 1.6
+   "w": 1.6,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.2125,
+     "hz": 0.0875,
+     "y0": 0,
+     "y1": 0.1125
+    }
+   ]
   },
   {
    "id": "city.box_A",
@@ -842,7 +1377,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.72
+   "w": 0.72,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0016,
+     "r": 0,
+     "hx": 0.1141,
+     "hz": 0.1157,
+     "y0": 0,
+     "y1": 0.1905
+    }
+   ]
   },
   {
    "id": "city.box_B",
@@ -855,7 +1401,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.54
+   "w": 0.54,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0012,
+     "r": 0,
+     "hx": 0.0903,
+     "hz": 0.0915,
+     "y0": 0,
+     "y1": 0.1839
+    }
+   ]
   },
   {
    "id": "city.building_A",
@@ -869,7 +1426,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 1.6639
+    }
+   ]
   },
   {
    "id": "city.building_A_withoutBase",
@@ -883,7 +1451,18 @@
    "price": null,
    "placeholder": false,
    "w": 5.22,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0091,
+     "r": 0,
+     "hx": 0.6156,
+     "hz": 0.6297,
+     "y0": 0.0999,
+     "y1": 1.6639
+    }
+   ]
   },
   {
    "id": "city.building_B",
@@ -897,7 +1476,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 1.6639
+    }
+   ]
   },
   {
    "id": "city.building_B_withoutBase",
@@ -911,7 +1501,18 @@
    "price": null,
    "placeholder": false,
    "w": 5.8,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0179,
+     "r": 0,
+     "hx": 0.8156,
+     "hz": 0.6385,
+     "y0": 0.0999,
+     "y1": 1.6639
+    }
+   ]
   },
   {
    "id": "city.building_C",
@@ -925,7 +1526,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 2.9905
+    }
+   ]
   },
   {
    "id": "city.building_C_withoutBase",
@@ -939,7 +1551,18 @@
    "price": null,
    "placeholder": false,
    "w": 4.68,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0179,
+     "r": 0,
+     "hx": 0.6156,
+     "hz": 0.6385,
+     "y0": 0.0999,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_D",
@@ -953,7 +1576,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.27,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0102,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0241,
+     "y0": 0,
+     "y1": 2.9839
+    }
+   ]
   },
   {
    "id": "city.building_D_withoutBase",
@@ -967,7 +1601,18 @@
    "price": null,
    "placeholder": false,
    "w": 5.8,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0179,
+     "r": 0,
+     "hx": 0.8156,
+     "hz": 0.6385,
+     "y0": 0.0999,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_E",
@@ -981,7 +1626,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_E_withoutBase",
@@ -995,7 +1651,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0091,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 0.6297,
+     "y0": 0.0999,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_F",
@@ -1009,7 +1676,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_F_withoutBase",
@@ -1023,7 +1701,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0.0179,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 0.6385,
+     "y0": 0.0999,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_G",
@@ -1037,7 +1726,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 2.9902
+    }
+   ]
   },
   {
    "id": "city.building_G_withoutBase",
@@ -1051,7 +1751,36 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0891,
+     "z": 0.3717,
+     "r": 1.9199,
+     "hx": 0.3671,
+     "hz": 1.1154,
+     "y0": 0.0999,
+     "y1": 2.3639
+    },
+    {
+     "x": -0.55,
+     "z": -0.5081,
+     "r": 2.0944,
+     "hx": 0.3184,
+     "hz": 0.7093,
+     "y0": 0.0999,
+     "y1": 2.3639
+    },
+    {
+     "x": 0.7739,
+     "z": -0.6,
+     "r": 0,
+     "hx": 0.24,
+     "hz": 0.0139,
+     "y0": 0.0999,
+     "y1": 2.3639
+    }
+   ]
   },
   {
    "id": "city.building_H",
@@ -1065,7 +1794,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0017,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0156,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 3.0639
+    }
+   ]
   },
   {
    "id": "city.building_H_withoutBase",
@@ -1079,7 +1819,36 @@
    "price": null,
    "placeholder": false,
    "w": 7.24,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0.0465,
+     "z": 0.2989,
+     "r": 1.8326,
+     "hx": 0.3805,
+     "hz": 1.1027,
+     "y0": 0.0999,
+     "y1": 3.0639
+    },
+    {
+     "x": -0.55,
+     "z": -0.5081,
+     "r": 2.0944,
+     "hx": 0.3184,
+     "hz": 0.7093,
+     "y0": 0.0999,
+     "y1": 3.0639
+    },
+    {
+     "x": 0.7739,
+     "z": -0.6,
+     "r": 0,
+     "hx": 0.24,
+     "hz": 0.0139,
+     "y0": 0.0999,
+     "y1": 3.0639
+    }
+   ]
   },
   {
    "id": "city.bush",
@@ -1092,7 +1861,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.0
+   "w": 1,
+   "collision": [
+    {
+     "x": 0.0052,
+     "z": 0,
+     "r": 0,
+     "hx": 0.1047,
+     "hz": 0.1095,
+     "y0": 0,
+     "y1": 0.3905
+    }
+   ]
   },
   {
    "id": "city.car_hatchback",
@@ -1105,7 +1885,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.92
+   "w": 2.92,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0.0077,
+     "r": 0,
+     "hx": 0.2233,
+     "hz": 0.4168,
+     "y0": -0.061,
+     "y1": 0.3215
+    }
+   ]
   },
   {
    "id": "city.car_police",
@@ -1118,7 +1909,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 3.38
+   "w": 3.38,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0033,
+     "r": 0,
+     "hx": 0.2234,
+     "hz": 0.4829,
+     "y0": -0.061,
+     "y1": 0.3655
+    }
+   ]
   },
   {
    "id": "city.car_sedan",
@@ -1131,7 +1933,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 3.38
+   "w": 3.38,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0033,
+     "r": 0,
+     "hx": 0.2234,
+     "hz": 0.4829,
+     "y0": -0.061,
+     "y1": 0.3216
+    }
+   ]
   },
   {
    "id": "city.car_stationwagon",
@@ -1144,7 +1957,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 3.38
+   "w": 3.38,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0033,
+     "r": 0,
+     "hx": 0.2234,
+     "hz": 0.4829,
+     "y0": -0.061,
+     "y1": 0.3216
+    }
+   ]
   },
   {
    "id": "city.car_taxi",
@@ -1157,7 +1981,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 3.38
+   "w": 3.38,
+   "collision": [
+    {
+     "x": 0,
+     "z": -0.0033,
+     "r": 0,
+     "hx": 0.2234,
+     "hz": 0.4829,
+     "y0": -0.061,
+     "y1": 0.3873
+    }
+   ]
   },
   {
    "id": "city.dumpster",
@@ -1170,7 +2005,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.05
+   "w": 2.05,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.2968,
+     "hz": 0.1902,
+     "y0": 0,
+     "y1": 0.3311
+    }
+   ]
   },
   {
    "id": "city.firehydrant",
@@ -1183,7 +2029,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.5
+   "w": 0.5,
+   "collision": [
+    {
+     "x": 0.0015,
+     "z": 0.0024,
+     "r": 2.2687,
+     "hx": 0.0789,
+     "hz": 0.0765,
+     "y0": 0,
+     "y1": 0.2381
+    }
+   ]
   },
   {
    "id": "city.road_corner",
@@ -1197,7 +2054,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.road_corner_curved",
@@ -1211,7 +2079,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.road_junction",
@@ -1225,7 +2104,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.road_straight",
@@ -1239,7 +2129,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.road_straight_crossing",
@@ -1253,7 +2154,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.road_tsplit",
@@ -1267,7 +2179,18 @@
    "price": null,
    "placeholder": false,
    "w": 7.2,
-   "tray": false
+   "tray": false,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 1.0139,
+     "hz": 1.0139,
+     "y0": 0,
+     "y1": 0.1139
+    }
+   ]
   },
   {
    "id": "city.streetlight",
@@ -1280,7 +2203,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.6
+   "w": 0.6,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0.4367,
+     "hx": 0.0507,
+     "hz": 0.0507,
+     "y0": 0,
+     "y1": 0.9824
+    }
+   ]
   },
   {
    "id": "city.trafficlight_A",
@@ -1293,7 +2227,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.61
+   "w": 0.61,
+   "collision": [
+    {
+     "x": -0.0522,
+     "z": 0.0061,
+     "r": 0,
+     "hx": 0.0967,
+     "hz": 0.0541,
+     "y0": 0,
+     "y1": 0.7438
+    }
+   ]
   },
   {
    "id": "city.trafficlight_B",
@@ -1306,7 +2251,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.01
+   "w": 1.01,
+   "collision": [
+    {
+     "x": -0.0522,
+     "z": 0.0061,
+     "r": 0,
+     "hx": 0.0962,
+     "hz": 0.0536,
+     "y0": 0,
+     "y1": 0.9737
+    }
+   ]
   },
   {
    "id": "city.trafficlight_C",
@@ -1319,7 +2275,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.4
+   "w": 2.4,
+   "collision": [
+    {
+     "x": -0.0061,
+     "z": -0.0012,
+     "r": 0,
+     "hx": 0.0564,
+     "hz": 0.1524,
+     "y0": 0,
+     "y1": 0.9861
+    }
+   ]
   },
   {
    "id": "city.trash_A",
@@ -1358,7 +2325,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.8
+   "w": 1.8,
+   "collision": [
+    {
+     "x": 0,
+     "z": 0,
+     "r": 0,
+     "hx": 0.207,
+     "hz": 0.207,
+     "y0": 0,
+     "y1": 0.6839
+    }
+   ]
   },
   {
    "id": "plants.monstera",
@@ -1371,7 +2349,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.6
+   "w": 0.6,
+   "collision": [
+    {
+     "x": -0.1155,
+     "z": -0.1622,
+     "r": 1.8326,
+     "hx": 1.5743,
+     "hz": 1.5316,
+     "y0": 0,
+     "y1": 3.9128
+    }
+   ]
   },
   {
    "id": "plants.succulent",
@@ -1397,7 +2386,18 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.45
+   "w": 0.45,
+   "collision": [
+    {
+     "x": 0.0464,
+     "z": 0.0342,
+     "r": 0.2618,
+     "hx": 1.0106,
+     "hz": 0.7381,
+     "y0": -0.5466,
+     "y1": 1.6877
+    }
+   ]
   },
   {
    "id": "furniture.cosy_armchair",
@@ -1459,7 +2459,7 @@
    "placeholder": false,
    "sit": {
     "y": 0.56,
-    "z": 0.0
+    "z": 0
    },
    "w": 0.72
   },
@@ -1504,7 +2504,7 @@
     "y": 0.7,
     "z": -0.41
    },
-   "w": 2.0
+   "w": 2
   },
   {
    "id": "garden.pergola",
@@ -1530,7 +2530,292 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.0
+   "w": 2
+  },
+  {
+   "id": "garden.stone_seat",
+   "name": "Curved stone seat",
+   "category": "outdoors",
+   "file": "sunrise/garden_stone_seat.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 4.44,
+   "tray": false
+  },
+  {
+   "id": "garden.pergola_rustic",
+   "name": "Rustic rose pergola",
+   "category": "outdoors",
+   "file": "sunrise/garden_pergola_rustic.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 5.83,
+   "tray": false
+  },
+  {
+   "id": "garden.table_rustic",
+   "name": "Rustic garden table",
+   "category": "outdoors",
+   "file": "sunrise/garden_table_rustic.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.64,
+   "tray": false
+  },
+  {
+   "id": "garden.chair_ladder",
+   "name": "Ladder-back garden chair",
+   "category": "outdoors",
+   "file": "sunrise/garden_chair_ladder.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.53,
+   "tray": false
+  },
+  {
+   "id": "garden.lantern_post",
+   "name": "Garden post lantern",
+   "category": "outdoors",
+   "file": "sunrise/lantern_post_garden.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.39,
+   "tray": false
+  },
+  {
+   "id": "garden.lantern_hanging",
+   "name": "Hanging lantern",
+   "category": "outdoors",
+   "file": "sunrise/lantern_hanging.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.38,
+   "raise": 1.72,
+   "tray": false
+  },
+  {
+   "id": "garden.lantern_wall",
+   "name": "Wall lantern",
+   "category": "outdoors",
+   "file": "sunrise/lantern_wall.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.29,
+   "raise": 1.65,
+   "tray": false
+  },
+  {
+   "id": "garden.rose_arch",
+   "name": "Rose arch",
+   "category": "outdoors",
+   "file": "sunrise/garden_rose_arch.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3.61,
+   "bumps": [
+    {
+     "x": -1.4,
+     "z": 0,
+     "hx": 0.2,
+     "hz": 0.42,
+     "top": 2.6
+    },
+    {
+     "x": 1.4,
+     "z": 0,
+     "hx": 0.2,
+     "hz": 0.42,
+     "top": 2.6
+    }
+   ],
+   "tray": false
+  },
+  {
+   "id": "garden.fence_rustic",
+   "name": "Rustic fence",
+   "category": "outdoors",
+   "file": "sunrise/garden_fence_rustic.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.18,
+   "tray": false
+  },
+  {
+   "id": "garden.bed_raised",
+   "name": "Raised vegetable bed",
+   "category": "outdoors",
+   "file": "sunrise/garden_bed_raised.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3.51,
+   "raise": -0.05,
+   "tray": false
+  },
+  {
+   "id": "garden.gate_arched",
+   "name": "Arched garden gate (open)",
+   "category": "outdoors",
+   "file": "sunrise/garden_gate_arched.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.45,
+   "bumps": [
+    {
+     "x": -1.01,
+     "z": 0,
+     "hx": 0.13,
+     "hz": 0.13,
+     "top": 1.3
+    },
+    {
+     "x": 1.01,
+     "z": 0,
+     "hx": 0.13,
+     "hz": 0.13,
+     "top": 1.3
+    },
+    {
+     "x": -1.17,
+     "z": -0.93,
+     "hx": 0.17,
+     "hz": 0.95,
+     "top": 1.3
+    }
+   ],
+   "tray": false
+  },
+  {
+   "id": "garden.gate_arched_closed",
+   "name": "Arched garden gate",
+   "category": "outdoors",
+   "file": "sunrise/garden_gate_arched_closed.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 2.24,
+   "tray": false
+  },
+  {
+   "id": "garden.stepping_stone",
+   "name": "Stepping stone",
+   "category": "outdoors",
+   "file": "sunrise/garden_stepping_stone.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.53,
+   "raise": -0.02,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_cabbage",
+   "name": "Cabbage",
+   "category": "outdoors",
+   "file": "sunrise/crop_cabbage.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.56,
+   "raise": 0.235,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_lettuce",
+   "name": "Lettuce",
+   "category": "outdoors",
+   "file": "sunrise/crop_lettuce.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.61,
+   "raise": 0.235,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_carrots",
+   "name": "Carrots",
+   "category": "outdoors",
+   "file": "sunrise/crop_carrots.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.38,
+   "raise": 0.16,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_tomato_tripod",
+   "name": "Tomatoes on a tripod",
+   "category": "outdoors",
+   "file": "sunrise/crop_tomato_tripod.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.13,
+   "raise": 0.184,
+   "tray": false
   },
   {
    "id": "garden.table",
@@ -1575,9 +2860,27 @@
    "placeholder": false,
    "sit": {
     "y": 0.55,
-    "z": 0.0
+    "z": 0
    },
    "w": 1.6
+  },
+  {
+   "id": "garden.bench_rustic",
+   "name": "Rustic plank bench",
+   "category": "outdoors",
+   "file": "sunrise/bench_rustic.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.46,
+    "z": 0.15
+   },
+   "w": 1.79,
+   "tray": false
   },
   {
    "id": "garden.rose_trellis",
@@ -1590,7 +2893,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.0
+   "w": 1
   },
   {
    "id": "garden.planter",
@@ -1670,7 +2973,7 @@
    "placeholder": false,
    "sit": {
     "y": 0.9,
-    "z": 0.0
+    "z": 0
    },
    "w": 0.73
   },
@@ -1750,7 +3053,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 2.0
+   "w": 2
   },
   {
    "id": "village.house",
@@ -1880,7 +3183,68 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 3.8
+   "w": 3.8,
+   "bumps": [
+    {
+     "x": -1,
+     "z": 0,
+     "hx": 0.34,
+     "hz": 0.37,
+     "top": 3.7
+    },
+    {
+     "x": 1,
+     "z": 0,
+     "hx": 0.34,
+     "hz": 0.37,
+     "top": 3.7
+    }
+   ]
+  },
+  {
+   "id": "landmark.ruin_arch_cove",
+   "name": "Old stone arch (Lantern Cove)",
+   "category": "outdoors",
+   "file": "sunrise/ruin_arch_cove.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3.38,
+   "bumps": [
+    {
+     "x": -1.11,
+     "z": 0,
+     "hx": 0.42,
+     "hz": 0.38,
+     "top": 3.1
+    },
+    {
+     "x": 1.3,
+     "z": 0,
+     "hx": 0.6,
+     "hz": 0.38,
+     "top": 3.1
+    }
+   ],
+   "tray": false
+  },
+  {
+   "id": "landmark.cliff_cove",
+   "name": "Lily Falls cliff",
+   "category": "outdoors",
+   "file": "sunrise/cliff_cove.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 23.67,
+   "raise": -1.67,
+   "tray": false
   },
   {
    "id": "landmark.banner",
@@ -1893,7 +3257,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 1.0
+   "w": 1
   },
   {
    "id": "landmark.bridge_stone",

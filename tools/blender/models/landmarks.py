@@ -186,6 +186,7 @@ def windmill():
         r = 0.7 + (0.5 - 0.7) * (z - 0.62) / 2.38
         house.window(side * r * math.cos(math.pi / 8) * 0.98, 0, z, (side, 0), w=0.34, h=0.4, shutters=True, box=False)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("windmill", opts, budget=5000, keep_origin=True)
 
     # the sails: four arms, each a lattice frame with cream canvas, turning round the hub
@@ -209,6 +210,7 @@ def windmill():
             k.box((0.42, 0.03, 0.03), oak, at=tuple(d * t + s * 0.2 + Vector((0, -0.045, 0))), rot=rot, segments=1)
         # (the canvas, a little behind the frame, billowing a hair)
         k.box((0.38, 0.012, L - 0.45), canvas, at=tuple(d * (L / 2 + 0.24) + s * 0.2 + Vector((0, -0.01, 0))), rot=rot)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("windmill_sails", opts, budget=2500, keep_origin=True)
 
 
@@ -282,6 +284,9 @@ def gazebo():
         k.sphere(0.13, leaf, at=(x, y, 0.06), segments=8, rings=5, squash=0.75)
         for _ in range(3):
             k.sphere(0.045, blooms[rng.randrange(2)], at=(x + rng.uniform(-0.08, 0.08), y + rng.uniform(-0.08, 0.08), 0.15), segments=6, rings=4)
+    # (its collision, built in: docs/COLLISION.md; the lantern hanging in the middle (gold and glow) left out: you walk
+    # under it, as you would in any game, not into it; the gold trim's on the roof, over your head)
+    k.collide_parts(skip=("gazebo_gold", "glow"))
     k.finish("gazebo", opts, budget=7000, keep_origin=True)
 
 
@@ -366,6 +371,7 @@ def market_stall():
         k.cylinder(0.018, 0.07, k.material("stalk", "#6C7A34", "wood"), at=(x, y, r * 1.2), sides=5)
     house.done()
     grow(1.25)  # (2.9 m: docs/SIZES.md, a market stall 2.5 to 3.5 m)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("market_stall", opts, budget=8000, keep_origin=True)
 
 
@@ -447,6 +453,7 @@ def clock_tower():
     house.cone_roof(0, 0, H * math.sqrt(2), 7.94, 2.3, sides=4, over=0.25)
     house.done()
     grow(1.4)  # (15 m, its door 2 m: docs/SIZES.md, a clock tower 12 to 18 m)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("clock_tower", opts, budget=9000, keep_origin=True)
 
 
@@ -530,6 +537,7 @@ def ruin_arch():
     block((0.3, 0.26, 0.2), stone, (-1.65, 0.5, 0.09), rng, 0.3)
     for _ in range(5):
         block((rng.uniform(0.1, 0.18),) * 2 + (0.08,), stone, (rng.uniform(-2, 2), rng.uniform(-0.7, 0.7), 0.035), rng, 0.4)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("ruin_arch", opts, budget=5000, keep_origin=True)
 
 
@@ -589,6 +597,7 @@ def banner():
     mesh_from("banner_cloth", verts, faces, cloth, uvs)
     for i in range(4):  # (rings holding it to the bar)
         k.torus(0.035, 0.008, gold, at=(-0.3 + i * 0.2, -0.08, 3.04), rot=(0, math.pi / 2, 0), sides=10, ring_sides=4)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("banner", opts, budget=1500, keep_origin=True)
 
 
@@ -681,6 +690,7 @@ def bridge_stone():
         elif abs(x) > SPAN + 0.1:
             k.sphere(rng.uniform(0.1, 0.16), moss, at=(x, side * (W + 0.02), 0.05), segments=8, rings=4, squash=0.6)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("bridge_stone", opts, budget=6000, keep_origin=True)
 
 

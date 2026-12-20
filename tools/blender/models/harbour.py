@@ -65,6 +65,7 @@ def swan():
     k.sphere(0.017, black, at=(0, -0.325, 0.722), segments=8, rings=5, scale=(0.9, 1.0, 1.1))
     for sx in (-1, 1):
         k.sphere(0.008, black, at=(sx * 0.036, -0.3, 0.74), segments=8, rings=5)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("swan", opts, budget=1500, smooth_angle=50, keep_origin=True)
 
 
@@ -214,6 +215,7 @@ def harbour_kiosk():
     for i in range(3):
         k.torus(0.2 - i * 0.05, 0.035, rope, at=(1.95, -1.2, 0.035 + i * 0.06), sides=16, ring_sides=6)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("harbour_kiosk", opts, budget=8000, keep_origin=True)
 
 

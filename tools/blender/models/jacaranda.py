@@ -133,6 +133,7 @@ def jacaranda(name, seed, lite, budget):
         p = Vector((math.cos(a) * r, math.sin(a) * r, 0.03 + i * 0.003))
         petals.card(p, up, 2.3 if i == 0 else rng.uniform(2.0, 2.3), spin=rng.uniform(0, 2 * math.pi))
     petals.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 

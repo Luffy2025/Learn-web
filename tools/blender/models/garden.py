@@ -304,6 +304,7 @@ def arch_roses():
     for o in bpy.data.objects:  # (1.2 x bigger, round the origin: see the top)
         o.location = o.location * 1.2
         o.scale = o.scale * 1.2
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("arch_roses", opts, budget=8000, smooth_angle=40, keep_origin=True)
 
 
@@ -322,6 +323,7 @@ def bed_tulips():
             x = -0.34 + i * 0.136 + rng.uniform(-0.02, 0.02)
             y = -0.13 + j * 0.13 + rng.uniform(-0.02, 0.02)
             tulip((x, y, top), rng.uniform(0.17, 0.24), colours[(i + j * 2) % 4], stem, rng)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("bed_tulips", opts, budget=2500, smooth_angle=40, keep_origin=True)
 
 
@@ -351,6 +353,7 @@ def bed_lavender():
                 tip = (cx + math.sin(tilt) * math.cos(a) * tall, cy + math.sin(tilt) * math.sin(a) * tall, top + math.cos(tilt) * tall)
                 k.ribbon([(cx, cy, top), ((cx + tip[0]) / 2, (cy + tip[1]) / 2, (top + tip[2]) / 2), tip], [0.008, 0.007, 0.006], grey, side=(-math.sin(a), math.cos(a), 0))
                 k.lathe(spike, purples[n % 2], at=tip, sides=5, rot=facing(Vector(tip) - Vector((cx, cy, top))))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("bed_lavender", opts, budget=4500, smooth_angle=60, keep_origin=True)
 
 
@@ -389,6 +392,7 @@ def bed_sunflowers():
                 pts = [d * 0.05, d * 0.075 + Vector((0, 0, 0.006 - 0.006 * layer)), d * 0.11 + Vector((0, 0, 0.0 - 0.01 * layer))]
                 side = Vector((-math.sin(a), math.cos(a), 0))
                 k.ribbon([tuple(head + q @ p) for p in pts], [0.022, 0.026, 0.0], yellow, side=tuple(q @ side))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("bed_sunflowers", opts, budget=3000, smooth_angle=40, keep_origin=True)
 
 
@@ -437,6 +441,7 @@ def bed_hydrangea():
                 d = rot @ Vector((math.cos(a), math.sin(a), 0))
                 side = rot @ Vector((-math.sin(a), math.cos(a), 0))
                 k.ribbon([tuple(p), tuple(p + d * 0.017 + q * 0.006), tuple(p + d * 0.036 + q * 0.0)], [0.006, 0.03, 0.0], mat, side=tuple(side))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("bed_hydrangea", opts, budget=4000, smooth_angle=40, keep_origin=True)
 
 

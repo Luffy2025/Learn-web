@@ -179,6 +179,7 @@ def lavender():
         # (a thin stalk from the cushion up to its spike)
         k.ribbon([(math.cos(a) * r * 0.6, math.sin(a) * r * 0.6, 0.1), at], [0.008, 0.006], stalks, side=(-math.sin(a), math.cos(a), 0))
         card(at, 0.075, h * 0.58, spikes, a + math.pi / 2, tilt=lean)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_lavender", opts, budget=130)
 
 
@@ -193,6 +194,7 @@ def rose():
         rr = rng.uniform(0.06, 0.25)
         z = 0.48 * (1 - (rr / 0.28) ** 2) ** 0.5 + rng.uniform(0.0, 0.05)
         facing((math.cos(a) * rr, math.sin(a) * rr, z), rng.uniform(0.11, 0.14), roses, a, up=1.4)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_rose", opts, budget=120)
 
 
@@ -207,6 +209,7 @@ def grass():
         a = n / 7 * TAU + rng.uniform(-0.3, 0.3)
         h = rng.uniform(0.55, 0.8)
         crossed((math.cos(a) * 0.08, math.sin(a) * 0.08, h * 0.55), 0.08, h * 0.45, plumes, a, tilt=0.25)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_grass", opts, budget=190)
 
 
@@ -223,6 +226,7 @@ def daisy():
         # (a thin stem, and the flower on it facing up, tipped a little)
         k.ribbon([(top[0] * 0.5, top[1] * 0.5, 0.04), top], [0.005, 0.004], leaves, side=(-math.sin(a), math.cos(a), 0))
         lying(top, rng.uniform(0.06, 0.08), daisies, rng.uniform(0, TAU), lift=0.025)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_daisy", opts, budget=110)
 
 
@@ -239,6 +243,7 @@ def groundcover():
         a = rng.uniform(0, TAU)
         rr = 0.28 * math.sqrt(rng.random())
         lying((math.cos(a) * rr, math.sin(a) * rr, 0.05), rng.uniform(0.03, 0.045), tiny, rng.uniform(0, TAU), lift=0.01)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_groundcover", opts, budget=80)
 
 
@@ -255,6 +260,7 @@ def foxglove():
         # (three cards a spire, a third of a turn apart: round from every side, never a flat plank)
         for q in range(3):
             card(at, 0.15, h - 0.1, bells, a + q * TAU / 3, tilt=0.07)
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish("plant_foxglove", opts, budget=60)
 
 

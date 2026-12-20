@@ -105,7 +105,7 @@ async function worldAddGarden() {
   if (!game.builder) return;
   let garden;
   try {
-    garden = await import("./garden.js");
+    garden = await import("../../land/garden.js");
   } catch (problem) {
     return game.app.say("Couldn't add the garden: " + friendlyError(problem), false, true);
   }
@@ -498,6 +498,20 @@ function worldBuildPanelSetUp() {
   });
 }
 // What Build mode is doing → the panel and the hint
+// Every thing's name by its id (from the same lists the tray and the search use), so a selected thing's name and id
+// show in the hint and can be searched for (the search finds ids too). Filled once, then the hint is written again
+/** @type {Map<string, string>} */
+const worldThingNames = new Map();
+let worldThingNamesFilling = null;
+function worldThingName(id) {
+  if (worldThingNames.has(id)) return worldThingNames.get(id);
+  if (!worldThingNamesFilling)
+    worldThingNamesFilling = Promise.all(worldCategories.map((c) => worldTrayItems(c.id).catch(() => []))).then(function (lists) {
+      for (const list of lists) for (const item of list) if (!worldThingNames.has(item.id)) worldThingNames.set(item.id, item.name);
+      if (game.builder) worldBuildChanged(game.builder.state());
+    });
+  return null;
+}
 function worldBuildChanged(s) {
   const $id = (id) => document.getElementById(id);
   if (!$id("worldBuildPanel")) return;
@@ -524,7 +538,9 @@ function worldBuildChanged(s) {
   };
   const paintName = { g: "grass", s: "sand", p: "path", d: "soil", k: "stone", f: "wood floor", ".": "water" }[s.paint];
   let words = s.message;
-  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? "Drag it, or an arrow, to move it; drag round the ring to turn it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
+  // (a thing selected: its name and its id first (search for either), then what you can do)
+  const selectedIs = s.selected ? (worldThingName(s.selected) || nameOf(s.selected).replace(/^it$/, "")) : "";
+  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? (selectedIs ? selectedIs + " \u00b7 " : "") + s.selected + ". Drag it, or an arrow, to move it; drag round the ring to turn it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
   if (!words && s.tool === "paint") words = "Drag over the ground to paint it " + paintName + (s.paint === "." ? " (a pond, or more sea)." : ". Paint on the sea to make more land.");
   if (!words && s.tool === "height") words = "Drag over the ground to " + (s.height > 0 ? "raise it a step. Jump up, or put Stairs." : "lower it a step.");
   $id("worldBuildHint").textContent = words;

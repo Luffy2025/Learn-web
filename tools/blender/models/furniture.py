@@ -87,6 +87,7 @@ def seat(name, width, cushions, budget):
     pillow(m["sage"], (-(width / 2) + 0.36, D / 2 - 0.38, LEG + 0.65), 0.26, tilt=(0.3, 0, 0.25))
     if cushions > 1:
         pillow(m["lavender"], ((width / 2) - 0.36, D / 2 - 0.38, LEG + 0.65), 0.26, tilt=(0.3, 0, -0.25))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=40)
 
 
@@ -100,6 +101,7 @@ H = 0.74
 k.lathe([(0, 0), (0.26, 0), (0.27, 0.02), (0.2, 0.05), (0.06, 0.1), (0.045, 0.3), (0.05, 0.5), (0.04, H - 0.08), (0.1, H - 0.05), (0, H - 0.05)], m["gold"], sides=24)
 k.cylinder(0.44, 0.05, m["white"], at=(0, 0, H - 0.025), sides=40, bevel=0.015)
 k.torus(0.44, 0.012, m["gold"], at=(0, 0, H - 0.03), sides=40, ring_sides=6)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cafe_table", opts, budget=2000)
 
 SEAT = 0.46
@@ -117,6 +119,7 @@ k.tube([back[-1], back[-1] + k.Vector((0, 0, -0.4))], [0.014, 0.014], m["gold"],
 for i in (2, 3, 4, 5):
     k.tube([back[i], back[i] + k.Vector((0, 0, -0.4))], [0.009, 0.009], m["gold"], sides=6)
 k.box((0.36, 0.05, 0.14), m["pink"], at=(0, 0.2, SEAT + 0.28), rot=(-0.15, 0, 0), bevel=0.024, segments=3)  # a little back cushion
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cafe_chair", opts, budget=2500)
 
 # --- the bed ---------------------------------------------------------------------------
@@ -141,6 +144,7 @@ top.scale = (1, 0.42, 1)  # (a gentle arch, not a half circle: the cylinder's y 
 arch = [k.Vector((math.cos(t) * (W / 2 - 0.07), L / 2 - 0.07, 0.95 + math.sin(t) * (W / 2) * 0.42 - 0.03)) for t in (math.radians(d) for d in range(0, 181, 12))]
 k.tube(arch, [0.016] * len(arch), m["gold"], sides=6)
 k.box((W, 0.07, 0.42), m["cream"], at=(0, -L / 2 + 0.02, 0.38), bevel=0.03, segments=2)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cosy_bed", opts, budget=5000)
 
 # --- the dresser -----------------------------------------------------------------------
@@ -166,6 +170,7 @@ for n in range(5):
     top = k.Vector((0.3 + math.cos(a) * 0.05, math.sin(a) * 0.05, H + 0.34 + rng.uniform(0, 0.05)))
     k.tube([k.Vector((0.3, 0, H + 0.2)), top], [0.006, 0.005], k.material("stem", "#4C9A3E", "leaves"), sides=5)
     k.sphere(0.03, m["pink"] if n % 2 else m["lavender"], at=top, segments=8, rings=6, squash=0.8)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("cosy_dresser", opts, budget=3000)
 
 # --- the picnic table (outdoors) -----------------------------------------------------
@@ -193,4 +198,5 @@ for sy in (-1, 1):  # the benches
         x = sx * (L / 2 - 0.22)
         leg = [k.Vector((x, y + 0.08 * math.sin(t), 0.43 - 0.4 * t / math.pi)) for t in (math.radians(d) for d in range(0, 181, 20))]
         k.tube(leg, [0.025] * len(leg), m["gold"], sides=8)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("picnic_table", opts, budget=5000)

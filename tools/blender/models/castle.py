@@ -131,6 +131,7 @@ def castle():
     flag(house, 0, 6.0, 37.1)
 
     house.done()
+    k.collide_none()  # (its walls and keep: written with it in render/kits.js (kit.castle), by hand; its base platform you walk on)
     k.finish("castle", opts, budget=25000, keep_origin=True)
 
 

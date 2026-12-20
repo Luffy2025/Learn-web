@@ -62,6 +62,7 @@ for n in range(12):
     k.ribbon([(c * 0.012, s * 0.012, H + 0.006), (c * 0.035, s * 0.035, H + 0.014), (c * 0.062, s * 0.062, H + 0.014), (c * 0.084, s * 0.084, H + 0.006)],
              [0.01, 0.022, 0.022, 0.012], petal, side=(-s, c, 0))
 k.sphere(0.021, heart, at=(0, 0, H + 0.012), segments=8, rings=4, squash=0.6)
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("flower_daisy", opts, budget=200)
 
 
@@ -83,6 +84,7 @@ def tulip(name, petal_hex, petal_name):
         c, s = math.cos(a), math.sin(a)
         k.ribbon([(c * 0.006, s * 0.006, H - 0.005), (c * 0.03 * r, s * 0.03 * r, H + 0.02), (c * 0.035 * r, s * 0.035 * r, H + 0.05), (c * 0.026 * r, s * 0.026 * r, H + 0.08)],
                  [0.018, 0.044, 0.044, 0.022], petal, side=(-s, c, 0))
+    k.collide_none()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=120)
 
 
@@ -105,6 +107,7 @@ for n in range(4):
     a = n / 4 * 2 * math.pi + 0.7
     d = (math.cos(a), math.sin(a))
     k.ribbon([(0, 0, 0), (d[0] * 0.04, d[1] * 0.04, 0.06), (d[0] * 0.08, d[1] * 0.08, 0.08)], [0.0, 0.016, 0.0], grey, side=(-d[1], d[0], 0))
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("flower_lavender", opts, budget=220)
 
 
@@ -127,4 +130,5 @@ head.data.materials.append(petal)
 head.data.materials.append(petal2)
 for f in head.data.polygons:  # (florets in two colours, like a real one)
     f.material_index = 1 if rng.random() < 0.4 else 0
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("flower_hydrangea", opts, budget=400, smooth_angle=15)

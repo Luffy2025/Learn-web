@@ -63,7 +63,7 @@ use each other.
   4  Core         core/: game, maps (the manager), events, ui (slots), save, settings
   ─────────────────────────────────────────────────────────────────────────────────────
   3  World        render/ (3D view, ground, nature, models)   people/ (avatar, walking)
-     systems      land/ (generation: plain data, no Three.js)
+     systems      land/ (generation: plain data, no Three.js)   physics/ (where you can walk: plain, no Three.js)
   ─────────────────────────────────────────────────────────────────────────────────────
   2  Helpers      util/ (random, noise, geometry helpers)
   1  Vendor       js/vendor/three/
@@ -77,8 +77,10 @@ Rules:
 2. **Features are islands.** `features/pets/` never imports
    `features/home/`. If two features need the same thing, it moves down (to
    the core or a world system), or they talk through an event.
-3. **`land/` is plain JavaScript.** No Three.js, no DOM: it runs in Node
-   (so it's checked in under a second, WORKING_FAST rule 4).
+3. **`land/` and `physics/` are plain JavaScript.** No Three.js, no DOM, no clock: they run in Node
+   (so they're checked in seconds, WORKING_FAST rule 4). `physics/` (the ground's heights and wading, every thing's
+   collision shape, the walking rules and the fixed 1/60 s step) is the same code in the game and in Node's walk
+   checks (docs/COLLISION.md).
 4. **Only the entry knows everything.** `main.js` is the one place that
    lists every map and feature (the "composition root").
 
@@ -121,6 +123,7 @@ js/world/
                         (and render's catalogue of things in the world: actors.js animals.js linked.js kits.js home.js: decision 0006)
   people/               avatar.js vrm.js walk.js pet-model.js (pets: yours and other people's)
   land/                 terrain.js island.js explore.js (+ explore-layout.js, explore-checks.js: the Explore world) starter.js (the starter island) ground.js (the ground's heights)
+  physics/              ground.js (heights, wading) shapes.js (collision shapes, foot grids) move.js (walking's rules, the fixed step) trunks.js (made by tools/collide.mjs)
   util/                 random.js (seeded random, noise) geometry.js (mergeByMaterial…)
 ```
 
@@ -135,7 +138,7 @@ not all at once. Each move changes its line in hello.html's import map.
 | `world.js`: worldShow, worldStop, worldPlace, screen building | `core/screen.js` (decision 0005); the bare page and the note stay in world.js |
 | `world.js`: worldLand, worldGoBig, worldGoBench, worldGoHome, starter island | `core/maps.js`, `maps/*` |
 | `world.js` + `world-build.js`: saving (worldSaveSoon, worldSaveNow) | `core/save.js` |
-| `world-build.js`: Build mode, tray, garden + `build.js`, `garden.js` | `features/build/` (`kits.js`, `paint.js` stay in render) |
+| `world-build.js`: Build mode, tray, garden + `build.js`, `garden.js` | `features/build/` (`kits.js`, `paint.js` stay in render); `garden.js` later to `land/` (the Lantern Cove preview uses it too: plain data) |
 | `world-coins.js`: the hotbar (it starts Build) | `features/build/` (in its index.js) |
 | `world-coins.js`: coins, what you own, prices (the data) | `core/owned.js` (Build and Look use it too) |
 | `world-coins.js`: quests, shop, history (the windows) | `features/coins/` |
@@ -183,6 +186,7 @@ game.settings.of("pets")  // this feature's part of the saved settings (see Save
 game.device.get("quality")// this device's choices (localStorage)
 game.say(words, options)  // the note at the top (was worldSays)
 game.session / game.canBuild / game.mapOptions  // as whom you're here, may you build, the map's own choices (the island preview's seed)
+game.arriveAt                                    // where you'll stand when the next map shows ({ x, z, face }, scene metres); only the shell's development link sets it (js/world/world.js openWorldLink)
 game.feature(name)        // a feature by name (the old names for the tests: compat.js)
 game.ask(name)            // ask another feature for something (a method of its export): skipped if it isn't there
 game.redraw()             // the screen as it should look now: the shared parts, each feature's redraw, each button's when
@@ -501,6 +505,7 @@ place they're kept). The stages:
 | A new way of **making land** | `land/` (plain JS, checked in Node), used by a map |
 | A new way of **drawing** (an effect, a material, water) | `render/`, within PERFORMANCE.md's budgets |
 | Something about **you** (moving, the avatar) | `people/` |
+| Where you can **walk** (a collision rule, a kind of shape) | `physics/` (plain JS; docs/COLLISION.md: a case in `world-rules.mjs` first) |
 | A small helper several parts need | `util/` |
 | Something every feature needs | The core, with a decision record |
 

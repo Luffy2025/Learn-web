@@ -51,6 +51,7 @@ spot = k.material("spots", "#FFFDF6", "painted")
 mushroom((0, 0, 0), 0.2, 0.13, red, stem, spot, spots=6, rng=rng)
 mushroom((0.15, 0.06, 0), 0.12, 0.08, red, stem, spot, spots=4, rng=rng)
 mushroom((-0.1, 0.12, 0), 0.09, 0.07, brown, stem, rng=rng)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("mushrooms", opts, budget=350)
 
 # --- a fallen log ---------------------------------------------------------
@@ -72,6 +73,7 @@ for mx in (-0.4, 0.15, 0.5):
 k.cylinder(0.04, 0.22, bark, at=(-0.2, -0.18, R * 1.35), rot=(0.9, 0, 0.3), sides=6, radius_top=0.025)
 mushroom((0.55, -0.17, 0), 0.08, 0.05, k.material("cap_brown", "#A9744C", "ceramic", rough=0.6), k.material("mushroom_stem", "#F4EAD8", "painted"), rng=rng)
 mushroom((0.62, -0.13, 0), 0.06, 0.04, k.material("cap_brown", "#A9744C", "ceramic", rough=0.6), k.material("mushroom_stem", "#F4EAD8", "painted"), rng=rng)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("log", opts, budget=700)
 
 # --- a tree stump ---------------------------------------------------------
@@ -88,6 +90,7 @@ k.lathe([(R * 0.93, H), (R * 0.68, H + 0.004)], bark, sides=15, wave=(5, 0.16))
 k.cut_end((0, 0, H + 0.004), (0, 0, 1), R * 0.7, rings, sides=15)
 k.sphere(0.11, moss, at=(R * 0.9, -R * 0.7, 0.05), segments=7, rings=4, scale=(1.3, 1.1, 0.45))
 k.sphere(0.1, moss, at=(-R * 0.95, R * 0.5, 0.06), segments=7, rings=4, scale=(1.4, 1.2, 0.5))
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("stump", opts, budget=500)
 
 # --- reeds and cattails ---------------------------------------------------
@@ -108,4 +111,5 @@ for n, (a, tall) in enumerate([(0.5, 1.05), (2.6, 0.92), (4.4, 0.98)]):
     k.ribbon([(c, s, 0), top, (top[0] * 1.03, top[1] * 1.03, tall + 0.16)], [0.012, 0.01, 0.0], leaves, side=(-math.sin(a), math.cos(a), 0))
     # the brown cattail head, a little below the stalk's tip
     k.lathe([(0, 0), (0.022, 0.012), (0.026, 0.05), (0.022, 0.1), (0, 0.112)], cattail, at=(top[0], top[1], tall - 0.13), sides=6)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("reeds", opts, budget=200)

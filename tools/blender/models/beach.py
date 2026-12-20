@@ -70,6 +70,7 @@ def lighthouse():
     k.sphere(1.75, red, at=(0, 0, H + 2.3), segments=16, rings=8, squash=0.8)
     k.cylinder(0.08, 0.9, gold, at=(0, 0, H + 4.0), sides=6)
     k.sphere(0.16, gold, at=(0, 0, H + 4.45), segments=8, rings=6)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("lighthouse", opts, budget=6000, keep_origin=True)
 
 
@@ -90,6 +91,7 @@ def sailboat():
     k.ribbon([(0, -0.35, 1.6), (0, -0.35, 7.3)], [2.5, 0.02], sail, side=(0, 1, 0))
     # (the ribbon is wide across: shift it so its back edge is on the mast)
     k.box((0.6, 0.02, 0.35), pennant, at=(0.0, -0.1, 7.75))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("sailboat", opts, budget=3000, keep_origin=True)
 
 
@@ -102,6 +104,7 @@ def beach_umbrella():
     for i in range(8):
         k.lathe([(1.4, 1.9), (0.02, 2.45)], pink if i % 2 else cream, sides=2, arc=(i * 45, i * 45 + 45))
     k.sphere(0.06, pole, at=(0, 0, 2.47), segments=8, rings=5)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("beach_umbrella", opts, budget=600, keep_origin=True)
 
 
@@ -115,6 +118,7 @@ def sun_lounger():
             k.box((0.06, 0.06, 0.3), wood, at=(x, y, 0.15), segments=1)
     k.box((0.62, 1.3, 0.08), cushion, at=(0, 0.3, 0.38), bevel=0.03)
     k.box((0.62, 0.7, 0.08), cushion, at=(0, -0.62, 0.6), rot=(0.6, 0, 0), bevel=0.03)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("sun_lounger", opts, budget=600, keep_origin=True)
 
 
@@ -124,6 +128,7 @@ def surfboard():
     stripe = k.material("boat_stripe", "#5E8FB8", "painted", rough=0.5)
     k.sphere(1.0, board, at=(0, 0, 1.0), segments=14, rings=8, scale=(0.28, 0.05, 1.0), rot=(0.12, 0, 0))
     k.box((0.06, 0.1, 1.6), stripe, at=(0, -0.01, 1.0), rot=(0.12, 0, 0))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("surfboard", opts, budget=600, keep_origin=True)
 
 
@@ -157,6 +162,7 @@ def palm_tree():
     for i in range(4):
         a = i / 4 * 2 * math.pi
         k.sphere(0.16, nut, at=tuple(top + Vector((math.cos(a) * 0.25, math.sin(a) * 0.25, -0.25))), segments=8, rings=6)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("palm_tree", opts, budget=2500, keep_origin=True)
 
 

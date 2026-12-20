@@ -81,6 +81,7 @@ def watchtower():
         z = 0.35 + i * 0.35
         k.box((0.6, 0.06, 0.06), plank, at=(0, -P - 0.6 + z * 0.12, z), segments=1)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("watchtower", opts, budget=4000, keep_origin=True)
 
 
@@ -105,6 +106,7 @@ def cliff_falls():
     k.ribbon([(0, -1.0, 0.35), (0, -5.0, 0.3)], [FALL_W + 2.0, FALL_W + 1.0], foam, side=(1, 0, 0))
     k.lathe([(5.5, 0.15), (0.0, 0.15)], pool, at=(0, -3.0, 0), sides=24, uv="flat")
     rocks_round(stone, rng, 12, 0.5, 1.1, 6.0)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("cliff_falls", opts, budget=3000, keep_origin=True)
 
 
@@ -132,6 +134,7 @@ def frozen_falls():
         a = rng.uniform(0, 2 * math.pi)
         d = rng.uniform(3.5, 6.0)
         k.box((rng.uniform(0.6, 1.3),) * 3, ice if i % 2 else snow, at=(math.cos(a) * d, -3.0 + math.sin(a) * d * 0.6, 0.3), rot=(rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(0, 3)), segments=1)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("frozen_falls", opts, budget=3000, keep_origin=True)
 
 
@@ -146,6 +149,7 @@ def ice_crystals():
         o = k.cylinder(r, h * 0.8, mat, at=(x, y, h * 0.4), sides=6, rot=(lean * 0.6, lean, 0))
         top = Vector((x, y, h * 0.4)) + o.matrix_world.to_3x3() @ Vector((0, 0, h * 0.4 + h * 0.1))
         k.cylinder(r, h * 0.2, mat, at=tuple(top), sides=6, radius_top=0.0, rot=(lean * 0.6, lean, 0))
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("ice_crystals", opts, budget=1500, keep_origin=True)
 
 

@@ -383,6 +383,7 @@ def broadleaf(name, seed, tall, lite, budget, wide=1.0, leaf_seed=1):
     t.build(bark)
     crown(t, [(leaves, 1)], radius=tall * 0.115, per=16)
     leaves.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -405,6 +406,7 @@ def oak(name, seed, lite, budget):
     t.build(bark, tile=1.0)
     crown(t, [(leaves, 1)], radius=tall * 0.125, per=16, squash=0.8)
     leaves.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -427,6 +429,7 @@ def birch(name, seed, lite, budget):
     # (smaller, airier clusters, a little taller than wide: a narrow, light crown)
     crown(t, [(leaves, 1)], radius=tall * 0.075, per=12, squash=1.2, up=0.3)
     leaves.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -466,6 +469,7 @@ def willow(name, seed, lite, budget):
                 ww = w * rng.uniform(0.85, 1.15)
                 strands.card(q, nn, ww, hang / 2, down=down, repeat=hang / (2 * ww))
     strands.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -490,6 +494,7 @@ def blossom(name, seed, lite, budget):
     crown(t, [(flowers, 0.72), (leaves, 0.28)], radius=tall * 0.12, per=15, squash=0.75)
     leaves.done()
     flowers.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -525,6 +530,7 @@ def apple(name, seed, lite, budget):
         o = bpy.context.object
         o.scale = (1, 1, 0.88)
         o.data.materials.append(red)
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -548,6 +554,7 @@ def maple(name, seed, budget):
     # (flatter clusters, in layers, like a Japanese maple's)
     crown(t, [(leaves, 1)], radius=tall * 0.12, per=13, squash=0.45, up=1.0)
     leaves.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -578,6 +585,7 @@ def ancient(name, seed, budget):
     for j in range(7):
         a = (j + 0.5) / 7 * 2 * math.pi + rng.uniform(-0.2, 0.2)
         k.sphere(R * 0.5, moss, at=(math.cos(a) * R * 1.25, math.sin(a) * R * 1.25, R * 0.12), segments=7, rings=4, scale=(1.4, 1.1, 0.35), rot=(0, 0, a))
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 
@@ -622,6 +630,7 @@ def snag(name, seed, budget):
     for j in range(4):
         a = rng.uniform(0, 2 * math.pi)
         k.sphere(0.12, moss, at=(math.cos(a) * R * 1.2, math.sin(a) * R * 1.2, 0.08), segments=7, rings=4, scale=(1.5, 1.2, 0.45), rot=(0, 0, a))
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=50)
 
 

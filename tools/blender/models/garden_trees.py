@@ -77,6 +77,7 @@ def garden_tree(name, seed, tall, shape, lite, budget, blossom=False):
     leaves.done()
     if blooms:
         blooms.done()
+    k.collide_tree()  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=60)
 
 

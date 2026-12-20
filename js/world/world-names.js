@@ -23,9 +23,11 @@ const worldMap = () => (worldGame && worldGame.map) || {};
 const worldAt = (id) => worldMap().id === id;
 const worldVisiting = () => Boolean(worldGame && worldGame.map && worldGame.session !== "own"); // (not your own: a friend's island, the big world, a preview)
 // The big world: no one's, the same for everyone; you're there as yourself, to look round
+// (how the big world is entered: here and by a development link, world.js)
+const worldBigTarget = () => ({ id: "bigWorld", options: { world: worldGame.maps.get("bigWorld").world(), session: "visiting", canBuild: false } });
 function worldGoBig() {
   if (!currentUser || !worldNow || worldMap().big) return;
-  return worldGame.go("bigWorld", { world: worldGame.maps.get("bigWorld").world(), session: "visiting", canBuild: false, say: "Off to the big world…" });
+  return worldGame.go("bigWorld", Object.assign({}, worldBigTarget().options, { say: "Off to the big world…" }));
 }
 // Back to your own land, from anywhere (the big world, a friend's island)
 async function worldGoHome() {

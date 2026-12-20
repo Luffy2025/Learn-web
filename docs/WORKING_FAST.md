@@ -20,7 +20,8 @@ Set by the product owner (December 2026): "every time I ask you to do something 
    - At most one batch, two scenes at a time.
    - Get the scene script right in Node or by reading it first: a wrong camera wastes a whole run.
 9. **Don't wait on background work you don't need.** Start it, keep working on something else, and come back when it's done.
-10. **Report in a few lines.** What changed, what's tested, what needs the product owner. Don't restate the plan.
+10. **Collision: built into each model, checked all at once.** A model's collision is made in its Blender script (`k.collide_parts`, `k.collide_tree`, `k.collide_water`, `k.collide_none`, `k.collide_box`), never guessed from its look. `node tools/collide.mjs --report` checks every model in seconds; `npm run walkmap -- MAP` every map; Build mode shows a selected thing's collision. Fix by model, run it again. No screenshots, no walking round one place. If one problem has taken an hour, stop and ask. When research shows how studios do something, do it that way. The rules: docs/COLLISION.md.
+11. **Report in a few lines.** What changed, what's tested, what needs the product owner. Don't restate the plan.
 
 ## Quick reference
 

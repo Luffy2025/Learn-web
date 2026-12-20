@@ -8,6 +8,7 @@
 // (docs/WORLD-PLAN.md section 6: route 3, made in code)
 
 import { seeded } from "../util/random.js";
+import { spotRandom } from "../physics/shapes.js";
 import { THREE, sway, leafy as leafPattern, bothSidesLit, floating, flowing } from "./engine3d.js";
 import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 import { mergeVertices, mergeGeometries } from "../../vendor/three/BufferGeometryUtils.js";
@@ -19,7 +20,8 @@ const forestGreens = [0x4f9a4a, 0x5aa552, 0x60ab4f];
 // (a spot's own random numbers, from where it is: a thing's model and colour
 // never change when other things near it come or go, or as it changes from a
 // picture far off to the real model close up)
-const ownRandom = (s) => seeded(((Math.round(s.x * 100) * 73856093) ^ (Math.round(s.z * 100) * 19349663) ^ 0x5bd1e995) >>> 0);
+// (a spot's own random numbers: physics/shapes.js, so its collision is the model drawn there)
+const ownRandom = (s) => spotRandom(s.x, s.z);
 const flat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.9, flatShading: true }, extra || {}));
 // (the cosy look: round and smooth, soft light on it, no facets)
 const soft = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, extra || {}));
@@ -37,6 +39,7 @@ function instanced(geometry, material, spots, scaleY) {
     mesh.setMatrixAt(n, m);
     if (s.color !== undefined) mesh.setColorAt(n, new THREE.Color(s.color));
   });
+  if (spots.length && spots[0].fade !== undefined) mesh.userData.fades = spots.map((s) => s.fade); // (growing in by distance: engine3d.js growIn)
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -60,7 +63,7 @@ function codeTrees(spots, look) {
     // (some trees in blossom: pink or lilac all over)
     const pick = blossoms && r() < 0.35 ? blossoms : crowns;
     for (const [dx, dy, dz, k] of far ? [[0, 1.3, 0, 1.25], [0.05, 1.75, 0.05, 0.8]] : [[0, 1.25, 0, 1], [0.32, 1.05, 0.1, 0.7], [-0.28, 1.1, -0.12, 0.72], [0.05, 1.6, 0.05, 0.62]])
-      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: pick[Math.floor(r() * pick.length)] });
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: pick[Math.floor(r() * pick.length)], fade: s.fade });
   }
   const leaves = soft(0xffffff);
   if (!far) sway(leaves, 0.05, -0.6); // (the crowns sway a little)
@@ -70,7 +73,7 @@ function codeTrees(spots, look) {
   // a few apples or blossoms
   const dots = [];
   for (const s of spots.filter((_, n) => n % 2 === 0))
-    for (let n = 0; n < 3; n++) dots.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, y: s.y + (1.0 + r() * 0.5) * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size + 0.3 * s.size, size: 0.07 * s.size, color: r() > 0.5 ? 0xff8787 : 0xfff3bf });
+    for (let n = 0; n < 3; n++) dots.push({ x: s.x + (r() - 0.5) * 0.8 * s.size, y: s.y + (1.0 + r() * 0.5) * s.size, z: s.z + (r() - 0.5) * 0.8 * s.size + 0.3 * s.size, size: 0.07 * s.size, color: r() > 0.5 ? 0xff8787 : 0xfff3bf, fade: s.fade });
   if (dots.length) group.add(instanced(new THREE.IcosahedronGeometry(1, look && look.low ? 0 : 2), soft(0xffffff), dots)); // (Low: little apples of 20 triangles, not 320)
   return group;
 }
@@ -85,7 +88,7 @@ function codePines(spots, look) {
   group.add(instanced(trunk, soft(0x8a5a3a), spots));
   const parts = [];
   for (const s of spots)
-    (far ? [[0.55, 0.62, 0.95], [1.1, 0.42, 0.75]] : [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]]).forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y }));
+    (far ? [[0.55, 0.62, 0.95], [1.1, 0.42, 0.75]] : [[0.55, 0.62, 0.7], [0.95, 0.5, 0.6], [1.3, 0.36, 0.5]]).forEach(([y, w, h]) => parts.push({ x: s.x, y: s.y + y * s.size, z: s.z, size: s.size * w, tall: h / w, color: needles, turn: y, fade: s.fade }));
   const cone = new THREE.ConeGeometry(1, 1, far ? 6 : 14);
   const needlesMaterial = soft(0xffffff);
   leafPattern(needlesMaterial, 9); // (tufts of needles)
@@ -103,7 +106,7 @@ function codeBushes(spots, look) {
   const r = seeded(11);
   for (const s of spots)
     for (const [dx, dy, dz, k] of far ? [[0, 0.32, 0, 1.3]] : [[0, 0.3, 0, 1], [0.26, 0.22, 0.08, 0.75], [-0.24, 0.24, -0.06, 0.8], [0.04, 0.5, 0.02, 0.62]])
-      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)] });
+      parts.push({ x: s.x + dx * s.size, y: s.y + dy * s.size, z: s.z + dz * s.size, size: s.size * k, turn: r() * 6, color: leaves[Math.floor(r() * leaves.length)], fade: s.fade });
   const bushMaterial = soft(0xffffff);
   leafPattern(bushMaterial, 9);
   const leavesMesh = instanced(ball, bushMaterial, parts);
@@ -118,7 +121,7 @@ function codeBushes(spots, look) {
     for (let n = 0; n < 7; n++) {
       const a = r() * Math.PI * 2;
       const up = 0.25 + r() * 0.35;
-      dots.push({ x: s.x + Math.sin(a) * 0.3 * s.size, y: s.y + up * s.size + 0.18 * s.size, z: s.z + Math.cos(a) * 0.3 * s.size, size: s.size * (0.1 + r() * 0.04), color: colour });
+      dots.push({ x: s.x + Math.sin(a) * 0.3 * s.size, y: s.y + up * s.size + 0.18 * s.size, z: s.z + Math.cos(a) * 0.3 * s.size, size: s.size * (0.1 + r() * 0.04), color: colour, fade: s.fade });
     }
   }
   group.add(instanced(new THREE.IcosahedronGeometry(1, 1), soft(0xffffff, { roughness: 0.7 }), dots));
@@ -153,6 +156,12 @@ export function flowers(spots) {
   return group;
 }
 
+// The far-off grass: the same colours as the near tufts, one cheap model (view.js draws it bigger and fewer)
+export function grassFar(spots, look) {
+  const greens = (look && look.tufts) || grassGreens;
+  if (!models || !models.grassFar) return new THREE.Group();
+  return fromModels("grassFar", spots, (r) => greens[Math.floor(r() * greens.length)], false);
+}
 // Grass tufts: three thin blades
 export function grass(spots, look) {
   // (the real tufts, made in Blender: soft curved blades; no shadows, there are thousands. A theme can give its own greens)
@@ -234,11 +243,11 @@ export function dock(length) {
 // rebuilt model needs a new address, like the code)
 const modelVersion = new URL(import.meta.url).search;
 const ours = (file) => "../sunrise/" + file + modelVersion;
-/** @typedef {[string, number, number?, { green?: boolean, across?: boolean }?]} ModelItem (a model: its file, how tall it's drawn, how often (1 if not given), green: never in blossom colours, across: the number is how wide, not how tall (flat things: lily pads)) */
+/** @typedef {[string, number, number?, { green?: boolean, across?: boolean, sink?: number }?]} ModelItem (a model: its file, how tall it's drawn, how often (1 if not given), green: never in blossom colours, across: the number is how wide, not how tall (flat things: lily pads), sink: how much of its own height (m) goes into the ground (a boulder's buried foot)) */
 /** @type {Record<string, ModelItem[]>} (a kind's models) */
 const kinds = {
   tree: [["tree_round.glb", 2.5], ["tree_soft.glb", 2.3]],
-  pine: [[ours("pine_tall.glb"), 2.4], [ours("pine_full.glb"), 2.0]],
+  pine: [[ours("pine_tall.glb"), 2.4], [ours("pine_full.glb"), 2.0], [ours("pine_story.glb"), 5.5, 0]], // (pine_story: Lantern Cove's soft tiered pine, only by name)
   // (lush painted bushes made in Blender: two leafy, one with hydrangea heads, one with blossoms)
   bush: [[ours("bush_leafy.glb"), 0.78], [ours("bush_leafy_wide.glb"), 0.74], [ours("bush_hydrangea.glb"), 0.95], [ours("bush_blossom.glb"), 0.8]],
   // (Sunrise's own rocks, made in Blender (tools/blender/models/rocks.py): boulders, mossy ones, a slab,
@@ -246,23 +255,28 @@ const kinds = {
   rock: [
     [ours("rock_boulder.glb"), 0.45], [ours("rock_boulder_round.glb"), 0.42], [ours("rock_mossy.glb"), 0.52], [ours("rock_slab.glb"), 0.18, 0.6],
     [ours("rock_cluster.glb"), 0.5, 0.8], [ours("rock_pebbles.glb"), 0.08, 0.5], [ours("rock_crag.glb"), 0.6, 0.5], [ours("rock_cairn.glb"), 0.55, 0.2],
+    // (Lantern Cove's soft warm boulders with light moss caps (tools/blender/models/cove_falls.py, section 08): only by
+    // name; drawn their own size, their bottom 10 cm in the ground)
+    [ours("rock_cove_big.glb"), 0.91, 0, { sink: 0.1 }], [ours("rock_cove_mid.glb"), 0.59, 0, { sink: 0.1 }], [ours("rock_cove_small.glb"), 0.35, 0, { sink: 0.1 }],
   ],
   flower: [[ours("flower_daisy.glb"), 0.3], [ours("flower_tulip.glb"), 0.34], [ours("flower_tulip_yellow.glb"), 0.34], [ours("flower_lavender.glb"), 0.38], [ours("flower_hydrangea.glb"), 0.3]],
   // (soft meadow grass, My Land redesign Part 1 (tools/blender/models/meadow.py): low dense clumps,
   // wider flat ones, and now and then longer grass (by rocks, trees and fences the game picks it))
   grass: [[ours("meadow_tuft.glb"), 0.14], [ours("meadow_tuft_wide.glb"), 0.11, 0.8], [ours("meadow_tuft_tall.glb"), 0.36, 0.08]],
+  // (the far-off grass (docs/ASSET_GUIDELINES.md section 9): five wide blades, 15 triangles, drawn bigger and fewer far off)
+  grassFar: [[ours("meadow_tuft_far.glb"), 0.14]],
   fern: [[ours("fern.glb"), 0.42]],
   mushrooms: [[ours("mushrooms.glb"), 0.28]],
   // (fallen wood: logs (mossy, hollow), a fallen branch, a pile of cut logs; stumps (with roots, broken off))
   log: [[ours("log.glb"), 0.42], [ours("log_mossy.glb"), 0.45], [ours("log_hollow.glb"), 0.47, 0.7], [ours("branch_fallen.glb"), 0.24, 0.8], [ours("log_pile.glb"), 0.44, 0.4]],
   stump: [[ours("stump.glb"), 0.43], [ours("stump_roots.glb"), 0.5], [ours("stump_broken.glb"), 0.58, 0.8]],
-  reeds: [[ours("reeds.glb"), 1.1]],
+  reeds: [[ours("reeds.glb"), 1.1], [ours("reeds_dune.glb"), 0.5, 0]], // (reeds_dune: Lantern Cove's beach grass (tools/blender/models/coastal_grass.py), only by name)
   // (garden plants for flower beds, My Land redesign Part 1 stage 5 (tools/blender/models/garden_plants.py):
   // their leaves take the land's greens, their flowers keep the palette's own colours)
   // (the pond, My Land redesign Part 1 stage 6 (tools/blender/models/pond.py): lily pads lying on the
   // water (sized by how wide), now and then with water lilies; a small rock waterfall)
   lily: [[ours("pond_lilies.glb"), 1.2, 1, { across: true }], [ours("pond_lilies_flowering.glb"), 1.1, 0.7, { across: true }]],
-  waterfall: [[ours("pond_waterfall.glb"), 2.0]], // (about 2 m: taller than you, a real little fall)
+  waterfall: [[ours("pond_waterfall.glb"), 2.0], [ours("pond_waterfall_cove.glb"), 1.76, 0], [ours("falls_column_cove.glb"), 7.118, 0, { sink: 0.061 }]], // (about 2 m: taller than you, a real little fall; Lantern Cove's Lily Falls (cove_falls.py): only by name, its own size, the pond's surface 0.3 m up it; V4's 7 m column (cove_cliff.py): its own size)
   plant: [[ours("plant_lavender.glb"), 0.5], [ours("plant_rose.glb"), 0.58], [ours("plant_grass.glb"), 0.77], [ours("plant_daisy.glb"), 0.36], [ours("plant_groundcover.glb"), 0.06], [ours("plant_foxglove.glb"), 0.82]],
 };
 // How a kind moves and looks: sway = [how much, from what height] for all its
@@ -278,6 +292,7 @@ const feel = {
   tree: { cutout: true }, // (Sunrise's own trees: their leaf cards come blended, from Blender)
   flower: { sway: [0.25, 0] },
   grass: { sway: [0.35, 0], pattern: false },
+  grassFar: { sway: [0.35, 0], pattern: false },
   fern: { sway: [0.1, 0.05], pattern: false },
   reeds: { sway: [0.12, 0.1], pattern: false },
   plant: { cutout: true, sway: [0.1, 0.05], pattern: false, up: true },
@@ -348,12 +363,16 @@ const leafy = [
   // (the jacaranda (tools/blender/models/jacaranda.py): its own lilac, petals under it; never picked at random
   // (weight 0): only where it's put by name, the Explore world's avenue and Build)
   [ours("tree_jacaranda.glb"), 3.8, 0, G],
+  // (Lantern Cove's storybook trees (tools/blender/models/storybook_trees.py; its section 04): crowns of rounded leaf
+  // cushions, light on top, forest green under; never picked at random (weight 0): only where they're put by name)
+  [ours("tree_story_spread.glb"), 7, 0, G], [ours("tree_story_round.glb"), 5.5, 0, G], [ours("tree_story_tall.glb"), 5.5, 0, G], [ours("tree_story_lean.glb"), 5.5, 0, G],
 ];
 // (phones: lighter copies, fewer leaf cards and smaller pictures)
 /** @type {ModelItem[]} */
 const leafyLite = [
   [ours("tree_garden_round_lite.glb"), 3.2, 1.6], [ours("tree_garden_oval_lite.glb"), 3.3, 1.2], [ours("tree_garden_spread_lite.glb"), 3.0, 1.0], [ours("tree_garden_blossom_lite.glb"), 2.9, 0.6, G],
   [ours("tree_broadleaf_lite.glb"), 3.1, 0.8], [ours("tree_oak_lite.glb"), 2.9], [ours("tree_birch_lite.glb"), 3.4, 0.8, G], [ours("tree_jacaranda_lite.glb"), 3.8, 0, G],
+  [ours("tree_story_spread_lite.glb"), 7, 0, G], [ours("tree_story_round_lite.glb"), 5.5, 0, G], [ours("tree_story_tall_lite.glb"), 5.5, 0, G], [ours("tree_story_lean_lite.glb"), 5.5, 0, G],
   // (the jacaranda only where it's put by name (weight 0). Seven trees picked on phones, not eleven: every kind of tree is more to draw in every piece. A tree put down as
   // one they don't have (a leafy tree, a cherry, an apple…) shows as one of these. No dead trunk either)
 ];
@@ -363,7 +382,7 @@ export function loadNature(base, quality) {
   // (only the leafy trees, little leaves in clusters; the round blob ones are left out. Phones: the
   // same trees made lighter (a simpler trunk, fewer leaf cards, smaller pictures: about a third))
   kinds.tree = low ? leafyLite : leafy;
-  if (low) kinds.pine = [[ours("pine_lite.glb"), 2.2]]; // (about 100 triangles, not 600)
+  if (low) kinds.pine = [[ours("pine_lite.glb"), 2.2], [ours("pine_story_lite.glb"), 5.5, 0]]; // (about 100 triangles, not 600)
   // (phones: three of the rocks, not eight: each kind of rock is another thing to draw in every piece)
   if (low) kinds.rock = kinds.rock.filter((item) => /rock_(boulder|boulder_round|mossy)\.glb/.test(item[0]));
   if (low) kinds.grass = kinds.grass.filter((item) => !/meadow_tuft_tall/.test(item[0])); // (phones: two kinds of grass, not three: each is another thing to draw)
@@ -379,6 +398,7 @@ export function loadNature(base, quality) {
     const parts = [];
     got.scene.traverse(function (o) {
       if (!o.isMesh) return;
+      if (/^COL_/.test(o.name)) return; // (its built-in collision: never drawn (physics/trunks.js has it: tools/collide.mjs))
       let g = o.geometry.clone();
       g.applyMatrix4(o.matrixWorld);
       const material = o.material.clone();
@@ -413,12 +433,14 @@ export function loadNature(base, quality) {
         bothSidesLit(material);
       }
       // (water: see-through, blended, and the falling water flows down)
-      if (/^water/i.test(material.name || "")) {
+      // (Lantern Cove's falls: cove_fall_water and cove_fall_foam)
+      if (/^water|^cove_fall_/i.test(material.name || "")) {
+        const falling = /^water_fall|fall_water/i.test(material.name);
         material.transparent = true;
         material.depthWrite = false;
         material.alphaTest = 0;
-        material.opacity = /fall/i.test(material.name) ? 0.85 : 0.75;
-        if (/fall/i.test(material.name) && material.map) {
+        material.opacity = falling ? 0.85 : 0.75;
+        if (falling && material.map) {
           material.map.wrapS = material.map.wrapT = THREE.RepeatWrapping;
           flowing(material);
         }
@@ -437,6 +459,7 @@ export function loadNature(base, quality) {
     for (const p of parts) {
       p.geometry.translate(-mid.x, -box.min.y, -mid.z);
       p.geometry.scale(k, k, k);
+      if (extra && extra.sink) p.geometry.translate(0, -extra.sink * k, 0); // (its foot in the ground)
       p.geometry.computeBoundingSphere();
       // (leaves sway in the wind, more at the top; the trunk stays still; leaves without a picture: a pattern of little leaves)
       if (how.sway) sway(p.material, how.sway[0], how.sway[1] * tall);
@@ -465,7 +488,15 @@ const sunny = new THREE.Color(0xe6f57a);
 // (leaves drawn as pictures: green ones a sunnier, yellower green, like leaves in the light; blossom
 // (pink, lilac) and autumn colours a little richer, not mixed with the yellow, or pink goes grey)
 const hsl = { h: 0, s: 0, l: 0 };
+const leafColours = new Map(); // (worked out once a colour)
 function leafColour(hex) {
+  const known = leafColours.get(hex);
+  if (known) return known;
+  const made = leafColourOf(hex);
+  leafColours.set(hex, made);
+  return made;
+}
+function leafColourOf(hex) {
   const c = new THREE.Color(hex);
   c.getHSL(hsl);
   if (hsl.h > 0.17 && hsl.h < 0.5) return c.lerp(sunny, 0.4);
@@ -506,6 +537,12 @@ const standIns = {
   flower: { tulip_yellow: "tulip", hydrangea: "lavender" },
   rock: { slab: "boulder", cluster: "boulder", pebbles: "boulder_round", crag: "mossy", cairn: "boulder" },
 };
+// Which model of a kind is drawn at a spot (its name; this device's: a phone's lighter set, its stand-ins), so its
+// collision is that model's (render/view.js → physics/shapes.js natureShapes). null before the models are loaded
+export function drawnVariant(kind, spot) {
+  if (!models || !models[kind]) return null;
+  return (modelNames[kind] || [])[pickModels(kind, [spot])[0]] ?? null;
+}
 function pickModels(kind, spots) {
   const w = weights[kind] || [];
   const count = (models && models[kind] ? models[kind].length : w.length) || 1;
@@ -528,38 +565,58 @@ function pickModels(kind, spots) {
 }
 // Many of each model, each at its own spot, turn and size; leaves in their colours
 // (blooms: the colours a flowering bush's flowers can be (the island's), or none)
-function fromModels(kind, spots, colourOf, shadows = true, blooms = null) {
+// (tints: { material name: colour }: those parts of every copy multiplied by it (Lantern Cove's warm stone))
+function fromModels(kind, spots, colourOf, shadows = true, blooms = null, tints = null) {
   const group = new THREE.Group();
   const list = models[kind];
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
+  const at = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  // (each spot's model, its own random numbers and where it stands: worked out once and kept on it, so the
+  // grass round you, redrawn every few metres as you walk (view.js), costs little: the same answers each time)
   const pick = pickModels(kind, spots);
   const owns = spots.map((s) => {
-    const r = ownRandom(s);
-    r(); // (the first number chose its model)
-    return r;
+    const kept = s._own || (s._own = (() => {
+      const r = ownRandom(s);
+      return [r(), r(), r(), r(), r(), r()];
+    })());
+    let k = 1; // (the first number chose its model)
+    return () => (k < kept.length ? kept[k++] : 0.5);
   });
   const colours = spots.map((s, n) => colourOf(owns[n], pick[n]));
   const bloomColours = blooms ? spots.map((s, n) => blooms[Math.floor(owns[n]() * blooms.length)]) : null;
+  const placed = spots.map(function (s) {
+    if (s._at && s._at.x === s.x && s._at.z === s.z && s._at.y === s.y && s._at.size === s.size && s._at.turn === s.turn && s._at.tall === s.tall) return s._at.m;
+    e.set(0, s.turn || 0, 0);
+    q.setFromEuler(e);
+    m.compose(at.set(s.x, s.y, s.z), q, scale.set(s.size, s.size * (s.tall || 1), s.size));
+    const out = m.toArray(new Float32Array(16));
+    s._at = { x: s.x, z: s.z, y: s.y, size: s.size, turn: s.turn, tall: s.tall, m: out };
+    return out;
+  });
+  const byModel = list.map(() => /** @type {number[]} */ ([]));
+  pick.forEach((v, n) => byModel[v] && byModel[v].push(n));
+  const colour = new THREE.Color();
   list.forEach(function (parts, v) {
-    const mine = spots.map((s, n) => (pick[n] === v ? n : -1)).filter((n) => n >= 0);
+    const mine = byModel[v];
     if (!mine.length) return;
     for (const part of parts) {
       const mesh = new THREE.InstancedMesh(part.geometry, part.material, mine.length);
+      const bloomPart = Boolean(bloomColours && /bloom/.test(part.material.name || ""));
+      const tint = tints && tints[part.material.name];
       mine.forEach(function (n, i) {
-        const s = spots[n];
-        e.set(0, s.turn || 0, 0);
-        q.setFromEuler(e);
-        m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(s.size, s.size * (s.tall || 1), s.size));
-        mesh.setMatrixAt(i, m);
+        mesh.instanceMatrix.array.set(placed[n], i * 16);
         // (leaves drawn as little pictures: a sunnier, yellower green, like leaves in the light)
         // (pines keep their own deep green: no sunny yellow)
-        if (part.leaf && !part.own) mesh.setColorAt(i, part.material.map && kind !== "pine" ? leafColour(colours[n]) : new THREE.Color(colours[n]));
-        else if (bloomColours && /bloom/.test(part.material.name || "")) mesh.setColorAt(i, new THREE.Color(bloomColours[n]));
+        if (part.leaf && !part.own) mesh.setColorAt(i, part.material.map && kind !== "pine" ? leafColour(colours[n]) : colour.set(colours[n]));
+        else if (bloomPart) mesh.setColorAt(i, colour.set(/** @type {number[]} */ (bloomColours)[n]));
+        else if (tint) mesh.setColorAt(i, colour.set(tint));
       });
+      if (spots[mine[0]].fade !== undefined) mesh.userData.fades = mine.map((n) => spots[n].fade); // (growing in by distance: engine3d.js growIn)
       // (moving water casts no shadow: its shadow wouldn't move with it)
-      mesh.castShadow = shadows && !/^water/i.test(part.material.name || "");
+      mesh.castShadow = shadows && !/^water|^cove_fall_/i.test(part.material.name || "");
       mesh.receiveShadow = true;
       group.add(mesh);
     }
@@ -726,6 +783,7 @@ function cardTrees(spots, look) {
         mesh.setMatrixAt(i, m);
         if (tinted) mesh.setColorAt(i, c.own ? white : colours[n]);
       });
+      if (spots[mine[0]].fade !== undefined) mesh.userData.fades = mine.map((n) => spots[n].fade); // (engine3d.js growIn)
       mesh.castShadow = false;
       group.add(mesh);
     }
@@ -828,7 +886,11 @@ export const logs = forestThing("log", [0xffffff]);
 export const stumps = forestThing("stump", [0xffffff]);
 export const reeds = forestThing("reeds", [0x6fae5a, 0x7cb862]);
 export const lilies = forestThing("lily", [0xffffff], false); // (no shadows: they rise and fall with the water)
-export const waterfalls = forestThing("waterfall", [0xffffff]);
+export function waterfalls(spots, look) {
+  if (look && look.far) return new THREE.Group();
+  if (!models || !models.waterfall) return standIn("waterfall", spots);
+  return fromModels("waterfall", spots, () => 0xffffff, true, null, look && look.cove ? coveStone : null); // (its stones as the rocks')
+}
 // (no models: something simple in their place)
 function standIn(kind, spots) {
   if (kind === "fern" || kind === "reeds") return grass(spots.map((s) => Object.assign({}, s, { size: s.size * (kind === "reeds" ? 3 : 1.6) })));
@@ -840,7 +902,10 @@ function standIn(kind, spots) {
         : new THREE.CylinderGeometry(0.22, 0.28, 0.4, 10).translate(0, 0.2, 0);
   return instanced(g, soft(kind === "mushrooms" ? 0xe2604f : 0x7a5236), spots);
 }
+// (Lantern Cove (its briefs: "rounded warm-grey stone", section 04; "soft painted stone", section 08): the rocks' grey
+// warmed and their moss a softer olive, on its island only; the models themselves unchanged)
+const coveStone = { stone: 0xfff1d6, moss: 0xffd27a };
 export function rocks(spots, look) {
   if (!models || (look && look.far)) return codeRocks(spots);
-  return fromModels("rock", spots, () => 0xffffff);
+  return fromModels("rock", spots, () => 0xffffff, true, null, look && look.cove ? coveStone : null);
 }

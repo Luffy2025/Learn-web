@@ -4,6 +4,7 @@
 #   tests\run.ps1 -list                     every test's name
 #   tests\run.ps1                           the full suite (ask the product owner first)
 #   tests\run.ps1 -names two -parallel 2    fewer at the same time (a busy computer)
+#   tests\run.ps1 -names steps80 -parallel 1 -record   the game's walks saved again for Node (walking changed on purpose)
 #
 # How it works: each test page is Sunrise (hello.html) with a pretend server
 # (pages\fake.js, or fake2.js for the two-window tests) and one test script.
@@ -12,13 +13,13 @@
 # this script reads the test's log from it.
 # Each run copies Sunrise's css, js and icons into pages\ first, so it always
 # tests the project as it is now. (Those copies aren't saved in git.)
-param([string[]]$names, [int]$parallel = 8, [int]$port = 8767, [switch]$list)
+param([string[]]$names, [int]$parallel = 8, [int]$port = 8767, [switch]$list, [switch]$record)
 $started = Get-Date
 $here = $PSScriptRoot
 $pages = Join-Path $here "pages"
 $proj = Split-Path $here -Parent
 
-$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57", "steps59", "steps60", "steps61", "steps62", "steps63", "steps64", "steps65", "steps67", "steps68", "steps69", "steps70", "steps71", "steps72", "steps73", "steps74", "steps76", "steps77", "steps78")
+$singles = @("steps", "steps4", "steps5", "steps6", "steps7", "steps9", "steps10", "steps12", "steps13", "steps16", "steps18", "steps19", "steps21", "steps22", "steps23", "steps24", "steps26", "steps28", "steps29", "steps30", "steps32", "steps33", "steps35", "steps37", "steps38", "steps40", "steps42", "steps43", "steps49", "steps52", "steps53", "steps54", "steps55", "steps57", "steps59", "steps60", "steps61", "steps62", "steps63", "steps64", "steps65", "steps67", "steps68", "steps69", "steps70", "steps71", "steps72", "steps73", "steps74", "steps76", "steps77", "steps78", "steps79", "steps80")
 $twos = @("two", "two8", "two11", "two14", "two15", "two17", "two20", "two25", "two27", "two31", "two34", "two36", "two39", "two41", "two44", "two45", "two46", "two47", "two48", "two49", "two50", "two51", "two56", "two58", "two66", "two75")
 if ($list) { "One window:  " + ($singles -join ", "); "Two windows: " + ($twos -join ", "); return }
 if ($names) {
@@ -119,7 +120,8 @@ try {
       $name = $pg.Substring(2)
       $line = "{0,-8} ok={1,-3} fail={2,-2} finished={3,-5} {4}s" -f $name, $ok, $fail, $finished, $secs
       if ($bad) { $line += "`n$bad" }
-      [pscustomobject]@{ name = $name; text = $line; good = ($fail -eq 0 -and $finished) }
+      $records = @($t -split "`n" | Where-Object { $_ -match '^RECORD ' })
+      [pscustomobject]@{ name = $name; text = $line; good = ($fail -eq 0 -and $finished); records = $records }
     } -ArgumentList $edge, $prof, $pg, $ws, $port, $edgeFlags
     # (every job not finished counts, the ones not started yet too: counting only
     # "Running" let a second World test start alongside the first, even with -parallel 1)
@@ -132,5 +134,18 @@ try {
   Remove-Item -Recurse -Force $profiles -ErrorAction SilentlyContinue
 }
 $results | Sort-Object name | ForEach-Object { $_.text }
+# (-record: a test's "RECORD file.json {...}" lines saved to tests/node/fixtures/ (steps80: the game's walks, for Node's check))
+if ($record) {
+  foreach ($r in $results) {
+    # (only from a test that finished with nothing wrong but its "as saved" checks (what's being recorded again): a broken
+    # run (the cliff not loaded, an error) is never saved)
+    $other = @($r.text -split "`n" | Where-Object { $_ -match '^(FAIL|ERROR)' -and $_ -notmatch 'as saved' })
+    if ($r.text -notmatch 'finished=True' -or $other.Count) { "not recorded: $($r.name) went wrong"; continue }
+    foreach ($line in $r.records) {
+      $m = [regex]::Match($line, '^RECORD ([a-z0-9-]+\.json) (.+)$')
+      if ($m.Success) { [IO.File]::WriteAllText((Join-Path $here "node\fixtures\$($m.Groups[1].Value)"), $m.Groups[2].Value.Trim()); "recorded tests\node\fixtures\$($m.Groups[1].Value)" }
+    }
+  }
+}
 $good = @($results | Where-Object good).Count
 "{0} of {1} tests passed, in {2}s (up to {3} at once)" -f $good, $run.Count, [math]::Round(((Get-Date) - $started).TotalSeconds), $parallel

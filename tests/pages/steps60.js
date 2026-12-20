@@ -206,11 +206,20 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     spot = worldWalk.spot();
     check(Math.abs(spot.x - last.x) < 0.01 && Math.abs(spot.z - last.z) < 0.01, "…standing where you left");
 
-    // ----- Picture quality: you stay where you are -----
-    worldWalk.goTo(2, 4, 1);
+    // ----- Picture quality: you stay where you are (a spot you can stand on, near 2, 4: goTo only checks for room
+    // high up, and a low thing stands at 2.2, 3.8) -----
+    let [qx, qz] = [2, 4];
+    for (let n = 0; n < 40; n++) {
+      const [x, z] = [2 + (n % 5) * 0.5, 4 + Math.floor(n / 5) * 0.5];
+      worldWalk.goTo(x, z, 1);
+      if (worldWalk.free(x, z)) {
+        [qx, qz] = [x, z];
+        break;
+      }
+    }
     localStorage.setItem("sunrise-world-quality", "low");
     await worldShow();
-    check(await until(() => worldWalk && Math.abs(worldWalk.spot().x - 2) < 0.01 && Math.abs(worldWalk.spot().z - 4) < 0.01, 90000), "a new picture quality: you're still where you were");
+    check(await until(() => worldWalk && Math.abs(worldWalk.spot().x - qx) < 0.01 && Math.abs(worldWalk.spot().z - qz) < 0.01, 90000), "a new picture quality: you're still where you were (at " + qx + "," + qz + "; " + JSON.stringify(worldWalk && worldWalk.spot()) + "; free there: " + (worldWalk && worldWalk.free(2, 4)) + "; moved because: " + (worldWalk && worldWalk.startMoved && worldWalk.startMoved()) + ")");
 
     // ----- An avatar that can't load: the island still shows -----
     const realFetch = window.fetch;

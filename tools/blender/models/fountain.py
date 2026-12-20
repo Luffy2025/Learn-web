@@ -196,4 +196,5 @@ for (x, y, z), big in [(p, True) for p in landings(BASIN_LAND, LOBES)] + [(p, Fa
 droplets(0, 0, 1.335, 5, 0.5)
 
 # feature decoration: 3,000-10,000 triangles (style guide, section 13)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("fountain", opts, budget=10000)

@@ -27,14 +27,24 @@ function worldIsleSeed() {
 const worldNewIsleSeed = () => (Math.floor(Math.random() * 4294967295) + 1) >>> 0;
 async function worldGoIsleTry(seed, template) {
   if (game.opening || !currentUser || !game.world) return;
-  const s = (seed || worldIsleSeed()) >>> 0;
-  try {
-    game.device.set("isleTrySeed", String(s));
-  } catch (problem) {
-    // (private browsing)
-  }
   // (the preview: a world of its own, the nature preview's way: just you, nothing saved; maps/island-preview.js)
-  await game.go("islandPreview", { world: game.maps.get("islandPreview").world(template), session: "preview", canBuild: true, options: { seed: s, template: template || "meadow" }, say: template === "lantern" ? "Off to Lantern Cove…" : "Making a new island…" });
+  await game.go("islandPreview", Object.assign({}, previewTarget("islandPreview", template, seed).options, { say: template === "lantern" ? "Off to Lantern Cove…" : "Making a new island…" }));
+}
+// How a preview is entered (maps.enter's options), by its map id: by its menu item and by a development link
+// (js/world/world.js openWorldLink); or null
+function previewTarget(id, template, seed) {
+  if (id === "islandPreview") {
+    const s = (seed || worldIsleSeed()) >>> 0;
+    try {
+      game.device.set("isleTrySeed", String(s));
+    } catch (problem) {
+      // (private browsing)
+    }
+    return { id, options: { world: game.maps.get(id).world(template || undefined), session: "preview", canBuild: true, options: { seed: s, template: template || "meadow" } } };
+  }
+  if (id === "explorePreview") return { id, options: { world: game.maps.get(id).world(), session: "preview", canBuild: false } };
+  if (id === "naturePreview") return { id, options: { world: game.maps.get(id).world(), session: "preview", canBuild: true } };
+  return null;
 }
 // (the island maker's plan for the land shown now (or the new Explore world's layout), or null: land made the old way;
 // in your home: your island's)
@@ -47,7 +57,7 @@ const worldIslePlan = () => {
 // like the big world (look only, nothing saved), just you -----
 async function worldGoExploreTry() {
   if (game.opening || !currentUser || !game.world) return;
-  await game.go("explorePreview", { world: game.maps.get("explorePreview").world(), session: "preview", canBuild: false, say: "Off to the new Explore world…" });
+  await game.go("explorePreview", Object.assign({}, previewTarget("explorePreview").options, { say: "Off to the new Explore world…" }));
 }
 
 // ----- The island report -----
@@ -246,7 +256,7 @@ async function worldExploreReport(world) {
 // saved, it's the same fresh place each time; in My Land's own look, B) -----
 function worldGoBench() {
   if (!currentUser || !game.world) return;
-  return game.go("naturePreview", { world: game.maps.get("naturePreview").world(), session: "preview", canBuild: true, say: "Off to the nature preview…" });
+  return game.go("naturePreview", Object.assign({}, previewTarget("naturePreview").options, { say: "Off to the nature preview…" }));
 }
 
 const inPreview = (g, id) => Boolean(g.map && g.map.id === id);
@@ -254,6 +264,8 @@ const indoor = (g) => Boolean(g.map && g.map.indoor);
 
 export default {
   name: "previews",
+  // (a development link: how a preview is entered; js/world/world.js openWorldLink)
+  target: (id, template, seed) => previewTarget(id, template, seed),
   setup(g) {
     game = g;
     const menu = (order, icon, label, when, run) => g.ui.menuItem({ order, icon, label, when, run });

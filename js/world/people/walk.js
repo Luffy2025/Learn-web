@@ -14,12 +14,11 @@
 //   const walk = startWalking(shown, avatar, { stick, jump, sit, onNear })
 
 import { THREE } from "../render/engine3d.js";
+// (walking's rules: physics/move.js, plain, the same in Node's checks (tests/node/world-walk.mjs))
+import { makeRules, stepWalk, makeClock, STEP, JUMP } from "../physics/move.js";
+import { REACH, gap } from "../physics/shapes.js";
 
-const RADIUS = 0.26; // (how wide you are, from the middle)
-const STEP = 0.24; // (how high you can step up without jumping: from the beach onto the grass, yes; up a raised step, no)
 const SPEED = { walk: 1.7, run: 4.2 };
-const GRAVITY = 19;
-const JUMP = 5.8; // (about 0.9 of a tile high)
 
 export function startWalking(shown, avatar, options) {
   const o = options || {};
@@ -30,7 +29,9 @@ export function startWalking(shown, avatar, options) {
   view.scene.add(me.root);
 
   // Where you are: x, z (the scene), y (your feet), which way you face
-  const start = o.start && Number.isFinite(o.start.x) && shown.groundAt(o.start.x, o.start.z) !== null ? o.start : { x: 0, z: 2.5, face: 0 };
+  // (a start in the sea: back by your cottage; a development link's (o.start.near): the nearest place to stand, below)
+  const asked = o.start && Number.isFinite(o.start.x) && Number.isFinite(o.start.z) ? o.start : null;
+  const start = asked && (shown.groundAt(asked.x, asked.z) !== null || asked.near) ? asked : { x: 0, z: 2.5, face: 0 };
   const at = new THREE.Vector3(start.x, shown.groundAt(start.x, start.z) || 0, start.z);
   let face = Number(start.face) || 0;
   let fall = 0; // (up and down speed)
@@ -69,9 +70,11 @@ export function startWalking(shown, avatar, options) {
     controls.maxDistance = 13;
     followCamera = false;
   } else if (o.camera && start === o.start) {
-    // (the camera where it was: only if you are where you were too, or it'd look at somewhere else)
-    camera.position.fromArray(o.camera.p);
-    controls.target.fromArray(o.camera.t);
+    // (the camera as it was, its angle and distance; but always looking at you: if you were up on something it kept a
+    // point in the air, and you come back on the ground under it)
+    const off = new THREE.Vector3().fromArray(o.camera.p).sub(new THREE.Vector3().fromArray(o.camera.t));
+    controls.target.set(at.x, at.y + 0.8, at.z);
+    camera.position.copy(controls.target).add(off);
   } else {
     const k = camera.aspect < 1 ? 1.3 : 1; // (a tall phone screen: a little further back)
     controls.target.set(at.x, at.y + 0.8, at.z);
@@ -178,41 +181,36 @@ export function startWalking(shown, avatar, options) {
     return { x, y, d };
   }
 
-  // ----- The island: where you can be -----
-  // (how far a spot is from a thing's edge)
-  const gap = function (b, x, z) {
-    if (b.round) return Math.hypot(x - b.x, z - b.z) - b.round;
-    const dx = x - b.x;
-    const dz = z - b.z;
-    const lx = dx * Math.cos(b.r) - dz * Math.sin(b.r);
-    const lz = dx * Math.sin(b.r) + dz * Math.cos(b.r);
-    const cx = Math.max(-b.hx, Math.min(b.hx, lx));
-    const cz = Math.max(-b.hz, Math.min(b.hz, lz));
-    return Math.hypot(lx - cx, lz - cz);
+  // ----- The island: where you can be (physics/move.js) -----
+  const rules = makeRules(shown);
+  const { groundOrBed, floorAt, free } = rules;
+  // (you were up on something (a cliff's top, a deck): back on it, not on the ground under it; the camera with you)
+  const moveTo = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+    controls.target.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
+    camera.position.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
+    at.set(x, y, z);
+    controls.update();
   };
-  const hits = (b, x, z) => gap(b, x, z) < RADIUS;
-  // The floor under you: the ground, or the top of a thing you're on
-  // (the ground, or the bottom of shallow water you're wading in)
-  const groundOrBed = (x, z) => {
-    const g = shown.groundAt(x, z);
-    return g !== null || !shown.wadeAt ? g : shown.wadeAt(x, z);
-  };
-  function floorAt(x, z, feet) {
-    let y = groundOrBed(x, z);
-    if (y === null) return null;
-    for (const b of shown.bumpsNear(x, z)) if (b.top <= feet + STEP && b.top > y && hits(b, x, z)) y = b.top; // (the big world: only what's near)
-    return y;
+  if (Number.isFinite(start.y) && start.y > at.y + STEP) {
+    const up = floorAt(at.x, at.z, start.y + 0.01);
+    if (up !== null && up > at.y) moveTo(at.x, up, at.z);
   }
-  function free(x, z, feet) {
-    // (not the sea, at your middle and all round your edge; and not a step
-    // up that's too high: jump up it, or use stairs)
-    const step = feet < -0.05 ? 1.2 : STEP; // (in the water: you can climb out onto the bank)
-    for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) {
-      const g = groundOrBed(x + dx, z + dz);
-      if (g === null || g > feet + step + 0.01) return false;
-    }
-    for (const b of shown.bumpsNear(x, z)) if (b.top > feet + STEP && hits(b, x, z)) return false;
-    return true;
+  // (then: where you start isn't free (inside something, or in water: a link's spot, a thing put there since): the
+  // nearest free spot within 8 m (physics/move.js: dry ground first, the same level first); none: a link's start says so
+  const toNearestFree = function () {
+    const out = rules.nearestFree(at.x, at.y, at.z);
+    if (out) moveTo(out.x, out.y, out.z);
+    return Boolean(out);
+  };
+  let startProblem = "";
+  let startMoved = ""; // (why you were moved from where you'd start: for tests and the development link)
+  if (!o.indoor && !free(at.x, at.z, at.y)) {
+    const [x, z, y] = [at.x, at.z, at.y];
+    const r2 = (v) => (v === null || v === undefined ? "-" : Math.round(v * 100) / 100);
+    const what = [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]].map(([dx, dz]) => "(" + dx + "," + dz + ") ground " + r2(groundOrBed(x + dx, z + dz)) + " rock " + r2(rules.surfaceAt(x + dx, z + dz)));
+    const shapes = shown.bumpsNear(x, z).filter((b) => rules.hits(b, x, z)).map((b) => (b.round ? "round" : "box") + " at " + r2(b.x) + "," + r2(b.z) + " top " + r2(b.top));
+    startMoved = "at " + r2(x) + "," + r2(y) + "," + r2(z) + ": " + what.join(" ") + "; shapes " + (shapes.join(" | ") || "none");
+    if (!toNearestFree() && start.near) startProblem = "nowhere";
   }
 
   // ----- Jump and sit -----
@@ -286,7 +284,8 @@ export function startWalking(shown, avatar, options) {
       const g = shown.groundAt(x + dx, z + dz);
       if (g === null || g > y + STEP + 0.01) return false;
     }
-    for (const bp of shown.bumpsNear(x, z)) if (bp.e !== ride.e && bp.top > y + STEP && gap(bp, x, z) < 0.45) return false;
+    // (as walking: a tree's leaves and a roof over you don't stop it)
+    for (const bp of shown.bumpsNear(x, z)) if (bp.e !== ride.e && !bp.soft && !(bp.y0 !== undefined && bp.y0 > y + REACH) && bp.top > y + STEP && gap(bp, x, z) < 0.45) return false;
     return true;
   }
   function drive(dt, want) {
@@ -342,6 +341,12 @@ export function startWalking(shown, avatar, options) {
   let stopped = false;
   let paused = false; // (talking, the Model Maker: you stand still, the keys and stick do nothing)
   let building = false; // (Build mode: you can walk about, but not jump, sit, ride or go in)
+  // (walking steps at a fixed rate (physics/move.js makeClock); you're drawn between the last two steps: at is where
+  // you are, drawn where you're shown, and the camera follows what's shown)
+  const clock = makeClock();
+  const stepFrom = new THREE.Vector3();
+  const drawn = new THREE.Vector3();
+  const lastAt = new THREE.Vector3(NaN, NaN, NaN);
   function tick(t, dt) {
     if (stopped) return;
     dt = Math.min(dt || 0, 0.05);
@@ -349,7 +354,14 @@ export function startWalking(shown, avatar, options) {
       me.update(dt);
       return;
     }
-    before.copy(at);
+    // (moved by something else since the last frame (arriving, getting off a seat): shown there at once)
+    if (!at.equals(lastAt)) {
+      stepFrom.copy(at);
+      drawn.copy(at);
+      clock.reset();
+    }
+    before.copy(drawn);
+    let walked = false;
     const want = wanted();
 
     if (mode === "riding") {
@@ -386,35 +398,32 @@ export function startWalking(shown, avatar, options) {
       side.set(-ahead.z, 0, ahead.x);
       const wading = shown.groundAt(at.x, at.z) === null; // (in shallow water: slower, rings round you)
       if (wading && want.d > 0.05 && shown.view.waterWade) shown.view.waterWade(at.x, at.z);
-      const vx = (side.x * want.x + ahead.x * want.y) * SPEED.run * (wading ? 0.55 : 1);
-      const vz = (side.z * want.x + ahead.z * want.y) * SPEED.run * (wading ? 0.55 : 1);
-      if (want.d > 0.05) {
-        // try the whole step; then just across, then just along (sliding on walls)
-        const nx = at.x + vx * dt;
-        const nz = at.z + vz * dt;
-        const stuck = !free(at.x, at.z, at.y); // (inside something: you can always walk out)
-        if (stuck ? groundOrBed(nx, nz) !== null : free(nx, nz, at.y)) at.set(nx, at.y, nz);
-        else if (free(nx, at.z, at.y)) at.x = nx;
-        else if (free(at.x, nz, at.y)) at.z = nz;
-        face = turnTo(face, Math.atan2(vx, vz), Math.min(1, dt * 12));
-      }
-      // Up and down
-      const floor = floorAt(at.x, at.z, at.y);
-      if (onGround) {
-        if (floor === null || floor < at.y - STEP) onGround = false; // (walked off something)
-        else at.y += (floor - at.y) * Math.min(1, dt * 18);
-      }
-      if (!onGround) {
-        fall -= GRAVITY * dt;
-        at.y += fall * dt;
-        if (floor !== null && at.y <= floor && fall <= 0) {
-          at.y = floor;
-          fall = 0;
-          onGround = true;
-          landing = 0.16;
-          me.play("Jump_Land", { once: true, fade: 0.06, speed: 1.6 });
-        } else if (fall < 0 && me.playing() !== "Jump_Idle") me.play("Jump_Idle", { fade: 0.15 });
-      }
+      const vx = side.x * want.x + ahead.x * want.y;
+      const vz = side.z * want.x + ahead.z * want.y;
+      // (the steps of walking this frame: physics/move.js, the same in Node's checks)
+      const happened = { landed: false, falling: false };
+      const into = clock.advance(dt, (h) => {
+        stepFrom.copy(at);
+        const slow = SPEED.run * (shown.groundAt(at.x, at.z) === null ? 0.55 : 1);
+        const body = { x: at.x, y: at.y, z: at.z, fall, onGround };
+        const r = stepWalk(body, rules, vx * slow, vz * slow, want.d > 0.05, h);
+        at.set(body.x, body.y, body.z);
+        fall = body.fall;
+        onGround = body.onGround;
+        happened.landed = happened.landed || r.landed;
+        happened.falling = r.falling;
+      });
+      const was = drawn.y;
+      drawn.lerpVectors(stepFrom, at, into);
+      // (up a step (more than 5 cm at once): the drawn you eases up (your feet are on it at once); up a slope or down,
+      // it goes with you, so your feet never sink into the ground)
+      if (onGround && drawn.y > was + 0.05) drawn.y = was + (drawn.y - was) * Math.min(1, 1 - Math.exp(-dt * 30));
+      walked = true;
+      if (want.d > 0.05) face = turnTo(face, Math.atan2(vx, vz), Math.min(1, dt * 12));
+      if (happened.landed) {
+        landing = 0.16;
+        me.play("Jump_Land", { once: true, fade: 0.06, speed: 1.6 });
+      } else if (happened.falling && me.playing() !== "Jump_Idle") me.play("Jump_Idle", { fade: 0.15 });
       // How it moves: standing, walking, running
       landing = Math.max(0, landing - dt);
       gestureLeft = want.d > 0.05 ? 0 : Math.max(0, gestureLeft - dt);
@@ -459,17 +468,23 @@ export function startWalking(shown, avatar, options) {
       say();
     }
 
-    me.root.position.copy(at);
+    if (!walked) {
+      stepFrom.copy(at);
+      drawn.copy(at);
+      clock.reset();
+    }
+    lastAt.copy(at);
+    me.root.position.copy(drawn);
     me.root.rotation.y = face;
     me.update(dt);
     if (shown.youAre) shown.youAre(at.x, at.z); // (roofs: see-through when you're under one)
     // the camera comes with you
-    camera.position.x += at.x - before.x;
-    camera.position.y += at.y - before.y;
-    camera.position.z += at.z - before.z;
-    controls.target.x += at.x - before.x;
-    controls.target.y += at.y - before.y;
-    controls.target.z += at.z - before.z;
+    camera.position.x += drawn.x - before.x;
+    camera.position.y += drawn.y - before.y;
+    camera.position.z += drawn.z - before.z;
+    controls.target.x += drawn.x - before.x;
+    controls.target.y += drawn.y - before.y;
+    controls.target.z += drawn.z - before.z;
     // …and, walking, swings round behind you (looking where you look)
     if (followCamera && !building && !looking && want.d > 0.05 && (mode === "move" || mode === "riding") && performance.now() - lookedAt > 1200) {
       const dx = camera.position.x - controls.target.x;
@@ -573,6 +588,8 @@ export function startWalking(shown, avatar, options) {
       return false;
     },
     tick, // (for tests: time goes on by hand, tick(0, 0.05) is a twentieth of a second)
+    startProblem: () => startProblem, // ("nowhere": a development link's place had nowhere to stand within 8 m)
+    startMoved: () => startMoved, // (why you were moved from where you'd start, or "")
     free: (x, z) => free(x, z, at.y),
     // (for tests: stand somewhere else, if you could stand there; the camera comes too)
     goTo(x, z, f) {
@@ -580,8 +597,10 @@ export function startWalking(shown, avatar, options) {
       // (not into the sea or a thing: any ground, however high; a hill top too)
       if (mode !== "move" || ground === null || !free(x, z, ground + 9)) return false;
       const y = floorAt(x, z, 0);
-      camera.position.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
-      controls.target.add(new THREE.Vector3(x - at.x, y - at.y, z - at.z));
+      // (the camera follows where you're drawn: moved by as much as that moves, so it stays centred on you)
+      const from = Number.isNaN(lastAt.x) ? at : drawn;
+      camera.position.add(new THREE.Vector3(x - from.x, y - from.y, z - from.z));
+      controls.target.add(new THREE.Vector3(x - from.x, y - from.y, z - from.z));
       at.set(x, y, z);
       if (Number.isFinite(f)) face = f;
       return true;

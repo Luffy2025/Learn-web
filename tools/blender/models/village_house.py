@@ -122,4 +122,5 @@ for x, s in ((DX - 0.85, 1.0), (DX + 0.8, 0.8)):
         k.sphere(0.07 * s, b.flowers[3] if j % 2 else b.flowers[j // 2 % 3], at=(x + math.cos(a) * 0.08 * s, Y0 - 0.32 + math.sin(a) * 0.08 * s, 0.36 * s), segments=8, rings=6)
 
 b.done()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("village_house", opts, budget=15000, smooth_angle=30)

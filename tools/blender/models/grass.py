@@ -66,6 +66,7 @@ leaves = grass_material()  # (the game colours it)
 for n in range(6):
     a = n / 6 * 2 * math.pi + rng.uniform(-0.3, 0.3)
     blade(leaves, a, rng.uniform(0.25, 0.45), rng.uniform(0.16, 0.24), 0.035, at=(math.cos(a) * 0.015, math.sin(a) * 0.015))
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("grass_tuft", opts, budget=20)
 
 # --- a taller tuft with a seed head ---------------------------------------
@@ -76,6 +77,7 @@ for n in range(5):
     blade(leaves, a, rng.uniform(0.2, 0.4), rng.uniform(0.22, 0.32), 0.03, at=(math.cos(a) * 0.012, math.sin(a) * 0.012))
 # (a thin stalk with a little oat-like head, the same colour)
 k.ribbon([(0, 0, 0), (0.02, 0, 0.22), (0.04, 0, 0.34), (0.05, 0, 0.4)], [0.008, 0.006, 0.02, 0.0], leaves, side=(0, 1, 0))
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("grass_tuft_tall", opts, budget=24)
 
 # --- a fern ---------------------------------------------------------------
@@ -120,4 +122,5 @@ bm.free()
 o = bpy.data.objects.new("fern", me)
 bpy.context.scene.collection.objects.link(o)
 o.data.materials.append(leaves)
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("fern", opts, budget=260)

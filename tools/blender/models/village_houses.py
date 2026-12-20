@@ -82,6 +82,7 @@ b.round_window(X1 + 0.02, -0.6, F + 0.9, (1, 0), r=0.18)
 chimney(b, X1 + 0.02, X1 + 0.6, 0.15, 0.85, 0, F + RISE + 0.75)
 pots(b, (-0.85, 0.85), Y0 - 0.3, b.rng)
 b.done()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("village_cottage", opts, budget=15000, smooth_angle=30)
 
 # --- a tall townhouse ------------------------------------------------------------------------
@@ -123,6 +124,7 @@ for z in (3.35, 5.15):
     b.window(0, Y1, z, (0, 1), w=0.5, h=0.75, box=False, shutters=False)
 chimney(b, X1 + 0.02, X1 + 0.55, 0.4, 1.0, 0, 6.0 + RISE + 0.6)
 b.done()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("village_townhouse", opts, budget=15000, smooth_angle=30)
 
 # --- a bakery --------------------------------------------------------------------------------
@@ -175,6 +177,7 @@ for x in (-1.6, 1.6):
 chimney(b, 1.8, 2.4, 0.35, 0.95, F + 0.6, F + RISE + 0.85)
 pots(b, (-1.2,), Y0 - 0.3, b.rng)
 b.done()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("village_bakery", opts, budget=15000, smooth_angle=30)
 
 # --- a house with a round tower ----------------------------------------------------------------
@@ -212,4 +215,5 @@ b.window(TX - flat, TY, 4.4, (-1, 0), w=0.42, h=0.7, shutters=False, box=False)
 chimney(b, X1 + 0.02, X1 + 0.58, 0.45, 1.05, 0, F2 + RISE + 0.7)
 pots(b, (-0.15, 1.15), Y0 - 0.3, b.rng)
 b.done()
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("village_tower_house", opts, budget=15000, smooth_angle=30)

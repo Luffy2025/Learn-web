@@ -35,7 +35,9 @@ function setAppMode(mode) {
   appMode = mode;
   document.title = { apps: "Sunrise", draw: "Sunrise Draw", dashboard: "Sunrise Dashboard", chat: "Sunrise Chat", games: "Sunrise Games" }[mode];
   // (keep the part after # : links in emails, like "choose a new password", use it)
-  history.replaceState(null, "", pageAddress() + (mode === "apps" ? "" : "?app=" + mode) + location.hash);
+  // (a development link into World (worldlink.js): kept, so a refresh opens it again)
+  const link = typeof worldLinkQuery === "function" ? worldLinkQuery(worldLinkToOpen) : "";
+  history.replaceState(null, "", pageAddress() + (mode === "apps" ? (link ? "?" + link : "") : "?app=" + mode + (link ? "&" + link : "")) + location.hash);
 }
 setAppMode(appMode);
 let currentUser = null; // { id, username, displayName, email } of whoever is logged in

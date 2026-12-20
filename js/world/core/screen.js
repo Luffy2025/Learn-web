@@ -189,19 +189,27 @@ export function createScreen(game) {
       // (the 3D modules, loaded alongside the screen's buttons: only when World shows)
       const [view, avatar, walk] = await Promise.all([import("../render/view.js"), import("../people/avatar.js"), import("../people/walk.js"), app().ready()]);
       game.parts = { avatar, walk, view, assetsBase };
-      // (coming in or out of your home: by the door; otherwise where you were)
-      let where = screen.coming ? null : place();
+      // (coming in or out of your home: by the door; a development link: where it says; otherwise where you were)
+      let arrive = screen.coming ? null : game.arriveAt;
+      let where = screen.coming || arrive ? null : place();
       feature("things").reset(); // (your drawings, games… fetched again: the newest)
       feature("model-maker").reset(); // (your models: fetched again)
       // (the big world: the land near where you'll be is made first)
       const land = map().indoor ? null : await game.maps.land();
-      // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
-      if (where && where.spot && land) {
-        const [i, j] = [where.spot.x + 16, where.spot.z + 16];
+      // (a spot (the scene's metres) inside this land, not at its very edge)
+      const inLand = (/** @type {number} */ x, /** @type {number} */ z) => {
         const [a, b, c, d] = land.bounds.map((/** @type {number} */ v) => v * 16);
-        if (!(i >= a + 1 && j >= b + 1 && i < c - 1 && j < d - 1)) where = null;
+        return x + 16 >= a + 1 && z + 16 >= b + 1 && x + 16 < c - 1 && z + 16 < d - 1;
+      };
+      // (where you were is past the edge of this land (from when your land was 16 km): start by your cottage, camera and all)
+      if (where && where.spot && land && !inLand(where.spot.x, where.spot.z)) where = null;
+      // (a link's spot past the land's edge: the map's own start, and it says so once you're there)
+      let arriveSays = "";
+      if (arrive && land && !inLand(arrive.x, arrive.z)) {
+        arrive = null;
+        arriveSays = "The place in that World link is past the edge of this map: you're at its start.";
       }
-      const near = screen.coming ? { x: 16, z: 13.5 } : where && where.spot ? { x: where.spot.x + 16, z: where.spot.z + 16 } : null;
+      const near = screen.coming ? { x: 16, z: 13.5 } : arrive ? { x: arrive.x + 16, z: arrive.z + 16 } : where && where.spot ? { x: where.spot.x + 16, z: where.spot.z + 16 } : null;
       const things = feature("things");
       const models = feature("model-maker");
       const shown = await view.showWorld(
@@ -242,7 +250,8 @@ export function createScreen(game) {
       if (game.shown !== shown) return;
       const home = feature("home");
       game.me = walk.startWalking(shown, me, {
-        start: screen.coming ? shown.comeIn(screen.comingFrom) : where && where.spot,
+        // (a link's spot: on top of what's there (a cliff's rock, not the ground under it); a map's own first arrival spot)
+        start: screen.coming ? shown.comeIn(screen.comingFrom) : arrive ? { x: arrive.x, z: arrive.z, face: arrive.face, y: shown.topAt ? shown.topAt(arrive.x, arrive.z) : null, near: true } : (where && where.spot) || (map().start ? map().start(game) : null),
         camera: screen.coming ? null : where,
         indoor: Boolean(map().indoor),
         followCamera: game.device.get("follow") !== "off",
@@ -258,6 +267,12 @@ export function createScreen(game) {
       screen.coming = false;
       screen.comingFrom = null;
       app().say("");
+      // (a development link's place: past the edge, or nowhere to stand near it: said now, for a while)
+      if (arrive && game.me.startProblem && game.me.startProblem()) arriveSays = "There's nowhere to stand near the place in that World link.";
+      if (arriveSays) {
+        app().say(arriveSays, false, true);
+        setTimeout(() => app().say(""), 6000);
+      }
       game.setMode("play");
       game.redraw();
       $("worldHint").hidden = false;

@@ -194,10 +194,11 @@ html.calmMotion .worldNote.busy::before {
 }
 /* (the nature preview: how fast it draws) */
 .worldStats {
+  /* (the speed readout, for development: at the very top, clear of the hints and buttons) */
   position: absolute;
   left: 50%;
-  bottom: calc(96px + var(--safe-bottom));
-  z-index: 2;
+  top: calc(2px + var(--safe-top));
+  z-index: 30;
   margin: 0;
   padding: 6px 12px;
   border-radius: 999px;

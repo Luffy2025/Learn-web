@@ -83,6 +83,7 @@ def river_bridge(L):
     for x in (-H, H):
         house.face([(x, -W, -DEEP), (x, W, -DEEP), (x, W, 0), (x, -W, 0)][:: (1 if x > 0 else -1)], pale, 0.8)
     house.done()
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("river_bridge_%d" % L, opts, budget=6000, keep_origin=True)
 
 

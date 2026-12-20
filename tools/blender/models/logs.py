@@ -84,6 +84,7 @@ k.sphere(R * 0.6, m["moss"], at=(-0.2, -R * 0.85, R * 0.9), segments=10, rings=5
 k.sphere(R * 0.7, m["moss"], at=(0.35, R * 0.95, 0.05), segments=10, rings=5, scale=(1.5, 1.0, 0.35))
 for x, y, tall, cap in ((0.62, -0.2, 0.09, 0.055), (0.7, -0.16, 0.065, 0.04), (0.55, -0.24, 0.05, 0.035)):
     mushroom((x, y, 0), tall, cap, m["cap"], m["stem"])
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("log_mossy", opts, budget=1300, smooth_angle=55)
 
 # --- a hollow log ----------------------------------------------------------------
@@ -125,6 +126,7 @@ moss_blanket(rng, m["moss"], -L * 0.3, L * 0.3, R * 1.85, R, lumps=4)
 k.sphere(R * 0.6, m["moss"], at=(-0.55, R * 0.9, 0.04), segments=10, rings=5, scale=(1.5, 1.0, 0.35))
 mushroom((0.15, -0.26, 0), 0.08, 0.05, k.material("cap_red", "#E2604F", "ceramic", rough=0.5), m["stem"])
 mushroom((0.22, -0.23, 0), 0.055, 0.035, k.material("cap_red", "#E2604F", "ceramic", rough=0.5), m["stem"])
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("log_hollow", opts, budget=1300, smooth_angle=55)
 
 # --- a fallen branch ------------------------------------------------------------
@@ -175,6 +177,7 @@ for x, y, z, s in ((0.35, 0.3, 0.06, 0.17), (-0.15, -0.3, 0.03, 0.15), (0.65, -0
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(dry)
 k.sphere(0.07, m["moss"], at=(-0.25, 0.02, 0.13), segments=10, rings=5, scale=(1.8, 1.0, 0.4))
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("branch_fallen", opts, budget=1100, smooth_angle=55)
 
 # --- a pile of cut logs -----------------------------------------------------------
@@ -191,6 +194,7 @@ for n, (y, z) in enumerate(spots):
     k.branch([a, (a + b) / 2, b], [r, r * 1.02, r], m["bark"], sides=10, tile=0.8, up=UP)
     k.cut_end(a - X * 0.002, -X, r * 0.97, m["rings"], sides=10, seed=n)
     k.cut_end(b + X * 0.002, X, r * 0.97, m["rings"], sides=10, seed=n + 7)
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("log_pile", opts, budget=1000, smooth_angle=55)
 
 # --- a stump with big roots ----------------------------------------------------------
@@ -214,6 +218,7 @@ for j in range(3):
 k.sphere(0.1, m["moss"], at=(R * 0.4, -R * 0.2, H + 0.005), segments=10, rings=5, scale=(1.4, 1.2, 0.25))
 mushroom((-R * 1.05, R * 0.55, 0), 0.08, 0.05, m["cap"], m["stem"])
 mushroom((-R * 1.15, R * 0.35, 0), 0.055, 0.035, m["cap"], m["stem"])
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("stump_roots", opts, budget=1300, smooth_angle=55)
 
 # --- a broken stump ------------------------------------------------------------------
@@ -238,4 +243,5 @@ for h, a, r in ((0.2, 3.6, 0.1), (0.3, 3.9, 0.08), (0.14, 4.2, 0.07)):
 for j in range(3):
     a = rng.uniform(0, 2 * math.pi)
     k.sphere(0.09, m["moss"], at=(math.cos(a) * R * 1.25, math.sin(a) * R * 1.25, 0.035), segments=10, rings=5, scale=(1.4, 1.1, 0.4), rot=(0, 0, a))
+k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
 k.finish("stump_broken", opts, budget=1100, smooth_angle=55)

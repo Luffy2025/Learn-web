@@ -81,6 +81,7 @@ def garden_pavilion():
     k.sphere(0.22, glow, at=(0, 0, TOP + 0.35 + D_H + 0.65), segments=10, rings=6)
     k.cylinder(0.3, 0.25, gold, at=(0, 0, TOP + 0.35 + D_H + 0.95), sides=10, radius_top=0.05)
     k.sphere(0.08, gold, at=(0, 0, TOP + 0.35 + D_H + 1.15), segments=8, rings=5)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("garden_pavilion", opts, budget=9000, keep_origin=True)
 
 
@@ -117,6 +118,7 @@ def wisteria():
             t = j / (n - 1)
             c = top + Vector((math.cos(a) * r, math.sin(a) * r, 0.2 - j * 0.24))
             k.sphere(0.2 * (1 - 0.6 * t), flower if (i + j) % 3 else flower_dark, at=tuple(c), segments=6, rings=4, squash=1.2)
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
     k.finish("wisteria", opts, budget=7000, keep_origin=True)
 
 

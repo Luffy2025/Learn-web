@@ -1,5 +1,7 @@
 # Making Sunrise's own 3D models with Blender
 
+Before making a model, read [ASSET_GUIDELINES.md](ASSET_GUIDELINES.md): what a finished model must look like, its budget, its levels of detail, and the in-game check (eye level, gameplay distance, from above) before it's done.
+
 Blender (free, version 5.2) is on this computer, so Sunrise isn't limited
 to free model packs: we can make our own. There are two ways, each with a
 name. Tell Claude which one to use ("make the bench with **Model
@@ -198,7 +200,22 @@ Python (`bpy`) directly: it's all just Blender.
 | Flowers: daisy, tulip (pink, yellow), lavender, hydrangea | `models/flowers.py` | the flowers made in code (in the grass, and Build's Flowers) | **Yes** (`nature.js`). 56 to 152 triangles each; they nod in the wind |
 | Grass tufts (short, tall) and a fern | `models/grass.py` | the grass made in code; the fern is new (`nature.fern`) | **Yes**. 18 and 20 triangles (thousands are drawn), each blade a painted picture (dark foot, light tip); fern 175; the island's colours |
 | Soft meadow grass: a low clump, a wide clump, a tall clump | `models/meadow.py` | the grass tufts (in place of `grass_tuft`, `grass_tuft_tall`) | **Yes** (`kinds.grass` in `nature.js`). Thin, smoothly arching blades, light at the foot (no dark base); 75 to 100 triangles; coloured by the land |
+| The far-off grass tuft (`meadow_tuft_far`) | `models/meadow.py` | the grass beyond about 16 to 30 m (docs/ASSET_GUIDELINES.md section 9) | **Yes** (`kinds.grassFar` in `nature.js`). Five wide blades, 15 triangles, the same material; drawn 1.5× bigger and fewer, out to 36 to 60 m |
 | Garden trees: round, oval, spreading, flowering (and _lite) | `models/garden_trees.py` | new kinds of `nature.tree`, the most often picked; each in Build on its own | **Yes**. Broad, rounded crowns on short trunks, grown with `trees.py`'s own machinery (read from that file); softer leaf pictures; 2,300 to 3,000 triangles, lite about 1,500 |
+| Storybook trees: spreading, round, tall, leaning broadleaf; a soft tiered pine (and _lite) | `models/storybook_trees.py` | Lantern Cove's trees (`nature.tree@story_*`, `nature.pine@story`; weight 0: only where put by name) | **Yes**. Grown with `trees.py`'s machinery; clumps of big lobed leaf cards with soft normals (lit as the clump's rounded surface) and a vertex-colour gradient, light on top, forest green under (ASSET_GUIDELINES.md, section 3); the spreading one forks into heavy limbs over exposed roots. 1,400 to 2,600 triangles, lite 950 to 1,750; the pine 808 (lite 432) |
+| Coastal grass | `models/coastal_grass.py` | Lantern Cove's beach grass (`nature.reeds@reeds_dune`, only by name) | **Yes**. Thirty-four arching blades, olive at the root, straw at the tips (its own colours), a few seed heads; 282 triangles |
+| Curved stone seat | `models/cove_garden.py` | Lantern Cove's front garden (`garden.stone_seat` in `registry.json`, `"tray": false`: only the garden places it) | **Yes**. Buff stone blocks in an arc, 0.45 m ledge, 0.9 m back, cushions and a throw, 2,732 triangles |
+| Rustic rose pergola | `models/cove_pergola.py` | Lantern Cove's garden (`garden.pergola_rustic`, `"tray": false`) | **Yes**. Chunky posts on stone bases, braces, heavy beams and rafters, a climbing rose (leaf cards with soft normals, 3D roses); 7,958 triangles |
+| Rustic table, ladder-back chair | `models/cove_dining.py` | `garden.table_rustic` (with a plaid runner and a jug of roses), `garden.chair_ladder` (`"tray": false`) | **Yes**. Chamfered planks, painted grain, vertex-colour shading; 3,180 and 1,484 triangles |
+| Garden lanterns: post, hanging, wall | `models/cove_lanterns.py` | `garden.lantern_post`, `garden.lantern_hanging` and `garden.lantern_wall` (`"raise"` in the registry: drawn above the ground), `"tray": false` | **Yes**. Iron and bronze frames, `window_glass` panes (lit at dusk); 824 to 1,476 triangles |
+| Rose arch, rustic fence | `models/cove_arch.py` | `garden.rose_arch`, `garden.fence_rustic` (2 m sections), `"tray": false` | **Yes**. Bent timber, roses heavier on one side, back-to-back leaf cards with outward soft normals; 5,692 and 448 triangles |
+| Cabbage, lettuce | `models/cove_crops_leafy.py` | `garden.crop_cabbage`, `garden.crop_lettuce` (`"tray": false`, `raise` onto a bed's soil) | **Yes**. Cupped leaf shells round a head, masked leaf cards; 1,168 and 1,176 triangles |
+| Carrots, tomato tripod | `models/cove_crops_vine.py` | `garden.crop_carrots`, `garden.crop_tomato_tripod` (`"tray": false`, `raise`) | **Yes**. A rounded orange shoulder under an upright tuft; three tied poles with vines and 30 tomatoes; 424 and 2,968 triangles |
+| Raised bed, arched gate, stepping stone | `models/cove_beds.py` | `garden.bed_raised`, `garden.gate_arched` (open; `bumps` at its posts and door), `garden.gate_arched_closed`, `garden.stepping_stone` | **Yes**. Bolted plank bed with soil; plank door with strap hinges and ring latch; 2,966, 2,220 and 176 triangles |
+| Pond boulders, Lily Falls | `models/cove_falls.py` | `nature.rock@cove_big` / `@cove_mid` / `@cove_small`, `nature.waterfall@waterfall_cove` (only by name) | **Yes**. Soft warm taupe boulders with olive moss caps (vertex colours); translucent strands and a bubble patch; 768 / 768 / 588 and 2,558 triangles |
+| Lily Falls V4 cliff and falls | `models/cove_cliff.py` | `landmark.cliff_cove` (`raise`, `"tray": false`), `nature.waterfall@falls_column_cove` | **Yes**. Layered limestone ledges with a dark hollow, vertex-colour shading; a soft white column with mist; 9,268 and 498 triangles |
+| Ruin arch (Lantern Cove) | `models/cove_ruin.py` | `landmark.ruin_arch_cove` (`bumps` at its piers, `"tray": false`) | **Yes**. Cream limestone blocks, ivy cards, moss cushions, a broken stepped side; 5,116 triangles |
+| Rustic plank bench | `models/cove_bench.py` | `garden.bench_rustic` (`sit`, `"tray": false`) | **Yes**. Chunky soft planks, bronze bolts, painted grain; 2,358 triangles |
 | Garden plants: lavender, rose, ornamental grass, daisy, ground cover, foxglove | `models/garden_plants.py` | `nature.plant` (each in Build on its own) and the flower beds `nature.border` | **Yes** (`kinds.plant` in `nature.js`). Leaf cards in the land's greens, flowers on painted cards in the palette's colours; 46 to 158 triangles; lit like the ground (`feel.plant.up`) |
 | Pond: lily pads, water lilies, a rock waterfall | `models/pond.py` | `nature.lily` (on the water, bobbing) and `nature.waterfall` | **Yes** (`kinds.lily`, `kinds.waterfall` in `nature.js`). Pads keep their own green (`leaves_own`); the waterfall's stones come from rocks.py's stone maker; its `water_fall` material flows in the game; 60, 138 and 2 217 triangles |
 | Garden pergola, stone garden wall | `models/garden_build.py` | registry `garden.pergola`, `garden.stone_wall` (Build → Outdoors) | **Yes**. Warm wood on stone footings, a climbing rose (`leaves_own`); the wall's stones from rocks.py's stone maker; 2 226 and 1 688 triangles |
@@ -291,3 +308,34 @@ Script, which is better.
   - **Sketchfab** and the AI model makers (**Hyper3D**, **Hunyuan3D**,
     **Tripo**) need accounts or keys: only with the product owner's OK
     (licences vary, and some cost money).
+
+## Collision: built into every model
+
+Every model has its own collision, made in its script with the model (docs/COLLISION.md has the rules and the
+research). The game reads only that: **nothing is worked out from how a model looks**, so a model without collision
+stops nothing.
+
+Before `finish`, one line per model:
+
+| Model | Line | What it makes |
+|---|---|---|
+| Most things (furniture, fences, lamps, houses, crops, rocks) | `k.collide_parts()` | a fitted box round each part between a step (0.25 m) and your head (1.7 m), touching ones joined; parts over your head left out (you walk under) |
+| Trees and pines | `k.collide_tree()` | the trunk up to your head as the game draws it (`nature.js` says how tall), near its core; the crown above, the camera's (walking ignores leaves) |
+| A waterfall | `k.collide_parts(skip=("water", "fall", "foam", "mist"))` then `k.collide_water()` | its stones as boxes; its falling water a wall at any height |
+| Things you walk through or over (flowers, grass, lily pads, rugs) | `k.collide_none()` | nothing (said, so building it gives no warning) |
+| A shape the parts don't give (a pergola's posts and roof, a cliff in slices) | `k.collide_box(...)`, `k.collide_cylinder(...)` | by hand, with its own bottom and top |
+
+Rules: several shapes stacked by height, never one box round it all; a little bigger than the model (5 cm); a script
+that makes several models starts each with `k.empty_scene()` (or its own export calls `k.clear_collision()` after it).
+A script with its own export selects with `k.export_selection(o)` so the collision goes into the file.
+
+Models we didn't make: a downloaded one, `blender --background --python tools/blender/add_collision.py -- FILE.glb tree PART`
+(check its look is unchanged); bought ones (KayKit, the potted plants), `node tools/kaykit-collision.mjs` (kept in the
+registry, their files untouched).
+
+**Checking it**, every time a model is made or changed:
+1. Build it, then `node tools/collide.mjs` (the collision file and table).
+2. `node tools/collide.mjs --report`: the model must not be listed (nothing of its body at your height missed, no shape
+   standing where it isn't).
+3. In the game: Build mode, select it: its collision is drawn over it (pink: stops you; blue: the camera's).
+4. `npm run walkmap -- MAP` on a map it's on: nothing new.

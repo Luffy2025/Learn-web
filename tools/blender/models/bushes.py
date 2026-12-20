@@ -182,6 +182,7 @@ def bush(name, radius, tall, leaf_cards, seed, heads=0, blossoms=0, budget=400):
     o = bpy.data.objects.new("leaves", me)
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(leaves)
+    k.collide_trunk(part="lea", low=0.15, margin=0.03)  # (its collision, built in: docs/COLLISION.md)
     k.finish(name, opts, budget=budget, smooth_angle=80)
 
 

@@ -17,11 +17,16 @@ a core, features that plug in, maps as descriptions; read "Where does it go?"
 before adding anything to World. The redesign in progress:
 [docs/design/WORLD_REDESIGN_TASKS.md](docs/design/WORLD_REDESIGN_TASKS.md) (its board).
 
+Collision (models' shapes, walking's rules, checking a map): [docs/COLLISION.md](docs/COLLISION.md): built into
+each model in its Blender script (never guessed from its look), checked for every model at once (`node tools/collide.mjs
+--report`) and every map (`npm run walkmap`), seen in Build mode on a selected thing; never spot by spot.
+
 Before changing anything you can see (a screen, a button, a window), read
 [docs/UI.md](docs/UI.md). How to test: [docs/TESTING.md](docs/TESTING.md).
 
 Making 3D models with Blender (the two ways, **Model Scripts** and
-**Live Blender**): [docs/BLENDER.md](docs/BLENDER.md). People made in
+**Live Blender**): [docs/BLENDER.md](docs/BLENDER.md). How a model must look, cost and get simpler
+with distance, and how it's checked in the game before it's done: [docs/ASSET_GUIDELINES.md](docs/ASSET_GUIDELINES.md). People made in
 VRoid Studio (VRM files): [docs/VROID.md](docs/VROID.md).
 
 Before any nature, landscape, plant, terrain or outdoor-building work in Sunrise

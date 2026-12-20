@@ -1,0 +1,5 @@
+Start Lantern Cove Section 07 only. Read Lantern-Cove-07.md and open 07A-layout.png and 07B-animals.png before making changes.
+
+Complete the 14 × 12 m paddock immediately east of the dining pergola. Place the low timber fence, usable south gate, short stone threshold, sparse flowers, one cow, two sheep and two chicks. Match the layout in A and the animal proportions and expressions in B. Reuse the existing models and Section 06 gate where available. Keep the entry clear and the animals inside the paddock.
+
+Preserve Sections 01–06, player edits and the eastern building plot. Leave feeding, breeding, rewards and other farm mechanics for later. Show the elevated south view, the view through the gate and a view from the pergola. Report any missing assets or unverified behaviour. Stop for visual approval.

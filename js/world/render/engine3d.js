@@ -164,6 +164,8 @@ themes.lantern = Object.assign({}, themes.preset_b, {
   name: "Lantern Cove",
   grass: [0x919f60, 0x879c70, 0xadba72],
   sand: 0xe8c99d, // (section 03: pale biscuit)
+  crowns: [0x8a9c58, 0x95a660, 0x82954f, 0x9cab64], // (section 04: its trees' greens, brighter (the plan's full sunny crowns), related to each other; the shade under them forest green)
+  pine: 0x506747,
   tufts: [0xa3b06a, 0xadba72, 0x9cab6a, 0xa8b47a], // (light tips: small tufts seen from above read as soft light marks, not dark specks)
   cove: { woods: 0x738657, dry: 0xb9b67d, earth: 0xb49a75 },
 });
@@ -484,6 +486,7 @@ export async function createWorldView(canvas, options) {
     waterDepth: (heights, x, z, size, per) => water.depth(heights, x, z, size, per), // (the view: the ground under the water near you)
     waterWade: (x, z) => water.wade(x, z), // (walking: rings round you in the water)
     waterCalm: (x, z, r) => water.calm(x, z, r), // (Lantern Cove: its harbour's calm water)
+    waterPond: (x, z, rx, rz, sx, sz) => water.pond(x, z, rx, rz, sx, sz), // (Lantern Cove: its still pond, Lily Falls)
     // (a big job just done (its name, how long, ms): the slowest in each second is shown with the speed)
     job(name, ms) {
       if (!job || ms > job.ms) job = { name, ms: Math.round(ms) };
@@ -670,11 +673,11 @@ function makeWater(detail, size = 160) {
   const depthMap = new THREE.DataTexture(depthData, N, N);
   depthMap.magFilter = depthMap.minFilter = THREE.LinearFilter;
   depthMap.needsUpdate = true;
-  const waterUniforms = { uDepth: { value: depthMap }, uDepthAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uWaterTime: { value: 0 }, uSkyLow: { value: new THREE.Color(0xeef0ea) }, uSkyHigh: { value: new THREE.Color(0x4f97ec) }, uWader: { value: new THREE.Vector3(0, 0, 0) }, uCoveSea: { value: 0 }, uCalm: { value: new THREE.Vector3(0, 0, 0) } };
+  const waterUniforms = { uDepth: { value: depthMap }, uDepthAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uWaterTime: { value: 0 }, uSkyLow: { value: new THREE.Color(0xeef0ea) }, uSkyHigh: { value: new THREE.Color(0x4f97ec) }, uWader: { value: new THREE.Vector3(0, 0, 0) }, uCoveSea: { value: 0 }, uCalm: { value: new THREE.Vector3(0, 0, 0) }, uPond: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplash: { value: new THREE.Vector3(0, 0, 0) } };
   patch(material, "water-depth", function (shader) {
     Object.assign(shader.uniforms, waterUniforms);
     shader.vertexShader =
-      "varying vec3 vWaterAt;\nuniform float uWaterTime;\nuniform float uCoveSea;\nuniform vec3 uCalm;\n" +
+      "varying vec3 vWaterAt;\nuniform float uWaterTime;\nuniform float uCoveSea;\nuniform vec3 uCalm;\nuniform vec4 uPond;\n" +
       "float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float sNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x), mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
       shader.vertexShader.replace(
@@ -687,11 +690,13 @@ function makeWater(detail, size = 160) {
     float calm = uCalm.z > 0.0 ? 1.0 - 0.5 * (1.0 - smoothstep(uCalm.z * 0.6, uCalm.z, distance(w.xz, uCalm.xy))) : 1.0;
     float when = sNoise(w.xz * 0.025) * 6.2832;
     float swash = sin(uWaterTime * 1.14 + when) * 0.65 + sin(uWaterTime * 0.86 + when * 1.7 + 1.3) * 0.35;
-    transformed.y = transformed.y * calm + swash * 0.045 * calm; // (the shore's last metre under water falls about 1 in 4.5: ±4.5 cm is about 20 cm each way)
+    // (Lantern Cove's pond (section 08): still water, no washing edge; its gentle swell kept, so its lily pads rest on it)
+    float still = uPond.z > 0.0 ? 1.0 - smoothstep(1.2, 1.7, length((w.xz - uPond.xy) / uPond.zw)) : 0.0;
+    transformed.y = transformed.y * mix(calm, 1.0, still) + swash * 0.045 * calm * (1.0 - still); // (the shore's last metre under water falls about 1 in 4.5: ±4.5 cm is about 20 cm each way)
   }`,
       ).replace("#include <project_vertex>", "#include <project_vertex>\n  vWaterAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader =
-      "varying vec3 vWaterAt;\nuniform sampler2D uDepth;\nuniform vec4 uDepthAt;\nuniform float uWaterTime;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;\nuniform vec3 uWader;\nuniform float uCoveSea;\nuniform vec3 uCalm;\n" +
+      "varying vec3 vWaterAt;\nuniform sampler2D uDepth;\nuniform vec4 uDepthAt;\nuniform float uWaterTime;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;\nuniform vec3 uWader;\nuniform float uCoveSea;\nuniform vec3 uCalm;\nuniform vec4 uPond;\nuniform vec3 uSplash;\n" +
       "float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n" +
       "float wNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }\n" +
       shader.fragmentShader.replace(
@@ -741,6 +746,23 @@ function makeWater(detail, size = 160) {
           "    float clear = mix(0.24, 0.52, smoothstep(0.0, 0.45, m));",
           "    clear = mix(clear, 0.86, smoothstep(0.45, 1.5, m));",
           "    diffuseColor.a = max(clear * smoothstep(0.0, 0.02, wet), foam * 0.8);", // (the very edge clear: the sand shows through the first ripple)
+          // Lantern Cove's pond, Lily Falls V4 (section-08/v4): calm and deep, a muted blue-green (#4E9690 to #2A5A5C in
+          // the middle), warmer olive in its shallows (#86A07A), see-through at its edge; no foam on its banks; where the
+          // falls land only small, slow ripples that fade within about a metre (the falls' own mist veils the foot)
+          "    if (uPond.z > 0.0) {",
+          "      float inPond = 1.0 - smoothstep(1.2, 1.7, length((vWaterAt.xz - uPond.xy) / uPond.zw));",
+          "      float pm = deep * 1.5;",
+          "      vec3 pond = mix(vec3(0.2346, 0.3515, 0.1946), vec3(0.0762, 0.2961, 0.2789), smoothstep(0.04, 0.45, pm));",
+          "      pond = mix(pond, vec3(0.0231, 0.1022, 0.1070), smoothstep(0.45, 1.4, pm));",
+          "      pond += vec3(0.02) * smoothstep(0.6, 0.85, ripple) * smoothstep(0.1, 0.4, pm);",
+          "      float sd = distance(vWaterAt.xz, uSplash.xy);",
+          "      float rings = (0.5 + 0.5 * sin(sd * 14.0 - uWaterTime * 1.6 + wNoise(vWaterAt.xz * 3.0) * 3.0)) * smoothstep(0.4, 0.7, sd) * (1.0 - smoothstep(0.8, 1.6, sd)) * uSplash.z;",
+          "      pond = mix(pond, vec3(0.62, 0.74, 0.72), rings * 0.12);",
+          "      float bubbles = 0.0;",
+          "      float see = mix(0.62, 0.92, smoothstep(0.05, 0.6, pm)) * smoothstep(0.0, 0.05, exact * 1.5);",
+          "      diffuseColor.rgb = mix(diffuseColor.rgb, pond, inPond);",
+          "      diffuseColor.a = mix(diffuseColor.a, max(see, bubbles * 0.85), inPond);",
+          "    }",
           "  }",
           "  float wd = distance(vWaterAt.xz, uWader.xy);",
           "  float ring = (0.5 + 0.5 * sin(wd * 9.0 - uWaterTime * 7.0)) * (1.0 - smoothstep(0.2, 2.2, wd)) * uWader.z;",
@@ -786,6 +808,12 @@ function makeWater(detail, size = 160) {
     },
     calm(x, z, r) {
       waterUniforms.uCalm.value.set(x, z, r || 0);
+    },
+    // Lantern Cove's still pond (x, z its middle in the scene, rx, rz its half widths; sx, sz where its falls land),
+    // or none (no rx)
+    pond(x, z, rx, rz, sx, sz) {
+      waterUniforms.uPond.value.set(x || 0, z || 0, rx || 0, rz || 1);
+      waterUniforms.uSplash.value.set(sx || 0, sz || 0, rx && sx !== undefined ? 1 : 0);
     },
     // Someone wading here (the scene): rings spreading round them
     wade(x, z) {
@@ -1211,6 +1239,148 @@ export function flowing(material) {
     shader.vertexShader = withWind(shader.vertexShader).replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= uWind * 0.9;\n#endif");
   });
 }
+// Growing in by distance (docs/ASSET_GUIDELINES.md §9; how engines do it: Unreal's foliage
+// "PerInstanceFadeAmount", from its start to its end cull distance, in the vertex shader each frame):
+// each copy has its own number (aFade, 0 to 1); its thickness here, from how far it is from you, is
+// 1 close by and falls to 0 at the band's end; a copy whose number is under the thickness is its full
+// size, and grows up out of the ground (from its foot) as the thickness passes its number. Every
+// picture, so walking on, things far off grow in one by one, never a piece of land at once.
+// grow: one view's { you: {value: Vector3}, band: {value: Vector2(full, end)} } (its own: two views, two)
+//
+// And the same for a thing's close and far versions (a real tree and its picture; a bush and its soft
+// ball; a fern and nothing): both drawn across a band of distance, each pixel of it one or the other by
+// a fine screen pattern, the close one giving way to the far one as you go (Unreal's "dithered LOD
+// transition"). Each copy's number (aFade) is then how far off it changes (metres); the band is lodBand wide
+export function makeGrow() {
+  return { you: { value: new THREE.Vector3() }, band: { value: new THREE.Vector4(10, 30, 60, 0.35) }, lodBand: { value: 6 }, ground: { value: new THREE.Color(0x8ed46b) }, tint: { value: new THREE.Vector3(1, 1, 1) } };
+}
+function lodPatch(grow, near) {
+  return function (shader) {
+    shader.uniforms.uYou = grow.you;
+    shader.uniforms.uLodBand = grow.lodBand;
+    shader.vertexShader =
+      "attribute float aFade;\nuniform vec3 uYou;\nuniform float uLodBand;\nvarying float vLodS;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#ifdef USE_INSTANCING
+  {
+    vec3 lodRoot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vLodS = clamp((distance(lodRoot.xz, uYou.xz) - (aFade - uLodBand)) / uLodBand, 0.0, 1.0);
+    transformed *= ${near ? "step(vLodS, 0.999)" : "step(0.001, vLodS)"}; // (not shown at all here: to nothing, never drawn)
+  }
+#else
+  vLodS = 0.0;
+#endif
+#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      "varying float vLodS;\n" +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>
+  {
+    float lodDither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (${near ? "lodDither < vLodS" : "lodDither >= vLodS"}) discard;
+  }`,
+      );
+  };
+}
+// part: "all" (flowers, small bushes, ferns: thinning out to none at the band's middle), "grassNear" (the near tufts: thinning
+// to the far grass's thickness there, then giving way to the far tufts across lodBand) or "grassFar" (the far tufts: taking
+// over there, then thinning out to none at the band's end). band: x all of it to here, y the near ones to here, z none past
+// here, w the far grass's thickness (0 to 1)
+function growPatch(grow, part) {
+  // (as Unity's terrain grass and Unreal's landscape grass: each copy dissolves in (a fine screen pattern, like Unreal's
+  // dithered opacity mask) in the colour of the ground under it, so it can't be seen arriving; solid, then its own
+  // colour as you come nearer: "blurred, then clear". Never growing out of nothing)
+  const near = part === "grassNear";
+  const far = part === "grassFar";
+  return function (shader) {
+    shader.uniforms.uYou = grow.you;
+    shader.uniforms.uGrowBand = grow.band;
+    shader.uniforms.uLodBand = grow.lodBand;
+    shader.uniforms.uGroundColour = grow.ground;
+    shader.uniforms.uLawnTint = grow.tint;
+    shader.vertexShader =
+      "attribute float aFade;\nuniform vec3 uYou;\nuniform vec4 uGrowBand;\nuniform float uLodBand;\nvarying float vGrow;\nvarying float vGrowD;\nvarying float vLodS;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#ifdef USE_INSTANCING
+  {
+    vec3 growRoot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float d = distance(growRoot.xz, uYou.xz);
+    float u = clamp((d - uGrowBand.x) / max(uGrowBand.y - uGrowBand.x, 0.001), 0.0, 1.0);
+    float fd = ${part === "all" ? "0.0" : "uGrowBand.w"};
+    float thick = d <= uGrowBand.y ? mix(1.0, fd, pow(u, 1.5)) : fd * (1.0 - smoothstep(uGrowBand.z - 0.3 * (uGrowBand.z - uGrowBand.y), uGrowBand.z, d));
+    // (0: not there yet; 1: all there. Over the last part of the thickness above its own number, so close by
+    // (thickness 1) every copy is all there)
+    vGrow = clamp((thick - aFade) / (0.35 * (1.0 - aFade) + 0.001), 0.0, 1.0);
+    vGrowD = d;
+    vLodS = clamp((d - (uGrowBand.y - uLodBand)) / max(uLodBand, 0.001), 0.0, 1.0);
+    float shown = step(0.0001, vGrow)${near ? " * step(vLodS, 0.999)" : far ? " * step(0.001, vLodS)" : ""};
+    transformed *= shown; // (not there: to nothing, never drawn)
+  }
+#else
+  vGrow = 1.0;
+  vGrowD = 0.0;
+  vLodS = 0.0;
+#endif
+#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      "uniform vec3 uGroundColour;\nuniform vec3 uLawnTint;\nuniform vec4 uGrowBand;\nvarying float vGrow;\nvarying float vGrowD;\nvarying float vLodS;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <clipping_planes_fragment>",
+          `#include <clipping_planes_fragment>
+  {
+    float growDither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (growDither >= smoothstep(0.0, 0.45, vGrow)) discard;
+    ${near ? "if (growDither < vLodS) discard; // (giving way to the far tufts)" : far ? "if (growDither >= vLodS) discard; // (taking over from the near tufts)" : ""}
+  }`,
+        )
+        .replace(
+          "#include <color_fragment>",
+          "#include <color_fragment>\n  diffuseColor.rgb = mix(uGroundColour * mix(vec3(1.0), uLawnTint, smoothstep(uGrowBand.x, uGrowBand.y, vGrowD) * 0.8), diffuseColor.rgb, smoothstep(0.35, 1.0, vGrow)); // (arriving: the lawn's colour there (paint.js lawn))",
+        );
+  };
+}
+const growCopies = new WeakMap(); // grow → (material → its growing copy)
+function growCopyOf(grow, material, depth, mode = "grow") {
+  let mine = growCopies.get(grow);
+  if (!mine) growCopies.set(grow, (mine = new Map()));
+  const key = (depth ? "depth:" : "look:") + mode;
+  let byMaterial = mine.get(key);
+  if (!byMaterial) mine.set(key, (byMaterial = new WeakMap()));
+  let copy = byMaterial.get(material);
+  if (copy) return copy;
+  if (depth) {
+    // (its shadow grows with it: the cutout leaves' picture, so the shadow has their shape)
+    copy = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: material.map || null, alphaTest: material.alphaTest || 0, side: material.side });
+  } else {
+    copy = material.clone();
+    copy.userData.patches = (material.userData.patches || []).slice(); // (its wind, its light: the same)
+  }
+  patch(copy, mode, mode === "grow" ? growPatch(grow, "all") : mode === "grassNear" || mode === "grassFar" ? growPatch(grow, mode) : lodPatch(grow, mode === "near"));
+  byMaterial.set(material, copy);
+  return copy;
+}
+// mesh: an InstancedMesh; fades: each copy's number, in order. Its shape shared, not copied
+// mode: "grow" (grass and flowers growing in), "near" or "far" (a thing's close or far version, aFade where it changes)
+export function growIn(mesh, fades, grow, mode = "grow") {
+  const from = mesh.geometry;
+  const g = new THREE.BufferGeometry();
+  if (from.index) g.setIndex(from.index);
+  for (const [k, a] of Object.entries(from.attributes)) g.setAttribute(k, a);
+  g.setAttribute("aFade", new THREE.InstancedBufferAttribute(new Float32Array(fades), 1));
+  g.boundingBox = from.boundingBox;
+  g.boundingSphere = from.boundingSphere;
+  mesh.geometry = g;
+  const material = mesh.material;
+  mesh.material = growCopyOf(grow, material, false, mode);
+  if (mesh.castShadow) mesh.customDepthMaterial = growCopyOf(grow, material, true, mode);
+}
+
 // material: sways above height "from" (in the model), "amount" a unit up; on the graphics card
 export function sway(material, amount, from) {
   patch(material, "sway" + amount + ":" + from, function (shader) {
@@ -1278,7 +1448,5 @@ export function leafy(material, size) {
       );
   });
 }
-// The height on a smooth tile at fx, fz (0 … 1 across it): the same two triangles as drawn
-export function smoothHeight(h00, h10, h01, h11, fx, fz) {
-  return fz > fx ? h00 + (h11 - h01) * fx + (h01 - h00) * fz : h00 + (h10 - h00) * fx + (h11 - h10) * fz;
-}
+// The height on a smooth tile at fx, fz: physics/ground.js (walking's), the same two triangles as drawn here
+export { smoothHeight } from "../physics/ground.js";

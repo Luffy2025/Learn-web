@@ -67,19 +67,8 @@ export const isActor = (id) => actorItems.some((a) => a.id === id);
 export const glowsAtNight = (id) => id === "sunrise.lamp" || id === "sunrise.lantern" || id === "sunrise.lantern_ground";
 
 const WALL = -0.5 + 0.06; // (a door stands on its tile's back edge, like a wall)
-export function actorBumps(id, open) {
-  if (id === "sunrise.chest") return [{ x: 0, z: 0, hx: 0.36, hz: 0.24, top: 0.55 }];
-  if (id === "sunrise.lamp") return [{ x: 0, z: 0, hx: 0.1, hz: 0.1, top: 1.8 }];
-  // (the garden lantern: its post and foot, and its hanging basket, at head height, out on its arm)
-  if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.18, hz: 0.18, top: 2.3 }, { x: 0.34, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
-  if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
-  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 1.8, hz: 1.8, top: 9 }];
-  if (id === "sunrise.door")
-    return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
-  if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];
-  if (id === "sunrise.kart") return [{ x: 0, z: 0, hx: 0.36, hz: 0.55, top: 0.55 }];
-  return []; // (a portal: walk into it)
-}
+// (where you can't walk: physics/shapes.js, walking's, the same in Node's checks; by its old name here)
+export { actorShapes as actorBumps } from "../physics/shapes.js";
 
 let mats = null;
 function materials() {

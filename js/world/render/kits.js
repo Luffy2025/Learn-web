@@ -15,6 +15,7 @@ import { cottageTextures } from "./cottage.js";
 import { mergeByMaterial } from "../util/geometry.js";
 import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 import { addWaterFx } from "./waterfx.js";
+import { collisionOf } from "../physics/shapes.js";
 
 export const WALL_H = 1.8;
 const T = 0.12; // (how thick a wall is)
@@ -233,6 +234,7 @@ export function kit(id) {
     bump(R * 1.2, 0, 0.06, 0.19, h * 1.2);
   } else if (id === "kit.bench") {
     // a cosy garden bench: cream legs and arms, honey wood slats, a lilac cushion, a little sun on its back
+    bump(0, -0.015, 0.53, 0.22, 0.92); // (what stops you: all of it, a little bigger (docs/COLLISION.md))
     const leg = new THREE.CylinderGeometry(0.035, 0.04, 0.4, 8);
     for (const x of [-0.42, 0.42]) for (const z of [-0.13, 0.15]) part(leg, m.cream, x, 0.2, z);
     for (const z of [-0.11, 0, 0.11]) box(0.96, 0.045, 0.1, m.wood, 0, 0.42, z);
@@ -651,6 +653,21 @@ export function kitLook(id, assetsBase) {
       .loadAsync((assetsBase || "assets/world/") + "sunrise/" + file + modelVersion)
       .then(function (got) {
         const code = kit(id);
+        // (its built-in collision (COL_ parts: docs/COLLISION.md): kept as shapes, never drawn)
+        got.scene.updateMatrixWorld(true);
+        const cols = [];
+        got.scene.traverse((o) => o.isMesh && /^COL_/.test(o.name) && cols.push(o));
+        const v = new THREE.Vector3();
+        const collision = collisionOf(cols.map((o) => {
+          const at = o.geometry.attributes.position;
+          const points = [];
+          for (let i = 0; i < at.count; i++) {
+            v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+            points.push(v.x, v.y, v.z);
+          }
+          return { name: o.name, points };
+        }));
+        for (const o of cols) o.removeFromParent();
         // (its water moves: the effects its materials ask for, waterfx.js)
         const group = addWaterFx(mergeByMaterial(got.scene));
         group.traverse(function (o) {
@@ -665,7 +682,7 @@ export function kitLook(id, assetsBase) {
           // (see-through parts, like water, don't throw a solid shadow)
           o.castShadow = !material.transparent;
         });
-        return { group, bumps: code.bumps, sit: code.sit };
+        return { group, bumps: code.bumps, sit: code.sit, collision: collision.length ? collision : null };
       })
       .catch(function (problem) {
         console.warn("Couldn't load " + file + ": showing the one made in code", problem);

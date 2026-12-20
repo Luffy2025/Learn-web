@@ -65,6 +65,11 @@ function worldHas3D() {
   }
 }
 async function openWorld() {
+  return worldOpenTo(null);
+}
+// (your world ready (made the first time, brought up to date, your look), then the map: yours, or target's
+// ({ id, options } for maps.enter: a development link's map), in one show)
+async function worldOpenTo(target) {
   if (worldState.opening || !currentUser) return;
   if (worldShown) {
     // (from a friend's island: back to yours)
@@ -111,14 +116,60 @@ async function openWorld() {
     world.room = inside && chunks.some((c) => c.cx === was && c.cz === 16) ? was : 16;
     worldMyLook = (w.settings || {}).avatar || null;
     await game;
-    worldGame.maps.enter(inside ? "home" : "myLand", { world, session: "own" });
-    /** @type {HTMLInputElement} */ (document.getElementById("worldName")).value = w.name;
+    // (a link to your land: your land, even if you were last in your home)
+    if (target && target.id === "myLand") worldGame.maps.enter("myLand", { world, session: "own" });
+    else if (target) worldGame.maps.enter(target.id, target.options);
+    else worldGame.maps.enter(inside ? "home" : "myLand", { world, session: "own" });
+    /** @type {HTMLInputElement} */ (document.getElementById("worldName")).value = worldNow.name;
     await worldGame.screen.show();
   } catch (problem) {
     const words = /worlds|relation|schema cache/.test(String(problem && problem.message)) ? "World needs the server's update 30 first (supabase/updates/update-30-world.sql)." : friendlyError(problem);
     worldSays(words, false, true);
   }
   worldState.opening = false;
+}
+// A development link (js/online/worldlink.js, docs/design/CORE_DEV_TOOLS_PRD.md R1): World's normal opening (your
+// island made or brought up to date, your look, 3D checked), straight to the link's map in one show, standing where it
+// says (core/screen.js: game.arriveAt). Anything not right: the dashboard and a plain message, never the link's words.
+// The address keeps the link while you're on its map (a refresh opens it again); leaving it, the link goes
+/** @param {{ world: string, x: number|null, z: number|null, face: number|null, template: string|null, seed: number|null, problem: string }} link */
+async function openWorldLink(link) {
+  const tell = (/** @type {string} */ words) => {
+    worldLinkDone();
+    // (once the dashboard has shown: its own loading would close a message shown before it)
+    Promise.resolve(showHome("dashboard")).then(() => tellUser("That World link didn't work", { words }));
+  };
+  if (link.problem) return tell(link.problem);
+  worldLinkToOpen = link;
+  setAppMode(appMode); // (the address holds the link while you're there: a refresh opens it again)
+  try {
+    // (something shows at once, while the game loads)
+    worldBuild();
+    showScreen("world");
+    worldSays("Getting your island ready…", true);
+    await worldStartGame(); // (the game only: its buttons are filled in worldOpenTo)
+    const game = worldGame;
+    const target = link.world === "myLand" ? { id: "myLand" } : link.world === "bigWorld" ? worldBigTarget() : game.ask("previews").target(link.world, link.template, link.seed);
+    if (!target) return tell("World couldn't open that map.");
+    if (link.x !== null) game.arriveAt = { x: link.x, z: link.z, face: link.face };
+    await worldOpenTo(target);
+    game.arriveAt = null;
+    if (!worldShown) return worldLinkDone(); // (it said why: no 3D, or the server)
+    // (leaving the link's map, or World: the link's done (core/events.js: map:closing))
+    const off = game.on("map:closing", () => {
+      off();
+      worldLinkDone();
+    });
+  } catch (problem) {
+    if (worldGame) worldGame.arriveAt = null;
+    tell("World couldn't open that map.");
+  }
+}
+// (the link's done: out of the address)
+function worldLinkDone() {
+  if (!worldLinkToOpen) return;
+  worldLinkToOpen = null;
+  setAppMode(appMode);
 }
 // The game (js/world/main.js, js/world/core/game.js): made once, before anything else, on every
 // way into World (opening it, visiting, and worldShow for everything else)

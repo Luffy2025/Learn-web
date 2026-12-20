@@ -84,6 +84,7 @@ const toward = (dx, dz) => { const c = worldShown.view; const a = c.controls.tar
 
     // ----- Turn, Copy, Delete, Undo, Redo, moving -----
     worldBuilder.select(wall);
+    check(await until(() => /^Wall \u00b7 kit\.wall\./.test($("worldBuildHint").textContent), 8000), "selected: the hint starts with its name and id (" + $("worldBuildHint").textContent + ")");
     document.querySelector('#worldThingBar [data-do="turn"]').click();
     check(near(wall.r, Math.PI / 2), "Turn: a quarter turn");
     document.querySelector('#worldThingBar [data-do="copy"]').click();

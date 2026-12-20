@@ -5,6 +5,9 @@ A Model Script: see docs/BLENDER.md. Makes:
   meadow_tuft_wide  a wider, flatter clump of twenty (100)
   meadow_tuft_tall  longer grass for the edges, by rocks, trees and fences, with
                     two seed stalks (about 70)
+  meadow_tuft_far   the far-off grass (docs/ASSET_GUIDELINES.md section 9): the low clump's
+                    look in five wide blades of three triangles each (15), drawn
+                    bigger and fewer beyond about 20 to 30 m, where a blade is a few pixels
 
 In place of the old tufts (grass_tuft, grass_tuft_tall: a few long blades, dark at
 the foot, which read as hundreds of dark spikes). Their blades are light at the
@@ -76,11 +79,13 @@ def clump(blades, spread, heights, lean, width):
 # --- a low, dense clump -------------------------------------------------------
 k.empty_scene()
 clump(18, 0.06, (0.08, 0.15), (0.55, 1.05), 0.013)
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("meadow_tuft", opts, budget=92)
 
 # --- a wider, flatter clump ---------------------------------------------------
 k.empty_scene()
 clump(20, 0.11, (0.06, 0.11), (0.7, 1.15), 0.012)
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("meadow_tuft_wide", opts, budget=102)
 
 # --- longer grass, for the edges ----------------------------------------------
@@ -90,4 +95,19 @@ leaves = clump(13, 0.05, (0.18, 0.32), (0.35, 0.7), 0.014)
 for a in (0.6, 3.4):
     c, s = math.cos(a), math.sin(a)
     k.ribbon([(0, 0, 0), (c * 0.03, s * 0.03, 0.24), (c * 0.06, s * 0.06, 0.36), (c * 0.075, s * 0.075, 0.42)], [0.007, 0.005, 0.016, 0.0], leaves, side=(-s, c, 0))
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
 k.finish("meadow_tuft_tall", opts, budget=78)
+
+# --- far off: the low clump's look in a few wide blades ------------------------
+k.empty_scene()
+leaves = grass_material()
+for n in range(5):
+    a = n / 5 * 2 * math.pi + rng.uniform(-0.4, 0.4)
+    c, s = math.cos(a), math.sin(a)
+    r = 0.03
+    tall = rng.uniform(0.1, 0.14)
+    out = rng.uniform(0.5, 0.8) * tall
+    pts = [(c * r * 0.3, s * r * 0.3, 0.0), (c * (r * 0.3 + out * 0.35), s * (r * 0.3 + out * 0.35), tall * 0.62), (c * (r * 0.3 + out), s * (r * 0.3 + out), tall)]
+    k.ribbon(pts, [0.04, 0.028, 0.0], leaves, side=(-s, c, 0))
+k.collide_none()  # (its collision, built in: docs/COLLISION.md)
+k.finish("meadow_tuft_far", opts, budget=16)

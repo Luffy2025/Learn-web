@@ -143,6 +143,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | `steps76` | Sunrise World: the Nature preview (a place of its own, laid out by hand; My Land's look B; the speed readout); the benchmark garden (fountain, rose arch, pergola, table and chairs, benches, roses, pots, terrace walls, flower beds, paving); warm windows at night; the water's depth and wading; the brush; nothing saved; the garden on your land (⋮ → Add the example garden, one Undo); Colour and light A, B, C, Classic |
 | `steps77` | Sunrise World: My Land's island maker (docs/SUNRISE_MY_LAND_GENERATION_RULES.md): its numbers in one place with a version; six seeds, six islands passing every check (land, room to build, clearings, home plot, start, woods, steep land, hills, getting about, paths, water, edges, plants, nothing from the shop, the same seed the same island); the New island preview (⋮; nothing saved; Build works); the Island report (15 checks, the map's 7 layers, big enough buttons); Another island; your own island still made the old way |
 | `steps78` | Sunrise World: the Explore world, stages 1 to 5 (docs/design/EXPLORE_WORLD_PRD.md): 4096 × 3072 m; the Town Plaza in the middle, the 13 regions of the product owner's Sunrise World Map, every building's spot kept at its size, the village, the garden, the farm's fields, the docks, rivers with bridges, the Snowy Peaks, Luminous Isle, the volcano islet; no stacked small waterfalls; the 9 checks; the same every time; ⋮ → New Explore world preview (4 × 3 km, look only), its report; Explore goes there now |
+| `steps79` | Sunrise World: the development link (docs/design/CORE_DEV_TOOLS_PRD.md R1): Lantern Cove opened by a link straight after logging in, standing on the cliff top (and 1.5 m from its edge), the address keeping the link, leaving World drops it, a bad link reaches the dashboard with a message |
+| `steps80` | Sunrise World: the game walks the same as Node (R8, R9): the Lily Falls grid (404 walks) and 2,709 points of ground, water and rock in the game equal `tests/node/fixtures/lily-falls-baseline.json`; `-record` saves them again |
 | `steps73` | Sunrise World: the big Model Maker (the layout; primitives and smart parts with pictures; material, texture, roughness, colour; a part's name; drag the move handles and Undo; turn; lock and hide in the layers; model info; the café chair template; Publish to My World and place it), then placing it like the pictures (arrows slide it one way only, the ring turns it, Undo; the catalogue on the left and tools along the top on a computer) |
 | `world-art.html` (by hand) | Sunrise World phase 0: the art direction test scene (official KayKit models, nature made in code, the Sunrise look). Not in `run.ps1`: open it through a local web server (`python -m http.server`) at `/tests/pages/world-art.html` (`?q=low` for Low); the box at the top shows draw calls, triangles and frames per second. Use it to check speed on a real phone |
 | `steps57` | Maker M5: the new blocks on the shelf, move towards's things, the boxes (points, lives, food), 16 sounds, Make a box (and not “points”), playing: send message → when I receive, every … seconds → copies that go to random places, chasing, next costume, a random number; What happened (×1, never and grey, ×N, Hide); the Virtual pet (boxes, costumes, getting hungry, Feed → a message → “Yum!”); lesson 7's first step |
@@ -183,6 +185,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
 | Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
 | You (`avatar.js`, `vrm.js`, `walk.js`, `features/look/`) | `steps60`, `steps71`; shop things: `steps62` |
+| Walking and collision (`physics/`, `walk.js`, any model's shape, `assets/world/collide.json`; docs/COLLISION.md) | `npm run check` (the rules, Lily Falls, the collision file), `npm run walkmap` on each map it's on, then `steps60`, `steps79`, `steps80` |
 | The core's own ⋮ items (`core/choices.js`: camera, quality, how far you see, speed, credits) | `npm run check` (world-screen), `steps59`, `steps74` (how far you see) |
 | Build (`features/build/`: Build, the tray, the garden, the hotbar) | `steps61`; `steps76` for the example garden |
 | Coins and the shop (`features/coins/`) | `steps62`; the quest list and the hotbar: `steps69` |
@@ -212,7 +215,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 ## Checking the code (type checking, World's layers, core, screen and land)
 
-`npm run check` does seven quick checks, in seconds, with no browser. It
+`npm run check` does these quick checks, with no browser (about a minute in all; the walking ones about 15 s). It
 should say nothing wrong. Run it after changing anything in `js/world/`.
 
 1. **Type checking**: TypeScript reads all of World (`js/world/**/*.js`,
@@ -250,6 +253,50 @@ should say nothing wrong. Run it after changing anything in `js/world/`.
    with a stand-in page: where you were, taking the newest after a save
    clash (and its fallbacks, and a visitor's word filter), stopping with
    features left out, a device without 3D.
+8. **The development link** (`tests/node/world-link.mjs`): the address's reader (below).
+9. **Walking's rules** (`tests/node/world-rules.mjs`, under a second): the game's mover
+   (`js/world/physics/move.js`) on a made-up map, one rule each: a step just under and just over the
+   limit, slopes either side of the limit, a ramp and a face of rock, shallow and deep water, a dock, a
+   thin wall, gaps narrower and wider than you, dropped inside rock or a shape, off a ledge, the same at
+   any frame rate.
+10. **Models' collision** (`node tools/collide.mjs --check`): `assets/world/collide.json` (each registry
+    model's size, slices, foot grid (where it's solid at your height) and walked-on surface) and
+    `js/world/physics/trunks.js` (each tree's real trunk, each rock's foot) match the models and the code
+    that makes them. After adding or changing a model: `node tools/collide.mjs` writes both again.
+11. **Walking round Lily Falls** (`tests/node/world-walk.mjs`): Lantern Cove built in Node without
+    graphics (`tests/node/lib/world.mjs`, the game's own `physics/` code), its 404 walks round the falls
+    and cliff ending exactly where the browser's did (`tests/node/fixtures/lily-falls-baseline.json`),
+    the ground, water and rock the same at 2,709 points, the same at 20, 30, 60 and 144 frames a second,
+    and never inside something, on air, in water too deep or stuck. Walking changed on purpose: record
+    the browser's again (below) and say so in the commit.
+
+**Checking every model's collision** (docs/COLLISION.md, 5 seconds): `node tools/collide.mjs --report` lists every
+model whose collision misses part of its body or stands where it isn't, worst first, and whether it's built into the
+model. Run it after making or changing any model. In the game: Build mode, select a thing: its collision is drawn
+(pink: stops you; blue: the camera's).
+
+**Checking a whole map's collision** (docs/COLLISION.md; seconds, no browser, no screenshots, never spot by spot):
+`npm run walkmap -- MAP` makes the map's walk map in Node (every 25 cm square you can stand on, where you can walk
+from each, on all the computer's cores), then lists **traps** (you can get there but never walk back), **islands**
+(you can't get there from the start) and **edges** where walking goes wrong (the mover walks only from the edge of the
+ground, at what stops you, and back), each with its place and the models there, grouped. Lantern Cove: about 30 s.
+The Explore world (4 × 3 km) a region at a time: `npm run walkmap -- explore:town` (about a minute each; the region
+names are listed if you leave it out), as big worlds are checked in tiles.
+Fix by model (its shape) or by rule (`physics/`), then run it again. Run it after changing a model's shape, the mover
+or a map's layout.
+
+**Walking a box of a map in Node** (a closer look at one place the walk map found): `npm run walk -- MAP x0,z0,x1,z1 [step]`
+walks from every start `step` metres apart (2.5 if left out) in the box (the scene's metres, as the link's
+`at=`), in 8 directions for 3 s, and lists every walk that ends inside something, on air, in water too deep
+or stuck, with where it started and ended. Maps: `lantern`, `island:SEED`, `nature`, `explore`. Example:
+`npm run walk -- lantern 27,-54,58,-33`. Run it after changing collision, a walked-on model or the mover,
+on the part of the map you changed. Things Node can't build the shape of yet (most kits) are listed at
+the end: walking there isn't checked.
+
+**The game walks the same** (`steps80`): the game itself walks the same grid round Lily Falls and must end
+every walk, and give the ground, water and rock at every point, as the saved file. Walking changed on purpose:
+`tests\run.ps1 -names steps80 -parallel 1 -record` saves the game's walks to
+`tests/node/fixtures/lily-falls-baseline.json`; then `npm run check` (Node must give the same) and say so in the commit.
 
 The first time on a computer: `npm install` (it gets TypeScript and the
 Three.js descriptions into `node_modules/`, which isn't saved in git). None
@@ -268,6 +315,16 @@ for them (and only them): World's state (`worldNow`, `worldShown`, `worldWalk`,
 uses the game instead**: `worldGame.map`, `worldGame.session`,
 `worldGame.feature("pets").pet`, `worldGame.screen`, `worldGame.save`…; no
 new old name is added.
+
+## Opening a World map straight away (development link)
+
+On your own computer only (localhost; the live site and other computers ignore it), after logging in:
+`hello.html?world=MAP&at=X,Z` opens World on that map, standing at X,Z (the scene's metres, as `worldWalk.spot()` gives;
+on top of a cliff, not under it; inside something: the nearest free spot). Also `&face=` (radians, -7 to 7) and, for the
+island preview only, `&template=lantern` or `meadow` and `&seed=N`. Maps: `myLand`, `islandPreview`, `explorePreview`,
+`naturePreview`, `bigWorld`. Example: `http://localhost:8080/hello.html?world=islandPreview&template=lantern&at=42,-47`.
+A refresh opens it again while you're there; leaving the map or World drops it. Checked by `tests/node/world-link.mjs`
+(in `npm run check`) and `steps79`.
 
 ## How to run them
 

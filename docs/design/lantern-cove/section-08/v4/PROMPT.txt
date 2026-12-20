@@ -1,0 +1,1 @@
+Read Lantern-Cove-08-v4.md and inspect both references. This is the final water correction to Lily Falls. Follow reference.webp for water behaviour and 08-calm.png for the stylised game appearance. Override all earlier instructions for aggressive water. Preserve the cliff height and layout. Show the bank view and a short motion preview if available.

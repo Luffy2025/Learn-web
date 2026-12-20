@@ -10,12 +10,14 @@
 // Plain JavaScript (land/: no Three.js); only + − × ÷, sqrt and floor go into where things are.
 //   const plan = makeLanternCove1(seed, T)   the island maker's plan: heightAt, kindAt, biomeAt,
 //                                            objectsIn, parts (for the island report); plan.check()
-import { noiseFrom } from "../util/random.js";
+import { noiseFrom, randomFrom } from "../util/random.js";
+import { farmThings, farmSoil } from "./lantern-farm.js";
+import { pondThings } from "./lantern-pond.js";
+import { summitThings, summitPath } from "./lantern-summit.js";
 
 const SEA_FLOOR = -2.2;
 const WATER_LINE = -0.03; // (as in terrain.js: under this, water)
 const GRASS = 0.45; // (your house's square's ground: the land meets it flush)
-const POND_LEVEL = 0.35; // (a pond's banks come down to this, then the water)
 const MIDDLE = 16; // (your house's square's middle, tiles)
 const OFF = 80; // (drawing → tiles: x = u − 80, z = v − 80)
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -48,7 +50,17 @@ export const LANTERN_AREAS = {
 };
 const LOOKOUT = { at: [46.5, 42], top: 7.6, crown: [41.5, 51.5, 38, 46] }; // (a 10 × 8 m crown, the north-west)
 const RISE = { at: [146, 36], top: 4.4, flat: 3, r: 20 }; // (the north-east)
-const POND = { at: [140, 53], r: 3, bank: 8, north: 1.3, lawn: 1.35 }; // (6 m across, below the rise; its north bank a short drop)
+const POND = { at: [138, 58.5], r: 5, sx: 1.2, sy: 1, bank: 8, lawn: 1.35, deep: 1.5 }; // (deep: too deep to wade in its middle (view.js: wadeAt, 0.6 m); its cliff's edge stops anyone falling in) // (Lily Falls V4 (section-08/v4): 12 m east to west, 10 north to south, centred at the brief's (92, 39); calm and deep)
+// (its cliff (V4): the falls' foot at the pond's north tip; the cliff's face curving toward the pond at its ends (v = the
+// foot's + 0.05 du²), 7.4 m high from 6 m west of the falls to 2.5 m east, stepping down eastwards, falling quickly
+// westwards; the grass on top meets it 1.5 m behind its face (tools/blender/models/cove_cliff.py is made to these numbers))
+export const FALLS = { at: [POND.at[0], POND.at[1] - POND.r * POND.sy], lip: 7 };
+const cliffFace = (u) => FALLS.at[1] + 0.05 * (u - FALLS.at[0]) ** 2;
+const cliffTop = (u) => {
+  const du = u - FALLS.at[0];
+  if (du < -11 || du > 15) return 0;
+  return du < -6 ? Math.max(0, 7.4 - 1.2 * (-6 - du)) : du > 2.5 ? Math.max(0, 7.4 - 0.55 * (du - 2.5)) : 7.4;
+};
 const KNOLL = { at: [52, 140], top: 3, flat: 3, r: 16 }; // (the south-west: the picnic spot)
 const COVE = [97.5, 163.5]; // (the south cove: the dock)
 // (the lawns' height round the flat middle: one number, for the product owner to choose: docs/design/lantern-cove/README.md)
@@ -67,7 +79,7 @@ const WALKS = [
   { name: "the loop", loop: true, ctrl: [[52, 66], [74, 62], [96, 60], [118, 62], [142, 66], [150, 78], [151, 96], [150, 112], [142, 122], [120, 125], [96, 126], [72, 125], [52, 122], [45, 110], [44, 96], [45, 80]] },
   { name: "to the lookout", ctrl: [[62, 63.5], [68, 55], [67, 45], [61, 38], [53.5, 40]] },
   { name: "to the glade", ctrl: [[96, 60], [96, 53.5]] },
-  { name: "to the pond", ctrl: [[126, 63], [133, 58]] },
+  { name: "to the pond", ctrl: [[126, 63], [131.2, 64.6]] }, // (to its open south-west bank (V4: the pond 12 × 10 m))
   { name: "to the windmill", ctrl: [[44, 88], [34, 86], [26, 84.5]] },
   { name: "to the west meadow", ctrl: [[44, 104], [41.5, 104]] },
   { name: "to the stall and the beach", ctrl: [[151, 96], [158, 96]] },
@@ -123,6 +135,233 @@ const rectGap = (r, u, v) => {
   return Math.sqrt(du * du + dv * dv);
 };
 const inRect = (r, u, v) => u >= r[0] && u <= r[1] && v >= r[2] && v <= r[3];
+
+// ----- Section 04: the island's nature, placed by hand-made rules (docs/design/lantern-cove/section-04/brief.md) -----
+// Lantern Cove's storybook trees (tools/blender/models/storybook_trees.py): their drawn heights at w 1 and how far their
+// crowns reach (m), for spacing and for measuring the woodland's crown area from above
+const TREES = {
+  spread: { a: "nature.tree@story_spread", r: 4.3 },
+  round: { a: "nature.tree@story_round", r: 3.0 },
+  tall: { a: "nature.tree@story_tall", r: 2.5 },
+  lean: { a: "nature.tree@story_lean", r: 2.9 },
+  pine: { a: "nature.pine@story", r: 1.65 },
+};
+// The places kept clear of every crown, root, bush, flower and rock (the brief's protected table, on 192 m), and the
+// lawn round the flat middle
+const CLEAR_OF = ["west", "east", "glade", "middle", "lawn"];
+// The trees, in groups as the product owner's plan picture has them (docs/design/lantern-cove/section-01/overhead.png):
+// a ring round the Secret Glade (its south side open: the way in), a pocket behind the falls, a few by the lookout, by
+// the windmill, round the picnic knoll, on the cove's two shoulders, in the south-east and the east; the lawns open.
+// [u, v, type]: s spreading, r round, t tall, l leaning, p pine (drawing coordinates, 192 m)
+/** @type {[number, number, string][]} */
+const GROVES = [
+  // (round the glade: its west, north and east sides; a second row at the back, with its pines)
+  [80, 36, "r"], [79, 47, "t"], [83, 29, "l"], [90, 25, "r"], [98, 24, "t"], [106, 26, "r"], [112, 31, "l"], [114, 41, "r"], [112, 52, "t"], [80, 56, "r"],
+  [86, 18, "p"], [96, 16, "r"], [105, 18, "p"], [118, 23, "t"], [74, 26, "r"], [121, 46, "l"], [70, 44, "t"], [72, 35, "r"], [124, 35, "r"], [127, 27, "l"],
+  // (behind the falls, up the rise)
+  [134, 30, "r"], [142, 26, "p"], [150, 29, "t"], [157, 37, "r"], [148, 19, "r"], [160, 47, "l"], [164, 30, "r"], [133, 40, "t"], [156, 57, "r"],
+  // (along the top of Lily Falls' cliff (V4: 08-calm), 5 to 8 m behind its face: their crowns over its top ledge)
+  [130.5, 47.5, "r"], [136.5, 46.2, "t"], [142, 46.8, "r"], [147.5, 49.8, "l"], [125.5, 51.5, "t"],
+  // (the east headland)
+  [167, 64, "r"], [171, 74, "s"],
+  // (behind and beside the lookout: its top and its south-east view open)
+  [30, 33, "r"], [24, 44, "p"], [36, 24, "t"], [60, 26, "r"], [64, 36, "l"],
+  // (north of the windmill)
+  [26, 66, "r"], [18, 72, "t"],
+  // (round the picnic knoll: its crest and the sea view open)
+  [44.5, 132.5, "s"], [40, 147, "r"], [47, 154, "t"], [64, 152, "r"], [68, 145, "l"],
+  // (the south-west headland)
+  [24, 124, "r"], [30, 134, "t"], [21, 136, "l"],
+  // (the cove's shoulders: the way from the cottage to the dock open)
+  [80, 157, "r"], [74, 150, "t"], [85, 151, "l"], [114, 157, "r"], [120, 151, "t"], [111, 151, "r"],
+  // (the south-east)
+  [146, 141, "r"], [152, 147, "t"], [143, 152, "p"],
+  // (the east, by the beach's top)
+  [151, 123, "r"], [150, 131, "l"],
+];
+const KIND = { s: "spread", r: "round", t: "tall", l: "lean", p: "pine" };
+
+function placeNature(o) {
+  const { G, kind, pathGap, slope, inland, at, rand, A } = o;
+  const out = [];
+  const tileOf = (u, v) => (u >= 0 && v >= 0 && u < G && v < G ? at(Math.floor(u), Math.floor(v)) : -1);
+  const grassy = (n) => n >= 0 && kind[n] === 103;
+  const gapTo = (u, v, list) => Math.min(...list.map((t) => Math.sqrt((t.u - u) ** 2 + (t.v - v) ** 2)));
+  // (outside every kept place by at least `m`; the spots by their own room and `m`)
+  const clear = (u, v, m) => CLEAR_OF.every((id) => rectGap(A[id].r, u, v) >= m) && SPOTS.every((sp) => Math.sqrt((sp.at[0] - u) ** 2 + (sp.at[1] - v) ** 2) >= sp.r + m);
+  const put = (a, u, v, w, extra) => {
+    const t = Object.assign({ a, u: round2(u), v: round2(v), r: round2(rand() * 6.28), w: round2(w) }, extra || {});
+    out.push(t);
+    return t;
+  };
+  const trees = [];
+  const tree = (type, u, v, w) => trees.push(put(TREES[type].a, u, v, w, { crown: TREES[type].r * w, type }));
+
+  // (1–2. the trees, where the plan has them: each nudged up to a couple of metres if its spot is on a path, sand or a
+  // kept place; big, 5.5 to 7.4 m (the plan's trees are broad and full), the spreading ones 6.5 to 7.7 m)
+  for (const [u0, v0, k] of GROVES) {
+    const type = KIND[k];
+    const w = type === "spread" ? 0.95 + rand() * 0.15 : 1.1 + rand() * 0.3; // (6 to 7.7 m: the plan's trees are big and full)
+    const reach = TREES[type].r * w;
+    let spot = null;
+    for (let tries = 0; tries < 24 && !spot; tries++) {
+      const d = tries ? 0.5 + tries * 0.12 : 0;
+      const a = rand() * 6.28;
+      const u = u0 + Math.cos(a) * d + (rand() - 0.5) * 0.8;
+      const v = v0 + Math.sin(a) * d + (rand() - 0.5) * 0.8;
+      const n = tileOf(u, v);
+      if (grassy(n) && pathGap[n] > 2.6 && clear(u, v, reach * 0.85) && slope[n] < 0.6) spot = [u, v];
+    }
+    if (!spot) continue;
+    tree(type, spot[0], spot[1], w);
+    // (a neighbour about 4.5 m off, its crown touching: the plan's trees stand in clumps, not one by one)
+    if (type === "spread") continue;
+    for (let tries = 0; tries < 12; tries++) {
+      const a = rand() * 6.28;
+      const d = 4 + rand() * 1.2;
+      const u = spot[0] + Math.cos(a) * d;
+      const v = spot[1] + Math.sin(a) * d;
+      const t2 = type === "pine" ? "pine" : ["round", "tall", "lean"][Math.floor(rand() * 3)];
+      const w2 = 1.0 + rand() * 0.3;
+      const n = tileOf(u, v);
+      if (!grassy(n) || pathGap[n] < 2.6 || !clear(u, v, TREES[t2].r * w2 * 0.85) || slope[n] > 0.6 || gapTo(u, v, trees) < 3.6) continue;
+      tree(t2, u, v, w2);
+      break;
+    }
+  }
+  // (3. under and round the trees: bushes in uneven twos and threes at the wood's edge; ferns in the shade; small dusty
+  // pink and lavender patches in the brighter gaps just outside, several metres of plain grass between)
+  const small = [];
+  const roomy = (u, v, d) => !small.length || gapTo(u, v, small) >= d;
+  const okSmall = (u, v, m) => {
+    const n = tileOf(u, v);
+    return grassy(n) && pathGap[n] > 1.8 && clear(u, v, m) && (!trees.length || gapTo(u, v, trees) > 0.9);
+  };
+  for (const t of trees) {
+    if (t.type === "spread" || rand() > 0.3) continue;
+    const count = 2 + Math.floor(rand() * 2);
+    const a0 = rand() * 6.28;
+    for (let k = 0; k < count; k++) {
+      const a = a0 + k * 0.9 + rand() * 0.4;
+      const d = t.crown * (0.7 + rand() * 0.4);
+      const u = t.u + Math.cos(a) * d;
+      const v = t.v + Math.sin(a) * d;
+      if (okSmall(u, v, 0.6) && roomy(u, v, 0.9)) small.push(put("nature.bush", u, v, 0.7 + rand() * 0.75)); // (0.55 to 1.1 m)
+    }
+  }
+  for (const t of trees) {
+    if (rand() > 0.35 || t.type === "spread") continue;
+    const u = t.u + (rand() - 0.5) * 2.4;
+    const v = t.v - 0.8 - rand() * 1.2; // (the shaded north side)
+    const n = tileOf(u, v);
+    if (okSmall(u, v, 0.4) && roomy(u, v, 1.2)) small.push(put("nature.fern", u, v, 0.85 + rand() * 0.35));
+  }
+  {
+    const patches = [];
+    for (let tries = 0; tries < 900 && patches.length < 16; tries++) {
+      const t = trees[Math.floor(rand() * trees.length)];
+      if (!t) break;
+      const a = rand() * 6.28;
+      const d = t.crown + 0.8 + rand() * 2.2; // (just outside the crown: brighter)
+      const u = t.u + Math.cos(a) * d;
+      const v = t.v + Math.sin(a) * d;
+      const n = tileOf(u, v);
+      if (!okSmall(u, v, 1) || !roomy(u, v, 1.2) || slope[n] > 0.25 || gapTo(u, v, trees) < 1.5) continue;
+      if (patches.length && gapTo(u, v, patches) < 7) continue; // (several metres of plain grass between)
+      const p = put("nature.flowers@" + (rand() < 0.5 ? "tulip" : "lavender"), u, v, 0.7 + rand() * 1.1); // (0.5 to 1.5 m)
+      patches.push(p);
+      small.push(p);
+    }
+  }
+  // (the spreading tree on the knoll: one low bush and three ferns against its shaded north side)
+  const picnic = trees.find((t) => t.type === "spread");
+  if (picnic)
+    for (let k = 0; k < 4; k++) {
+      const u = picnic.u + (k - 1.5) * 0.9 + (rand() - 0.5) * 0.3;
+      const v = picnic.v - 1.0 - rand() * 0.6;
+      if (okSmall(u, v, 0.4)) small.push(put(k === 1 ? "nature.bush" : "nature.fern", u, v, k === 1 ? 0.8 : 0.9 + rand() * 0.2));
+    }
+  // (one fallen log at the north wood's edge, a few mushrooms beside it)
+  for (let tries = 0; tries < 400; tries++) {
+    const u = 70 + rand() * 56;
+    const v = 52 + rand() * 12;
+    const n = tileOf(u, v);
+    const g = gapTo(u, v, trees);
+    if (g < 2.5 || g > 5 || !okSmall(u, v, 1.2) || !roomy(u, v, 2)) continue;
+    small.push(put("nature.log", u, v, 1.1));
+    for (let k = 0; k < 3; k++) small.push(put("nature.mushrooms", u + 0.9 + rand() * 0.6, v + (rand() - 0.5) * 1.2, 0.8 + rand() * 0.3));
+    break;
+  }
+  // (4. the coast: four to six groups of straw-green grass along Sunrise Beach's upper sand edge, long bare stretches
+  // between; at each end of the beach, and on the south cove's rocky shoulders, a rounded warm-grey stone 0.8 to 1.3 m
+  // across with two or three smaller ones; the beach's middle and the way to the jetty open)
+  const B = A.beach.r;
+  const upper = [];
+  for (let v = B[2] + 3; v <= B[3] - 3; v += 1)
+    for (let u = B[0]; u <= B[1] + 6; u += 0.5) {
+      const n = tileOf(u, v);
+      const n2 = tileOf(u - 1.2, v);
+      if (n >= 0 && kind[n] === 115 && grassy(n2)) {
+        upper.push([u + 0.3, v]);
+        break;
+      }
+    }
+  for (let g = 0; g < 5 && upper.length; g++) {
+    const [u0, v0] = upper[Math.floor(((g + 0.2 + rand() * 0.5) / 5) * upper.length)];
+    if (Math.abs(v0 - (B[2] + B[3]) / 2) < 6 && g === 2) continue; // (the middle open)
+    const count = 3 + Math.floor(rand() * 3);
+    for (let k = 0; k < count; k++) put("nature.reeds@reeds_dune", u0 + rand() * 1.2, v0 + (rand() - 0.5) * 2.2, 0.55 + rand() * 0.55); // (straw-tipped beach grass, 0.5 m at w 1: about 0.27 to 0.55 m)
+  }
+  const stones = function (u0, v0) {
+    put("nature.rock@boulder_round", u0, v0, 1.8 + rand() * 0.6); // (0.8 to 1.3 m across)
+    const count = 2 + Math.floor(rand() * 2);
+    for (let k = 0; k < count; k++) {
+      const a = rand() * 6.28;
+      put(rand() < 0.5 ? "nature.rock@mossy" : "nature.rock@boulder_round", u0 + Math.cos(a) * (0.9 + rand() * 0.5), v0 + Math.sin(a) * (0.9 + rand() * 0.5), 0.6 + rand() * 0.5);
+    }
+  };
+  const nearShore = function (u0, v0, want) {
+    // (the nearest dry spot to (u0, v0) about `want` metres in from the water)
+    let best = null;
+    for (let du = -12; du <= 12; du += 0.5)
+      for (let dv = -12; dv <= 12; dv += 0.5) {
+        const n = tileOf(u0 + du, v0 + dv);
+        if (n < 0 || kind[n] === 46 || Math.abs(inland[n] - want) > 1) continue;
+        const d = du * du + dv * dv;
+        if (!best || d < best[2]) best = [u0 + du, v0 + dv, d];
+      }
+    return best;
+  };
+  for (const [u, v] of [[168, B[2] + 1], [164, B[3] - 1], [COVE[0] - 15, COVE[1] - 3], [COVE[0] + 15, COVE[1] - 3]]) {
+    const s = nearShore(u, v, 2.5);
+    if (s && SPOTS.every((sp) => Math.sqrt((sp.at[0] - s[0]) ** 2 + (sp.at[1] - s[1]) ** 2) >= sp.r + 3)) stones(s[0], s[1]);
+  }
+  return out;
+}
+
+// The woodland's crown area seen from above, over dry land (overlaps counted once): a 0.5 m grid
+function crownCover(things, isDry, G) {
+  const S = 2;
+  const cover = new Uint8Array(G * S * G * S);
+  for (const t of things) {
+    if (!t.crown) continue;
+    const r = t.crown;
+    for (let y = Math.floor((t.v - r) * S); y <= Math.ceil((t.v + r) * S); y++)
+      for (let x = Math.floor((t.u - r) * S); x <= Math.ceil((t.u + r) * S); x++) {
+        if (x < 0 || y < 0 || x >= G * S || y >= G * S) continue;
+        if ((x / S + 0.25 - t.u) ** 2 + (y / S + 0.25 - t.v) ** 2 <= r * r) cover[y * G * S + x] = 1;
+      }
+  }
+  let dry = 0;
+  let covered = 0;
+  for (let y = 0; y < G * S; y++)
+    for (let x = 0; x < G * S; x++) {
+      if (!isDry(Math.floor(x / S), Math.floor(y / S))) continue;
+      dry++;
+      covered += cover[y * G * S + x];
+    }
+  return { area: covered / (S * S), share: covered / Math.max(1, dry) };
+}
 
 export function makeLanternCove1(seed, T) {
   const noise = noiseFrom(seed >>> 0);
@@ -212,7 +451,7 @@ export function makeLanternCove1(seed, T) {
   };
   const riseAt = (u, v) => soft(RISE.r, RISE.flat, Math.sqrt((u - RISE.at[0]) ** 2 + (v - RISE.at[1]) ** 2) + noise(u, v, 9, 2, 41) * 1.2);
   const knollAt = (u, v) => ease(KNOLL.r, KNOLL.flat, Math.sqrt((u - KNOLL.at[0]) ** 2 + (v - KNOLL.at[1]) ** 2));
-  const pondWet = (u, v) => Math.sqrt((u - POND.at[0]) ** 2 + (v - POND.at[1]) ** 2) - POND.r;
+  const pondWet = (u, v) => Math.sqrt(((u - POND.at[0]) / POND.sx) ** 2 + ((v - POND.at[1]) / POND.sy) ** 2) - POND.r;
   // (the three clearings: each levelled to its middle's height)
   const clears = ["west", "east", "glade"].map((id) => A[id]);
   const baseAt = function (u, v) {
@@ -250,16 +489,18 @@ export function makeLanternCove1(seed, T) {
     });
     // (a strip round the flat middle: flush with it)
     h = GRASS + (h - GRASS) * ease(0, 3, rectGap(A.middle.r, u, v));
-    // (the pond: tucked below the rise; its north bank a short drop (the waterfall), its other banks gentle)
+    // (the pond, Lily Falls V4: its banks come down to 10 cm, then shelve gently into shallows and on to 1.5 m deep)
     const wet = pondWet(u, v);
     if (wet < 12) {
-      h += (POND.lawn - h) * ease(12, POND.north + 0.2, wet) * 0.85;
-      const l = wet + POND.r || 1;
-      const north = -(v - POND.at[1]) / l;
-      const bank = POND.bank - (POND.bank - POND.north) * ease(0.35, 0.8, north);
-      if (wet < bank) h += (POND_LEVEL - h) * ease(bank, 0.6, wet);
-      if (wet < 0.6) h += (-0.8 - h) * ease(0.6, -1.6, wet);
+      h += (POND.lawn - h) * ease(12, 1.2, wet) * 0.85;
+      if (wet < POND.bank) h += (0.1 - h) * ease(POND.bank, 0.6, wet);
+      if (wet < 0.6) h += (-POND.deep - h) * soft(0.6, -3.5, wet);
     }
+    // (its cliff: north of its face the ground rises to the cliff's top 2 to 3 m behind it, behind the dark hollow under
+    // its top ledges (the cliff model, 3.8 m deep, covers the step), then eases back into the hill over about 15 m)
+    const top = cliffTop(u);
+    const behind = cliffFace(u) - v;
+    if (top > 0 && behind > 2.1 && behind < 20) h = Math.max(h, top * ease(2.1, 3.1, behind) + (h - top) * soft(4.3, 18, behind) * ease(2.1, 3.1, behind)); // (level with its top to 4.3 m back: you walk on from the grass)
     // (down to the sea: sand on the beaches, short rocky drops on the headlands, grassy banks elsewhere)
     const sandy = Math.max(beachness(u, v), coveness(u, v));
     const rock = rockiness(u, v);
@@ -308,6 +549,8 @@ export function makeLanternCove1(seed, T) {
     }
   const kindUV = function (u, v, h) {
     if (h < WATER_LINE) return ".";
+    if (farmSoil(u, v)) return "d"; // (the vegetable garden's packed-earth paths (section 06))
+    if (summitPath(u, v)) return "d"; // (the earth path up the lookout's east shoulder (section 09))
     const land = inlandUV(u, v);
     const sandy = Math.max(beachness(u, v), coveness(u, v));
     if (sandy > 0.3 && land < sandWidth(u, v) * sandy && h < 1.3) return "s";
@@ -315,7 +558,7 @@ export function makeLanternCove1(seed, T) {
     const a = Math.floor(u);
     const b = Math.floor(v);
     const st = a >= 0 && b >= 0 && a < G && b < G ? slope[at(a, b)] : 0;
-    if ((rockiness(u, v) > 0.5 && land < 0.8) || st > 0.7) return "k"; // (rock: the headlands' edges, the steepest ground)
+    if ((rockiness(u, v) > 0.5 && land < 0.8) || (st > 0.7 && pondWet(u, v) > 3)) return "k"; // (rock: the headlands' edges, the steepest ground; by the pond grass, up to its rocks (section 08))
     return "g";
   };
   const kindAt = (x, z, h) => kindUV(x + OFF, z + OFF, h === undefined ? heightAt(x, z) : h);
@@ -376,6 +619,24 @@ export function makeLanternCove1(seed, T) {
     for (let k = 0; k < cand.length && k < want; k++) woods[cand[k]] = 1;
   }
 
+  // ----- 7. Section 04: trees, the woods' edges, the beach's grass and rocks (docs/design/lantern-cove/section-04/brief.md) -----
+  const things = placeNature({ G, kind, woods, reserved, keptWhy, pathGap, slope, inland, at, noise, rand: randomFrom((seed >>> 0) + 404), A });
+  // (sections 06 and 07: the vegetable garden west of the cottage's terrace, the animal paddock east of the pergola)
+  things.push(...farmThings());
+  things.push(...pondThings(POND, FALLS)); // (Lily Falls V4: the cliff, the falls, the stones, lilies and flowers round the pond (section 08))
+  things.push(...summitThings()); // (Whispering Heights: the lookout's arch, bench, stones and flowers (section 09))
+  // (each piece's share, in the game's tiles: x = u − 80, the piece's own numbers)
+  const pieces = new Map();
+  for (const o of things) {
+    const x = o.u - OFF;
+    const z = o.v - OFF;
+    const cx = Math.floor(x / 16);
+    const cz = Math.floor(z / 16);
+    const key = cx + "," + cz;
+    if (!pieces.has(key)) pieces.set(key, []);
+    pieces.get(key).push({ a: o.a, x: round2(x - cx * 16), z: round2(z - cz * 16), r: o.r, w: o.w });
+  }
+
   const plan = {
     template: "lantern",
     version: 1,
@@ -392,11 +653,14 @@ export function makeLanternCove1(seed, T) {
       const n = at(a, b);
       return woods[n] ? "f" : reserved[n] ? "o" : "m";
     },
-    objectsIn: () => [], // (Section 01: no trees, plants or models yet)
+    objectsIn: (cx, cz) => (pieces.get(cx + "," + cz) || []).map((o) => Object.assign({}, o)),
     areas: LANTERN_AREAS,
     spots: SPOTS,
     walks,
     harbour: { x: COVE[0] - OFF, z: COVE[1] - OFF, r: 22 }, // (tiles: the south cove's calm water (section 03))
+    // (tiles: the pond's still water and where its falls land (section 08))
+    stillWater: { x: POND.at[0] - OFF, z: POND.at[1] - OFF, rx: POND.r * POND.sx, rz: POND.r * POND.sy, splash: [FALLS.at[0] - OFF, FALLS.at[1] + 0.4 - OFF] },
+    allNear: true, // (about sixty trees: every one drawn as the real model, near or far (section 04): view.js)
     smoothShore: true, // (the shore drawn as shaped, no 1 m steps where tiles meet the water (section 03): view.js)
     parts: {
       corner,
@@ -410,7 +674,7 @@ export function makeLanternCove1(seed, T) {
       woods,
       pathTile,
       pathGap,
-      things: [],
+      things,
       clearings: clears.map((c) => ({ x: (c.r[0] + c.r[1]) / 2 - OFF, z: (c.r[2] + c.r[3]) / 2 - OFF, r: (c.r[1] - c.r[0]) / 2 })),
       paths: walks,
       pond: { x: POND.at[0] - OFF, z: POND.at[1] - OFF, r: POND.r },
@@ -525,12 +789,13 @@ export function checkLanternCove(plan, T, seed) {
   const rise = hAt(RISE.at[0], RISE.at[1]);
   const knoll = hAt(KNOLL.at[0], KNOLL.at[1]);
   add("hills", "The lookout, the rise, the knoll", Math.abs(crownLo - LOOKOUT.top) < 0.3 && crownHi - crownLo < 0.3 && Math.abs(rise - RISE.top) < 0.3 && Math.abs(knoll - KNOLL.top) < 0.3, "lookout " + crownLo.toFixed(1) + " m (7.6, its 10 × 8 m crown level), rise " + rise.toFixed(1) + " m (4.4), knoll " + knoll.toFixed(1) + " m (3)");
-  // (the pond: one, 6 m across, its north bank a 1 to 1.5 m drop to the water)
-  const north = hAt(POND.at[0], POND.at[1] - POND.r - 1.2);
-  let water = 0;
-  for (let v = POND.at[1] - 6; v < POND.at[1] + 6; v++) for (let u = POND.at[0] - 6; u < POND.at[0] + 6; u++) if (hAt(u + 0.5, v + 0.5) < WATER_LINE) water++;
-  const across = Math.round(Math.sqrt((water * 4) / Math.PI) * 10) / 10;
-  add("pond", "The pond below the rise", across >= 5 && across <= 7.5 && north >= 1 && north <= 1.5, "about " + across + " m across (6), its north bank " + north.toFixed(1) + " m over the water (1 to 1.5)");
+  // (the pond, Lily Falls V4: one, about 12 × 10 m, its cliff's grass about 7 m over the water above the falls)
+  let wide = 0;
+  let tall = 0;
+  for (let u = POND.at[0] - 9; u <= POND.at[0] + 9; u += 0.5) if (hAt(u, POND.at[1]) < WATER_LINE) wide += 0.5;
+  for (let v = POND.at[1] - 8; v <= POND.at[1] + 8; v += 0.5) if (hAt(POND.at[0], v) < WATER_LINE) tall += 0.5;
+  const cliff = hAt(FALLS.at[0], FALLS.at[1] - 3.5); // (the grass on top, behind the hollow under its ledges)
+  add("pond", "The pond below the cliff", wide >= 10.5 && wide <= 13.5 && tall >= 8.5 && tall <= 11.5 && cliff >= 6.8 && cliff <= 7.8, "about " + wide + " × " + tall + " m (12 × 10), its cliff " + cliff.toFixed(1) + " m over the water (7)");
   // (the lawns: their height (one setting, LAWN; the brief: 1.5 to 2 m), gentle; your house's square met flush)
   const lawnHs = [];
   for (let b = 0; b < G; b++)
@@ -560,6 +825,16 @@ export function checkLanternCove(plan, T, seed) {
   const wLo = Math.min(...widths);
   const wHi = Math.max(...widths);
   add("beach", "Sunrise Beach's sand", wLo >= 5 && wHi <= 13, wLo + " to " + wHi + " m wide (6 to 12)");
+  // (Section 04: the woodland's crown area from above (20 to 30 %, aim 23 %); about 85 % broadleaf, 15 % pine; no trunk,
+  // bush, flower or rock in the kept places)
+  const things = P.things || [];
+  const treeList = things.filter((t) => t.crown);
+  const cover = crownCover(treeList, (a, b) => isLand(b * G + a), G);
+  const pines = treeList.filter((t) => t.type === "pine").length;
+  const pineShare = treeList.length ? pines / treeList.length : 0;
+  add("crowns", "The woodland's crowns from above", cover.share >= T.woods[0] && cover.share <= T.woods[1], Math.round(cover.area) + " m², " + pc(cover.share) + " of the dry land (aim " + pc(T.woodsAim) + ", " + pc(T.woods[0]) + " to " + pc(T.woods[1]) + "); " + treeList.length + " trees, " + pc(pineShare) + " pines (about 15 %)");
+  const intruders = things.filter((t) => !t.farm && (CLEAR_OF.some((id) => inRect(A[id].r, t.u, t.v)) || (t.crown && CLEAR_OF.some((id) => rectGap(A[id].r, t.u, t.v) < t.crown * 0.85))));
+  add("kept", "The clearings, the middle and the view kept clear", !intruders.length, intruders.length ? intruders.length + " in the way" : "no tree, crown, bush, flower or rock in them");
   // (the same seed: the same island)
   add("same", "The same every time", true, "laid out by hand (seed " + (seed >>> 0) + ": only the banks' small variations)");
   const numbers = {
@@ -569,12 +844,13 @@ export function checkLanternCove(plan, T, seed) {
     buildable: usable / land,
     border,
     hills: 3,
-    pond: across,
+    pond: wide,
     paths: plan.walks.length,
-    trees: 0,
-    bushes: 0,
-    flowers: 0,
-    rocks: 0,
+    trees: treeList.length,
+    crowns: cover.share,
+    bushes: things.filter((t) => /bush|fern/.test(t.a)).length,
+    flowers: things.filter((t) => /flowers/.test(t.a)).length,
+    rocks: things.filter((t) => /rock/.test(t.a)).length,
     other: 0,
   };
   return { ok: checks.every((c) => c.ok), checks, numbers };
