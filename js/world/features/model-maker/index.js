@@ -7,17 +7,48 @@
 let game = null; // (the game: set up once)
 
 // ----- Your own models (phase 6: Model Maker, ./modelmaker.js) -----
-let worldModelList = null; // (your models: { id, name, parts, thumbnail }, fetched once each time World shows)
+let worldModelList = null; // (your models: { id, name, thumbnail, cat, tags }, fetched once each time World shows)
+let worldModelParts = new Map(); // (your models' parts, by id: loaded when one is opened or placed)
+let worldPartsWanted = null; // (ids asked for in this moment: fetched together, one request)
 let worldVisitModels = null; // (on a friend's island: the models on it)
 function worldModels() {
   if (!worldModelList) worldModelList = Server.myModels().catch(() => []);
   return worldModelList;
 }
-// A model's parts, for view.js (by its id)
+// Your model's parts (by its id): the ones asked for at the same moment (an island's placed models) in one request
+function worldPartsOf(id) {
+  if (!worldModelParts.has(id)) {
+    if (!worldPartsWanted) {
+      const wanted = (worldPartsWanted = new Map());
+      Promise.resolve().then(function () {
+        worldPartsWanted = null;
+        const ids = [...wanted.keys()];
+        Server.modelParts(ids)
+          .then((rows) =>
+            ids.forEach(function (x) {
+              const parts = (rows.find((r) => r.id === x) || {}).parts || null;
+              if (!parts) worldModelParts.delete(x); // (not there (deleted?): asked again next time, not kept as missing)
+              wanted.get(x).yes(parts);
+            }),
+          )
+          .catch(() => ids.forEach((x) => (worldModelParts.delete(x), wanted.get(x).yes(null))));
+      });
+    }
+    let yes;
+    worldModelParts.set(id, new Promise((ok) => (yes = ok)));
+    worldPartsWanted.set(id, { yes });
+  }
+  return worldModelParts.get(id);
+}
+// A model's parts, for view.js (by its id): a friend's island's from its own list (update 33), yours when asked
 async function worldModelData(id) {
-  const list = (Boolean(game.map) && game.session !== "own") ? await (worldVisitModels = worldVisitModels || Server.worldModels(game.world.id).catch(() => [])) : await worldModels();
-  const m = list.find((x) => x.id === id);
-  return m ? m.parts : null;
+  if (Boolean(game.map) && game.session !== "own") {
+    const list = await (worldVisitModels = worldVisitModels || Server.worldModels(game.world.id).catch(() => []));
+    const m = list.find((x) => x.id === id);
+    return m ? m.parts : null;
+  }
+  const mine = await worldModels();
+  return mine.some((x) => x.id === id) ? worldPartsOf(id) : null;
 }
 // A model of yours, built for the 3D view: its parts, with its drawings on
 // (their pictures from Things); modelmaker.js loaded only when it's needed
@@ -49,6 +80,11 @@ async function worldOpenModelMaker(editId) {
     if (!choice) return;
     start = choice.id ? choice : { name: choice.template.name === "Start from nothing" ? "My model" : "My " + choice.template.name.toLowerCase(), parts: choice.template.model };
   }
+  if (start.id) {
+    const parts = await worldPartsOf(start.id);
+    if (!parts) return tellUser("Couldn't open that model: try again");
+    start = Object.assign({}, start, { parts });
+  }
   const id = start.id || null;
   game.shown.pause(true); // (the island is covered: no need to draw it)
   window.worldModelMakerOpen = maker.openModelMaker(document.getElementById("worldApp"), {
@@ -62,6 +98,7 @@ async function worldOpenModelMaker(editId) {
     onSave: async function (saved) {
       const newId = await Server.saveModel(id, { name: saved.name, parts: saved.model, thumbnail: saved.thumbnail });
       worldModelList = null;
+      worldModelParts.set(newId, Promise.resolve(saved.model));
       await worldModels();
       if (game.shown) await game.shown.forget("custom." + newId);
       game.emit("models:changed", {}); // (Build: its Models tray)
@@ -171,7 +208,7 @@ export default {
     game = g;
   },
   // (what the old screen files still ask of it: world-things.js's old names)
-  reset: () => ((worldModelList = null), (worldVisitModels = null)), // (your models: fetched again, each time World shows)
+  reset: () => ((worldModelList = null), (worldVisitModels = null), (worldModelParts = new Map())), // (your models: fetched again, each time World shows)
   models: () => worldModels(),
   modelData: (id) => worldModelData(id),
   modelBuilt: (id) => worldModelBuilt(id),

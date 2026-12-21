@@ -146,7 +146,7 @@ Object.assign(Server, {
   async worldPictures() { return []; },
   async worldDrawing() { return null; },
   async worldGame() { return null; },
-  async worldModels() { return []; },
+  async worldModels(id) { return JSON.parse(JSON.stringify((FB.worldModels && FB.worldModels[id]) || [])); }, // (a friend's island's models, with their parts (update 33))
   async worldStickers() { return []; },
   async worldBadges() { return []; },
   async cleanTexts(texts) { return texts.map((t) => String(t).replace(/poopyhead/gi, "*********")); },
@@ -160,11 +160,12 @@ Object.assign(Server, {
     return { move: (p) => sent.push(["move", p]), gesture: (g) => sent.push(["gesture", g]), changed: () => sent.push(["changed"]), setBuilding: (on) => sent.push(["building", on]), stop() {} };
   },
   // Your models (Model Maker, update 32)
-  async myModels() { return JSON.parse(JSON.stringify((FB.models || []).filter((m) => m.owner === FB.me.id))).reverse(); },
+  async myModels() { return (FB.models || []).filter((m) => m.owner === FB.me.id).map((m) => ({ id: m.id, name: m.name, thumbnail: m.thumbnail || null, updated_at: m.updated_at, cat: (m.parts && m.parts.cat) || null, tags: (m.parts && m.parts.tags) || null })).reverse(); },
+  async modelParts(ids) { (FB.modelPartsCalls = FB.modelPartsCalls || []).push(ids.slice()); return JSON.parse(JSON.stringify((FB.models || []).filter((m) => m.owner === FB.me.id && ids.includes(m.id)).map((m) => ({ id: m.id, parts: m.parts })))); },
   async saveModel(id, changes) {
     FB.models = FB.models || [];
     const c = JSON.parse(JSON.stringify(changes));
-    if (!c.parts || !Array.isArray(c.parts.parts) || !c.parts.parts.length || c.parts.parts.length > 200) throw new Error("new row violates check constraint");
+    if (!c.parts || !Array.isArray(c.parts.parts) || !c.parts.parts.length || c.parts.parts.length > 200 || JSON.stringify(c.parts).replace(/([:,])/g, "$1 ").length >= 250000) throw new Error("new row violates check constraint"); // (update 36: under 250,000 bytes)
     if (id) { const m = FB.models.find((x) => x.id === id && x.owner === FB.me.id); if (m) Object.assign(m, c, { updated_at: new Date().toISOString() }); return id; }
     if (FB.models.filter((x) => x.owner === FB.me.id).length >= 30) throw new Error("new row violates row-level security policy");
     const m = Object.assign({ id: crypto.randomUUID(), owner: FB.me.id, name: "My model", updated_at: new Date().toISOString() }, c);

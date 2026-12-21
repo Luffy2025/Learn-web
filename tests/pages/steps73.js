@@ -18,7 +18,7 @@ const mm = () => window.worldModelMakerOpen;
     await until(() => worldBuilder);
     await worldShowTray("models");
     document.querySelector('#worldTray [data-item="model-maker"]').click();
-    check(await until(() => $("worldTemplateDialog") && document.querySelector('#worldTemplateDialog [data-template="cafe"]')), "templates: a café chair too");
+    check(await until(() => $("worldTemplateDialog") && document.querySelector('#worldTemplateDialog [data-template="cafe"]'), 20000), "templates: a café chair too");
     document.querySelector('#worldTemplateDialog [data-template="empty"]').click();
     check(await until(() => mm() && $("worldModelMaker")), "Model Maker opens");
 

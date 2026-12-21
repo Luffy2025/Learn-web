@@ -514,7 +514,13 @@ const Server = {
   },
   // Your models (Model Maker, update 32)
   async myModels() {
-    return answer(await this.client.from("custom_models").select("id, name, parts, thumbnail, updated_at").order("updated_at", { ascending: false })) || [];
+    // (names, pictures, and each one's kind and tags (Build groups and searches by them); not their parts, which can be
+    // big once edited (docs/design/CORE_MODEL_EDIT_MODE_PRD.md): modelParts loads those when they're needed)
+    return answer(await this.client.from("custom_models").select("id, name, thumbnail, updated_at, cat:parts->>cat, tags:parts->tags").order("updated_at", { ascending: false })) || [];
+  },
+  // some of your models' parts, in one request: [{ id, parts }]
+  async modelParts(ids) {
+    return ids.length ? answer(await this.client.from("custom_models").select("id, parts").in("id", ids)) || [] : [];
   },
   // a new one (id null) or a change; gives back its id
   async saveModel(id, changes) {

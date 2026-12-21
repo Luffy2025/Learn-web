@@ -1,0 +1,245 @@
+// Sunrise World: Model Maker's Edit Mode, stage 1 (docs/design/CORE_MODEL_EDIT_MODE_PRD.md): every shape into Edit
+// Mode and back looking the same; picking faces, a box, points, all, invert, grow, a loop; moving by typed numbers,
+// undo, redo; two fingers never change the mesh; Model Maker's own tools on a mesh part (mirror, its name, locked);
+// saved, opened again, in Build (its kind and tags), placed; seen by a visitor; the out-of-date page guard; the draw
+// calls and triangles while editing a big mesh
+const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
+const mm = () => window.worldModelMakerOpen;
+const mmButton = (sel) => document.querySelector("#worldModelMaker " + sel);
+const editButton = (id) => document.querySelector('#worldModelMaker [data-edit="' + id + '"]');
+const frames = (n) => new Promise((done) => { let k = 0; const f = () => (++k >= n ? done() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+// (the view as a picture, shrunk to 160 × 100: how different two are, 0 to 255 per channel on average)
+const shot = async () => { await frames(4); const c = document.createElement("canvas"); c.width = 160; c.height = 100; c.getContext("2d").drawImage(mm().canvas, 0, 0, 160, 100); return c.getContext("2d").getImageData(0, 0, 160, 100).data; };
+const diff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return d / (a.length / 4) / 3; };
+// (a point of the edited part on the screen: its place in the part, the part's place in the model)
+const onScreen = (p, part) => { const V = mm().camera.position.constructor; const v = new V(p[0] + part.p[0], p[1] + part.p[1], p[2] + part.p[2]).project(mm().camera); const r = mm().canvas.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
+const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.points[v][k], 0) / f.length);
+(async () => {
+  try {
+    window.confirm = () => true;
+    localStorage.setItem("sunrise-world-quality", "low");
+    localStorage.setItem("sunrise-world-follow", "off");
+    localStorage.removeItem("sunrise-world-camera");
+    FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
+    await afterLogIn(); await wait(300);
+    await openApp("dashboard"); await wait(200);
+    $("worldCard").click();
+    check(await until(() => worldShown && worldWalk, 90000), "World opens");
+    document.getElementById("worldApp").scrollIntoView();
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    document.querySelector('#worldCats [data-cat="models"]').click();
+    await until(() => document.querySelector('#worldTray [data-item="model-maker"]'));
+    document.querySelector('#worldTray [data-item="model-maker"]').click();
+    await until(() => document.querySelector('#worldTemplateDialog [data-template="empty"]'));
+    document.querySelector('#worldTemplateDialog [data-template="empty"]').click();
+    check(await until(() => mm() && mm().model().parts.length === 1), "Model Maker: start from nothing (a cube)");
+    check(mmButton('[data-tool="editshape"]'), "an Edit shape button over the view");
+
+    // ----- Every shape: Edit shape, then Done: it's a mesh part now, looking the same -----
+    const ids = [...document.querySelectorAll("#worldModelMaker [data-shape]")].map((b) => b.dataset.shape).filter((s, i, all) => s !== "ext" && all.indexOf(s) === i);
+    await shot(); // (the view drawn once before the first picture)
+    let worst = 0;
+    const bad = [];
+    for (const s of ids) {
+      mmButton('[data-shape="' + s + '"]').click();
+      await until(() => mm().model().parts.length === 2 && mm().picked() === 1);
+      mm().set((q) => { q.m = "plain"; q.c = "#a5d8ff"; delete q.t; });
+      const before = await shot();
+      const ed = mm().edit();
+      if (!ed) { bad.push(s + " (no Edit Mode)"); continue; }
+      ed.close();
+      await until(() => !mm().editing());
+      const part = mm().model().parts[1];
+      const after = await shot();
+      const d = diff(before, after);
+      worst = Math.max(worst, d);
+      if (!part || part.s !== "mesh" || d > 1.5) bad.push(s + " (" + (part ? part.s : "gone") + ", " + d.toFixed(2) + ")");
+      mmButton('[data-act="remove"]').click();
+      await until(() => mm().model().parts.length === 1);
+    }
+    check(!bad.length, "every shape (" + ids.length + "): Edit shape then Done: a mesh part, looking the same (the most different: " + worst.toFixed(2) + " of 255)" + (bad.length ? ": " + bad.join(", ") : ""));
+
+    // ----- Picking on the cube -----
+    mm().pick(0);
+    let ed = mm().edit();
+    check(ed && document.querySelector("#worldModelMaker.mmEditing") && editButton("face").getAttribute("aria-pressed") === "true", "the cube in Edit Mode: faces picked by default; the other panels out of the way");
+    const cubePart = mm().model().parts[0];
+    const top = ed.mesh.faces.findIndex((f) => f.every((v) => ed.mesh.points[v][1] > 0.2));
+    ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
+    check(ed.selection.mode === "face" && ed.selection.items.size === 1 && ed.selection.items.has(top), "tap the top face: it's picked");
+    check(/1 face picked/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "…\"1 face picked\" in words");
+    const r = mm().canvas.getBoundingClientRect();
+    ed.boxPick(r.left + 2, r.top + 2, r.right - 2, r.bottom - 2, false);
+    check(ed.selection.items.size === 6, "a box round it all: its 6 faces");
+    editButton("point").click();
+    check(ed.selection.mode === "point" && ed.selection.items.size === 8, "Points: the same, as its 8 points");
+    editButton("invert").click();
+    check(ed.selection.items.size === 0, "Invert: none");
+    editButton("all").click();
+    check(ed.selection.items.size === 8, "All: all 8");
+    editButton("all").click();
+    check(ed.selection.items.size === 0, "All again: none (as Blender's A)");
+    editButton("face").click();
+    ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
+    editButton("grow").click();
+    check(ed.selection.items.size === 5, "Grow from the top face: it and the 4 round it");
+    editButton("shrink").click();
+    check(ed.selection.items.size === 1 && ed.selection.items.has(top), "Shrink: the top face again");
+
+    // ----- Moving by typed numbers, undo, redo -----
+    const ys = () => ed.mesh.faces[top].map((v) => ed.mesh.points[v][1]);
+    const was = ys();
+    const y = document.querySelector('#worldModelMaker [data-num="y"]');
+    y.value = String(Math.round((was[0] + 0.2) * 1000) / 1000);
+    y.dispatchEvent(new Event("change"));
+    check(ys().every((v, i) => Math.abs(v - was[i] - 0.2) < 1e-6), "type a new middle: the top face 20 cm higher");
+    editButton("undo").click();
+    check(ys().every((v, i) => Math.abs(v - was[i]) < 1e-6), "Undo: back down");
+    editButton("redo").click();
+    check(ys().every((v, i) => Math.abs(v - was[i] - 0.2) < 1e-6), "Redo: up again");
+    const size = document.querySelector('#worldModelMaker [data-num="s"]');
+    size.value = "50";
+    size.dispatchEvent(new Event("change"));
+    const pts = ed.mesh.faces[top].map((v) => ed.mesh.points[v]);
+    check(Math.abs(Math.abs(pts[0][0]) - 0.125) < 1e-6, "Size 50 %: the top face half as wide (round its middle)");
+    editButton("undo").click();
+
+    // ----- Two fingers only turn the view: never pick -----
+    const before2 = [...ed.selection.items].join();
+    const [fx, fy] = onScreen(middleOf(ed.mesh, ed.mesh.faces[(top + 1) % 6]), cubePart);
+    const c = mm().canvas;
+    const pe = (type, id, x, yy) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: yy, bubbles: true, pointerType: "touch", isPrimary: id === 11 }));
+    pe("pointerdown", 11, fx, fy); pe("pointerdown", 12, fx + 40, fy); pe("pointerup", 12, fx + 40, fy); pe("pointerup", 11, fx, fy);
+    check([...ed.selection.items].join() === before2, "two fingers on the view: nothing picked or changed");
+
+    // ----- A loop round a cylinder -----
+    editButton("done").click();
+    check(await until(() => !mm().editing() && !document.querySelector("#worldModelMaker.mmEditing") && mm().model().parts[0].s === "mesh"), "Done: the cube's a mesh part, the panels back");
+    check(mm().model().parts[0].k.join() === "1,1,1", "…its size folded into its points");
+    // (the review's fixes: a mesh part sized after editing keeps its size when edited again; the panels that could change
+    // the model are out of the way; Close counts what you did in Edit Mode)
+    mm().pick(0);
+    mm().set((q) => (q.k = [2, 2, 2]));
+    ed = mm().edit();
+    const reach = Math.max(...ed.mesh.points.map((p) => Math.abs(p[0])));
+    check(Math.abs(reach - 0.5) < 0.002, "a mesh part sized ×2 after editing: Edit Mode shows it at its new size (" + reach.toFixed(3) + " m from the middle)");
+    const hiddenWhileEditing = [".mmRail", ".mmLayers", '[data-mm="undo"]', '[data-mm="more"]'].every((q) => getComputedStyle(mmButton(q)).display === "none");
+    check(hiddenWhileEditing, "while editing: the rail, Layers, the model's Undo and More are out of the way");
+    const stageBox = document.querySelector("#worldModelMaker .mmStage").getBoundingClientRect();
+    const whole = document.querySelector("#worldModelMaker .mmBody").getBoundingClientRect();
+    check(stageBox.width > whole.width * 0.9 && stageBox.height > whole.height * 0.85, "…and the view fills the window (" + Math.round(stageBox.width) + " × " + Math.round(stageBox.height) + " of " + Math.round(whole.width) + " × " + Math.round(whole.height) + ")");
+    editButton("all").click();
+    const yField = document.querySelector('#worldModelMaker [data-num="y"]');
+    yField.value = String(Number(yField.value) + 0.1);
+    yField.dispatchEvent(new Event("change"));
+    let asked = null;
+    const realAsk = window.askYesNo;
+    window.askYesNo = async (t) => ((asked = t), false);
+    mmButton('[data-mm="close"]').click();
+    check(await until(() => asked === "Close without saving?") && mm() && $("worldModelMaker") && !mm().editing() && mm().model().parts[0].k.join() === "1,1,1", "Close after editing: asked \"Close without saving?\" (staying: the edit kept, its size folded in)");
+    window.askYesNo = realAsk;
+    mmButton('[data-shape="cyl"]').click();
+    await until(() => mm().model().parts.length === 2);
+    ed = mm().edit();
+    const cyl = mm().model().parts[1];
+    editButton("edge").click();
+    const bottom = ed.mesh.points.map((p, i) => [p, i]).filter(([p]) => p[1] < -0.2).map(([, i]) => i);
+    const a = bottom[0];
+    const b = bottom.slice(1).sort((m, n) => Math.hypot(ed.mesh.points[m][0] - ed.mesh.points[a][0], ed.mesh.points[m][2] - ed.mesh.points[a][2]) - Math.hypot(ed.mesh.points[n][0] - ed.mesh.points[a][0], ed.mesh.points[n][2] - ed.mesh.points[a][2]))[0];
+    const mid = [0, 1, 2].map((k) => (ed.mesh.points[a][k] + ed.mesh.points[b][k]) / 2);
+    ed.tap(...onScreen(mid, cyl), false, false);
+    const pickedEdge = [...ed.selection.items][0];
+    editButton("loop").click();
+    check(pickedEdge && ed.selection.items.size >= 20, "pick an edge round the cylinder's foot, then Loop: the whole ring (" + ed.selection.items.size + " edges)");
+    ed.close();
+    await until(() => !mm().editing());
+    mmButton('[data-act="remove"]').click();
+    await until(() => mm().model().parts.length === 1);
+
+    // ----- Model Maker's own tools on a mesh part -----
+    mm().pick(0);
+    mmButton('[data-act="mirror"]').click();
+    const m2 = mm().model();
+    check(m2.parts.length === 2 && m2.parts[1].s === "mesh" && m2.parts[1].mv !== m2.parts[0].mv, "Mirror a mesh part: a mirrored mesh copy");
+    mm().set((q) => delete q.n);
+    check(await until(() => /Mesh/.test(document.querySelector("#worldModelMaker .mmTree").textContent)), "the parts list calls an edited part with no name of its own \"Mesh\"");
+    mmButton('[data-act="remove"]').click();
+    mm().pick(0);
+    mm().set((q) => (q.l = true));
+    check(mm().edit() === null && !mm().editing(), "a locked part: no Edit Mode");
+    mm().set((q) => delete q.l);
+
+    // ----- The draw calls and triangles while editing a big mesh (two pillows and the cube: about 3,400 points) -----
+    for (let k = 0; k < 2; k++) { mmButton('[data-shape="pillow"]').click(); await until(() => mm().model().parts.length === 2 + k); mm().edit().close(); await until(() => !mm().editing()); }
+    mm().pick(2);
+    ed = mm().edit();
+    await frames(3);
+    const info = mm().renderer.info.render;
+    const sayNow = document.querySelector("#worldModelMaker .mmEditSay").textContent;
+    log("info", "editing a pillow (" + ed.mesh.points.length + " points; " + sayNow.split(" · ").pop() + "): " + info.calls + " draw calls, " + info.triangles.toLocaleString() + " triangles a frame");
+    check(info.calls < 60 && info.triangles < 300000, "…within the budget (PERFORMANCE.md: under 300 draw calls, 300,000 triangles)");
+    check(/\d,?\d{3} of 4,?000 points/.test(sayNow), "…how many of the 4,000 points are used, shown: \"" + sayNow + "\"");
+    ed.close();
+    await until(() => !mm().editing());
+    mmButton('[data-act="remove"]').click(); mm().pick(1); mmButton('[data-act="remove"]').click();
+    await until(() => mm().model().parts.length === 1);
+
+    // ----- Saved, in Build by its kind and tags, placed, opened again -----
+    mm().set((q, m) => { m.cat = "furniture"; m.tags = ["mesh"]; });
+    mmButton(".mmName").value = "Edited cube"; mmButton(".mmName").dispatchEvent(new Event("input"));
+    mmButton('[data-mm="save"]').click();
+    check(await until(() => (FB.models || []).length === 1 && !$("worldModelMaker")), "Save: kept");
+    const saved = FB.models[0];
+    check(saved.parts.parts[0].s === "mesh" && saved.parts.parts[0].mv && saved.parts.parts[0].mf, "…its mesh part saved (its points and faces)");
+    const list = await worldGame.ask("model-maker").models();
+    check(list.length === 1 && list[0].cat === "furniture" && list[0].tags.join() === "mesh" && !("parts" in list[0]), "My models lists its name, kind and tags, not its parts");
+    const id = "custom." + saved.id;
+    check(await until(() => document.querySelector('#worldTray [data-item="' + id + '"]')), "…it's in Build's My models");
+    await worldBuilder.tapTile(19.5, 18.5);
+    check(worldShown.placed.includes(id), "placed on your island");
+    FB.modelPartsCalls = [];
+    worldGame.ask("model-maker").reset();
+    await worldShown.forget(id);
+    check(await until(() => worldShown.placed.includes(id) && FB.modelPartsCalls.length >= 1), "the island asks for its parts (" + FB.modelPartsCalls.length + " request(s))");
+    worldBuilder.select(worldShown.entries.find((e) => e.a === id));
+    document.querySelector('#worldThingBar [data-do="edit"]').click();
+    check(await until(() => mm() && mm().model().parts[0].s === "mesh" && mm().model().parts[0].mv === saved.parts.parts[0].mv), "Edit model: it opens again, its mesh the same");
+    mmButton('[data-mm="close"]').click();
+    await until(() => !$("worldModelMaker"));
+
+    // ----- A visitor sees it -----
+    const g = worldGame;
+    const session = g.session;
+    FB.worldModels = { [g.world.id]: [{ id: saved.id, name: saved.name, parts: saved.parts, thumbnail: null }] };
+    g.session = "visiting";
+    g.ask("model-maker").reset();
+    const built = await g.ask("model-maker").modelBuilt(saved.id);
+    g.session = session;
+    g.ask("model-maker").reset();
+    check(built && built.model.children.length === 1 && built.model.children[0].geometry.attributes.position.count > 0, "a visitor's page builds it from the island's list");
+
+    // ----- The out-of-date page guard -----
+    const maker = await import("./js/world/features/model-maker/modelmaker.js");
+    const old = new Blob(['"./js/world/features/model-maker/modelmaker.js?v=1999-01-01"'], { type: "text/html" });
+    check((await maker.newerSunrise(URL.createObjectURL(old))) === true, "a newer Sunrise is noticed (its page asked again)");
+    FB.models[0].parts.parts.push({ s: "future", p: [0, 0, 0] });
+    const realFetch = window.fetch;
+    window.fetch = (url, o) => (String(url).split("#")[0] === location.href.split("#")[0] ? Promise.resolve(new Response('"./js/world/features/model-maker/modelmaker.js?v=2999-01-01"')) : realFetch(url, o));
+    worldGame.ask("model-maker").reset(); // (read from the server again: as a page opened later would)
+    await worldGame.ask("model-maker").openModelMaker(saved.id);
+    await until(() => mm());
+    const parts = JSON.stringify(FB.models[0].parts);
+    const told = [];
+    const realTell = window.tellUser;
+    window.tellUser = (t, o) => (told.push(t), realTell(t, o));
+    mmButton('[data-mm="save"]').click();
+    check(await until(() => told.includes("Reload to save")) && JSON.stringify(FB.models[0].parts) === parts, "a model with parts this page can't read, and a newer Sunrise: \"Reload to save\", nothing lost (told: " + JSON.stringify(told) + "; parts kept: " + (JSON.stringify(FB.models[0].parts) === parts) + "; parts the page has: " + mm().model().parts.length + ")");
+    window.tellUser = realTell;
+    window.fetch = realFetch;
+    log("DONE");
+  } catch (e) {
+    log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);
+  }
+})();

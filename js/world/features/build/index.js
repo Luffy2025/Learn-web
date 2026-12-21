@@ -182,10 +182,10 @@ async function worldTrayItems(cat) {
     const mine = await game.ask("model-maker").models();
     // (grouped by their category: furniture, decorations, buildings…; then by name)
     const order = ["furniture", "decoration", "building", "nature", "lights", "toys", "other"];
-    const catOf = (m) => (m.parts && order.includes(m.parts.cat) ? m.parts.cat : "other");
+    const catOf = (m) => (order.includes(m.cat) ? m.cat : "other"); // (its kind: the list brings it, not the parts)
     const sorted = mine.slice().sort((a, b) => order.indexOf(catOf(a)) - order.indexOf(catOf(b)) || String(a.name).localeCompare(String(b.name)));
     return [{ id: "model-maker", name: "Model Maker", maker: true }].concat(
-      sorted.map((m) => ({ id: "custom." + m.id, name: m.name, w: 1, picture: m.thumbnail, about: catOf(m) + ((m.parts && m.parts.tags) || []).map((t) => " #" + t).join("") })),
+      sorted.map((m) => ({ id: "custom." + m.id, name: m.name, w: 1, picture: m.thumbnail, about: catOf(m) + (Array.isArray(m.tags) ? m.tags : []).map((t) => " #" + t).join("") })),
     );
   }
   const made = game.parts.view.madeItems.filter((i) => i.category === cat);

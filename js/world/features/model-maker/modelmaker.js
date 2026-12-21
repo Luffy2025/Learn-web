@@ -17,7 +17,9 @@
 //     r: [x, y, z] (turns, degrees), k: [width, height, depth], c: "#rrggbb",
 //     m: material, d: drawing id (m "drawing"), e: [[x, y], …] (s "ext"),
 //     n: its name, h: hidden (in the editor), l: locked, t: pattern,
-//     ts: pattern size, ro: roughness 0…1, me: metal 0…1 }],
+//     ts: pattern size, ro: roughness 0…1, me: metal 0…1;
+//     an edited part (Edit Mode: docs/design/CORE_MODEL_EDIT_MODE_PRD.md): s "mesh", mv: its points, mf: its
+//     faces (mesh.js: whole millimetres, base64), ma: its smooth angle (degrees) }],
 //     seat: { y } (how high you sit) or null }
 //   buildModel(data, pictures) → a Group (pictures: drawing id → image)
 //   openModelMaker(host, options) → the editor, on top of the island
@@ -26,8 +28,11 @@ import { THREE } from "../../render/engine3d.js";
 import { OrbitControls } from "../../../vendor/three/OrbitControls.js";
 import { TransformControls } from "../../../vendor/three/TransformControls.js";
 import { RoundedBoxGeometry } from "../../../vendor/three/RoundedBoxGeometry.js";
-import { mergeGeometries } from "../../../vendor/three/BufferGeometryUtils.js";
+import { mergeGeometries, toCreasedNormals } from "../../../vendor/three/BufferGeometryUtils.js";
 import { cottageTextures } from "../../render/cottage.js";
+import { decode as decodeMesh, encode as encodeMesh, count as countMesh, MOST_POINTS, MOST_TRIANGLES } from "./mesh.js";
+import { meshOfTriangles } from "./shapes-to-mesh.js";
+import { openEditMode } from "./edit-mode.js";
 
 export const MOST_PARTS = 200;
 // The shapes ("primitives"), then the smart parts (ready-made pieces of furniture)
@@ -89,6 +94,14 @@ export const categories = [
 ];
 export const colours = ["#ffffff", "#fbe9cf", "#ffc9de", "#f783ac", "#ffd43b", "#b2f2bb", "#a5d8ff", "#b197fc", "#e03131", "#ff922b", "#51cf66", "#2b8a3e", "#4dabf7", "#1c3d7a", "#c8925a", "#3b2a26"];
 const shapeOf = (id) => shapes.find((s) => s.id === id);
+// (a part's name: its own, or its shape's; an edited part (Edit Mode) is a "Mesh")
+const nameOfPart = (q) => q.n || (q.s === "mesh" ? "Mesh" : (shapeOf(q.s) || {}).name || "Part");
+// (an edited part's shape mirrored left to right: its points' x turned round, each face's corners the other way so it
+// still faces out)
+const mirrorMesh = (q) => {
+  const m = decodeMesh({ mv: q.mv, mf: q.mf });
+  return m ? encodeMesh({ points: m.points.map(([x, y, z]) => [-x, y, z]), faces: m.faces.map((f) => f.slice().reverse()) }) : {};
+};
 // (a new shape's size: most are half a tile each way; some are flatter or taller)
 const startSize = (id) => ({ plane: [0.8, 0.03, 0.8], torus: [0.6, 0.18, 0.6], capsule: [0.3, 0.6, 0.3], tube: [0.5, 0.6, 0.5] })[id] || [0.5, 0.5, 0.5];
 
@@ -175,8 +188,18 @@ const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.ma
 const round = (v) => Math.round(v * 1000) / 1000;
 export function cleanModel(raw) {
   const m = raw && typeof raw === "object" ? raw : {};
+  let meshPoints = 0; // (the edited parts' points and triangles together: within the limits, or the part dropped)
+  let meshTriangles = 0;
   const parts = (Array.isArray(m.parts) ? m.parts : []).slice(0, MOST_PARTS).flatMap(function (q) {
-    if (!q || !shapeOf(q.s)) return [];
+    let mesh = null;
+    if (q && q.s === "mesh") {
+      mesh = decodeMesh({ mv: q.mv, mf: q.mf }); // (only numbers, every one checked; null if anything's wrong)
+      if (!mesh) return [];
+      const n = countMesh(mesh);
+      if (meshPoints + n.points > MOST_POINTS || meshTriangles + n.triangles > MOST_TRIANGLES) return [];
+      meshPoints += n.points;
+      meshTriangles += n.triangles;
+    } else if (!q || !shapeOf(q.s)) return [];
     const three = (a, lo, hi, d) => [0, 1, 2].map((n) => round(num(a && a[n], lo, hi, d[n])));
     const out = {
       s: q.s,
@@ -189,6 +212,10 @@ export function cleanModel(raw) {
     if (out.m === "drawing") {
       if (typeof q.d === "string" && /^[\w-]{1,60}$/.test(q.d)) out.d = q.d;
       else out.m = "plain";
+    }
+    if (mesh) {
+      Object.assign(out, encodeMesh(mesh)); // (saved again from what was read: the same, in one form)
+      out.ma = round(num(q.ma, 0, 180, 30));
     }
     if (out.s === "ext") {
       const e = (Array.isArray(q.e) ? q.e : []).slice(0, 64).map((pt) => [round(num(pt && pt[0], -0.5, 0.5, 0)), round(num(pt && pt[1], -0.5, 0.5, 0))]);
@@ -287,7 +314,8 @@ function smartGeometry(s) {
   }
   return null;
 }
-function geometryOf(q) {
+export function geometryOf(q) {
+  if (q.s === "mesh") return meshGeometry(q);
   if (q.s === "ext") {
     const shape = new THREE.Shape(q.e.map(([x, y]) => new THREE.Vector2(x, y)));
     const g = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
@@ -325,6 +353,78 @@ function geometryOf(q) {
     g.scale(1 / s.x, 1 / s.y, 1 / s.z);
   }
   geometries[q.s] = g;
+  return g;
+}
+
+// An edited part's geometry (docs/design/CORE_MODEL_EDIT_MODE_PRD.md): its faces split into triangles (a face with more
+// than three corners laid flat on its own best plane first, then split; a fan if that can't be done), shaded smooth or
+// sharp by its angle (Three's creased normals: Blender's "smooth by angle"), its textures laid on each face by the way
+// it faces at a steady size (as Unity's ProBuilder: never stretched). Kept by its saved text, the last 64; older ones
+// given back (dispose) when pushed out: a placed model still using one has it made again when it's next drawn.
+const meshGeometries = new Map();
+const MESH_KEEP = 64;
+const TEXTURE_SIZE = 0.5; // (metres a texture spans: a 0.5 m cube's face shows it once, as before)
+// A mesh's geometry, made fresh (not kept): Edit Mode's, redrawn as you drag, given back by it
+export function geometryOfMesh(mesh, angle) {
+  const pos = [];
+  const uv = [];
+  if (mesh)
+    for (const f of mesh.faces) {
+      const pts = f.map((i) => mesh.points[i]);
+      // (the face's direction: Newell's sum, right for any flat or nearly flat polygon)
+      const nrm = [0, 0, 0];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        nrm[0] += (a[1] - b[1]) * (a[2] + b[2]);
+        nrm[1] += (a[2] - b[2]) * (a[0] + b[0]);
+        nrm[2] += (a[0] - b[0]) * (a[1] + b[1]);
+      }
+      const big = [0, 1, 2].reduce((best, k) => (Math.abs(nrm[k]) > Math.abs(nrm[best]) ? k : best), 0);
+      const [ua, va] = big === 0 ? [2, 1] : big === 1 ? [0, 2] : [0, 1]; // (the face laid on the plane it most faces)
+      let tris = null;
+      if (pts.length === 3) tris = [[0, 1, 2]];
+      else {
+        const flat = pts.map((p) => new THREE.Vector2(p[ua], p[va]));
+        if (THREE.ShapeUtils.isClockWise(flat)) flat.reverse();
+        const found = THREE.ShapeUtils.triangulateShape(flat, []);
+        if (found.length === pts.length - 2) {
+          const flipped = THREE.ShapeUtils.isClockWise(pts.map((p) => new THREE.Vector2(p[ua], p[va])));
+          tris = found.map((t) => (flipped ? t.map((i) => pts.length - 1 - i) : t));
+        } else tris = pts.slice(2).map((_, i) => [0, i + 1, i + 2]); // (a fan from the first corner)
+      }
+      for (const t of tris) {
+        // (each triangle the same way round as its face)
+        const [a, b, c] = t.map((i) => pts[i]);
+        const cr = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+        const order = cr[0] * nrm[0] + cr[1] * nrm[1] + cr[2] * nrm[2] < 0 ? [t[0], t[2], t[1]] : t;
+        for (const i of order) {
+          pos.push(...pts[i]);
+          uv.push(pts[i][ua] / TEXTURE_SIZE, pts[i][va] / TEXTURE_SIZE);
+        }
+      }
+    }
+  let g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return toCreasedNormals(g, ((Number.isFinite(angle) ? angle : 30) * Math.PI) / 180 + 1e-4);
+}
+function meshGeometry(q) {
+  const key = q.mv + "|" + q.mf + "|" + q.ma;
+  if (meshGeometries.has(key)) {
+    const g = meshGeometries.get(key);
+    meshGeometries.delete(key);
+    meshGeometries.set(key, g); // (most recently used: last)
+    return g;
+  }
+  const g = geometryOfMesh(decodeMesh({ mv: q.mv, mf: q.mf }), q.ma);
+  g.userData.shared = true; // (kept here: whoever draws it doesn't give it back)
+  meshGeometries.set(key, g);
+  if (meshGeometries.size > MESH_KEEP) {
+    const [oldest, old] = meshGeometries.entries().next().value;
+    meshGeometries.delete(oldest);
+    old.dispose();
+  }
   return g;
 }
 
@@ -552,6 +652,18 @@ export function modelInfo(data) {
   return { tris: Math.round(tris), parts: model.parts.length, materials: mats, size: [s.x, s.y, s.z].map((v) => Math.round(v * 10) / 10), light: tris <= 20000 && model.parts.length <= 120 };
 }
 
+// (is there a newer Sunrise than this page? Its page asked again, not from the cache: World's version in it)
+const pageVersion = new URL(import.meta.url).search;
+export async function newerSunrise(page) {
+  try {
+    const text = await (await fetch(page || location.href.split("#")[0], { cache: "no-store" })).text();
+    const found = /model-maker\/modelmaker\.js(\?v=[\w.-]+)/.exec(text);
+    return Boolean(pageVersion && found && found[1] !== pageVersion); // (a page without a version (a dev copy): can't tell; saves)
+  } catch (problem) {
+    return false; // (offline: can't tell; saving goes on, as it always has)
+  }
+}
+
 // ----- A drawn outline → a few points, -0.5 … 0.5 (y up) -----
 export function outlineFrom(points, size) {
   if (points.length < 3) return null;
@@ -591,6 +703,9 @@ export function outlineFrom(points, size) {
 export function openModelMaker(host, options) {
   const o = options || {};
   let model = cleanModel(o.model);
+  // (parts this copy of Sunrise couldn't read when it opened the model: saving would lose them, if a newer Sunrise made
+  // them: then it asks you to reload instead (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, R8))
+  const unread = Math.max(0, ((o.model && Array.isArray(o.model.parts) ? o.model.parts.length : 0) - model.parts.length));
   let name = o.name || "My model";
   let at = model.parts.length ? 0 : -1; // (the picked part)
   let changed = false;
@@ -754,6 +869,7 @@ export function openModelMaker(host, options) {
   applySnap();
   gizmo.addEventListener("dragging-changed", function (e) {
     controls.enabled = !e.value;
+    if (editing) return; // (Edit Mode moves its own points)
     if (e.value) remember(); // (one Undo for one drag)
     else {
       model = cleanModel(model);
@@ -797,7 +913,10 @@ export function openModelMaker(host, options) {
   requestAnimationFrame(frame);
 
   function redraw() {
-    if (shown) scene.remove(shown);
+    if (shown) {
+      scene.remove(shown);
+      shown.traverse((x) => x.material && x.material.userData && x.material.userData.faint && x.material.dispose());
+    }
     shown = buildModel(model, pictures, true);
     if (wire) shown.traverse((x) => x.isMesh && (x.material = x.material.clone(), (x.material.wireframe = true)));
     scene.add(shown);
@@ -807,9 +926,19 @@ export function openModelMaker(host, options) {
       mesh.updateMatrixWorld(true);
       picked.box.setFromObject(mesh);
     }
-    // (the handles: on the picked part, unless it's locked or hidden, or you're just picking)
+    // (the handles: on the picked part, unless it's locked or hidden, or you're just picking; in Edit Mode, its own)
     const q = model.parts[at];
-    if (mesh && q && !q.l && !q.h && tool !== "select") {
+    if (editing) {
+      if (mesh) mesh.visible = false; // (Edit Mode draws it)
+      picked.visible = false;
+      // (the rest of the model faint, so the part you're editing stands out; the faint copies given back next time)
+      shown.children.forEach(function (x, i) {
+        if (i === at || !x.material) return;
+        x.material = x.material.clone();
+        Object.assign(x.material, { transparent: true, opacity: 0.35, depthWrite: false });
+        x.material.userData.faint = true;
+      });
+    } else if (mesh && q && !q.l && !q.h && tool !== "select") {
       gizmo.attach(mesh);
       gizmo.setMode(tool === "turn" ? "rotate" : tool === "size" ? "scale" : "translate");
     } else gizmo.detach();
@@ -834,6 +963,9 @@ export function openModelMaker(host, options) {
   function remember() {
     undoList.push(JSON.stringify({ model, at }));
     if (undoList.length > 100) undoList.shift();
+    // (and within about 8 MB: a model with big edited parts keeps fewer steps, so a phone isn't filled up)
+    let total = undoList.reduce((n, t) => n + t.length * 2, 0);
+    while (undoList.length > 1 && total > 8e6) total -= undoList.shift().length * 2;
     redoList.length = 0;
     changed = true;
   }
@@ -850,7 +982,13 @@ export function openModelMaker(host, options) {
   const change = function (fn) {
     remember();
     fn();
+    const wanted = model.parts.length;
     model = cleanModel(model);
+    // (an edited part that would take the model over the limit isn't kept: say so, and it's as if it didn't happen)
+    if (model.parts.length < wanted && model.parts.length < MOST_PARTS) {
+      restore(undoList.pop());
+      window.tellUser("Too many points", { words: "A model's edited parts can have " + MOST_POINTS.toLocaleString() + " points and " + MOST_TRIANGLES.toLocaleString() + " triangles at most, together." });
+    }
     update();
   };
 
@@ -977,10 +1115,11 @@ export function openModelMaker(host, options) {
   };
   const setTool = function (id) {
     tool = id;
-    tools.querySelectorAll("[data-tool]").forEach((b) => b.dataset.tool !== "grid" && b.dataset.tool !== "snap" && b.setAttribute("aria-pressed", String(b.dataset.tool === id)));
+    tools.querySelectorAll("[data-tool]").forEach((b) => b.dataset.tool !== "grid" && b.dataset.tool !== "snap" && b.dataset.tool !== "editshape" && b.setAttribute("aria-pressed", String(b.dataset.tool === id)));
     redraw();
   };
   for (const [id, icon, words] of [["select", "mouse-pointer-2", "Pick (no handles)"], ["move", "move", "Move (drag the arrows)"], ["turn", "rotate-cw", "Turn (drag the rings)"], ["size", "maximize-2", "Size (drag the handles)"]]) tools.appendChild(toolButton(id, icon, words, () => setTool(id)));
+  tools.appendChild(toolButton("editshape", "pen-line", "Edit shape (Tab): its points, edges and faces", () => enterEdit()));
   const sep = document.createElement("span");
   sep.className = "mmSep";
   tools.appendChild(sep);
@@ -1350,7 +1489,7 @@ export function openModelMaker(host, options) {
       if (!q && id !== "next") return;
       if (id === "copy") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [q.p[0] + 0.15, q.p[1], q.p[2] + 0.15] })), (at = model.parts.length - 1)));
       // (a mirror copy on the other side: left ↔ right)
-      if (id === "mirror") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [-q.p[0] || 0.3, q.p[1], q.p[2]], r: [q.r[0], -q.r[1], -q.r[2]], e: q.e ? q.e.map(([x, y]) => [-x, y]).reverse() : undefined, n: q.n ? q.n.replace(/\bleft\b/i, "§").replace(/\bright\b/i, "left").replace("§", "right") : undefined })), (at = model.parts.length - 1)));
+      if (id === "mirror") change(() => (model.parts.push(Object.assign(JSON.parse(JSON.stringify(q)), { p: [-q.p[0] || 0.3, q.p[1], q.p[2]], r: [q.r[0], -q.r[1], -q.r[2]], e: q.e ? q.e.map(([x, y]) => [-x, y]).reverse() : undefined }, q.s === "mesh" ? mirrorMesh(q) : {}, { n: q.n ? q.n.replace(/\bleft\b/i, "§").replace(/\bright\b/i, "left").replace("§", "right") : undefined })), (at = model.parts.length - 1)));
       if (id === "ground") {
         // (its bottom on the floor)
         const mesh = shown.children[at];
@@ -1456,7 +1595,7 @@ export function openModelMaker(host, options) {
       pick.type = "button";
       pick.className = "mmTreePick";
       pick.dataset.part = String(n);
-      pick.append(iconElement("box"), document.createTextNode(" " + (q.n || (shapeOf(q.s) || {}).name || "Part")));
+      pick.append(iconElement("box"), document.createTextNode(" " + nameOfPart(q)));
       pick.addEventListener("click", () => ((at = n), update()));
       const eye = document.createElement("button");
       eye.type = "button";
@@ -1630,7 +1769,7 @@ export function openModelMaker(host, options) {
       more.value = q.c;
       matBox.querySelectorAll("[data-material]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.material === q.m)));
       patBox.querySelectorAll("[data-pattern]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pattern === (q.t || ""))));
-      if (document.activeElement !== partName) partName.value = q.n || (shapeOf(q.s) || {}).name || "";
+      if (document.activeElement !== partName) partName.value = q.n || (q.s === "mesh" ? "Mesh" : (shapeOf(q.s) || {}).name || "");
       if (!wheelDrag) hsv = toHsv(q.c);
       drawWheel();
       if (document.activeElement !== hexBox) hexBox.value = q.c.toUpperCase();
@@ -1652,7 +1791,7 @@ export function openModelMaker(host, options) {
   let down = null;
   canvas.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
   canvas.addEventListener("pointerup", function (e) {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || !shown || gizmo.dragging) return;
+    if (editing || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || !shown || gizmo.dragging) return;
     if (gizmo.axis) return; // (on a handle)
     const r = canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
@@ -1661,9 +1800,68 @@ export function openModelMaker(host, options) {
     at = hit ? hit.object.userData.part : -1;
     update();
   });
+  // ----- Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md): the picked part's shape, edited; Done gives it back as a
+  // mesh part (one step in the undo). Model Maker's panels, keys, picking and handles step aside while it's open -----
+  let editing = null;
+  function enterEdit() {
+    const q = model.parts[at];
+    if (editing) return;
+    if (!q) return window.tellUser("Pick a part first", { words: "Tap the part whose shape you want to change, then Edit shape." });
+    if (q.l || q.h) return window.tellUser("That part is " + (q.l ? "locked" : "hidden"), { words: "Unlock it or show it (Layers) to change its shape." });
+    let start;
+    let angle = q.ma;
+    if (q.s === "mesh") {
+      // (its size, if you sized it after editing, folded into its points too: Edit Mode works at its real size)
+      const m = decodeMesh({ mv: q.mv, mf: q.mf });
+      start = m && { points: m.points.map((p) => [p[0] * q.k[0], p[1] * q.k[1], p[2] * q.k[2]]), faces: m.faces };
+    } else {
+      const g = geometryOf(q);
+      const got = meshOfTriangles({ positions: g.attributes.position.array, normals: g.attributes.normal && g.attributes.normal.array, index: g.index && g.index.array }, q.k);
+      start = got.mesh;
+      angle = got.angle;
+    }
+    if (!start) return;
+    let otherTriangles = 0;
+    const others = model.parts.reduce(function (n, x, i) {
+      if (i === at || x.s !== "mesh") return n;
+      const m = decodeMesh({ mv: x.mv, mf: x.mf });
+      if (!m) return n;
+      otherTriangles += countMesh(m).triangles;
+      return n + m.points.length;
+    }, 0);
+    if (otherTriangles + countMesh(start).triangles > MOST_TRIANGLES)
+      return window.tellUser("Too many triangles to edit", { words: "Together with the model's other edited parts, this shape would be over " + MOST_TRIANGLES.toLocaleString() + " triangles." });
+    if (others + start.points.length > MOST_POINTS)
+      return window.tellUser("Too many points to edit", { words: "This shape has " + start.points.length.toLocaleString() + " points and the model's other edited parts " + others.toLocaleString() + ": together they'd be over " + MOST_POINTS.toLocaleString() + "." });
+    const index = at;
+    box.classList.add("mmEditing");
+    gizmo.detach();
+    editing = openEditMode({
+      THREE, scene, camera, canvas, controls, gizmo,
+      stage: $(".mmStage"),
+      part: q,
+      mesh: start,
+      material: materialOf(q, pictures),
+      otherPoints: others,
+      geometryFor: (m) => geometryOfMesh(m, angle), // (made fresh each time: Edit Mode gives each one back)
+      onDone(mesh, edited) {
+        editing = null;
+        box.classList.remove("mmEditing");
+        const part = model.parts[index];
+        if (!part || (!edited && part.s === "mesh")) return update();
+        // (a shape you went into becomes a mesh part from then on: the same look, its size folded into its points)
+        change(function () {
+          for (const k of ["e"]) delete part[k];
+          Object.assign(part, { s: "mesh", ma: angle, k: [1, 1, 1] }, encodeMesh(mesh));
+        });
+      },
+    });
+    redraw();
+    panel();
+  }
   // Keys: Ctrl+Z / Ctrl+Y, Delete, W E R (move, turn, size), Q (pick)
   const keys = function (e) {
-    if (!box.isConnected || document.querySelector("dialog[open]")) return;
+    if (editing || !box.isConnected || document.querySelector("dialog[open]")) return; // (Edit Mode has its own keys)
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const ctrl = e.ctrlKey || e.metaKey;
@@ -1672,6 +1870,7 @@ export function openModelMaker(host, options) {
     else if (ctrl && e.key.toLowerCase() === "d") (e.preventDefault(), actions.querySelector('[data-act="copy"]').click());
     else if (ctrl) return;
     else if (e.key === "Delete" || e.key === "Backspace") actions.querySelector('[data-act="remove"]').click();
+    else if (e.key === "Tab" && canvas.matches(":hover")) (e.preventDefault(), enterEdit());
     else if (e.key === "q") setTool("select");
     else if (e.key === "w") setTool("move");
     else if (e.key === "e") setTool("turn");
@@ -1817,12 +2016,17 @@ export function openModelMaker(host, options) {
   let saving = false;
   async function save(publish) {
     if (saving) return false;
+    if (editing) editing.close(); // (what's being edited, saved too)
     if (!model.parts.length) {
       window.tellUser("Add a part first", { words: "A model needs at least one part." });
       return false;
     }
     saving = true;
     try {
+      if (unread && (await newerSunrise())) {
+        window.tellUser("Reload to save", { words: "Sunrise has been updated since this page opened, and this model has parts this page can't read. Reload the page, then open the model again: saving here would lose them." });
+        return false;
+      }
       await o.onSave({ name: (name || "").trim().slice(0, 40) || "My model", model: cleanModel(model), thumbnail: picture(), publish: Boolean(publish) });
       changed = false;
       return true;
@@ -1845,6 +2049,7 @@ export function openModelMaker(host, options) {
     if (typeof window.showMenu === "function") window.showMenu(e.currentTarget, items);
   });
   $('[data-mm="close"]').addEventListener("click", async function () {
+    if (editing) editing.close(); // (what you did in Edit Mode counts as a change: asked about below)
     if (changed && !(await window.askYesNo("Close without saving?", { words: "Your changes to this model won't be kept.", yes: "Close", danger: true }))) return;
     close();
   });
@@ -1852,6 +2057,7 @@ export function openModelMaker(host, options) {
     if (o.onDelete && (await o.onDelete())) close();
   });
   function close() {
+    if (editing) editing.close();
     running = false;
     document.removeEventListener("keydown", keys);
     sizes.disconnect();
@@ -1878,5 +2084,10 @@ export function openModelMaker(host, options) {
     save,
     close,
     set: (fn) => change(() => fn(model.parts[at], model)),
+    edit: () => (enterEdit(), editing), // (Edit Mode on the picked part: its handle, or null)
+    editing: () => editing,
+    camera,
+    renderer, // (tests: draw calls and triangles)
+    canvas,
   };
 }

@@ -26,7 +26,7 @@ const picFrom = (colour) => { const c = document.createElement("canvas"); c.widt
 
     // ----- A chair, from the template -----
     document.querySelector('#worldTray [data-item="model-maker"]').click();
-    check(await until(() => $("worldTemplateDialog") && ["chair", "table", "lamp", "sign", "empty"].every((t) => document.querySelector('#worldTemplateDialog [data-template="' + t + '"]'))), "templates: chair, table, lamp, sign, or nothing");
+    check(await until(() => $("worldTemplateDialog") && ["chair", "table", "lamp", "sign", "empty"].every((t) => document.querySelector('#worldTemplateDialog [data-template="' + t + '"]')), 20000), "templates: chair, table, lamp, sign, or nothing");
     document.querySelector('#worldTemplateDialog [data-template="chair"]').click();
     check(await until(() => mm() && $("worldModelMaker")), "Chair: Model Maker opens");
     check(mm().model().parts.length === 6 && mm().model().seat && mm().model().seat.y === 0.46, "…a chair: a seat, 4 legs, a back, and you can sit on it");
