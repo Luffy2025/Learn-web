@@ -3,6 +3,7 @@ stage 5), like the picture: a red barn, a windmill, golden wheat, a vegetable
 patch, a scarecrow, hay. A Model Script: see docs/BLENDER.md. Makes:
 
   farm_windmill        landmarks.py's windmill built 2.2 x bigger: 10 m
+  farm_windmill_cove   Lantern Cove's: the same, its cap terracotta (Section 12)
   farm_windmill_sails  (docs/SIZES.md: a windmill is 8-14 m; Build's is 4.5 m and
                        stays as it is). Its sails turn round the hub, 2.2 x
                        landmarks.py's HUB (FARM_HUB in js/world/actors.js).
@@ -48,8 +49,9 @@ def grow(s):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
 
-def farm_windmill():
-    # (landmarks.py's windmill, its two models saved as farm_… after being made S times bigger)
+def farm_windmill(cove=False):
+    # (landmarks.py's windmill, its two models saved as farm_… after being made S times bigger; cove: Lantern Cove's,
+    # its body only, with the terracotta cap its Section 12 brief asks for (the sails are the same))
     os.environ["SUNRISE_ONLY"] = "(none)"  # (importing landmarks.py builds nothing by itself)
     import landmarks
 
@@ -62,7 +64,10 @@ def farm_windmill():
 
     k.finish = bigger
     try:
-        landmarks.windmill()
+        if cove:
+            landmarks.windmill(cap=(0.84, 0.45, 0.34), name="windmill_cove", sails=False)
+        else:
+            landmarks.windmill()
     finally:
         k.finish = finish
 
@@ -217,9 +222,13 @@ def veg_patch():
     k.finish("veg_patch", opts, budget=3000, keep_origin=True)
 
 
-farm_windmill()
-barn()
-scarecrow()
-hay_bale()
-wheat_patch()
-veg_patch()
+if os.environ.get("SUNRISE_FARM_ONLY", "") == "windmill_cove":
+    farm_windmill(cove=True)  # (only Lantern Cove's windmill: the others unchanged)
+else:
+    farm_windmill()
+    farm_windmill(cove=True)
+    barn()
+    scarecrow()
+    hay_bale()
+    wheat_patch()
+    veg_patch()

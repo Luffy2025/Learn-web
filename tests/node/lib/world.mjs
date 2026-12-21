@@ -14,7 +14,7 @@ const W = (p) => import(pathToFileURL(join(ROOT, "js", "world", p)).href);
 
 // (the actors: render/actors.js's list (a door, a chest, the windmill, the people, the boat, the kart; animals and
 // pets): their shapes are physics/shapes.js actorShapes)
-const ACTOR = /^sunrise\.(chest|door|lamp|lantern|lantern_ground|windmill|portal|person_[a-z_]+|boat|kart)$|^(animal|pet)\./;
+const ACTOR = /^sunrise\.(chest|door|lamp|lantern|lantern_ground|windmill|windmill_cove|portal|person_[a-z_]+|boat|kart)$|^(animal|pet)\./;
 const FURNITURE_FIT = 0.75;
 
 export async function buildWorld(o) {

@@ -168,6 +168,12 @@ themes.lantern = Object.assign({}, themes.preset_b, {
   pine: 0x506747,
   tufts: [0xa3b06a, 0xadba72, 0x9cab6a, 0xa8b47a], // (light tips: small tufts seen from above read as soft light marks, not dark specks)
   cove: { woods: 0x738657, dry: 0xb9b67d, earth: 0xb49a75 },
+  ground: Object.assign({}, themes.preset_b.ground, { soil: 0xc9ae88 }), // (section 13: its earth walks pale biscuit (13A, 13B), not look B's dark soil)
+  // (section 14: one morning light (docs/design/lantern-cove/section-14/): the sun a little south of east, 105° clockwise
+  // from north and 24° up (a 1 m post's shadow 2.25 m long, falling west-north-west); light honey sunlight, the shade
+  // softened by a pale blue sky above and the grass's green from below; a blue-grey haze far off, not milky. The low sun
+  // lights flat ground less than look B's high one: a little more of it, the colours kept)
+  light: Object.assign({}, themes.preset_b.light, { sun: 2.1, hemi: 0.56, sunColour: 0xffe6bc, skyColour: 0xd9e4ee, groundColour: 0x9ba56f, top: 0x7ea7d4, horizon: 0xd5dde1, sunAt: [24.2, 11.1, 6.5], glint: 0.2, hazeLift: true }),
 });
 // "Follow the seasons" (the southern half of the world, like Sydney: summer at Christmas)
 export function seasonTheme(date) {
@@ -305,8 +311,16 @@ export async function createWorldView(canvas, options) {
   const clock = new THREE.Clock();
   // (the sun and its shadows come with you: a big island, still sharp shadows where you are)
   let sunAt = [-14, 22, 10];
+  // (Lantern Cove (its section 14): the haze's start and end, pushed out as the camera rises over 30 m, so a whole-island
+  // view from high up isn't under a blanket of it; where you play (the camera under 30 m), as set)
+  let hazeFrom = null;
   const follow = function () {
     const t = controls.target;
+    if (hazeFrom && scene.fog instanceof THREE.Fog) {
+      const lift = Math.max(0, camera.position.y - 30) * 1.6;
+      scene.fog.near = hazeFrom[0] + lift;
+      scene.fog.far = hazeFrom[1] + lift;
+    }
     sun.position.set(t.x + sunAt[0], sunAt[1], t.z + sunAt[2]);
     sun.target.position.set(t.x, 0, t.z);
     water.mesh.position.x = Math.round(t.x / 4) * 4;
@@ -414,6 +428,7 @@ export async function createWorldView(canvas, options) {
       u.cover.value = 0.5; // (plenty of soft white cloud)
       scene.fog.color.setHex(time.horizon);
       hemi.color.setHex(time.sky);
+      hemi.groundColor.setHex(palette.ground);
       hemi.intensity = time.hemi * (scene.environment ? 0.92 : 1); // (the soft room light adds a little)
       sun.color.setHex(time.sun);
       sun.intensity = time.sunPower;
@@ -425,7 +440,7 @@ export async function createWorldView(canvas, options) {
       storyGround.value = l.theme === "storybook" ? 1 : 0; // (the storybook ground: only in the Nature preview, for now)
       // (the storybook water: less glossy, little of the white room light in it (it
       // made the water milky); the shader's own soft sky reflection instead)
-      water.mesh.material.roughness = l.theme === "storybook" ? 0.6 : theme.cove ? 0.42 : 0.3;
+      water.mesh.material.roughness = l.theme === "storybook" ? 0.6 : theme.cove ? (theme.light && theme.light.glint) || 0.42 : 0.3; // (Lantern Cove: its own (section 14: its low morning sun ahead of you, a narrow trail, not a broad milky patch))
       water.mesh.material.envMapIntensity = l.theme === "storybook" ? 0.15 : theme.cove ? 0.25 : 1; // (Lantern Cove: a narrow, broken sun glint, no glassy mirror)
       water.cove(Boolean(theme.cove));
       water.sky(time.horizon, time.top);
@@ -442,6 +457,7 @@ export async function createWorldView(canvas, options) {
       if (time === times.day) {
         if (L.sunColour) sun.color.setHex(L.sunColour);
         if (L.skyColour) hemi.color.setHex(L.skyColour);
+        if (L.groundColour) hemi.groundColor.setHex(L.groundColour); // (the light from below: Lantern Cove's grass)
         if (L.top) u.top.value.setHex(L.top);
         if (L.horizon) {
           u.horizon.value.setHex(L.horizon);
@@ -481,6 +497,7 @@ export async function createWorldView(canvas, options) {
         camera.far = Math.max(camera.far, l.fog[1] + 60);
         camera.updateProjectionMatrix();
       }
+      hazeFrom = theme.light && theme.light.hazeLift ? [fog.near, fog.far] : null;
       view.look = { theme: l.theme || "meadow", time: l.time || "day", weather: l.weather || "sunny" };
     },
     waterDepth: (heights, x, z, size, per) => water.depth(heights, x, z, size, per), // (the view: the ground under the water near you)

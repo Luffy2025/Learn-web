@@ -1,0 +1,5 @@
+Start Lantern Cove Section 11 only. Read Lantern-Cove-11.md and open 11A-jetty.png, 11B-arrival.png and 11C-beach.png.
+
+This is the placement pass deferred from Section 03. Include one south dock, one rowing boat on its east side and one east-facing beach bench now. Use the existing models. Complete the short landing path and two arrival lanterns. Keep the separate hilltop bench. Preserve Sections 01–10, the coastline, clearings, player edits and shared world.
+
+Show all three matching views. Check the walk from dock to shore, the boat waterline, the cottage sightline and the seated ocean view. Report missing assets or checks you could not run. Stop for visual approval.

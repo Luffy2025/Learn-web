@@ -83,7 +83,7 @@ export function grownFoot(kind, x, z, r, w, y) {
 // Where a thing stands (its foot's height): on the ground (top: the ground's height there); a dock, a boat, a sailboat and
 // an animal of the water: at the sea; lily pads: on the water, or the ground where there's none
 export function settleY(id, kind, top, onWater) {
-  if (id === "sunrise.dock" || id === "sunrise.boat" || id === "kit.sailboat" || onWater) return 0;
+  if (id === "sunrise.dock" || id === "sunrise.boat" || id === "kit.sailboat" || id === "landmark.rowboat_cove" || onWater) return 0;
   if (kind === "nature.lily") return Math.max(top, -0.04);
   return top;
 }
@@ -101,7 +101,7 @@ export function actorShapes(id, open) {
   // (the garden lantern: its post and foot, and its hanging basket, at head height, out on its arm)
   if (id === "sunrise.lantern") return [{ x: 0, z: 0, hx: 0.18, hz: 0.18, top: 2.3 }, { x: 0.34, z: 0, hx: 0.12, hz: 0.12, top: 1.5 }];
   if (id === "sunrise.lantern_ground") return [{ x: 0, z: 0, hx: 0.15, hz: 0.15, top: 0.45 }];
-  if (id === "sunrise.windmill") return [{ x: 0, z: 0, hx: 1.8, hz: 1.8, top: 9 }];
+  if (id === "sunrise.windmill" || id === "sunrise.windmill_cove") return [{ x: 0, z: 0, hx: 1.8, hz: 1.8, top: 9 }];
   if (id === "sunrise.door")
     return [{ x: -0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }, { x: 0.465, z: WALL, hx: 0.035, hz: 0.06, top: 1.8 }].concat(open ? [] : [{ x: 0, z: WALL, hx: 0.43, hz: 0.06, top: 1.8 }]);
   if (/^sunrise\.person_/.test(id)) return [{ x: 0, z: 0, hx: 0.22, hz: 0.22, top: 1.3 }];

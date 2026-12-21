@@ -1,0 +1,5 @@
+Start Lantern Cove Section 12 only. Read Lantern-Cove-12.md and open 12A-windmill.png, 12B-picnic.png and 12C-stall.png.
+
+Place one windmill on the western meadow edge, one picnic table on the southwest knoll and one striped market stall beside the east beach route. Use existing models. Preserve Sections 01–11, the three empty building plots, player edits and the shared world. Keep the existing sun direction and coastline. Leave island route connections and lanterns to Section 13.
+
+Show each matching view and an overhead check of both 16 × 16 m plots. Check the sail clearance, seated view and stall approach. Report missing assets and unverified details. Stop for visual approval.

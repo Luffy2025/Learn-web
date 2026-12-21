@@ -13,6 +13,8 @@ Script: see docs/BLENDER.md. Makes several models:
   market_stall      a wooden market stall: a counter with crates of fruit and
                     vegetables, a pink-and-cream striped awning with a scalloped
                     edge, a chalkboard, baskets and pumpkins in front
+  market_stall_cove Lantern Cove's (section 12): the same stall, no sign or
+                    things in front, three crates: tomatoes, greens, carrots
   clock_tower       a square village clock tower: a stone foot, cream plaster,
                     stone corners, a clock on each side, an open belfry with a
                     bell, a pointed tiled roof
@@ -163,9 +165,12 @@ class Cards:
 # ---------------------------------------------------------------------------
 # The windmill (body) and its sails
 
-def windmill():
+def windmill(cap=(0.56, 0.38, 0.27), name="windmill", sails=True):
+    """The windmill: its body, then its sails. cap: its roof tiles' colour (Build's and the farm's: brown shingles;
+    Lantern Cove's: terracotta, its Section 12 brief); name: the body's model (its materials named after it, so a
+    different cap never shares a material with this one); sails=False: the body only (the sails are the same)."""
     k.empty_scene()
-    house = b.Builder(61, tiles=(0.56, 0.38, 0.27), tag="windmill")
+    house = b.Builder(61, tiles=cap, tag=name)
     # the round stone foot, a cream tower narrowing as it goes up
     flat = house.tower(0, 0, 0.84, 0.0, 0.62, sides=12, tile=0.7)
     house.face([(0.84 * math.cos(a), 0.84 * math.sin(a), 0.62) for a in (-math.pi / 2 + math.pi / 12 + 2 * math.pi * i / 12 for i in range(12))], house.stone, 0.7)
@@ -187,7 +192,9 @@ def windmill():
         house.window(side * r * math.cos(math.pi / 8) * 0.98, 0, z, (side, 0), w=0.34, h=0.4, shutters=True, box=False)
     house.done()
     k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
-    k.finish("windmill", opts, budget=5000, keep_origin=True)
+    k.finish(name, opts, budget=5000, keep_origin=True)
+    if not sails:
+        return
 
     # the sails: four arms, each a lattice frame with cream canvas, turning round the hub
     k.empty_scene()
@@ -293,20 +300,22 @@ def gazebo():
 # ---------------------------------------------------------------------------
 # The market stall
 
-def market_stall():
+def market_stall(cove=False):
     k.empty_scene()
     rng = random.Random(81)
     house = b.Builder(81, tag="market")
     oak, dark = house.oak, house.oak_dark
     # the awning's picture: pink and cream stripes, each 25 cm
     c = k.Canvas(128)
-    c.fill(lin("#FBEFE0"))
+    rose, cream = ("#EEB9B3", "#F8EFE3") if cove else ("#EE7FA6", "#FBEFE0")  # (Lantern Cove's: 12C's faded rose and cream)
+    c.fill(lin(cream))
     for x0 in (0, 64):
         for y in range(0, 128, 4):
             c.stroke(x0 + 2, y, x0 + 2, y + 4, 0, 0, (0, 0, 0))  # (nothing: keeps the stripes' edges soft)
     import numpy as np  # (stripes: the left half pink)
-    c.img[:, :64, :3] = np.array(lin("#EE7FA6"), np.float32)
-    awning = k.picture_material("awning_market", c.image("awning_market"), cutout=False, rough=0.85)
+    c.img[:, :64, :3] = np.array(lin(rose), np.float32)
+    tag = "awning_cove" if cove else "awning_market"
+    awning = k.picture_material(tag, c.image(tag), cutout=False, rough=0.85)
     W, D = 2.1, 0.8
     # the counter: a frame, planks down the front, a top board
     k.box((W, D, 0.06), oak, at=(0, 0, 0.86), bevel=0.012, segments=1)
@@ -326,18 +335,48 @@ def market_stall():
     house.face([(W / 2 + 0.15, yf, zfront - 0.005), (-W / 2 - 0.15, yf, zfront - 0.005), (-W / 2 - 0.15, yb, zb + 0.015), (W / 2 + 0.15, yb, zb + 0.015)], awning, 0.5)
     # the scalloped edge along the front and sides
     house.face([(-W / 2 - 0.15, yf, zfront - 0.18), (W / 2 + 0.15, yf, zfront - 0.18), (W / 2 + 0.15, yf, zfront), (-W / 2 - 0.15, yf, zfront)], awning, 0.5)
-    pinks = [k.material("awning_pink", "#EE7FA6", "cloth"), k.material("awning_cream", "#FBEFE0", "cloth")]
+    pinks = [k.material("awning_rose" if cove else "awning_pink", rose, "cloth"), k.material("awning_cove_cream" if cove else "awning_cream", cream, "cloth")]
     n = 10
     for i in range(n):
         x = -W / 2 - 0.15 + (i + 0.5) * (W + 0.3) / n
         k.cylinder((W + 0.3) / n / 2, 0.02, pinks[(i + 1) % 2], at=(x, yf + 0.005, zfront - 0.18), rot=(math.pi / 2, 0, 0), sides=12)
+    red = k.material("fruit_red", "#E0453E", "cloth", rough=0.45)
+    green = k.material("fruit_green", "#7CC14B", "leaves", rough=0.6)
+    if cove:
+        # (Lantern Cove's (section 12, 12C-stall.png): no sign, nothing in front; three crates on the counter, tomatoes,
+        # leafy greens and carrots from left to right, a little tilted to the front)
+        carrot = k.material("veg_carrot", "#E8792E", "cloth", rough=0.55)
+        leafy = k.material("veg_leafy", "#9CCB63", "leaves", rough=0.7)
+        for i, cx in enumerate((-0.62, 0.0, 0.62)):
+            k.box((0.54, 0.44, 0.04), dark, at=(cx, -0.1, 0.91), rot=(-0.12, 0, 0), segments=1)
+            for sx in (-1, 1):
+                k.box((0.03, 0.44, 0.16), oak, at=(cx + sx * 0.255, -0.1, 0.97), rot=(-0.12, 0, 0), bevel=0.006, segments=1)
+            for sy in (-1, 1):
+                k.box((0.54, 0.03, 0.16), oak, at=(cx, -0.1 + sy * 0.205, 0.97 - sy * 0.025), rot=(-0.12, 0, 0), bevel=0.006, segments=1)
+            for j in range(12 if i != 1 else 6):
+                cols = 4 if i != 1 else 3
+                x = cx - 0.18 + (j % cols) * (0.36 / (cols - 1)) + rng.uniform(-0.02, 0.02)
+                y = -0.24 + (j // cols) * (0.28 / max(1, (11 if i != 1 else 5) // cols)) + rng.uniform(-0.02, 0.02)
+                z = 1.04 - (y + 0.1) * 0.12
+                if i == 0:
+                    k.sphere(0.06, red, at=(x, y, z), segments=8, rings=5, scale=(1, 1, 0.85))
+                    k.sphere(0.018, green, at=(x, y, z + 0.05), segments=5, rings=3, scale=(1.4, 1.4, 0.5))
+                elif i == 1:
+                    k.sphere(0.1, leafy, at=(x, y, z + 0.02), segments=8, rings=6, scale=(1, 1, 0.8))
+                    k.sphere(0.075, green, at=(x + 0.02, y - 0.02, z + 0.07), segments=7, rings=5, scale=(1.1, 0.8, 0.7))
+                else:
+                    k.cylinder(0.028, 0.2, carrot, at=(x, y + 0.04, z), rot=(math.pi / 2 - 0.25, 0, rng.uniform(-0.3, 0.3)), sides=6)
+                    k.sphere(0.04, green, at=(x, y - 0.06, z + 0.06), segments=5, rings=3, scale=(0.8, 0.8, 1.5))
+        house.done()
+        grow(1.25)  # (2.6 × 1.6 m: the brief's 2.5 × 1.8; docs/SIZES.md, a market stall 2.5 to 3.5 m)
+        k.collide_parts()  # (its collision, built in: docs/COLLISION.md)
+        k.finish("market_stall_cove", opts, budget=8000, keep_origin=True)
+        return
     # a sign over the front: "Fresh!"... a wooden board with an apple painted on it
     k.box((0.7, 0.04, 0.24), oak, at=(0, yf - 0.02, zfront - 0.38), bevel=0.015, segments=1)
     k.cylinder(0.006, 0.2, house.gold, at=(-0.25, yf - 0.02, zfront - 0.21), sides=4)
     k.cylinder(0.006, 0.2, house.gold, at=(0.25, yf - 0.02, zfront - 0.21), sides=4)
-    red = k.material("fruit_red", "#E0453E", "cloth", rough=0.45)
     k.sphere(0.07, red, at=(0, yf - 0.05, zfront - 0.38), segments=10, rings=6, scale=(1, 0.3, 0.95))
-    green = k.material("fruit_green", "#7CC14B", "leaves", rough=0.6)
     k.sphere(0.03, green, at=(0.04, yf - 0.05, zfront - 0.29), segments=6, rings=4, scale=(1.4, 0.3, 0.6))
     # crates of fruit and vegetables on the counter, a little tilted to the front
     orange = k.material("fruit_orange", "#F39A2B", "cloth", rough=0.5)
@@ -695,6 +734,6 @@ def bridge_stone():
 
 
 which = os.environ.get("SUNRISE_ONLY", "")
-for name, fn in (("windmill", windmill), ("gazebo", gazebo), ("market_stall", market_stall), ("clock_tower", clock_tower), ("ruin_arch", ruin_arch), ("banner", banner), ("bridge_stone", bridge_stone)):
+for name, fn in (("windmill", windmill), ("gazebo", gazebo), ("market_stall", market_stall), ("market_stall_cove", lambda: market_stall(cove=True)), ("clock_tower", clock_tower), ("ruin_arch", ruin_arch), ("banner", banner), ("bridge_stone", bridge_stone)):
     if not which or name in which.split(","):
         fn()

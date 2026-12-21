@@ -424,6 +424,218 @@ Fixed after the product owner's next checks (walking on the cliff):
 - **Arrival and camera:** Lantern Cove's preview has its own place kept and its own first spot (on the path under the
   rose arch: the garden's fountain stood on the usual spot); a kept camera always looks at you again (`people/walk.js`).
 - **See-through** (the whole game): trees, bushes and placed things between the camera and you dissolve round you
-  (`render/engine3d.js`: `seeThrough`), and anything right against the camera.
+  (`render/engine3d.js`: `seeThrough`), and anything right against the camera. (Removed later, 20 December 2026: the
+  product owner: "remove this feature"; a roof still goes see-through when you're under it.)
 - **Walked**, the whole cliff: a grid of 101 starts round it, each walked 3 s north, south, east and west (404 walks,
   time moved on by hand): never inside the rock, never stuck (some way always moves you).
+
+## Section 10: the Secret Glade's way in and its woods (20 December 2026)
+
+The brief: [section-10/Lantern-Cove-10.md](section-10/Lantern-Cove-10.md), its pictures
+[10A-entrance.png](section-10/10A-entrance.png) and [10B-glade.png](section-10/10B-glade.png). Its coordinates are on the
+128 m drawing (× 1.5 for places here): its plot centre (64, 31) is Section 01's glade (u 88 … 104, v 36 … 52), the
+14 × 14 m plot u 89 … 103, v 37 … 51 at its middle (scene (−7 … 7, −59 … −45)). Built in `land/lantern-glade.js`:
+
+- **The path**: from the island's loop (96, 60.8) north, bending gently west to (94.4, 56.6) and back, its last metre
+  fading into the grass before the plot; 1.8 m of Lantern Cove's warm tan earth (the ground's "d"; its "p" is stone
+  paving, tried and taken out). The walk kept free (`WALKS`, "to the glade") follows the same bend. Its join to the full
+  loop: Section 13's.
+- **The entrance**: two offset storybook trees (round, left; tall, right), their trunks set back from the plot by more
+  than their crowns reach, their crowns over the path; left, mushrooms among three ferns at the trunk; right, a mossy log
+  in low foliage with lavender and pink blooms at its end; a few pebbles at the path's edges. All existing models.
+- **The woods**: a back row behind the glade (storybook trees and pines, 3 to 5.6 m between trunks), overlapping, the
+  two daylight gaps at the sides kept; the plot's corners softened from outside with ferns, flower patches and a stone,
+  gaps between (no hedge).
+- **Checked** (Node, the game's own code): nothing in the plot, no shape or crown over any of its squares; the plot
+  0° (1.14 m everywhere); 196 of 196 tiles buildable (Lantern Cove's own rule); the path at most 4.3°, nothing solid
+  within 0.5 m of it; the whole island's walk map clean. Views: [section-10/review/](section-10/review/) (the approach,
+  at the entrance, overhead, looking back from the north edge).
+- **Open**: the sea shows low between the trunks at eye level (the glade is about 20 m from the north coast; hiding it
+  needs a much thicker band of woods: the product owner's choice); the path reads darker than 10A's in the trees' shade;
+  the mushrooms are the existing red toadstools (no tan model); the island's woodland is 15.1% against the brief's
+  20–30% (Section 04's, before this section; its check doesn't count hand-placed trees); not run: the game's placement
+  preview, walking it in the browser.
+
+## Section 11: the south dock, the rowing boat and the beach bench (20 December 2026; look approved by the product owner)
+
+The brief: [section-11/Lantern-Cove-11.md](section-11/Lantern-Cove-11.md), its pictures
+[11A-jetty.png](section-11/11A-jetty.png), [11B-arrival.png](section-11/11B-arrival.png) and
+[11C-beach.png](section-11/11C-beach.png). Built in `land/lantern-harbour.js`:
+
+- **The dock**: the existing `sunrise.dock`, 10 m long at u 97.5, from the sand (v 162.6) out over the water; its deck
+  is level with the sand (0.38 against 0.39), the biggest step from deck to shore 0.02 m. It is longer than the brief's
+  6 m because the cove is shallow: at 6 m the deck's end would still stand in ankle-deep water.
+- **The rowing boat**: a new wooden one (`landmark.rowboat_cove`, `tools/blender/models/cove_rowboat.py`), 4.3 × 1.6 m,
+  bigger than the pictures' boat as asked; two oars, a rope coil at the bow; floating on the water just past the deck's
+  end, turned a little (r 0.25). Its collision is three boxes built into the model.
+- **The landing walk**: 2 m of warm tan earth from the dock's foot north with one gentle bend, joining the island's
+  loop; the walk kept free (`WALKS`, "to the dock") follows it. Two garden lantern posts beside it (west at v ≈ 153,
+  east at v ≈ 144), 1.4 m from its middle.
+- **The beach bench**: `garden.bench_rustic` on the east grassy bank (163.3, 117), facing the sea.
+- **Checked** (Node, the game's own code): Lantern Cove's checks 14 of 15 (only Section 04's woodland share); walking
+  off the deck's end drops 0.65 m into water you can wade; the lanterns and the bench on grass; the boat at water level;
+  the whole island's walk map clean (0 traps, 0 edges); every model's collision. Views:
+  [section-11/review/](section-11/review/) (from above, arriving on the deck with the cottage and arch up the walk,
+  the bench on the bank, sitting on it looking at the sea).
+- **Open**: the rope is only a coil in the boat (no rope tying it to the dock); the boat sits a little high so no water
+  shows inside it; the deck is 1.4 m wide (the existing model), not 2 m; the tall grass tufts near the walk can't be
+  placed by hand; not watched: the waves against the boat over a full cycle; not run: the game's placement preview,
+  walking it in the browser.
+
+## Section 12: the windmill, the picnic table and the market stall (20 December 2026)
+
+The brief: [section-12/Lantern-Cove-12.md](section-12/Lantern-Cove-12.md), its pictures
+[12A-windmill.png](section-12/12A-windmill.png), [12B-picnic.png](section-12/12B-picnic.png) and
+[12C-stall.png](section-12/12C-stall.png). Built in `land/lantern-landmarks.js`, at the spots Section 01 kept:
+
+- **The windmill**: the game's windmill (`sunrise.windmill`, 10 m, its sails turning) at (22, 84) on level turf west of
+  the meadows, the coast 10 m further west; its door and sails facing east to the lawn; two low lavender and tulip groups
+  either side of the door, the door and 1.8 m in front of it clear. Nothing but those flowers within its sails' circle
+  (the sails' lowest point 2.6 m up). Its cap is the existing model's brown shingles (the brief's terracotta: not changed).
+- **The picnic table**: a new timber one (`garden.picnic_cove`, `tools/blender/models/cove_picnic.py`, the product
+  owner's choice: the existing one is cream with a gingham cloth), 2.0 × 1.75 m, A-frame legs, a bare top, benches you
+  can sit on; on the knoll's level crest (51.5, 141.5), its length north-north-east to south-south-west, its north-west
+  bench looking south-east down to the dock.
+- **The market stall**: a Lantern Cove version of the existing stall (`landmark.market_stall_cove`, made by
+  `landmarks.py`'s `market_stall_cove`): faded rose and cream scalloped awning, no sign or things in front, three crates
+  on the counter (tomatoes, leafy greens, carrots, left to right). At (156.5, 92) on dry grass at the top of Sunrise
+  Beach, east of the flat middle, its counter turned south-south-east to people coming up from the beach bench; lavender
+  and tulips by its back posts; the sand 4 to 5 m east of it, a grass strip between.
+- **Checked** (Node, the game's own code): Lantern Cove's checks 14 of 15 (only Section 04's woodland share); the three
+  on ground within 0.11 m across their footprints; the mill's door and the 1.8 m in front of it clear; 2 m clear in front
+  of the stall and the grass strip on its seaward side clear; both building plots empty (the kept check); the whole
+  island's walk map clean (0 traps, 0 edges). Views: [section-12/review/](section-12/review/) (the mill from the lawn,
+  the picnic table, seated at it, the stall walking north up the shore, both plots from above).
+- **Open**: from the picnic bench the dock shows through a gap, but Section 04's trees on the knoll's south-east slope
+  hide much of the cove (opening it means moving two or three of them: the product owner's choice); the picnic tree
+  (Section 04's spreading one) is 12 m away, so the table isn't in its shade; the mill's cap is brown, not terracotta;
+  not run: the game's placement preview, walking it in the browser.
+
+## Section 13: the Lantern Walk (20 December 2026)
+
+The brief: [section-13/Lantern-Cove-13.md](section-13/Lantern-Cove-13.md), its pictures
+[13A-paths.png](section-13/13A-paths.png) and [13B-woodland.png](section-13/13B-woodland.png). Built in
+`land/lantern-walk.js`:
+
+- **The walk**: one 2 m loop round the island's middle, on the line Section 01 kept free for it (so no tree, bush or rock
+  from earlier sections moved), joined to every earlier path end: the dock's landing walk, the glade's path, the
+  lookout's path, the windmill's door. South of the garden the loop meets the dock's walk at two soft forks a few metres
+  apart (no crossroads), the walk going on north to the rose arch. Branches (1.6 to 1.8 m): the windmill, the west
+  meadow, the lookout, the picnic knoll (stopping 4 m short of the table), the vegetable gate, the paddock gate, the east
+  meadow, and the stall (passing its seaward side, then along the grass behind the beach bench) with a short way onto
+  the sand. The meadows' entrances fade into the lawn at their edges; the loop itself passes the pond's south-west bank
+  (the pond on its left going clockwise), moved 2 m south of Section 08's bank stones for a dry gap.
+- **The earth**: Lantern Cove's earth paths now pale biscuit (#C9AE88, the `lantern` theme's soil; it was look B's dark
+  #80634A), with flush pebbles and the lawn's earth bites at the edges: this also lightens Sections 06, 09, 10 and 11's
+  earth paths, so they all match. On the sand, the sand shows.
+- **The lanterns**: 17 more of the existing path lantern (`garden.lantern_post`), at the forks, the branches (across the
+  walk from them) and the bends, about 15 to 20 m apart on the long stretches, never in pairs; each 0.4 m beyond the
+  walk's edge; none in a clearing, by a gate or seat, or in the windmill's sails. Section 11's two arrival lights and the
+  garden's kept.
+- **Checked** (Node, the game's own code): every line walked both ways by the game's own walking, nothing stuck; the
+  steepest stretch 13.4° (the picnic knoll's branch; the lookout's 13.1°; the loop 8.1°); nothing solid within the walk's
+  width anywhere; no walk in a clearing or the water; every lantern on grass, 0.55 m clear of the walk, none within 8 m of
+  another; Lantern Cove's checks 14 of 15 (only Section 04's woodland share); the whole island's walk map clean (0 traps,
+  0 edges). Views: [section-13/review/](section-13/review/) (13A's view from the south lawn, 13B's woodland bend, the
+  forks and the whole circuit from above).
+- **Open**: the brief's guide points don't all fit the island as built (its loop round the outside of the west meadow and
+  south of the east meadow): the walk keeps Section 01's loop inside them, with branches out to each place, rather than
+  move earlier sections' trees; the path's edges follow the ground's 1 m squares, softened (no sub-metre edge detail);
+  not run: walking it in the browser.
+
+## Section 14: morning light, shadows and haze (20 December 2026)
+
+The brief: [section-14/Lantern-Cove-14.md](section-14/Lantern-Cove-14.md), its pictures
+[14A-cottage.png](section-14/14A-cottage.png) and [14B-glade.png](section-14/14B-glade.png). Only Lantern Cove's own
+light (`themes.lantern.light` in `render/engine3d.js`); every other map is unchanged.
+
+- **The sun**: a little south of east, 105° clockwise from north and 24° up, the same for every camera: a 1 m post's
+  shadow 2.25 m long, falling west-north-west (before: look B's high sun from the west-south-west, about 52° up). A light
+  honey sunlight (#FFE6BC); the shade softened by a pale blue sky above (#D9E4EE) and, new, the grass's green from below
+  (#9BA56F, the light bouncing off the lawn); the sun a little stronger, since a low sun lights flat ground less.
+- **The haze**: blue-grey (#D5DDE1) instead of look B's milky cream, starting as before past the island's middle;
+  pushed out as the camera rises over 30 m, so from high up the coast and the sea show with no blanket over them (where
+  you play, under 30 m, unchanged).
+- **The sea**: its sun glint narrower (smoother water: roughness 0.2, was 0.42), so with the low sun ahead of you at
+  Sunrise Beach it's a trail out towards the horizon, not a broad milky patch; the shoreline and wave edges readable.
+- **Lanterns and windows**: unchanged (soft amber by day).
+- **Before and after**, the same places, directions and zoom: [section-14/review/](section-14/review/) (the rose arch
+  facing north, the Secret Glade, the dock facing home, the east bench facing the sea, the lookout, the whole island
+  from above).
+- **Open**: the shadows are the game's soft shadows (the same softness all along, not firmer at the foot); the sun glint
+  is smooth rather than broken (the water has no fine ripples to break it); the whole island from 230 m up shows the
+  land as one flat colour (the far-off stand-in, the same before; only above the game's 60 m camera limit); not
+  checked: walking from sun into shade on a phone, or any device but this computer's headless browser (software
+  drawing: its frame times aren't real); the sky plan for every map (docs/design/CORE_SKY_AND_TIME_PRD.md, the other
+  session's, waiting for approval) will move the sun through the day: when it lands, this fixed morning becomes
+  Lantern Cove's morning.
+
+## Sections 10 to 14: the stage's code review (21 December 2026)
+
+One fresh reviewer, lenses 1 (code) and 2 (architecture) (docs/REVIEWS.md). Its findings and what was done:
+
+- **Major: the walk drawn wasn't the walk checked.** The island's plan and its "walk: 2 m, gentle, dry" check still used
+  Section 01's kept-free lines, not Section 13's drawn ones (the vegetable and paddock gates' branches weren't in them
+  at all). **Fixed**: the plan's walks are now the drawn walk (`WALK_LINES`, and Section 10's glade path); Section 01's
+  lines stay as the strip that was kept free (moving them would move earlier sections' trees). Two new checks in the
+  island's report: nothing standing on the walk (low flowers, ferns, stepping stones and pebbles allowed), and the
+  walk's lanterns beside it, 8 m apart and out of the clearings (also the review's finding 6: lanterns sliding if a
+  line is moved). Both tried by breaking them (a rock on the walk, a lantern in the west meadow): both fail.
+- **Minor: five copies of the smooth-line helper** (glade, harbour, walk, cove, Explore). **Not changed now**: the
+  copies end their lines slightly differently, and sharing one would reshape the approved glade and dock paths; for
+  the next Lantern Cove change that touches them.
+- **Minor: `physics/shapes.js` names the rowing boat** (it floats on the sea), and Build's own list of sea things
+  doesn't. **Not changed**: the boat isn't in Build's tray (`"tray": false`), so Build can't place it; a registry flag
+  for "floats on the sea" is for when a floating thing is added to the tray.
+- **Minor: the haze lift switched on by the grass colours.** **Fixed**: switched on by the light's own `hazeLift`.
+- **Minor: the Lily Falls recording changed without a reason given.** The reason: 2 of its 404 walks (going south from
+  scene (52, −36.5) and (52, −34)) now stop at Section 13's north-east bend lantern, at scene (52.4, −25.6) (the
+  drawing's (148.4, 70.4)); re-recorded from the game (steps80 `-record`, which only saves when nothing but the
+  "as saved" checks differ).
+- **Nits: fixed**: the rowing boat's pack name (Sunrise landmarks); the boat's three repeated comments made one.
+- Checked and fine (the reviewer's lens notes): everything new in land/ is plain data, imports go downward; the
+  Lantern light reaches only the preview; the ground light resets on every look change and indoors keeps its own;
+  sunset and night keep their colours; nothing depends on shadows; the import map and version are consistent.
+
+## The four open items: the picnic view, the windmill's cap, the sea through the glade, the woodland share (21 December 2026)
+
+The product owner: "picnic view, windmill cap, sea through the glade, woodland share: make this for the map" (the open
+items Sections 04, 10 and 12 left for the product owner's choice). Measured in Node with sight lines through the trees'
+trunks and crowns, the pines, bushes and the ground (a scratch tool, not kept), then looked at in the game from the
+review pictures' own cameras: [open-items/review/](open-items/review/).
+
+- **The picnic view** (Section 12: "check the sea view at sitting height"): the knoll's two trees on its south-east slope,
+  (64, 152) and (68, 145), moved round to the knoll's south ((41, 162), (55, 163)); a view wedge from the table
+  (`PICNIC_VIEW` in `lantern-cove.js`: east to south-south-east, 24 m) where no crown may stand, and a narrower one on to
+  the dock (46 m) for new trees and neighbours; the cove's shoulder trees (Section 04's, framing the dock) kept. Level
+  sight lines from the seat reaching the sea: 18 of 61 before, 28 of 61 now (the rest: the shoulders' trees and the far
+  south-east); from the seat ([seated.png](open-items/review/seated.png), the same camera as Section 12's 12-seated) the
+  lawn runs open to the water, the dock and the boat in view. A new check in the island's report: "The picnic bench's
+  view to the sea".
+- **The windmill's cap**: terracotta, as the brief asked: a Lantern Cove copy of the farm's windmill body
+  (`farm_windmill_cove`, `tools/blender/models/farm.py`; `landmarks.windmill` now takes a cap colour and a name, its
+  materials its own), the same sails; drawn by `sunrise.windmill_cove` (`render/actors.js`, not in Build's tray). The
+  Explore farm's and Build's windmill unchanged. [mill.png](open-items/review/mill.png).
+- **The woodland share** (Section 04: 15.1 %, the brief's 20 to 30 %): the check now counts every storybook tree on the
+  island, the ones later sections put by hand too (the glade's back row); and the plan's own groups filled out (Section
+  04's step 5, `placeNature`): more trees, each 4.2 to 5.6 m beside one already there, only in the woodland pockets kept
+  for trees (round the glade, behind the pond, the headlands, the hills' slopes), clear of the clearings, the walks, the
+  picnic view and every later section's things; its own random numbers, so everything placed before stays. Now **22.6 %**
+  (5,405 m², 222 trees, 12.2 % pines).
+- **The sea through the glade**: low cover out in the woods behind it, 12 to 26 m from the plot's middle
+  (`gladeUnderstory` in `land/lantern-glade.js`): leafy bushes 1.3 to 1.6 m tall in loose bands, and a few more tiered
+  pines; never round the plot itself (no hedge), and at least 2.5 m apart (2 m from a trunk) so there's always room to
+  walk between them. Eye-level sight lines from the glade reaching the sea: 25.5 % before, 11.7 % now; in the game
+  ([glade-n.png](open-items/review/glade-n.png), [glade-nw.png](open-items/review/glade-nw.png)) the woods go back in
+  layers, with no sea between the trunks.
+- **Lantern Cove always its own island**: it was laid out "the same whatever the seed" only because its woodland check
+  always failed (every seed fell back to seed 1); with the check passing a preview's own seed moved the trees' small
+  random nudges. Now always made from seed 1 (`fixedSeed` in `land/island.js`): the island approved section by section.
+- **Checked**: Lantern Cove's checks 18 of 18 (the woodland share passing for the first time); the whole island's walk map
+  clean (0 traps, 0 edges; its two 0.3 m² specks on lavender by the pond were there before); the Lily Falls recording
+  made again from the game (steps80 `-record`: the new trees behind the falls stop some of its walks) and Node walks the
+  same (`npm run check`); steps77, 79 and 80 pass.
+- **Open**: from the glade a thin band of sea still shows over the treetops at the horizon (hiding it means taller or
+  more trees along the north coast); from the picnic seat the cove's two shoulder trees still cover part of the far sea
+  (they frame the dock: kept); not looked at on a phone.
+

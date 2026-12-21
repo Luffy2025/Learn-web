@@ -27,6 +27,7 @@ const WINDMILL_HUB = [0, 2.78, 0.86];
 const FARM_SCALE = 2.2;
 const modelVersion = new URL(import.meta.url).search;
 let windmillModels = null;
+let windmillCoveModels = null; // (Lantern Cove's: its cap terracotta (farm.py farm_windmill_cove), the same sails)
 // (the garden lantern made in Blender, tools/blender/models/lantern.py: 2.3 m,
 // docs/SIZES.md's 1.8 to 2.6 m; its glass is the material "glow")
 let lanternModel = null;
@@ -35,14 +36,15 @@ function loadLantern(assetsBase) {
   lanternModel = lanternModel || new GLTFLoader().loadAsync(file).then((got) => mergeByMaterial(got.scene));
   return lanternModel;
 }
-function loadWindmill(assetsBase) {
+function loadWindmill(assetsBase, cove) {
   const base = (assetsBase || "assets/world/") + "sunrise/";
   const load = (file) => new GLTFLoader().loadAsync(base + file + modelVersion).then((got) => mergeByMaterial(got.scene));
+  if (cove) return (windmillCoveModels = windmillCoveModels || Promise.all([load("farm_windmill_cove.glb"), load("farm_windmill_sails.glb")]));
   windmillModels = windmillModels || Promise.all([load("farm_windmill.glb"), load("farm_windmill_sails.glb")]);
   return windmillModels;
 }
 
-/** @type {Array<{ id: string, name: string, category: string, person?: string, vehicle?: string, animal?: boolean }>} */
+/** @type {Array<{ id: string, name: string, category: string, person?: string, vehicle?: string, animal?: boolean, tray?: boolean }>} */
 export const actorItems = [
   { id: "sunrise.chest", name: "Treasure chest", category: "adventure" },
   { id: "sunrise.door", name: "Door", category: "adventure" },
@@ -50,6 +52,8 @@ export const actorItems = [
   { id: "sunrise.lantern", name: "Garden lantern", category: "decorations" },
   { id: "sunrise.lantern_ground", name: "Little lantern", category: "decorations" },
   { id: "sunrise.windmill", name: "Windmill", category: "outdoors" },
+  // (Lantern Cove's: the same windmill, its cap terracotta (its Section 12 brief); only the island puts it, not Build)
+  { id: "sunrise.windmill_cove", name: "Windmill (Lantern Cove)", category: "outdoors", tray: false },
   { id: "sunrise.portal", name: "Portal", category: "adventure" },
   { id: "sunrise.person_knight", name: "Knight", category: "adventure", person: "knight" },
   { id: "sunrise.person_mage", name: "Wizard", category: "adventure", person: "mage" },
@@ -191,7 +195,7 @@ export function makeActor(id, assetsBase) {
           body.add(copy);
         })
         .catch((problem) => console.warn("Couldn't load the lantern model: showing the one made in code", problem));
-  } else if (id === "sunrise.windmill") {
+  } else if (id === "sunrise.windmill" || id === "sunrise.windmill_cove") {
     // a cream windmill with a lavender cap and four sails that turn in the breeze
     const tower = mesh(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 16), m.cream, 0, 1.3, 0);
     body.add(tower);
@@ -219,7 +223,7 @@ export function makeActor(id, assetsBase) {
     // (Build's windmill is the farm's too: 10 m, docs/SIZES.md's 8 to 14 m; the 4.5 m one was too small)
     body.scale.setScalar(FARM_SCALE); // (the code one, grown; the Blender one is its own size)
     // (the one made in Blender, when it's loaded: in place of the code one, the sails on the same hinge)
-    a.ready = loadWindmill(assetsBase)
+    a.ready = loadWindmill(assetsBase, id === "sunrise.windmill_cove")
       .then(function ([tower, sails]) {
         for (const part of [...body.children]) if (part !== hinge) body.remove(part);
         hinge.clear();

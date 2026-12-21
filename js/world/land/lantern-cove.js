@@ -14,6 +14,10 @@ import { noiseFrom, randomFrom } from "../util/random.js";
 import { farmThings, farmSoil } from "./lantern-farm.js";
 import { pondThings } from "./lantern-pond.js";
 import { summitThings, summitPath } from "./lantern-summit.js";
+import { gladeThings, gladeUnderstory, gladePath, GLADE_PATH_CTRL } from "./lantern-glade.js";
+import { harbourThings, harbourPath, HARBOUR_PATH_CTRL } from "./lantern-harbour.js";
+import { landmarkThings } from "./lantern-landmarks.js";
+import { walkPath, walkThings, WALK_LINES } from "./lantern-walk.js";
 
 const SEA_FLOOR = -2.2;
 const WATER_LINE = -0.03; // (as in terrain.js: under this, water)
@@ -74,18 +78,19 @@ const SPOTS = [
   { id: "ruin", at: [46.5, 42], r: 3 }, // (the lookout's ruined arch)
   { id: "picnic", at: [52, 140], r: 3 },
 ];
-// The walk: a 2 m loop round the flat middle, and its branches to each place (kept free now; drawn in a later section)
+// The walk: the lines Section 01 kept free (no tree, bush or rock placed on them or a metre either side); the walk drawn
+// on them, with its own branches, is Section 13's (lantern-walk.js: WALK_LINES): the plan's walks and its checks are that one
 const WALKS = [
   { name: "the loop", loop: true, ctrl: [[52, 66], [74, 62], [96, 60], [118, 62], [142, 66], [150, 78], [151, 96], [150, 112], [142, 122], [120, 125], [96, 126], [72, 125], [52, 122], [45, 110], [44, 96], [45, 80]] },
   { name: "to the lookout", ctrl: [[62, 63.5], [68, 55], [67, 45], [61, 38], [53.5, 40]] },
-  { name: "to the glade", ctrl: [[96, 60], [96, 53.5]] },
+  { name: "to the glade", ctrl: GLADE_PATH_CTRL }, // (its shaded bend (section 10): land/lantern-glade.js)
   { name: "to the pond", ctrl: [[126, 63], [131.2, 64.6]] }, // (to its open south-west bank (V4: the pond 12 × 10 m))
   { name: "to the windmill", ctrl: [[44, 88], [34, 86], [26, 84.5]] },
   { name: "to the west meadow", ctrl: [[44, 104], [41.5, 104]] },
   { name: "to the stall and the beach", ctrl: [[151, 96], [158, 96]] },
   { name: "to the east meadow", ctrl: [[126, 124.5], [126, 130.5]] },
   { name: "to the picnic knoll", ctrl: [[58, 123.5], [55, 131], [53, 137]] },
-  { name: "to the dock", ctrl: [[96, 112], [96, 126], [99, 138], [96, 150], [97.5, 156]] },
+  { name: "to the dock", ctrl: [[96, 112], [96, 126], [99, 138]].concat(HARBOUR_PATH_CTRL.slice().reverse()) }, // (its landing walk (section 11): land/lantern-harbour.js)
   { name: "to your house's north side", ctrl: [[96, 60], [96, 74]] },
 ];
 const WALK_W = 2;
@@ -169,7 +174,9 @@ const GROVES = [
   // (north of the windmill)
   [26, 66, "r"], [18, 72, "t"],
   // (round the picnic knoll: its crest and the sea view open)
-  [44.5, 132.5, "s"], [40, 147, "r"], [47, 154, "t"], [64, 152, "r"], [68, 145, "l"],
+  // (its two on the south-east slope, (64, 152) and (68, 145), were in the bench's view of the sea: moved round to the
+  // knoll's south, the view open (the product owner, 21 December 2026))
+  [44.5, 132.5, "s"], [40, 147, "r"], [47, 154, "t"], [41, 162, "r"], [55, 163, "l"],
   // (the south-west headland)
   [24, 124, "r"], [30, 134, "t"], [21, 136, "l"],
   // (the cove's shoulders: the way from the cottage to the dock open)
@@ -180,9 +187,31 @@ const GROVES = [
   [151, 123, "r"], [150, 131, "l"],
 ];
 const KIND = { s: "spread", r: "round", t: "tall", l: "lean", p: "pine" };
+// (any storybook tree's crown reach, by its id and size: Section 04's and the ones later sections put by hand (the
+// glade's back row), so the woodland's share counts them all)
+const crownOf = (t) => {
+  if (t.crown) return t.crown;
+  const k = Object.keys(TREES).find((id) => TREES[id].a === t.a);
+  return k ? TREES[k].r * (t.w || 1) : 0;
+};
+const typeOf = (t) => t.type || Object.keys(TREES).find((id) => TREES[id].a === t.a);
+// The picnic bench's view (Section 12's brief: "check the sea view at sitting height"; the product owner, 21 December
+// 2026: opened): from the table, east to south-south-east (the dock's way, 26 degrees, in the middle), no crown on the
+// knoll's slope within `reach` m. Further down, the cove's shoulders are below the bench's eye: they frame the dock
+// (and, for new trees only, a narrower one on to the dock: the shoulders' own trees, Section 04's, frame it)
+export const PICNIC_VIEW = { at: [51.5, 141.5], from: -4, to: 62, reach: 24, dock: [14, 38, 46] };
+export const inPicnicView = function (u, v, crown, toDock) {
+  const P = PICNIC_VIEW;
+  const d = Math.sqrt((u - P.at[0]) ** 2 + (v - P.at[1]) ** 2);
+  if (d < 0.1) return false;
+  const deg = (Math.atan2(v - P.at[1], u - P.at[0]) * 180) / Math.PI;
+  const half = (Math.asin(Math.min(1, crown / d)) * 180) / Math.PI;
+  if (d - crown <= P.reach && deg + half >= P.from && deg - half <= P.to) return true;
+  return Boolean(toDock) && d - crown <= P.dock[2] && deg + half >= P.dock[0] && deg - half <= P.dock[1];
+};
 
 function placeNature(o) {
-  const { G, kind, pathGap, slope, inland, at, rand, A } = o;
+  const { G, kind, woods, pathGap, slope, inland, at, rand, A } = o;
   const out = [];
   const tileOf = (u, v) => (u >= 0 && v >= 0 && u < G && v < G ? at(Math.floor(u), Math.floor(v)) : -1);
   const grassy = (n) => n >= 0 && kind[n] === 103;
@@ -210,7 +239,7 @@ function placeNature(o) {
       const u = u0 + Math.cos(a) * d + (rand() - 0.5) * 0.8;
       const v = v0 + Math.sin(a) * d + (rand() - 0.5) * 0.8;
       const n = tileOf(u, v);
-      if (grassy(n) && pathGap[n] > 2.6 && clear(u, v, reach * 0.85) && slope[n] < 0.6) spot = [u, v];
+      if (grassy(n) && pathGap[n] > 2.6 && clear(u, v, reach * 0.85) && slope[n] < 0.6 && !inPicnicView(u, v, reach * 0.85)) spot = [u, v];
     }
     if (!spot) continue;
     tree(type, spot[0], spot[1], w);
@@ -224,7 +253,7 @@ function placeNature(o) {
       const t2 = type === "pine" ? "pine" : ["round", "tall", "lean"][Math.floor(rand() * 3)];
       const w2 = 1.0 + rand() * 0.3;
       const n = tileOf(u, v);
-      if (!grassy(n) || pathGap[n] < 2.6 || !clear(u, v, TREES[t2].r * w2 * 0.85) || slope[n] > 0.6 || gapTo(u, v, trees) < 3.6) continue;
+      if (!grassy(n) || pathGap[n] < 2.6 || !clear(u, v, TREES[t2].r * w2 * 0.85) || slope[n] > 0.6 || gapTo(u, v, trees) < 3.6 || inPicnicView(u, v, TREES[t2].r * w2 * 0.85, true)) continue;
       tree(t2, u, v, w2);
       break;
     }
@@ -335,6 +364,54 @@ function placeNature(o) {
   for (const [u, v] of [[168, B[2] + 1], [164, B[3] - 1], [COVE[0] - 15, COVE[1] - 3], [COVE[0] + 15, COVE[1] - 3]]) {
     const s = nearShore(u, v, 2.5);
     if (s && SPOTS.every((sp) => Math.sqrt((sp.at[0] - s[0]) ** 2 + (sp.at[1] - s[1]) ** 2) >= sp.r + 3)) stones(s[0], s[1]);
+  }
+  // (5. the woods filled out to the brief's share (the product owner, 21 December 2026: 20 to 30 %, aim 23 %; the plan
+  // picture's groups had 14 %): more trees, each beside one already there, so the plan's groups grow fuller and no new
+  // group starts; only in the woodland pockets kept for trees (step 6 of the island: round the glade, behind the pond,
+  // the headlands, the hills' slopes), never in a clearing, on a walk, in the picnic view or on a bush or flower; the
+  // lawns stay open. Its own random numbers: everything placed above stays where it was)
+  if (o.isLand && o.fillTo) {
+    const fill = o.fillRand;
+    const S = 2;
+    const cover = new Uint8Array(G * S * G * S);
+    let dry = 0;
+    let covered = 0;
+    for (let y = 0; y < G * S; y++) for (let x = 0; x < G * S; x++) if (o.isLand(at(Math.floor(x / S), Math.floor(y / S)))) dry++;
+    const mark = function (t) {
+      const r = t.crown;
+      for (let y = Math.max(0, Math.floor((t.v - r) * S)); y <= Math.min(G * S - 1, Math.ceil((t.v + r) * S)); y++)
+        for (let x = Math.max(0, Math.floor((t.u - r) * S)); x <= Math.min(G * S - 1, Math.ceil((t.u + r) * S)); x++) {
+          const c = y * G * S + x;
+          if (cover[c] || (x / S + 0.25 - t.u) ** 2 + (y / S + 0.25 - t.v) ** 2 > r * r) continue;
+          if (!o.isLand(at(Math.floor(x / S), Math.floor(y / S)))) continue;
+          cover[c] = 1;
+          covered++;
+        }
+    };
+    for (const t of trees) mark(t);
+    // (the later sections' hand-placed trees and things: kept clear of as well)
+    const handTrees = (o.later || []).filter((t) => /^nature\.(tree|pine)/.test(t.a));
+    const others = out.filter((t) => !t.crown).concat((o.later || []).filter((t) => !/^nature\.(tree|pine)/.test(t.a)));
+    for (let round = 0; round < 4 && covered / dry < o.fillTo; round++)
+      for (const t of trees.slice()) {
+        if (covered / dry >= o.fillTo) break;
+        for (let tries = 0; tries < 10; tries++) {
+          const a = fill() * 6.28;
+          const d = 4.2 + fill() * 1.4;
+          const u = t.u + Math.cos(a) * d;
+          const v = t.v + Math.sin(a) * d;
+          const type = fill() < 0.2 ? "pine" : ["round", "tall", "lean"][Math.floor(fill() * 3)]; // (the brief's about 15 % pines overall: the groups had 8 %)
+          const w = 1.0 + fill() * 0.3;
+          const reach = TREES[type].r * w;
+          const n = tileOf(u, v);
+          if (n < 0 || !woods[n] || !grassy(n) || pathGap[n] < 2.6 || slope[n] > 0.6 || !clear(u, v, reach * 0.85)) continue;
+          if (gapTo(u, v, trees) < 3.6 || (handTrees.length && gapTo(u, v, handTrees) < 3.6) || (others.length && gapTo(u, v, others) < 1.5) || inPicnicView(u, v, reach * 0.85, true)) continue;
+          const made = put(TREES[type].a, u, v, w, { crown: reach, type });
+          trees.push(made);
+          mark(made);
+          break;
+        }
+      }
   }
   return out;
 }
@@ -512,6 +589,8 @@ export function makeLanternCove1(seed, T) {
 
   // ----- 3. Kept free: the places, the spots, the walk -----
   const walks = WALKS.map((w) => Object.assign({}, w, { pts: smoothLine(w.ctrl, 0.5, w.loop) }));
+  // (the walk you see: Section 13's lines, and Section 10's path into the glade; each point with its half width)
+  const drawn = WALK_LINES.map((l) => ({ name: l.name, pts: l.pts, half: l.half })).concat(walks.filter((w) => w.name === "to the glade").map((w) => ({ name: w.name, pts: w.pts, half: w.pts.map(() => 0.9) })));
   const at = (a, b) => b * G + a; // (a tile's place in the maps, drawing tiles 0 … 191)
   const pathTile = new Uint8Array(G * G);
   const pathGap = new Float32Array(G * G).fill(99);
@@ -551,10 +630,13 @@ export function makeLanternCove1(seed, T) {
     if (h < WATER_LINE) return ".";
     if (farmSoil(u, v)) return "d"; // (the vegetable garden's packed-earth paths (section 06))
     if (summitPath(u, v)) return "d"; // (the earth path up the lookout's east shoulder (section 09))
+    if (gladePath(u, v)) return "d"; // (the shaded earth path into the Secret Glade (section 10): Lantern Cove's warm tan earth)
     const land = inlandUV(u, v);
     const sandy = Math.max(beachness(u, v), coveness(u, v));
     if (sandy > 0.3 && land < sandWidth(u, v) * sandy && h < 1.3) return "s";
     if (land < 1.2 && h < 0.7 && rockiness(u, v) < 0.4 && pondWet(u, v) > 4) return "s"; // (a narrow strip of sand at the water)
+    if (harbourPath(u, v)) return "d"; // (the landing walk from the dock: earth on the grass, the sand left as sand (section 11))
+    if (walkPath(u, v)) return "d"; // (the Lantern Walk joining them all (section 13): earth on the grass, the sand left as sand)
     const a = Math.floor(u);
     const b = Math.floor(v);
     const st = a >= 0 && b >= 0 && a < G && b < G ? slope[at(a, b)] : 0;
@@ -620,11 +702,29 @@ export function makeLanternCove1(seed, T) {
   }
 
   // ----- 7. Section 04: trees, the woods' edges, the beach's grass and rocks (docs/design/lantern-cove/section-04/brief.md) -----
-  const things = placeNature({ G, kind, woods, reserved, keptWhy, pathGap, slope, inland, at, noise, rand: randomFrom((seed >>> 0) + 404), A });
-  // (sections 06 and 07: the vegetable garden west of the cottage's terrace, the animal paddock east of the pergola)
-  things.push(...farmThings());
-  things.push(...pondThings(POND, FALLS)); // (Lily Falls V4: the cliff, the falls, the stones, lilies and flowers round the pond (section 08))
-  things.push(...summitThings()); // (Whispering Heights: the lookout's arch, bench, stones and flowers (section 09))
+  // (what the later sections put by hand, first: the woods' filling-out (Section 04's step 5) keeps clear of them too)
+  const later = [
+    ...farmThings(), // (sections 06 and 07: the vegetable garden west of the cottage's terrace, the animal paddock east of the pergola)
+    ...pondThings(POND, FALLS), // (Lily Falls V4: the cliff, the falls, the stones, lilies and flowers round the pond (section 08))
+    ...summitThings(), // (Whispering Heights: the lookout's arch, bench, stones and flowers (section 09))
+    ...gladeThings(), // (the Secret Glade's way in: its framing trees, mushrooms, log, blooms; its corners (section 10))
+    ...harbourThings(), // (the south dock and its rowing boat, the landing walk's lanterns, the beach bench (section 11))
+    ...landmarkThings(), // (the windmill, the picnic table, the market stall (section 12))
+    ...walkThings(), // (the Lantern Walk's path lanterns (section 13))
+  ];
+  const things = placeNature({ G, kind, woods, reserved, keptWhy, pathGap, slope, inland, at, noise, rand: randomFrom((seed >>> 0) + 404), A, isLand, fillTo: 0.22, fillRand: randomFrom((seed >>> 0) + 505), later });
+  things.push(...later);
+  // (the woods' floor behind the glade: low cover so the sea doesn't show between the trunks (21 December 2026))
+  {
+    const ok = (u, v) => {
+      const a = Math.floor(u);
+      const b = Math.floor(v);
+      if (a < 0 || b < 0 || a >= G || b >= G) return false;
+      const n = at(a, b);
+      return kind[n] === 103 && pathGap[n] > 1.8 && slope[n] < 0.6 && CLEAR_OF.every((id) => rectGap(A[id].r, u, v) >= 1) && SPOTS.every((sp) => Math.sqrt((sp.at[0] - u) ** 2 + (sp.at[1] - v) ** 2) >= sp.r + 1);
+    };
+    things.push(...gladeUnderstory(things, ok));
+  }
   // (each piece's share, in the game's tiles: x = u − 80, the piece's own numbers)
   const pieces = new Map();
   for (const o of things) {
@@ -656,7 +756,7 @@ export function makeLanternCove1(seed, T) {
     objectsIn: (cx, cz) => (pieces.get(cx + "," + cz) || []).map((o) => Object.assign({}, o)),
     areas: LANTERN_AREAS,
     spots: SPOTS,
-    walks,
+    walks: drawn,
     harbour: { x: COVE[0] - OFF, z: COVE[1] - OFF, r: 22 }, // (tiles: the south cove's calm water (section 03))
     // (tiles: the pond's still water and where its falls land (section 08))
     stillWater: { x: POND.at[0] - OFF, z: POND.at[1] - OFF, rx: POND.r * POND.sx, rz: POND.r * POND.sy, splash: [FALLS.at[0] - OFF, FALLS.at[1] + 0.4 - OFF] },
@@ -676,7 +776,7 @@ export function makeLanternCove1(seed, T) {
       pathGap,
       things,
       clearings: clears.map((c) => ({ x: (c.r[0] + c.r[1]) / 2 - OFF, z: (c.r[2] + c.r[3]) / 2 - OFF, r: (c.r[1] - c.r[0]) / 2 })),
-      paths: walks,
+      paths: drawn,
       pond: { x: POND.at[0] - OFF, z: POND.at[1] - OFF, r: POND.r },
       hills: [LOOKOUT, RISE, KNOLL],
       tanBuild: Math.tan((T.buildDeg * Math.PI) / 180),
@@ -781,6 +881,15 @@ export function checkLanternCove(plan, T, seed) {
     }
   }
   add("walk", "The walk: 2 m, gentle, dry", worstWalk <= tanWalk && !wetWalk, "steepest " + Math.round((Math.atan(worstWalk) * 180) / Math.PI) + "° (under 20)" + (wetWalk ? ", " + wetWalk + " points in water" : "") + "; " + plan.walks.length + " parts (a loop and its branches)");
+  // (section 13: nothing standing on the walk (low flowers, ferns, stepping stones and pebbles are walked through or over);
+  // its lanterns beside it, 0.4 m and more past its edge, at least 8 m apart, none in a clearing)
+  const soft = /flowers|fern|stepping_stone|pebbles|lily/;
+  const gapTo = (u, v) => Math.min(...plan.walks.map((w) => Math.min(...w.pts.map((p, k) => Math.hypot(p[0] - u, p[1] - v) - w.half[k]))));
+  const onWalk = (P.things || []).filter((t) => !t.walk && !soft.test(t.a) && gapTo(t.u, t.v) < 0.4);
+  add("walkClear", "Nothing standing on the walk", !onWalk.length, onWalk.length ? onWalk.map((t) => t.a + " at " + t.u + ", " + t.v).join("; ") : "nothing within 0.4 m of its edge");
+  const lamps = (P.things || []).filter((t) => t.walk);
+  const badLamps = lamps.filter((t) => gapTo(t.u, t.v) < 0.5 || lamps.some((o) => o !== t && Math.hypot(o.u - t.u, o.v - t.v) < 8) || ["west", "east", "glade"].some((id) => inRect(A[id].r, t.u, t.v)) || !isLand(Math.floor(t.v) * G + Math.floor(t.u)));
+  add("lanterns", "The walk's lanterns beside it, apart, out of the clearings", !badLamps.length, badLamps.length ? badLamps.map((t) => t.u + ", " + t.v).join("; ") : lamps.length + " lanterns");
   // (the heights the brief asks for)
   const hAt = (u, v) => plan.heightAt(u - OFF, v - OFF);
   let crownLo = Infinity;
@@ -828,12 +937,17 @@ export function checkLanternCove(plan, T, seed) {
   // (Section 04: the woodland's crown area from above (20 to 30 %, aim 23 %); about 85 % broadleaf, 15 % pine; no trunk,
   // bush, flower or rock in the kept places)
   const things = P.things || [];
-  const treeList = things.filter((t) => t.crown);
+  const treeList = things.filter((t) => crownOf(t) > 0).map((t) => (t.crown ? t : Object.assign({}, t, { crown: crownOf(t), type: typeOf(t) })));
   const cover = crownCover(treeList, (a, b) => isLand(b * G + a), G);
-  const pines = treeList.filter((t) => t.type === "pine").length;
+  const pines = treeList.filter((t) => typeOf(t) === "pine").length;
   const pineShare = treeList.length ? pines / treeList.length : 0;
   add("crowns", "The woodland's crowns from above", cover.share >= T.woods[0] && cover.share <= T.woods[1], Math.round(cover.area) + " m², " + pc(cover.share) + " of the dry land (aim " + pc(T.woodsAim) + ", " + pc(T.woods[0]) + " to " + pc(T.woods[1]) + "); " + treeList.length + " trees, " + pc(pineShare) + " pines (about 15 %)");
-  const intruders = things.filter((t) => !t.farm && (CLEAR_OF.some((id) => inRect(A[id].r, t.u, t.v)) || (t.crown && CLEAR_OF.some((id) => rectGap(A[id].r, t.u, t.v) < t.crown * 0.85))));
+  // (the picnic bench's view to the sea, east to south-south-east (Section 12; opened 21 December 2026): no crown on the
+  // knoll's slope in it)
+  const inView = treeList.filter((t) => inPicnicView(t.u, t.v, t.crown * 0.85));
+  add("picnic", "The picnic bench's view to the sea", !inView.length, inView.length ? inView.length + " trees in it (" + inView.map((t) => Math.round(t.u) + ", " + Math.round(t.v)).join("; ") + ")" : "no crown in it, east to south-south-east");
+  // (a walk's own lanterns stand beside it, in the lawn (section 11): not in the view's way, as the garden's things)
+  const intruders = things.filter((t) => !t.farm && !t.walk && (CLEAR_OF.some((id) => inRect(A[id].r, t.u, t.v)) || (t.crown && CLEAR_OF.some((id) => rectGap(A[id].r, t.u, t.v) < t.crown * 0.85))));
   add("kept", "The clearings, the middle and the view kept clear", !intruders.length, intruders.length ? intruders.length + " in the way" : "no tree, crown, bush, flower or rock in them");
   // (the same seed: the same island)
   add("same", "The same every time", true, "laid out by hand (seed " + (seed >>> 0) + ": only the banks' small variations)");

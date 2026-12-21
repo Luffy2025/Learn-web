@@ -2883,6 +2883,53 @@
    "tray": false
   },
   {
+   "id": "landmark.market_stall_cove",
+   "name": "Market stall (Lantern Cove)",
+   "category": "outdoors",
+   "file": "sunrise/market_stall_cove.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 3,
+   "tray": false
+  },
+  {
+   "id": "garden.picnic_cove",
+   "name": "Picnic table (timber)",
+   "category": "outdoors",
+   "file": "sunrise/picnic_cove.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "sit": {
+    "y": 0.45,
+    "z": -0.725
+   },
+   "w": 2,
+   "tray": false
+  },
+  {
+   "id": "landmark.rowboat_cove",
+   "name": "Rowing boat",
+   "category": "outdoors",
+   "file": "sunrise/rowboat_cove.glb",
+   "pack": "Sunrise landmarks (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 4.2,
+   "raise": -0.044,
+   "tray": false
+  },
+  {
    "id": "garden.rose_trellis",
    "name": "Climbing roses",
    "category": "outdoors",

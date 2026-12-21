@@ -72,6 +72,10 @@ export const ISLAND_RULES = {
       walkDeg: 20,
       retries: 0, // (laid out by hand: the same island whatever the seed)
       fallbackSeed: 1,
+      // (always made from its own seed, whatever seed it's asked for: the island the product owner approved, section by
+      // section. Before 21 December 2026 its woodland check always failed, so every seed fell back to this one; with the
+      // check passing, a preview's own seed would have moved the trees' small random nudges)
+      fixedSeed: 1,
     },
   },
 };
@@ -937,9 +941,10 @@ const plans = new Map(); // (made once: the same seed, the same island)
 export function planIsland(seed, template, version) {
   const name = MAKERS[template] ? template : ISLAND_RULES.template;
   const v = MAKERS[name][version] ? version : ISLAND_RULES.version;
+  const T = ISLAND_RULES.templates[name];
+  if (T.fixedSeed !== undefined) seed = T.fixedSeed; // (a preset island: always its own)
   const key = name + ":" + v + ":" + (seed >>> 0);
   if (plans.has(key)) return plans.get(key);
-  const T = ISLAND_RULES.templates[name];
   const make = MAKERS[name][v];
   let first = null;
   let plan = null;
