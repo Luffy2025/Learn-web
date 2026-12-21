@@ -177,7 +177,11 @@ Python (`bpy`) directly: it's all just Blender.
    For furniture and other things you place, add it to
    `assets/world/registry.json` (`file: "sunrise/<name>.glb"`, its width
    `w`, and `sit` for a seat: how high and how far forward, as parts of its
-   size); `assets.js` gives Sunrise's own files the version.
+   size, **not metres**: `y` = the seat's top ÷ the model's height, `z` = (where
+   you stand to sit, about the seat's front edge) ÷ its depth, from its middle,
+   + towards its front; e.g. the timber picnic table, 0.76 m tall and 1.75 m
+   deep, its seat 0.45 m up and its bench's front edge 0.57 m behind the middle:
+   `{"y": 0.62, "z": -0.4}`); `assets.js` gives Sunrise's own files the version.
    For a building
    kit piece (`kit.…`), add it to `blenderModels` in `js/world/kits.js`:
    the piece keeps its id, so saved islands stay the same, and where you

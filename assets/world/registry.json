@@ -2908,8 +2908,8 @@
    "price": null,
    "placeholder": false,
    "sit": {
-    "y": 0.45,
-    "z": -0.725
+    "y": 0.62,
+    "z": -0.4
    },
    "w": 2,
    "tray": false
