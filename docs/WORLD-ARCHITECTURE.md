@@ -291,6 +291,7 @@ export default {
 | `model-maker` | Making your own models | steps64 |
 | `adventures` | Rules, talking, quests, doors, the treasure hunt | steps65 |
 | `previews` | The previews' ⋮ items and their reports (for review) | steps76, 77, 78 |
+| `garden` | Seeds, planting, watering, harvesting and selling on your island; the hotbar's garden slots (its data on the server: update 37, decision 0010) | steps83, 84, 85 |
 
 ---
 

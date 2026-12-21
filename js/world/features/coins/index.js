@@ -13,8 +13,15 @@ const app = () => game.app;
 // the server yet, there are no coins, and everything is free, as before.)
 // (game.coinData: { coins, owned: Set, shop, board }: World's state, kept by the
 // core: js/world/core/owned.js, game.owned; the old name: core/compat.js)
+let coinsProblemSaid = false; // (said once a visit to World)
 async function worldLoadCoins() {
   await game.owned.load();
+  // (coins couldn't load (not update 31 missing: a real error): said, once, so it can be told and fixed)
+  const problem = game.owned.problem;
+  if (problem && !coinsProblemSaid && !/could not find the function|does not exist|schema cache/i.test(String(problem.message || problem))) {
+    coinsProblemSaid = true;
+    app().say("Coins couldn't load: " + (app().friendlyError ? app().friendlyError(problem) : String(problem.message || problem)), false, true);
+  }
   worldShowCoins();
   game.ui.refresh(game); // (the Shop button: shown once there are coins)
   game.emit("owned:changed", {}); // (your coins and things: Build's tray shows its locks again)
@@ -47,7 +54,7 @@ async function worldBuy(id) {
   }
   if (!(await app().askYesNo("Buy " + item.name + "?", { words: "It costs " + item.price + " coins (you have " + game.coinData.coins + ").", yes: "Buy it" }))) return false;
   try {
-    game.coinData.coins = await app().Server.buyItem(id);
+    game.owned.setCoins(await app().Server.buyItem(id));
     game.coinData.owned.add(id);
     worldShowCoins();
     game.emit("owned:changed", {});
@@ -61,7 +68,7 @@ async function worldBuy(id) {
 }
 async function worldClaim(id) {
   try {
-    game.coinData.coins = await app().Server.claimQuest(id);
+    game.owned.setCoins(await app().Server.claimQuest(id));
   } catch (problem) {
     app().say(app().friendlyError(problem), false, true);
     setTimeout(() => app().say(""), 4000);
@@ -95,9 +102,18 @@ function worldOpenCoins(tab, focusId) {
     body.textContent = "";
     if (name === "quests") worldCoinsQuests(body);
     if (name === "shop") worldCoinsShop(body, focusId);
+    if (name === "seeds") game.ask("garden").fillSeedShop(body); // (the garden's: its seeds, drawn by it)
     if (name === "history") worldCoinsHistory(body);
   };
-  for (const [name, words, icon] of [["quests", "Quests", "target"], ["shop", "Shop", "package"], ["history", "History", "history"]]) {
+  // (Seeds: only where there's a garden (your island, update 37 on the server))
+  let garden = false;
+  try {
+    garden = Boolean(game.ask("garden").available());
+  } catch (problem) {
+    garden = false;
+  }
+  for (const [name, words, icon] of [["quests", "Quests", "target"], ["shop", "Shop", "package"], ["seeds", "Seeds", "sprout"], ["history", "History", "history"]]) {
+    if (name === "seeds" && !garden) continue;
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.tab = name;
@@ -123,7 +139,7 @@ function worldOpenCoins(tab, focusId) {
   Promise.all([app().Server.myCoins(), app().Server.questBoard()])
     .then(function ([coins, board]) {
       if (!game.coinData || !dialog.isConnected) return;
-      game.coinData.coins = coins;
+      game.owned.setCoins(coins);
       game.coinData.board = board;
       worldShowCoins();
       const now = tabs.querySelector('[aria-pressed="true"]');
@@ -363,6 +379,7 @@ export default {
     g.ui.sideButton({ id: "worldShop", label: "Shop", title: "Shop", ariaLabel: "Shop", className: "worldSideButton", icon: "store", run: () => worldOpenCoins("shop"), order: 50, when: (g) => g.mode !== "build" && Boolean(g.coinData) && !(Boolean(g.map) && g.session !== "own") });
     g.events.on("world:saved", () => worldRefreshQuests()); // (building can finish a quest; even when your avatar couldn't load: for good, not only while it's open)
     g.events.on("quests:changed", () => worldQuestCard()); // (this island's quests: features/adventures)
+    g.events.on("owned:changed", () => worldShowCoins()); // (coins changed elsewhere: a garden sale, seeds bought)
   },
   // (its own parts on the screen as they should be now: game.redraw)
   redraw() {

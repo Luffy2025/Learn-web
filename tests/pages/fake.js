@@ -71,6 +71,40 @@ const FAKE_COINS = {
   },
 };
 
+// The garden, like supabase/updates/update-37-garden.sql (its kinds and rules copied; tests/sql/garden.mjs tests the
+// real one in Postgres). FB.gardenOff: as if update 37 weren't on the server yet; FB.gardenShift: the pretend clock
+// moved on (ms); FB.plants, FB.basket[user][item]
+const FAKE_GARDEN = {
+  kinds: [["veg.radish", "Radish", "veg", [60, 180, 300], 1, null, 2, 3], ["veg.carrot", "Carrot", "veg", [300, 900, 1800], 1, null, 3, 5], ["veg.lettuce", "Lettuce", "veg", [600, 1800, 3600], 1, null, 3, 6], ["fruit.tomato", "Tomato", "fruit", [1800, 7200, 14400], 3, 7200, 8, 2], ["flower.tulip", "Tulip", "flower", [1800, 3600, 7200], 0, null, 4, 0], ["tree.apple", "Apple tree", "tree", [3600, 86400, 259200], 5, 86400, 40, 3]].map(([id, name, kind, stages, yieldN, regrow, seed_price, sell_price]) => ({ id, name, kind, stages, yield: yieldN, regrow, seed_price, sell_price })),
+  now: () => Date.now() + (FB.gardenShift || 0),
+  on() { if (FB.gardenOff) throw new Error("Could not find the function public.garden_plants_of in the schema cache"); },
+  me: () => FB.me.id,
+  kind: (id) => FAKE_GARDEN.kinds.find((k) => k.id === id),
+  basket(user) { FB.basket = FB.basket || {}; return (FB.basket[user || FAKE_GARDEN.me()] = FB.basket[user || FAKE_GARDEN.me()] || {}); },
+  add(item, n) { const b = FAKE_GARDEN.basket(); if (n < 0 && (b[item] || 0) < -n) throw new Error("You haven't got enough of those."); b[item] = (b[item] || 0) + n; },
+  mine: () => ({ now: new Date(FAKE_GARDEN.now()).toISOString(), basket: Object.fromEntries(Object.entries(FAKE_GARDEN.basket()).filter(([, n]) => n > 0)) }),
+  owner: (w) => (FB.worlds || []).some((x) => x.id === w && x.owner === FAKE_GARDEN.me()),
+  done(req) { FB.gardenRequests = FB.gardenRequests || new Set(); const k = FAKE_GARDEN.me() + ":" + req; if (!req) return false; if (FB.gardenRequests.has(k)) return true; FB.gardenRequests.add(k); return false; },
+  // (the growth sum: as garden_bring)
+  bring(p, now) {
+    const k = FAKE_GARDEN.kind(p.kind);
+    const ms = (t) => (t ? Date.parse(t) : null);
+    const from = ms(p.counted_at);
+    const w = ms(p.watered_at);
+    const before = p.grown;
+    if (w !== null) p.grown = before + Math.max(0, Math.min(now, w + 86400000) - Math.max(from, w)) / 1000;
+    p.counted_at = new Date(now).toISOString();
+    const ripe = k.stages[2];
+    if ((k.kind === "fruit" || k.kind === "tree") && !p.fruit && before < ripe && p.grown >= ripe) {
+      p.fruit = k.yield;
+      p.fruit_since = new Date(Math.max(from, w) + (ripe - before) * 1000).toISOString();
+    }
+    return p;
+  },
+  plant(id, w) { const p = (FB.plants || []).find((x) => x.id === id && x.world === w); if (!p) throw new Error("That plant isn't there any more."); return p; },
+  json: (p) => JSON.parse(JSON.stringify(p)),
+};
+
 const userBy = (f) => FB.users.find(f);
 function addUser(username, email, pw) {
   const u = { id: uid(), username: username.toLowerCase(), display_name: username, email, pw };
@@ -121,7 +155,7 @@ Object.assign(Server, {
   },
   async worldChunks(id) { return JSON.parse(JSON.stringify((FB.chunks || []).filter((c) => c.world === id && (FB.worlds.find((w) => w.id === id) || {}).owner === FB.me.id).map(({ cx, cz, data, updated_at }) => ({ cx, cz, data, updated_at })))); },
   // Coins, quests and the shop (update 31): the same rules as the server
-  async myCoins() { return FAKE_COINS.balance(); },
+  async myCoins() { if (FB.coinsBroken) throw new Error("The coins test error"); return FAKE_COINS.balance(); }, // (FB.coinsBroken: as if coins failed to load)
   async removeChunk(id, cx, cz) {
     FB.chunks = (FB.chunks || []).filter((c) => !(c.world === id && c.cx === cx && c.cz === cz));
   },
@@ -184,6 +218,108 @@ Object.assign(Server, {
   async shopItems() { return JSON.parse(JSON.stringify(FAKE_COINS.shop)); },
   async myInventory() { return (FB.inventory || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
+  async gardenKinds() { FAKE_GARDEN.on(); return JSON.parse(JSON.stringify(FAKE_GARDEN.kinds)); },
+  async gardenPlants(w) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("You can't see that island.");
+    const now = FAKE_GARDEN.now();
+    const pick = !(((FB.worlds || []).find((x) => x.id === w) || {}).settings || {}).garden || ((FB.worlds.find((x) => x.id === w).settings.garden || {}).friendsPick !== "off");
+    return { now: new Date(now).toISOString(), pick, plants: (FB.plants || []).filter((p) => p.world === w).map((p) => FAKE_GARDEN.json(FAKE_GARDEN.bring(FAKE_GARDEN.json(p), now))) };
+  },
+  async gardenBasket() { FAKE_GARDEN.on(); return FAKE_GARDEN.mine(); },
+  async gardenStart() {
+    FAKE_GARDEN.on();
+    FB.gardenClaims = FB.gardenClaims || [];
+    if (!FB.gardenClaims.includes(FAKE_GARDEN.me())) { FB.gardenClaims.push(FAKE_GARDEN.me()); FAKE_GARDEN.add("seed.veg.carrot", 3); FAKE_GARDEN.add("seed.veg.lettuce", 3); FAKE_GARDEN.add("seed.flower.tulip", 2); }
+    return FAKE_GARDEN.mine();
+  },
+  // (the free bed: only in the garden's own tests (FB.freeBed), so other features' tests keep their island as it was)
+  async gardenClaimBed() { FAKE_GARDEN.on(); FB.gardenBeds = FB.gardenBeds || []; if (!FB.freeBed || FB.gardenBeds.includes(FAKE_GARDEN.me())) return false; FB.gardenBeds.push(FAKE_GARDEN.me()); return true; },
+  async gardenBuySeeds(k, n) {
+    FAKE_GARDEN.on();
+    const kind = FAKE_GARDEN.kind(k);
+    if (!(n >= 1 && n <= 50)) throw new Error("Between 1 and 50 at a time.");
+    if (!kind) throw new Error("There are no seeds like that.");
+    const cost = kind.seed_price * n;
+    const have = FAKE_COINS.balance();
+    if (have < cost) throw new Error("Not enough coins (they cost " + cost + ", you have " + have + ").");
+    if (cost > 0) (FB.ledger = FB.ledger || []).push({ user: FAKE_GARDEN.me(), amount: -cost, reason: "Seeds", ref: k, at: new Date().toISOString() });
+    FAKE_GARDEN.add("seed." + k, n);
+    return Object.assign(FAKE_GARDEN.mine(), { coins: have - cost });
+  },
+  async gardenPlant(w, k, x, z) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner plants.");
+    if (Math.abs(x) > 128 || Math.abs(z) > 128) throw new Error("That's not on your island.");
+    if (!FAKE_GARDEN.kind(k)) throw new Error("There are no seeds like that.");
+    if ((FB.plants || []).some((p) => p.world === w && (p.x - x) ** 2 + (p.z - z) ** 2 < 0.36)) throw new Error("Too close to another plant.");
+    FAKE_GARDEN.add("seed." + k, -1);
+    const now = new Date(FAKE_GARDEN.now()).toISOString();
+    const p = { id: crypto.randomUUID(), world: w, owner: FAKE_GARDEN.me(), kind: k, x, z, planted_at: now, grown: 0, counted_at: now, watered_at: now, fruit: 0, fruit_since: null };
+    (FB.plants = FB.plants || []).push(p);
+    return { now, plant: FAKE_GARDEN.json(p) };
+  },
+  async gardenWater(w, id) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("You can't water that island's plants.");
+    const p = FAKE_GARDEN.plant(id, w);
+    const now = FAKE_GARDEN.now();
+    FAKE_GARDEN.bring(p, now);
+    p.watered_at = new Date(now).toISOString();
+    return { now: p.watered_at, plant: FAKE_GARDEN.json(p) };
+  },
+  async gardenHarvest(w, id, req) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner harvests.");
+    if (FAKE_GARDEN.done(req)) return FAKE_GARDEN.mine();
+    const p = FAKE_GARDEN.plant(id, w);
+    const k = FAKE_GARDEN.kind(p.kind);
+    FAKE_GARDEN.bring(p, FAKE_GARDEN.now());
+    if (k.kind === "veg") {
+      if (p.grown < k.stages[2]) throw new Error("It isn't grown yet.");
+      FAKE_GARDEN.add(k.id, k.yield);
+      FB.plants = FB.plants.filter((x) => x !== p);
+    } else if (k.kind === "fruit" || k.kind === "tree") {
+      if (p.fruit < 1) throw new Error("There's no fruit on it yet.");
+      FAKE_GARDEN.add(k.id, p.fruit);
+      Object.assign(p, { grown: k.stages[2] - k.regrow, fruit: 0, fruit_since: null });
+    } else throw new Error("Flowers stay: there's nothing to harvest.");
+    return FAKE_GARDEN.mine();
+  },
+  async gardenRemove(w, id) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner digs up plants.");
+    const p = (FB.plants || []).find((x) => x.id === id && x.world === w);
+    if (!p) return FAKE_GARDEN.mine();
+    FAKE_GARDEN.bring(p, FAKE_GARDEN.now());
+    if (p.grown < FAKE_GARDEN.kind(p.kind).stages[0]) FAKE_GARDEN.add("seed." + p.kind, 1);
+    FB.plants = FB.plants.filter((x) => x !== p);
+    return FAKE_GARDEN.mine();
+  },
+  async gardenReturn(w, ids) {
+    FAKE_GARDEN.on();
+    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner.");
+    for (const p of (FB.plants || []).filter((x) => x.world === w && ids.includes(x.id))) FAKE_GARDEN.add("seed." + p.kind, 1);
+    FB.plants = (FB.plants || []).filter((x) => !(x.world === w && ids.includes(x.id)));
+    return FAKE_GARDEN.mine();
+  },
+  async gardenSell(it, n, req) {
+    FAKE_GARDEN.on();
+    if (!(n >= 1 && n <= 1000)) throw new Error("Between 1 and 1000 at a time.");
+    if (FAKE_GARDEN.done(req)) return Object.assign(FAKE_GARDEN.mine(), { coins: FAKE_COINS.balance() });
+    const k = FAKE_GARDEN.kind(it.replace(/\.picked$/, ""));
+    if (!k || k.kind === "flower" || k.sell_price < 1 || it.startsWith("seed.")) throw new Error("That can't be sold.");
+    const price = it.endsWith(".picked") ? Math.max(1, Math.floor(k.sell_price / 2)) : k.sell_price;
+    const pay = price * n;
+    const day = new Date().toDateString();
+    FB.gardenSold = FB.gardenSold && FB.gardenSold.day === day ? FB.gardenSold : { day, n: 0 };
+    if (FB.gardenSold.n + pay > 150) throw new Error("That's more than today's 150 coins from selling (" + Math.max(0, 150 - FB.gardenSold.n) + " left).");
+    FAKE_GARDEN.add(it, -n);
+    (FB.ledger = FB.ledger || []).push({ user: FAKE_GARDEN.me(), amount: pay, reason: "Sold", ref: it, at: new Date().toISOString() });
+    FB.gardenSold.n += pay;
+    return Object.assign(FAKE_GARDEN.mine(), { coins: FAKE_COINS.balance(), paid: pay });
+  },
+  async gardenNews(w) { FAKE_GARDEN.on(); if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner."); return { now: new Date(FAKE_GARDEN.now()).toISOString(), news: [] }; },
   async coinHistory() { return (FB.ledger || []).filter((r) => r.user === FB.me.id).slice().reverse(); },
   async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w && changes.settings) FAKE_COINS.check(w.settings, changes.settings); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
   async saveChunk(id, cx, cz, data, since) {

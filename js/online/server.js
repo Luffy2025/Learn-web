@@ -556,6 +556,50 @@ const Server = {
   async buyItem(id) {
     return Number(answer(await this.client.rpc("buy_item", { p_item: id })));
   },
+  // The garden (update 37: docs/design/CORE_GARDEN_PRD.md): every change by a checked server function; each answer
+  // carries the server's time ("now"), so growth is drawn by the server's clock
+  async gardenKinds() {
+    return answer(await this.client.from("garden_kinds").select("id, name, kind, stages, yield, regrow, seed_price, sell_price").order("sort")) || [];
+  },
+  async gardenPlants(world) {
+    return answer(await this.client.rpc("garden_plants_of", { w: world }));
+  },
+  async gardenBasket() {
+    return answer(await this.client.rpc("garden_my_basket"));
+  },
+  async gardenStart() {
+    return answer(await this.client.rpc("garden_start"));
+  },
+  async gardenClaimBed() {
+    return Boolean(answer(await this.client.rpc("garden_claim_bed")));
+  },
+  async gardenBuySeeds(kind, n) {
+    return answer(await this.client.rpc("garden_buy_seeds", { k: kind, n }));
+  },
+  async gardenPlant(world, kind, x, z) {
+    return answer(await this.client.rpc("garden_plant", { w: world, k: kind, px: x, pz: z }));
+  },
+  async gardenWater(world, plant) {
+    return answer(await this.client.rpc("garden_water", { w: world, plant }));
+  },
+  async gardenHarvest(world, plant, request) {
+    return answer(await this.client.rpc("garden_harvest", { w: world, plant, req: request }));
+  },
+  async gardenPick(world, plant, request) {
+    return answer(await this.client.rpc("garden_pick", { w: world, plant, req: request }));
+  },
+  async gardenRemove(world, plant) {
+    return answer(await this.client.rpc("garden_remove", { w: world, plant }));
+  },
+  async gardenReturn(world, plants) {
+    return answer(await this.client.rpc("garden_return", { w: world, plants }));
+  },
+  async gardenSell(item, n, request) {
+    return answer(await this.client.rpc("garden_sell", { it: item, n, req: request }));
+  },
+  async gardenNews(world) {
+    return answer(await this.client.rpc("garden_news", { w: world }));
+  },
   async coinHistory() {
     return answer(await this.client.from("coin_ledger").select("amount, reason, ref, at").order("at", { ascending: false }).limit(30)) || [];
   },

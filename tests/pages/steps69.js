@@ -1,4 +1,4 @@
-// Sunrise World: the quest list (this island's quests and your coin quests; opens and closes) and the hotbar (your things, ready to put down: tap one or press 1 to 9; the last ones you picked)
+// Sunrise World: the quest list (this island's quests and your coin quests; opens and closes) and the hotbar (in Play your garden things; in Build your things, ready to put down: tap one or press 1 to 9; the last ones you picked)
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 (async () => {
@@ -26,13 +26,20 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(await until(() => $("worldCoinsDialog") && $("worldCoinsDialog").open), "tap a quest: the quests window");
     $("worldCoinsDialog").close(); $("worldCoinsDialog").remove();
 
-    // ----- The hotbar -----
-    check(!$("worldHotbar").hidden && $("worldHotbar").querySelectorAll(".worldSlot").length === 9, "the hotbar: 9 things at the bottom");
+    // ----- The hotbar: the garden's in Play (the product owner's choice: docs/design/CORE_GARDEN_PRD.md R12), props in Build -----
+    check(await until(() => !$("worldHotbar").hidden && $("worldHotbar").classList.contains("garden") && $("worldHotbar").querySelector(".worldSlot").dataset.item === "tool.can"), "in Play: the hotbar is your garden things (1: the watering can)");
+    check(!$("worldHotbar").querySelector('[data-item="nature.tree"]'), "…no props in it");
+    document.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1", key: "1", bubbles: true }));
+    check(await until(() => worldGame.ask("garden").held() === "tool.can" && $("worldHotbar").querySelector('[data-item="tool.can"]').getAttribute("aria-pressed") === "true"), "press 1: holding the watering can");
+    document.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1", key: "1", bubbles: true }));
+    $("worldBuildButton").click();
+    await until(() => worldBuilder);
+    check(await until(() => !$("worldHotbar").hidden && !$("worldHotbar").classList.contains("garden") && $("worldHotbar").querySelectorAll(".worldSlot").length === 9), "in Build: the hotbar is your things, 9 of them");
     check($("worldHotbar").querySelector(".worldSlot").dataset.item === "nature.tree" && $("worldHotbar").querySelector(".worldSlotKey").textContent === "1", "…numbered (1: a tree)");
     check(await until(() => $("worldHotbar").querySelector(".worldSlot img[src]"), 15000), "…with their pictures");
     const n = worldShown.entries.length;
     document.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit3", key: "3", bubbles: true }));
-    check(await until(() => worldBuilder && worldBuilder.state().picked === "nature.bush"), "press 3: Build mode, a bush picked");
+    check(await until(() => worldBuilder && worldBuilder.state().picked === "nature.bush"), "press 3: a bush picked");
     check(getComputedStyle($("worldHotbar")).display !== "none" && $("worldQuests").hidden, "(in Build on a computer: the hotbar stays, the quest list goes)");
     await worldBuilder.tapTile(12.5, 22.5);
     check(worldShown.entries.length === n + 1 && worldShown.entries.some((e) => e.a === "nature.bush" && e.x === 12.5), "tap the ground: a bush there");
@@ -41,15 +48,14 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     document.querySelector('#worldTray [data-item="furniture.table_small"]').click();
     check(worldBuilder.state().picked === "furniture.table_small", "pick a table in the tray");
     worldBuilder.pickTray(null);
-    $("worldBuildButton").click();
-    await until(() => worldMode === "play");
-    check(await until(() => !$("worldHotbar").hidden && $("worldHotbar").querySelector(".worldSlot").dataset.item === "furniture.table_small"), "back to Play: the table is first in the hotbar now (the last you picked)");
+    check(await until(() => $("worldHotbar").querySelector(".worldSlot").dataset.item === "furniture.table_small"), "the table is first in the hotbar now (the last you picked)");
     check($("worldHotbar").querySelectorAll(".worldSlot").length === 9, "…still 9");
     $("worldHotbar").querySelector('[data-item="furniture.table_small"]').click();
-    check(await until(() => worldBuilder && worldBuilder.state().picked === "furniture.table_small"), "tap it: Build mode, the table picked");
+    check(await until(() => worldBuilder && worldBuilder.state().picked === "furniture.table_small"), "tap it: the table picked");
     worldBuilder.pickTray(null);
     $("worldBuildButton").click();
     await until(() => worldMode === "play");
+    check(await until(() => $("worldHotbar").classList.contains("garden")), "back to Play: the garden's hotbar again");
 
     // ----- Lanterns, fences, flower beds -----
     $("worldBuildButton").click();

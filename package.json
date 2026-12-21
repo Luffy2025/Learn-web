@@ -7,7 +7,7 @@
     "walk": "node tools/walk.mjs",
     "walkmap": "node tools/walkmap.mjs",
     "walk:all": "node tools/walkall.mjs",
-    "check": "tsc -p tsconfig.json && node tools/check-world-layers.mjs && node tests/node/world-core.mjs && node tests/node/world-screen.mjs && node tests/node/world-land.mjs && node tests/node/world-importmap.mjs && node tests/node/world-screen-logic.mjs && node tests/node/world-link.mjs && node tests/node/world-rules.mjs && node tools/collide.mjs --check && node tests/node/world-walk.mjs && node tests/node/model-mesh.mjs"
+    "check": "tsc -p tsconfig.json && node tools/check-world-layers.mjs && node tests/node/world-core.mjs && node tests/node/world-screen.mjs && node tests/node/world-land.mjs && node tests/node/world-importmap.mjs && node tests/node/world-screen-logic.mjs && node tests/node/world-link.mjs && node tests/node/world-rules.mjs && node tools/collide.mjs --check && node tests/node/world-walk.mjs && node tests/node/model-mesh.mjs && node tests/node/garden.mjs"
   },
   "devDependencies": {
     "@types/three": "0.187.0",

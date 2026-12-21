@@ -14,13 +14,16 @@ export function createOwned(state, server) {
     get data() {
       return state.owned;
     },
+    /** @type {any} */ problem: null, // (the last load's error, if it failed)
     // Ask the server (nothing, if it can't say)
     async load() {
       try {
         const [coins, ids, shop, board] = await Promise.all([server.myCoins(), server.myInventory(), server.shopItems(), server.questBoard()]);
         state.owned = { coins, owned: new Set(ids), shop, board };
+        owned.problem = null;
       } catch (problem) {
         state.owned = null;
+        owned.problem = problem; // (why: the coins feature says so, rather than the Shop just not being there)
       }
     },
     // The quests again (true if it could)
@@ -37,6 +40,10 @@ export function createOwned(state, server) {
     item: (id) => (state.owned && state.owned.shop.find((s) => s.id === id)) || null,
     // Yours to use: not for sale, or bought
     owns: (id) => !owned.item(id) || state.owned.owned.has(id),
+    // The coins the server just said you have (after a sale or a purchase: the server's answer, never worked out here)
+    setCoins(n) {
+      if (state.owned && Number.isFinite(n)) state.owned.coins = n;
+    },
     // Quests done but not collected yet
     questsReady: () => (state.owned ? state.owned.board.filter((q) => q.progress >= q.goal && !q.claimed).length : 0),
   };

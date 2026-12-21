@@ -2689,7 +2689,7 @@
    "placeholder": false,
    "w": 3.51,
    "raise": -0.05,
-   "tray": false
+   "tray": true
   },
   {
    "id": "garden.gate_arched",
@@ -2912,6 +2912,62 @@
     "z": -0.4
    },
    "w": 2,
+   "tray": false
+  },
+  {
+   "id": "garden.plant_mound",
+   "name": "Seed spot",
+   "category": "outdoors",
+   "file": "sunrise/plant_mound.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.35,
+   "tray": false
+  },
+  {
+   "id": "garden.plant_sprout",
+   "name": "Sprout",
+   "category": "outdoors",
+   "file": "sunrise/plant_sprout.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.25,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_radish",
+   "name": "Radish",
+   "category": "outdoors",
+   "file": "sunrise/crop_radish.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.35,
+   "tray": false
+  },
+  {
+   "id": "garden.plant_tulip",
+   "name": "Tulips",
+   "category": "outdoors",
+   "file": "sunrise/plant_tulip.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.25,
    "tray": false
   },
   {

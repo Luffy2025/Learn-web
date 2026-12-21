@@ -23,6 +23,7 @@ import modelMaker from "./features/model-maker/index.js";
 import adventures from "./features/adventures/index.js";
 import homeFeature from "./features/home/index.js";
 import together from "./features/together/index.js";
+import garden from "./features/garden/index.js";
 import build from "./features/build/index.js";
 import previews from "./features/previews/index.js";
 
@@ -33,7 +34,7 @@ export const MAPS = [myLand, home, bigWorld, naturePreview, islandPreview, explo
 // files: none left (stage 4).
 // (in the order they opened before they were features: island look, your pet,
 // adventures and everyone else here first; the rest after)
-export const FEATURES = [islandLook, pets, adventures, together, look, map, coins, things, modelMaker, homeFeature, photo, vehicles, build, previews];
+export const FEATURES = [islandLook, pets, adventures, together, look, map, coins, things, modelMaker, homeFeature, photo, vehicles, garden, build, previews];
 
 /**
  * Make the game, with every map and feature
