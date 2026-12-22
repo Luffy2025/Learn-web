@@ -54,7 +54,8 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     // (what sticks out past the window's right edge, when something does)
     const wider = () => { const w = farmWin(); const edge = w.getBoundingClientRect().left + w.clientLeft + w.clientWidth + 1; return w.scrollWidth + " > " + w.clientWidth + ": " + [...w.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > edge).slice(0, 4).map((e) => (typeof e.className === "string" && e.className ? e.className : e.tagName) + " " + Math.round(e.getBoundingClientRect().right - edge)).join("; "); };
     // (the field's plots are UI.md's one exception to 44 px: checked for their own size below (T2c.4))
-    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
+    // (buttons you can see: not inside a closed More (its content isn't shown, though it keeps a box))
+    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot") && !b.closest("details:not([open])")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
     check(small().length === 0, "the field: every button 44 px or more, on the screen (" + small().join(", ") + ")");
     check(fits(), "…nothing wider than the screen");
     // ----- the field's plots (UI.md's one exception to 44 px: GARDEN_FARM_PRD.md R1a): at 390 and 360 px wide, the field
@@ -115,6 +116,25 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
     await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));
     check(farmWin().querySelectorAll(".farmTools button").length === 4 && small().length === 0 && fits(), "a friend's farm on a phone: Help all, Pick all, Weeds and Bugs tricks, 44 px, nothing wider (" + small().join(", ") + ")");
+    // (stage 3c on a phone: the welcome back card, a friend without a farm (Invite), the window from the Dashboard)
+    const nina = addUser("nina", "nina@drawlab.invalid", "password1");
+    FB.friendships.push({ requester: FB.me.id, addressee: nina.id, status: "accepted" });
+    FB.farms[FB.me.id].played_day = FAKE_FARM.G.addDays(FAKE_FARM.day(), -14);
+    farmWin().querySelector(".dialogX").click();
+    await until(() => !farmWin());
+    button().click();
+    check(await until(() => farmWin() && farmWin().querySelector(".farmWelcome"), 15000) && small().length === 0 && fits(), "the welcome back card on a phone: 44 px, nothing wider (" + small().join(", ") + ")");
+    farmWin().querySelector('[data-place="friends"]').click();
+    check(await until(() => farmWin().querySelector('.farmInvitable[data-friend="' + nina.id + '"] .farmInvite')) && small().length === 0 && fits(), "a friend without a farm (Invite) on a phone: 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    farmWin().querySelector(".dialogX").click();
+    await until(() => !farmWin());
+    $("worldBack").click();
+    await until(() => currentScreen === "home" && !worldShown, 15000);
+    document.getElementById("farmCard").click();
+    check(await until(() => farmWin() && farmWin().open && farmWin().querySelector('.farmPlot[data-plot="0"]'), 15000), "the Dashboard's Farm card on a phone: the farm window");
+    await wait(500);
+    const r2 = farmWin().getBoundingClientRect();
+    check(r2.left >= 0 && r2.right <= innerWidth + 0.5 && small().length === 0 && fits(), "…as a sheet, buttons 44 px, nothing wider (" + small().join(", ") + ")");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

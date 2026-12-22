@@ -229,7 +229,15 @@ const H = 3600 * 1000;
     farmWin().querySelector('[data-tool="pickAll"]').click();
     check(await until(() => /You picked 4 × Potato/.test(said())), "Pick all: the other two (" + said() + ")");
     farmWin().querySelector('[data-tool="pickAll"]').click();
-    check(await until(() => /Nothing on Alex's farm you can pick right now/.test(said())), "Pick all again: nothing to pick, said");
+    check(await until(() => /Nothing picked\. Potato: you've picked it already\./.test(said())), "Pick all again: nothing picked, and why (" + said() + ")");
+    // (a radish: too small ever to pick, said when tapped)
+    Object.assign(ar[6] || (ar[6] = FAKE_FARM.empty({ plot: 6 })), { crop: "veg.radish", cycle: 0, started: ago(1), skip: 0, fed: 0, picked: 0, problems: [] });
+    FB.farms[alex.id].plots = Math.max(FB.farms[alex.id].plots, 7);
+    farmWin().querySelector(".farmNav .farmBack").click();
+    await until(() => row());
+    await visitAlex();
+    plotEl(6).click();
+    check(await until(() => /Nothing picked\. Radish: it's too small to pick: its owner keeps at least 70%/.test(said())), "a ripe radish: too small to pick, said why (" + said() + ")");
     // (a guard dog: said before you pick; catching you (its roll forced), said kindly)
     FB.farms[alex.id].dogs = [2];
     Object.assign(FAKE_FARM.settingsOf(alex.id), { dog: 2, food_until: FAKE_FARM.now() + 86400000 });

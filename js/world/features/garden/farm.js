@@ -472,6 +472,8 @@ function tap(n) {
     if (held && held.what === "trick") return info.state === "growing" ? trickOn(n, held.kind) : sayInFarm("Tricks go on young growing crops.");
     if (info.pick) return pickOut([n]);
     if (info.needs && info.needs.length) return helpOut([n]);
+    // (a ripe crop you can't pick: the server says why (too small, picked already, today's limit…))
+    if (info.state === "ripe" && seeing.data.real) return pickOut([n]);
     return sayInFarm(info.label.replace(/^Plot \d+: /, seeing.name + "'s plot " + (n + 1) + ": ") + ".");
   }
   if (busy.has(n)) return;
@@ -555,7 +557,14 @@ async function helpOut(plots) {
 // (picking (stage 3b): their ripe crops past their pick time, a tenth each; a guard dog may catch you)
 let picking = false;
 let tricking = false;
-const PICK_WHY = { "picked already": "you've picked it", "too big a pick for your level yet": "that crop is too big a pick for your level yet" };
+const PICK_WHY = {
+  "picked already": "you've picked it already",
+  "too big a pick for your level yet": "it's too big a pick for your level yet",
+  "too small to pick": "it's too small to pick: its owner keeps at least 70%",
+  "they keep the rest": "friends have picked all they can: its owner keeps the rest",
+  "that's all for today": "that's all the picking you can do today",
+  "that's all you can pick today": "that's all you can pick today",
+};
 async function pickOut(plots) {
   if (!seeing || picking || !plots.length) return;
   picking = true;
@@ -573,9 +582,10 @@ async function pickOut(plots) {
     if (names.length) said.push("You picked " + names.join(", ") + " from " + who.name + "'s farm.");
     const fines = (a.caught || []).reduce((t, x) => t + Number(x.fine), 0);
     if ((a.caught || []).length) said.push(who.name + "'s guard dog spotted you picking! The crop stays with them" + (fines ? ", and you gave them " + ctx.G.full(fines) + " farm gold." : "."));
+    // (nothing picked: why, crop by crop (the server says))
     if (!said.length) {
-      const why = (a.skipped || [])[0];
-      said.push(why ? "Nothing picked: " + (PICK_WHY[why.why] || why.why) + "." : "Nothing picked.");
+      const whys = (a.skipped || []).map((x) => plotInfo(x.plot).name + ": " + (PICK_WHY[x.why] || x.why));
+      said.push(whys.length ? "Nothing picked. " + [...new Set(whys)].join(". ") + "." : "Nothing picked.");
     }
     sayInFarm(said.join(" "));
   } catch (problem) {
@@ -588,9 +598,13 @@ async function pickOut(plots) {
 }
 function pickAll() {
   if (!seeing) return;
-  const can = Array.from({ length: 24 }, (_, n) => plotInfo(n)).filter((i) => i.pick).map((i) => i.plot);
-  if (!can.length) return sayInFarm("Nothing on " + seeing.name + "'s farm you can pick right now.");
-  pickOut(can);
+  const infos = Array.from({ length: 24 }, (_, n) => plotInfo(n));
+  const can = infos.filter((i) => i.pick).map((i) => i.plot);
+  if (can.length) return pickOut(can);
+  // (ripe crops none of which you can pick: the server says why (too small, picked already, today's limit…))
+  const ripe = infos.filter((i) => i.state === "ripe").map((i) => i.plot);
+  if (ripe.length) return pickOut(ripe);
+  sayInFarm("Nothing on " + seeing.name + "'s farm is ripe yet.");
 }
 // (a trick: a weed or bug on their young crop, where they've said yes)
 async function trickOn(n, kind) {

@@ -53,4 +53,6 @@ set the numbers; two PRD reviews (design, industry) changed them.
   guard dogs; it redefines update 38's `farm_act`, `farm_claim` and `farm_json` and 39's friend
   functions once. Tricks aren't a setting (the product owner): every real friend may play them, as every real friend
   may pick, and nothing turns them off (the product owner: "it is game feature no one can turn it off": no rest switch,
-  no "no more tricks from"); a guard dog is the farm's defence, and Sunrise's Block ends the friendship.
+  no "no more tricks from"); a guard dog is the farm's defence, and Sunrise's Block ends the friendship. Stage 3c
+  (update 41): invites and a welcome back; and the farm window outside World (the Dashboard's Farm card): its own part
+  (`context.js`) made from Sunrise's services, with a layer rule keeping it free of World and its 3D.

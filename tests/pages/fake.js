@@ -708,7 +708,7 @@ Object.assign(Server, {
       if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
       if (FB.farmPicks.some((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me)) { skipped.push({ plot: pl, why: "picked already" }); continue; }
       const n = G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
-      if (!n) { skipped.push({ plot: pl, why: "they keep the rest" }); continue; }
+      if (!n) { skipped.push({ plot: pl, why: (p.picked || 0) ? "they keep the rest" : "too small to pick" }); continue; }
       if (picksAll + picksNow >= G.PICKS_DAY || picksHere + picksNow >= G.PICKS_FARM) { skipped.push({ plot: pl, why: "that's all for today" }); continue; }
       const worth = n * c.sell;
       if (worth > cap) { skipped.push({ plot: pl, why: "too big a pick for your level yet" }); continue; }

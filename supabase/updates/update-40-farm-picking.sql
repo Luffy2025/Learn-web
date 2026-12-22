@@ -460,7 +460,12 @@ begin
       continue;
     end if;
     n := farm_pick_of(farm_base(p, c), p.picked);
-    if n = 0 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'they keep the rest')); continue; end if;
+    -- (none to pick: a crop too small ever to pick (a radish's 2, cress's 3: its owner keeps 70%), or friends have picked
+    -- all there is)
+    if n = 0 then
+      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', case when p.picked = 0 then 'too small to pick' else 'they keep the rest' end));
+      continue;
+    end if;
     if picks_all + picks_now >= 40 or picks_here + picks_now >= 12 then
       skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'that''s all for today'));
       continue;
