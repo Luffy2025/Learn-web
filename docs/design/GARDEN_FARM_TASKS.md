@@ -21,7 +21,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 2a The farm in 2D | T2a.1 ☑ · T2a.2 ☑ · T2a.3 ☑ · T2a.4 ☑ · T2a.5 ☑ · T2a.6 ☑ · T2a.7 ☑ · T2a.8 ☑ · T2a.9 ☑ · T2a.10 ☑ · T2a.11 ☑ · T2a.12 ☑ · T2a.13 ☑ · T2a.14 ☑ · T2a.15 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2b The field in 3D | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ · T2b.6 ☑ · T2b.7 ☑ · T2b.8 ☑ · T2b.9 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2c The slanted field | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ · T2c.5 ☑ · T2c.6 ☑ | ☑ (built and reviewed: for the product owner) |
-| 3 to 7 | (each written when the one before is approved) | ☐ |
+| 3a Friends' farms | T3a.1 ☐ · T3a.2 ☐ · T3a.3 ☐ · T3a.4 ☐ · T3a.5 ☐ · T3a.6 ☐ · T3a.7 ☐ · T3a.8 ☐ | ☐ (planned: in review) |
+| 3b, 3c, 4 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -548,6 +549,84 @@ sin45·sin el, −cos45, sin45·sin el, 0, 0)`: no measuring, no mirroring.
   fresh reviewer: lenses 1 and 2, with 6 performance and 7 UI and accessibility), its fixes, the tests for what changed
   once more, the Result; the look shown to the product owner beside their picture. **Stop**: one commit when asked.
 - **Size**: M
+
+## Stage 3a: friends' farms
+
+(The product owner, 22 December 2026: "yes commit and keep going to stage 3": stage 2c committed as 77ccaba (and its
+pictures' version fix, b7eded6). The PRD: "The contract: stage 3", part 3a. 3b's and 3c's tasks are written when 3a is
+done and tried.)
+
+Order: the server first (the riskiest: who may read whose farm), with its own test as two people; the page's calls and
+the pretend server; the Friends place and the log; visiting a friend's farm in the window; their field on their island
+in World; the numbers; the tests; the docs and the stage review. Update 39 also starts counting the days each farm is
+played and when friendships were accepted (3b's real-friends rule needs them), so 3b has the data on its first day.
+
+### T3a.1 Update 39: friends' farms (**risky: early**)
+- **Change**: `supabase/updates/update-39-farm-friends.sql` (and `setup.sql`): `friendships.accepted_at` (a trigger on
+  accepting; old rows their sent date); `farm_totals` `days` counted by every farm call (once a day); `farm_log`,
+  `farm_friend_day`; `farm_friends()`, `farm_visit(friend)`, `farm_help(friend, plots, request)`, `farm_log_read()`,
+  `farm_thank(friend, request)`, each asking friends, not blocked, not restricted on the server; paced; locks in
+  update 38's order (the pace row, your farm, then the friend's: the lower id first).
+- **Done when**: `tests/sql/garden.mjs` as two (and three) people: friends see each other's farms, strangers, blocked and
+  restricted people don't; `farm_visit` never shows a problem not yet come, the wallet, the warehouse or the tasks;
+  helping fixes only come problems, gives 1 XP each up to 30 a day from friends' farms, logs it; thanks once a day each;
+  the log kept 7 days; a resent request answered once; `accepted_at` set on accepting and given to old rows; days
+  counted once a day.
+- **Test**: `node tests/sql/garden.mjs`.
+- **Size**: L
+
+### T3a.2 The page's calls and the pretend server
+- **Change**: `js/online/server.js`: `farmFriends`, `farmVisit`, `farmHelp`, `farmLog`, `farmThank`; `tests/pages/fake.js`:
+  the pretend farm's friends (several farms in `FB.farms`, friendships and blocks from `FB`), with `grow.js`'s sums.
+- **Done when**: the pretend server answers as update 39 for the cases the SQL test checks (a Node check where it can).
+- **Test**: `npm run check`.
+- **Size**: M
+
+### T3a.3 The Friends place and the log
+- **Change**: `panels.js`: a Friends place (your friends with a farm: name, level, a sign when something needs help;
+  none yet: says so), the log (who, what, when; Thank you once a day each); the places row gains them (on a short screen
+  just their pictures, as the rest).
+- **Done when**: steps83: the Friends place lists the pretend friends with their signs; the log shows a friend's help;
+  Thank you once, then waits till tomorrow.
+- **Test**: steps83.
+- **Size**: M
+
+### T3a.4 Visiting a friend's farm in the window
+- **Change**: `index.js`: a friend's farm state beside yours; `farm.js`: their field drawn the same way (their plots, the
+  problems that have come), the top bar "Alex's farm" with Back to my farm; tapping a plot that needs tending helps (the
+  tools: just Help); no Shop, warehouse or Sunrise coins while visiting; what happened said politely.
+- **Done when**: steps83: open a friend's farm from the Friends place; their field; help a weed; their log has it; your
+  XP counted; back to your farm.
+- **Test**: steps83, steps84 (the phone).
+- **Size**: M
+
+### T3a.5 A friend's island in World
+- **Change**: the garden feature on `session: "visiting"` (`myLand`, `game.world.owner`): their field's plants from
+  `farm_visit(owner)` (drawn as on your own island), the Garden button opening their farm in the window.
+- **Done when**: a two-window test (`two86`: Sam and Alex, friends; Alex visits Sam's island: Sam's field with its
+  plants; Garden opens Sam's farm; Alex helps; Sam's log says so and Sam thanks Alex).
+- **Test**: two86.
+- **Size**: M
+
+### T3a.6 The numbers
+- **Change**: `tools/farm-economy.mjs`: helping XP and its daily limit; stage 3's other numbers (the pick caps, the dog
+  food, the invite reward, the welcome back, main task 21) and checks; `grow.js` copies the friend rules' numbers with
+  a Node check.
+- **Done when**: `npm run check` (the model's checks for every stage pass with the caps).
+- **Size**: S
+
+### T3a.7 The tests and the look
+- **Change**: TESTING.md's rows (two86; steps83's friends); one batch of pictures (the Friends place, a friend's farm,
+  the log; computer and phone).
+- **Done when**: steps83, 84, 85, two86 one at a time; `npm run check`; `node tests/sql/garden.mjs`.
+- **Size**: S
+
+### T3a.8 The docs, then the stage review
+- **Change**: WORLD-ARCHITECTURE's garden row, UI.md, PROJECT.md, SETUP-ONLINE.md (update 39), the PRD's "Result: stage
+  3a".
+- **Done when**: the stage review (a fresh reviewer: lenses 1, 2, 4 data and 5 security), its fixes, the tests once
+  more, the Result. **Stop**: the product owner runs update 39 and tries it with a friend; one commit when asked.
+- **Size**: S
 
 ## Task review
 

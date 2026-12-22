@@ -283,6 +283,11 @@ Each stage's tasks say exactly how; for every Must:
   live region; for friends (stage 3) a two-window test.
 - **The 3D mirror** (stage 2b): the plants on the right plot by stage; Build's rules for the field; the triangles and
   draw calls within the Low budget.
+- **Friends** (stage 3, R21 to R25, R33): the model's stage 3 checks; a real-Postgres test of update 39 as two people
+  (friends, not friends, blocked, restricted; each limit at its edge; the real-friends rule; the rest switch; the dog's
+  chance with a fixed roll; a pick never below the owner's 70%; nothing hidden readable by a friend: problems not yet
+  come, the wallet, the warehouse; two people acting on one farm at once); a two-window browser test (one visits the
+  other: helps, picks, thanks, both logs) and the farm from the Dashboard.
 - **The slanted field** (stage 2c, R1a): a Node check that the camera in the JSON and `spotOf` put every plot inside the
   field's picture where the render measured it, and the pictures' sizes; browser tests that `elementFromPoint` at every
   plot's soil middle is that plot (an empty field, and the tallest crop on every plot, at a phone's size); front plants
@@ -444,6 +449,88 @@ to make room in Build; unbought plots under straw; put back if it's gone. Build 
 they're by plot), and won't delete or copy it. Stage 1's unmarked raised beds stay ordinary island things. Visitors see
 the field (its plants from stage 3).
 
+### The contract: stage 3 (friends: R21 to R25, R33; written 22 December 2026, before its tasks)
+
+What Sunrise has (searched): `friendships` (requester, addressee, `pending` or `accepted`, sent at; **no date it was
+accepted**), `blocks`, `are_friends(a, b)`, `is_blocked_between(a, b)`, `is_restricted(p)` (after 5 reports); World's
+visits (update 33: `can_visit_world`, friends or nobody, blocks; a visitor's World is `session: "visiting"` on
+`myLand`, `game.world.owner` the friend); no read of anyone's farm but your own (every farm function is `auth.uid()`'s).
+Every friend action below asks `are_friends(me, them) and not is_blocked_between(me, them) and not is_restricted(me)`
+on the server, each time.
+
+**In three parts**, each whole and tested before the next (the product owner tries each):
+- **3a: friends' farms**: the Friends place in the farm window (your Sunrise friends who have a farm: their level, and
+  a sign if something of theirs needs tending or can be picked by you); opening a friend's farm in the same window
+  (visiting: their field as they see it, minus what's hidden: problems not yet come, their wallet, their warehouse);
+  **helping** (tending their crops' weeds, bugs and dry patches: you get the tending XP, within the day's limit; their
+  crop keeps its fruit); **the log** (who visited, helped, and later picked, tricked, was caught: kept 7 days) and a
+  **Thank you** for each friend's help (once a day each); on a friend's island in World (`session: "visiting"`), their
+  field shows their plants and the Garden button opens their farm.
+- **3b: picking, tricks, the rest switch, guard dogs** (R21, R22, R22a, R23, R33): **picking** a ripe crop's tenth (at
+  least 1) once per friend per plot per crop, only past its label's time and a quarter (`pickableAt`), the owner always
+  keeping 70%; only between **real friends** (friends for 7 days: `friendships.accepted_at`, new, its old rows given
+  their sent date; and both farms played on 5 days: `farm_totals` `days`, new); at most 40 picks a day in all and 12
+  from one farm (the cap on what one person gets from others); **tricks** (a weed or bug on a growing crop) only where
+  the owner allowed them (off; on for all friends or one by one), at most 3 a crop, 3 a day on one farm from one friend,
+  10 a day in all, no XP; **the rest switch** (nobody picks or tricks: a week at a time, up to 4 weeks a calendar month);
+  **guard dogs** (one guarding at a time; a fed dog catches a picker 10%, 30% or 50% of the time: the pick stays, the
+  picker gives the owner a tenth of its worth in farm gold, said kindly; the first dog from main task 21 ("Have 15
+  plots"), the others 150,000 and 600,000 farm gold, never gems; food: a day's guarding a tenth of an hour of a plot's
+  profit, bought ahead up to 7 days).
+- **3c: inviting, a welcome back, the farm from the main menu** (R24, R2): **Invite** beside a friend without a farm
+  (once each; at most 5 rewards: a reward once they've played on 3 days: 2 fertiliser and 10 gems; nothing asks you to
+  invite, nothing for bringing someone back); the invited friend sees who invited them when they open the farm; **a
+  welcome back** (away 14 days or more: 6 of the newest once-a-day seed and 1 fertiliser, once a month); **the farm from
+  Sunrise's main menu**: a Farm card on the Dashboard (beside My World's) opens the same window outside World (its
+  context without World's `game`: no 3D, nothing paused).
+
+**The server: update 39** (`supabase/updates/update-39-farm-friends.sql`; after 38; also in `setup.sql`), the same
+rules as 38 (RLS on, no direct writes, `security definer`, `search_path` set, `execute` for `authenticated` only, the
+pace row then the farm row locked, in that order, then the friend's farm row when both are written (the lower id
+first: never a deadlock)):
+
+| Table | What | Read directly by |
+|---|---|---|
+| `friendships.accepted_at` (a new column) | when the request was accepted (a trigger sets it; old rows: their sent date) | as `friendships` |
+| `farm_log` | (owner, at, who, what (`visit`, `help`, `pick`, `trick`, `caught`, `thanks`), plot, crop, n): kept 7 days | the owner |
+| `farm_friend_day` | (owner, friend, day, what, n): the day's counts per friend (helping XP, picks, tricks, visits, thanks) for the limits; kept 8 days | nobody |
+| `farm_picks` | (owner, plot, cycle, friend): who picked which crop (once each) | nobody |
+| `farm_settings` | (owner): tricks allowed (`none`, `all`, or a list of friends), the rest switch (until), the dog guarding, its food until | the owner |
+| `farm_dogs` | (owner, dog): the dogs you have (1, 2, 3) | the owner |
+| `farm_invites` | (inviter, invitee, at, rewarded at): once per pair | the inviter |
+| `farm_totals` `days` (a new count) | the days you've played your farm (lifetime: "played on 5 days") | as `farm_totals` |
+
+| Function | Part | What |
+|---|---|---|
+| `farm_friends()` | 3a | your friends who have a farm (and, 3c, who don't, to invite): name, level, signs (needs help; something you can pick), last played day (not a time) |
+| `farm_visit(friend)` | 3a | their farm as a friend sees it: level, plots (stage, ripe time, the problems that have come, whether you can pick it, when), their rest switch and dog (not their wallet, warehouse, tasks or ledger); a `visit` in their log once a day |
+| `farm_help(friend, plots, request)` | 3a | fixes the problems that have come on those plots; your tending XP (1 a problem, at most 30 a day from friends' farms); a `help` in their log |
+| `farm_log_read()` | 3a | your log (7 days): who, what, when |
+| `farm_thank(friend, request)` | 3a | a `thanks` in their log, once a day for each friend |
+| `farm_pick(friend, plots, request)` | 3b | the rules above; the produce into your warehouse; the dog's chance (rolled by the server); the owner's log |
+| `farm_trick(friend, plot, kind, request)` | 3b | a weed or bug on a growing crop where allowed; the owner's log |
+| `farm_set(what, value, request)` | 3b | tricks allowed (`none`, `all`, add or remove a friend), the rest switch (a week), the dog guarding |
+| `farm_dog(what, n, request)` | 3b | buy a dog (farm gold) or its food (days) |
+| `farm_invite(friend, request)` | 3c | an invite (once per pair; at most 20 open); the reward when they've played on 3 days (checked when either opens the farm) |
+| `farm_get()` | 3c | also: who invited you, and the welcome back (with `farm_claim('welcome')`) |
+
+**The page**: `index.js` gains a friend's farm state beside yours (`visiting: { friend, data }`) and the calls; `farm.js`
+draws a friend's field the same way (their plots, your actions: Help (tend), Pick, Trick, as the tools; no Shop,
+warehouse or Sunrise coins), its top bar saying whose farm it is with a Back to your farm; `panels.js` gains the
+Friends place, the log (with Thank you) and the settings (tricks, rest, dog); in World, on a friend's island, the garden
+feature reads `farm_visit(owner)` to draw their field's plants (3a); the Dashboard's Farm card (3c) opens the window
+with a context made from Sunrise's own calls. `grow.js` gains the friend rules' sums (pickable at, a pick's share, the
+limits) with Node checks that they match the model and update 39.
+
+**The numbers model** gains stage 3's numbers and checks: helping XP and its daily limit, the pick caps (40 a day, 12
+from one farm), the dog food price (a tenth of an hour of a plot's profit a day), the invite reward, the welcome back,
+main task 21; the existing checks (once a day loses nothing to picking; missing 1 day in 5 loses at most 15%; allowing
+tricks costs at most 5% more care) still pass with the caps.
+
+**For the product owner to confirm** (defaults chosen, so the work can go on): the Farm card on the Dashboard (not a
+new menu button); an invite shows to the friend only inside the farm (no message or notification, as R24 asks for no
+pressure); existing friendships count from the day the request was sent.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -565,8 +652,9 @@ owner's test garden goes: said in the Result); the page's garden feature is move
   rules; the other 3 crops (cress, spring onions, strawberries: new models).
 - **Stage 2c: the slanted field** (R1a): the farm window's field drawn at a slant from our 3D models; the crop
   pictures from the same camera; the plot's words in a line under the field.
-- **Stage 3: friends**: visiting (2D and 3D), helping, picking, tricks (where allowed), the rest switch, guard dogs and
-  dog food, inviting friends, the log; the farm from Sunrise's main menu.
+- **Stage 3: friends** (in three parts; "The contract: stage 3"): **3a** friends' farms (visiting in 2D and 3D, helping,
+  the log, thanks); **3b** picking, tricks (where allowed), the rest switch, guard dogs and dog food; **3c** inviting
+  friends, a welcome back, the farm from Sunrise's main menu.
 - **Stage 4: luck and land**: mutations, golden crops and golden beans, rare, precious and masterwork crops, special
   farmland, land tiers, the encyclopedia and collections, grades 2 and 3's crops; the gem Shop.
 - **Stage 5: the ranch**: animals, grass, goods, buildings, giant animals and acorns, friends on the ranch, the
