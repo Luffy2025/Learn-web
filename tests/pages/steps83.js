@@ -77,7 +77,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     };
     check(farmWin().querySelector('.farmField[role="grid"]') && farmWin().querySelectorAll(".farmPlot").length === 24 && farmWin().querySelectorAll('[role="row"]').length === 6, "the field: a grid of 24 plots, 6 rows of 4");
     check(/4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows \(down to the right\) and its columns \(down to the left\)/.test(farmWin().querySelector(".farmField").getAttribute("aria-label")), "…its label says how it's seen and how the arrow keys go");
-    check(shown(landEl()) && /farm_field_slant\.(png|webp)$/.test(landEl().querySelector(".farmSlantPic").getAttribute("src")) && !landEl().classList.contains("plain"), "the slanted field: its picture, rendered from the field's model");
+    check(shown(landEl()) && /farm_field_slant\.(png|webp)\?v=[\w-]+$/.test(landEl().querySelector(".farmSlantPic").getAttribute("src")) && !landEl().classList.contains("plain"), "the slanted field: its picture, rendered from the field's model");
+    check(/farm_sprites\.png\?v=[\w-]+/.test(plantEl(6).style.backgroundImage), "…the pictures' addresses carry Sunrise's version (sw.js keeps a saved copy of each address for good)");
     {
       const misses = soilMisses();
       check(!misses.length, "every plot's soil middle presses that plot (an empty field" + (misses.length ? ": " + misses.join(", ") : "") + ")");

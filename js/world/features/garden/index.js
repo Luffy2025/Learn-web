@@ -83,12 +83,16 @@ async function call(name, ...args) {
 
 // The farm's pictures (tools/blender/farm_sprites.py): a crop's picture by its stage, from one sheet made from the
 // crops' 3D models (seed: the mound; sprout: the sprout; young, growing and ripe: the crop's own, CSS draws it smaller)
+// (each with this module's version in its address, as every Sunrise file: sw.js keeps a saved copy of a file for good,
+// so a new sheet needs a new address (without one, an old sheet stayed after an update, and the field fell back to its
+// plain look))
+const VERSION = new URL(import.meta.url).search;
 async function loadSprites() {
   if (sprites || !game.parts) return;
   try {
     const base = game.parts.assetsBase + "sunrise/";
-    const map = await (await fetch(base + "farm_sprites.json")).json();
-    sprites = Object.assign({ url: base + "farm_sprites.png", base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
+    const map = await (await fetch(base + "farm_sprites.json" + VERSION)).json();
+    sprites = Object.assign({ url: base + "farm_sprites.png" + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
   } catch (problem) {
     sprites = null; // (no pictures: the coloured rounds stay)
   }
@@ -319,7 +323,7 @@ function context() {
     // (the slanted field (stage 2c): its picture, and each picture's metres across and foot point; the camera is grow.js's
     // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
     field: () => ({
-      picture: sprites && sprites.field ? sprites.base + sprites.field.file : null,
+      picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
       metres: (sprites && sprites.metres) || null,
       feet: (sprites && sprites.feet) || null,
       sprites: Boolean(sprites),
