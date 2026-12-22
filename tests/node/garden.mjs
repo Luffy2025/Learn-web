@@ -31,6 +31,11 @@ check(G.FERTILISER_SKIP === R.FERTILISER_SKIP && G.SAVE_DAYS === R.SAVE_DAYS && 
 check(JSON.stringify(G.GIFT_WEEK) === JSON.stringify(R.GIFT_WEEK) && G.GIFT_SEEDS === R.GIFT_SEEDS && G.GIFT_BAGS === R.GIFT_BAGS && G.GIFT_GEMS === R.GIFT_GEMS, "the gift week matches the model");
 check(G.START_GOLD === R.START_GOLD && JSON.stringify(G.START_SEEDS) === JSON.stringify(R.START_SEEDS) && G.START_PLOTS === R.START_PLOTS && G.MAX_PLOTS === R.MAX_PLOTS, "the start matches the model");
 check(G.TEND_XP === R.TEND_XP && G.TEND_XP_DAY === R.TEND_XP_DAY && G.DAY_ZERO === R.DAY_ZERO, "tending's XP and day zero match the model");
+{
+  const sql39 = (await import("node:fs")).readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8");
+  const limits = [...sql39.matchAll(/greatest\(0, (\d+) - coalesce\(\(select sum\((?:x\.)?n\) from farm_friend_day/g)].map((m) => Number(m[1]));
+  check(G.HELP_XP_DAY === R.HELP_XP_DAY && limits.length === 2 && limits.every((n) => n === R.HELP_XP_DAY), "helping's XP a day from friends' farms matches the model in grow.js and update 39 (" + limits.join(", ") + ")");
+}
 const sameTasks = Array.from({ length: 12 }, (_, i) => G.addDays("2026-12-20", i)).every((d) => JSON.stringify(G.tasksOf(d).map((t) => [t.what, t.target, t.words])) === JSON.stringify(M.dailyTasks(G.dayNumber(d)).map((t) => [t.what, t.target, t.words])));
 check(sameTasks, "the daily tasks match the model's, day by day");
 
@@ -41,6 +46,9 @@ const setup = fs.readFileSync(new URL("../../supabase/setup.sql", import.meta.ur
 check(u38.includes(M.rowsSql()), "update 38's rows are the model's (node tools/farm-economy.mjs --sql), word for word");
 const u38body = u38.slice(u38.indexOf("-- ----- Update 37's garden goes -----"));
 check(u38body.length > 1000 && setup.includes(u38body), "setup.sql holds update 38 as it is (its farm section)");
+const u39 = fs.readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+const u39body = u39.slice(u39.indexOf("-- ----- When a friendship began")).trimEnd();
+check(u39body.length > 1000 && setup.includes(u39body), "setup.sql holds update 39 as it is (the farm's friends section)");
 const fakeRows = JSON.parse(fs.readFileSync(new URL("../pages/farm-rows.json", import.meta.url), "utf8"));
 check(JSON.stringify(fakeRows) === JSON.stringify(JSON.parse(JSON.stringify(rows))), "the pretend server's rows (tests/pages/farm-rows.json) are the model's (node tools/farm-economy.mjs --json)");
 

@@ -33,7 +33,8 @@ export const START_SEEDS = { "veg.potato": 6, "veg.radish": 12 };
 export const START_PLOTS = 6;
 export const MAX_PLOTS = 24;
 export const TEND_XP = 1;
-export const TEND_XP_DAY = 30;
+export const TEND_XP_DAY = 30; // (your own farm's tending XP, a day)
+export const HELP_XP_DAY = 30; // (helping friends (stage 3a): tending XP from friends' farms, a day, a pool of its own)
 export const DAY_ZERO = "2026-01-01"; // (the daily tasks and the gift week count days from here)
 // (natural problems a crop gets, by its growing time in minutes: none under 30, 1 under 3 hours, else 2)
 export const problemsFor = (seconds) => (seconds < 30 * 60 ? 0 : seconds < 180 * 60 ? 1 : 2);

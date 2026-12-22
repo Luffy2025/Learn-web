@@ -1,8 +1,9 @@
 // Sunrise World: the farm screen's panels (docs/design/GARDEN_FARM_PRD.md R1, R4, R8, R9, R16, R20, R20a): the
 // warehouse (your seed bag, produce and fertiliser; selling), the Shop (seeds open at your level; the next plot), Sunrise
 // coins (changing farm gold into them, within the room), Tasks (the main task, the daily tasks waiting a week, the day's
-// gift). Drawn inside the farm window (farm.js) from the same context (never World's `game`); every change is the
-// server's (update 38), and what happened is said in the farm's live region.
+// gift), Friends (stage 3a, R21, R25: your friends' farms to visit, your farm's log and a Thank you). Drawn inside the
+// farm window (farm.js) from the same context (never World's `game`); every change is the server's (updates 38, 39), and
+// what happened is said in the farm's live region.
 //   drawPanel(name, box, ctx, say, redraw): fills box with the panel `name`
 
 const el = (tag, cls, text) => {
@@ -25,8 +26,8 @@ function button(words, action, cls) {
 }
 // (a button's place in its panel, the same when the panel's drawn again: its kind, its number, its row)
 function keyOf(b) {
-  const row = b.closest("[data-item],[data-seed],[data-day],[data-task]");
-  const r = row ? /** @type {HTMLElement} */ (row).dataset.item || /** @type {HTMLElement} */ (row).dataset.seed || /** @type {HTMLElement} */ (row).dataset.day || /** @type {HTMLElement} */ (row).dataset.task : "";
+  const row = /** @type {HTMLElement} */ (b.closest("[data-item],[data-seed],[data-day],[data-task],[data-friend],[data-log]"));
+  const r = row ? row.dataset.item || row.dataset.seed || row.dataset.day || row.dataset.task || row.dataset.friend || row.dataset.log : "";
   return b.className + "|" + (b.dataset.n || "") + "|" + r;
 }
 const cropOf = (ctx, id) => ctx.state().rows.crops.find((c) => c.id === id) || { id, name: id, kind: "veg" };
@@ -254,7 +255,85 @@ function tasks(box, ctx, say, redraw) {
   box.append(list);
 }
 
-const PANELS = { warehouse, shop, coins, tasks };
+// ----- Friends: your friends' farms (visit, and help there), your farm's log (7 days) and a Thank you for help -----
+let friendsRead = null; // ({ list, log, at, problem }: read when the place opens, and again after 20 seconds)
+let friendsAsking = false;
+const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", trick: "played a trick on your crops", caught: "was caught by your dog" };
+function friends(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const today = ctx.state().data.day;
+  if (!friendsRead || Date.now() - friendsRead.at > 20000) {
+    if (!friendsRead) box.append(el("p", "farmEmpty", "Looking for your friends' farms…"));
+    if (!friendsAsking) {
+      friendsAsking = true;
+      Promise.all([ctx.friends(), ctx.log()]).then(
+        ([list, log]) => (friendsRead = { list: list || [], log: log || [], at: Date.now(), problem: null }),
+        (problem) => (friendsRead = { list: [], log: [], at: Date.now(), problem: problem && problem.notReady ? problem.message : ctx.words(problem) }),
+      ).then(() => {
+        friendsAsking = false;
+        if (box.isConnected) redraw();
+      });
+    }
+    if (!friendsRead) return;
+  }
+  if (friendsRead.problem) {
+    const p = el("p", "farmEmpty", friendsRead.problem);
+    p.setAttribute("role", "alert");
+    box.append(p);
+    return;
+  }
+  // (their farms)
+  box.append(el("h4", "", "Your friends' farms"));
+  box.append(el("p", "farmAbout", "Visit a friend's farm to help with their crops' weeds, bugs and dry patches (you get the XP). What you do there shows in their farm's log."));
+  const list = el("div", "farmList");
+  for (const f of friendsRead.list) {
+    const row = el("div", "farmRowItem farmFriend");
+    row.dataset.friend = f.id;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", f.name), document.createTextNode(" · level " + f.level));
+    row.append(ctx.icon("sprout"), about);
+    if (f.needs_help) {
+      const sign = el("span", "farmSign");
+      sign.append(ctx.icon("hand-heart"), el("span", "", "Needs a hand"));
+      row.append(sign);
+    }
+    const b = button("Visit", () => ctx.visit && ctx.visit(f.id), "farmVisit");
+    b.setAttribute("aria-label", "Visit " + f.name + "'s farm" + (f.needs_help ? ": it needs a hand" : ""));
+    row.append(b);
+    list.append(row);
+  }
+  if (!friendsRead.list.length) list.append(el("p", "farmEmpty", "None of your Sunrise friends has a farm yet."));
+  box.append(list);
+  // (your farm's log: the last 7 days)
+  box.append(el("h4", "", "Your farm's log"));
+  const log = el("div", "farmList");
+  for (const x of friendsRead.log) {
+    const row = el("div", "farmRowItem farmLog");
+    row.dataset.log = x.who + ":" + x.what + ":" + x.at;
+    const when = dayName(G.farmDay(Date.parse(x.at)), today, G);
+    const what = x.what === "help" && x.n > 1 ? "helped with your crops (" + x.n + " problems fixed)" : LOG_WORDS[x.what] || x.what;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", x.name), document.createTextNode(" " + what + " · " + when));
+    row.append(about);
+    if (x.can_thank) {
+      const b = button("Thank you", () => run(ctx, say, redraw, () => ctx.thank(x.who).then((a) => {
+        friendsRead.log.forEach((y) => y.who === x.who && (y.can_thank = false));
+        return a;
+      }), "You thanked " + x.name + "."), "farmThank");
+      b.setAttribute("aria-label", "Thank " + x.name + " for helping");
+      row.append(b);
+    }
+    log.append(row);
+  }
+  if (!friendsRead.log.length) log.append(el("p", "farmEmpty", "Nobody's visited this week: when friends visit or help, it shows here for 7 days."));
+  box.append(log);
+}
+// (the Friends place read again next time it opens: after a visit, the signs have changed)
+export function forgetFriends() {
+  friendsRead = null;
+}
+
+const PANELS = { warehouse, shop, coins, tasks, friends };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
   box.textContent = "";

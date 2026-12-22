@@ -1590,6 +1590,7 @@
   "EXCHANGE": 1000,
   "TEND_XP": 1,
   "TEND_XP_DAY": 30,
+  "HELP_XP_DAY": 30,
   "DAY_ZERO": "2026-01-01"
  }
 }

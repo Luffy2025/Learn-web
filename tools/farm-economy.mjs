@@ -318,7 +318,11 @@ export const PLAYERS = {
   "an hour of radishes a day (7 pm), then a daily crop": { visits: [19], grind: 1 },
   "once a day, never tends": { visits: [16.5], careless: true },
   "once a day, tricks allowed (5 friends)": { visits: [16.5], friends: 5, tricks: true },
+  "once a day, helps friends (the day's limit)": { visits: [16.5], helps: true },
 };
+// Helping friends (stage 3a): 1 XP a problem fixed on a friend's crop, at most this many a day from friends' farms (a
+// pool of its own, beside your own farm's tending's 30); no gold
+export const HELP_XP_DAY = 30;
 let seed = 1;
 const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; // (the same wobble every run)
 
@@ -414,6 +418,12 @@ export function play(who, opts = {}) {
       s.gold += s.tasks * taskGold(s.level);
       s.xp += s.tasks * taskXp(s.level);
       s.tasks = 0;
+      levelUp(now);
+    }
+    // (helping friends: the day's helping XP at its limit, on the day's first visit)
+    if (on.friends && p.helps && s.helpedDay !== day) {
+      s.helpedDay = day;
+      s.xp += HELP_XP_DAY;
       levelUp(now);
     }
     // (tending: problems on crops still growing are fixed, unless careless; a ripe crop's were settled when it ripened)
@@ -564,6 +574,7 @@ export function play(who, opts = {}) {
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
 export function check(opts = {}) {
+  const at0 = (r, L) => r.levelAt[L] || 9999;
   const results = Object.keys(PLAYERS).map((w) => play(w, opts));
   const by = Object.fromEntries(results.map((r) => [r.who, r]));
   const once = by["once a day (after school)"];
@@ -597,6 +608,12 @@ export function check(opts = {}) {
   want(twice.care <= 3, "twice a day loses " + twice.care + "% to poor care (it tends half-way, mostly)");
   want(once.care <= 12, "once a day loses " + once.care + "% to poor care (want at most 12%)");
   want(by["once a day, never tends"].care <= 50, "never tending loses more than half");
+  // (helping friends at the day's limit every day: a little quicker, never a race (XP only; a level's gold and gems))
+  if (has(opts.stage).friends) {
+    const helper = by["once a day, helps friends (the day's limit)"];
+    want(at0(helper, 20) >= 0.75 * at0(once, 20), "helping friends at the day's limit reaches level 20 on day " + at0(helper, 20) + " (once a day: " + at0(once, 20) + "; want at least 0.75 × its time)");
+    for (let w = 1; w < when.length; w++) want(helper.perDay[w] <= 1.15 * once.perDay[w], when[w] + ": helping friends at the day's limit earns more than 1.15 × once a day");
+  }
   if (has(opts.stage).friends) want(by["once a day, tricks allowed (5 friends)"].care <= once.care + 5, "allowing tricks loses " + by["once a day, tricks allowed (5 friends)"].care + "% to care (want at most 5% more than once a day)");
   // (gold has something to spend on: held gold in days of income, through the first 13 weeks once the tiers come)
   if (has(opts.stage).tiers) for (const r of results) want(Math.max(...r.held.slice(2, 4)) <= 45, r.who + ": holds " + Math.max(...r.held.slice(2, 4)) + " days of income in weeks 5 to 13 (want at most 45)");
@@ -663,7 +680,7 @@ export function levelRows() {
   return rows;
 }
 export const landRows = () => Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => ({ plot: START_PLOTS + i, level: PLOT_LEVEL[START_PLOTS + i + 1], price: plotPrice(START_PLOTS + i + 1) }));
-export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, DAY_ZERO };
+export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, HELP_XP_DAY, DAY_ZERO };
 export function rowsJson() {
   return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES };
 }

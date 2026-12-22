@@ -109,6 +109,8 @@ const FAKE_FARM = {
       f.counts[day][what] = (f.counts[day][what] || 0) + n;
     }
     f.totals[what] = (f.totals[what] || 0) + n;
+    // (something done on your own farm today: a played day (update 39); opening it, or helping a friend, isn't)
+    if (n > 0 && day === FAKE_FARM.day() && ["plant", "tend", "harvest", "feed", "buy", "sell", "exchange"].includes(what)) FAKE_FARM.markDay(f);
   },
   answered: (f, req) => (req && f.requests[req] ? JSON.parse(JSON.stringify(f.requests[req])) : null),
   answer(f, req, a) { if (req) f.requests[req] = JSON.parse(JSON.stringify(a)); return a; },
@@ -121,6 +123,55 @@ const FAKE_FARM = {
   },
   empty: (p) => Object.assign(p, { crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, problems: [] }),
   room(f) { return FAKE_FARM.G.roomNow(f.room, f.room_at, FAKE_FARM.level(f.level).room, FAKE_FARM.now()); },
+  // ----- friends (update 39): FB.blocks [{ blocker, blocked }], FB.restricted [ids] -----
+  // (their home island (their first) not set to "Nobody can visit"; no island: open)
+  openToFriends(them) {
+    const home = (FB.worlds || []).find((w) => w.owner === them);
+    return !home || (home.visitors || "friends") === "friends";
+  },
+  friendOk(me, them) {
+    const blocked = (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === them) || (b.blocker === them && b.blocked === me));
+    return Boolean(them) && them !== me && areFriends(me, them) && !blocked && !(FB.restricted || []).includes(me) && FAKE_FARM.openToFriends(them);
+  },
+  checkFriend(me, them) {
+    if (!FAKE_FARM.friendOk(me, them)) throw new Error("That farm isn't open to you.");
+    if (!(FB.farms || {})[them]) throw new Error("They haven't started a farm yet.");
+    return FB.farms[them];
+  },
+  name: (id) => { const u = FB.users.find((x) => x.id === id); return u ? u.display_name || u.username : "A friend"; },
+  needsHelp(p, now) {
+    if (!p.crop) return false;
+    const prog = FAKE_FARM.G.progressAt(p, FAKE_FARM.crop(p.crop), now);
+    return prog < 1 && p.problems.some((x) => !x.fixed && x.at <= prog + 1e-9);
+  },
+  markDay(f) {
+    const today = FAKE_FARM.day();
+    if (f.played_day === today) return;
+    f.played_day = today;
+    f.totals.days = (f.totals.days || 0) + 1;
+  },
+  // (what I did on a friend's farm today: FB.farmFriendDay["me|them|day|what"])
+  friendDay(me, them, what, n) {
+    FB.farmFriendDay = FB.farmFriendDay || {};
+    const k = me + "|" + them + "|" + FAKE_FARM.day() + "|" + what;
+    if (n) FB.farmFriendDay[k] = (FB.farmFriendDay[k] || 0) + n;
+    return FB.farmFriendDay[k] || 0;
+  },
+  helpXpLeft(me) {
+    const today = FAKE_FARM.day();
+    const used = Object.entries(FB.farmFriendDay || {}).filter(([k]) => k.startsWith(me + "|") && k.endsWith("|" + today + "|help_xp")).reduce((a, [, n]) => a + n, 0);
+    return Math.max(0, FAKE_FARM.G.HELP_XP_DAY - used);
+  },
+  log(f, who, what, n) {
+    f.log = (f.log || []).filter((x) => Date.parse(x.at) > FAKE_FARM.now() - 7 * 86400000);
+    f.log.push({ who, what, plot: null, crop: null, n: n || 1, at: new Date(FAKE_FARM.now()).toISOString() });
+  },
+  // (a friend's farm as a friend sees it: as farm_visit_json)
+  visitJson(me, them) {
+    const f = FB.farms[them];
+    const full = FAKE_FARM.json(f);
+    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
+  },
   addXp(f, gained) {
     const reached = [];
     if (gained <= 0) return reached;
@@ -439,6 +490,90 @@ Object.assign(Server, {
     (FB.ledger = FB.ledger || []).push({ user: FB.me.id, amount: n, reason: "From your farm", at: new Date().toISOString() });
     FAKE_FARM.count(f, "exchange", n, FAKE_FARM.day());
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { coins: FAKE_COINS.balance() }));
+  },
+  // The farm's friends (update 39, stage 3a): as farm_friends, farm_visit, farm_look, farm_help, farm_log_read, farm_thank
+  async farmFriends() {
+    if (FB.farmFriendsOff) throw new Error("Could not find the function public.farm_friends in the schema cache");
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    if ((FB.restricted || []).includes(me)) throw new Error("You can't visit friends' farms right now.");
+    const now = FAKE_FARM.now();
+    return Object.entries(FB.farms || {}).filter(([id]) => FAKE_FARM.friendOk(me, id)).map(([id, f]) => ({ id, name: FAKE_FARM.name(id), level: f.level, needs_help: f.plotRows.some((p) => FAKE_FARM.needsHelp(p, now)) }))
+      .sort((a, b) => Number(b.needs_help) - Number(a.needs_help) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  },
+  async farmVisit(friend) {
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    const f = FAKE_FARM.checkFriend(me, friend);
+    if (!FAKE_FARM.friendDay(me, friend, "visit", 0)) {
+      FAKE_FARM.friendDay(me, friend, "visit", 1);
+      FAKE_FARM.log(f, me, "visit");
+    }
+    return FAKE_FARM.visitJson(me, friend);
+  },
+  async farmLook(friend) {
+    await FAKE_FARM.load();
+    FAKE_FARM.checkFriend(FB.me.id, friend);
+    return FAKE_FARM.visitJson(FB.me.id, friend);
+  },
+  async farmHelp(friend, plots, req) {
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const me = FB.me.id;
+    const f = FAKE_FARM.checkFriend(me, friend);
+    const mine = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(mine, req);
+    if (old) return old;
+    if (!Array.isArray(plots) || !plots.length || plots.length > 24) throw new Error("Choose 1 to 24 plots.");
+    const now = FAKE_FARM.now();
+    const done = [];
+    const skipped = [];
+    let fixedAll = 0;
+    for (const pl of [...new Set(plots)]) {
+      const p = f.plotRows.find((x) => x.plot === pl);
+      if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
+      const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), now);
+      if (prog >= 1) { skipped.push({ plot: pl, why: "ripe: its care is settled" }); continue; }
+      const come = p.problems.filter((x) => !x.fixed && x.at <= prog + 1e-9);
+      if (!come.length) { skipped.push({ plot: pl, why: "nothing to tend" }); continue; }
+      come.forEach((x) => (x.fixed = true));
+      fixedAll += come.length;
+      done.push({ plot: pl, fixed: come.length });
+    }
+    let give = 0;
+    if (fixedAll) {
+      give = Math.min(fixedAll, FAKE_FARM.helpXpLeft(me));
+      FAKE_FARM.friendDay(me, friend, "help_xp", give);
+      FAKE_FARM.count(mine, "help", fixedAll, FAKE_FARM.day());
+      FAKE_FARM.log(f, me, "help", fixedAll);
+    }
+    const levels = FAKE_FARM.addXp(mine, give);
+    return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { done, skipped, xp: give, levels, me: { level: mine.level, xp: mine.xp } }));
+  },
+  async farmLog() {
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    const f = FAKE_FARM.farm();
+    const week = FAKE_FARM.now() - 7 * 86400000;
+    const blocked = (id) => (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === id) || (b.blocker === id && b.blocked === me));
+    return (f.log || []).filter((x) => Date.parse(x.at) > week && !blocked(x.who)).slice().reverse().map((x) => Object.assign({}, x, { name: FAKE_FARM.name(x.who), can_thank: x.what === "help" && areFriends(me, x.who) && !(FB.restricted || []).includes(me) && !FAKE_FARM.friendDay(me, x.who, "thanks", 0) }));
+  },
+  async farmThank(friend, req) {
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    // (a friend, not blocked, you not restricted: their farm's being open is about visiting it)
+    const blocked = (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === friend) || (b.blocker === friend && b.blocked === me));
+    if (!friend || friend === me || !areFriends(me, friend) || blocked || (FB.restricted || []).includes(me) || !(FB.farms || {})[friend]) throw new Error("That farm isn't open to you.");
+    const f = FB.farms[friend];
+    const mine = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(mine, req);
+    if (old) return old;
+    const week = FAKE_FARM.now() - 7 * 86400000;
+    if (!(mine.log || []).some((x) => x.who === friend && x.what === "help" && Date.parse(x.at) > week)) throw new Error("They haven't helped on your farm this week.");
+    if (FAKE_FARM.friendDay(me, friend, "thanks", 0)) throw new Error("You've thanked them today: tomorrow again.");
+    FAKE_FARM.friendDay(me, friend, "thanks", 1);
+    FAKE_FARM.log(f, me, "thanks");
+    return FAKE_FARM.answer(mine, req, { thanked: friend });
   },
   async farmClaim(what, req) {
     await FAKE_FARM.load();

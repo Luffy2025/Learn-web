@@ -199,8 +199,9 @@ left out). The figures are the numbers model's ("The numbers" below).
 - **R22 (Must) Helping and tricks** (2): friends tend your crops (XP, a daily limit). Tricks (weeds and bugs on growing
   crops) only from friends you've allowed (off until you turn them on, for all friends or one by one): at most 3 a
   crop, 3 a day on one farm from one friend, 10 a day in all; no XP for tricks.
-- **R22a (Must) A rest switch**: turn it on and nobody picks or plays tricks on your farm (a week at a time, up to 4
-  weeks a month).
+- **R22a (Must) A rest switch**: turn it on and nobody picks or plays tricks on your farm, until you turn it off; while
+  it's on you don't pick or play tricks on others either (the product owner, 22 December 2026, after the stage 3
+  reviews: was "a week at a time, up to 4 weeks a month").
 - **R23 (Must) Guard dogs** (3): a dog guards your farm (one at a time): a chance to catch a friend picking (three dogs:
   10%, 30%, 50%): the pick stays with you and they drop a tenth of its worth to you; a dog needs food (farm gold) to
   guard; the first dog from a main task, the better ones for farm gold (150,000 and 600,000), never for gems.
@@ -268,6 +269,7 @@ needs from the feature).
 | `css/world.css`, `hello.html` | the garden hotbar's styles; the import map; the version | yes |
 | `land/garden.js` (the example garden), `land/lantern-farm.js` (Lantern Cove's beds) | raised beds without the mark | no |
 | The farm's pictures (stage 2c): `farm.js` (the field, the seed picker), `panels.js` (the Shop's and warehouse's crops), `tests/node/garden.mjs`, steps83 | `farm_sprites.json`'s `cells` and `cols` (2c adds the camera, each cell's metres and foot point, and the field's picture) | the field yes; the Shop and warehouse no (their pictures turn to the new angle) |
+| Sunrise's friends (stage 3): `friendships` (in the realtime publication; read by `my_friends`, server.js, fake.js), `blocks`, `restrictions`, update 33's `worlds.visitors` | update 39 adds `friendships.accepted_at` (a trigger sets it) and reads the rest through `are_friends`, `is_blocked_between`, `is_restricted` | no: the new column is set by the server; nothing of Sunrise's friend code changes (the realtime messages carry one more field) |
 
 ## 6. Acceptance
 
@@ -456,7 +458,8 @@ accepted**), `blocks`, `are_friends(a, b)`, `is_blocked_between(a, b)`, `is_rest
 visits (update 33: `can_visit_world`, friends or nobody, blocks; a visitor's World is `session: "visiting"` on
 `myLand`, `game.world.owner` the friend); no read of anyone's farm but your own (every farm function is `auth.uid()`'s).
 Every friend action below asks `are_friends(me, them) and not is_blocked_between(me, them) and not is_restricted(me)`
-on the server, each time.
+on the server, each time, and that their farm is open to friends: their home island (their first) isn't set to "Nobody
+can visit" (update 33's `worlds.visitors`; the design review's M3, the industry review's F5).
 
 **In three parts**, each whole and tested before the next (the product owner tries each):
 - **3a: friends' farms**: the Friends place in the farm window (your Sunrise friends who have a farm: their level, and
@@ -464,19 +467,24 @@ on the server, each time.
   (visiting: their field as they see it, minus what's hidden: problems not yet come, their wallet, their warehouse);
   **helping** (tending their crops' weeds, bugs and dry patches: you get the tending XP, within the day's limit; their
   crop keeps its fruit); **the log** (who visited, helped, and later picked, tricked, was caught: kept 7 days) and a
-  **Thank you** for each friend's help (once a day each); on a friend's island in World (`session: "visiting"`), their
-  field shows their plants and the Garden button opens their farm.
+  **Thank you** for each friend's help (once a day each; for help, not for a bare visit: a thanks is never a poke); on a
+  friend's home island in World (`session: "visiting"`, the island their farm's field is on), their field shows their
+  plants (read without logging a visit: opening their farm's window is the visit) and the Garden button opens their
+  farm; the 3D always draws the island owner's farm, never yours on their field. 3a also starts the counts 3b's "real
+  friends" rule needs (`friendships.accepted_at`, the days played), so they've been counting by the time 3b comes.
 - **3b: picking, tricks, the rest switch, guard dogs** (R21, R22, R22a, R23, R33): **picking** a ripe crop's tenth (at
   least 1) once per friend per plot per crop, only past its label's time and a quarter (`pickableAt`), the owner always
   keeping 70%; only between **real friends** (friends for 7 days: `friendships.accepted_at`, new, its old rows given
   their sent date; and both farms played on 5 days: `farm_totals` `days`, new); at most 40 picks a day in all and 12
   from one farm (the cap on what one person gets from others); **tricks** (a weed or bug on a growing crop) only where
   the owner allowed them (off; on for all friends or one by one), at most 3 a crop, 3 a day on one farm from one friend,
-  10 a day in all, no XP; **the rest switch** (nobody picks or tricks: a week at a time, up to 4 weeks a calendar month);
+  10 a day in all, no XP; **the rest switch** (nobody picks or tricks: on until turned off; while on you don't pick or
+  trick others: R22a as the product owner changed it); **a cap on the day's picked worth** by the picker's own level (a
+  share of what that level earns in a day, set in the numbers model), beside the counts;
   **guard dogs** (one guarding at a time; a fed dog catches a picker 10%, 30% or 50% of the time: the pick stays, the
   picker gives the owner a tenth of its worth in farm gold, said kindly; the first dog from main task 21 ("Have 15
   plots"), the others 150,000 and 600,000 farm gold, never gems; food: a day's guarding a tenth of an hour of a plot's
-  profit, bought ahead up to 7 days).
+  profit, bought ahead up to 28 days: the industry review's F20).
 - **3c: inviting, a welcome back, the farm from the main menu** (R24, R2): **Invite** beside a friend without a farm
   (once each; at most 5 rewards: a reward once they've played on 3 days: 2 fertiliser and 10 gems; nothing asks you to
   invite, nothing for bringing someone back); the invited friend sees who invited them when they open the farm; **a
@@ -486,39 +494,44 @@ on the server, each time.
 
 **The server: update 39** (`supabase/updates/update-39-farm-friends.sql`; after 38; also in `setup.sql`), the same
 rules as 38 (RLS on, no direct writes, `security definer`, `search_path` set, `execute` for `authenticated` only, the
-pace row then the farm row locked, in that order, then the friend's farm row when both are written (the lower id
-first: never a deadlock)):
+locks always in one order: your pace row (`farm_pace_check`), then **both** farm rows in one `select … order by owner for
+update` whenever a call reads a friend's farm to decide or writes any of its rows, then the plot rows: two friends
+acting on each other's farms at once never deadlock (the design review's M1)):
 
 | Table | What | Read directly by |
 |---|---|---|
 | `friendships.accepted_at` (a new column) | when the request was accepted (a trigger sets it; old rows: their sent date) | as `friendships` |
-| `farm_log` | (owner, at, who, what (`visit`, `help`, `pick`, `trick`, `caught`, `thanks`), plot, crop, n): kept 7 days | the owner |
+| `farm_log` | (owner, at, who, what (`visit`, `help`, `pick`, `trick`, `caught`, `thanks`), plot, crop, n): kept 7 days | nobody (the owner through `farm_log_read()`) |
 | `farm_friend_day` | (owner, friend, day, what, n): the day's counts per friend (helping XP, picks, tricks, visits, thanks) for the limits; kept 8 days | nobody |
-| `farm_picks` | (owner, plot, cycle, friend): who picked which crop (once each) | nobody |
+| `farm_picks` | (owner, plot, started, friend, n): who picked which crop (once each), keyed by the crop's start (`cycle` goes back to 0 at each planting: the design review's B1); cleared when the plot is harvested or dug | nobody |
 | `farm_settings` | (owner): tricks allowed (`none`, `all`, or a list of friends), the rest switch (until), the dog guarding, its food until | the owner |
 | `farm_dogs` | (owner, dog): the dogs you have (1, 2, 3) | the owner |
 | `farm_invites` | (inviter, invitee, at, rewarded at): once per pair | the inviter |
-| `farm_totals` `days` (a new count) | the days you've played your farm (lifetime: "played on 5 days") | as `farm_totals` |
+| `farm_farms.played_day`, `farm_totals` `days` (3a) | the days you've played your farm (lifetime: "played on 5 days"): a day with something done on your own farm (planting, tending, harvesting, feeding, buying, selling, exchanging); opening it, or World drawing it, isn't (the design review's m2) | as `farm_totals` |
 
 | Function | Part | What |
 |---|---|---|
-| `farm_friends()` | 3a | your friends who have a farm (and, 3c, who don't, to invite): name, level, signs (needs help; something you can pick), last played day (not a time) |
-| `farm_visit(friend)` | 3a | their farm as a friend sees it: level, plots (stage, ripe time, the problems that have come, whether you can pick it, when), their rest switch and dog (not their wallet, warehouse, tasks or ledger); a `visit` in their log once a day |
+| `farm_friends()` | 3a | your friends who have a farm open to friends (and, 3c, who don't, to invite): name, level, signs (needs help; 3b: something you can pick), those needing help first; **not** when they last played (nobody's activity shown: the industry review's F7) |
+| `farm_visit(friend)` | 3a | their farm as a friend sees it: level, plots (stage, ripe time, the problems that have come; 3b: whether you can pick it, when), their home island's id (where World draws it), 3b: their rest switch and whether a dog guards now (not until when) (not their wallet, warehouse, tasks or ledger); a `visit` in their log once a day (the day's key decides) |
+| `farm_look(friend)` | 3a | the same, nothing logged: what World draws on their home island while you walk there |
 | `farm_help(friend, plots, request)` | 3a | fixes the problems that have come on those plots; your tending XP (1 a problem, at most 30 a day from friends' farms); a `help` in their log |
 | `farm_log_read()` | 3a | your log (7 days): who, what, when |
-| `farm_thank(friend, request)` | 3a | a `thanks` in their log, once a day for each friend |
+| `farm_thank(friend, request)` | 3a | a `thanks` in their log, for help in the last 7 days, once a day for each friend; no reward, no count |
 | `farm_pick(friend, plots, request)` | 3b | the rules above; the produce into your warehouse; the dog's chance (rolled by the server); the owner's log |
 | `farm_trick(friend, plot, kind, request)` | 3b | a weed or bug on a growing crop where allowed; the owner's log |
-| `farm_set(what, value, request)` | 3b | tricks allowed (`none`, `all`, add or remove a friend), the rest switch (a week), the dog guarding |
+| `farm_set(what, value, request)` | 3b | tricks allowed (`none`, `all` real friends, `chosen`: add or remove a friend), "no tricks from" a friend, the rest switch (on until turned off; picking and tricks open 24 hours after it's off), the dog guarding |
 | `farm_dog(what, n, request)` | 3b | buy a dog (farm gold) or its food (days) |
 | `farm_invite(friend, request)` | 3c | an invite (once per pair; at most 20 open); the reward when they've played on 3 days (checked when either opens the farm) |
 | `farm_get()` | 3c | also: who invited you, and the welcome back (with `farm_claim('welcome')`) |
 
-**The page**: `index.js` gains a friend's farm state beside yours (`visiting: { friend, data }`) and the calls; `farm.js`
+**The page**: the window keeps the friend's farm it shows (`farm.js`'s `seeing`, read through the context's calls, so
+3c's Dashboard window has it too) and `index.js` keeps the one its 3D draws on their island (`friend`, from
+`farm_look`; the window's answers for that friend passed on to it); `farm.js`
 draws a friend's field the same way (their plots, your actions: Help (tend), Pick, Trick, as the tools; no Shop,
 warehouse or Sunrise coins), its top bar saying whose farm it is with a Back to your farm; `panels.js` gains the
-Friends place, the log (with Thank you) and the settings (tricks, rest, dog); in World, on a friend's island, the garden
-feature reads `farm_visit(owner)` to draw their field's plants (3a); the Dashboard's Farm card (3c) opens the window
+Friends place, the log (with Thank you) and the settings (tricks, rest, dog); in World, on a friend's home island (the
+one with their field: `farm_look`'s home id), the garden feature reads `farm_look(owner)` to draw their field's plants
+(3a: nothing logged; read again every 2 minutes; the 3D draws only the island owner's farm); the Dashboard's Farm card (3c) opens the window
 with a context made from Sunrise's own calls. `grow.js` gains the friend rules' sums (pickable at, a pick's share, the
 limits) with Node checks that they match the model and update 39.
 
@@ -528,8 +541,49 @@ main task 21; the existing checks (once a day loses nothing to picking; missing 
 tricks costs at most 5% more care) still pass with the caps.
 
 **For the product owner to confirm** (defaults chosen, so the work can go on): the Farm card on the Dashboard (not a
-new menu button); an invite shows to the friend only inside the farm (no message or notification, as R24 asks for no
-pressure); existing friendships count from the day the request was sent.
+new menu button; no counts or badges on it: the design review's m13, the industry review's F18); an invite shows to the
+friend only inside the farm (no message or notification, as R24 asks for no pressure); existing friendships count from
+the day the request was sent.
+
+**The stage 3 plan's reviews (22 December 2026)**: a design review (1 Blocker, 5 Major, 15 Minor, 11 Nits) and an
+industry review (6 Major, 8 Minor, 6 Nits). Taken in:
+- **In 3a (done)**: a closed island closes the farm (M3, F5); the lock order (M1, F13); a played day is something done
+  on your own farm (m2, F9: "played", the contract's word, is the rule); thanks only for help (m7, F19: no reward, no
+  count); World's 3D reads without logging and draws only the island owner's farm, on their home island only (m10);
+  the log read only through `farm_log_read` (nit 2); a visit once a day by its key (nit 3); the refusals in
+  server.js's own words (nit 5); `accepted_at` and the days count in 3a (nit 7); no last played day (F7, m15); helping
+  counts as `help`, not your own tasks' `tend` (nit 10); helping XP in the numbers model (a pool of 30 a day of its
+  own: level 20 two days sooner at the limit every day; checked). PGlite is one connection (m12): the two-people
+  orderings run one after another, the lock order is read through in the stage review, and the product owner's own try
+  is the real two-people check.
+- **For 3b, written into its plan now**: picks keyed by the crop's start (B1); **changes to update 38** listed in 3b's
+  tasks (M2): `farm_act`'s harvest takes off what was picked and clears the picks, tricks added at the end of
+  `problems`/`kinds` (never sorted in: `fixed` is by position), `farm_claim('main')` for the dog of main task 21,
+  `farm_json` shows the owner what was picked; **one pick sum** (M5): base = the fruit after care, a pick = max(1,
+  floor(base ÷ 10)), allowed while base − picked − pick ≥ ceil(0.7 × base), the same in SQL, `grow.js` and the model
+  (checked by Node); `pickableAt` = max(label + 1 hour, 1.25 × label), from each crop's own start, fertiliser not
+  moving it (m1); **pickers' gains in the model** (M4, F3): a picking player, picks at the caps, checked to add at most
+  10% of a once-a-day child's income, and the 1.3 × twice a day check kept with it; tricks: "all friends" means real
+  friends, a friend's permission cleared when the friendship ends (m4, F6, F11), removing a trick earns no XP for anyone
+  (m5, F4), tricks only in a crop's first half (m6); the dog: a caught pick counts toward the caps and once-per-crop,
+  the fine at most what the picker holds (never below zero), a friend sees only "a dog guards now" (m8, F15); each log
+  entry and friend row gets "No more tricks from them", Block and Report (F6); the visited-island draw calls (m11: up
+  to 8 people on an island with every crop kind planted: measured, the crops' soil merged if it's over Low's 150);
+  §5 and decision 0011 updated (m14); `farm_requests` keeps its answer by request id only (F14: a reused id returns the
+  first call's answer; only a crafted page can do it, to itself: kept).
+- **For 3c**: invite rewards under the real-friends rule or paid at acceptance (m3, F8: never show the inviter the
+  friend's progress); settled only in the inviter's own calls; invites added to R5's gem sources; the Dashboard card's
+  module named and checked by the layer check (m13).
+
+**The product owner's answers** (22 December 2026, to the reviews' points that change the game's design):
+1. **Picking stays on** for every real friend, as planned (F1: a "who can pick" setting not wanted). The rest switch is
+   the way to stop it.
+2. **The rest switch: on until turned off**, and while resting you don't pick or trick others (F2, m9; R22a changed).
+3. **A cap on the day's picked worth** by the picker's own level, beside the counts (F12): set in the numbers model.
+4. **Bare visits stay in the log** (F7: R25's "who visited").
+Not yet asked (3c, and a default till then): **Family view** (F10: a parent sees the farm's friend settings and can
+turn tricks off) goes into 3c's plan for the product owner; **dog food** (F20) can be bought up to 28 days ahead (a
+child away a few weeks stays guarded; the rest switch covers longer).
 
 ### The design
 
@@ -924,6 +978,66 @@ Nits. What was done:
 
 **For the product owner**: no database update. Open World → Garden: the field is slanted. Confirm the marks' small
 text (UI.md), or ask for bigger marks.
+
+## Result: stage 3a
+
+**Built** (22 December 2026; the board: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 3a):
+- **Update 39** (`supabase/updates/update-39-farm-friends.sql`; also in `setup.sql`): `friendships.accepted_at` (a
+  trigger; old ones dated by their request), the days each farm is played (a day with something done on it), your
+  farm's log (7 days, read only through `farm_log_read`), the day's counts per friend (8 days); `farm_friends`,
+  `farm_visit`, `farm_look`, `farm_help`, `farm_log_read`, `farm_thank`. Every one checks, each time: friends, not
+  blocked either way, you not restricted, their home island open to friends. Nothing hidden reaches a friend (problems
+  not yet come, their wallet, warehouse, tasks, gifts, ledger). Helping fixes the problems that have come on their
+  growing crops (each plot once), 1 XP each for you up to 30 a day from friends' farms (a pool of its own), one entry in
+  their log, their crop keeping its fruit; both farms locked lower id first.
+- **The farm window**: a Friends place (your friends with a farm, their level, "Needs a hand" first; your farm's log
+  with a Thank you beside help); visiting a friend's farm in the same window (whose farm in the title, their name and
+  level, none of their money; Back to my farm; Help all; a tap on a crop that needs a hand helps it); before update 39,
+  said kindly.
+- **World**: on a friend's home island their field shows their plants (read without logging a visit; read again every
+  2 minutes), the Garden button opens their farm (that's the visit), and the 3D draws only the island owner's farm.
+- **The numbers**: helping at the limit every day reaches level 20 on day 40.7 instead of 42.7 (the model's new
+  player; checked: at least 0.75 × once a day's time, at most 1.15 × its gold).
+
+**Tested** (after the stage review's fixes): `tests/sql/garden.mjs` (update 39 in Postgres: 145 checks with update 38's: who can see and do what
+(strangers, blocked, restricted, pending, a closed island, anon), nothing hidden, once a day, the XP limit, resent
+requests, the log's 7 days, thanks only for help, played days); `npm run check` (the limit the same in the model,
+`grow.js` and update 39; setup.sql holds update 39; the farm economy's 1010, the garden's 74); steps86 (new, 46: the
+Friends place, visiting, helping, the keys there, the log, thanks, a closed island, restricted, before update 39, a
+friend's island in World); steps83 152, steps84 18, steps85 18 (your own farm unchanged).
+
+**For the product owner**: run **update 39** (`supabase/updates/update-39-farm-friends.sql`) after 38, then try it with
+a friend: Garden → Friends → Visit, help a crop, Back to my farm; their log shows it; on their home island in World
+their field shows their plants. Then say if the helping question above is to change.
+
+**Differs from the plan** (the plan's reviews, above): a closed island closes the farm; no last played day; thanks only
+for help; World reads with `farm_look` (no visit logged) and only on the friend's home island; helping counts as
+helping, not your own tasks' tending; the friend's farm in the window kept by `farm.js` (`seeing`), the 3D's by
+`index.js` (`friend`); the planned two-window test (`two86`) is steps86 on one page with the pretend server playing both
+friends (the two-window pages' pretend server has no farm; the two-people orderings are in the SQL test).
+
+**The stage review** (a fresh reviewer, 22 December 2026; lenses 1, 2, 4 and 5): no Blockers, 1 Major, 8 Minor, 6
+Nits; nothing wrong in who can see or do what, the locks or the data. What was done:
+- Major, fixed: **T and H on a friend's farm acted on your own farm** (at the friend's plot numbers) → on a friend's
+  farm T is Help all and H does nothing (steps86 checks your farm is untouched).
+- Minor, fixed: a Thank you the server then refused (a restricted child; a helper whose island is closed) → the button
+  and the server ask the same (friends, not blocked, you not restricted; thanks don't need the helper's farm open:
+  that's about visiting it); a late Visit answer taking over a window closed or moved on → dropped; the minute's
+  refresh dropping a help's answer → it waits while a help is on its way, and goes by the friend, not the object; taps
+  while a help is on its way were lost → marked and helped next; `farm_friends` read every farm in Sunrise → it starts
+  from your friendships; the log kept past 7 days when its owner stops playing → everyone's old entries cleared
+  whoever opens a farm (indexed); the contract's words for where the friend's farm is kept, and the planned two86.
+- Nits, fixed: your own tending wiggled the friend's 3D crops; a dropped policy nothing made; stale comments; the
+  trigger's search path; a restricted child told the truth ("You can't visit friends' farms right now", not "none of
+  your friends has a farm"); Garden on a friend's island goes straight to their farm (the window says it's loading,
+  never your farm with its tools first).
+- Not changed, and why: Garden on a friend's island makes your own farm if you haven't one (you'll need it to help:
+  helping gives your farm XP); `LOG_WORDS`' pick, trick and caught and the log's plot and crop are 3b's (the contract's
+  table).
+- **For the product owner** (the reviewer's design point): helping has a limit on the helper's XP, not on what's fixed:
+  eager friends can fix every problem on a child's farm as it comes, so that child tends less themselves (their own
+  tending XP, and main tasks 4 "Tend a crop" and 15). Keep it (helping is kind; the owner still harvests everything), or
+  give the owner the first hour: a problem can be fixed by friends only once it's been there an hour.
 
 ## Where it comes from
 

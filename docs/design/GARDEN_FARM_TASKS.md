@@ -21,8 +21,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 2a The farm in 2D | T2a.1 ☑ · T2a.2 ☑ · T2a.3 ☑ · T2a.4 ☑ · T2a.5 ☑ · T2a.6 ☑ · T2a.7 ☑ · T2a.8 ☑ · T2a.9 ☑ · T2a.10 ☑ · T2a.11 ☑ · T2a.12 ☑ · T2a.13 ☑ · T2a.14 ☑ · T2a.15 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2b The field in 3D | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ · T2b.6 ☑ · T2b.7 ☑ · T2b.8 ☑ · T2b.9 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2c The slanted field | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ · T2c.5 ☑ · T2c.6 ☑ | ☑ (built and reviewed: for the product owner) |
-| 3a Friends' farms | T3a.1 ☐ · T3a.2 ☐ · T3a.3 ☐ · T3a.4 ☐ · T3a.5 ☐ · T3a.6 ☐ · T3a.7 ☐ · T3a.8 ☐ | ☐ (planned: in review) |
-| 3b, 3c, 4 to 7 | (each written when the one before is done and tried) | ☐ |
+| 3a Friends' farms | T3a.1 ☑ · T3a.2 ☑ · T3a.3 ☑ · T3a.4 ☑ · T3a.5 ☑ · T3a.6 ☑ · T3a.7 ☑ · T3a.8 ☑ | ☐ (built: the stage review, then the product owner's try) |
+| 3b Picking, tricks, rest, dogs | T3b.1 ☐ · T3b.2 ☐ · T3b.3 ☐ · T3b.4 ☐ · T3b.5 ☐ · T3b.6 ☐ · T3b.7 ☐ · T3b.8 ☐ · T3b.9 ☐ · T3b.10 ☐ · T3b.11 ☐ | ☐ (planned and reviewed: waiting for the product owner's go) |
+| 3c, 4 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -604,8 +605,9 @@ played and when friendships were accepted (3b's real-friends rule needs them), s
 - **Change**: the garden feature on `session: "visiting"` (`myLand`, `game.world.owner`): their field's plants from
   `farm_visit(owner)` (drawn as on your own island), the Garden button opening their farm in the window.
 - **Done when**: a two-window test (`two86`: Sam and Alex, friends; Alex visits Sam's island: Sam's field with its
-  plants; Garden opens Sam's farm; Alex helps; Sam's log says so and Sam thanks Alex).
-- **Test**: two86.
+  plants; Garden opens Sam's farm; Alex helps; Sam's log says so and Sam thanks Alex). (Built as steps86 instead: one
+  page, the pretend server playing both friends; the two-window pages' pretend server has no farm.)
+- **Test**: steps86.
 - **Size**: M
 
 ### T3a.6 The numbers
@@ -627,6 +629,185 @@ played and when friendships were accepted (3b's real-friends rule needs them), s
 - **Done when**: the stage review (a fresh reviewer: lenses 1, 2, 4 data and 5 security), its fixes, the tests once
   more, the Result. **Stop**: the product owner runs update 39 and tries it with a friend; one commit when asked.
 - **Size**: S
+
+## Stage 3b: picking, tricks, the rest switch, guard dogs
+
+(The product owner, 22 December 2026: "keep going", after 3a was built; their answers to the stage 3 reviews: picking
+stays on for every real friend; the rest switch on until turned off, and a resting child doesn't pick or trick others;
+a cap on the day's picked worth by the picker's level; bare visits stay in the log. The PRD: "The contract: stage 3",
+part 3b, and "The stage 3 plan's reviews", its 3b list. This list's own review: "3b's task review", below.)
+
+**Stop before coding**: 3a's fixes are in update 39 (done), and the product owner says go on this list (it redefines
+update 39's functions in update 40).
+
+Order: the numbers first (they set update 40's rows); update 40 in four parts: its skeleton (the new columns and rows,
+the settings, update 38's and 39's functions redefined once, with 2a's and 3a's tests unchanged), then picking, tricks
+and dogs, each with its SQL test; the page's calls and the pretend server; the window (Pick and Trick on a friend's
+farm; your settings and the log's safety tools); the dog in the window; a visited island's budget; the tests; the docs
+and the stage review. **Update 40** (`update-40-farm-picking.sql`): update 39 may be on the product owner's database by
+then, so 3b is a new update. Names: `owner` is always whose farm it is; who acted is `friend` (in `farm_picks`) or the
+row's `owner` in `farm_friend_day` (who did it, as 3a's), said in the SQL's comments.
+
+**Rules this list settles** (the review's open points, as defaults; the product owner can change them at the stop):
+- A pick gives the picker no XP, counts for no task, isn't a played day; the produce goes into the picker's warehouse;
+  the answer carries the picker's items and gold.
+- A pick that would take the day's picked worth past your cap is refused (said: "That's all you can pick today").
+- The dog is rolled per plot picked; a caught pick is kept as `n = 0` (it counts toward the caps and once per crop; the
+  harvest takes nothing off); the fine is floor(worth ÷ 10), at most the picker's gold.
+- **The rest switch** (R22a as the product owner set it): turning it on works at once; turning it off, your picking
+  and tricks open 24 hours later (`rest_off_at`): no flicking it off to pick and on again (the review's M5).
+- The dog is in the farm window only in 3b (a Lucide icon, its name, "guarding" or "not guarding: no food"); a dog in
+  3D by the field is R3's "later" (asked at the stop).
+
+### T3b.1 The numbers: picking's sum, its caps, what pickers gain
+- **Change**: `tools/farm-economy.mjs`: one pick sum (base = the crop's fruit after care; a pick = max(1, floor(base ÷
+  10)); allowed while base − picked − pick ≥ ceil(0.7 × base)); `pickableAt` = max(label + 1 h, 1.25 × label) from each
+  crop's own start (fertiliser doesn't move it); **every player with friends picks** (at its own level's cap, from
+  friends who miss days: so the rhythms' ratios hold); the day's picked-worth cap by level (a share of that level's
+  daily income: picking adds at most 10% to a once-a-day child's income) and the counts (40 a day, 12 from one farm);
+  the dog food price by level (a day: a tenth of an hour of a plot's profit; bought up to 28 days ahead); main task 21
+  ("Have 15 plots": the first dog); a resting player neither loses to picks nor picks. `rowsSql()` emits update 38's
+  section unchanged and update 40's own (main task 21, each crop's `pick_after` seconds, each level's `pick_worth` and
+  `dog_food`); `tests/pages/farm-rows.json` made again; `grow.js` copies the sum and the numbers (`pickOf`,
+  `pickableAt`, the caps).
+- **Done when**: `npm run check`: the model's checks for every stage (once a day loses nothing to picking; missing 1 day
+  in 5 at most 15%; every hour ≤ 1.35 × twice a day with picking (the review measured 2.6% of room in weeks 5 to 8: the
+  cap is set from it); a picker gains at most 10%); Node: `grow.js` against the model; update 38's rows section
+  unchanged; update 40's literal numbers (0.1, 0.7, 1.25, 1 hour, 40, 12, 28) and rows the model's.
+- **Size**: M
+
+### T3b.2 Update 40's skeleton: the columns, rows, settings and redefinitions (**risky: early**)
+- **Change**: `alter table … add column if not exists`: `farm_crops.pick_after`, `farm_levels.pick_worth`,
+  `dog_food`, `farm_main_tasks.dog`, `farm_plots.tricks` (a bitmask by position: which problems are tricks) and
+  `picked` (the crop's picked total, kept on the plot: a picker's deleted account doesn't give picks back); update 40's
+  rows (main task 21; the new columns' values); `farm_friend_day`'s `what` widened (`pick`, `pick_worth`, `trick`);
+  `farm_settings` (owner: tricks `none` / `all` (real friends) / `chosen`, the chosen list, a "no tricks from" list
+  checked in every mode, the rest switch and `rest_off_at`, the dog guarding, its food until), `farm_set(what, value,
+  request)` (tricks mode, add or remove a chosen friend, no tricks from a friend, rest on or off; refuses a non-friend);
+  a trigger on `friendships` delete (unfriend, decline, cancel, `block_user`) taking that friend off both people's lists:
+  **`security definer`, `search_path` set, never raises** (Sunrise's own friend code mustn't break). Redefined once, with
+  all of 3b's changes: `farm_start` and `farm_act` (every plot reset clears `tricks` and `picked`; tending gives no XP for
+  a trick; the harvest gives the fruit after care less `picked`; a dig or the last harvest clears the plot's picks),
+  `farm_json` (the owner sees what was picked: owner only), update 39's `farm_help` (no XP or help count for a trick),
+  `farm_friends` (+ `can_pick`, by `farm_pick`'s own rule), `farm_visit_json` (per plot: whether **you** can pick it and
+  from when; whether they're resting; whether a dog guards now: never other pickers, the lists, or the dog's food till).
+- **Done when**: `tests/sql/garden.mjs`: update 40 runs twice; every 2a and 3a check still passes (21 main tasks after
+  update 40); a trick's bit doesn't carry to the plot's next crop; unfriending, declining a pending request and
+  `block_user` (added to the test's stand-ins) each run **as `authenticated`**, succeed and clear the lists; `farm_set`
+  refuses a non-friend; a friend's `farm_visit` and `farm_look` hold no other picker, list or food date.
+- **Test**: `node tests/sql/garden.mjs`.
+- **Size**: M
+
+### T3b.3 Update 40: picking
+- **Change**: `farm_picks` (owner, plot, started, friend, n): keyed by the crop's start; `farm_pick(friend, plots,
+  request)`: real friends only (friends 7 days by `accepted_at`, both farms played on 5 days), past `pickableAt`, once
+  per friend per crop, the 70% kept, the caps (40 a day, 12 from one farm, the day's worth), neither of you resting (nor
+  your rest off for less than 24 hours); the produce into your warehouse; the owner's log (`pick`: plot, crop, n); locks:
+  your pace row, both farms in one `order by owner`, then the plots.
+- **Done when**: the SQL test, as several people: a stranger, someone blocked, restricted, pending, a friend of 6 days,
+  a farm played on 4 days can't pick; before `pickableAt` refused (fertiliser doesn't bring it forward); once per crop
+  (a regrow a new crop; a replanted plot a new one); the 70% (a carrot's 8: two picks of 1, then refused); the pick from
+  the fruit after care (a crop with a problem left); the caps (the 41st, the 13th from one farm, the worth cap's edge);
+  the orderings one after another (pick then harvest: the owner gets the rest; harvest then pick: nothing to pick; two
+  pickers on one plot; A and B picking each other's); the log; a resent request answered once; resting (either one,
+  and 24 hours after turning it off) refused; `farm_friends`' `can_pick`.
+- **Test**: `node tests/sql/garden.mjs`.
+- **Size**: M
+
+### T3b.4 Update 40: tricks
+- **Change**: `farm_trick(friend, plot, kind, request)`: only where the owner allows you (`all`: real friends; `chosen`:
+  the list) and you're not on their "no tricks from" list; neither resting; a growing crop in its first half; at most 3 a
+  crop, 3 a day on one farm from one friend, 10 a day in all; added at the end of the plot's `problems`/`kinds` (never
+  sorted in: `fixed` is by position) with its bit in `tricks`; the owner's log (`trick`: plot, kind).
+- **Done when**: the SQL test: refused by default; allowed for all (a friend of 6 days still refused), then chosen;
+  "no tricks from" works with all and chosen; refused on a ripe crop or past half-way; the 4th on a crop, the 4th a day
+  from one friend, the 11th a day refused; the trick costs 5% if left; removing it gives no XP (your own tending,
+  `farm_help`); unfriending clears it (re-friending doesn't bring it back).
+- **Test**: `node tests/sql/garden.mjs`.
+- **Size**: M
+
+### T3b.5 Update 40: guard dogs
+- **Change**: `farm_dogs` (owner, dog); `farm_dog(what, n, request)`: buy dog 2 or 3 (150,000, 600,000 farm gold; not
+  twice; dog 2 before 3), food for n days (up to 28 ahead; none without a dog); which dog guards (`farm_set`); main task
+  21 gives the first dog (`farm_claim('main')` redefined); `farm_pick` rolls each plot's chance on the server through
+  `farm_roll()` (like `farm_now()`: the test redefines it; execute revoked from everyone): 10%, 30%, 50% while fed;
+  caught: kept as `n = 0`, the fine (floor(worth ÷ 10), at most the picker's gold) paid to the owner, said kindly; the
+  owner's log (`caught`).
+- **Done when**: the SQL test: dogs bought (not twice, not too poor, in order), food up to 28 days, no food without a
+  dog; a dog with no food doesn't guard; with the roll forced a caught pick pays the fine (capped by a poor picker's
+  gold), counts toward the caps and once per crop, and the harvest takes nothing off for it; main task 21 gives the
+  first dog.
+- **Test**: `node tests/sql/garden.mjs`.
+- **Size**: M
+
+### T3b.6 The page's calls and the pretend server
+- **Change**: `server.js`: `farmPick`, `farmTrick`, `farmSet`, `farmDog`, the new refusals' words; `fake.js`: the same
+  as update 40 for the cases the SQL test checks (with `grow.js`'s sums): its friendships get `accepted_at`, its farms
+  played days (steps86 sets up real friends), the dog's roll forced by a flag; before update 40 (a flag, as
+  `FB.farmOff`): Pick, Trick and the settings hidden, said kindly where asked.
+- **Done when**: steps86's 3b checks below, against it; `npm run check`.
+- **Size**: M
+
+### T3b.7 On a friend's farm: Pick and Trick
+- **Change**: `farm.js` (crop picking named apart from the seed picker's `pick`): visiting, the tools are Help all,
+  Pick all (their ripe crops you may pick now) and, only where they allow you, Trick (a held tool: weeds or bugs);
+  tapping a ripe crop you can pick picks it; a plot's mark says from when it can be picked; "A dog guards this farm" in
+  the top bar before you pick; a resting friend's farm says so (only Help); caught by a dog, said kindly; the Friends
+  place's sign "Something to pick" (plain: no count).
+- **Done when**: steps86: a ripe crop past its time picked (your warehouse, their log); too early said; once per crop;
+  tricks only once allowed; a dog guarding said before; caught (forced) said kindly; a resting friend: no Pick or
+  Trick; before update 40: as 3a. steps84: the phone (44 px, nothing wider than the screen).
+- **Test**: steps86, steps84.
+- **Size**: M
+
+### T3b.8 Your settings and the log's safety tools
+- **Change**: `panels.js`: in the Friends place a Settings part: tricks (nobody / all real friends / chosen friends: a
+  list with switches), the rest switch (what it does, both ways), your dogs (which guards, food till, buy food or a dog;
+  plain words, no sad picture); the log's picks, tricks and catches; on every log entry and friend row: "No more tricks
+  from them", Block and Report, through the context (`ctx.block(person)`, `ctx.report(person)`: `index.js` gives them
+  from Sunrise's own `Server.blockUser` and `openReport`; the Dashboard's context in 3c the same).
+- **Done when**: steps86: each setting changed and kept; the rest switch on and off (picking opens 24 hours later); a
+  dog bought and fed; "No more tricks from them" with all and chosen; Block and Report open Sunrise's own.
+- **Test**: steps86, steps84.
+- **Size**: M
+
+### T3b.9 The dog in the window; a visited island's budget
+- **Change**: the guarding dog in the farm window's top bar (a Lucide icon, its name, "guarding" or "not guarding: no
+  food"); the visited island's draw calls measured with every crop kind planted and people there (the PRD's m11): over
+  Low's 150, the crops' soil merged.
+- **Done when**: steps86 (the dog in the window); steps83's budget check on a friend's island too.
+- **Size**: S
+
+### T3b.10 The tests and the look
+- **Change**: `setup.sql` gets update 40 (a Node check, as 39's); TESTING.md's rows (steps86's 3b checks); `hello.html`'s
+  version; one batch of pictures (picking, a trick, the settings, the dog; computer and phone).
+- **Done when**: steps83, 84, 85, 86 one at a time; `npm run check`; `node tests/sql/garden.mjs`.
+- **Size**: S
+
+### T3b.11 The docs, then the stage review
+- **Change**: WORLD-ARCHITECTURE's garden row, UI.md, PROJECT.md, SETUP-ONLINE.md (update 40), decision 0011, the PRD
+  (its stale lines: `farm_thank` "or picking", `farm_set` "a week", §5's friendships row now with the delete trigger;
+  the two-window test as steps86 plus the product owner's try), the PRD's "Result: stage 3b".
+- **Done when**: the stage review (a fresh reviewer: lenses 1, 2, 4 data, 5 security, 6 performance, 7 UI), its fixes,
+  the tests once more, the Result. **Stop**: the product owner runs update 40 and tries it with a friend; one commit when
+  asked.
+- **Size**: S
+
+### 3b's task review
+
+**A fresh reviewer** (22 December 2026; read the tasks, the PRD, updates 38 and 39, the model (ran it), the tests): 0
+Blockers, 8 Major, 12 Minor, 5 Nits. Taken in (above): the new numbers' home (update 40's columns and own rows
+section; update 38's rows unchanged; 21 main tasks after 40) (M1); every player with friends picks, the cap set from
+the measured room (M2); picks shown to the owner only, never in a friend's view (M3); the tricks bit reset on every
+plot reset, and the XP paths, all in one redefinition (M4); the rest switch's 24 hours after turning it off (M5, a
+default for the product owner); the delete trigger `security definer` and tested as `authenticated` (M6);
+`farm_friends`' `can_pick` (M7); a "no tricks from" list in every mode (M8); the settings first, so picking and tricks
+are written once (m1); the PRD's stale lines in T3b.11 (m2); the picking rules settled above (m3); `farm_roll()` (m4);
+the orderings and hidden things in T3b.3's checks (m5); T3b.2 split (m6); the pretend server's real friends and its
+"before update 40" (m7); the dog in the window only, the 3D dog asked (m8); neutral words, the dog shown before a pick
+(m9); the safety tools on every entry and row, through the context (m10); a stop before coding (m11); lens 7, the
+phone, setup.sql, the version (m12); nits: crop picking named apart, `owner`'s meaning said, `picked` on the plot,
+`farm_set`'s and `farm_dog`'s refusals, a plain sign.
 
 ## Task review
 
@@ -830,6 +1011,15 @@ Minor, 5 Nits. Taken in:
   (1.7×, the tallest less; the marks moved to each plot's front corner, smaller on phones); the stage review (no
   Blockers, 5 Major, 13 Minor, 9 Nits) and its fixes (the PRD's "Result: stage 2c" says each); pictures at every size.
   `npm run check`; steps83 151, steps84 18, steps85 18.
+- 22 December 2026, stage 3a: the stage 3 plan's two reviews (design: 1 Blocker, 5 Major; industry: 6 Major) taken in
+  (the PRD says each; the 3a ones in its code: a closed island closes the farm, played days by doing, thanks for help
+  only, no last played day, World's 3D reads with `farm_look`). T3a.1: update 39 (`tests/sql/garden.mjs` 145 with 38's).
+  T3a.2: the calls and the pretend server. T3a.3, T3a.4: the Friends place, visiting, Help all, the log and Thank you.
+  T3a.5: a friend's home island draws their farm; Garden opens it (steps86 on one page, not two86: the two-window
+  pretend server has no farm). T3a.6: helping in the model (1010 checks), `HELP_XP_DAY` in `grow.js`, Node checks 74.
+  T3a.7, T3a.8: the docs; the stage review (no Blockers, 1 Major: T and H acted on your own farm while visiting) and its
+  fixes (the PRD's "Result: stage 3a"). The product owner's answers for 3b (picking on; the rest switch until turned
+  off; a worth cap by level; visits kept in the log). Stage 3b's tasks written, in review.
 
 ## History
 

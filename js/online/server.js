@@ -591,6 +591,27 @@ const Server = {
   async farmExchange(n, request) {
     return answer(await this.client.rpc("farm_exchange", { n, req: request || null }));
   },
+  // The farm's friends (update 39: stage 3a): your friends who have a farm open to friends; a friend's farm as a friend
+  // sees it (or only looked at, for World's 3D); helping (tending their crops); your farm's log; thanking a friend
+  async farmFriends() {
+    return answer(await this.client.rpc("farm_friends"));
+  },
+  async farmVisit(friend) {
+    return answer(await this.client.rpc("farm_visit", { friend_id: friend }));
+  },
+  // (only looking: World drawing a friend's field; no visit logged)
+  async farmLook(friend) {
+    return answer(await this.client.rpc("farm_look", { friend_id: friend }));
+  },
+  async farmHelp(friend, plots, request) {
+    return answer(await this.client.rpc("farm_help", { friend_id: friend, plot_list: plots, req: request || null }));
+  },
+  async farmLog() {
+    return answer(await this.client.rpc("farm_log_read"));
+  },
+  async farmThank(friend, request) {
+    return answer(await this.client.rpc("farm_thank", { friend_id: friend, req: request || null }));
+  },
   async farmClaim(what, request) {
     return answer(await this.client.rpc("farm_claim", { what, req: request || null }));
   },
@@ -1585,7 +1606,7 @@ function friendlyError(problem) {
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
-  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in)/.test(text)) return text;
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|Open your own farm|You can't visit)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

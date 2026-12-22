@@ -43,4 +43,9 @@ set the numbers; two PRD reviews (design, industry) changed them.
 - Harder: a second kind of screen to keep in step with World's look (one sprite sheet made in Blender from the same
   models); two copies of the rules (the SQL and `grow.js`, checked against each other); farm gold piles up once the farm
   is big, so each later stage brings its sinks (priced by the model).
-- Friends reading another person's farm (visiting it in 2D or seeing its plants in 3D) comes in stage 3.
+- Friends reading another person's farm (visiting it in 2D or seeing its plants in 3D) comes in stage 3. Stage 3a (update
+  39) does it through checked functions only (friends, not blocked either way, not restricted, the friend's home island
+  open to friends), showing a friend only what's theirs to see (never problems not yet come, money, the warehouse,
+  tasks); helping writes to a friend's plots (marking problems fixed) with both farms locked, lower id first. It also
+  adds a column to a table all of Sunrise shares: `friendships.accepted_at` (set by a trigger; Sunrise's own friend
+  code doesn't change).

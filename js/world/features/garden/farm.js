@@ -1,6 +1,7 @@
 // Sunrise World: the farm screen (docs/design/GARDEN_FARM_PRD.md, R1; decision 0011): a large window (a sheet on
 // phones) of plain buttons. It takes a context from the garden feature (the farm's calls, the farm state, saying
-// things, icons, the server's clock) and never World's `game`, so Sunrise's main menu can open it later (stage 3).
+// things, icons, the server's clock) and never World's `game`, so Sunrise's main menu can open it later (stage 3c).
+// A friend's farm (stage 3a) opens in the same window (`seeing`): their field, Help all, Back to my farm.
 //   openFarm(ctx): opens it (or draws it again from ctx.state()); closeFarm(): closes it
 // ctx.state(): { rows, data, ready, problem } (data: the server's farm, as farm_get answers)
 // The field: 4 plots across, 6 deep, in four beds of 6 (grow.js's cellOf), drawn slantwise (stage 2c: below); one Tab
@@ -11,18 +12,24 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable } from "./panels.js";
+import { drawPanel, claimable, forgetFriends } from "./panels.js";
 
 let ctx = null;
 let dialog = null;
-let panel = null; // (the panel showing instead of the field: "warehouse", "shop", "coins", "tasks"; null: the field)
+let panel = null; // (the panel showing instead of the field: "warehouse", "shop", "coins", "tasks", "friends"; null: the field)
 let timers = [];
 let focusPlot = 0; // (the plot the grid's Tab stop is on)
 let pending = null; // (taps waiting to go together: { what, crop, plots, timer })
 let lastSeed = null; // (the seed you planted last: first in the picker)
 const busy = new Set(); // (plots acted on, waiting for the server's answer: drawn as done already)
+const helpBusy = new Set(); // (a friend's plots being helped, waiting for the server's answer)
+const helpNext = new Set(); // (a friend's plots tapped while a help is on its way: helped next)
+const isBusy = (n) => (seeing ? helpBusy.has(n) || helpNext.has(n) : busy.has(n));
+let visits = 0; // (each Visit's number: an older one's answer, or one for a window since closed, is dropped)
 let held = null; // (the tool you're holding: { what: "plant" | "dig" | "feed", crop })
 let dragging = null; // (a drag with a tool: the plots it has crossed)
+let seeing = null; // (a friend's farm open in the window (stage 3a): { id, name, data: farm_visit's answer }; null: yours)
+let helping = false; // (a help on its way to the server)
 
 const NEEDS = { dry: ["droplet", "Dry"], weeds: ["leaf", "Weeds"], bugs: ["bug", "Bugs"] };
 const ms = (t) => (t ? Date.parse(t) : null);
@@ -126,6 +133,8 @@ function make() {
   d.addEventListener("keydown", (event) => {
     if (event.target.closest && event.target.closest("input, textarea, select")) return;
     if (event.ctrlKey || event.metaKey || event.altKey || panel) return; // (the keys are the field's)
+    // (on a friend's farm, T is Help all; H harvests nothing there: never your own farm's plots by their numbers)
+    if (seeing) return void ((event.key === "t" || event.key === "T") && (event.preventDefault(), helpAll()));
     if (event.key === "t" || event.key === "T") (event.preventDefault(), tendAll());
     if (event.key === "h" || event.key === "H") (event.preventDefault(), harvestAll());
   });
@@ -157,16 +166,25 @@ function make() {
   // (while it's open: times and stages move on; problems that have come show (the server says when). Only the field and
   // the top bar are drawn again, never an open panel (what you're typing or where you are stays))
   timers.push(setInterval(() => dialog === d && refreshField(), 15000));
-  timers.push(setInterval(() => dialog === d && ctx.state() && ctx.state().ready && ctx.reload().then(() => dialog === d && refreshField(), () => null), 60000));
+  timers.push(setInterval(() => {
+    if (dialog !== d || !ctx.state() || !ctx.state().ready) return;
+    // (a friend's farm read again too: their crops grow and are tended while you look)
+    const who = seeing;
+    if (who && helping) return; // (a help on its way brings the farm with its answer)
+    const again = who ? ctx.visitFarm(who.id).then((data) => (seeing && seeing.id === who.id && !helping ? (seeing = Object.assign({}, seeing, { data })) : null)) : ctx.reload();
+    again.then(() => dialog === d && refreshField(), () => null);
+  }, 60000));
   return d;
 }
 
 // ----- What a plot shows and says -----
 function plotInfo(n) {
   const s = ctx.state();
-  const d = s.data;
+  const d = seeing ? seeing.data : s.data;
   const G = ctx.G;
   const row = d.plots.find((p) => p.plot === n);
+  // (a friend's plot not bought: theirs to buy, nothing for you to do)
+  if (!row && seeing) return { plot: n, state: "locked", name: "Not bought", line: "", price: "", label: "Plot " + (n + 1) + ": not part of " + seeing.name + "'s farm yet" };
   if (!row) {
     // (not bought: the next one is for sale; the rest wait for their level)
     const land = s.rows.land.find((l) => l.plot === n);
@@ -174,7 +192,7 @@ function plotInfo(n) {
     const words = next ? "For sale: " + G.full(land.price) + " farm gold, from level " + land.level : "From level " + (land ? land.level : "?");
     return { plot: n, state: next ? "sale" : "locked", name: next ? "For sale" : "Locked", line: next ? G.short(land.price) + " · level " + land.level : "Level " + (land ? land.level : "?"), price: next ? G.short(land.price) : "", label: "Plot " + (n + 1) + ": " + words };
   }
-  if (!row.crop) return { plot: n, state: "empty", name: "Empty", line: "Plant", label: "Plot " + (n + 1) + ": empty" };
+  if (!row.crop) return { plot: n, state: "empty", name: "Empty", line: seeing ? "" : "Plant", label: "Plot " + (n + 1) + ": empty" };
   const crop = s.rows.crops.find((c) => c.id === row.crop) || { name: row.crop, grow: 1, regrow: 0 };
   const p = Object.assign({}, row, { started: ms(row.started) });
   const now = ctx.now();
@@ -205,6 +223,11 @@ function drawStats(box) {
   const d = s.data;
   const G = ctx.G;
   box.textContent = "";
+  // (a friend's farm: their level; your gold and gems aren't theirs to show)
+  if (seeing) {
+    box.append(el("span", "farmLevel", seeing.name + " · level " + seeing.data.friend.level));
+    return;
+  }
   const lv = G.levelOf(Number(d.farm.xp), s.rows.levels);
   const level = el("span", "farmLevel", "Level " + lv.level);
   const bar = el("span", "farmXp");
@@ -306,8 +329,8 @@ function drawField(field) {
   // (the plots: the same buttons, changed in place (one never replaced between a finger's down and up))
   for (const info of infos) {
     const b = /** @type {HTMLElement} */ (field.querySelector('.farmPlot[data-plot="' + info.plot + '"]'));
-    b.className = "farmPlot " + info.state + (busy.has(info.plot) ? " busy" : "") + (info.plot === onPlot ? " on" : "");
-    if (busy.has(info.plot)) b.setAttribute("aria-busy", "true");
+    b.className = "farmPlot " + info.state + (isBusy(info.plot) ? " busy" : "") + (info.plot === onPlot ? " on" : "");
+    if (isBusy(info.plot)) b.setAttribute("aria-busy", "true");
     else b.removeAttribute("aria-busy");
     b.tabIndex = info.plot === focusPlot ? 0 : -1;
     b.setAttribute("aria-label", info.label);
@@ -329,7 +352,7 @@ function drawField(field) {
       shade.style.zIndex = z;
       plants.append(shade);
     }
-    const p = el("span", "farmPlant" + (busy.has(info.plot) ? " busy" : ""));
+    const p = el("span", "farmPlant" + (isBusy(info.plot) ? " busy" : ""));
     p.dataset.plot = String(info.plot);
     p.dataset.picture = name;
     p.style.left = pct(foot.u);
@@ -381,7 +404,7 @@ function about() {
   if (onPlot !== null) return void (line.textContent = plotInfo(onPlot).label + ".");
   const now = ctx.now();
   const items = [];
-  for (const row of s.data.plots) {
+  for (const row of (seeing ? seeing.data : s.data).plots) {
     if (!row.crop) continue;
     const crop = s.rows.crops.find((c) => c.id === row.crop);
     if (crop) items.push({ plot: row.plot, name: crop.name, ripeAt: ctx.G.ripeAt(Object.assign({}, row, { started: ms(row.started) }), crop) });
@@ -431,6 +454,7 @@ function tap(n) {
   if (!s || !s.ready) return;
   focusPlot = n;
   const info = plotInfo(n);
+  if (seeing) return info.needs && info.needs.length ? helpOut([n]) : sayInFarm(info.label.replace(/^Plot \d+: /, seeing.name + "'s plot " + (n + 1) + ": ") + ".");
   if (busy.has(n)) return;
   if (held) return useHeld(n, info);
   if (info.state === "sale") return showPanel("shop");
@@ -440,6 +464,82 @@ function tap(n) {
   if (info.needs && info.needs.length) return queue("tend", null, n);
   sayInFarm(info.crop.name + ": " + info.stage + ", " + info.label.split(", ").slice(2).join(", ") + ".");
 }
+// ----- A friend's farm (stage 3a): visiting, helping -----
+// (their farm opened in the window: their field drawn as yours is, with only Help to do on it)
+async function visitFriend(id) {
+  if (pending) flush(); // (your own taps still waiting: sent first)
+  const d = dialog;
+  const me = ++visits;
+  try {
+    const data = await ctx.visitFarm(id);
+    if (dialog !== d || me !== visits || !dialog) return;
+    seeing = { id, name: data.friend.name, data };
+    helpBusy.clear();
+    helpNext.clear();
+    panel = null;
+    onPlot = null;
+    if (held) hold(null);
+    draw();
+    sayInFarm("You're visiting " + seeing.name + "'s farm. Tap a crop that needs a hand to help.");
+    const first = dialog && dialog.querySelector('.farmPlot[tabindex="0"]');
+    if (first) /** @type {HTMLElement} */ (first).focus();
+  } catch (problem) {
+    if (dialog !== d || me !== visits || !dialog) return;
+    sayInFarm(ctx.words(problem));
+    draw(); // (still your farm: drawn, if the window was waiting on this visit)
+  }
+}
+function leaveFriend() {
+  if (!seeing) return;
+  visits++;
+  const was = seeing.name;
+  seeing = null;
+  onPlot = null;
+  forgetFriends(); // (the signs may have changed: read again)
+  showPanel("friends");
+  sayInFarm("Back from " + was + "'s farm.");
+}
+// (helping: their crops' problems that have come fixed by the server; your tending XP, within the day's limit)
+async function helpOut(plots) {
+  if (!seeing || !plots.length) return;
+  // (a help on its way: these wait their turn, marked)
+  if (helping) {
+    plots.forEach((n) => helpNext.add(n));
+    return void refreshField();
+  }
+  helping = true;
+  const who = seeing;
+  plots.forEach((n) => helpBusy.add(n));
+  refreshField();
+  try {
+    const a = await ctx.help(who.id, plots);
+    if (!seeing || seeing.id !== who.id) return;
+    seeing = Object.assign({}, seeing, { data: a });
+    const fixed = (a.done || []).reduce((n, x) => n + x.fixed, 0);
+    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : " (no more helping XP today).") : "Nothing there needs a hand right now.");
+    if (a.levels && a.levels.length) {
+      levelUp(a.levels);
+      ctx.reload().catch(() => null); // (a level up's gold and gems: your farm read again)
+    }
+  } catch (problem) {
+    sayInFarm(ctx.words(problem));
+  } finally {
+    helping = false;
+    helpBusy.clear();
+    if (dialog) draw();
+    const next = seeing && seeing.id === who.id ? [...helpNext] : [];
+    helpNext.clear();
+    if (next.length) helpOut(next);
+  }
+}
+// (Help all: every crop of theirs that needs a hand)
+function helpAll() {
+  if (!seeing) return;
+  const needing = Array.from({ length: 24 }, (_, n) => plotInfo(n)).filter((i) => i.needs && i.needs.length).map((i) => i.plot);
+  if (!needing.length) return sayInFarm("Nothing on " + seeing.name + "'s farm needs a hand right now.");
+  helpOut(needing);
+}
+
 // (the seed picker: your seed bag, the last seed first; "Buy seeds" when it's empty)
 function pick(n) {
   const picker = dialog.querySelector(".farmPicker");
@@ -712,7 +812,7 @@ function allWhere(test) {
   return out;
 }
 function tendAll() {
-  if (!ctx.state() || !ctx.state().ready) return;
+  if (!ctx.state() || !ctx.state().ready || seeing) return;
   const plots = allWhere((i) => i.state === "growing" && i.needs && i.needs.length > 0);
   if (!plots.length) return sayInFarm("Nothing needs tending.");
   if (pending) flush();
@@ -720,7 +820,7 @@ function tendAll() {
   flush();
 }
 function harvestAll() {
-  if (!ctx.state() || !ctx.state().ready) return;
+  if (!ctx.state() || !ctx.state().ready || seeing) return;
   const plots = allWhere((i) => i.state === "ripe");
   if (!plots.length) return sayInFarm("Nothing's ripe yet.");
   if (pending) flush();
@@ -746,6 +846,11 @@ function drawTools(box) {
   const had = document.activeElement && box.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement).dataset.tool : null;
   box.textContent = "";
   if (!s || !s.ready) return;
+  // (a friend's farm: Help all, every crop of theirs that needs a hand)
+  if (seeing) {
+    box.append(toolButton("helpAll", "hand-heart", "Help all", helpAll));
+    return;
+  }
   const bags = s.data.items.fertiliser || 0;
   const holding = (what) => Boolean(held && held.what === what);
   box.append(
@@ -789,6 +894,7 @@ const PLACES = [
   ["shop", "store", "Shop"],
   ["coins", "arrow-left-right", "Sunrise coins"],
   ["tasks", "list-checks", "Tasks"],
+  ["friends", "users", "Friends"],
 ];
 function showPanel(name) {
   panel = name && name !== "field" ? name : null;
@@ -802,6 +908,17 @@ function showPanel(name) {
 }
 function drawNav(nav) {
   nav.textContent = "";
+  // (a friend's farm: just the way back to yours)
+  if (seeing) {
+    const back = el("button", "farmPlace farmBack");
+    back.type = "button";
+    back.setAttribute("aria-label", "Back to my farm");
+    back.title = "Back to my farm";
+    back.append(ctx.icon("arrow-left"), el("span", "", "Back to my farm"));
+    back.addEventListener("click", leaveFriend);
+    nav.append(back);
+    return;
+  }
   for (const [key, icon, words] of PLACES) {
     const b = el("button", "farmPlace");
     b.type = "button";
@@ -846,7 +963,7 @@ function draw() {
   note.textContent = "";
   note.removeAttribute("role");
   if (farm.problem || !farm.ready) {
-    note.textContent = farm.problem || "Loading your farm…";
+    note.textContent = farm.problem || "Loading the farm…";
     if (farm.problem) note.setAttribute("role", "alert");
     land.hidden = true;
     aboutLine.hidden = true;
@@ -857,10 +974,13 @@ function draw() {
     stats.textContent = "";
     return;
   }
+  const title = dialog.querySelector(".farmTitle");
+  title.lastChild.textContent = seeing ? " " + seeing.name + "'s farm" : " Your farm";
+  field.setAttribute("aria-label", (seeing ? seeing.name + "'s field" : "Your field") + ": 4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows (down to the right) and its columns (down to the left)");
   drawStats(stats);
   drawNav(nav);
   // (no level, clear place for the field by the cottage: what to do)
-  if (farm.noRoom) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
+  if (farm.noRoom && !seeing) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
   land.hidden = Boolean(panel);
   aboutLine.hidden = Boolean(panel);
   dialog.classList.toggle("fieldShown", !panel); // (a short screen lays the field out beside the rest: farm.css)
@@ -884,6 +1004,7 @@ export function openFarm(context) {
   ctx = context;
   ctx.openPanel = showPanel;
   ctx.levelUp = levelUp;
+  ctx.visit = visitFriend;
   if (!dialog) {
     // (a new window: nothing left over from the last one)
     busy.clear();
@@ -892,6 +1013,11 @@ export function openFarm(context) {
     held = null;
     panel = null;
     onPlot = null;
+    seeing = null;
+    visits++;
+    helpBusy.clear();
+    helpNext.clear();
+    forgetFriends();
     dialog = make();
   }
   draw();
