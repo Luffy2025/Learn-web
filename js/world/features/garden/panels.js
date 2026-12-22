@@ -431,7 +431,7 @@ function settingsPart(box, ctx, say, redraw) {
     row.dataset.item = "dog" + n;
     const guarding = st.dog === n;
     const food = guarding ? (d.guarded ? "guarding, food till " + new Date(Date.parse(st.food_until)).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : "not guarding: no food") : "at home";
-    row.append(ctx.icon("shield"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time · " + food));
+    row.append(ctx.icon("dog"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time · " + food));
     if (!guarding) {
       const b = button("Guard", () => run(ctx, say, redraw, () => ctx.set("dog", n), DOG_NAMES[n] + " guards your farm now."), "farmDogGuard");
       b.setAttribute("aria-label", "Guard: " + DOG_NAMES[n]);
@@ -456,7 +456,7 @@ function settingsPart(box, ctx, say, redraw) {
     if (d.dogs.includes(n) || (n === 3 && !d.dogs.includes(2))) continue;
     const row = el("div", "farmRowItem farmDogBuy");
     row.dataset.item = "buy" + n;
-    row.append(ctx.icon("shield"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time"));
+    row.append(ctx.icon("dog"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time"));
     const b = button(G.full(G.DOG_PRICES[n]) + " farm gold", () => run(ctx, say, redraw, () => ctx.dog("buy", n), DOG_NAMES[n] + " is yours."), "farmDogBuyGo");
     b.setAttribute("aria-label", G.full(G.DOG_PRICES[n]) + " farm gold: buy " + DOG_NAMES[n]);
     b.disabled = Number(d.wallet.gold || 0) < G.DOG_PRICES[n];

@@ -1162,6 +1162,12 @@ Minor, 5 Nits. Taken in:
   crop for picks and tricks, a crop picked 3 times at most, 3 tricks at most; every day's limit and the day's picked
   worth by level removed (update 40, the model, the pretend server, the SQL test). Pick all and a tap on a ripe crop say
   why nothing was picked. Stage 3c's review (0 Blockers, 3 Major) and its fixes; T3c.8: the docs, the Result.
+- 22 December 2026, the product owner: "now it is all text… weed and bugs can be placed together", "keep them forever":
+  the weed and the ladybird made (`garden_growing.py`: `farm_weed`, `farm_bug`; in the sprite sheet and the registry),
+  drawn on each crop in the window and the 3D field; a pick rises from its plot with a card, the plot then Picked (the
+  visit's `pick.mine`); cards for a trick, a help and a guard dog; the trick tools show the weed's and bug's pictures; a
+  weed and a bug once each a crop from each friend (`farm_tricked` keyed by its kind; update 40 made again); invites
+  kept forever. The SQL test 235 both ways; steps86 89 checks.
 
 ## History
 

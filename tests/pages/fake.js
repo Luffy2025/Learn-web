@@ -175,7 +175,7 @@ const FAKE_FARM = {
     const open = FAKE_FARM.realFriends(me, them);
     const plots = full.plots.map((q) => {
       const p = f.plotRows.find((x) => x.plot === q.plot);
-      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now) } }) : q;
+      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me) } }) : q;
     });
     if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
     return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them) }));
@@ -736,12 +736,12 @@ Object.assign(Server, {
     if (!p || !p.crop) throw new Error("Nothing's growing there.");
     const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), FAKE_FARM.now());
     if (prog >= 0.5) throw new Error("Tricks only on a crop in the first half of its growing.");
-    // (once a crop from each friend; at most 3 a crop: per plant, not per day (the product owner))
+    // (a weed and a bug, once each a crop from each friend; at most 3 a crop: per plant, not per day (the product owner))
     FB.farmTricked = FB.farmTricked || [];
-    if (FB.farmTricked.some((k) => k.owner === friend && k.plot === plot && k.started === p.started && k.friend === me)) throw new Error("You've played a trick on that crop already.");
+    if (FB.farmTricked.some((k) => k.owner === friend && k.plot === plot && k.started === p.started && k.friend === me && k.kind === kind)) throw new Error("You've put a " + (kind === "weeds" ? "weed" : "bug") + " on that crop already.");
     if (p.problems.filter((x) => x.trick).length >= G.TRICKS_CROP) throw new Error("That crop has had all the tricks it can take.");
     p.problems.push({ at: Math.max(0, prog - 0.00001), kind, fixed: false, trick: true });
-    FB.farmTricked.push({ owner: friend, plot, started: p.started, friend: me });
+    FB.farmTricked.push({ owner: friend, plot, started: p.started, friend: me, kind });
     FAKE_FARM.log(f, me, "trick", 1);
     Object.assign(f.log[f.log.length - 1], { plot, crop: p.crop });
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { tricked: plot, kind }));

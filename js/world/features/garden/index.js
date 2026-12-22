@@ -34,6 +34,12 @@ const MODELS = {
   "flower.tulip": "garden.plant_tulip",
 };
 const SIZE = { young: 0.55, growing: 0.8 };
+// (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
+// it"), as the farm window draws them: weeds on the soil about its foot, bugs on the plant's top (draw.js puts them there))
+const WEED = "garden.farm_weed";
+const BUG = "garden.farm_bug";
+const WEED_AT = [[0.25, -0.1], [-0.1, 0.25], [0.14, 0.1], [-0.24, 0.02]]; // (metres from the plot's middle, as farm.js)
+const BUG_ON = [[-0.35, 0.2, 0.95], [0.4, -0.1, 0.85], [0, -0.4, 0.9], [0.1, 0.35, 0.8]]; // (across and along its half-size, up its height)
 
 let game = null;
 let home; // (your first island's id: the farm's home; undefined: not known)
@@ -145,6 +151,21 @@ function draw3D() {
     const stage = G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, now);
     const model = stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT;
     list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: SIZE[stage] || 1, stage }, at));
+    if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)
+    const left = (row.problems || []).filter((x) => !x.fixed);
+    const weeds = left.filter((x) => x.kind === "weeds").length;
+    const bugs = left.filter((x) => x.kind === "bugs").length;
+    const k = { x: f.hx / (G.FIELD.width / 2), z: f.hz / (G.FIELD.depth / 2) };
+    for (let i = 0; i < weeds; i++) {
+      const [dx, dz] = WEED_AT[i % WEED_AT.length];
+      const lx = dx * k.x;
+      const lz = dz * k.z;
+      list.push({ id: "w" + n + "_" + i, model: WEED, turn: f.r + i * 1.7 + n, size: 1, x: at.x + lx * Math.cos(f.r) + lz * Math.sin(f.r), y: at.y, z: at.z - lx * Math.sin(f.r) + lz * Math.cos(f.r) });
+    }
+    for (let i = 0; i < bugs; i++) {
+      const [across, along, up] = BUG_ON[i % BUG_ON.length];
+      list.push({ id: "b" + n + "_" + i, model: BUG, on: "p" + n, across, along, up, turn: f.r + i * 2.1 + n, size: 1.3, x: at.x, y: at.y, z: at.z });
+    }
   }
   // (drawn again only if something changed: a stage moved on, a plot was planted, the field moved; not every minute)
   const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size).join();

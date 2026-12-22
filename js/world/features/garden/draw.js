@@ -11,6 +11,8 @@
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
 //   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), shift(t), remove() }
 //   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
+//   (one sitting on another (a bug on a crop): on: that plant's id, across and along: shares of its half-width and
+//   half-depth (turned with it), up: a share of its height; its x, y and z then worked out from that plant's model)
 import { THREE } from "../../render/engine3d.js";
 
 const WILTED = new THREE.Color(0.78, 0.74, 0.62); // (paler, drier)
@@ -43,6 +45,19 @@ export function drawGarden(shown, assets, budget) {
   const at = new THREE.Vector3();
   const scale = new THREE.Vector3();
 
+  // (a model's box, as drawn (its parts placed), once)
+  const boxes = new Map();
+  function boxOf(id, t) {
+    if (boxes.has(id)) return boxes.get(id);
+    const box = new THREE.Box3();
+    const b = new THREE.Box3();
+    for (const part of t.parts) {
+      if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+      box.union(b.copy(part.geometry.boundingBox).applyMatrix4(part.matrix));
+    }
+    boxes.set(id, box);
+    return box;
+  }
   // (one plant's matrix for one of its parts: where it stands, its turn, wilting, and how far through an animation)
   function matrixFor(p, part, anim) {
     turn.setFromAxisAngle(up, p.turn || 0);
@@ -67,6 +82,19 @@ export function drawGarden(shown, assets, budget) {
     const templates = new Map();
     await Promise.all([...ids].map((id) => assets.template(id).then((t) => templates.set(id, t), () => null)));
     if (mine !== wanted) return; // (a newer set came while these loaded)
+    // (the ones sitting on another plant: put on it, by its model's size as drawn)
+    const byId = new Map(plants.map((p) => [p.id, p]));
+    plants = plants.map((p) => {
+      const host = p.on && byId.get(p.on);
+      const t = host && templates.get(host.model);
+      if (!t) return p;
+      const b = boxOf(host.model, t);
+      const k = host.size || 1;
+      const ax = (p.across || 0) * Math.max(Math.abs(b.min.x), b.max.x) * k;
+      const az = (p.along || 0) * Math.max(Math.abs(b.min.z), b.max.z) * k;
+      const r = host.turn || 0;
+      return Object.assign({}, p, { x: host.x + ax * Math.cos(r) + az * Math.sin(r), y: host.y + b.max.y * k * (p.up === undefined ? 1 : p.up), z: host.z - ax * Math.sin(r) + az * Math.cos(r) });
+    });
     // (the new layers where they're given: any shift (a drag) is over)
     root.position.set(0, 0, 0);
     root.rotation.set(0, 0, 0);

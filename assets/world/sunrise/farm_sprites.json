@@ -16,7 +16,9 @@
   "veg.cress": 11,
   "veg.spring_onion": 12,
   "fruit.strawberry": 13,
-  "straw": 14
+  "straw": 14,
+  "weed": 15,
+  "bug": 16
  },
  "metres": {
   "mound": 0.4672,
@@ -33,7 +35,9 @@
   "veg.cress": 0.4381,
   "veg.spring_onion": 0.5941,
   "fruit.strawberry": 0.4472,
-  "straw": 1.0477
+  "straw": 1.0477,
+  "weed": 0.4224,
+  "bug": 0.1386
  },
  "feet": {
   "mound": [
@@ -95,6 +99,14 @@
   "straw": [
    0.5321,
    0.5164
+  ],
+  "weed": [
+   0.5196,
+   0.6333
+  ],
+  "bug": [
+   0.4278,
+   0.5669
   ]
  },
  "field": {

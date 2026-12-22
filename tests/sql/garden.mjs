@@ -602,6 +602,7 @@ const again40 = await pick(Gil, O, [0, 1, 2, 3], "pick-req-0001");
 check(again40.ok && again40.v.done.length === 4 && (await logs(O, "pick")).filter((x) => x.who === Gil).length === 4, "the same request again: the same answer, picked once");
 a = await pick(Gil, O, [0]);
 check(a.ok && skip40(a, 0).why === "picked already", "once per crop: Gil again on the same potato: picked already");
+check(a.v.plots.find((x) => x.plot === 0).pick.mine === true && (await call(Q, "select farm_visit($1) as v", [O])).v.plots.find((x) => x.plot === 0).pick.mine === false, "the visit says the crops you've picked (marked Picked); not someone else's picks");
 await played(F, 1);
 a = await pick(F, O, [0]);
 check(a.ok && a.v.done[0].n === 2 && (await plotRow(O, 0)).picked === 4, "Alex (now a day played) picks the same potato: 2 more (4 picked; 16 kept)");
@@ -652,18 +653,19 @@ const p4 = await plotRow(O, 4);
 check(a.ok && p4.problems.length === 1 && p4.kinds[0] === 1 && p4.tricks === 1 && a.v.plots.find((x) => x.plot === 4).problems.length === 1, "Alex (a real friend) plays a trick (weeds): it comes at once, marked a trick" + (a.ok ? "" : " (" + a.err + ")"));
 check((await logs(O, "trick")).some((x) => x.who === F && x.plot === 4), "…in the owner's log");
 check(!(await setting(O, "no_tricks", F)).ok, "no \"no more tricks from\" list: farm_set refuses it");
+a = await trick(F, O, 4, "weeds");
+check(!a.ok && /put a weed on that crop already/.test(a.err), "Alex's weed again on that potato: refused (a weed once a crop from each friend: per plant)");
 a = await trick(F, O, 4, "bugs");
-check(!a.ok && /played a trick on that crop already/.test(a.err), "Alex again on that potato: refused (once a crop from each friend: per plant)");
-check((await trick(Gil, O, 4, "bugs")).ok, "Gil plays the 2nd trick on it");
-// (Quin and Pat real friends now: the 3rd and a 4th)
+const p4b = await plotRow(O, 4);
+check(a.ok && p4b.problems.length === 2 && p4b.tricks === 3, "Alex's bug on the same potato: fine (a weed and a bug on one plant: the product owner)" + (a.ok ? "" : " (" + a.err + ")"));
+a = await trick(F, O, 4, "bugs");
+check(!a.ok && /put a bug on that crop already/.test(a.err), "…but not a 2nd bug (" + (a.err || "") + ")");
+check((await trick(Gil, O, 4, "bugs")).ok, "Gil plays the 3rd trick on it");
+// (Quin a real friend now: a 4th)
 await db.query("update friendships set accepted_at = farm_now() - interval '2 days' where requester = $1 and addressee = $2", [O, Q]);
-await db.query("update friendships set status = 'accepted', accepted_at = farm_now() - interval '2 days' where requester = $1 and addressee = $2", [O, P]);
-await played(P, 1);
-check((await trick(Q, O, 4, "weeds")).ok, "Quin plays the 3rd");
-a = await trick(P, O, 4, "weeds");
-check(!a.ok && /all the tricks it can take/.test(a.err), "a 4th friend on that crop: refused (3 a crop)");
+a = await trick(Q, O, 4, "weeds");
+check(!a.ok && /all the tricks it can take/.test(a.err), "a 4th trick on that crop: refused (3 a crop)");
 check((await trick(F, O, 5, "weeds")).ok, "Alex plays a trick on another crop (no day's limit)");
-await db.query("update friendships set status = 'pending', accepted_at = null where requester = $1 and addressee = $2", [O, P]);
 // (removing tricks gives no XP: the owner tends plot 4 (3 tricks); Alex helps plot 5 (1 trick))
 {
   const xp0 = Number((await db.query("select xp from farm_farms where owner = $1", [O])).rows[0].xp);

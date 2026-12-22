@@ -43,16 +43,21 @@ create table if not exists farm_picks (
   at timestamptz not null,
   primary key (owner, plot, started, friend)
 );
--- (who played a trick on which crop: once a crop for each friend (the product owner: "per plant", not per day); keyed by
--- the crop's start, as the picks)
+-- (who played which trick on which crop: a weed and a bug, once each a crop for each friend (the product owner: "per
+-- plant", and "both on one plant"); keyed by the crop's start, as the picks)
 create table if not exists farm_tricked (
   owner uuid not null references profiles (id) on delete cascade,
   plot smallint not null check (plot between 0 and 23),
   started timestamptz not null,
   friend uuid not null references profiles (id) on delete cascade,
+  kind text not null default 'weeds' check (kind in ('weeds', 'bugs')),
   at timestamptz not null,
-  primary key (owner, plot, started, friend)
+  primary key (owner, plot, started, friend, kind)
 );
+-- (update 40's first versions keyed it without the kind: the key made again with it)
+alter table farm_tricked add column if not exists kind text not null default 'weeds';
+alter table farm_tricked drop constraint if exists farm_tricked_pkey;
+alter table farm_tricked add constraint farm_tricked_pkey primary key (owner, plot, started, friend, kind);
 alter table farm_tricked enable row level security;
 revoke all on farm_tricked from authenticated, anon;
 alter table farm_settings enable row level security;
@@ -294,7 +299,8 @@ begin
       'home', (select w.id from worlds w where w.owner = them order by w.created_at, w.id limit 1),
       'guarded', farm_dog_guards(them), 'tricks_ok', farm_tricks_ok(me, them)),
     'plots', coalesce((select jsonb_agg(farm_plot_json(p, at) || case when p.crop is null then '{}'::jsonb else jsonb_build_object('pick',
-        jsonb_build_object('can', open_ and farm_plot_pickable(me, p, at))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
+        jsonb_build_object('can', open_ and farm_plot_pickable(me, p, at),
+          'mine', exists (select 1 from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started and k.friend = me))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
     'help_xp_left', greatest(0, 30 - coalesce((select sum(n) from farm_friend_day where owner = me and day = today and what = 'help_xp'), 0)),
     'thanked', exists (select 1 from farm_friend_day where owner = me and friend = them and day = today and what = 'thanks'),
     'real', farm_real_friends(me, them));
@@ -518,8 +524,8 @@ begin
   for b in 0 .. 15 loop
     if (p.tricks & (1 << b)) <> 0 then tn := tn + 1; end if;
   end loop;
-  if exists (select 1 from farm_tricked k where k.owner = friend_id and k.plot = plot_n and k.started = p.started and k.friend = me) then
-    raise exception 'You''ve played a trick on that crop already.';
+  if exists (select 1 from farm_tricked k where k.owner = friend_id and k.plot = plot_n and k.started = p.started and k.friend = me and k.kind = farm_trick.kind) then
+    raise exception 'You''ve put a % on that crop already.', case when kind = 'weeds' then 'weed' else 'bug' end;
   end if;
   if tn >= 3 then raise exception 'That crop has had all the tricks it can take.'; end if;
   len := coalesce(array_length(p.problems, 1), 0);
@@ -527,7 +533,7 @@ begin
   update farm_plots set problems = problems || greatest(0, prog - 0.00001)::real,
     kinds = kinds || (case when kind = 'weeds' then 1 else 2 end)::smallint, tricks = tricks | (1 << len)
     where owner = friend_id and plot = plot_n;
-  insert into farm_tricked (owner, plot, started, friend, at) values (friend_id, plot_n, p.started, me, at);
+  insert into farm_tricked (owner, plot, started, friend, kind, at) values (friend_id, plot_n, p.started, me, kind, at);
   insert into farm_log (owner, who, what, plot, crop, n, at) values (friend_id, me, 'trick', plot_n, c.id, 1, at);
   return farm_answer(me, req, farm_visit_json(me, friend_id) || jsonb_build_object('tricked', plot_n, 'kind', kind));
 end $$;

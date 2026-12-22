@@ -225,6 +225,148 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(40, 22, 8, 0.38), rgba(40, 22, 8, 0));
 }
+/* (a crop's weeds and bugs: little pictures on it (farm.js pest); a new one drops in) */
+#worldFarm .farmPest {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 22, 8, 0.35));
+}
+#worldFarm .farmPest.pop {
+  animation: farmPestIn 0.45s ease-out;
+}
+@keyframes farmPestIn {
+  0% {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 3px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+/* (what just happened: a picture rising from its plot with a few words (+2, Fixed!), and a card over the field) */
+#worldFarm .farmRise {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: farmRiseUp 1.7s ease-out forwards;
+}
+#worldFarm .farmRisePic {
+  width: 44px;
+  height: 44px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(40, 22, 8, 0.4));
+}
+#worldFarm .farmRisePic.icon,
+#worldFarm .farmToastPic.icon,
+#worldFarm .farmToolPic.icon {
+  display: grid;
+  place-items: center;
+}
+#worldFarm .farmRisePic.icon {
+  border-radius: 50%;
+  background: rgba(255, 250, 243, 0.95);
+}
+#worldFarm .farmRisePic.icon .ic {
+  width: 26px;
+  height: 26px;
+}
+#worldFarm .farmRiseWords {
+  margin-top: -4px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--sr-gold);
+  color: var(--sr-plum);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(40, 22, 8, 0.3);
+}
+@keyframes farmRiseUp {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.6;
+  }
+  15% {
+    opacity: 1;
+    translate: 0 -6px;
+    scale: 1.1;
+  }
+  25% {
+    scale: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -48px;
+  }
+}
+#worldFarm .farmToast {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 2%; /* (low, by the field's front corner: the crops are mostly further back) */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92%, 420px);
+  padding: 8px 14px 8px 8px;
+  transform: translateX(-50%);
+  border: 2px solid var(--sr-gold);
+  border-radius: 16px;
+  background: rgba(255, 250, 243, 0.97);
+  color: var(--sr-plum);
+  box-shadow: 0 4px 14px rgba(40, 22, 8, 0.3);
+  pointer-events: none;
+  animation: farmToastIn 0.3s ease-out;
+}
+#worldFarm .farmToastPic {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background-repeat: no-repeat;
+}
+#worldFarm .farmToastPic.icon .ic {
+  width: 34px;
+  height: 34px;
+}
+#worldFarm .farmToastWords {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+#worldFarm .farmToastMore {
+  font-size: 13px;
+  font-weight: 600;
+}
+@keyframes farmToastIn {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.9;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* (a trick's tool: the weed's or the bug's picture) */
+#worldFarm .farmToolPic {
+  width: 24px;
+  height: 24px;
+  background-repeat: no-repeat;
+}
 /* (the marks: a short time or Ripe, a need, a price tag, a padlock; words for the eye, the plot's name says them) */
 #worldFarm .farmMark {
   position: absolute;
@@ -251,6 +393,9 @@
 }
 #worldFarm .farmMark.needs {
   background: #fff1bd;
+}
+#worldFarm .farmMark.picked {
+  background: #cdeec0; /* (picked by you: its owner keeps the rest) */
 }
 #worldFarm .farmMark.locked {
   padding: 2px;

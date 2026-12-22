@@ -124,6 +124,9 @@ CELLS = [
     ("veg.spring_onion", "crop_spring_onion.glb"),
     ("fruit.strawberry", "crop_strawberry.glb"),
     ("straw", "plot_cover.glb"),
+    # (a crop's problems, drawn on it in the farm window: a weed at its foot, a bug on it)
+    ("weed", "farm_weed.glb"),
+    ("bug", "farm_bug.glb"),
 ]
 
 

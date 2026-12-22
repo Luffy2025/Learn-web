@@ -24,6 +24,10 @@ see docs/BLENDER.md. Makes:
   crop_spring_onion  a clump of three spring onions: hollow blue-green leaves standing up and
                  leaning out (a few tips bent over), white where they come out of the soil, little
                  white bulbs showing, about 0.36 m tall.
+  farm_weed      a weed come up beside a crop (the Farm, stage 3b's tricks and the natural weeds): a low rosette
+                 of toothed dandelion leaves, three blades of grass and a small yellow flower, about 0.3 m across.
+  farm_bug       a ladybird, bigger than life (about 8 cm long): a red shell with black spots, a black head with
+                 white eye spots, six legs and two feelers (the farm's bugs).
   crop_strawberry    a strawberry plant: a low clump of leaves in threes (toothed, deeply veined)
                  on arching stalks, two white flowers with yellow middles, and four ripe red
                  berries (yellow seeds, green caps) lying round it, about 0.17 m tall and 0.34 m
@@ -43,6 +47,8 @@ Materials (the game keeps "..._own" colours):
   cress_own         the cress's stems and leaves
   onion_own         the spring onions' leaves and bulbs
   strawberry_own    the strawberry plant's leaves, stalks, flowers and berries
+  weed_own          the weed's leaves, grass blades, stalk and flower
+  bug_own           the ladybird's shell, head, eye spots, legs and feelers
 
 Origin: the middle of the foot, the soil's level at z = 0 (y = 0 in the game). No collision:
 walked over like flowers (docs/COLLISION.md).
@@ -1116,6 +1122,127 @@ def strawberry():
     k.finish("crop_strawberry", opts, budget=1700, smooth_angle=70, keep_origin=True)
 
 
+# ---------------------------------------------------------------------------
+# The farm's weeds and bugs (GARDEN_FARM_PRD.md: a problem shows as a picture on the crop, not words)
+
+def weed():
+    """farm_weed: a weed come up beside a crop: a low rosette of toothed dandelion leaves, three
+    blades of grass and a small yellow flower on a stalk, about 0.3 m across and 0.17 m tall
+    (bigger than life: it reads in the farm window beside a crop)."""
+    k.empty_scene()
+    rng = random.Random(61)
+    S = 512
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a toothed leaf (deep weedy green, a pale yellow-green midrib)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#3C6A27"), rgb("#6E9E3A"), rgb("#B7CC6A"), rgb("#7EA748"), 31,
+               veins=6, vein_slope=0.6, rib=0.08, rim_w=0.05, vein_w=0.012, mottle=0.12, frill=6.0, cut=0.32)
+    # right top: the grass blades; right bottom: the flower's petals (yellow) and its stalk (green)
+    paint_band(img, 256, 256, 256, 256, rgb("#4E7A2C"), rgb("#9BBF4E"), 41, mottle=0.08, streaks=0.1)
+    paint_band(img, 256, 0, 128, 256, rgb("#E8A800"), rgb("#FFE45C"), 7, mottle=0.08, streaks=0.2)
+    paint_band(img, 384, 0, 128, 256, rgb("#5C8A34"), rgb("#86B04A"), 9, mottle=0.05)
+    mat = shaded_material("weed_own", make_image("weed_pic", img), clip=True)
+    LEAF, BLADE = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0)
+    PETAL, STEM = (0.5, 0.0, 0.75, 0.5), (0.75, 0.0, 1.0, 0.5)
+
+    def shade(lo):
+        return lambda s, a: (lo + (1 - lo) * min(1.0, s / 0.7) ** 0.8) * (1 - 0.08 * a)
+
+    def width(w):
+        return lambda s: 0.008 + (w - 0.008) * math.sin(math.pi * min(1.0, 0.08 + s * 0.95) * 0.9) ** 0.9
+
+    sh = Sheet("farm_weed")
+    base = Vector((0, 0, 0.004))
+    n = 7
+    for i in range(n):
+        a = TAU * i / n + rng.uniform(-0.2, 0.2)
+        rr = rng.uniform(0.85, 1.15)
+        path = [(0.0, 0.0), (0.035 * rr, 0.025), (0.08 * rr, 0.04), (0.12 * rr, 0.045), (0.15 * rr, 0.032)]
+        leaf(sh, a, path, width(0.06 * rng.uniform(0.9, 1.1)), 4, 6, LEAF, shade(0.5), cup=0.2, flare=0.2,
+             ruffle=0.004, waves=3.0, twist=rng.uniform(-0.3, 0.3), phase=i * 1.3, base=base)
+    # three blades of grass standing up among them
+    for i in range(3):
+        a = rng.uniform(0, TAU)
+        foot = base + Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0))
+        path = [(0.0, 0.0), (0.012, 0.06), (0.03, 0.12), (0.055, 0.16)]
+        leaf(sh, a, path, lambda s: 0.014 * (1 - s) + 0.002, 1, 5, BLADE, shade(0.55), cup=0.3, round_tip=0.0,
+             base=foot)
+    # the flower: a stalk and a round yellow head of short petals
+    top = Vector((0.025, 0.012, 0.15))
+    stalk(sh, [base, base + Vector((0.01, 0.005, 0.07)), top], [0.0045, 0.004, 0.0035], 5, STEM,
+          lambda s: 0.8 + 0.2 * s)
+    for ring_, (count, reach, lift) in enumerate(((16, 0.026, 0.004), (11, 0.017, 0.010))):
+        for i in range(count):
+            a = TAU * i / count + ring_ * 0.3
+            path = [(0.0, 0.0), (reach * 0.4, lift * 0.6), (reach * 0.8, lift), (reach, lift * 0.7)]
+            leaf(sh, a, path, lambda s: 0.01 * math.sin(math.pi * min(1.0, 0.15 + s * 0.9)), 1, 3, PETAL,
+                 lambda s, a2: 0.85 + 0.15 * s, cup=0.3, round_tip=0.6, base=top)
+    sh.done(mat)
+    k.collide_none()  # (walked over, like flowers: docs/COLLISION.md)
+    k.finish("farm_weed", opts, budget=1400, smooth_angle=80, keep_origin=True)
+
+
+def bug():
+    """farm_bug: a ladybird, bigger than life (about 8 cm long, so it reads on a crop): a round
+    glossy red shell with black spots and a black line down its back, a black head with two white
+    spots, six little legs and two feelers. Its foot is its belly's middle; it faces +x."""
+    k.empty_scene()
+    S = 256
+    img = np.zeros((S, S, 4), np.float32)
+    # left (u 0 to 0.75): the shell, u round it (0: its front), v up it: red, darker low, a soft
+    # shine high on one side, black spots, a black line down the middle of its back
+    W = 192
+    yy, xx = np.mgrid[0:S, 0:W].astype(np.float32)
+    u = (xx + 0.5) / W
+    v = (yy + 0.5) / S
+    red, deep, shine = rgb("#E0352B"), rgb("#9E1E18"), rgb("#FF9A84")
+    col = deep[None, None, :] * (1 - v[..., None] ** 0.6) + red[None, None, :] * (v[..., None] ** 0.6)
+    gl = np.exp(-(((u - 0.62) / 0.09) ** 2 + ((v - 0.72) / 0.12) ** 2))
+    col = col * (1 - 0.55 * gl[..., None]) + shine[None, None, :] * (0.55 * gl[..., None])
+    black = rgb("#1E1A1C")
+    spot = np.zeros_like(u)
+    for su, sv, r in ((0.15, 0.5, 0.07), (0.35, 0.5, 0.07), (0.65, 0.5, 0.07), (0.85, 0.5, 0.07),
+                      (0.25, 0.78, 0.065), (0.75, 0.78, 0.065), (0.5, 0.62, 0.06)):
+        d = np.hypot((u - su) / r, (v - sv) / (r * 1.5))
+        spot = np.maximum(spot, smooth(1.0, 0.8, d))
+    line = smooth(0.016, 0.008, np.minimum(np.abs(u - 0.5), np.minimum(np.abs(u), np.abs(u - 1.0)))) * smooth(0.45, 0.55, v)
+    spot = np.maximum(spot, line)
+    col = col * (1 - spot[..., None]) + black[None, None, :] * spot[..., None]
+    img[:, :W, :3] = np.clip(col, 0, 1)
+    img[:, :W, 3] = 1.0
+    # right: black (the head, the legs, the feelers) and a white patch (its eye spots)
+    paint_band(img, 192, 64, 64, 192, rgb("#151214"), rgb("#2A2528"), 3, mottle=0.05)
+    paint_band(img, 192, 0, 64, 64, rgb("#F4F1EA"), rgb("#FFFFFF"), 5, mottle=0.02)
+    mat = shaded_material("bug_own", make_image("bug_pic", img))
+    SHELL, BLACK, WHITE = (0.0, 0.0, 0.75, 1.0), (0.76, 0.27, 0.99, 0.99), (0.77, 0.02, 0.98, 0.23)
+
+    sh = Sheet("farm_bug")
+    # the shell: a dome, a little longer than wide (front to back along x)
+    prof = [(0.0, 0.006), (0.024, 0.008), (0.033, 0.016), (0.034, 0.026), (0.029, 0.036), (0.018, 0.043), (0.0, 0.046)]
+    lathe_grid(sh, prof, 18, SHELL, lambda s: 0.62 + 0.38 * s,
+               wobble=lambda th, s: (1 + 0.14 * math.cos(2 * th), 0.0), cap_bottom=True)
+    # the head: a small black dome at the front, two white eye spots on it
+    head = (0.04, 0.0, 0.012)
+    lathe_grid(sh, [(0.0, -0.006), (0.012, -0.004), (0.014, 0.004), (0.01, 0.01), (0.0, 0.012)], 10, BLACK,
+               lambda s: 0.7 + 0.3 * s, at=head, cap_bottom=True)
+    for side in (-1, 1):
+        lathe_grid(sh, [(0.0, -0.003), (0.0032, -0.0015), (0.0035, 0.001), (0.0022, 0.003), (0.0, 0.0035)], 6, WHITE,
+                   lambda s: 0.95, at=(0.05, side * 0.006, 0.017), cap_bottom=True)
+    # six legs, out and down from under the shell; two feelers forward and up from the head
+    for x in (0.018, 0.0, -0.018):
+        for side in (-1, 1):
+            foot = Vector((x + 0.006, side * 0.046, -0.002))
+            knee = Vector((x + 0.003, side * 0.04, 0.008))
+            hip = Vector((x, side * 0.024, 0.008))
+            stalk(sh, [hip, knee, foot], [0.0028, 0.0025, 0.002], 4, BLACK, lambda s: 0.8)
+    for side in (-1, 1):
+        stalk(sh, [Vector((0.05, side * 0.004, 0.02)), Vector((0.06, side * 0.012, 0.03)), Vector((0.066, side * 0.02, 0.038))],
+              [0.0016, 0.0014, 0.0012], 4, BLACK, lambda s: 0.8, cap_top=True)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("farm_bug", opts, budget=1400, smooth_angle=60, keep_origin=True)
+
+
+
 seed_mound()
 sprout()
 radish()
@@ -1126,3 +1253,5 @@ pumpkin()
 cress()
 spring_onion()
 strawberry()
+weed()
+bug()

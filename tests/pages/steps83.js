@@ -133,8 +133,24 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(await until(() => S().data.plots[1].crop === "veg.potato" && S().data.items["seed.veg.potato"] === 4), "pick potato: planted in plot 2 (4 seeds left)");
     check(await until(() => /Planted 1 × Potato/.test(said())), "…said: \"Planted 1 × Potato.\"");
     FB.farmShift = 11 * H;
+    // (the first potato's problems a weed and a bug (the pretend server picks their kinds at random): drawn on it, in the
+    // window and in 3D)
+    FB.farms[FB.me.id].plotRows[0].problems.forEach((x, i) => (x.kind = i ? "bugs" : "weeds"));
     await reopen();
-    check(/(weeds|bugs|dry)/.test(plotEl(0).getAttribute("aria-label")) && markEl(0).classList.contains("needs") && markEl(0).querySelector(".ic"), "11 hours on: the first potato needs tending (its badge; in words: " + plotEl(0).getAttribute("aria-label").split(", ").slice(-2).join(", ") + ")");
+    check(await until(() => farmWin().querySelectorAll('.farmPest.weed[data-plot="0"]').length === 1 && farmWin().querySelectorAll('.farmPest.bug[data-plot="0"]').length === 1), "11 hours on: a little weed and a little ladybird drawn on the first potato");
+    check(/(weeds|bugs|dry)/.test(plotEl(0).getAttribute("aria-label")) && markEl(0).classList.contains("needs") && (markEl(0).querySelector(".ic") || farmWin().querySelector(".farmPest")), "11 hours on: the first potato needs tending (its badge (dry), or its weeds and bugs drawn on it; in words: " + plotEl(0).getAttribute("aria-label").split(", ").slice(-2).join(", ") + ")");
+    {
+      // (its weeds and bugs in 3D too: a little weed by it, a ladybird on it (above its foot))
+      const kinds = S().data.plots[0].problems.filter((x) => !x.fixed).map((x) => x.kind);
+      const g = () => garden().drawn;
+      check(kinds.includes("weeds") && kinds.includes("bugs"), "…its weed and bug come (" + kinds.join(", ") + ")");
+      if (kinds.includes("weeds")) check(await until(() => g() && g().list.some((p) => p.id === "w0_0" && p.model === "garden.farm_weed"), 15000), "…its weeds in 3D too: a little weed by the potato");
+      if (kinds.includes("bugs")) {
+        check(await until(() => g() && g().list.some((p) => p.id === "b0_0" && p.model === "garden.farm_bug"), 15000), "…its bugs in 3D too: a ladybird");
+        await g().setting;
+        check(g().drawn.yOf("b0_0") > g().drawn.yOf("p0") + 0.05, "…sitting on the plant (" + (g().drawn.yOf("b0_0") - g().drawn.yOf("p0")).toFixed(2) + " m up), not in the soil");
+      }
+    }
     plotEl(0).click();
     check(await until(() => !markEl(0).classList.contains("needs") && S().data.plots[0].problems.every((x) => x.fixed)), "tap it: tended");
     check(await until(() => /Tended 1 plot/.test(said())), "…said: \"Tended 1 plot.\"");

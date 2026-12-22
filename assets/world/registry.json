@@ -2943,6 +2943,34 @@
    "tray": false
   },
   {
+   "id": "garden.farm_weed",
+   "name": "Weed",
+   "category": "outdoors",
+   "file": "sunrise/farm_weed.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.3,
+   "tray": false
+  },
+  {
+   "id": "garden.farm_bug",
+   "name": "Ladybird",
+   "category": "outdoors",
+   "file": "sunrise/farm_bug.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.11,
+   "tray": false
+  },
+  {
    "id": "garden.crop_radish",
    "name": "Radish",
    "category": "outdoors",

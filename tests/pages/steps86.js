@@ -225,6 +225,11 @@ const H = 3600 * 1000;
     check(await until(() => /You picked 2 × Potato from Alex's farm/.test(said())), "tapping it picks it: \"You picked 2 × Potato from Alex's farm.\" (" + said() + ")");
     check(S().data.items["veg.potato"] >= 2 && (FB.farms[alex.id].log || []).some((x) => x.what === "pick" && x.who === sam.id && x.n === 2) && ar[0].picked === 2, "…into your warehouse; in Alex's log; 2 picked from the crop");
     check(!/you can pick some/.test(plotEl(0).getAttribute("aria-label")), "…picked once: not again");
+    // (seen, not just said (the product owner): the crop rising from its plot with its count, a card over the field, and
+    // the plot marked Picked)
+    const toastText = () => (farmWin().querySelector(".farmToast") || {}).textContent || "";
+    check(/You picked 2 × Potato!/.test(toastText()) && /\+2/.test((farmWin().querySelector(".farmRise") || {}).textContent || ""), "…seen: \"+2\" rising from the plot, and a card: \"You picked 2 × Potato!\" (" + toastText() + ")");
+    check(/Picked/.test(farmWin().querySelector('.farmMark[data-plot="0"]').textContent) && farmWin().querySelector('.farmMark[data-plot="0"]').classList.contains("picked") && /you've picked some/.test(plotEl(0).getAttribute("aria-label")), "…and the plot marked Picked (in its name too)");
     check(!/you can pick some/.test(plotEl(2).getAttribute("aria-label")) && !/Pick/.test((farmWin().querySelector('.farmMark[data-plot="2"]') || {}).textContent || ""), "a growing potato: not marked Pick (as soon as it's ripe, it will be)");
     farmWin().querySelector('[data-tool="pickAll"]').click();
     check(await until(() => /You picked 4 × Potato/.test(said())), "Pick all: the other two (" + said() + ")");
@@ -249,14 +254,23 @@ const H = 3600 * 1000;
     const goldBefore = Number(S().data.wallet.gold);
     plotEl(5).click();
     check(await until(() => /guard dog spotted you picking! The crop stays with them, and you gave them 160 farm gold/.test(said())), "spotted by the dog: said kindly (" + said() + ")");
+    check(/Spotted by the guard dog!/.test(toastText()), "…and seen: a card with the dog (" + toastText() + ")");
     FB.farmRoll = undefined;
     // (tricks: every real friend may)
-    check(farmWin().querySelector('[data-tool="trickWeeds"]') && farmWin().querySelector('[data-tool="trickBugs"]'), "the Weeds and Bugs tricks among the tools");
+    check(farmWin().querySelector('[data-tool="trickWeeds"] .farmToolPic.sprite') && farmWin().querySelector('[data-tool="trickBugs"] .farmToolPic.sprite'), "the weed and bug tricks among the tools: their pictures on them");
     farmWin().querySelector('[data-tool="trickWeeds"]').click();
-    check(/Holding a weeds trick: tap one of Alex's young crops/.test(said()), "holding the weeds trick: said");
+    check(/Holding a weed: tap one of Alex's young crops/.test(said()), "holding a weed: said");
     plotEl(4).click();
-    check(await until(() => /You played a weeds trick on Alex's potato/.test(said())), "a young potato: the trick played (" + said() + ")");
+    const pests = (kind) => farmWin().querySelectorAll('.farmPest.' + kind + '[data-plot="4"]').length;
+    check(await until(() => /You put a weed on Alex's potato/.test(said())), "a young potato: the weed put there (" + said() + ")");
     check(ar[4].problems.some((x) => x.trick && x.kind === "weeds") && (FB.farms[alex.id].log || []).some((x) => x.what === "trick" && x.who === sam.id), "…on Alex's crop, marked a trick; in Alex's log");
+    check(pests("weed") === 1 && farmWin().querySelector(".farmPest.weed.pop") && /You put a weed/.test(toastText()), "…seen: a little weed drops onto the potato, and a card says so (" + toastText() + ")");
+    farmWin().querySelector('[data-tool="trickBugs"]').click();
+    plotEl(4).click();
+    check(await until(() => /You put a bug on Alex's potato/.test(said())) && pests("bug") === 1 && pests("weed") === 1, "a bug on the same potato too (both on one plant: the product owner): a little bug on it (" + said() + ")");
+    plotEl(4).click();
+    check(await until(() => /You've put a bug on that crop already/.test(said())) && pests("bug") === 1, "a 2nd bug on it: no (once each a plant)");
+    farmWin().querySelector('[data-tool="trickBugs"]').click();
     farmWin().querySelector(".farmNav .farmBack").click();
     await until(() => row());
     // (your settings: just your dogs: picking and tricks aren't settings (the product owner: a game feature nobody turns off))

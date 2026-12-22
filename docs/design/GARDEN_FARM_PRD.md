@@ -200,8 +200,13 @@ left out). The figures are the numbers model's ("The numbers" below).
   model).
 - **R22 (Must) Helping and tricks** (2): friends tend your crops (XP, a daily limit). Tricks (weeds and bugs on growing
   crops) from real friends (the product owner, 22 December 2026: "it is game feature no one can turn it off": not a
-  setting, as picking isn't; it was off until allowed, for all friends or one by one): once a crop from each friend, at
-  most 3 a crop (per plant, not per day: the product owner); no XP for tricks. A guard dog is the farm's defence; Sunrise's Block ends a
+  setting, as picking isn't; it was off until allowed, for all friends or one by one): a weed and a bug, once each a
+  crop from each friend (the product owner, 22 December 2026: "Both on one plant"), at most 3 a crop (per plant, not
+  per day: the product owner); no XP for tricks. **Seen, not just said** (the product owner: "now it is all text"): each
+  weed a little weed at the crop's foot and each bug a little ladybird on it, in the window and the 3D field (their own
+  models, `farm_weed` and `farm_bug`); a pick rises from its plot ("+2", the crop's picture) with a card over the field,
+  and the plot then says **Picked** ("there is no anything told you if you picked or not"); a trick, a help and a guard
+  dog's spotting each have their card. A guard dog is the farm's defence; Sunrise's Block ends a
   friendship (and with it picking and tricks).
 - **R22a (removed)**: a rest switch (the product owner, 22 December 2026: "remove the switch as well! it is game
   feature no one can turn it off!"; it was: nobody picks or plays tricks on your farm while it's on).
@@ -488,8 +493,8 @@ can visit" (update 33's `worlds.visitors`; the design review's M3, the industry 
   their sent date; and both farms played on a day: `farm_totals` `days`, new; the product owner, 22 December 2026:
   "make it 1 day friends and 1 day played", planned as 7 days and 5); each friend once a crop, a crop picked 3
   times at most (per plant, not per day: the product owner; planned 40 picks a day and 12 from one farm); **tricks** (a weed or bug on a growing crop) between
-  real friends (not a setting: the product owner: "a game feature no one can turn off"), once a crop from each friend,
-  at most 3 a crop, no XP (per plant, not per day); (no rest switch: R22a removed; no cap on the day's picked worth:
+  real friends (not a setting: the product owner: "a game feature no one can turn off"), a weed and a bug once each a
+  crop from each friend (`farm_tricked` keyed by its kind too), at most 3 a crop, no XP (per plant, not per day); (no rest switch: R22a removed; no cap on the day's picked worth:
   the product owner);
   **guard dogs** (one guarding at a time; a fed dog catches a picker 10%, 30% or 50% of the time: the pick stays, the
   picker gives the owner a tenth of its worth in farm gold, said kindly; the first dog from main task 21 ("Have 15
@@ -516,7 +521,7 @@ acting on each other's farms at once never deadlock (the design review's M1)):
 | `farm_picks` | (owner, plot, started, friend, n): who picked which crop (once each), keyed by the crop's start (`cycle` goes back to 0 at each planting: the design review's B1); cleared when the plot is harvested or dug | nobody |
 | `farm_settings` | (owner): the dog guarding, its food until (picking and tricks aren't settings: the product owner) | nobody (the owner through `farm_json`) |
 | `farm_dogs` | (owner, dog): the dogs you have (1, 2, 3) | the owner |
-| `farm_invites` | (inviter, invitee, at, rewarded at): once per pair; kept (the record "once a pair" needs: for the product owner to say how long) | nobody (through `farm_invitable`) |
+| `farm_invites` | (inviter, invitee, at, rewarded at): once per pair; kept forever (the product owner, 22 December 2026: "keep them forever") | nobody (through `farm_invitable`) |
 | `farm_farms.played_day`, `farm_totals` `days` (3a) | the days you've played your farm (lifetime: "played on a day"): a day with something done on your own farm (planting, tending, harvesting, feeding, buying, selling, exchanging); opening it, or World drawing it, isn't (the design review's m2) | as `farm_totals` |
 
 | Function | Part | What |
@@ -1170,8 +1175,8 @@ Nits. What was done:
   opening folded into one function, its errors caught.
 - Not changed, and why: a thank-you can still go unsaid if the window closes before the farm's read (the reward is
   given; it's said next time only if read again: kept simple); the Dashboard and World build their services in two
-  places (the farm needs five of World's; a later one would have to be added to both); **how long `farm_invites` is
-  kept** (forever now: "once a pair" needs it) is for the product owner.
+  places (the farm needs five of World's; a later one would have to be added to both). How long `farm_invites` is kept:
+  forever (the product owner, 22 December 2026: "keep them forever").
 
 ## Where it comes from
 
