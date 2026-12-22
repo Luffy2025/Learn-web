@@ -31,6 +31,13 @@ check(G.FERTILISER_SKIP === R.FERTILISER_SKIP && G.SAVE_DAYS === R.SAVE_DAYS && 
 check(JSON.stringify(G.GIFT_WEEK) === JSON.stringify(R.GIFT_WEEK) && G.GIFT_SEEDS === R.GIFT_SEEDS && G.GIFT_BAGS === R.GIFT_BAGS && G.GIFT_GEMS === R.GIFT_GEMS, "the gift week matches the model");
 check(G.START_GOLD === R.START_GOLD && JSON.stringify(G.START_SEEDS) === JSON.stringify(R.START_SEEDS) && G.START_PLOTS === R.START_PLOTS && G.MAX_PLOTS === R.MAX_PLOTS, "the start matches the model");
 check(G.TEND_XP === R.TEND_XP && G.TEND_XP_DAY === R.TEND_XP_DAY && G.DAY_ZERO === R.DAY_ZERO, "tending's XP and day zero match the model");
+check(["INVITE_BAGS", "INVITE_GEMS", "INVITES_MAX", "INVITES_OPEN", "INVITE_DAYS", "WELCOME_AWAY", "WELCOME_SEEDS", "WELCOME_BAGS"].every((k) => G[k] === R[k]), "inviting's and the welcome back's numbers match the model (stage 3c)");
+check(G.PICKS_DAY === R.PICKS_DAY && G.PICKS_FARM === R.PICKS_FARM && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS && G.REAL_PLAYED_DAYS === R.REAL_PLAYED_DAYS && G.TRICKS_CROP === R.TRICKS_MAX && G.TRICKS_FARM === R.TRICKS_FARM && G.TRICKS_DAY === R.TRICKS_DAY && G.DOG_CATCH.join() === R.DOG_CATCH.join() && G.DOG_PRICES.join() === R.DOG_PRICES.join() && G.DOG_FOOD_DAYS === R.DOG_FOOD_DAYS, "picking's, tricks' and dogs' numbers match the model (stage 3b)");
+{
+  let same = true;
+  for (let base = 0; base <= 400; base++) for (let picked = 0; picked <= base; picked++) if (G.pickOf(base, picked) !== M.pickOf(base, picked)) same = false;
+  check(same && G.pickOf(8, 0) === 1 && G.pickOf(8, 2) === 0 && G.pickOf(2, 0) === 0, "a pick's sum the same as the model's, for every crop size to 400 and every amount picked");
+}
 {
   const sql39 = (await import("node:fs")).readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8");
   const limits = [...sql39.matchAll(/greatest\(0, (\d+) - coalesce\(\(select sum\((?:x\.)?n\) from farm_friend_day/g)].map((m) => Number(m[1]));
@@ -49,6 +56,28 @@ check(u38body.length > 1000 && setup.includes(u38body), "setup.sql holds update 
 const u39 = fs.readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 const u39body = u39.slice(u39.indexOf("-- ----- When a friendship began")).trimEnd();
 check(u39body.length > 1000 && setup.includes(u39body), "setup.sql holds update 39 as it is (the farm's friends section)");
+const u40 = fs.readFileSync(new URL("../../supabase/updates/update-40-farm-picking.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u40.includes(M.rowsSql40()), "update 40's rows are the model's (node tools/farm-economy.mjs --sql40), word for word");
+const u40body = u40.slice(u40.indexOf("-- ----- The new numbers' places")).trimEnd();
+check(u40body.length > 1000 && setup.includes(u40body), "setup.sql holds update 40 as it is (picking, tricks, dogs)");
+{
+  // (update 40's literal numbers: the model's)
+  const has = (t) => u40.includes(t);
+  check(has("array[0, " + R.DOG_CATCH.slice(1).join(", ") + "]") && has("array[0, 0, " + R.DOG_PRICES.slice(2).join(", ") + "]"), "update 40's dogs: their chances and prices the model's");
+  check((u40.match(/< 40\b|>= 40\b|40 - picks_all/g) || []).length >= 4 && R.PICKS_DAY === 40 && (u40.match(/< 12\b|>= 12\b|12 - picks_here/g) || []).length >= 3 && R.PICKS_FARM === 12, "update 40's pick counts (40 a day, 12 from one farm) the model's");
+  check(has("interval '" + R.REAL_FRIEND_DAYS + " days'") && (u40.match(new RegExp("what = 'days'\\), 0\\) >= " + R.REAL_PLAYED_DAYS + "\\b", "g")) || []).length === 2, "update 40's real friends (friends " + R.REAL_FRIEND_DAYS + " days, both farms played on " + R.REAL_PLAYED_DAYS + "): the model's");
+  check(has("n > " + R.DOG_FOOD_DAYS) && has("interval '" + R.DOG_FOOD_DAYS + " days'") && has("tn >= " + R.TRICKS_MAX) && has(">= " + R.TRICKS_FARM + " then") && has(">= " + R.TRICKS_DAY + " then"), "update 40's dog food (28 days) and tricks (3 a crop, 3 a farm, 10 a day): the model's");
+  check(has("greatest(1, base / 10) >= (7 * base + 9) / 10"), "update 40's pick sum: the model's (a tenth, at least 1; 70% kept, rounded up)");
+}
+const u41 = fs.readFileSync(new URL("../../supabase/updates/update-41-farm-invites.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+const u41body = u41.slice(u41.indexOf("-- ----- Invites: who invited whom")).trimEnd();
+check(u41body.length > 1000 && setup.includes(u41body), "setup.sql holds update 41 as it is (invites, the welcome back)");
+{
+  // (update 41's literal numbers: the model's)
+  const has = (t) => u41.includes(t);
+  check(has("perform farm_give(me, 'fertiliser', " + R.INVITE_BAGS + ")") && has("farm_pay(me, 'gems', " + R.INVITE_GEMS + ",") && has("rewarded_at is not null) >= " + R.INVITES_MAX) && has(">= " + R.INVITES_OPEN + " then") && has("t.what = 'days'), 0) >= " + R.INVITE_DAYS), "update 41's invites (2 bags and 10 gems, 5 rewarded, 20 waiting, 3 days played): the model's");
+  check(has("farm_day() - " + R.WELCOME_AWAY + " then") && has("'seed.' || c.id, " + R.WELCOME_SEEDS + ");\n    perform farm_give(me, 'fertiliser', " + R.WELCOME_BAGS + ")"), "update 41's welcome back (14 days away; 6 seeds and a bag): the model's");
+}
 const fakeRows = JSON.parse(fs.readFileSync(new URL("../pages/farm-rows.json", import.meta.url), "utf8"));
 check(JSON.stringify(fakeRows) === JSON.stringify(JSON.parse(JSON.stringify(rows))), "the pretend server's rows (tests/pages/farm-rows.json) are the model's (node tools/farm-economy.mjs --json)");
 

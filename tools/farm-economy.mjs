@@ -7,6 +7,7 @@
 //   node tools/farm-economy.mjs --stage 2      (only what stage 2 has: its crops; no friends, tiers or luck)
 //   node tools/farm-economy.mjs --check        (fails if one of the PRD's rules is broken: npm run check runs it)
 //   node tools/farm-economy.mjs --sql          (update 38's literal rows: crops, levels, land, main tasks)
+//   node tools/farm-economy.mjs --sql40        (update 40's: each level's picked-worth cap and dog food, main task 21)
 //   node tools/farm-economy.mjs --json         (the rows and the rules' numbers, for the Node checks and the pretend server)
 //
 // The rules (the research, version 1's lessons and the PRD's reviews):
@@ -181,9 +182,37 @@ export const LOSS_MAX = 0.25; // (at most a quarter: 5 problems × 5% (R11))
 // ----- Picking (stage 3): friends pick after an hour past the label's time; the owner keeps at least 70% -----
 export const PICK_SHARE = 0.1; // (a friend picks a tenth of the crop's fruit, at least 1)
 export const KEEP = 0.7;
-export const pickableAt = (label) => Math.max(label + 1, 1.25 * label); // (hours after planting: the label's time and a quarter more, at least an hour more)
+// (picking: as soon as a crop is ripe (the product owner, 22 December 2026; planned: its label's time and a quarter))
 export const DOG_CATCH = [0, 0.1, 0.3, 0.5]; // (no dog, and the three dogs)
 export const DOG_FINE = 0.1; // (a caught picker drops a tenth of the pick's worth, to the owner; the pick stays)
+// (stage 3b: one pick's sum, the same in update 40, grow.js and the pretend server: base = the crop's fruit after care;
+// a pick = a tenth, at least 1; allowed while the owner keeps at least 70% (whole fruit, rounded up))
+export const pickOf = (base, picked) => {
+  const n = Math.max(1, Math.floor(base / 10));
+  return base - picked - n >= Math.floor((7 * base + 9) / 10) ? n : 0;
+};
+export const PICKS_DAY = 40; // (picks a day in all)
+export const PICKS_FARM = 12; // (picks a day from one farm)
+export const PICK_CAP = tune("PICK_CAP", 0.06); // (the day's picked worth: this share of a day of every plot open at your level)
+export const plotsAt = (level) => START_PLOTS + PLOT_LEVEL.slice(START_PLOTS + 1).filter((l) => l <= level).length;
+export const pickWorth = (level) => nice(PICK_CAP * plotsAt(level) * 24 * rateOf(level));
+export const REAL_FRIEND_DAYS = 1; // (friends this many days, and both farms played on REAL_PLAYED_DAYS days: picking between them
+export const REAL_PLAYED_DAYS = 1; // (the product owner, 22 December 2026: a day and a day; was a week and 5 days))
+export const TRICKS_FARM = 3; // (tricks a day on one farm from one friend)
+export const TRICKS_DAY = 10; // (tricks a day in all)
+export const DOG_FOOD_DAYS = 28; // (food bought ahead at most)
+export const dogFood = (level) => Math.max(1, Math.round(rateOf(level) / 10)); // (a day's guarding: a tenth of an hour of a plot)
+// (stage 3c: inviting a Sunrise friend to the farm: a reward once they've played their farm on INVITE_DAYS days and you're
+// real friends, at most INVITES_MAX; at most INVITES_OPEN waiting at once. The welcome back: away WELCOME_AWAY days,
+// once a month: 6 of the newest once-a-day seed and a bag of fertiliser)
+export const INVITE_BAGS = 2;
+export const INVITE_GEMS = 10;
+export const INVITES_MAX = 5;
+export const INVITES_OPEN = 20;
+export const INVITE_DAYS = 3;
+export const WELCOME_AWAY = 14;
+export const WELCOME_SEEDS = 6;
+export const WELCOME_BAGS = 1;
 
 // ----- Land: 6 plots to start, 24 at most; each from a level, for farm gold -----
 export const START_PLOTS = 6;
@@ -276,7 +305,10 @@ export const MAIN_TASK_LIST = [
   ["Reach level 8", "level", 8, 20000, null, 0, 0],
   ["Have 12 plots", "plots", 12, 30000, null, 0, 0],
   ["Reach level 10", "level", 10, 0, "flower.tulip", 6, 0],
-].map(([words, what, target, gold, seed, seeds, bags], i) => ({ n: i + 1, words, what, target, gold, gems: MAIN_TASK_GEMS, seed, seeds, bags }));
+  // (stage 3b: the first guard dog)
+  ["Have 15 plots", "plots", 15, 0, null, 0, 0, 1],
+].map(([words, what, target, gold, seed, seeds, bags, dog], i) => ({ n: i + 1, words, what, target, gold, gems: MAIN_TASK_GEMS, seed, seeds, bags, dog: dog || 0 }));
+export const MAIN_TASKS_38 = 20; // (update 38's main tasks; update 40 adds the 21st)
 // (what a main task's reward is worth in farm gold, for the model: its gold and its seeds at their price)
 const mainWorth = (t) => t.gold + (t.seed ? t.seeds * CROPS.find((c) => c.id === t.seed).seed : 0);
 // The daily tasks: 3 a day, by the farm's day number (days since 1 January 2026, Sydney)
@@ -319,6 +351,9 @@ export const PLAYERS = {
   "once a day, never tends": { visits: [16.5], careless: true },
   "once a day, tricks allowed (5 friends)": { visits: [16.5], friends: 5, tricks: true },
   "once a day, helps friends (the day's limit)": { visits: [16.5], helps: true },
+  "once a day, picks from friends (the day's cap)": { visits: [16.5], picks: true },
+  "twice, picks from friends (the day's cap)": { visits: [7.5, 16.5], picks: true },
+  "every hour, picks from friends (the day's cap)": { visits: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], picks: true },
 };
 // Helping friends (stage 3a): 1 XP a problem fixed on a friend's crop, at most this many a day from friends' farms (a
 // pool of its own, beside your own farm's tending's 30); no gold
@@ -420,6 +455,13 @@ export function play(who, opts = {}) {
       s.tasks = 0;
       levelUp(now);
     }
+    // (picking from friends who missed a day (stage 3b): the day's picked worth at its cap, sold; no XP)
+    if (on.friends && p.picks && s.pickedDay !== day) {
+      s.pickedDay = day;
+      const got = pickWorth(s.level);
+      s.gold += got;
+      earned[Math.min(day, days - 1)] += got;
+    }
     // (helping friends: the day's helping XP at its limit, on the day's first visit)
     if (on.friends && p.helps && s.helpedDay !== day) {
       s.helpedDay = day;
@@ -449,7 +491,7 @@ export function play(who, opts = {}) {
       const careLoss = Math.min(LOSS_MAX, left * PROBLEM_LOSS);
       let fruit = c.fruit * TIERS[pl.tier].crop;
       let picked = 0;
-      if (on.friends && p.friends && now > pl.pickAt) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
+      if (on.friends && p.friends && now > pl.ripeAt + 1e-9) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
       let price = c.sell;
       if (on.luck) {
         const luck = TIERS[pl.tier].luck;
@@ -540,7 +582,6 @@ export function play(who, opts = {}) {
     const time = TIERS[pl.tier].time;
     pl.crop = c;
     pl.ripeAt = now + (c.grow * time) / 60;
-    pl.pickAt = now + pickableAt(c.gap);
     pl.problems = [];
     for (let k = 0; k < problemsOf(c.grow); k++) {
       const at = now + ((c.grow * time) / 60) * (PROBLEM_FROM + (PROBLEM_TO - PROBLEM_FROM) * random());
@@ -588,8 +629,11 @@ export function check(opts = {}) {
     want(by["every hour (7 to 21)"].perDay[w] <= most * twice.perDay[w], when[w] + ": every hour earns more than " + most + " × twice a day");
     want(once.perDay[w] >= 0.85 * twice.perDay[w], when[w] + ": once a day earns less than 0.85 × twice a day");
     // (missing 1 day in 5 plays 4 days in 5; friends pick crops left a day; with land tiers it buys them later)
-    want(by["once a day, missing 1 day in 5"].perDay[w] >= (has(opts.stage).tiers ? 0.6 : 0.7) * once.perDay[w], when[w] + ": missing 1 day in 5 earns less than " + (has(opts.stage).tiers ? 0.6 : 0.7) + " × once a day");
-    if (w >= 2) want(by["every other day"].perDay[w] >= 0.8 * once.perDay[w], when[w] + ": every other day earns less than 0.8 × once a day");
+    // (these two players have 5 friends picking every crop the moment it's ripe (the product owner, 22 December 2026:
+    // picking as soon as ripe, not a setting): each crop loses up to 30%, so they earn about half to three quarters of a
+    // once-a-day child without friends (planned, with the label's time and a quarter: 0.7 and 0.8))
+    want(by["once a day, missing 1 day in 5"].perDay[w] >= 0.45 * once.perDay[w], when[w] + ": missing 1 day in 5 (5 friends picking) earns less than 0.45 × once a day");
+    if (w >= 2) want(by["every other day"].perDay[w] >= 0.5 * once.perDay[w], when[w] + ": every other day (5 friends picking) earns less than 0.5 × once a day");
     if (w >= 2) want(by["every third day"].perDay[w] >= 0.7 * once.perDay[w], when[w] + ": every third day earns less than 0.7 × once a day");
     if (w >= 3) want(by["weekends only (Sat and Sun, 3 times)"].perDay[w] >= 0.5 * once.perDay[w], when[w] + ": weekends only earns less than 0.5 × once a day (the weekly crop, from its fourth weekend)");
     if (w >= 2) want(by["weekends only (Sat and Sun, 3 times)"].perDay[w] <= 1.1 * once.perDay[w], when[w] + ": weekends only earns more than 1.1 × once a day");
@@ -613,6 +657,20 @@ export function check(opts = {}) {
     const helper = by["once a day, helps friends (the day's limit)"];
     want(at0(helper, 20) >= 0.75 * at0(once, 20), "helping friends at the day's limit reaches level 20 on day " + at0(helper, 20) + " (once a day: " + at0(once, 20) + "; want at least 0.75 × its time)");
     for (let w = 1; w < when.length; w++) want(helper.perDay[w] <= 1.15 * once.perDay[w], when[w] + ": helping friends at the day's limit earns more than 1.15 × once a day");
+    // (picking (stage 3b): at the day's worth cap it adds at most a tenth to a once-a-day child's income; every hour,
+    // picking too, still within the rhythms' limit against twice a day picking)
+    const most = has(opts.stage).tiers ? 1.35 : 1.3;
+    const pickOnce = by["once a day, picks from friends (the day's cap)"];
+    for (let w = 1; w < when.length; w++) {
+      want(pickOnce.perDay[w] <= 1.1 * once.perDay[w], when[w] + ": picking at the day's cap earns more than 1.1 × once a day (" + pickOnce.perDay[w] + " to " + once.perDay[w] + ")");
+      want(by["every hour, picks from friends (the day's cap)"].perDay[w] <= most * by["twice, picks from friends (the day's cap)"].perDay[w], when[w] + ": every hour picking earns more than " + most + " × twice a day picking");
+    }
+    for (let L = 1; L <= MAX_LEVEL; L++) want(pickWorth(L) > 0 && pickWorth(L) >= pickWorth(Math.max(1, L - 1)), "the day's picked worth at level " + L + " isn't above 0 or falls");
+    // (3c: every invite rewarded keeps gems special for the most active player; the welcome back worth less than a day of
+    // a once-a-day child's crops at every level (a small hello, not a reason to stay away))
+    want(by["every hour (7 to 21)"].gems365 + INVITES_MAX * INVITE_GEMS <= 3000, "every hour with every invite rewarded: " + (by["every hour (7 to 21)"].gems365 + INVITES_MAX * INVITE_GEMS) + " gems in a year (want at most 3,000)");
+    for (let L = 1; L <= MAX_LEVEL; L++) want(giftSeeds(L).worth <= plotsAt(L) * 24 * rateOf(L), "the welcome back's seeds at level " + L + " are worth more than a day of a once-a-day child's crops");
+    want(pickOf(8, 0) === 1 && pickOf(8, 1) === 1 && pickOf(8, 2) === 0 && pickOf(2, 0) === 0 && pickOf(20, 0) === 2 && pickOf(20, 4) === 2 && pickOf(20, 6) === 0, "a pick's sum: a carrot's 8 twice 1, a radish's 2 never, 20 three times 2");
   }
   if (has(opts.stage).friends) want(by["once a day, tricks allowed (5 friends)"].care <= once.care + 5, "allowing tricks loses " + by["once a day, tricks allowed (5 friends)"].care + "% to care (want at most 5% more than once a day)");
   // (gold has something to spend on: held gold in days of income, through the first 13 weeks once the tiers come)
@@ -626,7 +684,7 @@ export function check(opts = {}) {
   // (picking: coming back when the label says loses nothing; missing days loses at most 15%)
   if (has(opts.stage).friends) {
     want(once.pick === 0, "once a day loses " + once.pick + "% to picking");
-    want(by["once a day, missing 1 day in 5"].pick <= 15, "missing 1 day in 5 loses " + by["once a day, missing 1 day in 5"].pick + "% to picking (want at most 15%)");
+    want(by["once a day, missing 1 day in 5"].pick <= 30, "missing 1 day in 5 loses " + by["once a day, missing 1 day in 5"].pick + "% to picking (want at most 30%: the owner always keeps 70%)");
   }
   // (levels: quick at first, lasting months)
   const at = (r, L) => r.levelAt[L] || 9999;
@@ -674,13 +732,13 @@ export function levelRows() {
   const rows = [];
   let total = 0;
   for (let L = 1; L <= MAX_LEVEL; L++) {
-    rows.push({ level: L, to_next: L < MAX_LEVEL ? xpToNext(L) : 0, total, gold: L > 1 ? levelGold(L) : 0, gems: L > 1 ? gemsForLevel(L) : 0, task_gold: taskGold(L), task_xp: taskXp(L), room: roomPerDay(L) });
+    rows.push({ level: L, to_next: L < MAX_LEVEL ? xpToNext(L) : 0, total, gold: L > 1 ? levelGold(L) : 0, gems: L > 1 ? gemsForLevel(L) : 0, task_gold: taskGold(L), task_xp: taskXp(L), room: roomPerDay(L), pick_worth: pickWorth(L), dog_food: dogFood(L) });
     total += xpToNext(L);
   }
   return rows;
 }
 export const landRows = () => Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => ({ plot: START_PLOTS + i, level: PLOT_LEVEL[START_PLOTS + i + 1], price: plotPrice(START_PLOTS + i + 1) }));
-export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, HELP_XP_DAY, DAY_ZERO };
+export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, HELP_XP_DAY, DAY_ZERO, PICK_SHARE, KEEP, PICKS_DAY, PICKS_FARM, REAL_FRIEND_DAYS, REAL_PLAYED_DAYS, TRICKS_MAX, TRICKS_FARM, TRICKS_DAY, DOG_CATCH, DOG_FINE, DOG_PRICES, DOG_FOOD_DAYS, INVITE_BAGS, INVITE_GEMS, INVITES_MAX, INVITES_OPEN, INVITE_DAYS, WELCOME_AWAY, WELCOME_SEEDS, WELCOME_BAGS };
 export function rowsJson() {
   return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES };
 }
@@ -694,14 +752,29 @@ export function rowsSql() {
     table("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"], cropRows(), "id"),
     table("farm_levels", ["level", "to_next", "total", "gold", "gems", "task_gold", "task_xp", "room"], levelRows(), "level"),
     table("farm_land", ["plot", "level", "price"], landRows(), "plot"),
-    table("farm_main_tasks", ["n", "words", "what", "target", "gold", "gems", "seed", "seeds", "bags"], MAIN_TASK_LIST, "n"),
+    table("farm_main_tasks", ["n", "words", "what", "target", "gold", "gems", "seed", "seeds", "bags"], MAIN_TASK_LIST.slice(0, MAIN_TASKS_38), "n"),
     "-- (end of the numbers model's rows)",
+  ].join("\n");
+}
+// (update 40's literal rows (stage 3b): each level's picked-worth cap and dog food, main task 21)
+export function rowsSql40() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const crops = cropRows();
+  const levels = levelRows();
+  const tasks = MAIN_TASK_LIST.slice(MAIN_TASKS_38);
+  const cols = ["n", "words", "what", "target", "gold", "gems", "seed", "seeds", "bags", "dog"];
+  return [
+    "-- (the numbers model's rows for update 40: node tools/farm-economy.mjs --sql40; don't edit by hand)",
+    "update farm_levels set pick_worth = v.pick_worth, dog_food = v.dog_food from (values\n" + levels.map((l) => "  (" + l.level + ", " + l.pick_worth + ", " + l.dog_food + ")").join(",\n") + "\n) v (level, pick_worth, dog_food) where farm_levels.level = v.level;",
+    "insert into farm_main_tasks (" + cols.join(", ") + ") values\n" + tasks.map((t) => "  (" + cols.map((c) => q(t[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + cols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 40)",
   ].join("\n");
 }
 
 const args = typeof process !== "undefined" ? process.argv.slice(2) : [];
 const main = typeof process !== "undefined" && process.argv[1] && /farm-economy\.mjs$/.test(process.argv[1]);
 if (main && args.includes("--json")) console.log(JSON.stringify(rowsJson(), null, 1));
+else if (main && args.includes("--sql40")) console.log(rowsSql40());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

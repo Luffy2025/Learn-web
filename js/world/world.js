@@ -52,6 +52,28 @@ function showWorldCard() {
   const hero = page.querySelector(".dashboardHero");
   if (hero) hero.after(worldCard());
   else page.prepend(worldCard());
+  document.getElementById("worldCard").after(farmCard());
+}
+// ----- Dashboard: the Farm card: the farm window outside World (features/garden/outside.js, loaded on a tap; no 3D,
+// nothing of World made). No counts or badges (nothing to pull a child back) -----
+function farmCard() {
+  const card = /** @type {HTMLElement} */ (worldCard().cloneNode(true)); // (My World's card's shape, without its opening)
+  card.id = "farmCard";
+  card.classList.add("farmCard");
+  card.querySelector(".worldCardPicture").classList.add("farmCardPicture");
+  card.querySelector(".worldCardWords b").textContent = "Farm";
+  card.querySelector(".worldCardWords small").textContent = "Your farm: plant crops, watch them grow, harvest and sell them, and help on your friends' farms.";
+  card.addEventListener("click", openFarmCard);
+  return card;
+}
+function openFarmCard() {
+  if (!currentUser) return;
+  const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
+  const services = () => ({ Server, iconElement, askYesNo, friendlyError, openReport, assetsBase: new URL("../../assets/world/", base).href });
+  worldModule("features/garden/outside.js").then(
+    (m) => m.openFarmOutside(services),
+    (problem) => tellUser("The farm didn't open", { words: friendlyError(problem) })
+  );
 }
 showWorldCard();
 
@@ -204,6 +226,7 @@ function worldStartGame() {
             startFromTemplate,
             tellUser,
             askYesNo,
+            openReport, // (Sunrise's Report window: the farm's log and friends (stage 3b))
             askText,
             nameOf,
             quality: () => worldGame.device.quality(),

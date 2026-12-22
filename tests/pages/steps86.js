@@ -4,7 +4,8 @@
 // their money; Back to my farm; Help all; tapping a crop that needs a hand helps it: your XP, their log); your farm's log
 // (who visited and helped; a Thank you for help, not for a visit; once); in World, on a friend's home island, their
 // field shows their plants (read without logging a visit), the Garden button opens their farm, and your own farm never
-// shows on their field
+// shows on their field; stage 3b: picking, tricks, dogs; stage 3c: inviting a friend without a farm, who invited you, an
+// invite's thanks, the welcome back
 // (log and wait: fake.js's)
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
@@ -56,7 +57,7 @@ const H = 3600 * 1000;
     button().click();
     await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
     place("friends").click();
-    const row = () => panel().querySelector('[data-friend="' + alex.id + '"]');
+    const row = () => panel().querySelector('.farmFriend[data-friend="' + alex.id + '"]');
     check(await until(() => row()), "Friends: Alex is there (a friend with a farm)");
     check(/Alex/.test(row().textContent) && /level 1/.test(row().textContent) && /Needs a hand/.test(row().textContent), "…their name, level and a sign: their crops need a hand (" + row().textContent + ")");
     check(!/played|last|ago/i.test(row().textContent), "…not when they last played");
@@ -114,7 +115,7 @@ const H = 3600 * 1000;
     const visitRow = logRows().find((r) => /visited your farm/.test(r.textContent));
     check(helpRow && /Alex helped with your crops \(2 problems fixed\) · Today/.test(helpRow.textContent) && helpRow.querySelector(".farmThank"), "…\"Alex helped with your crops (2 problems fixed) · Today\", with a Thank you");
     check(visitRow && !visitRow.querySelector(".farmThank"), "…the visit has no Thank you (a thanks isn't a poke)");
-    check(helpRow.querySelector(".farmThank").getAttribute("aria-label") === "Thank Alex for helping", "…its Thank you says who for");
+    check(helpRow.querySelector(".farmThank").getAttribute("aria-label") === "Thank you, Alex, for helping", "…its Thank you says who for (its words first)");
     helpRow.querySelector(".farmThank").click();
     check(await until(() => /You thanked Alex\./.test(said())), "Thank you: said");
     check(await until(() => !panel().querySelector(".farmThank")) && (FB.farms[alex.id].log || []).some((x) => x.what === "thanks" && x.who === sam.id), "…in Alex's log; no Thank you left for today");
@@ -162,6 +163,15 @@ const H = 3600 * 1000;
     const list = () => garden().drawn.list.map((p) => p.id);
     check(garden().friend.name === "Sam" && list().includes("p2") && !list().includes("p0") && !list().includes("p1"), "…Sam's plants on it (the radish on plot 3), not Alex's own (" + list().filter((x) => x[0] === "p").join() + ")");
     check(samLog() === visits0, "…just looked at: no visit in Sam's log for walking there");
+    {
+      // (the phone's budget on a friend's island, their field drawn (PERFORMANCE.md: Low, 150 draws, 300k triangles))
+      await garden().drawn.setting;
+      const fo = worldShown.footOf(fieldOf());
+      worldWalk.goTo(fo.x, fo.z + fo.hz + 3, Math.PI);
+      await wait(1500);
+      const st = worldShown.view.stats();
+      check(st.calls <= 150 && st.triangles <= 300000, "a friend's island with their field drawn: within the phone's budget (" + st.calls + " draws, " + Math.round(st.triangles / 1000) + "k triangles)");
+    }
     check(await until(() => button() && !button().hidden), "…the Garden button shows there");
     button().click();
     check(await until(() => farmWin() && farmWin().open && title() === "Sam's farm", 15000), "Garden on Sam's island: Sam's farm opens in the window (" + (farmWin() ? title() : "") + ")");
@@ -179,6 +189,138 @@ const H = 3600 * 1000;
     garden().close();
     garden().open(g);
     check(await until(() => !garden().friend && S() && S().ready && drawnField() && garden().drawn.list.some((p) => p.id === "p2"), 20000), "Sam at home again: Sam's own farm drawn");
+    // ===== Stage 3b: picking, tricks, guard dogs (the pretend server as update 40) =====
+    FB.farms[sam.id].totals.days = 5;
+    FB.farms[alex.id].totals.days = 5; // (real friends: an old friendship, both farms played)
+    FB.farms[sam.id].level = 20; // (the day's picked worth at level 20: 17,000 farm gold)
+    const ago = (h) => FAKE_FARM.now() - h * H;
+    const potato = (p, hoursAgo) => Object.assign(p, { crop: "veg.potato", cycle: 0, started: ago(hoursAgo), skip: 0, fed: 0, picked: 0, problems: [] });
+    const ar = FB.farms[alex.id].plotRows;
+    potato(ar[0], 22); potato(ar[1], 22); potato(ar[2], 10); potato(ar[3], 22); potato(ar[4], 2);
+    const open = async () => {
+      if (farmWin()) { farmWin().querySelector(".dialogX").click(); await until(() => !farmWin()); }
+      button().click();
+      await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
+      place("friends").click();
+      await until(() => row());
+    };
+    const visitAlex = async () => {
+      row().querySelector(".farmVisit").click();
+      await until(() => title() === "Alex's farm");
+      await wait(100);
+    };
+    // (before update 40: no picking, tricks or settings)
+    FB.farmPickingOff = true;
+    await open();
+    check(!panel().querySelector(".farmDogs") && !/Something to pick/.test(row().textContent), "before update 40: no settings, no pick sign");
+    await visitAlex();
+    check(farmWin().querySelectorAll(".farmTools button").length === 1, "…on Alex's farm just Help all");
+    FB.farmPickingOff = false;
+    await open();
+    check(/Something to pick/.test(row().textContent) && /something to pick/.test(row().querySelector(".farmVisit").getAttribute("aria-label")), "Friends: Alex's farm has \"Something to pick\" (plain: no count)");
+    await visitAlex();
+    check(/a ripe one marked Pick to pick some/.test(said()) && farmWin().querySelector('.farmTools [data-tool="pickAll"]') && farmWin().querySelector('[data-tool="trickWeeds"]'), "visiting a real friend: Pick all and the tricks among the tools (tricks aren't a setting)");
+    check(/you can pick some/.test(plotEl(0).getAttribute("aria-label")) && /Pick/.test(farmWin().querySelector('.farmMark[data-plot="0"]').textContent), "a ripe potato past its pick time: \"Pick\" on it, and in its name");
+    plotEl(0).click();
+    check(await until(() => /You picked 2 × Potato from Alex's farm/.test(said())), "tapping it picks it: \"You picked 2 × Potato from Alex's farm.\" (" + said() + ")");
+    check(S().data.items["veg.potato"] >= 2 && (FB.farms[alex.id].log || []).some((x) => x.what === "pick" && x.who === sam.id && x.n === 2) && ar[0].picked === 2, "…into your warehouse; in Alex's log; 2 picked from the crop");
+    check(!/you can pick some/.test(plotEl(0).getAttribute("aria-label")), "…picked once: not again");
+    check(!/you can pick some/.test(plotEl(2).getAttribute("aria-label")) && !/Pick/.test((farmWin().querySelector('.farmMark[data-plot="2"]') || {}).textContent || ""), "a growing potato: not marked Pick (as soon as it's ripe, it will be)");
+    farmWin().querySelector('[data-tool="pickAll"]').click();
+    check(await until(() => /You picked 4 × Potato/.test(said())), "Pick all: the other two (" + said() + ")");
+    farmWin().querySelector('[data-tool="pickAll"]').click();
+    check(await until(() => /Nothing on Alex's farm you can pick right now/.test(said())), "Pick all again: nothing to pick, said");
+    // (a guard dog: said before you pick; catching you (its roll forced), said kindly)
+    FB.farms[alex.id].dogs = [2];
+    Object.assign(FAKE_FARM.settingsOf(alex.id), { dog: 2, food_until: FAKE_FARM.now() + 86400000 });
+    potato(ar[5], 31);
+    FB.farmRoll = 0;
+    await open();
+    await visitAlex();
+    check(/A dog guards this farm/.test(farmWin().querySelector(".farmStats").textContent), "a guarded farm says \"A dog guards this farm\" before you pick");
+    const goldBefore = Number(S().data.wallet.gold);
+    plotEl(5).click();
+    check(await until(() => /guard dog spotted you picking! The crop stays with them, and you gave them 160 farm gold/.test(said())), "spotted by the dog: said kindly (" + said() + ")");
+    FB.farmRoll = undefined;
+    // (tricks: every real friend may)
+    check(farmWin().querySelector('[data-tool="trickWeeds"]') && farmWin().querySelector('[data-tool="trickBugs"]'), "the Weeds and Bugs tricks among the tools");
+    farmWin().querySelector('[data-tool="trickWeeds"]').click();
+    check(/Holding a weeds trick: tap one of Alex's young crops/.test(said()), "holding the weeds trick: said");
+    plotEl(4).click();
+    check(await until(() => /You played a weeds trick on Alex's potato/.test(said())), "a young potato: the trick played (" + said() + ")");
+    check(ar[4].problems.some((x) => x.trick && x.kind === "weeds") && (FB.farms[alex.id].log || []).some((x) => x.what === "trick" && x.who === sam.id), "…on Alex's crop, marked a trick; in Alex's log");
+    farmWin().querySelector(".farmNav .farmBack").click();
+    await until(() => row());
+    // (your settings: just your dogs: picking and tricks aren't settings (the product owner: a game feature nobody turns off))
+    check(!panel().querySelector(".farmRestSwitch, .farmNoTricksRow, .farmTricks") && !/Rest switch|No more tricks|Nobody/.test(panel().textContent) && panel().querySelector(".farmDogs"), "your settings: no rest switch, no tricks choice, no \"no more tricks\": just your dogs");
+    FB.farms[sam.id].dogs = [1];
+    FAKE_FARM.settingsOf(sam.id).dog = 1;
+    await open();
+    check(!/Biscuit/.test(farmWin().querySelector(".farmStats").textContent) && /not guarding: no food/.test(panel().querySelector(".farmDog").textContent), "your dog with no food: \"not guarding\" in your settings (plain words), nothing in the top bar (no standing nudge)");
+    panel().querySelector('.farmDogFood[data-n="7"]').click();
+    check(await until(() => /guarding, food till/.test(panel().querySelector(".farmDog").textContent) && /Biscuit: guarding/.test(farmWin().querySelector(".farmStats").textContent)), "7 days of food: Biscuit guards");
+    // (the log's safety tools: Block and Report, Sunrise's own)
+    FAKE_FARM.log(FB.farms[sam.id], alex.id, "trick", 1);
+    Object.assign(FB.farms[sam.id].log[FB.farms[sam.id].log.length - 1], { plot: 0, crop: "veg.potato" });
+    await open();
+    const trickRow = () => [...panel().querySelectorAll(".farmLog")].find((r) => /played a trick on your potato/.test(r.textContent));
+    check(await until(() => trickRow()), "your log: \"Alex played a trick on your potato\"");
+    trickRow().querySelector(".farmSafety").open = true;
+    check(!trickRow().querySelector(".farmNoTricks"), "More: no \"No more tricks from them\" (not a choice)");
+    trickRow().querySelector(".farmSafety").open = true;
+    trickRow().querySelector(".farmReport").click();
+    check(await until(() => document.getElementById("reportDialog") && document.getElementById("reportDialog").open && /Report Alex/.test(document.getElementById("reportTitle").textContent)), "More → Report: Sunrise's own Report window, for Alex");
+    document.getElementById("reportDialog").close();
+    row().querySelector(".farmSafety").open = true;
+    row().querySelector(".farmBlock").click();
+    check(await until(() => (FB.blocks || []).some((b) => b.blocker === sam.id && b.blocked === alex.id) && !row()), "More → Block (asked first): Alex blocked, gone from your farm's friends (" + JSON.stringify(FB.blocks || []) + ", row " + Boolean(row()) + ", said: " + said() + ")");
+    // ===== Stage 3c: inviting, the welcome back (the pretend server as update 41) =====
+    const nina = addUser("nina", "nina@drawlab.invalid", "password1");
+    nina.display_name = "Nina";
+    FB.friendships.push({ requester: sam.id, addressee: nina.id, status: "accepted" });
+    const reopen = async (friendsToo) => {
+      if (farmWin()) { farmWin().querySelector(".dialogX").click(); await until(() => !farmWin()); }
+      button().click();
+      await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
+      if (friendsToo) {
+        place("friends").click();
+        await until(() => panel().querySelector(".farmDogs"));
+        await wait(300);
+      }
+    };
+    const inviteRow = () => panel().querySelector('.farmInvitable[data-friend="' + nina.id + '"]');
+    FB.farmInvitesOff = true;
+    await reopen(true);
+    check(!inviteRow() && !/Friends without a farm/.test(panel().textContent), "before update 41: no friends without a farm to invite");
+    FB.farmInvitesOff = false;
+    await reopen(true);
+    check(await until(() => inviteRow()) && /Friends without a farm/.test(panel().textContent), "the Friends place: Nina (no farm yet) under \"Friends without a farm\", with Invite");
+    check(!/\d/.test(panel().querySelector(".farmInvitable").closest(".farmList").previousElementSibling.textContent), "…no count in its heading");
+    inviteRow().querySelector(".farmInvite").click();
+    check(await until(() => /Invited: they'll see it when they open the farm/.test(inviteRow().textContent)) && /You invited Nina: they'll see it when they open the farm/.test(said()), "Invite: once, then \"Invited: they'll see it when they open the farm\"");
+    check(!inviteRow().querySelector(".farmInvite") && !/\d/.test(inviteRow().textContent), "…no Invite again, and nothing of how they're getting on");
+    // (Nina opens the farm: who invited her)
+    FB.me = nina;
+    await reopen(false);
+    check(await until(() => /Sam invited you to the farm/.test(farmWin().querySelector(".farmNote").textContent)), "Nina opens the farm: \"Sam invited you to the farm.\"");
+    FB.farms[nina.id].totals.days = 3;
+    FB.me = sam;
+    await reopen(false);
+    check(await until(() => /Thanks for inviting Nina: 2 bags of fertiliser and 10 gems/.test(said())), "Nina's played on 3 days: Sam opens the farm: \"Thanks for inviting Nina: 2 bags of fertiliser and 10 gems.\"");
+    await reopen(false);
+    await wait(300);
+    check(!/Thanks for inviting/.test(said()), "…said once");
+    // (the welcome back: away 14 days)
+    FB.farms[sam.id].played_day = FAKE_FARM.G.addDays(FAKE_FARM.day(), -14);
+    await reopen(false);
+    const welcome = () => farmWin().querySelector(".farmWelcome");
+    check(await until(() => welcome()) && /Welcome back! A little gift: 6 × \w+ seeds and a bag of fertiliser/.test(welcome().textContent) && !/days?\b|away|missed/i.test(welcome().textContent), "away 14 days: a welcome back card (its words never name the days away or what was missed)");
+    const bags = S().data.items.fertiliser || 0;
+    welcome().querySelector(".farmWelcomeClaim").click();
+    check(await until(() => !welcome() && /Claimed: 6 × \w+ seeds and a bag of fertiliser, in your warehouse/.test(said()) && (S().data.items.fertiliser || 0) === bags + 1), "Claim: in your warehouse; the card gone");
+    await reopen(false);
+    await wait(300);
+    check(!welcome(), "…once a month");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

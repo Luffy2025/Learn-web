@@ -612,6 +612,26 @@ const Server = {
   async farmThank(friend, request) {
     return answer(await this.client.rpc("farm_thank", { friend_id: friend, req: request || null }));
   },
+  // Picking, tricks, your settings, guard dogs (update 40: stage 3b)
+  async farmPick(friend, plots, request) {
+    return answer(await this.client.rpc("farm_pick", { friend_id: friend, plot_list: plots, req: request || null }));
+  },
+  async farmTrick(friend, plot, kind, request) {
+    return answer(await this.client.rpc("farm_trick", { friend_id: friend, plot_n: plot, kind, req: request || null }));
+  },
+  async farmSet(what, value, request) {
+    return answer(await this.client.rpc("farm_set", { what, val: value === null || value === undefined ? null : String(value), req: request || null }));
+  },
+  async farmDog(what, n, request) {
+    return answer(await this.client.rpc("farm_dog", { what, n, req: request || null }));
+  },
+  // Inviting friends to the farm (update 41: stage 3c)
+  async farmInvitable() {
+    return answer(await this.client.rpc("farm_invitable"));
+  },
+  async farmInvite(friend, request) {
+    return answer(await this.client.rpc("farm_invite", { friend_id: friend, req: request || null }));
+  },
   async farmClaim(what, request) {
     return answer(await this.client.rpc("farm_claim", { what, req: request || null }));
   },
@@ -1606,7 +1626,7 @@ function friendlyError(problem) {
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
-  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|Open your own farm|You can't visit)/.test(text)) return text;
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|Friends' farms aren't ready)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

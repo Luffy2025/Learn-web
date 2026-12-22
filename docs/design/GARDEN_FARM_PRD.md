@@ -33,7 +33,7 @@ pull children back with notifications.
   once a day reaches level 51 in a year, 69 in two, 83 in three (the numbers model).
 - **Three kinds of money**: farm gold (everyday), gems (special: earned now, buyable later), and Sunrise's own coins
   (a limited exchange from farm gold); plus earned materials (golden beans, acorns, grass, event tokens).
-- **Friends matter**: visit, help, pick a share of ripe crops, tricks (only where allowed), guard dogs.
+- **Friends matter**: visit, help, pick a share of ripe crops, tricks (between real friends), guard dogs.
 - **Fair to every way of playing** (checked by the model): once a day earns at least 0.85 × twice a day; every hour at
   most 1.3 × twice a day (1.35 once land tiers come); every other day, every third day and weekends only have crops
   that fit them.
@@ -141,7 +141,7 @@ left out). The figures are the numbers model's ("The numbers" below).
   its time), each drawn.
 - **R11 (Must) Care, and what poor care costs** (item 6): each crop over half an hour gets 1 problem (2 for crops over
   3 hours: dry, weeds or bugs) in the first half of its growing; each still there when the crop ripens takes **5%** of
-  its fruit (rounded to whole fruit); friends' tricks (stage 3, only where allowed) add at most 3 a crop: at most 25% in
+  its fruit (rounded to whole fruit); friends' tricks (stage 3, between real friends) add at most 3 a crop: at most 25% in
   all, never more. Tending fixes them while the crop grows (XP: 1 each, up to 30 a day); a ripe crop's problems are
   settled. A child who looks in half-way loses nothing; one who only comes at harvest loses about 10% (friends can tend
   for them: stage 3). Ripe crops wait for ever; nothing ever dies.
@@ -193,15 +193,18 @@ left out). The figures are the numbers model's ("The numbers" below).
 
 - **R21 (Must) Visiting and picking** (6; the product owner's word: **pick**): friends visit your farm (2D, and 3D on
   your island); a friend can pick a tenth of a ripe crop (at least 1), once per friend per plot per crop; the owner
-  always keeps at least 70%; only once the crop has waited its label's time and a quarter more (a day's crop: 30 hours
-  after planting): a child who comes back when the label says, even a few hours late, never loses any. You see who
-  picked what. Missing 1 day in 5 with 5 active friends loses about 5%.
+  always keeps at least 70%; as soon as the crop is ripe (the product owner, 22 December 2026: "As soon as it's ripe";
+  planned: only once it had waited its label's time and a quarter, so a child coming back on time lost none). You see
+  who picked what. With 5 active friends picking whenever they can, each crop not harvested the moment it ripens loses
+  up to 30%: a once-a-day child earns about 70 to 77% of one without, missing 1 day in 5 about half (the numbers
+  model).
 - **R22 (Must) Helping and tricks** (2): friends tend your crops (XP, a daily limit). Tricks (weeds and bugs on growing
-  crops) only from friends you've allowed (off until you turn them on, for all friends or one by one): at most 3 a
-  crop, 3 a day on one farm from one friend, 10 a day in all; no XP for tricks.
-- **R22a (Must) A rest switch**: turn it on and nobody picks or plays tricks on your farm, until you turn it off; while
-  it's on you don't pick or play tricks on others either (the product owner, 22 December 2026, after the stage 3
-  reviews: was "a week at a time, up to 4 weeks a month").
+  crops) from real friends (the product owner, 22 December 2026: "it is game feature no one can turn it off": not a
+  setting, as picking isn't; it was off until allowed, for all friends or one by one): at most 3 a crop, 3 a day on one
+  farm from one friend, 10 a day in all; no XP for tricks. A guard dog is the farm's defence; Sunrise's Block ends a
+  friendship (and with it picking and tricks).
+- **R22a (removed)**: a rest switch (the product owner, 22 December 2026: "remove the switch as well! it is game
+  feature no one can turn it off!"; it was: nobody picks or plays tricks on your farm while it's on).
 - **R23 (Must) Guard dogs** (3): a dog guards your farm (one at a time): a chance to catch a friend picking (three dogs:
   10%, 30%, 50%): the pick stays with you and they drop a tenth of its worth to you; a dog needs food (farm gold) to
   guard; the first dog from a main task, the better ones for farm gold (150,000 and 600,000), never for gems.
@@ -245,7 +248,7 @@ left out). The figures are the numbers model's ("The numbers" below).
   daily limits); luck rolled by the server when it happens; nothing hidden (when problems come, luck) readable from the
   page; the money rules (R5); one ledger for the farm's money (each change with its reason; never changed); daily
   limits on every friend action; anything of value passed between people (picks, catches, invite rewards) only
-  between real friends (friends for 7 days, both farms tended on 5 days), with a cap on what one person can receive
+  between real friends (friends for a day, both farms played on a day: the product owner, 22 December 2026; planned as 7 days and 5), with a cap on what one person can receive
   from others a day; no device fingerprints.
 - **R34 (Must) What it means for children, shown**: the table in section 7, each item with its limits and why it's in
   the child's best interests (Australia's Children's Online Privacy Code, from 10 December 2027).
@@ -269,7 +272,8 @@ needs from the feature).
 | `css/world.css`, `hello.html` | the garden hotbar's styles; the import map; the version | yes |
 | `land/garden.js` (the example garden), `land/lantern-farm.js` (Lantern Cove's beds) | raised beds without the mark | no |
 | The farm's pictures (stage 2c): `farm.js` (the field, the seed picker), `panels.js` (the Shop's and warehouse's crops), `tests/node/garden.mjs`, steps83 | `farm_sprites.json`'s `cells` and `cols` (2c adds the camera, each cell's metres and foot point, and the field's picture) | the field yes; the Shop and warehouse no (their pictures turn to the new angle) |
-| Sunrise's friends (stage 3): `friendships` (in the realtime publication; read by `my_friends`, server.js, fake.js), `blocks`, `restrictions`, update 33's `worlds.visitors` | update 39 adds `friendships.accepted_at` (a trigger sets it) and reads the rest through `are_friends`, `is_blocked_between`, `is_restricted` | no: the new column is set by the server; nothing of Sunrise's friend code changes (the realtime messages carry one more field) |
+| Sunrise's friends (stage 3): `friendships` (in the realtime publication; read by `my_friends`, server.js, fake.js), `blocks`, `restrictions`, update 33's `worlds.visitors` | update 39 adds `friendships.accepted_at` (a trigger sets it) and reads the rest through `are_friends`, `is_blocked_between`, `is_restricted`; update 40 reads them the same way (no trigger: tricks aren't a setting) | no: the new column and trigger are the server's; nothing of Sunrise's friend code changes (the realtime messages carry one more field); unfriending and blocking still work as the person (tested) |
+| World's services (`world.js`'s app object) | stage 3b passes Sunrise's Report window (`openReport`) as it passes `askYesNo` | yes: one more service; the farm's log and friends reach Report and Block through the farm's context |
 
 ## 6. Acceptance
 
@@ -282,14 +286,17 @@ Each stage's tasks say exactly how; for every Must:
   a resent request answered once, the rate and daily limits, money never below zero, the ledger's sum equal to the
   wallet, hidden rolls not readable.
 - **The screen**: a browser test at home (computer), phones upright and sideways, keys and screen-reader labels, the
-  live region; for friends (stage 3) a two-window test.
+  live region; for friends (stage 3) one page with the pretend server playing both friends (steps86: the two-window
+  pages' pretend server has no farm), and the product owner's own try with a friend as the real two-people check.
 - **The 3D mirror** (stage 2b): the plants on the right plot by stage; Build's rules for the field; the triangles and
   draw calls within the Low budget.
 - **Friends** (stage 3, R21 to R25, R33): the model's stage 3 checks; a real-Postgres test of update 39 as two people
-  (friends, not friends, blocked, restricted; each limit at its edge; the real-friends rule; the rest switch; the dog's
+  (friends, not friends, blocked, restricted; each limit at its edge; the real-friends rule; the dog's
   chance with a fixed roll; a pick never below the owner's 70%; nothing hidden readable by a friend: problems not yet
-  come, the wallet, the warehouse; two people acting on one farm at once); a two-window browser test (one visits the
-  other: helps, picks, thanks, both logs) and the farm from the Dashboard.
+  come, the wallet, the warehouse; two people acting on one farm: one after the other (PGlite is one connection), the lock
+  order read through in the stage review); a browser test on one page (steps86: one visits the other: helps, picks,
+  tricks, thanks, both logs) and the farm from the Dashboard (3c). The SQL test runs twice: as the updates come, and with
+  39 and 40 straight after 38 (every stage 2 and 3a check against 40's versions of the functions).
 - **The slanted field** (stage 2c, R1a): a Node check that the camera in the JSON and `spotOf` put every plot inside the
   field's picture where the render measured it, and the pictures' sizes; browser tests that `elementFromPoint` at every
   plot's soil middle is that plot (an empty field, and the tallest crop on every plot, at a phone's size); front plants
@@ -304,11 +311,11 @@ Each stage's tasks say exactly how; for every Must:
 | Item | What it means for a child | The limits kept (in the child's best interests) |
 |---|---|---|
 | 1. A special coin (gems) | Later, real money: a child could want to spend | No real money now; later off until a parent turns it on, with a monthly limit and dollar prices; nothing with a chance for gems |
-| 2. Weeds and bugs on friends' farms | Can feel mean, or be used to pick on someone | Off until the owner allows them (each friend, or all); at most 3 a crop (15% if left); daily limits; no XP; the log shows who; the rest switch; blocked people can't visit |
+| 2. Weeds and bugs on friends' farms | Can feel mean, or be used to pick on someone | Real friends only (the product owner: a game feature, not a setting; the stage 3 reviews advised off until allowed); at most 3 a crop (15% if left); daily limits; no XP; the log shows who, with Block and Report beside each; blocked people can't visit |
 | 3. Guard dogs that catch friends | Losing a little gold to a friend's dog can upset | A tenth of the pick's worth; the catch shown kindly; dogs never sold for gems |
 | 4. Rewards for inviting friends | Pressure to bring friends in (UK Children's Code, standard 13) | Sunrise friends only; small; once they've played on 3 days; at most 5; no reminders; nothing for bringing someone back |
 | 5. Events with deadlines | Fear of missing out | Free side needs play on at most half the days; tokens and earned rewards don't vanish when it ends; no notifications |
-| 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: only past the label's time and a quarter, the owner keeps at least 70%; the rest switch; nothing saved up lost within a week |
+| 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: as soon as ripe (the product owner), the owner keeps at least 70%; nothing saved up lost within a week |
 
 ## The numbers
 
@@ -472,14 +479,15 @@ can visit" (update 33's `worlds.visitors`; the design review's M3, the industry 
   plants (read without logging a visit: opening their farm's window is the visit) and the Garden button opens their
   farm; the 3D always draws the island owner's farm, never yours on their field. 3a also starts the counts 3b's "real
   friends" rule needs (`friendships.accepted_at`, the days played), so they've been counting by the time 3b comes.
-- **3b: picking, tricks, the rest switch, guard dogs** (R21, R22, R22a, R23, R33): **picking** a ripe crop's tenth (at
-  least 1) once per friend per plot per crop, only past its label's time and a quarter (`pickableAt`), the owner always
-  keeping 70%; only between **real friends** (friends for 7 days: `friendships.accepted_at`, new, its old rows given
-  their sent date; and both farms played on 5 days: `farm_totals` `days`, new); at most 40 picks a day in all and 12
-  from one farm (the cap on what one person gets from others); **tricks** (a weed or bug on a growing crop) only where
-  the owner allowed them (off; on for all friends or one by one), at most 3 a crop, 3 a day on one farm from one friend,
-  10 a day in all, no XP; **the rest switch** (nobody picks or tricks: on until turned off; while on you don't pick or
-  trick others: R22a as the product owner changed it); **a cap on the day's picked worth** by the picker's own level (a
+- **3b: picking, tricks, guard dogs** (R21, R22, R23, R33): **picking** a ripe crop's tenth (at
+  least 1) once per friend per plot per crop, as soon as it's ripe (the product owner; planned: past its label's time
+  and a quarter), the owner always
+  keeping 70%; only between **real friends** (friends for a day: `friendships.accepted_at`, new, its old rows given
+  their sent date; and both farms played on a day: `farm_totals` `days`, new; the product owner, 22 December 2026:
+  "make it 1 day friends and 1 day played", planned as 7 days and 5); at most 40 picks a day in all and 12
+  from one farm (the cap on what one person gets from others); **tricks** (a weed or bug on a growing crop) between
+  real friends (not a setting: the product owner: "a game feature no one can turn off"), at most 3 a crop, 3 a day on
+  one farm from one friend, 10 a day in all, no XP; (no rest switch: R22a removed); **a cap on the day's picked worth** by the picker's own level (a
   share of what that level earns in a day, set in the numbers model), beside the counts;
   **guard dogs** (one guarding at a time; a fed dog catches a picker 10%, 30% or 50% of the time: the pick stays, the
   picker gives the owner a tenth of its worth in farm gold, said kindly; the first dog from main task 21 ("Have 15
@@ -504,22 +512,22 @@ acting on each other's farms at once never deadlock (the design review's M1)):
 | `farm_log` | (owner, at, who, what (`visit`, `help`, `pick`, `trick`, `caught`, `thanks`), plot, crop, n): kept 7 days | nobody (the owner through `farm_log_read()`) |
 | `farm_friend_day` | (owner, friend, day, what, n): the day's counts per friend (helping XP, picks, tricks, visits, thanks) for the limits; kept 8 days | nobody |
 | `farm_picks` | (owner, plot, started, friend, n): who picked which crop (once each), keyed by the crop's start (`cycle` goes back to 0 at each planting: the design review's B1); cleared when the plot is harvested or dug | nobody |
-| `farm_settings` | (owner): tricks allowed (`none`, `all`, or a list of friends), the rest switch (until), the dog guarding, its food until | the owner |
+| `farm_settings` | (owner): the dog guarding, its food until (picking and tricks aren't settings: the product owner) | nobody (the owner through `farm_json`) |
 | `farm_dogs` | (owner, dog): the dogs you have (1, 2, 3) | the owner |
 | `farm_invites` | (inviter, invitee, at, rewarded at): once per pair | the inviter |
-| `farm_farms.played_day`, `farm_totals` `days` (3a) | the days you've played your farm (lifetime: "played on 5 days"): a day with something done on your own farm (planting, tending, harvesting, feeding, buying, selling, exchanging); opening it, or World drawing it, isn't (the design review's m2) | as `farm_totals` |
+| `farm_farms.played_day`, `farm_totals` `days` (3a) | the days you've played your farm (lifetime: "played on a day"): a day with something done on your own farm (planting, tending, harvesting, feeding, buying, selling, exchanging); opening it, or World drawing it, isn't (the design review's m2) | as `farm_totals` |
 
 | Function | Part | What |
 |---|---|---|
 | `farm_friends()` | 3a | your friends who have a farm open to friends (and, 3c, who don't, to invite): name, level, signs (needs help; 3b: something you can pick), those needing help first; **not** when they last played (nobody's activity shown: the industry review's F7) |
-| `farm_visit(friend)` | 3a | their farm as a friend sees it: level, plots (stage, ripe time, the problems that have come; 3b: whether you can pick it, when), their home island's id (where World draws it), 3b: their rest switch and whether a dog guards now (not until when) (not their wallet, warehouse, tasks or ledger); a `visit` in their log once a day (the day's key decides) |
+| `farm_visit(friend)` | 3a | their farm as a friend sees it: level, plots (stage, ripe time, the problems that have come; 3b: whether you can pick it, when), their home island's id (where World draws it), 3b: whether a dog guards now (not until when) (not their wallet, warehouse, tasks or ledger); a `visit` in their log once a day (the day's key decides) |
 | `farm_look(friend)` | 3a | the same, nothing logged: what World draws on their home island while you walk there |
 | `farm_help(friend, plots, request)` | 3a | fixes the problems that have come on those plots; your tending XP (1 a problem, at most 30 a day from friends' farms); a `help` in their log |
 | `farm_log_read()` | 3a | your log (7 days): who, what, when |
 | `farm_thank(friend, request)` | 3a | a `thanks` in their log, for help in the last 7 days, once a day for each friend; no reward, no count |
 | `farm_pick(friend, plots, request)` | 3b | the rules above; the produce into your warehouse; the dog's chance (rolled by the server); the owner's log |
 | `farm_trick(friend, plot, kind, request)` | 3b | a weed or bug on a growing crop where allowed; the owner's log |
-| `farm_set(what, value, request)` | 3b | tricks allowed (`none`, `all` real friends, `chosen`: add or remove a friend), "no tricks from" a friend, the rest switch (on until turned off; picking and tricks open 24 hours after it's off), the dog guarding |
+| `farm_set(what, value, request)` | 3b | the dog guarding (or none): the only setting (picking and tricks aren't settings: the product owner) |
 | `farm_dog(what, n, request)` | 3b | buy a dog (farm gold) or its food (days) |
 | `farm_invite(friend, request)` | 3c | an invite (once per pair; at most 20 open); the reward when they've played on 3 days (checked when either opens the farm) |
 | `farm_get()` | 3c | also: who invited you, and the welcome back (with `farm_claim('welcome')`) |
@@ -576,14 +584,21 @@ industry review (6 Major, 8 Minor, 6 Nits). Taken in:
   module named and checked by the layer check (m13).
 
 **The product owner's answers** (22 December 2026, to the reviews' points that change the game's design):
-1. **Picking stays on** for every real friend, as planned (F1: a "who can pick" setting not wanted). The rest switch is
-   the way to stop it.
-2. **The rest switch: on until turned off**, and while resting you don't pick or trick others (F2, m9; R22a changed).
+1. **Picking stays on** for every real friend, as planned (F1: a "who can pick" setting not wanted).
+2. **No rest switch** (F2, m9; R22a removed: first changed to "on until turned off", then removed after 3b was built:
+   "it is game feature no one can turn it off").
 3. **A cap on the day's picked worth** by the picker's own level, beside the counts (F12): set in the numbers model.
 4. **Bare visits stay in the log** (F7: R25's "who visited").
-Not yet asked (3c, and a default till then): **Family view** (F10: a parent sees the farm's friend settings and can
-turn tricks off) goes into 3c's plan for the product owner; **dog food** (F20) can be bought up to 28 days ahead (a
-child away a few weeks stays guarded; the rest switch covers longer).
+5. **No farm in Family view** (F10; the product owner, asked with 3c's plan): a parent's Family view doesn't show or
+change the farm's friend settings.
+6. **Tricks aren't a setting** (after 3b was built): every real friend may play them, as every real friend may pick;
+no "no more tricks from" list either. **Real friends: friends a day, both farms played on a day** (planned a week and
+5 days).
+7. **Picking as soon as a crop is ripe** (after 3b was built: "As soon as it's ripe"; planned: past its label's time
+and a quarter). With friends picking at once, a child who doesn't harvest the moment a crop ripens can lose up to 30%
+of it (the numbers model's checks set to that: the owner always keeps 70%).
+Not yet asked (a default till then): **dog food** (F20) can be bought up to 28 days ahead (a
+child away a few weeks stays guarded).
 
 ### The design
 
@@ -707,7 +722,7 @@ owner's test garden goes: said in the Result); the page's garden feature is move
 - **Stage 2c: the slanted field** (R1a): the farm window's field drawn at a slant from our 3D models; the crop
   pictures from the same camera; the plot's words in a line under the field.
 - **Stage 3: friends** (in three parts; "The contract: stage 3"): **3a** friends' farms (visiting in 2D and 3D, helping,
-  the log, thanks); **3b** picking, tricks (where allowed), the rest switch, guard dogs and dog food; **3c** inviting
+  the log, thanks); **3b** picking, tricks (between real friends), guard dogs and dog food; **3c** inviting
   friends, a welcome back, the farm from Sunrise's main menu.
 - **Stage 4: luck and land**: mutations, golden crops and golden beans, rare, precious and masterwork crops, special
   farmland, land tiers, the encyclopedia and collections, grades 2 and 3's crops; the gem Shop.
@@ -1038,6 +1053,80 @@ Nits; nothing wrong in who can see or do what, the locks or the data. What was d
   eager friends can fix every problem on a child's farm as it comes, so that child tends less themselves (their own
   tending XP, and main tasks 4 "Tend a crop" and 15). Keep it (helping is kind; the owner still harvests everything), or
   give the owner the first hour: a problem can be fixed by friends only once it's been there an hour.
+
+## Result: stage 3b
+
+**Built** (22 December 2026; the board: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 3b; the product owner: "no
+need to stop just keep build"):
+- **The numbers** (`tools/farm-economy.mjs`): one pick sum (a tenth of the fruit after care, at least 1, the owner keeping
+  70% rounded up), the same in update 40, `grow.js` and the pretend server (Node compares them for every crop size to
+  400); picking as soon as a crop is ripe (the product owner: the planned pick time, its label's time and a quarter,
+  removed after it was built); the day's picked worth by level
+  (6% of a day of every plot open at that level: 6,000 farm gold at level 3, 17,000 at 20, 58,000 at 100), chosen so
+  picking at the cap adds at most 10% to a once-a-day child (checked every week band, with tiers too), and every hour
+  picking stays within 1.35 × twice a day picking; dog food (a tenth of an hour of a plot a day); main task 21 ("Have 15
+  plots": the first dog); a resting child loses nothing to picking. 1,242 checks.
+- **Update 40** (`supabase/updates/update-40-farm-picking.sql`; also in `setup.sql`): the new numbers' columns and rows
+  (update 38's rows unchanged); `farm_settings`, `farm_dogs`, `farm_picks` (keyed by the crop's start); `farm_pick`,
+  `farm_trick`, `farm_set`, `farm_dog`; update 38's `farm_act` (no XP for a friend's trick; a harvest less what was
+  picked; a plot's tricks and picks go with its crop), `farm_claim` (main task 21's dog) and `farm_json` (your settings,
+  dogs, what was picked) copied with only those changes; update 39's `farm_friends` (a "something to pick" sign),
+  `farm_help` (no XP for a trick) and `farm_visit_json` (per plot whether you can pick and from when; resting; a dog
+  guarding now, never till when; never other pickers or the lists). The dog's roll `farm_roll()`
+  on the server only (the tests put their own in its place).
+- **The window**: on a friend's farm, ripe crops you may pick marked Pick (tap, or Pick all), from when said if too
+  early; the Weeds and Bugs tricks (held) between real friends; "A dog guards this farm" shown before you act;
+  spotted by a dog said kindly. The Friends place: "Something to pick" (no count); More on every friend and log entry
+  (Block, Report: Sunrise's own); your guard dogs (their food, or none guarding: the only setting; picking and tricks
+  aren't settings, the product owner). Your dog in the top bar while it guards, in plain words. Before update 40: none of it shows.
+
+**Tested** (after the stage review's fixes and the product owner's changes): `tests/sql/garden.mjs` (212 checks, run twice: as the updates come, and with 39 and 40 straight after 38 so
+every stage 2 and 3a check meets 40's versions): who can pick (stranger, blocked, restricted, half-day friend, no day
+played: not), not before it's ripe, once per crop, the 70%, the fruit after care, the three
+caps at their edges, the orderings (pick then harvest, harvest then pick, two pickers, picking each other's), no rest
+switch or no-tricks list (refused), tricks (real friends only, first half only,
+3 a crop, 3 a day on a farm, 10 a day, a trick left costs 5%, removing one gives no XP, no bits carried to the next
+crop), unfriending, declining and `block_user` run as the person (they work; the lists cleared), dogs (prices, order,
+food to 28 days, the fine capped by what the picker has, a caught pick still counted, the harvest unaffected, main task
+21), nothing of the new tables readable, anon refused; `npm run check` (the numbers the same in the model, `grow.js`
+and update 40; setup.sql holds 40; the model's 1,242, the garden's 83); steps86 74, steps84 20 (the phone: the Friends
+place with every More open, the settings, a dog, a friend's farm's tools), steps83 152, steps85 18.
+
+**For the product owner**: run **update 40** (`supabase/updates/update-40-farm-picking.sql`) after 39. Picking and
+tricks work between real friends: friends a day, both farms played (something done on your own farm) on a day since
+update 39. Try it with a friend: a ripe crop shows Pick on their farm.
+
+**Differs from the plan**: the dog is in the window only (no 3D dog: R3's later); "no tricks from" survives unfriending
+(a child's no doesn't lapse); **tricks aren't a setting** (the product owner, after it was built: every real friend
+may, as for picking, and nothing turns picking or tricks off: no rest switch, no "no more tricks from" (the product
+owner: "it is game feature no one can turn it off"); the plan had them off until a child
+allowed them, as both stage 3 reviews advised); real friends are friends a day who've both played (the product owner:
+planned a week and 5 days); the visited island's draw budget measured with one visitor and
+the friend's field (steps86), not 8 people with every crop kind.
+
+**The stage review** (a fresh reviewer, 22 December 2026; lenses 1, 2, 4, 5, 6, 7): no Blockers, 3 Major, 16 Minor, 6
+Nits; the server sound (the copies of 38's and 39's functions differ only as meant; no deadlock; the 70% always kept;
+the caps race-safe; nothing hidden reaches a friend). What was done:
+- Major, fixed: **the Pick mark and the "Something to pick" sign ignored the day's worth cap** (a level-1 child saw
+  Pick on a pumpkin it could never pick) → they count what you may still pick today, and a pick worth more than your
+  level's whole day says "too big a pick for your level yet" (the SQL test checks both); **your settings vanished when
+  the friends list couldn't load** (a restricted child lost the rest switch) → the friends, the log and the settings
+  each drawn on their own; **the pressed switches' contrast** (2.4:1) → the farm's own pressed look.
+- Minor, fixed: helping said "no more helping XP today" when a trick gave none ("friends' tricks give no XP"); a pick
+  time said only a clock time ("in 1 day 3 h"); the rest switch's day after said before you press it; Pick all and the
+  tricks hidden while your own rest switch is on or just off (and said); dog food offered only as much as can be bought;
+  your dog in the top bar only while it guards (no standing nudge), and Home (none guarding) offered; every button's
+  spoken name starts with its words (WCAG 2.5.3); focus back on the Friends place after Block; a crop without a pick
+  time never pickable the moment it's ripe (a fallback); your harvest says what friends picked; a double tap plays one
+  trick; picking's busy marks its own. Nits fixed: kinder words ("spotted you picking"); the dogs' names in one place;
+  the helpers' search path; a dog with no food date reads false.
+- Not changed, and why: Block goes straight to the server (Sunrise's friends and chats lists follow by its realtime
+  refresh, not at once); Report's title says "Someone" for a person Sunrise's chat hasn't loaded; **fines a child
+  receives have no daily cap** (each is at most a tenth of a pick within the picker's own cap: for the product owner);
+  the worst case for a visited island's draws (8 people, every crop kind) still unmeasured; the reviewer's point 11
+  (a chosen friend hidden) went with the chosen list (tricks aren't a setting now). After the review the product owner
+  removed the rest switch and "No more tricks from them" too ("it is game feature no one can turn it off"): the fixes
+  above for them went with them.
 
 ## Where it comes from
 

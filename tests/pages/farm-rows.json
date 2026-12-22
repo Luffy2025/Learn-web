@@ -226,7 +226,9 @@
    "gems": 0,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 20
+   "room": 20,
+   "pick_worth": 5200,
+   "dog_food": 60
   },
   {
    "level": 2,
@@ -236,7 +238,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 21
+   "room": 21,
+   "pick_worth": 5200,
+   "dog_food": 60
   },
   {
    "level": 3,
@@ -246,7 +250,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 21
+   "room": 21,
+   "pick_worth": 6000,
+   "dog_food": 60
   },
   {
    "level": 4,
@@ -256,7 +262,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 22
+   "room": 22,
+   "pick_worth": 6000,
+   "dog_food": 60
   },
   {
    "level": 5,
@@ -266,7 +274,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 22
+   "room": 22,
+   "pick_worth": 6900,
+   "dog_food": 60
   },
   {
    "level": 6,
@@ -276,7 +286,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 23
+   "room": 23,
+   "pick_worth": 6900,
+   "dog_food": 60
   },
   {
    "level": 7,
@@ -286,7 +298,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 23
+   "room": 23,
+   "pick_worth": 7800,
+   "dog_food": 60
   },
   {
    "level": 8,
@@ -296,7 +310,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 24
+   "room": 24,
+   "pick_worth": 7800,
+   "dog_food": 60
   },
   {
    "level": 9,
@@ -306,7 +322,9 @@
    "gems": 5,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 24
+   "room": 24,
+   "pick_worth": 8600,
+   "dog_food": 60
   },
   {
    "level": 10,
@@ -316,7 +334,9 @@
    "gems": 30,
    "task_gold": 3600,
    "task_xp": 18,
-   "room": 25
+   "room": 25,
+   "pick_worth": 8600,
+   "dog_food": 60
   },
   {
    "level": 11,
@@ -326,7 +346,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 25
+   "room": 25,
+   "pick_worth": 12000,
+   "dog_food": 78
   },
   {
    "level": 12,
@@ -336,7 +358,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 26
+   "room": 26,
+   "pick_worth": 12000,
+   "dog_food": 78
   },
   {
    "level": 13,
@@ -346,7 +370,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 26
+   "room": 26,
+   "pick_worth": 13000,
+   "dog_food": 78
   },
   {
    "level": 14,
@@ -356,7 +382,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 27
+   "room": 27,
+   "pick_worth": 13000,
+   "dog_food": 78
   },
   {
    "level": 15,
@@ -366,7 +394,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 27
+   "room": 27,
+   "pick_worth": 15000,
+   "dog_food": 78
   },
   {
    "level": 16,
@@ -376,7 +406,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 28
+   "room": 28,
+   "pick_worth": 15000,
+   "dog_food": 78
   },
   {
    "level": 17,
@@ -386,7 +418,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 28
+   "room": 28,
+   "pick_worth": 16000,
+   "dog_food": 78
   },
   {
    "level": 18,
@@ -396,7 +430,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 29
+   "room": 29,
+   "pick_worth": 16000,
+   "dog_food": 78
   },
   {
    "level": 19,
@@ -406,7 +442,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 29
+   "room": 29,
+   "pick_worth": 17000,
+   "dog_food": 78
   },
   {
    "level": 20,
@@ -416,7 +454,9 @@
    "gems": 30,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 30
+   "room": 30,
+   "pick_worth": 17000,
+   "dog_food": 78
   },
   {
    "level": 21,
@@ -426,7 +466,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 30
+   "room": 30,
+   "pick_worth": 18000,
+   "dog_food": 78
   },
   {
    "level": 22,
@@ -436,7 +478,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 31
+   "room": 31,
+   "pick_worth": 18000,
+   "dog_food": 78
   },
   {
    "level": 23,
@@ -446,7 +490,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 31
+   "room": 31,
+   "pick_worth": 19000,
+   "dog_food": 78
   },
   {
    "level": 24,
@@ -456,7 +502,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 32
+   "room": 32,
+   "pick_worth": 19000,
+   "dog_food": 78
   },
   {
    "level": 25,
@@ -466,7 +514,9 @@
    "gems": 5,
    "task_gold": 4700,
    "task_xp": 25.2,
-   "room": 32
+   "room": 32,
+   "pick_worth": 20000,
+   "dog_food": 78
   },
   {
    "level": 26,
@@ -476,7 +526,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 33
+   "room": 33,
+   "pick_worth": 25000,
+   "dog_food": 96
   },
   {
    "level": 27,
@@ -486,7 +538,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 33
+   "room": 33,
+   "pick_worth": 25000,
+   "dog_food": 96
   },
   {
    "level": 28,
@@ -496,7 +550,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 34
+   "room": 34,
+   "pick_worth": 26000,
+   "dog_food": 96
   },
   {
    "level": 29,
@@ -506,7 +562,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 34
+   "room": 34,
+   "pick_worth": 26000,
+   "dog_food": 96
   },
   {
    "level": 30,
@@ -516,7 +574,9 @@
    "gems": 30,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 35
+   "room": 35,
+   "pick_worth": 26000,
+   "dog_food": 96
   },
   {
    "level": 31,
@@ -526,7 +586,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 35
+   "room": 35,
+   "pick_worth": 28000,
+   "dog_food": 96
   },
   {
    "level": 32,
@@ -536,7 +598,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 36
+   "room": 36,
+   "pick_worth": 28000,
+   "dog_food": 96
   },
   {
    "level": 33,
@@ -546,7 +610,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 36
+   "room": 36,
+   "pick_worth": 28000,
+   "dog_food": 96
   },
   {
    "level": 34,
@@ -556,7 +622,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 37
+   "room": 37,
+   "pick_worth": 29000,
+   "dog_food": 96
   },
   {
    "level": 35,
@@ -566,7 +634,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 37
+   "room": 37,
+   "pick_worth": 29000,
+   "dog_food": 96
   },
   {
    "level": 36,
@@ -576,7 +646,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 38
+   "room": 38,
+   "pick_worth": 29000,
+   "dog_food": 96
   },
   {
    "level": 37,
@@ -586,7 +658,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 38
+   "room": 38,
+   "pick_worth": 30000,
+   "dog_food": 96
   },
   {
    "level": 38,
@@ -596,7 +670,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 39
+   "room": 39,
+   "pick_worth": 30000,
+   "dog_food": 96
   },
   {
    "level": 39,
@@ -606,7 +682,9 @@
    "gems": 5,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 39
+   "room": 39,
+   "pick_worth": 30000,
+   "dog_food": 96
   },
   {
    "level": 40,
@@ -616,7 +694,9 @@
    "gems": 30,
    "task_gold": 5800,
    "task_xp": 32.4,
-   "room": 40
+   "room": 40,
+   "pick_worth": 32000,
+   "dog_food": 96
   },
   {
    "level": 41,
@@ -626,7 +706,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 40
+   "room": 40,
+   "pick_worth": 38000,
+   "dog_food": 114
   },
   {
    "level": 42,
@@ -636,7 +718,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 41
+   "room": 41,
+   "pick_worth": 38000,
+   "dog_food": 114
   },
   {
    "level": 43,
@@ -646,7 +730,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 41
+   "room": 41,
+   "pick_worth": 38000,
+   "dog_food": 114
   },
   {
    "level": 44,
@@ -656,7 +742,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 42
+   "room": 42,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 45,
@@ -666,7 +754,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 42
+   "room": 42,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 46,
@@ -676,7 +766,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 43
+   "room": 43,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 47,
@@ -686,7 +778,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 43
+   "room": 43,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 48,
@@ -696,7 +790,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 44
+   "room": 44,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 49,
@@ -706,7 +802,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 44
+   "room": 44,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 50,
@@ -716,7 +814,9 @@
    "gems": 30,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 45
+   "room": 45,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 51,
@@ -726,7 +826,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 45
+   "room": 45,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 52,
@@ -736,7 +838,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 46
+   "room": 46,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 53,
@@ -746,7 +850,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 46
+   "room": 46,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 54,
@@ -756,7 +862,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 47
+   "room": 47,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 55,
@@ -766,7 +874,9 @@
    "gems": 5,
    "task_gold": 6800,
    "task_xp": 39.6,
-   "room": 47
+   "room": 47,
+   "pick_worth": 39000,
+   "dog_food": 114
   },
   {
    "level": 56,
@@ -776,7 +886,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 48
+   "room": 48,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 57,
@@ -786,7 +898,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 48
+   "room": 48,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 58,
@@ -796,7 +910,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 49
+   "room": 49,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 59,
@@ -806,7 +922,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 49
+   "room": 49,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 60,
@@ -816,7 +934,9 @@
    "gems": 30,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 50
+   "room": 50,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 61,
@@ -826,7 +946,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 50
+   "room": 50,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 62,
@@ -836,7 +958,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 51
+   "room": 51,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 63,
@@ -846,7 +970,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 51
+   "room": 51,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 64,
@@ -856,7 +982,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 52
+   "room": 52,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 65,
@@ -866,7 +994,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 52
+   "room": 52,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 66,
@@ -876,7 +1006,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 53
+   "room": 53,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 67,
@@ -886,7 +1018,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 53
+   "room": 53,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 68,
@@ -896,7 +1030,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 54
+   "room": 54,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 69,
@@ -906,7 +1042,9 @@
    "gems": 5,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 54
+   "room": 54,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 70,
@@ -916,7 +1054,9 @@
    "gems": 30,
    "task_gold": 7900,
    "task_xp": 46.8,
-   "room": 55
+   "room": 55,
+   "pick_worth": 46000,
+   "dog_food": 132
   },
   {
    "level": 71,
@@ -926,7 +1066,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 55
+   "room": 55,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 72,
@@ -936,7 +1078,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 56
+   "room": 56,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 73,
@@ -946,7 +1090,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 56
+   "room": 56,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 74,
@@ -956,7 +1102,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 57
+   "room": 57,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 75,
@@ -966,7 +1114,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 57
+   "room": 57,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 76,
@@ -976,7 +1126,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 58
+   "room": 58,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 77,
@@ -986,7 +1138,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 58
+   "room": 58,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 78,
@@ -996,7 +1150,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 59
+   "room": 59,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 79,
@@ -1006,7 +1162,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 59
+   "room": 59,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 80,
@@ -1016,7 +1174,9 @@
    "gems": 30,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 81,
@@ -1026,7 +1186,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 82,
@@ -1036,7 +1198,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 83,
@@ -1046,7 +1210,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 84,
@@ -1056,7 +1222,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 85,
@@ -1066,7 +1234,9 @@
    "gems": 5,
    "task_gold": 9000,
    "task_xp": 54,
-   "room": 60
+   "room": 60,
+   "pick_worth": 52000,
+   "dog_food": 150
   },
   {
    "level": 86,
@@ -1076,7 +1246,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 87,
@@ -1086,7 +1258,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 88,
@@ -1096,7 +1270,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 89,
@@ -1106,7 +1282,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 90,
@@ -1116,7 +1294,9 @@
    "gems": 30,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 91,
@@ -1126,7 +1306,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 92,
@@ -1136,7 +1318,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 93,
@@ -1146,7 +1330,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 94,
@@ -1156,7 +1342,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 95,
@@ -1166,7 +1354,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 96,
@@ -1176,7 +1366,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 97,
@@ -1186,7 +1378,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 98,
@@ -1196,7 +1390,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 99,
@@ -1206,7 +1402,9 @@
    "gems": 5,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   },
   {
    "level": 100,
@@ -1216,7 +1414,9 @@
    "gems": 30,
    "task_gold": 10000,
    "task_xp": 61.2,
-   "room": 60
+   "room": 60,
+   "pick_worth": 58000,
+   "dog_food": 168
   }
  ],
  "land": [
@@ -1321,7 +1521,8 @@
    "gems": 10,
    "seed": "veg.potato",
    "seeds": 6,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 2,
@@ -1332,7 +1533,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 3,
@@ -1343,7 +1545,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 4,
@@ -1354,7 +1557,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 3
+   "bags": 3,
+   "dog": 0
   },
   {
    "n": 5,
@@ -1365,7 +1569,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 6,
@@ -1376,7 +1581,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 7,
@@ -1387,7 +1593,8 @@
    "gems": 10,
    "seed": "flower.sunflower",
    "seeds": 6,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 8,
@@ -1398,7 +1605,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 9,
@@ -1409,7 +1617,8 @@
    "gems": 10,
    "seed": "veg.cabbage",
    "seeds": 3,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 10,
@@ -1420,7 +1629,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 3
+   "bags": 3,
+   "dog": 0
   },
   {
    "n": 11,
@@ -1431,7 +1641,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 12,
@@ -1442,7 +1653,8 @@
    "gems": 10,
    "seed": "veg.pumpkin",
    "seeds": 3,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 13,
@@ -1453,7 +1665,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 14,
@@ -1464,7 +1677,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 15,
@@ -1475,7 +1689,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 3
+   "bags": 3,
+   "dog": 0
   },
   {
    "n": 16,
@@ -1486,7 +1701,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 17,
@@ -1497,7 +1713,8 @@
    "gems": 10,
    "seed": "fruit.tomato",
    "seeds": 6,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 18,
@@ -1508,7 +1725,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 19,
@@ -1519,7 +1737,8 @@
    "gems": 10,
    "seed": null,
    "seeds": 0,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
   },
   {
    "n": 20,
@@ -1530,7 +1749,20 @@
    "gems": 10,
    "seed": "flower.tulip",
    "seeds": 6,
-   "bags": 0
+   "bags": 0,
+   "dog": 0
+  },
+  {
+   "n": 21,
+   "words": "Have 15 plots",
+   "what": "plots",
+   "target": 15,
+   "gold": 0,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0,
+   "dog": 1
   }
  ],
  "rules": {
@@ -1591,6 +1823,37 @@
   "TEND_XP": 1,
   "TEND_XP_DAY": 30,
   "HELP_XP_DAY": 30,
-  "DAY_ZERO": "2026-01-01"
+  "DAY_ZERO": "2026-01-01",
+  "PICK_SHARE": 0.1,
+  "KEEP": 0.7,
+  "PICKS_DAY": 40,
+  "PICKS_FARM": 12,
+  "REAL_FRIEND_DAYS": 1,
+  "REAL_PLAYED_DAYS": 1,
+  "TRICKS_MAX": 3,
+  "TRICKS_FARM": 3,
+  "TRICKS_DAY": 10,
+  "DOG_CATCH": [
+   0,
+   0.1,
+   0.3,
+   0.5
+  ],
+  "DOG_FINE": 0.1,
+  "DOG_PRICES": [
+   0,
+   0,
+   150000,
+   600000
+  ],
+  "DOG_FOOD_DAYS": 28,
+  "INVITE_BAGS": 2,
+  "INVITE_GEMS": 10,
+  "INVITES_MAX": 5,
+  "INVITES_OPEN": 20,
+  "INVITE_DAYS": 3,
+  "WELCOME_AWAY": 14,
+  "WELCOME_SEEDS": 6,
+  "WELCOME_BAGS": 1
  }
 }

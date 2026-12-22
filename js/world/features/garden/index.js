@@ -10,7 +10,8 @@
 // window is open. The field is put down for you by the cottage (ensureField; land/farm-field.js says where), and put
 // back if it's gone. Build asks it `isFarmBed(entry)` (the field can't be deleted or copied).
 import * as G from "./grow.js";
-import { openFarm, closeFarm } from "./farm.js";
+import { closeFarm } from "./farm.js";
+import { createFarm, missing } from "./context.js";
 import { drawGarden } from "./draw.js";
 
 const FIELD_ID = "garden.farm_field";
@@ -36,19 +37,14 @@ const SIZE = { young: 0.55, growing: 0.8 };
 
 let game = null;
 let home; // (your first island's id: the farm's home; undefined: not known)
-let farm = null; // (your farm's state while you're on your home island, or while the window's open anywhere: { rows, data, offset, ready, problem })
+let w = null; // (the farm window's own part (context.js): your farm's state (w.farm: on your home island, or while the window's open), its calls, its pictures)
 let friend = null; // (a friend's farm while you're on their home island (stage 3a): { id, world, name, rows, data, offset, ready, timer })
 let island = 0; // (each island opening's number: an answer from an older one is dropped)
-let opening = 0; // (each window opening's number)
-let sprites = null; // (the farm's pictures: assets/world/sunrise/farm_sprites.json, and where its sheet is)
 let three = null; // (the 3D while it's drawn: { drawn, timer, field, at (its foot's key), base (its foot when drawn), still (seconds since it moved), ticks, list, sig, setting })
 let placing = null; // (the field being put down: a Promise, never failing)
 
 const app = () => game.app;
 const server = () => app().Server;
-const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 12));
-// (update 38 not on the server yet: its functions or tables aren't there)
-const missing = (problem) => /schema cache|does not exist|PGRST20[0-9]|42P01|42883/i.test(String((problem && (problem.message || problem.code)) || problem));
 
 // Your home island: the first of your own islands (looked up each time an island opens: a new sign-in, a new island)
 async function findHome() {
@@ -66,55 +62,43 @@ const atHome = (g) => onHome(g) && g.mode !== "build";
 // (a friend's home island, their farm read: its field shows their plants; the Garden button opens their farm)
 const onFriendFarm = (g) => g.session === "visiting" && Boolean(friend && friend.ready && g.world && g.world.id === friend.world) && !(g.map && g.map.indoor);
 // (the farm the 3D draws: always the island owner's (yours at home, a friend's on theirs), never yours on their field)
-const shownFarm = () => (!game ? null : onHome(game) ? farm : onFriendFarm(game) ? friend : null);
+const shownFarm = () => (!game ? null : onHome(game) ? w.farm : onFriendFarm(game) ? friend : null);
 
-// (a server's refusal in its own words; anything else (no connection…) as Sunrise words it everywhere)
-const words = (problem) => (app().friendlyError ? app().friendlyError(problem) : String((problem && problem.message) || problem));
-
-// A call to the farm's server: its answer becomes the farm state, drawn in 3D too
-async function call(name, ...args) {
-  const mine = farm;
-  const answer = await server()[name](...args);
-  if (farm !== mine || !farm) return answer;
-  // (answers can arrive out of order (a reload and an action at once): an older one never replaces a newer one)
-  if (answer && answer.plots && (!farm.data || Date.parse(answer.now) >= Date.parse(farm.data.now))) {
-    farm.offset = G.clockFrom(Date.parse(answer.now), Date.now());
-    farm.data = answer;
+// ----- World's hooks into the farm window (context.js) -----
+// (Sunrise's services the window needs, World's own; the pictures from World's assets)
+const services = () => Object.assign({}, game.app, { assetsBase: game.parts ? game.parts.assetsBase : null });
+const hooks = {
+  // (your farm's answer: drawn in 3D; a tended crop wiggles happily)
+  answered(name, args, answer) {
     draw3D();
-    // (a tended crop wiggles happily)
     if (name === "farmAct" && args[1] === "tend" && three && onHome(game)) for (const d of answer.done || []) three.drawn.wiggle("p" + d.plot);
-  }
-  return answer;
-}
-
-// The farm's pictures (tools/blender/farm_sprites.py): a crop's picture by its stage, from one sheet made from the
-// crops' 3D models (seed: the mound; sprout: the sprout; young, growing and ripe: the crop's own, CSS draws it smaller)
-// (each with this module's version in its address, as every Sunrise file: sw.js keeps a saved copy of a file for good,
-// so a new sheet needs a new address (without one, an old sheet stayed after an update, and the field fell back to its
-// plain look))
-const VERSION = new URL(import.meta.url).search;
-async function loadSprites() {
-  if (sprites || !game.parts) return;
-  try {
-    const base = game.parts.assetsBase + "sunrise/";
-    const map = await (await fetch(base + "farm_sprites.json" + VERSION)).json();
-    sprites = Object.assign({ url: base + "farm_sprites.png" + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
-  } catch (problem) {
-    sprites = null; // (no pictures: the coloured rounds stay)
-  }
-}
-function paint(el, crop, stage) {
-  const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;
-  const at = sprites && sprites.cells[name];
-  if (at === undefined || at === null) return;
-  const col = at % sprites.cols;
-  const row = Math.floor(at / sprites.cols);
-  el.classList.add("sprite");
-  el.style.backgroundImage = "url(" + JSON.stringify(sprites.url) + ")";
-  el.style.backgroundSize = sprites.cols * 100 + "% " + sprites.rows * 100 + "%";
-  el.style.backgroundPosition = (sprites.cols > 1 ? (col / (sprites.cols - 1)) * 100 : 0) + "% " + (sprites.rows > 1 ? (row / (sprites.rows - 1)) * 100 : 0) + "%";
-  el.dataset.sprite = name;
-}
+  },
+  // (a friend's farm read in the window: their field in 3D too, when it's their island you're on; an older answer never
+  // replaces a newer one)
+  seen(id, a) {
+    if (friend && friend.id === id && a && a.plots && Date.parse(a.now) >= Date.parse(friend.data.now)) {
+      friend.data = a;
+      friend.offset = G.clockFrom(Date.parse(a.now), Date.now());
+      draw3D();
+    }
+  },
+  // (a helped crop wiggles happily on their field in 3D, when you're there)
+  helped(id, a) {
+    if (friend && friend.id === id && three && onFriendFarm(game) && a) for (const d of a.done || []) three.drawn.wiggle("p" + d.plot);
+  },
+  // (Sunrise coins from an exchange: World's coin button)
+  coins(n) {
+    if (game && game.owned) {
+      game.owned.setCoins(n);
+      game.emit("owned:changed", {});
+    }
+  },
+  // (the window's gone; the farm stays, drawn in 3D, and World goes on)
+  closed() {
+    if (game && game.shown && game.shown.pause) game.shown.pause(false);
+  },
+};
+const seen = (id, a) => (hooks.seen(id, a), a);
 
 // ----- The field in 3D -----
 // (the farm's field: the first island thing that's the field and marked; any other is an ordinary thing)
@@ -249,10 +233,11 @@ function ensureField() {
   return p;
 }
 async function placeField() {
+  const farm = w.farm;
   if (!farm || !farm.ready || !game || !game.shown || !game.shown.footOf || !onHome(game) || game.mode === "build") return;
   const me = island;
   const shown = game.shown;
-  const still = () => me === island && game.shown === shown && onHome(game) && game.mode !== "build" && farm && farm.ready;
+  const still = () => me === island && game.shown === shown && onHome(game) && game.mode !== "build" && w.farm === farm && farm.ready;
   // (only one field is the farm's: any other marked one (two devices at once…) loses its mark)
   const marked = (shown.entries || []).filter(isField);
   if (marked.length > 1) {
@@ -304,112 +289,17 @@ function isFarmBed(e) {
   return Boolean(e && e.a === FIELD_ID && e.ref === "f" && e === fieldEntry());
 }
 
-// (update 39 not on the server yet: said kindly, as the farm itself is before update 38)
-function notYet(problem) {
-  if (missing(problem)) throw Object.assign(new Error("Friends' farms aren't ready on the server yet. Please try again later."), { notReady: true });
-  throw problem;
-}
-// (a friend's farm read in the window: their field in 3D too, when it's their island you're on; an older answer never
-// replaces a newer one)
-function seen(id, a) {
-  if (friend && friend.id === id && a && a.plots && Date.parse(a.now) >= Date.parse(friend.data.now)) {
-    friend.data = a;
-    friend.offset = G.clockFrom(Date.parse(a.now), Date.now());
-    draw3D();
-  }
-  return a;
-}
-
-// The screen's context: everything it needs, nothing of World's
-function context() {
-  return {
-    G,
-    state: () => farm,
-    now: () => Date.now() + (farm ? farm.offset : 0),
-    act: (plots, what, crop) => call("farmAct", plots, what, crop || null, request()),
-    buy: (crop, n) => call("farmBuy", crop, n, request()),
-    sell: (items) => call("farmSell", items, request()),
-    buyPlot: () => call("farmBuyPlot", request()),
-    exchange: async (n) => {
-      const a = await call("farmExchange", n, request());
-      if (a && typeof a.coins === "number" && game && game.owned) {
-        game.owned.setCoins(a.coins);
-        game.emit("owned:changed", {});
-      }
-      return a;
-    },
-    claim: (what) => call("farmClaim", what, request()),
-    reload: () => call("farmGet"),
-    // (friends (update 39, stage 3a): straight to the server, never through call(): a friend's farm is never taken for
-    // yours; helping gives you XP, so your level and XP are taken from its answer)
-    friends: () => server().farmFriends().catch(notYet),
-    visitFarm: async (id) => seen(id, await server().farmVisit(id)),
-    help: async (id, plots) => {
-      const a = seen(id, await server().farmHelp(id, plots, request()));
-      if (a && a.me && farm && farm.data && farm.data.farm) Object.assign(farm.data.farm, { level: a.me.level, xp: a.me.xp });
-      // (a helped crop wiggles happily on their field in 3D, when you're there)
-      if (friend && friend.id === id && three && onFriendFarm(game)) for (const d of a.done || []) three.drawn.wiggle("p" + d.plot);
-      return a;
-    },
-    log: () => server().farmLog().catch(notYet),
-    thank: (id) => server().farmThank(id, request()),
-    words,
-    icon: (name) => app().iconElement(name),
-    paint,
-    // (the slanted field (stage 2c): its picture, and each picture's metres across and foot point; the camera is grow.js's
-    // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
-    field: () => ({
-      picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
-      metres: (sprites && sprites.metres) || null,
-      feet: (sprites && sprites.feet) || null,
-      sprites: Boolean(sprites),
-    }),
-    askYesNo: (question, details) => app().askYesNo(question, details),
-    closed: () => {
-      // (the window's gone; the farm stays, drawn in 3D)
-      opening++;
-      if (game && game.shown && game.shown.pause) game.shown.pause(false);
-    },
-  };
-}
-
-// The Garden button: the farm screen (your farm read again, made the first time; update 38 not there: said kindly)
+// The Garden button: the farm window (your farm read again, made the first time; update 38 not there: said kindly); on a
+// friend's island, straight to their farm. World pauses under it
 async function openScreen() {
-  const there = game && onFriendFarm(game) ? friend : null; // (on a friend's island: their farm opens in the window)
-  const me = ++opening;
-  const was = farm && farm.ready ? farm : null;
-  if (!was) farm = { rows: null, data: null, offset: 0, ready: false, problem: null };
-  const mine = farm;
-  const ctx = context();
+  const there = game && onFriendFarm(game) ? friend : null;
   if (game.shown && game.shown.pause) game.shown.pause(true);
-  openFarm(ctx);
-  try {
-    const [rows, data] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), loadSprites()]);
-    if (me !== opening || farm !== mine) return;
-    farm.rows = rows;
-    if (!farm.data || Date.parse(data.now) >= Date.parse(farm.data.now)) {
-      farm.data = data;
-      farm.offset = G.clockFrom(Date.parse(data.now), Date.now());
-    }
-    farm.ready = true;
-    farm.problem = null;
-  } catch (problem) {
-    if (me !== opening || farm !== mine) return;
-    if (!farm.ready) farm.problem = missing(problem) ? "The farm isn't ready on the server yet. Please try again later." : words(problem);
-  }
-  // (on a friend's island: straight to their farm (the window says it's loading till then), never yours with its tools
-  // first)
-  if (farm.ready && there) {
-    if (me === opening && farm === mine && ctx.visit) await ctx.visit(there.id);
-    return;
-  }
-  openFarm(ctx);
-  if (farm.ready) {
-    await start3D();
-    await ensureField();
-    draw3D();
-    if (me === opening && farm === mine) openFarm(ctx); // (no room for the field: said)
-  }
+  const shown = await w.open(there ? there.id : null);
+  if (!shown) return;
+  await start3D();
+  await ensureField();
+  draw3D();
+  shown.again(); // (no room for the field: said)
 }
 
 // On your home island: your farm, if you have one (farmMine makes nothing); none, or update 38 not there: nothing
@@ -419,14 +309,14 @@ async function openIsland() {
   if (me !== island || !game.shown) return;
   if (!onHome(game)) return openFriendIsland(me);
   try {
-    const [rows, data] = await Promise.all([server().farmRows(), server().farmMine(), loadSprites()]);
+    const [rows, data] = await Promise.all([server().farmRows(), server().farmMine(), w.loadSprites()]);
     if (me !== island || !data) return;
     // (the farm window may have opened meanwhile, with its own state: that one's kept (it's newer, and its calls go on))
-    if (!farm) farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
+    if (!w.farm) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
   } catch (problem) {
     return; // (no farm here yet, or the server hasn't update 38's farm_mine: nothing drawn, nothing said)
   }
-  if (!farm || !farm.ready) return; // (the window's state, still loading: it draws the 3D when it's ready)
+  if (!w.farm || !w.farm.ready) return; // (the window's state, still loading: it draws the 3D when it's ready)
   await start3D();
   await ensureField(); // (gone since: put back)
 }
@@ -439,7 +329,7 @@ async function openFriendIsland(me) {
   const owner = g.world && g.world.owner;
   if (g.session !== "visiting" || !owner || !g.shown || !fieldAnywhere(g.shown)) return;
   try {
-    const [rows, data] = await Promise.all([server().farmRows(), server().farmLook(owner), loadSprites()]);
+    const [rows, data] = await Promise.all([server().farmRows(), server().farmLook(owner), w.loadSprites()]);
     if (me !== island || !data || !data.friend || data.friend.home !== g.world.id) return;
     friend = { id: owner, world: g.world.id, name: data.friend.name, rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, timer: 0 };
   } catch (problem) {
@@ -461,6 +351,7 @@ export default {
   maps: ["myLand"],
   setup(gm) {
     game = gm;
+    w = createFarm(services, hooks);
     // (its spoken name is the word it shows: a voice-control user says "Garden" (WCAG 2.5.3))
     gm.ui.playButton({ id: "worldGarden", label: "Garden", title: "Garden: the farm here", ariaLabel: "Garden", className: "worldAction", icon: "sprout", run: () => openScreen(), order: 25, when: (g) => atHome(g) || (onFriendFarm(g) && g.mode !== "build") });
   },
@@ -470,7 +361,7 @@ export default {
   },
   mode(gm, mode) {
     // (back to play from Build: room made for the field, it's put down now)
-    if (mode !== "build" && farm) ensureField();
+    if (mode !== "build" && w.farm) ensureField();
   },
   tick(gm, dt) {
     if (!three) return;
@@ -499,11 +390,11 @@ export default {
   },
   close() {
     // (leaving the island or World: the farm screen closes; the 3D goes)
-    if (farm) closeFarm();
+    if (w.farm) closeFarm();
     island++;
-    opening++;
+    w.stale();
     stop3D();
-    farm = null;
+    w.farm = null;
     if (friend) clearInterval(friend.timer);
     friend = null;
     placing = null; // (a search still going finds the island gone and stops)
@@ -511,7 +402,7 @@ export default {
   isFarmBed,
   // (what the tests ask of it)
   get state() {
-    return farm;
+    return w ? w.farm : null;
   },
   get friend() {
     return friend;

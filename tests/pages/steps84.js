@@ -13,7 +13,14 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     window.confirm = () => true;
     localStorage.setItem("sunrise-world-quality", "low");
     localStorage.setItem("sunrise-world-follow", "off");
+    // (a real friend with a farm: the Friends place and a friend's farm on a phone (stage 3))
+    const alex = addUser("alex", "alex@drawlab.invalid", "password1");
+    FB.me = alex;
+    await Server.farmGet();
+    FB.farms[alex.id].totals.days = 5;
+    FB.farms[alex.id].settings = { dog: 0, food_until: null };
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
+    FB.friendships.push({ requester: FB.me.id, addressee: alex.id, status: "accepted" });
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
@@ -90,6 +97,24 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
       await until(() => !farmWin().querySelector(".farmPanel").hidden && farmWin().querySelector(".farmPanel").childElementCount > 0);
       check(small().length === 0 && fits(), "the " + place + " panel fits: buttons 44 px or more, nothing wider than the screen (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
+    // (the Friends place: the friend's row, every More open, your dogs (with food buttons))
+    FB.farms[FB.me.id].totals.days = 5;
+    FB.farms[FB.me.id].dogs = [1];
+    FB.farms[FB.me.id].settings = { dog: 1, food_until: null };
+    farmWin().querySelector(".dialogX").click();
+    await until(() => !farmWin());
+    button().click();
+    await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
+    farmWin().querySelector('[data-place="friends"]').click();
+    await until(() => farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit') && farmWin().querySelector(".farmDog"));
+    farmWin().querySelectorAll(".farmSafety").forEach((d) => (d.open = true));
+    await wait(100);
+    const summaries = [...farmWin().querySelectorAll(".farmSafety summary")].filter((x) => { const r = x.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
+    check(small().length === 0 && !summaries.length && fits(), "the Friends place fits: the friend, More (Block, Report), your dog and its food: 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    // (a friend's farm: Help all, Pick all and the trick tools)
+    farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
+    await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));
+    check(farmWin().querySelectorAll(".farmTools button").length === 4 && small().length === 0 && fits(), "a friend's farm on a phone: Help all, Pick all, Weeds and Bugs tricks, 44 px, nothing wider (" + small().join(", ") + ")");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

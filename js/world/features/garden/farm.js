@@ -12,7 +12,7 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable, forgetFriends } from "./panels.js";
+import { drawPanel, claimable, forgetFriends, DOG_NAMES } from "./panels.js";
 
 let ctx = null;
 let dialog = null;
@@ -24,7 +24,8 @@ let lastSeed = null; // (the seed you planted last: first in the picker)
 const busy = new Set(); // (plots acted on, waiting for the server's answer: drawn as done already)
 const helpBusy = new Set(); // (a friend's plots being helped, waiting for the server's answer)
 const helpNext = new Set(); // (a friend's plots tapped while a help is on its way: helped next)
-const isBusy = (n) => (seeing ? helpBusy.has(n) || helpNext.has(n) : busy.has(n));
+const pickBusy = new Set(); // (a friend's plots being picked)
+const isBusy = (n) => (seeing ? helpBusy.has(n) || helpNext.has(n) || pickBusy.has(n) : busy.has(n));
 let visits = 0; // (each Visit's number: an older one's answer, or one for a window since closed, is dropped)
 let held = null; // (the tool you're holding: { what: "plant" | "dig" | "feed", crop })
 let dragging = null; // (a drag with a tool: the plots it has crossed)
@@ -204,16 +205,19 @@ function plotInfo(n) {
   const clock = new Date(at - (now - Date.now())).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const when = ripe ? "Ripe" : "ready at " + clock + ", " + G.readyIn(at - now);
   const needWords = needs.map((k) => (NEEDS[k] || [null, k])[1]);
+  // (a friend's ripe crop (stage 3b): you can pick some now (as soon as it's ripe: the product owner))
+  const pickNow = Boolean(seeing && ripe && row.pick && row.pick.can);
   return {
     plot: n,
     state: ripe ? "ripe" : "growing",
     crop,
     stage,
     needs,
+    pick: pickNow,
     name: crop.name,
-    line: ripe ? "Ripe" : G.readyIn(at - now),
+    line: ripe ? (pickNow ? "Pick" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
-    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : ""),
+    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : ""),
   };
 }
 
@@ -226,6 +230,8 @@ function drawStats(box) {
   // (a friend's farm: their level; your gold and gems aren't theirs to show)
   if (seeing) {
     box.append(el("span", "farmLevel", seeing.name + " · level " + seeing.data.friend.level));
+    // (stage 3b: said before you pick)
+    if (seeing.data.friend.guarded) box.append(sign("farmDogSign", "shield", "A dog guards this farm"));
     return;
   }
   const lv = G.levelOf(Number(d.farm.xp), s.rows.levels);
@@ -254,6 +260,14 @@ function drawStats(box) {
   const gold = money("farmGold", "coins", goldN, "farm gold", G.full(goldN) + " farm gold");
   const gems = money("farmGems", "gem", gemsN, "gems", "Gems: earned by playing, for later");
   box.append(level, bar, gold, gems);
+  // (your guard dog (stage 3b), while it guards: its name; nothing when it doesn't (no standing nudge to buy food))
+  const st = d.settings;
+  if (st && st.dog && d.guarded) box.append(sign("farmDogSign", "shield", DOG_NAMES[st.dog] + ": guarding"));
+}
+function sign(cls, icon, words) {
+  const m = el("span", "farmSign " + cls);
+  m.append(ctx.icon(icon), el("span", "", words));
+  return m;
 }
 
 // ----- The slanted field (stage 2c: GARDEN_FARM_PRD.md R1a and "The slanted field (stage 2c)") -----
@@ -376,8 +390,8 @@ function drawField(field) {
   const marks = land.querySelector(".farmMarks");
   marks.textContent = "";
   for (const info of infos) {
-    const words = info.state === "ripe" ? "Ripe" : info.state === "growing" ? info.short : info.state === "sale" ? info.price : "";
-    const icon = info.state === "ripe" ? "sparkles" : info.state === "sale" ? "tag" : info.state === "locked" ? "lock" : info.needs && info.needs.length && NEEDS[info.needs[0]] ? NEEDS[info.needs[0]][0] : null;
+    const words = info.state === "ripe" ? (info.pick ? "Pick" : "Ripe") : info.state === "growing" ? info.short : info.state === "sale" ? info.price : "";
+    const icon = info.state === "ripe" ? (info.pick ? "hand" : "sparkles") : info.state === "sale" ? "tag" : info.state === "locked" ? "lock" : info.needs && info.needs.length && NEEDS[info.needs[0]] ? NEEDS[info.needs[0]][0] : null;
     if (!words && !icon) continue;
     const s = G.spotOf(info.plot);
     const at = G.slantAt(s.x + 0.27, s.z + 0.27, G.FIELD.soil); // (toward the plot's front corner: clear of its plant's middle)
@@ -454,7 +468,12 @@ function tap(n) {
   if (!s || !s.ready) return;
   focusPlot = n;
   const info = plotInfo(n);
-  if (seeing) return info.needs && info.needs.length ? helpOut([n]) : sayInFarm(info.label.replace(/^Plot \d+: /, seeing.name + "'s plot " + (n + 1) + ": ") + ".");
+  if (seeing) {
+    if (held && held.what === "trick") return info.state === "growing" ? trickOn(n, held.kind) : sayInFarm("Tricks go on young growing crops.");
+    if (info.pick) return pickOut([n]);
+    if (info.needs && info.needs.length) return helpOut([n]);
+    return sayInFarm(info.label.replace(/^Plot \d+: /, seeing.name + "'s plot " + (n + 1) + ": ") + ".");
+  }
   if (busy.has(n)) return;
   if (held) return useHeld(n, info);
   if (info.state === "sale") return showPanel("shop");
@@ -480,7 +499,7 @@ async function visitFriend(id) {
     onPlot = null;
     if (held) hold(null);
     draw();
-    sayInFarm("You're visiting " + seeing.name + "'s farm. Tap a crop that needs a hand to help.");
+    sayInFarm("You're visiting " + seeing.name + "'s farm. Tap a crop that needs a hand to help" + ("real" in data && data.real ? ", or a ripe one marked Pick to pick some." : "."));
     const first = dialog && dialog.querySelector('.farmPlot[tabindex="0"]');
     if (first) /** @type {HTMLElement} */ (first).focus();
   } catch (problem) {
@@ -492,6 +511,7 @@ async function visitFriend(id) {
 function leaveFriend() {
   if (!seeing) return;
   visits++;
+  if (held) hold(null);
   const was = seeing.name;
   seeing = null;
   onPlot = null;
@@ -516,7 +536,7 @@ async function helpOut(plots) {
     if (!seeing || seeing.id !== who.id) return;
     seeing = Object.assign({}, seeing, { data: a });
     const fixed = (a.done || []).reduce((n, x) => n + x.fixed, 0);
-    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : " (no more helping XP today).") : "Nothing there needs a hand right now.");
+    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : a.help_xp_left > 0 ? " (friends' tricks give no XP)." : " (no more helping XP today).") : "Nothing there needs a hand right now.");
     if (a.levels && a.levels.length) {
       levelUp(a.levels);
       ctx.reload().catch(() => null); // (a level up's gold and gems: your farm read again)
@@ -531,6 +551,63 @@ async function helpOut(plots) {
     helpNext.clear();
     if (next.length) helpOut(next);
   }
+}
+// (picking (stage 3b): their ripe crops past their pick time, a tenth each; a guard dog may catch you)
+let picking = false;
+let tricking = false;
+const PICK_WHY = { "picked already": "you've picked it", "too big a pick for your level yet": "that crop is too big a pick for your level yet" };
+async function pickOut(plots) {
+  if (!seeing || picking || !plots.length) return;
+  picking = true;
+  const who = seeing;
+  plots.forEach((n) => pickBusy.add(n));
+  refreshField();
+  try {
+    const a = await ctx.pick(who.id, plots);
+    if (!seeing || seeing.id !== who.id) return;
+    seeing = Object.assign({}, seeing, { data: a });
+    const said = [];
+    const got = {};
+    for (const x of a.done || []) got[x.crop] = (got[x.crop] || 0) + x.n;
+    const names = Object.entries(got).map(([crop, n]) => n + " × " + cropOf(crop).name);
+    if (names.length) said.push("You picked " + names.join(", ") + " from " + who.name + "'s farm.");
+    const fines = (a.caught || []).reduce((t, x) => t + Number(x.fine), 0);
+    if ((a.caught || []).length) said.push(who.name + "'s guard dog spotted you picking! The crop stays with them" + (fines ? ", and you gave them " + ctx.G.full(fines) + " farm gold." : "."));
+    if (!said.length) {
+      const why = (a.skipped || [])[0];
+      said.push(why ? "Nothing picked: " + (PICK_WHY[why.why] || why.why) + "." : "Nothing picked.");
+    }
+    sayInFarm(said.join(" "));
+  } catch (problem) {
+    sayInFarm(ctx.words(problem));
+  } finally {
+    picking = false;
+    pickBusy.clear();
+    if (dialog) draw();
+  }
+}
+function pickAll() {
+  if (!seeing) return;
+  const can = Array.from({ length: 24 }, (_, n) => plotInfo(n)).filter((i) => i.pick).map((i) => i.plot);
+  if (!can.length) return sayInFarm("Nothing on " + seeing.name + "'s farm you can pick right now.");
+  pickOut(can);
+}
+// (a trick: a weed or bug on their young crop, where they've said yes)
+async function trickOn(n, kind) {
+  if (!seeing || helping || picking || tricking) return; // (a quick double tap: one trick)
+  tricking = true;
+  const who = seeing;
+  try {
+    const a = await ctx.trick(who.id, n, kind);
+    if (!seeing || seeing.id !== who.id) return;
+    seeing = Object.assign({}, seeing, { data: a });
+    sayInFarm("You played a " + kind + " trick on " + who.name + "'s " + plotInfo(n).name.toLowerCase() + ".");
+  } catch (problem) {
+    sayInFarm(ctx.words(problem));
+  } finally {
+    tricking = false;
+  }
+  if (dialog) draw();
 }
 // (Help all: every crop of theirs that needs a hand)
 function helpAll() {
@@ -659,6 +736,8 @@ function report(p, a) {
     let xp = 0;
     for (const x of done) (by[x.crop] = (by[x.crop] || 0) + x.fruit), (xp += Number(x.xp || 0));
     said.push("Harvested " + Object.entries(by).map(([id, n]) => n + " × " + cropOf(id).name).join(", ") + " (+" + Math.round(xp * 100) / 100 + " XP).");
+    const picked = done.reduce((n, x) => n + (x.picked || 0), 0);
+    if (picked) said.push("Friends picked " + picked + " of them first.");
     const lost = done.reduce((n, x) => n + (x.lost || 0), 0);
     if (lost) said.push(lost + " lost to weeds, bugs or dry soil: tend crops while they grow.");
   }
@@ -678,7 +757,7 @@ function hold(tool) {
   dialog.querySelector(".farmSlant").classList.toggle("holding", Boolean(held));
   drawTools(dialog.querySelector(".farmTools"));
   if (held) {
-    const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : "fertiliser: tap growing crops";
+    const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : held.what === "trick" ? "a " + held.kind + " trick: tap one of " + (seeing ? seeing.name + "'s" : "their") + " young crops" : "fertiliser: tap growing crops";
     sayInFarm("Holding " + what + ". Tap the tool again (or Escape) to put it down.");
   }
 }
@@ -849,6 +928,20 @@ function drawTools(box) {
   // (a friend's farm: Help all, every crop of theirs that needs a hand)
   if (seeing) {
     box.append(toolButton("helpAll", "hand-heart", "Help all", helpAll));
+    const f = seeing.data.friend;
+    // (stage 3b, once update 40's there: Pick all and the tricks between real friends: not settings, a game feature)
+    if ("real" in seeing.data) {
+      if (seeing.data.real) box.append(toolButton("pickAll", "hand", "Pick all", pickAll));
+      if (f.tricks_ok) {
+        const holding = (kind) => Boolean(held && held.what === "trick" && held.kind === kind);
+        box.append(
+          toolButton("trickWeeds", "leaf", "Weeds trick", () => hold(holding("weeds") ? null : { what: "trick", kind: "weeds" }), holding("weeds")),
+          toolButton("trickBugs", "bug", "Bugs trick", () => hold(holding("bugs") ? null : { what: "trick", kind: "bugs" }), holding("bugs"))
+        );
+      }
+    }
+    const again = had && box.querySelector('[data-tool="' + had + '"]');
+    if (again) /** @type {HTMLElement} */ (again).focus();
     return;
   }
   const bags = s.data.items.fertiliser || 0;
@@ -885,6 +978,40 @@ export function levelUp(levels) {
   ok.type = "button";
   ok.addEventListener("click", () => card.remove());
   card.append(ok);
+}
+
+// ----- A welcome back (update 41): a small card, like a level up's; its words never name the days away or what was missed -----
+const names = (list) => (list.length === 1 ? list[0] : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]);
+function welcomeCard(d) {
+  let card = dialog.querySelector(".farmWelcome");
+  if (!d.welcome || seeing) {
+    if (card) card.remove();
+    return;
+  }
+  if (card) return;
+  const s = ctx.state();
+  const G = ctx.G;
+  const seed = s.rows.crops.filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= d.farm.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
+  const gift = G.WELCOME_SEEDS + " × " + (seed ? seed.name : "") + " seeds and a bag of fertiliser";
+  card = el("div", "farmLevelUp farmWelcome");
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-label", "Welcome back");
+  card.append(ctx.icon("gift"), el("b", "", " Welcome back!"), el("span", "", " A little gift: " + gift + "."));
+  const b = el("button", "farmWelcomeClaim", "Claim");
+  b.type = "button";
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      await ctx.claim("welcome");
+      sayInFarm("Claimed: " + gift + ", in your warehouse.");
+    } catch (problem) {
+      sayInFarm(ctx.words(problem));
+      b.disabled = false;
+    }
+    if (dialog) draw();
+  });
+  card.append(b);
+  dialog.querySelector(".farmTop").after(card);
 }
 
 // ----- The places: the field, or a panel (panels.js) -----
@@ -981,6 +1108,9 @@ function draw() {
   drawNav(nav);
   // (no level, clear place for the field by the cottage: what to do)
   if (farm.noRoom && !seeing) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
+  // (who invited you (update 41), your farm's first week: plain words)
+  else if (!seeing && (farm.data.invited_by || []).length) note.textContent = names(farm.data.invited_by) + " invited you to the farm.";
+  welcomeCard(farm.data);
   land.hidden = Boolean(panel);
   aboutLine.hidden = Boolean(panel);
   dialog.classList.toggle("fieldShown", !panel); // (a short screen lays the field out beside the rest: farm.css)

@@ -31,7 +31,7 @@ set the numbers; two PRD reviews (design, industry) changed them.
   starts, hidden until they come), the care loss (settled at ripening), luck (rolled when it happens). One lock order
   a person (the pace row, then the farm's row, then the rest); each request's answer kept a day; at most 5 calls a second.
 - **Nothing lost by being away for a week**: the exchange's room, the day's gift and the daily tasks save up 7 days;
-  ripe crops wait for ever; nothing dies; friends may pick only past a crop's label's time and a quarter. The farm's
+  ripe crops wait for ever; nothing dies; friends may pick a ripe crop (as soon as it's ripe: the product owner; planned: past its label's time and a quarter). The farm's
   day is Sunrise's quest day (midnight Sydney). No notifications outside World.
 - **The numbers live in `tools/farm-economy.mjs`**; `grow.js` and update 38's rows copy them, with Node checks that they
   match.
@@ -48,4 +48,9 @@ set the numbers; two PRD reviews (design, industry) changed them.
   open to friends), showing a friend only what's theirs to see (never problems not yet come, money, the warehouse,
   tasks); helping writes to a friend's plots (marking problems fixed) with both farms locked, lower id first. It also
   adds a column to a table all of Sunrise shares: `friendships.accepted_at` (set by a trigger; Sunrise's own friend
-  code doesn't change).
+  code doesn't change). Stage 3b (update 40) lets real friends pick a share of each other's crops and play tricks where
+  allowed (a value moving between children, capped by count and by worth a day, the owner always keeping 70%), with a
+  guard dogs; it redefines update 38's `farm_act`, `farm_claim` and `farm_json` and 39's friend
+  functions once. Tricks aren't a setting (the product owner): every real friend may play them, as every real friend
+  may pick, and nothing turns them off (the product owner: "it is game feature no one can turn it off": no rest switch,
+  no "no more tricks from"); a guard dog is the farm's defence, and Sunrise's Block ends the friendship.

@@ -630,3 +630,61 @@ html.calmMotion #worldFarm * {
   transition: none !important;
   animation: none !important;
 }
+
+/* ----- Friends (stages 3a and 3b): signs, the "More" safety tools, your settings ----- */
+#worldFarm .farmSign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 600;
+}
+#worldFarm .farmSign svg {
+  width: 16px;
+  height: 16px;
+}
+/* (a person's safety tools: tucked under More, each 44 px) */
+#worldFarm .farmSafety {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#worldFarm .farmSafety summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--sr-plum);
+  font-size: 14px;
+  list-style: none;
+}
+#worldFarm .farmSafety summary::-webkit-details-marker {
+  display: none;
+}
+#worldFarm .farmSafety summary:focus-visible {
+  outline: 3px solid var(--sr-lavender);
+  outline-offset: 2px;
+}
+#worldFarm .farmSafety[open] {
+  flex-basis: 100%;
+}
+#worldFarm .farmSafety[open] summary {
+  font-weight: 600;
+}
+#worldFarm .farmSafety button {
+  margin: 4px 6px 0 0;
+}
+/* (a pressed switch: the farm's own pressed look (the tools'), its words keeping their contrast) */
+#worldFarm .farmRowItem button[aria-pressed="true"] {
+  border-color: var(--sr-lavender);
+  background: var(--sr-lavender-soft);
+  box-shadow: 0 0 0 2px var(--sr-lavender);
+  font-weight: 700;
+}

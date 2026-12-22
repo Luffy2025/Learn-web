@@ -119,9 +119,9 @@ const FAKE_FARM = {
   start(p, c, cycle) {
     const n = FAKE_FARM.G.problemsFor(cycle > 0 && c.regrow ? c.regrow : c.grow);
     const at = Array.from({ length: n }, () => 0.1 + 0.4 * Math.random()).sort((a, b) => a - b);
-    Object.assign(p, { crop: c.id, cycle, started: FAKE_FARM.now(), skip: 0, fed: 0, problems: at.map((x) => ({ at: x, kind: ["dry", "weeds", "bugs"][Math.floor(Math.random() * 3)], fixed: false })) });
+    Object.assign(p, { crop: c.id, cycle, started: FAKE_FARM.now(), skip: 0, fed: 0, picked: 0, problems: at.map((x) => ({ at: x, kind: ["dry", "weeds", "bugs"][Math.floor(Math.random() * 3)], fixed: false })) });
   },
-  empty: (p) => Object.assign(p, { crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, problems: [] }),
+  empty: (p) => Object.assign(p, { crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, picked: 0, problems: [] }),
   room(f) { return FAKE_FARM.G.roomNow(f.room, f.room_at, FAKE_FARM.level(f.level).room, FAKE_FARM.now()); },
   // ----- friends (update 39): FB.blocks [{ blocker, blocked }], FB.restricted [ids] -----
   // (their home island (their first) not set to "Nobody can visit"; no island: open)
@@ -170,7 +170,17 @@ const FAKE_FARM = {
   visitJson(me, them) {
     const f = FB.farms[them];
     const full = FAKE_FARM.json(f);
-    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
+    const now = FAKE_FARM.now();
+    const s = FAKE_FARM.settingsOf(them);
+    const picksAll = FAKE_FARM.daySum(me, "pick");
+    const picksHere = FAKE_FARM.friendDay(me, them, "pick", 0);
+    const open = FAKE_FARM.realFriends(me, them) && picksAll < FAKE_FARM.G.PICKS_DAY && picksHere < FAKE_FARM.G.PICKS_FARM;
+    const plots = full.plots.map((q) => {
+      const p = f.plotRows.find((x) => x.plot === q.plot);
+      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now) } }) : q;
+    });
+    if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
+    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them), picks_left: Math.max(0, Math.min(FAKE_FARM.G.PICKS_DAY - picksAll, FAKE_FARM.G.PICKS_FARM - picksHere)) }));
   },
   addXp(f, gained) {
     const reached = [];
@@ -191,6 +201,47 @@ const FAKE_FARM = {
     if (t.what === "kinds") return Object.keys(f.totals).filter((k) => k.startsWith("kind:") && f.totals[k] > 0).length;
     return f.totals[t.what] || 0;
   },
+  // ----- picking, tricks, the rest switch, dogs (update 40): FB.farmPicks [{ owner, plot, started, friend, n }];
+  // FB.farmRoll: the dog's roll (a number; none: Math.random()); FB.farmPickingOff: as if update 40 weren't there. A
+  // friendship without an accepted_at counts as an old one -----
+  settingsOf(id) {
+    const f = FB.farms[id];
+    f.settings = f.settings || { dog: 0, food_until: null };
+    f.dogs = f.dogs || [];
+    return f.settings;
+  },
+  realFriends(me, them) {
+    const fr = FB.friendships.find((x) => x.status === "accepted" && ((x.requester === me && x.addressee === them) || (x.requester === them && x.addressee === me)));
+    const at = fr && fr.accepted_at ? Date.parse(fr.accepted_at) : 0;
+    const days = (id) => ((FB.farms[id] && FB.farms[id].totals.days) || 0);
+    return Boolean(fr) && at <= FAKE_FARM.now() - FAKE_FARM.G.REAL_FRIEND_DAYS * 86400000 && days(me) >= FAKE_FARM.G.REAL_PLAYED_DAYS && days(them) >= FAKE_FARM.G.REAL_PLAYED_DAYS;
+  },
+  dogGuards(id) {
+    const s = FAKE_FARM.settingsOf(id);
+    return s.dog > 0 && Boolean(s.food_until > FAKE_FARM.now()) && FB.farms[id].dogs.includes(s.dog);
+  },
+  tricksOk(me, them) {
+    return FAKE_FARM.realFriends(me, them);
+  },
+  base: (p, c) => FAKE_FARM.G.careKept(c.fruit, p.problems.filter((x) => !x.fixed).length),
+  worthLeft: (me) => Math.max(0, FAKE_FARM.level(FB.farms[me].level).pick_worth - FAKE_FARM.daySum(me, "pick_worth")),
+  pickable(me, owner, p, now) {
+    if (!p.crop) return false;
+    const c = FAKE_FARM.crop(p.crop);
+    const n = FAKE_FARM.G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
+    return FAKE_FARM.G.progressAt(p, c, now) >= 1 && !(FB.farmPicks || []).some((k) => k.owner === owner && k.plot === p.plot && k.started === p.started && k.friend === me) && n > 0 && n * c.sell <= FAKE_FARM.worthLeft(me);
+  },
+  daySum(me, what) {
+    const today = FAKE_FARM.day();
+    return Object.entries(FB.farmFriendDay || {}).filter(([k]) => k.startsWith(me + "|") && k.endsWith("|" + today + "|" + what)).reduce((a, [, n]) => a + n, 0);
+  },
+  settingsJson(me) {
+    const s = FAKE_FARM.settingsOf(me);
+    return { dog: s.dog, food_until: s.food_until ? new Date(s.food_until).toISOString() : null };
+  },
+  picking() {
+    if (FB.farmPickingOff) throw new Error("Could not find the function public.farm_pick in the schema cache");
+  },
   // (the farm as the page sees it: as farm_json)
   json(f) {
     const G = FAKE_FARM.G;
@@ -198,6 +249,8 @@ const FAKE_FARM = {
     const today = FAKE_FARM.day();
     const days = G.savedDays(f.made_day, today);
     const t = FAKE_FARM.rows.main.find((m) => m.n === f.main);
+    const id = Object.keys(FB.farms).find((k) => FB.farms[k] === f);
+    FAKE_FARM.settingsOf(id);
     const iso = (ms) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
     return JSON.parse(JSON.stringify({
       now: iso(now), day: today,
@@ -214,6 +267,17 @@ const FAKE_FARM = {
       tasks: [].concat(...days.map((d) => G.tasksOf(d).filter((k) => !f.claims.has("task:" + d + ":" + k.n)).map((k) => ({ day: d, n: k.n, what: k.what, target: k.target, done: G.taskProgress(k, d, f.counts) })))),
       main: t ? Object.assign({}, t, { done: FAKE_FARM.mainProgress(f, t) }) : null,
       counts: Object.fromEntries(Object.entries(f.counts).filter(([d]) => d >= G.addDays(today, -6))),
+      // (update 40: your settings, dogs, what friends picked, your level's dog food and picked-worth cap; none before it)
+      settings: FB.farmPickingOff ? undefined : FAKE_FARM.settingsJson(id),
+      dogs: f.dogs.slice().sort(),
+      guarded: FAKE_FARM.dogGuards(id),
+      dog_food: FAKE_FARM.level(f.level).dog_food,
+      pick_worth: FAKE_FARM.level(f.level).pick_worth,
+      picked: Object.fromEntries(f.plotRows.filter((p) => p.picked > 0).map((p) => [p.plot, p.picked])),
+      // (update 41: who invited you (your farm's first week; real Sunrise friends, not blocked); a welcome back waiting;
+      // none before it)
+      invited_by: FB.farmInvitesOff ? undefined : (FB.farmInvites || []).filter((i) => i.invitee === id && f.made_day >= G.addDays(today, -6) && areFriends(id, i.inviter) && !(FB.blocks || []).some((b) => (b.blocker === id && b.blocked === i.inviter) || (b.blocker === i.inviter && b.blocked === id))).map((i) => FAKE_FARM.name(i.inviter)),
+      welcome: FB.farmInvitesOff ? undefined : f.claims.has("welcome-offer:" + today.slice(0, 7)) && !f.claims.has("welcome:" + today.slice(0, 7)),
     }));
   },
 };
@@ -344,7 +408,25 @@ Object.assign(Server, {
       for (const [k, n] of Object.entries(FAKE_FARM.G.START_SEEDS)) FAKE_FARM.give(f, "seed." + k, n);
       FB.farms[FB.me.id] = f;
     }
-    return FAKE_FARM.json(FAKE_FARM.farm());
+    // (update 41: invite rewards settled in the inviter's own call; a welcome back offered when it's earned)
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const rewards = [];
+    if (!FB.farmInvitesOff) {
+      const blocked = (id) => (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === id) || (b.blocker === id && b.blocked === me));
+      for (const i of (FB.farmInvites || []).filter((x) => x.inviter === me && !x.rewarded_at).sort((a, b) => a.at - b.at)) {
+        if ((FB.farmInvites || []).filter((x) => x.inviter === me && x.rewarded_at).length >= FAKE_FARM.G.INVITES_MAX) break;
+        const them = FB.farms[i.invitee];
+        if (!them || (them.totals.days || 0) < FAKE_FARM.G.INVITE_DAYS || !FAKE_FARM.realFriends(me, i.invitee) || blocked(i.invitee)) continue;
+        i.rewarded_at = FAKE_FARM.now();
+        FAKE_FARM.give(f, "fertiliser", FAKE_FARM.G.INVITE_BAGS);
+        FAKE_FARM.pay(f, "gems", FAKE_FARM.G.INVITE_GEMS, "Thanks for inviting a friend");
+        rewards.push(FAKE_FARM.name(i.invitee));
+      }
+      const last = f.played_day || f.made_day;
+      if (last <= FAKE_FARM.G.addDays(FAKE_FARM.day(), -FAKE_FARM.G.WELCOME_AWAY)) f.claims.add("welcome-offer:" + FAKE_FARM.day().slice(0, 7));
+    }
+    return Object.assign(FAKE_FARM.json(f), FB.farmInvitesOff ? {} : { invite_rewards: rewards });
   },
   async farmMine() {
     await FAKE_FARM.load();
@@ -390,20 +472,21 @@ Object.assign(Server, {
         const come = p.problems.filter((x) => !x.fixed && x.at <= prog + 1e-9);
         if (!come.length) { skip(pl, "nothing to tend"); continue; }
         come.forEach((x) => (x.fixed = true));
-        const give = Math.min(come.length, Math.max(G.TEND_XP_DAY - tendUsed, 0));
+        const plain = come.filter((x) => !x.trick).length; // (a friend's trick: no XP, not counted)
+        const give = Math.min(plain, Math.max(G.TEND_XP_DAY - tendUsed, 0));
         gained += give;
         tendUsed += give;
-        FAKE_FARM.count(f, "tend", come.length, today);
+        FAKE_FARM.count(f, "tend", plain, today);
         done.push({ plot: pl, fixed: come.length });
       } else if (what === "harvest") {
         if (prog < 1) { skip(pl, "not ripe yet"); continue; }
         const left = p.problems.filter((x) => !x.fixed).length;
-        const kept = G.careKept(c.fruit, left);
-        FAKE_FARM.give(f, c.id, kept);
+        const kept = Math.max(0, G.careKept(c.fruit, left) - (p.picked || 0)); // (less what friends picked)
+        if (kept) FAKE_FARM.give(f, c.id, kept);
         gained += c.xp;
         FAKE_FARM.count(f, "harvest", 1, today);
         FAKE_FARM.count(f, "kind:" + c.id, 1, null);
-        done.push({ plot: pl, crop: c.id, fruit: kept, lost: c.fruit - kept, xp: c.xp });
+        done.push({ plot: pl, crop: c.id, fruit: kept, picked: p.picked || 0, lost: c.fruit - kept - (p.picked || 0), xp: c.xp });
         if (p.cycle + 1 < c.harvests) FAKE_FARM.start(p, c, p.cycle + 1);
         else FAKE_FARM.empty(p);
       } else if (what === "dig") {
@@ -498,7 +581,8 @@ Object.assign(Server, {
     const me = FB.me.id;
     if ((FB.restricted || []).includes(me)) throw new Error("You can't visit friends' farms right now.");
     const now = FAKE_FARM.now();
-    return Object.entries(FB.farms || {}).filter(([id]) => FAKE_FARM.friendOk(me, id)).map(([id, f]) => ({ id, name: FAKE_FARM.name(id), level: f.level, needs_help: f.plotRows.some((p) => FAKE_FARM.needsHelp(p, now)) }))
+    const mayPick = FAKE_FARM.daySum(me, "pick") < FAKE_FARM.G.PICKS_DAY;
+    return Object.entries(FB.farms || {}).filter(([id]) => FAKE_FARM.friendOk(me, id)).map(([id, f]) => ({ id, name: FAKE_FARM.name(id), level: f.level, needs_help: f.plotRows.some((p) => FAKE_FARM.needsHelp(p, now)), can_pick: !FB.farmPickingOff && mayPick && FAKE_FARM.realFriends(me, id) && FAKE_FARM.friendDay(me, id, "pick", 0) < FAKE_FARM.G.PICKS_FARM && f.plotRows.some((p) => FAKE_FARM.pickable(me, id, p, now)) }))
       .sort((a, b) => Number(b.needs_help) - Number(a.needs_help) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   },
   async farmVisit(friend) {
@@ -529,6 +613,7 @@ Object.assign(Server, {
     const done = [];
     const skipped = [];
     let fixedAll = 0;
+    let plainAll = 0;
     for (const pl of [...new Set(plots)]) {
       const p = f.plotRows.find((x) => x.plot === pl);
       if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
@@ -538,13 +623,14 @@ Object.assign(Server, {
       if (!come.length) { skipped.push({ plot: pl, why: "nothing to tend" }); continue; }
       come.forEach((x) => (x.fixed = true));
       fixedAll += come.length;
+      plainAll += come.filter((x) => !x.trick).length;
       done.push({ plot: pl, fixed: come.length });
     }
     let give = 0;
     if (fixedAll) {
-      give = Math.min(fixedAll, FAKE_FARM.helpXpLeft(me));
+      give = Math.min(plainAll, FAKE_FARM.helpXpLeft(me));
       FAKE_FARM.friendDay(me, friend, "help_xp", give);
-      FAKE_FARM.count(mine, "help", fixedAll, FAKE_FARM.day());
+      FAKE_FARM.count(mine, "help", plainAll, FAKE_FARM.day());
       FAKE_FARM.log(f, me, "help", fixedAll);
     }
     const levels = FAKE_FARM.addXp(mine, give);
@@ -557,6 +643,167 @@ Object.assign(Server, {
     const week = FAKE_FARM.now() - 7 * 86400000;
     const blocked = (id) => (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === id) || (b.blocker === id && b.blocked === me));
     return (f.log || []).filter((x) => Date.parse(x.at) > week && !blocked(x.who)).slice().reverse().map((x) => Object.assign({}, x, { name: FAKE_FARM.name(x.who), can_thank: x.what === "help" && areFriends(me, x.who) && !(FB.restricted || []).includes(me) && !FAKE_FARM.friendDay(me, x.who, "thanks", 0) }));
+  },
+  // Inviting friends (update 41, stage 3c): as farm_invitable, farm_invite; FB.farmInvites [{ inviter, invitee, at,
+  // rewarded_at }]; FB.farmInvitesOff: as if update 41 weren't there
+  async farmInvitable() {
+    if (FB.farmInvitesOff) throw new Error("Could not find the function public.farm_invitable in the schema cache");
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    if ((FB.restricted || []).includes(me)) return [];
+    const blocked = (id) => (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === id) || (b.blocker === id && b.blocked === me));
+    return FB.users.filter((u) => u.id !== me && areFriends(me, u.id) && !(FB.farms || {})[u.id] && !blocked(u.id)).map((u) => ({ id: u.id, name: FAKE_FARM.name(u.id), invited: (FB.farmInvites || []).some((i) => i.inviter === me && i.invitee === u.id) })).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  },
+  async farmInvite(friend, req) {
+    if (FB.farmInvitesOff) throw new Error("Could not find the function public.farm_invite in the schema cache");
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const blocked = (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === friend) || (b.blocker === friend && b.blocked === me));
+    if (!friend || friend === me || (FB.restricted || []).includes(me) || !areFriends(me, friend) || blocked) throw new Error("That isn't one of your friends.");
+    if ((FB.farms || {})[friend]) throw new Error("They've a farm already.");
+    FB.farmInvites = FB.farmInvites || [];
+    if (FB.farmInvites.some((i) => i.inviter === me && i.invitee === friend)) throw new Error("You've invited them already.");
+    if (FB.farmInvites.filter((i) => i.inviter === me && !(FB.farms || {})[i.invitee]).length >= FAKE_FARM.G.INVITES_OPEN) throw new Error("That's 20 invites waiting: when some start a farm, invite more.");
+    FB.farmInvites.push({ inviter: me, invitee: friend, at: FAKE_FARM.now(), rewarded_at: null });
+    return FAKE_FARM.answer(f, req, { invited: friend });
+  },
+  // (blocking, as Sunrise's block_user: the block, and the friendship ended)
+  async blockUser(id) {
+    FB.blocks = FB.blocks || [];
+    FB.blocks.push({ blocker: FB.me.id, blocked: id });
+    FB.friendships = FB.friendships.filter((f) => !((f.requester === FB.me.id && f.addressee === id) || (f.requester === id && f.addressee === FB.me.id)));
+  },
+  // Picking, tricks, settings, dogs (update 40, stage 3b): as farm_pick, farm_trick, farm_set, farm_dog
+  async farmPick(friend, plots, req) {
+    FAKE_FARM.picking();
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const me = FB.me.id;
+    const f = FAKE_FARM.checkFriend(me, friend);
+    const mine = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(mine, req);
+    if (old) return old;
+    if (!Array.isArray(plots) || !plots.length || plots.length > 24) throw new Error("Choose 1 to 24 plots.");
+    if (!FAKE_FARM.realFriends(me, friend)) throw new Error("You can pick on a friend's farm once you've been friends a day and you've both played your farms.");
+    const theirs = FAKE_FARM.settingsOf(friend);
+    const now = FAKE_FARM.now();
+    const cap = FAKE_FARM.level(mine.level).pick_worth;
+    const picksAll = FAKE_FARM.daySum(me, "pick");
+    const picksHere = FAKE_FARM.friendDay(me, friend, "pick", 0);
+    const worthAll = FAKE_FARM.daySum(me, "pick_worth");
+    const chance = FAKE_FARM.dogGuards(friend) ? G.DOG_CATCH[theirs.dog] : 0;
+    let picksNow = 0;
+    let worthNow = 0;
+    const done = [];
+    const skipped = [];
+    const caught = [];
+    FB.farmPicks = FB.farmPicks || [];
+    for (const pl of [...new Set(plots)]) {
+      const p = f.plotRows.find((x) => x.plot === pl);
+      if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
+      const c = FAKE_FARM.crop(p.crop);
+      if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
+      if (FB.farmPicks.some((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me)) { skipped.push({ plot: pl, why: "picked already" }); continue; }
+      const n = G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
+      if (!n) { skipped.push({ plot: pl, why: "they keep the rest" }); continue; }
+      if (picksAll + picksNow >= G.PICKS_DAY || picksHere + picksNow >= G.PICKS_FARM) { skipped.push({ plot: pl, why: "that's all for today" }); continue; }
+      const worth = n * c.sell;
+      if (worth > cap) { skipped.push({ plot: pl, why: "too big a pick for your level yet" }); continue; }
+      if (worthAll + worthNow + worth > cap) { skipped.push({ plot: pl, why: "that's all you can pick today" }); continue; }
+      picksNow++;
+      worthNow += worth;
+      const roll = typeof FB.farmRoll === "number" ? FB.farmRoll : Math.random();
+      if (chance > 0 && roll < chance) {
+        FB.farmPicks.push({ owner: friend, plot: pl, started: p.started, friend: me, n: 0 });
+        const fine = Math.min(Math.floor(worth / 10), mine.wallet.gold || 0);
+        if (fine > 0) { FAKE_FARM.pay(mine, "gold", -fine, "Caught by a guard dog"); FAKE_FARM.pay(f, "gold", fine, "Your guard dog caught a picker"); }
+        FAKE_FARM.log(f, me, "caught", fine);
+        Object.assign(f.log[f.log.length - 1], { plot: pl, crop: c.id });
+        caught.push({ plot: pl, crop: c.id, fine });
+      } else {
+        FB.farmPicks.push({ owner: friend, plot: pl, started: p.started, friend: me, n });
+        p.picked = (p.picked || 0) + n;
+        FAKE_FARM.give(mine, c.id, n);
+        FAKE_FARM.log(f, me, "pick", n);
+        Object.assign(f.log[f.log.length - 1], { plot: pl, crop: c.id });
+        done.push({ plot: pl, crop: c.id, n });
+      }
+    }
+    FAKE_FARM.friendDay(me, friend, "pick", picksNow);
+    FAKE_FARM.friendDay(me, friend, "pick_worth", worthNow);
+    return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { done, skipped, caught, me: { gold: mine.wallet.gold || 0, items: Object.fromEntries(Object.entries(mine.items).filter(([, n]) => n > 0)) } }));
+  },
+  async farmTrick(friend, plot, kind, req) {
+    FAKE_FARM.picking();
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const me = FB.me.id;
+    const f = FAKE_FARM.checkFriend(me, friend);
+    const mine = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(mine, req);
+    if (old) return old;
+    if (!["weeds", "bugs"].includes(kind)) throw new Error("The farm can't do that.");
+    if (!FAKE_FARM.realFriends(me, friend)) throw new Error("You can play tricks on a friend's farm once you've been friends a day and you've both played your farms.");
+    const p = f.plotRows.find((x) => x.plot === plot);
+    if (!p || !p.crop) throw new Error("Nothing's growing there.");
+    const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), FAKE_FARM.now());
+    if (prog >= 0.5) throw new Error("Tricks only on a crop in the first half of its growing.");
+    if (p.problems.filter((x) => x.trick).length >= G.TRICKS_CROP) throw new Error("That crop has had all the tricks it can take.");
+    if (FAKE_FARM.friendDay(me, friend, "trick", 0) >= G.TRICKS_FARM) throw new Error("That's 3 tricks on their farm today: tomorrow again.");
+    if (FAKE_FARM.daySum(me, "trick") >= G.TRICKS_DAY) throw new Error("That's all your tricks for today.");
+    p.problems.push({ at: Math.max(0, prog - 0.00001), kind, fixed: false, trick: true });
+    FAKE_FARM.friendDay(me, friend, "trick", 1);
+    FAKE_FARM.log(f, me, "trick", 1);
+    Object.assign(f.log[f.log.length - 1], { plot, crop: p.crop });
+    return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { tricked: plot, kind }));
+  },
+  async farmSet(what, val, req) {
+    FAKE_FARM.picking();
+    await FAKE_FARM.load();
+    const me = FB.me.id;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const s = FAKE_FARM.settingsOf(me);
+    if (what === "dog") {
+      const d = Number(val);
+      if (!/^[0-3]$/.test(String(val))) throw new Error("The farm can't do that.");
+      if (d > 0 && !f.dogs.includes(d)) throw new Error("You haven't got that dog.");
+      s.dog = d;
+    } else throw new Error("The farm can't do that.");
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
+  },
+  async farmDog(what, n, req) {
+    FAKE_FARM.picking();
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const s = FAKE_FARM.settingsOf(FB.me.id);
+    const now = FAKE_FARM.now();
+    if (what === "buy") {
+      if (![2, 3].includes(n)) throw new Error("The farm can't do that.");
+      if (f.dogs.includes(n)) throw new Error("You've got that dog already.");
+      if (n === 3 && !f.dogs.includes(2)) throw new Error("The third dog comes after the second.");
+      if ((f.wallet.gold || 0) < G.DOG_PRICES[n]) throw new Error("Not enough farm gold.");
+      FAKE_FARM.pay(f, "gold", -G.DOG_PRICES[n], "A guard dog");
+      f.dogs.push(n);
+      if (!s.dog) s.dog = n;
+    } else if (what === "food") {
+      if (!s.dog || !f.dogs.includes(s.dog)) throw new Error("You need a dog guarding to buy its food.");
+      if (!(n >= 1 && n <= G.DOG_FOOD_DAYS)) throw new Error("Dog food: 1 to 28 days.");
+      const until = Math.max(s.food_until || now, now) + n * 86400000;
+      if (until > now + G.DOG_FOOD_DAYS * 86400000 + 60000) throw new Error("Dog food can be bought up to 28 days ahead.");
+      const price = n * FAKE_FARM.level(f.level).dog_food;
+      if ((f.wallet.gold || 0) < price) throw new Error("Not enough farm gold.");
+      FAKE_FARM.pay(f, "gold", -price, "Dog food");
+      s.food_until = until;
+    } else throw new Error("The farm can't do that.");
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
   async farmThank(friend, req) {
     await FAKE_FARM.load();
@@ -613,6 +860,19 @@ Object.assign(Server, {
       FAKE_FARM.pay(f, "gems", t.gems, "Main task " + t.n);
       if (t.seed && t.seeds) FAKE_FARM.give(f, "seed." + t.seed, t.seeds);
       if (t.bags) FAKE_FARM.give(f, "fertiliser", t.bags);
+      if (t.dog) {
+        const s = FAKE_FARM.settingsOf(FB.me.id);
+        if (!f.dogs.includes(t.dog)) f.dogs.push(t.dog);
+        if (!s.dog) s.dog = t.dog;
+      }
+    } else if (what === "welcome") {
+      // (update 41: the welcome back offered this month: 6 of the newest once-a-day seed open to you and a bag)
+      const month = today.slice(0, 7);
+      if (FB.farmInvitesOff || !f.claims.has("welcome-offer:" + month) || f.claims.has("welcome:" + month)) throw new Error("There's nothing like that to claim.");
+      f.claims.add("welcome:" + month);
+      const c = FAKE_FARM.rows.crops.filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
+      FAKE_FARM.give(f, "seed." + c.id, G.WELCOME_SEEDS);
+      FAKE_FARM.give(f, "fertiliser", G.WELCOME_BAGS);
     } else throw new Error("There's nothing like that to claim.");
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { levels }));
   },

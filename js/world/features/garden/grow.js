@@ -35,6 +35,32 @@ export const MAX_PLOTS = 24;
 export const TEND_XP = 1;
 export const TEND_XP_DAY = 30; // (your own farm's tending XP, a day)
 export const HELP_XP_DAY = 30; // (helping friends (stage 3a): tending XP from friends' farms, a day, a pool of its own)
+// (picking, tricks, dogs (stage 3b): the numbers model's, the same in update 40)
+export const PICKS_DAY = 40; // (picks a day in all; and the day's picked worth: each level's pick_worth)
+export const PICKS_FARM = 12; // (picks a day from one farm)
+export const REAL_FRIEND_DAYS = 1; // (picking between real friends: friends a day, both farms played on a day)
+export const REAL_PLAYED_DAYS = 1;
+export const TRICKS_CROP = 3; // (tricks on one crop)
+export const TRICKS_FARM = 3; // (a day on one farm from one friend)
+export const TRICKS_DAY = 10; // (a day in all)
+export const DOG_CATCH = [0, 0.1, 0.3, 0.5]; // (no dog, and the three dogs)
+export const DOG_PRICES = [0, 0, 150000, 600000]; // (farm gold: the first dog is main task 21's reward)
+export const DOG_FOOD_DAYS = 28; // (food bought ahead at most)
+// (inviting and the welcome back (stage 3c): the numbers model's, the same in update 41)
+export const INVITE_BAGS = 2; // (an invite's reward: 2 bags of fertiliser and 10 gems)
+export const INVITE_GEMS = 10;
+export const INVITES_MAX = 5; // (rewarded at most)
+export const INVITES_OPEN = 20; // (waiting at once)
+export const INVITE_DAYS = 3; // (the friend's days played before the reward)
+export const WELCOME_AWAY = 14; // (days away for a welcome back, once a month)
+export const WELCOME_SEEDS = 6;
+export const WELCOME_BAGS = 1;
+// (one pick of a crop: base = its fruit after care, picked = what friends took already; a tenth, at least 1, while the
+// owner keeps at least 70% (rounded up); 0: nothing more to pick)
+export function pickOf(base, picked) {
+  const n = Math.max(1, Math.floor(base / 10));
+  return base - picked - n >= Math.floor((7 * base + 9) / 10) ? n : 0;
+}
 export const DAY_ZERO = "2026-01-01"; // (the daily tasks and the gift week count days from here)
 // (natural problems a crop gets, by its growing time in minutes: none under 30, 1 under 3 hours, else 2)
 export const problemsFor = (seconds) => (seconds < 30 * 60 ? 0 : seconds < 180 * 60 ? 1 : 2);

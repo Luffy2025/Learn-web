@@ -36,6 +36,23 @@ html[data-theme="dark"] .worldCard {
     radial-gradient(ellipse at 50% 60%, #f4dca6 0 20px, transparent 20.5px),
     linear-gradient(180deg, #7cc8f5, #4fc0e0);
 }
+/* (the Farm card: rows of crops on tilled soil) */
+.farmCard {
+  background: linear-gradient(110deg, #e6fcf5, #fff9db 55%, #fff4e6);
+}
+html[data-theme="dark"] .farmCard {
+  background: linear-gradient(110deg, #102a24, #2b2a16 55%, #2b2016);
+}
+.farmCardPicture {
+  background:
+    radial-gradient(circle at 25% 40%, #3f9d52 0 5px, transparent 5.5px),
+    radial-gradient(circle at 50% 40%, #e8590c 0 5px, transparent 5.5px),
+    radial-gradient(circle at 75% 40%, #3f9d52 0 5px, transparent 5.5px),
+    radial-gradient(circle at 37% 72%, #f59f00 0 5px, transparent 5.5px),
+    radial-gradient(circle at 63% 72%, #3f9d52 0 5px, transparent 5.5px),
+    repeating-linear-gradient(180deg, #a86b3c 0 6px, #8a5530 6px 9px),
+    #a86b3c;
+}
 .worldCardWords {
   display: flex;
   flex: 1;

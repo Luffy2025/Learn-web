@@ -3,7 +3,9 @@
 //   - a file imports from a layer above it,
 //   - land/ (plain data) imports drawing code or Three.js,
 //   - the core imports a map or a feature,
-//   - a feature or map imports another feature or map.
+//   - a feature or map imports another feature or map,
+//   - the farm window's modules (features/garden: context, farm, panels, grow, outside) import anything but each other
+//     (the window opens from Sunrise's Dashboard too: nothing of World, its 3D or Three.js comes with it).
 // Before it checks Sunrise, it checks itself: pretend imports that break
 // each rule must fail (so a broken check can't quietly pass everything).
 //   node tools/check-world-layers.mjs
@@ -49,6 +51,9 @@ function partOf(file) {
   return { part: "unknown" };
 }
 
+// (the farm window: opened from the Dashboard as well as World (GARDEN_FARM_PRD.md, stage 3c): only each other)
+const FARM_WINDOW = ["context.js", "farm.js", "panels.js", "grow.js", "outside.js"].map((n) => "features/garden/" + n);
+
 // What's wrong with one import (null: nothing)
 function problem(fromFile, toFile) {
   const a = partOf(fromFile);
@@ -62,6 +67,7 @@ function problem(fromFile, toFile) {
   // (physics: walking's rules, the same in Node's checks: only plain land/ and util/random.js, never drawing, Three.js or people)
   if (a.part === "physics" && !(b.part === "physics" || b.part === "land" || name(toFile) === "util/random.js")) return "physics is plain: only land/ and util/random.js (docs/design/CORE_DEV_TOOLS_PRD.md)";
   if (a.part === "core" && (b.part === "feature" || b.part === "map")) return "the core never imports a " + b.part + " (main.js lists them)";
+  if (FARM_WINDOW.includes(name(fromFile)) && !FARM_WINDOW.includes(name(toFile))) return "the farm window imports only its own modules (it opens from the Dashboard too: no World, no 3D)";
   if ((a.part === "feature" || a.part === "map") && (b.part === "feature" || b.part === "map") && !(a.part === b.part && a.name === b.name))
     return "a " + a.part + " never imports another " + b.part + " (" + a.name + " → " + b.name + ")";
   if (LEVEL[b.part] > LEVEL[a.part]) return "imports upward (" + a.part + " → " + b.part + ")";
@@ -103,6 +109,9 @@ const mustFail = [
   ["physics/x.js", "util/geometry.js"], // physics with a helper that brings Three.js
   ["physics/x.js", "../vendor/three/three.module.js"], // physics with Three.js
   ["physics/x.js", "people/walk.js"], // physics with people
+  ["features/garden/context.js", "features/garden/index.js"], // the farm window with World's feature
+  ["features/garden/farm.js", "features/garden/draw.js"], // the farm window with the 3D
+  ["features/garden/outside.js", "core/game.js"], // the farm window with the core
 ];
 const mustPass = [
   ["features/pets/index.js", "features/pets/model.js"],
@@ -114,6 +123,8 @@ const mustPass = [
   ["physics/x.js", "land/ground.js"],
   ["physics/x.js", "util/random.js"],
   ["render/view.js", "physics/ground.js"],
+  ["features/garden/outside.js", "features/garden/context.js"],
+  ["features/garden/index.js", "features/garden/context.js"],
 ];
 const self = [];
 for (const [a, b] of mustFail) if (!problem(w(a), w(b))) self.push("should fail but passed: " + a + " → " + b);

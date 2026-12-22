@@ -256,9 +256,46 @@ function tasks(box, ctx, say, redraw) {
 }
 
 // ----- Friends: your friends' farms (visit, and help there), your farm's log (7 days) and a Thank you for help -----
-let friendsRead = null; // ({ list, log, at, problem }: read when the place opens, and again after 20 seconds)
+// (each read on its own: one failing never hides the other, nor your settings)
+let friendsRead = null; // ({ list, log, listProblem, logProblem, at }: read when the place opens, and again after 20 seconds)
 let friendsAsking = false;
-const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", trick: "played a trick on your crops", caught: "was caught by your dog" };
+const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", trick: "played a trick on your crops", caught: "was spotted by your guard dog" };
+const problemWords = (ctx, problem) => (problem && problem.notReady ? problem.message : ctx.words(problem));
+// (what a log entry says, with the crop's name when there is one)
+function logWords(ctx, x) {
+  const crop = x.crop ? cropOf(ctx, x.crop).name : "crops";
+  if (x.what === "help" && x.n > 1) return "helped with your crops (" + x.n + " problems fixed)";
+  if (x.what === "pick") return "picked " + x.n + " × " + crop + " from your farm";
+  if (x.what === "trick") return "played a trick on your " + crop.toLowerCase();
+  if (x.what === "caught") return "was spotted picking your " + crop.toLowerCase() + " by your guard dog" + (Number(x.n) ? " (you got " + ctx.G.full(Number(x.n)) + " farm gold)" : "");
+  return LOG_WORDS[x.what] || x.what;
+}
+// (a person's safety tools, tucked under "More" on each friend and log entry (stage 3b): Block and Report, Sunrise's
+// own. Each button's spoken name starts with its words (WCAG 2.5.3))
+function safety(ctx, say, redraw, id, name) {
+  const box = el("details", "farmSafety");
+  const more = el("summary", "", "More");
+  more.setAttribute("aria-label", "More: " + name);
+  box.append(more);
+  const block = button("Block", async () => {
+    try {
+      if (await ctx.block(id, name)) {
+        friendsRead = null;
+        say(name + " is blocked.");
+        redraw();
+        const back = document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
+        if (back) /** @type {HTMLElement} */ (back).focus();
+      }
+    } catch (problem) {
+      say(ctx.words(problem));
+    }
+  }, "farmBlock danger");
+  block.setAttribute("aria-label", "Block " + name);
+  const report = button("Report", () => ctx.report(id), "farmReport");
+  report.setAttribute("aria-label", "Report " + name);
+  box.append(block, report);
+  return box;
+}
 function friends(box, ctx, say, redraw) {
   const G = ctx.G;
   const today = ctx.state().data.day;
@@ -266,67 +303,160 @@ function friends(box, ctx, say, redraw) {
     if (!friendsRead) box.append(el("p", "farmEmpty", "Looking for your friends' farms…"));
     if (!friendsAsking) {
       friendsAsking = true;
-      Promise.all([ctx.friends(), ctx.log()]).then(
-        ([list, log]) => (friendsRead = { list: list || [], log: log || [], at: Date.now(), problem: null }),
-        (problem) => (friendsRead = { list: [], log: [], at: Date.now(), problem: problem && problem.notReady ? problem.message : ctx.words(problem) }),
-      ).then(() => {
+      // (friends without a farm, to invite: none before update 41 (its call refused: nothing shown))
+      Promise.allSettled([ctx.friends(), ctx.log(), ctx.invitable ? ctx.invitable() : Promise.resolve(null)]).then(([list, log, invitable]) => {
+        friendsRead = {
+          list: list.status === "fulfilled" ? list.value || [] : [],
+          log: log.status === "fulfilled" ? log.value || [] : [],
+          invitable: invitable.status === "fulfilled" ? invitable.value : null,
+          listProblem: list.status === "rejected" ? problemWords(ctx, list.reason) : null,
+          logProblem: log.status === "rejected" ? problemWords(ctx, log.reason) : null,
+          at: Date.now(),
+        };
         friendsAsking = false;
         if (box.isConnected) redraw();
       });
     }
-    if (!friendsRead) return;
+    if (!friendsRead) {
+      if (ctx.state().data.settings) settingsPart(box, ctx, say, redraw);
+      return;
+    }
   }
-  if (friendsRead.problem) {
-    const p = el("p", "farmEmpty", friendsRead.problem);
+  const alert = (words) => {
+    const p = el("p", "farmEmpty", words);
     p.setAttribute("role", "alert");
-    box.append(p);
-    return;
-  }
+    return p;
+  };
   // (their farms)
   box.append(el("h4", "", "Your friends' farms"));
-  box.append(el("p", "farmAbout", "Visit a friend's farm to help with their crops' weeds, bugs and dry patches (you get the XP). What you do there shows in their farm's log."));
-  const list = el("div", "farmList");
-  for (const f of friendsRead.list) {
-    const row = el("div", "farmRowItem farmFriend");
-    row.dataset.friend = f.id;
-    const about = el("span", "farmItemAbout");
-    about.append(el("b", "", f.name), document.createTextNode(" · level " + f.level));
-    row.append(ctx.icon("sprout"), about);
-    if (f.needs_help) {
-      const sign = el("span", "farmSign");
-      sign.append(ctx.icon("hand-heart"), el("span", "", "Needs a hand"));
-      row.append(sign);
+  if (friendsRead.listProblem) box.append(alert(friendsRead.listProblem));
+  else {
+    box.append(el("p", "farmAbout", "Visit a friend's farm to help with their crops' weeds, bugs and dry patches (you get the XP). What you do there shows in their farm's log."));
+    const list = el("div", "farmList");
+    for (const f of friendsRead.list) {
+      const row = el("div", "farmRowItem farmFriend");
+      row.dataset.friend = f.id;
+      const about = el("span", "farmItemAbout");
+      about.append(el("b", "", f.name), document.createTextNode(" · level " + f.level));
+      row.append(ctx.icon("sprout"), about);
+      if (f.needs_help) {
+        const sign = el("span", "farmSign");
+        sign.append(ctx.icon("hand-heart"), el("span", "", "Needs a hand"));
+        row.append(sign);
+      }
+      if (f.can_pick) {
+        const sign = el("span", "farmSign pick");
+        sign.append(ctx.icon("hand"), el("span", "", "Something to pick"));
+        row.append(sign);
+      }
+      const b = button("Visit", () => ctx.visit && ctx.visit(f.id), "farmVisit");
+      b.setAttribute("aria-label", "Visit " + f.name + "'s farm" + (f.needs_help ? ": it needs a hand" : "") + (f.can_pick ? ": something to pick" : ""));
+      row.append(b, safety(ctx, say, redraw, f.id, f.name));
+      list.append(row);
     }
-    const b = button("Visit", () => ctx.visit && ctx.visit(f.id), "farmVisit");
-    b.setAttribute("aria-label", "Visit " + f.name + "'s farm" + (f.needs_help ? ": it needs a hand" : ""));
-    row.append(b);
-    list.append(row);
+    if (!friendsRead.list.length) list.append(el("p", "farmEmpty", "None of your Sunrise friends has a farm yet."));
+    box.append(list);
   }
-  if (!friendsRead.list.length) list.append(el("p", "farmEmpty", "None of your Sunrise friends has a farm yet."));
-  box.append(list);
+  // (friends without a farm (update 41): below, plain, no count: nothing asks you to invite (R24); once invited, said, and
+  // never how they're getting on)
+  if (friendsRead.invitable && friendsRead.invitable.length) {
+    box.append(el("h4", "", "Friends without a farm"));
+    const list = el("div", "farmList");
+    for (const f of friendsRead.invitable) {
+      const row = el("div", "farmRowItem farmInvitable");
+      row.dataset.friend = f.id;
+      row.append(el("span", "farmItemAbout", f.name));
+      if (f.invited) row.append(el("span", "farmItemPrice", "Invited: they'll see it when they open the farm"));
+      else {
+        const b = button("Invite", () => run(ctx, say, redraw, () => ctx.invite(f.id).then((a) => ((f.invited = true), a)), "You invited " + f.name + ": they'll see it when they open the farm."), "farmInvite");
+        b.setAttribute("aria-label", "Invite " + f.name + " to the farm");
+        row.append(b);
+      }
+      list.append(row);
+    }
+    box.append(list);
+  }
   // (your farm's log: the last 7 days)
   box.append(el("h4", "", "Your farm's log"));
-  const log = el("div", "farmList");
-  for (const x of friendsRead.log) {
-    const row = el("div", "farmRowItem farmLog");
-    row.dataset.log = x.who + ":" + x.what + ":" + x.at;
-    const when = dayName(G.farmDay(Date.parse(x.at)), today, G);
-    const what = x.what === "help" && x.n > 1 ? "helped with your crops (" + x.n + " problems fixed)" : LOG_WORDS[x.what] || x.what;
-    const about = el("span", "farmItemAbout");
-    about.append(el("b", "", x.name), document.createTextNode(" " + what + " · " + when));
-    row.append(about);
-    if (x.can_thank) {
-      const b = button("Thank you", () => run(ctx, say, redraw, () => ctx.thank(x.who).then((a) => {
-        friendsRead.log.forEach((y) => y.who === x.who && (y.can_thank = false));
-        return a;
-      }), "You thanked " + x.name + "."), "farmThank");
-      b.setAttribute("aria-label", "Thank " + x.name + " for helping");
-      row.append(b);
+  if (friendsRead.logProblem) box.append(alert(friendsRead.logProblem));
+  else {
+    const log = el("div", "farmList");
+    for (const x of friendsRead.log) {
+      const row = el("div", "farmRowItem farmLog");
+      row.dataset.log = x.who + ":" + x.what + ":" + x.at;
+      const when = dayName(G.farmDay(Date.parse(x.at)), today, G);
+      const about = el("span", "farmItemAbout");
+      about.append(el("b", "", x.name), document.createTextNode(" " + logWords(ctx, x) + " · " + when));
+      row.append(about);
+      if (x.can_thank) {
+        const b = button("Thank you", () => run(ctx, say, redraw, () => ctx.thank(x.who).then((a) => {
+          friendsRead.log.forEach((y) => y.who === x.who && (y.can_thank = false));
+          return a;
+        }), "You thanked " + x.name + "."), "farmThank");
+        b.setAttribute("aria-label", "Thank you, " + x.name + ", for helping");
+        row.append(b);
+      }
+      row.append(safety(ctx, say, redraw, x.who, x.name));
+      log.append(row);
     }
-    log.append(row);
+    if (!friendsRead.log.length) log.append(el("p", "farmEmpty", "Nobody's visited this week: when friends visit or help, it shows here for 7 days."));
+    box.append(log);
   }
-  if (!friendsRead.log.length) log.append(el("p", "farmEmpty", "Nobody's visited this week: when friends visit or help, it shows here for 7 days."));
-  box.append(log);
+  if (ctx.state().data.settings) settingsPart(box, ctx, say, redraw);
+}
+
+// ----- Your farm's settings (stage 3b): your guard dogs. Picking and tricks aren't settings (the product owner: "it is
+// game feature no one can turn it off"): every real friend may; a guard dog is your farm's defence -----
+export const DOG_NAMES = ["", "Biscuit", "Pepper", "Juniper"];
+function settingsPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const d = ctx.state().data;
+  const st = d.settings;
+  box.append(el("h4", "", "Your guard dogs"));
+  box.append(el("p", "farmAbout", "Real friends (friends for a day who've both played their farms) can pick a little of your ripe crops left a while, and play tricks: weeds or bugs on your young crops, for you to tend (nobody gets XP for them). A guard dog with food may spot a picker."));
+  // (guard dogs: plain words; food you can buy (up to 4 weeks ahead) offered, nothing more; none guarding a choice)
+  const dogs = el("div", "farmList farmDogs");
+  if (!d.dogs.length) dogs.append(el("p", "farmEmpty", "No guard dog yet: your first comes with the main task \"Have 15 plots\"."));
+  const left = st.food_until ? Math.max(0, (Date.parse(st.food_until) - ctx.now()) / 86400000) : 0;
+  const room = Math.floor(G.DOG_FOOD_DAYS - left + 1 / 1440); // (days of food that can still be bought)
+  for (const n of d.dogs) {
+    const row = el("div", "farmRowItem farmDog");
+    row.dataset.item = "dog" + n;
+    const guarding = st.dog === n;
+    const food = guarding ? (d.guarded ? "guarding, food till " + new Date(Date.parse(st.food_until)).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : "not guarding: no food") : "at home";
+    row.append(ctx.icon("shield"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time · " + food));
+    if (!guarding) {
+      const b = button("Guard", () => run(ctx, say, redraw, () => ctx.set("dog", n), DOG_NAMES[n] + " guards your farm now."), "farmDogGuard");
+      b.setAttribute("aria-label", "Guard: " + DOG_NAMES[n]);
+      row.append(b);
+    } else {
+      for (const days of [7, room].filter((x, i, all) => x >= 1 && x <= room && all.indexOf(x) === i)) {
+        const price = days * Number(d.dog_food);
+        const words = days === room && days !== 7 ? "Food to 4 weeks (" + days + " days)" : days + " days of food";
+        const b = button(words, () => run(ctx, say, redraw, () => ctx.dog("food", days), "Bought " + days + " days of food for " + DOG_NAMES[n] + "."), "farmDogFood");
+        b.dataset.n = String(days === 7 ? 7 : "fill");
+        b.title = G.full(price) + " farm gold";
+        b.setAttribute("aria-label", words + " for " + DOG_NAMES[n] + ": " + G.full(price) + " farm gold");
+        row.append(b);
+      }
+      const off = button("Home", () => run(ctx, say, redraw, () => ctx.set("dog", 0), DOG_NAMES[n] + " stays at home: no dog guards your farm."), "farmDogHome");
+      off.setAttribute("aria-label", "Home: " + DOG_NAMES[n] + " stops guarding");
+      row.append(off);
+    }
+    dogs.append(row);
+  }
+  for (const n of [2, 3]) {
+    if (d.dogs.includes(n) || (n === 3 && !d.dogs.includes(2))) continue;
+    const row = el("div", "farmRowItem farmDogBuy");
+    row.dataset.item = "buy" + n;
+    row.append(ctx.icon("shield"), el("span", "farmItemAbout", DOG_NAMES[n] + " · spots a picker " + Math.round(G.DOG_CATCH[n] * 100) + "% of the time"));
+    const b = button(G.full(G.DOG_PRICES[n]) + " farm gold", () => run(ctx, say, redraw, () => ctx.dog("buy", n), DOG_NAMES[n] + " is yours."), "farmDogBuyGo");
+    b.setAttribute("aria-label", G.full(G.DOG_PRICES[n]) + " farm gold: buy " + DOG_NAMES[n]);
+    b.disabled = Number(d.wallet.gold || 0) < G.DOG_PRICES[n];
+    row.append(b);
+    dogs.append(row);
+  }
+  box.append(dogs);
 }
 // (the Friends place read again next time it opens: after a visit, the signs have changed)
 export function forgetFriends() {

@@ -16,6 +16,7 @@ declare global {
   function tellUser(title: string, options?: { words?: string }): Promise<unknown>;
   function askYesNo(title: string, options?: { words?: string; yes?: string; no?: string; danger?: boolean }): Promise<boolean>;
   function askText(title: string, options?: any): Promise<string | null>;
+  function openReport(person: string, message: any): void; // (js/online/report.js: Sunrise's Report window)
   function nameOf(id: string): string;
   function showScreen(name: string): void;
   function playSunriseNotes(...args: any[]): any;

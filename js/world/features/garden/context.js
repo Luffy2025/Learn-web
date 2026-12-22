@@ -1,0 +1,188 @@
+// Sunrise World: the farm window's own part (docs/design/GARDEN_FARM_PRD.md, stage 3c): your farm's state, its pictures,
+// every call to the farm's server and the window's context, made from Sunrise's services alone. The same window opens in
+// World (index.js: its hooks draw the 3D, wiggle crops, set World's coins, pause and go again) and from Sunrise's
+// Dashboard (outside.js: no hooks, nothing of World made). It imports only the window's own modules (the layer check:
+// "the farm window").
+//   createFarm(services, hooks): { farm, call, context, open, loadSprites, stale, words }
+//     services(): { Server, iconElement, askYesNo, friendlyError, openReport, assetsBase }
+//     hooks (each may be left out): answered(name, args, answer): your farm's state changed by an answer; seen(id,
+//     answer): a friend's farm read; helped(id, answer); coins(n): your Sunrise coins after an exchange; closed(): the
+//     window closed
+import * as G from "./grow.js";
+import { openFarm, sayInFarm } from "./farm.js";
+
+// (each picture's address carries this module's version, as every Sunrise file: sw.js keeps a saved copy of a file for
+// good, so a new sheet needs a new address)
+const VERSION = new URL(import.meta.url).search;
+// (an update not on the server yet: its functions or tables aren't there)
+export const missing = (problem) => /schema cache|does not exist|PGRST20[0-9]|42P01|42883/i.test(String((problem && (problem.message || problem.code)) || problem));
+const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 12));
+// (said kindly before its update is on the server)
+const notYetWith = (words) => (problem) => {
+  if (missing(problem)) throw Object.assign(new Error(words), { notReady: true });
+  throw problem;
+};
+const notYet = notYetWith("Friends' farms aren't ready on the server yet. Please try again later."); // (update 39)
+const notYet40 = notYetWith("Picking and tricks aren't ready on the server yet. Please try again later."); // (update 40)
+const notYet41 = notYetWith("Inviting isn't ready on the server yet. Please try again later."); // (update 41)
+
+export function createFarm(services, hooks = {}) {
+  const server = () => services().Server;
+  const words = (problem) => (services().friendlyError ? services().friendlyError(problem) : String((problem && problem.message) || problem));
+  let sprites = null; // (the farm's pictures: assets/world/sunrise/farm_sprites.json, and where its sheet is)
+  let opening = 0; // (each window opening's number: an older one's answer is dropped)
+  const w = {
+    farm: null, // (your farm's state: { rows, data, offset, ready, problem })
+    words,
+  };
+  // (a call to the farm's server: its answer becomes your farm's state; an older answer never replaces a newer one)
+  w.call = async (name, ...args) => {
+    const mine = w.farm;
+    const answer = await server()[name](...args);
+    if (w.farm !== mine || !w.farm) return answer;
+    if (answer && answer.plots && (!w.farm.data || Date.parse(answer.now) >= Date.parse(w.farm.data.now))) {
+      w.farm.offset = G.clockFrom(Date.parse(answer.now), Date.now());
+      w.farm.data = answer;
+      if (hooks.answered) hooks.answered(name, args, answer);
+    }
+    thanked(answer);
+    return answer;
+  };
+  // (an invite's reward, settled when you open your farm (update 41): said once, thanking you; never the friend's play)
+  function thanked(answer) {
+    const names = (answer && answer.invite_rewards) || [];
+    if (!names.length) return;
+    const who = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    sayInFarm("Thanks for inviting " + who + ": " + G.INVITE_BAGS * names.length + " bags of fertiliser and " + G.INVITE_GEMS * names.length + " gems.");
+  }
+  const seen = (id, a) => {
+    if (hooks.seen) hooks.seen(id, a);
+    return a;
+  };
+  // (the pictures: a crop's picture by its stage, from one sheet made from the crops' 3D models (tools/blender/
+  // farm_sprites.py); none (no connection…): the coloured rounds stay)
+  w.loadSprites = async () => {
+    const at = services().assetsBase;
+    if (sprites || !at) return;
+    try {
+      const base = at + "sunrise/";
+      const map = await (await fetch(base + "farm_sprites.json" + VERSION)).json();
+      sprites = Object.assign({ url: base + "farm_sprites.png" + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
+    } catch (problem) {
+      sprites = null;
+    }
+  };
+  function paint(el, crop, stage) {
+    const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;
+    const at = sprites && sprites.cells[name];
+    if (at === undefined || at === null) return;
+    const col = at % sprites.cols;
+    const row = Math.floor(at / sprites.cols);
+    el.classList.add("sprite");
+    el.style.backgroundImage = "url(" + JSON.stringify(sprites.url) + ")";
+    el.style.backgroundSize = sprites.cols * 100 + "% " + sprites.rows * 100 + "%";
+    el.style.backgroundPosition = (sprites.cols > 1 ? (col / (sprites.cols - 1)) * 100 : 0) + "% " + (sprites.rows > 1 ? (row / (sprites.rows - 1)) * 100 : 0) + "%";
+    el.dataset.sprite = name;
+  }
+  // The window's context: everything it needs, nothing of World's
+  w.context = () => ({
+    G,
+    state: () => w.farm,
+    now: () => Date.now() + (w.farm ? w.farm.offset : 0),
+    act: (plots, what, crop) => w.call("farmAct", plots, what, crop || null, request()),
+    buy: (crop, n) => w.call("farmBuy", crop, n, request()),
+    sell: (items) => w.call("farmSell", items, request()),
+    buyPlot: () => w.call("farmBuyPlot", request()),
+    exchange: async (n) => {
+      const a = await w.call("farmExchange", n, request());
+      if (a && typeof a.coins === "number" && hooks.coins) hooks.coins(a.coins);
+      return a;
+    },
+    claim: (what) => w.call("farmClaim", what, request()),
+    reload: () => w.call("farmGet"),
+    // (friends (update 39): straight to the server, never through call(): a friend's farm is never taken for yours;
+    // helping gives you XP, so your level and XP are taken from its answer)
+    friends: () => server().farmFriends().catch(notYet),
+    visitFarm: async (id) => seen(id, await server().farmVisit(id)),
+    help: async (id, plots) => {
+      const a = seen(id, await server().farmHelp(id, plots, request()));
+      if (a && a.me && w.farm && w.farm.data && w.farm.data.farm) Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
+      if (hooks.helped) hooks.helped(id, a);
+      return a;
+    },
+    log: () => server().farmLog().catch(notYet),
+    thank: (id) => server().farmThank(id, request()),
+    // (inviting a friend without a farm (update 41): a call of its own; before it, said kindly)
+    invitable: () => server().farmInvitable().catch(notYet41),
+    invite: (id) => server().farmInvite(id, request()).catch(notYet41),
+    // (picking (your warehouse and gold from its answer), tricks, your dogs (your farm's answer); update 40)
+    pick: async (id, plots) => {
+      const a = seen(id, await server().farmPick(id, plots, request()).catch(notYet40));
+      if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items, wallet: Object.assign({}, w.farm.data.wallet, { gold: a.me.gold }) });
+      return a;
+    },
+    trick: async (id, plot, kind) => seen(id, await server().farmTrick(id, plot, kind, request()).catch(notYet40)),
+    set: (what, value) => w.call("farmSet", what, value, request()).catch(notYet40),
+    dog: (what, n) => w.call("farmDog", what, n, request()).catch(notYet40),
+    // (Sunrise's own: blocking (asked first) and the Report window)
+    block: async (id, name) => {
+      const yes = await services().askYesNo("Block " + name + "?", { words: "You stop being friends, and they can't message you, send you friend requests or visit your farm. They won't be told.", yes: "Block", danger: true });
+      if (!yes) return false;
+      await server().blockUser(id);
+      return true;
+    },
+    report: (id) => (services().openReport ? services().openReport(id, null) : null),
+    words,
+    icon: (name) => services().iconElement(name),
+    paint,
+    // (the slanted field: its picture, and each picture's metres across and foot point; the camera is grow.js's
+    // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
+    field: () => ({
+      picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
+      metres: (sprites && sprites.metres) || null,
+      feet: (sprites && sprites.feet) || null,
+      sprites: Boolean(sprites),
+    }),
+    askYesNo: (question, details) => services().askYesNo(question, details),
+    closed: () => {
+      opening++;
+      if (hooks.closed) hooks.closed();
+    },
+  });
+  // Opening the window: your farm read again (made the first time; before update 38, said kindly); `visit`: straight to
+  // that friend's farm (the window says it's loading till then, never your farm with its tools first). Answers, when
+  // your farm is ready and this is still the newest opening, { again }: draws the window again (after World's 3D)
+  w.open = async (visit) => {
+    const me = ++opening;
+    const was = w.farm && w.farm.ready ? w.farm : null;
+    if (!was) w.farm = { rows: null, data: null, offset: 0, ready: false, problem: null };
+    const mine = w.farm;
+    const ctx = w.context();
+    openFarm(ctx);
+    try {
+      const [rows, data] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), w.loadSprites()]);
+      if (me !== opening || w.farm !== mine) return null;
+      w.farm.rows = rows;
+      if (!w.farm.data || Date.parse(data.now) >= Date.parse(w.farm.data.now)) {
+        w.farm.data = data;
+        w.farm.offset = G.clockFrom(Date.parse(data.now), Date.now());
+      }
+      w.farm.ready = true;
+      w.farm.problem = null;
+    } catch (problem) {
+      if (me !== opening || w.farm !== mine) return null;
+      if (!w.farm.ready) w.farm.problem = missing(problem) ? "The farm isn't ready on the server yet. Please try again later." : words(problem);
+    }
+    if (w.farm.ready) thanked(w.farm.data);
+    if (w.farm.ready && visit) {
+      if (me === opening && w.farm === mine && ctx.visit) await ctx.visit(visit);
+      return null;
+    }
+    openFarm(ctx);
+    if (!w.farm.ready) return null;
+    return { again: () => me === opening && w.farm === mine && openFarm(ctx) };
+  };
+  // (leaving: an answer still on its way is dropped)
+  w.stale = () => opening++;
+  return w;
+}

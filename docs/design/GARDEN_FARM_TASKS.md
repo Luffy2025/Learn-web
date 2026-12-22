@@ -22,8 +22,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 2b The field in 3D | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ · T2b.6 ☑ · T2b.7 ☑ · T2b.8 ☑ · T2b.9 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2c The slanted field | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ · T2c.5 ☑ · T2c.6 ☑ | ☑ (built and reviewed: for the product owner) |
 | 3a Friends' farms | T3a.1 ☑ · T3a.2 ☑ · T3a.3 ☑ · T3a.4 ☑ · T3a.5 ☑ · T3a.6 ☑ · T3a.7 ☑ · T3a.8 ☑ | ☐ (built: the stage review, then the product owner's try) |
-| 3b Picking, tricks, rest, dogs | T3b.1 ☐ · T3b.2 ☐ · T3b.3 ☐ · T3b.4 ☐ · T3b.5 ☐ · T3b.6 ☐ · T3b.7 ☐ · T3b.8 ☐ · T3b.9 ☐ · T3b.10 ☐ · T3b.11 ☐ | ☐ (planned and reviewed: waiting for the product owner's go) |
-| 3c, 4 to 7 | (each written when the one before is done and tried) | ☐ |
+| 3b Picking, tricks, rest, dogs | T3b.1 ☑ · T3b.2 ☑ · T3b.3 ☑ · T3b.4 ☑ · T3b.5 ☑ · T3b.6 ☑ · T3b.7 ☑ · T3b.8 ☑ · T3b.9 ☑ · T3b.10 ☑ · T3b.11 ☑ | ☑ (built and reviewed: for the product owner) |
+| 3c Invites, welcome back, the Farm card | T3c.1 ☐ · T3c.2 ☐ · T3c.3 ☐ · T3c.4 ☐ · T3c.5 ☐ · T3c.6 ☐ · T3c.7 ☐ · T3c.8 ☐ | ☐ (planned and reviewed) |
+| 4 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -700,7 +701,7 @@ row's `owner` in `farm_friend_day` (who did it, as 3a's), said in the SQL's comm
 
 ### T3b.3 Update 40: picking
 - **Change**: `farm_picks` (owner, plot, started, friend, n): keyed by the crop's start; `farm_pick(friend, plots,
-  request)`: real friends only (friends 7 days by `accepted_at`, both farms played on 5 days), past `pickableAt`, once
+  request)`: real friends only (friends a day by `accepted_at`, both farms played on a day: the product owner's change; planned 7 and 5), past `pickableAt`, once
   per friend per crop, the 70% kept, the caps (40 a day, 12 from one farm, the day's worth), neither of you resting (nor
   your rest off for less than 24 hours); the produce into your warehouse; the owner's log (`pick`: plot, crop, n); locks:
   your pace row, both farms in one `order by owner`, then the plots.
@@ -808,6 +809,123 @@ the orderings and hidden things in T3b.3's checks (m5); T3b.2 split (m6); the pr
 (m9); the safety tools on every entry and row, through the context (m10); a stop before coding (m11); lens 7, the
 phone, setup.sql, the version (m12); nits: crop picking named apart, `owner`'s meaning said, `picked` on the plot,
 `farm_set`'s and `farm_dog`'s refusals, a plain sign.
+
+## Stage 3c: inviting, a welcome back, the farm from the main menu
+
+(The product owner, 22 December 2026: "keep going", while 3b was in its stage review; "No farm in Family view" (the
+reviews' F10: left out). The PRD: "The contract: stage 3", part 3c, R24, R2, and the stage 3 reviews' 3c list (m3,
+m13, F8, F9, F18). This list's own review: "3c's task review", below.)
+
+**Rules this list settles** (defaults, said at the stop): an invite's reward (2 fertiliser and 10 gems, at most 5 in
+all) comes once the invited friend has played their farm on 3 days and you're **real friends** (update 40's
+`farm_real_friends`: the product owner's rule, in one place), still friends and not blocked either way when it's
+settled; the inviter never sees the friend's progress (F8), and Invite says nothing about a reward; friends without a
+farm are listed below the farm friends, with no count (R24: no reminders); a friend whose island is closed can still be
+invited (the invite only shows inside the farm); the welcome back's words never name the days away or what was missed.
+
+Order: the numbers (they set update 41's literals); update 41 in three parts (its skeleton and update 40's functions
+redefined with only 3c's changes, the old tests unchanged; invites; the welcome back), each with its SQL test; the
+farm's context moved out of `index.js` (the risky page part), then the Farm card outside World; the calls and the
+pretend server; the window's parts; the tests; the docs and the stage review. **Update 41**
+(`update-41-farm-invites.sql`): run after update 40.
+
+### T3c.1 The numbers
+- **Change**: `tools/farm-economy.mjs`: the invite reward (5 at most: 50 gems, 10 bags) and the welcome back (6 of the
+  newest once-a-day seed and 1 fertiliser, after 14 days away, once a month) in the gems and income checks; the rules'
+  numbers (2, 10, 5, 20, 3, 14, 6, 1) in `RULES`; `grow.js` copies them; Node checks update 41's literals against them.
+- **Done when**: `npm run check` (the welcome back worth under a day's income; gems still special with invites).
+- **Size**: S
+
+### T3c.2 Update 41's skeleton: the tables, and update 40's functions redefined (**risky: early**)
+- **Change**: `farm_invites` (inviter, invitee, at, rewarded_at; once per pair; nothing granted: read through the
+  functions); `farm_get` (update 39's, as 40 left it) redefined to settle invite rewards (the inviter's own call only)
+  and to record a welcome back's offer when it's earned (before any action that day: `farm_claims`
+  `welcome-offer:YYYY-MM`), returning both in its own answer; `farm_json` (update 40's) shows the offer (unclaimed) and
+  who invited you (your farm's first week; real friends, not blocked); `farm_claim` (update 40's) gains `welcome`. Each
+  copied from update 40's version with only these changes (as 3b did). The SQL test's second run applies 41 straight
+  after 38 and again after each re-run of 39 and 40; the Node check: `setup.sql` holds 41.
+- **Done when**: `tests/sql/garden.mjs` both ways: every 2a, 3a and 3b check passes against 41's versions (main task
+  21's dog, the settings and picks in `farm_json` still there).
+- **Size**: M
+
+### T3c.3 Update 41: invites
+- **Change**: `farm_invitable()` (a new call: `farm_friends` keeps its shape, so a page from before 3c still works):
+  your friends without a farm (not blocked either way; you not restricted), each with whether you've invited them;
+  `farm_invite(friend, request)`: you have a farm; they're a friend without one; once per pair; at most 20 open (not yet
+  started); paced, a request id, your farm locked; the reward settled in your `farm_get` (above). Several inviters: the
+  invitee sees each name.
+- **Done when**: the SQL test: inviting a stranger, someone blocked, a friend with a farm, the same friend twice, the
+  21st open, while restricted, without a farm of your own: refused; a resent request once; the reward only after 3 days
+  played and real friends, only in the inviter's `farm_get`, at most 5, never after a block or unfriending; the invitee
+  sees who invited them (not a blocked one); nothing of `farm_invites` readable; anon refused.
+- **Size**: M
+
+### T3c.4 Update 41: the welcome back
+- **Change**: away 14 days or more (`coalesce(played_day, made_day)`: a farm not played since update 39 counts from
+  when it was made), not a new farm, none this month (Sydney's): `farm_get` records the offer; `farm_claim('welcome')`
+  gives 6 of the newest once-a-day seed open to you and 1 fertiliser, once.
+- **Done when**: the SQL test: offered after 14 days away (and a never-played farm made 14 days ago); harvest first,
+  then Claim: still works; once a month (a month's edge); not for a new farm; claimed twice: refused.
+- **Size**: S
+
+### T3c.5 The farm's context out of `index.js` (**risky**)
+- **Change**: `features/garden/context.js`: the window's context made from Sunrise's services (`Server`, `iconElement`,
+  `askYesNo`, `friendlyError`, `openReport`, where the pictures are) and hooks World fills (after an answer: the 3D;
+  a tend's wiggle; the friend's 3D; the coins after an exchange; un-pausing on close), each doing nothing outside World;
+  the loading (rows, the farm, the pictures, "not ready" said kindly) moved with it; `index.js` uses it. A layer rule:
+  the window's modules (`context.js`, `farm.js`, `panels.js`, `grow.js`, and `outside.js` below) import only each
+  other: never `index.js`, `draw.js`, `core/`, `render/` or the vendor (with its self-checks that fail).
+- **Done when**: steps83 and steps86 unchanged (World's farm through the moved context: the coins after an exchange,
+  World paused and going again, the friend's field); `npm run check` (the layer rule and its self-checks).
+- **Size**: M
+
+### T3c.6 The Farm card on the Dashboard
+- **Change**: `features/garden/outside.js` opens the same window from the Dashboard (your farm; a friend's visited in
+  the window; no 3D; nothing of World made); `world.js` (kept small: one function, as My World's card) adds a Farm
+  card beside My World's when signed in (a CSS picture like `.worldCardPicture`, "Farm", a line; no counts or badges),
+  loading `outside.js` only on a tap, through World's module loader, with one services object shared with World's; the
+  import map gains the new modules.
+- **Done when**: a new browser test (`steps87`): the card opens the window without World (no `three.module.js` loaded,
+  World's game never started); planting, a panel, the exchange (coins said), a friend's farm, Block and Report there;
+  before update 38 said kindly; a double tap opens one window; closing it puts focus back on the card; no number or
+  badge on the card; steps59 (opening World) unchanged.
+- **Size**: M
+
+### T3c.7 The calls, the pretend server, the window's parts
+- **Change**: `server.js`: `farmInvitable`, `farmInvite`; the refusals' words; `fake.js` as update 41 (invites, the
+  settling, the welcome back's offer, a "before update 41" flag); `panels.js`: below the farm friends, your friends
+  without a farm with Invite (once; then "Invited: they'll see it when they open the farm"; never their progress, no
+  count); an invite reward said once ("Thanks for inviting Sam: 2 bags of fertiliser and 10 gems"); `farm.js`: "Alex
+  invited you to the farm" (your farm's first week); the welcome back as a small card (like the level up's) with Claim;
+  before update 41: none of it shows.
+- **Done when**: steps86's 3c part: Invite once, the words, no progress shown; the reward said once; the invitee's
+  line; the welcome back claimed once; before update 41 nothing; steps84: the Invite row and the welcome card on a
+  phone (44 px, nothing wider), and the window from the Dashboard at 360 px.
+- **Size**: M
+
+### T3c.8 The tests, the docs, then the stage review
+- **Change**: TESTING.md (steps87; steps86's 3c part); `run.ps1` (steps87); `hello.html`'s version; WORLD-ARCHITECTURE
+  (the garden row; the window's modules outside World and their layer rule), UI.md (the Farm card, Invite, the welcome
+  back), PROJECT.md, SETUP-ONLINE.md (update 41), decision 0011, the PRD (R5's gem sources with invites; §5's rows for
+  `world.js`'s card; §7's row for invites' limits; the contract's "checked when either opens the farm" now the
+  inviter's own; the Result).
+- **Done when**: steps83, 84, 85, 86, 87 and steps59 one at a time; `npm run check`; `node tests/sql/garden.mjs` both
+  ways; the stage review (lenses 1, 2, 4, 5, 7), its fixes, the tests once more. **Stop**: the product owner runs update
+  41 and tries it; one commit when asked.
+- **Size**: S
+
+### 3c's task review
+
+**A fresh reviewer** (22 December 2026): 0 Blockers, 8 Major, 14 Minor, 5 Nits. Taken in (above): the welcome back's
+offer recorded when earned, so a first harvest doesn't take it away (M1); `farm_friends` keeps its shape (a new
+`farm_invitable`), and a "before update 41" path (M2); the redefinitions from update 40's versions, the second SQL run
+applying 41 after each re-run, the server split in three (M3); Family view out (the product owner: M4, M8); the reward
+under update 40's real-friends rule (M5); a blocked or former friend: no line, no reward (M6); a layer rule the
+window's modules can fail, and steps87 checking no Three.js loads (M7); `coalesce(played_day, made_day)`; rewards said
+in `farm_get`'s answer, not `farm_json`; the details (what's open, several inviters, the inviter's farm, grants, the
+request id, the lock); the context's hooks listed and the loading moved too; the numbers first and the context's move
+before the window's parts; T3c.5 split; the words pinned; phones; steps87's checks; steps59; the PRD's §5 and §7;
+the card's picture; update 41 after 40. Nits: "Thanks for inviting Sam"; closed islands invitable; `world.js` small.
 
 ## Task review
 
@@ -1020,6 +1138,26 @@ Minor, 5 Nits. Taken in:
   T3a.7, T3a.8: the docs; the stage review (no Blockers, 1 Major: T and H acted on your own farm while visiting) and its
   fixes (the PRD's "Result: stage 3a"). The product owner's answers for 3b (picking on; the rest switch until turned
   off; a worth cap by level; visits kept in the log). Stage 3b's tasks written, in review.
+- 22 December 2026, stage 3b (the product owner: "go build 3b", "no need to stop just keep build"): 3b's task review
+  (0 Blockers, 8 Major) taken in. T3b.1: the numbers (the pick sum, the worth cap 6% of a day of the open plots, dog
+  food, main task 21; 1,242 checks). T3b.2 to T3b.5: update 40, generated from the new SQL and update 38's three
+  functions copied with their changes (`tests/sql/garden.mjs` 213, both ways). T3b.6: the calls, the pretend server
+  (and a pretend `blockUser`), World passing `openReport`. T3b.7, T3b.8: Pick and Trick on a friend's farm, the signs,
+  your settings, More with No more tricks, Block and Report. T3b.9: the dog in the window; a friend's island within the
+  budget. T3b.10: steps86 (3b's part), steps84 (the phone), TESTING.md, setup.sql, the version (2027-07-09). Found on
+  the way: switching branches for the merge left `trunks.js` with CRLF endings, which the collision check reads byte
+  for byte (put back; no change in git).
+- 22 December 2026, the product owner's changes after 3b was built: real friends a day and a day (planned a week and 5
+  days); tricks not a setting ("remove them all together"); then the rest switch and "No more tricks from them" removed
+  ("remove the switch as well! it is game feature no one can turn it off!"): only the dogs are settings. The stage
+  review's fixes (3 Major, the Minors) in; update 40 made again; the SQL test 235 both ways (with update 41's start).
+  Then "As soon as it's ripe": the pick time removed (update 40's `pick_after` column and rows gone; the model's
+  fairness checks for children with 5 friends picking set to the new rule: about half to three quarters of a
+  once-a-day child's income); the SQL test 234 both ways.
+- 22 December 2026, stage 3c so far: T3c.1 (the numbers: 1,441 checks), T3c.2 to T3c.4 (update 41: invites, the
+  welcome back; in the SQL test's both runs), T3c.5 (the window's own part moved into `context.js`, World's hooks in
+  `index.js`; the layer rule for the farm window), T3c.6 (the Dashboard's Farm card: `outside.js`; steps87), T3c.7 (the
+  calls, the pretend server, Invite, who invited you, the thanks, the welcome back card; steps86's 3c part).
 
 ## History
 
