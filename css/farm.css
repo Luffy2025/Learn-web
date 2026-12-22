@@ -401,7 +401,8 @@
   line-height: 20px;
   text-align: center;
 }
-#worldFarm .farmLevelUp {
+#worldFarm .farmLevelUp,
+#worldFarm .farmWelcome {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -412,7 +413,8 @@
   background: var(--sr-gold);
   color: var(--sr-plum);
 }
-#worldFarm .farmLevelUp button {
+#worldFarm .farmLevelUp button,
+#worldFarm .farmWelcome button {
   min-height: 44px;
   margin-left: auto;
 }

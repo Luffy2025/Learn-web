@@ -2,16 +2,15 @@
 -- "The contract: stage 3", part 3b)
 --
 -- Picking a friend's ripe crop (R21): only between real friends (friends a day, both farms played on a day), as soon as
--- it's ripe, once per crop for each friend, a tenth of it (at least 1), the
--- owner always keeping 70%; at most 40 picks a day, 12 from one farm, and the day's picked worth your level's. Tricks
--- (R22): a weed or bug on a real friend's young crop, at most 3 a crop, 3 a day on one farm, 10 a day in all; removing
--- one gives nobody XP. Picking and tricks are a game feature nobody turns off (the product owner). Guard dogs
+-- it's ripe, once per crop for each friend, a tenth of it (at least 1), at most 3 picks a crop, the owner always keeping
+-- 70%. Tricks (R22): a weed or bug on a real friend's young crop, once a crop from each friend, at most 3 a crop; removing
+-- one gives nobody XP. Limits per plant, not per day (the product owner). Picking and tricks are a game feature nobody turns off (the product owner). Guard dogs
 -- (R23): the first from main task 21, the others for farm gold (never gems); fed, one has its chance to catch a picker,
 -- who then gives the owner a tenth of the pick's worth. Every friend action checked here, each time (update 39's
--- checks). Run it after update 39. Safe to run more than once.
+-- checks). Run it after update 39. Safe to run more than once. If update 41 is on the database, run update 41 again
+-- after this one (it builds on these functions: farm_json, farm_claim).
 
 -- ----- The new numbers' places (update 38's tables) -----
-alter table farm_levels add column if not exists pick_worth bigint not null default 0 check (pick_worth >= 0); -- (the day's picked worth at most, in farm gold)
 alter table farm_levels add column if not exists dog_food bigint not null default 0 check (dog_food >= 0); -- (a day of dog food, in farm gold)
 alter table farm_main_tasks add column if not exists dog smallint not null default 0 check (dog between 0 and 3); -- (a guard dog as its reward)
 -- (a plot: which of its problems are friends' tricks (a bit by position, as `fixed`: removing one gives no XP), and how
@@ -44,6 +43,18 @@ create table if not exists farm_picks (
   at timestamptz not null,
   primary key (owner, plot, started, friend)
 );
+-- (who played a trick on which crop: once a crop for each friend (the product owner: "per plant", not per day); keyed by
+-- the crop's start, as the picks)
+create table if not exists farm_tricked (
+  owner uuid not null references profiles (id) on delete cascade,
+  plot smallint not null check (plot between 0 and 23),
+  started timestamptz not null,
+  friend uuid not null references profiles (id) on delete cascade,
+  at timestamptz not null,
+  primary key (owner, plot, started, friend)
+);
+alter table farm_tricked enable row level security;
+revoke all on farm_tricked from authenticated, anon;
 alter table farm_settings enable row level security;
 alter table farm_dogs enable row level security;
 alter table farm_picks enable row level security;
@@ -51,108 +62,108 @@ revoke all on farm_settings, farm_dogs, farm_picks from authenticated, anon;
 
 -- ----- The numbers (the numbers model's, stage 3b) -----
 -- (the numbers model's rows for update 40: node tools/farm-economy.mjs --sql40; don't edit by hand)
-update farm_levels set pick_worth = v.pick_worth, dog_food = v.dog_food from (values
-  (1, 5200, 60),
-  (2, 5200, 60),
-  (3, 6000, 60),
-  (4, 6000, 60),
-  (5, 6900, 60),
-  (6, 6900, 60),
-  (7, 7800, 60),
-  (8, 7800, 60),
-  (9, 8600, 60),
-  (10, 8600, 60),
-  (11, 12000, 78),
-  (12, 12000, 78),
-  (13, 13000, 78),
-  (14, 13000, 78),
-  (15, 15000, 78),
-  (16, 15000, 78),
-  (17, 16000, 78),
-  (18, 16000, 78),
-  (19, 17000, 78),
-  (20, 17000, 78),
-  (21, 18000, 78),
-  (22, 18000, 78),
-  (23, 19000, 78),
-  (24, 19000, 78),
-  (25, 20000, 78),
-  (26, 25000, 96),
-  (27, 25000, 96),
-  (28, 26000, 96),
-  (29, 26000, 96),
-  (30, 26000, 96),
-  (31, 28000, 96),
-  (32, 28000, 96),
-  (33, 28000, 96),
-  (34, 29000, 96),
-  (35, 29000, 96),
-  (36, 29000, 96),
-  (37, 30000, 96),
-  (38, 30000, 96),
-  (39, 30000, 96),
-  (40, 32000, 96),
-  (41, 38000, 114),
-  (42, 38000, 114),
-  (43, 38000, 114),
-  (44, 39000, 114),
-  (45, 39000, 114),
-  (46, 39000, 114),
-  (47, 39000, 114),
-  (48, 39000, 114),
-  (49, 39000, 114),
-  (50, 39000, 114),
-  (51, 39000, 114),
-  (52, 39000, 114),
-  (53, 39000, 114),
-  (54, 39000, 114),
-  (55, 39000, 114),
-  (56, 46000, 132),
-  (57, 46000, 132),
-  (58, 46000, 132),
-  (59, 46000, 132),
-  (60, 46000, 132),
-  (61, 46000, 132),
-  (62, 46000, 132),
-  (63, 46000, 132),
-  (64, 46000, 132),
-  (65, 46000, 132),
-  (66, 46000, 132),
-  (67, 46000, 132),
-  (68, 46000, 132),
-  (69, 46000, 132),
-  (70, 46000, 132),
-  (71, 52000, 150),
-  (72, 52000, 150),
-  (73, 52000, 150),
-  (74, 52000, 150),
-  (75, 52000, 150),
-  (76, 52000, 150),
-  (77, 52000, 150),
-  (78, 52000, 150),
-  (79, 52000, 150),
-  (80, 52000, 150),
-  (81, 52000, 150),
-  (82, 52000, 150),
-  (83, 52000, 150),
-  (84, 52000, 150),
-  (85, 52000, 150),
-  (86, 58000, 168),
-  (87, 58000, 168),
-  (88, 58000, 168),
-  (89, 58000, 168),
-  (90, 58000, 168),
-  (91, 58000, 168),
-  (92, 58000, 168),
-  (93, 58000, 168),
-  (94, 58000, 168),
-  (95, 58000, 168),
-  (96, 58000, 168),
-  (97, 58000, 168),
-  (98, 58000, 168),
-  (99, 58000, 168),
-  (100, 58000, 168)
-) v (level, pick_worth, dog_food) where farm_levels.level = v.level;
+update farm_levels set dog_food = v.dog_food from (values
+  (1, 60),
+  (2, 60),
+  (3, 60),
+  (4, 60),
+  (5, 60),
+  (6, 60),
+  (7, 60),
+  (8, 60),
+  (9, 60),
+  (10, 60),
+  (11, 78),
+  (12, 78),
+  (13, 78),
+  (14, 78),
+  (15, 78),
+  (16, 78),
+  (17, 78),
+  (18, 78),
+  (19, 78),
+  (20, 78),
+  (21, 78),
+  (22, 78),
+  (23, 78),
+  (24, 78),
+  (25, 78),
+  (26, 96),
+  (27, 96),
+  (28, 96),
+  (29, 96),
+  (30, 96),
+  (31, 96),
+  (32, 96),
+  (33, 96),
+  (34, 96),
+  (35, 96),
+  (36, 96),
+  (37, 96),
+  (38, 96),
+  (39, 96),
+  (40, 96),
+  (41, 114),
+  (42, 114),
+  (43, 114),
+  (44, 114),
+  (45, 114),
+  (46, 114),
+  (47, 114),
+  (48, 114),
+  (49, 114),
+  (50, 114),
+  (51, 114),
+  (52, 114),
+  (53, 114),
+  (54, 114),
+  (55, 114),
+  (56, 132),
+  (57, 132),
+  (58, 132),
+  (59, 132),
+  (60, 132),
+  (61, 132),
+  (62, 132),
+  (63, 132),
+  (64, 132),
+  (65, 132),
+  (66, 132),
+  (67, 132),
+  (68, 132),
+  (69, 132),
+  (70, 132),
+  (71, 150),
+  (72, 150),
+  (73, 150),
+  (74, 150),
+  (75, 150),
+  (76, 150),
+  (77, 150),
+  (78, 150),
+  (79, 150),
+  (80, 150),
+  (81, 150),
+  (82, 150),
+  (83, 150),
+  (84, 150),
+  (85, 150),
+  (86, 168),
+  (87, 168),
+  (88, 168),
+  (89, 168),
+  (90, 168),
+  (91, 168),
+  (92, 168),
+  (93, 168),
+  (94, 168),
+  (95, 168),
+  (96, 168),
+  (97, 168),
+  (98, 168),
+  (99, 168),
+  (100, 168)
+) v (level, dog_food) where farm_levels.level = v.level;
 insert into farm_main_tasks (n, words, what, target, gold, gems, seed, seeds, bags, dog) values
   (21, 'Have 15 plots', 'plots', 15, 0, 10, null, 0, 0, 1)
 on conflict (n) do update set words = excluded.words, what = excluded.what, target = excluded.target, gold = excluded.gold, gems = excluded.gems, seed = excluded.seed, seeds = excluded.seeds, bags = excluded.bags, dog = excluded.dog;
@@ -234,30 +245,25 @@ revoke execute on function farm_pick_of(integer, integer) from public, anon, aut
 -- time and a quarter): the pick time's function, from update 40's first version, gone)
 drop function if exists farm_pick_secs(farm_crops);
 
--- (a plot of theirs you could pick now: a ripe crop, not picked by you, some left to pick, its worth within what you may
--- still pick today (worth_left); the day's counts are the caller's)
-create or replace function farm_plot_pickable(me uuid, p farm_plots, at timestamptz, worth_left bigint) returns boolean
+-- (the product owner, 22 December 2026: picking and tricks are limited per plant, not per day: the day's counts and the
+-- day's picked worth, from update 40's first version, gone)
+drop function if exists farm_worth_left(uuid);
+drop function if exists farm_plot_pickable(uuid, farm_plots, timestamptz, bigint);
+
+-- (a plot of theirs you could pick now: a ripe crop, not picked by you, picked fewer than 3 times, some left to pick (the
+-- owner keeps 70%))
+create or replace function farm_plot_pickable(me uuid, p farm_plots, at timestamptz) returns boolean
 language plpgsql stable security definer set search_path = public as $$
-declare
-  c farm_crops;
-  n integer;
+declare c farm_crops;
 begin
   if p.crop is null then return false; end if;
   select * into c from farm_crops where id = p.crop;
   if farm_progress(p, c, at) < 1 then return false; end if;
   if exists (select 1 from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started and k.friend = me) then return false; end if;
-  n := farm_pick_of(farm_base(p, c), p.picked);
-  return n > 0 and n * c.sell <= worth_left;
+  if (select count(*) from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started) >= 3 then return false; end if;
+  return farm_pick_of(farm_base(p, c), p.picked) > 0;
 end $$;
-revoke execute on function farm_plot_pickable(uuid, farm_plots, timestamptz, bigint) from public, anon, authenticated;
-
--- (what you may still pick today, in farm gold: your level's cap less today's picks' worth)
-create or replace function farm_worth_left(me uuid) returns bigint
-language sql stable security definer set search_path = public as $$
-  select greatest(0, coalesce((select l.pick_worth from farm_levels l join farm_farms f on f.level = l.level where f.owner = me), 0)
-    - coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = farm_day() and x.what = 'pick_worth'), 0))
-$$;
-revoke execute on function farm_worth_left(uuid) from public, anon, authenticated;
+revoke execute on function farm_plot_pickable(uuid, farm_plots, timestamptz) from public, anon, authenticated;
 
 -- (your settings as the page sees them: your dog guarding, its food)
 create or replace function farm_settings_json(me uuid) returns jsonb
@@ -270,7 +276,7 @@ revoke execute on function farm_settings_json(uuid) from public, anon, authentic
 
 -- (a friend's farm as you see it (update 39's, and stage 3b's): their level and plots (only problems that have come),
 -- whether a dog guards it now (not till when), whether you may play tricks there; per ripe plot, whether
--- you can pick it and from when; your day's picks left. Never who else picked, their lists or their dog's food)
+-- you can pick it. Never who else picked, their lists or their dog's food)
 create or replace function farm_visit_json(me uuid, them uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare
@@ -279,23 +285,19 @@ declare
   at timestamptz := farm_now();
   today date := farm_day();
   open_ boolean;
-  left_ bigint := farm_worth_left(me);
-  picks_all integer := coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = today and x.what = 'pick'), 0);
-  picks_here integer := coalesce((select x.n from farm_friend_day x where x.owner = me and x.friend = them and x.day = today and x.what = 'pick'), 0);
 begin
   select * into f from farm_farms where owner = them;
-  open_ := farm_real_friends(me, them) and picks_all < 40 and picks_here < 12;
+  open_ := farm_real_friends(me, them);
   return jsonb_build_object(
     'now', at, 'day', today,
     'friend', jsonb_build_object('id', them, 'name', farm_name(them), 'level', f.level, 'plots', f.plots,
       'home', (select w.id from worlds w where w.owner = them order by w.created_at, w.id limit 1),
       'guarded', farm_dog_guards(them), 'tricks_ok', farm_tricks_ok(me, them)),
     'plots', coalesce((select jsonb_agg(farm_plot_json(p, at) || case when p.crop is null then '{}'::jsonb else jsonb_build_object('pick',
-        jsonb_build_object('can', open_ and farm_plot_pickable(me, p, at, left_))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
+        jsonb_build_object('can', open_ and farm_plot_pickable(me, p, at))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
     'help_xp_left', greatest(0, 30 - coalesce((select sum(n) from farm_friend_day where owner = me and day = today and what = 'help_xp'), 0)),
     'thanked', exists (select 1 from farm_friend_day where owner = me and friend = them and day = today and what = 'thanks'),
-    'real', farm_real_friends(me, them),
-    'picks_left', greatest(0, least(40 - picks_all, 12 - picks_here)));
+    'real', farm_real_friends(me, them));
 end $$;
 revoke execute on function farm_visit_json(uuid, uuid) from public, anon, authenticated;
 
@@ -307,21 +309,16 @@ language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
   at timestamptz := farm_now();
-  may_pick boolean;
-  left_ bigint;
 begin
   if me is null then raise exception 'Please sign in first.'; end if;
   perform farm_pace_check(me);
   if is_restricted(me) then raise exception 'You can''t visit friends'' farms right now.'; end if;
-  may_pick := coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = farm_day() and x.what = 'pick'), 0) < 40;
-  left_ := farm_worth_left(me);
   return coalesce((select jsonb_agg(jsonb_build_object('id', x.owner, 'name', x.name, 'level', x.level, 'needs_help', x.needs, 'can_pick', x.can_pick)
       order by x.needs desc, lower(x.name))
     from (select f.owner, f.level, farm_name(f.owner) as name,
         exists (select 1 from farm_plots p where p.owner = f.owner and farm_needs_help(p, at)) as needs,
-        may_pick and farm_real_friends(me, f.owner)
-          and coalesce((select x2.n from farm_friend_day x2 where x2.owner = me and x2.friend = f.owner and x2.day = farm_day() and x2.what = 'pick'), 0) < 12
-          and exists (select 1 from farm_plots p where p.owner = f.owner and farm_plot_pickable(me, p, at, left_)) as can_pick
+        farm_real_friends(me, f.owner)
+          and exists (select 1 from farm_plots p where p.owner = f.owner and farm_plot_pickable(me, p, at)) as can_pick
       from friendships fr
       join farm_farms f on f.owner = case when fr.requester = me then fr.addressee else fr.requester end
       where fr.status = 'accepted' and (fr.requester = me or fr.addressee = me) and f.owner <> me
@@ -403,11 +400,10 @@ revoke execute on function farm_help(uuid, integer[], text) from public, anon;
 grant execute on function farm_help(uuid, integer[], text) to authenticated;
 
 -- Pick a friend's ripe crops (R21): real friends only (friends a day, both farms played on a day); as soon as it's ripe;
--- once per crop for each friend; a tenth of the fruit after
--- care (at least 1), the owner always keeping 70%; at most 40 picks a day, 12 from one farm, and the day's picked worth
--- your level's. The produce into your warehouse;
--- their log. A guard dog with food has its chance at each plot (rolled here): caught, the pick stays with them, still
--- counts as your pick (and toward the day's), and you give them a tenth of its worth (at most what you have). No XP.
+-- once per crop for each friend, at most 3 picks a crop (the product owner: per plant, not per day); a tenth of the fruit
+-- after care (at least 1), the owner always keeping 70%. The produce into your warehouse; their log. A guard dog with
+-- food has its chance at each plot (rolled here): caught, the pick stays with them, still counts as your pick of that
+-- crop, and you give them a tenth of its worth (at most what you have). No XP.
 create or replace function farm_pick(friend_id uuid, plot_list integer[], req text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -421,12 +417,6 @@ declare
   pl integer;
   n integer;
   worth bigint;
-  cap bigint;
-  picks_all integer;
-  picks_here integer;
-  worth_all bigint;
-  picks_now integer := 0;
-  worth_now bigint := 0;
   chance double precision := 0;
   fine bigint;
   done jsonb := '[]';
@@ -445,10 +435,6 @@ begin
     raise exception 'You can pick on a friend''s farm once you''ve been friends a day and you''ve both played your farms.';
   end if;
   theirs := farm_settings_of(friend_id);
-  select l.pick_worth into cap from farm_levels l where l.level = (select level from farm_farms where owner = me);
-  picks_all := coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = today and x.what = 'pick'), 0);
-  picks_here := coalesce((select x.n from farm_friend_day x where x.owner = me and x.friend = friend_id and x.day = today and x.what = 'pick'), 0);
-  worth_all := coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = today and x.what = 'pick_worth'), 0);
   if farm_dog_guards(friend_id) then chance := (array[0, 0.1, 0.3, 0.5])[theirs.dog + 1]; end if;
   for pl in select x from unnest(plot_list) with ordinality u(x, o) group by x order by min(o) loop
     select * into p from farm_plots where owner = friend_id and plot = pl for update;
@@ -459,6 +445,10 @@ begin
       skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'picked already'));
       continue;
     end if;
+    if (select count(*) from farm_picks k where k.owner = friend_id and k.plot = pl and k.started = p.started) >= 3 then
+      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'picked 3 times'));
+      continue;
+    end if;
     n := farm_pick_of(farm_base(p, c), p.picked);
     -- (none to pick: a crop too small ever to pick (a radish's 2, cress's 3: its owner keeps 70%), or friends have picked
     -- all there is)
@@ -466,21 +456,7 @@ begin
       skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', case when p.picked = 0 then 'too small to pick' else 'they keep the rest' end));
       continue;
     end if;
-    if picks_all + picks_now >= 40 or picks_here + picks_now >= 12 then
-      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'that''s all for today'));
-      continue;
-    end if;
     worth := n * c.sell;
-    if worth > cap then
-      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'too big a pick for your level yet'));
-      continue;
-    end if;
-    if worth_all + worth_now + worth > cap then
-      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'that''s all you can pick today'));
-      continue;
-    end if;
-    picks_now := picks_now + 1;
-    worth_now := worth_now + worth;
     if chance > 0 and farm_roll() < chance then
       insert into farm_picks (owner, plot, started, friend, n, at) values (friend_id, pl, p.started, me, 0, at);
       fine := least(worth / 10, coalesce((select balance from farm_wallet where owner = me and money = 'gold'), 0));
@@ -498,8 +474,6 @@ begin
       done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'crop', c.id, 'n', n));
     end if;
   end loop;
-  perform farm_friend_count(me, friend_id, 'pick', picks_now);
-  perform farm_friend_count(me, friend_id, 'pick_worth', worth_now::integer);
   return farm_answer(me, req, farm_visit_json(me, friend_id) || jsonb_build_object('done', done, 'skipped', skipped, 'caught', caught,
     'me', jsonb_build_object('gold', coalesce((select balance from farm_wallet where owner = me and money = 'gold'), 0),
       'items', coalesce((select jsonb_object_agg(item, count) from farm_items where owner = me and count > 0), '{}'))));
@@ -507,7 +481,8 @@ end $$;
 revoke execute on function farm_pick(uuid, integer[], text) from public, anon;
 grant execute on function farm_pick(uuid, integer[], text) to authenticated;
 
--- A trick (R22): a weed or bug on a real friend's growing crop, in its first half: at most 3 a crop, 3 a day on one farm from you, 10 a day in all; added at the end of the crop's problems
+-- A trick (R22): a weed or bug on a real friend's growing crop, in its first half: once a crop from you, at most 3 a crop
+-- (the product owner: per plant, not per day); added at the end of the crop's problems
 -- (it comes now) and marked a trick (removing it gives nobody XP); their log
 create or replace function farm_trick(friend_id uuid, plot_n integer, kind text, req text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -543,19 +518,16 @@ begin
   for b in 0 .. 15 loop
     if (p.tricks & (1 << b)) <> 0 then tn := tn + 1; end if;
   end loop;
+  if exists (select 1 from farm_tricked k where k.owner = friend_id and k.plot = plot_n and k.started = p.started and k.friend = me) then
+    raise exception 'You''ve played a trick on that crop already.';
+  end if;
   if tn >= 3 then raise exception 'That crop has had all the tricks it can take.'; end if;
-  if coalesce((select x.n from farm_friend_day x where x.owner = me and x.friend = friend_id and x.day = today and x.what = 'trick'), 0) >= 3 then
-    raise exception 'That''s 3 tricks on their farm today: tomorrow again.';
-  end if;
-  if coalesce((select sum(x.n) from farm_friend_day x where x.owner = me and x.day = today and x.what = 'trick'), 0) >= 10 then
-    raise exception 'That''s all your tricks for today.';
-  end if;
   len := coalesce(array_length(p.problems, 1), 0);
   -- (it comes now: a hair before now, so it shows at once)
   update farm_plots set problems = problems || greatest(0, prog - 0.00001)::real,
     kinds = kinds || (case when kind = 'weeds' then 1 else 2 end)::smallint, tricks = tricks | (1 << len)
     where owner = friend_id and plot = plot_n;
-  perform farm_friend_count(me, friend_id, 'trick', 1);
+  insert into farm_tricked (owner, plot, started, friend, at) values (friend_id, plot_n, p.started, me, at);
   insert into farm_log (owner, who, what, plot, crop, n, at) values (friend_id, me, 'trick', plot_n, c.id, 1, at);
   return farm_answer(me, req, farm_visit_json(me, friend_id) || jsonb_build_object('tricked', plot_n, 'kind', kind));
 end $$;
@@ -663,7 +635,6 @@ begin
     'dogs', coalesce((select jsonb_agg(d.dog order by d.dog) from farm_dogs d where d.owner = me), '[]'),
     'guarded', farm_dog_guards(me),
     'dog_food', (select dog_food from farm_levels where level = f.level),
-    'pick_worth', (select pick_worth from farm_levels where level = f.level),
     'picked', coalesce((select jsonb_object_agg(q.plot, q.picked) from farm_plots q where q.owner = me and q.picked > 0), '{}'),
     'counts', coalesce((select jsonb_object_agg(day, w) from (select day, jsonb_object_agg(what, n) w from farm_counts
       where owner = me and day >= today - 6 group by day) x), '{}'));
@@ -802,9 +773,11 @@ begin
     end if;
   end loop;
   if what = 'tend' then update farm_farms set tend_day = today, tend_xp = tend_used where owner = me; end if;
-  -- (who picked a crop that's gone (harvested, dug): no longer needed)
+  -- (who picked or tricked a crop that's gone (harvested, dug): no longer needed)
   if what in ('harvest', 'dig') then
     delete from farm_picks k where k.owner = me
+      and not exists (select 1 from farm_plots q where q.owner = me and q.plot = k.plot and q.started = k.started);
+    delete from farm_tricked k where k.owner = me
       and not exists (select 1 from farm_plots q where q.owner = me and q.plot = k.plot and q.started = k.started);
   end if;
   reached := farm_add_xp(me, gained, req);

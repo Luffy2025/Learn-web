@@ -167,13 +167,13 @@ export function createFarm(services, hooks = {}) {
         w.farm.data = data;
         w.farm.offset = G.clockFrom(Date.parse(data.now), Date.now());
       }
+      thanked(data); // (said from this reading only: never an older one's again)
       w.farm.ready = true;
       w.farm.problem = null;
     } catch (problem) {
       if (me !== opening || w.farm !== mine) return null;
       if (!w.farm.ready) w.farm.problem = missing(problem) ? "The farm isn't ready on the server yet. Please try again later." : words(problem);
     }
-    if (w.farm.ready) thanked(w.farm.data);
     if (w.farm.ready && visit) {
       if (me === opening && w.farm === mine && ctx.visit) await ctx.visit(visit);
       return null;

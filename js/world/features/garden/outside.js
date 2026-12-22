@@ -5,10 +5,8 @@
 //   openFarmOutside(services): opens the window (one at a time: a second tap while it's open does nothing)
 import { createFarm } from "./context.js";
 
-let farm = null; // (your farm, kept while the page is: opening again reads it again)
-
 export async function openFarmOutside(services) {
   if (document.getElementById("worldFarm")) return; // (already open: one window)
-  if (!farm) farm = createFarm(services, {});
-  await farm.open(null);
+  // (made fresh each time: whoever's signed in now, never the last child's farm on a shared tablet)
+  await createFarm(services, {}).open(null);
 }

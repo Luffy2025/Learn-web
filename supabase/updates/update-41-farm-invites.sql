@@ -30,13 +30,45 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function farm_invited_by(uuid) from public, anon, authenticated;
 
--- (the welcome back offered this month (recorded by farm_get when earned) and not yet claimed)
+-- (a welcome back offered when it's earned: 14 days or more since you last played (or since the farm was made, if it
+-- hasn't been played since update 39); one a month (Sydney's). Recorded before the day's first action marks it played
+-- (farm_mark_day), and by farm_get: so doing something first never takes it away)
+create or replace function farm_offer_welcome(me uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare f farm_farms;
+begin
+  select * into f from farm_farms where owner = me;
+  if found and coalesce(f.played_day, f.made_day) <= farm_day() - 14 then
+    insert into farm_claims (owner, what, at) values (me, 'welcome-offer:' || to_char(farm_day(), 'YYYY-MM'), farm_now()) on conflict do nothing;
+  end if;
+end $$;
+revoke execute on function farm_offer_welcome(uuid) from public, anon, authenticated;
+
+-- (the month of a welcome back waiting: this month's offer, or last month's (offered on the 31st, claimed on the 1st),
+-- not yet claimed; null: none)
+create or replace function farm_welcome_month(me uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select substring(o.what from 15) from farm_claims o
+  where o.owner = me and o.what in ('welcome-offer:' || to_char(farm_day(), 'YYYY-MM'), 'welcome-offer:' || to_char(farm_day() - interval '1 month', 'YYYY-MM'))
+    and not exists (select 1 from farm_claims c where c.owner = me and c.what = 'welcome:' || substring(o.what from 15))
+  order by o.what desc limit 1
+$$;
+revoke execute on function farm_welcome_month(uuid) from public, anon, authenticated;
 create or replace function farm_welcome_waiting(me uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from farm_claims where owner = me and what = 'welcome-offer:' || to_char(farm_day(), 'YYYY-MM'))
-    and not exists (select 1 from farm_claims where owner = me and what = 'welcome:' || to_char(farm_day(), 'YYYY-MM'))
+  select farm_welcome_month(me) is not null
 $$;
 revoke execute on function farm_welcome_waiting(uuid) from public, anon, authenticated;
+
+-- (update 39's played day, and: a welcome back earned is offered first)
+create or replace function farm_mark_day(me uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform farm_offer_welcome(me);
+  update farm_farms set played_day = farm_day() where owner = me and played_day is distinct from farm_day();
+  if found then perform farm_count(me, 'days', 1, null); end if;
+end $$;
+revoke execute on function farm_mark_day(uuid) from public, anon, authenticated;
 
 -- ----- What the page calls -----
 
@@ -94,7 +126,6 @@ create or replace function farm_get() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
-  f farm_farms;
   r record;
   rewards jsonb := '[]';
 begin
@@ -121,12 +152,8 @@ begin
     perform farm_pay(me, 'gems', 10, 'Thanks for inviting a friend', null);
     rewards := rewards || jsonb_build_array(farm_name(r.invitee));
   end loop;
-  -- (update 41: the welcome back, offered when it's earned, before anything's done today: 14 days or more since you last
-  -- played (or since the farm was made, if it hasn't been played since update 39); once a month (Sydney's))
-  select * into f from farm_farms where owner = me;
-  if coalesce(f.played_day, f.made_day) <= farm_day() - 14 then
-    insert into farm_claims (owner, what, at) values (me, 'welcome-offer:' || to_char(farm_day(), 'YYYY-MM'), farm_now()) on conflict do nothing;
-  end if;
+  -- (update 41: the welcome back, offered when it's earned (farm_offer_welcome))
+  perform farm_offer_welcome(me);
   -- (keeping only what's needed: the ledger 90 days, answers a day, the day's counts 8 days; and everyone's farm logs 7
   -- days and friends' day counts 8, whoever opens a farm: a child who stops playing doesn't keep collecting who visited)
   delete from farm_ledger where owner = me and at < farm_now() - interval '90 days';
@@ -169,7 +196,6 @@ begin
     'dogs', coalesce((select jsonb_agg(d.dog order by d.dog) from farm_dogs d where d.owner = me), '[]'),
     'guarded', farm_dog_guards(me),
     'dog_food', (select dog_food from farm_levels where level = f.level),
-    'pick_worth', (select pick_worth from farm_levels where level = f.level),
     'picked', coalesce((select jsonb_object_agg(q.plot, q.picked) from farm_plots q where q.owner = me and q.picked > 0), '{}'),
     'invited_by', farm_invited_by(me),
     'welcome', farm_welcome_waiting(me),
@@ -195,6 +221,7 @@ declare
   gift text;
   reached jsonb := '[]';
   today date := farm_day();
+  mon text; -- (a welcome back's month)
 begin
   if me is null then raise exception 'Please sign in first.'; end if;
   perform farm_pace_check(me);
@@ -252,8 +279,9 @@ begin
     end if;
   elsif what = 'welcome' then
     -- (update 41: the welcome back offered this month: 6 of the newest once-a-day seed open to you, a bag of fertiliser)
-    if not farm_welcome_waiting(me) then raise exception 'There''s nothing like that to claim.'; end if;
-    insert into farm_claims (owner, what, at) values (me, 'welcome:' || to_char(today, 'YYYY-MM'), farm_now());
+    mon := farm_welcome_month(me); -- (this month's, or last month's still waiting)
+    if mon is null then raise exception 'There''s nothing like that to claim.'; end if;
+    insert into farm_claims (owner, what, at) values (me, 'welcome:' || mon, farm_now());
     select * into c from farm_crops where for_sale and rhythm = 'day' and harvests = 1 and level <= f.level
       order by level desc, sort limit 1;
     perform farm_give(me, 'seed.' || c.id, 6);

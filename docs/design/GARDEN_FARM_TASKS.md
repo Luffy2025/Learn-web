@@ -23,7 +23,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 2c The slanted field | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ · T2c.5 ☑ · T2c.6 ☑ | ☑ (built and reviewed: for the product owner) |
 | 3a Friends' farms | T3a.1 ☑ · T3a.2 ☑ · T3a.3 ☑ · T3a.4 ☑ · T3a.5 ☑ · T3a.6 ☑ · T3a.7 ☑ · T3a.8 ☑ | ☐ (built: the stage review, then the product owner's try) |
 | 3b Picking, tricks, rest, dogs | T3b.1 ☑ · T3b.2 ☑ · T3b.3 ☑ · T3b.4 ☑ · T3b.5 ☑ · T3b.6 ☑ · T3b.7 ☑ · T3b.8 ☑ · T3b.9 ☑ · T3b.10 ☑ · T3b.11 ☑ | ☑ (built and reviewed: for the product owner) |
-| 3c Invites, welcome back, the Farm card | T3c.1 ☐ · T3c.2 ☐ · T3c.3 ☐ · T3c.4 ☐ · T3c.5 ☐ · T3c.6 ☐ · T3c.7 ☐ · T3c.8 ☐ | ☐ (planned and reviewed) |
+| 3c Invites, welcome back, the Farm card | T3c.1 ☑ · T3c.2 ☑ · T3c.3 ☑ · T3c.4 ☑ · T3c.5 ☑ · T3c.6 ☑ · T3c.7 ☑ · T3c.8 ☑ | ☑ (built and reviewed: for the product owner) |
 | 4 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -1158,6 +1158,10 @@ Minor, 5 Nits. Taken in:
   welcome back; in the SQL test's both runs), T3c.5 (the window's own part moved into `context.js`, World's hooks in
   `index.js`; the layer rule for the farm window), T3c.6 (the Dashboard's Farm card: `outside.js`; steps87), T3c.7 (the
   calls, the pretend server, Invite, who invited you, the thanks, the welcome back card; steps86's 3c part).
+- 22 December 2026, the product owner: "the idea of trick and pick is not daily it is per plant": each friend once a
+  crop for picks and tricks, a crop picked 3 times at most, 3 tricks at most; every day's limit and the day's picked
+  worth by level removed (update 40, the model, the pretend server, the SQL test). Pick all and a tap on a ripe crop say
+  why nothing was picked. Stage 3c's review (0 Blockers, 3 Major) and its fixes; T3c.8: the docs, the Result.
 
 ## History
 

@@ -172,15 +172,13 @@ const FAKE_FARM = {
     const full = FAKE_FARM.json(f);
     const now = FAKE_FARM.now();
     const s = FAKE_FARM.settingsOf(them);
-    const picksAll = FAKE_FARM.daySum(me, "pick");
-    const picksHere = FAKE_FARM.friendDay(me, them, "pick", 0);
-    const open = FAKE_FARM.realFriends(me, them) && picksAll < FAKE_FARM.G.PICKS_DAY && picksHere < FAKE_FARM.G.PICKS_FARM;
+    const open = FAKE_FARM.realFriends(me, them);
     const plots = full.plots.map((q) => {
       const p = f.plotRows.find((x) => x.plot === q.plot);
       return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now) } }) : q;
     });
     if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
-    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them), picks_left: Math.max(0, Math.min(FAKE_FARM.G.PICKS_DAY - picksAll, FAKE_FARM.G.PICKS_FARM - picksHere)) }));
+    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them) }));
   },
   addXp(f, gained) {
     const reached = [];
@@ -224,12 +222,13 @@ const FAKE_FARM = {
     return FAKE_FARM.realFriends(me, them);
   },
   base: (p, c) => FAKE_FARM.G.careKept(c.fruit, p.problems.filter((x) => !x.fixed).length),
-  worthLeft: (me) => Math.max(0, FAKE_FARM.level(FB.farms[me].level).pick_worth - FAKE_FARM.daySum(me, "pick_worth")),
+  // (picks a crop has had: at most PICKS_CROP (per plant, not per day: the product owner))
+  timesPicked: (owner, p) => (FB.farmPicks || []).filter((k) => k.owner === owner && k.plot === p.plot && k.started === p.started).length,
   pickable(me, owner, p, now) {
     if (!p.crop) return false;
     const c = FAKE_FARM.crop(p.crop);
     const n = FAKE_FARM.G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
-    return FAKE_FARM.G.progressAt(p, c, now) >= 1 && !(FB.farmPicks || []).some((k) => k.owner === owner && k.plot === p.plot && k.started === p.started && k.friend === me) && n > 0 && n * c.sell <= FAKE_FARM.worthLeft(me);
+    return FAKE_FARM.G.progressAt(p, c, now) >= 1 && !(FB.farmPicks || []).some((k) => k.owner === owner && k.plot === p.plot && k.started === p.started && k.friend === me) && FAKE_FARM.timesPicked(owner, p) < FAKE_FARM.G.PICKS_CROP && n > 0;
   },
   daySum(me, what) {
     const today = FAKE_FARM.day();
@@ -267,12 +266,11 @@ const FAKE_FARM = {
       tasks: [].concat(...days.map((d) => G.tasksOf(d).filter((k) => !f.claims.has("task:" + d + ":" + k.n)).map((k) => ({ day: d, n: k.n, what: k.what, target: k.target, done: G.taskProgress(k, d, f.counts) })))),
       main: t ? Object.assign({}, t, { done: FAKE_FARM.mainProgress(f, t) }) : null,
       counts: Object.fromEntries(Object.entries(f.counts).filter(([d]) => d >= G.addDays(today, -6))),
-      // (update 40: your settings, dogs, what friends picked, your level's dog food and picked-worth cap; none before it)
+      // (update 40: your settings, dogs, what friends picked, your level's dog food; none before it)
       settings: FB.farmPickingOff ? undefined : FAKE_FARM.settingsJson(id),
       dogs: f.dogs.slice().sort(),
       guarded: FAKE_FARM.dogGuards(id),
       dog_food: FAKE_FARM.level(f.level).dog_food,
-      pick_worth: FAKE_FARM.level(f.level).pick_worth,
       picked: Object.fromEntries(f.plotRows.filter((p) => p.picked > 0).map((p) => [p.plot, p.picked])),
       // (update 41: who invited you (your farm's first week; real Sunrise friends, not blocked); a welcome back waiting;
       // none before it)
@@ -581,8 +579,7 @@ Object.assign(Server, {
     const me = FB.me.id;
     if ((FB.restricted || []).includes(me)) throw new Error("You can't visit friends' farms right now.");
     const now = FAKE_FARM.now();
-    const mayPick = FAKE_FARM.daySum(me, "pick") < FAKE_FARM.G.PICKS_DAY;
-    return Object.entries(FB.farms || {}).filter(([id]) => FAKE_FARM.friendOk(me, id)).map(([id, f]) => ({ id, name: FAKE_FARM.name(id), level: f.level, needs_help: f.plotRows.some((p) => FAKE_FARM.needsHelp(p, now)), can_pick: !FB.farmPickingOff && mayPick && FAKE_FARM.realFriends(me, id) && FAKE_FARM.friendDay(me, id, "pick", 0) < FAKE_FARM.G.PICKS_FARM && f.plotRows.some((p) => FAKE_FARM.pickable(me, id, p, now)) }))
+    return Object.entries(FB.farms || {}).filter(([id]) => FAKE_FARM.friendOk(me, id)).map(([id, f]) => ({ id, name: FAKE_FARM.name(id), level: f.level, needs_help: f.plotRows.some((p) => FAKE_FARM.needsHelp(p, now)), can_pick: !FB.farmPickingOff && FAKE_FARM.realFriends(me, id) && f.plotRows.some((p) => FAKE_FARM.pickable(me, id, p, now)) }))
       .sort((a, b) => Number(b.needs_help) - Number(a.needs_help) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   },
   async farmVisit(friend) {
@@ -690,13 +687,7 @@ Object.assign(Server, {
     if (!FAKE_FARM.realFriends(me, friend)) throw new Error("You can pick on a friend's farm once you've been friends a day and you've both played your farms.");
     const theirs = FAKE_FARM.settingsOf(friend);
     const now = FAKE_FARM.now();
-    const cap = FAKE_FARM.level(mine.level).pick_worth;
-    const picksAll = FAKE_FARM.daySum(me, "pick");
-    const picksHere = FAKE_FARM.friendDay(me, friend, "pick", 0);
-    const worthAll = FAKE_FARM.daySum(me, "pick_worth");
     const chance = FAKE_FARM.dogGuards(friend) ? G.DOG_CATCH[theirs.dog] : 0;
-    let picksNow = 0;
-    let worthNow = 0;
     const done = [];
     const skipped = [];
     const caught = [];
@@ -707,14 +698,10 @@ Object.assign(Server, {
       const c = FAKE_FARM.crop(p.crop);
       if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
       if (FB.farmPicks.some((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me)) { skipped.push({ plot: pl, why: "picked already" }); continue; }
+      if (FAKE_FARM.timesPicked(friend, p) >= G.PICKS_CROP) { skipped.push({ plot: pl, why: "picked 3 times" }); continue; }
       const n = G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
       if (!n) { skipped.push({ plot: pl, why: (p.picked || 0) ? "they keep the rest" : "too small to pick" }); continue; }
-      if (picksAll + picksNow >= G.PICKS_DAY || picksHere + picksNow >= G.PICKS_FARM) { skipped.push({ plot: pl, why: "that's all for today" }); continue; }
       const worth = n * c.sell;
-      if (worth > cap) { skipped.push({ plot: pl, why: "too big a pick for your level yet" }); continue; }
-      if (worthAll + worthNow + worth > cap) { skipped.push({ plot: pl, why: "that's all you can pick today" }); continue; }
-      picksNow++;
-      worthNow += worth;
       const roll = typeof FB.farmRoll === "number" ? FB.farmRoll : Math.random();
       if (chance > 0 && roll < chance) {
         FB.farmPicks.push({ owner: friend, plot: pl, started: p.started, friend: me, n: 0 });
@@ -732,8 +719,6 @@ Object.assign(Server, {
         done.push({ plot: pl, crop: c.id, n });
       }
     }
-    FAKE_FARM.friendDay(me, friend, "pick", picksNow);
-    FAKE_FARM.friendDay(me, friend, "pick_worth", worthNow);
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { done, skipped, caught, me: { gold: mine.wallet.gold || 0, items: Object.fromEntries(Object.entries(mine.items).filter(([, n]) => n > 0)) } }));
   },
   async farmTrick(friend, plot, kind, req) {
@@ -751,11 +736,12 @@ Object.assign(Server, {
     if (!p || !p.crop) throw new Error("Nothing's growing there.");
     const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), FAKE_FARM.now());
     if (prog >= 0.5) throw new Error("Tricks only on a crop in the first half of its growing.");
+    // (once a crop from each friend; at most 3 a crop: per plant, not per day (the product owner))
+    FB.farmTricked = FB.farmTricked || [];
+    if (FB.farmTricked.some((k) => k.owner === friend && k.plot === plot && k.started === p.started && k.friend === me)) throw new Error("You've played a trick on that crop already.");
     if (p.problems.filter((x) => x.trick).length >= G.TRICKS_CROP) throw new Error("That crop has had all the tricks it can take.");
-    if (FAKE_FARM.friendDay(me, friend, "trick", 0) >= G.TRICKS_FARM) throw new Error("That's 3 tricks on their farm today: tomorrow again.");
-    if (FAKE_FARM.daySum(me, "trick") >= G.TRICKS_DAY) throw new Error("That's all your tricks for today.");
     p.problems.push({ at: Math.max(0, prog - 0.00001), kind, fixed: false, trick: true });
-    FAKE_FARM.friendDay(me, friend, "trick", 1);
+    FB.farmTricked.push({ owner: friend, plot, started: p.started, friend: me });
     FAKE_FARM.log(f, me, "trick", 1);
     Object.assign(f.log[f.log.length - 1], { plot, crop: p.crop });
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { tricked: plot, kind }));

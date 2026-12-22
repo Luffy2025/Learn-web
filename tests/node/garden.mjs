@@ -32,7 +32,7 @@ check(JSON.stringify(G.GIFT_WEEK) === JSON.stringify(R.GIFT_WEEK) && G.GIFT_SEED
 check(G.START_GOLD === R.START_GOLD && JSON.stringify(G.START_SEEDS) === JSON.stringify(R.START_SEEDS) && G.START_PLOTS === R.START_PLOTS && G.MAX_PLOTS === R.MAX_PLOTS, "the start matches the model");
 check(G.TEND_XP === R.TEND_XP && G.TEND_XP_DAY === R.TEND_XP_DAY && G.DAY_ZERO === R.DAY_ZERO, "tending's XP and day zero match the model");
 check(["INVITE_BAGS", "INVITE_GEMS", "INVITES_MAX", "INVITES_OPEN", "INVITE_DAYS", "WELCOME_AWAY", "WELCOME_SEEDS", "WELCOME_BAGS"].every((k) => G[k] === R[k]), "inviting's and the welcome back's numbers match the model (stage 3c)");
-check(G.PICKS_DAY === R.PICKS_DAY && G.PICKS_FARM === R.PICKS_FARM && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS && G.REAL_PLAYED_DAYS === R.REAL_PLAYED_DAYS && G.TRICKS_CROP === R.TRICKS_MAX && G.TRICKS_FARM === R.TRICKS_FARM && G.TRICKS_DAY === R.TRICKS_DAY && G.DOG_CATCH.join() === R.DOG_CATCH.join() && G.DOG_PRICES.join() === R.DOG_PRICES.join() && G.DOG_FOOD_DAYS === R.DOG_FOOD_DAYS, "picking's, tricks' and dogs' numbers match the model (stage 3b)");
+check(G.PICKS_CROP === R.PICKS_CROP && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS && G.REAL_PLAYED_DAYS === R.REAL_PLAYED_DAYS && G.TRICKS_CROP === R.TRICKS_MAX && G.DOG_CATCH.join() === R.DOG_CATCH.join() && G.DOG_PRICES.join() === R.DOG_PRICES.join() && G.DOG_FOOD_DAYS === R.DOG_FOOD_DAYS, "picking's, tricks' and dogs' numbers match the model (stage 3b)");
 {
   let same = true;
   for (let base = 0; base <= 400; base++) for (let picked = 0; picked <= base; picked++) if (G.pickOf(base, picked) !== M.pickOf(base, picked)) same = false;
@@ -64,9 +64,9 @@ check(u40body.length > 1000 && setup.includes(u40body), "setup.sql holds update 
   // (update 40's literal numbers: the model's)
   const has = (t) => u40.includes(t);
   check(has("array[0, " + R.DOG_CATCH.slice(1).join(", ") + "]") && has("array[0, 0, " + R.DOG_PRICES.slice(2).join(", ") + "]"), "update 40's dogs: their chances and prices the model's");
-  check((u40.match(/< 40\b|>= 40\b|40 - picks_all/g) || []).length >= 4 && R.PICKS_DAY === 40 && (u40.match(/< 12\b|>= 12\b|12 - picks_here/g) || []).length >= 3 && R.PICKS_FARM === 12, "update 40's pick counts (40 a day, 12 from one farm) the model's");
+  check((u40.match(new RegExp("k\\.started = p\\.started\\) >= " + R.PICKS_CROP + "\\b", "g")) || []).length === 2, "update 40's picks a crop at most (" + R.PICKS_CROP + "): the model's");
   check(has("interval '" + R.REAL_FRIEND_DAYS + " days'") && (u40.match(new RegExp("what = 'days'\\), 0\\) >= " + R.REAL_PLAYED_DAYS + "\\b", "g")) || []).length === 2, "update 40's real friends (friends " + R.REAL_FRIEND_DAYS + " days, both farms played on " + R.REAL_PLAYED_DAYS + "): the model's");
-  check(has("n > " + R.DOG_FOOD_DAYS) && has("interval '" + R.DOG_FOOD_DAYS + " days'") && has("tn >= " + R.TRICKS_MAX) && has(">= " + R.TRICKS_FARM + " then") && has(">= " + R.TRICKS_DAY + " then"), "update 40's dog food (28 days) and tricks (3 a crop, 3 a farm, 10 a day): the model's");
+  check(has("n > " + R.DOG_FOOD_DAYS) && has("interval '" + R.DOG_FOOD_DAYS + " days'") && has("tn >= " + R.TRICKS_MAX), "update 40's dog food (28 days) and tricks (3 a crop): the model's");
   check(has("greatest(1, base / 10) >= (7 * base + 9) / 10"), "update 40's pick sum: the model's (a tenth, at least 1; 70% kept, rounded up)");
 }
 const u41 = fs.readFileSync(new URL("../../supabase/updates/update-41-farm-invites.sql", import.meta.url), "utf8").split("\r\n").join("\n");

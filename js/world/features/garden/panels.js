@@ -366,9 +366,16 @@ function friends(box, ctx, say, redraw) {
       const row = el("div", "farmRowItem farmInvitable");
       row.dataset.friend = f.id;
       row.append(el("span", "farmItemAbout", f.name));
-      if (f.invited) row.append(el("span", "farmItemPrice", "Invited: they'll see it when they open the farm"));
-      else {
-        const b = button("Invite", () => run(ctx, say, redraw, () => ctx.invite(f.id).then((a) => ((f.invited = true), a)), "You invited " + f.name + ": they'll see it when they open the farm."), "farmInvite");
+      if (f.invited) {
+        const done = el("span", "farmItemPrice farmInvited", "Invited: they'll see it when they open the farm");
+        done.tabIndex = -1; // (focus comes here after Invite: its button's gone)
+        row.append(done);
+      } else {
+        const b = button("Invite", async () => {
+          await run(ctx, say, redraw, () => ctx.invite(f.id).then((a) => ((f.invited = true), a)), "You invited " + f.name + ": they'll see it when they open the farm.");
+          const done = document.querySelector('#worldFarm .farmInvitable[data-friend="' + f.id + '"] .farmInvited');
+          if (done) /** @type {HTMLElement} */ (done).focus();
+        }, "farmInvite");
         b.setAttribute("aria-label", "Invite " + f.name + " to the farm");
         row.append(b);
       }

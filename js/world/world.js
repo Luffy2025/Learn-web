@@ -63,17 +63,16 @@ function farmCard() {
   card.querySelector(".worldCardPicture").classList.add("farmCardPicture");
   card.querySelector(".worldCardWords b").textContent = "Farm";
   card.querySelector(".worldCardWords small").textContent = "Your farm: plant crops, watch them grow, harvest and sell them, and help on your friends' farms.";
-  card.addEventListener("click", openFarmCard);
+  // (a tap: the window outside World, from Sunrise's own services)
+  card.addEventListener("click", () => {
+    if (!currentUser) return;
+    const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
+    const services = () => ({ Server, iconElement, askYesNo, friendlyError, openReport, assetsBase: new URL("../../assets/world/", base).href });
+    worldModule("features/garden/outside.js")
+      .then((m) => m.openFarmOutside(services))
+      .catch((problem) => tellUser("The farm didn't open", { words: friendlyError(problem) }));
+  });
   return card;
-}
-function openFarmCard() {
-  if (!currentUser) return;
-  const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
-  const services = () => ({ Server, iconElement, askYesNo, friendlyError, openReport, assetsBase: new URL("../../assets/world/", base).href });
-  worldModule("features/garden/outside.js").then(
-    (m) => m.openFarmOutside(services),
-    (problem) => tellUser("The farm didn't open", { words: friendlyError(problem) })
-  );
 }
 showWorldCard();
 

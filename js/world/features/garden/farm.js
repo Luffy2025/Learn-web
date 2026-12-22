@@ -559,11 +559,9 @@ let picking = false;
 let tricking = false;
 const PICK_WHY = {
   "picked already": "you've picked it already",
-  "too big a pick for your level yet": "it's too big a pick for your level yet",
   "too small to pick": "it's too small to pick: its owner keeps at least 70%",
   "they keep the rest": "friends have picked all they can: its owner keeps the rest",
-  "that's all for today": "that's all the picking you can do today",
-  "that's all you can pick today": "that's all you can pick today",
+  "picked 3 times": "it's been picked 3 times: its owner keeps the rest",
 };
 async function pickOut(plots) {
   if (!seeing || picking || !plots.length) return;
@@ -1007,7 +1005,7 @@ function welcomeCard(d) {
   const G = ctx.G;
   const seed = s.rows.crops.filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= d.farm.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
   const gift = G.WELCOME_SEEDS + " × " + (seed ? seed.name : "") + " seeds and a bag of fertiliser";
-  card = el("div", "farmLevelUp farmWelcome");
+  card = el("div", "farmWelcome"); // (its own class: a level up's card never takes it over)
   card.setAttribute("role", "group");
   card.setAttribute("aria-label", "Welcome back");
   card.append(ctx.icon("gift"), el("b", "", " Welcome back!"), el("span", "", " A little gift: " + gift + "."));
@@ -1015,14 +1013,19 @@ function welcomeCard(d) {
   b.type = "button";
   b.addEventListener("click", async () => {
     b.disabled = true;
+    let claimed = false;
     try {
       await ctx.claim("welcome");
+      claimed = true;
       sayInFarm("Claimed: " + gift + ", in your warehouse.");
     } catch (problem) {
       sayInFarm(ctx.words(problem));
       b.disabled = false;
     }
     if (dialog) draw();
+    // (the card's gone with its button: focus on the field's plot)
+    const plot = claimed && dialog && dialog.querySelector('.farmPlot[tabindex="0"]');
+    if (plot) /** @type {HTMLElement} */ (plot).focus();
   });
   card.append(b);
   dialog.querySelector(".farmTop").after(card);

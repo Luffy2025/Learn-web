@@ -11,7 +11,7 @@
 // back if it's gone. Build asks it `isFarmBed(entry)` (the field can't be deleted or copied).
 import * as G from "./grow.js";
 import { closeFarm } from "./farm.js";
-import { createFarm, missing } from "./context.js";
+import { createFarm } from "./context.js";
 import { drawGarden } from "./draw.js";
 
 const FIELD_ID = "garden.farm_field";
