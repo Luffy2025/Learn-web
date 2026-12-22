@@ -458,6 +458,29 @@ export async function showWorld(canvas, options) {
     const blossoms = []; // (flowering bushes by the paths)
     const fronds = [];
     const taken = new Set(entries.filter((e) => !/^(animal|pet)\.|^sunrise\.person/.test(e.a)).map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
+    // (a thing that covers the ground (the registry's "covers": the farm's field): no grass or flowers on any tile under
+    // it, even partly, not only its middle one; the pieces it reaches are worked out again when it comes, goes or moves)
+    const covering = [];
+    for (const e of entries) {
+      const lk = looks.get(e.a);
+      if (!lk || !lk.item || !lk.item.covers) continue;
+      const f = footOf(e);
+      const ci = f.x + half;
+      const cj = f.z + half;
+      const reach = Math.ceil(Math.hypot(f.hx, f.hz)) + 1;
+      const c = Math.cos(f.r);
+      const sn = Math.sin(f.r);
+      const half1 = 0.5 * (Math.abs(c) + Math.abs(sn)); // (a tile's half width along the thing's own sides, however it's turned)
+      const tiles = [];
+      for (let j = Math.floor(cj - reach); j <= Math.floor(cj + reach); j++)
+        for (let i = Math.floor(ci - reach); i <= Math.floor(ci + reach); i++) {
+          const dx = i + 0.5 - ci;
+          const dz = j + 0.5 - cj;
+          if (Math.abs(dx * c - dz * sn) <= f.hx + half1 && Math.abs(dx * sn + dz * c) <= f.hz + half1) tiles.push([i, j]);
+        }
+      for (const [i, j] of tiles) taken.add(i + "," + j);
+      covering.push({ e, tiles });
+    }
     // (where the grass grows long on your land: round rocks, trees, logs, stumps and fences)
     const tallBy = new Set(entries.filter((e) => /^nature\.(rock|tree|pine|log|stump)|fence/.test(e.a)).map((e) => Math.floor(e.x) + "," + Math.floor(e.z)));
     const q = view.quality.extras;
@@ -479,6 +502,10 @@ export async function showWorld(canvas, options) {
         const k = pkey(Math.floor((fx + a) / CHUNK), Math.floor((fz + b) / CHUNK));
         onPiece.set(k, (onPiece.get(k) || "") + e.a.length + ":" + fx + "," + fz + ";");
       }
+    }
+    for (const c of covering) {
+      const mark = "c" + c.e.a.length + ":" + round2(c.e.x) + "," + round2(c.e.z) + "," + round2(c.e.r) + ";";
+      for (const k of new Set(c.tiles.map(([i, j]) => pkey(Math.floor(i / CHUNK), Math.floor(j / CHUNK))))) onPiece.set(k, (onPiece.get(k) || "") + mark);
     }
     let reused = 0;
     for (const p of pieces) {

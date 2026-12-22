@@ -51,7 +51,7 @@
    "seed": 2,
    "xp": 0.1,
    "stage": "2b",
-   "for_sale": false,
+   "for_sale": true,
    "sort": 3
   },
   {
@@ -105,7 +105,7 @@
    "seed": 6,
    "xp": 0.25,
    "stage": "2b",
-   "for_sale": false,
+   "for_sale": true,
    "sort": 6
   },
   {
@@ -195,7 +195,7 @@
    "seed": 560,
    "xp": 25.5,
    "stage": "2b",
-   "for_sale": false,
+   "for_sale": true,
    "sort": 11
   },
   {

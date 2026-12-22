@@ -5,7 +5,10 @@
 // harvesting, how it's doing), quick taps sent together, what happened said in the live region; the tools (tap then
 // tap, or drag), Tend all, Harvest all (the server's skips said), digging (asked when sprouted), fertiliser, T and H;
 // the warehouse (selling), the Shop (seeds, land), Sunrise coins (the room); tasks (the main task in order, daily tasks
-// waiting a week, counted since their day), the day's gift, a level up's card
+// waiting a week, counted since their day), the day's gift, a level up's card; the field in 3D (stage 2b): plants on the
+// right plots by stage (places worked out by hand, also turned), straw on unbought plots, following the field; the field
+// put down for you beside the cottage (level, its nature moved off it, saved), put back when it's gone, no room said;
+// Build moves and turns it (its plants with it, Undo too), never copies or deletes it
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 const garden = () => worldGame.ask("garden");
@@ -205,6 +208,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     place("shop").click();
     const seedRow = (id) => panelEl().querySelector('.farmRowItem[data-seed="' + id + '"]');
     check(await until(() => seedRow("veg.carrot") && /back in an hour/.test(seedRow("veg.carrot").textContent) && seedRow("veg.cabbage").classList.contains("locked") && /From level 4/.test(seedRow("veg.cabbage").textContent)), "the Shop: seeds with their labels; cabbage locked till level 4");
+    check(seedRow("veg.cress") && seedRow("veg.spring_onion") && seedRow("fruit.strawberry").classList.contains("locked") && /From level 6/.test(seedRow("fruit.strawberry").textContent) && seedRow("fruit.strawberry").querySelector('.sprite[data-sprite="fruit.strawberry"], [data-sprite="fruit.strawberry"]'), "…stage 2b's crops on sale (cress, spring onions; strawberries from level 6), each with its picture");
     g0 = gold();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click(); // (a double tap: bought once)
@@ -275,8 +279,241 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     card().querySelector(".farmLevelOk").click();
     check(!card() && farmWin().querySelector(".farmGems .farmHidden").textContent === S().data.wallet.gems + " gems", "the card closes; gems in the top bar");
 
+
+    // ===== The field in 3D (stage 2b) =====
+    const g3 = () => garden().drawn;
+    const fieldOf = () => worldShown.entries.find((e) => e.a === "garden.farm_field" && e.ref === "f");
+    const plant3 = (id) => g3() && g3().list.find((x) => x.id === id);
+    const close3 = (p, x, z) => p && Math.abs(p.x - x) < 0.02 && Math.abs(p.z - z) < 0.02;
+    farmWin().close();
+    await until(() => !farmWin());
+    check(g3() && g3().drawn, "the farm drawn in 3D on your home island (the window closed, the farm stays)");
+    // (the field put down for you when your farm was made: beside the cottage, on level ground, the island's own nature
+    // moved off it, saved with the island)
+    const cot = worldShown.entries.find((e) => e.a === "sunrise.cottage");
+    check(await until(() => fieldOf()), "a new farm's field put down for you on your home island");
+    {
+      const f = fieldOf();
+      const b = worldShown.footOf(f);
+      const hs = [];
+      for (let u = -1; u <= 1; u += 0.25) for (let v = -1; v <= 1; v += 0.25) hs.push(worldShown.groundAt(b.x + u * b.hx * Math.cos(b.r) + v * b.hz * Math.sin(b.r), b.z - u * b.hx * Math.sin(b.r) + v * b.hz * Math.cos(b.r)));
+      check(Math.hypot(f.x - cot.x, f.z - cot.z) < 12 && Math.abs(f.z - cot.z) < 4 && Math.abs(f.w - 5.92) < 0.01, "…beside the cottage (" + f.x + ", " + f.z + "), at its own size");
+      check(hs.every((h) => h !== null) && Math.max(...hs) - Math.min(...hs) <= 0.1, "…on level ground (" + (Math.max(...hs) - Math.min(...hs)).toFixed(2) + " m from its lowest to its highest)");
+      // (a tree's or a pine's leaves reach about two and a half times its trunk's footprint: none hanging over the beds)
+      const onIt = worldShown.entries.filter((e) => {
+        if (!/^nature\./.test(e.a)) return false;
+        const [x, z] = worldShown.toScene(e.x, e.z);
+        const dx = x - b.x;
+        const dz = z - b.z;
+        const reach = /^nature\.(tree|pine)/.test(e.a) ? worldShown.footOf(e).hx * 2.5 : 0;
+        return Math.abs(dx * Math.cos(b.r) - dz * Math.sin(b.r)) < b.hx + reach && Math.abs(dx * Math.sin(b.r) + dz * Math.cos(b.r)) < b.hz + reach;
+      });
+      check(!onIt.length, "…no tree, rock or flower left standing on it, no tree's leaves over it" + (onIt.length ? " (" + onIt.map((e) => e.a).join(", ") + ")" : ""));
+      check(await until(() => (FB.chunks || []).some((c) => c.world === worldGame.world.id && (c.data.objects || []).some((o) => o.a === "garden.farm_field" && o.ref === "f")), 8000), "…saved with your island");
+    }
+    const r0 = fieldOf().r;
+    // (8 plots bought: plots 1 to 8)
+    const ff = FB.farms[FB.me.id];
+    while (ff.plots < 8) ff.plotRows.push({ plot: ff.plots++, crop: null, cycle: 0, started: null, skip: 0, fed: 0, problems: [] });
+    for (const n of [0, 5, 7]) FAKE_FARM.empty(ff.plotRows[n]);
+    ff.items["seed.veg.potato"] = 9;
+    await worldGame.app.Server.farmAct([0, 5, 7], "plant", "veg.potato", "steps83-3d-plant");
+    button().click();
+    await until(() => S() && S().ready && farmWin() && farmWin().querySelector(".farmPlot"));
+    farmWin().close();
+    await until(() => !farmWin());
+    check(await until(() => plant3("p0") && plant3("p7") && plant3("p5"), 10000), "the planted plots drawn on the field");
+    let f3 = worldShown.footOf(fieldOf());
+    const k = f3.hx / 2.16;
+    check(Math.abs(k - 1) < 0.02, "the field at its own size (4.32 × 5.92 m)");
+    // (a spot on the field worked out by hand, (lx, lz) from its middle unturned, turned and placed with the field as it
+    // was put down: x + lx·cos + lz·sin, z − lx·sin + lz·cos)
+    const spotOn = (f, lx, lz) => ({ x: f.x + lx * k * Math.cos(f.r) + lz * k * Math.sin(f.r), z: f.z - lx * k * Math.sin(f.r) + lz * k * Math.cos(f.r) });
+    const atSpot = (p, f, lx, lz) => close3(p, spotOn(f, lx, lz).x, spotOn(f, lx, lz).z);
+    check(atSpot(plant3("p0"), f3, -1.68, -2.48), "plot 1: the back-left bed's back-left plot (-1.68, -2.48 from its middle)");
+    check(atSpot(plant3("p7"), f3, 1.68, -2.48), "plot 8: the right-hand back bed's back-right plot (1.68, -2.48)");
+    check(atSpot(plant3("p5"), f3, -0.88, -0.88), "plot 6: the back-left bed's front-right plot (-0.88, -0.88)");
+    check(plant3("p0").model === "garden.plant_mound" && Math.abs(plant3("p0").y - (f3.y0 + (f3.y1 - f3.y0) * (0.18 / 0.27))) < 0.01, "a potato just planted: the seed mound, on the field's soil");
+    check(atSpot(plant3("s23"), f3, 1.68, 2.48) && plant3("s23").model === "garden.plot_cover" && !plant3("s0") && g3().list.filter((x) => x.model === "garden.plot_cover").length === 16, "straw on the 16 plots not bought (plot 24 front right), none on a bought one");
+    // (a quarter turn more: plots 1 and 8 where worked out by hand, turned with it; then moved 2 m)
+    worldShown.change(fieldOf(), { r: r0 + Math.PI / 2 });
+    const p1p8 = (f) => atSpot(plant3("p0"), f, -1.68, -2.48) && atSpot(plant3("p7"), f, 1.68, -2.48);
+    await until(() => p1p8(worldShown.footOf(fieldOf())), 4000);
+    f3 = worldShown.footOf(fieldOf());
+    check(Math.abs(f3.r - r0 - Math.PI / 2) < 0.001 && p1p8(f3), "the field turned a quarter: the plants turn with it (plots 1 and 8 where worked out by hand)");
+    worldShown.change(fieldOf(), { x: fieldOf().x + 2 });
+    check(await until(() => { const f = worldShown.footOf(fieldOf()); return p1p8(f) && Math.abs(f.x - f3.x - 2) < 0.01; }, 4000), "the field moved 2 m: the plants follow");
+    worldShown.change(fieldOf(), { x: fieldOf().x - 2, r: r0 });
+    FB.farmShift = (FB.farmShift || 0) + 22 * 3600 * 1000;
+    button().click();
+    await until(() => S() && S().ready && farmWin() && farmWin().querySelector(".farmPlot"));
+    farmWin().close();
+    await until(() => !farmWin());
+    check(await until(() => plant3("p0") && plant3("p0").model === "garden.crop_potato" && plant3("p0").size === 1), "22 hours on: the potatoes ripe in 3D (the potato's model, full size)");
+    // (the field gone (an older device's save, say), and nowhere for it: the farm window says what to do)
+    const wasAt = worldShown.footOf(fieldOf());
+    worldShown.remove(fieldOf());
+    worldShown.finishChange();
+    const realTile = worldShown.tileAt;
+    worldShown.tileAt = () => ({ kind: ".", level: 0 });
+    button().click();
+    await until(() => S() && S().ready && farmWin() && farmWin().querySelector(".farmPlot"));
+    check(await until(() => /needs a level, clear space about 6 × 7 m near your cottage\. Make room in Build/.test(farmWin().querySelector(".farmNote").textContent)) && !fieldOf(), "no room for the field: the farm window says what to do");
+    worldShown.tileAt = realTile;
     farmWin().close();
     check(await until(() => !farmWin()) && (await going()), "closed: World's 3D goes again");
+    // (room made in Build: back to playing, it's put down; you standing where it will go)
+    check(worldWalk.goTo(wasAt.x, wasAt.z, 0), "(you stand where the field was)");
+    document.getElementById("worldBuildButton").click();
+    await until(() => worldMode === "build", 30000);
+    check(!fieldOf(), "never put down while you build");
+    document.getElementById("worldBuildButton").click();
+    check(await until(() => worldMode === "play" && fieldOf() && g3().list.some((x) => x.id === "p0")), "back to playing: the field put back, its plants on it");
+    {
+      const you = worldWalk.spot();
+      const f = worldShown.footOf(fieldOf());
+      const dx = you.x - f.x;
+      const dz = you.z - f.z;
+      check(Math.abs(dx * Math.cos(f.r) - dz * Math.sin(f.r)) > f.hx || Math.abs(dx * Math.sin(f.r) + dz * Math.cos(f.r)) > f.hz, "…you, standing where it went, moved out onto the path by your door");
+    }
+    {
+      // (a field on a piece the view isn't showing (a big island shows the pieces round you): not put down again)
+      const f0 = fieldOf();
+      worldShown.remove(f0);
+      worldShown.finishChange();
+      const realAll = worldShown.allChunks;
+      worldShown.allChunks = () => realAll().concat([{ cx: 9, cz: 9, data: { objects: [{ a: "garden.farm_field", x: 3, z: 3, r: 0, w: 5.92, ref: "f" }] } }]);
+      await garden().ensureField();
+      check(!fieldOf(), "a field on a far piece, not shown: not put down a second time");
+      worldShown.allChunks = realAll;
+      worldShown.add(f0);
+      worldShown.finishChange();
+      await until(() => g3().list.length >= 8, 4000);
+    }
+
+    // ===== Build's rules for the field: moved and turned (its plants with it), never copied or deleted =====
+    document.getElementById("worldBuildButton").click();
+    await until(() => worldMode === "build" && worldBuilder, 30000);
+    const fields = () => worldShown.entries.filter((e) => e.a === "garden.farm_field").length;
+    const hint = () => document.getElementById("worldBuildHint").textContent;
+    const bar = document.getElementById("worldThingBar");
+    // (plot 1's place on the field as it stands: its spot (-1.68, -2.48) turned and moved with it)
+    const plot1At = () => { const f = worldShown.footOf(fieldOf()); return { x: f.x - 1.68 * k * Math.cos(f.r) - 2.48 * k * Math.sin(f.r), z: f.z + 1.68 * k * Math.sin(f.r) - 2.48 * k * Math.cos(f.r) }; };
+    const plot1Right = () => close3(plant3("p0"), plot1At().x, plot1At().z);
+    worldBuilder.select(fieldOf());
+    check(await until(() => !bar.hidden && bar.querySelector('[data-do="delete"]').hidden && bar.querySelector('[data-do="copy"]').hidden && !bar.querySelector('[data-do="turn"]').hidden), "Build: the field selected: Turn, but no Copy or Delete");
+    check(await until(() => /^Farm field · garden\.farm_field\. .*Your farm's field stays: it can't be copied or deleted\./.test(hint())), "…the hint names it (Farm field) and says it stays");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+    check(await until(() => hint() === "This is your farm's field: it stays. You can move it.") && fieldOf() && fields() === 1, "the Delete key: refused, and said why");
+    worldBuilder.remove();
+    await worldBuilder.copy();
+    check(fieldOf() && fields() === 1, "Delete and Copy, however asked: refused");
+    const turnedFrom = fieldOf().r;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
+    check(await until(() => Math.abs(fieldOf().r - turnedFrom) > 0.1 && plot1Right(), 4000), "R turns the field: its plants turn with it");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    check(await until(() => Math.abs(fieldOf().r - turnedFrom) < 0.001 && plot1Right(), 4000), "Undo: turned back, its plants with it");
+    worldBuilder.select(null);
+    document.getElementById("worldBuildButton").click();
+    await until(() => worldMode === "play");
+
+    // ===== The field's budget (PERFORMANCE.md): its worst cases against the same view with the field hidden and its
+    // plants taken away, seen close on Low: at most 35 more draw calls (every kind at every stage: the most layers) and
+    // 80,000 more triangles (24 ripe tomatoes on their frames: the heaviest crop) =====
+    {
+      const ff2 = FB.farms[FB.me.id];
+      const kinds = FAKE_FARM.rows.crops.filter((c) => c.for_sale);
+      const tomato = kinds.find((c) => c.id === "fruit.tomato");
+      while (ff2.plots < 24) ff2.plotRows.push(FAKE_FARM.empty({ plot: ff2.plots++ }));
+      const fill = async (pick) => {
+        const now = FAKE_FARM.now();
+        ff2.plotRows.forEach((row, n) => {
+          const [c, share] = pick(n);
+          Object.assign(FAKE_FARM.empty(row), { crop: c.id, started: now - share * c.grow * 1000 });
+        });
+        button().click();
+        await until(() => S() && S().ready && farmWin() && farmWin().querySelector(".farmPlot"));
+        farmWin().close();
+        await until(() => !farmWin());
+      };
+      const v = worldShown.view;
+      const look = async () => {
+        await g3().setting; // (the plants as planted drawn: their models loaded (cress and the rest, the first time))
+        const f = worldShown.footOf(fieldOf());
+        worldWalk.goTo(f.x, f.z + f.hz + 3, Math.PI);
+        v.controls.target.set(f.x, f.y0, f.z);
+        v.camera.position.set(f.x + 3, f.y0 + 6, f.z + f.hz + 7);
+        v.controls.update();
+        await wait(1500);
+        const withIt = v.stats();
+        // (the field hidden and its plants taken away, the island otherwise just as it was: the grass round it the same)
+        const field = fieldOf();
+        const kept = g3().list;
+        worldShown.setHidden(field, true);
+        await g3().drawn.set([]);
+        await wait(1500);
+        const without = v.stats();
+        worldShown.setHidden(field, false);
+        await g3().drawn.set(kept);
+        await wait(1000);
+        return { withIt, more: { calls: withIt.calls - without.calls, triangles: withIt.triangles - without.triangles } };
+      };
+      // (one of each kind ripe; then the seed mound and the sprout; the rest tomatoes, young, growing and ripe)
+      await fill((n) => (n < kinds.length ? [kinds[n], 1.1] : n === kinds.length ? [tomato, 0.05] : n === kinds.length + 1 ? [tomato, 0.2] : [tomato, [0.45, 0.8, 1.1][n % 3]]));
+      check(await until(() => g3().list.filter((x) => /^p/.test(x.id)).length === 24 && new Set(g3().list.map((x) => x.model)).size === kinds.length + 2, 8000), "24 plots planted: every kind, the seed mound and the sprout; no straw left (" + new Set(g3().list.map((x) => x.model)).size + " models)");
+      const every = await look();
+      log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");
+      check(every.more.calls <= 35 && every.more.triangles <= 80000, "every kind at every stage: " + every.more.calls + " more draw calls (35), " + Math.round(every.more.triangles / 1000) + "k more triangles (80k)");
+      await fill(() => [tomato, 1.1]);
+      check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.crop_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
+      const heavy = await look();
+      log("info", "24 ripe tomatoes: " + heavy.more.calls + " draws and " + heavy.more.triangles + " triangles more (the view " + heavy.withIt.calls + ", " + heavy.withIt.triangles + ")");
+      check(heavy.more.calls <= 35 && heavy.more.triangles <= 80000, "the heaviest crop on all 24 plots: " + heavy.more.calls + " more draw calls (35), " + Math.round(heavy.more.triangles / 1000) + "k more triangles (80k)");
+      check(every.withIt.calls <= 150 && every.withIt.triangles <= 300000 && heavy.withIt.calls <= 150 && heavy.withIt.triangles <= 300000, "…and the whole view within the phone's budget both times: " + Math.max(every.withIt.calls, heavy.withIt.calls) + " draws (150), " + Math.round(Math.max(every.withIt.triangles, heavy.withIt.triangles) / 1000) + "k triangles (300k)");
+    }
+
+    // ===== An island saved with stage 1's raised bed by the house (no mark): an ordinary bed you can delete; the field
+    // goes round it =====
+    {
+      const was = { x: fieldOf().x, z: fieldOf().z };
+      worldShown.remove(fieldOf());
+      await worldShown.ensure("garden.bed_raised");
+      const old = { a: "garden.bed_raised", x: was.x, z: was.z, r: 0, w: 3.51 };
+      worldShown.add(old);
+      worldShown.finishChange();
+      await garden().ensureField();
+      check(fieldOf() && worldShown.entries.includes(old) && Math.hypot(fieldOf().x - was.x, fieldOf().z - was.z) > 2 && !garden().isFarmBed(old), "stage 1's raised bed kept where it was; the field put down round it (" + fieldOf().x + ", " + fieldOf().z + ")");
+      document.getElementById("worldBuildButton").click();
+      await until(() => worldMode === "build" && worldBuilder, 30000);
+      worldBuilder.select(old);
+      check(await until(() => !bar.hidden && !bar.querySelector('[data-do="delete"]').hidden), "…in Build it's an ordinary bed: Delete there");
+      bar.querySelector('[data-do="delete"]').click();
+      check(await until(() => !worldShown.entries.includes(old)) && fieldOf(), "…and deleted; the field stays");
+      document.getElementById("worldBuildButton").click();
+      await until(() => worldMode === "play");
+    }
+
+    // ===== Before update 38 (or the server's farm away): World opens, no field, nothing said; the next visit, the
+    // field's back =====
+    {
+      worldShown.remove(fieldOf());
+      worldShown.finishChange();
+      await worldGame.save.now();
+      check(!(FB.chunks || []).some((c) => c.world === worldGame.world.id && (c.data.objects || []).some((o) => o.a === "garden.farm_field")), "(the field gone from the saved island)");
+      $("worldBack").click();
+      await until(() => currentScreen === "home" && !worldShown, 15000);
+      FB.farmOff = true;
+      $("worldCard").click();
+      check(await until(() => worldShown && worldWalk && garden().home === FB.worlds[0].id, 90000), "World opens again, the farm away on the server");
+      await wait(2500);
+      const note = document.getElementById("worldNote");
+      check(!fieldOf() && !S() && !(note && /farm/i.test(note.textContent)), "…no field, no farm, nothing said");
+      FB.farmOff = false;
+      $("worldBack").click();
+      await until(() => currentScreen === "home" && !worldShown, 15000);
+      $("worldCard").click();
+      check(await until(() => worldShown && worldWalk && fieldOf() && g3() && g3().list.length === 24, 90000), "the next visit: your field's back, its 24 plots drawn");
+    }
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

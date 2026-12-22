@@ -19,7 +19,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | Stage | Tasks | Status |
 |---|---|---|
 | 2a The farm in 2D | T2a.1 ☑ · T2a.2 ☑ · T2a.3 ☑ · T2a.4 ☑ · T2a.5 ☑ · T2a.6 ☑ · T2a.7 ☑ · T2a.8 ☑ · T2a.9 ☑ · T2a.10 ☑ · T2a.11 ☑ · T2a.12 ☑ · T2a.13 ☑ · T2a.14 ☑ · T2a.15 ☑ | ☑ (built and reviewed: for the product owner) |
-| 2b The field in 3D | (written when 2a is approved: outline below) | ☐ |
+| 2b The field in 3D | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ · T2b.6 ☑ · T2b.7 ☑ · T2b.8 ☑ · T2b.9 ☑ | ☑ (built and reviewed: for the product owner) |
 | 3 to 7 | (each written when the one before is approved) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -309,15 +309,125 @@ the gift week, the start), never a table; the pretend server reads the model's `
   ask (no co-author line; never `CORE_SKY_AND_TIME_PRD.md`).
 - **Size**: S
 
-## Stage 2b: the field in 3D (outline: written in full when 2a is approved)
+## Stage 2b: the field in 3D
 
-- The three crop models (cress, spring onions, strawberries) and their pictures; on sale.
-- The farm field model (`garden.farm_field`: four raised beds in a 2 × 2 block, from the raised bed's script) and a
-  straw cover for unbought plots.
-- The 3D mirror: the field placed whole by the cottage (clear level land, else offered where you stand), put back if
-  gone; plants by plot and stage (`draw.js`), straw on unbought plots; Build moves and turns it, won't delete or copy
-  it (`isFarmBed` by `ref`); WORLD-ARCHITECTURE's saved data: the `ref` marks and their owners.
-- Tests: steps83's 3D part, steps61 (the field in Build), the Low budget (triangles and draw calls).
+(The product owner, 22 December 2026: "yes commit and keep going to 2b": stage 2a committed as 543454b. After the task
+review, the product owner chose: **a smaller field** (new farm beds in the raised bed's timber style, plots about
+0.8 m, walkable 0.8 m paths: 4.32 × 5.92 m as built; the crops fill their plots) and, when it's first placed, **trees,
+rocks and flowers in its way move aside** (as World's ⋮ → Add the example garden does); you can move it in Build.)
+
+Order: a pre-existing fault first (it decides which island is home); the field's model (the plants stand on it); the
+server's read of a farm without making one; the plants in 3D (the riskiest: shared state, following the field); placing
+the field; Build's rules; the three new crops; the budget, the look in the game and the tests; the docs and the stage
+review. Each task adds its checks to steps83 as it goes; the stops: the end of the stage (the product owner runs
+update 38 again (it's safe to run twice: it adds `farm_mine` and the three crops for sale) and tries it; one commit
+when asked).
+
+**The field** (`garden.farm_field`): four farm beds in a 2 × 2 block, 0.8 m paths between them; each bed 2 plots
+across and 3 deep, a plot about 0.8 × 0.8 m inside a low timber frame; plot p in bed b = p ÷ 6 (left or right by b mod
+2, back or front by b ÷ 2), spot s = p mod 6 (2 across, 3 deep): the 2D field's layout plot for plot (`cellOf`), its
+places in the field's metres by `spotOf(plot)` (grow.js). One island thing (`a: "garden.farm_field"` and `ref: "f"`:
+both, so no other thing can be made undeletable by a mark).
+
+### T2b.1 Your own islands only
+- **Change**: `js/online/server.js` `myWorlds()` reads only your islands (`owner` = you): with update 33's "friends'
+  worlds" policy it also returned friends' islands you may visit, so a friend's older island could be taken as yours
+  (World opens `worlds[0]`; the farm's home is the first). For the Result: a child whose first island was a friend's
+  now gets their own.
+- **Done when**: the query filters by owner (read through); `tsc` clean. (The pretend server already filters by owner,
+  so no browser test can see it.)
+- **Test**: `npx tsc -p tsconfig.json`.
+- **Size**: S
+
+### T2b.2 The farm field and the straw
+- **Change**: `tools/blender/models/farm_field.py`: `farm_field` (four farm beds as above, in the raised bed's timber
+  look (cove_beds.py's honey planks, corner posts, the soil a little under the rim), its collision made by hand
+  (`k.collide_box`: each bed's frame solid, the 0.8 m paths walkable: the avatar needs 0.52 m)) and `plot_cover` (golden
+  straw over one plot, about 0.8 × 0.8 m, a few cm thick, no collision); `assets/world/registry.json` ("Farm field",
+  "Straw", tray false); `node tools/collide.mjs`. `grow.js` `spotOf(plot)` (a plot's centre in the field's metres) and
+  `FIELD` (its size, its soil's height), with a Node check that `spotOf`'s order matches `cellOf` and every spot is
+  inside the field. `docs/SIZES.md`: rows for the field, a plot, a crop, the straw.
+- **Done when**: both made and looked at close up; collision up to date; the Node check.
+- **Test**: `npm run check`.
+- **Size**: M (models excluded)
+
+### T2b.3 Reading your farm without making one
+- **Change**: update 38 gains `farm_mine()` (your farm as `farm_get` answers it, or null with none: it makes nothing, so
+  visiting World starts no farm; paced; `execute` for `authenticated` only); `server.js` `farmMine`; `fake.js` (null
+  with no farm; with `FB.farmOff` it fails as the missing function would). setup.sql again.
+- **Done when**: `tests/sql/garden.mjs` adds: `farm_mine()` null before the first `farm_get`, the farm after; `anon`
+  can't call it.
+- **Test**: `node tests/sql/garden.mjs`; `npm run check`.
+- **Size**: S
+
+### T2b.4 The plants in 3D (**risky: early**)
+- **Change**: `features/garden/index.js`: on your home island, `farmMine()` when it opens (no farm, or update 38 not
+  there: nothing in 3D, nothing said); **one farm state for the island** (kept when the window closes; the window and
+  the 3D share it; every call's answer updates both; drawn again every minute from `started` (no server call), the
+  server read again when the window opens); the field found (the first `garden.farm_field` marked `ref: "f"`; any
+  other loses the mark); the plants drawn by plot and stage with `draw.js` (seed: the mound; sprout: the sprout; young
+  and growing: the crop's model at 55% and 80%; ripe: the crop's model), **all 24 in full** (no stand-ins: a ripe crop
+  never drawn as a sprout), on the field's soil at `spotOf` turned with the field (`footOf`); straw on unbought plots;
+  the wiggle when tended; **following the field** (each frame, the one field's x, z, turn and height compared: drawn
+  again when it moved: Build's drag, Undo, raising the ground); `isFarmBed(entry)`; hello.html's version bumped.
+- **Done when**: what the farm window does shows on the right plot in 3D; the plants follow a moved field.
+- **Test**: steps83 adds (a field put down by the test): plants on the right plots by stage (plot 1 back left, plot 7
+  in the right-hand back bed, plot 24 front right: places worked out by hand, also after a quarter turn); straw on the
+  unbought plots; the field moved: the plants follow. Then steps83, 84, 85 run again (2a's checks on the shared state).
+- **Size**: M (at the limit)
+
+### T2b.5 Placing the field
+- **Change**: `js/world/land/farm-field.js` (plain data, Node-tested): `fieldSpot(island)` (the island's tiles, heights,
+  things, cottage, door and the field's size in one): places round the cottage (beside it first, then in front away from
+  its door's path, behind it last; turned square with it; then further out, to 24 m), every tile under the field land
+  (not water, not a path) and level (within 0.1 m: the frame sits on the ground at its middle; 0.35 m, as first
+  written, would have left a corner 0.35 m off the ground), no footprint of a thing that isn't nature (`thingsNear`), clear of the cottage's
+  door and path; it gives the place and the nature things to move aside. The garden feature, in play only (never in
+  Build), when you have a farm and no field: those things removed, the field added (with its size, `w`), saved; put
+  back the same way when it's gone; none anywhere: the farm window says so ("Make room in Build").
+- **Done when**: a Node check (`tests/node/world-land.mjs` or garden.mjs) finds a place on the starter island
+  (`starterIsland()`), level and clear; steps83: a new farm's field by the cottage, saved with the island; a deleted
+  field back on the next visit.
+- **Test**: `npm run check`; steps83.
+- **Size**: M
+
+### T2b.6 Build's rules for the field
+- **Change**: `features/build/build.js`: delete and copy refused for the farm's field (`ui.isFarm(e)`, from Build's
+  index.js: `game.ask("garden").isFarmBed(e)`): "This is your farm's field: it stays. You can move it."; moving and
+  turning allowed (the plants follow: T2b.4); Build's hint names it from the registry ("Farm field"). `docs/
+  WORLD-ARCHITECTURE.md`'s saved data: the `ref` marks and their owners (`f`: the garden).
+- **Done when**: Build won't delete or copy the field (button and key); moving it moves its plants; Undo puts both back.
+- **Test**: steps83 adds those; steps61 (Build as before).
+- **Size**: S
+
+### T2b.7 The cress, spring onion and strawberry models, on sale
+- **Change**: `garden_growing.py` gains `crop_cress`, `crop_spring_onion`, `crop_strawberry` (in the style of the others,
+  sized to a 0.8 m plot, `k.collide_none`); registry (tray false); collide; their cells in the sprite sheet, the sheet
+  made smaller (a palette PNG) to stay under 400 KB; the numbers model: stage 2b's crops `for_sale`; update 38's rows,
+  `farm-rows.json`, setup.sql again; `tests/sql/garden.mjs`'s "not for sale yet" checks use a test row (cress is for
+  sale now).
+- **Done when**: the models made and looked at close up; the sheet has every crop for sale and is under 400 KB; the
+  three in the Shop at their levels.
+- **Test**: `npm run check`; `node tests/sql/garden.mjs`.
+- **Size**: M (models excluded)
+
+### T2b.8 The budget, the look in the game, the tests
+- **Change**: steps83 adds: the field's worst case (24 plots, every kind, every stage) against the same island without
+  it, on Low: at most 80,000 more triangles and 35 more draw calls (the field's own allowance, within PERFORMANCE.md's
+  phone budget); an island saved with stage 1's raised bed keeps it (an ordinary bed, deletable) and the field goes
+  round it; `FB.farmOff`: World opens, no field, nothing said. The in-game look (ASSET_GUIDELINES.md §10): the field and
+  its crops beside the avatar at three distances, one batch of pictures. `docs/TESTING.md`'s steps83 row.
+- **Done when**: steps83, 84, 85, 61, 62 pass one at a time; `npm run check`; the pictures looked at.
+- **Test**: those.
+- **Size**: M
+
+### T2b.9 The docs, then the stage review
+- **Change**: WORLD-ARCHITECTURE's garden row (the 3D field); UI.md (the field by your house); PROJECT.md's newest;
+  the PRD's "Result: stage 2b".
+- **Done when**: the docs say what was built; the stage review (a fresh reviewer: lenses 1 and 2, with 6 performance),
+  its fixes, the tests for what changed once more, the Result. **Stop**: the product owner runs update 38 again and tries
+  it; one commit when asked.
+- **Size**: S
 
 ## Task review
 
@@ -339,6 +449,25 @@ the gift week, the start), never a table; the pretend server reads the model's `
 - Nits: keys T and H; the loss cap 25% in the model; setup.sql's update 37 section replaced, not followed; "Buy
   seeds" wired in T2a.11; the close look in Blender; steps61 only run; the dug-up count from the day planted; one cell
   each for the mound and sprout.
+
+**Stage 2b's task review** (a fresh reviewer, 22 December 2026; ran a fit check on the starter island and measured the
+crops): 1 Blocker, 3 Major, 13 Minor, 7 Nits. Taken in:
+- Blocker: the 6.6 × 7.6 m field (four raised beds) fits nowhere clear and level by the cottage on the starter island
+  (0 places) → asked: the product owner chose a smaller field (0.8 m plots, 0.8 m walkable paths) and nature moving
+  aside; the search as plain land logic with a Node check on `starterIsland()` (T2b.5).
+- Major: how the plants follow a moved field → each frame the one field compared (T2b.4). T2b.5 too big, tests put off
+  → split (the plants in 3D; placing the field), each with its own steps83 checks, 2a's tests run again after the
+  shared state. The budget check couldn't fail, far crops drawn as sprouts → all 24 in full, the worst case against the
+  island without the field, the field's own allowance (T2b.8).
+- Minor, taken in: the sheet over 400 KB (a palette PNG); the SQL test's "not for sale" example; the field's collision
+  by hand (walkable paths); T2b.1's test (tsc and a read; the Result says who's affected); update 38 run again (a stop)
+  and `farm_mine` missing treated quietly; the field never over where you stand (no "Put my field here": the search
+  goes over the island); two marked fields (the first keeps it); `spotOf` with a Node check and hand-worked places
+  (also turned); no server reload every minute (a local redraw); `home` looked up each time an island opens; SIZES.md
+  rows; the in-game look (ASSET_GUIDELINES §10); old islands and visitors checked; the risky 3D work before the three
+  crops' models.
+- Nits, taken in: `isFarmBed` by the model and the mark; the field placed with its `w`; placed in play only; messages
+  through the context; Build's hint names the field; hello.html's version; `farm_mine`'s grants and an `anon` check.
 
 ## Log
 
@@ -386,6 +515,59 @@ the gift week, the start), never a table; the pretend server reads the model's `
 - The stage review (no Blockers, 3 Major, 11 Minor): all but three nits fixed (the Result in the PRD says which and
   why); the tests for what changed once more: `npm run check`, the SQL test 104, steps83 82, steps84 13, steps85 14,
   steps62 38.
+
+### Stage 2b
+- T2b.1: `myWorlds()` asks for your own islands only (`owner` is you): your home island is your first own island.
+- T2b.2: `tools/blender/models/farm_field.py`: `farm_field` (four farm beds in the raised bed's timber style, 2 × 3
+  plots of 0.8 m each, 0.8 m paths between; 4.32 × 5.92 m; 2,816 triangles; each bed's frame a solid collision box,
+  the paths walkable) and `plot_cover` (straw, 504 triangles, no collision); registered (tray false), `collide.json`
+  166 models. `grow.js` `FIELD` and `spotOf(plot)` (the plots in the farm screen's order); SIZES.md's rows.
+- T2b.3: `farm_mine()` in update 38 (your farm or null; makes nothing; paced; signed-in people only); `farmMine()` in
+  `server.js` and the pretend server. The SQL test 107.
+- T2b.4: the garden feature draws the farm in 3D on your home island while it's open (draw.js's instanced plants: by
+  stage, the mound, the sprout, the crop smaller then full size; straw on unbought plots), redrawn each minute and after
+  each answer, following the field when it's moved or turned. steps83 93/93; steps84, steps85 pass.
+- T2b.5: `land/farm-field.js` (`fits`, `fieldSpot`), its Node checks on the starter island and three new players'
+  meadow islands (beside the cottage each time; only the island's own nature moved; not on the path, the cottage or
+  the sea; nowhere level: none; a thing you put down stays and the field goes round it). The garden feature puts the
+  field down (play only), on opening your island, after your farm is made, and when you're back to playing from Build;
+  no room: the farm window says what to do. Changed from the task as written: level within 0.1 m (not 0.35), the
+  sides first (the nearest place was behind the cottage on the meadow islands, out of sight), only `nature.*` moves
+  aside (as Build's example garden: trees and flowers planted from Build's Nature tray too; never a thing from the shop, a bench, a person). steps83 101/101; `npm run check` passes.
+- T2b.6: `build.js` refuses Delete and Copy for the farm's field however asked (button, key, call): "This is your
+  farm's field: it stays. You can move it."; its Copy and Delete buttons hidden while it's selected; Build's hint names
+  it from the registry ("Farm field": the names of things never in the tray now come from the registry too) and says
+  it stays. WORLD-ARCHITECTURE's saved data: the `ref` marks and their owners. steps83 107/107 (selected, the Delete
+  key, Copy, R turning it with its plants, Undo).
+- T2b.7: `crop_cress` (a lush patch of seedlings, 993 triangles), `crop_spring_onion` (three onions, hollow leaves with
+  white shafts, some bent over, 1,179), `crop_strawberry` (leaves in threes, two flowers, four berries lying round it on
+  arching stalks, their caps across them, 1,253) in `garden_growing.py`, looked at close up and fixed once (the cress
+  was leggy; the onion leaves kinked; the berry stalks straight); registered (tray false), `collide.json` 169 models;
+  the existing models built again byte for byte the same. The sprite sheet: 14 cells, now a palette PNG written by
+  `farm_sprites.py` itself (k-means over its pixels, 255 colours and see-through; Blender can't save one): 75 KB (was
+  340 KB with 11), looked at close up (no banding). The numbers model: `ON_SALE` 2.5 (stage 2b's crops on sale; the
+  gift seeds unchanged: none of the three is once a day); update 38's rows, setup.sql, `farm-rows.json`. The SQL test's
+  "not for sale" checks use a test row: 108 checks.
+- T2b.8: steps83 adds the field's worst case (24 plots: every kind ripe, the rest seed, sprout, young and growing),
+  measured against the same view with the field hidden and its plants taken away (removing it let the grass and flowers
+  grow back where it stood: a first try counted that). (The numbers first written here, 8 draws and 14,615 triangles,
+  were measured before the new crops' models had loaded: the stage review's fixes measure after drawing; see T2b.9.) Stage 1's raised bed (a plain
+  `garden.bed_raised` by the house) kept and deletable, the field round it; the farm away on the server: World opens,
+  no field, nothing said; the next visit, the field's back. One batch of pictures (the field beside the avatar at 4.5,
+  10 and 24 m) found two things, both fixed: a tree just off the field hung its leaves over the front bed (a tree's
+  footprint is its trunk: trees and pines whose leaves would reach the beds now move aside too; steps83 checks the
+  leaves), and the meadow's own scattered daisies stood in the soil (the view grows grass and flowers on every grass
+  tile but a thing's middle one: a registry item marked `"covers": true`, the field, now keeps every tile under it
+  bare). `draw.js`: a budget of 0 now means none (it meant the default). TESTING.md's steps83 row. steps83 118,
+  steps84 13, steps85 14, steps61 71, steps62 38; `npm run check` passes.
+- T2b.9: the docs (WORLD-ARCHITECTURE's garden row and `ref` marks, UI.md, PROJECT.md, BLENDER.md's rows, SIZES.md,
+  TESTING.md); the stage review (a fresh reviewer, lenses 1, 2 and 6: no Blockers, 3 Major, 8 Minor) and its fixes
+  (the PRD's "Result: stage 2b" says each and what was done): the place search shared, cached and run a few milliseconds
+  a frame; a field on a far piece not shown never put down twice; the window's state kept when the island opens; the
+  plants moved with a dragged field, drawn properly once still; you moved out of its way; the soil at 0.18 m. The
+  budget measured after the plants are drawn: every kind at every stage 31 more draws and 47k more triangles, 24 ripe
+  tomatoes 8 and 74k (35 and 80k allowed); the view 146 draws at most (150). steps83 123, steps84, steps85, steps61;
+  `npm run check`.
 
 ## History
 

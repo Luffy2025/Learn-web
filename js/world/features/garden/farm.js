@@ -607,6 +607,8 @@ function draw() {
   }
   drawStats(stats);
   drawNav(nav);
+  // (no level, clear place for the field by the cottage: what to do)
+  if (farm.noRoom) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
   field.hidden = Boolean(panel);
   tools.hidden = Boolean(panel);
   box.hidden = !panel;

@@ -81,6 +81,13 @@ check(land.length === 18 && rows.land.every((l, i) => land[i].plot === l.plot &&
 const main = (await as(O, "select * from farm_main_tasks order by n")).rows;
 check(main.length === 20 && rows.main.every((t, i) => main[i].words === t.words && main[i].what === t.what && main[i].target === t.target && Number(main[i].gold) === t.gold && main[i].seed === t.seed), "farm_main_tasks is the model's 20");
 
+// ----- reading a farm without making one (stage 2b) -----
+check((await as(O, "select farm_mine() as f")).v === null && (await db.query("select count(*)::int as n from farm_farms")).rows[0].n === 0, "farm_mine() before a farm: null, and no farm made");
+await db.exec("set role anon");
+const anonTry = await db.query("select farm_mine()").then(() => true, () => false);
+await db.exec("reset role");
+check(!anonTry, "farm_mine() can't be called by someone not signed in (anon)");
+
 // ----- a new farm -----
 check(!(await as(null, "select farm_get()")).ok, "not signed in: refused");
 let f = await get(O);
@@ -90,6 +97,9 @@ check(f && f.items["seed.veg.potato"] === 6 && f.items["seed.veg.radish"] === 12
 check(f && f.farm.level === 1 && Number(f.farm.xp) === 0 && f.farm.plots === 6 && f.farm.main === 1 && /^\d{4}-\d\d-\d\d$/.test(f.day), "…level 1, the first main task, the farm's day as a date");
 f = await get(O);
 check(f && f.plots.length === 6 && Number(f.wallet.gold) === 6000 && f.items["seed.veg.potato"] === 6, "called twice: one farm (nothing given twice)");
+await db.exec("update farm_pace set calls = 0, second = clock_timestamp() - interval '2 seconds'");
+const mineNow = (await as(O, "select farm_mine() as f")).v;
+check(mineNow && mineNow.plots.length === 6 && Number(mineNow.wallet.gold) === 6000, "farm_mine() after: your farm, as farm_get shows it");
 check((await db.query("select count(*)::int as n from farm_ledger where owner = $1", [O])).rows[0].n === 1, "…one ledger row (\"A new farm\")");
 
 // ----- what's readable, and by whom -----
@@ -136,8 +146,12 @@ check((await db.query("select array_length(problems, 1) as n, problems[1] as a f
 r = await act(O, [1, 6, 30, -1], "plant", "veg.potato");
 check(why(r, 1) === "already planted" && why(r, 6) === "not yours yet" && why(r, 30) === "no such plot" && why(r, -1) === "no such plot" && r.v.items["seed.veg.potato"] === 4, "already planted, a plot not bought, above 23, negative: skipped with why (no seed used)");
 check(!(await act(O, [3], "plant", "veg.gold")).ok && !(await act(O, [3], "jump", null)).ok && !(await act(O, [], "plant", "veg.potato")).ok, "an unknown crop, an unknown action, no plots: refused");
+// (a crop not for sale (a later stage's): a test row, level 1)
+await db.exec("insert into farm_crops (id, name, kind, level, rhythm, label, grow, regrow, harvests, fruit, sell, seed, xp, stage, for_sale, sort) values ('veg.testleaf', 'Testleaf', 'veg', 1, 'm1', 'test', 60, 0, 1, 2, 5, 1, 1, '3', false, 98)");
+await db.query("insert into farm_items (owner, item, count) values ($1, 'seed.veg.testleaf', 1)", [O]);
 r = await act(O, [3], "plant", "veg.cabbage");
-check(why(r, 3) === "not open to you yet" && why(await act(O, [3], "plant", "veg.cress"), 3) === "not open to you yet", "a crop above your level, or not for sale yet (stage 2b): skipped");
+check(why(r, 3) === "not open to you yet" && why(await act(O, [3], "plant", "veg.testleaf"), 3) === "not open to you yet", "a crop above your level, or not for sale yet (a later stage's): skipped, even with its seeds");
+check((await db.query("select count(*)::int as n from farm_crops where id in ('veg.cress', 'veg.spring_onion', 'fruit.strawberry') and for_sale and stage = '2b'")).rows[0].n === 3, "stage 2b's crops (cress, spring onions, strawberries) on sale");
 r = await act(O, [3, 3, 3], "plant", "veg.radish");
 check(r.v.done.length === 1 && r.v.items["seed.veg.radish"] === 11, "the same plot 3 times in one call: once");
 await db.query("update farm_items set count = 0 where owner = $1 and item = 'seed.veg.potato'", [O]);
@@ -248,7 +262,7 @@ check(mf.farm.level === 4 && mf.main.n === 1 && mf.main.done === 7, "farm_json: 
 let g0 = Number(mf.wallet.gold);
 r = await call(O, "select farm_buy('veg.carrot', 5, 'buy-carrots-1') as a");
 check(r.ok && Number(r.v.wallet.gold) === g0 - 5 * 66 && r.v.items["seed.veg.carrot"] === 5, "5 carrot seeds for 330 farm gold, into the seed bag");
-check(!(await call(O, "select farm_buy('veg.cress', 1, null)")).ok, "seeds not for sale yet (stage 2b): refused");
+check(/aren't for sale/.test((await call(O, "select farm_buy('veg.testleaf', 1, null)")).err || ""), "seeds not for sale (a later stage's): refused");
 check(/level 5/.test((await call(O, "select farm_buy('veg.pumpkin', 1, null)")).err || ""), "seeds above your level: refused (\"…from level 5\")");
 check(/Not enough farm gold/.test((await call(O, "select farm_buy('flower.sunflower', 99, null)")).err || ""), "too poor: refused");
 check(!(await call(O, "select farm_buy('veg.carrot', 0, null)")).ok && !(await call(O, "select farm_buy('veg.carrot', 100, null)")).ok, "0 or 100 seeds: refused");

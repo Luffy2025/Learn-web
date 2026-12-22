@@ -125,6 +125,18 @@ export function cellOf(plot) {
   return { bed: b, col: 2 * (b % 2) + (s % 2), row: 3 * Math.floor(b / 2) + Math.floor(s / 2) };
 }
 
+// ----- The field in 3D (tools/blender/models/farm_field.py, garden.farm_field): four farm beds in a 2 × 2 block, each
+// 2 plots across and 3 deep (a plot 0.8 m), 0.8 m paths between; the same plots as the farm screen's (cellOf) -----
+export const FIELD = { width: 4.32, depth: 5.92, height: 0.27, soil: 0.18, plot: 0.8, bedX: 1.28, bedZ: 1.68 };
+// (a plot's centre in the field's own metres, before it's turned: x across (left to right), z back to front)
+export function spotOf(plot) {
+  const b = Math.floor(plot / 6);
+  const s = plot % 6;
+  const x = (b % 2 ? 1 : -1) * FIELD.bedX + (s % 2 ? 0.5 : -0.5) * FIELD.plot;
+  const z = (Math.floor(b / 2) ? 1 : -1) * FIELD.bedZ + (Math.floor(s / 2) - 1) * FIELD.plot;
+  return { x, z };
+}
+
 // ----- Words for numbers and times -----
 export const full = (n) => Math.round(n).toLocaleString("en-AU");
 export function short(n) {

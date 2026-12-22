@@ -12,6 +12,9 @@
   "veg.lettuce": 7,
   "veg.pumpkin": 8,
   "fruit.tomato": 9,
-  "flower.tulip": 10
+  "flower.tulip": 10,
+  "veg.cress": 11,
+  "veg.spring_onion": 12,
+  "fruit.strawberry": 13
  }
 }

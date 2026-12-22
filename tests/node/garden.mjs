@@ -96,6 +96,69 @@ const cells = Array.from({ length: 24 }, (_, p) => G.cellOf(p));
 check(new Set(cells.map((c) => c.col + "," + c.row)).size === 24 && cells.every((c) => c.col >= 0 && c.col < 4 && c.row >= 0 && c.row < 6), "24 plots fill the 4 × 6 field, one each");
 check(JSON.stringify(G.cellOf(0)) === JSON.stringify({ bed: 0, col: 0, row: 0 }) && JSON.stringify(G.cellOf(7)) === JSON.stringify({ bed: 1, col: 3, row: 0 }) && JSON.stringify(G.cellOf(23)) === JSON.stringify({ bed: 3, col: 3, row: 5 }), "plot 0 top left, plot 7 in bed 1, plot 23 bottom right");
 
+// ----- the field in 3D: spotOf matches cellOf's order, every plot inside the field, on a 0.8 m grid -----
+const spots = Array.from({ length: 24 }, (_, p) => G.spotOf(p));
+check(spots.every((a, p) => spots.every((b, q) => (G.cellOf(p).col < G.cellOf(q).col ? a.x < b.x : true) && (G.cellOf(p).row < G.cellOf(q).row ? a.z < b.z : true))), "the 3D plots go left to right and back to front as the farm screen's");
+check(spots.every((s) => Math.abs(s.x) + G.FIELD.plot / 2 <= G.FIELD.width / 2 && Math.abs(s.z) + G.FIELD.plot / 2 <= G.FIELD.depth / 2), "every plot inside the field");
+const near = (a, x, z) => Math.abs(a.x - x) < 1e-6 && Math.abs(a.z - z) < 1e-6;
+check(near(G.spotOf(0), -1.68, -2.48) && near(G.spotOf(7), 1.68, -2.48) && near(G.spotOf(23), 1.68, 2.48), "plot 1 back left (-1.68, -2.48), plot 8 in the right-hand back bed, plot 24 front right (worked out by hand)");
+
+// ----- where the field goes: by the cottage, on the starter island and on new players' meadow islands (land/farm-field.js) -----
+const { starter: starterPieces, starterIsland } = await import("../../js/world/land/starter.js");
+const { makePersonalLand, seedOf } = await import("../../js/world/land/terrain.js");
+const { homePieces } = await import("../../js/world/land/starter.js");
+const { planIsland } = await import("../../js/world/land/island.js");
+const { fieldSpot, fits, MOVABLE } = await import("../../js/world/land/farm-field.js");
+// (an island as the garden feature sees it, from its pieces (16 × 16 tiles) and its heights; each thing's footprint
+// roughly its model's: the cottage's box as its model's, a bench's, the rest by size)
+function islandOf(pieces, heightAt) {
+  const kinds = new Map();
+  const things = [];
+  for (const c of pieces) {
+    for (let n = 0; n < 256; n++) kinds.set(c.cx * 16 + (n % 16) + "," + (c.cz * 16 + Math.floor(n / 16)), c.data.tiles[n]);
+    for (const o of c.data.objects || []) things.push(Object.assign({}, o, { x: o.x + c.cx * 16, z: o.z + c.cz * 16 }));
+  }
+  const footOf = (t) => (t.a === "sunrise.cottage" ? { x: t.x, z: t.z + 0.25, hx: 3.5, hz: 3.15, r: t.r } : { x: t.x, z: t.z, hx: Math.max(0.4, 0.5 * (t.w || 1)), hz: Math.max(0.4, 0.5 * (t.w || 1)), r: t.r || 0 });
+  const kindAt = (i, j) => kinds.get(i + "," + j) || null;
+  const cottage = things.find((t) => t.a === "sunrise.cottage");
+  return {
+    kindAt,
+    heightAt: (i, j) => (kindAt(i, j) && kindAt(i, j) !== "." ? heightAt(i, j) : null),
+    things: things.map((t) => Object.assign({}, t, { foot: footOf(t) })),
+    home: { x: cottage.x, z: cottage.z, r: cottage.r },
+    door: { x: cottage.x, z: cottage.z + 4.2, hx: 1.6, hz: 1.4, r: 0 },
+    size: { w: G.FIELD.width, d: G.FIELD.depth },
+  };
+}
+const islands = [["the starter island", islandOf(starterIsland(), () => 0.45)]];
+for (const name of ["a", "sunrise", "farm-7"]) {
+  const seed = seedOf(name);
+  const land = makePersonalLand(homePieces(), seed, null, [], planIsland(seed, "meadow", 1));
+  const pieces = [];
+  for (let cz = land.bounds[1]; cz < land.bounds[3]; cz++)
+    for (let cx = land.bounds[0]; cx < land.bounds[2]; cx++) {
+      const own = starterPieces().find((c) => c.cx === cx && c.cz === cz);
+      pieces.push({ cx, cz, data: land.isHome(cx, cz) && own ? land.adopt(cx, cz, own.data) : land.chunk(cx, cz).data });
+    }
+  islands.push(["a meadow island (" + name + ")", islandOf(pieces, (i, j) => land.height(i + 0.5, j + 0.5))]);
+}
+for (const [name, isle] of islands) {
+  const spot = fieldSpot(isle);
+  const at = spot ? [spot.x, spot.z, spot.r.toFixed(2)].join(", ") + "; aside: " + (spot.aside.map((t) => t.a).join(" ") || "nothing") : "none";
+  check(spot && Math.hypot(spot.x - isle.home.x, spot.z - isle.home.z) <= 12 && Math.abs(spot.z - isle.home.z) < 4, name + ": the field's place beside the cottage (" + at + ")");
+  check(spot && spot.aside.every((t) => MOVABLE.test(t.a)), "…only its own nature moves aside");
+  check(spot && fits(isle, spot.x, spot.z, spot.r) !== null, "…every tile under it land and level, nothing that stays in the way");
+}
+const starterIsle = islands[0][1];
+check(fits(starterIsle, 16, 20, 0) === null && fits(starterIsle, 16, 10.4, 0) === null && fits(starterIsle, 3, 3, 0) === null, "not on the path, the cottage or the sea");
+const bumpy = Object.assign({}, starterIsle, { heightAt: (i, j) => (starterIsle.heightAt(i, j) === null ? null : (i % 2) * 0.2) });
+check(fieldSpot(bumpy) === null, "nowhere level: no place (the farm says to make room)");
+const first = fieldSpot(starterIsle);
+const bed = { a: "garden.raised_bed", foot: { x: first.x, z: first.z, hx: 1, hz: 0.6, r: 0 } };
+const built = Object.assign({}, starterIsle, { things: starterIsle.things.concat([bed]) });
+const round = fieldSpot(built);
+check(round && fits(built, round.x, round.z, round.r) && !round.aside.includes(bed) && Math.hypot(round.x - first.x, round.z - first.z) > 2, "a thing you put down stays: the field goes round it");
+
 // ----- words -----
 check(G.short(6000) === "6,000" && G.short(14400) === "14.4k" && G.short(380000) === "380k" && G.short(2712345) === "2.7M" && G.short(4.2e9) === "4.2B", "short numbers: 6,000, 14.4k, 380k, 2.7M, 4.2B");
 check(G.full(2712345) === "2,712,345", "full numbers, read aloud");

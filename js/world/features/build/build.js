@@ -44,8 +44,11 @@ export function startBuilding(shown, ui) {
   const redoList = [];
 
   const tell = () => ui.onChange && ui.onChange(state());
+  // (your farm's field (the garden feature says which): moved and turned like anything else, never copied or deleted)
+  const isFarm = (e) => Boolean(ui.isFarm && ui.isFarm(e));
+  const FARM_STAYS = "This is your farm's field: it stays. You can move it.";
   function state() {
-    return { tool, picked: picked && picked.id, selected: selected && selected.a, paint: paintWith, height: heightWay, brush: brushSize, strength: brushStrength, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
+    return { tool, picked: picked && picked.id, selected: selected && selected.a, farm: Boolean(selected && isFarm(selected)), paint: paintWith, height: heightWay, brush: brushSize, strength: brushStrength, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
   }
   function say(words) {
     message = words || "";
@@ -111,6 +114,7 @@ export function startBuilding(shown, ui) {
   async function copy() {
     if (!selected) return;
     const e = selected;
+    if (isFarm(e)) return say(FARM_STAYS);
     if (ui.canUse && !ui.canUse(e.a)) return say("That's from the shop: buy it first (the coin button), then you can have more.");
     const c = await place(e.a, e.x + 1, e.z, e.w, e.r, e.ref);
     if (c && !grid) shown.change(c, { x: e.x + 1, z: e.z });
@@ -134,6 +138,7 @@ export function startBuilding(shown, ui) {
   function remove() {
     if (!selected) return;
     const e = selected;
+    if (isFarm(e)) return say(FARM_STAYS);
     shown.remove(e);
     shown.finishChange();
     select(null);

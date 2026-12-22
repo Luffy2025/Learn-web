@@ -19,8 +19,8 @@ set the numbers; two PRD reviews (design, industry) changed them.
   field a grid), opened from World's Garden button on your home island; World's 3D pauses under it. The screen takes a
   context (the server's farm calls, the farm state), not World's `game`, so Sunrise's main menu can open it later.
   Stage 1's garden hotbar, walk-up button and target ring go; the hotbar is props again.
-- **The 3D field is one island thing** (`garden.farm_field`, four raised beds of 6 plots in a 2 × 2 block, marked
-  `ref: "f"`), placed by the garden feature; Build moves it but won't delete or copy it (`isFarmBed` checks the mark).
+- **The 3D field is one island thing** (`garden.farm_field`, four farm beds of 6 plots (0.8 m) in a 2 × 2 block, marked
+  `ref: "f"`), placed by the garden feature by the cottage (trees, rocks and flowers in its way moving aside); Build moves it but won't delete or copy it (`isFarmBed` checks the mark).
 - **Money**: **farm gold** (bigint) for everything in the farm; **gems** earned in play now, bought with real money
   only later (a parent turns it on), and **nothing bought with gems contains or changes a chance**; both in a wallet of
   rows by money with an insert-only ledger (where each change came from). Farm gold changes into **Sunrise coins**

@@ -18,6 +18,16 @@ see docs/BLENDER.md. Makes:
                  about 0.95 m tall (a child looks up at it: SIZES.md).
   crop_pumpkin   a ripe orange pumpkin (ribbed, a green-brown stalk) lying on a mound, its vine
                  trailing out with big lobed leaves and a curly tendril, about 0.45 m across.
+  crop_cress     a lush little patch of cress (the Farm, stage 2b): over forty short pale stems
+                 close together, each with two bright green leaves opening flat, a soft green carpet
+                 about 0.12 m tall, on a low mound about 0.3 m across.
+  crop_spring_onion  a clump of three spring onions: hollow blue-green leaves standing up and
+                 leaning out (a few tips bent over), white where they come out of the soil, little
+                 white bulbs showing, about 0.36 m tall.
+  crop_strawberry    a strawberry plant: a low clump of leaves in threes (toothed, deeply veined)
+                 on arching stalks, two white flowers with yellow middles, and four ripe red
+                 berries (yellow seeds, green caps) lying round it, about 0.17 m tall and 0.34 m
+                 across.
 
 Made like the cove's crops (cove_crops_leafy.py): every leaf a real curved sheet, each material
 a painted picture times a vertex colour (soft shading), its own final colour.
@@ -30,6 +40,9 @@ Materials (the game keeps "..._own" colours):
   potato_own        the potato plant's leaves, stems, flowers and tubers
   sunflower_own     the sunflower's leaves, stem, petals and seed disc
   pumpkin_own       the pumpkin's skin, stalk, vine, leaves and tendril
+  cress_own         the cress's stems and leaves
+  onion_own         the spring onions' leaves and bulbs
+  strawberry_own    the strawberry plant's leaves, stalks, flowers and berries
 
 Origin: the middle of the foot, the soil's level at z = 0 (y = 0 in the game). No collision:
 walked over like flowers (docs/COLLISION.md).
@@ -874,6 +887,235 @@ def pumpkin():
     k.finish("crop_pumpkin", opts, budget=2200, smooth_angle=60, keep_origin=True)
 
 
+# ---------------------------------------------------------------------------
+# 8. Cress, spring onions and strawberries (the Farm, stage 2b)
+
+def lathe_tilted(sheet, profile, sides, rect, shade, at, axis, angle):
+    """lathe_grid's shape, turned by `angle` round `axis` about its foot, then put at `at`
+    (a berry lying on its side). Capped at its top (the berry's shoulder)."""
+    from mathutils import Matrix
+    turn = Matrix.Rotation(angle, 3, Vector(axis))
+    u0, v0, u1, v1 = rect
+    at = Vector(at)
+    pts, uvs, shades = [], [], []
+    for j, (r, z) in enumerate(profile):
+        s = j / (len(profile) - 1)
+        row_p, row_uv, row_c = [], [], []
+        for i in range(sides + 1):
+            th = TAU * (i % sides) / sides
+            row_p.append(at + turn @ Vector((r * math.cos(th), r * math.sin(th), z)))
+            row_uv.append((u0 + (u1 - u0) * i / sides, v0 + (v1 - v0) * s))
+            row_c.append(grey(shade(s)))
+        pts.append(row_p)
+        uvs.append(row_uv)
+        shades.append(row_c)
+    rows = sheet.grid(pts, uvs, shades)
+    sheet.cap(rows[-1][:-1], uvs[-1][:-1], shades[-1][:-1])
+    return turn
+
+
+def cress():
+    k.empty_scene()
+    rng = random.Random(83)
+    soil = Sheet("cress_soil")
+    R = 0.15
+    surf = mound(soil, R, 0.035, 61, rings=3, sides=14)
+    crumbs(soil, 3, R, surf, 11, size=0.009)
+    soil.done(soil_material())
+
+    S = 256
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a leaf (bright fresh green, a paler rim and midrib); right: the stems (near white at the foot, pale green up)
+    paint_leaf(img, 0, 0, 128, 256, rgb("#4E9A34"), rgb("#7CC24C"), rgb("#B7E08E"), rgb("#98D06A"), 31,
+               veins=3, vein_slope=0.8, rib=0.08, rim_w=0.06, vein_w=0.02, mottle=0.08)
+    paint_band(img, 128, 0, 128, 256, rgb("#EEF2DC"), rgb("#A9D07C"), 32, mottle=0.04, streaks=0.04, power=0.7)
+    mat = shaded_material("cress_own", make_image("cress_pic", img), clip=True)
+    LEAF, STEM = (0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 1.0, 1.0)
+
+    sh = Sheet("crop_cress")
+
+    def round_leaf(w):
+        return lambda s_: 0.002 + (w - 0.002) * math.sin(math.pi * min(1.0, 0.06 + s_ * 0.94)) ** 0.6
+
+    # seedlings close together over the mound (a sunflower's spiral: evenly spread, never in rows), the middle ones taller
+    n = 46
+    for i in range(n):
+        d = 0.12 * math.sqrt((i + 0.5) / n)
+        a = i * 2.39996 + rng.uniform(-0.15, 0.15)
+        foot = Vector((d * math.cos(a), d * math.sin(a), surf(d) - 0.004))
+        h = (0.085 - 0.15 * d) * rng.uniform(0.85, 1.1)
+        lean = Vector((math.cos(a), math.sin(a), 0)) * (0.12 * d + rng.uniform(0.0, 0.008))
+        top = foot + UP * h + lean
+        stalk(sh, [foot, top], [0.0024, 0.0018], 3, STEM, lambda s_: 0.7 + 0.3 * s_)
+        # two leaves opening flat from its top, a little cupped: together they make a soft green carpet
+        turn = rng.uniform(0, TAU)
+        for side in (0, math.pi):
+            size = rng.uniform(0.03, 0.038)
+            leaf(sh, turn + side, [(0.0, 0.0), (size * 0.4, size * 0.12), (size * 0.8, size * 0.1), (size, size * 0.02)],
+                 round_leaf(size * 0.85), 1, 3, LEAF, lambda s_, a_: (0.7 + 0.3 * min(1.0, s_ / 0.6)) * (1 - 0.05 * a_),
+                 cup=0.35, flare=0.1, round_tip=0.9, base=tuple(top))
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_cress", opts, budget=1200, smooth_angle=80, keep_origin=True)
+
+
+def spring_onion():
+    k.empty_scene()
+    rng = random.Random(89)
+    soil = Sheet("onion_soil")
+    R = 0.14
+    surf = mound(soil, R, 0.045, 67, rings=3, sides=14)
+    crumbs(soil, 3, R, surf, 13, size=0.01)
+    soil.done(soil_material())
+
+    S = 256
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a leaf along its length (white where it leaves the soil, pale green, then a fresh blue-green, fine lines
+    # along it); right: the bulbs (white, a hint of green at their necks)
+    paint_band(img, 0, 0, 128, 40, rgb("#F4F2E4"), rgb("#DDEBC2"), 33, mottle=0.03, streaks=0.04)
+    paint_band(img, 0, 40, 128, 216, rgb("#C9E0A2"), rgb("#4F8F4A"), 34, mottle=0.06, streaks=0.07, power=0.45)
+    paint_band(img, 128, 0, 128, 256, rgb("#F7F4EA"), rgb("#E2EDCC"), 35, mottle=0.04, streaks=0.05, power=1.4)
+    mat = shaded_material("onion_own", make_image("onion_pic", img))
+    LEAF, BULB = (0.0, 0.0, 0.5, 1.0), (0.5, 0.0, 1.0, 1.0)
+
+    sh = Sheet("crop_spring_onion")
+    # three onions a little apart, each a small white bulb and four or five leaves fanning up out of it
+    for p, (d, a) in enumerate([(0.035, 0.3), (0.04, 2.4), (0.03, 4.3)]):
+        at = Vector((d * math.cos(a), d * math.sin(a), 0))
+        z = surf(d)
+        lathe_grid(sh, [(0.004, z - 0.012), (0.014, z - 0.004), (0.016, z + 0.008), (0.011, z + 0.022), (0.008, z + 0.034)],
+                   7, BULB, lambda t: 0.75 + 0.25 * t, at=tuple(at), cap_bottom=True)
+        leaves = rng.choice((5, 6))
+        for i in range(leaves):
+            az = a + TAU * i / leaves + rng.uniform(-0.3, 0.3)
+            D = Vector((math.cos(az), math.sin(az), 0))
+            h = rng.uniform(0.26, 0.34) * (1.0 if i else 1.08)
+            out = rng.uniform(0.03, 0.08)
+            foot = at + UP * (z + 0.02)
+            # (each leaf a smooth curve (a quadratic Bézier): straight up and leaning out; an older one now and then bent
+            # over near its top, its tip hanging out and down)
+            if rng.random() < 0.3 and i > 0:
+                c1, c2, ts = foot + UP * h * 1.05 + D * out * 0.2, foot + UP * h * 0.7 + D * (out + 0.13), (0, 0.2, 0.4, 0.55, 0.7, 0.85, 1)
+            else:
+                c1, c2, ts = foot + UP * h * 0.6, foot + UP * h + D * out, (0, 0.25, 0.5, 0.75, 1)
+            path = [foot * (1 - t) ** 2 + c1 * 2 * t * (1 - t) + c2 * t * t for t in ts]
+            radii = [0.0066 - 0.0046 * t ** 1.5 for t in ts]
+            stalk(sh, path, radii, 5, LEAF, lambda s_: 0.72 + 0.28 * min(1.0, s_ * 1.6), cap_top=True)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_spring_onion", opts, budget=1200, smooth_angle=70, keep_origin=True)
+
+
+def strawberry():
+    k.empty_scene()
+    rng = random.Random(97)
+    soil = Sheet("strawberry_soil")
+    R = 0.15
+    surf = mound(soil, R, 0.04, 71, rings=3, sides=14)
+    crumbs(soil, 3, R, surf, 17, size=0.01)
+    soil.done(soil_material())
+
+    S = 512
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a leaflet (deep green, toothed all round, deeply veined)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#367530"), rgb("#56984A"), rgb("#86BC6A"), rgb("#6CAA55"), 37,
+               veins=8, vein_slope=1.1, rib=0.05, rim_w=0.04, vein_w=0.012, mottle=0.09, frill=10, cut=0.07)
+    # right top: a berry's skin (deep red, its tip a little lighter), its seeds little yellow dots in staggered rows
+    paint_band(img, 256, 256, 256, 256, rgb("#E2413A"), rgb("#B8141F"), 38, mottle=0.06, power=0.8)
+    yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
+    rows, cols = 9, 10
+    fy = yy / 256 * rows
+    fx = xx / 256 * cols + 0.5 * (np.floor(fy) % 2)
+    dot = np.hypot(fx - np.floor(fx) - 0.5, fy - np.floor(fy) - 0.5)
+    seed = np.clip((0.16 - dot) / 0.05, 0, 1)[..., None]
+    region = img[256:512, 256:512, :3]
+    img[256:512, 256:512, :3] = region * (1 - seed) + rgb("#F0CF5E")[None, None, :] * seed
+    # right middle: the flowers (white petals, a yellow middle); right bottom: the stalks (green, faintly reddish at the foot)
+    paint_band(img, 256, 128, 256, 128, rgb("#F4F0E6"), rgb("#FFFFFF"), 39, mottle=0.03)
+    paint_band(img, 256, 64, 256, 64, rgb("#E3B52C"), rgb("#F4D452"), 40, mottle=0.05)
+    paint_band(img, 256, 0, 256, 64, rgb("#7A6A3A"), rgb("#6E9E4C"), 41, mottle=0.05, streaks=0.06)
+    mat = shaded_material("strawberry_own", make_image("strawberry_pic", img), clip=True)
+    LEAF, BERRY = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0)
+    PETAL, MIDDLE, STEM = (0.5, 0.25, 1.0, 0.5), (0.5, 0.125, 1.0, 0.25), (0.5, 0.0, 1.0, 0.125)
+
+    sh = Sheet("crop_strawberry")
+    z0 = surf(0.0)
+
+    def shade(lo):
+        return lambda s_, a_: (lo + (1 - lo) * min(1.0, s_ / 0.7)) * (1 - 0.06 * a_)
+
+    def oval(w):
+        return lambda s_: 0.004 + (w - 0.004) * math.sin(math.pi * min(1.0, 0.1 + s_ * 0.92)) ** 0.7
+
+    # leaves: arching stalks from the crown, each ending in three leaflets (the middle one straight on, two to its sides)
+    n = 7
+    for i in range(n):
+        az = TAU * i / n + rng.uniform(-0.25, 0.25)
+        D = Vector((math.cos(az), math.sin(az), 0))
+        h = rng.uniform(0.11, 0.15)
+        out = rng.uniform(0.07, 0.11)
+        foot = Vector((0, 0, z0 - 0.004))
+        tip = foot + D * out + UP * h
+        mid = foot + D * out * 0.3 + UP * h * 0.75
+        stalk(sh, [foot, mid, tip], [0.0035, 0.003, 0.0025], 4, STEM, lambda s_: 0.75 + 0.25 * s_)
+        for side, spread in ((0, 0.0), (-1, 0.95), (1, 0.95)):
+            size = rng.uniform(0.05, 0.06) * (1.0 if side == 0 else 0.9)
+            leaf(sh, az + side * spread, [(0.0, 0.0), (size * 0.35, size * 0.08), (size * 0.75, size * 0.04), (size, -0.006)],
+                 oval(size * 0.7), 2, 4, LEAF, shade(0.58), cup=0.28, flare=0.15, round_tip=0.7, ruffle=0.002,
+                 twist=rng.uniform(-0.25, 0.25), phase=i * 1.3 + side, base=tuple(tip))
+    # two flowers on thin stalks above the leaves: five round white petals round a yellow middle
+    for a in (1.2, 4.0):
+        D = Vector((math.cos(a), math.sin(a), 0))
+        foot = Vector((0, 0, z0 - 0.004))
+        top = foot + D * 0.06 + UP * 0.16
+        stalk(sh, [foot, foot + D * 0.02 + UP * 0.1, top], [0.0022, 0.002, 0.0018], 3, STEM, lambda s_: 0.8 + 0.2 * s_)
+        c = top + Vector((0, 0, 0.004))
+        for pi_ in range(5):
+            pa = TAU * pi_ / 5 + a
+            leaf(sh, pa, [(0.0, 0.0), (0.009, 0.002), (0.018, 0.0)], lambda s_: 0.005 + 0.011 * math.sin(math.pi * min(1.0, 0.15 + s_)),
+                 1, 2, PETAL, lambda s_, a_: 0.96, cup=0.12, round_tip=1.0, base=tuple(c))
+        lathe_grid(sh, [(0.005, -0.002), (0.004, 0.005)], 6, MIDDLE, lambda t: 1.0, at=tuple(c), cap_top=True)
+    # four ripe berries lying round it on the soil (their tips out), each on a thin stalk from the crown, a green cap on top
+    prof = [(0.001, 0.0), (0.008, 0.006), (0.015, 0.016), (0.019, 0.028), (0.018, 0.037), (0.011, 0.043)]
+    for i, (d, a, size) in enumerate([(0.1, 0.7, 1.0), (0.11, 2.3, 0.9), (0.095, 3.6, 1.05), (0.12, 5.3, 0.85)]):
+        D = Vector((math.cos(a), math.sin(a), 0))
+        ground = Vector((d * math.cos(a), d * math.sin(a), surf(d)))
+        lie = 1.2  # (tipped over: its tip pointing out and a little down)
+        axis = Vector((-math.sin(a), math.cos(a), 0))
+        p = [(r * size, z * size) for r, z in prof]
+        tip_at = ground + D * 0.022 * size + UP * 0.016 * size
+        turn = lathe_tilted(sh, p, 8, BERRY, lambda t: 0.72 + 0.28 * t, tip_at, -axis, lie)
+        top = tip_at + turn @ Vector((0, 0, 0.043 * size))
+        # its stalk from the crown, arching over to the berry's cap
+        foot = Vector((0, 0, z0 - 0.004))
+        # (a smooth arch: up out of the crown, over, and down to the cap)
+        c1 = foot + D * d * 0.45 + UP * 0.15
+        arch = [foot * (1 - t) ** 2 + c1 * 2 * t * (1 - t) + top * t * t for t in (0, 0.2, 0.4, 0.6, 0.8, 1)]
+        stalk(sh, arch, [0.0022, 0.0021, 0.002, 0.0019, 0.0017, 0.0016], 3, STEM, lambda s_: 0.8 + 0.2 * s_)
+        # the cap: small pointed green sepals spread across its shoulder (square to the berry's own axis, as it lies),
+        # their tips bending down over it
+        up = (turn @ Vector((0, 0, 1))).normalized()
+        e1 = up.cross(UP if abs(up.z) < 0.95 else Vector((1, 0, 0))).normalized()
+        e2 = up.cross(e1)
+        for si in range(5):
+            sa = TAU * si / 5 + rng.uniform(-0.2, 0.2)
+            out_ = e1 * math.cos(sa) + e2 * math.sin(sa)
+            side_ = up.cross(out_)
+            sz = 0.017 * size
+            pts, uvs, shades = [], [], []
+            for j, t in enumerate((0.0, 0.5, 1.0)):
+                c = top + up * (0.0015 - 0.006 * t * t) + out_ * (sz * t)
+                w = 0.0035 * (1 - t) + 0.0006
+                pts.append([c - side_ * w, c + side_ * w])
+                uvs.append([(0.2, 0.05 + 0.4 * t), (0.3, 0.05 + 0.4 * t)])
+                g = 0.7 + 0.25 * t
+                shades.append([(g, g, g), (g, g, g)])
+            sh.grid(pts, uvs, shades)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_strawberry", opts, budget=1700, smooth_angle=70, keep_origin=True)
+
+
 seed_mound()
 sprout()
 radish()
@@ -881,3 +1123,6 @@ tulips()
 potato()
 sunflower()
 pumpkin()
+cress()
+spring_onion()
+strawberry()

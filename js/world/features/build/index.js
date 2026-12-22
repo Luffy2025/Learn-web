@@ -81,7 +81,7 @@ async function worldEnterBuild() {
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
   game.setMode("build"); // (each feature hears it in order: Adventures stops its rules…)
   worldBuildForPlace();
-  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
+  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id), isFarm: (e) => Boolean(game.ask("garden").isFarmBed && game.ask("garden").isFarmBed(e)) });
   const find = /** @type {HTMLInputElement | null} */ (document.getElementById("worldFind"));
   if (find) find.value = ""; // (Build opens on a kind, not an old search)
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
@@ -506,11 +506,20 @@ let worldThingNamesFilling = null;
 function worldThingName(id) {
   if (worldThingNames.has(id)) return worldThingNames.get(id);
   if (!worldThingNamesFilling)
-    worldThingNamesFilling = Promise.all(worldCategories.map((c) => worldTrayItems(c.id).catch(() => []))).then(function (lists) {
+    worldThingNamesFilling = Promise.all(worldCategories.map((c) => worldTrayItems(c.id).catch(() => [])).concat([worldUntrayed()])).then(function (lists) {
       for (const list of lists) for (const item of list) if (!worldThingNames.has(item.id)) worldThingNames.set(item.id, item.name);
       if (game.builder) worldBuildChanged(game.builder.state());
     });
   return null;
+}
+// (the things never in the tray (the farm's field, a crop…): their names from the registry too, for the hint)
+async function worldUntrayed() {
+  try {
+    const registry = await (await game.app.module("render/assets.js")).loadRegistry(game.parts.assetsBase);
+    return registry.items.filter((i) => i.tray === false).map((i) => ({ id: i.id, name: i.name }));
+  } catch (problem) {
+    return [];
+  }
 }
 function worldBuildChanged(s) {
   const $id = (id) => document.getElementById(id);
@@ -530,6 +539,9 @@ function worldBuildChanged(s) {
   $id("worldThingBar").hidden = !s.selected || s.tool !== "things";
   $id("worldThingBar").querySelector('[data-do="change"]').hidden = !game.ask("things").linkedItem(s.selected);
   $id("worldThingBar").querySelector('[data-do="edit"]').hidden = !/^custom\./.test(s.selected || "");
+  // (your farm's field: moved and turned, never copied or deleted)
+  $id("worldThingBar").querySelector('[data-do="copy"]').hidden = Boolean(s.farm);
+  $id("worldThingBar").querySelector('[data-do="delete"]').hidden = Boolean(s.farm);
   /** @type {HTMLButtonElement} */ ($id("worldUndo")).disabled = !s.canUndo;
   /** @type {HTMLButtonElement} */ ($id("worldRedo")).disabled = !s.canRedo;
   const nameOf = (id) => {
@@ -540,7 +552,7 @@ function worldBuildChanged(s) {
   let words = s.message;
   // (a thing selected: its name and its id first (search for either), then what you can do)
   const selectedIs = s.selected ? (worldThingName(s.selected) || nameOf(s.selected).replace(/^it$/, "")) : "";
-  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? (selectedIs ? selectedIs + " \u00b7 " : "") + s.selected + ". Drag it, or an arrow, to move it; drag round the ring to turn it. Or Turn, Copy, Delete." : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
+  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? (selectedIs ? selectedIs + " \u00b7 " : "") + s.selected + ". Drag it, or an arrow, to move it; drag round the ring to turn it. " + (s.farm ? "Or Turn. Your farm's field stays: it can't be copied or deleted." : "Or Turn, Copy, Delete.") : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
   if (!words && s.tool === "paint") words = "Drag over the ground to paint it " + paintName + (s.paint === "." ? " (a pond, or more sea)." : ". Paint on the sea to make more land.");
   if (!words && s.tool === "height") words = "Drag over the ground to " + (s.height > 0 ? "raise it a step. Jump up, or put Stairs." : "lower it a step.");
   $id("worldBuildHint").textContent = words;

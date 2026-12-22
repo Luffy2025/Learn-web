@@ -291,7 +291,7 @@ export default {
 | `model-maker` | Making your own models | steps64 |
 | `adventures` | Rules, talking, quests, doors, the treasure hunt | steps65 |
 | `previews` | The previews' ⋮ items and their reports (for review) | steps76, 77, 78 |
-| `garden` | The Farm: the Garden button on your home island opens the farm screen (`farm.js`, `panels.js`: a window of plain buttons that takes a context, never `game`); the one farm state; the farm's sums (`grow.js`); the 3D plants (`draw.js`, for stage 2b). Its data on the server: update 38 (decision 0011; docs/design/GARDEN_FARM_PRD.md) | steps83, 84, 85; `tests/node/garden.mjs`, `tests/sql/garden.mjs` |
+| `garden` | The Farm: the Garden button on your home island opens the farm screen (`farm.js`, `panels.js`: a window of plain buttons that takes a context, never `game`); the one farm state; the farm's sums (`grow.js`); the field in 3D on your home island: put down for you beside the cottage (`land/farm-field.js` says where: plain data), each plot's crop drawn by its stage (`draw.js`), straw on plots not bought; Build asks it `isFarmBed(e)` (the field moves and turns but is never copied or deleted). Its data on the server: update 38 (decision 0011; docs/design/GARDEN_FARM_PRD.md) | steps83, 84, 85; `tests/node/garden.mjs`, `tests/sql/garden.mjs` |
 
 ---
 
@@ -398,6 +398,13 @@ Event rules (from the known event-bus pitfalls):
 
 - **The world's pieces** (chunks) are saved by `core/save.js` only.
   Features change pieces through the 3D view and call `game.save.soon()`.
+  A thing in a piece may carry a mark, `ref`: what it shows or what it is. Each
+  kind of mark has one owner:
+
+| `ref` | On | Owner |
+|---|---|---|
+| a drawing's, game's or picture's id | a picture frame, an arcade, a TV… (what it shows) | build (Change), things |
+| `"f"` | `garden.farm_field`: your farm's field (the first one on your home island) | garden (puts it down, and back if it's gone; Build moves and turns it, never copies or deletes it) |
 - **The world's settings** (`worlds.settings`) are shared by features. Each
   key belongs to one owner (checked in T1.1: every key the code reads or
   writes is here):

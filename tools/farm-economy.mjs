@@ -237,8 +237,10 @@ export const GIFT_WEEK = ["seeds", "fertiliser", "gold", "seeds", "fertiliser", 
 export const GIFT_GEMS = 10;
 // (the gift's seeds: 6 of the newest "once a day" crop open at your level (the PRD review: "the newest crop" swung from
 // 18,600 to 66 gold); stage 2a: the potato)
+// (the crops on sale: those of the stages built so far (stage 2b: 2.5))
+export const ON_SALE = 2.5;
 export function giftSeeds(level) {
-  const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= 2).sort((a, b) => b.level - a.level)[0];
+  const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= ON_SALE).sort((a, b) => b.level - a.level)[0];
   return { crop: c.id, n: 6, worth: 6 * c.seed };
 }
 export const GIFT_DAYS = 7;
@@ -648,7 +650,7 @@ export function check(opts = {}) {
 // ----- What the server (update 38's literal rows) and the page (`grow.js`, the pretend server) copy -----
 const KIND = (id) => id.split(".")[0];
 export function cropRows(upTo = 2.5) {
-  return CROPS.filter((c) => c.stage <= upTo).map((c, i) => ({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage === 2, sort: i + 1 }));
+  return CROPS.filter((c) => c.stage <= upTo).map((c, i) => ({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage <= ON_SALE, sort: i + 1 }));
 }
 export function levelRows() {
   // (level L: the XP from L to L+1 and in all to reach L; what reaching L pays; a daily task's pay at L; the room a day)

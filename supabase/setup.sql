@@ -5293,15 +5293,15 @@ revoke insert, update, delete on farm_crops, farm_levels, farm_land, farm_main_t
 insert into farm_crops (id, name, kind, level, rhythm, label, grow, regrow, harvests, fruit, sell, seed, xp, stage, for_sale, sort) values
   ('veg.radish', 'Radish', 'veg', 1, 'm1', 'back in a minute', 60, 0, 1, 2, 6, 0, 0.05, '2a', true, 1),
   ('veg.potato', 'Potato', 'veg', 1, 'day', 'once a day', 75600, 0, 1, 20, 800, 1600, 72, '2a', true, 2),
-  ('veg.cress', 'Cress', 'veg', 2, 'm2', 'back in 2 minutes', 120, 0, 1, 3, 7, 2, 0.1, '2b', false, 3),
+  ('veg.cress', 'Cress', 'veg', 2, 'm2', 'back in 2 minutes', 120, 0, 1, 3, 7, 2, 0.1, '2b', true, 3),
   ('veg.carrot', 'Carrot', 'veg', 2, 'h1', 'back in an hour', 3120, 0, 1, 8, 83, 66, 3, '2a', true, 4),
   ('flower.sunflower', 'Sunflowers', 'flower', 3, 'day2', 'every other day', 151200, 0, 1, 24, 1300, 3100, 144, '2a', true, 5),
-  ('veg.spring_onion', 'Spring onions', 'veg', 3, 'm5', 'back in 5 minutes', 300, 0, 1, 4, 14, 6, 0.25, '2b', false, 6),
+  ('veg.spring_onion', 'Spring onions', 'veg', 3, 'm5', 'back in 5 minutes', 300, 0, 1, 4, 14, 6, 0.25, '2b', true, 6),
   ('veg.cabbage', 'Cabbage', 'veg', 4, 'day3', 'a few days away', 226800, 0, 1, 28, 1700, 4800, 216, '2a', true, 7),
   ('veg.pumpkin', 'Pumpkin', 'veg', 5, 'week', 'once a week', 540000, 0, 1, 36, 2600, 9400, 504, '2a', true, 8),
   ('veg.lettuce', 'Lettuce', 'veg', 4, 'm10', 'back in 10 minutes', 600, 0, 1, 5, 22, 11, 0.5, '2a', true, 9),
   ('fruit.tomato', 'Tomato', 'fruit', 5, 'night', 'overnight', 37800, 0, 1, 16, 500, 800, 36, '2a', true, 10),
-  ('fruit.strawberry', 'Strawberries', 'fruit', 6, 'school', 'morning to after school', 27000, 0, 1, 14, 400, 560, 25.5, '2b', false, 11),
+  ('fruit.strawberry', 'Strawberries', 'fruit', 6, 'school', 'morning to after school', 27000, 0, 1, 14, 400, 560, 25.5, '2b', true, 11),
   ('flower.tulip', 'Tulips', 'flower', 7, 'h2', 'back in a couple of hours', 6300, 0, 1, 10, 130, 130, 6, '2a', true, 12)
 on conflict (id) do update set name = excluded.name, kind = excluded.kind, level = excluded.level, rhythm = excluded.rhythm, label = excluded.label, grow = excluded.grow, regrow = excluded.regrow, harvests = excluded.harvests, fruit = excluded.fruit, sell = excluded.sell, seed = excluded.seed, xp = excluded.xp, stage = excluded.stage, for_sale = excluded.for_sale, sort = excluded.sort;
 insert into farm_levels (level, to_next, total, gold, gems, task_gold, task_xp, room) values
@@ -5757,6 +5757,20 @@ begin
 end $$;
 revoke execute on function farm_get() from public, anon;
 grant execute on function farm_get() to authenticated;
+
+-- Your farm, now, or null if you have none: it makes nothing (World reads it on your home island to draw the field in
+-- 3D, so visiting World doesn't start a farm)
+create or replace function farm_mine() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  if not exists (select 1 from farm_farms where owner = me) then return null; end if;
+  perform farm_pace_check(me);
+  return farm_json(me);
+end $$;
+revoke execute on function farm_mine() from public, anon;
+grant execute on function farm_mine() to authenticated;
 
 -- ----- More helpers: counts, the pace, request answers -----
 -- (the day's count (d: the day it belongs to; null: only the lifetime total) and the lifetime total)

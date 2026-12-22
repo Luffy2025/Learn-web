@@ -69,11 +69,22 @@ left out). The figures are the numbers model's ("The numbers" below).
   is one grid: one Tab stop, arrow keys between plots, Enter to act. What happened (a harvest's total, a level up, a
   refusal) is said in a polite live region, focus kept (WCAG 4.1.3). Every device (UI.md: three sizes, 44 px, Lucide
   icons, light and dark); reduced motion respected.
+- **R1a (Must, stage 2c) The slanted field** (the product owner, 22 December 2026, with a picture of QQ Farm's farm
+  screen: "I kinda want the garden to look like this"; asked which part: the farm window, and of the picture's parts the
+  slanted field): the farm window's field drawn as it stands by your cottage, seen from above at a slant: its plots
+  diamonds, its four timber beds and the paths between them, each plant standing on its plot at its own size, front
+  plots in front of back ones. In Sunrise's own art (from our 3D models), not QQ Farm's. Everything R1 asks stays: one
+  grid (one Tab stop, arrow keys, Enter), tap does the obvious thing, a tool dragged across plots or tap-then-tap, the
+  live region, 44 px on phones, three sizes, light and dark, reduced motion. Each plot's words (its crop, stage, what it
+  needs, "ready at 18:40", "in 2 h 10 min", a plot for sale's price and level) stay in its spoken name and, for the
+  plot in focus or last tapped, in a line under the field (a diamond is too small for them); on the plot itself, its
+  picture, a badge for each need (an icon), Ripe, straw for sale, a padlock when locked. Not asked for, so not in it:
+  a scene round the field (a farmhouse, a pond, trees), new crop art, round picture buttons.
 - **R2 (Must) Where it opens**: World's Garden button on your home island (your first island); a friend's farm from
   theirs (stage 3); Sunrise's main menu (stage 3: the screen is built to need only the server and the farm, not World).
   World's 3D pauses under it.
 - **R3 (Must) The 3D garden mirrors it**: your farm's field by your house (one island thing, `garden.farm_field`: four
-  raised beds of 6 plots in a 2 × 2 block, marked in the island's saved data `ref: "f"`), plants drawn by stage;
+  farm beds of 6 plots (0.8 m plots, 0.8 m paths) in a 2 × 2 block, marked in the island's saved data `ref: "f"`), plants drawn by stage;
   unbought plots under straw; later big crops across their plots, a guard dog and ranch animals (when there's room);
   visitors see it (stage 3).
 
@@ -406,11 +417,13 @@ sums through a dynamic `import()`.
 `tools/blender/farm_sprites.py` from the crops' own 3D models: the seed mound, the sprout and the ripe model (young and
 growing are the ripe picture drawn smaller), so 2D and 3D always match.
 
-**The 3D field** (2b): one island thing, `garden.farm_field` (a new model: four raised beds of 6 plots in a 2 × 2
-block with paths between, from the raised bed's script), marked `ref: "f"`; placed whole by the cottage the first time
-(clear level land; none: the farm screen says so and offers to put it where you stand); unbought plots under straw;
-put back if it's gone. Build moves and turns it (the plants go with it: they're by plot), and won't delete or copy it.
-Stage 1's unmarked raised beds stay ordinary island things. Visitors see the field (its plants from stage 3).
+**The 3D field** (2b; the product owner's choices after the task review): one island thing, `garden.farm_field` (a new
+model: four farm beds in the raised bed's timber look, each 2 plots across and 3 deep, plots about 0.8 m, walkable
+0.8 m paths between: 4.32 × 5.92 m as built), marked `ref: "f"`; placed whole by the cottage on level land the first time,
+trees, rocks and flowers in its way moving aside (as ⋮ → Add the example garden); none anywhere: the farm window says
+to make room in Build; unbought plots under straw; put back if it's gone. Build moves and turns it (the plants follow:
+they're by plot), and won't delete or copy it. Stage 1's unmarked raised beds stay ordinary island things. Visitors see
+the field (its plants from stage 3).
 
 ### The design
 
@@ -422,6 +435,19 @@ Stage 1's unmarked raised beds stay ordinary island things. Visitors see the fie
   spot n mod 6 (2 across, 3 deep); the beds 2 × 2: the field 4 wide, 6 deep.
 - **The farm screen** is plain DOM (accessible), drawn from the one farm state; taps within 0.3 s go together in one
   call; what you did shows at once and the server's answer puts it right.
+- **The slanted field (stage 2c)**: one fixed camera for every picture, as games that draw 2D from 3D models do: the
+  field and every crop rendered from it (`tools/blender/farm_sprites.py`), orthographic, turned 45° to the field (so
+  its plots are diamonds), looking down steeper than true isometric (about 40 to 45°, tuned in the pictures) so a plot
+  is tall enough to tap. The field's picture (its beds, soil and paths on a little grass, see-through round it; 2a's
+  sandy path colour gone) is the field's background; the sheet's JSON gains each plot's middle and diamond corners in
+  the picture (in plot order, `cellOf`), and each crop's foot point and size in metres (its pivot), so the page stands
+  each plant on its plot at its real size. The plots are the same buttons in the same grid DOM (rows of gridcells, for
+  screen readers and keys), placed over the picture in percentages (it scales with the window); each button's shape
+  (CSS `clip-path`) is its diamond and the column above it where its plant stands, so the browser's own hit test
+  picks the plot you see, and plots nearer the front are drawn and pressed over those behind. A phone held upright:
+  the field fills the width (the field is 7.2 m across at 45°: about 49 px a metre, a plot's diamond about 56 px wide
+  and 40 tall, its button with its column about 56 × 70); a computer: up to about 640 px wide. The crop pictures are
+  rendered again from the new camera (the 3D garden is unchanged).
 
 ### Alternatives considered
 
@@ -444,6 +470,12 @@ Stage 1's unmarked raised beds stay ordinary island things. Visitors see the fie
   island. One field piece.
 - **A per-island garden** (stage 1): five islands, five gardens. One farm per person, shown on the home island.
 - **Drawing the 2D farm in a canvas or WebGL**: harder for screen readers and keys.
+- **The slanted field by CSS alone** (the flat grid turned with a 3D transform): the plants and words would lie flat
+  and skewed with it; standing pictures on diamonds is how isometric games do it. **Drawn diamonds in CSS** (gradients):
+  flat-looking beside the painterly crops; rendering the field from its own model keeps the 2D and 3D alike.
+- **True isometric (30°, 2:1 diamonds, as QQ Farm)**: plots too short to tap on a phone (about 28 px); a steeper look
+  keeps the slant and the 44 px buttons. **A field bigger than a phone, panned** (as Hay Day): a 24-plot field fits;
+  panning would fight the tools' drag.
 - **Real money now**: not until a parent-approval PRD; gems are ready for it.
 
 ### Moving over
@@ -483,6 +515,8 @@ owner's test garden goes: said in the Result); the page's garden feature is move
   exchange to Sunrise coins; stage 1's 3D play removed.
 - **Stage 2b: the field in 3D**: the farm field model and straw; the plants by plot and stage on your island; Build's
   rules; the other 3 crops (cress, spring onions, strawberries: new models).
+- **Stage 2c: the slanted field** (R1a): the farm window's field drawn at a slant from our 3D models; the crop
+  pictures from the same camera; the plot's words in a line under the field.
 - **Stage 3: friends**: visiting (2D and 3D), helping, picking, tricks (where allowed), the rest switch, guard dogs and
   dog food, inviting friends, the log; the farm from Sunrise's main menu.
 - **Stage 4: luck and land**: mutations, golden crops and golden beans, rare, precious and masterwork crops, special
@@ -607,6 +641,78 @@ After the fixes: `npm run check`; `tests/sql/garden.mjs` 104; steps83 82/82, ste
 **For the product owner**: run update 38 in Supabase (SQL Editor: `supabase/updates/update-38-farm.sql`; it replaces
 update 37's garden, so your test garden goes), then open World → Garden on your home island. The main tasks' words and
 rewards (GARDEN_FARM_TASKS.md) are a draft for you to change.
+
+## Result: stage 2b
+
+**Built** (22 December 2026; the board and log: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 2b):
+- **The field in 3D**: `garden.farm_field` (`tools/blender/models/farm_field.py`): four timber farm beds of 2 × 3 plots
+  (0.8 m) with walkable 0.8 m paths, 4.32 × 5.92 m, 2,816 triangles, each bed's frame a solid collision box; straw
+  (`garden.plot_cover`) on plots not bought. The plots' places (`grow.js` `spotOf`) are the farm screen's, plot for plot.
+- **Put down for you** (`js/world/land/farm-field.js`: where; the garden feature: when): beside the cottage on level
+  ground (within 0.1 m), turned square with it, its door and path clear, the island's own nature in its way (and trees
+  whose leaves would hang over it) moved aside; the place with fewest things to move wins among the nearest. In play
+  only; on your home island when you have a farm and it has no field (a new farm; gone since), and when you're back
+  to playing from Build; saved with the island; none anywhere: the farm window says to make room in Build.
+- **The plants**: each plot's crop drawn by its stage (the seed mound, the sprout, the crop at 55% and 80%, ripe in
+  full), growing in with a spring, wiggling when tended; they follow the field when it's moved or turned.
+- **Build**: the field moves and turns (its plants with it, Undo too) but is never copied or deleted (its Copy and
+  Delete buttons hide; the key and any call refused, said why); the hint names it ("Farm field").
+- **The server**: update 38 gains `farm_mine()` (your farm, or nothing: makes none) and puts stage 2b's crops on sale;
+  `myWorlds()` asks for your own islands only.
+- **Three new crops**: cress, spring onions, strawberries (models in `garden_growing.py`, in the Shop at levels 2, 3
+  and 6); the farm's sprite sheet now a palette PNG (14 pictures, 75 KB; it was 340 KB with 11).
+- **The island's grass and flowers** don't grow under a thing marked `"covers"` in the registry (the field): before,
+  the meadow's daisies stood in its soil.
+
+**Tested**: `npm run check` (the place found on the starter island and three new players' meadow islands, beside the
+cottage each time); `node tests/sql/garden.mjs` (108); steps83 (123: the field put down, level, saved; the plants on
+the right plots, turned and moved with it; no room; put back after Build and on the next visit; never twice when it's
+on a far piece not shown; you moved out of its way; Build's rules; the budget; stage 1's raised bed; the farm away on
+the server), steps84, steps85, steps61, steps62. One batch of pictures (the field beside the avatar at 4.5, 10 and
+24 m): it found a tree's leaves over the front bed and daisies in the soil, both fixed.
+
+**The budget** (steps83, Low, seen close, against the same view with the field hidden): every kind at every stage, 31
+more draw calls (35 allowed) and 47k more triangles; the heaviest crop on all 24 plots (ripe tomatoes on their frames),
+8 more draw calls and 74k more triangles (80k allowed); the whole view 146 and 123 draw calls (150), 183k and 210k
+triangles (300k).
+
+**Differs from the plan**: level within 0.1 m (the tasks said 0.35: a corner would have stood 0.35 m off the ground);
+the sides of the cottage first (the nearest place was behind it on the meadow islands, out of sight); trees whose
+leaves would reach the beds move aside too; the 3D looks at the stages every 10 seconds (not each minute), drawn again
+only when something changed.
+
+**The stage review** (a fresh reviewer, 22 December 2026; lenses 1, 2 and 6; it timed the place search in Node): no
+Blockers, 3 Major, 8 Minor, nits. What was done:
+- Major, fixed: **opening the island could replace the farm window's state** (the window stuck on "Loading…", or an
+  older answer over a newer one) → the window's state is kept. **A field on a far piece the view doesn't show (a big
+  island shows the pieces round you) looked gone**, so a second one could be put down → the pieces as saved or changed
+  are asked too, and nothing's put down till the island round the cottage is all shown (steps83 checks it). **The place
+  search was one long job** (785 ms to 1.3 s with no room, again on each try) → done once for every tile and only for
+  the things near enough, the fewest-moved place weighed, and run a few milliseconds a frame (about 140 ms in all with
+  no room, on a computer).
+- Minor, fixed: dragging the field rebuilt all its plants each frame → they're moved together as drawn, and drawn
+  properly once it's still; the field could land on you → you're moved onto the path by your door (steps83), and a
+  person put down (Adventures) is in its way like any thing that stays; another marked field (two devices at once)
+  loses its mark; a search left from an earlier visit could block the next; a failed look-up of your islands hid the
+  Garden button (what was known now stays); steps83's worst case wasn't the worst (it measured the lightest crops, and
+  before the new crops' models had loaded: both worst cases now measured, after drawing); untrue comments and docs.
+- Nits, fixed: the soil 1 cm under where the plants stand (the model's soil now at 0.18 m); a turned field let a few
+  grass tufts in at its corners; a guard read in the wrong order.
+- Not changed, and why: **nature planted from Build's Nature tray moves aside too** (removed, no Undo), as Build's
+  example garden does (your choice: "move nature aside, like the example garden"); it tries the place with fewest
+  things to move. Telling planted trees from the island's own would need a new mark on every tree: **for you to say**
+  if you'd like it. `farm_mine` checks for a farm before pacing (a cheap look; nothing to gain); `isFarmBed` keeps
+  its name (Build's question).
+
+**Risks for stage 3**: friends' farms and builder friends: a friend's save without the field is healed by putting it
+back, which moves nature aside again; `farm` and the field are one each per page (friends' farms need their own). The
+draw calls are close to the phone's 150 with every kind planted (the island itself is about 115): merging the crops'
+soil into one layer would help if more is added. The crop models are about 3.6 MB in all if every kind is planted
+(each carries its own leaf picture; loaded once; no budget is set for it in PERFORMANCE.md).
+
+**For the product owner**: run update 38 again in Supabase (SQL Editor: `supabase/updates/update-38-farm.sql`; safe to
+run again: it adds `farm_mine` and puts cress, spring onions and strawberries on sale), then open World on your home
+island: the field appears beside your cottage the first time (tap Garden if you haven't a farm yet).
 
 ## Where it comes from
 

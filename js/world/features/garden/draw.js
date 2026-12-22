@@ -1,16 +1,16 @@
-// Sunrise World: the farm's plants drawn in 3D (made for CORE_GARDEN_PRD.md's stage 1; kept for the farm's field in 3D,
-// GARDEN_FARM_PRD.md stage 2b: not used in stage 2a, where the farm is played in 2D only). Plants as instanced layers added
-// to the island's scene (as features/pets adds your pet): one layer for each part of each model in use, so hundreds of
-// plants are a handful of draw calls; a wilted plant paler and drooping (its own colour and tilt, no extra layer).
-// Each plant stands with its foot (the model's origin) on the soil it's given. Rebuilt only when a plant is added, goes,
-// or moves on a stage, or you've walked a way (the feature looks).
-// A level-of-detail budget, as games keep one: the nearest plants in full (up to `full` triangles in all), the next ones
-// as a light stand-in (up to `light`), the rest not drawn; only full ones cast shadows: so a garden of any size stays
-// within PERFORMANCE.md's 300,000 triangles on a phone.
+// Sunrise World: the farm's plants drawn in 3D on its field (GARDEN_FARM_PRD.md stage 2b; first made for CORE_GARDEN_PRD.md's
+// stage 1). Plants as instanced layers added to the island's scene (as features/pets adds your pet): one layer for each
+// part of each model in use, so the whole field is a handful of draw calls; a wilted plant paler and drooping (its own
+// colour and tilt, no extra layer). Each plant stands with its foot (the model's origin) on the soil it's given. The
+// garden feature sets the plants again only when something changed (a stage moved on, a plot planted, the field moved
+// and then still); while the field is dragged they're shifted together as they are (`shift`).
+// A level-of-detail budget, as games keep one: the plants in the order given in full (up to `full` triangles in all),
+// the next ones as a light stand-in (up to `light`; 0: none), the rest not drawn; only full ones cast shadows. The farm
+// asks for all 24 plots in full (at most about 75,000 triangles: PERFORMANCE.md).
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
-//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), remove() }
-//   plants, nearest first: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
+//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), shift(t), remove() }
+//   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
 import { THREE } from "../../render/engine3d.js";
 
 const WILTED = new THREE.Color(0.78, 0.74, 0.62); // (paler, drier)
@@ -22,8 +22,8 @@ const trianglesOf = (t) => t.parts.reduce((n, p) => n + (p.geometry.index ? p.ge
 const springy = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -9 * t) * Math.cos(t * Math.PI * 2.4));
 
 export function drawGarden(shown, assets, budget) {
-  const FULL = (budget && budget.full) || 120000; // (triangles: the plants drawn in full)
-  const LIGHT = (budget && budget.light) || 50000; // (triangles: their stand-ins)
+  const FULL = budget && Number.isFinite(budget.full) ? budget.full : 120000; // (triangles: the plants drawn in full)
+  const LIGHT = budget && Number.isFinite(budget.light) ? budget.light : 50000; // (triangles: their stand-ins; 0: none)
   const root = new THREE.Group();
   root.name = "garden";
   shown.view.scene.add(root);
@@ -67,6 +67,9 @@ export function drawGarden(shown, assets, budget) {
     const templates = new Map();
     await Promise.all([...ids].map((id) => assets.template(id).then((t) => templates.set(id, t), () => null)));
     if (mine !== wanted) return; // (a newer set came while these loaded)
+    // (the new layers where they're given: any shift (a drag) is over)
+    root.position.set(0, 0, 0);
+    root.rotation.set(0, 0, 0);
     // (nearest first: full while the budget lasts, then stand-ins, then nothing)
     let full = 0;
     let light = 0;
@@ -144,6 +147,12 @@ export function drawGarden(shown, assets, budget) {
     tick,
     wiggle(id) {
       if (where.has(id)) moving.set(id, { kind: "wiggle", t: 0 });
+    },
+    // All the plants moved and turned together, as drawn (the field dragged in Build: no new layers each frame);
+    // null: back where they were set; the next set puts them where it's given
+    shift(t) {
+      root.position.set(t ? t.x : 0, t ? t.y : 0, t ? t.z : 0);
+      root.rotation.set(0, t ? t.r : 0, 0);
     },
     remove() {
       wanted++;

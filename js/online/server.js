@@ -406,8 +406,10 @@ const Server = {
     answer(await this.client.from("maker_plays").upsert({ user_id: currentUser.id, game: id, played_at: new Date().toISOString() }, { onConflict: "user_id,game" }));
   },
   // ----- Sunrise World (update 30): your worlds and their pieces -----
+  // (only yours: update 33's "friends' worlds" policy lets you read friends' islands too, and the first of these is
+  // your home island (World opens it; the farm's field goes on it))
   async myWorlds() {
-    return answer(await this.client.from("worlds").select("id, name, theme, settings, updated_at").order("created_at"));
+    return answer(await this.client.from("worlds").select("id, name, theme, settings, updated_at").eq("owner", currentUser.id).order("created_at"));
   },
   // A new world with its first pieces ([{ cx, cz, data }]). Gives back its id
   async createWorld(name, chunks) {
@@ -569,6 +571,10 @@ const Server = {
   },
   async farmGet() {
     return answer(await this.client.rpc("farm_get"));
+  },
+  // (your farm, or null if you have none: makes nothing)
+  async farmMine() {
+    return answer(await this.client.rpc("farm_mine"));
   },
   async farmAct(plots, what, crop, request) {
     return answer(await this.client.rpc("farm_act", { plot_list: plots, what, crop_id: crop || null, req: request || null }));

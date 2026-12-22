@@ -295,6 +295,11 @@ Object.assign(Server, {
     }
     return FAKE_FARM.json(FAKE_FARM.farm());
   },
+  async farmMine() {
+    await FAKE_FARM.load();
+    FB.farms = FB.farms || {};
+    return FB.farms[FB.me.id] ? FAKE_FARM.json(FB.farms[FB.me.id]) : null;
+  },
   async farmAct(plots, what, cropId, req) {
     await FAKE_FARM.load();
     const G = FAKE_FARM.G;
