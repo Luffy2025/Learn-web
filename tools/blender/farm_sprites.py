@@ -376,7 +376,7 @@ def main():
     rows = math.ceil(len(CELLS) / COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
-    cells, metres, feet = {}, {}, {}
+    cells, metres, feet, boxes = {}, {}, {}, {}
     for i, (name, file) in enumerate(CELLS):
         px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp)
         r, c = divmod(i, COLS)
@@ -384,6 +384,12 @@ def main():
         cells[name] = i
         metres[name] = round(scale, 4)
         feet[name] = [round(foot[0], 4), round(foot[1], 4)]
+        # (where the picture shows in its cell (its pixels more than half seen), as shares: left, top, right, bottom; the
+        # window puts a bug on the plant by it, not on the cell's empty corners)
+        seen = np.argwhere(px[:, :, 3] > 0.5)
+        if len(seen):
+            (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
+            boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
         print("SUNRISE-SPRITE", name, "cell", i)
     png = os.path.join(SUNRISE, "farm_sprites.png")
     palette_png(png, sheet)
@@ -405,7 +411,7 @@ def main():
     field_png = keep
     field = dict(field_view, file=os.path.basename(keep), px=[w_, h_], check=check)
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "field": field}, f, indent=1)
+        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field}, f, indent=1)
         f.write("\n")
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
     print("SUNRISE-SPRITE field", json.dumps(field_view))

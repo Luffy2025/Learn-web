@@ -155,6 +155,7 @@ function make() {
   d.addEventListener("close", () => {
     if (pending) flush();
     held = null;
+    pestsOf = null; // (the next window's first drawing pops none)
     panel = null;
     timers.forEach(clearInterval);
     timers = [];
@@ -209,6 +210,8 @@ function plotInfo(n) {
   const pickNow = Boolean(seeing && ripe && row.pick && row.pick.can);
   // (picked by you already (the product owner: "there is no anything told you if you picked or not"): marked so)
   const pickedMine = Boolean(seeing && ripe && row.pick && row.pick.mine);
+  // (spotted there by its guard dog: nothing picked, and not again (a caught pick counts as your one): marked so)
+  const spotted = Boolean(seeing && ripe && row.pick && row.pick.spotted);
   // (its weeds and bugs, drawn on it: one picture each (a weed and a bug may be on one plant: the product owner))
   const left = ripe ? [] : (row.problems || []).filter((x) => !x.fixed);
   return {
@@ -219,13 +222,14 @@ function plotInfo(n) {
     needs,
     pick: pickNow,
     picked: pickedMine,
+    spotted,
     weeds: left.filter((x) => x.kind === "weeds").length,
     bugs: left.filter((x) => x.kind === "bugs").length,
     started: row.started,
     name: crop.name,
-    line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : "Ripe") : G.readyIn(at - now),
+    line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : spotted ? "Spotted" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
-    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : ""),
+    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : ""),
   };
 }
 
@@ -296,9 +300,9 @@ const pct = (v) => (v * 100).toFixed(3) + "%";
 // (weeds and bugs on a crop (the product owner: "weed should have a small weed, bugs should have a small bug on it"):
 // each a little picture from their models (farm_weed, farm_bug); weeds on the soil about its foot (its front half, clear of
 // its mark), bugs on the plant (across, and up its height, from its foot). Their sizes: as the crops', bigger than life)
+// (grow.js WEED_AT and BUG_AT: where; a bug up and across the part of its plant's picture that shows (the sprite sheet's
+// boxes), never its cell's empty corners)
 const PEST = { weed: 1.25, bug: 1.9 };
-const WEED_AT = [[0.25, -0.1], [-0.1, 0.25], [0.14, 0.1], [-0.24, 0.02]]; // (metres from the plot's middle)
-const BUG_AT = [[-0.12, 0.55], [0.14, 0.35], [0.02, 0.78], [-0.02, 0.2]]; // (across, a share of its width; up, of its height)
 // (the weeds and bugs seen before on this farm: a new one pops in; none pop on a farm's first drawing)
 const pestsSeen = new Set();
 let pestsOf = null;
@@ -409,10 +413,16 @@ function drawField(field) {
     plants.append(p);
     if (pests && info.state === "growing" && (info.weeds || info.bugs)) {
       const k = ((SIZE[info.stage]) || 1) * (sized ? bigness(name, look.metres[name]) : 1);
-      const tall = sized ? look.feet[name][1] * look.metres[name] * k : 0.3;
-      const wide = sized ? look.metres[name] * k : 0.3;
+      // (the part of its picture that shows: from its foot up to its top, from its left to its right, in metres)
+      const box = (sized && look.boxes && look.boxes[name]) || [0.25, 0.3, 0.75, 1];
+      const fx = sized ? look.feet[name][0] : 0.5;
+      const fy = sized ? look.feet[name][1] : 1;
+      const m = sized ? look.metres[name] * k : 0.3;
+      const tall = Math.max(0, fy - box[1]) * m;
+      const mid = ((box[0] + box[2]) / 2 - fx) * m;
+      const half = ((box[2] - box[0]) / 2) * m;
       for (let i = 0; i < info.weeds; i++) {
-        const [dx, dz] = WEED_AT[i % WEED_AT.length];
+        const [dx, dz] = G.WEED_AT[i % G.WEED_AT.length];
         const at = G.slantAt(s.x + dx, s.z + dz, G.FIELD.soil);
         const w = pest("weed", info, i, look);
         w.style.left = pct(at.u);
@@ -421,9 +431,9 @@ function drawField(field) {
         plants.append(w);
       }
       for (let i = 0; i < info.bugs; i++) {
-        const [across, up] = BUG_AT[i % BUG_AT.length];
+        const [across, , up] = G.BUG_AT[i % G.BUG_AT.length];
         const b = pest("bug", info, i, look);
-        b.style.left = "calc(" + pct(foot.u) + " + " + (across * wide).toFixed(4) + " * var(--m))";
+        b.style.left = "calc(" + pct(foot.u) + " + " + (mid + across * half).toFixed(4) + " * var(--m))";
         b.style.top = "calc(" + pct(foot.v) + " - " + (up * tall).toFixed(4) + " * var(--m))";
         b.style.zIndex = String(Number(z) + 1);
         plants.append(b);
@@ -434,9 +444,9 @@ function drawField(field) {
   const marks = land.querySelector(".farmMarks");
   marks.textContent = "";
   for (const info of infos) {
-    const words = info.state === "ripe" ? (info.pick ? "Pick" : info.picked ? "Picked" : "Ripe") : info.state === "growing" ? info.short : info.state === "sale" ? info.price : "";
+    const words = info.state === "ripe" ? (info.pick ? "Pick" : info.picked ? "Picked" : info.spotted ? "Spotted" : "Ripe") : info.state === "growing" ? info.short : info.state === "sale" ? info.price : "";
     const need = (info.needs || []).find((k) => k === "dry" || !pests);
-    const icon = info.state === "ripe" ? (info.pick ? "hand" : info.picked ? "circle-check" : "sparkles") : info.state === "sale" ? "tag" : info.state === "locked" ? "lock" : need && NEEDS[need] ? NEEDS[need][0] : null;
+    const icon = info.state === "ripe" ? (info.pick ? "hand" : info.picked ? "circle-check" : info.spotted ? "dog" : "sparkles") : info.state === "sale" ? "tag" : info.state === "locked" ? "lock" : need && NEEDS[need] ? NEEDS[need][0] : null;
     if (!words && !icon) continue;
     const s = G.spotOf(info.plot);
     const at = G.slantAt(s.x + 0.27, s.z + 0.27, G.FIELD.soil); // (toward the plot's front corner: clear of its plant's middle)
@@ -500,6 +510,10 @@ function toast(picture, icon, words, more) {
   t.append(picOrIcon(picture, icon, "farmToastPic"), text);
   land.append(t);
   setTimeout(() => t.remove(), more ? 4200 : 2800);
+}
+// (another farm shown: what happened on the last one's field goes)
+function clearShown() {
+  if (dialog) for (const e of dialog.querySelectorAll(".farmToast, .farmRise")) e.remove();
 }
 // (a picture from the sheet (a crop, a weed, a bug); its icon when the sheet isn't there)
 function picOrIcon(picture, icon, cls) {
@@ -576,7 +590,7 @@ function tap(n) {
   if (seeing) {
     if (held && held.what === "trick") {
       if (info.state === "growing") return trickOn(n, held.kind);
-      toast(held.kind === "weeds" ? "weed" : "bug", "ban", "Only on a growing crop", "Tricks go on young growing crops.");
+      toast(null, "ban", "Only on a growing crop", "Tricks go on young growing crops.");
       return sayInFarm("Tricks go on young growing crops.");
     }
     if (info.pick) return pickOut([n]);
@@ -604,6 +618,7 @@ async function visitFriend(id) {
     const data = await ctx.visitFarm(id);
     if (dialog !== d || me !== visits || !dialog) return;
     seeing = { id, name: data.friend.name, data };
+    clearShown();
     helpBusy.clear();
     helpNext.clear();
     panel = null;
@@ -625,6 +640,7 @@ function leaveFriend() {
   if (held) hold(null);
   const was = seeing.name;
   seeing = null;
+  clearShown();
   onPlot = null;
   forgetFriends(); // (the signs may have changed: read again)
   showPanel("friends");
@@ -671,6 +687,7 @@ let picking = false;
 let tricking = false;
 const PICK_WHY = {
   "picked already": "you've picked it already",
+  spotted: "its guard dog spotted you there: the crop stays with its owner",
   "too small to pick": "it's too small to pick: its owner keeps at least 70%",
   "they keep the rest": "friends have picked all they can: its owner keeps the rest",
   "picked 3 times": "it's been picked 3 times: its owner keeps the rest",
@@ -741,7 +758,7 @@ async function trickOn(n, kind) {
     toast(one, kind === "weeds" ? "leaf" : "bug", "You put a " + one + " on " + who.name + "'s " + crop + "!");
   } catch (problem) {
     sayInFarm(ctx.words(problem));
-    toast(kind === "weeds" ? "weed" : "bug", "ban", "No trick there", ctx.words(problem));
+    toast(null, "ban", "No trick there", ctx.words(problem));
   } finally {
     tricking = false;
   }

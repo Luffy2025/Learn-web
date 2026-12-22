@@ -175,7 +175,7 @@ const FAKE_FARM = {
     const open = FAKE_FARM.realFriends(me, them);
     const plots = full.plots.map((q) => {
       const p = f.plotRows.find((x) => x.plot === q.plot);
-      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me) } }) : q;
+      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && k.n > 0), spotted: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && !k.n) } }) : q;
     });
     if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
     return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them) }));
@@ -697,7 +697,8 @@ Object.assign(Server, {
       if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
       const c = FAKE_FARM.crop(p.crop);
       if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
-      if (FB.farmPicks.some((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me)) { skipped.push({ plot: pl, why: "picked already" }); continue; }
+      const had = FB.farmPicks.find((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me);
+      if (had) { skipped.push({ plot: pl, why: had.n > 0 ? "picked already" : "spotted" }); continue; }
       if (FAKE_FARM.timesPicked(friend, p) >= G.PICKS_CROP) { skipped.push({ plot: pl, why: "picked 3 times" }); continue; }
       const n = G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
       if (!n) { skipped.push({ plot: pl, why: (p.picked || 0) ? "they keep the rest" : "too small to pick" }); continue; }

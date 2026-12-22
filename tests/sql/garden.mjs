@@ -519,7 +519,9 @@ const fPlot2 = { plot: 4 };
 {
   await act(F, [fPlot2.plot], "plant", "veg.potato");
   await clock(11);
-  // (29 XP from friends' farms already today (some on Rob's): 1 left)
+  // (29 XP from friends' farms already today (some on Rob's): 1 left; today's other helping cleared first: 23 hours on may
+  // still be the first help's day, or not, by the time of day the test runs)
+  await db.query("delete from farm_friend_day where owner = $1 and day = farm_day() and what = 'help_xp'", [O]);
   await db.query("insert into farm_friend_day (owner, friend, day, what, n) values ($1, $2, farm_day(), 'help_xp', 29) on conflict (owner, friend, day, what) do update set n = 29", [O, R]);
   h = await help(O, F, [fPlot2.plot]);
   check(h.ok && h.v.done[0].fixed === 2 && h.v.xp === 1, "29 XP from friends' farms already today: this help gives the 1 left (fixed 2)");
@@ -730,7 +732,11 @@ check(!a.ok && /first half/.test(a.err), "past half-way: no tricks");
   const og2 = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [O])).rows[0].balance);
   const gg = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [Gil])).rows[0].balance);
   check(a.ok && a.v.done.length === 0 && a.v.caught.length === 1 && a.v.caught[0].fine === 50 && og2 === og + 50 && gg === 0, "a dog catches Gil: the pick stays; the fine a tenth of its worth (160), at most what Gil has (50)" + (a.ok ? " (" + JSON.stringify(a.v.caught) + ")" : " (" + a.err + ")"));
-  check((await plotRow(O, 6)).picked === 0 && (await logs(O, "caught")).some((x) => x.who === Gil) && (await pick(Gil, O, [6])).v.skipped[0].why === "picked already", "…nothing taken from the crop; in the owner's log; it still counts as Gil's pick of it");
+  check((await plotRow(O, 6)).picked === 0 && (await logs(O, "caught")).some((x) => x.who === Gil) && (await pick(Gil, O, [6])).v.skipped[0].why === "spotted", "…nothing taken from the crop; in the owner's log; it still counts as Gil's pick of it (said: spotted)");
+  {
+    const v6 = (await call(Gil, "select farm_visit($1) as v", [O])).v.plots.find((x) => x.plot === 6).pick;
+    check(v6.spotted === true && v6.mine === false && v6.can === false, "…the visit marks it Spotted for Gil, not Picked (" + JSON.stringify(v6) + ")");
+  }
   const hv = await act(O, [6], "harvest");
   check(hv.ok && hv.v.done[0].fruit === 20, "the owner's harvest: all 20 (the caught pick took nothing)");
   await db.exec("create or replace function farm_roll() returns double precision language sql volatile as $$ select random() $$");

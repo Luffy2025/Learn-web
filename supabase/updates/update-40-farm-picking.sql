@@ -56,6 +56,8 @@ create table if not exists farm_tricked (
 );
 -- (update 40's first versions keyed it without the kind: the key made again with it)
 alter table farm_tricked add column if not exists kind text not null default 'weeds';
+alter table farm_tricked drop constraint if exists farm_tricked_kind_check;
+alter table farm_tricked add constraint farm_tricked_kind_check check (kind in ('weeds', 'bugs'));
 alter table farm_tricked drop constraint if exists farm_tricked_pkey;
 alter table farm_tricked add constraint farm_tricked_pkey primary key (owner, plot, started, friend, kind);
 alter table farm_tricked enable row level security;
@@ -300,7 +302,8 @@ begin
       'guarded', farm_dog_guards(them), 'tricks_ok', farm_tricks_ok(me, them)),
     'plots', coalesce((select jsonb_agg(farm_plot_json(p, at) || case when p.crop is null then '{}'::jsonb else jsonb_build_object('pick',
         jsonb_build_object('can', open_ and farm_plot_pickable(me, p, at),
-          'mine', exists (select 1 from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started and k.friend = me))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
+          'mine', exists (select 1 from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started and k.friend = me and k.n > 0),
+          'spotted', exists (select 1 from farm_picks k where k.owner = p.owner and k.plot = p.plot and k.started = p.started and k.friend = me and k.n = 0))) end order by p.plot) from farm_plots p where p.owner = them), '[]'),
     'help_xp_left', greatest(0, 30 - coalesce((select sum(n) from farm_friend_day where owner = me and day = today and what = 'help_xp'), 0)),
     'thanked', exists (select 1 from farm_friend_day where owner = me and friend = them and day = today and what = 'thanks'),
     'real', farm_real_friends(me, them));
@@ -447,8 +450,10 @@ begin
     if not found or p.crop is null then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'nothing growing')); continue; end if;
     select * into c from farm_crops where id = p.crop;
     if farm_progress(p, c, at) < 1 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'not ripe yet')); continue; end if;
-    if exists (select 1 from farm_picks k where k.owner = friend_id and k.plot = pl and k.started = p.started and k.friend = me) then
-      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'picked already'));
+    -- (once a crop: picked, or spotted by its guard dog (a pick of nothing), said apart)
+    select k.n into n from farm_picks k where k.owner = friend_id and k.plot = pl and k.started = p.started and k.friend = me;
+    if found then
+      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', case when n > 0 then 'picked already' else 'spotted' end));
       continue;
     end if;
     if (select count(*) from farm_picks k where k.owner = friend_id and k.plot = pl and k.started = p.started) >= 3 then

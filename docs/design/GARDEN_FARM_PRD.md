@@ -612,6 +612,93 @@ no cap on what one person receives a day (R33's, the reviews' F12).
 Not yet asked (a default till then): **dog food** (F20) can be bought up to 28 days ahead (a
 child away a few weeks stays guarded).
 
+### The contract: stage 4 (luck and land: R9 (grades 2 and 3), R12 to R18; written 23 December 2026, before its tasks)
+
+What Sunrise has (searched): `farm_plots` (crop, cycle, started, skip, fed, problems, kinds, fixed; 3b's tricks and
+picked), `farm_items` (`seed.<crop>`, `<crop>` produce, `fertiliser`), `farm_wallet` (gold, gems), `farm_act`
+(plant, tend, harvest, dig, feed: update 40's), `farm_buy` (seeds), `farm_sell`, `farm_buy_plot`, `farm_roll()` (update
+40: the server's one dice, a test can fix it), `farm_counts` (the day's counts), `farm_base`/`farm_pick_of` (the fruit
+a pick is taken from); the model (`tools/farm-economy.mjs`) already plays land tiers and luck (`TIERS`, `tierPrice`,
+`MUTATIONS`, `GOLDEN`, `GOLDEN_BEANS`, `RARE_SEEDS_A_WEEK`, `BEANS_A_WEEK`, `GEM_ITEMS`) and grades 2 and 3's 18 crops
+(levels 11 to 40). Every new rule is the model's number, the server's, `grow.js`'s and the pretend server's the same
+(Node checks).
+
+**In four parts**, each whole and tested before the next (the product owner, 23 December 2026: "Soil, luck, then
+crops"; the product owner tries each):
+- **4a: soil, luck, fast fertiliser** (R13, R14, R17): **land tiers**: each plot's soil upgraded one tier at a time,
+  Ordinary → Rich soil (level 20; ×2 crop) → Dark loam (35; ×3, XP +5%) → Golden soil (50; ×4, 97% growing time, XP +10%,
+  luck ×1.05) → Blue crystal soil (70; ×4.5, 94%, +20%, ×1.15; 1 golden bean) → Purple crystal soil (90; ×5, 90%, +30%,
+  ×1.25; 2 golden beans), for 750,000; 1,800,000; 3,300,000; 4,100,000; 6,500,000 farm gold a plot (the model's
+  `tierPrice`); **in order**: the Shop's Better soil offers the next plot (the lowest tier first, then the lowest plot
+  number: every plot reaches Rich soil before any gets Dark loam, as QQ Classic Farm's land), one tap, its price and what
+  it gives said before you pay (a yes/no, as a plot's); a crop's ×fruit and XP by its plot's soil at harvest (picks too:
+  `farm_base` counts it), its growing time by the soil when it was planted (kept on the plot: upgrading never moves a
+  growing crop's time); each soil drawn as its own colour on the plot, in the window (the plot's diamond tinted; its name
+  in the plot's words) and in 3D (a thin tinted layer on each plot's soil: one instanced layer, at most 1 draw call
+  more). **Luck** (R14): at harvest, one roll a crop (the server's `farm_roll()`): Plump (3%), Glowing (1%), Bountiful (3%),
+  Abundant (1%), each chance × the soil's luck; Bountiful and Abundant give ×2 and ×3 the kept fruit; **Plump and Glowing
+  fruit are their own items** (the product owner: "Own items in warehouse": `veg.potato~plump`, `~glowing`) in the
+  warehouse, with a glow on their picture, selling for ×2 and ×3 (counting for "sell" tasks as any fruit); a lucky
+  harvest says so with a card like a pick's ("Lucky! Plump potatoes: they sell for twice as much"); every find recorded
+  from the start (`farm_found`: the crop book's (4c) memory). Never bought: nothing for gems or gold changes a chance.
+  **Fast fertiliser** (R13; the product owner: "Takes 4 hours off"): `fertiliser.fast`, 5 gems a bag in the Shop's
+  Gems part (the Shop's first gem item: the gem Shop), takes 4 hours off a growing crop at once, any stage (all that's
+  left if less), not limited to once a stage, at most 3 used a day; ordinary fertiliser unchanged; the Fertiliser tool
+  asks which (ordinary first) when you have both.
+- **4b: grades 2 and 3's crops** (R9): the model's 18 crops for levels 11 to 40 (corn, roses, watermelon, squash, onion,
+  blueberries, beans, peas, grapes (crops 4 times, a day apart), garlic, lilies, melon, sugar cane, peppers, raspberries,
+  cucumber, wheat, sweet potato), each its own model in Blender (ripe, with its young and growing from it, as grade 1's),
+  its picture in the sprite sheet, its row on the server, in the Shop from its level; within the triangle budget (the
+  field in full at most about 75,000: PERFORMANCE.md) and the sizes (SIZES.md).
+- **4c: rare seeds, golden crops, the crop book** (R12, R14, R15; the product owner: "Rare seed of a crop"): a **rare
+  seed** is a seed of a crop you know (`seed.rare.<crop>`), earned in play about one a week (the day's gift and main
+  tasks: never sold, never for gems); it grows that crop with a shimmer, sells for more (×2 for its fruit), and turns
+  **golden** 1 in 100 at harvest: golden fruit gives 2 **golden beans** (`bean.golden`, for Blue and Purple crystal soil;
+  also 1 a week as fixed rewards from level 40: main tasks, collections); **the crop book** (a new place: every crop
+  you've grown with its stages, the luck you've found on it (from 4a's `farm_found`), each chance in words and numbers,
+  "about 1 in 33"); **collections** (sets of finds with rewards, some golden beans) and a shelf of your rarest finds.
+- **4d: precious and masterwork crops, special farmland** (R12, R18): plots joined into 2 × 2, 3 × 3 and 4 × 4
+  farmland (the field's 4 × 6 holds all three) for masterwork crops (one big crop over the joined plots); precious
+  crops. Their design (which crops, how farmland is joined and unjoined, what precious means) is the product owner's
+  to answer before 4d's plan: asked then.
+
+**The server: update 42** (4a; `supabase/updates/update-42-farm-soil-luck.sql`; after 41; also in `setup.sql`; the same
+rules as 38 to 41: RLS on, no direct writes, `security definer`, `search_path` set, `execute` for `authenticated` only,
+the lock order of 39):
+
+| Table or column | What | Read directly by |
+|---|---|---|
+| `farm_tiers` | (tier, name, level, crop, time, xp, luck, beans, price): the model's rows | everyone (as `farm_crops`) |
+| `farm_plots.tier` | 0 to 5 | through `farm_json`, `farm_visit` |
+| `farm_plots.pace` | the growing time's share when it was planted (1, 0.97, 0.94, 0.9) | as the plot |
+| `farm_mutations` | (kind, name, chance, price, qty): the model's four | everyone |
+| `farm_found` | (owner, crop, what (`plump`, `glowing`, `bountiful`, `abundant`; 4c: `rare`, `golden`), first at, n) | nobody (the owner through `farm_json`; 4c's book) |
+
+| Function | What |
+|---|---|
+| `farm_soil(request)` | upgrades the next plot (the order above): level, farm gold (and golden beans) checked; its price paid; a `soil` count |
+| `farm_act` (changed) | harvest: fruit × the soil, XP × the soil, the luck roll (Plump and Glowing fruit as their items), `farm_found`, the answer's `luck`; plant: the plot's `pace` from its soil; new `feed_fast` (a fast bag: 4 hours off, at most 3 a day) |
+| `farm_progress`, `farm_base` (changed) | the plot's `pace`; the soil's ×fruit (picks too) |
+| `farm_buy` (changed) | also `fertiliser.fast` for gems (5 each; Buy 1, Buy 5) |
+| `farm_sell` (changed) | `<crop>~plump` and `~glowing` at ×2 and ×3 |
+| `farm_json`, `farm_visit_json` (changed) | the plots' soil; the tiers' and luck's rows; your finds (yours only); the next soil offer |
+
+**The page**: `grow.js` gains the tiers, luck and fast fertiliser's sums (a Node check against the model and update
+42's rows); `farm.js` draws each plot's soil and its words, the lucky harvest's card, the fertiliser choice; `panels.js`'s
+Shop gains Better soil (the next plot, its price, a yes/no) and Gems (fast fertiliser), the warehouse the Plump and
+Glowing fruit (their glow, their price); `index.js` and `draw.js` the soil layer in 3D. The pretend server mirrors update
+42.
+
+**The numbers model** gains fast fertiliser (a player spending all their gems on it: checked to add at most 10% to a
+once-a-day child's income and never to beat twice a day by more than the 1.3 × check) and keeps its tier and luck
+checks; the tiers' order (lowest first) played as the server does.
+
+**For the product owner to confirm** (defaults chosen, so the work can go on): soil upgraded in that order (the next plot
+offered, not chosen); Rich soil from level 20 (a child playing once a day reaches it in about 43 days: the product
+owner can't try it on a new farm without the test kit); a lucky harvest shows a card, not a sound; the gem Shop in 4a has
+only fast fertiliser (the model's other gem items come with their stages: gift packs and decorations in 7, travel
+supplies in 6).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -1177,6 +1264,17 @@ Nits. What was done:
   given; it's said next time only if read again: kept simple); the Dashboard and World build their services in two
   places (the farm needs five of World's; a later one would have to be added to both). How long `farm_invites` is kept:
   forever (the product owner, 22 December 2026: "keep them forever").
+
+**The pictures change** (22 and 23 December 2026, after the product owner's "now it is all text": weeds and bugs drawn
+on the crops, picks and tricks shown on the field; R22) had its own code review (a fresh reviewer, lenses 1 and 2): no
+Blockers, 1 Major, 6 Minor, 5 Nits. Fixed: **a guard dog's catch showed the plot as Picked** (a caught pick is a pick of
+nothing: now Spotted, with its own reason when tapped); the re-run of updates 40 and 41 written in SETUP-ONLINE and
+PROJECT; `farm_tricked`'s kind checked on databases that ran the first update 40 too; bugs put on the plant from the
+model, not guessed (in the window by each picture's visible box, measured when the sprite sheet is made; in 3D by a ray
+down onto the plant's triangles); the weeds' and bugs' spots in one place (`grow.js`), five of each; UI.md; nits: a new
+window pops nothing, the cards cleared when another farm is shown, a refusal's card without the weed's or bug's picture,
+the 3D ladybird at its own size. Also fixed: a SQL check that depended on the time of day the test ran. Kept: an old
+trick row counts as a weed (only crops growing when the update is run; their bug tricks may be played once more).
 
 ## Where it comes from
 

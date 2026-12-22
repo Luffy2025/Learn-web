@@ -927,6 +927,80 @@ request id, the lock); the context's hooks listed and the loading moved too; the
 before the window's parts; T3c.5 split; the words pinned; phones; steps87's checks; steps59; the PRD's §5 and §7;
 the card's picture; update 41 after 40. Nits: "Thanks for inviting Sam"; closed islands invitable; `world.js` small.
 
+## Stage 4a: soil, luck, fast fertiliser
+
+The plan: the PRD's "The contract: stage 4" (4a). One stage review at the end (lenses 1 and 2). **Update 42 redefines
+only what it must** (`farm_progress`, `farm_start`, `farm_plot_json` from 38; `farm_buy`, `farm_sell` from 38;
+`farm_base`, `farm_act` from 40), never `farm_json` (41's): so running 41 again never undoes 42. Running 40 again
+undoes 42's `farm_act` and `farm_base`: SETUP-ONLINE says "after running an earlier update again, run every later one
+again".
+
+### T4a.1 The numbers
+- **Change**: `tools/farm-economy.mjs`: the soil's order as the server's (the lowest tier first, then the lowest plot);
+  fast fertiliser played (a once-a-day player spending its gems on it: 5 gems a bag, 4 hours, at most 3 a day) and
+  checked (at most 10% more income than without; the 1.3 × twice-a-day check still passes); `rowsSql42()` (the tiers'
+  and luck's rows for update 42); `--json` gains them.
+- **Done when**: `npm run check`'s model passes with the new checks; the rows printed.
+- **Size**: M
+
+### T4a.2 The sums in `grow.js`
+- **Change**: `TIERS` (name, level, crop, time, xp, luck, beans, price), `MUTATIONS`, `FAST` (4 hours, 3 a day, 5 gems),
+  `nextSoil(plots, level, gold, beans)` (the next plot and tier, or why not), `luckOf(roll, tier)` (which, if any),
+  `kept × crop` and the XP by soil; `progressAt` with a plot's `pace`.
+- **Done when**: `tests/node/garden.mjs`: every number against the model and update 42's rows word for word;
+  `nextSoil`'s order; `luckOf` at each edge (× the soil's luck).
+- **Size**: S
+
+### T4a.3 Update 42 (**risky**: `farm_act` again)
+- **Change**: `farm_tiers`, `farm_mutations` (their rows; read by everyone, as `farm_crops`), `farm_plots.tier` and
+  `pace` (default 0 and 1: every farm's plots ordinary), `farm_found`; `farm_soil(request)`; `farm_finds()` (your finds:
+  4c's book); `farm_progress` (× `pace`); `farm_start` (`pace` from the plot's soil, at every crop's start: a regrowing
+  crop's next crop too); `farm_plot_json` (`tier`: your farm's and a friend's view); `farm_base` (× the soil: picks);
+  `farm_act` (update 40's, copied: harvest × the soil's crop and XP, one `farm_roll()` a crop for luck × the soil's
+  luck, Plump and Glowing fruit as `<crop>~plump`/`~glowing`, Bountiful and Abundant more fruit, `farm_found`, the
+  answer's `luck`; `feed_fast`: a fast bag, 4 hours off (rounded as `feed`), any stage, at most 3 a day (`farm_counts`
+  `feed_fast`), not on a ripe crop); `farm_buy` (`fertiliser.fast` for 5 gems each, 1 to 99); `farm_sell` (`~plump` ×2,
+  `~glowing` ×3, counted as fruit sold). In `setup.sql` after 41.
+- **Done when**: the SQL test (both ways): a plot's soil upgraded in order (the order, the level, the gold, the beans
+  for tier 4, the top tier refused, a resent request once); a harvest × the soil (fruit, XP; picks from the bigger
+  crop); `pace` kept when the soil changes mid-growth, set again at a regrowing crop's next start; each luck by a fixed
+  roll (and none), the soil's luck moving the edges, the items and `farm_found`; fast fertiliser (bought for gems, not
+  enough gems, 4 hours off, all that's left, a 4th in a day refused, on a ripe crop refused); selling Plump and Glowing
+  at ×2 and ×3; nothing new readable but the rows; anon refused.
+- **Size**: L
+
+### T4a.4 The pretend server
+- **Change**: `tests/pages/fake.js` as update 42 (the soil, `pace`, luck with `FB.farmRoll`, the items, fast
+  fertiliser, `farmSoil`); `js/online/server.js`: `farmSoil`, `farmFinds`, the rows of `farm_tiers` and
+  `farm_mutations` in `farmRows` (empty before update 42: the page works as 3c's), the refusals' words.
+- **Done when**: the browser tests below run on it.
+- **Size**: M
+
+### T4a.5 The window
+- **Change**: each plot's soil (its diamond tinted by its tier, its name in the plot's words); the Shop's **Better
+  soil** (the next plot and tier, what it gives, its price; a yes/no; why not: its level, the gold, beans) and **Gems**
+  (fast fertiliser: Buy 1, Buy 5); the Fertiliser tool's choice when you have both (ordinary first); the warehouse's
+  Plump and Glowing fruit (a glow on the picture, their price); a lucky harvest's card (the luck's name and what it
+  does) and its picture rising from the plot; the top bar unchanged.
+- **Done when**: steps88 (new): Better soil before level 20 (says when), at level 20 (bought: the plot's colour and
+  words), the order; a lucky harvest (fixed roll): the card, the warehouse's Plump fruit, sold at ×2; fast fertiliser
+  bought and used (4 hours off), the 4th refused; a friend's farm shows their soil; no horizontal overflow on a phone;
+  44 px targets.
+- **Size**: M
+
+### T4a.6 The soil in 3D
+- **Change**: `index.js`/`draw.js`: a thin tinted layer on each upgraded plot's soil (one instanced layer, its colour
+  per plot), on your farm and a friend's.
+- **Done when**: steps83's 3D part: an upgraded plot's layer there, its colour the tier's; the draw calls at most 1
+  more (PERFORMANCE.md).
+- **Size**: S
+
+### T4a.7 The docs, then the stage review
+- **Change**: UI.md, PROJECT.md, SETUP-ONLINE.md (update 42; the re-run rule), TESTING.md (steps88), the PRD's Result
+  4a; a fresh reviewer (lenses 1 and 2) and its fixes.
+- **Done when**: the review's findings fixed or answered; `npm run check`, the SQL test both ways, steps83 to 88 pass.
+- **Size**: S
+
 ## Task review
 
 **A fresh reviewer** (22 December 2026; read the code the tasks change, ran the model): 0 Blockers, 6 Major, 14 Minor,
@@ -1168,6 +1242,12 @@ Minor, 5 Nits. Taken in:
   visit's `pick.mine`); cards for a trick, a help and a guard dog; the trick tools show the weed's and bug's pictures; a
   weed and a bug once each a crop from each friend (`farm_tricked` keyed by its kind; update 40 made again); invites
   kept forever. The SQL test 235 both ways; steps86 89 checks.
+- 23 December 2026: the pictures change's code review (1 Major: a guard dog's catch showed as Picked) and its fixes
+  (Spotted; bugs placed from the models; the re-run written down); the SQL test 236 both ways; steps83 157, steps86 90.
+  The product owner's answers for stage 4: soil and luck first, then the crops (4a soil tiers, luck, fast fertiliser
+  and the gem Shop; 4b grades 2 and 3's crops; 4c rare seeds, golden crops and beans, the crop book and collections; 4d
+  precious and masterwork crops on joined farmland); a rare crop is a rare seed of a crop you know; lucky fruit kept as
+  its own items; fast fertiliser takes 4 hours off.
 
 ## History
 

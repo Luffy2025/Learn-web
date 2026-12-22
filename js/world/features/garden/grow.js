@@ -151,6 +151,12 @@ export function cellOf(plot) {
 
 // ----- The field in 3D (tools/blender/models/farm_field.py, garden.farm_field): four farm beds in a 2 × 2 block, each
 // 2 plots across and 3 deep (a plot 0.8 m), 0.8 m paths between; the same plots as the farm screen's (cellOf) -----
+// (a growing crop's weeds and bugs, where they're drawn (the window and the 3D the same): weeds on the soil about its foot,
+// in metres from the plot's middle (its front half mostly, clear of its mark); bugs on the plant: across its width and along
+// its depth (shares of its half-size), up its height (a share). Five of each: as many as a crop can have (its own 2 and 3
+// friends' tricks))
+export const WEED_AT = [[0.25, -0.1], [-0.1, 0.25], [0.14, 0.1], [-0.24, 0.02], [0.02, -0.24]];
+export const BUG_AT = [[-0.3, 0.2, 0.6], [0.35, -0.1, 0.4], [0.05, -0.35, 0.8], [-0.1, 0.35, 0.3], [0.3, 0.3, 0.75]];
 export const FIELD = { width: 4.32, depth: 5.92, height: 0.27, soil: 0.18, plot: 0.8, bedX: 1.28, bedZ: 1.68 };
 // (a plot's centre in the field's own metres, before it's turned: x across (left to right), z back to front)
 export function spotOf(plot) {

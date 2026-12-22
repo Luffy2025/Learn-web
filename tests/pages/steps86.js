@@ -255,6 +255,7 @@ const H = 3600 * 1000;
     plotEl(5).click();
     check(await until(() => /guard dog spotted you picking! The crop stays with them, and you gave them 160 farm gold/.test(said())), "spotted by the dog: said kindly (" + said() + ")");
     check(/Spotted by the guard dog!/.test(toastText()), "…and seen: a card with the dog (" + toastText() + ")");
+    check(/Spotted/.test(farmWin().querySelector('.farmMark[data-plot="5"]').textContent) && !/Picked/.test(farmWin().querySelector('.farmMark[data-plot="5"]').textContent) && /guard dog spotted you here/.test(plotEl(5).getAttribute("aria-label")), "…the plot then says Spotted, not Picked (nothing was picked)");
     FB.farmRoll = undefined;
     // (tricks: every real friend may)
     check(farmWin().querySelector('[data-tool="trickWeeds"] .farmToolPic.sprite') && farmWin().querySelector('[data-tool="trickBugs"] .farmToolPic.sprite'), "the weed and bug tricks among the tools: their pictures on them");

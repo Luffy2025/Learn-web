@@ -12,7 +12,8 @@
 //   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), shift(t), remove() }
 //   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
 //   (one sitting on another (a bug on a crop): on: that plant's id, across and along: shares of its half-width and
-//   half-depth (turned with it), up: a share of its height; its x, y and z then worked out from that plant's model)
+//   half-depth (turned with it); it sits on that plant's surface there, found by a ray down onto its model's triangles
+//   (nearer its middle if the ray misses; up, a share of its height, if it misses there too))
 import { THREE } from "../../render/engine3d.js";
 
 const WILTED = new THREE.Color(0.78, 0.74, 0.62); // (paler, drier)
@@ -58,6 +59,23 @@ export function drawGarden(shown, assets, budget) {
     boxes.set(id, box);
     return box;
   }
+  // (the height of a plant's surface under (x, z): a ray down from above onto its model's triangles, as drawn (its place,
+  // turn and size); null: none there. Only for what sits on it (a few bugs), when the plants are set)
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0, -1, 0);
+  const from = new THREE.Vector3();
+  function surfaceOf(host, t, x, z, top) {
+    const meshes = t.parts.map((part) => {
+      const mesh = new THREE.Mesh(part.geometry, part.material);
+      mesh.matrixAutoUpdate = false;
+      place.compose(at.set(host.x, host.y, host.z), turn.setFromAxisAngle(up, host.turn || 0), scale.setScalar(host.size || 1));
+      mesh.matrixWorld.multiplyMatrices(place, part.matrix);
+      return mesh;
+    });
+    ray.set(from.set(x, top, z), down);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit ? hit.point.y : null;
+  }
   // (one plant's matrix for one of its parts: where it stands, its turn, wilting, and how far through an animation)
   function matrixFor(p, part, anim) {
     turn.setFromAxisAngle(up, p.turn || 0);
@@ -93,7 +111,13 @@ export function drawGarden(shown, assets, budget) {
       const ax = (p.across || 0) * Math.max(Math.abs(b.min.x), b.max.x) * k;
       const az = (p.along || 0) * Math.max(Math.abs(b.min.z), b.max.z) * k;
       const r = host.turn || 0;
-      return Object.assign({}, p, { x: host.x + ax * Math.cos(r) + az * Math.sin(r), y: host.y + b.max.y * k * (p.up === undefined ? 1 : p.up), z: host.z - ax * Math.sin(r) + az * Math.cos(r) });
+      for (const near of [1, 0.6, 0.3, 0]) {
+        const x = host.x + (ax * Math.cos(r) + az * Math.sin(r)) * near;
+        const z = host.z + (-ax * Math.sin(r) + az * Math.cos(r)) * near;
+        const y = surfaceOf(host, t, x, z, host.y + b.max.y * k + 1);
+        if (y !== null) return Object.assign({}, p, { x, y, z });
+      }
+      return Object.assign({}, p, { y: host.y + b.max.y * k * (p.up === undefined ? 1 : p.up) });
     });
     // (the new layers where they're given: any shift (a drag) is over)
     root.position.set(0, 0, 0);

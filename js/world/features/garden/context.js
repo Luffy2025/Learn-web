@@ -141,6 +141,7 @@ export function createFarm(services, hooks = {}) {
       picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
       metres: (sprites && sprites.metres) || null,
       feet: (sprites && sprites.feet) || null,
+      boxes: (sprites && sprites.boxes) || null,
       sprites: Boolean(sprites),
     }),
     askYesNo: (question, details) => services().askYesNo(question, details),
