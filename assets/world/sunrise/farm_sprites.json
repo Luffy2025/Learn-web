@@ -15,6 +15,117 @@
   "flower.tulip": 10,
   "veg.cress": 11,
   "veg.spring_onion": 12,
-  "fruit.strawberry": 13
+  "fruit.strawberry": 13,
+  "straw": 14
+ },
+ "metres": {
+  "mound": 0.4672,
+  "sprout": 0.355,
+  "veg.radish": 0.503,
+  "veg.potato": 0.5344,
+  "veg.carrot": 0.4588,
+  "flower.sunflower": 1.0085,
+  "veg.cabbage": 0.7801,
+  "veg.lettuce": 0.827,
+  "veg.pumpkin": 0.7809,
+  "fruit.tomato": 1.9844,
+  "flower.tulip": 0.4219,
+  "veg.cress": 0.4381,
+  "veg.spring_onion": 0.5941,
+  "fruit.strawberry": 0.4472,
+  "straw": 1.0477
+ },
+ "feet": {
+  "mound": [
+   0.486,
+   0.5938
+  ],
+  "sprout": [
+   0.472,
+   0.6606
+  ],
+  "veg.radish": [
+   0.4874,
+   0.6894
+  ],
+  "veg.potato": [
+   0.4705,
+   0.7294
+  ],
+  "veg.carrot": [
+   0.4917,
+   0.7005
+  ],
+  "flower.sunflower": [
+   0.4695,
+   0.8352
+  ],
+  "veg.cabbage": [
+   0.5,
+   0.6454
+  ],
+  "veg.lettuce": [
+   0.5,
+   0.6354
+  ],
+  "veg.pumpkin": [
+   0.4527,
+   0.6519
+  ],
+  "fruit.tomato": [
+   0.4594,
+   0.7999
+  ],
+  "flower.tulip": [
+   0.4822,
+   0.7569
+  ],
+  "veg.cress": [
+   0.4976,
+   0.6015
+  ],
+  "veg.spring_onion": [
+   0.526,
+   0.7803
+  ],
+  "fruit.strawberry": [
+   0.4832,
+   0.6816
+  ],
+  "straw": [
+   0.5321,
+   0.5164
+  ]
+ },
+ "field": {
+  "az": 45.0,
+  "el": 42.0,
+  "w": 8.0893,
+  "h": 5.4128,
+  "cx": 0.5,
+  "cy": 0.5,
+  "file": "farm_field_slant.webp",
+  "px": [
+   1100,
+   736
+  ],
+  "check": {
+   "0": [
+    0.56986,
+    0.11214
+   ],
+   "7": [
+    0.86313,
+    0.40542
+   ],
+   "16": [
+    0.13687,
+    0.54515
+   ],
+   "23": [
+    0.43014,
+    0.83843
+   ]
+  }
  }
 }

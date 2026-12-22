@@ -56,7 +56,41 @@ const going = async () => { const a = frames(); await wait(400); return frames()
 
     // ----- the field: 24 plots, labelled; one Tab stop; arrow keys between plots -----
     const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]');
+    const plantEl = (n) => farmWin().querySelector('.farmPlant[data-plot="' + n + '"]');
+    const markEl = (n) => farmWin().querySelector('.farmMark[data-plot="' + n + '"]');
+    const landEl = () => farmWin().querySelector(".farmSlant");
+    const shown = (e) => Boolean(e) && e.getClientRects().length > 0;
+    const G = await import("./js/world/features/garden/grow.js");
+    // (every plot's soil middle, on the screen: the plot the browser finds there (the soil you touch), or what's wrong)
+    const soilMisses = () => {
+      landEl().scrollIntoView({ block: "center" });
+      const r = landEl().getBoundingClientRect();
+      const bad = [];
+      for (let p = 0; p < 24; p++) {
+        const sp = G.spotOf(p);
+        const a = G.slantAt(sp.x, sp.z, G.FIELD.soil);
+        const under = document.elementFromPoint(r.left + a.u * r.width, r.top + a.v * r.height);
+        const b = under && under.closest ? under.closest(".farmPlot") : null;
+        if (!b || Number(b.dataset.plot) !== p) bad.push(p + 1 + (b ? "→" + (Number(b.dataset.plot) + 1) : "→" + (under ? under.className || under.tagName : "nothing")));
+      }
+      return bad;
+    };
     check(farmWin().querySelector('.farmField[role="grid"]') && farmWin().querySelectorAll(".farmPlot").length === 24 && farmWin().querySelectorAll('[role="row"]').length === 6, "the field: a grid of 24 plots, 6 rows of 4");
+    check(/4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows \(down to the right\) and its columns \(down to the left\)/.test(farmWin().querySelector(".farmField").getAttribute("aria-label")), "…its label says how it's seen and how the arrow keys go");
+    check(shown(landEl()) && /farm_field_slant\.(png|webp)$/.test(landEl().querySelector(".farmSlantPic").getAttribute("src")) && !landEl().classList.contains("plain"), "the slanted field: its picture, rendered from the field's model");
+    {
+      const misses = soilMisses();
+      check(!misses.length, "every plot's soil middle presses that plot (an empty field" + (misses.length ? ": " + misses.join(", ") : "") + ")");
+    }
+    check(markEl(6) && markEl(6).querySelector('[data-icon="tag"], .ic') && /14k/.test(markEl(6).textContent) && markEl(7) && markEl(7).classList.contains("locked") && plantEl(6).dataset.picture === "straw", "the plot for sale: straw and a price tag (14k); the next one a padlock");
+    check(markEl(6).closest("[aria-hidden]") && plantEl(6).closest("[aria-hidden]"), "…the marks and the plants hidden from screen readers (each plot's name says it)");
+    // (the field's picture can't load: plain soil diamonds you can still use)
+    landEl().querySelector(".farmSlantPic").src = "assets/world/sunrise/no_such_field.png";
+    check(await until(() => landEl().classList.contains("plain")) && getComputedStyle(plotEl(1)).backgroundColor !== "rgba(0, 0, 0, 0)" && !soilMisses().length, "the field's picture can't load: plain soil diamonds, every plot still pressed where it is");
+    farmWin().close();
+    await until(() => !farmWin());
+    button().click();
+    check(await until(() => S() && S().ready && plotEl(0) && landEl().querySelector(".farmSlantPic").complete && !landEl().classList.contains("plain")), "…opened again: the picture's back");
     check(plotEl(0).getAttribute("aria-label") === "Plot 1: empty", "plot 1's label: \"Plot 1: empty\"");
     check(/For sale: 14,000 farm gold, from level 3/.test(plotEl(6).getAttribute("aria-label")) && plotEl(6).classList.contains("sale"), "the 7th plot: for sale, 14,000 farm gold, from level 3");
     check(/From level 5/.test(plotEl(7).getAttribute("aria-label")) && plotEl(7).classList.contains("locked"), "the 8th: from level 5");
@@ -78,7 +112,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     button().click();
     check(await until(() => S() && S().ready && plotEl(0) && /potato/.test(plotEl(0).getAttribute("aria-label")), 15000), "a potato planted shows in plot 1");
     check(/^Plot 1: potato, seed, ready at .+, in 21 h$/.test(plotEl(0).getAttribute("aria-label")), "…its label: potato, seed, ready at (a time), in 21 h (" + plotEl(0).getAttribute("aria-label") + ")");
-    check(plotEl(0).querySelector(".farmPic").dataset.sprite === "mound" && /farm_sprites\.png/.test(plotEl(0).querySelector(".farmPic").style.backgroundImage), "…its picture: the seed mound, from the farm's sprite sheet");
+    check(plantEl(0) && plantEl(0).dataset.sprite === "mound" && /farm_sprites\.png/.test(plantEl(0).style.backgroundImage), "…its picture: the seed mound, from the farm's sprite sheet, standing on plot 1");
+    check(markEl(0) && /^21h$/.test(markEl(0).textContent.trim()), "…its time at a glance: 21h (" + (markEl(0) ? markEl(0).textContent : "none") + ")");
 
     // ----- tapping does the obvious thing; quick taps go together; what happened is said -----
     const H = 3600 * 1000;
@@ -98,13 +133,13 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(await until(() => /Planted 1 × Potato/.test(said())), "…said: \"Planted 1 × Potato.\"");
     FB.farmShift = 11 * H;
     await reopen();
-    check(/(weeds|bugs|dry)/.test(plotEl(0).getAttribute("aria-label")) && plotEl(0).querySelector(".farmNeed"), "11 hours on: the first potato needs tending (a picture and a word: " + plotEl(0).getAttribute("aria-label").split(", ").slice(-2).join(", ") + ")");
+    check(/(weeds|bugs|dry)/.test(plotEl(0).getAttribute("aria-label")) && markEl(0).classList.contains("needs") && markEl(0).querySelector(".ic"), "11 hours on: the first potato needs tending (its badge; in words: " + plotEl(0).getAttribute("aria-label").split(", ").slice(-2).join(", ") + ")");
     plotEl(0).click();
-    check(await until(() => !plotEl(0).querySelector(".farmNeed") && S().data.plots[0].problems.every((x) => x.fixed)), "tap it: tended");
+    check(await until(() => !markEl(0).classList.contains("needs") && S().data.plots[0].problems.every((x) => x.fixed)), "tap it: tended");
     check(await until(() => /Tended 1 plot/.test(said())), "…said: \"Tended 1 plot.\"");
     FB.farmShift = 22 * H;
     await reopen();
-    check(plotEl(0).classList.contains("ripe") && /ripe/.test(plotEl(0).getAttribute("aria-label")), "22 hours on: ripe");
+    check(plotEl(0).classList.contains("ripe") && /ripe/.test(plotEl(0).getAttribute("aria-label")) && markEl(0).classList.contains("ripe") && /Ripe/.test(markEl(0).textContent), "22 hours on: ripe (its glow and its Ripe mark)");
     plotEl(0).click();
     check(await until(() => S().data.items["veg.potato"] === 20 && S().data.plots[0].crop === null), "tap it: harvested, 20 potatoes in the warehouse (tended: nothing lost)");
     check(await until(() => /Harvested 20 × Potato \(\+72 XP\)/.test(said()) && /Level 3!/.test(said())), "…said: harvested, +72 XP, and the levels reached (" + said() + ")");
@@ -153,10 +188,65 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     tool("dig").click();
     check(tool("dig").getAttribute("aria-pressed") === "true" && tool("plant").getAttribute("aria-pressed") === "false", "the trowel: held instead");
     const seedsBefore = S().data.items["seed.veg.radish"];
+    const asked = [];
+    const realConfirm = window.confirm;
+    window.confirm = (q) => (asked.push(String(q)), true);
     await drag([1, 2, 3]);
     check(await until(() => [1, 2, 3].every((n) => S().data.plots[n].crop === null) && S().data.items["seed.veg.radish"] === seedsBefore + 3), "drag the trowel across 3 new radishes: dug up, their seeds back");
+    check(asked.some((q) => /Dig up 3 crops\?/.test(q)), "…asked first, though they were only seeds (the plots are small: " + asked.join(" | ") + ")");
+    window.confirm = realConfirm;
+    tool("dig").click();
+
+    // (small plots: the safeguards (R1a). A held tool's first plot outlined and named at once, acted on when the finger
+    // lifts there; lifted off the field: nothing; a drag taking a plot only in its middle part)
+    const aboutLine = () => farmWin().querySelector(".farmOn").textContent;
+    const fieldEl = () => farmWin().querySelector(".farmField");
+    const pt = (n, dx = 0, dz = 0) => { const r = landEl().getBoundingClientRect(); const sp = G.spotOf(n); const a = G.slantAt(sp.x + dx, sp.z + dz, G.FIELD.soil); return { clientX: r.left + a.u * r.width, clientY: r.top + a.v * r.height }; };
+    const ev = (type, at) => new PointerEvent(type, Object.assign({ pointerId: 9, pointerType: "touch", bubbles: true }, at));
+    tool("plant").click();
+    await until(() => !picker().hidden && seedButton("veg.radish"));
+    seedButton("veg.radish").click();
+    await until(() => tool("plant").getAttribute("aria-pressed") === "true");
+    landEl().scrollIntoView({ block: "center" });
+    n0 = calls.length;
+    plotEl(1).dispatchEvent(ev("pointerdown", pt(1)));
+    await wait(500);
+    check(plotEl(1).classList.contains("on") && /^Plot 2: empty/.test(aboutLine()) && S().data.plots[1].crop === null && calls.length === n0, "seeds held, a finger down on plot 2: outlined and named under the field (" + aboutLine() + "), nothing planted yet");
+    fieldEl().dispatchEvent(ev("pointerup", pt(1)));
+    check(await until(() => S().data.plots[1].crop === "veg.radish"), "…lifted there: planted");
+    await until(() => !farmWin().querySelector(".farmPlot.busy"));
+    plotEl(2).dispatchEvent(ev("pointerdown", pt(2)));
+    const off = landEl().getBoundingClientRect();
+    fieldEl().dispatchEvent(ev("pointermove", { clientX: off.left - 30, clientY: off.top + 10 }));
+    fieldEl().dispatchEvent(ev("pointerup", { clientX: off.left - 30, clientY: off.top + 10 }));
+    await wait(700);
+    check(S().data.plots[2].crop === null, "a finger down on plot 3, lifted off the field: nothing planted");
+    n0 = calls.length;
+    plotEl(2).dispatchEvent(ev("pointerdown", pt(2)));
+    fieldEl().dispatchEvent(ev("pointermove", pt(3, -0.34, 0)));
+    await wait(500);
+    check(S().data.plots[2].crop === null && S().data.plots[3].crop === null && calls.length === n0, "…a drag into the edge of plot 4 (its outer part): neither taken yet");
+    fieldEl().dispatchEvent(ev("pointermove", pt(3)));
+    fieldEl().dispatchEvent(ev("pointerup", pt(3)));
+    check(await until(() => S().data.plots[2].crop === "veg.radish" && S().data.plots[3].crop === "veg.radish"), "…on into plot 4's middle: both planted");
+    await until(() => !farmWin().querySelector(".farmPlot.busy"));
+    tool("plant").click();
+    // (the line under the field: the plot in focus, the one pointed at, or what's next; never a live region)
+    plotEl(3).focus();
+    check(/^Plot 4: radish/.test(aboutLine()), "the line under the field names the plot in focus (" + aboutLine() + ")");
+    fieldEl().dispatchEvent(new PointerEvent("pointermove", Object.assign({ pointerType: "mouse", bubbles: true }, pt(5))));
+    check(/^Plot 6: radish/.test(aboutLine()), "…and the one the mouse points at (" + aboutLine() + ")");
+    plotEl(3).blur();
+    fieldEl().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    check(await until(() => /: ripe in |^Ripe now: /.test(aboutLine())), "…and with none, what's next (" + aboutLine() + ")");
+    const line = farmWin().querySelector(".farmOn");
+    check(!line.getAttribute("aria-live") && !line.getAttribute("role") && farmWin().querySelector(".farmSaid").getAttribute("aria-live") === "polite", "…not a live region (a focused plot's own name is said); what happened is still said in the live region");
+    tool("dig").click();
+    await drag([1, 2, 3]);
+    await until(() => [1, 2, 3].every((n) => S().data.plots[n].crop === null));
     tool("dig").click();
     check(tool("dig").getAttribute("aria-pressed") === "false", "tap the tool again: put down");
+    await until(() => !farmWin().querySelector(".farmPlot.busy"));
     FB.farmShift = 33 * H;
     await reopen();
     tool("tendAll").click();
@@ -198,7 +288,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     const panelEl = () => farmWin().querySelector(".farmPanel");
     const gold = () => S().data.wallet.gold;
     plotEl(6).click();
-    check(await until(() => !panelEl().hidden && place("shop").getAttribute("aria-pressed") === "true" && farmWin().querySelector(".farmField").hidden), "tap the plot for sale: the Shop (the field hidden)");
+    check(await until(() => !panelEl().hidden && place("shop").getAttribute("aria-pressed") === "true" && !shown(landEl())), "tap the plot for sale: the Shop (the field hidden)");
+    check(!shown(landEl()) && !shown(farmWin().querySelector(".farmTools")) && !shown(farmWin().querySelector(".farmOn")), "…not shown at all: the field, its line and the tools (a stage 2a fault: hidden didn't hide them)");
     place("warehouse").click();
     const potatoRow = () => panelEl().querySelector('.farmRowItem[data-item="veg.potato"]');
     check(await until(() => potatoRow() && /Potato × 38/.test(potatoRow().textContent)), "the warehouse: 38 potatoes (with their price)");
@@ -231,7 +322,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     panelEl().querySelector(".farmExchangeGo").click();
     check(await until(() => /You can change up to/.test(said()) && coinsShown() === c0 + 5), "past the room: refused, said kindly");
     place("field").click();
-    check(await until(() => !farmWin().querySelector(".farmField").hidden && plotEl(6).classList.contains("empty")), "back to the field: the 7th plot is yours (empty)");
+    check(await until(() => shown(landEl()) && plotEl(6).classList.contains("empty")), "back to the field: the 7th plot is yours (empty)");
     // ----- tasks, the day's gift, level ups -----
     const taskRow = (day, n) => panelEl().querySelector('.farmTask[data-task="' + day + ":" + n + '"]');
     place("tasks").click();
@@ -466,6 +557,87 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       check(every.more.calls <= 35 && every.more.triangles <= 80000, "every kind at every stage: " + every.more.calls + " more draw calls (35), " + Math.round(every.more.triangles / 1000) + "k more triangles (80k)");
       await fill(() => [tomato, 1.1]);
       check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.crop_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
+      // (the farm window over a field of the tallest crop: the soil you touch is still the plot you press, at two widths;
+      // each plant standing on its plot; front ones over back ones; the plots' outlines above them)
+      button().click();
+      await until(() => S() && S().ready && farmWin() && plantEl(23));
+      for (const width of ["1100px", "520px"]) {
+        farmWin().style.maxWidth = width;
+        await wait(300);
+        const misses = soilMisses();
+        check(!misses.length, "a tall tomato on every plot, the window " + width + " wide: every plot's soil middle still presses that plot" + (misses.length ? " (" + misses.join(", ") + ")" : ""));
+      }
+      farmWin().style.maxWidth = "";
+      await wait(300);
+      {
+        const r = landEl().getBoundingClientRect();
+        const sheet = await (await fetch("assets/world/sunrise/farm_sprites.json")).json();
+        const off = [];
+        for (let p = 0; p < 24; p++) {
+          const sp = G.spotOf(p);
+          const a = G.slantAt(sp.x, sp.z, G.FIELD.soil);
+          const b = plantEl(p).getBoundingClientRect();
+          const [fx, fy] = sheet.feet["fruit.tomato"];
+          if (Math.abs(b.left + fx * b.width - (r.left + a.u * r.width)) > 1 || Math.abs(b.top + fy * b.height - (r.top + a.v * r.height)) > 1) off.push(p + 1);
+        }
+        check(!off.length, "each plant's foot on its plot's middle, within a pixel" + (off.length ? " (not: " + off.join(", ") + ")" : ""));
+        const z = (e) => Number(getComputedStyle(e).zIndex);
+        const byDepth = [...Array(24).keys()].sort((a, b) => G.slantAt(G.spotOf(a).x, G.spotOf(a).z).v - G.slantAt(G.spotOf(b).x, G.spotOf(b).z).v);
+        check(byDepth.every((p, i) => i === 0 || z(plantEl(p)) >= z(plantEl(byDepth[i - 1]))) && z(plantEl(23)) > z(plantEl(0)), "front plants drawn over back ones (by their foot's height on the screen)");
+        check(z(landEl().querySelector(".farmField")) > z(landEl().querySelector(".farmPlants")) && z(landEl().querySelector(".farmMarks")) > z(landEl().querySelector(".farmField")), "the plots' outlines above the plants, the marks above both");
+        // (picking by what you see: over a tomato's solid picture, its own plot; over a gap in it, the soil's plot)
+        const sheetImg = new Image();
+        sheetImg.src = plantEl(23).style.backgroundImage.replace(/^url\("?|"?\)$/g, "");
+        await sheetImg.decode();
+        const cv = document.createElement("canvas");
+        cv.width = sheetImg.naturalWidth;
+        cv.height = sheetImg.naturalHeight;
+        const g2 = cv.getContext("2d");
+        g2.drawImage(sheetImg, 0, 0);
+        const alphaAt = (plant, x, y) => {
+          const b = plant.getBoundingClientRect();
+          const cols = sheet.cols;
+          const rows = Math.ceil(Object.keys(sheet.cells).length / cols);
+          const i = sheet.cells["fruit.tomato"];
+          const cw = cv.width / cols;
+          const ch = cv.height / rows;
+          return g2.getImageData(Math.floor((i % cols) * cw + ((x - b.left) / b.width) * cw), Math.floor(Math.floor(i / cols) * ch + ((y - b.top) / b.height) * ch), 1, 1).data[3];
+        };
+        const fieldNow = landEl().querySelector(".farmField");
+        const line2 = () => farmWin().querySelector(".farmOn").textContent;
+        let solid = null;
+        let gap = null;
+        const pb = plantEl(23).getBoundingClientRect();
+        for (let fy = 0.1; fy < 0.75 && !(solid && gap); fy += 0.01)
+          for (let fx = 0.2; fx < 0.8 && !(solid && gap); fx += 0.02) {
+            const x = pb.left + fx * pb.width;
+            const y = pb.top + fy * pb.height;
+            const under = document.elementFromPoint(x, y);
+            const soil = under && under.closest ? under.closest(".farmPlot") : null;
+            if (!soil || Number(soil.dataset.plot) === 23) continue;
+            // (plot 24's picture in front there (no plant in front of it over the point); for the gap, no other plant
+            // behind it there either, so the soil is what shows through)
+            const over = (q) => { const r = q.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+            const others = [...farmWin().querySelectorAll(".farmPlant")].filter((q) => q !== plantEl(23) && over(q));
+            if (others.some((q) => Number(q.style.zIndex) > Number(plantEl(23).style.zIndex))) continue;
+            const a = alphaAt(plantEl(23), x, y);
+            if (!solid && a > 220) solid = { x, y, soil: Number(soil.dataset.plot) };
+            if (!gap && a < 5 && others.every((q) => alphaAt(q, x, y) < 5)) gap = { x, y, soil: Number(soil.dataset.plot) };
+          }
+        check(solid && gap, "found a point on plot 24's tomato over another plot's soil, and a gap in it (" + JSON.stringify([solid, gap]) + ")");
+        if (solid && gap) {
+          fieldNow.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true, clientX: solid.x, clientY: solid.y }));
+          await until(() => /^Plot 24:/.test(line2()), 3000);
+          check(/^Plot 24:/.test(line2()), "the mouse on plot 24's tomato (over plot " + (solid.soil + 1) + "'s soil): plot 24 (" + line2() + ")");
+          fieldNow.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true, clientX: gap.x, clientY: gap.y }));
+          check(new RegExp("^Plot " + (gap.soil + 1) + ":").test(line2()), "…through a gap in it: the soil's plot, " + (gap.soil + 1) + " (" + line2() + ")");
+        }
+        plotEl(0).focus();
+        const o = getComputedStyle(plotEl(0));
+        check(document.activeElement === plotEl(0) && o.outlineStyle !== "none" && parseFloat(o.outlineWidth) >= 2 && /rgb\(255, 250, 243\)/.test(o.outlineColor) && /inset/.test(o.boxShadow), "plot 1 in focus behind the tomato on plot 3: its two-tone outline drawn (cream " + o.outlineWidth + ", lavender inside)");
+      }
+      farmWin().close();
+      await until(() => !farmWin());
       const heavy = await look();
       log("info", "24 ripe tomatoes: " + heavy.more.calls + " draws and " + heavy.more.triangles + " triangles more (the view " + heavy.withIt.calls + ", " + heavy.withIt.triangles + ")");
       check(heavy.more.calls <= 35 && heavy.more.triangles <= 80000, "the heaviest crop on all 24 plots: " + heavy.more.calls + " more draw calls (35), " + Math.round(heavy.more.triangles / 1000) + "k more triangles (80k)");

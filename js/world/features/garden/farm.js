@@ -3,9 +3,10 @@
 // things, icons, the server's clock) and never World's `game`, so Sunrise's main menu can open it later (stage 3).
 //   openFarm(ctx): opens it (or draws it again from ctx.state()); closeFarm(): closes it
 // ctx.state(): { rows, data, ready, problem } (data: the server's farm, as farm_get answers)
-// The field: 4 plots across, 6 down, in four beds of 6 (grow.js's cellOf); one Tab stop, arrow keys between plots
-// (WAI-ARIA's grid). Each plot says what's growing, what it needs (a picture and a word), when it's ready. Tap a plot
-// (or Enter) and it does the obvious thing: empty: the seed picker; a problem: tend; ripe: harvest; growing: how it's
+// The field: 4 plots across, 6 deep, in four beds of 6 (grow.js's cellOf), drawn slantwise (stage 2c: below); one Tab
+// stop, arrow keys between plots (WAI-ARIA's grid). Each plot's name says what's growing, what it needs, when it's ready;
+// on it, its picture and a short time or Ripe, a need's badge, a price tag, a padlock. Tap a plot (or Enter) and it does
+// the obvious thing: empty: the seed picker; a problem: tend; ripe: harvest; growing: how it's
 // doing. What you did shows at once; taps within 0.3 s go to the server together; what happened is said politely.
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
@@ -55,13 +56,52 @@ function make() {
   title.id = "worldFarmTitle";
   title.append(ctx.icon("sprout"), document.createTextNode(" Your farm"));
   head.append(title, el("div", "farmStats"));
-  const field = el("div", "farmField noSheetPull");
+  // (the slanted field (stage 2c, R1a): its picture, the plants standing on it, the plots' grid turned onto its soil, and
+  // the marks on top; the line under it says the plot you're on)
+  const land = el("div", "farmSlant noSheetPull");
+  const landPic = /** @type {HTMLImageElement} */ (el("img", "farmSlantPic"));
+  landPic.alt = "";
+  landPic.setAttribute("aria-hidden", "true");
+  landPic.draggable = false;
+  landPic.addEventListener("error", () => land.classList.add("plain")); // (no picture: plain soil diamonds)
+  landPic.addEventListener("load", () => land.classList.remove("plain"));
+  const plants = el("div", "farmPlants");
+  plants.setAttribute("aria-hidden", "true");
+  const marks = el("div", "farmMarks");
+  marks.setAttribute("aria-hidden", "true");
+  const field = el("div", "farmField");
   field.setAttribute("role", "grid");
-  field.setAttribute("aria-label", "Your field: 4 plots across, 6 down");
+  field.setAttribute("aria-label", "Your field: 4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows (down to the right) and its columns (down to the left)");
+  land.append(landPic, plants, field, marks);
+  const about = el("p", "farmOn");
   field.addEventListener("keydown", keys);
   field.addEventListener("click", (event) => {
     const b = event.target.closest && event.target.closest(".farmPlot");
-    if (b) tap(Number(b.dataset.plot));
+    // (a held tool's press was already handled by the pointer (on the finger's lift): its click isn't a second tap)
+    if (liftHandled) return void (liftHandled = false);
+    if (!b) return;
+    // (a pointer's click: the plot you see there (a crop in front of the soil); a key's (Enter): the focused plot)
+    const seen = event.detail ? plotSeen(event.clientX, event.clientY) : null;
+    tap(seen === null ? Number(b.dataset.plot) : seen);
+  });
+  // (the plot you're on: focused, or pointed at with a mouse; the line under the field says it)
+  field.addEventListener("focusin", (event) => {
+    const b = event.target.closest && event.target.closest(".farmPlot");
+    if (b) setOn(Number(b.dataset.plot));
+  });
+  field.addEventListener("focusout", (event) => {
+    if (!field.contains(/** @type {Node} */ (event.relatedTarget))) setOn(null);
+  });
+  field.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || dragging) return;
+    const seen = plotSeen(event.clientX, event.clientY);
+    if (seen !== null) setOn(seen);
+  });
+  field.addEventListener("pointerleave", (event) => {
+    // (the mouse gone: back to the focused plot, if the focus is in the field)
+    if (event.pointerType !== "mouse") return;
+    const f = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".farmPlot") : null;
+    setOn(f && field.contains(f) ? Number(/** @type {HTMLElement} */ (f).dataset.plot) : null);
   });
   field.addEventListener("pointerdown", dragStart);
   field.addEventListener("pointermove", dragMove);
@@ -81,7 +121,7 @@ function make() {
   const said = el("div", "farmSaid");
   said.setAttribute("role", "status");
   said.setAttribute("aria-live", "polite");
-  d.append(closeX(d), head, nav, note, tools, picker, field, box, said);
+  d.append(closeX(d), head, nav, note, tools, picker, land, about, box, said);
   // (keys: T tend all, H harvest all; Escape puts down what you're holding before it closes the window)
   d.addEventListener("keydown", (event) => {
     if (event.target.closest && event.target.closest("input, textarea, select")) return;
@@ -132,7 +172,7 @@ function plotInfo(n) {
     const land = s.rows.land.find((l) => l.plot === n);
     const next = n === d.farm.plots;
     const words = next ? "For sale: " + G.full(land.price) + " farm gold, from level " + land.level : "From level " + (land ? land.level : "?");
-    return { plot: n, state: next ? "sale" : "locked", name: next ? "For sale" : "Locked", line: next ? G.short(land.price) + " · level " + land.level : "Level " + (land ? land.level : "?"), label: "Plot " + (n + 1) + ": " + words };
+    return { plot: n, state: next ? "sale" : "locked", name: next ? "For sale" : "Locked", line: next ? G.short(land.price) + " · level " + land.level : "Level " + (land ? land.level : "?"), price: next ? G.short(land.price) : "", label: "Plot " + (n + 1) + ": " + words };
   }
   if (!row.crop) return { plot: n, state: "empty", name: "Empty", line: "Plant", label: "Plot " + (n + 1) + ": empty" };
   const crop = s.rows.crops.find((c) => c.id === row.crop) || { name: row.crop, grow: 1, regrow: 0 };
@@ -154,30 +194,9 @@ function plotInfo(n) {
     needs,
     name: crop.name,
     line: ripe ? "Ripe" : G.readyIn(at - now),
+    short: ripe ? "" : G.shortTime(at - now),
     label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : ""),
   };
-}
-
-function plotButton(info) {
-  const b = el("button", "farmPlot " + info.state + (busy.has(info.plot) ? " busy" : ""));
-  if (busy.has(info.plot)) b.setAttribute("aria-busy", "true");
-  b.type = "button";
-  b.dataset.plot = String(info.plot);
-  b.tabIndex = info.plot === focusPlot ? 0 : -1;
-  b.setAttribute("aria-label", info.label);
-  const pic = el("span", "farmPic");
-  if (info.crop) {
-    pic.dataset.stage = info.stage;
-    pic.dataset.kind = info.crop.kind || "veg";
-    if (ctx.paint) ctx.paint(pic, info.crop.id, info.stage);
-  }
-  b.append(pic, el("span", "farmName", info.name));
-  const need = el("span", "farmNeed");
-  if (info.state === "ripe") need.append(ctx.icon("sparkles"), document.createTextNode(" Ripe"));
-  for (const k of info.needs || []) if (NEEDS[k]) need.append(ctx.icon(NEEDS[k][0]), document.createTextNode(" " + NEEDS[k][1] + " "));
-  if (need.childNodes.length) b.append(need);
-  if (info.state !== "ripe") b.append(el("span", "farmTime", info.line));
-  return b;
 }
 
 // ----- The top bar: level and XP, farm gold, gems -----
@@ -214,33 +233,167 @@ function drawStats(box) {
   box.append(level, bar, gold, gems);
 }
 
-// ----- The field: 6 rows of 4, the beds 2 × 3 in a 2 × 2 block -----
+// ----- The slanted field (stage 2c: GARDEN_FARM_PRD.md R1a and "The slanted field (stage 2c)") -----
+// Four layers in `.farmSlant` (its size the picture's; 1 m of the field is `--m`): the field's picture; the plants,
+// upright, each standing by its foot point on its plot, drawn bigger than life so a ripe crop fills its plot (BIG), front
+// ones over back ones; the plots: 2a's grid
+// (rows of gridcells with their buttons) laid out in the field's metres and turned onto the soil by one transform (the
+// camera's map of the ground: each button an exact diamond, none overlapping, so the browser's own hit test picks the soil
+// you touch; their outlines diamonds too, above the plants); the marks on top (a short time or Ripe, a need, a price tag,
+// a padlock). Only the plots can be pressed; the rest are hidden from screen readers (the plots' names say it all).
+const SIZE = { young: 0.55, growing: 0.8 }; // (young and growing: the crop's picture smaller, from its foot (as the 3D))
+// (the product owner: "make the crops bigger": every picture on the field drawn 1.7 times its real size, so a ripe crop
+// fills its plot as in a farm game; the tallest (a tomato on its frame, a sunflower) less, so none stands much over
+// 1.6 m in the picture (a cell's metres are its picture's width: about the model's size). Straw lies on its plot as it is)
+const BIG = { most: 1.7, tallest: 3 };
+const bigness = (name, metres) => (name === "straw" ? 1 : Math.min(BIG.most, BIG.tallest / metres));
+const pct = (v) => (v * 100).toFixed(3) + "%";
+// (a plot's picture: the seed mound, the sprout, the crop; straw on a plot not bought)
+const pictureOf = (info) => (info.state === "sale" || info.state === "locked" ? "straw" : !info.crop ? null : info.stage === "seed" ? "mound" : info.stage === "sprout" ? "sprout" : info.crop.id);
+
 function drawField(field) {
   const G = ctx.G;
-  const byCell = {};
-  for (let p = 0; p < 24; p++) {
-    const c = G.cellOf(p);
-    byCell[c.row + "," + c.col] = p;
+  const V = G.FIELD_VIEW;
+  const land = /** @type {HTMLElement} */ (field.closest(".farmSlant"));
+  const look = ctx.field ? ctx.field() : { picture: null, metres: null, feet: null, sprites: false };
+  land.style.setProperty("--fw", String(V.w));
+  land.style.setProperty("--fh", String(V.h));
+  land.style.aspectRatio = V.w + " / " + V.h;
+  const pic = /** @type {HTMLImageElement} */ (land.querySelector(".farmSlantPic"));
+  if (look.picture && pic.getAttribute("src") !== look.picture) {
+    land.classList.add("plain"); // (plain soil diamonds till the picture has come: a slow network)
+    pic.src = look.picture;
   }
-  const had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".farmPlot");
-  field.textContent = "";
-  for (let r = 0; r < 6; r++) {
-    const row = el("div", "farmRow");
-    row.setAttribute("role", "row");
-    for (let c = 0; c < 4; c++) {
-      const cell = el("div", "farmCell");
-      cell.setAttribute("role", "gridcell");
-      cell.dataset.col = String(c);
-      cell.dataset.row = String(r);
-      cell.append(plotButton(plotInfo(byCell[r + "," + c])));
-      row.append(cell);
+  if (!look.picture) land.classList.add("plain");
+  // (the plots' grid: made once, its middle on the field's middle at the soil's height, turned by the camera's map)
+  if (!field.firstChild) {
+    // (the grid: from the back-left plot's corner to the front-right one's, in metres; its middle the field's)
+    const grid = { w: 2 * (G.spotOf(23).x + G.FIELD.plot / 2), d: 2 * (G.spotOf(23).z + G.FIELD.plot / 2) };
+    const byCell = {};
+    for (let p = 0; p < 24; p++) byCell[G.cellOf(p).row + "," + G.cellOf(p).col] = p;
+    for (let r = 0; r < 6; r++) {
+      const row = el("div", "farmRow");
+      row.setAttribute("role", "row");
+      for (let c = 0; c < 4; c++) {
+        const cell = el("div", "farmCell");
+        cell.setAttribute("role", "gridcell");
+        cell.dataset.col = String(c);
+        cell.dataset.row = String(r);
+        // (its place in the grid: its plot's middle (spotOf), in metres from the grid's back-left corner)
+        const at = G.spotOf(byCell[r + "," + c]);
+        cell.style.left = "calc(" + (at.x - G.FIELD.plot / 2 + grid.w / 2).toFixed(4) + " * var(--m))";
+        cell.style.top = "calc(" + (at.z - G.FIELD.plot / 2 + grid.d / 2).toFixed(4) + " * var(--m))";
+        cell.style.width = cell.style.height = "calc(" + G.FIELD.plot + " * var(--m))";
+        const b = el("button", "farmPlot");
+        b.type = "button";
+        b.dataset.plot = String(byCell[r + "," + c]);
+        cell.append(b);
+        row.append(cell);
+      }
+      field.append(row);
     }
-    field.append(row);
+    const mid = G.slantAt(0, 0, G.FIELD.soil);
+    const a = (V.az * Math.PI) / 180;
+    const e = (V.el * Math.PI) / 180;
+    field.style.left = pct(mid.u);
+    field.style.top = pct(mid.v);
+    field.style.width = "calc(" + grid.w.toFixed(4) + " * var(--m))";
+    field.style.height = "calc(" + grid.d.toFixed(4) + " * var(--m))";
+    const m = [Math.cos(a), Math.sin(e) * Math.sin(a), -Math.sin(a), Math.sin(e) * Math.cos(a)].map((v) => v.toFixed(6));
+    field.style.transform = "translate(-50%, -50%) matrix(" + m.join(", ") + ", 0, 0)";
   }
-  if (had) {
-    const again = field.querySelector('[data-plot="' + focusPlot + '"]');
-    if (again) /** @type {HTMLElement} */ (again).focus();
+  const infos = Array.from({ length: 24 }, (_, n) => plotInfo(n));
+  // (the plots: the same buttons, changed in place (one never replaced between a finger's down and up))
+  for (const info of infos) {
+    const b = /** @type {HTMLElement} */ (field.querySelector('.farmPlot[data-plot="' + info.plot + '"]'));
+    b.className = "farmPlot " + info.state + (busy.has(info.plot) ? " busy" : "") + (info.plot === onPlot ? " on" : "");
+    if (busy.has(info.plot)) b.setAttribute("aria-busy", "true");
+    else b.removeAttribute("aria-busy");
+    b.tabIndex = info.plot === focusPlot ? 0 : -1;
+    b.setAttribute("aria-label", info.label);
   }
+  // (the plants, each by its foot point, bigger than life (BIG); front over back by its foot's height on the screen)
+  const plants = land.querySelector(".farmPlants");
+  plants.textContent = "";
+  for (const info of infos) {
+    const name = pictureOf(info);
+    if (!name) continue;
+    const s = G.spotOf(info.plot);
+    const foot = G.slantAt(s.x, s.z, G.FIELD.soil);
+    const z = String(Math.round(foot.v * 10000));
+    const sized = look.metres && look.metres[name] && look.feet && look.feet[name];
+    if (name !== "straw") {
+      const shade = el("span", "farmShade");
+      shade.style.left = pct(foot.u);
+      shade.style.top = pct(foot.v);
+      shade.style.zIndex = z;
+      plants.append(shade);
+    }
+    const p = el("span", "farmPlant" + (busy.has(info.plot) ? " busy" : ""));
+    p.dataset.plot = String(info.plot);
+    p.dataset.picture = name;
+    p.style.left = pct(foot.u);
+    p.style.top = pct(foot.v);
+    p.style.zIndex = z;
+    if (sized && ctx.paint) {
+      const [fx, fy] = look.feet[name];
+      const k = ((info.state === "growing" && SIZE[info.stage]) || 1) * bigness(name, look.metres[name]);
+      p.style.width = p.style.height = "calc(" + look.metres[name] + " * var(--m))";
+      p.style.transformOrigin = pct(fx) + " " + pct(fy);
+      p.style.transform = "translate(-" + pct(fx) + ", -" + pct(fy) + ")" + (k !== 1 ? " scale(" + k + ")" : "");
+      ctx.paint(p, name === "straw" ? "straw" : info.crop ? info.crop.id : name, name === "straw" ? "ripe" : info.stage);
+    } else {
+      // (no pictures: a coloured round by the crop's kind, as 2a's)
+      p.classList.add("round");
+      p.dataset.kind = info.crop ? info.crop.kind || "veg" : "straw";
+    }
+    plants.append(p);
+  }
+  // (the marks: a short time or Ripe (with its need, if any), a price tag for sale, a padlock when locked)
+  const marks = land.querySelector(".farmMarks");
+  marks.textContent = "";
+  for (const info of infos) {
+    const words = info.state === "ripe" ? "Ripe" : info.state === "growing" ? info.short : info.state === "sale" ? info.price : "";
+    const icon = info.state === "ripe" ? "sparkles" : info.state === "sale" ? "tag" : info.state === "locked" ? "lock" : info.needs && info.needs.length && NEEDS[info.needs[0]] ? NEEDS[info.needs[0]][0] : null;
+    if (!words && !icon) continue;
+    const s = G.spotOf(info.plot);
+    const at = G.slantAt(s.x + 0.27, s.z + 0.27, G.FIELD.soil); // (toward the plot's front corner: clear of its plant's middle)
+    const m = el("span", "farmMark " + info.state + (info.needs && info.needs.length ? " needs" : ""));
+    m.dataset.plot = String(info.plot);
+    m.style.left = pct(at.u);
+    m.style.top = pct(at.v);
+    m.style.zIndex = String(Math.round(at.v * 10000));
+    if (icon) m.append(ctx.icon(icon));
+    if (words) m.append(document.createTextNode(words));
+    marks.append(m);
+  }
+  about();
+}
+
+// (the line under the field: the plot you're on (in focus, pointed at or held), or what's next; not a live region (the
+// plot's own name is said when it's focused))
+let onPlot = null;
+function about() {
+  const line = dialog && dialog.querySelector(".farmOn");
+  if (!line) return;
+  const s = ctx.state();
+  if (!s || !s.ready) return void (line.textContent = "");
+  if (onPlot !== null) return void (line.textContent = plotInfo(onPlot).label + ".");
+  const now = ctx.now();
+  const items = [];
+  for (const row of s.data.plots) {
+    if (!row.crop) continue;
+    const crop = s.rows.crops.find((c) => c.id === row.crop);
+    if (crop) items.push({ plot: row.plot, name: crop.name, ripeAt: ctx.G.ripeAt(Object.assign({}, row, { started: ms(row.started) }), crop) });
+  }
+  line.textContent = ctx.G.nextUp(items, now);
+}
+function setOn(n) {
+  if (onPlot === n) return;
+  onPlot = n;
+  if (!dialog) return;
+  for (const b of dialog.querySelectorAll(".farmPlot")) b.classList.toggle("on", Number(/** @type {HTMLElement} */ (b).dataset.plot) === n);
+  about();
 }
 
 // (the grid's keys: arrows between plots, Home and End along a row; one Tab stop)
@@ -371,11 +524,13 @@ async function flush() {
     p.plots.forEach((n) => busy.delete(n));
     return;
   }
-  // (digging up crops that have sprouted: asked first, as their seeds don't come back)
-  const sprouted = p.what === "dig" ? p.plots.filter((n) => plotInfo(n).stage && plotInfo(n).stage !== "seed") : [];
-  if (sprouted.length) {
-    const one = plotInfo(sprouted[0]).crop.name.toLowerCase();
-    const ok = await ctx.askYesNo(sprouted.length === 1 ? "Dig up the " + one + "?" : "Dig up " + sprouted.length + " crops?", "Seeds come back only before they sprout.");
+  // (digging up anything planted: asked first (R1a's safeguard: the plots are small); a crop that's sprouted doesn't give
+  // its seed back)
+  const planted = p.what === "dig" ? p.plots.filter((n) => plotInfo(n).crop) : [];
+  if (planted.length) {
+    const sprouted = planted.some((n) => plotInfo(n).stage !== "seed");
+    const one = plotInfo(planted[0]).crop.name.toLowerCase();
+    const ok = await ctx.askYesNo(planted.length === 1 ? "Dig up the " + one + " on plot " + (planted[0] + 1) + "?" : "Dig up " + planted.length + " crops?", { words: sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.", yes: "Dig up", no: "Keep it", danger: true });
     if (!ok) {
       p.plots.forEach((n) => busy.delete(n));
       if (dialog) draw();
@@ -420,7 +575,7 @@ function report(p, a) {
 function hold(tool) {
   held = tool;
   if (!dialog) return;
-  dialog.querySelector(".farmField").classList.toggle("holding", Boolean(held));
+  dialog.querySelector(".farmSlant").classList.toggle("holding", Boolean(held));
   drawTools(dialog.querySelector(".farmTools"));
   if (held) {
     const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : "fertiliser: tap growing crops";
@@ -437,31 +592,118 @@ function useHeld(n, info) {
   if (held.what === "dig" && info.crop) return queue("dig", null, n);
   if (held.what === "feed" && info.state === "growing") return queue("feed", null, n);
 }
-// (a drag with a tool: every plot it crosses, once)
+// ----- Picking a plot: what you see (stage 2c, R1a) -----
+// As isometric games pick: a crop's picture, front to back, where it's solid (its pixel in the sprite sheet isn't
+// see-through), else the soil under the pointer. The crops are drawn bigger than life, so a ripe one covers the soil of
+// the plot behind it: tapping the crop acts on its own plot. Keys act on the focused plot; a drag goes by the soil
+let sheetAlpha = null; // (the sprite sheet's see-through-ness, read once: { w, h, a })
+function readSheet() {
+  if (sheetAlpha || !ctx.field) return;
+  const look = ctx.field();
+  const url = dialog && dialog.querySelector(".farmPlant.sprite") ? /url\("?([^")]+)"?\)/.exec(/** @type {HTMLElement} */ (dialog.querySelector(".farmPlant.sprite")).style.backgroundImage) : null;
+  if (!look.sprites || !url) return;
+  sheetAlpha = { w: 0, h: 0, a: null };
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const a = new Uint8Array(c.width * c.height);
+      for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+      sheetAlpha = { w: c.width, h: c.height, a };
+    } catch (problem) {
+      sheetAlpha = { w: 0, h: 0, a: null }; // (can't read it: the soil alone picks)
+    }
+  };
+  img.src = url[1];
+}
+// (the plot whose crop's picture is solid at this point on the screen, front to back; else the soil's; else null)
+function plotSeen(x, y) {
+  if (!dialog) return null;
+  readSheet();
+  if (sheetAlpha && sheetAlpha.a) {
+    const plants = [...dialog.querySelectorAll(".farmPlant.sprite")].sort((p, q) => Number(/** @type {HTMLElement} */ (q).style.zIndex) - Number(/** @type {HTMLElement} */ (p).style.zIndex));
+    for (const p of plants) {
+      const el_ = /** @type {HTMLElement} */ (p);
+      if (el_.dataset.picture === "straw") continue; // (straw lies flat on its own plot)
+      const r = el_.getBoundingClientRect();
+      if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) continue;
+      const [bx, by] = el_.style.backgroundPosition.split(" ").map(parseFloat); // (its cell, as the sheet's shares)
+      const cols = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[0]) / 100);
+      const rows = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[1]) / 100);
+      const cw = sheetAlpha.w / cols;
+      const ch = sheetAlpha.h / rows;
+      const col = cols > 1 ? Math.round((bx / 100) * (cols - 1)) : 0;
+      const row = rows > 1 ? Math.round((by / 100) * (rows - 1)) : 0;
+      const sx = Math.floor(col * cw + ((x - r.left) / r.width) * cw);
+      const sy = Math.floor(row * ch + ((y - r.top) / r.height) * ch);
+      if (sheetAlpha.a[sy * sheetAlpha.w + sx] > 60) return Number(el_.dataset.plot);
+    }
+  }
+  const under = plotUnder({ clientX: x, clientY: y });
+  return under ? under.plot : null;
+}
+
+// (a drag with a tool, the safeguards for small plots (R1a): the plot the finger goes down on (the one you see there) is
+// outlined and named at once, and acted on when the finger lifts there, or when the drag reaches another plot's middle
+// part (then both, and each one after); lifted off the field or away from it first: nothing (WCAG 2.5.2). A drag takes a
+// plot only in the inner part of its diamond (by the soil), so a drag along a row never picks up its neighbours)
+const INNER = 0.7;
+let liftHandled = false; // (a held tool's press handled by the pointer: the click that follows isn't a second tap)
+let clearOn = 0; // (a touch's naming of its plot kept a moment after the finger lifts)
+function plotUnder(event) {
+  const land = dialog && /** @type {HTMLElement} */ (dialog.querySelector(".farmSlant"));
+  if (!land) return null;
+  const r = land.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const at = ctx.G.fieldAt((event.clientX - r.left) / r.width, (event.clientY - r.top) / r.height);
+  return ctx.G.plotAt(at.x, at.z);
+}
 function dragStart(event) {
-  if (!held) return;
+  if (event.button > 0 || dragging) return; // (a right click, or a second finger while one drags: nothing)
   const b = event.target.closest && event.target.closest(".farmPlot");
   if (!b) return;
-  dragging = new Set([Number(b.dataset.plot)]);
+  liftHandled = false;
+  clearTimeout(clearOn);
+  const seen = plotSeen(event.clientX, event.clientY);
+  const n = seen === null ? Number(b.dataset.plot) : seen;
+  setOn(n);
+  if (!held) return;
+  dragging = { first: n, done: new Set() };
   try {
     event.currentTarget.setPointerCapture(event.pointerId);
   } catch (problem) {
     // (no capture: the drag still works over the plots)
   }
-  tap(Number(b.dataset.plot));
 }
 function dragMove(event) {
   if (!dragging || !held) return;
-  const under = document.elementFromPoint(event.clientX, event.clientY);
-  const b = /** @type {HTMLElement | null} */ (under && under.closest ? under.closest(".farmPlot") : null);
-  if (!b || !dialog || !dialog.contains(b)) return;
-  const n = Number(b.dataset.plot);
-  if (dragging.has(n)) return;
-  dragging.add(n);
-  tap(n);
+  const under = plotUnder(event);
+  if (!under || under.near > INNER) return;
+  setOn(under.plot);
+  if (under.plot === dragging.first && !dragging.done.size) return;
+  for (const n of [dragging.first, under.plot]) {
+    if (dragging.done.has(n)) continue;
+    dragging.done.add(n);
+    tap(n);
+  }
 }
-function dragEnd() {
+function dragEnd(event) {
+  const d = dragging;
   dragging = null;
+  // (a finger: its plot stays named a moment (no flicker on a quick tap), then what's next)
+  if (event && event.pointerType && event.pointerType !== "mouse") clearOn = setTimeout(() => setOn(null), 1200);
+  if (!d || !held || event.type === "pointercancel") return;
+  // (a real finger or mouse lifting is followed by the browser's click; a made-up event isn't)
+  liftHandled = event.isTrusted;
+  if (liftHandled) setTimeout(() => (liftHandled = false), 400); // (no click came (a drag): the next one counts)
+  // (lifted on the plot it went down on (the one you see there), and nothing taken yet: that one now)
+  const seen = plotSeen(event.clientX, event.clientY);
+  if (!d.done.size && seen === d.first) tap(d.first);
 }
 // (Tend all and Harvest all: one call each)
 function allWhere(test) {
@@ -485,12 +727,16 @@ function harvestAll() {
   plots.forEach((n) => queue("harvest", null, n));
   flush();
 }
-function toolButton(key, icon, words, run, pressed) {
+function toolButton(key, icon, words, run, isPressed, count) {
   const b = el("button", "farmTool");
   b.type = "button";
   b.dataset.tool = key;
-  b.append(ctx.icon(icon), el("span", "", words));
-  if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+  // (on a narrow short screen only its picture (and a count) shows: its words are still its name)
+  b.setAttribute("aria-label", words + (count !== undefined ? " × " + count : ""));
+  b.title = b.getAttribute("aria-label");
+  b.append(ctx.icon(icon), el("span", "farmToolWord", words));
+  if (count !== undefined) b.append(el("span", "farmCount", " × " + count));
+  if (isPressed !== undefined) b.setAttribute("aria-pressed", String(isPressed));
   b.addEventListener("click", run);
   return b;
 }
@@ -505,7 +751,7 @@ function drawTools(box) {
   box.append(
     toolButton("plant", "sprout", holding("plant") ? cropOf(held.crop).name + " seeds" : "Seeds", () => (holding("plant") ? hold(null) : pick(null)), holding("plant")),
     toolButton("dig", "shovel", "Trowel", () => hold(holding("dig") ? null : { what: "dig" }), holding("dig")),
-    toolButton("feed", "sparkle", "Fertiliser × " + bags, () => (bags || holding("feed") ? hold(holding("feed") ? null : { what: "feed" }) : sayInFarm("No fertiliser: it comes in the day's gift and from tasks.")), holding("feed")),
+    toolButton("feed", "sparkle", "Fertiliser", () => (bags || holding("feed") ? hold(holding("feed") ? null : { what: "feed" }) : sayInFarm("No fertiliser: it comes in the day's gift and from tasks.")), holding("feed"), bags),
     toolButton("tendAll", "hand-heart", "Tend all", tendAll),
     toolButton("harvestAll", "sparkles", "Harvest all", harvestAll)
   );
@@ -561,6 +807,8 @@ function drawNav(nav) {
     b.type = "button";
     b.dataset.place = key;
     b.setAttribute("aria-pressed", String((panel || "field") === key));
+    b.setAttribute("aria-label", words); // (on a short screen only its picture shows: its name is still its word)
+    b.title = words;
     b.append(ctx.icon(icon), el("span", "", words));
     if (key === "tasks") {
       // (a coral dot: something to claim (inside the farm only: nothing calls you back from outside))
@@ -589,6 +837,8 @@ function draw() {
   const farm = ctx.state() || {};
   const note = dialog.querySelector(".farmNote");
   const field = dialog.querySelector(".farmField");
+  const land = /** @type {HTMLElement} */ (dialog.querySelector(".farmSlant"));
+  const aboutLine = /** @type {HTMLElement} */ (dialog.querySelector(".farmOn"));
   const stats = dialog.querySelector(".farmStats");
   const nav = dialog.querySelector(".farmNav");
   const tools = dialog.querySelector(".farmTools");
@@ -598,7 +848,9 @@ function draw() {
   if (farm.problem || !farm.ready) {
     note.textContent = farm.problem || "Loading your farm…";
     if (farm.problem) note.setAttribute("role", "alert");
-    field.hidden = true;
+    land.hidden = true;
+    aboutLine.hidden = true;
+    dialog.classList.remove("fieldShown");
     box.hidden = true;
     nav.textContent = "";
     tools.textContent = "";
@@ -609,7 +861,9 @@ function draw() {
   drawNav(nav);
   // (no level, clear place for the field by the cottage: what to do)
   if (farm.noRoom) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
-  field.hidden = Boolean(panel);
+  land.hidden = Boolean(panel);
+  aboutLine.hidden = Boolean(panel);
+  dialog.classList.toggle("fieldShown", !panel); // (a short screen lays the field out beside the rest: farm.css)
   tools.hidden = Boolean(panel);
   box.hidden = !panel;
   if (panel) {
@@ -637,6 +891,7 @@ export function openFarm(context) {
     pending = null;
     held = null;
     panel = null;
+    onPlot = null;
     dialog = make();
   }
   draw();

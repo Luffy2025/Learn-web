@@ -137,6 +137,41 @@ export function spotOf(plot) {
   return { x, z };
 }
 
+// ----- The slanted field (stage 2c: GARDEN_FARM_PRD.md R1a): the farm window draws the field from one camera, as
+// tools/blender/farm_sprites.py rendered it (its JSON's "field" says the same: tests/node/garden.mjs checks). Turned 45°
+// with the field's front-right corner nearest you (a row of plots runs down to the right on the screen, a column down to
+// the left: plot 1 at the top corner, plot 24 at the bottom), looking down `el`; its picture `w` × `h` metres, the
+// field's middle (its foot) at `cx`, `cy` (shares of the picture)
+export const FIELD_VIEW = { az: 45, el: 42, w: 8.0893, h: 5.4128, cx: 0.5, cy: 0.5 };
+const RAD = Math.PI / 180;
+// A point on the field (x across, z back to front, y up: its metres, as spotOf) to the picture (shares of its width
+// and height)
+export function slantAt(x, z, y = 0, v = FIELD_VIEW) {
+  const a = v.az * RAD;
+  const e = v.el * RAD;
+  const right = Math.cos(a) * x - Math.sin(a) * z;
+  const down = Math.sin(e) * (Math.sin(a) * x + Math.cos(a) * z) - Math.cos(e) * y;
+  return { u: v.cx + right / v.w, v: v.cy + down / v.h };
+}
+// A point on the picture back to the field at height y (the soil's, by default): its x and z
+export function fieldAt(u, vv, y = FIELD.soil, v = FIELD_VIEW) {
+  const a = v.az * RAD;
+  const e = v.el * RAD;
+  const right = (u - v.cx) * v.w;
+  const along = ((vv - v.cy) * v.h + Math.cos(e) * y) / Math.sin(e);
+  return { x: Math.cos(a) * right + Math.sin(a) * along, z: -Math.sin(a) * right + Math.cos(a) * along };
+}
+// The plot at a point on the field, and how near its middle (0 at the middle, 1 at its edge: the larger of across and
+// along), or null (a path, off the field)
+export function plotAt(x, z) {
+  for (let p = 0; p < MAX_PLOTS; p++) {
+    const s = spotOf(p);
+    const near = Math.max(Math.abs(x - s.x), Math.abs(z - s.z)) / (FIELD.plot / 2);
+    if (near <= 1) return { plot: p, near };
+  }
+  return null;
+}
+
 // ----- Words for numbers and times -----
 export const full = (n) => Math.round(n).toLocaleString("en-AU");
 export function short(n) {
@@ -146,6 +181,24 @@ export function short(n) {
   if (a < 1e6) return one(n / 1e3, "k");
   if (a < 1e9) return one(n / 1e6, "M");
   return one(n / 1e9, "B");
+}
+// (a time left, short, for a plot at a glance: "45s", "12m", "2h", "3d", to the nearest hour or day (20 h 59 min is
+// "21h"); the line under the field says it in full)
+export function shortTime(ms) {
+  if (ms <= 0) return "";
+  if (ms <= 59000) return Math.ceil(ms / 1000) + "s";
+  if (ms <= 59 * 60000) return Math.ceil(ms / 60000) + "m"; // (59 min 30 s is "1h", not "60m")
+  if (ms < 23.5 * 3600000) return Math.max(1, Math.round(ms / 3600000)) + "h";
+  return Math.round(ms / 86400000) + "d";
+}
+// (what's next on the farm, for the line under the field when no plot is picked: items are the planted plots,
+// { plot, name, ripeAt })
+export function nextUp(items, now) {
+  if (!items.length) return "Nothing planted yet: tap an empty plot to plant.";
+  const ripe = items.filter((p) => p.ripeAt <= now).sort((a, b) => a.plot - b.plot);
+  if (ripe.length) return "Ripe now: " + ripe[0].name + " on plot " + (ripe[0].plot + 1) + (ripe.length > 1 ? " and " + (ripe.length - 1) + " more" : "") + ".";
+  const soon = items.slice().sort((a, b) => a.ripeAt - b.ripeAt || a.plot - b.plot)[0];
+  return soon.name + ", plot " + (soon.plot + 1) + ": ripe " + readyIn(soon.ripeAt - now) + ".";
 }
 export function readyIn(ms) {
   const min = Math.ceil(ms / 60000);

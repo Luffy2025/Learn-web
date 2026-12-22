@@ -16,7 +16,8 @@ set the numbers; two PRD reviews (design, industry) changed them.
 - **One farm per person** (`farm_farms`, by owner; update 38 replaces update 37's garden tables, as stage 1 never
   shipped). Plots are stored by **(owner, plot)** (0 to 23, a row for each plot bought), not by island and metres.
 - **Playing happens in the farm screen** (`features/garden/farm.js` and `panels.js`: a `<dialog>` of plain buttons, the
-  field a grid), opened from World's Garden button on your home island; World's 3D pauses under it. The screen takes a
+  field a grid; from stage 2c the grid drawn slantwise over a picture of the field rendered from its 3D model, its plots
+  the soil's diamonds (one CSS transform), the crops standing on them: GARDEN_FARM_PRD.md R1a), opened from World's Garden button on your home island; World's 3D pauses under it. The screen takes a
   context (the server's farm calls, the farm state), not World's `game`, so Sunrise's main menu can open it later.
   Stage 1's garden hotbar, walk-up button and target ring go; the hotbar is props again.
 - **The 3D field is one island thing** (`garden.farm_field`, four farm beds of 6 plots (0.8 m) in a 2 × 2 block, marked

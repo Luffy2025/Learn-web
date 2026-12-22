@@ -39,18 +39,56 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     field.dispatchEvent(new PointerEvent("pointerup", at(4)));
     check(await until(() => [0, 2, 4].every((n) => S().data.plots[n].crop === "veg.radish")), "a drag down the bed: 3 radishes planted");
     check(farmWin() && farmWin().open && farmWin().scrollTop === top, "…the sheet neither scrolled nor closed");
-    check(getComputedStyle(field).touchAction === "none" && field.classList.contains("noSheetPull"), "…holding a tool, the field doesn't pan or pull the sheet");
+    check(getComputedStyle(field).touchAction === "none" && field.closest(".farmSlant").classList.contains("noSheetPull"), "…holding a tool, the field doesn't pan or pull the sheet");
 
     // ----- everything fits a phone: buttons 44 px and on the screen, nothing wider than it, in every place -----
     farmWin().querySelector('[data-tool="plant"]').click(); // (put the seeds down)
     const fits = () => farmWin().scrollWidth <= farmWin().clientWidth + 1;
-    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
+    // (what sticks out past the window's right edge, when something does)
+    const wider = () => { const w = farmWin(); const edge = w.getBoundingClientRect().left + w.clientLeft + w.clientWidth + 1; return w.scrollWidth + " > " + w.clientWidth + ": " + [...w.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > edge).slice(0, 4).map((e) => (typeof e.className === "string" && e.className ? e.className : e.tagName) + " " + Math.round(e.getBoundingClientRect().right - edge)).join("; "); };
+    // (the field's plots are UI.md's one exception to 44 px: checked for their own size below (T2c.4))
+    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
     check(small().length === 0, "the field: every button 44 px or more, on the screen (" + small().join(", ") + ")");
     check(fits(), "…nothing wider than the screen");
+    // ----- the field's plots (UI.md's one exception to 44 px: GARDEN_FARM_PRD.md R1a): at 390 and 360 px wide, the field
+    // edge to edge; every plot's soil presses that plot; a 24 px circle fits in every plot (WCAG 2.5.8) -----
+    const G = await import("./js/world/features/garden/grow.js");
+    const slant = () => farmWin().querySelector(".farmSlant");
+    const misses = () => {
+      slant().scrollIntoView({ block: "center" });
+      const r = slant().getBoundingClientRect();
+      const bad = [];
+      for (let p = 0; p < 24; p++) {
+        const sp = G.spotOf(p);
+        const a = G.slantAt(sp.x, sp.z, G.FIELD.soil);
+        const under = document.elementFromPoint(r.left + a.u * r.width, r.top + a.v * r.height);
+        const b = under && under.closest ? under.closest(".farmPlot") : null;
+        if (!b || Number(b.dataset.plot) !== p) bad.push(p + 1);
+      }
+      return bad;
+    };
+    for (const wide of [390, 360]) {
+      farmWin().style.maxWidth = wide + "px";
+      await wait(400);
+      const plot = plotEl(0).getBoundingClientRect(); // (a turned square's box: its diamond's two diagonals)
+      const a = plot.width / 2;
+      const b = plot.height / 2;
+      const circle = (2 * a * b) / Math.hypot(a, b);
+      const m = misses();
+      const sw = slant().getBoundingClientRect().width;
+      check(Math.abs(sw - farmWin().clientWidth) < 2 && fits(), "a phone " + wide + " px wide: the field edge to edge (" + Math.round(sw) + " of " + farmWin().clientWidth + "), nothing wider than the screen" + (fits() ? "" : " (wider: " + wider() + ")"));
+      check(!m.length && circle >= 24, "…every plot's soil presses it, each plot " + Math.round(plot.width) + " × " + Math.round(plot.height) + " px with a " + circle.toFixed(1) + " px circle inside (24: WCAG 2.5.8)" + (m.length ? "; missed: " + m.join(", ") : ""));
+    }
+    farmWin().style.maxWidth = "";
+    document.documentElement.dataset.theme = "dark";
+    await wait(200);
+    check(getComputedStyle(plotEl(0)).backgroundColor === "rgba(0, 0, 0, 0)" && !misses().length, "the dark theme: the plots still see-through (only the field's picture shows), still pressed where they are");
+    delete document.documentElement.dataset.theme;
+
     for (const place of ["warehouse", "shop", "coins", "tasks"]) {
       farmWin().querySelector('[data-place="' + place + '"]').click();
       await until(() => !farmWin().querySelector(".farmPanel").hidden && farmWin().querySelector(".farmPanel").childElementCount > 0);
-      check(small().length === 0 && fits(), "the " + place + " panel fits: buttons 44 px or more, nothing wider than the screen (" + small().join(", ") + ")");
+      check(small().length === 0 && fits(), "the " + place + " panel fits: buttons 44 px or more, nothing wider than the screen (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
     log("DONE");
   } catch (e) {

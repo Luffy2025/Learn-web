@@ -34,19 +34,50 @@ const farmWin = () => document.getElementById("worldFarm");
 
     // ----- it fits a phone on its side -----
     const fits = () => farmWin().scrollWidth <= farmWin().clientWidth + 1;
-    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
+    // (what sticks out past the window's right edge, when something does)
+    const wider = () => { const w = farmWin(); const edge = w.getBoundingClientRect().left + w.clientLeft + w.clientWidth + 1; return w.scrollWidth + " > " + w.clientWidth + ": " + [...w.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > edge).slice(0, 4).map((e) => (typeof e.className === "string" && e.className ? e.className : e.tagName) + " " + Math.round(e.getBoundingClientRect().right - edge)).join("; "); };
+    // (the field's plots are UI.md's one exception to 44 px: checked for their own size below (T2c.4))
+    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((b) => (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20));
     const w = farmWin().getBoundingClientRect();
     check(w.top >= -0.5 && w.bottom <= innerHeight + 0.5 && w.left >= -0.5 && w.right <= innerWidth + 0.5, "the farm window is on the screen (" + [w.left, w.top, w.right, w.bottom].map(Math.round).join(", ") + ")");
-    check(small().length === 0 && fits(), "every button 44 px or more, on the screen; nothing wider than it (" + small().join(", ") + ")");
-    const last = farmWin().querySelector('.farmPlot[data-plot="23"]');
-    last.scrollIntoView({ block: "nearest" });
-    await wait(200);
-    const lr = last.getBoundingClientRect();
-    check(lr.top >= 0 && lr.bottom <= innerHeight + 0.5, "the last plot is reached by scrolling the window");
+    check(small().length === 0 && fits(), "every button 44 px or more, on the screen; nothing wider than it (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    // ----- the field beside the rest, sized to the height: all of it, and its line, on the screen without scrolling; every
+    // plot's soil presses that plot; the seed picker beside it too (GARDEN_FARM_PRD.md R1a) -----
+    const G = await import("./js/world/features/garden/grow.js");
+    const slant = farmWin().querySelector(".farmSlant");
+    const onScreen = (e) => { const r = e.getBoundingClientRect(); return r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5; };
+    const noScroll = () => farmWin().scrollHeight <= farmWin().clientHeight + 1;
+    const sr = slant.getBoundingClientRect();
+    check(onScreen(slant) && onScreen(farmWin().querySelector(".farmOn")) && noScroll(), "the field (" + Math.round(sr.width) + " × " + Math.round(sr.height) + ") and its line on the screen, nothing to scroll (" + farmWin().scrollHeight + " / " + farmWin().clientHeight + ")");
+    const bad = [];
+    for (let p = 0; p < 24; p++) {
+      const sp = G.spotOf(p);
+      const a = G.slantAt(sp.x, sp.z, G.FIELD.soil);
+      const under = document.elementFromPoint(sr.left + a.u * sr.width, sr.top + a.v * sr.height);
+      const b = under && under.closest ? under.closest(".farmPlot") : null;
+      if (!b || Number(b.dataset.plot) !== p) bad.push(p + 1);
+    }
+    check(!bad.length, "every plot's soil presses that plot" + (bad.length ? " (missed: " + bad.join(", ") + ")" : ""));
+    farmWin().querySelector('.farmPlot[data-plot="1"]').click();
+    await until(() => !farmWin().querySelector(".farmPicker").hidden);
+    const rows = [...farmWin().children].filter((e) => e.getClientRects().length).map((e) => (e.className || e.tagName).toString().split(" ")[0] + " " + Math.round(e.getBoundingClientRect().height)).join(", ");
+    check(onScreen(farmWin().querySelector(".farmPicker")) && onScreen(slant) && noScroll(), "the seed picker beside the field, still nothing to scroll (" + farmWin().scrollHeight + " / " + farmWin().clientHeight + ": " + rows + ")");
+    farmWin().querySelector(".farmPicker").hidden = true;
+    // (a small phone on its side (667 px wide, as an iPhone SE): the field narrower so the column beside it keeps its room;
+    // the tools as just their pictures (their names kept); still all on the screen, each plot still holding a 24 px circle)
+    farmWin().style.maxWidth = "667px";
+    await wait(400);
+    const sr2 = slant.getBoundingClientRect();
+    const p0 = farmWin().querySelector('.farmPlot[data-plot="0"]').getBoundingClientRect();
+    const circle = (2 * (p0.width / 2) * (p0.height / 2)) / Math.hypot(p0.width / 2, p0.height / 2);
+    const feed = farmWin().querySelector('[data-tool="feed"]');
+    check(onScreen(slant) && onScreen(farmWin().querySelector(".farmOn")) && noScroll() && fits() && circle >= 24, "667 px wide: the field " + Math.round(sr2.width) + " × " + Math.round(sr2.height) + ", a " + circle.toFixed(1) + " px circle in a plot, all on the screen, nothing to scroll (" + farmWin().scrollHeight + " / " + farmWin().clientHeight + ": " + [...farmWin().children].filter((e) => e.getClientRects().length).map((e) => (e.className || e.tagName).toString().split(" ")[0] + " " + Math.round(e.getBoundingClientRect().height)).join(", ") + "; places " + [...farmWin().querySelectorAll(".farmPlace")].map((b) => Math.round(b.getBoundingClientRect().width)).join("+") + " in " + Math.round(farmWin().querySelector(".farmNav").getBoundingClientRect().width) + ")" + (fits() ? "" : "; wider: " + wider()));
+    check(getComputedStyle(feed.querySelector(".farmToolWord")).display === "none" && /× \d/.test(feed.textContent) && /^Fertiliser × \d+$/.test(feed.getAttribute("aria-label")) && small().length === 0, "…the tools as their pictures (the fertiliser's count still shown), their names kept, 44 px (" + small().join(", ") + ")");
+    farmWin().style.maxWidth = "";
     for (const place of ["warehouse", "shop", "coins", "tasks"]) {
       farmWin().querySelector('[data-place="' + place + '"]').click();
       await until(() => !farmWin().querySelector(".farmPanel").hidden && farmWin().querySelector(".farmPanel").childElementCount > 0);
-      check(small().length === 0 && fits(), "the " + place + " panel fits (" + small().join(", ") + ")");
+      check(small().length === 0 && fits(), "the " + place + " panel fits (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
 
     // ----- Sunrise's coins failing: changing farm gold into them says so, and takes nothing -----

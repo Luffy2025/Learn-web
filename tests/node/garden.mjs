@@ -51,6 +51,46 @@ check(["mound", "sprout"].concat(forSale).every((n) => Number.isInteger(sheet.ce
 const png = fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size;
 check(png < 400 * 1024, "the sprite sheet is under 400 KB (" + Math.round(png / 1024) + " KB)");
 
+// ----- the slanted field (stage 2c): one camera for the field's picture and every cell; its maths in grow.js -----
+const V = G.FIELD_VIEW;
+check(["az", "el", "w", "h", "cx", "cy"].every((k) => sheet.field && sheet.field[k] === V[k]), "the field's picture was rendered from grow.js's camera (FIELD_VIEW: " + JSON.stringify(V) + ")");
+const measured = sheet.field.check;
+check(Object.keys(measured).length === 4 && Object.entries(measured).every(([p, [u, v]]) => { const s = G.spotOf(Number(p)); const at = G.slantAt(s.x, s.z, G.FIELD.soil); return Math.abs(at.u - u) < 0.005 && Math.abs(at.v - v) < 0.005; }), "slantAt puts the four corner plots (1, 8, 17, 24) where the render measured them on the model's soil (within half a percent)");
+check(Array.from({ length: 24 }, (_, p) => { const s = G.spotOf(p); const a = G.slantAt(s.x, s.z, G.FIELD.soil); const b = G.fieldAt(a.u, a.v); const c = G.plotAt(b.x, b.z); return Math.abs(b.x - s.x) < 1e-9 && Math.abs(b.z - s.z) < 1e-9 && c && c.plot === p && c.near < 1e-9; }).every(Boolean), "fieldAt(slantAt(a plot's middle)) is its middle, and plotAt finds it there (every plot)");
+{
+  const at = (p) => { const s = G.spotOf(p); return G.slantAt(s.x, s.z, G.FIELD.soil); };
+  const byCell = {};
+  for (let p = 0; p < 24; p++) byCell[G.cellOf(p).row + "," + G.cellOf(p).col] = p;
+  let ok = true;
+  for (let r = 0; r < 6; r++)
+    for (let c = 0; c < 4; c++) {
+      if (c < 3) ok = ok && at(byCell[r + "," + (c + 1)]).u > at(byCell[r + "," + c]).u && at(byCell[r + "," + (c + 1)]).v > at(byCell[r + "," + c]).v;
+      if (r < 5) ok = ok && at(byCell[r + 1 + "," + c]).u < at(byCell[r + "," + c]).u && at(byCell[r + 1 + "," + c]).v > at(byCell[r + "," + c]).v;
+    }
+  const top = [...Array(24).keys()].sort((a, b) => at(a).v - at(b).v);
+  check(ok && top[0] === 0 && top[23] === 23, "on the screen a row of plots runs down to the right, a column down to the left; plot 1 at the top, plot 24 at the bottom");
+  check([...Array(24).keys()].every((p) => at(p).u > 0 && at(p).u < 1 && at(p).v > 0 && at(p).v < 1), "every plot's middle inside the field's picture");
+}
+// (a plot on a phone, the field edge to edge: its diamond, and the biggest circle inside it (WCAG 2.5.8: 24 px))
+for (const px of [360, 375, 390]) {
+  const ppm = px / V.w;
+  const wide = G.FIELD.plot * Math.SQRT2 * ppm;
+  const tall = wide * Math.sin((V.el * Math.PI) / 180);
+  const circle = (2 * (wide / 2) * (tall / 2)) / Math.hypot(wide / 2, tall / 2);
+  check(wide >= 50 && tall >= 33.5 && circle >= 24, "a phone " + px + " px wide: a plot " + wide.toFixed(1) + " × " + tall.toFixed(1) + " px, a " + circle.toFixed(1) + " px circle inside it (24 px: WCAG 2.5.8)");
+}
+check(Object.keys(sheet.cells).every((n) => sheet.metres[n] > 0 && Array.isArray(sheet.feet[n]) && sheet.feet[n].every((f) => f > 0 && f < 1)) && Number.isInteger(sheet.cells.straw), "every cell has its metres across and its foot point (straw a cell too)");
+const slantPng = fs.statSync(new URL("../../assets/world/sunrise/" + sheet.field.file, import.meta.url)).size;
+check(slantPng <= 250 * 1024 && sheet.field.px[0] >= 1000, "the field's picture: " + sheet.field.px.join(" × ") + " px, " + Math.round(slantPng / 1024) + " KB (at most 250)");
+// (a plot's time at a glance, and what's next)
+check(["", "45s", "1m", "12m", "2h", "21h", "23h", "1d", "3d"].join() === [0, 45000, 60000, 11.5 * 60000, 2 * 3600000 + 10 * 60000, 20 * 3600000 + 59 * 60000, 23.2 * 3600000, 23.9 * 3600000, 3.2 * 86400000].map(G.shortTime).join(), "the short time: 45s, 1m, 12m, 2h (2 h 10 min), 21h (20 h 59 min), 23h, 1d, 3d; nothing when ripe");
+{
+  const now = 1e12;
+  check(G.nextUp([], now) === "Nothing planted yet: tap an empty plot to plant.", "what's next: nothing planted");
+  check(G.nextUp([{ plot: 4, name: "Potato", ripeAt: now + 3600000 }, { plot: 2, name: "Carrots", ripeAt: now + 12 * 60000 }], now) === "Carrots, plot 3: ripe in 12 min.", "what's next: the soonest (\"Carrots, plot 3: ripe in 12 min.\")");
+  check(G.nextUp([{ plot: 5, name: "Radish", ripeAt: now - 1 }, { plot: 1, name: "Potato", ripeAt: now - 5 }, { plot: 2, name: "Carrots", ripeAt: now + 60000 }], now) === "Ripe now: Potato on plot 2 and 1 more.", "what's next: the ripe ones first");
+}
+
 // ----- growing: stages, ripe -----
 check(G.stageAt(field(), potato, at(0)) === "seed" && G.stageAt(field(), potato, at(2.2)) === "sprout" && G.stageAt(field(), potato, at(6.4)) === "young" && G.stageAt(field(), potato, at(12.7)) === "growing" && G.stageAt(field(), potato, at(21)) === "ripe", "a potato: seed, sprout (10%), young (30%), growing (60%), ripe (21 hours)");
 check(G.ripeAt(field(), potato) === at(21) && G.ripeAt(field({ skip: 3600 }), potato) === at(20), "ripe at 21 hours; an hour sooner with an hour's fertiliser");

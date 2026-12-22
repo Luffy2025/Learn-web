@@ -20,6 +20,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 |---|---|---|
 | 2a The farm in 2D | T2a.1 ☑ · T2a.2 ☑ · T2a.3 ☑ · T2a.4 ☑ · T2a.5 ☑ · T2a.6 ☑ · T2a.7 ☑ · T2a.8 ☑ · T2a.9 ☑ · T2a.10 ☑ · T2a.11 ☑ · T2a.12 ☑ · T2a.13 ☑ · T2a.14 ☑ · T2a.15 ☑ | ☑ (built and reviewed: for the product owner) |
 | 2b The field in 3D | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ · T2b.6 ☑ · T2b.7 ☑ · T2b.8 ☑ · T2b.9 ☑ | ☑ (built and reviewed: for the product owner) |
+| 2c The slanted field | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ · T2c.5 ☑ · T2c.6 ☑ | ☑ (built and reviewed: for the product owner) |
 | 3 to 7 | (each written when the one before is approved) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -429,6 +430,125 @@ both, so no other thing can be made undeletable by a mark).
   it; one commit when asked.
 - **Size**: S
 
+## Stage 2c: the slanted field
+
+(The product owner, 22 December 2026, with a picture of QQ Farm's farm screen: "I kinda want the garden to look like
+this"; asked: the farm window, and of the picture's parts the slanted field (plots in a diamond grid seen from above at
+an angle, with tilled soil rows). Then: "yes commit 2b and keep going, no need to stop": stage 2b committed as efe87a9.
+After the two PRD reviews, asked about phones: "Diamonds, smaller plots" (about 54 × 36 px, an exception to UI.md's
+44 px, with safeguards). The PRD: R1a, "The slanted field (stage 2c)", section 6. Sunrise's own art, from our 3D
+models, never QQ Farm's.)
+
+Order: the camera and its maths first (the riskiest: every place the page works out comes from them), checked in Node
+before any art; then the field's three layers in the window (with the tests that assume 2a's flat grid rewritten in the
+same task); tapping, dragging, keys and the line; phones, tablets, sideways and dark; the art (the tilled soil and the
+grass); the tests and the look; the docs and the stage review. A scratch try (a 42° camera) measured a plot at about
+54 × 36 px on a phone. The stops: none in the stage (the product owner: "no need to stop"); the look shown to the
+product owner at its end beside their picture (ASSET_GUIDELINES §10.5); one commit when asked.
+
+**The camera's maths** (one source, `grow.js`): `FIELD_VIEW` (turned 45° with the field's front-right corner nearest
+you; looking down `el`; the picture's metres across and high; the field's middle in it, as shares). `slantAt(x, z, y)`:
+a point on the field (its metres, as `spotOf`; y up) to the picture (shares of its width and height). `fieldAt(u, v)`:
+a point on the picture back to the soil (x, z). On the screen a row of plots runs down to the right, a column down to
+the left; plot 1 at the top corner, plot 24 at the bottom. The plots' layer: 2a's grid laid out in the field's metres
+(plots touching in a bed; 0.96 m between beds: the path and two planks; columns 0.8, 0.8, 0.96, 0.8, 0.8 m, rows 0.8 ×
+3, 0.96, 0.8 × 3), sized in shares of the field (`aspect-ratio` and percentages, so it follows every resize and a
+window reopened before it's shown), centred on the field's middle and turned by one unitless `matrix(cos45,
+sin45·sin el, −cos45, sin45·sin el, 0, 0)`: no measuring, no mirroring.
+
+### T2c.1 The camera: its maths, a plain render, the checks (**risky: early**)
+- **Change**: `grow.js`: `FIELD_VIEW`, `slantAt`, `fieldAt`, and the field's words as sums (`shortTime`: "2h", "12m",
+  "45s"; `nextUp`: what's next, or "Nothing planted yet"). `tools/blender/farm_sprites.py`: one orthographic camera
+  (45°, the front-right corner nearest, looking down about 42°), one sun; a plain render of the field from its model
+  (`farm_field_slant`, about 1100 px wide, see-through round it, at most 0.3 m of room round the field); the four
+  corner plots' middles (plots 1, 8, 17 and 24) measured from the model's soil top (0.18 m) and the camera it used
+  written to the JSON (`field`), beside `cells` (still numbers) and new `metres` and `feet` maps (each cell's metres
+  across and its foot point); every crop, the mound, the sprout and straw from the same camera and sun, each cell still
+  filled by it. The sheet kept as a palette PNG.
+- **Done when**: a Node check (`tests/node/garden.mjs`): the JSON's camera equals `FIELD_VIEW`; `slantAt` puts the four
+  corner plots where the render measured them (within half a percent); `fieldAt(slantAt(p))` is p (a round trip) for
+  every plot's middle; the plots in order (columns down to the right, rows down to the left); a plot at 360, 375 and 390
+  px wide (edge to edge) holds a 24 px circle (50 × 34 px or more); every cell has its metres and foot; `shortTime` and
+  `nextUp` by hand-worked cases; the sheet under 400 KB, the field's picture at most 250 KB. The pictures looked at close
+  up (a quick composite: a crop of each kind on the plain field at its size).
+- **Test**: `npm run check`.
+- **Size**: M
+
+### T2c.2 The field's three layers in the window
+- **Change**: `index.js`: `loadSprites` keeps the new maps and the field's picture; the screen's context passes them
+  (`ctx.field()`), the camera from `grow.js` when the JSON can't load. `farm.js` `drawField` and `css/farm.css`: the
+  field's picture (one element, kept between redraws); the plants' layer (upright pictures by their foot points at their
+  real size (bigger than life after the product owner's "make the crops bigger": 1.7×, the tallest less), young and
+  growing scaled from the foot, front over back by their foot's height (`z-index`), a soft round
+  shadow under each, `aria-hidden`, `pointer-events: none`, never clipped (a ripe tomato on plot 1 reaches past the
+  picture's top)); the plots' layer (2a's grid DOM laid out in the field's metres and turned, as above: each button an
+  exact diamond on its soil, transparent; `min-width: 0; min-height: 0`, no padding or border, overriding dialogs.css's
+  and screens.css's 44 px and 2a's own heights; its focus outline, the outline of the plot you're on and Ripe's glow as
+  diamonds, above the plants; outlines, not only shadows); the top layer (upright, `aria-hidden`, not pressable): the
+  short time or Ripe, one badge (the first need), a price tag on straw for sale, a padlock when locked. Redrawn layer by
+  layer, the plots kept by number (a button never replaced between a finger's down and up). No `display: contents`;
+  nothing on the rows that makes a stacking context. No picture or no JSON: plain soil diamonds. Dark mode's button
+  colour overridden. The field's label says how the arrows go. A stage 2a fault: `hidden` didn't hide the field or the
+  tools (`display: flex` won): `[hidden] { display: none }` for both. hello.html's version.
+- **Done when**: steps83 (its checks that assume the flat grid rewritten: the picture and the need inside the plot's
+  button (now the plots' layer and the top layer), the spoken name's time): `elementFromPoint` at every plot's soil
+  middle is that plot, with an empty field and with the tallest crop on every plot, at two window widths; each plant at
+  its plot (its foot within a pixel of `slantAt`); the plants' `z-index` by their foot's height and the plots' layer
+  above the plants; the focus outline on plot 1 behind a ripe tomato on plot 3 (its outline drawn, the layer above);
+  the short time, Ripe, a badge, the price tag on plot 7 and the padlock on plot 8; the field's label; a broken picture
+  and JSON leave plain soil diamonds you can tap; with a panel open the field and tools aren't shown
+  (`getClientRects()`). steps84 and steps85: the plots left out of their 44 px check here (T2c.4 checks them properly).
+- **Test**: steps83, steps84, steps85.
+- **Size**: L (it's the heart of the stage: one task, as its layers only work together)
+
+### T2c.3 Tapping, dragging, keys and the line
+- **Change**: a plain tap still acts on `click` (Enter and screen readers too; never twice); a held tool: the plot the
+  finger went down on is outlined and named under the field at once, and acted on when the finger lifts there, or when
+  a drag reaches another plot's inner part (then both); lifted off the field or moved away before that: nothing (WCAG
+  2.5.2); a drag takes a plot only in the inner part of its diamond (by `fieldAt`); digging asks first for any plot
+  with something planted; the arrow keys as 2a (along the grid's rows and columns); the line under the field, not a
+  live region: the plot in focus, pointed at or held (its crop, stage, every need, "ready at 18:40 (in 2 h 10 min)", a
+  plot for sale's price and level), with none `nextUp`.
+- **Done when**: steps83: a held tool's first plot outlined and named before anything happens, acted on at lift, and
+  not when lifted off the field; a drag that strays into the next row's outer part doesn't take it, and one that
+  reaches a plot's inner part does; digging a seed asks; the arrow keys; the line for a focused plot, a pointed-at one,
+  and what's next; `.farmSaid` (the live region) unchanged.
+- **Test**: steps83.
+- **Size**: M
+
+### T2c.4 Phones, tablets, sideways and dark
+- **Change**: `css/farm.css`: a phone held upright (the field edge to edge over the sheet's side padding; every other
+  button 44 px); a tablet (768 px) and a computer (the field up to about 640 px); short screens (held sideways: the
+  field sized to the height, the places, tools and the line beside it, all on screen without scrolling; the seed picker,
+  the level-up card and the "no room" note there too); the dark theme. `docs/UI.md`: the farm field's plots as the one
+  exception to 44 px (the product owner's choice, with its safeguards), and the farm window's paragraph.
+- **Done when**: steps84 (upright at 390 and 360 px: `elementFromPoint` at every plot's middle is that plot; each
+  plot's 24 px circle inside its own diamond (WCAG 2.5.8); every other button 44 px and on the screen; nothing wider
+  than it; dark mode's plots transparent); steps85 (sideways: the plots' hit test; the whole field and the line on
+  screen without scrolling, with the seed picker open too); a tablet width in steps84 (the field and its buttons).
+- **Test**: steps84, steps85.
+- **Size**: M
+
+### T2c.5 The art: the tilled soil and the grass
+- **Change**: `farm_sprites.py`: the field's soil tilled in its picture (a painted picture of furrows, about five a
+  plot, for the render only: the 3D field unchanged); the patch of grass under it (Meadow's greens, soft and uneven, a
+  few taller tufts at its edge, at most 0.3 m round the field); soft contact shadows on the grass; WebP or palette PNG
+  (the smaller without banding).
+- **Done when**: the field's picture looked at close up beside the product owner's picture (the tilled diamond plots,
+  the slant, the grass); still at most 250 KB; T2c.1's checks still pass (the camera unchanged).
+- **Test**: `npm run check`.
+- **Size**: S
+
+### T2c.6 The tests, the look, the docs, then the stage review
+- **Change**: TESTING.md's rows; one batch of pictures (a computer, a tablet, a phone upright, sideways; light and
+  dark), each compared side by side with the product owner's picture's slanted field (its features listed first: the
+  diamond plots, the slant, the tilled soil, the plants standing on their plots, front over back); PROJECT.md's newest;
+  BLENDER.md's `farm_sprites.py` line; decision 0011 (the field a slanted grid); the PRD's "Result: stage 2c".
+- **Done when**: steps83, 84, 85 one at a time; `npm run check`; the pictures looked at close up; the stage review (a
+  fresh reviewer: lenses 1 and 2, with 6 performance and 7 UI and accessibility), its fixes, the tests for what changed
+  once more, the Result; the look shown to the product owner beside their picture. **Stop**: one commit when asked.
+- **Size**: M
+
 ## Task review
 
 **A fresh reviewer** (22 December 2026; read the code the tasks change, ran the model): 0 Blockers, 6 Major, 14 Minor,
@@ -468,6 +588,27 @@ crops): 1 Blocker, 3 Major, 13 Minor, 7 Nits. Taken in:
   crops' models.
 - Nits, taken in: `isFarmBed` by the model and the mark; the field placed with its `w`; placed in play only; messages
   through the context; Build's hint names the field; hello.html's version; `farm_mine`'s grants and an `anon` check.
+
+**Stage 2c's task review** (a fresh reviewer, 22 December 2026; read the code the tasks change): 0 Blockers, 4 Major, 12
+Minor, 5 Nits. Taken in:
+- Major: the phone's hit test and its CSS (dialogs.css's and screens.css's 44 px stretching the squares before the
+  turn) → the plots' sizes overridden, `elementFromPoint` checked in steps84 and steps85 too. How the turn fits the
+  picture and follows its size → the grid in the field's metres, sized in shares, one unitless matrix (above). The phone
+  plot's size depends on the room round the field and the sheet's padding (50 × 34 px at 360 px) → at most 0.3 m of
+  grass, edge to edge, a Node check at 360, 375 and 390 px. A stage 2a fault: `hidden` didn't hide the field or the
+  tools → fixed in T2c.2, checked by what's shown.
+- Minor, taken in: the steps83 checks that assume the flat grid rewritten in T2c.2 (and steps84 and 85's 44 px check
+  for plots moved to T2c.4); the JSON's `cells` kept as numbers, new maps beside them, `index.js` and the context
+  listed; the camera in `grow.js` (the field works without the JSON), a broken picture tested; four corners measured
+  from the model's soil; the drag test strays into the next row, and `fieldAt` with a round trip; the held tool's
+  rule spelled out (plain taps already act on `click`) and "held: outlined and named" checked; the paint order, the
+  badge, price tag, padlock and label checked; the top layer `aria-hidden`, the field redrawn layer by layer; T2c.1
+  split (the camera and its checks first, the art later, T2c.5) and the furrows in the picture only (the 3D field not
+  asked for); the grass in the default island's (Meadow's) greens, not Lantern Cove's; tablets, the computer's width and
+  the sideways layout's picker and cards; hello.html's version.
+- Nits, taken in: each plot's 24 px circle inside its own diamond; `shortTime` and `nextUp` as sums with Node checks;
+  steps61 and 62 not run (2c can't break them); the look shown to the product owner at the stage's end; the plants'
+  layer never clipped.
 
 ## Log
 
@@ -568,6 +709,48 @@ crops): 1 Blocker, 3 Major, 13 Minor, 7 Nits. Taken in:
   budget measured after the plants are drawn: every kind at every stage 31 more draws and 47k more triangles, 24 ripe
   tomatoes 8 and 74k (35 and 80k allowed); the view 146 draws at most (150). steps83 123, steps84, steps85, steps61;
   `npm run check`.
+
+### Stage 2c
+- T2c.1: `grow.js`: `FIELD_VIEW` (45°, the front-right corner nearest, looking down 42°; the picture 8.0893 × 5.4128 m,
+  the field's middle at its centre), `slantAt`, `fieldAt`, `plotAt`, `shortTime`, `nextUp`. `farm_sprites.py`: one
+  camera and one sun for everything; the field rendered from its model (`farm_field_slant.png`, 1100 × 736, 133 KB,
+  0.3 m of room round it), its camera and the four corner plots measured from the model's soil in the JSON's `field`;
+  every cell from the same camera, still filling it, with `metres` and `feet`; straw a cell (15 cells, 92 KB). Node:
+  72 checks (the camera the same in both, the corners within 0.05%, a round trip for every plot, the plots' order, a
+  plot 50.3 × 33.7 px at 360 px with a 28 px circle inside, the sizes, the short words). A composite (every kind on
+  the field by its foot point and size) looked at: each plant on its plot, front over back.
+- T2c.2: the window's field in four layers (`.farmSlant`: the picture; the plants by their foot points, front over back,
+  a soft shadow each; the plots, 2a's grid placed from `spotOf` and turned by one matrix; the marks), the plots kept by
+  number and changed in place; plain soil diamonds when the picture fails; `hidden` now hides the field and tools (a 2a
+  fault). One look in the browser found the grid's columns misplaced (the gap between beds in the wrong place: now from
+  `spotOf`, one source) and a class clash (the Shop's land row was already `farmLand`: the wrapper is `farmSlant`).
+  steps83's flat-grid checks rewritten; new: every plot's soil middle presses it (an empty field; a tall tomato on
+  every plot at two widths), each plant's foot within a pixel of its plot, front over back, the layers' order, a back
+  plot's focus outline, the marks, the label, the picture failing. steps84 and 85 leave the plots out of their 44 px
+  check (T2c.4 checks them) and say what's too wide when something is.
+- T2c.3: a held tool's first plot outlined and named at once, acted on at the lift (or when a drag reaches another
+  plot's middle part); lifted off the field: nothing; a drag takes a plot only within 70% of its middle (`fieldAt`,
+  `plotAt`); a plain tap still on `click` (a real lift's click not counted twice); digging asks for any planted plot;
+  the line under the field (focus, the mouse, a finger down; none: `nextUp`), not live. `shortTime` to the nearest
+  hour (20 h 59 min is "21h"). steps83 148, steps84 13, steps85 14.
+- T2c.4: a phone upright: the field edge to edge over the sheet's padding; at 390 and 360 px every plot's soil presses
+  it, a plot 54 × 36 (50 × 34) px with a 24 px circle inside; the dark theme's plots see-through. A short screen (a
+  phone on its side, about 823 × 297 in the test browser): the field on the left at the window's height (its height
+  and padding set there so the field's is exact), the top bar on one line, the places as their pictures (their words
+  their names), the seed picker in the places' and tools' place while it's open; all on screen without scrolling.
+  Tablets use the same rules as a phone upright for the plots (screens.css's 44 px, overridden for the plots: checked
+  at the phone's width, where it applies). The headless browser won't open a window under about 480 px, so the phone
+  tests narrow the farm window itself to 390 and 360 px. UI.md: the plots' exception and the farm window's paragraph.
+  steps84 18, steps85 16.
+- T2c.5: the field's picture: its soil tilled for the picture only (furrows about 0.16 m apart, softly uneven: the 3D
+  field unchanged), on a rounded patch of grass 0.25 m round it in the default island's (Meadow's) greens, two scales
+  of soft mottling, a few of the island's own tufts (recoloured: the game colours them) round its front edges. Looked at
+  close up twice (first a flat lime and black tufts: deepened, recoloured). Saved as WebP (57 KB; the palette PNG was
+  242): the script keeps the smaller. The Node checks pass (the camera unchanged).
+- T2c.6: TESTING.md's rows, PROJECT.md, BLENDER.md, decision 0011, UI.md; the product owner's "make the crops bigger"
+  (1.7×, the tallest less; the marks moved to each plot's front corner, smaller on phones); the stage review (no
+  Blockers, 5 Major, 13 Minor, 9 Nits) and its fixes (the PRD's "Result: stage 2c" says each); pictures at every size.
+  `npm run check`; steps83 151, steps84 18, steps85 18.
 
 ## History
 

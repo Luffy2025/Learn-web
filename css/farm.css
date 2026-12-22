@@ -1,6 +1,7 @@
 /* Sunrise World's farm screen (js/world/features/garden/farm.js; docs/design/GARDEN_FARM_PRD.md R1): a large window
-   (a sheet on phones: css/dialogs.css), in World's lavender and cream (the same in the dark theme). The field is 4 plots
-   across and 6 down, in four beds of 6 with a path between them; every button at least 44 px. */
+   (a sheet on phones: css/dialogs.css), in World's lavender and cream (the same in the dark theme). The field is drawn
+   slantwise (stage 2c): 4 plots across and 6 deep in four beds of 6; every button at least 44 px but the field's plots
+   (UI.md's one exception). */
 #worldFarm {
   background: var(--sr-cream);
   color: var(--sr-plum);
@@ -63,89 +64,204 @@
   margin: 8px 0;
 }
 
-/* ----- The field: 6 rows of 4 plots; a path between the beds (after column 2, after row 3) ----- */
-#worldFarm .farmField {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border-radius: 18px;
-  background: #c9a77c; /* (the path round the beds) */
+/* ----- The slanted field (stage 2c: farm.js drawField; GARDEN_FARM_PRD.md R1a): the field's picture; the plants
+   standing on it; the plots, 2a's grid turned onto its soil (each button an exact diamond, transparent: the soil you touch
+   is the plot you press); the marks on top. 1 m of the field is --m (its picture's width over its metres across, --fw).
+   Each layer its own stacking context, so a plant's depth (its z-index) never lifts it over the plots' outlines ----- */
+#worldFarm .farmSlant {
+  --m: calc(100cqw / var(--fw));
+  position: relative;
+  z-index: 0;
+  isolation: isolate; /* (its layers' z-indexes stay inside it: never over the ✕ or the controls) */
+  overflow-x: clip; /* (a tall crop on a side plot never widens the window; it may still rise above the picture) */
+  container-type: inline-size;
+  width: 100%;
+  max-width: 640px;
+  margin: 4px auto 0;
+  user-select: none;
+  -webkit-user-select: none;
   touch-action: manipulation;
 }
-#worldFarm .farmField.holding {
+#worldFarm .farmSlant.holding,
+#worldFarm .farmSlant.holding * {
   touch-action: none; /* (holding a tool: dragging it across plots doesn't scroll the window: farm.js) */
 }
-#worldFarm .farmRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-  gap: 6px;
+/* (hidden means hidden: `display` here would otherwise beat the browser's own [hidden] rule) */
+#worldFarm .farmSlant[hidden],
+#worldFarm .farmTools[hidden],
+#worldFarm .farmOn[hidden] {
+  display: none;
 }
-#worldFarm .farmRow:nth-child(4) {
-  margin-top: 10px; /* (the path between the front and back beds) */
-}
-#worldFarm .farmCell[data-col="2"] {
-  margin-left: 10px; /* (the path between the left and right beds) */
-}
-#worldFarm .farmPlot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+#worldFarm .farmSlantPic {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  min-height: 92px;
-  padding: 6px 4px;
-  border: 2px solid #5e3c20;
-  border-radius: 12px;
-  background: #7a4e2a; /* (soil: cream words on it at 4.5:1 or more) */
-  color: #fffaf3;
-  font-size: 13px;
-  line-height: 1.2;
-  text-align: center;
+  height: 100%;
+  pointer-events: none;
+}
+#worldFarm .farmSlant.plain .farmSlantPic {
+  display: none;
+}
+#worldFarm .farmPlants,
+#worldFarm .farmMarks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#worldFarm .farmPlants {
+  z-index: 1;
+}
+#worldFarm .farmField {
+  position: absolute;
+  z-index: 2;
+  transform-origin: 50% 50%;
+}
+#worldFarm .farmMarks {
+  z-index: 3;
+}
+#worldFarm .farmRow {
+  display: block; /* (static: its cells are placed in the grid's own metres) */
+}
+#worldFarm .farmCell {
+  position: absolute; /* (its place and size from grow.js: farm.js) */
+}
+/* (the controls above the field drawn over a tall crop on a back plot, which may rise past the picture's top) */
+#worldFarm .farmTop,
+#worldFarm .farmNav,
+#worldFarm .farmTools,
+#worldFarm .farmPicker {
+  position: relative;
+  z-index: 1;
+}
+/* (a plot: its soil's diamond, nothing drawn on it but its outlines; no 44 px minimum here: the field's plots are UI.md's
+   one exception (the product owner's choice), its safeguards in farm.js) */
+#worldFarm .farmPlot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0;
   cursor: pointer;
 }
-#worldFarm .farmPlot:focus-visible {
-  outline: 3px solid var(--sr-lavender);
-  outline-offset: 2px;
+/* (the plot you're on: a cream outline (plum on straw); pointed at with a mouse the same, only where there is hovering) */
+#worldFarm .farmPlot.on {
+  outline: 2px solid rgba(255, 250, 243, 0.95);
+  outline-offset: -3px;
 }
-#worldFarm .farmPlot.empty {
-  background: #865a34;
+@media (hover: hover) {
+  #worldFarm .farmPlot:hover {
+    outline: 2px solid rgba(255, 250, 243, 0.95);
+    outline-offset: -3px;
+  }
 }
-#worldFarm .farmPlot.sale,
-#worldFarm .farmPlot.locked {
-  border-style: dashed;
-  background: #d9c3a1; /* (under straw) */
-  color: var(--sr-plum);
+#worldFarm .farmPlot.sale.on,
+#worldFarm .farmPlot.locked.on,
+#worldFarm .farmPlot.sale:hover,
+#worldFarm .farmPlot.locked:hover {
+  outline-color: var(--sr-plum);
 }
-#worldFarm .farmPlot.locked {
-  opacity: 0.7;
+/* (waiting for the server's answer: a dashed outline at once (its crop paler too)) */
+#worldFarm .farmPlot.busy {
+  outline: 2px dashed #fffaf3;
+  outline-offset: -4px;
 }
 #worldFarm .farmPlot.ripe {
-  border-color: var(--sr-gold);
-  box-shadow: 0 0 0 2px var(--sr-gold);
+  box-shadow: inset 0 0 0 3px var(--sr-gold); /* (and its Ripe mark: in forced colours the mark alone) */
 }
-#worldFarm .farmName {
-  font-weight: 700;
+/* (in focus: two tones, so it shows on dark soil and on straw (WCAG 1.4.11): cream outside, lavender inside) */
+#worldFarm .farmPlot:focus-visible {
+  outline: 3px solid #fffaf3;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 8px var(--sr-lavender);
 }
-#worldFarm .farmNeed {
+/* (no picture: plain soil diamonds you can still use) */
+#worldFarm .farmSlant.plain .farmPlot {
+  background: #7a4e2a;
+}
+#worldFarm .farmSlant.plain .farmPlot.empty {
+  background: #865a34;
+}
+#worldFarm .farmSlant.plain .farmPlot.sale,
+#worldFarm .farmSlant.plain .farmPlot.locked {
+  background: #d9c3a1;
+}
+/* (the plants: upright, each placed by its foot point (farm.js); a soft shadow under each) */
+#worldFarm .farmPlant {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+#worldFarm .farmPlant.busy {
+  opacity: 0.6;
+}
+#worldFarm .farmPlant.round {
+  width: calc(0.3 * var(--m));
+  height: calc(0.3 * var(--m));
+  transform: translate(-50%, -80%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #9fd67a, #4f8a3a);
+}
+#worldFarm .farmPlant.round[data-kind="flower"] {
+  background: radial-gradient(circle at 40% 35%, #ffd1e8, #e0679c);
+}
+#worldFarm .farmPlant.round[data-kind="fruit"] {
+  background: radial-gradient(circle at 40% 35%, #ffb3a3, #d64545);
+}
+#worldFarm .farmPlant.round[data-kind="straw"] {
+  background: radial-gradient(circle at 40% 35%, #f3dc8e, #cfae55);
+}
+#worldFarm .farmShade {
+  position: absolute;
+  width: calc(0.56 * var(--m)); /* (under a crop drawn bigger than life: farm.js BIG) */
+  height: calc(0.37 * var(--m));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 22, 8, 0.38), rgba(40, 22, 8, 0));
+}
+/* (the marks: a short time or Ripe, a need, a price tag, a padlock; words for the eye, the plot's name says them) */
+#worldFarm .farmMark {
+  position: absolute;
   display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
   gap: 2px;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: rgba(255, 250, 243, 0.92);
+  padding: 1px 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 9px;
+  background: rgba(255, 250, 243, 0.94);
   color: var(--sr-plum);
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(40, 22, 8, 0.25);
 }
-#worldFarm .farmNeed .ic {
-  width: 14px;
-  height: 14px;
+#worldFarm .farmMark .ic {
+  width: 12px;
+  height: 12px;
 }
-#worldFarm .farmTime {
-  font-size: 12px;
+#worldFarm .farmMark.ripe {
+  background: var(--sr-gold);
+}
+#worldFarm .farmMark.needs {
+  background: #fff1bd;
+}
+#worldFarm .farmMark.locked {
+  padding: 2px;
+}
+/* (the line under the field: the plot you're on, or what's next) */
+#worldFarm .farmOn {
+  min-height: 2.6em;
+  margin: 6px 0 0;
+  color: var(--sr-plum);
+  font-size: 14px;
+  text-align: center;
 }
 
 /* (a crop's picture: a coloured round, its size by its stage, if the sprite sheet hasn't loaded) */
@@ -184,10 +300,6 @@
 #worldFarm .farmPic.sprite[data-stage="seed"],
 #worldFarm .farmPic.sprite[data-stage="sprout"] {
   transform: scale(1);
-}
-#worldFarm .farmPlot .farmPic {
-  width: 56px;
-  height: 56px;
 }
 #worldFarm .farmPic[data-stage="ripe"] {
   transform: scale(1);
@@ -337,9 +449,6 @@
 }
 
 /* ----- Acting: a plot waiting for the server's answer; the seed picker ----- */
-#worldFarm .farmPlot.busy {
-  opacity: 0.6;
-}
 #worldFarm .farmPicker {
   display: flex;
   flex-wrap: wrap;
@@ -377,45 +486,138 @@
   font-weight: 600;
 }
 
-/* ----- Phones: smaller plots ----- */
+/* ----- Phones: smaller pictures in the panels ----- */
 @media (max-width: 599px) {
-  #worldFarm .farmField {
-    gap: 4px;
-    padding: 6px;
-  }
-  #worldFarm .farmRow {
-    gap: 4px;
-  }
-  #worldFarm .farmRow:nth-child(4) {
-    margin-top: 6px;
-  }
-  #worldFarm .farmCell[data-col="2"] {
-    margin-left: 6px;
-  }
-  #worldFarm .farmPlot {
-    min-height: 76px;
-    font-size: 12px;
-  }
-  #worldFarm .farmNeed {
-    font-size: 11px;
-    padding: 1px 4px;
-  }
   #worldFarm .farmPic {
     width: 30px;
     height: 30px;
-  }
-  #worldFarm .farmPlot .farmPic {
-    width: 40px;
-    height: 40px;
   }
   #worldFarm .farmXp {
     width: 80px;
   }
 }
-/* (a phone on its side: short; the field scrolls in the window) */
-@media (max-height: 560px) {
-  #worldFarm .farmPlot {
-    min-height: 64px;
+/* ----- A phone held upright: the field edge to edge, over the sheet's side padding (css/dialogs.css: 16 px a side), so
+   its plots are as big as they can be (about 54 × 36 px at 390 px: GARDEN_FARM_PRD.md R1a) ----- */
+@media (max-width: 599px) {
+  #worldFarm .farmMark {
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  #worldFarm .farmMark .ic {
+    width: 10px;
+    height: 10px;
+  }
+  #worldFarm .farmSlant {
+    width: calc(100% + 32px);
+    max-width: none;
+    margin-left: -16px;
+    margin-right: -16px;
+  }
+}
+/* ----- A short screen (a phone on its side): the field sized to the height on the left; the top bar, the places (just
+   their pictures: their names are their spoken names), the tools, the seed picker, the line and what's said beside it,
+   all on the screen without scrolling. Only while the field shows (a panel is laid out as before) ----- */
+@media (max-height: 560px) and (min-width: 600px) {
+  #worldFarm.fieldShown[open] {
+    container: farm / inline-size; /* (the field's width capped by the window's: room for the column beside it) */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    /* (the field spans every row: the last one takes the height it leaves, so the rest stay close together) */
+    grid-template-rows: repeat(8, min-content) 1fr;
+    column-gap: 16px;
+    align-content: start;
+    align-items: start;
+    /* (its own height and padding, so the field's height is known exactly: the screen's, less the window's margin,
+       border and padding) */
+    height: calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom));
+    max-height: none;
+    padding: 14px 18px;
+  }
+  #worldFarm.fieldShown > .dialogX {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  #worldFarm.fieldShown > :not(.farmSlant) {
+    grid-column: 2;
+  }
+  #worldFarm.fieldShown > .farmSlant {
+    /* (as tall as the window inside, but never so wide the column beside it has under 285 px (its five places in a
+       row): then shorter) */
+    --slant-h: calc(100dvh - 72px - var(--safe-top) - var(--safe-bottom));
+    --slant-w: min(calc(var(--slant-h) * var(--fw) / var(--fh)), calc(100cqw - 16px - 285px));
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    width: var(--slant-w);
+    height: calc(var(--slant-w) * var(--fh) / var(--fw));
+    max-width: none;
+    margin: 0;
+  }
+  #worldFarm.fieldShown .farmTop {
+    flex-wrap: nowrap;
+    margin-bottom: 4px;
+  }
+  #worldFarm.fieldShown .farmTitle {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  #worldFarm.fieldShown .farmXp {
+    width: 70px;
+  }
+  #worldFarm.fieldShown .farmNav,
+  #worldFarm.fieldShown .farmTools {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  #worldFarm.fieldShown .farmSaid {
+    margin-top: 2px;
+  }
+  #worldFarm.fieldShown .farmNote:empty {
+    display: none;
+  }
+  /* (choosing a seed: the picker in the places' and tools' place while it's open (Escape, or a seed, closes it)) */
+  #worldFarm.fieldShown:has(.farmPicker:not([hidden])) .farmNav,
+  #worldFarm.fieldShown:has(.farmPicker:not([hidden])) .farmTools {
+    display: none;
+  }
+  #worldFarm.fieldShown .farmPlace > span:not(.farmDot) {
+    display: none;
+  }
+  #worldFarm.fieldShown .farmPlace {
+    min-width: 48px;
+    justify-content: center;
+  }
+  #worldFarm.fieldShown .farmOn {
+    min-height: 0;
+    margin: 0;
+    font-size: 13px;
+    text-align: left;
+  }
+}
+/* (a narrow short screen (a small phone on its side): the tools as just their pictures (and the fertiliser's count),
+   their words still their names; the top bar on two lines) */
+@container farm (max-width: 760px) {
+  #worldFarm .farmToolWord {
+    display: none;
+  }
+  /* (slim: five places, and five tools, each in one row of a 285 px column) */
+  #worldFarm.fieldShown .farmTool,
+  #worldFarm.fieldShown .farmPlace {
+    min-width: 44px;
+    padding-left: 10px;
+    padding-right: 10px;
+    justify-content: center;
+  }
+  #worldFarm.fieldShown .farmTop {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  #worldFarm.fieldShown .farmTitle {
+    font-size: 15px;
+  }
+  #worldFarm.fieldShown .farmSaid:empty {
+    min-height: 0;
+    margin: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

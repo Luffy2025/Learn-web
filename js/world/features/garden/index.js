@@ -88,7 +88,7 @@ async function loadSprites() {
   try {
     const base = game.parts.assetsBase + "sunrise/";
     const map = await (await fetch(base + "farm_sprites.json")).json();
-    sprites = Object.assign({ url: base + "farm_sprites.png" }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
+    sprites = Object.assign({ url: base + "farm_sprites.png", base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
   } catch (problem) {
     sprites = null; // (no pictures: the coloured rounds stay)
   }
@@ -316,6 +316,14 @@ function context() {
     words,
     icon: (name) => app().iconElement(name),
     paint,
+    // (the slanted field (stage 2c): its picture, and each picture's metres across and foot point; the camera is grow.js's
+    // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
+    field: () => ({
+      picture: sprites && sprites.field ? sprites.base + sprites.field.file : null,
+      metres: (sprites && sprites.metres) || null,
+      feet: (sprites && sprites.feet) || null,
+      sprites: Boolean(sprites),
+    }),
     askYesNo: (question, details) => app().askYesNo(question, details),
     closed: () => {
       // (the window's gone; the farm stays, drawn in 3D)

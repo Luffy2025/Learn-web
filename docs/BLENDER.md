@@ -58,7 +58,7 @@ your own Blender settings and add-ons don't change what it builds.
 | `tools/blender/make-model.ps1` | Builds models (above) |
 | `tools/blender/sunrise_kit.py` | The kit every model script uses: the palette, materials, shapes with rounded edges, and `finish()` |
 | `tools/blender/models/<name>.py` | One model each |
-| `tools/blender/farm_sprites.py` | The farm screen's pictures: renders the crops' models into one sprite sheet (`assets/world/sunrise/farm_sprites.png` and `.json`); run it with Blender (`-b --factory-startup --python tools/blender/farm_sprites.py`) after changing a crop's model or adding a crop (its line in `CELLS`). It writes the sheet as a palette PNG itself (255 colours found for it, see-through; Blender can't save one): 14 cells in 75 KB |
+| `tools/blender/farm_sprites.py` | The farm screen's pictures: renders the crops' models into one sprite sheet (`assets/world/sunrise/farm_sprites.png` and `.json`); run it with Blender (`-b --factory-startup --python tools/blender/farm_sprites.py`) after changing a crop's model or adding a crop (its line in `CELLS`). It writes the sheet as a palette PNG itself (255 colours found for it, see-through; Blender can't save one). Stage 2c: one camera, one sun and one look for everything (turned 45°, looking down 42°: `grow.js` `FIELD_VIEW` says the same, a Node check compares them); the field's picture (`farm_field_slant.webp`: the field's model, its soil tilled for the picture only, on a patch of Meadow-green grass) with its camera and four corners measured from the model's soil; each cell's metres and foot point. 15 cells in 92 KB; the field 65 KB |
 | `tools/blender/previews/` | Preview pictures (not in git) |
 
 ### Make a new model

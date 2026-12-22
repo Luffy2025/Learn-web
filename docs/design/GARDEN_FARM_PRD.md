@@ -2,8 +2,9 @@
 
 Status: **Version 2, reviewed (22 December 2026)**: the product owner's answers (the numbers model rebuilt, the word
 **pick**, the stage order); the numbers worked out by `tools/farm-economy.mjs`; the design review and the industry
-review's findings taken in ("PRD review" below). Next: stage 2a's tasks, their review, then the code (the product
-owner: "review the plan, write the tasks, review the tasks, then code: no need to stop").
+review's findings taken in ("PRD review" below). Stages 2a and 2b built and committed (543454b, efe87a9). Stage 2c (the
+slanted field, R1a) planned, reviewed, built and reviewed (22 December 2026: "Stage 2c's PRD reviews" and "Result:
+stage 2c" below); for the product owner (the product owner: "yes commit 2b and keep going, no need to stop").
 Track: Core (new saved data on the server; a new kind of screen; new currencies; Sunrise coins paid by a new path)
 Builds on: [CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md) (stage 1, the 3D garden: built, committed 3d3ca42). Decision record:
 [0011](../decisions/0011-the-farm.md).
@@ -70,16 +71,25 @@ left out). The figures are the numbers model's ("The numbers" below).
   refusal) is said in a polite live region, focus kept (WCAG 4.1.3). Every device (UI.md: three sizes, 44 px, Lucide
   icons, light and dark); reduced motion respected.
 - **R1a (Must, stage 2c) The slanted field** (the product owner, 22 December 2026, with a picture of QQ Farm's farm
-  screen: "I kinda want the garden to look like this"; asked which part: the farm window, and of the picture's parts the
-  slanted field): the farm window's field drawn as it stands by your cottage, seen from above at a slant: its plots
-  diamonds, its four timber beds and the paths between them, each plant standing on its plot at its own size, front
-  plots in front of back ones. In Sunrise's own art (from our 3D models), not QQ Farm's. Everything R1 asks stays: one
-  grid (one Tab stop, arrow keys, Enter), tap does the obvious thing, a tool dragged across plots or tap-then-tap, the
-  live region, 44 px on phones, three sizes, light and dark, reduced motion. Each plot's words (its crop, stage, what it
-  needs, "ready at 18:40", "in 2 h 10 min", a plot for sale's price and level) stay in its spoken name and, for the
-  plot in focus or last tapped, in a line under the field (a diamond is too small for them); on the plot itself, its
-  picture, a badge for each need (an icon), Ripe, straw for sale, a padlock when locked. Not asked for, so not in it:
-  a scene round the field (a farmhouse, a pond, trees), new crop art, round picture buttons.
+  screen: "I kinda want the garden to look like this"; asked which part: the farm window, and of the picture's parts
+  the slanted field: plots in a diamond grid seen from above at an angle, with tilled soil rows): the farm window's
+  field drawn as it stands by your cottage, from one fixed view (the field's front-right corner nearest you), seen from
+  above at a slant: its plots diamonds of tilled soil, its four timber beds and the paths between them on a patch of
+  grass, each plant standing on its plot, drawn bigger than life so a ripe crop fills its plot (the product owner: "make the
+  crops bigger"), front plots in front of back ones. In Sunrise's own art (from our 3D models),
+  not QQ Farm's. **This changes R1 for the field**, with the product owner's choices: a plot is pressed where you see it
+  (a crop's picture, front to back, where it's solid; else the soil under your finger; a drag by the soil); on a phone a plot is about 54 × 36 px, under UI.md's 44 px (the product owner:
+  "Diamonds, smaller plots": an exception written in UI.md, the plots meeting WCAG 2.5.8 AA by their spacing) with
+  safeguards: a tap acts when your finger lifts (WCAG 2.5.2), the plot you're on is outlined and named, digging always
+  asks first, a dragged tool takes a plot only near its middle. On each plot, what can be read at a glance: its crop's
+  picture by stage, its time left short ("2h", "12m") or Ripe, one badge (its first need, an icon), straw with a price
+  tag for sale, a padlock when locked; its words in full (its crop, stage, every need, "ready at 18:40 (in 2 h 10
+  min)", a plot for sale's price and level) in its spoken name and in a line under the field for the plot you're on
+  (focused, pointed at or held); with none, the line says what's next ("Carrots, plot 3: ripe in 12 min"). Everything
+  else R1 asks stays: one grid (one Tab stop; the arrow keys along its rows and columns, which run slantwise on the
+  screen: said in its label), tap does the obvious thing, a tool dragged across plots or tap-then-tap, the live region,
+  three sizes, light and dark, reduced motion. Not asked for, so not in it: a scene round the field (a farmhouse, a
+  pond, trees), new crop art, round picture buttons.
 - **R2 (Must) Where it opens**: World's Garden button on your home island (your first island); a friend's farm from
   theirs (stage 3); Sunrise's main menu (stage 3: the screen is built to need only the server and the farm, not World).
   World's 3D pauses under it.
@@ -257,6 +267,7 @@ needs from the feature).
 | tests steps61, 62, 69, 83, 84, 85; `tests/node/garden.mjs`; `tests/sql/garden.mjs`; `tests/node/world-screen.json` | the garden's buttons, hotbar, tray, Seeds tab | yes |
 | `css/world.css`, `hello.html` | the garden hotbar's styles; the import map; the version | yes |
 | `land/garden.js` (the example garden), `land/lantern-farm.js` (Lantern Cove's beds) | raised beds without the mark | no |
+| The farm's pictures (stage 2c): `farm.js` (the field, the seed picker), `panels.js` (the Shop's and warehouse's crops), `tests/node/garden.mjs`, steps83 | `farm_sprites.json`'s `cells` and `cols` (2c adds the camera, each cell's metres and foot point, and the field's picture) | the field yes; the Shop and warehouse no (their pictures turn to the new angle) |
 
 ## 6. Acceptance
 
@@ -272,6 +283,14 @@ Each stage's tasks say exactly how; for every Must:
   live region; for friends (stage 3) a two-window test.
 - **The 3D mirror** (stage 2b): the plants on the right plot by stage; Build's rules for the field; the triangles and
   draw calls within the Low budget.
+- **The slanted field** (stage 2c, R1a): a Node check that the camera in the JSON and `spotOf` put every plot inside the
+  field's picture where the render measured it, and the pictures' sizes; browser tests that `elementFromPoint` at every
+  plot's soil middle is that plot (an empty field, and the tallest crop on every plot, at a phone's size); front plants
+  over back ones; the focus outline shown on a back plot behind a tall crop; a tap acting on lift, a drag along a row
+  taking only that row, digging asking first; the line under the field naming the plot you're on (not a live region)
+  and what's next with none; a phone upright (every plot at least 50 × 34 px, 24 px circles round their middles apart:
+  WCAG 2.5.8; every other button 44 px; nothing wider than the screen), sideways (the whole field and the line on screen
+  without scrolling), dark mode, and the picture failing to load (plain soil diamonds).
 
 ## 7. Children (the product owner's choices, with what each means)
 
@@ -435,20 +454,41 @@ the field (its plants from stage 3).
   spot n mod 6 (2 across, 3 deep); the beds 2 × 2: the field 4 wide, 6 deep.
 - **The farm screen** is plain DOM (accessible), drawn from the one farm state; taps within 0.3 s go together in one
   call; what you did shows at once and the server's answer puts it right.
-- **The slanted field (stage 2c)**: one fixed camera for every picture, as games that draw 2D from 3D models do: the
-  field and every crop rendered from it (`tools/blender/farm_sprites.py`), orthographic, turned 45° to the field (so
-  its plots are diamonds), looking down steeper than true isometric (about 40 to 45°, tuned in the pictures) so a plot
-  is tall enough to tap. The field's picture (its beds, soil and paths on a little grass, see-through round it; 2a's
-  sandy path colour gone) is the field's background; the sheet's JSON gains each plot's middle and diamond corners in
-  the picture (in plot order, `cellOf`), and each crop's foot point and size in metres (its pivot), so the page stands
-  each plant on its plot at its real size. The plots are the same buttons in the same grid DOM (rows of gridcells, for
-  screen readers and keys), placed over the picture in percentages (it scales with the window); each button's shape
-  (CSS `clip-path`) is its diamond and the column above it where its plant stands, so the browser's own hit test
-  picks the plot you see, and plots nearer the front are drawn and pressed over those behind. A phone held upright:
-  the field fills the width (the field is 7.2 m across at 45°: about 49 px a metre, a plot's diamond about 56 px wide
-  and 40 tall, its button with its column about 56 × 70); a computer: up to about 640 px wide. The crop pictures are
-  rendered again from the new camera (the 3D garden is unchanged).
-
+- **The slanted field (stage 2c)**: one fixed camera, one sun and one scale for every picture, as studios do who draw
+  2D from 3D models: orthographic, turned 45° to the field (its plots diamonds), looking down about 42° (steeper than the
+  2:1 view most games use, about 30°, so plots are taller; tuned in the pictures). `tools/blender/farm_sprites.py`
+  renders the field from its model, its soil tilled in the picture (a painted picture of furrows, about five a plot,
+  on the soil for the render only: the 3D field isn't changed, as it wasn't asked for), on a patch of grass at most
+  0.3 m round it, painted soft and uneven in the default island's (Meadow's) grass greens (#93D873, #80CC66, #A6E283:
+  SUNRISE_NATURE_ART.md's soft painterly ground; one patch, as the farm window is its own screen), see-through round
+  it, about 1100 px wide (sharp on a phone at 3×), its own file and budget (WebP with transparency or a palette PNG,
+  whichever is smaller without banding; at most 250 KB; the crops' sheet stays under 400 KB). The camera (its angles,
+  the field's middle in the picture, the picture's metres across) is written once in `grow.js` (`FIELD_VIEW`) and the
+  page works out every plot's place from `spotOf` and `FIELD` with it (`slantAt`, and back again, `fieldAt`): never 24
+  copies of the plots; the script writes the camera it used and the four corner plots' middles measured from the
+  model's soil in the render to the JSON, and a Node check compares them (so the field works even if the JSON can't
+  load). The crops are rendered again from the same camera and sun,
+  each cell still filled by its crop (the Shop and warehouse use them too: their pictures turn to the new angle), with
+  its metres across and its foot point (its pivot), so the field draws each plant on its plot, 1.7 times its real size
+  (the product owner: "make the crops bigger"; the tallest less, none much over 1.6 m), grown from its foot (young and
+  growing smaller from there, not from the cell's middle); straw (`plot_cover`) a cell too.
+  **Three layers** over the picture: the plants (upright pictures placed by their pivots, front ones over back ones by
+  their foot's height on the screen; `pointer-events: none`, hidden from screen readers); the plots (2a's own grid
+  DOM, rows of gridcells with their buttons, given one CSS transform, the camera's map of the ground (`matrix(...)`): each
+  button an exact diamond on its soil, none overlapping, so the browser's own hit test (and `elementFromPoint` while
+  dragging) picks the soil you touch, and a pointer's tap first asks the crops' pictures, front to back, where they're
+  solid (the sprite sheet's see-through-ness, read once), as isometric games pick: a crop drawn bigger than life covers the
+  soil behind it, and tapping it acts on its own plot; transparent, with their focus outline (two tones: cream and
+  lavender, WCAG 1.4.11), the outline of the plot you're on and Ripe's
+  glow as diamonds, above the plants so a tall crop never hides them (outlines, not only shadows: forced-colours mode));
+  and on top, upright and not pressable, each plot's short time or Ripe, its badge, the price tag and padlock. No
+  `display: contents`, nothing on the rows that makes a stacking context. If the field's picture or the JSON can't load, the plots
+  show plain soil diamonds (still usable). A phone held upright: the field fills the width, edge to edge over the
+  sheet's side padding (a plot about 54 × 36 px at 390 px, 52 × 35 at 375, 50 × 34 at 360; each plot's 24 px circle
+  inside its own diamond, WCAG 2.5.8); held sideways (short screens): the field sized to the height, with the places, tools and the line
+  beside it, all on screen without scrolling; a computer: up to about 640 px wide. A dragged tool takes a plot only
+  when the pointer is in the inner part of its diamond (worked out from the camera), so a drag along a row never picks
+  up its neighbours; a single tap acts on the finger's lift, on the plot it went down on.
 ### Alternatives considered
 
 - **Sunrise coins for everything** (version 1): mutations ×3 and land ×5 would flood the Sunrise Shop, or a limit
@@ -470,12 +510,20 @@ the field (its plants from stage 3).
   island. One field piece.
 - **A per-island garden** (stage 1): five islands, five gardens. One farm per person, shown on the home island.
 - **Drawing the 2D farm in a canvas or WebGL**: harder for screen readers and keys.
-- **The slanted field by CSS alone** (the flat grid turned with a 3D transform): the plants and words would lie flat
-  and skewed with it; standing pictures on diamonds is how isometric games do it. **Drawn diamonds in CSS** (gradients):
-  flat-looking beside the painterly crops; rendering the field from its own model keeps the 2D and 3D alike.
-- **True isometric (30°, 2:1 diamonds, as QQ Farm)**: plots too short to tap on a phone (about 28 px); a steeper look
-  keeps the slant and the 44 px buttons. **A field bigger than a phone, panned** (as Hay Day): a 24-plot field fits;
-  panning would fight the tools' drag.
+- **Everything turned with the grid** (one transform on the plots, their pictures and words in them): the plants and
+  words would lie flat and skewed; plants stand upright in their own layer instead, and only the plots' hit layer is
+  turned. **Each plot's button the shape of its diamond and the column above it** (`clip-path`, first written): a
+  front plot's column covers the soil of the plot behind it, so a tap on a back plot's soil acted on the front one (the
+  design and industry reviews); `clip-path` also cut off the focus outline (WCAG 2.4.7), and WebKit still lets clipped
+  corners stop scrolling (bug 214367). **Drawn diamonds in CSS** (gradients): flat-looking beside the painterly crops;
+  rendering the field from its own model keeps the 2D and 3D alike. **The soil alone** (first chosen): enough while the
+  crops were drawn at their real size, mostly short; drawn bigger (the product owner's wish), they cover the plots behind
+  them, so a tap now asks the crops' pictures first (the stage review); the browser's own hit test still finds the soil
+  and keeps the DOM grid's keyboard and screen reader.
+- **The 2:1 view most games use (about 30°; true isometric is 35.3°)**: plots about 28 px tall on a phone; a steeper
+  look keeps the slant and taller plots. **Diamonds zoomed on phones** (as Hay Day: two fingers to slide, one for the
+  tools) and **a straight-on slant** (plots about 74 × 55 px: the 44 px rule kept, but flatter and taller than a
+  phone): offered; the product owner chose the diamonds at their size, with the safeguards in R1a.
 - **Real money now**: not until a parent-approval PRD; gems are ready for it.
 
 ### Moving over
@@ -579,6 +627,32 @@ the architecture and the decisions, and the model by simulating more players.
   short numbers read in full, reduced motion); invites to Sunrise friends only, after 3 days' play, at most 5, nothing
   for bringing someone back; value between people only between real friends, a daily cap, no fingerprints; the levels
   after two and three years; sources with links. Nits: "pick"'s history; chances in words.
+
+### Stage 2c's PRD reviews (22 December 2026)
+
+**The design review** (a fresh reviewer): 2 Blockers, 5 Major, 9 Minor, 2 Nits. **The industry review** (a fresh
+reviewer; searched: studios' isometric art and picking, touch targets for children, accessible grids, the browser's
+hit testing): 2 Blockers (the same two), 1 Major, 8 Minor, 3 Nits. Taken in:
+- Blockers: **the column hit shapes picked the plot in front** (a tap on a back plot's soil acted on the front one) →
+  the soil you touch: the plots' layer is 2a's grid under one transform (exact diamonds, none overlapping), the plants
+  in their own layer that can't be pressed. **The 44 px rule can't be met by diamonds on a phone** (a 54 × 36 px plot
+  holds a 21 px square; children need bigger, NN/g) → put to the product owner with two pictures: diamonds at their
+  size with safeguards (chosen), zoomed diamonds, or a straight-on slant; written in R1a, the exception in UI.md.
+- Major: the focus outline and Ripe's glow cut off by `clip-path`, or hidden behind tall crops → outlines on the
+  transformed plots, above the plants, not only shadows. R1's words on each plot lost without saying so → R1a changes
+  R1 openly: a short time or Ripe, one badge, the price tag on the plot; the rest in the name and the line, and the line
+  says what's next. The phone held sideways undesigned → the field sized to the height, the rest beside it. No
+  acceptance → section 6's slanted field line.
+- Minor, taken in: the line not live, fed by focus, pointing and holding (as the tips do); the arrow keys along the
+  grid's rows and columns, said in its label, one fixed view; cells still filled by their crops, with their metres and
+  foot points, scaled from the foot; straw a cell; one sun and contact shadows; the Shop's pictures turning said; the
+  field's picture its own file, size and budget, WebP or palette PNG, a fallback; the grass painted by the nature art
+  rules; dark mode's button colour overridden; a drag taking a plot only near its middle; the camera stored once, the
+  places worked out from `spotOf`; a tap acting on lift (WCAG 2.5.2); no `display: contents`, no stacking contexts on
+  the rows; draw order by the foot's height; decision 0011, UI.md, section 5 and the Status line updated with the
+  tasks; panning's alternative reworded (games do pan with two fingers).
+- Nits: "the 2:1 view most games use (about 30°)", true isometric 35.3°; one camera, one sun, one scale; the numbers
+  given at 375 and 390 px.
 
 ## Result: stage 2a
 
@@ -713,6 +787,55 @@ soil into one layer would help if more is added. The crop models are about 3.6 M
 **For the product owner**: run update 38 again in Supabase (SQL Editor: `supabase/updates/update-38-farm.sql`; safe to
 run again: it adds `farm_mine` and puts cress, spring onions and strawberries on sale), then open World on your home
 island: the field appears beside your cottage the first time (tap Garden if you haven't a farm yet).
+
+## Result: stage 2c
+
+**Built** (22 December 2026; the board and log: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 2c):
+- **The slanted field** in the farm window (R1a): a picture of the field rendered from its 3D model with one camera
+  (turned 45°, looking down 42°: `grow.js` `FIELD_VIEW`), its soil tilled and on a patch of grass (the picture only: the
+  3D field unchanged); the plots 2a's grid turned onto the soil by one CSS transform (exact diamonds, placed from
+  `spotOf`); the crops standing on their plots, front over back, drawn bigger than life (the product owner: "make the
+  crops bigger": 1.7×, the tallest less); on each plot a short time or Ripe, a need's badge, a price tag, a padlock; the
+  plot you're on outlined and named in a line under the field (or what's next). Picking by what you see (a crop's
+  picture, then the soil); a drag by the soil's middle part; a held tool acts on the lift; digging always asks.
+- **Phones**: upright, the field edge to edge (a plot about 54 × 36 px, UI.md's one exception, holding WCAG's 24 px
+  circle); on its side, the field beside the rest, all on the screen (down to a 667 px wide phone).
+- **The pictures**: the sprite sheet from the same camera (15 cells, 92 KB, each with its metres and foot point); the
+  field's picture as WebP (65 KB). One stage 2a fault fixed on the way: `hidden` didn't hide the field and tools.
+
+**Tested**: `npm run check` (Node: the camera the same in the JSON and `grow.js`, the four corners where the render
+measured them, a round trip for every plot, the plots' sizes at 360 to 390 px, the short words); steps83 (151),
+steps84 (18), steps85 (18). Pictures: a computer (light and dark), a tablet, a phone upright (a true 390 px frame), on
+its side; compared with the product owner's picture: the diamond plots, the slant, the tilled soil, the crops standing
+on them, front over back.
+
+**Differs from the plan**: the crops drawn bigger than life (the product owner's wish after the first pictures); so a
+tap picks the crop you see first (the plan had the soil alone); the field's picture WebP (smaller than the palette
+PNG); a short screen's tools just their pictures when the column is narrow.
+
+**The stage review** (a fresh reviewer, 22 December 2026; lenses 1, 2, 6 and 7): no Blockers, 5 Major, 13 Minor, 9
+Nits. What was done:
+- Major, fixed: **a tap showed nothing till the server answered** → a waiting plot's dashed outline and paler crop at
+  once. **The dig question lost its words, and OK had the focus** → its words, "Dig up" and "Keep it", the danger look.
+  **The focus ring was faint on the soil** (about 1.6:1 to 3.3:1) → two tones, cream outside and lavender inside
+  (steps83 checks it). **A small phone on its side broke the layout** (the column beside the field 115 to 230 px) → the
+  field's width capped by the window, the places and tools slim, pictures only when narrow (steps85 at 667 px). **Bigger
+  crops covered the plots behind them**, so a tap on a crop acted on the plot behind → picking by what you see (steps83:
+  on a tomato, its plot; through a gap in it, the soil's).
+- Minor, fixed: the controls above the field drawn over a tall back crop; the field clipped at its sides (no sideways
+  scrolling); plain soil till the picture comes; the line back to the focused plot when the mouse leaves; untrue
+  comments and docs (the rows' and columns' directions, the picture's name, "at its real size"); dead CSS; hover only
+  where there is hovering, a plum outline on straw; the field isolated (its layers never over the ✕); a right click or
+  a second finger does nothing. Nits fixed: "60s" and "60m" now "1m" and "1h"; the flag renamed; the WebP saved as it
+  is; the cells' size and the camera from `grow.js` only; a touch's plot named a moment after the lift (no flicker).
+- Not changed, and why: the marks' small text (11 px, 10 on phones) is written into UI.md's exception: **for the product
+  owner to confirm**; a mark's edge over a neighbour's soil presses that neighbour (marks can't be pressed; it's the soil
+  you see there); container units need Safari 16, Chrome 105 or Firefox 110 (World already needs browsers that new); the
+  tests can't make a trusted lift (the reviewer read that path through); below 312 px wide (a folding phone's cover) a
+  plot's circle is 21.5 px; a tomato's picture is soft drawn 2.5× on a sharp screen (a bigger sheet later if needed).
+
+**For the product owner**: no database update. Open World → Garden: the field is slanted. Confirm the marks' small
+text (UI.md), or ask for bigger marks.
 
 ## Where it comes from
 

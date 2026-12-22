@@ -1,12 +1,19 @@
-"""The farm screen's pictures (docs/design/GARDEN_FARM_PRD.md, R1 and R10; js/world/features/garden/farm.js): one
-sprite sheet rendered from the crops' own 3D models, so the 2D farm and the 3D garden always match. Each cell is a
-model seen from one three-quarter camera, soft light, on a transparent background, 192 px (shown at 96 or less: sharp
-on phones). The seed mound and the sprout are one cell each (the same for every crop); each crop has its ripe model's
-cell (young and growing are that picture drawn smaller, by CSS).
+"""The farm screen's pictures (docs/design/GARDEN_FARM_PRD.md, R1, R1a and "The slanted field (stage 2c)";
+js/world/features/garden/farm.js): rendered from our own 3D models with ONE camera, one sun and one look, as studios do who
+draw 2D from 3D: orthographic, turned 45° to the field (its front-right corner nearest you: a row of plots runs down to
+the right on the screen, a column down to the left), looking down EL degrees. So the 2D farm and the 3D garden always match,
+and every plant stands on its plot.
 
-  Writes assets/world/sunrise/farm_sprites.png and farm_sprites.json ({ cell, cols, cells: { name: index } }). The
-  sheet is a palette PNG (255 colours found for it, and see-through), about a quarter of the size of a full-colour one:
-  the farm screen's budget is 400 KB (GARDEN_FARM_PRD.md).
+  The field: rendered from its model (farm_field.glb) with a little room round it, see-through round it
+  (farm_field_slant.webp, or .png if that's smaller); the camera it used (the picture's metres across and high, the field's middle in it) and the
+  four corner plots' middles measured from the model's soil in the render (plots 1, 8, 17, 24) go in the JSON's "field".
+  js/world/features/garden/grow.js keeps the same camera (FIELD_VIEW): tests/node/garden.mjs checks they agree.
+  The cells: the seed mound, the sprout, straw and each crop's ripe model, each filling its cell (192 px; the Shop and
+  the warehouse show them too), with its metres across ("metres") and where its foot is in the cell ("feet"), so the
+  field draws each plant at its real size, standing on its plot. "cells" stays { name: index }.
+
+  Writes assets/world/sunrise/farm_sprites.png (a palette PNG: 255 colours found for it, see-through; about a quarter of a
+  full-colour one), farm_field_slant.webp (or .png) and farm_sprites.json.
   Run:  & "<blender.exe>" -b --factory-startup --python-exit-code 1 --python tools/blender/farm_sprites.py
   (tools/blender/make-model.ps1 finds blender.exe: D:\\Program Files\\Blender Foundation, or SUNRISE_BLENDER)
 A crop added to the farm gets its line in CELLS (its model already made by its Model Script).
@@ -19,6 +26,7 @@ import sys
 
 import bpy
 import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +37,76 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SUNRISE = os.path.join(ROOT, "assets", "world", "sunrise")
 CELL = 192
 COLS = 6
+# (the one camera: grow.js FIELD_VIEW says the same)
+AZ = 45.0  # (turned this far round from the field's front: its front-right corner nearest you)
+EL = 42.0  # (looking down this far: steeper than the 2:1 view most games use (about 30°), so a plot is taller to tap)
+ROOM = 0.3  # (metres of room round the field in its picture)
+FIELD_PX = 1100  # (the field's picture, pixels across: sharp on a phone at 3×)
+SOIL = 0.18  # (the soil's top in the field: grow.js FIELD.soil)
+SUN = (math.radians(45), 0, math.radians(30))
+
+
+def view():
+    """The way the camera looks from (Blender's axes: x right, y back, z up), and the screen's right and down for a
+    point: right = cos·x + sin·y; down = sin EL·(sin·x − cos·y) − cos EL·z (the game's z is Blender's −y)."""
+    a = math.radians(AZ)
+    e = math.radians(EL)
+    d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    right = lambda p: math.cos(a) * p[0] + math.sin(a) * p[1]
+    down = lambda p: math.sin(e) * (math.sin(a) * p[0] - math.cos(a) * p[1]) - math.cos(e) * p[2]
+    return d, right, down
+
+
+def light(s):
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy = 3.2
+    sun = bpy.data.objects.new("sun", sun_data)
+    s.collection.objects.link(sun)
+    sun.rotation_euler = SUN
+    world = bpy.data.worlds.new("sky")
+    world.use_nodes = True
+    s.world = world
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs["Color"].default_value = (0.85, 0.88, 0.95, 1)
+    bg.inputs["Strength"].default_value = 0.9
+
+
+def setup(size_x, size_y):
+    k.empty_scene()
+    s = bpy.context.scene
+    k._engine()
+    s.render.resolution_x = size_x
+    s.render.resolution_y = size_y
+    s.render.film_transparent = True
+    s.render.image_settings.file_format = "PNG"
+    s.render.image_settings.color_mode = "RGBA"
+    names = [i.identifier for i in s.view_settings.bl_rna.properties["view_transform"].enum_items]
+    s.view_settings.view_transform = "AgX" if "AgX" in names else "Standard"
+    return s
+
+
+def camera(s, target, scale):
+    d, _, _ = view()
+    cam_data = bpy.data.cameras.new("cam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = scale
+    cam = bpy.data.objects.new("cam", cam_data)
+    s.collection.objects.link(cam)
+    cam.location = target + d * 40
+    cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+    s.camera = cam
+    bpy.context.view_layer.update()
+    return cam
+
+
+def rendered(s, tmp):
+    s.render.filepath = tmp
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(tmp)
+    w, h = s.render.resolution_x, s.render.resolution_y
+    px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1]  # (Blender's rows go bottom up)
+    bpy.data.images.remove(img)
+    return px
 # (the cell's name → its model's file in assets/world/sunrise; the crops by their farm ids)
 CELLS = [
     ("mound", "plant_mound.glb"),
@@ -45,21 +123,14 @@ CELLS = [
     ("veg.cress", "crop_cress.glb"),
     ("veg.spring_onion", "crop_spring_onion.glb"),
     ("fruit.strawberry", "crop_strawberry.glb"),
+    ("straw", "plot_cover.glb"),
 ]
 
 
 def render_cell(path, tmp):
-    """One model rendered alone into a CELL × CELL RGBA array (0 to 1, top row first)."""
-    k.empty_scene()
-    s = bpy.context.scene
-    k._engine()
-    s.render.resolution_x = CELL
-    s.render.resolution_y = CELL
-    s.render.film_transparent = True
-    s.render.image_settings.file_format = "PNG"
-    s.render.image_settings.color_mode = "RGBA"
-    names = [i.identifier for i in s.view_settings.bl_rna.properties["view_transform"].enum_items]
-    s.view_settings.view_transform = "AgX" if "AgX" in names else "Standard"
+    """One model alone, filling a CELL × CELL picture (RGBA 0 to 1, top row first), from the one camera; with its metres
+    across and where its foot (the model's origin, on the ground) is in the cell, as shares."""
+    s = setup(CELL, CELL)
     bpy.ops.import_scene.gltf(filepath=path)
     # (a model's collision shapes (COL_…: docs/COLLISION.md) aren't drawn in the game: not here either)
     for o in [o for o in s.objects if o.name.startswith("COL_")]:
@@ -73,34 +144,182 @@ def render_cell(path, tmp):
             lo = Vector((min(lo.x, w.x), min(lo.y, w.y), min(lo.z, w.z)))
             hi = Vector((max(hi.x, w.x), max(hi.y, w.y), max(hi.z, w.z)))
     size = hi - lo
-    centre = (lo + hi) / 2
-    # (an orthographic three-quarter view, as the preview pictures look: the whole model fits, with a little room)
-    cam_data = bpy.data.cameras.new("cam")
-    cam_data.type = "ORTHO"
-    cam_data.ortho_scale = max(size.length * 0.92, 0.05)
-    cam = bpy.data.objects.new("cam", cam_data)
-    s.collection.objects.link(cam)
-    look = Vector((0.6, -0.8, 0.55)).normalized()
-    cam.location = centre + look * (size.length * 3 + 1)
-    cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
-    s.camera = cam
-    sun_data = bpy.data.lights.new("sun", "SUN")
-    sun_data.energy = 3.2
-    sun = bpy.data.objects.new("sun", sun_data)
-    s.collection.objects.link(sun)
-    sun.rotation_euler = (math.radians(45), 0, math.radians(30))
-    world = bpy.data.worlds.new("sky")
-    world.use_nodes = True
-    s.world = world
-    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = (0.85, 0.88, 0.95, 1)
-    bg.inputs["Strength"].default_value = 0.9
-    s.render.filepath = tmp
-    bpy.ops.render.render(write_still=True)
-    img = bpy.data.images.load(tmp)
-    px = np.array(img.pixels[:], np.float32).reshape(CELL, CELL, 4)[::-1]  # (Blender's rows go bottom up)
-    bpy.data.images.remove(img)
-    return px
+    scale = max(size.length * 0.92, 0.05)
+    cam = camera(s, (lo + hi) / 2, scale)
+    light(s)
+    px = rendered(s, tmp)
+    foot = world_to_camera_view(s, cam, Vector((0, 0, 0)))
+    return px, scale, (foot.x, 1 - foot.y)
+
+
+def lin(hex_):
+    """An sRGB colour ("#93D873") as Blender's linear numbers."""
+    c = [int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c) + (1.0,)
+
+
+def till(s):
+    """The field's soil tilled, for its picture only (the 3D field keeps its plain soil: it wasn't asked to change):
+    furrows across each plot, about five a plot, darker in their hollows, softly uneven."""
+    for o in [o for o in s.objects if o.type == "MESH"]:
+        for slot in o.material_slots:
+            m = slot.material
+            if not m or not m.name.startswith("farm_soil") or "ridge" in m.name:
+                continue
+            m = m.copy()
+            slot.material = m
+            nt = m.node_tree
+            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+            coord = nt.nodes.new("ShaderNodeTexCoord")
+            wave = nt.nodes.new("ShaderNodeTexWave")
+            wave.wave_type = "BANDS"
+            wave.bands_direction = "Y"
+            wave.inputs["Scale"].default_value = 3.9  # (a furrow every 0.16 m: five across a 0.8 m plot)
+            wave.inputs["Distortion"].default_value = 1.2
+            wave.inputs["Detail"].default_value = 1.5
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = 9
+            rows = nt.nodes.new("ShaderNodeValToRGB")
+            rows.color_ramp.elements[0].color = lin("#3C2415")
+            rows.color_ramp.elements[1].color = lin("#6E4528")
+            rows.color_ramp.elements[0].position = 0.25
+            rows.color_ramp.elements[1].position = 0.85
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs[0].default_value = 0.25
+            nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
+            nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+            nt.links.new(wave.outputs["Fac"], rows.inputs["Fac"])
+            nt.links.new(rows.outputs["Color"], mix.inputs[6])
+            nt.links.new(noise.outputs["Color"], mix.inputs[7])
+            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+            bsdf.inputs["Roughness"].default_value = 0.95
+
+
+def grass(s):
+    """A patch of grass a little bigger than the field (0.25 m round it, its corners rounded), soft and uneven in the
+    default island's (Meadow's) greens (SUNRISE_NATURE_ART.md: soft painterly ground, colour varying), a few of the
+    island's own tufts round its front edges."""
+    hx, hy = 4.32 / 2 + 0.25, 5.92 / 2 + 0.25
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -0.004))
+    g = bpy.context.active_object
+    g.scale = (2 * hx, 2 * hy, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    bev = g.modifiers.new("round", "BEVEL")
+    bev.affect = "VERTICES"
+    bev.width = 0.4
+    bev.segments = 8
+    m = bpy.data.materials.new("farm_grass_2d")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    # (two scales of soft mottling: lusher patches and fine grain, so it never reads as one flat green; the greens a
+    # little deeper than the island's, as its sun and sky make them look in the game)
+    big = nt.nodes.new("ShaderNodeTexNoise")
+    big.inputs["Scale"].default_value = 1.6
+    big.inputs["Detail"].default_value = 3
+    fine = nt.nodes.new("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value = 14
+    fine.inputs["Detail"].default_value = 6
+    both = nt.nodes.new("ShaderNodeMix")
+    both.data_type = "FLOAT"
+    both.inputs[0].default_value = 0.35
+    nt.links.new(big.outputs["Fac"], both.inputs[2])
+    nt.links.new(fine.outputs["Fac"], both.inputs[3])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = lin("#5E9E40")
+    ramp.color_ramp.elements[0].position = 0.3
+    ramp.color_ramp.elements[1].color = lin("#93CF68")
+    ramp.color_ramp.elements[1].position = 0.72
+    mid = ramp.color_ramp.elements.new(0.5)
+    mid.color = lin("#78B655")
+    nt.links.new(both.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    g.data.materials.append(m)
+    # (tufts round the front and the sides, a step out from the beds; none at the back, where they'd leave the picture)
+    import random as _r
+    rng = _r.Random(7)
+    spots = []
+    for t in range(14):
+        u = rng.uniform(-1, 1)
+        side = rng.choice(("front", "left", "right"))
+        x, y = (u * (hx - 0.15), -(hy - 0.12)) if side == "front" else (-(hx - 0.12) if side == "left" else hx - 0.12, u * (hy - 0.4) - 0.3)
+        spots.append((x, y))
+    path = os.path.join(SUNRISE, "meadow_tuft.glb")
+    blade = bpy.data.materials.new("farm_tuft_2d")  # (the game colours the island's tufts itself: here, a deeper green)
+    blade.use_nodes = True
+    tb = next(n for n in blade.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tb.inputs["Base Color"].default_value = lin("#5C9A3C")
+    tb.inputs["Roughness"].default_value = 0.9
+    for x, y in spots:
+        before = set(s.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for o in set(s.objects) - before:
+            if o.parent is None:
+                o.location = Vector((x, y, 0))
+                o.rotation_euler[2] = rng.uniform(0, 6.28)
+                k_ = rng.uniform(0.55, 0.85)
+                o.scale = (k_, k_, k_)
+            if o.type == "MESH":
+                for slot in o.material_slots:
+                    slot.material = blade
+
+
+def render_field(tmp):
+    """The field from its model, with ROOM round it, see-through round it: its picture (RGBA, top row first) and the
+    camera it used, with the four corner plots' middles measured from the model's soil (as shares of the picture)."""
+    _, right, down = view()
+    # (the picture's size in metres: the ground's corners with the room round them, and the beds' tops)
+    hx, hy = 4.32 / 2, 5.92 / 2
+    pts = [(sx * (hx + ROOM), sy * (hy + ROOM), 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * hx, sy * hy, 0.27) for sx in (-1, 1) for sy in (-1, 1)]
+    rs = [right(p) for p in pts]
+    ds = [down(p) for p in pts]
+    W, H = max(rs) - min(rs), max(ds) - min(ds)
+    mid_r, mid_d = (max(rs) + min(rs)) / 2, (max(ds) + min(ds)) / 2
+    # (the ground point at the picture's middle: right and down undone at z = 0)
+    a = math.radians(AZ)
+    e = math.radians(EL)
+    P = mid_d / math.sin(e)
+    target = Vector((math.cos(a) * mid_r + math.sin(a) * P, math.sin(a) * mid_r - math.cos(a) * P, 0))
+    s = setup(FIELD_PX, round(FIELD_PX * H / W))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_field.glb"))
+    for o in [o for o in s.objects if o.name.startswith("COL_")]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    till(s)
+    field_objects = [o for o in s.objects if o.type == "MESH"]
+    grass(s)
+    cam = camera(s, target, W)
+    light(s)
+    px = rendered(s, tmp)
+    # (each bed's soil, from the model itself: its "farm_soil" faces, by which quarter of the field they're in; each bed
+    # 2 plots across and 3 deep; the game's z is Blender's −y, so the back beds are at +y)
+    soil = {}
+    for o in field_objects:
+        me = o.data
+        for poly in me.polygons:
+            mat = o.material_slots[poly.material_index].material if o.material_slots else None
+            if not mat or not mat.name.startswith("farm_soil") or "ridge" in mat.name:
+                continue
+            for vi in poly.vertices:
+                w = o.matrix_world @ me.vertices[vi].co
+                key = (w.x > 0, w.y < 0)  # (right?, front?)
+                b = soil.setdefault(key, [1e9, 1e9, -1e9, -1e9])
+                b[0], b[1], b[2], b[3] = min(b[0], w.x), min(b[1], w.y), max(b[2], w.x), max(b[3], w.y)
+    check = {}
+    for plot in (0, 7, 16, 23):
+        bed, spot = divmod(plot, 6)
+        x0, y0, x1, y1 = soil[(bool(bed % 2), bool(bed // 2))]
+        col, row = spot % 2, spot // 2  # (left or right; back to front)
+        x = x0 + (x1 - x0) * (col + 0.5) / 2
+        y = y1 - (y1 - y0) * (row + 0.5) / 3  # (back is +y)
+        v = world_to_camera_view(s, cam, Vector((x, y, SOIL)))
+        check[str(plot)] = [round(v.x, 5), round(1 - v.y, 5)]
+    # (where the field's middle, its foot, is in the picture)
+    o = world_to_camera_view(s, cam, Vector((0, 0, 0)))
+    view_ = {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5), "cx": round(o.x, 5), "cy": round(1 - o.y, 5)}
+    return px, view_, check
 
 
 def palette_png(path, rgba):
@@ -154,19 +373,38 @@ def main():
     rows = math.ceil(len(CELLS) / COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
-    cells = {}
+    cells, metres, feet = {}, {}, {}
     for i, (name, file) in enumerate(CELLS):
-        px = render_cell(os.path.join(SUNRISE, file), tmp)
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp)
         r, c = divmod(i, COLS)
         sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
         cells[name] = i
+        metres[name] = round(scale, 4)
+        feet[name] = [round(foot[0], 4), round(foot[1], 4)]
         print("SUNRISE-SPRITE", name, "cell", i)
     png = os.path.join(SUNRISE, "farm_sprites.png")
     palette_png(png, sheet)
+    field_px, field_view, check = render_field(tmp)
+    # (the field's picture: a palette PNG, or WebP with its see-through edge if that's smaller: the smaller is kept)
+    field_png = os.path.join(SUNRISE, "farm_field_slant.png")
+    palette_png(field_png, field_px)
+    field_webp = os.path.join(SUNRISE, "farm_field_slant.webp")
+    h_, w_ = field_px.shape[:2]
+    im = bpy.data.images.new("farm_field_slant", w_, h_, alpha=True)
+    im.pixels.foreach_set(field_px[::-1].ravel())
+    im.filepath_raw = field_webp
+    im.file_format = "WEBP"
+    im.save()  # (as it is: save_render would put the view transform on pixels that already have it)
+    keep = field_webp if os.path.getsize(field_webp) < os.path.getsize(field_png) else field_png
+    for f_ in (field_png, field_webp):
+        if f_ != keep:
+            os.remove(f_)
+    field_png = keep
+    field = dict(field_view, file=os.path.basename(keep), px=[w_, h_], check=check)
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells}, f, indent=1)
+        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "field": field}, f, indent=1)
         f.write("\n")
-    print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB")
-
+    print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
+    print("SUNRISE-SPRITE field", json.dumps(field_view))
 
 main()
