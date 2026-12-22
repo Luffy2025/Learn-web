@@ -1,0 +1,17 @@
+{
+ "cell": 192,
+ "cols": 6,
+ "cells": {
+  "mound": 0,
+  "sprout": 1,
+  "veg.radish": 2,
+  "veg.potato": 3,
+  "veg.carrot": 4,
+  "flower.sunflower": 5,
+  "veg.cabbage": 6,
+  "veg.lettuce": 7,
+  "veg.pumpkin": 8,
+  "fruit.tomato": 9,
+  "flower.tulip": 10
+ }
+}

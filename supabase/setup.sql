@@ -33,6 +33,20 @@ drop policy if exists "drawing editors can listen" on realtime.messages;
 drop policy if exists "drawing editors can send" on realtime.messages;
 drop policy if exists "world visitors can listen" on realtime.messages;
 drop policy if exists "world visitors can send" on realtime.messages;
+drop table if exists farm_pace cascade;
+drop table if exists farm_requests cascade;
+drop table if exists farm_claims cascade;
+drop table if exists farm_totals cascade;
+drop table if exists farm_counts cascade;
+drop table if exists farm_ledger cascade;
+drop table if exists farm_wallet cascade;
+drop table if exists farm_items cascade;
+drop table if exists farm_plots cascade;
+drop table if exists farm_farms cascade;
+drop table if exists farm_main_tasks cascade;
+drop table if exists farm_land cascade;
+drop table if exists farm_levels cascade;
+drop table if exists farm_crops cascade;
 drop table if exists garden_pace cascade;
 drop table if exists garden_requests cascade;
 drop table if exists garden_claims cascade;
@@ -5201,469 +5215,973 @@ revoke execute on function clean_texts(text[]) from public, anon;
 grant execute on function clean_texts(text[]) to authenticated;
 
 -- =====================================================================
--- Gardening (update 37: docs/design/CORE_GARDEN_PRD.md): plants grown by the server's clock, watered,
--- harvested and sold; friends may water and pick a little grown fruit. Every change by a checked function.
+-- The Farm (update 38: docs/design/GARDEN_FARM_PRD.md, stage 2a; it replaced update 37's garden): a farm game
+-- played in a 2D farm screen; crops grown by the server's clock; farm gold, earned gems, a limited exchange into
+-- Sunrise coins. Every change by a checked function.
 -- =====================================================================
--- ----- The kinds: their growing, their fruit, their prices (the PRD's balance table) -----
-create table if not exists garden_kinds (
-  id text primary key check (id ~ '^(veg|fruit|flower|tree)\.[a-z_]{1,30}$'),
+-- ----- Update 37's garden goes -----
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'garden\_%' loop
+    execute 'drop function if exists ' || f.sig || ' cascade';
+  end loop;
+end $$;
+drop table if exists garden_pace, garden_requests, garden_claims, garden_picks, garden_basket, garden_plants, garden_kinds cascade;
+
+-- ----- The farm's tables of numbers (the model's rows, below): read by everyone signed in -----
+create table if not exists farm_crops (
+  id text primary key check (id ~ '^(veg|fruit|flower)\.[a-z_]{1,30}$'),
   name text not null check (char_length(name) between 1 and 40),
-  kind text not null check (kind in ('veg', 'fruit', 'flower', 'tree')),
-  stages integer[] not null check (array_length(stages, 1) = 3), -- (seconds of watered growth: sprout, young, grown)
-  yield integer not null default 1 check (yield between 0 and 20),
-  regrow integer check (regrow is null or regrow > 0), -- (seconds of watered growth for more fruit)
-  seed_price integer not null check (seed_price between 0 and 10000),
-  sell_price integer not null check (sell_price between 0 and 10000),
+  kind text not null check (kind in ('veg', 'fruit', 'flower')),
+  level integer not null check (level between 1 and 100),
+  rhythm text not null check (char_length(rhythm) between 1 and 10),
+  label text not null check (char_length(label) between 1 and 60),
+  grow integer not null check (grow > 0), -- (seconds: the first crop)
+  regrow integer not null default 0 check (regrow >= 0), -- (seconds: each crop after, for plants that crop again)
+  harvests integer not null default 1 check (harvests between 1 and 10),
+  fruit integer not null check (fruit between 1 and 1000),
+  sell bigint not null check (sell >= 0),
+  seed bigint not null check (seed >= 0),
+  xp numeric(10, 2) not null check (xp >= 0),
+  stage text not null check (char_length(stage) between 1 and 4),
+  for_sale boolean not null default false,
   sort integer not null default 0
 );
-alter table garden_kinds enable row level security;
-drop policy if exists "the kinds" on garden_kinds;
-create policy "the kinds" on garden_kinds for select to authenticated using (true);
-revoke insert, update, delete on garden_kinds from authenticated, anon;
-insert into garden_kinds (id, name, kind, stages, yield, regrow, seed_price, sell_price, sort) values
-  ('veg.radish', 'Radish', 'veg', array[60, 180, 300], 1, null, 2, 3, 1),
-  ('veg.carrot', 'Carrot', 'veg', array[300, 900, 1800], 1, null, 3, 5, 2),
-  ('veg.lettuce', 'Lettuce', 'veg', array[600, 1800, 3600], 1, null, 3, 6, 3),
-  ('fruit.tomato', 'Tomato', 'fruit', array[1800, 7200, 14400], 3, 7200, 8, 2, 4),
-  ('flower.tulip', 'Tulip', 'flower', array[1800, 3600, 7200], 0, null, 4, 0, 5),
-  ('tree.apple', 'Apple tree', 'tree', array[3600, 86400, 259200], 5, 86400, 40, 3, 6)
-on conflict (id) do update set name = excluded.name, kind = excluded.kind, stages = excluded.stages, yield = excluded.yield,
-  regrow = excluded.regrow, seed_price = excluded.seed_price, sell_price = excluded.sell_price, sort = excluded.sort;
+create table if not exists farm_levels (
+  level integer primary key check (level between 1 and 100),
+  to_next bigint not null check (to_next >= 0), -- (XP from this level to the next)
+  total bigint not null check (total >= 0), -- (XP in all to reach this level)
+  gold bigint not null check (gold >= 0), -- (what reaching it pays)
+  gems integer not null check (gems >= 0),
+  task_gold bigint not null check (task_gold >= 0), -- (a daily task's pay at this level)
+  task_xp numeric(10, 2) not null check (task_xp >= 0),
+  room integer not null check (room >= 0) -- (Sunrise coins a day the exchange's room fills)
+);
+create table if not exists farm_land (
+  plot integer primary key check (plot between 6 and 23), -- (the 7th plot is plot 6)
+  level integer not null check (level between 1 and 100),
+  price bigint not null check (price >= 0)
+);
+create table if not exists farm_main_tasks (
+  n integer primary key check (n >= 1),
+  words text not null check (char_length(words) between 1 and 80),
+  what text not null check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed', 'kinds', 'level', 'plots')),
+  target integer not null check (target >= 1),
+  gold bigint not null default 0 check (gold >= 0),
+  gems integer not null default 0 check (gems >= 0),
+  seed text,
+  seeds integer not null default 0 check (seeds >= 0),
+  bags integer not null default 0 check (bags >= 0)
+);
+alter table farm_crops enable row level security;
+alter table farm_levels enable row level security;
+alter table farm_land enable row level security;
+alter table farm_main_tasks enable row level security;
+drop policy if exists "the crops" on farm_crops;
+create policy "the crops" on farm_crops for select to authenticated using (true);
+drop policy if exists "the levels" on farm_levels;
+create policy "the levels" on farm_levels for select to authenticated using (true);
+drop policy if exists "the land" on farm_land;
+create policy "the land" on farm_land for select to authenticated using (true);
+drop policy if exists "the main tasks" on farm_main_tasks;
+create policy "the main tasks" on farm_main_tasks for select to authenticated using (true);
+revoke insert, update, delete on farm_crops, farm_levels, farm_land, farm_main_tasks from authenticated, anon;
 
--- ----- The plants: read by anyone who may visit the island; written only by the functions below -----
-create table if not exists garden_plants (
-  id uuid primary key default gen_random_uuid(),
-  world uuid not null references worlds (id) on delete cascade,
+-- (the numbers model's rows: node tools/farm-economy.mjs --sql; don't edit by hand)
+insert into farm_crops (id, name, kind, level, rhythm, label, grow, regrow, harvests, fruit, sell, seed, xp, stage, for_sale, sort) values
+  ('veg.radish', 'Radish', 'veg', 1, 'm1', 'back in a minute', 60, 0, 1, 2, 6, 0, 0.05, '2a', true, 1),
+  ('veg.potato', 'Potato', 'veg', 1, 'day', 'once a day', 75600, 0, 1, 20, 800, 1600, 72, '2a', true, 2),
+  ('veg.cress', 'Cress', 'veg', 2, 'm2', 'back in 2 minutes', 120, 0, 1, 3, 7, 2, 0.1, '2b', false, 3),
+  ('veg.carrot', 'Carrot', 'veg', 2, 'h1', 'back in an hour', 3120, 0, 1, 8, 83, 66, 3, '2a', true, 4),
+  ('flower.sunflower', 'Sunflowers', 'flower', 3, 'day2', 'every other day', 151200, 0, 1, 24, 1300, 3100, 144, '2a', true, 5),
+  ('veg.spring_onion', 'Spring onions', 'veg', 3, 'm5', 'back in 5 minutes', 300, 0, 1, 4, 14, 6, 0.25, '2b', false, 6),
+  ('veg.cabbage', 'Cabbage', 'veg', 4, 'day3', 'a few days away', 226800, 0, 1, 28, 1700, 4800, 216, '2a', true, 7),
+  ('veg.pumpkin', 'Pumpkin', 'veg', 5, 'week', 'once a week', 540000, 0, 1, 36, 2600, 9400, 504, '2a', true, 8),
+  ('veg.lettuce', 'Lettuce', 'veg', 4, 'm10', 'back in 10 minutes', 600, 0, 1, 5, 22, 11, 0.5, '2a', true, 9),
+  ('fruit.tomato', 'Tomato', 'fruit', 5, 'night', 'overnight', 37800, 0, 1, 16, 500, 800, 36, '2a', true, 10),
+  ('fruit.strawberry', 'Strawberries', 'fruit', 6, 'school', 'morning to after school', 27000, 0, 1, 14, 400, 560, 25.5, '2b', false, 11),
+  ('flower.tulip', 'Tulips', 'flower', 7, 'h2', 'back in a couple of hours', 6300, 0, 1, 10, 130, 130, 6, '2a', true, 12)
+on conflict (id) do update set name = excluded.name, kind = excluded.kind, level = excluded.level, rhythm = excluded.rhythm, label = excluded.label, grow = excluded.grow, regrow = excluded.regrow, harvests = excluded.harvests, fruit = excluded.fruit, sell = excluded.sell, seed = excluded.seed, xp = excluded.xp, stage = excluded.stage, for_sale = excluded.for_sale, sort = excluded.sort;
+insert into farm_levels (level, to_next, total, gold, gems, task_gold, task_xp, room) values
+  (1, 12, 0, 0, 0, 3600, 18, 20),
+  (2, 55, 12, 3600, 5, 3600, 18, 21),
+  (3, 130, 67, 3600, 5, 3600, 18, 21),
+  (4, 250, 197, 3600, 5, 3600, 18, 22),
+  (5, 410, 447, 3600, 5, 3600, 18, 22),
+  (6, 620, 857, 3600, 5, 3600, 18, 23),
+  (7, 870, 1477, 3600, 5, 3600, 18, 23),
+  (8, 1200, 2347, 3600, 5, 3600, 18, 24),
+  (9, 1500, 3547, 3600, 5, 3600, 18, 24),
+  (10, 1900, 5047, 3600, 30, 3600, 18, 25),
+  (11, 2300, 6947, 4700, 5, 4700, 25.2, 25),
+  (12, 2800, 9247, 4700, 5, 4700, 25.2, 26),
+  (13, 3400, 12047, 4700, 5, 4700, 25.2, 26),
+  (14, 4000, 15447, 4700, 5, 4700, 25.2, 27),
+  (15, 4600, 19447, 4700, 5, 4700, 25.2, 27),
+  (16, 5300, 24047, 4700, 5, 4700, 25.2, 28),
+  (17, 6100, 29347, 4700, 5, 4700, 25.2, 28),
+  (18, 6900, 35447, 4700, 5, 4700, 25.2, 29),
+  (19, 7800, 42347, 4700, 5, 4700, 25.2, 29),
+  (20, 8700, 50147, 4700, 30, 4700, 25.2, 30),
+  (21, 9700, 58847, 4700, 5, 4700, 25.2, 30),
+  (22, 11000, 68547, 4700, 5, 4700, 25.2, 31),
+  (23, 12000, 79547, 4700, 5, 4700, 25.2, 31),
+  (24, 13000, 91547, 4700, 5, 4700, 25.2, 32),
+  (25, 14000, 104547, 4700, 5, 4700, 25.2, 32),
+  (26, 16000, 118547, 5800, 5, 5800, 32.4, 33),
+  (27, 17000, 134547, 5800, 5, 5800, 32.4, 33),
+  (28, 18000, 151547, 5800, 5, 5800, 32.4, 34),
+  (29, 20000, 169547, 5800, 5, 5800, 32.4, 34),
+  (30, 21000, 189547, 5800, 30, 5800, 32.4, 35),
+  (31, 23000, 210547, 5800, 5, 5800, 32.4, 35),
+  (32, 25000, 233547, 5800, 5, 5800, 32.4, 36),
+  (33, 26000, 258547, 5800, 5, 5800, 32.4, 36),
+  (34, 28000, 284547, 5800, 5, 5800, 32.4, 37),
+  (35, 30000, 312547, 5800, 5, 5800, 32.4, 37),
+  (36, 32000, 342547, 5800, 5, 5800, 32.4, 38),
+  (37, 34000, 374547, 5800, 5, 5800, 32.4, 38),
+  (38, 36000, 408547, 5800, 5, 5800, 32.4, 39),
+  (39, 38000, 444547, 5800, 5, 5800, 32.4, 39),
+  (40, 40000, 482547, 5800, 30, 5800, 32.4, 40),
+  (41, 42000, 522547, 6800, 5, 6800, 39.6, 40),
+  (42, 45000, 564547, 6800, 5, 6800, 39.6, 41),
+  (43, 47000, 609547, 6800, 5, 6800, 39.6, 41),
+  (44, 50000, 656547, 6800, 5, 6800, 39.6, 42),
+  (45, 52000, 706547, 6800, 5, 6800, 39.6, 42),
+  (46, 55000, 758547, 6800, 5, 6800, 39.6, 43),
+  (47, 57000, 813547, 6800, 5, 6800, 39.6, 43),
+  (48, 60000, 870547, 6800, 5, 6800, 39.6, 44),
+  (49, 63000, 930547, 6800, 5, 6800, 39.6, 44),
+  (50, 66000, 993547, 6800, 30, 6800, 39.6, 45),
+  (51, 69000, 1059547, 6800, 5, 6800, 39.6, 45),
+  (52, 72000, 1128547, 6800, 5, 6800, 39.6, 46),
+  (53, 75000, 1200547, 6800, 5, 6800, 39.6, 46),
+  (54, 78000, 1275547, 6800, 5, 6800, 39.6, 47),
+  (55, 81000, 1353547, 6800, 5, 6800, 39.6, 47),
+  (56, 84000, 1434547, 7900, 5, 7900, 46.8, 48),
+  (57, 88000, 1518547, 7900, 5, 7900, 46.8, 48),
+  (58, 91000, 1606547, 7900, 5, 7900, 46.8, 49),
+  (59, 94000, 1697547, 7900, 5, 7900, 46.8, 49),
+  (60, 98000, 1791547, 7900, 30, 7900, 46.8, 50),
+  (61, 100000, 1889547, 7900, 5, 7900, 46.8, 50),
+  (62, 110000, 1989547, 7900, 5, 7900, 46.8, 51),
+  (63, 110000, 2099547, 7900, 5, 7900, 46.8, 51),
+  (64, 110000, 2209547, 7900, 5, 7900, 46.8, 52),
+  (65, 120000, 2319547, 7900, 5, 7900, 46.8, 52),
+  (66, 120000, 2439547, 7900, 5, 7900, 46.8, 53),
+  (67, 120000, 2559547, 7900, 5, 7900, 46.8, 53),
+  (68, 130000, 2679547, 7900, 5, 7900, 46.8, 54),
+  (69, 130000, 2809547, 7900, 5, 7900, 46.8, 54),
+  (70, 140000, 2939547, 7900, 30, 7900, 46.8, 55),
+  (71, 140000, 3079547, 9000, 5, 9000, 54, 55),
+  (72, 150000, 3219547, 9000, 5, 9000, 54, 56),
+  (73, 150000, 3369547, 9000, 5, 9000, 54, 56),
+  (74, 160000, 3519547, 9000, 5, 9000, 54, 57),
+  (75, 160000, 3679547, 9000, 5, 9000, 54, 57),
+  (76, 160000, 3839547, 9000, 5, 9000, 54, 58),
+  (77, 170000, 3999547, 9000, 5, 9000, 54, 58),
+  (78, 170000, 4169547, 9000, 5, 9000, 54, 59),
+  (79, 180000, 4339547, 9000, 5, 9000, 54, 59),
+  (80, 180000, 4519547, 9000, 30, 9000, 54, 60),
+  (81, 190000, 4699547, 9000, 5, 9000, 54, 60),
+  (82, 190000, 4889547, 9000, 5, 9000, 54, 60),
+  (83, 200000, 5079547, 9000, 5, 9000, 54, 60),
+  (84, 210000, 5279547, 9000, 5, 9000, 54, 60),
+  (85, 210000, 5489547, 9000, 5, 9000, 54, 60),
+  (86, 220000, 5699547, 10000, 5, 10000, 61.2, 60),
+  (87, 220000, 5919547, 10000, 5, 10000, 61.2, 60),
+  (88, 230000, 6139547, 10000, 5, 10000, 61.2, 60),
+  (89, 230000, 6369547, 10000, 5, 10000, 61.2, 60),
+  (90, 240000, 6599547, 10000, 30, 10000, 61.2, 60),
+  (91, 240000, 6839547, 10000, 5, 10000, 61.2, 60),
+  (92, 250000, 7079547, 10000, 5, 10000, 61.2, 60),
+  (93, 260000, 7329547, 10000, 5, 10000, 61.2, 60),
+  (94, 260000, 7589547, 10000, 5, 10000, 61.2, 60),
+  (95, 270000, 7849547, 10000, 5, 10000, 61.2, 60),
+  (96, 280000, 8119547, 10000, 5, 10000, 61.2, 60),
+  (97, 280000, 8399547, 10000, 5, 10000, 61.2, 60),
+  (98, 290000, 8679547, 10000, 5, 10000, 61.2, 60),
+  (99, 290000, 8969547, 10000, 5, 10000, 61.2, 60),
+  (100, 0, 9259547, 10000, 30, 10000, 61.2, 60)
+on conflict (level) do update set to_next = excluded.to_next, total = excluded.total, gold = excluded.gold, gems = excluded.gems, task_gold = excluded.task_gold, task_xp = excluded.task_xp, room = excluded.room;
+insert into farm_land (plot, level, price) values
+  (6, 3, 14000),
+  (7, 5, 36000),
+  (8, 7, 58000),
+  (9, 9, 79000),
+  (10, 11, 100000),
+  (11, 13, 120000),
+  (12, 15, 140000),
+  (13, 17, 170000),
+  (14, 19, 190000),
+  (15, 21, 210000),
+  (16, 23, 230000),
+  (17, 25, 250000),
+  (18, 28, 270000),
+  (19, 31, 300000),
+  (20, 34, 320000),
+  (21, 37, 340000),
+  (22, 40, 360000),
+  (23, 44, 380000)
+on conflict (plot) do update set level = excluded.level, price = excluded.price;
+insert into farm_main_tasks (n, words, what, target, gold, gems, seed, seeds, bags) values
+  (1, 'Plant your first seed', 'plant', 1, 0, 10, 'veg.potato', 6, 0),
+  (2, 'Harvest a crop', 'harvest', 1, 2000, 10, null, 0, 0),
+  (3, 'Sell 10 things', 'sell', 10, 2000, 10, null, 0, 0),
+  (4, 'Tend a crop (fix a weed, bug or dry patch)', 'tend', 1, 0, 10, null, 0, 3),
+  (5, 'Buy 5 seeds in the Shop', 'buy', 5, 3000, 10, null, 0, 0),
+  (6, 'Reach level 3', 'level', 3, 5000, 10, null, 0, 0),
+  (7, 'Buy your 7th plot', 'plots', 7, 0, 10, 'flower.sunflower', 6, 0),
+  (8, 'Harvest 20 crops', 'harvest', 20, 5000, 10, null, 0, 0),
+  (9, 'Grow 3 kinds of crop', 'kinds', 3, 0, 10, 'veg.cabbage', 3, 0),
+  (10, 'Use fertiliser', 'feed', 1, 0, 10, null, 0, 3),
+  (11, 'Change farm gold into a Sunrise coin', 'exchange', 1, 5000, 10, null, 0, 0),
+  (12, 'Reach level 5', 'level', 5, 0, 10, 'veg.pumpkin', 3, 0),
+  (13, 'Sell 200 things', 'sell', 200, 10000, 10, null, 0, 0),
+  (14, 'Have 9 plots', 'plots', 9, 10000, 10, null, 0, 0),
+  (15, 'Fix 20 weeds, bugs or dry patches', 'tend', 20, 0, 10, null, 0, 3),
+  (16, 'Harvest 100 crops', 'harvest', 100, 20000, 10, null, 0, 0),
+  (17, 'Grow 6 kinds of crop', 'kinds', 6, 0, 10, 'fruit.tomato', 6, 0),
+  (18, 'Reach level 8', 'level', 8, 20000, 10, null, 0, 0),
+  (19, 'Have 12 plots', 'plots', 12, 30000, 10, null, 0, 0),
+  (20, 'Reach level 10', 'level', 10, 0, 10, 'flower.tulip', 6, 0)
+on conflict (n) do update set words = excluded.words, what = excluded.what, target = excluded.target, gold = excluded.gold, gems = excluded.gems, seed = excluded.seed, seeds = excluded.seeds, bags = excluded.bags;
+-- (end of the numbers model's rows)
+
+-- ----- Each person's farm: read by its owner (stage 3 adds friends); written only by the functions below -----
+create table if not exists farm_farms (
+  owner uuid primary key references profiles (id) on delete cascade, -- (its row is the person's lock: farm_lock)
+  level integer not null default 1 check (level between 1 and 100),
+  xp numeric(14, 2) not null default 0 check (xp >= 0), -- (XP in all)
+  plots integer not null default 6 check (plots between 6 and 24),
+  room numeric(12, 4) not null default 0 check (room >= 0), -- (Sunrise coins the exchange may still change, at room_at)
+  room_at timestamptz not null,
+  main integer not null default 1, -- (the main task you're on)
+  tend_day date, -- (tending's XP today: at most 30)
+  tend_xp integer not null default 0,
+  made_at timestamptz not null,
+  made_day date not null
+);
+-- (a row for each plot bought; crop null: empty. Read by nobody: when its problems come is hidden until they do)
+create table if not exists farm_plots (
   owner uuid not null references profiles (id) on delete cascade,
-  kind text not null references garden_kinds (id),
-  x real not null check (x between -128 and 128),
-  z real not null check (z between -128 and 128),
-  planted_at timestamptz not null default now(),
-  grown double precision not null default 0, -- (seconds of watered growth, counted up to counted_at)
-  counted_at timestamptz not null default now(),
-  watered_at timestamptz,
-  fruit integer not null default 0 check (fruit >= 0),
-  fruit_since timestamptz
+  plot smallint not null check (plot between 0 and 23),
+  crop text references farm_crops (id),
+  cycle smallint not null default 0 check (cycle >= 0), -- (which crop of the plant: 0, 1, 2…)
+  started timestamptz, -- (this crop's start)
+  planted_day date, -- (the day its seed went in: digging it up takes the day's planted count back)
+  skip integer not null default 0 check (skip >= 0), -- (seconds fertiliser took off)
+  fed smallint not null default 0, -- (a bit for each stage fed)
+  problems real[] not null default '{}', -- (when each comes: a share of the growing)
+  kinds smallint[] not null default '{}', -- (0 dry, 1 weeds, 2 bugs)
+  fixed smallint not null default 0, -- (a bit for each problem fixed)
+  primary key (owner, plot)
 );
-create index if not exists garden_plants_world on garden_plants (world);
-alter table garden_plants enable row level security;
-drop policy if exists "plants you may see" on garden_plants;
-create policy "plants you may see" on garden_plants for select to authenticated using (can_visit_world(world));
-revoke insert, update, delete on garden_plants from authenticated, anon;
-
--- ----- Your basket: seeds ("seed.veg.carrot"), harvests ("veg.carrot"), picked fruit ("fruit.tomato.picked") -----
-create table if not exists garden_basket (
-  user_id uuid not null references profiles (id) on delete cascade,
-  item text not null check (item ~ '^(seed\.)?(veg|fruit|flower|tree)\.[a-z_]{1,30}(\.picked)?$'),
-  count integer not null default 0 check (count between 0 and 100000),
-  primary key (user_id, item)
+-- (the seed bag (seed.veg.potato), produce (veg.potato), fertiliser)
+create table if not exists farm_items (
+  owner uuid not null references profiles (id) on delete cascade,
+  item text not null check (item ~ '^((seed\.)?(veg|fruit|flower)\.[a-z_]{1,30}|fertiliser)$'),
+  count integer not null default 0 check (count between 0 and 1000000),
+  primary key (owner, item)
 );
-alter table garden_basket enable row level security;
-drop policy if exists "your basket" on garden_basket;
-create policy "your basket" on garden_basket for select to authenticated using (user_id = auth.uid());
-revoke insert, update, delete on garden_basket from authenticated, anon;
-
--- ----- Picks by visitors (once each per crop of fruit; the owner's news); kept 30 days -----
-create table if not exists garden_picks (
-  -- (a pick stays when its plant is dug up: the day's caps and the owner's news count it still)
-  plant uuid references garden_plants (id) on delete set null,
-  world uuid not null references worlds (id) on delete cascade,
-  user_id uuid not null references profiles (id) on delete cascade,
-  fruit_since timestamptz not null,
-  kind text not null,
-  at timestamptz not null default now(),
-  seen boolean not null default false,
-  unique (plant, user_id, fruit_since)
+-- (the farm's money: gold and gems (earned; bought gems, later, a money of their own); never below zero)
+create table if not exists farm_wallet (
+  owner uuid not null references profiles (id) on delete cascade,
+  money text not null check (money in ('gold', 'gems')),
+  balance bigint not null default 0 check (balance >= 0),
+  primary key (owner, money)
 );
-create index if not exists garden_picks_world on garden_picks (world, at desc);
-create index if not exists garden_picks_user on garden_picks (user_id, at desc);
-alter table garden_picks enable row level security;
-revoke all on garden_picks from authenticated, anon; -- (read through garden_news only)
-
--- (run twice on a database that had the first version: the pick stays when its plant goes)
-alter table garden_picks alter column plant drop not null;
-alter table garden_picks drop constraint if exists garden_picks_plant_fkey;
-alter table garden_picks add constraint garden_picks_plant_fkey foreign key (plant) references garden_plants (id) on delete set null;
-
--- ----- Once-only things: the starter pack; requests already done (a resent request does nothing twice) -----
-create table if not exists garden_claims (
-  user_id uuid not null references profiles (id) on delete cascade,
-  what text not null check (char_length(what) between 1 and 30),
-  at timestamptz not null default now(),
-  primary key (user_id, what)
+-- (every change to the wallet, with its reason: written only with the wallet (farm_pay); old rows cleared after 90 days)
+create table if not exists farm_ledger (
+  id bigint generated always as identity primary key,
+  owner uuid not null references profiles (id) on delete cascade,
+  money text not null check (money in ('gold', 'gems')),
+  change bigint not null check (change <> 0),
+  reason text not null check (char_length(reason) between 1 and 60),
+  request text,
+  at timestamptz not null
 );
-create table if not exists garden_requests (
-  user_id uuid not null references profiles (id) on delete cascade,
+create index if not exists farm_ledger_owner on farm_ledger (owner, at desc);
+-- (the day's counts, for the daily tasks: kept 8 days; and lifetime totals, for the main tasks)
+create table if not exists farm_counts (
+  owner uuid not null references profiles (id) on delete cascade,
+  day date not null,
+  what text not null check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed')),
+  n integer not null default 0,
+  primary key (owner, day, what)
+);
+create table if not exists farm_totals (
+  owner uuid not null references profiles (id) on delete cascade,
+  what text not null check (what ~ '^(plant|harvest|sell|tend|buy|exchange|feed|kind:(veg|fruit|flower)\.[a-z_]{1,30})$'),
+  n bigint not null default 0,
+  primary key (owner, what)
+);
+-- (once-only things: gift:2026-12-22, task:2026-12-22:2, main:3)
+create table if not exists farm_claims (
+  owner uuid not null references profiles (id) on delete cascade,
+  what text not null check (char_length(what) between 1 and 40),
+  at timestamptz not null,
+  primary key (owner, what)
+);
+-- (each request's answer, kept a day: a resent request is answered the same and done once)
+create table if not exists farm_requests (
+  owner uuid not null references profiles (id) on delete cascade,
   request text not null check (request ~ '^[A-Za-z0-9_-]{8,64}$'),
-  at timestamptz not null default now(),
-  primary key (user_id, request)
+  answer jsonb not null,
+  at timestamptz not null,
+  primary key (owner, request)
 );
--- (how fast you're calling: at most 5 calls a second; coins from selling today)
-create table if not exists garden_pace (
-  user_id uuid primary key references profiles (id) on delete cascade,
-  second timestamptz not null default now(),
-  calls integer not null default 0,
-  day date not null default ((now() at time zone 'Australia/Sydney')::date),
-  sold integer not null default 0
+-- (calls a second: at most 5)
+create table if not exists farm_pace (
+  owner uuid primary key references profiles (id) on delete cascade,
+  second timestamptz not null,
+  calls integer not null default 0
 );
-alter table garden_claims enable row level security;
-alter table garden_requests enable row level security;
-alter table garden_pace enable row level security;
-revoke all on garden_claims, garden_requests, garden_pace from authenticated, anon;
+alter table farm_farms enable row level security;
+alter table farm_plots enable row level security;
+alter table farm_items enable row level security;
+alter table farm_wallet enable row level security;
+alter table farm_ledger enable row level security;
+alter table farm_counts enable row level security;
+alter table farm_totals enable row level security;
+alter table farm_claims enable row level security;
+alter table farm_requests enable row level security;
+alter table farm_pace enable row level security;
+drop policy if exists "your farm" on farm_farms;
+create policy "your farm" on farm_farms for select to authenticated using (owner = auth.uid());
+drop policy if exists "your things" on farm_items;
+create policy "your things" on farm_items for select to authenticated using (owner = auth.uid());
+drop policy if exists "your wallet" on farm_wallet;
+create policy "your wallet" on farm_wallet for select to authenticated using (owner = auth.uid());
+drop policy if exists "your ledger" on farm_ledger;
+create policy "your ledger" on farm_ledger for select to authenticated using (owner = auth.uid());
+drop policy if exists "your counts" on farm_counts;
+create policy "your counts" on farm_counts for select to authenticated using (owner = auth.uid());
+drop policy if exists "your totals" on farm_totals;
+create policy "your totals" on farm_totals for select to authenticated using (owner = auth.uid());
+drop policy if exists "your claims" on farm_claims;
+create policy "your claims" on farm_claims for select to authenticated using (owner = auth.uid());
+revoke insert, update, delete on farm_farms, farm_items, farm_wallet, farm_ledger, farm_counts, farm_totals, farm_claims from authenticated, anon;
+revoke all on farm_plots, farm_requests, farm_pace from authenticated, anon;
+revoke truncate, references, trigger on farm_crops, farm_levels, farm_land, farm_main_tasks, farm_farms, farm_items,
+  farm_wallet, farm_ledger, farm_counts, farm_totals, farm_claims from authenticated, anon;
 
--- ----- The sums (the same as js/world/features/garden/grow.js) -----
--- A plant brought up to date at `at`: its watered growth goes up by the time since it was last counted that fell inside
--- its watering (a day); a fruiting kind ripening gets its fruit, from the moment it crossed the last stage
-create or replace function garden_bring(p garden_plants, k garden_kinds, at timestamptz) returns garden_plants
-language plpgsql stable set search_path = public as $$
-declare
-  ripe double precision := k.stages[3];
-  before double precision := p.grown;
-  added double precision := 0;
-  from_at timestamptz := p.counted_at;
-begin
-  if p.watered_at is not null then
-    added := greatest(0, extract(epoch from (least(at, p.watered_at + interval '1 day') - greatest(from_at, p.watered_at))));
-  end if;
-  p.grown := before + added;
-  p.counted_at := at;
-  if k.kind in ('fruit', 'tree') and p.fruit = 0 and before < ripe and p.grown >= ripe then
-    p.fruit := k.yield;
-    p.fruit_since := greatest(from_at, p.watered_at) + make_interval(secs => ripe - before);
-  end if;
-  return p;
-end $$;
-revoke execute on function garden_bring(garden_plants, garden_kinds, timestamptz) from public, anon, authenticated;
-
--- (a plant as the page sees it: brought up to date now; the server's time with it)
-create or replace function garden_json(p garden_plants) returns jsonb
-language sql stable set search_path = public as $$
-  select jsonb_build_object('id', p.id, 'kind', p.kind, 'x', p.x, 'z', p.z, 'grown', p.grown, 'counted_at', p.counted_at,
-    'watered_at', p.watered_at, 'fruit', p.fruit, 'fruit_since', p.fruit_since, 'owner', p.owner)
+-- ----- The clock and the day: everything reads the time here (the tests move it) -----
+create or replace function farm_now() returns timestamptz language sql stable as $$ select now() $$;
+revoke execute on function farm_now() from public, anon;
+grant execute on function farm_now() to authenticated;
+-- (the farm's day: Sydney's date, the quests' day)
+create or replace function farm_day() returns date language sql stable set search_path = public as $$
+  select (farm_now() at time zone quest_zone())::date
 $$;
-revoke execute on function garden_json(garden_plants) from public, anon, authenticated;
+revoke execute on function farm_day() from public, anon, authenticated;
 
--- (at most 5 calls a second per person; raises if more)
-create or replace function garden_pace_check(me uuid) returns void
+-- ----- Helpers (not called by the page) -----
+-- (your farm's row, locked: every change takes it first, so two calls at once go one after the other)
+create or replace function farm_lock(me uuid) returns farm_farms
 language plpgsql security definer set search_path = public as $$
-declare r garden_pace;
+declare f farm_farms;
 begin
-  insert into garden_pace (user_id) values (me) on conflict (user_id) do nothing;
-  select * into r from garden_pace where user_id = me for update;
-  if now() - r.second < interval '1 second' then
-    if r.calls >= 5 then raise exception 'Slow down a little.'; end if;
-    update garden_pace set calls = calls + 1 where user_id = me;
-  else
-    update garden_pace set second = now(), calls = 1 where user_id = me;
+  select * into f from farm_farms where owner = me for update;
+  if not found then raise exception 'Your farm isn''t made yet: open it first.'; end if;
+  return f;
+end $$;
+revoke execute on function farm_lock(uuid) from public, anon, authenticated;
+
+-- (money in or out: the wallet and the ledger together; never below zero)
+create or replace function farm_pay(me uuid, m text, change bigint, why text, req text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare b bigint;
+begin
+  insert into farm_wallet (owner, money, balance) values (me, m, 0) on conflict do nothing;
+  if change = 0 then
+    select balance into b from farm_wallet where owner = me and money = m;
+    return b;
   end if;
+  update farm_wallet set balance = balance + change where owner = me and money = m and balance + change >= 0
+    returning balance into b;
+  if not found then
+    raise exception 'Not enough %.', case m when 'gold' then 'farm gold' else m end;
+  end if;
+  insert into farm_ledger (owner, money, change, reason, request, at) values (me, m, change, left(why, 60), req, farm_now());
+  return b;
 end $$;
-revoke execute on function garden_pace_check(uuid) from public, anon, authenticated;
+revoke execute on function farm_pay(uuid, text, bigint, text, text) from public, anon, authenticated;
 
--- (a request done before: true (do nothing again); else remembered now)
-create or replace function garden_done_before(me uuid, req text) returns boolean
+-- (n more of an item (n may be negative: only if there are enough))
+create or replace function farm_give(me uuid, it text, n integer) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if req is null then return false; end if;
-  delete from garden_requests where user_id = me and at < now() - interval '1 day';
-  insert into garden_requests (user_id, request) values (me, req) on conflict do nothing;
-  return not found;
-end $$;
-revoke execute on function garden_done_before(uuid, text) from public, anon, authenticated;
-
--- (the basket: n more of an item (n may be negative: only if there are enough))
-create or replace function garden_basket_add(me uuid, it text, n integer) returns void
-language plpgsql security definer set search_path = public as $$
-begin
-  if n >= 0 then
-    insert into garden_basket (user_id, item, count) values (me, it, n)
-      on conflict (user_id, item) do update set count = garden_basket.count + n;
+  if n = 0 then return; end if;
+  if n > 0 then
+    if coalesce((select count from farm_items where owner = me and item = it), 0) + n > 1000000 then
+      raise exception 'Your warehouse is full of those: sell or use some first.';
+    end if;
+    insert into farm_items (owner, item, count) values (me, it, n)
+      on conflict (owner, item) do update set count = farm_items.count + n;
   else
-    update garden_basket set count = count + n where user_id = me and item = it and count >= -n;
+    update farm_items set count = count + n where owner = me and item = it and count >= -n;
     if not found then raise exception 'You haven''t got enough of those.'; end if;
   end if;
 end $$;
-revoke execute on function garden_basket_add(uuid, text, integer) from public, anon, authenticated;
+revoke execute on function farm_give(uuid, text, integer) from public, anon, authenticated;
+
+-- (how far a plot's crop has grown at `at`, 0 to 1: the time since it started, and what fertiliser took off)
+create or replace function farm_progress(p farm_plots, c farm_crops, at timestamptz) returns double precision
+language sql immutable as $$
+  select case when p.crop is null or p.started is null then 0
+    else least(1, greatest(0, (extract(epoch from (at - p.started)) + p.skip)
+      / (case when p.cycle > 0 and c.regrow > 0 then c.regrow else c.grow end)::double precision)) end
+$$;
+revoke execute on function farm_progress(farm_plots, farm_crops, timestamptz) from public, anon, authenticated;
+
+-- (a plot as the page sees it: its crop, start, fertiliser, and only the problems that have come)
+create or replace function farm_plot_json(p farm_plots, at timestamptz) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  c farm_crops;
+  prog double precision;
+  come jsonb := '[]';
+  i integer;
+begin
+  if p.crop is null then return jsonb_build_object('plot', p.plot, 'crop', null); end if;
+  select * into c from farm_crops where id = p.crop;
+  prog := farm_progress(p, c, at);
+  for i in 1 .. coalesce(array_length(p.problems, 1), 0) loop
+    if p.problems[i] <= prog + 1e-9 then
+      come := come || jsonb_build_array(jsonb_build_object('n', i - 1, 'at', p.problems[i],
+        'kind', (array['dry', 'weeds', 'bugs'])[p.kinds[i] + 1], 'fixed', (p.fixed & (1 << (i - 1))) <> 0));
+    end if;
+  end loop;
+  return jsonb_build_object('plot', p.plot, 'crop', p.crop, 'cycle', p.cycle, 'started', p.started, 'skip', p.skip,
+    'fed', p.fed, 'problems', come);
+end $$;
+revoke execute on function farm_plot_json(farm_plots, timestamptz) from public, anon, authenticated;
+
+-- ----- Days: the day number (since 1 January 2026), the day's gift and its 3 tasks (as grow.js) -----
+create or replace function farm_day_number(d date) returns integer language sql immutable as $$ select d - date '2026-01-01' $$;
+revoke execute on function farm_day_number(date) from public, anon, authenticated;
+create or replace function farm_gift_of(d date) returns text language sql immutable as $$
+  select (array['seeds', 'fertiliser', 'gold', 'seeds', 'fertiliser', 'gold', 'gems'])[((farm_day_number(d) % 7) + 7) % 7 + 1]
+$$;
+revoke execute on function farm_gift_of(date) from public, anon, authenticated;
+-- (the day's tasks: harvest, plant, sell; how many by the day)
+create or replace function farm_tasks_of(d date) returns table (n integer, what text, target integer)
+language sql immutable as $$
+  select * from (values
+    (1, 'harvest', (array[4, 6, 6])[((farm_day_number(d) % 3) + 3) % 3 + 1]),
+    (2, 'plant', (array[4, 6, 6])[(((farm_day_number(d) + 1) % 3) + 3) % 3 + 1]),
+    (3, 'sell', (array[10, 15, 20])[(((farm_day_number(d) + 2) % 3) + 3) % 3 + 1])) t(n, what, target)
+$$;
+revoke execute on function farm_tasks_of(date) from public, anon, authenticated;
+-- (what you've done of something since a day began)
+create or replace function farm_done_since(me uuid, w text, d date) returns bigint language sql stable set search_path = public as $$
+  select coalesce(sum(n), 0) from farm_counts where owner = me and what = w and day >= d
+$$;
+revoke execute on function farm_done_since(uuid, text, date) from public, anon, authenticated;
+-- (how far you are with a main task: a lifetime total, your level or your plots)
+create or replace function farm_main_progress(me uuid, t farm_main_tasks) returns bigint
+language sql stable set search_path = public as $$
+  select case t.what
+    when 'level' then (select level from farm_farms where owner = me)::bigint
+    when 'plots' then (select plots from farm_farms where owner = me)::bigint
+    when 'kinds' then (select count(*) from farm_totals where owner = me and what like 'kind:%' and n > 0)
+    else coalesce((select n from farm_totals where owner = me and what = t.what), 0) end
+$$;
+revoke execute on function farm_main_progress(uuid, farm_main_tasks) from public, anon, authenticated;
+-- (the exchange's room now: it fills by the hour at your level's rate and saves up a week)
+create or replace function farm_room(f farm_farms) returns numeric language sql stable set search_path = public as $$
+  select least(l.room * 7, f.room + l.room * extract(epoch from (farm_now() - f.room_at)) / 86400)::numeric
+  from farm_levels l where l.level = f.level
+$$;
+revoke execute on function farm_room(farm_farms) from public, anon, authenticated;
+
+-- (your farm as the page sees it, now: the farm, wallet, things, plots; the room; the gifts and daily tasks of the
+-- last week still waiting (with progress); the main task; the week's counts)
+create or replace function farm_json(me uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  f farm_farms;
+  at timestamptz := farm_now();
+  today date := farm_day();
+  days date[];
+  t farm_main_tasks;
+begin
+  select * into f from farm_farms where owner = me;
+  select array_agg(d::date order by d) into days from generate_series(greatest(f.made_day, today - 6), today, interval '1 day') d;
+  select * into t from farm_main_tasks where n = f.main;
+  return jsonb_build_object(
+    'now', at, 'day', today,
+    'farm', jsonb_build_object('level', f.level, 'xp', f.xp, 'plots', f.plots, 'main', f.main, 'made_day', f.made_day,
+      'room', floor(farm_room(f) * 100) / 100, 'room_day', (select room from farm_levels where level = f.level)),
+    'wallet', coalesce((select jsonb_object_agg(money, balance) from farm_wallet where owner = me), '{}'),
+    'items', coalesce((select jsonb_object_agg(item, count) from farm_items where owner = me and count > 0), '{}'),
+    'plots', coalesce((select jsonb_agg(farm_plot_json(p, at) order by p.plot) from farm_plots p where p.owner = me), '[]'),
+    'gifts', coalesce((select jsonb_agg(jsonb_build_object('day', d, 'gift', farm_gift_of(d)) order by d) from unnest(days) d
+      where not exists (select 1 from farm_claims c where c.owner = me and c.what = 'gift:' || to_char(d, 'YYYY-MM-DD'))), '[]'),
+    'tasks', coalesce((select jsonb_agg(jsonb_build_object('day', d, 'n', k.n, 'what', k.what, 'target', k.target,
+      'done', farm_done_since(me, k.what, d)) order by d, k.n) from unnest(days) d, farm_tasks_of(d) k
+      where not exists (select 1 from farm_claims c where c.owner = me and c.what = 'task:' || to_char(d, 'YYYY-MM-DD') || ':' || k.n)), '[]'),
+    'main', case when t.n is null then null else to_jsonb(t) || jsonb_build_object('done', farm_main_progress(me, t)) end,
+    'counts', coalesce((select jsonb_object_agg(day, w) from (select day, jsonb_object_agg(what, n) w from farm_counts
+      where owner = me and day >= today - 6 group by day) x), '{}'));
+end $$;
+revoke execute on function farm_json(uuid) from public, anon, authenticated;
 
 -- ----- What the page calls -----
 
--- The server's time (the page draws growth with it)
-create or replace function garden_now() returns timestamptz language sql stable as $$ select now() $$;
-revoke execute on function garden_now() from public, anon;
-grant execute on function garden_now() to authenticated;
-
--- An island's plants, brought up to date now (anyone who may visit it)
-create or replace function garden_plants_of(w uuid) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-begin
-  if auth.uid() is null or not can_visit_world(w) then raise exception 'You can''t see that island.'; end if;
-  return jsonb_build_object('now', now(), 'pick', coalesce((select settings -> 'garden' ->> 'friendsPick' from worlds where id = w), 'on') not in ('off', 'false'),
-    'plants', coalesce((select jsonb_agg(garden_json(garden_bring(p, k, now()))) from garden_plants p join garden_kinds k on k.id = p.kind where p.world = w), '[]'::jsonb));
-end $$;
-revoke execute on function garden_plants_of(uuid) from public, anon;
-grant execute on function garden_plants_of(uuid) to authenticated;
-
--- Your basket
-create or replace function garden_my_basket() returns jsonb
-language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('now', now(), 'basket', coalesce(jsonb_object_agg(item, count) filter (where count > 0), '{}'::jsonb))
-  from garden_basket where user_id = auth.uid();
-$$;
-revoke execute on function garden_my_basket() from public, anon;
-grant execute on function garden_my_basket() to authenticated;
-
--- The starter pack: once per person
-create or replace function garden_start() returns jsonb
+-- Your farm, now. Made the first time: 6 plots, 6,000 farm gold, starter seeds (6 potato, 12 radish)
+create or replace function farm_get() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid();
 begin
-  if me is null then raise exception 'Sign in first.'; end if;
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  insert into garden_claims (user_id, what) values (me, 'starter') on conflict do nothing;
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  insert into farm_farms (owner, room_at, made_at, made_day) values (me, farm_now(), farm_now(), farm_day())
+    on conflict (owner) do nothing;
   if found then
-    perform garden_basket_add(me, 'seed.veg.carrot', 3);
-    perform garden_basket_add(me, 'seed.veg.lettuce', 3);
-    perform garden_basket_add(me, 'seed.flower.tulip', 2);
+    insert into farm_plots (owner, plot) select me, g from generate_series(0, 5) g on conflict do nothing;
+    perform farm_pay(me, 'gold', 6000, 'A new farm', null);
+    perform farm_pay(me, 'gems', 0, 'A new farm', null);
+    perform farm_give(me, 'seed.veg.potato', 6);
+    perform farm_give(me, 'seed.veg.radish', 12);
   end if;
-  return garden_my_basket();
+  perform farm_lock(me);
+  -- (keeping only what's needed: the ledger 90 days, answers a day, the day's counts 8 days)
+  delete from farm_ledger where owner = me and at < farm_now() - interval '90 days';
+  delete from farm_requests where owner = me and at < farm_now() - interval '1 day';
+  delete from farm_counts where owner = me and day < farm_day() - 8;
+  return farm_json(me);
 end $$;
-revoke execute on function garden_start() from public, anon;
-grant execute on function garden_start() to authenticated;
+revoke execute on function farm_get() from public, anon;
+grant execute on function farm_get() to authenticated;
 
--- The free garden bed (with 6 planting spots), once per person: true the first time (the page then puts it by your house)
-create or replace function garden_claim_bed() returns boolean
+-- ----- More helpers: counts, the pace, request answers -----
+-- (the day's count (d: the day it belongs to; null: only the lifetime total) and the lifetime total)
+create or replace function farm_count(me uuid, w text, n integer, d date) returns void
 language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid();
 begin
-  if me is null then raise exception 'Sign in first.'; end if;
-  insert into garden_claims (user_id, what) values (me, 'bed') on conflict do nothing;
-  return found;
+  if n = 0 then return; end if;
+  if d is not null and d >= farm_day() - 7 then
+    insert into farm_counts (owner, day, what, n) values (me, d, w, n)
+      on conflict (owner, day, what) do update set n = farm_counts.n + excluded.n;
+  end if;
+  insert into farm_totals (owner, what, n) values (me, w, n)
+    on conflict (owner, what) do update set n = farm_totals.n + excluded.n;
 end $$;
-revoke execute on function garden_claim_bed() from public, anon;
-grant execute on function garden_claim_bed() to authenticated;
+revoke execute on function farm_count(uuid, text, integer, date) from public, anon, authenticated;
 
--- Seeds for coins
-create or replace function garden_buy_seeds(k text, n integer) returns jsonb
+-- (at most 5 calls a second a person (the real clock, not the farm's); raises if more)
+create or replace function farm_pace_check(me uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  cost integer;
-  have integer;
+declare r farm_pace;
 begin
-  if me is null then raise exception 'Sign in first.'; end if;
-  if n is null or n < 1 or n > 50 then raise exception 'Between 1 and 50 at a time.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  select seed_price * n into cost from garden_kinds where id = k;
-  if cost is null then raise exception 'There are no seeds like that.'; end if;
-  select coalesce(sum(amount), 0) into have from coin_ledger where user_id = me;
-  if have < cost then raise exception 'Not enough coins (they cost %, you have %).', cost, have; end if;
-  if cost > 0 then insert into coin_ledger (user_id, amount, reason, ref) values (me, -cost, 'Seeds', k); end if;
-  perform garden_basket_add(me, 'seed.' || k, n);
-  return garden_my_basket() || jsonb_build_object('coins', have - cost);
-end $$;
-revoke execute on function garden_buy_seeds(text, integer) from public, anon;
-grant execute on function garden_buy_seeds(text, integer) to authenticated;
-
--- Plant a seed (the island's owner; the page has checked it's soil)
-create or replace function garden_plant(w uuid, k text, px real, pz real) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  p garden_plants;
-begin
-  if me is null then raise exception 'Sign in first.'; end if;
-  if not exists (select 1 from worlds where id = w and owner = me) then raise exception 'Only the island''s owner plants.'; end if;
-  if px is null or pz is null or abs(px) > 128 or abs(pz) > 128 then raise exception 'That''s not on your island.'; end if;
-  if not exists (select 1 from garden_kinds where id = k) then raise exception 'There are no seeds like that.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  perform pg_advisory_xact_lock(hashtext('garden:' || w::text)); -- (no two plants squeezed into one spot at once)
-  if exists (select 1 from garden_plants where world = w and (x - px) ^ 2 + (z - pz) ^ 2 < 0.36) then raise exception 'Too close to another plant.'; end if;
-  perform garden_basket_add(me, 'seed.' || k, -1);
-  insert into garden_plants (world, owner, kind, x, z, watered_at) values (w, me, k, px, pz, now()) returning * into p;
-  return jsonb_build_object('now', now(), 'plant', garden_json(p));
-end $$;
-revoke execute on function garden_plant(uuid, text, real, real) from public, anon;
-grant execute on function garden_plant(uuid, text, real, real) to authenticated;
-
--- Water a plant (the owner, a friend allowed on the island, or a builder)
-create or replace function garden_water(w uuid, plant uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  p garden_plants;
-  k garden_kinds;
-begin
-  if me is null or not can_visit_world(w) then raise exception 'You can''t water that island''s plants.'; end if;
-  perform garden_pace_check(me);
-  select * into p from garden_plants where id = plant and world = w for update;
-  if p.id is null then raise exception 'That plant isn''t there any more.'; end if;
-  select * into k from garden_kinds where id = p.kind;
-  p := garden_bring(p, k, now());
-  update garden_plants set grown = p.grown, counted_at = p.counted_at, watered_at = now(), fruit = p.fruit, fruit_since = p.fruit_since where id = p.id returning * into p;
-  return jsonb_build_object('now', now(), 'plant', garden_json(p));
-end $$;
-revoke execute on function garden_water(uuid, uuid) from public, anon;
-grant execute on function garden_water(uuid, uuid) to authenticated;
-
--- The owner's harvest: a grown vegetable (gone), or a fruiting plant's fruit (it fruits again later)
-create or replace function garden_harvest(w uuid, plant uuid, req text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  p garden_plants;
-  k garden_kinds;
-begin
-  if me is null or not exists (select 1 from worlds where id = w and owner = me) then raise exception 'Only the island''s owner harvests.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  if garden_done_before(me, req) then return garden_my_basket(); end if;
-  select * into p from garden_plants where id = plant and world = w for update;
-  if p.id is null then raise exception 'That plant isn''t there any more.'; end if;
-  select * into k from garden_kinds where id = p.kind;
-  p := garden_bring(p, k, now());
-  if k.kind = 'veg' then
-    if p.grown < k.stages[3] then raise exception 'It isn''t grown yet.'; end if;
-    perform garden_basket_add(me, k.id, k.yield);
-    delete from garden_plants where id = p.id;
-  elsif k.kind in ('fruit', 'tree') then
-    if p.fruit < 1 then raise exception 'There''s no fruit on it yet.'; end if;
-    perform garden_basket_add(me, k.id, p.fruit);
-    update garden_plants set grown = k.stages[3] - k.regrow, counted_at = p.counted_at, fruit = 0, fruit_since = null where id = p.id;
+  insert into farm_pace (owner, second) values (me, clock_timestamp()) on conflict (owner) do nothing;
+  select * into r from farm_pace where owner = me for update;
+  if clock_timestamp() - r.second < interval '1 second' then
+    if r.calls >= 5 then raise exception 'Slow down a little.'; end if;
+    update farm_pace set calls = calls + 1 where owner = me;
   else
-    raise exception 'Flowers stay: there''s nothing to harvest.';
+    update farm_pace set second = clock_timestamp(), calls = 1 where owner = me;
   end if;
-  return garden_my_basket();
 end $$;
-revoke execute on function garden_harvest(uuid, uuid, text) from public, anon;
-grant execute on function garden_harvest(uuid, uuid, text) to authenticated;
+revoke execute on function farm_pace_check(uuid) from public, anon, authenticated;
 
--- A visitor picks one fruit (a friend allowed on the island, or a builder; never the owner, never vegetables): fully
--- grown, past the owner's first hour, picking allowed, once per crop, the owner keeping half, 5 a day here, 20 in all
-create or replace function garden_pick(w uuid, plant uuid, req text) returns jsonb
+-- (a request answered before (within a day): that answer; else null)
+create or replace function farm_answered(me uuid, req text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  p garden_plants;
-  k garden_kinds;
-  today timestamptz := (((now() at time zone 'Australia/Sydney')::date)::timestamp at time zone 'Australia/Sydney');
 begin
-  if me is null or not can_visit_world(w) then raise exception 'You can''t pick on that island.'; end if;
-  if exists (select 1 from worlds where id = w and owner = me) then raise exception 'It''s your own: harvest it instead.'; end if;
-  if (select coalesce(settings -> 'garden' ->> 'friendsPick', 'on') from worlds where id = w) in ('off', 'false') then raise exception 'Picking is turned off on this island.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  if garden_done_before(me, req) then return garden_my_basket(); end if;
-  select * into p from garden_plants where id = plant and world = w for update;
-  if p.id is null then raise exception 'That plant isn''t there any more.'; end if;
-  select * into k from garden_kinds where id = p.kind;
-  if k.kind not in ('fruit', 'tree') then raise exception 'Only fruit can be picked.'; end if;
-  p := garden_bring(p, k, now());
-  if p.fruit < 1 or p.fruit_since is null then raise exception 'It isn''t ripe yet.'; end if;
-  if now() < p.fruit_since + interval '1 hour' then raise exception 'It''s only just ripe: give its owner an hour first.'; end if;
-  if exists (select 1 from garden_picks gp where gp.plant = p.id and gp.user_id = me and gp.fruit_since = p.fruit_since) then raise exception 'You''ve picked from this one already.'; end if;
-  if p.fruit - 1 < ceil(k.yield / 2.0) then raise exception 'Leave the rest for its owner.'; end if;
-  if (select count(*) from garden_picks where user_id = me and world = w and at >= today) >= 5 then raise exception 'That''s 5 picks here today: come back tomorrow.'; end if;
-  if (select count(*) from garden_picks where user_id = me and at >= today) >= 20 then raise exception 'That''s 20 picks today: come back tomorrow.'; end if;
-  insert into garden_picks (plant, world, user_id, fruit_since, kind) values (p.id, w, me, p.fruit_since, k.id) on conflict do nothing;
-  if not found then raise exception 'You''ve picked from this one already.'; end if;
-  update garden_plants set grown = p.grown, counted_at = p.counted_at, fruit = p.fruit - 1, fruit_since = p.fruit_since where id = p.id;
-  perform garden_basket_add(me, k.id || '.picked', 1);
-  delete from garden_picks where at < now() - interval '30 days';
-  return garden_my_basket();
+  if req is null then return null; end if;
+  if req !~ '^[A-Za-z0-9_-]{8,64}$' then raise exception 'That request isn''t right.'; end if;
+  return (select answer from farm_requests where owner = me and request = req and at > farm_now() - interval '1 day');
 end $$;
-revoke execute on function garden_pick(uuid, uuid, text) from public, anon;
-grant execute on function garden_pick(uuid, uuid, text) to authenticated;
-
--- Dig a plant up (the owner): before it sprouts, its seed comes back
-create or replace function garden_remove(w uuid, plant uuid) returns jsonb
+revoke execute on function farm_answered(uuid, text) from public, anon, authenticated;
+-- (the answer kept a day for the request, and given back)
+create or replace function farm_answer(me uuid, req text, a jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  p garden_plants;
-  k garden_kinds;
 begin
-  if me is null or not exists (select 1 from worlds where id = w and owner = me) then raise exception 'Only the island''s owner digs up plants.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  select * into p from garden_plants where id = plant and world = w for update;
-  if p.id is null then return garden_my_basket(); end if;
-  select * into k from garden_kinds where id = p.kind;
-  p := garden_bring(p, k, now());
-  if p.grown < k.stages[1] then perform garden_basket_add(me, 'seed.' || k.id, 1); end if;
-  delete from garden_plants where id = p.id;
-  return garden_my_basket();
-end $$;
-revoke execute on function garden_remove(uuid, uuid) from public, anon;
-grant execute on function garden_remove(uuid, uuid) to authenticated;
-
--- Plants whose ground changed (the island made again; soil painted over): their seeds back (the owner)
-create or replace function garden_return(w uuid, plants uuid[]) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid();
-begin
-  if me is null or not exists (select 1 from worlds where id = w and owner = me) then raise exception 'Only the island''s owner.'; end if;
-  if plants is null or array_length(plants, 1) > 1000 then raise exception 'Too many at once.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  insert into garden_basket (user_id, item, count)
-    select me, 'seed.' || kind, count(*) from garden_plants where world = w and id = any (plants) group by kind
-    on conflict (user_id, item) do update set count = garden_basket.count + excluded.count;
-  delete from garden_plants where world = w and id = any (plants);
-  return garden_my_basket();
-end $$;
-revoke execute on function garden_return(uuid, uuid[]) from public, anon;
-grant execute on function garden_return(uuid, uuid[]) to authenticated;
-
--- Sell from your basket: the server's price (picked fruit half, at least 1), up to 150 coins a day
-create or replace function garden_sell(it text, n integer, req text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare
-  me uuid := auth.uid();
-  base text := regexp_replace(it, '\.picked$', '');
-  price integer;
-  pay integer;
-  r garden_pace;
-  have integer;
-begin
-  if me is null then raise exception 'Sign in first.'; end if;
-  if n is null or n < 1 or n > 1000 then raise exception 'Between 1 and 1000 at a time.'; end if;
-  perform garden_pace_check(me);
-  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
-  if garden_done_before(me, req) then return garden_my_basket() || jsonb_build_object('coins', (select coalesce(sum(amount), 0) from coin_ledger where user_id = me)); end if;
-  select sell_price into price from garden_kinds where id = base and kind in ('veg', 'fruit', 'tree');
-  if price is null or price < 1 or it like 'seed.%' then raise exception 'That can''t be sold.'; end if;
-  if it like '%.picked' then price := greatest(1, price / 2); end if;
-  pay := price * n;
-  select * into r from garden_pace where user_id = me for update;
-  if r.day <> (now() at time zone 'Australia/Sydney')::date then
-    update garden_pace set day = (now() at time zone 'Australia/Sydney')::date, sold = 0 where user_id = me;
-    r.sold := 0;
+  if req is not null then
+    insert into farm_requests (owner, request, answer, at) values (me, req, a, farm_now())
+      on conflict (owner, request) do update set answer = excluded.answer, at = excluded.at;
   end if;
-  if r.sold + pay > 150 then raise exception 'That''s more than today''s 150 coins from selling (% left).', greatest(0, 150 - r.sold); end if;
-  perform garden_basket_add(me, it, -n);
-  insert into coin_ledger (user_id, amount, reason, ref) values (me, pay, 'Sold', it);
-  update garden_pace set sold = sold + pay where user_id = me;
-  select coalesce(sum(amount), 0) into have from coin_ledger where user_id = me;
-  return garden_my_basket() || jsonb_build_object('coins', have, 'paid', pay);
+  return a;
 end $$;
-revoke execute on function garden_sell(text, integer, text) from public, anon;
-grant execute on function garden_sell(text, integer, text) to authenticated;
+revoke execute on function farm_answer(uuid, text, jsonb) from public, anon, authenticated;
 
--- Your island's news: who picked what since you last looked (friends' names only)
-create or replace function garden_news(w uuid) returns jsonb
+-- (XP in: the farm's level goes up as far as it reaches, each level paying its gold and gems; the levels reached)
+create or replace function farm_add_xp(me uuid, gained numeric, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  f farm_farms;
+  l farm_levels;
+  reached jsonb := '[]';
+begin
+  if gained <= 0 then return reached; end if;
+  update farm_farms set xp = xp + gained where owner = me returning * into f;
+  for l in select * from farm_levels where level > f.level and total <= f.xp order by level loop
+    perform farm_pay(me, 'gold', l.gold, 'Level ' || l.level, req);
+    perform farm_pay(me, 'gems', l.gems, 'Level ' || l.level, req);
+    update farm_farms set level = l.level where owner = me;
+    reached := reached || jsonb_build_array(jsonb_build_object('level', l.level, 'gold', l.gold, 'gems', l.gems));
+  end loop;
+  return reached;
+end $$;
+revoke execute on function farm_add_xp(uuid, numeric, text) from public, anon, authenticated;
+
+-- (a crop started on a plot: its problems chosen now by the server's random, hidden until they come: 1 for a crop
+-- over half an hour, 2 over 3 hours, each between a tenth and half of the growing; dry, weeds or bugs)
+create or replace function farm_start(p farm_plots, c farm_crops, cyc integer) returns farm_plots
+language plpgsql volatile set search_path = public as $$
+declare
+  secs integer := case when cyc > 0 and c.regrow > 0 then c.regrow else c.grow end;
+  n integer := case when secs < 1800 then 0 when secs < 10800 then 1 else 2 end;
+  ats real[] := '{}';
+  ks smallint[] := '{}';
+  i integer;
+begin
+  for i in 1 .. n loop
+    ats := ats || (0.1 + 0.4 * random())::real;
+    ks := ks || floor(random() * 3)::smallint;
+  end loop;
+  p.crop := c.id; p.cycle := cyc; p.started := farm_now(); p.skip := 0; p.fed := 0; p.fixed := 0;
+  p.problems := (select coalesce(array_agg(x order by x), '{}') from unnest(ats) x);
+  p.kinds := ks;
+  return p;
+end $$;
+revoke execute on function farm_start(farm_plots, farm_crops, integer) from public, anon, authenticated;
+
+-- ----- Acting on your plots -----
+-- farm_act(plots, what, crop, request): on up to 24 of your plots (each once): plant (a seed of `crop` from your seed
+-- bag), tend (problems that have come on crops still growing: 1 XP each, up to 30 a day), harvest (ripe crops: the
+-- produce into your warehouse, less 5% a problem still there (whole fruit), its XP), dig (the seed back before it
+-- sprouts), feed (a bag of fertiliser: the rest of the crop's stage, at most 4 hours, once a stage). Does what it can
+-- and says which plots it skipped and why. A resent request is answered the same and done once.
+create or replace function farm_act(plot_list integer[], what text, crop_id text, req text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
-  said jsonb;
+  f farm_farms;
+  p farm_plots;
+  c farm_crops;
+  pick farm_crops;
+  answered jsonb;
+  skipped jsonb := '[]';
+  done jsonb := '[]';
+  stage_at double precision[] := array[0, 0.1, 0.3, 0.6, 1];
+  at timestamptz := farm_now();
+  today date := farm_day();
+  gained numeric := 0;
+  tend_used integer; -- (tending's XP given today)
+  give integer;
+  reached jsonb;
+  prog double precision;
+  secs integer;
+  st integer;
+  n integer;
+  i integer;
+  kept integer;
+  add integer;
+  pl integer;
 begin
-  if me is null or not exists (select 1 from worlds where id = w and owner = me) then raise exception 'Only the island''s owner.'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('name', pr.display_name, 'kind', g.kind, 'count', g.n) order by g.last desc), '[]'::jsonb) into said
-  from (select user_id, kind, count(*) as n, max(at) as last from garden_picks where world = w and not seen group by user_id, kind) g
-  join profiles pr on pr.id = g.user_id
-  where are_friends(me, g.user_id) and not is_blocked_between(me, g.user_id);
-  update garden_picks set seen = true where world = w and not seen;
-  return jsonb_build_object('now', now(), 'news', said);
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  answered := farm_answered(me, req);
+  if answered is not null then return answered; end if;
+  if what is null or what not in ('plant', 'tend', 'harvest', 'dig', 'feed') then raise exception 'The farm can''t do that.'; end if;
+  if plot_list is null or cardinality(plot_list) = 0 or cardinality(plot_list) > 24 then raise exception 'Choose 1 to 24 plots.'; end if;
+  if what = 'plant' then
+    select * into pick from farm_crops where id = crop_id;
+    if not found then raise exception 'There are no seeds like that.'; end if;
+  end if;
+  tend_used := case when f.tend_day = today then f.tend_xp else 0 end;
+  for pl in select x from unnest(plot_list) with ordinality u(x, o) group by x order by min(o) loop
+    select * into p from farm_plots where owner = me and plot = pl for update;
+    if not found then
+      skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', case when pl between 0 and 23 then 'not yours yet' else 'no such plot' end));
+      continue;
+    end if;
+    if what = 'plant' then
+      if p.crop is not null then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'already planted')); continue; end if;
+      if not pick.for_sale or pick.level > f.level then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'not open to you yet')); continue; end if;
+      update farm_items set count = count - 1 where owner = me and item = 'seed.' || pick.id and count >= 1;
+      if not found then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'no seeds left')); continue; end if;
+      p := farm_start(p, pick, 0);
+      p.planted_day := today;
+      update farm_plots set crop = p.crop, cycle = p.cycle, started = p.started, planted_day = p.planted_day, skip = 0, fed = 0,
+        problems = p.problems, kinds = p.kinds, fixed = 0 where owner = me and plot = pl;
+      perform farm_count(me, 'plant', 1, today);
+      done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'crop', pick.id));
+      continue;
+    end if;
+    if p.crop is null then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'nothing growing')); continue; end if;
+    select * into c from farm_crops where id = p.crop;
+    prog := farm_progress(p, c, at);
+    secs := case when p.cycle > 0 and c.regrow > 0 then c.regrow else c.grow end;
+    if what = 'tend' then
+      if prog >= 1 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'ripe: its care is settled')); continue; end if;
+      n := 0;
+      for i in 1 .. coalesce(array_length(p.problems, 1), 0) loop
+        if p.problems[i] <= prog + 1e-9 and (p.fixed & (1 << (i - 1))) = 0 then
+          p.fixed := p.fixed | (1 << (i - 1));
+          n := n + 1;
+        end if;
+      end loop;
+      if n = 0 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'nothing to tend')); continue; end if;
+      update farm_plots set fixed = p.fixed where owner = me and plot = pl;
+      give := least(n, greatest(30 - tend_used, 0));
+      gained := gained + give;
+      tend_used := tend_used + give;
+      perform farm_count(me, 'tend', n, today);
+      done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'fixed', n));
+    elsif what = 'harvest' then
+      if prog < 1 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'not ripe yet')); continue; end if;
+      n := 0;
+      for i in 1 .. coalesce(array_length(p.problems, 1), 0) loop
+        if (p.fixed & (1 << (i - 1))) = 0 then n := n + 1; end if;
+      end loop;
+      kept := c.fruit - round(c.fruit * least(25, n * 5) / 100.0)::integer;
+      perform farm_give(me, c.id, kept);
+      gained := gained + c.xp;
+      perform farm_count(me, 'harvest', 1, today);
+      perform farm_count(me, 'kind:' || c.id, 1, null);
+      done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'crop', c.id, 'fruit', kept, 'lost', c.fruit - kept, 'xp', c.xp));
+      if p.cycle + 1 < c.harvests then
+        p := farm_start(p, c, p.cycle + 1);
+        update farm_plots set cycle = p.cycle, started = p.started, skip = 0, fed = 0, problems = p.problems, kinds = p.kinds, fixed = 0
+          where owner = me and plot = pl;
+      else
+        update farm_plots set crop = null, cycle = 0, started = null, planted_day = null, skip = 0, fed = 0, problems = '{}', kinds = '{}', fixed = 0
+          where owner = me and plot = pl;
+      end if;
+    elsif what = 'dig' then
+      -- (before it sprouts (the seed stage of its first crop): the seed back, and the day's planted count back)
+      if p.cycle = 0 and prog < stage_at[2] then
+        perform farm_give(me, 'seed.' || c.id, 1);
+        perform farm_count(me, 'plant', -1, p.planted_day);
+        done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'crop', c.id, 'seed', true));
+      else
+        done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'crop', c.id, 'seed', false));
+      end if;
+      update farm_plots set crop = null, cycle = 0, started = null, planted_day = null, skip = 0, fed = 0, problems = '{}', kinds = '{}', fixed = 0
+        where owner = me and plot = pl;
+    elsif what = 'feed' then
+      if prog >= 1 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'ripe already')); continue; end if;
+      st := 0;
+      for i in 1 .. 4 loop
+        if prog >= stage_at[i] - 1e-9 then st := i - 1; end if;
+      end loop;
+      if (p.fed & (1 << st)) <> 0 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'fed this stage')); continue; end if;
+      -- (the rest of the stage, at most 4 hours, rounded half up as grow.js; under a second left: nothing to skip)
+      add := round(least(14400, (stage_at[st + 2] - prog) * secs)::numeric)::integer;
+      if add < 1 then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'nearly ripe')); continue; end if;
+      update farm_items set count = count - 1 where owner = me and item = 'fertiliser' and count >= 1;
+      if not found then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'no fertiliser left')); continue; end if;
+      update farm_plots set skip = skip + add, fed = fed | (1 << st) where owner = me and plot = pl;
+      perform farm_count(me, 'feed', 1, today);
+      done := done || jsonb_build_array(jsonb_build_object('plot', pl, 'skip', add));
+    end if;
+  end loop;
+  if what = 'tend' then update farm_farms set tend_day = today, tend_xp = tend_used where owner = me; end if;
+  reached := farm_add_xp(me, gained, req);
+  return farm_answer(me, req, farm_json(me) || jsonb_build_object('done', done, 'skipped', skipped, 'levels', reached));
 end $$;
-revoke execute on function garden_news(uuid) from public, anon;
-grant execute on function garden_news(uuid) to authenticated;
+revoke execute on function farm_act(integer[], text, text, text) from public, anon;
+grant execute on function farm_act(integer[], text, text, text) to authenticated;
+
+
+-- ----- The Shop, selling, land, the exchange, the gifts and tasks -----
+
+-- Buy n seeds (1 to 99) of a crop for sale and open at your level, for farm gold, into your seed bag
+create or replace function farm_buy(crop_id text, n integer, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  f farm_farms;
+  c farm_crops;
+  a jsonb;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  select * into c from farm_crops where id = crop_id;
+  if not found or not c.for_sale then raise exception 'Those seeds aren''t for sale.'; end if;
+  if c.level > f.level then raise exception 'You can buy % seeds from level %.', c.name, c.level; end if;
+  if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 seeds at a time.'; end if;
+  perform farm_pay(me, 'gold', -(c.seed * n), 'Seeds', req);
+  perform farm_give(me, 'seed.' || c.id, n);
+  perform farm_count(me, 'buy', n, farm_day());
+  return farm_answer(me, req, farm_json(me));
+end $$;
+revoke execute on function farm_buy(text, integer, text) from public, anon;
+grant execute on function farm_buy(text, integer, text) to authenticated;
+
+-- Sell produce from your warehouse for farm gold: items {"veg.potato": 10, …}
+create or replace function farm_sell(items jsonb, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  a jsonb;
+  k text;
+  v jsonb;
+  c farm_crops;
+  n integer;
+  total bigint := 0;
+  count_all integer := 0;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  perform farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  if items is null or jsonb_typeof(items) <> 'object' or items = '{}' then raise exception 'Choose something to sell.'; end if;
+  for k, v in select * from jsonb_each(items) loop
+    select * into c from farm_crops where id = k;
+    if not found then raise exception 'You can''t sell that.'; end if;
+    if jsonb_typeof(v) <> 'number' then raise exception 'Choose how many to sell.'; end if;
+    if (v #>> '{}')::numeric > 1000000 then raise exception 'Choose how many to sell.'; end if;
+    n := (v #>> '{}')::numeric;
+    if n < 1 or n <> (v #>> '{}')::numeric then raise exception 'Choose how many to sell.'; end if;
+    perform farm_give(me, c.id, -n);
+    total := total + c.sell * n;
+    count_all := count_all + n;
+  end loop;
+  perform farm_pay(me, 'gold', total, 'Sold', req);
+  perform farm_count(me, 'sell', count_all, farm_day());
+  return farm_answer(me, req, farm_json(me) || jsonb_build_object('sold', count_all, 'gold', total));
+end $$;
+revoke execute on function farm_sell(jsonb, text) from public, anon;
+grant execute on function farm_sell(jsonb, text) to authenticated;
+
+-- Buy the next plot (in order: the 7th is plot 6), from its level, for its price
+create or replace function farm_buy_plot(req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  f farm_farms;
+  l farm_land;
+  a jsonb;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  if f.plots >= 24 then raise exception 'Your farm has all 24 plots.'; end if;
+  select * into l from farm_land where plot = f.plots;
+  if l.level > f.level then raise exception 'Your next plot comes at level %.', l.level; end if;
+  perform farm_pay(me, 'gold', -l.price, 'Plot ' || (l.plot + 1), req);
+  insert into farm_plots (owner, plot) values (me, l.plot) on conflict do nothing;
+  update farm_farms set plots = plots + 1 where owner = me;
+  return farm_answer(me, req, farm_json(me));
+end $$;
+revoke execute on function farm_buy_plot(text) from public, anon;
+grant execute on function farm_buy_plot(text) to authenticated;
+
+-- Change farm gold into Sunrise coins: n coins for n × 1,000, within the room (it fills by the hour, saves up a week).
+-- The farm's lock first, then update 31's coins lock (as buy_item and claim_quest take it)
+create or replace function farm_exchange(n integer, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  f farm_farms;
+  a jsonb;
+  space numeric;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  if n is null or n < 1 or n > 1000 then raise exception 'Choose how many Sunrise coins.'; end if;
+  space := farm_room(f);
+  if n > floor(space) then raise exception 'You can change up to % Sunrise coins now: the room fills up again over time.', floor(space)::integer; end if;
+  perform farm_pay(me, 'gold', -(n::bigint * 1000), 'Sunrise coins', req);
+  update farm_farms set room = space - n, room_at = farm_now() where owner = me;
+  perform pg_advisory_xact_lock(hashtext('coins:' || me::text));
+  insert into coin_ledger (user_id, amount, reason, ref) values (me, n, 'From your farm', null);
+  perform farm_count(me, 'exchange', n, farm_day());
+  return farm_answer(me, req, farm_json(me) || jsonb_build_object('coins',
+    (select coalesce(sum(amount), 0)::integer from coin_ledger where user_id = me)));
+end $$;
+revoke execute on function farm_exchange(integer, text) from public, anon;
+grant execute on function farm_exchange(integer, text) to authenticated;
+
+-- Claim: 'gift:2026-12-22' (a day's gift, within the last week, not before your farm), 'task:2026-12-22:2' (a daily
+-- task done: counted since its day), 'main' (the main task you're on, done: counted since your farm began)
+create or replace function farm_claim(what text, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  f farm_farms;
+  l farm_levels;
+  t farm_main_tasks;
+  c farm_crops;
+  a jsonb;
+  d date;
+  k integer;
+  w text;
+  target integer;
+  gift text;
+  reached jsonb := '[]';
+  today date := farm_day();
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  select * into l from farm_levels where level = f.level;
+  if what ~ '^(gift|task):\d{4}-\d\d-\d\d(:[1-3])?$' then
+    begin
+      d := substring(what from '\d{4}-\d\d-\d\d')::date;
+    exception when others then
+      raise exception 'That one isn''t waiting any more.';
+    end;
+    if d > today or d < today - 6 or d < f.made_day then raise exception 'That one isn''t waiting any more.'; end if;
+  end if;
+  if what ~ '^gift:\d{4}-\d\d-\d\d$' then
+    insert into farm_claims (owner, what, at) values (me, what, farm_now()) on conflict do nothing;
+    if not found then raise exception 'You''ve opened that gift.'; end if;
+    gift := farm_gift_of(d);
+    if gift = 'seeds' then
+      -- (6 seeds of the newest "once a day" crop open at your level: the potato in stage 2a)
+      select * into c from farm_crops where for_sale and rhythm = 'day' and harvests = 1 and level <= f.level
+        order by level desc, sort limit 1;
+      perform farm_give(me, 'seed.' || c.id, 6);
+    elsif gift = 'fertiliser' then
+      perform farm_give(me, 'fertiliser', 3);
+    elsif gift = 'gold' then
+      perform farm_pay(me, 'gold', l.task_gold, 'The day''s gift', req);
+    else
+      perform farm_pay(me, 'gems', 10, 'The day''s gift', req);
+    end if;
+  elsif what ~ '^task:\d{4}-\d\d-\d\d:[1-3]$' then
+    k := right(what, 1)::integer;
+    select x.what, x.target into w, target from farm_tasks_of(d) x where x.n = k;
+    if farm_done_since(me, w, d) < target then raise exception 'That task isn''t done yet.'; end if;
+    insert into farm_claims (owner, what, at) values (me, what, farm_now()) on conflict do nothing;
+    if not found then raise exception 'You''ve had that task''s reward.'; end if;
+    perform farm_pay(me, 'gold', l.task_gold, 'A daily task', req);
+    reached := farm_add_xp(me, l.task_xp, req);
+  elsif what = 'main' then
+    select * into t from farm_main_tasks where n = f.main;
+    if not found then raise exception 'You''ve done every main task for now.'; end if;
+    if farm_main_progress(me, t) < t.target then raise exception 'That task isn''t done yet.'; end if;
+    insert into farm_claims (owner, what, at) values (me, 'main:' || t.n, farm_now()) on conflict do nothing;
+    update farm_farms set main = main + 1 where owner = me;
+    perform farm_pay(me, 'gold', t.gold, 'Main task ' || t.n, req);
+    perform farm_pay(me, 'gems', t.gems, 'Main task ' || t.n, req);
+    if t.seed is not null and t.seeds > 0 then perform farm_give(me, 'seed.' || t.seed, t.seeds); end if;
+    if t.bags > 0 then perform farm_give(me, 'fertiliser', t.bags); end if;
+  else
+    raise exception 'There''s nothing like that to claim.';
+  end if;
+  return farm_answer(me, req, farm_json(me) || jsonb_build_object('levels', reached));
+end $$;
+revoke execute on function farm_claim(text, text) from public, anon;
+grant execute on function farm_claim(text, text) to authenticated;

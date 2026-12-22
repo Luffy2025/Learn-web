@@ -94,6 +94,7 @@ dialog > h3:first-child {
   #timelapseDialog,
   #photoDialog,
   #worldRulesDialog,
+  #worldFarm,
   #chatPhotoDialog {
     width: 900px;
   }

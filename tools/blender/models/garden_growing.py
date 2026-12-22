@@ -10,6 +10,14 @@ see docs/BLENDER.md. Makes:
                  lobed green leaves on pinkish stalks, about 0.25 m tall, on a small mound.
   plant_tulip    a small clump of four tulips (three warm pink-red, one yellow) with broad
                  blue-green leaves, on a small mound, about 0.3 m tall.
+  crop_potato    a potato plant (the Farm, GARDEN_FARM_PRD.md stage 2a): a bushy clump of
+                 compound leaves (rounded leaflets), a few white-and-yellow flowers on top, and
+                 three golden-brown potatoes showing at the soil, about 0.32 m tall.
+  crop_sunflower one tall sunflower: a sturdy hairy stem, big heart-shaped leaves, a golden
+                 head (a brown seed disc in two rings of petals) facing a little down and out,
+                 about 0.95 m tall (a child looks up at it: SIZES.md).
+  crop_pumpkin   a ripe orange pumpkin (ribbed, a green-brown stalk) lying on a mound, its vine
+                 trailing out with big lobed leaves and a curly tendril, about 0.45 m across.
 
 Made like the cove's crops (cove_crops_leafy.py): every leaf a real curved sheet, each material
 a painted picture times a vertex colour (soft shading), its own final colour.
@@ -19,6 +27,9 @@ Materials (the game keeps "..._own" colours):
   sprout_leaf_own   the sprout's stem and leaves
   radish_own        the radish's leaves, stalks and red-pink root
   tulip_own         the tulips' leaves, stems and petals
+  potato_own        the potato plant's leaves, stems, flowers and tubers
+  sunflower_own     the sunflower's leaves, stem, petals and seed disc
+  pumpkin_own       the pumpkin's skin, stalk, vine, leaves and tendril
 
 Origin: the middle of the foot, the soil's level at z = 0 (y = 0 in the game). No collision:
 walked over like flowers (docs/COLLISION.md).
@@ -619,7 +630,254 @@ def tulips():
     k.finish("plant_tulip", opts, budget=900, smooth_angle=80, keep_origin=True)
 
 
+# ---------------------------------------------------------------------------
+# 5. The potato plant (the Farm)
+
+def potato():
+    k.empty_scene()
+    rng = random.Random(71)
+    soil = Sheet("potato_soil")
+    R = 0.15
+    surf = mound(soil, R, 0.05, 41, rings=3, sides=14)
+    crumbs(soil, 4, R, surf, 9, size=0.011)
+    soil.done(soil_material())
+
+    S = 512
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a leaflet (deep green, crinkly veins, a paler rim)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#3F7A35"), rgb("#6EA84E"), rgb("#A9CF86"), rgb("#8ABF68"), 25,
+               veins=6, vein_slope=0.9, rib=0.06, rim_w=0.05, vein_w=0.014, mottle=0.1)
+    # right top: a tuber's skin (golden brown, mottled, darker eyes as speckles)
+    paint_band(img, 256, 256, 256, 256, rgb("#9C6B3A"), rgb("#D8A86A"), 27, mottle=0.12, power=0.8)
+    # right middle: the flowers (white petals, a yellow middle); right bottom: the stems
+    paint_band(img, 256, 128, 256, 128, rgb("#F6F2E8"), rgb("#FFFFFF"), 28, mottle=0.03)
+    paint_band(img, 256, 64, 256, 64, rgb("#E9B92E"), rgb("#F6D85A"), 29, mottle=0.04)
+    paint_band(img, 256, 0, 256, 64, rgb("#4C7B3A"), rgb("#7FAE5C"), 30, mottle=0.05, streaks=0.05)
+    mat = shaded_material("potato_own", make_image("potato_pic", img), clip=True)
+    LEAF, TUBER = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0)
+    PETAL, MIDDLE, STEM = (0.5, 0.25, 1.0, 0.5), (0.5, 0.125, 1.0, 0.25), (0.5, 0.0, 1.0, 0.125)
+
+    sh = Sheet("crop_potato")
+    z0 = surf(0.0)
+    # three potatoes at the soil, half showing, lumpy
+    for i, (d, a, r) in enumerate([(0.07, 0.4, 0.033), (0.085, 2.6, 0.028), (0.06, 4.4, 0.03)]):
+        at = (d * math.cos(a), d * math.sin(a), surf(d) - r * 0.55)
+        prof = [(r * 0.2, -r * 0.5), (r * 0.85, -r * 0.3), (r, 0.05 * r), (r * 0.8, r * 0.45), (r * 0.25, r * 0.6)]
+        lathe_grid(sh, prof, 9, TUBER, lambda t: 0.7 + 0.3 * t, at=at,
+                   wobble=lambda th, t, p=rng.uniform(0, TAU): (1.25 + 0.1 * math.sin(2 * th + p) if math.cos(th - a) > 0.5 else 1.0 + 0.1 * math.sin(3 * th + p), 0.0),
+                   cap_bottom=True, cap_top=True)
+
+    def shade(lo):
+        return lambda s, a_: (lo + (1 - lo) * min(1.0, s / 0.7)) * (1 - 0.06 * a_)
+
+    def oval(w):
+        return lambda s: 0.003 + (w - 0.003) * math.sin(math.pi * min(1.0, 0.08 + s * 0.95)) ** 0.75
+
+    # stems from the middle, each with a few rounded leaflets along it (a compound leaf)
+    n = 7
+    tips = []
+    for i in range(n):
+        az = TAU * i / n + rng.uniform(-0.2, 0.2)
+        h = rng.uniform(0.2, 0.3)
+        out = rng.uniform(0.09, 0.15)
+        D = Vector((math.cos(az), math.sin(az), 0))
+        foot = Vector((0, 0, z0 - 0.005))
+        tip = foot + D * out + UP * h
+        mid = foot + D * out * 0.35 + UP * h * 0.7
+        tips.append(tip)
+        stalk(sh, [foot, mid, tip], [0.007, 0.005, 0.003], 5, STEM, lambda s_: 0.75 + 0.25 * s_)
+        for j, t in enumerate((0.45, 0.7, 0.92)):
+            at = foot.lerp(mid, min(1, t * 1.6)) if t < 0.6 else mid.lerp(tip, (t - 0.6) / 0.4)
+            for side in (-1, 1) if t < 0.9 else (0,):
+                a = az + side * 1.2 + rng.uniform(-0.2, 0.2)
+                size = 0.05 if t < 0.9 else 0.06
+                leaf(sh, a, [(0.0, 0.0), (size * 0.35, size * 0.12), (size * 0.75, size * 0.1), (size, -0.004)],
+                     oval(size * 0.62), 2, 4, LEAF, shade(0.6), cup=0.3, flare=0.2, round_tip=0.8,
+                     twist=rng.uniform(-0.3, 0.3), phase=i + j, base=tuple(at))
+    # a few small flowers at the stems' tips: five petals round a yellow middle
+    for i in (0, 3, 5):
+        a = rng.uniform(0, TAU)
+        c = tips[i] + Vector((0, 0, 0.012))
+        for pi_ in range(5):
+            pa = TAU * pi_ / 5 + a
+            leaf(sh, pa, [(0.0, 0.0), (0.008, 0.002), (0.016, 0.0)], lambda s_: 0.004 + 0.009 * math.sin(math.pi * s_), 1, 2,
+                 PETAL, lambda s_, a_: 0.95, cup=0.1, round_tip=1.0, base=tuple(c))
+        lathe_grid(sh, [(0.004, -0.002), (0.003, 0.006)], 5, MIDDLE, lambda t: 1.0, at=tuple(c), cap_top=True)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_potato", opts, budget=1800, smooth_angle=80, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# 6. The sunflower (the Farm)
+
+def sunflower():
+    k.empty_scene()
+    rng = random.Random(83)
+    soil = Sheet("sunflower_soil")
+    R = 0.13
+    surf = mound(soil, R, 0.04, 53, rings=3, sides=14)
+    crumbs(soil, 3, R, surf, 11, size=0.01)
+    soil.done(soil_material())
+
+    S = 512
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a big leaf (mid green, rough, strong veins)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#4A7F2E"), rgb("#79AC4A"), rgb("#B4D58A"), rgb("#97C26A"), 35,
+               veins=7, vein_slope=1.1, rib=0.07, rim_w=0.05, vein_w=0.016, mottle=0.1, frill=6, cut=0.05)
+    # right top: a petal (golden yellow, a warmer foot); right middle: the seed disc (dark brown, a ring of
+    # paler seeds); right bottom: the stem (green, a little hairy)
+    paint_band(img, 256, 320, 256, 192, rgb("#E89A1C"), rgb("#FFD23F"), 37, mottle=0.06, streaks=0.12, power=0.7)
+    paint_band(img, 256, 128, 256, 192, rgb("#3A2414"), rgb("#7A4E26"), 38, mottle=0.18, power=1.4)
+    paint_band(img, 256, 0, 256, 128, rgb("#4E7A32"), rgb("#86B05A"), 39, mottle=0.06, streaks=0.08)
+    mat = shaded_material("sunflower_own", make_image("sunflower_pic", img), clip=True)
+    LEAF, PETAL, DISC, STEM = (0.0, 0.0, 0.5, 1.0), (0.5, 0.625, 1.0, 1.0), (0.5, 0.25, 1.0, 0.625), (0.5, 0.0, 1.0, 0.25)
+
+    sh = Sheet("crop_sunflower")
+    z0 = surf(0.0) - 0.01
+    H = 0.84
+    lean = Vector((0.06, 0.02, 0))
+    # (the stem ends just behind the head (the head faces the front, -y): it doesn't poke through the seed disc)
+    path = [Vector((0, 0, z0)), Vector((0.005, 0.002, 0.3)), Vector((0.02, 0.008, 0.6)), Vector((-0.004, 0.022, H - 0.008)) + lean]
+    stalk(sh, path, [0.016, 0.014, 0.012, 0.01], 7, STEM, lambda s_: 0.7 + 0.3 * s_)
+
+    def heart(w):
+        return lambda s: 0.004 + (w - 0.004) * math.sin(math.pi * min(1.0, 0.05 + s * 0.95)) ** 0.6 * (1.15 - 0.3 * s)
+
+    # big leaves up the stem, alternating, drooping a little at their tips
+    for i, (zf, size) in enumerate([(0.18, 0.22), (0.32, 0.21), (0.47, 0.19), (0.6, 0.16), (0.72, 0.13)]):
+        at = Vector((0.02 * zf, 0.008 * zf, z0 + (H - z0) * zf))
+        a = i * 2.4 + rng.uniform(-0.3, 0.3)
+        leaf(sh, a, [(0.0, 0.0), (size * 0.12, size * 0.1), (size * 0.5, size * 0.12), (size * 0.85, size * 0.0),
+                     (size, -size * 0.12)], heart(size * 0.75), 4, 6, LEAF,
+             lambda s_, a_: (0.55 + 0.45 * min(1.0, s_ / 0.6)) * (1 - 0.06 * a_), cup=0.2, flare=0.25,
+             ruffle=0.004, round_tip=0.5, twist=rng.uniform(-0.3, 0.3), phase=i, base=tuple(at))
+    # the head: faces out and a little up; a seed disc and two rings of petals
+    head = Vector((0, 0, H)) + lean
+    face = Vector((0.2, -0.92, 0.25)).normalized()  # (towards the front, a little up: seen from above, as World's camera and the farm's pictures see it)
+    side = face.cross(UP).normalized()
+    up2 = side.cross(face).normalized()
+    disc_r = 0.075
+    rows = []
+    disc_uv = []
+    disc_sh = []
+    for j, (rr, dz) in enumerate([(0.001, 0.012), (disc_r * 0.5, 0.01), (disc_r, 0.0), (disc_r * 1.06, -0.012)]):
+        row, ruv, rsh = [], [], []
+        for i in range(17):
+            th = TAU * (i % 16) / 16
+            p = head + face * dz + (side * math.cos(th) + up2 * math.sin(th)) * rr
+            row.append(p)
+            ruv.append((0.51 + 0.47 * i / 16, 0.26 + 0.355 * j / 3))  # (inside its patch: at u = 1 the picture wraps to the leaf's green)
+            rsh.append((0.85 - 0.1 * j,) * 3)
+        rows.append(row)
+        disc_uv.append(ruv)
+        disc_sh.append(rsh)
+    sh.grid(rows, disc_uv, disc_sh)
+    # two rings of petals, flat in the head's plane, curling a little back (made as small sheets, not leaf())
+    u0, v0, u1, v1 = PETAL
+    for ring, (n, length, width, back) in enumerate([(14, 0.072, 0.03, 0.012), (14, 0.064, 0.026, 0.022)]):
+        for i in range(n):
+            th = TAU * (i + 0.5 * ring) / n + rng.uniform(-0.05, 0.05)
+            out = side * math.cos(th) + up2 * math.sin(th)
+            across = face.cross(out).normalized()
+            base = head + out * disc_r * 0.92 - face * (0.003 + 0.004 * ring)
+            pts, uvs, shades = [], [], []
+            for j, (t, w) in enumerate([(0.0, 0.45), (0.45, 1.0), (0.85, 0.75), (1.0, 0.15)]):
+                c = base + out * (length * t) - face * (back * t * t)
+                pts.append([c - across * (width * w / 2), c, c + across * (width * w / 2)])
+                uvs.append([(u0, v0 + (v1 - v0) * t), ((u0 + u1) / 2, v0 + (v1 - v0) * t), (u1, v0 + (v1 - v0) * t)])
+                g = 0.8 + 0.2 * t
+                shades.append([(g * 0.92,) * 3, (g,) * 3, (g * 0.92,) * 3])
+            sh.grid(pts, uvs, shades)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_sunflower", opts, budget=2200, smooth_angle=80, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# 7. The pumpkin (the Farm)
+
+def pumpkin():
+    k.empty_scene()
+    rng = random.Random(97)
+    soil = Sheet("pumpkin_soil")
+    R = 0.17
+    surf = mound(soil, R, 0.035, 61, rings=3, sides=16)
+    crumbs(soil, 4, R, surf, 13, size=0.011)
+    soil.done(soil_material())
+
+    S = 512
+    img = np.zeros((S, S, 4), np.float32)
+    # left: a big lobed leaf (deep green, pale veins)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#3D6E2C"), rgb("#6B9C46"), rgb("#B5D39A"), rgb("#83B263"), 45,
+               veins=5, vein_slope=1.2, rib=0.07, rim_w=0.05, vein_w=0.018, mottle=0.1, frill=5, cut=0.14)
+    # right top: the skin (warm orange, deeper in the grooves (the shading does that), soft streaks)
+    paint_band(img, 256, 256, 256, 256, rgb("#D9661A"), rgb("#F59A3A"), 47, mottle=0.08, streaks=0.18, power=0.9)
+    # right bottom: the stalk and vine (green-brown)
+    paint_band(img, 256, 0, 256, 256, rgb("#6B5A2E"), rgb("#7E9A48"), 48, mottle=0.08, streaks=0.1)
+    mat = shaded_material("pumpkin_own", make_image("pumpkin_pic", img), clip=True)
+    LEAF, SKIN, VINE = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.5)
+
+    sh = Sheet("crop_pumpkin")
+    z0 = surf(0.0)
+    c = Vector((0.0, 0.0, z0 - 0.02))
+    r, h = 0.13, 0.19
+
+    # ribbed: eight soft ribs, the grooves darker (the vertex shading)
+    def ribs(th, s):
+        return (1 - 0.08 * abs(math.sin(4 * th)) ** 3, 0.0)
+
+    prof = [(0.02, 0.0), (0.09, 0.012), (0.122, 0.045), (r, 0.095), (0.12, 0.145), (0.085, 0.178), (0.02, h)]
+    pts, uvs, shades = [], [], []
+    for j, (pr, pz) in enumerate(prof):
+        s = j / (len(prof) - 1)
+        row_p, row_uv, row_c = [], [], []
+        for i in range(25):
+            th = TAU * (i % 24) / 24
+            f, _ = ribs(th, s)
+            row_p.append(c + Vector((pr * f * math.cos(th), pr * f * math.sin(th), pz)))
+            row_uv.append((0.5 + 0.5 * i / 24, 0.5 + 0.5 * s))
+            groove = abs(math.sin(4 * th)) ** 3
+            g = (0.62 + 0.38 * math.sin(math.pi * s) ** 0.6) * (1 - 0.18 * groove)
+            row_c.append((g, g, g))
+        pts.append(row_p)
+        uvs.append(row_uv)
+        shades.append(row_c)
+    rows = sh.grid(pts, uvs, shades)
+    sh.cap(rows[-1][:-1], uvs[-1][:-1], shades[-1][:-1])
+    # the stalk: short, thick, a little bent
+    top = c + Vector((0, 0, h - 0.008))
+    stalk(sh, [top, top + Vector((0.008, 0.004, 0.03)), top + Vector((0.022, 0.006, 0.05))], [0.014, 0.011, 0.009], 6,
+          VINE, lambda s_: 0.7 + 0.3 * s_, cap_top=True)
+    # the vine: from under the pumpkin, trailing out across the mound, with big leaves
+    vine = [Vector((-0.06, 0.04, z0 + 0.005)), Vector((-0.14, 0.09, surf(0.16) + 0.005)), Vector((-0.2, 0.17, 0.008)),
+            Vector((-0.17, 0.26, 0.006))]
+    stalk(sh, vine, [0.009, 0.008, 0.007, 0.005], 5, VINE, lambda s_: 0.65 + 0.35 * s_)
+
+    def lobed(w):
+        return lambda s: 0.006 + (w - 0.006) * math.sin(math.pi * min(1.0, 0.04 + s * 0.96)) ** 0.55
+
+    spots = [(vine[1], 2.2, 0.19), (vine[2], 1.4, 0.17), (Vector((0.1, 0.06, z0 * 0.5)), 0.5, 0.2),
+             (Vector((-0.08, -0.06, z0 * 0.6)), 3.9, 0.18), (Vector((0.07, -0.09, z0 * 0.6)), 5.2, 0.16)]
+    for i, (at, a, size) in enumerate(spots):
+        foot = Vector(at) + Vector((0, 0, 0.004))
+        leaf(sh, a, [(0.0, 0.0), (size * 0.15, size * 0.35), (size * 0.5, size * 0.42), (size * 0.85, size * 0.3),
+                     (size, size * 0.22)], lobed(size * 0.95), 4, 6, LEAF,
+             lambda s_, a_: (0.55 + 0.45 * min(1.0, s_ / 0.5)) * (1 - 0.07 * a_), cup=0.3, flare=0.2,
+             ruffle=0.005, round_tip=0.4, twist=rng.uniform(-0.4, 0.4), phase=i * 1.3, base=tuple(foot))
+    # a curly tendril
+    curl = [vine[2] + Vector((0.02 * math.cos(t * 5), 0.02 * math.sin(t * 5), 0.015 + 0.03 * t)) for t in
+            [i / 8 for i in range(9)]]
+    stalk(sh, curl, [0.0025] * len(curl), 4, VINE, lambda s_: 0.8)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("crop_pumpkin", opts, budget=2200, smooth_angle=60, keep_origin=True)
+
+
 seed_mound()
 sprout()
 radish()
 tulips()
+potato()
+sunflower()
+pumpkin()

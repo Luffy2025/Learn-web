@@ -102,18 +102,9 @@ function worldOpenCoins(tab, focusId) {
     body.textContent = "";
     if (name === "quests") worldCoinsQuests(body);
     if (name === "shop") worldCoinsShop(body, focusId);
-    if (name === "seeds") game.ask("garden").fillSeedShop(body); // (the garden's: its seeds, drawn by it)
     if (name === "history") worldCoinsHistory(body);
   };
-  // (Seeds: only where there's a garden (your island, update 37 on the server))
-  let garden = false;
-  try {
-    garden = Boolean(game.ask("garden").available());
-  } catch (problem) {
-    garden = false;
-  }
-  for (const [name, words, icon] of [["quests", "Quests", "target"], ["shop", "Shop", "package"], ["seeds", "Seeds", "sprout"], ["history", "History", "history"]]) {
-    if (name === "seeds" && !garden) continue;
+  for (const [name, words, icon] of [["quests", "Quests", "target"], ["shop", "Shop", "package"], ["history", "History", "history"]]) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.tab = name;
@@ -379,7 +370,7 @@ export default {
     g.ui.sideButton({ id: "worldShop", label: "Shop", title: "Shop", ariaLabel: "Shop", className: "worldSideButton", icon: "store", run: () => worldOpenCoins("shop"), order: 50, when: (g) => g.mode !== "build" && Boolean(g.coinData) && !(Boolean(g.map) && g.session !== "own") });
     g.events.on("world:saved", () => worldRefreshQuests()); // (building can finish a quest; even when your avatar couldn't load: for good, not only while it's open)
     g.events.on("quests:changed", () => worldQuestCard()); // (this island's quests: features/adventures)
-    g.events.on("owned:changed", () => worldShowCoins()); // (coins changed elsewhere: a garden sale, seeds bought)
+    g.events.on("owned:changed", () => worldShowCoins()); // (coins changed elsewhere: Sunrise coins from your farm)
   },
   // (its own parts on the screen as they should be now: game.redraw)
   redraw() {

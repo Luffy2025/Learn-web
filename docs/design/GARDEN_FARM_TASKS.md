@@ -1,197 +1,396 @@
 # The Farm: tasks
 
-The tasks for [GARDEN_FARM_PRD.md](GARDEN_FARM_PRD.md) (approved 21 December 2026). Stage 1 is
-[CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md)'s (built); this file starts at stage 2.
+The tasks for [GARDEN_FARM_PRD.md](GARDEN_FARM_PRD.md) (version 2, reviewed 22 December 2026) and decision
+[0011](../decisions/0011-the-farm.md). Stage 1 is [CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md)'s (built, committed
+3d3ca42); this file starts at stage 2a. (Version 1's tasks, replaced: "History" at the end.)
 
 ## How the work runs
 
-One task at a time: read what it touches → code → its one test → tick it on the board, one line in the log. No review
-per task (this list gets one review first). Stops: the end of each stage (a stage review of the whole stage, fixes,
-tests again, the Result, the product owner approves, one commit), the checks marked **Stop**, anything that changes the
-PRD or the design, a test failing twice for the same reason (not a known flaky one). World browser tests one at a time
-(`tests\run.ps1 -names X -parallel 1`). Never JS `String.replace` with a replacement holding `$$` on SQL (it becomes
-`$`): split/join.
+One task at a time: read what it touches → code → its test → tick it on the board, one line in the log. No review per
+task (this list got one review first). The product owner asked to go through without stopping (22 December 2026:
+"review the plan, write the tasks, review the tasks, then code: no need to stop"; "ok keep going"); the stops left:
+the end of stage 2a (the stage review of the whole stage, fixes, tests again, the Result; the product owner runs
+update 38 and approves; one commit, when asked), anything that changes the PRD or the design (said in the log), a test
+failing twice for the same reason (not a known flaky one). World browser tests one at a time (`tests\run.ps1 -names X
+-parallel 1`). Never JS `String.replace` with a replacement holding `$$` on SQL (it becomes `$`): split/join.
 
 ## The board
 
 | Stage | Tasks | Status |
 |---|---|---|
-| 2 Your farm in 2D | T2.1 ☐ · T2.2 ☐ · T2.3 ☐ · T2.4 ☐ · T2.5 ☐ · T2.6 ☐ · T2.7 ☐ · T2.8 ☐ · T2.9 ☐ · T2.10 ☐ · T2.11 ☐ · T2.12 ☐ | ☐ |
-| 3 Friends | (written when stage 2 is approved: outline below) | ☐ |
-| 4 More to grow | (written when stage 3 is approved: outline below) | ☐ |
+| 2a The farm in 2D | T2a.1 ☑ · T2a.2 ☑ · T2a.3 ☑ · T2a.4 ☑ · T2a.5 ☑ · T2a.6 ☑ · T2a.7 ☑ · T2a.8 ☑ · T2a.9 ☑ · T2a.10 ☑ · T2a.11 ☑ · T2a.12 ☑ · T2a.13 ☑ · T2a.14 ☑ · T2a.15 ☑ | ☑ (built and reviewed: for the product owner) |
+| 2b The field in 3D | (written when 2a is approved: outline below) | ☐ |
+| 3 to 7 | (each written when the one before is approved) | ☐ |
 
-## Stage 2: your farm in 2D
+## Stage 2a: the farm in 2D
 
-Order: the sums first (everything else stands on them), then the server (the riskiest: money and saved data), the
-pretend server, the models and pictures (they take Blender time; can go alongside), the screen, the 3D mirror, the
-tests, the docs.
+Order: the numbers and sums first (everything stands on them); the server next (the riskiest: money, saved data,
+hidden rolls), in three parts; the page's calls and the pretend server; the garden feature moved onto the farm with
+stage 1's play removed (so nothing sits on a half-removed garden); the farm screen, each part adding its checks to the
+browser test (and its pretend-server calls) as it goes; the models and pictures; the phone tests and the rest; the
+docs and the stage review.
 
-### T2.1 The numbers in the checks
-- **Change**: `package.json` `check` runs `node tools/garden-economy.mjs --check`; the model exports the crop table in
-  the shape the server's rows take (`kindsRows()`: id, name, kind, level, rank, label, stage, T, harvests, regrow, yield,
-  seed, sell, xp per harvest, xp per hour).
-- **Done when**: `npm run check` runs the 166 checks; `kindsRows()` gives 18 rows.
+**The field's layout** (R1): 4 plots wide and 6 deep, in four beds of 6 (2 across, 3 deep) in a 2 × 2 block: plot p
+is in bed b = p ÷ 6 (at column 2 × (b mod 2), row 3 × (b ÷ 2)), spot s = p mod 6 (column s mod 2, row s ÷ 2). The 7th
+plot is plot 6; plots are bought in order.
+
+**Days and time**: the farm's functions read the time only through `farm_now()` (and `farm_day()`, the farm's day in
+Sydney as a date, from it); days are written as dates (`2026-12-22`) everywhere (SQL, `grow.js`, the page); the SQL
+test replaces `farm_now()` to move the clock; the pretend server has `FB.farmShift`.
+
+**Where the page gets the tables**: `farmRows()` reads the four public tables (crops, levels, land, main tasks) once
+when the farm opens; `grow.js` holds only the rules' numbers (stages, problems, fertiliser, saving days, the exchange,
+the gift week, the start), never a table; the pretend server reads the model's `--json` copy
+(`tests/pages/farm-rows.json`).
+
+**The main tasks** (stage 2a's 20; each 10 gems, plus what's listed; counted by the lifetime totals, `farm_totals`):
+
+| # | Words | What | How many | Plus |
+|---|---|---|---|---|
+| 1 | Plant your first seed | plant | 1 | 6 potato seeds |
+| 2 | Harvest a crop | harvest | 1 | 2,000 gold |
+| 3 | Sell 10 things | sell | 10 | 2,000 gold |
+| 4 | Tend a crop (fix a weed, bug or dry patch) | tend | 1 | 3 bags of fertiliser |
+| 5 | Buy 5 seeds in the Shop | buy | 5 | 3,000 gold |
+| 6 | Reach level 3 | level | 3 | 5,000 gold |
+| 7 | Buy your 7th plot | plots | 7 | 6 sunflower seeds |
+| 8 | Harvest 20 crops | harvest | 20 | 5,000 gold |
+| 9 | Grow 3 kinds of crop | kinds | 3 | 3 cabbage seeds |
+| 10 | Use fertiliser | feed | 1 | 3 bags of fertiliser |
+| 11 | Change farm gold into a Sunrise coin | exchange | 1 | 5,000 gold |
+| 12 | Reach level 5 | level | 5 | 3 pumpkin seeds |
+| 13 | Sell 200 things | sell | 200 | 10,000 gold |
+| 14 | Have 9 plots | plots | 9 | 10,000 gold |
+| 15 | Fix 20 weeds, bugs or dry patches | tend | 20 | 3 bags of fertiliser |
+| 16 | Harvest 100 crops | harvest | 100 | 20,000 gold |
+| 17 | Grow 6 kinds of crop | kinds | 6 | 6 tomato seeds |
+| 18 | Reach level 8 | level | 8 | 20,000 gold |
+| 19 | Have 12 plots | plots | 12 | 30,000 gold |
+| 20 | Reach level 10 | level | 10 | 6 tulip seeds |
+
+(A draft by the author from the PRD: the product owner can change the words or rewards; the numbers are in the model.)
+
+### T2a.1 The numbers model in the checks, and what the server and page copy
+- **Change**: `tools/farm-economy.mjs` gains, as data and exports: the **daily tasks** (3 a day by the farm's day number
+  d (days since 2026-01-01): harvest [4, 6, 6][d mod 3] crops, plant [4, 6, 6][(d + 1) mod 3] seeds, sell [10, 15,
+  20][(d + 2) mod 3] things), the **main tasks** (the 20 above), modelled (their gold, seeds and fertiliser paid when
+  each is reached, as well as their gems); the **level rows** (1 to 100: XP to the next level and in all, level-up gold
+  and gems, a daily task's gold and XP, the exchange's room a day), the **land rows**, grade 1's crop rows with
+  `for_sale` (2a's 9), the start, the stages, the problem rules (loss 5% a problem, at most 25%), the fertiliser skip,
+  the gift week (seeds: 6 of the newest crop open to you; bags: 3; gems: 10), the saving (7 days), the exchange.
+  `--sql` prints update 38's literal rows (`insert … values`); `--json` everything for the Node checks and the pretend
+  server. `package.json`'s `check` runs `node tools/farm-economy.mjs --check`.
+- **Done when**: `npm run check` runs the model's checks (995 or more, about a second), still passing with the main
+  tasks' rewards; `--sql` and `--json` print.
 - **Test**: `npm run check`.
-- **Size**: S
+- **Size**: M
 
-### T2.2 The farm's sums (`grow.js`)
-- **Change**: `js/world/features/garden/grow.js` rewritten for the farm (plain data, no DOM): `bringUpToDate(plant, kind,
-  now)` (growth while watered: a watering lasts 3 days; a weed or bug coming at `pest_at`; ripe and its fruit; regrowth
-  for multi-crop kinds), `stageOf`, `thirsty`, `clear(plant)` (+1 fruit before ripe), `harvest(plant, kind)`
-  (fruit with the bonus; regrow or empty), `room(farm, now)` (fills by the hour: (8 + 1.4 × plots + 0.5 × rich plots)
-  × rank; at most 3 days), `sell(farm, value, now)` → { back, profit, paid, left } (the seed credit first, then the
-  room), `levelFrom(xp)` / `xpToNext(L)`, `rankOf(level)`, `giftsDue(farm, day)` (saved up to 3), `bedOf(plot)` /
-  `spotOf(plot)`, `clockFrom` (stage 1's). Numbers from `tools/garden-economy.mjs` (imported there or copied with a
-  Node check that they match).
-- **Done when**: `tests/node/garden.mjs` rewritten: growth, thirst after 3 days and back, pests (+1 fruit, never
-  slower), multi-crop regrowth, the room (filling, the cap, the rank), selling (credit, room, past the room), levels,
-  gifts saved up to 3, bed and spot; the model and `grow.js` agree on the numbers.
+### T2a.2 The farm's sums (`grow.js`)
+- **Change**: `js/world/features/garden/grow.js` gains the farm's sums (plain data, no page; the rules' numbers
+  **copied** from the model), named apart from stage 1's (which stay until T2a.7 removes their users, so `tsc` keeps
+  passing): `farmDay(ms)` (the farm's day, Sydney, as a date, by `Intl` parts), `progressAt(plot, crop, now)` and
+  `stageAt` (`FARM_STAGES`: seed, sprout, young, growing, ripe at 10/30/60/100%), `ripeAt`, `problemsCome(plot, crop,
+  now)`, `careKept(fruit, left)` (whole fruit), `feedSkip(plot, crop, now)` (the rest of the stage, at most 4 hours,
+  once a stage), `levelOf(xp, levels)` (the levels rows passed in), `roomNow(room, at, perDay, now)` (7 days at most),
+  `waiting(madeDay, today, claimed)` (the gifts and daily tasks of the last 7 days not yet claimed), `tasksOf(day)`,
+  `taskDone(task, counts)` (the counts since its day), `cellOf(plot)` (the field's column and row), `short(n)` ("2.7M")
+  and `full(n)` ("2,700,000"), `readyIn(ms)` ("in 2 h 10 min").
+- **Done when**: `tests/node/garden.mjs` rewritten: each sum (stages, ripe, problems hidden then come, care rounding,
+  fertiliser limits, levels across a boundary, the room filling and capped at 7 days, gifts and tasks waiting 7 days,
+  tasks counted since their day, the field's cells, short and full numbers, "in 2 h 10 min", Sydney's midnight
+  (daylight saving too)) **and** every number in `grow.js` checked against the model's `--json`.
 - **Test**: `node tests/node/garden.mjs` (in `npm run check`).
 - **Size**: M
 
-### T2.3 Update 38: the farm's tables and the owner's actions (**risky: early**)
-- **Change**: `supabase/updates/update-38-farm.sql`: drops update 37's garden functions and tables; makes
-  `garden_kinds` (the 18 rows from `kindsRows()`, stage-4 kinds `for_sale = false`), `garden_farms`, `garden_plants`
-  (owner, plot), `garden_basket`, `garden_requests`, `garden_pace`, `garden_log` (stage 3 uses it; made now so the
-  table's there); RLS on, no direct writes; functions: `garden_now`, `garden_farm(owner)` (makes yours the first time:
-  6 plots, the starter seeds; the day's gifts; plants brought up to date; the room), `garden_act(owner, plots[], what,
-  kind, request)` for the owner (plant: a seed, gifted ones first, else bought with coins (the seed credit); water;
-  clear; harvest: into the basket with XP and level ups and their free seeds; dig: the seed back before it sprouts).
-  The same sums as `grow.js`, line for line. Copied into `supabase/setup.sql` (split/join, never replace).
-- **Done when**: `tests/sql/garden.mjs` (PGlite) rewritten for update 38: a new farm, planting (gift, then bought),
-  growing by a moved clock, thirst after 3 days and back, a pest cleared (+1 fruit), harvesting (XP, a level up, its
-  seeds), multi-crop regrowth, digging up, a resent request doing nothing twice, someone else's farm refused, the rate
-  limit.
-- **Test**: `node tests/sql/garden.mjs` (with `npm i --no-save @electric-sql/pglite@0.2`).
-- **Size**: L: split into **T2.3** (tables, `garden_farm`, `garden_act`) and **T2.4**.
+### T2a.3 Update 38, part 1: the tables and `farm_get` (**risky: early**)
+- **Change**: `supabase/updates/update-38-farm.sql`: drops update 37's garden functions and tables; makes the PRD's
+  tables (`farm_crops`, `farm_levels`, `farm_land`, `farm_main_tasks` with the model's `--sql` rows, word for word;
+  `farm_farms`, `farm_plots` (no select policy), `farm_items`, `farm_wallet`, `farm_ledger` (insert-only),
+  `farm_counts`, `farm_totals`, `farm_claims`, `farm_requests`, `farm_pace`); every owner column `references profiles
+  (id) on delete cascade`; RLS on, no direct writes; `farm_now()`, `farm_day()`; the helpers `farm_lock(me)` (the
+  farm's row, `for update`: every write takes it first), `farm_pay(me, money, change, reason, request)` (wallet and
+  ledger together; never below zero), `farm_give(me, item, n)`, `farm_json(me)` (the farm as the page sees it: plots
+  brought up to date, only the problems that have come); `farm_get()` (your farm; made the first time with `insert … on
+  conflict do nothing` then the lock: 6 plot rows, 6,000 gold (ledger "start"), the starter seeds; ledger rows past 90
+  days, answers past a day and counts past 8 days cleared). `supabase/setup.sql`: update 37's section replaced by
+  update 38's (split/join, never replace), its "start fresh" drops updated.
+- **Done when**: `tests/sql/garden.mjs` (PGlite) sets up Supabase's grants for `authenticated` (schema usage; table
+  privileges as Supabase gives them) and reads as `set role authenticated` with a `test.uid`; runs update 37 **then** 38
+  (stand-ins for `quest_zone`, `auth.uid()` and update 31's coins); checks: a new farm (6 plots, 6,000 gold, the
+  starter seeds; called twice: one farm); you can read your own wallet row (so a pass isn't a permission error); you
+  can't read `farm_plots` or `farm_requests`, nor another person's wallet or ledger; `farm_get` shows no problem before
+  it comes; deleting the profile deletes the farm. `tests/node/garden.mjs`: the model's `--sql` rows appear word for
+  word in `update-38-farm.sql`.
+- **Test**: `node tests/sql/garden.mjs` (with `npm i --no-save @electric-sql/pglite@0.2`); `npm run check`.
+- **Size**: L by content (the tables and their first function only make sense together), kept to the tables and
+  `farm_get`.
 
-### T2.4 Update 38: the market, land and soil
-- **Change**: in update 38: `garden_sell(items, request)` (the seed credit back, then the profit while there's room;
-  past the room, the produce stays in the basket, or with `all` sells for the credit only; coins through update 31's
-  lock and ledger), `garden_buy_plot(request)` (the next plot: its level, its price), `garden_richer(bed, request)`;
-  the basket's limit (500). A Node check that update 38's kind rows match `kindsRows()`.
-- **Done when**: `tests/sql/garden.mjs` adds: selling with credit and room, the room filling with time and capped at 3
-  days, past the room (kept; or sold for credit), gifted fruit paying no credit, buying plots in order (level and
-  coins checked), richer soil (+1 fruit, more room), a resent sale paid once.
-- **Test**: `node tests/sql/garden.mjs`; `npm run check` (the rows check).
-- **Size**: M · **Stop**: the product owner runs update 38 in Supabase (it replaces update 37: their test garden goes).
-
-### T2.5 The page's server calls and the pretend server
-- **Change**: `js/online/server.js`: update 37's garden calls replaced by `gardenFarm`, `gardenAct`, `gardenSell`,
-  `gardenBuyPlot`, `gardenRicher`, `gardenNow`. `tests/pages/fake.js`: `FAKE_GARDEN` rewritten as the farm, using
-  `grow.js`'s sums so it can't drift from the SQL's rules; `FB.gardenShift` (the pretend clock), `FB.gardenOff`
-  (update 38 not run), `FB.coinsBroken` kept.
-- **Done when**: the pretend server answers every call in the shapes the SQL gives (checked by T2.11's tests).
-- **Test**: steps83 (T2.11).
+### T2a.4 Update 38, part 2: `farm_act` (plant, tend, harvest, dig, feed)
+- **Change**: in update 38: the helpers `farm_count(me, what, n, day)` (the day's counts and the lifetime totals),
+  `farm_pace_check`, `farm_answered(me, request)` / `farm_answer(me, request, answer)` (the answer kept a day);
+  `farm_act(plots, what, crop, request)`: up to 24 of your plots, each once (repeats dropped); `plant` (a seed from the
+  bag; the crop for sale and open at your level; problems chosen by the server's random and hidden), `tend` (problems
+  that have come on crops still growing; XP 1 each up to 30 a day), `harvest` (ripe by `farm_now()`: the produce into
+  the warehouse less the care loss in whole fruit, XP to a hundredth, the counts and `kind:` total; a plant that crops
+  again starts its next crop), `dig` (before it sprouts: the seed back; the planted count taken back from the day it
+  was planted), `feed` (a bag: the rest of the stage, at most 4 hours, once a stage); level ups from any XP (gold and
+  gems through `farm_pay`, reasons "level 7"); does what it can and answers `{ farm, skipped: [{ plot, why }] }`; the
+  answer kept for the request.
+- **Done when**: `tests/sql/garden.mjs` adds: planting from the bag (none left, a plot not bought, above 23 or
+  negative, an unknown crop, above your level: skipped with why); growing by a moved `farm_now()`; problems coming then
+  tended (before ripe fixes; after ripe doesn't); harvesting with and without the loss (carrot: 8 fruit, 1 problem left
+  → 8; 2 left → 7); a 3-crop plant (a test row) cropping again; digging (seed back only before the sprout; the count
+  back); feeding (needs a bag; once a stage; at most 4 hours); a harvest-all where one isn't ripe (the rest done, that
+  one skipped); a level up paying gold and gems; tending's daily XP limit; a resent request answered the same, done
+  once; the rate limit; the ledger's sum equal to the wallet.
+- **Test**: `node tests/sql/garden.mjs`.
 - **Size**: M
 
-### T2.6 The potato and pumpkin models
-- **Change**: `tools/blender/models/garden_growing.py` gains `crop_potato` (a leafy potato plant with a few potatoes
-  showing at the soil) and `crop_pumpkin` (a pumpkin on its vine with leaves), in the painterly storybook style
-  (SUNRISE_NATURE_ART.md), origin at the soil, sized to a plot (SIZES.md), collision none (`k.collide_none`), LOD as
-  ASSET_GUIDELINES.md; `assets/world/registry.json` (tray false); `node tools/collide.mjs --report`.
-- **Done when**: both glbs made by the script; collide.json up to date; a close look in the game next to the bed
-  (ASSET_GUIDELINES.md's check: one screenshot, close up).
-- **Test**: `node tools/collide.mjs --report`; one screenshot batch.
+### T2a.5 Update 38, part 3: the Shop, selling, land, the exchange, the gifts and tasks
+- **Change**: in update 38: `farm_buy(crop, n, request)` (seeds for sale and open at your level; 1 to 99),
+  `farm_sell(items, request)` (produce you have, for its price; the counts), `farm_buy_plot(request)` (the next plot:
+  its level and price; a new plot row), `farm_exchange(n, request)` (within the room: farm gold through `farm_pay`, then
+  update 31's `coins:` lock and `coin_ledger` +n, reason "From your farm"; answers your new Sunrise coins too),
+  `farm_claim(what, request)` (`gift:<date>` and `task:<date>:<n>` only within the last 7 days and not before the farm
+  was made; a task done by the counts since its day; `main` when the main task's total is reached; rewards through
+  `farm_pay` and `farm_give`); `farm_json` adds the room, the gifts and tasks waiting with their progress, the main
+  task.
+- **Done when**: `tests/sql/garden.mjs` adds: buying seeds (gold down; not for sale, above your level, too poor, n out
+  of range: refused); selling (gold up; more than you have, unknown or negative: refused); plots bought in order (level
+  and gold checked; not past 24); the exchange (within the room, the room filling with the clock and capped at 7 days;
+  Sunrise coins in `coin_ledger`; past the room or too poor: refused); the gift once a day, one from 8 days ago refused,
+  one from before the farm refused; a daily task claimed after doing it two days later (counted since its day), not
+  before it's done, not twice; the main task in order (counts since the farm began); a resent claim paid once; the
+  ledger's sum equal to the wallet.
+- **Test**: `node tests/sql/garden.mjs`; `npm run check`.
 - **Size**: M
 
-### T2.7 The farm's pictures (a sprite sheet)
-- **Change**: `tools/blender/farm_sprites.py`: renders each of the 8 stage-2 crops' 4 stages (seed mound, sprout, young
-  (the ripe model smaller), ripe), and the 3 state icons' backgrounds if needed, from one camera (three-quarter view,
-  soft light, transparent background) at 192 px a cell (shown at 96: sharp on phones) into
-  `assets/world/sunrise/farm_sprites.png` and `farm_sprites.json` (cell of each kind and stage). Stage 4's crops added
-  as their models come.
-- **Done when**: the sheet and its map are made by the script; each picture matches its 3D model (looked at side by side
-  once).
-- **Test**: the farm screen shows them (T2.11's test checks every kind and stage has a cell).
+### T2a.6 The page's server calls and the pretend server's farm (rows, get, act)
+- **Change**: `js/online/server.js`: update 37's garden calls (`gardenKinds`, `gardenPlants`, `gardenBasket`,
+  `gardenStart`, `gardenClaimBed`, `gardenBuySeeds`, `gardenPlant`, `gardenWater`, `gardenHarvest`, `gardenPick`,
+  `gardenRemove`, `gardenReturn`, `gardenSell`, `gardenNews`) replaced by `farmRows`, `farmGet`, `farmAct`, `farmBuy`,
+  `farmSell`, `farmBuyPlot`, `farmExchange`, `farmClaim`, `farmNow`. `tests/pages/fake.js`: `FAKE_GARDEN` replaced by
+  `FAKE_FARM` with `farmRows`, `farmGet` and `farmAct` (as the SQL: the same answers, refusals and skips), using
+  `grow.js`'s sums by a dynamic `import()` (fake.js is a classic script) and `tests/pages/farm-rows.json` (the model's
+  `--json`, checked equal by `tests/node/garden.mjs`); `FB.farmShift` (the pretend clock), `FB.farmOff` (update 38 not
+  run), `FB.coinsBroken`. (The other calls' pretend versions come with the screen parts that use them: T2a.11, T2a.12.)
+- **Done when**: the calls are there; the pretend farm answers in the SQL's shapes (T2a.7 to T2a.10's tests use it).
+- **Test**: `node tests/node/garden.mjs`; T2a.7's steps83.
 - **Size**: M
 
-### T2.8 The farm screen: the field and playing in it
-- **Change**: `js/world/features/garden/farm.js` (new; an import-map line in `hello.html`; the version bumped): the
-  `<dialog id="worldFarm">` (large; a sheet on phones; a ✕ via `js/ask.js`'s list), the top bar (farm level and XP bar,
-  coins, the market's room), the field (beds of 2 × 3 plot buttons: the picture from the sprite sheet, state icons
-  (Lucide: droplet, sprout/leaf for a weed, bug, sparkles for ripe), "ready at" on the viewer's clock, "for sale: 40,
-  level 6" on plots not bought), **tap does the obvious thing** (empty: the seed picker, the last seed first; thirsty:
-  water; weed or bug: clear; ripe: harvest; growing: how it's doing), the tools (can, seeds, trowel) with **drag**
-  across plots (pointer events, `touch-action: none`, `noSheetPull`), **Water all** / **Harvest all**, keys (arrows,
-  Tab, Enter, W, H; not reaching World's walking), a live region for news, reduced motion; what you did shows at once,
-  the taps sent together (one `gardenAct` per gesture). `css/world.css` (or a new `css/farm.css` with its link): the
-  three sizes, light and dark, 44 px targets.
-- **Done when**: you can plant, water, clear, harvest and dig up by tapping, dragging and the "all" buttons, on a
-  computer and on a phone; the screen reads right to a screen reader (each plot's label).
-- **Test**: steps83 (T2.11).
-- **Size**: L: split into **T2.8** (window, top bar, field, tap) and **T2.9**.
+### T2a.7 The garden feature on the farm; stage 1's 3D play out
+- **Change**: `features/garden/index.js` holds **the one farm state** (`farmRows` and `farmGet` when the farm opens;
+  every call's answer replaces it) and builds the screen's **context** (the farm calls, the state, `say`,
+  `iconElement`, the server's clock, `coinsChanged(n)` → `game.owned.setCoins` and `owned:changed`); stage 1's play
+  removed: `TOOLS`, `REACH`, `SPOT_REACH`, `GROWN`, `STAGE_MODEL`, `YOUNG`, `SPOTS`, `SOIL`, `RING`, `BED`, `plan`,
+  `nearest`, `freeSpot`, `onSpot`, `taken`, `about`, `showButton`'s verbs, `act`, `showRing`, `plant`/`water`/
+  `harvest`/`dig`, `reloadPlants`, `landCheck`, `starterBed`, `fillSeedShop`, `openSeedShop`, `openBasket`, `used`,
+  `nameOf`, `asPlant`, `heard`'s plant use, `draw`, `spots`, `soilAt`, `topAt`, `shownAt`, the 60-second timer, the
+  `tick` and `mode` hooks' garden work, `open()`'s `gardenKinds`/`gardenPlants`/`gardenStart`, `hotbar` and its exports
+  (`hotbar`, `holdSlot`, `held`), `reload`, `plantsAt`, `available`; `grow.js`'s stage-1 exports; `draw.js` kept for 2b
+  (its ring removed, its header saying so). The **Garden button**: on your home island in play (not in Build, not
+  indoors, not a friend's island), opening the farm screen (`farm.js`: a first window with its ✕, filled in by T2a.8);
+  with update 38 not run it opens and says kindly "The farm isn't ready on the server yet". `features/build/index.js`:
+  `worldGardenSlots`, `worldGardenHotbar` and their hand-offs in `worldHotbarShow`/`worldHotbarUse`, `worldPlantsAt`
+  and the `picture` export (only the seed shop used it) removed (the hotbar is props again); `build.js`: the rules that
+  stop moving or deleting a bed with plants removed (`plantsAt`, `BEDS`' plant checks), the "dig them up first"
+  messages gone. `features/coins`: the Seeds tab goes. `css/world.css`: the garden hotbar and basket styles
+  (`.worldHotbar.garden*`, `.worldSlot[aria-pressed="true"]`, `.worldSlotCount`, `.worldSlot.seed img`,
+  `.worldGardenBasket`, `.worldGardenItem*`, `.worldSeed*`) removed. `hello.html`: the import map's `farm.js`; the
+  version bumped. `node tests/node/world-screen.mjs --update` (the Garden button's new rules; said in the log).
+- **Done when**: `npm run check` and `tsc` pass; the hotbar is props again; the Garden button opens the (empty) farm
+  window; nothing of stage 1's play is left (`grep -E "tool\.trowel|worldGardenSlots|fillSeedShop|worldSeedGrid|
+  gardenReturn|gardenClaimBed|showRing|plantsAt|holdSlot|drawGarden|gardenPlants|worldSlotCount|picture:"` finds
+  nothing in js/ and css/).
+- **Test**: `npm run check`; steps69 (the props hotbar: back to its pre-garden version, `git show 9227ca0:tests/pages/
+  steps69.js`); steps62 (adds: no Seeds tab); `tests/pages/steps83.js` rewritten, starting (computer, at home): the
+  Garden button opens the farm window with its ✕; with `FB.farmOff` it says the farm isn't ready.
+- **Size**: M (mostly removal)
 
-### T2.9 The farm screen: tools, basket, Shop, gifts, levels
-- **Change**: in `farm.js`: the tools and drag (from T2.8's split), the **Basket** (what you have; Sell: the seed credit
-  back, then the room; "The market's full for now: it fills up again over time. Your basket keeps everything."; Sell
-  the rest for seed cost), the **Shop** (seeds of your level with their labels ("once a day"), price, Buy 1 / 5; the
-  next plot with its level and price; richer soil), the **day's gift** (the week's gifts shown; "3 gifts saved"), a
-  level up (its new seeds, said kindly). `features/coins`: the Seeds tab opens the farm's Shop.
-- **Done when**: selling, buying seeds, plots and soil, the gift and a level up all work and say what happened.
-- **Test**: steps83, steps85 (T2.11).
+### T2a.8 The farm screen: the window, the top bar, the field, keys, labels
+- **Change**: `features/garden/farm.js` (takes the context, never `game`): the `<dialog id="worldFarm">` (large:
+  `#worldFarm` in `css/dialogs.css`'s large list; a sheet on phones; its own ✕ (`.dialogX`, as `js/ask.js` makes them:
+  ask.js only finds windows in `hello.html`); closing it, closing World or leaving the island unpauses World's 3D
+  (`shown.pause`)); the top bar (farm level and its XP bar, farm gold short ("2.7M", read in full), gems); the field: a
+  grid (`role="grid"`, one Tab stop, arrow keys between plots) of 24 plot cells in four beds, each with its picture (a
+  coloured placeholder until T2a.13), what it needs (a Lucide icon **and** a word: `droplet` Dry, `leaf` Weeds, `bug`
+  Bugs, `sparkles` Ripe; `js/icons.js` gains `bug`, `leaf`), "ready at 18:40" (the viewer's clock) and "in 2 h 10 min",
+  and its label for screen readers ("Plot 4: potato, growing, ready at 18:40, in 2 h 10 min, weeds"); plots for sale
+  show their price and level. `css/farm.css` (new, linked in `hello.html`): the three sizes, light and dark, 44 px;
+  `noSheetPull` on the field.
+- **Done when**: the farm opens with your field drawn and labelled; keys move between plots.
+- **Test**: steps83 adds: 3D paused while the farm is open, unpaused on closing; the first farm (6 plots, 6,000 gold,
+  the starter seeds in the state); the plots' labels; plots for sale with price and level; arrow keys move between
+  plots.
 - **Size**: M
 
-### T2.10 The 3D garden mirrors the farm; stage 1's 3D tools go
-- **Change**: `features/garden/index.js`: loads the farm (`gardenFarm`) on your home island; plants drawn by plot
-  (`bedOf`, `spotOf` in the beds the garden keeps: bed 0 the free bed, beds 1 and 2 placed by the cottage when plot 7
-  and 13 are bought, on clear level land; a missing bed put back); the Garden button opens the farm screen (on a
-  friend's island: nothing yet, stage 3); `shown.pause(true)` while the farm's open; the garden hotbar, the
-  Plant/Water/Dig/Harvest button and the ring removed (`draw.js` keeps the animations; the ring goes); the hotbar back to
-  props (`features/build/index.js`: `worldGardenSlots`, `worldGardenHotbar` and their hand-offs removed);
-  `game.ask("garden").isFarmBed(entry)` for Build (no delete, no copy; moving keeps the plants with the bed: they're
-  by plot); `garden.bed_raised` off Build's tray (registry `tray: false`); the planter as before.
-- **Done when**: what the farm screen plants shows in the right bed and spot in 3D; buying plot 7 puts bed 2 by the
-  cottage; Build won't delete or copy a farm bed; the hotbar is props again.
-- **Test**: steps83 (T2.11), steps61 (Build), steps69 (the hotbar: back to its props version), `npm run check`
-  (world-screen.json updated for the button).
+### T2a.9 The farm screen: tapping, the seed picker, the live region
+- **Change**: in `farm.js`: **tap does the obvious thing** (Enter too): empty: the seed picker from your seed bag (the
+  last seed first; "Buy seeds" when the bag's empty, wired to the Shop in T2a.11); a problem: tend; ripe: harvest;
+  growing: how it's doing; what you did shows at once, taps within 0.3 s go together in one `farmAct`, the answer puts
+  the field right and says what was skipped; a polite live region says what happened (a harvest's total, a level up,
+  a refusal) with focus kept.
+- **Done when**: you can plant, tend and harvest by tapping and by keys; what happened is said.
+- **Test**: steps83 adds: tap to plant (the seed bag down); the pretend clock; problems coming, tended; tap to harvest
+  (the state's warehouse and XP up); 6 quick taps sent together (one call); Enter acts; the live region's words.
 - **Size**: M
 
-### T2.11 The tests
-- **Change**: `tests/pages/steps83.js` rewritten (computer size, at home): the farm opens from the Garden button, 3D
-  paused; the first farm (6 plots, the gift); tap to plant (gift seeds first), the pretend clock, a weed cleared (+1
-  fruit), tap to harvest; drag to plant 3; Water all after 3 days thirsty; Harvest all; the basket: sell (credit, room,
-  full for now, sell the rest); the room filling with the clock and capped at 3 days; buy seeds; buy plot 7 (bed 2 in
-  3D); a level up (new seeds); keys; every kind and stage has a picture. `steps84` (phone upright: every farm button
-  pressed, nothing wider than the screen, the sheet), `steps85` (phone sideways; update 38 not run: the Garden button
-  says so kindly; coins broken), `steps69` back to the props hotbar, `steps61` for the tray. `docs/TESTING.md`'s rows.
-- **Done when**: steps83, 84, 85, 61, 69 pass (69's known rose-arch failure aside), one at a time; `npm run check`.
+### T2a.10 The farm screen: tools, Tend all and Harvest all, fertiliser
+- **Change**: in `farm.js`: the tools (seeds, trowel, fertiliser): **tap the tool, then tap plots** (WCAG 2.5.7), or
+  drag it across plots (pointer events; `touch-action: none` on the field); **Tend all** and **Harvest all** (one call
+  each); digging up with the trowel (asks first if it's growing: "Dig up the potato? Its seed comes back only before it
+  sprouts."); feeding a growing crop (bags shown; "fed" once a stage); keys T and H for Tend all and Harvest all (World
+  doesn't walk while a window's open: `walk.js`); reduced motion respected.
+- **Done when**: tap-then-tap and dragging plant and dig many; the "all" buttons work; feeding works.
+- **Test**: steps83 adds: tap-then-tap seeds across 3 plots; a drag across 3; Tend all; Harvest all (one not ripe:
+  skipped, said); dig before and after sprouting; feed; T and H. `steps84` (phone upright): its first check, a drag
+  across plots in the sheet doesn't scroll or close it.
+- **Size**: M
+
+### T2a.11 The farm screen: the warehouse, the Shop, land, the exchange
+- **Change**: `features/garden/panels.js` (the same context; its line in the import map now): the **warehouse** (your
+  seed bag, produce and fertiliser with their pictures; Sell one kind, Sell all produce; prices shown), the **Shop**
+  (seeds for sale and open at your level with their labels ("once a day"), grow times and prices, Buy 1 / Buy 5 into the
+  seed bag; the next plot with its level and price; Buy it), the **exchange** ("You can change up to 23 Sunrise coins
+  now (1 for 1,000 farm gold)", a number to change, Change; the room fills over time and saves a week; the coin
+  button's count through `coinsChanged`). The seed picker's "Buy seeds" opens the Shop. `fake.js`: `farmBuy`,
+  `farmSell`, `farmBuyPlot`, `farmExchange` (as the SQL).
+- **Done when**: selling, buying seeds and plots and changing gold into Sunrise coins all work and say what happened;
+  refusals said kindly.
+- **Test**: steps83 adds: sell (gold up); buy seeds (gold down, the seed bag); buy the 7th plot (level and gold); change
+  5 Sunrise coins (the coin button's count up); past the room refused.
+- **Size**: M
+
+### T2a.12 The farm screen: tasks, the day's gift, level ups
+- **Change**: in `panels.js`: **Tasks** (the main task with its progress and reward, Claim; the daily tasks of the last
+  7 days still waiting, with progress, Claim each; "Tasks wait a week"), the **day's gift** (the week ahead shown; gifts
+  waiting, Open), a **level up** (its gold and gems and the new crops, said in the live region and a small card), gems
+  in the top bar (earned; "Gems: for later"). A coral dot on the Tasks button when something can be claimed (inside the
+  farm only). `fake.js`: `farmClaim` (as the SQL).
+- **Done when**: claiming the main task, a daily task, the gift, and a level up all work and say what happened.
+- **Test**: steps83 adds: the gift opened (once); a daily task done then claimed; one from 2 days ago claimed after the
+  clock moves; the main task claimed in order; a level up's card and gems.
+- **Size**: M
+
+### T2a.13 The potato, sunflower and pumpkin models, and the farm's pictures
+- **Change**: `tools/blender/models/garden_growing.py` gains `crop_potato` (a leafy potato plant, a few potatoes at the
+  soil), `crop_sunflower` (one tall sunflower, big leaves) and `crop_pumpkin` (a pumpkin on its vine with leaves), in
+  the painterly storybook style (SUNRISE_NATURE_ART.md), origin at the soil, sized to a plot (SIZES.md: a plot is about
+  0.5 m), `k.collide_none`, LOD as ASSET_GUIDELINES.md; `assets/world/registry.json` (tray false); `node tools/
+  collide.mjs --report`. `tools/blender/farm_sprites.py`: renders the seed mound and the sprout (one cell each) and each
+  of grade 1's crops ripe (stage 2b's three when their models come) from one camera (three-quarter view, soft light,
+  transparent) at 192 px a cell into `assets/world/sunrise/farm_sprites.png` and `farm_sprites.json`; `farm.js` uses it
+  (young and growing: the ripe picture at 55% and 80%, by CSS); the placeholders go.
+- **Done when**: the glbs and the sheet made by the scripts; collide.json up to date; one close look at each new model
+  in Blender beside the radish and cabbage (ASSET_GUIDELINES.md) and at the sheet beside its models; a Node check
+  (`tests/node/garden.mjs`): every crop for sale has its cell; the PNG under 400 KB.
+- **Test**: `npm run check` (with `node tools/collide.mjs --check`); the look batch.
+- **Size**: M (models excluded)
+
+### T2a.14 Phones, and the rest of the tests
+- **Change**: `tests/pages/steps84.js` (phone upright: the farm as a sheet, every button 44 px and on the screen,
+  nothing wider than the screen, the panels fit, the drag check from T2a.10) and `steps85.js` (phone sideways: the
+  same; update 38 not run: the farm says so kindly; coins broken: the exchange says so) rewritten; steps61 run (Build
+  without the garden's hand-offs); `docs/TESTING.md`'s rows (steps83 to 85, the garden row: `tests/sql/garden.mjs` after
+  changing update 38, the model's checks).
+- **Done when**: steps83, 84, 85, 61, 62, 69 pass one at a time (69's known rose-arch failure aside); `npm run check`.
 - **Test**: those.
 - **Size**: M
 
-### T2.12 The docs, then the stage review (**Stop**)
-- **Change**: `docs/decisions/0011-the-farm.md` (the farm in 2D, the room, the seed credit, by owner and plot,
-  replacing update 37); `docs/WORLD-ARCHITECTURE.md`'s garden row; `docs/TESTING.md`; the PRD's Result: stage 2;
-  CORE_GARDEN_TASKS.md pointing here.
-- **Done when**: the docs say what was built; then the stage review (a fresh reviewer: lenses 1-6), fixes, tests again,
-  the Result, the product owner approves, one commit (no co-author line; never `CORE_SKY_AND_TIME_PRD.md`).
+### T2a.15 The docs, then the stage review
+- **Change**: `docs/WORLD-ARCHITECTURE.md`'s garden row (the farm, its files, update 38, decision 0011); `docs/UI.md`'s
+  World paragraph (the Garden button and the farm window); `docs/PROJECT.md`'s file list (`css/farm.css`, the farm's
+  files); `docs/SETUP-ONLINE.md`'s list of updates (36 to 38; 38 replaces 37); the PRD's "Result: stage 2a";
+  `docs/design/CORE_GARDEN_TASKS.md` and `CORE_GARDEN_PRD.md` pointing here; a last `grep` for stage 1's leftovers
+  (T2a.7's list; "update 37" in docs as current).
+- **Done when**: the docs say what was built; then the stage review (a fresh reviewer: lenses 1 and 2, with security
+  and data for update 38), its fixes, the tests for what the stage changed once more, the Result. The product owner
+  runs update 38 in Supabase (it replaces update 37: their test garden goes) and tries the farm; one commit when they
+  ask (no co-author line; never `CORE_SKY_AND_TIME_PRD.md`).
 - **Size**: S
 
-## Stage 3: friends (outline: written in full when stage 2 is approved)
+## Stage 2b: the field in 3D (outline: written in full when 2a is approved)
 
-- Update 39: `garden_friends()` (friends' farms: needs water, weeds, bugs), `garden_act` for friends (water, clear:
-  XP, 5 a farm and 30 a day; the owner's crop +1 fruit), `garden_pick` (1 fruit per friend per crop, the owner losing
-  at most 1; after the owner's fair chance; 5 a farm and 20 a day; no seed credit), the log and `garden_thank`,
-  `garden_set_picking`, the rules against second accounts (7 days of friendship, 5 days tended), Family view's rule
-  (`family_rules`, `set_family_rules`); PGlite tests.
-- The farm screen: the friends column (needs-help icons only), visiting a friend's farm (help and pick by tapping),
-  the log with Thank, the "Friends may pick" setting; reloads every 20 seconds while a friend's farm is open; the
-  Garden button on a friend's island opens their farm; the 3D mirror on a friend's island.
-- The farm from Sunrise's main menu (a module outside World, using the same sprite sheet), if it fits; else stage 4.
-- Tests: the two-window test (help, pick, the caps, picking off, a too-new friendship), phones.
-
-## Stage 4: more to grow (outline)
-
-- The 10 new crop models (onion, corn, melon, sunflowers, strawberries, beans, roses, blueberries, watermelon, lilies)
-  and their sprites; their kinds for sale.
-- Garden decorations in the Shop (R12: at least 10, from the models we have).
-- Orders (R16), fertiliser (R17), the friends' crate (R18); garden quests.
-- The final reviews of the whole PRD (REVIEWS.md: the full set).
+- The three crop models (cress, spring onions, strawberries) and their pictures; on sale.
+- The farm field model (`garden.farm_field`: four raised beds in a 2 × 2 block, from the raised bed's script) and a
+  straw cover for unbought plots.
+- The 3D mirror: the field placed whole by the cottage (clear level land, else offered where you stand), put back if
+  gone; plants by plot and stage (`draw.js`), straw on unbought plots; Build moves and turns it, won't delete or copy
+  it (`isFarmBed` by `ref`); WORLD-ARCHITECTURE's saved data: the `ref` marks and their owners.
+- Tests: steps83's 3D part, steps61 (the field in Build), the Low budget (triangles and draw calls).
 
 ## Task review
 
-(To come: a fresh reviewer, PROCESS.md step 4's checklist.)
+**A fresh reviewer** (22 December 2026; read the code the tasks change, ran the model): 0 Blockers, 6 Major, 14 Minor,
+8 Nits. Taken in:
+- Major: the SQL test's security checks couldn't fail (PGlite's superuser skips RLS) → Supabase's grants, `set role
+  authenticated`, a positive read check (T2a.3). The main tasks undesigned and unmodelled → the 20 listed above (a
+  draft for the product owner), their rewards in the model, `farm_totals` for lifetime counts (a PRD change). Where the
+  page gets the tables → `farmRows()` (a PRD change). The pretend server too big and untested → split across T2a.6,
+  T2a.11, T2a.12, each tested by its screen part. The farm screen task too big → split (T2a.8 the window and field,
+  T2a.9 tapping); the models and pictures one task (T2a.13), so 15 still. The ✕ → farm.js makes its own; `#worldFarm`
+  in the large list.
+- Minor: the import map's `panels.js` with T2a.11 and `world-screen.mjs --update` in T2a.7; the new sums named apart
+  from stage 1's; the full removal list and grep; the Seeds tab goes (the PRD fixed); T2a.7 tested (steps62, the start
+  of steps83); `farm_now()` the only clock, days as dates (a PRD change); "called twice: one farm"; profiles' cascade
+  and its test; the `--sql` rows checked word for word in `npm run check`; `coinsChanged` and the exchange answering
+  the new coins; "in 2 h 10 min"; the phone drag checked in T2a.10; T2a.3's helpers moved to T2a.4; UI.md, PROJECT.md,
+  SETUP-ONLINE.md in T2a.15.
+- Nits: keys T and H; the loss cap 25% in the model; setup.sql's update 37 section replaced, not followed; "Buy
+  seeds" wired in T2a.11; the close look in Blender; steps61 only run; the dug-up count from the day planted; one cell
+  each for the mound and sprout.
 
 ## Log
 
-- 21 December 2026: the PRD approved as recommended, all four extras chosen; this task list written.
+- 22 December 2026: version 2 of the PRD reviewed (design, industry) and its findings taken in; stage 2 split into 2a
+  and 2b; this list written for 2a, reviewed, and the review taken in (four small PRD changes: the Seeds tab goes,
+  `farm_totals`, `farmRows`, `farm_now()` the only clock).
+- 22 December 2026, T2a.1: the model's daily tasks, 20 main tasks (their rewards modelled), level and land rows,
+  `--sql` and `--json`; `npm run check` runs its 995 checks.
+- T2a.2: the farm's sums in `grow.js` (named apart from stage 1's); `tests/node/garden.mjs` 54 checks (the sums, every
+  number against the model, update 38's rows word for word, setup.sql holding update 38).
+- T2a.3 to T2a.5: update 38 (964 lines): the tables, `farm_get`, `farm_act`, `farm_buy`, `farm_sell`,
+  `farm_buy_plot`, `farm_exchange`, `farm_claim`; setup.sql's garden section replaced by it. `tests/sql/garden.mjs`
+  (PGlite, Supabase's grants, as `authenticated`): 98 checks pass. Found while testing: feeding in the seed stage moves
+  a crop into the sprout stage, where it can be fed again ("once a stage", as the PRD says).
+- T2a.6: `server.js`'s farm calls (update 37's garden calls gone); `fake.js`'s `FAKE_FARM` (rows, get, act, as the SQL,
+  with `grow.js`'s sums by a dynamic import) and `tests/pages/farm-rows.json` (checked equal to the model).
+- T2a.7: the garden feature rewritten as the farm (the one state, the screen's context, the Garden button on your home
+  island); stage 1's play removed: its hotbar, walk-up play, seed shop and basket, Build's plant rules and garden
+  hotbar, the coins window's Seeds tab, the garden CSS (Build's and the CSS's stage-1 changes reversed exactly), the
+  ring in `draw.js`; `farm.js`'s first window; `world-screen.json` updated (the Garden button's new rule, on purpose);
+  the version 2027-07-04. steps83 (new) 14/14, steps62 38/38, steps69 27/28 (the known rose-arch failure); `npm run
+  check` passes.
+- T2a.8 to T2a.10: `farm.js` (the window, the top bar, the field as a grid with labels, plots for sale, tapping, the seed
+  picker, taps sent together, the live region, the tools by tap-then-tap or drag, Tend all, Harvest all, digging
+  asked when sprouted, fertiliser, T and H), `css/farm.css`, seven Lucide icons (`bug`, `leaf`, `shovel`, `gem`,
+  `gift`, `arrow-left-right`, `list-checks`). steps83 57/57; steps84 (new: the phone drag) 7/7. Found: the field
+  doesn't pan only while a tool is held (so a phone on its side can still scroll the window).
+- T2a.11, T2a.12: `panels.js` (the warehouse, the Shop, Sunrise coins, Tasks with the day's gift and the week ahead),
+  the places row (one sheet on phones), the coral dot on Tasks (inside the farm only), the level-up card; `fake.js`'s
+  buy, sell, plot, exchange (`FB.coinsBroken`) and claim. steps83 79/79.
+- T2a.13: `crop_potato`, `crop_sunflower`, `crop_pumpkin` in `garden_growing.py` (looked at close up and fixed: the
+  potato's flowers on its stems, the sunflower's head facing out and a little up, its stem behind the head and its seed
+  disc's texture kept inside its patch, the pumpkin's leaves all round); registered (tray false), `collide.json`
+  updated. `tools/blender/farm_sprites.py`: the sheet (11 cells, 340 KB; collision shapes left out of the pictures);
+  the farm screen draws from it (seed: the mound; sprout: the sprout; young and growing: the crop's picture smaller).
+  `tests/node/garden.mjs` 40/40; steps83, steps84 pass.
+- T2a.14: steps84 (phone upright: the drag, every button 44 px and on the screen, nothing wider than it, every panel)
+  13/13; steps85 (phone sideways, rewritten: update 38 not run, it fits, the last plot reached by scrolling, coins
+  failing) 14/14; steps61 71/71; TESTING.md's rows; `npm run check` passes.
+- T2a.15: the docs (WORLD-ARCHITECTURE's garden row, UI.md's World paragraph, PROJECT.md (the newest, `css/farm.css`),
+  SETUP-ONLINE.md (updates 36 to 38), BLENDER.md (`farm_sprites.py`), CORE_GARDEN_TASKS.md pointing here); no stage-1
+  leftovers (the grep). One batch of pictures (computer, phone upright, sideways): ripe plots showed their settled
+  problems and a problem twice ("Weeds Weeds"): fixed (a ripe plot just says Ripe; each kind once). Then the stage
+  review.
+- The stage review (no Blockers, 3 Major, 11 Minor): all but three nits fixed (the Result in the PRD says which and
+  why); the tests for what changed once more: `npm run check`, the SQL test 104, steps83 82, steps84 13, steps85 14,
+  steps62 38.
+
+## History
+
+- **Version 1's tasks** (21 December 2026, for the PRD's version 1): T2.1 to T2.14 (the farm in 2D with Sunrise
+  coins, 18 plots, a market room); reviewed once (1 Blocker, 9 Major); T2.1 to T2.4 were started before the revised
+  list was reviewed again (the product owner: "plan first, review, task review: coding is the last step"), stopped, and
+  all the code written after the QQ Farm study removed (the simulation, the farm's sums, update 38 and their tests);
+  stage 1 (3d3ca42) as it was. Replaced by this list after the PRD's version 2.

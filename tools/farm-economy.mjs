@@ -1,0 +1,716 @@
+// Sunrise World: the Farm's economy, worked out (docs/design/GARDEN_FARM_PRD.md, "The numbers"). A planning tool, not
+// game code: it plays a year for each kind of player, with real-life wobble (visits up to 1½ hours early or late, days
+// missed), and prints what each earns, how fast they level, when they buy land, what they lose to poor care and picking,
+// how many gems and Sunrise coins they get; so the crops, land, tiers, luck and the exchange are set by numbers, not
+// guesses. The server's rows and the page's sums copy these tables (with Node checks that they match).
+//   node tools/farm-economy.mjs                (the tables and the players: every stage)
+//   node tools/farm-economy.mjs --stage 2      (only what stage 2 has: its crops; no friends, tiers or luck)
+//   node tools/farm-economy.mjs --check        (fails if one of the PRD's rules is broken: npm run check runs it)
+//   node tools/farm-economy.mjs --sql          (update 38's literal rows: crops, levels, land, main tasks)
+//   node tools/farm-economy.mjs --json         (the rows and the rules' numbers, for the Node checks and the pretend server)
+//
+// The rules (the research, version 1's lessons and the PRD's reviews):
+// - Fair to every way of playing: each crop is labelled by when you'll be back ("once a day") and grows a little
+//   quicker than that (20 hours), so a child who comes early still finds it ripe; it's priced by the label's hours, so
+//   crops of a grade earn the same per hour of your rhythm, and the label's crop is the best for that rhythm (checked).
+// - Nothing saved up is lost by being away: the exchange's room (Sunrise coins), the day's gift and the daily tasks save
+//   up to 7 days (a daily reset pays children for logging in every day: version 1's model found it; the PRD review: a
+//   week, so a child who comes at weekends loses nothing).
+// - Care: each crop over half an hour gets 1 or 2 problems (dry, weeds, bugs) early in its growth (the first half); each
+//   still there when it ripens takes a share. A child who comes back at half the crop's time loses nothing; a child who
+//   only comes at harvest loses a little; friends can fix them (stage 3). Never more than half (friends' tricks too).
+// - Picking (stage 3): friends may pick a share of a ripe crop only after its label's time and a quarter more (a day's
+//   crop: 30 hours; a child who comes back when the label says, even a few hours late, never loses any); the owner
+//   always keeps at least 70%.
+// - No seed trap: a seed costs a tenth of what its crop sells for; the 1-minute radish's seed is free.
+// - Every purchase (plots, tiers) pays for itself (checked), and levels and unlocks last months.
+// - Gems: earned by playing (levels, main tasks, the day's gift, later trips and events), enough to enjoy what they buy
+//   without paying (checked); never bought with farm gold, never buying farm gold.
+
+const tune = (name, v) => (typeof process !== "undefined" && process.env["FE_" + name] ? Number(process.env["FE_" + name]) : v); // (trying numbers: FE_R0=500 node …)
+
+// ----- Rhythms: how long a crop grows (minutes) and the label's hours (when you'll be back) -----
+// A crop grows in about 7/8 of its label's time (once a day: 21 hours): a child who comes up to 3 hours early still
+// finds it ripe; a child who comes the moment it's ripe gains at most 1/7.
+export const RHYTHMS = {
+  m1: { grow: 1, gap: 1 / 60, label: "back in a minute" },
+  m2: { grow: 2, gap: 2 / 60, label: "back in 2 minutes" },
+  m5: { grow: 5, gap: 5 / 60, label: "back in 5 minutes" },
+  m10: { grow: 10, gap: 10 / 60, label: "back in 10 minutes" },
+  h1: { grow: 52, gap: 1, label: "back in an hour" },
+  h2: { grow: 105, gap: 2, label: "back in a couple of hours" },
+  school: { grow: 450, gap: 8.5, label: "morning to after school" },
+  night: { grow: 630, gap: 12, label: "overnight" },
+  day: { grow: 1260, gap: 24, label: "once a day" },
+  day2: { grow: 2520, gap: 48, label: "every other day" },
+  day3: { grow: 3780, gap: 72, label: "a few days away" },
+  week: { grow: 9000, gap: 168, label: "once a week", pays: 0.85 }, // (6¼ days, for a child who comes at weekends: a little
+  // less an hour, so it isn't the best crop for a child who comes every day)
+};
+// (fruit a harvest, by rhythm: more for longer crops, so prices stay readable)
+const FRUIT = { m1: 2, m2: 3, m5: 4, m10: 5, h1: 8, h2: 10, school: 14, night: 16, day: 20, day2: 24, day3: 28, week: 36 };
+
+// ----- The crops: [id, name, level, rhythm, harvests, stage] -----
+// Only "once a day" plants crop more than once (3 or 4 crops: each a day apart): a plant that crops again on a shorter
+// rhythm doesn't land on real visits (twice a day's gaps are 9 hours, then 15; the PRD review).
+// stage: 2 (stage 2a, the farm in 2D: the crops with models, and three new ones), 2.5 (stage 2b: three more new models),
+// 4 (luck and land), 5, 6, 7 (a batch with each later stage).
+// Rare, masterwork, golden, event and travel crops are stage 4, 6 and 7's own (R12), not in this list.
+const LIST = [
+  // grade 1 (levels 1-10): stage 2. The long crops come first in each grade (a child who comes once a day, or less,
+  // has a crop that fits from the start); the minute crops are for a child's first visits.
+  ["veg.radish", "Radish", 1, "m1", 1, 2],
+  ["veg.potato", "Potato", 1, "day", 1, 2],
+  ["veg.cress", "Cress", 2, "m2", 1, 2.5],
+  ["veg.carrot", "Carrot", 2, "h1", 1, 2],
+  ["flower.sunflower", "Sunflowers", 3, "day2", 1, 2],
+  ["veg.spring_onion", "Spring onions", 3, "m5", 1, 2.5],
+  ["veg.cabbage", "Cabbage", 4, "day3", 1, 2],
+  ["veg.pumpkin", "Pumpkin", 5, "week", 1, 2],
+  ["veg.lettuce", "Lettuce", 4, "m10", 1, 2],
+  ["fruit.tomato", "Tomato", 5, "night", 1, 2],
+  ["fruit.strawberry", "Strawberries", 6, "school", 1, 2.5],
+  ["flower.tulip", "Tulips", 7, "h2", 1, 2],
+  // grade 2 (levels 11-25) and 3 (26-40): stage 4
+  ["veg.corn", "Corn", 11, "day", 1, 4],
+  ["flower.rose", "Roses", 12, "day2", 1, 4],
+  ["fruit.watermelon", "Watermelon", 13, "day3", 1, 4],
+  ["veg.squash", "Squash", 14, "week", 1, 4],
+  ["veg.onion", "Onion", 15, "night", 1, 4],
+  ["fruit.blueberry", "Blueberries", 17, "school", 1, 4],
+  ["veg.beans", "Beans", 20, "h2", 1, 4],
+  ["veg.peas", "Peas", 23, "h1", 1, 4],
+  ["fruit.grape", "Grapes", 25, "day", 4, 4],
+  ["veg.garlic", "Garlic", 26, "day", 1, 4],
+  ["flower.lily", "Lilies", 27, "day2", 1, 4],
+  ["fruit.melon", "Melon", 28, "day3", 1, 4],
+  ["veg.sugar_cane", "Sugar cane", 29, "week", 1, 4],
+  ["veg.pepper", "Peppers", 30, "night", 1, 4],
+  ["fruit.raspberry", "Raspberries", 32, "school", 1, 4],
+  ["veg.cucumber", "Cucumber", 35, "h2", 1, 4],
+  ["veg.wheat", "Wheat", 38, "h1", 1, 4],
+  ["veg.sweet_potato", "Sweet potato", 40, "night", 1, 4],
+  // grades 4-7 (levels 41-100): a batch with each later stage
+  ["veg.rice", "Rice", 41, "day", 1, 5],
+  ["flower.cotton", "Cotton", 42, "day2", 1, 5],
+  ["fruit.pineapple", "Pineapple", 43, "day3", 1, 5],
+  ["fruit.avocado", "Avocado", 44, "week", 1, 5],
+  ["veg.eggplant", "Eggplant", 45, "night", 1, 5],
+  ["flower.lavender", "Lavender", 47, "school", 1, 5],
+  ["veg.leek", "Leeks", 50, "h2", 1, 5],
+  ["veg.asparagus", "Asparagus", 53, "h1", 1, 5],
+  ["veg.ginger", "Ginger", 56, "day", 1, 6],
+  ["fruit.peach", "Peaches", 57, "day2", 1, 6],
+  ["fruit.pomegranate", "Pomegranate", 58, "day3", 1, 6],
+  ["fruit.fig", "Figs", 59, "week", 1, 6],
+  ["fruit.kiwi", "Kiwi fruit", 60, "night", 1, 6],
+  ["fruit.cherry", "Cherries", 62, "school", 1, 6],
+  ["flower.orchid", "Orchids", 65, "h2", 1, 6],
+  ["veg.taro", "Taro", 68, "h1", 1, 6],
+  ["fruit.mango", "Mango", 70, "day", 3, 6],
+  ["fruit.coconut", "Coconut", 71, "day", 1, 7],
+  ["flower.peony", "Peonies", 72, "day2", 1, 7],
+  ["fruit.dragonfruit", "Dragon fruit", 73, "day3", 1, 7],
+  ["fruit.macadamia", "Macadamia", 74, "week", 1, 7],
+  ["fruit.lychee", "Lychee", 75, "night", 1, 7],
+  ["veg.tea", "Tea", 77, "school", 1, 7],
+  ["veg.bamboo", "Bamboo shoots", 80, "h2", 1, 7],
+  ["veg.artichoke", "Artichoke", 83, "h1", 1, 7],
+  ["flower.lotus", "Lotus", 85, "night", 1, 7],
+  ["veg.coffee", "Coffee", 86, "day", 3, 7],
+  ["veg.vanilla", "Vanilla", 87, "day2", 1, 7],
+  ["veg.ginseng", "Ginseng", 88, "day3", 1, 7],
+  ["veg.yam", "Yam", 89, "week", 1, 7],
+  ["fruit.cocoa", "Cocoa", 90, "night", 1, 7],
+  ["flower.cherry_blossom", "Cherry blossom", 92, "school", 1, 7],
+  ["flower.saffron", "Saffron", 95, "h2", 1, 7],
+  ["fruit.starfruit", "Starfruit", 97, "h1", 1, 7],
+  ["veg.truffle", "Truffle", 99, "day3", 1, 7],
+  ["flower.moonflower", "Moonflowers", 100, "day", 1, 7],
+];
+
+// ----- Farm gold: profit an hour (of the label's hours) a plot, by the crop's grade (levels 1-10, then 15 levels a grade) -----
+const R0 = tune("R0", 600); // (grade 1: QQ Classic Farm's level-1 crops make about 540 an hour)
+const RG = tune("RG", 0.3); // (each grade: +30% of grade 1's: grade 7 is 2.8 ×)
+export const gradeOf = (level) => (level <= 10 ? 1 : 1 + Math.ceil((level - 10) / 15));
+export const rateOf = (level) => R0 * (1 + RG * (gradeOf(level) - 1));
+export const SEED_SHARE = 0.1; // (a seed costs a tenth of what its crop sells for: QQ Classic Farm's shape)
+const XPH = tune("XPH", 3); // (XP an hour of the label's hours, grade 1)
+const XG = tune("XG", 0.4); // (each grade: +40% XP)
+const nice = (v) => {
+  // (rounded to two meaningful digits: 1,234 → 1,200)
+  if (v < 100) return Math.max(1, Math.round(v));
+  const p = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / p) * p;
+};
+export function priced([id, name, level, rhythm, harvests, stage]) {
+  const r = RHYTHMS[rhythm];
+  const fruit = FRUIT[rhythm];
+  const hours = r.gap * harvests;
+  const sales = (rateOf(level) * hours * (r.pays || 1)) / (1 - SEED_SHARE);
+  const sell = nice(sales / (fruit * harvests));
+  const seed = id === "veg.radish" ? 0 : nice(SEED_SHARE * sell * fruit * harvests);
+  const xp = Math.round(100 * XPH * r.gap * (1 + XG * (gradeOf(level) - 1))) / 100; // (exact, to a hundredth: no floor, so
+  // a 1-minute crop gives 0.05: minute crops can't be ground for levels (the PRD review); the server keeps XP in hundredths)
+  return { id, name, level, rhythm, label: r.label + (harvests > 1 ? ", " + harvests + " crops" : ""), grow: r.grow, regrow: harvests > 1 ? r.grow : 0, harvests, fruit, sell, seed, xp, stage, gap: r.gap, profit: sell * fruit * harvests - seed };
+}
+export const CROPS = LIST.map(priced);
+
+// ----- A new farm: 6 plots, some gold, starter seeds -----
+export const START_GOLD = 6000;
+export const START_SEEDS = { "veg.potato": 6, "veg.radish": 12 };
+
+// ----- Growth stages: seed, sprout, young, growing, ripe (by the share of the growing time) -----
+export const STAGES = ["seed", "sprout", "young", "growing", "ripe"];
+export const STAGE_AT = [0, 0.1, 0.3, 0.6, 1];
+
+// ----- Ordinary fertiliser: skips the rest of the crop's stage, up to 4 hours; once a stage. Only as rewards (3 bags in
+// the day's gift twice a week), never sold: it only helps a child who's there when a stage ends, so bought it made
+// every hour earn 2 × twice a day (the PRD review); counted, it's a small help (checked: every hour uses every bag) -----
+export const FERTILISER_SKIP = 4 * 3600; // (seconds)
+export const GIFT_BAGS = 3;
+
+// ----- Care: problems (dry, weeds, bugs) and what they cost -----
+export const problemsOf = (grow) => (grow < 30 ? 0 : grow < 180 ? 1 : 2); // (natural problems a crop's growing: minutes)
+export const PROBLEM_FROM = 0.1; // (they come between a tenth and half of the growing time)
+export const PROBLEM_TO = 0.5;
+export const PROBLEM_LOSS = tune("LOSS", 0.05); // (a share of the crop for each problem still there when it ripens)
+export const TRICKS_MAX = 3; // (friends' weeds and bugs on one crop: at most 3)
+export const LOSS_MAX = 0.25; // (at most a quarter: 5 problems × 5% (R11))
+
+// ----- Picking (stage 3): friends pick after an hour past the label's time; the owner keeps at least 70% -----
+export const PICK_SHARE = 0.1; // (a friend picks a tenth of the crop's fruit, at least 1)
+export const KEEP = 0.7;
+export const pickableAt = (label) => Math.max(label + 1, 1.25 * label); // (hours after planting: the label's time and a quarter more, at least an hour more)
+export const DOG_CATCH = [0, 0.1, 0.3, 0.5]; // (no dog, and the three dogs)
+export const DOG_FINE = 0.1; // (a caught picker drops a tenth of the pick's worth, to the owner; the pick stays)
+
+// ----- Land: 6 plots to start, 24 at most; each from a level, for farm gold -----
+export const START_PLOTS = 6;
+export const MAX_PLOTS = 24;
+export const PLOT_LEVEL = [0, 0, 0, 0, 0, 0, 0, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 31, 34, 37, 40, 44];
+const PLOT_PAYBACK = (n) => 1 + (n - 7) * 1.5; // (days of the plot's own crop to pay for it: 1 for plot 7, 26.5 for 24)
+export const plotPrice = (n) => nice(PLOT_PAYBACK(n) * 24 * rateOf(Math.min(PLOT_LEVEL[n], 10))); // (priced on grade 1: stage 2 has only grade-1 crops)
+
+// ----- Land tiers (stage 4): each plot upgraded in order; our names -----
+export const TIERS = [
+  { name: "Ordinary soil", level: 0, crop: 1, time: 1, xp: 1, luck: 1, beans: 0 },
+  { name: "Rich soil", level: 20, crop: 2, time: 1, xp: 1, luck: 1, beans: 0 },
+  { name: "Dark loam", level: 35, crop: 3, time: 1, xp: 1.05, luck: 1, beans: 0 },
+  { name: "Golden soil", level: 50, crop: 4, time: 0.97, xp: 1.1, luck: 1.05, beans: 0 },
+  { name: "Blue crystal soil", level: 70, crop: 4.5, time: 0.94, xp: 1.2, luck: 1.15, beans: 1 },
+  { name: "Purple crystal soil", level: 90, crop: 5, time: 0.9, xp: 1.3, luck: 1.25, beans: 2 },
+];
+const TIER_PAYBACK = [0, 40, 80, 120, 260, 320]; // (days of the extra crop to pay for it: the tiers are the farm's big
+// gold sink, something to save for after the plots (the PRD review: gold piles up without one))
+export const tierPrice = (t) => nice(TIER_PAYBACK[t] * 24 * rateOf(TIERS[t].level) * (TIERS[t].crop - TIERS[t - 1].crop));
+
+// ----- Luck (stage 4): mutations at harvest; chances × the soil's luck -----
+export const MUTATIONS = [
+  { name: "Plump", what: "sells for ×2", chance: 0.03, price: 2, qty: 1 },
+  { name: "Glowing", what: "sells for ×3", chance: 0.01, price: 3, qty: 1 },
+  { name: "Bountiful", what: "×2 fruit", chance: 0.03, price: 1, qty: 2 },
+  { name: "Abundant", what: "×3 fruit", chance: 0.01, price: 1, qty: 3 },
+];
+export const GOLDEN = 0.01; // (a rare seed's crop turning golden: its fruit sells for golden beans)
+export const GOLDEN_BEANS = 2; // (golden beans a golden crop)
+export const RARE_SEEDS_A_WEEK = 1; // (rare seeds earned in play (tasks, the day's gift, trips): about one a week; never sold for gems)
+// Golden beans come by play only: golden crops (rare, above) and fixed rewards: 2 a week from level 40 (main tasks,
+// collections, events), so the top tiers never wait on gems (checked over 3 years)
+export const BEANS_A_WEEK = 1;
+export const BEANS_FROM = 40;
+
+// ----- Levels: XP from level L to L+1 -----
+const XPK = tune("XPK", 12);
+const XPP = tune("XPP", 2.2);
+export const xpToNext = (L) => nice(XPK * Math.pow(L, XPP));
+export const MAX_LEVEL = 100;
+
+// ----- Sunrise coins: farm gold changes into them, up to a room that fills by the hour and saves up to 7 days -----
+export const EXCHANGE = 1000; // (farm gold a Sunrise coin)
+export const roomPerDay = (level) => Math.min(60, 20 + Math.floor(level / 2)); // (20 at level 1; 60 from level 80)
+export const ROOM_DAYS = 7; // (a week: a child who comes at weekends loses nothing)
+
+// ----- The day's gift and the daily tasks: saved up to 7 days -----
+// The day's gift, by the day of the week (shown ahead): seeds, fertiliser, farm gold, seeds, fertiliser, farm gold, gems
+export const GIFT_WEEK = ["seeds", "fertiliser", "gold", "seeds", "fertiliser", "gold", "gems"];
+export const GIFT_GEMS = 10;
+// (the gift's seeds: 6 of the newest "once a day" crop open at your level (the PRD review: "the newest crop" swung from
+// 18,600 to 66 gold); stage 2a: the potato)
+export function giftSeeds(level) {
+  const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= 2).sort((a, b) => b.level - a.level)[0];
+  return { crop: c.id, n: 6, worth: 6 * c.seed };
+}
+export const GIFT_DAYS = 7;
+export const TASKS_A_DAY = 3; // (daily tasks: each pays an hour of profit of 6 plots and 1 hour's XP of 6 plots)
+export const taskGold = (level) => nice(rateOf(level) * 6);
+export const taskXp = (level) => Math.round(100 * XPH * 6 * (1 + XG * (gradeOf(level) - 1))) / 100;
+export const levelGold = (level) => nice(rateOf(level) * 6); // (a level up: six hours of a plot's profit; the gift's gold too)
+// ----- Gems (earned now; R5): level ups, main tasks, the day's gift; later trips, golden crops, the event pass -----
+export const gemsForLevel = (L) => (L % 10 === 0 ? 30 : 5);
+export const MAIN_TASKS = 60; // (the main tasks: one every couple of levels at first; 10 gems each)
+export const MAIN_TASK_GEMS = 10;
+// The main tasks (one at a time; counted since the farm began): stage 2a's 20 (docs/design/GARDEN_FARM_TASKS.md). what:
+// a lifetime count (plant, harvest, sell, tend, buy (seeds), exchange (Sunrise coins), feed, kinds (crops grown)), or
+// your level, or your plots. Each 10 gems, plus gold, seeds or bags of fertiliser.
+export const MAIN_TASK_LIST = [
+  ["Plant your first seed", "plant", 1, 0, "veg.potato", 6, 0],
+  ["Harvest a crop", "harvest", 1, 2000, null, 0, 0],
+  ["Sell 10 things", "sell", 10, 2000, null, 0, 0],
+  ["Tend a crop (fix a weed, bug or dry patch)", "tend", 1, 0, null, 0, 3],
+  ["Buy 5 seeds in the Shop", "buy", 5, 3000, null, 0, 0],
+  ["Reach level 3", "level", 3, 5000, null, 0, 0],
+  ["Buy your 7th plot", "plots", 7, 0, "flower.sunflower", 6, 0],
+  ["Harvest 20 crops", "harvest", 20, 5000, null, 0, 0],
+  ["Grow 3 kinds of crop", "kinds", 3, 0, "veg.cabbage", 3, 0],
+  ["Use fertiliser", "feed", 1, 0, null, 0, 3],
+  ["Change farm gold into a Sunrise coin", "exchange", 1, 5000, null, 0, 0],
+  ["Reach level 5", "level", 5, 0, "veg.pumpkin", 3, 0],
+  ["Sell 200 things", "sell", 200, 10000, null, 0, 0],
+  ["Have 9 plots", "plots", 9, 10000, null, 0, 0],
+  ["Fix 20 weeds, bugs or dry patches", "tend", 20, 0, null, 0, 3],
+  ["Harvest 100 crops", "harvest", 100, 20000, null, 0, 0],
+  ["Grow 6 kinds of crop", "kinds", 6, 0, "fruit.tomato", 6, 0],
+  ["Reach level 8", "level", 8, 20000, null, 0, 0],
+  ["Have 12 plots", "plots", 12, 30000, null, 0, 0],
+  ["Reach level 10", "level", 10, 0, "flower.tulip", 6, 0],
+].map(([words, what, target, gold, seed, seeds, bags], i) => ({ n: i + 1, words, what, target, gold, gems: MAIN_TASK_GEMS, seed, seeds, bags }));
+// (what a main task's reward is worth in farm gold, for the model: its gold and its seeds at their price)
+const mainWorth = (t) => t.gold + (t.seed ? t.seeds * CROPS.find((c) => c.id === t.seed).seed : 0);
+// The daily tasks: 3 a day, by the farm's day number (days since 1 January 2026, Sydney)
+export const DAY_ZERO = "2026-01-01";
+export function dailyTasks(d) {
+  const m = (k) => ((d + k) % 3 + 3) % 3;
+  return [
+    { n: 1, what: "harvest", target: [4, 6, 6][m(0)], words: "Harvest " + [4, 6, 6][m(0)] + " crops" },
+    { n: 2, what: "plant", target: [4, 6, 6][m(1)], words: "Plant " + [4, 6, 6][m(1)] + " seeds" },
+    { n: 3, what: "sell", target: [10, 15, 20][m(2)], words: "Sell " + [10, 15, 20][m(2)] + " things" },
+  ];
+}
+// (nothing bought with gems contains or changes a chance: no rare seeds, mutation helpers or guard dogs for gems)
+export const GEM_ITEMS = {
+  "fast fertiliser (4 hours; at most 3 a day)": { gems: 5, chance: false },
+  "gift pack (fixed contents: seeds, fertiliser, a decoration)": { gems: 150, chance: false },
+  "monthly card (its daily part saves up)": { gems: 300, chance: false },
+  "event pass (premium side: nothing with a chance)": { gems: 300, chance: false },
+  "an exclusive decoration": { gems: 200, chance: false },
+  "travel supplies": { gems: 20, chance: false },
+};
+export const GEM_PRICES = Object.fromEntries(Object.entries(GEM_ITEMS).map(([k, v]) => [k.replace(/ \(.*$/, ""), v.gems]));
+export const DOG_PRICES = [0, 0, 150000, 600000]; // (farm gold: the first dog is a reward; dog food a day: a tenth of an hour of a plot)
+
+// ----- Kinds of player -----
+// visits: hours of the day; every: days between visit days; skip: a share of visit days missed; days: which days of the
+// week (0 Monday … 6 Sunday); first: a first-day binge; grind: an extra hour a day of minute crops; careless: never
+// tends; friends: active friends picking (stage 3); dog: the guard dog (stage 3).
+export const PLAYERS = {
+  "every hour (7 to 21)": { visits: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] },
+  "three times (+ evening)": { visits: [7.5, 16, 19.5] },
+  "twice (breakfast, after school)": { visits: [7.5, 16.5] },
+  "once a day (after school)": { visits: [16.5] },
+  "once a day, missing 1 day in 5": { visits: [16.5], skip: 0.2, friends: 5 },
+  "every other day": { visits: [16.5], every: 2, friends: 5 },
+  "every third day": { visits: [16.5], every: 3 },
+  "weekends only (Sat and Sun, 3 times)": { visits: [10, 14, 18], days: [5, 6] },
+  "once a day, a 2-hour first day": { visits: [16.5], first: { from: 15, to: 17, every: 2 / 60 } },
+  "an hour of radishes a day (7 pm), then a daily crop": { visits: [19], grind: 1 },
+  "once a day, never tends": { visits: [16.5], careless: true },
+  "once a day, tricks allowed (5 friends)": { visits: [16.5], friends: 5, tricks: true },
+};
+let seed = 1;
+const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; // (the same wobble every run)
+
+// What a stage has: crops up to it; friends (picking) from 3; tiers and luck from 4
+const has = (stage) => ({ friends: !stage || stage >= 3, tiers: !stage || stage >= 4, luck: !stage || stage >= 4 });
+
+// One player: each visit: tend (unless careless), harvest, sell, take the gift and tasks, change gold into Sunrise coins
+// (the room), buy plots and tiers they can afford, replant each empty plot with the crop paying most for their rhythm.
+export function play(who, opts = {}) {
+  const days = opts.days || 365;
+  const on = has(opts.stage);
+  const crops = CROPS.filter((c) => !opts.stage || c.stage <= opts.stage);
+  const p = PLAYERS[who];
+  seed = 7 + who.length;
+  const times = [];
+  const plan = []; // (the visits they mean to make: no days missed, no wobble; they choose crops by these)
+  for (let d = 0; d < days + 8; d++) {
+    if (p.every && d % p.every) continue;
+    if (p.days && !p.days.includes(d % 7)) continue;
+    plan.push(...p.visits.map((h) => d * 24 + h));
+    if (p.grind) for (let m = 1; m <= 60 * p.grind; m += 1) plan.push(d * 24 + 19 + m / 60);
+  }
+  plan.sort((a, b) => a - b);
+  // (the first planned visit after x: a binary search)
+  const first = (x) => {
+    let lo = 0;
+    let hi = plan.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (plan[mid] > x) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  };
+  for (let d = 0; d < days; d++) {
+    if (p.every && d % p.every) continue;
+    if (p.days && !p.days.includes(d % 7)) continue;
+    if (p.skip && d > 0 && random() < p.skip) continue;
+    const today = p.visits.map((h) => d * 24 + h + (p.visits.length < 4 ? (random() - 0.5) * 3 : 0)); // (±1½ h)
+    if (p.first && d === 0) for (let h = p.first.from; h <= p.first.to; h += p.first.every) today.push(d * 24 + h);
+    if (p.grind) for (let m = 1; m <= 60 * p.grind; m += 1) today.push(d * 24 + 19 + m / 60); // (an hour from 7 pm, each minute)
+    times.push(...today.sort((a, b) => a - b));
+  }
+  const s = { bags: 0, gold: START_GOLD, xp: 0, level: 1, plots: Array.from({ length: START_PLOTS }, () => ({ crop: null, tier: 0 })), sc: 0, room: 0, roomAt: 0, gifts: 0, tasks: 0, savedDay: -1, gems: 0, beans: 0, rare: 0, lostCare: 0, lostPick: 0, sold: 0 };
+  s.gold += START_SEEDS["veg.potato"] * CROPS.find((c) => c.id === "veg.potato").seed; // (the starter seeds, as their price)
+  const earned = Array(days).fill(0);
+  const scDay = Array(days).fill(0);
+  const levelAt = {};
+  const plotAt = {};
+  const tierAt = {};
+  const gemsAt = {};
+  const heldAt = {};
+  let mainDone = 0;
+  const levelUp = (now) => {
+    while (s.level < MAX_LEVEL && s.xp >= xpToNext(s.level)) {
+      s.xp -= xpToNext(s.level);
+      s.level++;
+      levelAt[s.level] = levelAt[s.level] || +(now / 24).toFixed(1);
+      s.gems += gemsForLevel(s.level);
+      s.gold += levelGold(s.level);
+      // (main tasks: about one every couple of levels at first, then one a level past 20, to MAIN_TASKS)
+      const due = Math.min(MAIN_TASKS, s.level < 20 ? Math.floor(s.level / 2) : 10 + (s.level - 20));
+      while (mainDone < due) {
+        if (MAIN_TASK_LIST[mainDone]) s.gold += mainWorth(MAIN_TASK_LIST[mainDone]); // (stage 2a's listed tasks' gold and seeds)
+        mainDone++;
+        s.gems += MAIN_TASK_GEMS;
+      }
+    }
+  };
+  for (let v = 0; v < times.length; v++) {
+    const now = times[v];
+    const day = Math.max(0, Math.floor(now / 24)); // (the farm's day: midnight)
+    // (the room for Sunrise coins fills by the hour from nothing (as update 38's new farm), saved up to 7 days)
+    s.room = Math.min(roomPerDay(s.level) * ROOM_DAYS, s.room + (roomPerDay(s.level) * (now - s.roomAt)) / 24);
+    s.roomAt = now;
+    // (the day's gift and the daily tasks: saved up to 7 days)
+    if (day !== s.savedDay) {
+      const add = s.savedDay < 0 ? 1 : Math.min(GIFT_DAYS, day - s.savedDay);
+      for (let i = 0; i < add && s.gifts < GIFT_DAYS; i++) {
+        const g = GIFT_WEEK[(day - i + 7) % 7];
+        s.gifts++;
+        if (g === "gems") s.gems += GIFT_GEMS;
+        if (g === "gold") s.gold += levelGold(s.level);
+        if (g === "seeds") s.gold += giftSeeds(s.level).worth; // (6 seeds of your grade's once-a-day crop, as their price)
+        if (g === "fertiliser") s.bags += GIFT_BAGS;
+      }
+      s.tasks = Math.min(GIFT_DAYS * TASKS_A_DAY, s.tasks + add * TASKS_A_DAY);
+      s.savedDay = day;
+      s.gifts = 0;
+    }
+    // (daily tasks: done in the visit; each an hour's profit and XP of 6 plots)
+    if (s.tasks > 0) {
+      s.gold += s.tasks * taskGold(s.level);
+      s.xp += s.tasks * taskXp(s.level);
+      s.tasks = 0;
+      levelUp(now);
+    }
+    // (tending: problems on crops still growing are fixed, unless careless; a ripe crop's were settled when it ripened)
+    s.plots.forEach((pl) => {
+      if (!pl.crop || p.careless || pl.ripeAt <= now) return;
+      pl.problems = pl.problems.filter((t) => t > now);
+    });
+    // (fertiliser: a child who comes 3 or more times a day uses a bag a visit on the growing crop it helps most)
+    if (p.visits.length >= 3 && s.bags > 0) {
+      const growing = s.plots.filter((q) => q.crop && q.ripeAt > now + 1e-9).sort((a, b) => a.ripeAt - b.ripeAt);
+      if (growing.length) {
+        const q = growing[0];
+        q.ripeAt = Math.max(now, q.ripeAt - Math.min(FERTILISER_SKIP / 3600, (q.crop.grow / 60) * 0.4)); // (the rest of a stage: at most 4 hours)
+        s.bags--;
+      }
+    }
+    // (harvest what's ripe: problems left when it ripened take their share; friends picked if it waited too long)
+    let value = 0;
+    s.plots.forEach((pl, i) => {
+      const c = pl.crop;
+      if (!c || pl.ripeAt > now + 1e-9) return;
+      const left = pl.problems.filter((t) => t <= pl.ripeAt).length;
+      const careLoss = Math.min(LOSS_MAX, left * PROBLEM_LOSS);
+      let fruit = c.fruit * TIERS[pl.tier].crop;
+      let picked = 0;
+      if (on.friends && p.friends && now > pl.pickAt) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
+      let price = c.sell;
+      if (on.luck) {
+        const luck = TIERS[pl.tier].luck;
+        let roll = random();
+        for (const m of MUTATIONS) {
+          if (roll < m.chance * luck) {
+            price *= m.price;
+            fruit *= m.qty;
+            break;
+          }
+          roll -= m.chance * luck;
+        }
+      }
+      const full = fruit * price;
+      const kept = fruit - Math.round(fruit * careLoss); // (whole fruit: the loss rounded)
+      const got = kept * price * (1 - picked);
+      s.lostCare += full - kept * price;
+      s.lostPick += kept * price * picked;
+      value += got;
+      s.xp += Math.round(100 * c.xp * TIERS[pl.tier].xp) / 100;
+      if (--pl.left > 0) plant(pl, c, now, true);
+      else pl.crop = null;
+    });
+    s.gold += value;
+    s.sold += value;
+    earned[Math.min(day, days - 1)] += value;
+    levelUp(now);
+    // (change gold into Sunrise coins while there's room, keeping a day's seeds)
+    const sc = Math.floor(Math.min(s.room, (s.gold - 50000) / EXCHANGE));
+    if (sc > 0) (s.room -= sc), (s.sc += sc), (s.gold -= sc * EXCHANGE), (scDay[Math.min(day, days - 1)] += sc);
+    // (buy land and tiers they can afford, keeping some gold for seeds)
+    for (;;) {
+      const n = s.plots.length + 1;
+      if (n <= MAX_PLOTS && s.level >= PLOT_LEVEL[n] && s.gold - plotPrice(n) >= 20000) {
+        s.gold -= plotPrice(n);
+        s.plots.push({ crop: null, tier: 0 });
+        plotAt[n] = +(now / 24).toFixed(1);
+        continue;
+      }
+      if (on.tiers) {
+        const pl = s.plots.find((q) => q.tier < TIERS.length - 1 && s.level >= TIERS[q.tier + 1].level && s.beans >= TIERS[q.tier + 1].beans && s.gold - tierPrice(q.tier + 1) >= 20000);
+        if (pl) {
+          s.gold -= tierPrice(pl.tier + 1);
+          s.beans -= TIERS[pl.tier + 1].beans;
+          pl.tier++;
+          tierAt[pl.tier] = tierAt[pl.tier] || +(now / 24).toFixed(1);
+          continue;
+        }
+      }
+      break;
+    }
+    // (golden beans: the fixed rewards from level 40, and golden crops from the rare seeds earned (their expected share))
+    if (on.luck && day !== s.rareDay) (s.rareDay = day), (s.beans += (s.level >= BEANS_FROM ? BEANS_A_WEEK / 7 : 0) + (RARE_SEEDS_A_WEEK / 7) * GOLDEN * GOLDEN_BEANS);
+    // (replant each empty plot with the crop paying most for this player's rhythm: ripe between visits waits)
+    // (a crop's span: from now to the first visit they plan after it's ripe (each of its crops); a first-day binge
+    // or a grind plans on the next minutes)
+    const quick = (p.first && now < 24) || (p.grind && times[v + 1] - now < 0.05);
+    // (the planned visit this one is (the nearest: it may be early or late); they plan from it)
+    const i0 = first(now);
+    const here = i0 > 0 && (i0 >= plan.length || now - plan[i0 - 1] < plan[i0] - now) ? plan[i0 - 1] : plan[Math.min(i0, plan.length - 1)];
+    const span = (c) => {
+      if (quick) return Math.ceil(c.grow / (p.first && now < 24 ? 2 : 1) - 1e-9) * (p.first && now < 24 ? 2 : 1) / 60 * c.harvests;
+      let at = here; // (each of its crops: the first visit they plan after it's ripe)
+      for (let k = 0; k < c.harvests; k++) {
+        const i = first(Math.max(at + 0.5, at + c.grow / 60 - 1e-9));
+        at = i < plan.length ? plan[i] : at + c.grow / 60;
+      }
+      return at - here;
+    };
+    const open = crops.filter((c) => c.level <= s.level);
+    // (the crop paying most an hour of their rhythm; among those within 3% of it, the quickest: money sooner)
+    const best = Math.max(...open.map((c) => c.profit / span(c)));
+    const pick = open.filter((c) => c.profit / span(c) >= 0.97 * best).sort((a, b) => span(a) - span(b));
+    const grinding = p.grind && times[v + 1] !== undefined && times[v + 1] - now < 0.05;
+    s.plots.forEach((pl) => {
+      if (pl.crop) return;
+      const c = grinding ? open.find((k) => k.rhythm === "m1") : pick[0];
+      if (s.gold < c.seed) return;
+      s.gold -= c.seed;
+      if (opts.trace) opts.trace[c.name] = (opts.trace[c.name] || 0) + 1;
+      pl.left = c.harvests;
+      plant(pl, c, now, false);
+    });
+    gemsAt[day] = s.gems;
+    heldAt[day] = s.gold;
+  }
+  function plant(pl, c, now, again) {
+    const time = TIERS[pl.tier].time;
+    pl.crop = c;
+    pl.ripeAt = now + (c.grow * time) / 60;
+    pl.pickAt = now + pickableAt(c.gap);
+    pl.problems = [];
+    for (let k = 0; k < problemsOf(c.grow); k++) {
+      const at = now + ((c.grow * time) / 60) * (PROBLEM_FROM + (PROBLEM_TO - PROBLEM_FROM) * random());
+      // (friends tend each other's farms (stage 3): a share of problems fixed by them, more with more friends)
+      if (has(opts.stage).friends && p.friends && random() < Math.min(0.8, p.friends * 0.15)) continue;
+      pl.problems.push(at);
+    }
+    // (friends' tricks (stage 3), only if the owner allows them: each friend a 1 in 10 chance a crop, at most 3; while
+    // it grows; friends tend some of them too)
+    if (has(opts.stage).friends && p.tricks) {
+      let n = 0;
+      for (let f = 0; f < p.friends && n < TRICKS_MAX; f++) {
+        if (random() >= 0.1) continue;
+        n++;
+        const at = now + ((c.grow * time) / 60) * (0.1 + 0.8 * random());
+        if (random() < Math.min(0.8, p.friends * 0.15)) continue;
+        pl.problems.push(at);
+      }
+    }
+    if (again) pl.left = pl.left; // (another crop of the same plant)
+  }
+  const avg = (a, b) => Math.round(earned.slice(a, Math.min(b, days)).reduce((x, y) => x + y, 0) / (Math.min(b, days) - a));
+  const scAvg = (a, b) => +(scDay.slice(a, Math.min(b, days)).reduce((x, y) => x + y, 0) / (Math.min(b, days) - a)).toFixed(1);
+  const gemsBy = (d) => gemsAt[Object.keys(gemsAt).map(Number).filter((k) => k <= d).pop()] || 0;
+  const heldBy = (d) => heldAt[Object.keys(heldAt).map(Number).filter((k) => k <= d).pop()] || 0;
+  // (gold held, in days of the last fortnight's income: is there something to spend it on?)
+  const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
+  const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), visits: times.length };
+}
+
+// The checks: the PRD's rules ("The numbers"); each says what's broken
+export function check(opts = {}) {
+  const results = Object.keys(PLAYERS).map((w) => play(w, opts));
+  const by = Object.fromEntries(results.map((r) => [r.who, r]));
+  const once = by["once a day (after school)"];
+  const twice = by["twice (breakfast, after school)"];
+  const checks = [];
+  const want = (ok, words) => checks.push({ ok: Boolean(ok), words });
+  const when = ["week 1", "week 2", "weeks 3-4", "weeks 5-8", "weeks 9-13", "weeks 14-26", "weeks 27-52"];
+  for (let w = 1; w < when.length; w++) {
+    // (1.35 once land tiers come: a child who earns a little more buys richer land a little sooner)
+    const most = has(opts.stage).tiers ? 1.35 : 1.3;
+    want(by["every hour (7 to 21)"].perDay[w] <= most * twice.perDay[w], when[w] + ": every hour earns more than " + most + " × twice a day");
+    want(once.perDay[w] >= 0.85 * twice.perDay[w], when[w] + ": once a day earns less than 0.85 × twice a day");
+    // (missing 1 day in 5 plays 4 days in 5; friends pick crops left a day; with land tiers it buys them later)
+    want(by["once a day, missing 1 day in 5"].perDay[w] >= (has(opts.stage).tiers ? 0.6 : 0.7) * once.perDay[w], when[w] + ": missing 1 day in 5 earns less than " + (has(opts.stage).tiers ? 0.6 : 0.7) + " × once a day");
+    if (w >= 2) want(by["every other day"].perDay[w] >= 0.8 * once.perDay[w], when[w] + ": every other day earns less than 0.8 × once a day");
+    if (w >= 2) want(by["every third day"].perDay[w] >= 0.7 * once.perDay[w], when[w] + ": every third day earns less than 0.7 × once a day");
+    if (w >= 3) want(by["weekends only (Sat and Sun, 3 times)"].perDay[w] >= 0.5 * once.perDay[w], when[w] + ": weekends only earns less than 0.5 × once a day (the weekly crop, from its fourth weekend)");
+    if (w >= 2) want(by["weekends only (Sat and Sun, 3 times)"].perDay[w] <= 1.1 * once.perDay[w], when[w] + ": weekends only earns more than 1.1 × once a day");
+    if (w >= 2) want(by["weekends only (Sat and Sun, 3 times)"].sc[w] >= 0.8 * once.sc[w], when[w] + ": weekends only gets less than 0.8 × once a day's Sunrise coins (the room saves a week)");
+    want(by["once a day, a 2-hour first day"].perDay[w] <= 1.1 * once.perDay[w], when[w] + ": a 2-hour first day still pays later");
+    want(by["an hour of radishes a day (7 pm), then a daily crop"].perDay[w] <= 1.3 * once.perDay[w], when[w] + ": an hour of minute crops a day earns more than 1.3 × once a day");
+    // (Sunrise coins: the room saves up a week, so coming every third day gets as much as once a day)
+    want(results.every((r) => r.sc[w] <= 60), when[w] + ": someone changes more than 60 Sunrise coins a day");
+    if (w >= 2) want(by["every third day"].sc[w] >= 0.9 * once.sc[w], when[w] + ": every third day gets less than 0.9 × once a day's Sunrise coins");
+  }
+  want(once.sc[0] >= 15 && once.sc[0] <= 25, "week 1: once a day changes " + once.sc[0] + " Sunrise coins a day (want about 20)");
+  want(by["once a day, a 2-hour first day"].perDay[0] <= 1.6 * once.perDay[0], "week 1: a 2-hour first day earns more than 1.6 × once a day");
+  want(results.every((r) => r.gold >= 0), "someone ran out of farm gold (the seed trap)");
+  // (care: tending loses nothing; the careless lose a little, never more than half)
+  want(by["every hour (7 to 21)"].care <= 0.5, "every hour loses " + by["every hour (7 to 21)"].care + "% to poor care (it tends)");
+  want(twice.care <= 3, "twice a day loses " + twice.care + "% to poor care (it tends half-way, mostly)");
+  want(once.care <= 12, "once a day loses " + once.care + "% to poor care (want at most 12%)");
+  want(by["once a day, never tends"].care <= 50, "never tending loses more than half");
+  if (has(opts.stage).friends) want(by["once a day, tricks allowed (5 friends)"].care <= once.care + 5, "allowing tricks loses " + by["once a day, tricks allowed (5 friends)"].care + "% to care (want at most 5% more than once a day)");
+  // (gold has something to spend on: held gold in days of income, through the first 13 weeks once the tiers come)
+  if (has(opts.stage).tiers) for (const r of results) want(Math.max(...r.held.slice(2, 4)) <= 45, r.who + ": holds " + Math.max(...r.held.slice(2, 4)) + " days of income in weeks 5 to 13 (want at most 45)");
+  if (has(opts.stage).tiers) for (let t = 1; t < TIERS.length; t++) want(TIER_PAYBACK[t] <= 365, TIERS[t].name + " takes more than a year to pay back");
+  if (has(opts.stage).tiers) for (let t = 2; t < TIERS.length; t++) want(tierPrice(t) > tierPrice(t - 1), TIERS[t].name + " costs less than " + TIERS[t - 1].name);
+  // (gems never buy a chance (the PRD review: rule 1); dogs and rare seeds are earned or bought with farm gold)
+  for (const [item, g] of Object.entries(GEM_ITEMS)) want(!g.chance, "a gem item buys a chance: " + item);
+  // (each crop's stage is its grade's: 2 grade 1, 4 grades 2-3, 5 grade 4, 6 grade 5, 7 grades 6-7)
+  for (const c of CROPS) want(c.stage === [0, 2, 4, 4, 5, 6, 7, 7][gradeOf(c.level)] || (c.stage === 2.5 && gradeOf(c.level) === 1), c.name + ": stage " + c.stage + " isn't its grade's");
+  // (picking: coming back when the label says loses nothing; missing days loses at most 15%)
+  if (has(opts.stage).friends) {
+    want(once.pick === 0, "once a day loses " + once.pick + "% to picking");
+    want(by["once a day, missing 1 day in 5"].pick <= 15, "missing 1 day in 5 loses " + by["once a day, missing 1 day in 5"].pick + "% to picking (want at most 15%)");
+  }
+  // (levels: quick at first, lasting months)
+  const at = (r, L) => r.levelAt[L] || 9999;
+  want(at(twice, 5) <= 2, "twice a day: level 5 after day 2 (" + at(twice, 5) + ")");
+  want(at(twice, 10) >= 5 && at(twice, 10) <= 14, "twice a day: level 10 on day " + at(twice, 10) + " (want 5 to 14)");
+  want(at(once, 20) >= 25 && at(once, 20) <= 60, "once a day: level 20 on day " + at(once, 20) + " (want 25 to 60)");
+  if (!opts.stage) want(at(once, 40) >= 120 && at(once, 40) <= 300, "once a day: level 40 on day " + at(once, 40) + " (want 120 to 300)");
+  if (!opts.stage) want(once.level <= 60, "once a day: level " + once.level + " after a year (want at most 60: levels last years)");
+  want(at(by["every hour (7 to 21)"], 20) >= 0.6 * at(twice, 20), "every hour reaches level 20 in less than 0.6 × twice a day's time");
+  want(at(by["an hour of radishes a day (7 pm), then a daily crop"], 20) >= 0.6 * at(once, 20), "an hour of minute crops reaches level 20 in less than 0.6 × once a day's time");
+  // (three years of once a day: the golden beans never hold the top tiers back (they come by play only); levels last)
+  if (!opts.stage) {
+    const long = play("once a day (after school)", { days: 1095 });
+    want(long.tiers >= 24 * 4, "three years of once a day: Blue crystal soil isn't on every plot (" + long.tiers + " tiers)");
+    want((long.levelAt[69] || 9999) >= 600 && (long.levelAt[82] || 9999) >= 900, "three years of once a day: level 69 on day " + long.levelAt[69] + ", 82 on day " + long.levelAt[82] + " (want after 600 and 900)");
+  }
+  // (land: every plot on the farm within a year of once a day; each pays back)
+  if (!opts.stage) want((once.plotAt[24] || 9999) <= 365, "once a day: all 24 plots not bought in a year");
+  for (let n = START_PLOTS + 1; n <= MAX_PLOTS; n++) want(plotPrice(n) <= 30 * 24 * rateOf(Math.min(PLOT_LEVEL[n], 10)), "plot " + n + " takes more than 30 days to pay back");
+  // (gems: enough to enjoy without paying: the event pass's premium side within 2 months; still special)
+  want(once.gems60 >= GEM_PRICES["event pass"], "once a day: " + once.gems60 + " gems by day 60 (the premium pass costs " + GEM_PRICES["event pass"] + ")");
+  want(by["every third day"].gems60 >= 0.5 * GEM_PRICES["event pass"], "every third day: " + by["every third day"].gems60 + " gems by day 60 (want half the premium pass)");
+  want(by["every hour (7 to 21)"].gems365 <= 3000, "every hour: " + by["every hour (7 to 21)"].gems365 + " gems in a year (want at most 3,000: gems stay special)");
+  const crops = CROPS.filter((c) => !opts.stage || c.stage <= opts.stage);
+  for (const c of crops) {
+    want(c.profit >= 1 && c.sell >= 1, c.name + ": no profit");
+    want(c.seed <= 0.12 * c.sell * c.fruit * c.harvests, c.name + ": its seed costs more than 12% of its crop");
+    if (c.gap < 0.5) continue;
+    // (its label: no crop of its grade, open at its level, that's ripe by then pays more than 1.15 × it an hour, for a child
+    // who comes back that often (crops that aren't ripe by then aren't a choice for that rhythm))
+    const span = (k) => Math.ceil(k.grow / 60 / c.gap - 1e-9) * c.gap * k.harvests;
+    const rival = crops.filter((k) => k.level <= c.level && gradeOf(k.level) === gradeOf(c.level) && k.grow <= c.gap * 60).sort((a, b) => b.profit / span(b) - a.profit / span(a))[0];
+    want(rival.profit / span(rival) <= 1.15 * (c.profit / span(c)), c.name + ' ("' + c.label + '"): ' + rival.name + " pays more for that rhythm");
+  }
+  return { results, checks };
+}
+
+// ----- What the server (update 38's literal rows) and the page (`grow.js`, the pretend server) copy -----
+const KIND = (id) => id.split(".")[0];
+export function cropRows(upTo = 2.5) {
+  return CROPS.filter((c) => c.stage <= upTo).map((c, i) => ({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage === 2, sort: i + 1 }));
+}
+export function levelRows() {
+  // (level L: the XP from L to L+1 and in all to reach L; what reaching L pays; a daily task's pay at L; the room a day)
+  const rows = [];
+  let total = 0;
+  for (let L = 1; L <= MAX_LEVEL; L++) {
+    rows.push({ level: L, to_next: L < MAX_LEVEL ? xpToNext(L) : 0, total, gold: L > 1 ? levelGold(L) : 0, gems: L > 1 ? gemsForLevel(L) : 0, task_gold: taskGold(L), task_xp: taskXp(L), room: roomPerDay(L) });
+    total += xpToNext(L);
+  }
+  return rows;
+}
+export const landRows = () => Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => ({ plot: START_PLOTS + i, level: PLOT_LEVEL[START_PLOTS + i + 1], price: plotPrice(START_PLOTS + i + 1) }));
+export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, DAY_ZERO };
+export function rowsJson() {
+  return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES };
+}
+// (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
+export function rowsSql() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const table = (name, cols, rows, key) =>
+    "insert into " + name + " (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (" + key + ") do update set " + cols.filter((c) => c !== key).map((c) => c + " = excluded." + c).join(", ") + ";";
+  return [
+    "-- (the numbers model's rows: node tools/farm-economy.mjs --sql; don't edit by hand)",
+    table("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"], cropRows(), "id"),
+    table("farm_levels", ["level", "to_next", "total", "gold", "gems", "task_gold", "task_xp", "room"], levelRows(), "level"),
+    table("farm_land", ["plot", "level", "price"], landRows(), "plot"),
+    table("farm_main_tasks", ["n", "words", "what", "target", "gold", "gems", "seed", "seeds", "bags"], MAIN_TASK_LIST, "n"),
+    "-- (end of the numbers model's rows)",
+  ].join("\n");
+}
+
+const args = typeof process !== "undefined" ? process.argv.slice(2) : [];
+const main = typeof process !== "undefined" && process.argv[1] && /farm-economy\.mjs$/.test(process.argv[1]);
+if (main && args.includes("--json")) console.log(JSON.stringify(rowsJson(), null, 1));
+else if (main && args.includes("--sql")) console.log(rowsSql());
+else if (main) {
+  const stages = args.includes("--check") ? [undefined, 2, 2.5, 3] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
+  let broken = 0;
+  let all = 0;
+  const n = (v) => Math.round(v).toLocaleString("en-AU");
+  for (const stage of stages) {
+    const { results, checks } = check({ stage });
+    if (!args.includes("--check")) {
+      console.log("Crop             lvl  grows     crops fruit   seed    sells each  profit    xp  stage  label");
+      for (const c of CROPS.filter((k) => !stage || k.stage <= stage)) {
+        const t = c.grow >= 1440 ? +(c.grow / 1440).toFixed(1) + " days" : c.grow >= 60 ? +(c.grow / 60).toFixed(1) + " h" : c.grow + " min";
+        console.log(`${c.name.padEnd(16)} ${String(c.level).padStart(3)}  ${t.padEnd(9)} ${String(c.harvests).padStart(5)} ${String(c.fruit).padStart(5)} ${n(c.seed).padStart(6)} ${n(c.sell).padStart(10)} ${n(c.profit).padStart(9)} ${String(c.xp).padStart(5)}  ${String(c.stage).padStart(5)}  ${c.label}`);
+      }
+      console.log("\nPlots: " + Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => `#${i + START_PLOTS + 1} ${n(plotPrice(i + START_PLOTS + 1))} (L${PLOT_LEVEL[i + START_PLOTS + 1]})`).join(", "));
+      console.log("Tiers (a plot): " + TIERS.slice(1).map((t, i) => `${t.name} L${t.level} ${n(tierPrice(i + 1))}${t.beans ? " + " + t.beans + " golden beans" : ""} (×${t.crop} crop, ${Math.round(t.time * 100)}% time, +${Math.round((t.xp - 1) * 100)}% XP, ×${t.luck} luck)`).join("; "));
+      console.log("Levels (XP in all): " + [2, 3, 5, 10, 15, 20, 30, 40, 50, 60, 80, 100].map((L) => { let t = 0; for (let i = 1; i < L; i++) t += xpToNext(i); return "L" + L + " " + n(t); }).join(", "));
+      console.log("Sunrise coins: 1 for " + n(EXCHANGE) + " farm gold; room a day " + [1, 20, 40, 60, 80].map((L) => "L" + L + " " + roomPerDay(L)).join(", ") + " (saved up to " + ROOM_DAYS + " days)\n");
+      console.log("Player                                 gold a day: wk1     wk2   wk3-4   wk5-8  wk9-13   wk14-26  wk27-52  lvl plots tiers care% pick%  L10/L20/L40 on day   plot 24  gems d30/60/365  coins/day wk1/wk5-8/wk27-52  gold held (days of income) d14/28/56/91/182/364");
+      for (const r of results) {
+        console.log(`${r.who.padEnd(38)} ${r.perDay.map((x) => n(x).padStart(7)).join(" ")}  ${String(r.level).padStart(4)} ${String(r.plots).padStart(5)} ${String(r.tiers).padStart(5)} ${String(r.care).padStart(5)} ${String(r.pick).padStart(5)}  ${String(r.levelAt[10] ?? "-").padStart(5)}/${String(r.levelAt[20] ?? "-").padStart(5)}/${String(r.levelAt[40] ?? "-").padStart(5)}  ${String(r.plotAt[24] ?? "-").padStart(8)}  ${String(r.gems30).padStart(4)}/${String(r.gems60).padStart(4)}/${String(r.gems365).padStart(5)}  ${r.sc[0]}/${r.sc[3]}/${r.sc[6]}  ${r.held.join("/")}`);
+      }
+    }
+    const fails = checks.filter((c) => !c.ok);
+    broken += fails.length;
+    all += checks.length;
+    if (fails.length) console.error("Farm economy" + (stage ? " (stage " + String(stage).replace("2.5", "2b").replace(/^2$/, "2a") + ")" : "") + ": " + fails.length + " broken:\n  " + fails.map((f) => f.words).join("\n  "));
+  }
+  if (broken) process.exit(1);
+  console.log("Farm economy: " + all + " checks passed");
+}

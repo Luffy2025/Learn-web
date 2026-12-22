@@ -1,0 +1,430 @@
+/* Sunrise World's farm screen (js/world/features/garden/farm.js; docs/design/GARDEN_FARM_PRD.md R1): a large window
+   (a sheet on phones: css/dialogs.css), in World's lavender and cream (the same in the dark theme). The field is 4 plots
+   across and 6 down, in four beds of 6 with a path between them; every button at least 44 px. */
+#worldFarm {
+  background: var(--sr-cream);
+  color: var(--sr-plum);
+  border: 2px solid var(--sr-lavender-soft);
+}
+#worldFarm .farmTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 40px 10px 0; /* (room for the ✕) */
+}
+#worldFarm .farmTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 20px;
+}
+#worldFarm .farmStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-weight: 700;
+}
+#worldFarm .farmStats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+#worldFarm .farmXp {
+  position: relative;
+  width: 120px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sr-lavender-soft);
+  overflow: hidden;
+}
+#worldFarm .farmXp > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: var(--sr-lavender);
+}
+#worldFarm .farmGems .ic {
+  color: var(--sr-lavender);
+}
+/* (words for screen readers only: the full numbers) */
+#worldFarm .farmHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#worldFarm .farmNote {
+  margin: 8px 0;
+}
+
+/* ----- The field: 6 rows of 4 plots; a path between the beds (after column 2, after row 3) ----- */
+#worldFarm .farmField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #c9a77c; /* (the path round the beds) */
+  touch-action: manipulation;
+}
+#worldFarm .farmField.holding {
+  touch-action: none; /* (holding a tool: dragging it across plots doesn't scroll the window: farm.js) */
+}
+#worldFarm .farmRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 6px;
+}
+#worldFarm .farmRow:nth-child(4) {
+  margin-top: 10px; /* (the path between the front and back beds) */
+}
+#worldFarm .farmCell[data-col="2"] {
+  margin-left: 10px; /* (the path between the left and right beds) */
+}
+#worldFarm .farmPlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 92px;
+  padding: 6px 4px;
+  border: 2px solid #5e3c20;
+  border-radius: 12px;
+  background: #7a4e2a; /* (soil: cream words on it at 4.5:1 or more) */
+  color: #fffaf3;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+#worldFarm .farmPlot:focus-visible {
+  outline: 3px solid var(--sr-lavender);
+  outline-offset: 2px;
+}
+#worldFarm .farmPlot.empty {
+  background: #865a34;
+}
+#worldFarm .farmPlot.sale,
+#worldFarm .farmPlot.locked {
+  border-style: dashed;
+  background: #d9c3a1; /* (under straw) */
+  color: var(--sr-plum);
+}
+#worldFarm .farmPlot.locked {
+  opacity: 0.7;
+}
+#worldFarm .farmPlot.ripe {
+  border-color: var(--sr-gold);
+  box-shadow: 0 0 0 2px var(--sr-gold);
+}
+#worldFarm .farmName {
+  font-weight: 700;
+}
+#worldFarm .farmNeed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255, 250, 243, 0.92);
+  color: var(--sr-plum);
+  font-weight: 700;
+}
+#worldFarm .farmNeed .ic {
+  width: 14px;
+  height: 14px;
+}
+#worldFarm .farmTime {
+  font-size: 12px;
+}
+
+/* (a crop's picture: a coloured round, its size by its stage, if the sprite sheet hasn't loaded) */
+#worldFarm .farmPic {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+#worldFarm .farmPic[data-stage] {
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #9fd67a, #4f8a3a);
+  transform: scale(0.35);
+}
+#worldFarm .farmPic[data-kind="flower"] {
+  background: radial-gradient(circle at 40% 35%, #ffd1e8, #e0679c);
+}
+#worldFarm .farmPic[data-kind="fruit"] {
+  background: radial-gradient(circle at 40% 35%, #ffb3a3, #d64545);
+}
+#worldFarm .farmPic[data-stage="sprout"] {
+  transform: scale(0.5);
+}
+#worldFarm .farmPic[data-stage="young"] {
+  transform: scale(0.55);
+}
+#worldFarm .farmPic[data-stage="growing"] {
+  transform: scale(0.8);
+}
+/* (the farm's pictures, from the sprite sheet (index.js paints them): the seed mound and the sprout are their own
+   pictures, full size; young and growing are the ripe picture smaller) */
+#worldFarm .farmPic.sprite {
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+}
+#worldFarm .farmPic.sprite[data-stage="seed"],
+#worldFarm .farmPic.sprite[data-stage="sprout"] {
+  transform: scale(1);
+}
+#worldFarm .farmPlot .farmPic {
+  width: 56px;
+  height: 56px;
+}
+#worldFarm .farmPic[data-stage="ripe"] {
+  transform: scale(1);
+}
+
+/* ----- The places (the field and the panels) ----- */
+#worldFarm .farmNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+#worldFarm .farmPlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  background: var(--sr-lavender-soft);
+  color: var(--sr-plum);
+  font-size: 14px;
+  font-weight: 700;
+}
+#worldFarm .farmPlace[aria-pressed="true"] {
+  border-color: var(--sr-lavender);
+  background: white;
+}
+#worldFarm .farmPanel h4 {
+  margin: 12px 0 6px;
+  font-size: 16px;
+}
+#worldFarm .farmList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#worldFarm .farmRowItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: white;
+  border: 2px solid var(--sr-lavender-soft);
+}
+#worldFarm .farmRowItem.locked {
+  opacity: 0.65;
+}
+#worldFarm .farmRowItem .farmPic {
+  width: 32px;
+  height: 32px;
+}
+#worldFarm .farmItemName,
+#worldFarm .farmItemAbout {
+  flex: 1 1 160px;
+}
+#worldFarm .farmItemPrice {
+  font-size: 13px;
+  color: var(--sr-muted);
+}
+#worldFarm .farmRowItem button,
+#worldFarm .farmSellAll,
+#worldFarm .farmExchange button {
+  min-height: 44px;
+  font-size: 14px;
+}
+#worldFarm .farmSellAll {
+  margin-top: 8px;
+}
+#worldFarm .farmExchange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#worldFarm .farmExchange input {
+  width: 90px;
+  min-height: 44px;
+  font-size: 16px;
+}
+#worldFarm .farmEmpty {
+  color: var(--sr-muted);
+}
+
+#worldFarm .farmPlace {
+  position: relative;
+}
+#worldFarm .farmDot {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--sr-plum);
+  color: white;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+#worldFarm .farmLevelUp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--sr-gold);
+  color: var(--sr-plum);
+}
+#worldFarm .farmLevelUp button {
+  min-height: 44px;
+  margin-left: auto;
+}
+#worldFarm .farmAhead,
+#worldFarm .farmAbout {
+  font-size: 13px;
+  color: var(--sr-muted);
+}
+
+/* ----- The tools ----- */
+#worldFarm .farmTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+#worldFarm .farmTool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 22px;
+  background: white;
+  color: var(--sr-plum);
+  font-size: 14px;
+  font-weight: 600;
+}
+#worldFarm .farmTool[aria-pressed="true"] {
+  border-color: var(--sr-lavender);
+  background: var(--sr-lavender-soft);
+  box-shadow: 0 0 0 2px var(--sr-lavender);
+}
+
+/* ----- Acting: a plot waiting for the server's answer; the seed picker ----- */
+#worldFarm .farmPlot.busy {
+  opacity: 0.6;
+}
+#worldFarm .farmPicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: white;
+  border: 2px solid var(--sr-lavender-soft);
+}
+#worldFarm .farmPicker[hidden] {
+  display: none;
+}
+#worldFarm .farmPickerTitle {
+  font-weight: 700;
+  margin-right: 4px;
+}
+#worldFarm .farmPicker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+#worldFarm .farmPicker .farmPic {
+  width: 24px;
+  height: 24px;
+}
+
+/* ----- What happened (a polite live region) ----- */
+#worldFarm .farmSaid {
+  min-height: 1.4em;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+/* ----- Phones: smaller plots ----- */
+@media (max-width: 599px) {
+  #worldFarm .farmField {
+    gap: 4px;
+    padding: 6px;
+  }
+  #worldFarm .farmRow {
+    gap: 4px;
+  }
+  #worldFarm .farmRow:nth-child(4) {
+    margin-top: 6px;
+  }
+  #worldFarm .farmCell[data-col="2"] {
+    margin-left: 6px;
+  }
+  #worldFarm .farmPlot {
+    min-height: 76px;
+    font-size: 12px;
+  }
+  #worldFarm .farmNeed {
+    font-size: 11px;
+    padding: 1px 4px;
+  }
+  #worldFarm .farmPic {
+    width: 30px;
+    height: 30px;
+  }
+  #worldFarm .farmPlot .farmPic {
+    width: 40px;
+    height: 40px;
+  }
+  #worldFarm .farmXp {
+    width: 80px;
+  }
+}
+/* (a phone on its side: short; the field scrolls in the window) */
+@media (max-height: 560px) {
+  #worldFarm .farmPlot {
+    min-height: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #worldFarm * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+html.calmMotion #worldFarm * {
+  transition: none !important;
+  animation: none !important;
+}

@@ -1,4 +1,5 @@
-// Sunrise World: the garden drawn (docs/design/CORE_GARDEN_PRD.md, T1.6). The island's plants as instanced layers added
+// Sunrise World: the farm's plants drawn in 3D (made for CORE_GARDEN_PRD.md's stage 1; kept for the farm's field in 3D,
+// GARDEN_FARM_PRD.md stage 2b: not used in stage 2a, where the farm is played in 2D only). Plants as instanced layers added
 // to the island's scene (as features/pets adds your pet): one layer for each part of each model in use, so hundreds of
 // plants are a handful of draw calls; a wilted plant paler and drooping (its own colour and tilt, no extra layer).
 // Each plant stands with its foot (the model's origin) on the soil it's given. Rebuilt only when a plant is added, goes,
@@ -7,10 +8,8 @@
 // as a light stand-in (up to `light`), the rest not drawn; only full ones cast shadows: so a garden of any size stays
 // within PERFORMANCE.md's 300,000 triangles on a phone.
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
-// with a springy overshoot; a watered one wiggles happily; only the moving ones are touched each frame. And a soft ring
-// on the soil showing what your tool will act on (the product owner: "highlight the plant I'm removing or watering").
-//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id),
-//     ring(x, y, z, colour) (null: hide it), remove() }
+// with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
+//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), remove() }
 //   plants, nearest first: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
 import { THREE } from "../../render/engine3d.js";
 
@@ -43,14 +42,6 @@ export function drawGarden(shown, assets, budget) {
   const forward = new THREE.Vector3(0, 0, 1);
   const at = new THREE.Vector3();
   const scale = new THREE.Vector3();
-
-  // (the soft ring showing what your tool will act on)
-  const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.36, 32).rotateX(-Math.PI / 2), ringMaterial);
-  ring.renderOrder = 2;
-  ring.visible = false;
-  root.add(ring);
-  let ringTime = 0;
 
   // (one plant's matrix for one of its parts: where it stands, its turn, wilting, and how far through an animation)
   function matrixFor(p, part, anim) {
@@ -125,15 +116,9 @@ export function drawGarden(shown, assets, budget) {
       }
     }
   }
-  // Each frame: the plants that are moving (only those), and the ring's gentle pulse
+  // Each frame: the plants that are moving (only those)
   function tick(dt) {
     const step = Math.min(dt || 0, 0.1);
-    if (ring.visible) {
-      ringTime += step;
-      const k = 1 + Math.sin(ringTime * 5) * 0.08;
-      ring.scale.set(k, 1, k);
-      ringMaterial.opacity = 0.65 + Math.sin(ringTime * 5) * 0.2;
-    }
     if (!moving.size) return;
     const touched = new Set();
     for (const [id, anim] of moving) {
@@ -160,17 +145,9 @@ export function drawGarden(shown, assets, budget) {
     wiggle(id) {
       if (where.has(id)) moving.set(id, { kind: "wiggle", t: 0 });
     },
-    ring(x, y, z, colour) {
-      ring.visible = colour !== null && colour !== undefined;
-      if (!ring.visible) return;
-      ring.position.set(x, y + 0.02, z);
-      ringMaterial.color.setHex(colour);
-    },
     remove() {
       wanted++;
       clear();
-      ring.geometry.dispose();
-      ringMaterial.dispose();
       shown.view.scene.remove(root);
     },
     yOf(id) {

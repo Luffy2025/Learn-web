@@ -71,38 +71,100 @@ const FAKE_COINS = {
   },
 };
 
-// The garden, like supabase/updates/update-37-garden.sql (its kinds and rules copied; tests/sql/garden.mjs tests the
-// real one in Postgres). FB.gardenOff: as if update 37 weren't on the server yet; FB.gardenShift: the pretend clock
-// moved on (ms); FB.plants, FB.basket[user][item]
-const FAKE_GARDEN = {
-  kinds: [["veg.radish", "Radish", "veg", [60, 180, 300], 1, null, 2, 3], ["veg.carrot", "Carrot", "veg", [300, 900, 1800], 1, null, 3, 5], ["veg.lettuce", "Lettuce", "veg", [600, 1800, 3600], 1, null, 3, 6], ["fruit.tomato", "Tomato", "fruit", [1800, 7200, 14400], 3, 7200, 8, 2], ["flower.tulip", "Tulip", "flower", [1800, 3600, 7200], 0, null, 4, 0], ["tree.apple", "Apple tree", "tree", [3600, 86400, 259200], 5, 86400, 40, 3]].map(([id, name, kind, stages, yieldN, regrow, seed_price, sell_price]) => ({ id, name, kind, stages, yield: yieldN, regrow, seed_price, sell_price })),
-  now: () => Date.now() + (FB.gardenShift || 0),
-  on() { if (FB.gardenOff) throw new Error("Could not find the function public.garden_plants_of in the schema cache"); },
-  me: () => FB.me.id,
-  kind: (id) => FAKE_GARDEN.kinds.find((k) => k.id === id),
-  basket(user) { FB.basket = FB.basket || {}; return (FB.basket[user || FAKE_GARDEN.me()] = FB.basket[user || FAKE_GARDEN.me()] || {}); },
-  add(item, n) { const b = FAKE_GARDEN.basket(); if (n < 0 && (b[item] || 0) < -n) throw new Error("You haven't got enough of those."); b[item] = (b[item] || 0) + n; },
-  mine: () => ({ now: new Date(FAKE_GARDEN.now()).toISOString(), basket: Object.fromEntries(Object.entries(FAKE_GARDEN.basket()).filter(([, n]) => n > 0)) }),
-  owner: (w) => (FB.worlds || []).some((x) => x.id === w && x.owner === FAKE_GARDEN.me()),
-  done(req) { FB.gardenRequests = FB.gardenRequests || new Set(); const k = FAKE_GARDEN.me() + ":" + req; if (!req) return false; if (FB.gardenRequests.has(k)) return true; FB.gardenRequests.add(k); return false; },
-  // (the growth sum: as garden_bring)
-  bring(p, now) {
-    const k = FAKE_GARDEN.kind(p.kind);
-    const ms = (t) => (t ? Date.parse(t) : null);
-    const from = ms(p.counted_at);
-    const w = ms(p.watered_at);
-    const before = p.grown;
-    if (w !== null) p.grown = before + Math.max(0, Math.min(now, w + 86400000) - Math.max(from, w)) / 1000;
-    p.counted_at = new Date(now).toISOString();
-    const ripe = k.stages[2];
-    if ((k.kind === "fruit" || k.kind === "tree") && !p.fruit && before < ripe && p.grown >= ripe) {
-      p.fruit = k.yield;
-      p.fruit_since = new Date(Math.max(from, w) + (ripe - before) * 1000).toISOString();
-    }
-    return p;
+// The farm, like supabase/updates/update-38-farm.sql (tests/sql/garden.mjs tests the real one in Postgres): its sums
+// are grow.js's (loaded by a dynamic import: this is a classic script), its rows the numbers model's
+// (tests/pages/farm-rows.json: node tools/farm-economy.mjs --json; tests/node/garden.mjs checks it's up to date).
+// FB.farmOff: as if update 38 weren't on the server yet; FB.farmShift: the pretend clock moved on (ms); FB.farms[user]
+const FAKE_FARM = {
+  G: null,
+  rows: null,
+  async load() {
+    if (FB.farmOff) throw new Error("Could not find the function public.farm_get in the schema cache");
+    if (!FAKE_FARM.G) FAKE_FARM.G = await import(new URL("js/world/features/garden/grow.js", location.href).href);
+    if (!FAKE_FARM.rows) FAKE_FARM.rows = await (await fetch("farm-rows.json")).json();
   },
-  plant(id, w) { const p = (FB.plants || []).find((x) => x.id === id && x.world === w); if (!p) throw new Error("That plant isn't there any more."); return p; },
-  json: (p) => JSON.parse(JSON.stringify(p)),
+  now: () => Date.now() + (FB.farmShift || 0),
+  day: () => FAKE_FARM.G.farmDay(FAKE_FARM.now()),
+  crop: (id) => FAKE_FARM.rows.crops.find((c) => c.id === id),
+  level: (n) => FAKE_FARM.rows.levels.find((l) => l.level === n),
+  farm() {
+    FB.farms = FB.farms || {};
+    const f = FB.farms[FB.me.id];
+    if (!f) throw new Error("Your farm isn't made yet: open it first.");
+    return f;
+  },
+  pay(f, money, change, reason) {
+    if (!change) return;
+    if ((f.wallet[money] || 0) + change < 0) throw new Error("Not enough " + (money === "gold" ? "farm gold" : money) + ".");
+    f.wallet[money] = (f.wallet[money] || 0) + change;
+    f.ledger.push({ money, change, reason, at: new Date(FAKE_FARM.now()).toISOString() });
+  },
+  give(f, item, n) {
+    if (n < 0 && (f.items[item] || 0) < -n) throw new Error("You haven't got enough of those.");
+    f.items[item] = (f.items[item] || 0) + n;
+  },
+  count(f, what, n, day) {
+    if (day && day >= FAKE_FARM.G.addDays(FAKE_FARM.day(), -7)) {
+      f.counts[day] = f.counts[day] || {};
+      f.counts[day][what] = (f.counts[day][what] || 0) + n;
+    }
+    f.totals[what] = (f.totals[what] || 0) + n;
+  },
+  answered: (f, req) => (req && f.requests[req] ? JSON.parse(JSON.stringify(f.requests[req])) : null),
+  answer(f, req, a) { if (req) f.requests[req] = JSON.parse(JSON.stringify(a)); return a; },
+  growing: (p, c) => (p.cycle > 0 && c.regrow ? c.regrow : c.grow),
+  // (a crop started: its problems chosen now, hidden until they come)
+  start(p, c, cycle) {
+    const n = FAKE_FARM.G.problemsFor(cycle > 0 && c.regrow ? c.regrow : c.grow);
+    const at = Array.from({ length: n }, () => 0.1 + 0.4 * Math.random()).sort((a, b) => a - b);
+    Object.assign(p, { crop: c.id, cycle, started: FAKE_FARM.now(), skip: 0, fed: 0, problems: at.map((x) => ({ at: x, kind: ["dry", "weeds", "bugs"][Math.floor(Math.random() * 3)], fixed: false })) });
+  },
+  empty: (p) => Object.assign(p, { crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, problems: [] }),
+  room(f) { return FAKE_FARM.G.roomNow(f.room, f.room_at, FAKE_FARM.level(f.level).room, FAKE_FARM.now()); },
+  addXp(f, gained) {
+    const reached = [];
+    if (gained <= 0) return reached;
+    f.xp = Math.round((f.xp + gained) * 100) / 100;
+    for (const l of FAKE_FARM.rows.levels) {
+      if (l.level <= f.level || l.total > f.xp) continue;
+      FAKE_FARM.pay(f, "gold", l.gold, "Level " + l.level);
+      FAKE_FARM.pay(f, "gems", l.gems, "Level " + l.level);
+      f.level = l.level;
+      reached.push({ level: l.level, gold: l.gold, gems: l.gems });
+    }
+    return reached;
+  },
+  mainProgress(f, t) {
+    if (t.what === "level") return f.level;
+    if (t.what === "plots") return f.plots;
+    if (t.what === "kinds") return Object.keys(f.totals).filter((k) => k.startsWith("kind:") && f.totals[k] > 0).length;
+    return f.totals[t.what] || 0;
+  },
+  // (the farm as the page sees it: as farm_json)
+  json(f) {
+    const G = FAKE_FARM.G;
+    const now = FAKE_FARM.now();
+    const today = FAKE_FARM.day();
+    const days = G.savedDays(f.made_day, today);
+    const t = FAKE_FARM.rows.main.find((m) => m.n === f.main);
+    const iso = (ms) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
+    return JSON.parse(JSON.stringify({
+      now: iso(now), day: today,
+      farm: { level: f.level, xp: f.xp, plots: f.plots, main: f.main, made_day: f.made_day, room: Math.floor(FAKE_FARM.room(f) * 100) / 100, room_day: FAKE_FARM.level(f.level).room },
+      wallet: Object.assign({}, f.wallet),
+      items: Object.fromEntries(Object.entries(f.items).filter(([, n]) => n > 0)),
+      plots: f.plotRows.map((p) => {
+        if (!p.crop) return { plot: p.plot, crop: null };
+        const c = FAKE_FARM.crop(p.crop);
+        const prog = G.progressAt(p, c, now);
+        return { plot: p.plot, crop: p.crop, cycle: p.cycle, started: iso(p.started), skip: p.skip, fed: p.fed, problems: p.problems.map((x, n) => Object.assign({ n }, x)).filter((x) => x.at <= prog + 1e-9) };
+      }),
+      gifts: days.filter((d) => !f.claims.has("gift:" + d)).map((d) => ({ day: d, gift: G.giftOf(d) })),
+      tasks: [].concat(...days.map((d) => G.tasksOf(d).filter((k) => !f.claims.has("task:" + d + ":" + k.n)).map((k) => ({ day: d, n: k.n, what: k.what, target: k.target, done: G.taskProgress(k, d, f.counts) })))),
+      main: t ? Object.assign({}, t, { done: FAKE_FARM.mainProgress(f, t) }) : null,
+      counts: Object.fromEntries(Object.entries(f.counts).filter(([d]) => d >= G.addDays(today, -6))),
+    }));
+  },
 };
 
 const userBy = (f) => FB.users.find(f);
@@ -218,108 +280,202 @@ Object.assign(Server, {
   async shopItems() { return JSON.parse(JSON.stringify(FAKE_COINS.shop)); },
   async myInventory() { return (FB.inventory || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
-  async gardenKinds() { FAKE_GARDEN.on(); return JSON.parse(JSON.stringify(FAKE_GARDEN.kinds)); },
-  async gardenPlants(w) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("You can't see that island.");
-    const now = FAKE_GARDEN.now();
-    const pick = !(((FB.worlds || []).find((x) => x.id === w) || {}).settings || {}).garden || ((FB.worlds.find((x) => x.id === w).settings.garden || {}).friendsPick !== "off");
-    return { now: new Date(now).toISOString(), pick, plants: (FB.plants || []).filter((p) => p.world === w).map((p) => FAKE_GARDEN.json(FAKE_GARDEN.bring(FAKE_GARDEN.json(p), now))) };
+  // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rows; return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main })); },
+  async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
+  async farmGet() {
+    await FAKE_FARM.load();
+    FB.farms = FB.farms || {};
+    if (!FB.farms[FB.me.id]) {
+      const now = FAKE_FARM.now();
+      const f = { level: 1, xp: 0, plots: 6, room: 0, room_at: now, main: 1, tend_day: null, tend_xp: 0, made_at: now, made_day: FAKE_FARM.day(), plotRows: Array.from({ length: 6 }, (_, plot) => FAKE_FARM.empty({ plot })), items: {}, wallet: { gold: 0, gems: 0 }, ledger: [], counts: {}, totals: {}, claims: new Set(), requests: {} };
+      FAKE_FARM.pay(f, "gold", FAKE_FARM.G.START_GOLD, "A new farm");
+      for (const [k, n] of Object.entries(FAKE_FARM.G.START_SEEDS)) FAKE_FARM.give(f, "seed." + k, n);
+      FB.farms[FB.me.id] = f;
+    }
+    return FAKE_FARM.json(FAKE_FARM.farm());
   },
-  async gardenBasket() { FAKE_GARDEN.on(); return FAKE_GARDEN.mine(); },
-  async gardenStart() {
-    FAKE_GARDEN.on();
-    FB.gardenClaims = FB.gardenClaims || [];
-    if (!FB.gardenClaims.includes(FAKE_GARDEN.me())) { FB.gardenClaims.push(FAKE_GARDEN.me()); FAKE_GARDEN.add("seed.veg.carrot", 3); FAKE_GARDEN.add("seed.veg.lettuce", 3); FAKE_GARDEN.add("seed.flower.tulip", 2); }
-    return FAKE_GARDEN.mine();
+  async farmAct(plots, what, cropId, req) {
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!["plant", "tend", "harvest", "dig", "feed"].includes(what)) throw new Error("The farm can't do that.");
+    if (!Array.isArray(plots) || !plots.length || plots.length > 24) throw new Error("Choose 1 to 24 plots.");
+    const pick = what === "plant" ? FAKE_FARM.crop(cropId) : null;
+    if (what === "plant" && !pick) throw new Error("There are no seeds like that.");
+    const now = FAKE_FARM.now();
+    const today = FAKE_FARM.day();
+    const done = [];
+    const skipped = [];
+    const skip = (plot, why) => skipped.push({ plot, why });
+    let gained = 0;
+    let tendUsed = f.tend_day === today ? f.tend_xp : 0;
+    for (const pl of [...new Set(plots)]) {
+      const p = f.plotRows.find((x) => x.plot === pl);
+      if (!p) { skip(pl, pl >= 0 && pl <= 23 ? "not yours yet" : "no such plot"); continue; }
+      if (what === "plant") {
+        if (p.crop) { skip(pl, "already planted"); continue; }
+        if (!pick.for_sale || pick.level > f.level) { skip(pl, "not open to you yet"); continue; }
+        if (!(f.items["seed." + pick.id] >= 1)) { skip(pl, "no seeds left"); continue; }
+        f.items["seed." + pick.id]--;
+        FAKE_FARM.start(p, pick, 0);
+        p.planted_day = today;
+        FAKE_FARM.count(f, "plant", 1, today);
+        done.push({ plot: pl, crop: pick.id });
+        continue;
+      }
+      if (!p.crop) { skip(pl, "nothing growing"); continue; }
+      const c = FAKE_FARM.crop(p.crop);
+      const prog = G.progressAt(p, c, now);
+      if (what === "tend") {
+        if (prog >= 1) { skip(pl, "ripe: its care is settled"); continue; }
+        const come = p.problems.filter((x) => !x.fixed && x.at <= prog + 1e-9);
+        if (!come.length) { skip(pl, "nothing to tend"); continue; }
+        come.forEach((x) => (x.fixed = true));
+        const give = Math.min(come.length, Math.max(G.TEND_XP_DAY - tendUsed, 0));
+        gained += give;
+        tendUsed += give;
+        FAKE_FARM.count(f, "tend", come.length, today);
+        done.push({ plot: pl, fixed: come.length });
+      } else if (what === "harvest") {
+        if (prog < 1) { skip(pl, "not ripe yet"); continue; }
+        const left = p.problems.filter((x) => !x.fixed).length;
+        const kept = G.careKept(c.fruit, left);
+        FAKE_FARM.give(f, c.id, kept);
+        gained += c.xp;
+        FAKE_FARM.count(f, "harvest", 1, today);
+        FAKE_FARM.count(f, "kind:" + c.id, 1, null);
+        done.push({ plot: pl, crop: c.id, fruit: kept, lost: c.fruit - kept, xp: c.xp });
+        if (p.cycle + 1 < c.harvests) FAKE_FARM.start(p, c, p.cycle + 1);
+        else FAKE_FARM.empty(p);
+      } else if (what === "dig") {
+        const seed = p.cycle === 0 && prog < G.STAGE_AT[1];
+        if (seed) { FAKE_FARM.give(f, "seed." + c.id, 1); FAKE_FARM.count(f, "plant", -1, p.planted_day); }
+        done.push({ plot: pl, crop: c.id, seed });
+        FAKE_FARM.empty(p);
+      } else if (what === "feed") {
+        if (prog >= 1) { skip(pl, "ripe already"); continue; }
+        const s = G.feedSkip(p, c, now);
+        if ((p.fed || 0) & (1 << s.stage)) { skip(pl, "fed this stage"); continue; }
+        const add = Math.round(s.skip);
+        if (add < 1) { skip(pl, "nearly ripe"); continue; }
+        if (!(f.items.fertiliser >= 1)) { skip(pl, "no fertiliser left"); continue; }
+        f.items.fertiliser--;
+        p.skip += add;
+        p.fed |= 1 << s.stage;
+        FAKE_FARM.count(f, "feed", 1, today);
+        done.push({ plot: pl, skip: add });
+      }
+    }
+    if (what === "tend") { f.tend_day = today; f.tend_xp = tendUsed; }
+    const levels = FAKE_FARM.addXp(f, gained);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { done, skipped, levels }));
   },
-  // (the free bed: only in the garden's own tests (FB.freeBed), so other features' tests keep their island as it was)
-  async gardenClaimBed() { FAKE_GARDEN.on(); FB.gardenBeds = FB.gardenBeds || []; if (!FB.freeBed || FB.gardenBeds.includes(FAKE_GARDEN.me())) return false; FB.gardenBeds.push(FAKE_GARDEN.me()); return true; },
-  async gardenBuySeeds(k, n) {
-    FAKE_GARDEN.on();
-    const kind = FAKE_GARDEN.kind(k);
-    if (!(n >= 1 && n <= 50)) throw new Error("Between 1 and 50 at a time.");
-    if (!kind) throw new Error("There are no seeds like that.");
-    const cost = kind.seed_price * n;
-    const have = FAKE_COINS.balance();
-    if (have < cost) throw new Error("Not enough coins (they cost " + cost + ", you have " + have + ").");
-    if (cost > 0) (FB.ledger = FB.ledger || []).push({ user: FAKE_GARDEN.me(), amount: -cost, reason: "Seeds", ref: k, at: new Date().toISOString() });
-    FAKE_GARDEN.add("seed." + k, n);
-    return Object.assign(FAKE_GARDEN.mine(), { coins: have - cost });
+  async farmBuy(cropId, n, req) {
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const c = FAKE_FARM.crop(cropId);
+    if (!c || !c.for_sale) throw new Error("Those seeds aren't for sale.");
+    if (c.level > f.level) throw new Error("You can buy " + c.name + " seeds from level " + c.level + ".");
+    if (!(n >= 1 && n <= 99)) throw new Error("Buy 1 to 99 seeds at a time.");
+    FAKE_FARM.pay(f, "gold", -(c.seed * n), "Seeds");
+    FAKE_FARM.give(f, "seed." + c.id, n);
+    FAKE_FARM.count(f, "buy", n, FAKE_FARM.day());
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
-  async gardenPlant(w, k, x, z) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner plants.");
-    if (Math.abs(x) > 128 || Math.abs(z) > 128) throw new Error("That's not on your island.");
-    if (!FAKE_GARDEN.kind(k)) throw new Error("There are no seeds like that.");
-    if ((FB.plants || []).some((p) => p.world === w && (p.x - x) ** 2 + (p.z - z) ** 2 < 0.36)) throw new Error("Too close to another plant.");
-    FAKE_GARDEN.add("seed." + k, -1);
-    const now = new Date(FAKE_GARDEN.now()).toISOString();
-    const p = { id: crypto.randomUUID(), world: w, owner: FAKE_GARDEN.me(), kind: k, x, z, planted_at: now, grown: 0, counted_at: now, watered_at: now, fruit: 0, fruit_since: null };
-    (FB.plants = FB.plants || []).push(p);
-    return { now, plant: FAKE_GARDEN.json(p) };
+  async farmSell(items, req) {
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!items || typeof items !== "object" || !Object.keys(items).length) throw new Error("Choose something to sell.");
+    let total = 0;
+    let all = 0;
+    for (const [k, n] of Object.entries(items)) {
+      const c = FAKE_FARM.crop(k);
+      if (!c) throw new Error("You can't sell that.");
+      if (!(Number.isInteger(n) && n >= 1)) throw new Error("Choose how many to sell.");
+      if ((f.items[k] || 0) < n) throw new Error("You haven't got enough of those.");
+    }
+    for (const [k, n] of Object.entries(items)) (f.items[k] -= n), (total += FAKE_FARM.crop(k).sell * n), (all += n);
+    FAKE_FARM.pay(f, "gold", total, "Sold");
+    FAKE_FARM.count(f, "sell", all, FAKE_FARM.day());
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { sold: all, gold: total }));
   },
-  async gardenWater(w, id) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("You can't water that island's plants.");
-    const p = FAKE_GARDEN.plant(id, w);
-    const now = FAKE_GARDEN.now();
-    FAKE_GARDEN.bring(p, now);
-    p.watered_at = new Date(now).toISOString();
-    return { now: p.watered_at, plant: FAKE_GARDEN.json(p) };
+  async farmBuyPlot(req) {
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (f.plots >= 24) throw new Error("Your farm has all 24 plots.");
+    const l = FAKE_FARM.rows.land.find((x) => x.plot === f.plots);
+    if (l.level > f.level) throw new Error("Your next plot comes at level " + l.level + ".");
+    FAKE_FARM.pay(f, "gold", -l.price, "Plot " + (l.plot + 1));
+    f.plotRows.push(FAKE_FARM.empty({ plot: l.plot }));
+    f.plots++;
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
-  async gardenHarvest(w, id, req) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner harvests.");
-    if (FAKE_GARDEN.done(req)) return FAKE_GARDEN.mine();
-    const p = FAKE_GARDEN.plant(id, w);
-    const k = FAKE_GARDEN.kind(p.kind);
-    FAKE_GARDEN.bring(p, FAKE_GARDEN.now());
-    if (k.kind === "veg") {
-      if (p.grown < k.stages[2]) throw new Error("It isn't grown yet.");
-      FAKE_GARDEN.add(k.id, k.yield);
-      FB.plants = FB.plants.filter((x) => x !== p);
-    } else if (k.kind === "fruit" || k.kind === "tree") {
-      if (p.fruit < 1) throw new Error("There's no fruit on it yet.");
-      FAKE_GARDEN.add(k.id, p.fruit);
-      Object.assign(p, { grown: k.stages[2] - k.regrow, fruit: 0, fruit_since: null });
-    } else throw new Error("Flowers stay: there's nothing to harvest.");
-    return FAKE_GARDEN.mine();
+  async farmExchange(n, req) {
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!(n >= 1 && n <= 1000)) throw new Error("Choose how many Sunrise coins.");
+    const space = FAKE_FARM.room(f);
+    if (n > Math.floor(space)) throw new Error("You can change up to " + Math.floor(space) + " Sunrise coins now: the room fills up again over time.");
+    if (FB.coinsBroken) throw new Error("The coins test error");
+    FAKE_FARM.pay(f, "gold", -n * FAKE_FARM.G.EXCHANGE, "Sunrise coins");
+    f.room = space - n;
+    f.room_at = FAKE_FARM.now();
+    (FB.ledger = FB.ledger || []).push({ user: FB.me.id, amount: n, reason: "From your farm", at: new Date().toISOString() });
+    FAKE_FARM.count(f, "exchange", n, FAKE_FARM.day());
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { coins: FAKE_COINS.balance() }));
   },
-  async gardenRemove(w, id) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner digs up plants.");
-    const p = (FB.plants || []).find((x) => x.id === id && x.world === w);
-    if (!p) return FAKE_GARDEN.mine();
-    FAKE_GARDEN.bring(p, FAKE_GARDEN.now());
-    if (p.grown < FAKE_GARDEN.kind(p.kind).stages[0]) FAKE_GARDEN.add("seed." + p.kind, 1);
-    FB.plants = FB.plants.filter((x) => x !== p);
-    return FAKE_GARDEN.mine();
+  async farmClaim(what, req) {
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const today = FAKE_FARM.day();
+    const lv = FAKE_FARM.level(f.level);
+    let levels = [];
+    const m = /^(gift|task):(\d{4}-\d\d-\d\d)(?::([1-3]))?$/.exec(what || "");
+    if (m && (m[2] > today || m[2] < G.addDays(today, -6) || m[2] < f.made_day)) throw new Error("That one isn't waiting any more.");
+    if (m && m[1] === "gift" && !m[3]) {
+      if (f.claims.has(what)) throw new Error("You've opened that gift.");
+      f.claims.add(what);
+      const gift = G.giftOf(m[2]);
+      if (gift === "seeds") {
+        const c = FAKE_FARM.rows.crops.filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
+        FAKE_FARM.give(f, "seed." + c.id, G.GIFT_SEEDS);
+      } else if (gift === "fertiliser") FAKE_FARM.give(f, "fertiliser", G.GIFT_BAGS);
+      else if (gift === "gold") FAKE_FARM.pay(f, "gold", lv.task_gold, "The day's gift");
+      else FAKE_FARM.pay(f, "gems", G.GIFT_GEMS, "The day's gift");
+    } else if (m && m[1] === "task" && m[3]) {
+      const t = G.tasksOf(m[2]).find((x) => x.n === Number(m[3]));
+      if (G.taskProgress(t, m[2], f.counts) < t.target) throw new Error("That task isn't done yet.");
+      if (f.claims.has(what)) throw new Error("You've had that task's reward.");
+      f.claims.add(what);
+      FAKE_FARM.pay(f, "gold", lv.task_gold, "A daily task");
+      levels = FAKE_FARM.addXp(f, lv.task_xp);
+    } else if (what === "main") {
+      const t = FAKE_FARM.rows.main.find((x) => x.n === f.main);
+      if (!t) throw new Error("You've done every main task for now.");
+      if (FAKE_FARM.mainProgress(f, t) < t.target) throw new Error("That task isn't done yet.");
+      f.claims.add("main:" + t.n);
+      f.main++;
+      FAKE_FARM.pay(f, "gold", t.gold, "Main task " + t.n);
+      FAKE_FARM.pay(f, "gems", t.gems, "Main task " + t.n);
+      if (t.seed && t.seeds) FAKE_FARM.give(f, "seed." + t.seed, t.seeds);
+      if (t.bags) FAKE_FARM.give(f, "fertiliser", t.bags);
+    } else throw new Error("There's nothing like that to claim.");
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { levels }));
   },
-  async gardenReturn(w, ids) {
-    FAKE_GARDEN.on();
-    if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner.");
-    for (const p of (FB.plants || []).filter((x) => x.world === w && ids.includes(x.id))) FAKE_GARDEN.add("seed." + p.kind, 1);
-    FB.plants = (FB.plants || []).filter((x) => !(x.world === w && ids.includes(x.id)));
-    return FAKE_GARDEN.mine();
-  },
-  async gardenSell(it, n, req) {
-    FAKE_GARDEN.on();
-    if (!(n >= 1 && n <= 1000)) throw new Error("Between 1 and 1000 at a time.");
-    if (FAKE_GARDEN.done(req)) return Object.assign(FAKE_GARDEN.mine(), { coins: FAKE_COINS.balance() });
-    const k = FAKE_GARDEN.kind(it.replace(/\.picked$/, ""));
-    if (!k || k.kind === "flower" || k.sell_price < 1 || it.startsWith("seed.")) throw new Error("That can't be sold.");
-    const price = it.endsWith(".picked") ? Math.max(1, Math.floor(k.sell_price / 2)) : k.sell_price;
-    const pay = price * n;
-    const day = new Date().toDateString();
-    FB.gardenSold = FB.gardenSold && FB.gardenSold.day === day ? FB.gardenSold : { day, n: 0 };
-    if (FB.gardenSold.n + pay > 150) throw new Error("That's more than today's 150 coins from selling (" + Math.max(0, 150 - FB.gardenSold.n) + " left).");
-    FAKE_GARDEN.add(it, -n);
-    (FB.ledger = FB.ledger || []).push({ user: FAKE_GARDEN.me(), amount: pay, reason: "Sold", ref: it, at: new Date().toISOString() });
-    FB.gardenSold.n += pay;
-    return Object.assign(FAKE_GARDEN.mine(), { coins: FAKE_COINS.balance(), paid: pay });
-  },
-  async gardenNews(w) { FAKE_GARDEN.on(); if (!FAKE_GARDEN.owner(w)) throw new Error("Only the island's owner."); return { now: new Date(FAKE_GARDEN.now()).toISOString(), news: [] }; },
   async coinHistory() { return (FB.ledger || []).filter((r) => r.user === FB.me.id).slice().reverse(); },
   async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w && changes.settings) FAKE_COINS.check(w.settings, changes.settings); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
   async saveChunk(id, cx, cz, data, since) {

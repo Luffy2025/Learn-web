@@ -40,6 +40,7 @@ const tab = (name) => document.querySelector('#worldCoinsDialog [data-tab="' + n
     $("worldCoins").click();
     check(await until(() => document.querySelector('#worldCoinsDialog [data-quest="q.name_island"]') && document.querySelector('#worldCoinsDialog [data-quest="q.name_island"]').classList.contains("ready")), "name your island: that quest is ready (worked out by the server)");
 
+    check(!document.querySelector('#worldCoinsDialog [data-tab="seeds"]') && document.querySelectorAll("#worldCoinsDialog [data-tab]").length === 3, "the coins window: Quests, Shop, History (the farm has its own Shop: no Seeds tab)");
     // ----- The shop -----
     tab("shop");
     check(await until(() => document.querySelectorAll("#worldCoinsDialog [data-shop]").length === 24), "Shop: things for your island and for your avatar (24)");

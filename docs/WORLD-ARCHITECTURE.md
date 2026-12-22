@@ -291,7 +291,7 @@ export default {
 | `model-maker` | Making your own models | steps64 |
 | `adventures` | Rules, talking, quests, doors, the treasure hunt | steps65 |
 | `previews` | The previews' ⋮ items and their reports (for review) | steps76, 77, 78 |
-| `garden` | Seeds, planting, watering, harvesting and selling on your island; the hotbar's garden slots (its data on the server: update 37, decision 0010) | steps83, 84, 85 |
+| `garden` | The Farm: the Garden button on your home island opens the farm screen (`farm.js`, `panels.js`: a window of plain buttons that takes a context, never `game`); the one farm state; the farm's sums (`grow.js`); the 3D plants (`draw.js`, for stage 2b). Its data on the server: update 38 (decision 0011; docs/design/GARDEN_FARM_PRD.md) | steps83, 84, 85; `tests/node/garden.mjs`, `tests/sql/garden.mjs` |
 
 ---
 
@@ -368,7 +368,7 @@ Three ways, in this order of preference:
 | `people:changed` | together | `{ people }` | build (whose turn: its button) |
 | `thing:used` | core (the screen) | `{ use }` | adventures (the one listener) |
 | `vehicle:left` | core (walking) | `{ e, from }` | vehicles |
-| `owned:changed` | coins | `{}` | build (the tray's locks) |
+| `owned:changed` | coins; garden (Sunrise coins from the farm) | `{}` | build (the tray's locks); coins (the coin button) |
 | `quests:changed` | adventures | `{}` | coins (the quest list) |
 | `models:changed` | model-maker (a model saved or deleted) | `{}` | build (its Models tray) |
 

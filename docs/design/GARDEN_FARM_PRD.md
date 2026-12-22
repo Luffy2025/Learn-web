@@ -1,514 +1,664 @@
-# The Farm: the garden as a game (core PRD)
+# The Farm: a full farm game in Sunrise (core PRD)
 
-Status: Approved (21 December 2026: the product owner approved it as recommended, with all four extras)
-Track: Core (new saved data on the server: your farm, levels, the market's room, helping and picking between friends;
-a new kind of screen; coins paid by a changed path)
-Builds on: [CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md) (approved; stage 1 built, not yet committed). This PRD **replaces
-its stages 2 and 3** and changes stage 1 where it says so. Decision record: docs/decisions/0011-the-farm.md (once the
-design's approved).
-Asked for by: the product owner (21 December 2026): "QQ Farm is a famous Chinese farm game: explore their features to
-improve our garden"; "work out how often players should come back, coins, crops and seed values, interaction between
-players, and so on: dive deep. We need a full plan." And: "use a 2D interface like QQ Farm does for the gameplay; our
-3D vegetable field is just for show."
+Status: **Version 2, reviewed (22 December 2026)**: the product owner's answers (the numbers model rebuilt, the word
+**pick**, the stage order); the numbers worked out by `tools/farm-economy.mjs`; the design review and the industry
+review's findings taken in ("PRD review" below). Next: stage 2a's tasks, their review, then the code (the product
+owner: "review the plan, write the tasks, review the tasks, then code: no need to stop").
+Track: Core (new saved data on the server; a new kind of screen; new currencies; Sunrise coins paid by a new path)
+Builds on: [CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md) (stage 1, the 3D garden: built, committed 3d3ca42). Decision record:
+[0011](../decisions/0011-the-farm.md).
+Asked for by: the product owner, 21 December 2026: "QQ Farm is a famous Chinese farm game: explore their features to
+improve our garden"; "dive deep: we need a full plan"; "use a 2D interface like QQ Farm for the gameplay; our 3D field
+is just for show"; then, with a guide to QQ Classic Farm: "yes, all A-O should go into the plan; bring 1 to 7 as well;
+we don't have real money yet: use a game coin instead; this game coin is unique and could later be connected to real
+purchase".
 
-The economy is worked out in [`tools/garden-economy.mjs`](../../tools/garden-economy.mjs): 150 days of nine kinds of
-player, with real-life wobble (visits up to 1½ hours early or late, days missed); 166 checks of the rules below.
+**One thing kept out**: QQ Classic Farm's own names, characters, art and look (item 7). Every mechanic is in; each gets
+our own name and Sunrise's painterly storybook style (another company's game can't be copied, even renamed).
 
 ## 1. Problem
 
-Stage 1 made a garden you tend by walking up to a bed in 3D. Trying it, the product owner found, and the research
-confirms:
-
-- **Playing in 3D is fiddly**: walking to the right spot, aiming the tool (the product owner couldn't tell which plant
-  the trowel would dig up), slow on phones (the whole island drawn to water six plants).
-- **Nothing to grow towards**: every seed open at once, beds unlimited and free from Build, no levels, no land to earn.
-- **Nothing between friends yet** (stage 2 wasn't built), and what was planned was only "water, pick".
-- **The coins aren't balanced**: the garden could pay up to 150 coins a day, about four times all of Sunrise's quests
-  (about 35 a day from daily quests, 8 from weekly); the shop's 24 things cost 25 to 150. Nothing was modelled.
-- **No rhythm**: nothing to come back for beyond "it grew", nothing to stop a keen child checking every few minutes,
-  and nothing protecting a child who can only come every few days.
+Sunrise's garden (stage 1) is a small 3D garden: walk to a bed, plant, water, harvest, sell. The product owner wants a
+full farm game like QQ Classic Farm: a 2D farm screen to play in, many crops and levels, land to expand and upgrade,
+lucky mutations, a ranch with animals, pets that guard and go travelling, friends who help, pick and play tricks,
+tasks, events, collections and decorations, and money systems ready for real purchases later. Children play Sunrise
+(Australia): it must be fair to every way of playing, never punish being away much, never sell chance, and never
+pull children back with notifications.
 
 ## 2. Goals
 
-- **A farm you play in a 2D screen** (as QQ Farm and Hay Day): every plot in sight, tap a plot to do the obvious thing,
-  drag across plots, "Water all" and "Harvest all". Quick on phones. The 3D garden by your house shows the same plants
-  growing, for you and your visitors ("just for show").
-- **Something to grow towards for months**: levels unlocking 18 crops up to level 28 (about 3 months of daily play),
-  land bought plot by plot, richer soil.
-- **Fair to every way of playing**, checked by the model: once a day, twice, every hour, every other day, every third
-  day: about the same coins (all about 60 a day after two months); checking every hour isn't worth more coins.
-- **Nothing lost by being away**: the market's room saves up for 3 days, the day's gift for 3, a watering lasts 3
-  days, ripe crops wait for ever, nothing dies, rots or breaks.
-- **Friends matter, kindly**: visit a friend's farm in two taps; help it (water, clear weeds and bugs: their crop gets
-  a bonus fruit); pick a little of what's ripe (never taking more than 1 fruit from a crop); see who helped; say thanks.
-- **Coins balanced**: the garden pays about 20 a day in the first week (under what quests pay), about 60 a day at
-  most; land and soil pay for themselves within 90 days; nothing farmable with second accounts.
-- **Safe for children** (children use Sunrise): no reminders, nothing at night, no streaks, nothing random to buy,
-  no pressure from friends' numbers, kind words.
+- **A farm game played in a 2D screen**, quick on phones; the 3D garden by your house shows the same plants.
+- **Long progression**: 66 crops over 100 levels, 24 plots, five land tiers, a ranch, collections: a child who plays
+  once a day reaches level 51 in a year, 69 in two, 83 in three (the numbers model).
+- **Three kinds of money**: farm gold (everyday), gems (special: earned now, buyable later), and Sunrise's own coins
+  (a limited exchange from farm gold); plus earned materials (golden beans, acorns, grass, event tokens).
+- **Friends matter**: visit, help, pick a share of ripe crops, tricks (only where allowed), guard dogs.
+- **Fair to every way of playing** (checked by the model): once a day earns at least 0.85 × twice a day; every hour at
+  most 1.3 × twice a day (1.35 once land tiers come); every other day, every third day and weekends only have crops
+  that fit them.
+- **Purchase-ready, child-safe**: nothing bought with gems contains or changes a chance; real money only later, through
+  a parent; prices always shown; nothing lost by being away for a week; no notifications.
+- **Fair and safe**: the server decides everything (growth, luck, picks, money); nothing can be cheated from the page.
 
 ## 3. Non-goals
 
-- **Real money.** Nothing in the farm is bought with money (QQ Farm's fertiliser was its first paid item; not here).
-- **Harming a friend's farm.** QQ Farm let friends put weeds and bugs on your farm; ours come by themselves, and
-  friends only clear them. No guard animals (QQ Farm's dog): picking is small enough not to need guarding.
-- **Pulling children back**: no push reminders, notifications or emails, no "poke a friend: your crops are ripe" (QQ
-  Farm 2026), no inviting friends to unlock things, no streaks or weekly calendars to keep up, no time-limited events
-  (UK Children's Code standard 5; Ofcom/5Rights 2025).
-- **Random rewards bought with coins** (loot boxes); betting on prices (Animal Crossing's turnips).
-- **Giving or trading coins** between players (Grow a Garden's real-money black market, Bloomberg 2025).
-- **QQ Farm's look**: its art, layout, names (red, black and gold land; the dog), characters. We take only mechanics
-  common to the genre (plots, crops by time, levels, land, helping, picking) and make them in Sunrise's own painterly
-  storybook style, with our own names and our own models.
-- Animals, cooking, crafting; seasons and weather; fruit trees (later, with their own PRD).
+- **Real money now.** Gems are earned by playing. Buying gems with money is a later PRD (with a parent's approval).
+- **Anything bought with gems that contains or changes a chance** (random packs; rare seeds that can turn golden;
+  mutation helpers; guard dogs' catches). Luck (mutations, golden crops, giant animals, trip finds) happens only in
+  ordinary play. (Australia: games with in-game purchases linked to chance are rated M since September 2024.)
+- **Gems buying farm gold or Sunrise coins**; **farm gold buying gems**; **giving or trading money between players**.
+- **Notifications**: the farm sends nothing outside Sunrise World (no push, email or badge); its log shows what
+  happened when you open the farm.
+- **QQ Classic Farm's names, characters, art and look.**
+- Gambling-like mechanics (betting on prices); streaks (rewards for coming back on days in a row); rewards for
+  bringing a friend back.
 
 ## 4. Requirements
 
-### The farm screen (2D)
+The letters are the product owner's list (A to O: QQ Classic Farm's systems) and the numbers 1 to 6 (what version 1
+left out). The figures are the numbers model's ("The numbers" below).
 
-- **R1 (Must) The farm screen**: a large window (a sheet on phones) showing **your farm**:
-  - the field: your plots in beds of 6 (2 × 3), up to 3 beds; plots not bought yet shown "for sale" with their price
-    and level;
-  - each plot: its plant as a picture (seed, sprout, young, ripe: pictures made from our own 3D models, so the 2D and
-    3D match), what it needs (thirsty, a weed, a bug, ripe) shown by **shape and an icon** (never colour alone), and
-    when it'll be ready ("ready at 18:40", on the viewer's own clock);
-  - the top: your farm level and XP bar, your coins, **the market's room** ("room for 23 more coins: it fills up over
-    time");
-  - the tools (for when you want to choose): watering can, seeds (which kind), trowel (dig up); and buttons **Water
-    all**, **Harvest all**, **Basket** (sell), **Shop** (seeds, land, soil), **Orders** (if R16);
-  - **friends**: your friends' farms, with icons only for "needs help" (thirsty plants, weeds or bugs): tap to visit.
-  - Sizes as UI.md (three sizes; phones get the friends in a strip that slides up); every target 44 px or more (UI.md,
-    Apple's guidelines; WCAG 2.5.8 asks 24); Lucide icons, never emoji; light and dark.
+### 4.1 The farm screen (2D) and the 3D garden
 
-  Sketches (layout only; the look is Sunrise's painterly storybook style):
+- **R1 (Must) The farm screen**: a large window (a sheet on phones): the field (24 plots, 4 wide and 6 deep, in four
+  beds of 6; plots for sale with their price and level), each plot's crop as a picture made from our own 3D models (its
+  stage, what it needs in words as well as a picture, "ready at 18:40" and "in 2 h 10 min" as text), the top bar (farm
+  level and XP, farm gold (big numbers short, "2.7M", read in full to screen readers), gems), the tools, **Tend all**
+  and **Harvest all**, the warehouse, the Shop, tasks, the day's gift, the friends list (stage 3). Tap a plot and it
+  does the obvious thing; drag a tool or a seed across plots, or tap the tool then tap each plot (WCAG 2.5.7). The field
+  is one grid: one Tab stop, arrow keys between plots, Enter to act. What happened (a harvest's total, a level up, a
+  refusal) is said in a polite live region, focus kept (WCAG 4.1.3). Every device (UI.md: three sizes, 44 px, Lucide
+  icons, light and dark); reduced motion respected.
+- **R2 (Must) Where it opens**: World's Garden button on your home island (your first island); a friend's farm from
+  theirs (stage 3); Sunrise's main menu (stage 3: the screen is built to need only the server and the farm, not World).
+  World's 3D pauses under it.
+- **R3 (Must) The 3D garden mirrors it**: your farm's field by your house (one island thing, `garden.farm_field`: four
+  raised beds of 6 plots in a 2 × 2 block, marked in the island's saved data `ref: "f"`), plants drawn by stage;
+  unbought plots under straw; later big crops across their plots, a guard dog and ranch animals (when there's room);
+  visitors see it (stage 3).
 
-  ```
-  Computer (large window)                                  Phone, upright (a sheet)
-  +---------------------------------------------------+    +----------------------------+
-  | Farm level 6 [=====---] 210/335   Coins 184       |    | Lv 6 [====--]   Coins 184  |
-  | Market: room for 23 more coins (fills over time)  |    | Market room: 23 coins      |
-  +----------------------------------------+----------+    +----------------------------+
-  |  Bed 1            Bed 2                | Friends  |    | Bed 1                      |
-  |  [tom][tom]       [car][car]           | Mia   ~  |    | [tom][tom]  ripe, 4 fruit  |
-  |  [let][ + ]       [pot][pot]           | Alex  ^  |    | [let][ + ]  ready 18:40    |
-  |  [cab][cab]       [for sale: 40, Lv 6] | Sam      |    | [cab][cab]  thirsty        |
-  |                                        |          |    | Bed 2 (scrolls)            |
-  |  Bed 3: for sale from level 11         |          |    +----------------------------+
-  +----------------------------------------+----------+    | [Water all] [Harvest all]  |
-  | [Water all] [Harvest all]  Can Seeds Trowel       |    | Can Seeds Trowel           |
-  | [Basket] [Shop] [Orders]                          |    | Basket Shop Orders Friends |
-  +---------------------------------------------------+    +----------------------------+
-  Tablet: as the computer, the friends in a narrower column.   (~ thirsty, ^ weeds: Lucide icons, never colour alone)
-  ```
+### 4.2 Money (the product owner's choices: gems and farm gold)
 
-- **R2 (Must) Playing in it**:
-  - **tap a plot and it does the obvious thing**: an empty plot asks which seed (the last one first); a thirsty plant
-    is watered; a weed or bug is cleared; a ripe crop is harvested; a growing one says how it's doing (as Hay Day:
-    no tool to pick first; mode slips are a known usability problem, NN/g);
-  - the tools are there for doing one thing to many: pick one, then tap or **drag** across plots (QQ Farm 2026 and Hay
-    Day drag to sow and harvest); **Water all** / **Harvest all** with one tap (WCAG 2.5.1 and 2.5.7: every drag has a
-    tap way);
-  - keys on computers: arrows or Tab between plots, Enter to act, W water all, H harvest all (and they don't reach
-    World's walking while the farm is open);
-  - what you did shows at once (the server's answer follows; taps sent together, within the 5-calls-a-second limit);
-  - news ("Room's full for now", a level up, a friend's help) read out to screen readers (a live region, WCAG 4.1.3);
-    animations off when the device asks for less motion; dragging doesn't scroll or close the phone sheet.
-- **R3 (Must) Where it opens**: the **Garden** button in World on your home island (and on a friend's island: their
-  farm); walking up to a garden bed in 3D shows it. While it's open, World's 3D drawing pauses (`game.shown.pause`,
-  as Model Maker does). (Also from Sunrise's main menu without World: question 1.)
-- **R4 (Must) The 3D garden mirrors it**: your farm's beds are raised garden beds on your **home island** (the island
-  you get first) by your house: the first is stage 1's free bed; buying the 7th and 13th plot puts the next bed beside
-  it, on clear level land; a bed missing (the island made again, moved by a builder) is put back next time you're
-  there. Plants are drawn by stage with stage 1's animations; plots not bought show as covered soil. Beds can be moved
-  in Build (their plants go with them) but not deleted or copied; the raised bed leaves Build's tray (a bed that isn't
-  your farm's would confuse). Visitors see the same.
+- **R4 (Must) Farm gold**: the farm's everyday money, in big numbers like QQ Classic Farm's (a crop sells for tens to
+  hundreds of thousands): from selling crops and ranch goods, daily tasks, level ups, the day's gift; spent on seeds,
+  land, land tiers (the farm's big sink), guard dogs and dog food, animals and feed, decorations. A new farm has 6,000
+  and starter seeds; the 1-minute radish's seed is free (no child is ever stuck). Kept in 64-bit numbers.
+- **R5 (Must) Gems** (the special coin; purchase-ready): **earned now** from level ups (5; 30 on every tenth level),
+  main tasks (10 each), the day's gift (10, one day a week), later pet trips and the free side of event passes: once a
+  day earns about 225 in the first month, 370 by day 60, 1,300 a year. **Spent on** (stage 4 on), each priced and none
+  containing or changing a chance: fast fertiliser (5; at most 3 a day), gift packs with fixed contents (150), a
+  monthly card (300: its daily part saves up, so missing days loses nothing), the event pass's premium side (300),
+  exclusive decorations (200), travel supplies (20). **Rules**: what gems buy is exactly what it says; gems never buy
+  farm gold or coins; prices always shown. **Ready for later**: the ledger records where gems came from (earned now;
+  bought later, kept apart); **later** (its own PRD): gems bought with real money, off until a parent turns it on in
+  Family view, with a monthly limit and the price in dollars shown.
+- **R6 (Must) Golden beans**: by play only: golden crops (R14) and fixed rewards (1 a week from level 40: main tasks,
+  collections, events); needed for the top two land tiers (1 and 2 a plot); kept after events end. Over three years of
+  once a day they never hold the tiers back (checked).
+- **R7 (Must) Acorns**: from giant animals (R27); spent at the travelling merchant (R29).
+- **R8 (Must) Sunrise coins from the farm**: 1 Sunrise coin for 1,000 farm gold, up to a room that fills hour by hour
+  (20 coins a day at level 1, + 1 every two levels, 60 at most from level 80) and **saves up to 7 days** (so a child
+  who comes at weekends loses nothing, and nobody is paid for logging in every day). Once a day changes about 24 a day
+  in the first week, 42 by the end of a year; with quests (about 43 a day) a farmer gets about 67 to 85 Sunrise coins
+  a day (the product owner's choice: "about 20 at first, at most about 60" from the farm; the Shop's things cost 25 to
+  150).
 
-### Crops, growing and the market
+### 4.3 Crops and care
 
-- **R5 (Must) The crops**: 18 kinds, unlocked by level (8 in stage 2, the other 10 in stage 4: the table is "The
-  numbers"). Each is labelled by **when you'll be back** ("back in an hour", "morning to after school", "overnight",
-  "once a day", "every other day", "a few days away") and grows a little quicker than that ("once a day" is 20 hours),
-  so a child who comes back early still finds it ripe; for that rhythm, it's the best crop (checked). Radishes (3
-  minutes) only come as a gift: a first crop, not a money crop.
-- **R6 (Must) Growing** (as stage 1, changed): by real time on the server's clock, while you're away; **a watering lasts
-  3 days** (every crop is ripe before then, so watering at planting is enough); a plant not watered for longer is
-  thirsty and pauses; watering brings it straight back; nothing ever dies; **a ripe crop waits for ever**.
-- **R7 (Must) Weeds and bugs, only good news** (question 3): now and then (about 3 crops in 10) a weed or a bug comes to
-  a growing crop; it never slows anything; tapping it away (you, or a friend) gives that crop **one more fruit**. So
-  tending your farm, or a friend's, is rewarded, and being away costs nothing.
-- **R8 (Must) The market**: sell from your basket.
-  - **The market's room**: the profit it will pay. It fills up hour by hour: a day's worth is (8 coins + 1.4 for each
-    plot + 0.5 for each plot of richer soil) × your rank (1 to level 7, 1.15 from 8, 1.3 from 16, 1.45 from 24): 16 a
-    day with 6 plots at the start, about 60 at most. It **saves up to 3 days**, so a child who comes every third day
-    isn't behind.
-  - **Seeds come back**: a sale first pays back what you paid for seeds (your "seed credit": coins you spent on seeds;
-    gifted seeds carry none), then the profit while there's room. Past the room, your produce waits in your basket
-    (up to 500 things) for the room to fill again, or sells for your seed credit only (no profit, never a loss: no
-    "seed trap", where a keen child keeps buying seeds they can't sell).
-  - The words: "Room for 23 more coins" (a bar); when it's empty: "The market's full for now: it fills up again over
-    time. Your basket keeps everything." (a kind place to stop).
-- **R9 (Must) Levels and XP**: XP from each harvest (1, and 3 for each hour it grew) and from helping friends (R13).
-  Level L to L+1 takes 18 × L^1.85 XP. Levels unlock crops, plots, soil and the market's rank; each level up gives a few
-  free seeds of the newest crop. Shown on the farm screen (separate from Sunrise's own profile level).
-- **R10 (Must) Land and soil**: 6 plots to start (the free bed); plots 7 to 18 bought one at a time in the farm's Shop,
-  each 15% dearer, each from a level (25 coins at level 2 … 115 at level 21; 730 in all). Richer soil a bed at a time
-  (+1 fruit every crop on its 6 plots): 150 (level 12), 225 (16), 300 (20). Each plot and bed of soil raises the
-  market's room, so each pays for itself within 90 days (checked).
-- **R11 (Must) The day's gift**: the first time you open your farm each day (the day starting at 5 in the morning,
-  Sunrise's quest day), a few seeds: **fixed and shown in advance** (the week's gifts on a little calendar: no surprise
-  boxes). Missed days save up to 3 gifts. Gifted seeds carry no seed credit.
-- **R12 (Should) Garden things in the Shop**: at least 10 garden decorations for your island (from the models we have:
-  rose arch, trellis, planters, fences, lanterns, a bench: 50 to 400 coins), so the garden's coins have something to buy
-  after the land (a sink that keeps working, as Daniel Cook advises).
+- **R9 (Must) Many crops and levels** (D): 66 crops over levels 1 to 100, in seven grades (levels 1 to 10, then 15
+  levels a grade); each grade has a crop for every rhythm, labelled by when you'll be back: "back in a minute", 2, 5
+  and 10 minutes (grade 1 only: a child's first visits), "back in an hour", "a couple of hours", "morning to after
+  school", "overnight", "once a day", "every other day", "a few days away", "once a week" (for a child who comes at
+  weekends); in each grade the long ones unlock first. A crop grows in about 7/8 of its label's time (once a day: 21
+  hours: a child who comes up to 3 hours early still finds it ripe) and is priced on its label's hours, so a child who
+  comes back when the label says earns the same an hour with any crop of a grade (the weekly crop a little less, so it
+  isn't the best for a daily child); a child who comes twice a day does as well with the once-a-day crops (the model's
+  twice-a-day child plants them). Each grade earns 30% more an hour than grade 1. Only "once a day" plants crop more
+  than once (3 or 4 crops, a day apart). Seeds bought with farm gold in the Shop (Buy 1, Buy 5) into a seed bag; a seed
+  costs a tenth of what its crop sells for.
+- **R10 (Must) Growth stages** (N): 5 stages a crop (seed, sprout, young, growing, ripe: at 10%, 30%, 60% and 100% of
+  its time), each drawn.
+- **R11 (Must) Care, and what poor care costs** (item 6): each crop over half an hour gets 1 problem (2 for crops over
+  3 hours: dry, weeds or bugs) in the first half of its growing; each still there when the crop ripens takes **5%** of
+  its fruit (rounded to whole fruit); friends' tricks (stage 3, only where allowed) add at most 3 a crop: at most 25% in
+  all, never more. Tending fixes them while the crop grows (XP: 1 each, up to 30 a day); a ripe crop's problems are
+  settled. A child who looks in half-way loses nothing; one who only comes at harvest loses about 10% (friends can tend
+  for them: stage 3). Ripe crops wait for ever; nothing ever dies.
+- **R12 (Must) Crop kinds** (E): ordinary; rare (earned in play, never sold for gems; can turn golden); precious;
+  masterwork (big crops over 2 × 2, 3 × 3 or 4 × 4 plots on special farmland); golden (mutations); event crops; travel
+  crops (from pet trips).
+- **R13 (Must) Fertiliser** (M): **ordinary**: skips the rest of the crop's stage, up to 4 hours, once a stage; only as
+  rewards (3 bags in the day's gift twice a week; tasks), never sold (it only helps a child who's there when a stage
+  ends: sold, it made checking every hour pay twice as much); **fast** (gems: 4 hours; at most 3 a day; stage 4);
+  **special** (events: mutation helpers; never for gems).
+- **R14 (Must) Mutations** (A): at harvest, by chance × the soil's luck: four kinds of our own (Plump: sells ×2, 3%;
+  Glowing: sells ×3, 1%; Bountiful: ×2 fruit, 3%; Abundant: ×3 fruit, 1%); golden crops from rare seeds (1 in 100),
+  whose golden fruit gives golden beans (2 a crop); super mutations later. Chances shown in the encyclopedia, in words
+  ("about 1 in 33") and numbers. Never bought.
+- **R15 (Must) The crop encyclopedia and collections** (J): every crop you've grown, its stages, the mutations you've
+  found; collection sets with rewards (some golden beans); a display of your rarest finds.
 
-### Friends
+### 4.4 Land
 
-- **R13 (Must) Visiting a friend's farm** (from the friends list in the farm screen, or their island in World): mutual
-  friends only (and their builders); a farm is visitable as its owner's home island is (`can_visit_world`). You can:
-  - **help**: water a thirsty plant, clear a weed or a bug (their crop gets its extra fruit): your first 5 helps on each
-    friend's farm a day give you XP (30 helps a day in all); no coins for helping; the owner sees "Mia watered 3 plants
-    and cleared a weed" with a **Thank** button (fixed words; Mia sees "Sam says thank you");
-  - **pick a little** (stage 1's R7, changed): from a ripe crop, **1 fruit, once per friend per crop**; the owner loses
-    at most 1 fruit from a crop however many friends pick (the others' fruit is a gift from the game, not taken), so
-    there's no race to be first; a crop can be picked only once its owner has had a fair chance: they've opened their
-    farm since it ripened, or it's been ripe 2 daytime hours (7 to 9 in the evening, Sunrise's day) (so nobody gains by
-    being up at night); at most 5 picks a day on one farm and 20 in all; picked fruit carries no seed credit (its value
-    is profit, inside the picker's room); the words are "pick", never "steal"; the owner sees "Alex picked 1 tomato"
-    (no alerts).
-  - The owner's setting "Friends may pick" (stage 1's, on to start with: the product owner's choice); Family view's
-    rules can turn it off (null: the child chooses; off: locked off).
-- **R14 (Must) Safe between friends**: helping XP and picking work only between mutual friends of at least 7 days
-  whose farms have each been tended on at least 5 different days (against second accounts: Pokémon GO's friendship
-  days); caps per farm and per day; no coins or items given; the log leaves out people who aren't friends any more or
-  are blocked; everything by the server's checked functions (as stage 1's R9). No device fingerprinting (ICO standard
-  8).
-- **R15 (Must) Who needs help, without pressure**: the friends list shows who needs help (icons); it never shows
-  counts about others ("3 friends helped you"), who hasn't helped, or who has something to pick (ICO standard 5: peer
-  pressure).
+- **R16 (Must) 24 plots** (C): 6 to start; the 7th to the 24th from levels 3 to 44, for 14,000 to 380,000 farm gold
+  (each pays for itself within 30 days of its own crops).
+- **R17 (Must) Land tiers** (B): each plot upgraded in order through five tiers above ordinary soil: Rich soil (level
+  20; crop ×2), Dark loam (35; ×3, XP +5%), Golden soil (50; ×4, 97% growing time, XP +10%, luck ×1.05), Blue crystal
+  soil (70; ×4.5, 94%, +20%, ×1.15; 1 golden bean), Purple crystal soil (90; ×5, 90%, +30%, ×1.25; 2 golden beans);
+  0.75 to 6.5 million farm gold a plot, each dearer than the last, paid back in 40 to 320 days (the farm's big gold
+  sink, something to save for after the plots). QQ Classic Farm's growing time to 80% is left out: faster growing only
+  helps a child who checks often.
+- **R18 (Must) Special farmland** (E): plots joined into 2 × 2, 3 × 3 and 4 × 4 farmland for masterwork crops (the
+  field is 4 × 6, so all three fit).
 
-### Extras (all four chosen by the product owner)
+### 4.5 Levels, tasks, achievements
 
-- **R16 (Should) Orders**: a board of up to 3 requests from island characters of our own ("The baker would like 6
-  carrots"): XP and a seed packet, and the produce sells at half as much again (inside the market's room); a new one
-  every 4 hours, up to 3 waiting; skip one any time.
-- **R17 (Should, stage 4) Fertiliser**: bought with coins (5), makes one plant skip an hour, once per stage, at most 10 a day
-  (QQ Farm's limits; never with money).
-- **R18 (Should, stage 4) The friends' crate**: once a week, friends fill a crate together; everyone who helped gets a garden
-  decoration; no ranking.
+- **R19 (Must) XP** (I): from harvesting (exactly 3 an hour of the crop's label at grade 1, +40% a grade, kept to a
+  hundredth: a 1-minute radish gives 0.05, so minute crops can't be ground for levels), tending your own farm (1 a
+  problem, up to 30 a day), daily tasks, helping friends (stage 3, a daily limit; never for tricks); level ups (from any
+  XP) give farm gold (6 hours of a plot's profit) and gems. Once a day reaches level 10 in about 9 days, 20 in 43, 40 in
+  211.
+- **R20 (Must) Tasks and achievements** (H): **main tasks** (one at a time, the way through the game: about 60, 10 gems
+  each plus farm gold, seeds or fertiliser; stage 2a's first 20, listed in the tasks file (T2a.1) and modelled), **daily tasks** (3 a day: harvest some crops, plant some seeds
+  (seeds dug back up don't count), sell some things, the numbers by the day; each worth an hour of 6 plots' profit and
+  XP; each day's tasks wait 7 days and count what you've done since that day began, so a visit after a week away does
+  the week's tasks), **achievements** (stage 7 in full), with farm gold, gems, seeds and decorations as rewards. Every
+  task can be done in one visit, whatever your rhythm.
+- **R20a (Must) The day's gift**: one a day, shown a week ahead (seeds (6 of the newest once-a-day crop open to you: the potato in stage 2a), fertiliser
+  (3 bags), farm gold, seeds, fertiliser, farm gold, 10 gems); saved up to 7 days. The farm's day starts at midnight
+  Sydney (the quests' day: `quest_zone()`).
 
-### Always
+### 4.6 Friends (items 2, 3, 4, 6)
 
-- **R19 (Must) Children**: everything in the non-goals; kind words ("thirsty", "full for now", "pick"); every price
-  shown; the model's fairness checks pass (so checking often can't pay more); nothing changes or happens at night.
-- **R20 (Must) Every device**: phones upright and on their side, tablets, computers; keyboard; screen readers (each plot
-  a button saying what's on it: "Plot 4: tomato, ripe, 4 fruit").
-- **Always Must**: islands, Build, visits, the shop, quests and every map as before; within the budgets
-  (PERFORMANCE.md).
+- **R21 (Must) Visiting and picking** (6; the product owner's word: **pick**): friends visit your farm (2D, and 3D on
+  your island); a friend can pick a tenth of a ripe crop (at least 1), once per friend per plot per crop; the owner
+  always keeps at least 70%; only once the crop has waited its label's time and a quarter more (a day's crop: 30 hours
+  after planting): a child who comes back when the label says, even a few hours late, never loses any. You see who
+  picked what. Missing 1 day in 5 with 5 active friends loses about 5%.
+- **R22 (Must) Helping and tricks** (2): friends tend your crops (XP, a daily limit). Tricks (weeds and bugs on growing
+  crops) only from friends you've allowed (off until you turn them on, for all friends or one by one): at most 3 a
+  crop, 3 a day on one farm from one friend, 10 a day in all; no XP for tricks.
+- **R22a (Must) A rest switch**: turn it on and nobody picks or plays tricks on your farm (a week at a time, up to 4
+  weeks a month).
+- **R23 (Must) Guard dogs** (3): a dog guards your farm (one at a time): a chance to catch a friend picking (three dogs:
+  10%, 30%, 50%): the pick stays with you and they drop a tenth of its worth to you; a dog needs food (farm gold) to
+  guard; the first dog from a main task, the better ones for farm gold (150,000 and 600,000), never for gems.
+- **R24 (Must) Inviting friends** (4): invite your Sunrise friends to the farm; a small reward once the friend has
+  played on 3 days (at most 5 in all); a friend coming back after a while gets a small welcome gift themselves; no
+  reminders to invite, nothing for bringing someone back.
+- **R25 (Must) The log and thanks**: who visited, helped, picked, played tricks or was caught (kept 7 days); a Thank
+  button.
+
+### 4.7 Ranch (F) and the merchant (L)
+
+- **R26 (Must) The ranch**: unlocked at a farm level; animals of our own models (chickens, ducks, cows, sheep, pigs,
+  horses, deer, peacocks, raccoons… about 28 in time); bought young, fed grass (grown on the farm, or bought), they
+  grow and give goods (eggs, milk, wool…) to sell, then can be sold grown; buildings (nests, sheds, feeders) upgraded
+  for more animals and better prices. (Its numbers are added to the model in stage 5.)
+- **R27 (Must) Giant animals**: by chance (also from friends' care): bigger goods; sold for acorns.
+- **R28 (Must) Friends on the ranch**: collect a share of goods, feed, clean, remove pests, mosquitoes (a trick: only
+  where allowed, a daily limit).
+- **R29 (Must) The travelling merchant**: swaps farm and ranch goods and acorns for other things; its stock changes.
+
+### 4.8 Pets (G)
+
+- **R30 (Must) Pet trips**: your pet (Sunrise's pets) goes travelling with supplies; it comes back with postcards,
+  souvenirs, special seeds (travel crops) and decorations; travel together with a friend's pet; swap spare postcards
+  with friends. (Its numbers in stage 6.)
+
+### 4.9 Events, decorations (items 5, K)
+
+- **R31 (Must) Events** (5): events for a set time (seasonal farming, holidays, a shop to run): event crops, event
+  tokens to exchange, an event pass with a free side (needs play on at most half the event's days) and a premium side
+  (gems; nothing with a chance); when an event ends its tokens turn into farm gold or decorations and the pass's
+  rewards earned stay to claim; golden beans keep. (Its numbers in stage 7.)
+- **R32 (Must) Decorating your farm** (K): farmhouse, fences, signs, paths, doghouse, flowerpots, warehouse, scenery
+  for the farm screen, pet outfits, frames: from the Shop (farm gold (an open-ended gold sink) or gems), events,
+  achievements and trips; shown in 2D and, where they're island things, in 3D.
+
+### 4.10 Always
+
+- **R33 (Must) Safe, fair, purchase-ready**: every action through the server's checked functions (who you are, one
+  lock per person, request ids so a resent action happens once and gets the same answer, at most 5 calls a second,
+  daily limits); luck rolled by the server when it happens; nothing hidden (when problems come, luck) readable from the
+  page; the money rules (R5); one ledger for the farm's money (each change with its reason; never changed); daily
+  limits on every friend action; anything of value passed between people (picks, catches, invite rewards) only
+  between real friends (friends for 7 days, both farms tended on 5 days), with a cap on what one person can receive
+  from others a day; no device fingerprints.
+- **R34 (Must) What it means for children, shown**: the table in section 7, each item with its limits and why it's in
+  the child's best interests (Australia's Children's Online Privacy Code, from 10 December 2027).
+- **Always Must**: islands, Build, visits, the Sunrise Shop, quests and every map as before; old saved islands open;
+  within the budgets (PERFORMANCE.md); phones.
 
 ## 5. Who depends on it
 
+Searched in the code (22 December 2026). Core requests: none (the farm is a World feature; the screen takes what it
+needs from the feature).
+
 | Who | Uses | Must change? |
 |---|---|---|
-| supabase (update 38, new) | the farm's tables and functions (below) | new: **replaces update 37's garden tables** (only test data in them: stage 1 never shipped) |
-| update 37 | the garden's first tables and functions | dropped by update 38 (the product owner's test garden goes: question 6) |
-| `coin_ledger`, update 31's `coins:` lock, `quest_zone()` | coins paid and spent; the day | no (same lock; the farm's day is the quests' day, from 5 am) |
-| `friendships`, `worlds` (`can_visit_world`), `profiles` | who may visit and help; the home island | read only |
-| `family_rules` / `set_family_rules` (update 23) | a parent turning picking off | one new rule |
-| `shop_items` (update 31) | garden decorations (R12) | new rows |
-| js/online/server.js | the farm's calls | yes |
-| features/garden | the farm screen (new), the 3D mirror, stage 1's hotbar and button | yes (most of the work) |
-| features/build | asks garden which beds are the farm's (`game.ask("garden")`, as `plantsAt`); the raised bed off the tray | small |
-| features/coins | the Shop's Seeds tab opens the farm's Shop | small |
-| render/view.js | `shown.pause(on)` (exists) | no |
-| tests/pages/fake.js | the pretend server's farm calls | yes |
-| tools/garden-economy.mjs | the numbers (new; in `npm run check`) | new |
-| assets: the farm's pictures; potato and pumpkin models | a sprite sheet made in Blender; two crop models | new |
+| `features/garden` (stage 1) | update 37's calls, the garden hotbar, walk-up play, the seed shop, the basket, the ring | yes: becomes the farm (stage 1's play removed) |
+| `features/build` (`index.js`, `build.js`) | `game.ask("garden")`: `hotbar`, `holdSlot`, `plantsAt`; `BEDS` (no moving or deleting a bed with plants) | yes: the hotbar is props again; `plantsAt`'s rules go (plants are by plot); the farm field can be moved, not deleted or copied |
+| `features/coins` | the Seeds tab (`fillSeedShop`, `available`) | yes: the tab goes (the farm has its own Shop; the task review) |
+| `js/online/server.js` | update 37's garden calls | yes: the farm's calls |
+| `tests/pages/fake.js` | `FAKE_GARDEN` | yes: the pretend farm |
+| `supabase/setup.sql` | update 37 appended | yes: update 38 appended; its drops |
+| tests steps61, 62, 69, 83, 84, 85; `tests/node/garden.mjs`; `tests/sql/garden.mjs`; `tests/node/world-screen.json` | the garden's buttons, hotbar, tray, Seeds tab | yes |
+| `css/world.css`, `hello.html` | the garden hotbar's styles; the import map; the version | yes |
+| `land/garden.js` (the example garden), `land/lantern-farm.js` (Lantern Cove's beds) | raised beds without the mark | no |
 
 ## 6. Acceptance
 
-- **The numbers** (R5, R8-R11, R19): `node tools/garden-economy.mjs --check` (166 checks: every kind of player fair to
-  the others in every week; at most 65 coins a day; week 1 between 10 and 40; nobody runs out of coins; each crop the
-  best for its label's rhythm, with slack; levels on time; unlocks lasting past day 60; land and soil paying back in 90
-  days; the same for stage 2's crops alone), in `npm run check`; a Node check that update 38's crop rows match it.
-- R1-R2, R5-R11: a browser test of the farm screen at home: tap to plant, water, clear a weed (+1 fruit), harvest; drag;
-  Water all, Harvest all; the pretend clock; selling with seed credit and the room (and past it); the room saving up;
-  buying a plot (the 3D bed appearing); a level up (a new seed); the day's gift once, saved up; keys.
-- R3-R4: the 3D garden shows what the farm screen planted, in the right bed and spot; a missing bed comes back; 3D
-  paused under the farm screen.
-- R13-R15: a two-window test: a friend visits, helps (XP, the extra fruit, the log, Thank), picks (only after the
-  owner's fair chance, once, never more than 1 fruit from the owner, the caps), can't with picking off or Family view
-  off; a friendship too new gets no rewards.
-- R14: the server's rules in a real Postgres (PGlite, as `tests/sql/garden.mjs`): wrong inputs, resent requests, the
-  seed credit, the room, the caps.
-- R20: the phone-size tests (upright, sideways) press every farm button; the labels read right.
-- Always: the existing World tests; budgets.
+Each stage's tasks say exactly how; for every Must:
+
+- **The numbers** (every figure here): `node tools/farm-economy.mjs --check` in `npm run check` (995 checks over the
+  whole game, stages 2a, 2b and 3, and three years of once a day); Node checks that `grow.js` and update 38's rows copy
+  the model.
+- **The server** (every function): a real-Postgres test (PGlite) running update 37 then 38: the rules, wrong inputs,
+  a resent request answered once, the rate and daily limits, money never below zero, the ledger's sum equal to the
+  wallet, hidden rolls not readable.
+- **The screen**: a browser test at home (computer), phones upright and sideways, keys and screen-reader labels, the
+  live region; for friends (stage 3) a two-window test.
+- **The 3D mirror** (stage 2b): the plants on the right plot by stage; Build's rules for the field; the triangles and
+  draw calls within the Low budget.
+
+## 7. Children (the product owner's choices, with what each means)
+
+| Item | What it means for a child | The limits kept (in the child's best interests) |
+|---|---|---|
+| 1. A special coin (gems) | Later, real money: a child could want to spend | No real money now; later off until a parent turns it on, with a monthly limit and dollar prices; nothing with a chance for gems |
+| 2. Weeds and bugs on friends' farms | Can feel mean, or be used to pick on someone | Off until the owner allows them (each friend, or all); at most 3 a crop (15% if left); daily limits; no XP; the log shows who; the rest switch; blocked people can't visit |
+| 3. Guard dogs that catch friends | Losing a little gold to a friend's dog can upset | A tenth of the pick's worth; the catch shown kindly; dogs never sold for gems |
+| 4. Rewards for inviting friends | Pressure to bring friends in (UK Children's Code, standard 13) | Sunrise friends only; small; once they've played on 3 days; at most 5; no reminders; nothing for bringing someone back |
+| 5. Events with deadlines | Fear of missing out | Free side needs play on at most half the days; tokens and earned rewards don't vanish when it ends; no notifications |
+| 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: only past the label's time and a quarter, the owner keeps at least 70%; the rest switch; nothing saved up lost within a week |
 
 ## The numbers
 
-Worked out in `tools/garden-economy.mjs` (run it to see them; change a number and the checks say what breaks). The
-rules behind them, and how the model got there (three versions failed first):
+Worked out, not guessed, by the numbers model `tools/farm-economy.mjs` (a planning tool: it plays a year for 12 kinds
+of player, from every hour to weekends only, with visits up to 1½ hours early or late and days missed, and three years
+of once a day; `--stage 2` plays stage 2a, `--stage 2.5` stage 2b). Its 995 checks pass (22 December 2026). The
+server's rows and the page's sums copy its tables.
 
-1. **Nothing lost by being away**: the market's room fills hour by hour and saves up to 3 days. (A daily limit that
-   resets each morning paid children for logging in every day: the industry review's blocker; World of Warcraft's
-   rested bonus and Honkai: Star Rail's reserve save it up instead.)
-2. **The label is the promise**: each crop grows in about 80% of the time its label says, and is the best crop for
-   that rhythm. Whole coins make short crops a little better per hour; the room evens that out.
-3. **Seeds always come back** (the seed credit). A version with prices falling through the day made keen players go
-   broke buying seeds; one that kept unsold produce for tomorrow piled it up for everyone.
-4. **Purchases raise the room**, so land and soil are worth buying (a version where they didn't made richer soil
-   worth nothing once the limit was reached).
-5. **Weeds give, never take**; a watering lasts 3 days (versions where weeds slowed crops, or waterings lasted exactly
-   a day, made children who came a little late lose whole days).
+**Grade 1's crops** (stages 2a and 2b; profit is a crop's sales less its seed):
 
-**The crops** (coins; profit for the whole crop, all its harvests; XP each harvest; stage: 2 = the models we have plus
-a potato and a pumpkin, 4 = new models):
+| Crop | Stage | Level | Grows | Label | Fruit | Seed | Sells (each) | Profit | XP |
+|---|---|---|---|---|---|---|---|---|---|
+| Radish | 2a | 1 | 1 min | back in a minute | 2 | free | 6 | 12 | 0.05 |
+| Potato | 2a (new model) | 1 | 21 h | once a day | 20 | 1,600 | 800 | 14,400 | 72 |
+| Cress | 2b (new) | 2 | 2 min | back in 2 minutes | 3 | 2 | 7 | 19 | 0.1 |
+| Carrot | 2a | 2 | 52 min | back in an hour | 8 | 66 | 83 | 598 | 3 |
+| Sunflowers | 2a (new) | 3 | 1.8 days | every other day | 24 | 3,100 | 1,300 | 28,100 | 144 |
+| Spring onions | 2b (new) | 3 | 5 min | back in 5 minutes | 4 | 6 | 14 | 50 | 0.25 |
+| Cabbage | 2a | 4 | 2.6 days | a few days away | 28 | 4,800 | 1,700 | 42,800 | 216 |
+| Lettuce | 2a | 4 | 10 min | back in 10 minutes | 5 | 11 | 22 | 99 | 0.5 |
+| Pumpkin | 2a (new) | 5 | 6.3 days | once a week | 36 | 9,400 | 2,600 | 84,200 | 504 |
+| Tomato | 2a | 5 | 10.5 h | overnight | 16 | 800 | 500 | 7,200 | 36 |
+| Strawberries | 2b (new) | 6 | 7.5 h | morning to after school | 14 | 560 | 400 | 5,040 | 25.5 |
+| Tulips | 2a | 7 | 1.8 h | back in a couple of hours | 10 | 130 | 130 | 1,170 | 6 |
 
-| Crop | Level | Grows in | Crops | Fruit | Seed | Sells | Profit | XP | Stage | Label |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Radish | 1 | 3 min | 1 | 2 | (gift) | 1 | 1 | 1 | 2 | your first crop |
-| Carrot | 1 | 45 min | 1 | 3 | 2 | 1 | 1 | 3 | 2 | back in an hour |
-| Tulips | 2 | 1½ h | 1 | 3 | 2 | 1 | 1 | 6 | 2 | back in a couple of hours |
-| Lettuce | 1 | 7 h | 1 | 4 | 3 | 1 | 1 | 22 | 2 | morning to after school |
-| Cabbage | 3 | 10 h | 1 | 5 | 3 | 1 | 2 | 31 | 2 | overnight |
-| Potato | 2 | 20 h | 1 | 6 | 2 | 1 | 4 | 61 | 2 | once a day |
-| Tomato | 3 | 40 h each | 3 | 4 | 13 | 3 | 23 | 121 | 2 | every other day, three crops |
-| Pumpkin | 4 | 60 h | 1 | 6 | 6 | 3 | 12 | 181 | 2 | a few days away |
-| Onion | 9 | 10 h | 1 | 5 | 3 | 1 | 2 | 31 | 4 | overnight |
-| Corn | 11 | 20 h | 1 | 6 | 2 | 1 | 4 | 61 | 4 | once a day |
-| Melon | 13 | 40 h | 1 | 5 | 6 | 3 | 9 | 121 | 4 | every other day |
-| Sunflowers | 15 | 7 h | 1 | 4 | 2 | 1 | 2 | 22 | 4 | morning to after school |
-| Strawberries | 17 | 20 h each | 4 | 5 | 20 | 2 | 20 | 61 | 4 | once a day, four crops |
-| Beans | 19 | 10 h each | 2 | 6 | 7 | 1 | 5 | 31 | 4 | overnight, two crops |
-| Roses | 21 | 40 h | 1 | 6 | 8 | 3 | 10 | 121 | 4 | every other day |
-| Blueberries | 23 | 20 h each | 3 | 6 | 3 | 1 | 15 | 61 | 4 | once a day, three crops |
-| Watermelon | 25 | 60 h | 1 | 6 | 13 | 5 | 17 | 181 | 4 | a few days away |
-| Lilies | 28 | 20 h | 1 | 6 | 6 | 2 | 6 | 61 | 4 | once a day |
+The other 54 (grades 2 to 7, levels 11 to 100) are in the model, a batch with each later stage (stage 4: grades 2 and
+3; stage 5: grade 4; stage 6: grade 5; stage 7: grades 6 and 7).
 
-**Land**: plot 7: 25 coins (level 2), 8: 30 (3), 9: 35 (4), 10: 40 (6), 11: 45 (7), 12: 50 (9), 13: 60 (11),
-14: 65 (13), 15: 75 (15), 16: 90 (17), 17: 100 (19), 18: 115 (21): 730 in all. Richer soil: 150 (level 12), 225 (16),
-300 (20).
-**Levels** (XP in all): level 2: 18, 3: 83, 5: 454, 10: 3,853, 15: 12,877, 20: 29,974, 28: 79,872.
-**The market's room a day**: 16 with 6 plots at the start; 29 with 12 plots at level 10; 51 with 18 plots at level
-20; 61 with everything; saved up to 3 days.
+**Land**: the 7th to the 24th plots at levels 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 31, 34, 37, 40, 44 for
+14,000, 36,000, 58,000, 79,000, 100,000, 120,000, 140,000, 170,000, 190,000, 210,000, 230,000, 250,000, 270,000,
+300,000, 320,000, 340,000, 360,000, 380,000. Tiers a plot: 750,000; 1,800,000; 3,300,000; 4,100,000 + 1 golden bean;
+6,500,000 + 2.
 
-**Nine kinds of player, 150 days** (coins of profit a day: what the market paid beyond the seeds; with the wobble):
+**Levels**: XP from level L to L+1 = 12 × L^2.2 (rounded to two digits): 5,047 in all to level 10, 50,147 to 20,
+482,547 to 40, 9.3 million to 100.
 
-| Player | Week 1 | Week 2 | Weeks 3-4 | Weeks 5-8 | Weeks 9-13 | Level 10 on day | Last crop (level 28) on day |
-|---|---|---|---|---|---|---|---|
-| Every hour, 7 to 21 | 23 | 24 | 41 | 55 | 61 | 7 | 73 |
-| Three times a day | 20 | 23 | 37 | 54 | 61 | 8 | 82 |
-| Twice (breakfast, after school) | 19 | 23 | 33 | 56 | 59 | 10 | 83 |
-| Once a day (after school) | 20 | 27 | 36 | 52 | 61 | 10 | 86 |
-| Once a day, missing 1 day in 5 | 19 | 27 | 33 | 53 | 60 | 11 | 95 |
-| Every other day | 14 | 21 | 33 | 50 | 61 | 13 | 89 |
-| Every third day | 7 | 17 | 28 | 48 | 60 | 16 | 91 |
-| Weekends only (3 times a day) | 9 | 9 | 10 | 13 | 20 | 26 | (after 150) |
-| Once a day, 2 hours the first day | 21 | 28 | 37 | 52 | 61 | 9 | 86 |
+**What each way of playing gets** (the whole game; farm gold a day in weeks 5 to 8 → weeks 27 to 52; "5 friends":
+friends who visit, tend and pick):
 
-What it shows: whoever you are, the garden pays about 20 a day in the first week (under the quests' 43) and about 60
-once your farm is built up (two months); checking every hour isn't worth more coins, only levels a little sooner (level
-28 on day 73 instead of 86); a long first day isn't worth more later; coming every other or every third day is nearly
-as good; weekends only is about a third (2 days in 7, with 3 days of room saved). Stage 2's crops alone: the same
-checks pass.
+| Player | Gold a day | Level in a year | Level 20 on day | Care lost | Picked | Gems by day 60 | Sunrise coins a day | Gold held (days of income: day 56, 91, 364) |
+|---|---|---|---|---|---|---|---|---|
+| Every hour (7 to 21, uses its fertiliser) | 616k → 2.8M | 53 | 38 | 0.1% | 0 | 385 | 25 → 43 | 11, 35, 155 |
+| Twice a day | 463k → 2.3M | 51 | 42 | 1.8% | 0 | 370 | 24 → 42 | 7, 32, 135 |
+| Once a day | 415k → 2.1M | 51 | 43 | 10% | 0 | 370 | 24 → 42 | 5, 29, 128 |
+| Once a day, missing 1 day in 5 (5 friends) | 287k → 1.5M | 47 | 50 | 2.5% | 5.4% | 340 | 24 → 40 | 1, 24, 181 |
+| Every other day (5 friends) | 403k → 2.2M | 51 | 45 | 2.6% | 0 | 355 | 23 → 42 | 4, 30, 124 |
+| Every third day | 311k → 2.0M | 50 | 49 | 9.8% | 0 | 355 | 23 → 41 | 1, 24, 115 |
+| Weekends only | 213k → 1.3M | 46 | 62 | 0.2% | 0 | 285 | 13 → 39 | 20, 16, 106 |
+| An hour of radishes a day, then a daily crop | 423k → 2.2M | 51 | 42 | 9.8% | 0 | 370 | 25 → 42 | 6, 30, 135 |
+| Once a day, tricks allowed (5 friends) | 453k → 2.3M | 51 | 43 | 3.1% | 0 | 370 | 24 → 42 | 7, 31, 133 |
 
-**Where the coins go**: seeds come back (not a sink); land (730) and soil (675) over the first two months; then garden
-decorations (R12) and the island Shop. *Risk*: after two months, up to 60 a day flows into the shop: question 4.
+**The checks** (the model fails `npm run check` if one breaks): every hour ≤ 1.3 × twice a day (1.35 with land tiers);
+once a day ≥ 0.85 × twice; missing 1 day in 5 ≥ 0.7 × once (0.6 with tiers: they're bought later); every other day ≥
+0.8 ×; every third day ≥ 0.7 ×; weekends only between 0.5 × (from its fourth weekend) and 1.1 ×; a 2-hour first day at
+most 1.1 × later; an hour of radishes a day at most 1.3 × once a day and level 20 no sooner than 0.6 × its time; nobody
+runs out of farm gold; every hour loses at most 0.5% to care, twice a day at most 3%, once a day at most 12%, never
+tending at most half, allowing tricks at most 5% more; picking loses nothing when back by the label, at most 15%
+missing 1 day in 5; level pace (5 by day 2, 10 between days 5 and 14, 20 between 25 and 60, 40 between 120 and 300, at
+most 60 in a year; 69 after day 600 and 82 after day 900); all 24 plots in a year; each plot paid back within 30 days;
+each tier dearer than the last and paid back within a year; gold held at most 45 days of income in weeks 5 to 13 (with
+tiers); three years of once a day put Blue crystal soil on every plot (golden beans by play); gems (the premium pass by
+day 60 once a day, half of it every third day; at most 3,000 a year; no gem item with a chance); Sunrise coins (at
+most 60 a day; about 20 in week 1; every third day ≥ 0.9 × and weekends ≥ 0.8 × once a day's); every crop the best
+for its label within its grade (within 15%), its seed at most 12% of its crop, its stage its grade's.
+
+**Farm gold piles up once the farm is big** (held: about a month of income by week 13, four months by a year): it's a
+score past the early game, like QQ Classic Farm's. Its sinks come stage by stage, each priced by the model: plots
+(2a), land tiers (stage 4: the big one), guard dogs and dog food (3), animals, feed and buildings (5), decorations
+(7: open-ended); stage 7 adds the check "gold held at most 60 days of income all year".
 
 ## Design
 
 ### Context
 
-Stage 1 (built, not yet committed): update 37's tables and checked functions (run on Supabase with the product
-owner's test garden only); `features/garden` (`grow.js` sums, `draw.js` instanced plants with animations and the
-target ring, `index.js` the hotbar's garden slots and the garden button); plants stored by island and metres, placed in
-a bed's 6 spots (`spots()`). Coins: `coin_ledger`, update 31's lock, `quest_zone()` (Sydney). Friends: `friendships`,
-`friend_worlds()`. A person may have up to 5 islands (update 30). `shown.pause(on)` exists (Model Maker uses it).
+Stage 1 (committed 3d3ca42): `features/garden` (`grow.js` growth sums, `draw.js` instanced plants with grow and
+wiggle animations and a target ring, `index.js` the garden hotbar, walk-up planting, the seed shop and basket), update
+37 (`garden_*` tables and checked functions; run on Supabase with the product owner's test garden). Sunrise: coins
+(`coin_ledger`, update 31's `coins:` lock, quests, the Shop), friends, Family view (update 23), pets
+(`features/pets`), islands (up to 5 a person; the first is home), `quest_zone()` (Australia/Sydney: the quests' day),
+`shown.pause(on)` (World's drawing paused under a window).
 
-### The contract
+### The contract: stage 2 (2a and 2b; each later stage writes its own before its tasks)
 
-**Data** (update 38, replacing update 37's garden tables; RLS on; written only by checked functions):
+**The server: update 38** (`supabase/updates/update-38-farm.sql`; replaces update 37's garden: its tables and
+functions dropped (stage 1 never shipped; the product owner's test garden goes)). Every table has RLS on and no direct
+writes; the functions below are `security definer` with `search_path` set and `execute` for `authenticated` only.
 
-- `garden_farms` (one per person, by `owner`): `level`, `xp`, `plots` (6 to the most, the most kept as data),
-  `rich_beds`, `room` and `room_at` (the market's room and when it was last brought up to date), `seed_credit`,
-  `gift_day`, `gifts` (saved, up to 3), `picking` (on/off), `tended_days` (count of different days tended, for R14).
-- `garden_plants` (by `owner`, `plot`; unique): `kind`, `planted_at`, `grown`, `counted_at`, `watered_at`, `fruit`,
-  `ripe_since`, `harvests_left`, `pest` (null, weed, bug) and `pest_at` (growth seconds when it comes), `bonus` (extra
-  fruit from clearing), `owner_seen_ripe` (the owner opened their farm since it ripened). No x/z: the page places
-  plants in the bed things (bed = plot ÷ 6, spot = plot mod 6: in the page only).
-- `garden_kinds`: + `level`, `rank`, `label`, `stage`, `harvests`, `xp_harvest`, `xp_hour`; the 18 rows of "The
-  numbers" (stage 4's marked not for sale until their models exist).
-- `garden_basket` (as update 37: per person, counts), `garden_picks` (picker, owner, plot, ripe_since; unique),
-  `garden_help` (helper, owner, day, count), `garden_log` (owner, who, what, kind, n, at, thanked; 30 days),
-  `garden_orders` (if R16), `garden_requests` and `garden_pace` (as update 37).
+| Table | What | Read directly by |
+|---|---|---|
+| `farm_crops` | the crops (id, name, level, rhythm, grow and regrow seconds, crops, fruit, sell, seed, XP (2 decimals), stage, sort): the model's rows | everyone |
+| `farm_levels` | each level: XP to the next, its level-up gold and gems, the daily task's gold and XP, the exchange's room a day: the model's rows (so SQL never redoes the model's rounding) | everyone |
+| `farm_land` | the 7th to 24th plots: level, price | everyone |
+| `farm_main_tasks` | the main tasks in order: what, how many, rewards | everyone |
+| `farm_farms` | one per person: level, total XP (2 decimals), plots bought, the exchange's room and its time, made at; **its row is the person's lock**: every write takes the person's pace row, then this row, then the rest (the exchange then takes update 31's `coins:` lock): always in that order | the owner |
+| `farm_plots` | (owner, plot 0 to 23), a row for each plot bought (crop null when empty; later its tier and farmland): crop, which crop of the plant, this crop's start, fertiliser's skip (seconds) and stages fed, problems (when each comes, as a share of the growing; its kind) and which are fixed | **nobody** (only through `farm_get`: problems not yet come stay hidden) |
+| `farm_items` | (owner, item): the seed bag (`seed.veg.potato`), produce (`veg.potato`), `fertiliser` | the owner |
+| `farm_wallet` | (owner, money): the balance (bigint, never below zero): `gold`, `gems` (earned; bought gems later a money of their own), later `beans`, `acorns`, event tokens | the owner |
+| `farm_ledger` | every change: owner, money, change (bigint), reason, request, time; insert-only; kept 90 days (the wallet is the balance) | the owner |
+| `farm_counts` | (owner, day, what): the day's harvested, planted (less those dug back, from the day they were planted), sold, tended (daily tasks; kept 8 days) | the owner |
+| `farm_totals` | (owner, what): lifetime counts for the main tasks: planted, harvested, sold, tended, bought, exchanged, fed, and one row a crop grown (`kind:veg.potato`) | the owner |
+| `farm_claims` | once-only things: the day's gifts, daily tasks, main tasks | the owner |
+| `farm_requests` | (owner, request): the answer sent, so a resent request gets the same answer; kept a day | nobody |
+| `farm_pace` | calls a second | nobody |
 
-**Functions** (security definer; row locks; update 31's coins lock; request ids; the rate limit; as update 37): 
-`garden_farm(owner)` (a farm and its plants as the viewer may see them, the server's `now`, the room, the gift if due),
-`garden_act(owner, plots[], what, kind, request)` (plant, water, clear, harvest, dig: one call for a tap, a drag or a
-"do all"; the owner, or a friend for water and clear), `garden_pick(owner, plot, request)`, `garden_sell(items,
-request)` (seed credit, then the room), `garden_buy_plot(request)`, `garden_richer(bed, request)`,
-`garden_friends()` (your friends' farms and what each needs: thirsty, weeds), `garden_log()` and
-`garden_thank(entry)`, `garden_set_picking(on)`, `garden_orders()` / `garden_fill(order, request)` (if R16). Every
-answer gives the server's `now`.
+| Function | What |
+|---|---|
+| `farm_now()` | the server's time: **the only clock** the farm's functions read (and `farm_day()`, the farm's day as a date, from it), so the tests can move it |
+| `farm_get()` | your farm, brought up to date (made the first time: 6 plots, 6,000 gold, starter seeds): level, XP, wallet, items, plots (stage, ripe time, the problems that have come), the room, the gifts and daily tasks waiting (7 days) with their progress, the main task |
+| `farm_act(plots, what, crop, request)` | on up to 24 of your plots (each once): `plant` (from the seed bag), `tend`, `harvest` (produce into the warehouse, the care loss, XP), `dig` (the seed back before it sprouts), `feed` (ordinary fertiliser); does what it can and says which plots it skipped and why (e.g. not ripe yet by the server's clock); level ups and their rewards |
+| `farm_buy(crop, n, request)` | seeds open at your level, for farm gold |
+| `farm_sell(items, request)` | produce for farm gold |
+| `farm_buy_plot(request)` | the next plot: its level and price |
+| `farm_exchange(n, request)` | n Sunrise coins for n × 1,000 farm gold, within the room (update 31's lock and `coin_ledger`) |
+| `farm_claim(what, request)` | `gift:<day>` and `task:<day>:<n>` (the day as a date, `2026-12-22`; within the last 7 days; a task done by what you've done since its day began), `main` (the main task done, by the lifetime totals) |
+| (reading) | the four public tables (crops, levels, land, main tasks) read once when the farm opens (`farmRows`); `grow.js` holds no tables, only the rules' numbers |
 
-**Live**: a friend's farm open in 2D reloads after each action of yours and every 20 seconds while it's open (no world
-channel outside World; cheap: one small call); in World, stage 1's general "look again" hint.
+**The page**: `features/garden/` becomes the farm (the feature keeps its name: Build and coins ask for `"garden"`):
+
+| File | What |
+|---|---|
+| `grow.js` | the farm's sums (plain data, no page; Node-tested): stages, ripe time, problems come, the care loss, fertiliser, levels, the room, the gifts and tasks waiting; its numbers **copied** from the model (layer rules forbid importing `tools/`) with a Node check that they match the model and update 38's rows |
+| `index.js` | the feature: the one farm state (from `farm_get` and every call's answer), the Garden button, the screen's context, the 3D mirror (2b), `isFarmBed` (a pure check of an island thing's `ref`) |
+| `farm.js` | the farm screen: the window, the field (a grid), tapping, tools (tap then tap, or drag), Tend all and Harvest all, keys, the live region. **Takes a context** (the server's farm calls, the farm state, saying things, icons), never World's `game`, so stage 3 can open it from Sunrise's main menu |
+| `panels.js` | the warehouse, the Shop (seeds, plots), the exchange, tasks, the day's gift, level ups (the same context) |
+| `draw.js` | the 3D plants (stage 1's, kept for 2b) |
+
+`js/online/server.js` gets `farmGet`, `farmAct`, `farmBuy`, `farmSell`, `farmBuyPlot`, `farmExchange`, `farmClaim`,
+`farmNow` (update 37's garden calls go); `tests/pages/fake.js` (a classic script) a pretend farm using `grow.js`'s
+sums through a dynamic `import()`.
+
+**The pictures**: a sprite sheet (`assets/world/sunrise/farm_sprites.png` and `.json`), rendered by
+`tools/blender/farm_sprites.py` from the crops' own 3D models: the seed mound, the sprout and the ripe model (young and
+growing are the ripe picture drawn smaller), so 2D and 3D always match.
+
+**The 3D field** (2b): one island thing, `garden.farm_field` (a new model: four raised beds of 6 plots in a 2 × 2
+block with paths between, from the raised bed's script), marked `ref: "f"`; placed whole by the cottage the first time
+(clear level land; none: the farm screen says so and offers to put it where you stand); unbought plots under straw;
+put back if it's gone. Build moves and turns it (the plants go with it: they're by plot), and won't delete or copy it.
+Stage 1's unmarked raised beds stay ordinary island things. Visitors see the field (its plants from stage 3).
 
 ### The design
 
-- **features/garden/farm.js** (new): the farm screen (a `<dialog>`, large; a sheet on phones, with `noSheetPull` on
-  the field), plain DOM: the field is a grid of buttons (one per plot: picture, state icons, "ready at"), so taps, keys
-  and screen readers come free; pointer events for dragging (`touch-action: none` on the field). It calls the server;
-  the answer updates the screen and the 3D garden.
-- **The pictures**: a sprite sheet (each crop's 4 stages, at twice the size shown, so sharp on phones) rendered in
-  Blender from our crop models by a script, kept with the other assets; it works outside World too (question 1).
-- **The 3D mirror** (stage 1's `draw.js`, kept): plants placed by plot; the beds are island things the garden keeps
-  (it tells Build which ones, through `game.ask("garden")`); a missing bed is put back.
-- **Stage 1's 3D tools** (the garden hotbar, the Plant/Water button, the ring) go; the Garden button opens the farm
-  (question 2).
-- **Time**: the page keeps its clock in step with the server's (stage 1); the farm's day is Sunrise's quest day,
-  starting at 5 am (no per-person time zones: one less thing to cheat); "ready at" shown on the viewer's own clock.
+- **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
+  growth from the crop's start and the fertiliser's skip; problems chosen when a crop starts (hidden until they come);
+  the care loss settled at ripening; luck rolled when it happens (stage 4); money only through the ledger and wallet;
+  one lock a person; every request's answer kept a day; at most 5 calls a second.
+- **One farm per person** (not per island): plots numbered 0 to 23 (the 7th plot is plot 6); plot n is in bed n ÷ 6,
+  spot n mod 6 (2 across, 3 deep); the beds 2 × 2: the field 4 wide, 6 deep.
+- **The farm screen** is plain DOM (accessible), drawn from the one farm state; taps within 0.3 s go together in one
+  call; what you did shows at once and the server's answer puts it right.
 
 ### Alternatives considered
 
-- **Keep playing in 3D** (stage 1): fiddly to aim, slow on phones; the product owner asked for 2D.
-- **A canvas for the 2D field**: prettier effects, but every plot needs its own focus, labels and hit tests; DOM
-  buttons are accessible for free and 18 plots are few.
-- **Pictures made in the browser from the 3D models** (stage 1's `picture()`): needs World open, a second WebGL
-  renderer, and 72 pictures the first time on a phone. A sprite sheet made once in Blender instead.
-- **A daily limit reset each morning** (this PRD's first draft; stage 1's 150): pays for logging in every day: the
-  room saves up instead.
-- **A garden-only currency** exchanged for coins: fine-grained prices, but a second money for children to understand;
-  whole coins with the room evening things out instead.
-- **Per-person time zones**: fair to children abroad, but an exploit (changing zone for an extra day) and two "days"
-  in Sunrise; the quests' day instead.
-- **QQ Farm's ways** (short crops far better per hour, stealing up to 40%, guard dogs with food, friends planting
-  weeds, paid fertiliser, a race to pick first): they made people set alarms at night; not for children.
-- **Unlimited land** (stage 1, the product owner's "no limit"): past 18 plots more land adds little; 18 makes a clear
-  goal. The product owner decides (question 5).
+- **Sunrise coins for everything** (version 1): mutations ×3 and land ×5 would flood the Sunrise Shop, or a limit
+  would swallow them. Farm gold, with a limited exchange, instead (the product owner's choice).
+- **A daily limit on the exchange that resets each morning**: pays children for logging in every day (version 1's
+  model); 3 days of saving still left a weekend child with 60% (the industry review): 7 days.
+- **Care losses that grow while you're away, or crops that die** (QQ Classic Farm, FarmVille): instead problems come in
+  the first half, 5% each, settled at ripening; nothing dies.
+- **Picking any time after ripening** (QQ Classic Farm): a once-a-day child loses to friends who check every hour.
+  Instead: only past the label's time and a quarter.
+- **Fertiliser and faster land for sale** (QQ Classic Farm): both only help a child who's there when things change (the
+  model: every hour earned 2 × twice a day). Fertiliser as counted rewards; land to 90%.
+- **Rare seeds, mutation helpers and guard dogs for gems** (QQ Classic Farm): paid chance (the industry review). Earned
+  in play, or for farm gold.
+- **Plants that crop again on short rhythms** (version 2's first numbers): their crops don't land on real visits (the
+  design review). Only "once a day" plants crop again.
+- **XP at least 1 a harvest**: a 1-minute radish gave 20 × the XP of its label; exact XP instead.
+- **Four separate beds** (version 1): a 3 × 3 or 4 × 4 crop can't fit, and moving beds later means changing every
+  island. One field piece.
+- **A per-island garden** (stage 1): five islands, five gardens. One farm per person, shown on the home island.
+- **Drawing the 2D farm in a canvas or WebGL**: harder for screen readers and keys.
+- **Real money now**: not until a parent-approval PRD; gems are ready for it.
 
 ### Moving over
 
-Stage 1 never shipped: update 38 drops update 37's garden tables and functions and makes the farm's (the product
-owner's test garden goes: question 6). Stage 1's code changes in place: `grow.js` gains the farm's sums (the room, the
-seed credit, weeds), `draw.js` places plants by plot, `index.js`'s hotbar and button go. Build's `plantsAt` checks stay
-(by bed).
+Stage 2a replaces stage 1's garden in one go (it never shipped): update 38 drops update 37's tables (the product
+owner's test garden goes: said in the Result); the page's garden feature is moved onto the farm and stage 1's play
+(hotbar, walk-up, seed shop, basket, ring, Build's plant checks) removed in the same task. In 2a the farm is played in
+2D only; 2b brings the 3D field. Lantern Cove's beds and the example garden's beds aren't marked and stay ordinary.
 
 ### Cross-cutting
 
-- **Performance**: the farm screen is a few dozen buttons and one sprite sheet; 3D paused while it's open. The 3D
-  mirror as stage 1 (instanced, a triangle budget; at most 18 plants).
-- **Safety**: as stage 1 (checked functions, row locks, request ids, rate limits), plus: rewards only between mutual
-  friends of 7 days with farms tended on 5 days; caps per farm, per pair and per day; Family view.
-- **Children**: the non-goals and R19; the model's checks keep "checking often" from paying.
-- **Saving**: everything on the server; in the island's pieces only the beds.
+- **Performance**: the farm screen is DOM (no frame cost); World's 3D pauses under it. The 3D field (2b): one model
+  and at most 24 instanced plants (the Low budget: triangles and draw calls checked). The sprite sheet under 400 KB.
+- **Saved data**: islands keep their shape (the field is an ordinary piece with a `ref`; WORLD-ARCHITECTURE's saved
+  data lists the `ref` marks and their owners); old saved islands open.
+- **Safety**: the server checks everything (inputs, ownership, levels, prices, limits); nothing hidden readable; no
+  text from people in the farm (names from Sunrise's profiles, shown as text); the ledger for every change.
+- **Tests**: the model's checks; Node checks of `grow.js` and that it matches the model and the SQL; PGlite for update
+  38; browser tests (computer, phones); Build's and the coins window's tests.
 
 ### Risks
 
-- **Coins after two months** (60 a day into the shop): garden decorations (R12) and more shop things (question 4).
-- **Picking upsets someone**: 1 fruit at most from a crop, after the owner's fair chance, logged, can be turned off.
-- **New models**: stage 2 needs 2 (potato, pumpkin) and the sprite sheet; stage 4 needs 10.
-- **Rounding**: whole coins make short crops pay 1-2 coins; the labels and the room keep it fair (checked), but prices
-  look small. A later change could sell in bunches.
+- **Size**: a large game: built in stages, each whole; stage 2 split in two (2a, 2b).
+- **The economy**: many multipliers: the model first, its checks in `npm run check`; each later stage adds its system
+  (and its gold sinks) to the model before its tasks.
+- **Two copies of the rules** (the SQL and `grow.js`): the Node check that their numbers match, and the pretend server
+  using `grow.js` so the browser tests follow the same rules.
+- **Children** (section 7): the product owner's choices, with limits; the rules for children online are changing
+  (Australia's Children's Online Privacy Code from December 2027; the EU's proposals): Australia is the market now.
 
 ## Stages
 
-- **Stage 1 (done)**: stage 1 of CORE_GARDEN_PRD (the 3D garden).
-- **Stage 2: your farm in 2D**: update 38; the farm screen (field, tap, drag, Water all, Harvest all, basket, Shop with
-  land and soil, the room, the gift, weeds and bugs, levels); the sprite sheet; the potato and pumpkin models; the 3D
-  mirror by plot; stage 1's 3D tools removed; `tools/garden-economy.mjs` in `npm run check`.
-- **Stage 3: friends**: visiting farms in 2D, helping, picking a little, the log and Thank, the friends list, the
-  anti-abuse rules, Family view's rule, live reloads, the two-window test.
-- **Stage 4: more to grow**: the 10 new crop models; garden decorations in the Shop; orders, fertiliser, the friends'
-  crate; garden quests; the farm from Sunrise's main menu if not done in stage 3.
+- **Stage 1 (done)**: the 3D garden (CORE_GARDEN_PRD).
+- **Stage 2a: the farm in 2D**: update 38; farm gold and the gem wallet (earned); 9 of grade 1's crops (3 new models:
+  potato, sunflowers, pumpkin); the 5 growth stages and their pictures; care and what poor care costs; ordinary
+  fertiliser (as rewards); 24 plots; levels and XP; main and daily tasks; the day's gift; the warehouse and Shop; the
+  exchange to Sunrise coins; stage 1's 3D play removed.
+- **Stage 2b: the field in 3D**: the farm field model and straw; the plants by plot and stage on your island; Build's
+  rules; the other 3 crops (cress, spring onions, strawberries: new models).
+- **Stage 3: friends**: visiting (2D and 3D), helping, picking, tricks (where allowed), the rest switch, guard dogs and
+  dog food, inviting friends, the log; the farm from Sunrise's main menu.
+- **Stage 4: luck and land**: mutations, golden crops and golden beans, rare, precious and masterwork crops, special
+  farmland, land tiers, the encyclopedia and collections, grades 2 and 3's crops; the gem Shop.
+- **Stage 5: the ranch**: animals, grass, goods, buildings, giant animals and acorns, friends on the ranch, the
+  travelling merchant; grade 4's crops.
+- **Stage 6: pet trips**: trips, postcards, souvenirs, travel crops, travelling with friends, swapping postcards;
+  grade 5's crops.
+- **Stage 7: events and decorating**: events with tokens and the event pass, achievements in full, decorating the
+  farm; grades 6 and 7's crops (whether to make their models then: the product owner's call, as few children reach
+  level 86 within three years).
 
-## Questions for the product owner
+## Questions for the product owner (answered 22 December 2026)
 
-1. **Where the farm screen opens**: in World (the Garden button) only, or also from Sunrise's main menu (tend your farm
-   without loading the 3D island: quicker on phones)? *Recommended: World in stage 2; the main menu once the farm works
-   (stage 3).*
-2. **Stage 1's 3D tools** (the garden hotbar, the Plant/Water button, the ring): remove them, the 3D garden just for
-   show, the hotbar back to props? *Recommended: remove.*
-3. **Which extras**: weeds and bugs (R7, only good news), orders (R16), fertiliser (R17), the friends' crate (R18)?
-   *Recommended: weeds and bugs, and orders; the others later.*
-4. **Coins**: the garden paying about 20 a day at first and up to about 60 a day after two months (quests pay about
-   43): OK? And garden decorations in the Shop (R12)? *Recommended: yes, and yes.*
-5. **Land**: 18 plots (3 beds) at most, bought one at a time, instead of unlimited beds from Build? *Recommended: 18.*
-6. **Picking**: 1 fruit per friend per crop, the owner never losing more than 1 from a crop, after the owner's fair
-   chance (stage 1 said: after an hour, the owner keeps half): OK, and still on to start with? And update 38 replacing
-   update 37 (your test garden goes)? *Recommended: yes; on, with Family view able to turn it off; yes.*
-
-## Decided by the product owner (21 December 2026)
-
-1. The farm screen opens from World's Garden button in stage 2; from Sunrise's main menu later (stage 3 or 4).
-2. Stage 1's 3D tools (the garden hotbar, the Plant/Water button, the ring) are removed; the 3D garden is for show and
-   the hotbar goes back to props.
-3. All four extras: weeds and bugs (stage 2), orders, fertiliser and the friends' crate (stage 4).
-4. The coins as modelled (about 20 a day at first, about 60 at most), with garden decorations in the Shop.
-5. 18 plots (3 beds) at most.
-6. Picking as written (1 fruit per friend per crop, the owner losing at most 1; on to start with; Family view can turn
-   it off); update 38 replaces update 37 (the test garden goes).
-
-## Where the numbers come from
-
-- **QQ Farm / Happy Farm**: 6 plots to start, more by level and coins; XP ≈ hours grown + a little per harvest; at
-  most 40% stolen, once per friend per plot; helping XP capped (300 a day); fertiliser once per stage; "偷" (steal)
-  renamed "摘" (pick) in 2009 at the Ministry of Culture's demand; night alarms and office bans; the 2026 relaunch's
-  seeds at 4, 8, 12 and 24 hours with the same coins an hour, drag to sow, "poke" reminders and a guard dog for
-  sharing with 3 friends (both left out). Sources: Qudong (2009) https://www.qudong.com/article/52670.html;
-  Baidu Zhidao https://zhidao.baidu.com/question/139288174.html; Sina Games (2010)
-  http://games.sina.com.cn/x/n/2010-04-15/1109391485.shtml; 17173 (2026)
-  https://news.17173.com/content/02062026/175756795.shtml; Huxiu https://www.huxiu.com/article/409599.html;
-  Marketplace (2009) https://www.marketplace.org/2009/12/18/get-your-hands-my-carrots;
-  TechCrunch (2009) https://techcrunch.com/2009/12/16/chinese-government-police-social-games;
-  Wikipedia https://en.wikipedia.org/wiki/Happy_Farm.
-- **Hay Day**: "nothing bad happens" https://supercell.com/en/news/nothing-bad-happens-in-hay-day/; crops that never
-  die, drag to plant and harvest https://www.gamezebo.com/walkthroughs/hay-day-walkthrough/; levels to 35 and beyond
-  https://www.gameskinny.com/tips/hay-day-guide-the-levelling-system/.
-- **FarmVille**: appointments chosen by the player; withering disliked
-  http://www.pocketgamer.biz/how-f2p-designers-should-balance-wither-and-daily-rewards/; the economics
-  https://adamnash.blog/2009/08/23/the-personal-economics-of-farmville-part-2/.
-- **World of Warcraft's rested bonus** https://warcraft.wiki.gg/wiki/Rested and **Honkai: Star Rail's reserve**
-  https://www.rpgsite.net/news/14699-honkai-star-rail-update-13-will-revamp-the-games-energy-system: what you don't
-  use saves up (our room).
-- **Animal Crossing**: the day at 5 am https://primagames.com/tips/when-does-new-day-start-animal-crossing-new-horizons;
-  turnips (a gamble; left out) https://mcpower.github.io/turnips/info.
-- **Stardew Valley**: unwatered crops don't grow but don't die https://www.stardewvalleywiki.com/Crop.
-- **Pokémon GO's friendship days** (rewards grow with days of friendship)
-  https://bulbapedia.bulbagarden.net/wiki/Friends_(GO).
-- **Economies**: Daniel Cook, "Value chains" https://lostgarden.com/2021/12/12/value-chains/; Neopets' inflation and
-  NeoCharge https://www.alexirpan.com/2018/11/10/neopets-economy.html; Grow a Garden's real-money black market
-  https://www.bloomberg.com/news/articles/2025-05-30/roblox-s-hit-farm-game-spurs-underground-digital-fruit-economy.
-- **Children**: the UK Children's Code, standard 5
-  https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/5-detrimental-use-of-data/;
-  Ofcom's research via 5Rights (2025) https://5rightsfoundation.com/new-research-reveals-how-children-face-financial-harm-online/;
-  5Rights, Disrupted Childhood https://5rightsfoundation.com/uploads/Disrupted-Childhood-2023-v2.pdf.
-- **Usability and access**: NN/g on modes https://www.nngroup.com/articles/modes/; WCAG 2.5.7
-  https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements and 2.5.1
-  https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures; Game Accessibility Guidelines
-  https://gameaccessibilityguidelines.com/basic/.
+1. The numbers model: **rebuild it** (done: `tools/farm-economy.mjs`).
+2. The word for stealing: **pick** (as China's sites renamed "stealing vegetables" in 2009).
+3. The order of the stages: **as written** (stage 2 then split in two by the design review: 2a, 2b).
 
 ## PRD review
 
-**Design review** (a fresh reviewer, 21 December 2026; ran the model, and a copy with wobbly visit times): 2 Blockers,
-9 Major, 12 Minor, 4 Nits. Taken in: weeds and bugs no longer slow crops (they give a fruit); crops have slack before
-their labels and the model's visits wobble and miss days (a 24-hour crop with a 24-hour watering lost whole days); the
-seed credit (gifted seeds paid coins before); update 38 replaces update 37 (stage 1 never shipped); the farm is the
-person's, shown on their home island; richer soil and land raise the room; the labels checked as promises; picking
-with no race; stage 2's crop set modelled (a potato and a pumpkin added to it); every income in the model, checks
-counted; a sprite sheet, not pictures made in the browser; the quests' day, not time zones; `shown.pause` exists (no
-core request); the Shop in one place; watering's role (a watering lasts 3 days); Build asks the garden; missing beds
-come back; the most plots as data; Family view's rule; `garden_friends`, the log, live reloads, a daily cap on
-helping XP; the guard pet dropped; flowers now sold and fruit trees later (said); taps sent together, `noSheetPull`,
-keys kept from World; cross-references and wording.
+Two fresh reviewers, 22 December 2026, each with the PRD, the model and the standards (REVIEWS.md); the author checked
+each finding, and the model and the PRD were changed as below.
 
-**Industry review** (a fresh reviewer, with sources, 21 December 2026): 1 Blocker, 6 Major, 8 Minor, 4 Nits. Taken
-in: the daily reset paid for logging in every day (the room saves up 3 days instead, as WoW's rested bonus and Honkai:
-Star Rail's reserve; the gift saves up too; the garden week and welcome back dropped); purchases must pay (they raise
-the room; each pays back within 90 days); seeds aren't a sink (said; land, soil and garden decorations are; the coins
-at their most down from 100 to about 60 a day); picking a race at dawn (the owner's fair chance; no "something to
-pick" icon); weeds and short waterings punishing absence (fixed, and in the model); stronger rules against second
-accounts (7 days of friendship, 5 days tended; no coins for helping); unlocks spread to level 28 (about 3 months);
-a fixed gift, shown in advance; the guard pet and "poke" reminders left out; tap does the obvious thing (no tool
-modes); WCAG 2.5.1 and 4.1.3, reduced motion, `touch-action`; sources with links, Grow a Garden; no counts about
-others; time zones dropped; the basket's limit.
+**Design review** (1 Blocker, 6 Major, 18 Minor, 6 Nits): checked the stage 2 contract against the code it changes,
+the architecture and the decisions, and the model by simulating more players.
+- Blocker: **ordinary fertiliser** bought with gold made checking every hour pay 2 × twice a day → rewards only,
+  counted, modelled (every hour uses every bag).
+- Major: **the XP floor** (a 1-minute radish 20 × its label's XP; the model's grinder didn't really grind; a float
+  bug missed 1 in 8 minute harvests) → exact XP to a hundredth, a deliberate grinder, the float bug fixed. **Labels
+  and real visits** (3-crop plants on 9- and 15-hour gaps earned less than the potato) → only "once a day" plants crop
+  again; R9 says a twice-a-day child does as well with the once-a-day crops. **Tasks undefined** → R20's daily tasks
+  (harvest, plant less dug, sell; 7 days; counted since their day), the main tasks' table, claims only within 7 days.
+  **32-bit gold** → bigint. **The field's shape** blocked 3 × 3 and 4 × 4 crops → one 4 × 6 field piece. **The main
+  menu** → the screen takes a context, not World's `game`.
+- Minor, taken in: `farm_act` does what it can and says what it skipped (24 plots at most, each once); a row for every
+  bought plot; whole-fruit rounding; the non-crop numbers as literal rows; one lock a person; level ups from any XP;
+  Build's plant checks go, `isFarmBed` by `ref`, the field put back, stage 1's beds ordinary, visitors in 2; decision
+  0011 rewritten for version 2 (it was never committed); WORLD-ARCHITECTURE's `ref` marks; the wallet as rows by
+  money; the ledger kept 90 days; the PRD's figures re-synced (5,047 XP to level 10; R17's XP and luck; Ginger's
+  stage); the table's friends marked; draw calls in the 3D acceptance; `--check` now 1 s; stage 2 split (2a, 2b);
+  fake.js's dynamic import; the gift's seeds defined; `noSheetPull` on the field (UI.md). Nits: tier prices now rise;
+  R11's "never more than half" now "at most 25%"; plots numbered 0 to 23 (the 7th is plot 6) said; young and growing
+  pictures scaled from the ripe one; "Core requests: none"; the radish's free seed kept in the seed bag (the same
+  steps as every seed).
 
-Tasks: GARDEN_FARM_TASKS.md (after approval)
+**Industry review** (1 Blocker, 7 Major, 7 Minor, 2 Nits; searched, sources below):
+- Blocker: **gems bought chance** (rare seeds turning golden, guard dogs' catches) against the PRD's own rule →
+  nothing bought with gems contains or changes a chance; rare seeds, mutation helpers and dogs earned or for farm gold;
+  a model check.
+- Major: **farm gold piles up** → land tiers priced as the big sink (bought over months), the held-gold check, the
+  sinks stage by stage, stage 7's open-ended decorations (the pile past the early game is written down, like QQ
+  Classic Farm's). **Golden beans** didn't match R14 → by play only (golden crops; 1 a week from level 40), the top
+  tiers 1 and 2 a plot, a three-year check. **Losing things for being away** → 7 days of saving; event tokens and
+  earned pass rewards don't vanish; the free side needs at most half the days; the rest switch. **Notifications** →
+  none outside World. **Tricks** → off until allowed, no XP, limits in numbers, in the model. **Not ready for real
+  money** → gems' source in the ledger; later: off until a parent allows, dollar prices. **Australia's Children's
+  Online Privacy Code** → best interests in section 7, the log kept 7 days.
+- Minor, taken in: requests answered the same when resent (kept a day), the ledger insert-only, its sum checked;
+  hidden rolls unreadable; accessibility (tap then tap, the live region, the grid, words with pictures, text times,
+  short numbers read in full, reduced motion); invites to Sunrise friends only, after 3 days' play, at most 5, nothing
+  for bringing someone back; value between people only between real friends, a daily cap, no fingerprints; the levels
+  after two and three years; sources with links. Nits: "pick"'s history; chances in words.
+
+## Result: stage 2a
+
+**Built** (22 December 2026; the board and log: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md)):
+- **The numbers** (`tools/farm-economy.mjs`): the model, its 995 checks in `npm run check`, and what the server and page
+  copy (crop, level, land and main-task rows; the rules' numbers).
+- **The server: update 38** (`supabase/updates/update-38-farm.sql`, about 960 lines; in `setup.sql` in place of update
+  37's garden): the tables and functions of the contract above. Tested in real Postgres (`tests/sql/garden.mjs`, 98
+  checks, as `authenticated` so row-level security applies).
+- **The page**: the garden feature is now the farm (`index.js`: the one farm state, the Garden button on your home
+  island, the screen's context); the farm screen (`farm.js`: the window, the top bar, the field as a keyboard grid,
+  tapping, the seed picker, taps sent together, the tools by tap-then-tap or drag, Tend all, Harvest all, the live
+  region, the level-up card) and its panels (`panels.js`: the warehouse, the Shop, Sunrise coins, Tasks with the day's
+  gift); `css/farm.css`; seven Lucide icons; the server's farm calls and the pretend server's farm.
+- **Pictures**: three new crop models (potato, sunflowers, pumpkin) and the farm's sprite sheet made from the crops'
+  models (`tools/blender/farm_sprites.py`).
+- **Stage 1's 3D play removed**: its hotbar (the hotbar is props again), walk-up planting, seed shop and basket, Build's
+  plant rules, the coins window's Seeds tab, the target ring.
+
+**Tested**: `npm run check`; `node tests/sql/garden.mjs` (98); steps83 (the farm on a computer), steps84 (a phone
+upright), steps85 (sideways), steps61 (Build), steps62 (the coins window), steps69 (the props hotbar: the known
+rose-arch failure aside). One batch of pictures (computer, phone upright, sideways).
+
+**Differs from the plan**: ripe plots show only "Ripe" (their problems are settled; the harvest says what was lost);
+feeding in the seed stage moves a crop into the sprout stage, where it can be fed again ("once a stage", as R13 says);
+the field pans only while a tool is held (so a phone on its side can still scroll the window).
+
+**The stage review** (a fresh reviewer, 22 December 2026; lenses 1, 2, 4 and 5; ran `npm run check` and the SQL test,
+and probed update 38 under Supabase's default grants: only the seven calls and `farm_now` can be called; crafted inputs
+refused): no Blockers, 3 Major, 11 Minor, nits. What was done:
+- Major, fixed: **a double tap in a panel spent twice** (Buy 5 bought 10; Change changed twice; Buy it could buy the
+  next plot too) → one call at a time, the panel's buttons waiting (steps83: a double tap buys once). **Focus lost after
+  most actions** (choosing a seed, a tool, a panel's button) → focus kept (back to the plot, the tool, the same button;
+  steps83 checks two). **The window redrew itself every 15 seconds** (a panel reset, a number being typed lost) → the
+  timers draw only the field and the top bar, never a panel.
+- Minor, fixed: plots left "busy" after closing mid-call (state cleared on a new window; nothing sent once closed);
+  an older answer replacing a newer one (dropped by its time); the farm's kind refusals shown as "Something went
+  wrong: …" (they're passed through as said); `farm_get` now paced too; the gift's seeds defined (6 of the newest
+  once-a-day crop: the potato in 2a) and modelled; the model's exchange room starting empty as the server's; main task
+  15's words ("Fix 20 weeds, bugs or dry patches": it counts problems); the Garden button's spoken name is "Garden"
+  (WCAG 2.5.3); text contrast on the plots (cream on soil about 6.9:1) and the Tasks dot (plum); the full gold and
+  gems as hidden words for screen readers; a failed island look-up asked again.
+- Nits, fixed: crafted calls get kind words (a day that doesn't exist, a huge number, a warehouse past a million);
+  fertiliser with under a second left keeps its bag ("nearly ripe"; rounded as `grow.js`); claim keys by `to_char`;
+  TRUNCATE and the like revoked; dead code removed; "Coming:" in words; T and H only on the field; Escape closes the
+  seed picker first; seeds above your level shown waiting; comments and docs made true (7 days; the lock order: the
+  pace row, then the farm's row; the event table).
+- Not changed, and why: the pace limit counts only calls that succeed (a refused call rolls back with its count:
+  Postgres can't keep a count from a refused call; nothing can be gained, and Supabase limits calls too); a request id
+  reused for another function gets the first answer (only a crafted page could, and only to itself); the room's rate
+  follows your level from your last exchange (the SQL and the pretend server agree). **Risks for stage 2b**, written
+  down: the farm state lives only while the window's open (the 3D field will need it on the island); `farm.js` is one
+  window at a time (stage 3's friends' farms need one each); the home island is the first of `myWorlds()`, which can
+  include a friend's island World can visit (World itself makes the same choice; 2b checks it before putting the field
+  there).
+
+After the fixes: `npm run check`; `tests/sql/garden.mjs` 104; steps83 82/82, steps84 13/13, steps85 14/14, steps62
+38/38; the pictures again (computer, phone upright, sideways).
+
+**For the product owner**: run update 38 in Supabase (SQL Editor: `supabase/updates/update-38-farm.sql`; it replaces
+update 37's garden, so your test garden goes), then open World → Garden on your home island. The main tasks' words and
+rewards (GARDEN_FARM_TASKS.md) are a draft for you to change.
+
+## Where it comes from
+
+- The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December
+  2026; version 1's research (git 3d3ca42: Hay Day, World of Warcraft's rested bonus, Honkai: Star Rail's reserve,
+  Stardew Valley, Neopets, Grow a Garden).
+- Economy: Daniel Cook, [Value chains](https://lostgarden.com/2021/12/12/value-chains/); PocketGamer.biz, [wither and
+  daily rewards](https://www.pocketgamer.biz/how-f2p-designers-should-balance-wither-and-daily-rewards).
+- QQ Farm and Happy Farm: [GamesBeat](https://gamesbeat.com/china-qq-farm-happy-farm-games/); Marketplace, [the 2009
+  rename to "pick"](https://www.marketplace.org/2009/12/18/get-your-hands-my-carrots); [TechCrunch on the 2009
+  rules](https://techcrunch.com/2009/12/16/chinese-government-police-social-games).
+- Friends: Animal Crossing's [visitors](https://www.gamesradar.com/your-friends-cant-destroy-your-animal-crossing-new-horizons-island);
+  Grow a Garden 2's [protections](https://progameguides.com/roblox/how-to-steal-and-defend-in-grow-a-garden-2-pvp-base-protection-tips/);
+  Ikariam's [vacation mode](https://ikariam.fandom.com/wiki/Vacation); second accounts in social games ([AOL,
+  2010](https://www.aol.com/2010/07/19/are-social-gamers-messing-up-facebooks-user-stats/)).
+- Children and money: Australian Classification, [gambling content in games (2024)](https://www.classification.gov.au/about-us/media-and-news/news/new-classifications-for-gambling-content-video-games);
+  OAIC, [Children's Online Privacy Code](https://www.oaic.gov.au/privacy/privacy-registers/privacy-codes/childrens-online-privacy-code);
+  eSafety, [Safety by Design](https://www.esafety.gov.au/industry/safety-by-design); ICO Children's Code, [standard
+  5](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/5-detrimental-use-of-data/),
+  [standard 13](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/13-nudge-techniques/)
+  and [tips for games designers](https://ico.org.uk/for-organisations/childrens-code-hub/top-tips-for-games-designers-how-to-comply-with-the-children-s-code);
+  the European Commission's [DSA guidelines for minors](https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-protection-minors);
+  the Digital Fairness Act proposal ([Game Developer](https://www.gamedeveloper.com/business/european-union-proposes-digital-fairness-act-which-could-have-major-effects-on-game-development));
+  the KIDS Act proposal ([PocketGamer.biz](https://www.pocketgamer.biz/daily-log-in-bonuses-and-activity-streaks-under-threat-in-eu-kids-act/));
+  the CPC Network's [principles on in-game currencies](https://esportslegal.news/wp-content/uploads/2025/03/Key-principles-on-in-game-virtual-currencies.pdf);
+  the FTC on [Genshin Impact](https://ftc.gov/business-guidance/blog/2025/01/level-tips-businesses-ftcs-settlement-genshin-impact-developer-hoyoverse)
+  and [Fortnite](https://www.npr.org/2022/12/19/1144119348/fortnite-epic-games-ftc-child-privacy-dark-patterns-deceptive-design);
+  Apple's [App Review Guidelines 1.3](https://developer.apple.com/app-store/review/guidelines/); China's [odds
+  disclosure](https://www.engadget.com/2016/12/12/china-forces-game-producers-to-reveal-loot-box-odds/); Petrovskaya
+  and Zendle, [Predatory Monetisation?](https://link.springer.com/article/10.1007/s10551-021-04970-6); Halo Infinite's
+  [passes that never expire](https://www.pcgamer.com/halo-infinite-wont-feature-loot-boxes-and-its-battle-passes-last-forever).
+- The server: Stripe, [idempotent requests](https://docs.stripe.com/api/idempotent_requests); Modern Treasury,
+  [immutable ledgers](https://www.moderntreasury.com/journal/enforcing-immutability-in-your-double-entry-ledger);
+  Gambetta, [client-server game architecture](https://www.gabrielgambetta.com/client-server-game-architecture.html).
+- Accessibility: WCAG 2.2 [2.5.7 Dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements) and [4.1.3
+  Status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages); WAI-ARIA's [grid
+  pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/); the [Game Accessibility
+  Guidelines](https://gameaccessibilityguidelines.com/basic/).
+
+## History
+
+- **Version 1** (approved 21 December 2026, then replaced): the farm in 2D with Sunrise coins, a market "room" saving
+  up 3 days, 18 crops to level 28, 18 plots, picking 1 fruit, weeds that only help, no ranch, no pets' trips, no
+  events, children's limits; reviewed twice (design, industry) and its tasks once; its started code removed at the
+  product owner's request. Kept from it: the 2D farm screen and 3D mirror, seeds bought in the Shop into a seed bag,
+  the quests' day (midnight Sydney), the room idea (now for the Sunrise coin exchange), the farm's mark in the island.
+- **Version 2** (21 December 2026): everything from QQ Classic Farm's guide (A to O), items 1 to 6 back, gems and farm
+  gold. 22 December: the product owner's answers (the model, "pick", the stage order); the numbers worked out; the two
+  PRD reviews taken in (what they changed: "PRD review" above).
+
+**The task review** (22 December 2026) changed four things here: the coins window's Seeds tab goes (the farm has its
+own Shop); lifetime totals (`farm_totals`) for the main tasks; one read of the farm's tables (`farmRows`); `farm_now()`
+the only clock (days as dates).
+
+Tasks: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md) (stage 2a's).

@@ -556,49 +556,40 @@ const Server = {
   async buyItem(id) {
     return Number(answer(await this.client.rpc("buy_item", { p_item: id })));
   },
-  // The garden (update 37: docs/design/CORE_GARDEN_PRD.md): every change by a checked server function; each answer
-  // carries the server's time ("now"), so growth is drawn by the server's clock
-  async gardenKinds() {
-    return answer(await this.client.from("garden_kinds").select("id, name, kind, stages, yield, regrow, seed_price, sell_price").order("sort")) || [];
+  // The farm (update 38: docs/design/GARDEN_FARM_PRD.md, decision 0011): every change by a checked server function; each
+  // answer is the whole farm as the page sees it (with what was done and skipped), with the server's time ("now")
+  async farmRows() {
+    const [crops, levels, land, main] = await Promise.all([
+      this.client.from("farm_crops").select("*").order("sort"),
+      this.client.from("farm_levels").select("*").order("level"),
+      this.client.from("farm_land").select("*").order("plot"),
+      this.client.from("farm_main_tasks").select("*").order("n"),
+    ]);
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [] };
   },
-  async gardenPlants(world) {
-    return answer(await this.client.rpc("garden_plants_of", { w: world }));
+  async farmGet() {
+    return answer(await this.client.rpc("farm_get"));
   },
-  async gardenBasket() {
-    return answer(await this.client.rpc("garden_my_basket"));
+  async farmAct(plots, what, crop, request) {
+    return answer(await this.client.rpc("farm_act", { plot_list: plots, what, crop_id: crop || null, req: request || null }));
   },
-  async gardenStart() {
-    return answer(await this.client.rpc("garden_start"));
+  async farmBuy(crop, n, request) {
+    return answer(await this.client.rpc("farm_buy", { crop_id: crop, n, req: request || null }));
   },
-  async gardenClaimBed() {
-    return Boolean(answer(await this.client.rpc("garden_claim_bed")));
+  async farmSell(items, request) {
+    return answer(await this.client.rpc("farm_sell", { items, req: request || null }));
   },
-  async gardenBuySeeds(kind, n) {
-    return answer(await this.client.rpc("garden_buy_seeds", { k: kind, n }));
+  async farmBuyPlot(request) {
+    return answer(await this.client.rpc("farm_buy_plot", { req: request || null }));
   },
-  async gardenPlant(world, kind, x, z) {
-    return answer(await this.client.rpc("garden_plant", { w: world, k: kind, px: x, pz: z }));
+  async farmExchange(n, request) {
+    return answer(await this.client.rpc("farm_exchange", { n, req: request || null }));
   },
-  async gardenWater(world, plant) {
-    return answer(await this.client.rpc("garden_water", { w: world, plant }));
+  async farmClaim(what, request) {
+    return answer(await this.client.rpc("farm_claim", { what, req: request || null }));
   },
-  async gardenHarvest(world, plant, request) {
-    return answer(await this.client.rpc("garden_harvest", { w: world, plant, req: request }));
-  },
-  async gardenPick(world, plant, request) {
-    return answer(await this.client.rpc("garden_pick", { w: world, plant, req: request }));
-  },
-  async gardenRemove(world, plant) {
-    return answer(await this.client.rpc("garden_remove", { w: world, plant }));
-  },
-  async gardenReturn(world, plants) {
-    return answer(await this.client.rpc("garden_return", { w: world, plants }));
-  },
-  async gardenSell(item, n, request) {
-    return answer(await this.client.rpc("garden_sell", { it: item, n, req: request }));
-  },
-  async gardenNews(world) {
-    return answer(await this.client.rpc("garden_news", { w: world }));
+  async farmNow() {
+    return answer(await this.client.rpc("farm_now"));
   },
   async coinHistory() {
     return answer(await this.client.from("coin_ledger").select("amount, reason, ref, at").order("at", { ascending: false }).limit(30)) || [];
@@ -1587,6 +1578,8 @@ function friendlyError(problem) {
   if (/already has 10 chats/.test(text)) return text;
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
+  // (the farm: update 38's own words, already kind)
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

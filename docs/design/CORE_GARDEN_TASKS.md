@@ -2,6 +2,8 @@
 
 The tasks for [CORE_GARDEN_PRD.md](CORE_GARDEN_PRD.md).
 
+**Next**: its stages 2 and 3 are replaced by the Farm ([GARDEN_FARM_PRD.md](GARDEN_FARM_PRD.md), decision 0011): their tasks are in [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md) (stage 2a built 22 December 2026: stage 1's 3D play removed).
+
 ## How the work runs
 One task at a time: read what it touches → code → its one test → tick it on the board, one line in the log. No review
 per task (this list gets one review first). Stops: the end of each stage (stage review of the whole stage, with lens 5

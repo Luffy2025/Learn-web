@@ -8,7 +8,7 @@
   "worldPhoto | worldSideButton | Take a photo (R) | Take a photo | false | Photo | camera",
   "worldGesture | worldAction | A gesture: wave, cheer… | A gesture | false | Hi! | smile",
   "worldUse | worldAction worldUse | Play (F) | Play | true | Play | gamepad-2",
-  "worldGarden | worldAction worldGardenUse | Garden | Garden | true | Garden | sprout",
+  "worldGarden | worldAction | Garden: your farm | Garden | false | Garden | sprout",
   "worldSit | worldAction | Sit down (E) | Sit down | false | Sit | armchair",
   "worldJump | worldAction worldJump | Jump (Space) | Jump | false | Jump | arrow-up"
  ],

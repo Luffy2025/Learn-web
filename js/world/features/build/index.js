@@ -81,21 +81,11 @@ async function worldEnterBuild() {
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
   game.setMode("build"); // (each feature hears it in order: Adventures stops its rules…)
   worldBuildForPlace();
-  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id), plantsAt: worldPlantsAt });
+  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id) });
   const find = /** @type {HTMLInputElement | null} */ (document.getElementById("worldFind"));
   if (find) find.value = ""; // (Build opens on a kind, not an old search)
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
   worldBuildChanged(game.builder.state());
-}
-// (the garden's plants within r of a point in tiles: Build won't change the ground under them (CORE_GARDEN_PRD R10))
-function worldPlantsAt(tx, tz, r) {
-  if (!game.shown) return 0;
-  const [hx, hz] = game.shown.toTiles(0, 0); // (tiles ↔ the island's metres: the garden's)
-  try {
-    return game.ask("garden").plantsAt(tx - hx, tz - hz, r).length;
-  } catch (problem) {
-    return 0;
-  }
 }
 // The example garden (js/world/garden.js), as a starting layout round your
 // cottage: asked first, then put down in Build as one step Undo takes away
@@ -590,25 +580,12 @@ function worldHotbarRemember(item) {
   worldHotbarShow.made = "";
   worldHotbarShow(); // (in Build on a computer: it's showing, so it changes straight away)
 }
-// (on your island outside Build the hotbar is the garden's (the product owner's choice: docs/design/CORE_GARDEN_PRD.md
-// R12): its tools, seeds and harvests; null: no garden here (indoors, a friend's island, update 37 not on the server))
-function worldGardenSlots() {
-  if (game.mode === "build") return null;
-  try {
-    return game.ask("garden").hotbar();
-  } catch (problem) {
-    return null;
-  }
-}
 function worldHotbarShow() {
   const bar = document.getElementById("worldHotbar");
   if (!bar) return;
   const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
   bar.hidden = !game.shown || !game.me || (visiting && !game.canBuild); // (in Build too, on a computer: css/world.css)
   if (bar.hidden) return;
-  const garden = worldGardenSlots();
-  bar.classList.toggle("garden", Boolean(garden));
-  if (garden) return worldGardenHotbar(bar, garden);
   const list = worldHotbarList();
   const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
   if (worldHotbarShow.made === made && bar.childElementCount) return;
@@ -650,50 +627,10 @@ function worldHotbarShow() {
     });
   });
 }
-// The garden's slots: a tool's icon, or a seed's or harvest's picture (its grown model), with how many you have
-function worldGardenHotbar(bar, slots) {
-  const made = "garden|" + slots.map((s) => s.id + ":" + (s.count || "") + ":" + (s.held ? 1 : 0)).join();
-  if (worldHotbarShow.made === made && bar.childElementCount) return;
-  worldHotbarShow.made = made;
-  bar.textContent = "";
-  bar.setAttribute("aria-label", "Your garden things");
-  const shown = game.shown;
-  slots.forEach(function (slot, n) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "worldSlot";
-    b.dataset.item = slot.id;
-    b.title = slot.name + (slot.count ? " × " + slot.count : "") + " (" + (n + 1) + ")";
-    b.setAttribute("aria-label", slot.name + (slot.count ? ", " + slot.count : "") + " (key " + (n + 1) + ")");
-    b.setAttribute("aria-pressed", String(Boolean(slot.held)));
-    if (slot.model) {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.width = 48;
-      img.height = 48;
-      b.appendChild(img);
-      import("./build.js").then((m) => m.pictureOf(shown, slot.model, 0.6)).then((url) => url && (img.src = url)).catch(() => {});
-      if (slot.id.startsWith("seed.")) b.classList.add("seed");
-    } else b.appendChild(game.app.iconElement ? game.app.iconElement(slot.icon || "sprout") : document.createTextNode(slot.name[0]));
-    const key = document.createElement("span");
-    key.className = "worldSlotKey";
-    key.textContent = String(n + 1);
-    b.appendChild(key);
-    if (slot.count) {
-      const count = document.createElement("span");
-      count.className = "worldSlotCount";
-      count.textContent = String(slot.count);
-      b.appendChild(count);
-    }
-    b.addEventListener("click", () => worldHotbarUse(n));
-    bar.appendChild(b);
-  });
-}
 // (a thing's size: as the models' list has it, like the tray; things made in code: as kept)
 const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotbarShow.sizes ? worldHotbarShow.sizes[item.id] : item.w);
 // Use slot n: into Build mode with that thing picked (tap where it goes)
 async function worldHotbarUse(n) {
-  if (worldGardenSlots()) return game.ask("garden").holdSlot(n); // (the garden's: hold that tool or seed)
   const item = worldHotbarList()[n];
   if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !game.canBuild)) return;
   if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
@@ -738,6 +675,4 @@ export default {
   canGarden: () => worldCanGarden(),
   changed: (s) => worldBuildChanged(s),
   hotbarShow: () => worldHotbarShow(),
-  // (a thing's little picture, as the tray draws it: the garden's seed shop asks)
-  picture: (id, w) => (game.shown ? import("./build.js").then((m) => m.pictureOf(game.shown, id, w)) : Promise.resolve(null)),
 };

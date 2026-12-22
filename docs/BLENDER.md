@@ -58,6 +58,7 @@ your own Blender settings and add-ons don't change what it builds.
 | `tools/blender/make-model.ps1` | Builds models (above) |
 | `tools/blender/sunrise_kit.py` | The kit every model script uses: the palette, materials, shapes with rounded edges, and `finish()` |
 | `tools/blender/models/<name>.py` | One model each |
+| `tools/blender/farm_sprites.py` | The farm screen's pictures: renders the crops' models into one sprite sheet (`assets/world/sunrise/farm_sprites.png` and `.json`); run it with Blender (`-b --factory-startup --python tools/blender/farm_sprites.py`) after changing a crop's model or adding a crop |
 | `tools/blender/previews/` | Preview pictures (not in git) |
 
 ### Make a new model

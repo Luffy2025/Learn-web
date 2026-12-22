@@ -1,67 +1,146 @@
-// Sunrise World: the garden's growth sums (docs/design/CORE_GARDEN_PRD.md). Plain data, no page: tested in Node
-// (tests/node/garden.mjs). The server (supabase/updates/update-37-garden.sql) does the same sums and is the one that
-// counts; the page uses these only to draw a plant's stage between the server's answers, with the server's clock.
-//
-// A plant grows only while it's watered: a watering lasts a day. Its watered growth (`grown`, seconds) is brought up to
-// date whenever someone looks or acts (no ticking): the time since it was last counted that fell inside its watering.
-// Its stage is that against its kind's stages; a fruiting kind has fruit once grown; after the owner harvests, it goes
-// back `regrow` seconds and fruits again when it's grown that much more.
-//   plant: { grown, counted_at, watered_at, fruit, fruit_since } (times in ms, the server's clock)
-//   kind: { kind: "veg" | "fruit" | "flower" | "tree", stages: [sprout, young, grown] (seconds), yield, regrow }
+// Sunrise World: the farm's sums (docs/design/GARDEN_FARM_PRD.md; decision 0011). Plain data, no page: tested in Node
+// (tests/node/garden.mjs). The server (supabase/updates/update-38-farm.sql) does the same sums and is the one that
+// counts; the page uses these to draw a crop's stage and times between the server's answers, by the server's clock,
+// and the pretend server (tests/pages/fake.js) uses them to answer as the SQL does.
 
-export const WATER_LASTS = 24 * 60 * 60; // (seconds: one watering, a day: no coming back at set times)
-export const OWNERS_HOUR = 60 * 60; // (seconds after fruit ripens that only the owner may pick)
-export const STAGES = ["seed", "sprout", "young", "grown"];
-const fruits = (kind) => kind.kind === "fruit" || kind.kind === "tree";
-
-// (how many seconds of [from, to] fall inside [a, b])
-const overlap = (from, to, a, b) => Math.max(0, Math.min(to, b) - Math.max(from, a)) / 1000;
-
-export function bringUpToDate(plant, kind, now) {
-  const p = Object.assign({}, plant);
-  const from = p.counted_at;
-  const lastsTo = p.watered_at === null || p.watered_at === undefined ? -Infinity : p.watered_at + WATER_LASTS * 1000;
-  const added = p.watered_at === null || p.watered_at === undefined ? 0 : overlap(from, now, p.watered_at, lastsTo);
-  const before = p.grown;
-  p.grown = before + added;
-  p.counted_at = now;
-  // (a fruiting kind ripening: its fruit, from the moment it crossed the last stage)
-  const ripe = kind.stages[kind.stages.length - 1];
-  if (fruits(kind) && !p.fruit && before < ripe && p.grown >= ripe) {
-    p.fruit = kind.yield;
-    p.fruit_since = Math.max(from, p.watered_at) + (ripe - before) * 1000;
-  }
-  return p;
-}
-export function stageOf(plant, kind) {
-  let s = 0;
-  kind.stages.forEach((at, i) => plant.grown >= at && (s = i + 1));
-  return STAGES[s];
-}
-export const grown = (plant, kind) => plant.grown >= kind.stages[kind.stages.length - 1];
-export const wilted = (plant, now) => plant.watered_at === null || plant.watered_at === undefined || now > plant.watered_at + WATER_LASTS * 1000;
-export const wateredFor = (plant, now) => (wilted(plant, now) ? 0 : (plant.watered_at + WATER_LASTS * 1000 - now) / 1000);
-export function water(plant, kind, now) {
-  const p = bringUpToDate(plant, kind, now);
-  p.watered_at = now;
-  return p;
-}
-// (the owner's harvest: a fruiting kind keeps growing, back `regrow` seconds; a vegetable is gone (null))
-export function afterHarvest(plant, kind, now) {
-  const p = bringUpToDate(plant, kind, now);
-  if (!fruits(kind) || !kind.regrow) return null;
-  p.grown = kind.stages[kind.stages.length - 1] - kind.regrow;
-  p.fruit = 0;
-  p.fruit_since = null;
-  return p;
-}
-// (a visitor may pick: fruit only, ripe for over the owner's hour, picking allowed, the owner keeping at least half)
-export function canPick(plant, kind, now) {
-  if (!fruits(kind) || !plant.fruit || !plant.fruit_since) return false;
-  if (now < plant.fruit_since + OWNERS_HOUR * 1000) return false;
-  return plant.fruit - 1 >= Math.ceil(kind.yield / 2);
-}
 // The server's clock: the page keeps how far its own clock is from the server's (from every answer's `now`)
 export function clockFrom(serverNow, pageNow) {
   return serverNow - pageNow;
+}
+
+// ===== The rules' numbers =====
+// Copied from the numbers model, tools/farm-economy.mjs (tests/node/garden.mjs checks they match: World can't import
+// tools/). The tables (crops, levels, land, main tasks) come from the server (farmRows), never from here.
+//   a plot as the server sends it: { plot, crop, cycle, started (ms), skip (seconds fertiliser took off), fed (a bit for
+//   each stage fed), problems: [{ at (a share of the growing), kind, fixed }] (only the ones that have come) }
+//   a crop: { id, grow, regrow (seconds), harvests, fruit, sell, seed, xp, level, … }
+
+export const FARM_STAGES = ["seed", "sprout", "young", "growing", "ripe"];
+export const STAGE_AT = [0, 0.1, 0.3, 0.6, 1]; // (each stage starts at this share of the growing)
+export const PROBLEM_FROM = 0.1; // (problems come between a tenth and half of the growing)
+export const PROBLEM_TO = 0.5;
+export const LOSS_PCT = 5; // (each problem still there when the crop ripens: 5% of its fruit)
+export const LOSS_MAX_PCT = 25; // (at most a quarter)
+export const FERTILISER_SKIP = 4 * 3600; // (seconds: the rest of a stage, at most 4 hours)
+export const SAVE_DAYS = 7; // (the exchange's room, the day's gifts and the daily tasks save up a week)
+export const EXCHANGE = 1000; // (farm gold a Sunrise coin)
+export const GIFT_WEEK = ["seeds", "fertiliser", "gold", "seeds", "fertiliser", "gold", "gems"]; // (by the day number mod 7)
+export const GIFT_SEEDS = 6;
+export const GIFT_BAGS = 3;
+export const GIFT_GEMS = 10;
+export const START_GOLD = 6000;
+export const START_SEEDS = { "veg.potato": 6, "veg.radish": 12 };
+export const START_PLOTS = 6;
+export const MAX_PLOTS = 24;
+export const TEND_XP = 1;
+export const TEND_XP_DAY = 30;
+export const DAY_ZERO = "2026-01-01"; // (the daily tasks and the gift week count days from here)
+// (natural problems a crop gets, by its growing time in minutes: none under 30, 1 under 3 hours, else 2)
+export const problemsFor = (seconds) => (seconds < 30 * 60 ? 0 : seconds < 180 * 60 ? 1 : 2);
+
+// ----- Growing -----
+const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : crop.grow);
+// (how far it's grown, 0 to 1: the time since this crop started, and what fertiliser took off)
+export function progressAt(plot, crop, now) {
+  const g = growing(plot, crop);
+  return Math.min(1, Math.max(0, ((now - plot.started) / 1000 + (plot.skip || 0)) / g));
+}
+export function stageAt(plot, crop, now) {
+  const p = progressAt(plot, crop, now);
+  let s = 0;
+  STAGE_AT.forEach((at, i) => p >= at - 1e-9 && (s = i));
+  return FARM_STAGES[s];
+}
+export const ripeAt = (plot, crop) => plot.started + (growing(plot, crop) - (plot.skip || 0)) * 1000;
+// (the problems that have come by now and aren't fixed: the pretend server knows them all; the page gets only these)
+export const problemsCome = (plot, crop, now) => (plot.problems || []).filter((p) => !p.fixed && p.at <= progressAt(plot, crop, now) + 1e-9);
+// (the fruit kept when a crop is harvested with `left` problems still there: whole fruit, the loss rounded half up)
+export function careKept(fruit, left) {
+  const pct = Math.min(LOSS_MAX_PCT, left * LOSS_PCT);
+  return fruit - Math.round((fruit * pct) / 100);
+}
+// (what a bag of fertiliser would do now: the rest of this stage, at most 4 hours; once a stage; nothing when ripe)
+export function feedSkip(plot, crop, now) {
+  const p = progressAt(plot, crop, now);
+  if (p >= 1) return { skip: 0, stage: 4 };
+  const stage = FARM_STAGES.indexOf(stageAt(plot, crop, now));
+  if ((plot.fed || 0) & (1 << stage)) return { skip: 0, stage };
+  const rest = (STAGE_AT[stage + 1] - p) * growing(plot, crop);
+  return { skip: Math.max(0, Math.min(FERTILISER_SKIP, rest)), stage };
+}
+
+// ----- Levels: the level rows (from the server) say the XP in all to reach each level -----
+export function levelOf(xp, levels) {
+  let row = levels[0];
+  for (const r of levels) if (xp + 1e-9 >= r.total) row = r;
+  return { level: row.level, into: xp - row.total, toNext: row.to_next };
+}
+
+// ----- The exchange's room: fills by the hour, saves up a week -----
+export const roomNow = (room, at, perDay, now) => Math.min(perDay * SAVE_DAYS, room + (perDay * Math.max(0, now - at)) / 86400000);
+
+// ----- Days: the farm's day is Sydney's (the quests' day), written as a date -----
+const sydney = typeof Intl !== "undefined" ? new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }) : null;
+export function farmDay(ms) {
+  const parts = Object.fromEntries(sydney.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  return parts.year + "-" + parts.month + "-" + parts.day;
+}
+const dayMs = (date) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
+export const dayNumber = (date) => Math.round((dayMs(date) - dayMs(DAY_ZERO)) / 86400000);
+export const addDays = (date, n) => new Date(dayMs(date) + n * 86400000).toISOString().slice(0, 10);
+// (the days whose gifts and tasks still wait: the last week's, not before the farm was made)
+export function savedDays(madeDay, today) {
+  const days = [];
+  for (let i = SAVE_DAYS - 1; i >= 0; i--) {
+    const d = addDays(today, -i);
+    if (d >= madeDay) days.push(d);
+  }
+  return days;
+}
+export const giftOf = (date) => GIFT_WEEK[((dayNumber(date) % 7) + 7) % 7];
+// (the day's 3 tasks: harvest, plant, sell, the numbers by the day)
+export function tasksOf(date) {
+  const d = dayNumber(date);
+  const m = (k) => (((d + k) % 3) + 3) % 3;
+  const h = [4, 6, 6][m(0)];
+  const p = [4, 6, 6][m(1)];
+  const s = [10, 15, 20][m(2)];
+  return [
+    { n: 1, what: "harvest", target: h, words: "Harvest " + h + " crops" },
+    { n: 2, what: "plant", target: p, words: "Plant " + p + " seeds" },
+    { n: 3, what: "sell", target: s, words: "Sell " + s + " things" },
+  ];
+}
+// (a task's progress: what you've done since its day began; counts: { "2026-12-22": { harvest: 3, … } })
+export function taskProgress(task, date, counts) {
+  let n = 0;
+  for (const [day, c] of Object.entries(counts || {})) if (day >= date) n += c[task.what] || 0;
+  return n;
+}
+
+// ----- The field: 4 plots wide, 6 deep, in four beds of 6 (2 across, 3 deep) in a 2 × 2 block -----
+export function cellOf(plot) {
+  const b = Math.floor(plot / 6);
+  const s = plot % 6;
+  return { bed: b, col: 2 * (b % 2) + (s % 2), row: 3 * Math.floor(b / 2) + Math.floor(s / 2) };
+}
+
+// ----- Words for numbers and times -----
+export const full = (n) => Math.round(n).toLocaleString("en-AU");
+export function short(n) {
+  const a = Math.abs(n);
+  const one = (v, unit) => (v >= 100 ? Math.floor(v) : Math.floor(v * 10) / 10) + unit;
+  if (a < 10000) return full(n);
+  if (a < 1e6) return one(n / 1e3, "k");
+  if (a < 1e9) return one(n / 1e6, "M");
+  return one(n / 1e9, "B");
+}
+export function readyIn(ms) {
+  const min = Math.ceil(ms / 60000);
+  if (ms <= 0) return "now";
+  if (min < 60) return "in " + min + " min";
+  const h = Math.floor(min / 60);
+  if (h < 24) return "in " + h + " h" + (min % 60 ? " " + (min % 60) + " min" : "");
+  const d = Math.floor(h / 24);
+  return "in " + d + (d === 1 ? " day" : " days") + (h % 24 ? " " + (h % 24) + " h" : "");
 }

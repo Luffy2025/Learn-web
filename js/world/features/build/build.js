@@ -69,15 +69,7 @@ export function startBuilding(shown, ui) {
   const snap = (v) => (grid ? Math.floor(v) + 0.5 : Math.round(v * 20) / 20);
   const turnStep = () => (grid ? Math.PI / 2 : Math.PI / 4);
   const tidyTurn = (r) => Math.round((((r % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1000) / 1000;
-  // (plants growing here (the garden feature): the ground under them and what's on them stay as they are)
-  const plantsAt = (x, z, r) => (ui.plantsAt ? ui.plantsAt(x, z, r) : 0);
-  const BEDS = ["garden.bed_raised", "garden.planter"];
-  let plantsSkipped = 0;
   async function place(id, x, z, w, r, ref) {
-    if (plantsAt(snap(x), snap(z), (w || 1) * 0.6 + 0.2)) {
-      say("There are plants growing there: dig them up first (hold the trowel).");
-      return null;
-    }
     await shown.ensure(id);
     const e = { a: id, x: snap(x), z: snap(z), r: r === undefined ? turns[id] || 0 : r, w: w || 1 };
     if (ref) e.ref = ref; // (phase 5: which drawing, game… it shows)
@@ -142,7 +134,6 @@ export function startBuilding(shown, ui) {
   function remove() {
     if (!selected) return;
     const e = selected;
-    if (BEDS.includes(e.a) && plantsAt(e.x, e.z, (e.w || 1) * 0.45)) return say("There are plants growing in it: dig them up first (hold the trowel).");
     shown.remove(e);
     shown.finishChange();
     select(null);
@@ -294,10 +285,6 @@ export function startBuilding(shown, ui) {
     if (stroke.before.has(key)) return;
     const was = shown.tileAt(point.i, point.j);
     if (!was) return;
-    if ((tool !== "paint" || paintWith !== "d") && plantsAt(point.i + 0.5, point.j + 0.5, 0.75)) {
-      plantsSkipped++;
-      return; // (a plant's soil: only soil may go there, at the same height)
-    }
     let to;
     if (tool === "paint") to = { kind: paintWith, level: paintWith === "." ? 0 : was.level };
     else {
@@ -314,8 +301,6 @@ export function startBuilding(shown, ui) {
     const after = [...stroke.after.values()];
     stroke = null;
     shown.finishTiles();
-    if (plantsSkipped) say("The ground under your plants stays as it is: dig them up first (hold the trowel).");
-    plantsSkipped = 0;
     if (!before.length) return;
     remember({ undo: () => (shown.setTiles(before), shown.finishTiles()), redo: () => (shown.setTiles(after), shown.finishTiles()) });
   }
@@ -337,13 +322,6 @@ export function startBuilding(shown, ui) {
     if (!moving) return;
     const { e, from } = moving;
     moving = null;
-    const ontoPlants = (e.x !== from.x || e.z !== from.z) && !BEDS.includes(e.a) && plantsAt(e.x, e.z, (e.w || 1) * 0.6 + 0.2) && !plantsAt(from.x, from.z, (e.w || 1) * 0.6 + 0.2);
-    if (ontoPlants || (BEDS.includes(e.a) && (e.x !== from.x || e.z !== from.z) && plantsAt(from.x, from.z, (e.w || 1) * 0.45))) {
-      shown.change(e, from);
-      shown.finishChange();
-      shown.outline(e);
-      return say("There are plants growing in it: dig them up first (hold the trowel).");
-    }
     shown.finishChange();
     if (e.x === from.x && e.z === from.z) return;
     const to = { x: e.x, z: e.z };

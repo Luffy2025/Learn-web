@@ -2971,6 +2971,48 @@
    "tray": false
   },
   {
+   "id": "garden.crop_potato",
+   "name": "Potato plant",
+   "category": "outdoors",
+   "file": "sunrise/crop_potato.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.35,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_sunflower",
+   "name": "Sunflower",
+   "category": "outdoors",
+   "file": "sunrise/crop_sunflower.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.37,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_pumpkin",
+   "name": "Pumpkin",
+   "category": "outdoors",
+   "file": "sunrise/crop_pumpkin.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.57,
+   "tray": false
+  },
+  {
    "id": "landmark.rowboat_cove",
    "name": "Rowing boat",
    "category": "outdoors",

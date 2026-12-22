@@ -1,6 +1,8 @@
 # 0010. Gardening: plants live on the server, apart from the island; the hotbar is the garden's
 
-Status: Accepted (the product owner, 21 December 2026; docs/design/CORE_GARDEN_PRD.md)
+Status: Replaced by [0011](0011-the-farm.md) (the farm in 2D) for its hotbar and walk-up play, its per-island
+plants and its daily sale limit; the rest (server tables written only by checked functions, growth worked out from
+timestamps by the server's clock, the same sums in the page) still holds. Was accepted 21 December 2026.
 
 ## Context
 The product owner asked for a gardening system: plant, water, harvest and sell, growing by the real clock while you're

@@ -1,0 +1,1595 @@
+{
+ "crops": [
+  {
+   "id": "veg.radish",
+   "name": "Radish",
+   "kind": "veg",
+   "level": 1,
+   "rhythm": "m1",
+   "label": "back in a minute",
+   "grow": 60,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 2,
+   "sell": 6,
+   "seed": 0,
+   "xp": 0.05,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 1
+  },
+  {
+   "id": "veg.potato",
+   "name": "Potato",
+   "kind": "veg",
+   "level": 1,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 800,
+   "seed": 1600,
+   "xp": 72,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 2
+  },
+  {
+   "id": "veg.cress",
+   "name": "Cress",
+   "kind": "veg",
+   "level": 2,
+   "rhythm": "m2",
+   "label": "back in 2 minutes",
+   "grow": 120,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 3,
+   "sell": 7,
+   "seed": 2,
+   "xp": 0.1,
+   "stage": "2b",
+   "for_sale": false,
+   "sort": 3
+  },
+  {
+   "id": "veg.carrot",
+   "name": "Carrot",
+   "kind": "veg",
+   "level": 2,
+   "rhythm": "h1",
+   "label": "back in an hour",
+   "grow": 3120,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 8,
+   "sell": 83,
+   "seed": 66,
+   "xp": 3,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 4
+  },
+  {
+   "id": "flower.sunflower",
+   "name": "Sunflowers",
+   "kind": "flower",
+   "level": 3,
+   "rhythm": "day2",
+   "label": "every other day",
+   "grow": 151200,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 24,
+   "sell": 1300,
+   "seed": 3100,
+   "xp": 144,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 5
+  },
+  {
+   "id": "veg.spring_onion",
+   "name": "Spring onions",
+   "kind": "veg",
+   "level": 3,
+   "rhythm": "m5",
+   "label": "back in 5 minutes",
+   "grow": 300,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 4,
+   "sell": 14,
+   "seed": 6,
+   "xp": 0.25,
+   "stage": "2b",
+   "for_sale": false,
+   "sort": 6
+  },
+  {
+   "id": "veg.cabbage",
+   "name": "Cabbage",
+   "kind": "veg",
+   "level": 4,
+   "rhythm": "day3",
+   "label": "a few days away",
+   "grow": 226800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 28,
+   "sell": 1700,
+   "seed": 4800,
+   "xp": 216,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 7
+  },
+  {
+   "id": "veg.pumpkin",
+   "name": "Pumpkin",
+   "kind": "veg",
+   "level": 5,
+   "rhythm": "week",
+   "label": "once a week",
+   "grow": 540000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 36,
+   "sell": 2600,
+   "seed": 9400,
+   "xp": 504,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 8
+  },
+  {
+   "id": "veg.lettuce",
+   "name": "Lettuce",
+   "kind": "veg",
+   "level": 4,
+   "rhythm": "m10",
+   "label": "back in 10 minutes",
+   "grow": 600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 5,
+   "sell": 22,
+   "seed": 11,
+   "xp": 0.5,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 9
+  },
+  {
+   "id": "fruit.tomato",
+   "name": "Tomato",
+   "kind": "fruit",
+   "level": 5,
+   "rhythm": "night",
+   "label": "overnight",
+   "grow": 37800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 16,
+   "sell": 500,
+   "seed": 800,
+   "xp": 36,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 10
+  },
+  {
+   "id": "fruit.strawberry",
+   "name": "Strawberries",
+   "kind": "fruit",
+   "level": 6,
+   "rhythm": "school",
+   "label": "morning to after school",
+   "grow": 27000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 14,
+   "sell": 400,
+   "seed": 560,
+   "xp": 25.5,
+   "stage": "2b",
+   "for_sale": false,
+   "sort": 11
+  },
+  {
+   "id": "flower.tulip",
+   "name": "Tulips",
+   "kind": "flower",
+   "level": 7,
+   "rhythm": "h2",
+   "label": "back in a couple of hours",
+   "grow": 6300,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 10,
+   "sell": 130,
+   "seed": 130,
+   "xp": 6,
+   "stage": "2a",
+   "for_sale": true,
+   "sort": 12
+  }
+ ],
+ "levels": [
+  {
+   "level": 1,
+   "to_next": 12,
+   "total": 0,
+   "gold": 0,
+   "gems": 0,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 20
+  },
+  {
+   "level": 2,
+   "to_next": 55,
+   "total": 12,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 21
+  },
+  {
+   "level": 3,
+   "to_next": 130,
+   "total": 67,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 21
+  },
+  {
+   "level": 4,
+   "to_next": 250,
+   "total": 197,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 22
+  },
+  {
+   "level": 5,
+   "to_next": 410,
+   "total": 447,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 22
+  },
+  {
+   "level": 6,
+   "to_next": 620,
+   "total": 857,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 23
+  },
+  {
+   "level": 7,
+   "to_next": 870,
+   "total": 1477,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 23
+  },
+  {
+   "level": 8,
+   "to_next": 1200,
+   "total": 2347,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 24
+  },
+  {
+   "level": 9,
+   "to_next": 1500,
+   "total": 3547,
+   "gold": 3600,
+   "gems": 5,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 24
+  },
+  {
+   "level": 10,
+   "to_next": 1900,
+   "total": 5047,
+   "gold": 3600,
+   "gems": 30,
+   "task_gold": 3600,
+   "task_xp": 18,
+   "room": 25
+  },
+  {
+   "level": 11,
+   "to_next": 2300,
+   "total": 6947,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 25
+  },
+  {
+   "level": 12,
+   "to_next": 2800,
+   "total": 9247,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 26
+  },
+  {
+   "level": 13,
+   "to_next": 3400,
+   "total": 12047,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 26
+  },
+  {
+   "level": 14,
+   "to_next": 4000,
+   "total": 15447,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 27
+  },
+  {
+   "level": 15,
+   "to_next": 4600,
+   "total": 19447,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 27
+  },
+  {
+   "level": 16,
+   "to_next": 5300,
+   "total": 24047,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 28
+  },
+  {
+   "level": 17,
+   "to_next": 6100,
+   "total": 29347,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 28
+  },
+  {
+   "level": 18,
+   "to_next": 6900,
+   "total": 35447,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 29
+  },
+  {
+   "level": 19,
+   "to_next": 7800,
+   "total": 42347,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 29
+  },
+  {
+   "level": 20,
+   "to_next": 8700,
+   "total": 50147,
+   "gold": 4700,
+   "gems": 30,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 30
+  },
+  {
+   "level": 21,
+   "to_next": 9700,
+   "total": 58847,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 30
+  },
+  {
+   "level": 22,
+   "to_next": 11000,
+   "total": 68547,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 31
+  },
+  {
+   "level": 23,
+   "to_next": 12000,
+   "total": 79547,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 31
+  },
+  {
+   "level": 24,
+   "to_next": 13000,
+   "total": 91547,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 32
+  },
+  {
+   "level": 25,
+   "to_next": 14000,
+   "total": 104547,
+   "gold": 4700,
+   "gems": 5,
+   "task_gold": 4700,
+   "task_xp": 25.2,
+   "room": 32
+  },
+  {
+   "level": 26,
+   "to_next": 16000,
+   "total": 118547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 33
+  },
+  {
+   "level": 27,
+   "to_next": 17000,
+   "total": 134547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 33
+  },
+  {
+   "level": 28,
+   "to_next": 18000,
+   "total": 151547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 34
+  },
+  {
+   "level": 29,
+   "to_next": 20000,
+   "total": 169547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 34
+  },
+  {
+   "level": 30,
+   "to_next": 21000,
+   "total": 189547,
+   "gold": 5800,
+   "gems": 30,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 35
+  },
+  {
+   "level": 31,
+   "to_next": 23000,
+   "total": 210547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 35
+  },
+  {
+   "level": 32,
+   "to_next": 25000,
+   "total": 233547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 36
+  },
+  {
+   "level": 33,
+   "to_next": 26000,
+   "total": 258547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 36
+  },
+  {
+   "level": 34,
+   "to_next": 28000,
+   "total": 284547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 37
+  },
+  {
+   "level": 35,
+   "to_next": 30000,
+   "total": 312547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 37
+  },
+  {
+   "level": 36,
+   "to_next": 32000,
+   "total": 342547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 38
+  },
+  {
+   "level": 37,
+   "to_next": 34000,
+   "total": 374547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 38
+  },
+  {
+   "level": 38,
+   "to_next": 36000,
+   "total": 408547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 39
+  },
+  {
+   "level": 39,
+   "to_next": 38000,
+   "total": 444547,
+   "gold": 5800,
+   "gems": 5,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 39
+  },
+  {
+   "level": 40,
+   "to_next": 40000,
+   "total": 482547,
+   "gold": 5800,
+   "gems": 30,
+   "task_gold": 5800,
+   "task_xp": 32.4,
+   "room": 40
+  },
+  {
+   "level": 41,
+   "to_next": 42000,
+   "total": 522547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 40
+  },
+  {
+   "level": 42,
+   "to_next": 45000,
+   "total": 564547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 41
+  },
+  {
+   "level": 43,
+   "to_next": 47000,
+   "total": 609547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 41
+  },
+  {
+   "level": 44,
+   "to_next": 50000,
+   "total": 656547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 42
+  },
+  {
+   "level": 45,
+   "to_next": 52000,
+   "total": 706547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 42
+  },
+  {
+   "level": 46,
+   "to_next": 55000,
+   "total": 758547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 43
+  },
+  {
+   "level": 47,
+   "to_next": 57000,
+   "total": 813547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 43
+  },
+  {
+   "level": 48,
+   "to_next": 60000,
+   "total": 870547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 44
+  },
+  {
+   "level": 49,
+   "to_next": 63000,
+   "total": 930547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 44
+  },
+  {
+   "level": 50,
+   "to_next": 66000,
+   "total": 993547,
+   "gold": 6800,
+   "gems": 30,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 45
+  },
+  {
+   "level": 51,
+   "to_next": 69000,
+   "total": 1059547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 45
+  },
+  {
+   "level": 52,
+   "to_next": 72000,
+   "total": 1128547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 46
+  },
+  {
+   "level": 53,
+   "to_next": 75000,
+   "total": 1200547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 46
+  },
+  {
+   "level": 54,
+   "to_next": 78000,
+   "total": 1275547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 47
+  },
+  {
+   "level": 55,
+   "to_next": 81000,
+   "total": 1353547,
+   "gold": 6800,
+   "gems": 5,
+   "task_gold": 6800,
+   "task_xp": 39.6,
+   "room": 47
+  },
+  {
+   "level": 56,
+   "to_next": 84000,
+   "total": 1434547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 48
+  },
+  {
+   "level": 57,
+   "to_next": 88000,
+   "total": 1518547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 48
+  },
+  {
+   "level": 58,
+   "to_next": 91000,
+   "total": 1606547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 49
+  },
+  {
+   "level": 59,
+   "to_next": 94000,
+   "total": 1697547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 49
+  },
+  {
+   "level": 60,
+   "to_next": 98000,
+   "total": 1791547,
+   "gold": 7900,
+   "gems": 30,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 50
+  },
+  {
+   "level": 61,
+   "to_next": 100000,
+   "total": 1889547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 50
+  },
+  {
+   "level": 62,
+   "to_next": 110000,
+   "total": 1989547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 51
+  },
+  {
+   "level": 63,
+   "to_next": 110000,
+   "total": 2099547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 51
+  },
+  {
+   "level": 64,
+   "to_next": 110000,
+   "total": 2209547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 52
+  },
+  {
+   "level": 65,
+   "to_next": 120000,
+   "total": 2319547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 52
+  },
+  {
+   "level": 66,
+   "to_next": 120000,
+   "total": 2439547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 53
+  },
+  {
+   "level": 67,
+   "to_next": 120000,
+   "total": 2559547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 53
+  },
+  {
+   "level": 68,
+   "to_next": 130000,
+   "total": 2679547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 54
+  },
+  {
+   "level": 69,
+   "to_next": 130000,
+   "total": 2809547,
+   "gold": 7900,
+   "gems": 5,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 54
+  },
+  {
+   "level": 70,
+   "to_next": 140000,
+   "total": 2939547,
+   "gold": 7900,
+   "gems": 30,
+   "task_gold": 7900,
+   "task_xp": 46.8,
+   "room": 55
+  },
+  {
+   "level": 71,
+   "to_next": 140000,
+   "total": 3079547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 55
+  },
+  {
+   "level": 72,
+   "to_next": 150000,
+   "total": 3219547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 56
+  },
+  {
+   "level": 73,
+   "to_next": 150000,
+   "total": 3369547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 56
+  },
+  {
+   "level": 74,
+   "to_next": 160000,
+   "total": 3519547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 57
+  },
+  {
+   "level": 75,
+   "to_next": 160000,
+   "total": 3679547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 57
+  },
+  {
+   "level": 76,
+   "to_next": 160000,
+   "total": 3839547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 58
+  },
+  {
+   "level": 77,
+   "to_next": 170000,
+   "total": 3999547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 58
+  },
+  {
+   "level": 78,
+   "to_next": 170000,
+   "total": 4169547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 59
+  },
+  {
+   "level": 79,
+   "to_next": 180000,
+   "total": 4339547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 59
+  },
+  {
+   "level": 80,
+   "to_next": 180000,
+   "total": 4519547,
+   "gold": 9000,
+   "gems": 30,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 81,
+   "to_next": 190000,
+   "total": 4699547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 82,
+   "to_next": 190000,
+   "total": 4889547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 83,
+   "to_next": 200000,
+   "total": 5079547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 84,
+   "to_next": 210000,
+   "total": 5279547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 85,
+   "to_next": 210000,
+   "total": 5489547,
+   "gold": 9000,
+   "gems": 5,
+   "task_gold": 9000,
+   "task_xp": 54,
+   "room": 60
+  },
+  {
+   "level": 86,
+   "to_next": 220000,
+   "total": 5699547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 87,
+   "to_next": 220000,
+   "total": 5919547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 88,
+   "to_next": 230000,
+   "total": 6139547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 89,
+   "to_next": 230000,
+   "total": 6369547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 90,
+   "to_next": 240000,
+   "total": 6599547,
+   "gold": 10000,
+   "gems": 30,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 91,
+   "to_next": 240000,
+   "total": 6839547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 92,
+   "to_next": 250000,
+   "total": 7079547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 93,
+   "to_next": 260000,
+   "total": 7329547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 94,
+   "to_next": 260000,
+   "total": 7589547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 95,
+   "to_next": 270000,
+   "total": 7849547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 96,
+   "to_next": 280000,
+   "total": 8119547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 97,
+   "to_next": 280000,
+   "total": 8399547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 98,
+   "to_next": 290000,
+   "total": 8679547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 99,
+   "to_next": 290000,
+   "total": 8969547,
+   "gold": 10000,
+   "gems": 5,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  },
+  {
+   "level": 100,
+   "to_next": 0,
+   "total": 9259547,
+   "gold": 10000,
+   "gems": 30,
+   "task_gold": 10000,
+   "task_xp": 61.2,
+   "room": 60
+  }
+ ],
+ "land": [
+  {
+   "plot": 6,
+   "level": 3,
+   "price": 14000
+  },
+  {
+   "plot": 7,
+   "level": 5,
+   "price": 36000
+  },
+  {
+   "plot": 8,
+   "level": 7,
+   "price": 58000
+  },
+  {
+   "plot": 9,
+   "level": 9,
+   "price": 79000
+  },
+  {
+   "plot": 10,
+   "level": 11,
+   "price": 100000
+  },
+  {
+   "plot": 11,
+   "level": 13,
+   "price": 120000
+  },
+  {
+   "plot": 12,
+   "level": 15,
+   "price": 140000
+  },
+  {
+   "plot": 13,
+   "level": 17,
+   "price": 170000
+  },
+  {
+   "plot": 14,
+   "level": 19,
+   "price": 190000
+  },
+  {
+   "plot": 15,
+   "level": 21,
+   "price": 210000
+  },
+  {
+   "plot": 16,
+   "level": 23,
+   "price": 230000
+  },
+  {
+   "plot": 17,
+   "level": 25,
+   "price": 250000
+  },
+  {
+   "plot": 18,
+   "level": 28,
+   "price": 270000
+  },
+  {
+   "plot": 19,
+   "level": 31,
+   "price": 300000
+  },
+  {
+   "plot": 20,
+   "level": 34,
+   "price": 320000
+  },
+  {
+   "plot": 21,
+   "level": 37,
+   "price": 340000
+  },
+  {
+   "plot": 22,
+   "level": 40,
+   "price": 360000
+  },
+  {
+   "plot": 23,
+   "level": 44,
+   "price": 380000
+  }
+ ],
+ "main": [
+  {
+   "n": 1,
+   "words": "Plant your first seed",
+   "what": "plant",
+   "target": 1,
+   "gold": 0,
+   "gems": 10,
+   "seed": "veg.potato",
+   "seeds": 6,
+   "bags": 0
+  },
+  {
+   "n": 2,
+   "words": "Harvest a crop",
+   "what": "harvest",
+   "target": 1,
+   "gold": 2000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 3,
+   "words": "Sell 10 things",
+   "what": "sell",
+   "target": 10,
+   "gold": 2000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 4,
+   "words": "Tend a crop (fix a weed, bug or dry patch)",
+   "what": "tend",
+   "target": 1,
+   "gold": 0,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 3
+  },
+  {
+   "n": 5,
+   "words": "Buy 5 seeds in the Shop",
+   "what": "buy",
+   "target": 5,
+   "gold": 3000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 6,
+   "words": "Reach level 3",
+   "what": "level",
+   "target": 3,
+   "gold": 5000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 7,
+   "words": "Buy your 7th plot",
+   "what": "plots",
+   "target": 7,
+   "gold": 0,
+   "gems": 10,
+   "seed": "flower.sunflower",
+   "seeds": 6,
+   "bags": 0
+  },
+  {
+   "n": 8,
+   "words": "Harvest 20 crops",
+   "what": "harvest",
+   "target": 20,
+   "gold": 5000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 9,
+   "words": "Grow 3 kinds of crop",
+   "what": "kinds",
+   "target": 3,
+   "gold": 0,
+   "gems": 10,
+   "seed": "veg.cabbage",
+   "seeds": 3,
+   "bags": 0
+  },
+  {
+   "n": 10,
+   "words": "Use fertiliser",
+   "what": "feed",
+   "target": 1,
+   "gold": 0,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 3
+  },
+  {
+   "n": 11,
+   "words": "Change farm gold into a Sunrise coin",
+   "what": "exchange",
+   "target": 1,
+   "gold": 5000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 12,
+   "words": "Reach level 5",
+   "what": "level",
+   "target": 5,
+   "gold": 0,
+   "gems": 10,
+   "seed": "veg.pumpkin",
+   "seeds": 3,
+   "bags": 0
+  },
+  {
+   "n": 13,
+   "words": "Sell 200 things",
+   "what": "sell",
+   "target": 200,
+   "gold": 10000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 14,
+   "words": "Have 9 plots",
+   "what": "plots",
+   "target": 9,
+   "gold": 10000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 15,
+   "words": "Fix 20 weeds, bugs or dry patches",
+   "what": "tend",
+   "target": 20,
+   "gold": 0,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 3
+  },
+  {
+   "n": 16,
+   "words": "Harvest 100 crops",
+   "what": "harvest",
+   "target": 100,
+   "gold": 20000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 17,
+   "words": "Grow 6 kinds of crop",
+   "what": "kinds",
+   "target": 6,
+   "gold": 0,
+   "gems": 10,
+   "seed": "fruit.tomato",
+   "seeds": 6,
+   "bags": 0
+  },
+  {
+   "n": 18,
+   "words": "Reach level 8",
+   "what": "level",
+   "target": 8,
+   "gold": 20000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 19,
+   "words": "Have 12 plots",
+   "what": "plots",
+   "target": 12,
+   "gold": 30000,
+   "gems": 10,
+   "seed": null,
+   "seeds": 0,
+   "bags": 0
+  },
+  {
+   "n": 20,
+   "words": "Reach level 10",
+   "what": "level",
+   "target": 10,
+   "gold": 0,
+   "gems": 10,
+   "seed": "flower.tulip",
+   "seeds": 6,
+   "bags": 0
+  }
+ ],
+ "rules": {
+  "START_GOLD": 6000,
+  "START_SEEDS": {
+   "veg.potato": 6,
+   "veg.radish": 12
+  },
+  "START_PLOTS": 6,
+  "MAX_PLOTS": 24,
+  "STAGES": [
+   "seed",
+   "sprout",
+   "young",
+   "growing",
+   "ripe"
+  ],
+  "STAGE_AT": [
+   0,
+   0.1,
+   0.3,
+   0.6,
+   1
+  ],
+  "PROBLEM_FROM": 0.1,
+  "PROBLEM_TO": 0.5,
+  "PROBLEM_LOSS": 0.05,
+  "LOSS_MAX": 0.25,
+  "problemsOf": [
+   {
+    "below": 30,
+    "n": 0
+   },
+   {
+    "below": 180,
+    "n": 1
+   },
+   {
+    "below": null,
+    "n": 2
+   }
+  ],
+  "FERTILISER_SKIP": 14400,
+  "GIFT_WEEK": [
+   "seeds",
+   "fertiliser",
+   "gold",
+   "seeds",
+   "fertiliser",
+   "gold",
+   "gems"
+  ],
+  "GIFT_BAGS": 3,
+  "GIFT_GEMS": 10,
+  "GIFT_SEEDS": 6,
+  "SAVE_DAYS": 7,
+  "EXCHANGE": 1000,
+  "TEND_XP": 1,
+  "TEND_XP_DAY": 30,
+  "DAY_ZERO": "2026-01-01"
+ }
+}
