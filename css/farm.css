@@ -184,6 +184,20 @@
 #worldFarm .farmPic.rare {
   filter: drop-shadow(0 0 3px rgba(190, 225, 255, 0.95));
 }
+/* (stage 4d: a precious crop: a soft lilac edge (its own look; never the golden crop's gold); its mark, the Shop's part) */
+#worldFarm .farmPlant.precious {
+  filter: drop-shadow(0 0 3px rgba(200, 180, 255, 0.9));
+}
+#worldFarm .farmMark.precious {
+  background: #efe7ff;
+}
+#worldFarm .farmPreciousItem {
+  border-color: #c7b6f0;
+}
+#worldFarm .farmPreciousAbout {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
 /* (the Crop book: tiles 3 across on a phone, more on a computer; a grown one opens its page) */
 #worldFarm .farmBookTiles {
   display: grid;
@@ -964,4 +978,82 @@ html.calmMotion #worldFarm * {
   background: var(--sr-lavender-soft);
   box-shadow: 0 0 0 2px var(--sr-lavender);
   font-weight: 700;
+}
+
+/* ----- Stage 4e: Field / Big bed, and the big bed's own view ----- */
+#worldFarm .farmBedSwitch {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+#worldFarm .farmBedSwitch[hidden] {
+  display: none;
+}
+#worldFarm .farmBedTab {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 999px;
+  background: white;
+  color: var(--sr-plum);
+  font-weight: 700;
+}
+#worldFarm .farmBedTab[aria-pressed="true"] {
+  border-color: var(--sr-lavender);
+  background: var(--sr-lavender);
+  color: white;
+}
+#worldFarm .farmBigBed {
+  position: relative;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  aspect-ratio: 900 / 1028;
+}
+#worldFarm .farmBigBed[hidden] {
+  display: none;
+}
+#worldFarm .farmBedPic,
+#worldFarm .farmGiantPic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#worldFarm .farmGiantPic[hidden] {
+  display: none;
+}
+/* (the big bed's one button: over its soil) */
+#worldFarm .farmBedPlot {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 44%;
+  bottom: 6%;
+  border: 3px solid transparent;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+#worldFarm .farmBedPlot:focus-visible,
+#worldFarm .farmBedPlot:hover {
+  border-color: var(--sr-lavender);
+}
+#worldFarm .farmBedPlot.ripe {
+  border-color: var(--sr-gold);
+}
+#worldFarm .farmBedWords {
+  margin: 4px 0;
+  text-align: center;
+}
+#worldFarm .farmSeeIt {
+  min-height: 44px;
+  margin-left: 6px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+#worldFarm .farmBigBedItem,
+#worldFarm .farmGiantItem {
+  border-color: #e7b061;
 }

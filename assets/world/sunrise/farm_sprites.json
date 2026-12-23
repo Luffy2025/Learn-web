@@ -37,7 +37,11 @@
   "veg.cucumber": 32,
   "veg.wheat": 33,
   "veg.sweet_potato": 34,
-  "fruit.grape:vine": 35
+  "fruit.grape:vine": 35,
+  "fruit.dusk_melon": 36,
+  "flower.glass_rose": 37,
+  "fruit.wishing_berry": 38,
+  "fruit.wishing_berry:vine": 39
  },
  "metres": {
   "mound": 0.4672,
@@ -75,7 +79,11 @@
   "veg.cucumber": 0.825,
   "veg.wheat": 0.8713,
   "veg.sweet_potato": 0.7771,
-  "fruit.grape:vine": 1.2115
+  "fruit.grape:vine": 1.2115,
+  "fruit.dusk_melon": 0.9764,
+  "flower.glass_rose": 0.5809,
+  "fruit.wishing_berry": 0.9609,
+  "fruit.wishing_berry:vine": 0.9609
  },
  "feet": {
   "mound": [
@@ -221,6 +229,22 @@
   "fruit.grape:vine": [
    0.5016,
    0.8211
+  ],
+  "fruit.dusk_melon": [
+   0.3927,
+   0.6376
+  ],
+  "flower.glass_rose": [
+   0.4879,
+   0.7338
+  ],
+  "fruit.wishing_berry": [
+   0.4834,
+   0.7738
+  ],
+  "fruit.wishing_berry:vine": [
+   0.4834,
+   0.7738
   ]
  },
  "boxes": {
@@ -439,6 +463,30 @@
    0.0938,
    0.6979,
    0.9479
+  ],
+  "fruit.dusk_melon": [
+   0.0052,
+   0.349,
+   0.9115,
+   0.7656
+  ],
+  "flower.glass_rose": [
+   0.2083,
+   0.125,
+   0.7708,
+   0.9375
+  ],
+  "fruit.wishing_berry": [
+   0.2083,
+   0.1562,
+   0.7969,
+   0.9115
+  ],
+  "fruit.wishing_berry:vine": [
+   0.2083,
+   0.1562,
+   0.7969,
+   0.9115
   ]
  },
  "field": {
@@ -470,6 +518,26 @@
     0.43014,
     0.83843
    ]
+  }
+ },
+ "bigbed": {
+  "az": 45.0,
+  "el": 42.0,
+  "w": 5.60029,
+  "h": 6.39462,
+  "foot": [
+   0.5,
+   0.70185
+  ],
+  "file": "farm_bigbed_slant.webp",
+  "px": [
+   900,
+   1028
+  ],
+  "giants": {
+   "veg.giant_pumpkin": "farm_giant_pumpkin_slant.webp",
+   "fruit.giant_watermelon": "farm_giant_watermelon_slant.webp",
+   "flower.giant_sunflower": "farm_giant_sunflower_slant.webp"
   }
  }
 }

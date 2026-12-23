@@ -77,6 +77,10 @@ const u42body = u42.slice(u42.indexOf("-- ----- The soils and the luck")).trimEn
 check(u42body.length > 1000 && setup.includes(u42body), "setup.sql holds update 42 as it is (soil, luck, fast fertiliser)");
 const u44 = fs.readFileSync(new URL("../../supabase/updates/update-44-farm-rare.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u44.includes(M.rowsSql44()) && setup.includes(u44.slice(u44.indexOf("-- ----- Collections: the numbers model's rows")).trimEnd()), "update 44's collections are the model's rows word for word; setup.sql holds it");
+const u45 = fs.readFileSync(new URL("../../supabase/updates/update-45-farm-precious.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u45.includes(M.rowsSql45()) && setup.includes(u45.slice(u45.indexOf("-- ----- The crops' new columns")).trimEnd()), "update 45's precious crops and collection are the model's rows word for word; setup.sql holds it");
+const u46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u46.includes(M.rowsSql46()) && setup.includes(u46.slice(u46.indexOf("-- ----- The big bed: plot 100 allowed")).trimEnd()) && u46.includes("-" + M.BIGBED.price + ", 'The big bed'"), "update 46's giants and the big bed's price are the model's word for word; setup.sql holds it");
 check(u44.includes("farm_golden_roll() < " + M.GOLDEN + " or") && u44.includes("+ 1 >= " + M.GOLDEN_SURE + ";") && u44.includes("today - " + (M.RARE_WAIT_DAYS - 1)) && u44.includes("perform farm_give(me, 'bean.golden', " + M.GOLDEN_BEANS + ")") && u44.includes("if lv >= " + M.BEANS_FROM + " then"), "update 44's golden (1 in 100, the 20th, 2 beans), the 4 weeks and level 40's bean: the model's");
 const u43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (the numbers model's rows for update 43")).trimEnd()), "update 43's crops are the model's rows word for word; setup.sql holds it");
@@ -289,6 +293,16 @@ for (const [name, isle] of islands) {
   check(spot && spot.aside.every((t) => MOVABLE.test(t.a)), "…only its own nature moves aside");
   check(spot && fits(isle, spot.x, spot.z, spot.r) !== null, "…every tile under it land and level, nothing that stays in the way");
 }
+// (stage 4e: the big bed beside the field: once the field's down (a thing that stays), there's room for the bed by it)
+for (const [name, isle] of islands) {
+  const spot = fieldSpot(isle);
+  if (!spot) continue;
+  const moved = new Set(spot.aside);
+  const things = isle.things.filter((t) => !moved.has(t)).concat([{ a: "garden.farm_field", foot: { x: spot.x, z: spot.z, hx: 4.32 / 2, hz: 5.92 / 2, r: spot.r } }]);
+  const bedIsle = Object.assign({}, isle, { things, home: { x: spot.x, z: spot.z, r: spot.r }, size: { w: 3.36, d: 3.36 } });
+  const bed = fieldSpot(bedIsle);
+  check(bed && Math.hypot(bed.x - spot.x, bed.z - spot.z) <= 10 && fits(bedIsle, bed.x, bed.z, bed.r) !== null && bed.aside.every((t) => MOVABLE.test(t.a)), name + ": room for the big bed beside the field (" + (bed ? [bed.x, bed.z].join(", ") + ", " + Math.hypot(bed.x - spot.x, bed.z - spot.z).toFixed(1) + " m from it" : "none") + ")");
+}
 const starterIsle = islands[0][1];
 check(fits(starterIsle, 16, 20, 0) === null && fits(starterIsle, 16, 10.4, 0) === null && fits(starterIsle, 3, 3, 0) === null, "not on the path, the cottage or the sea");
 const bumpy = Object.assign({}, starterIsle, { heightAt: (i, j) => (starterIsle.heightAt(i, j) === null ? null : (i % 2) * 0.2) });
@@ -348,7 +362,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
 // ===== Stage 4c: rare seeds, golden crops, collections (grow.js against the model) =====
 {
   const fakeJs = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
-  check(fakeJs.includes("G.rareCropOf(") && fakeJs.includes("G.COLLECTIONS") && fakeJs.includes("G.collectionDone("), "the pretend server uses grow.js's rare crop, collections and their progress (not its own copies)");
+  check(fakeJs.includes("G.rareCropOf(") && (fakeJs.includes("G.COLLECTIONS") || fakeJs.includes("G.collectionsOf(")) && fakeJs.includes("G.collectionDone("), "the pretend server uses grow.js's rare crop, collections and their progress (not its own copies)");
 }
 {
   check(JSON.stringify(G.COLLECTIONS.map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }))) === JSON.stringify(rows.collections), "the collections match the model");
@@ -362,5 +376,42 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(/every 20th without one always does \(golden for sure within 5 more rare harvests\)/.test(G.goldenWords(15)), "golden's words: the chance and the promise, how many more");
 }
 
+// ===== Stage 4d: precious crops (grow.js against the model) =====
+{
+  const P = G.preciousOf(rows);
+  check(JSON.stringify(P.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])) === JSON.stringify(M.PRECIOUS.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])), "the precious crops are the model's (" + P.map((c) => c.name).join(", ") + ")");
+  check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out");
+  check(P.map((c) => c.sort).join() === "31,32,33" && rows.crops.slice(0, 30).every((c, i) => c.sort === i + 1), "precious rows after every ordinary one: no ordinary crop's sort moved");
+  let same = true;
+  for (let d = 0; d < 400; d += 3) for (const L of [40, 50, 60, 80, 100]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id || ((G.rareCropOf(d, L, rows.crops) || {}).special)) same = false;
+  check(same, "the week's rare crop never a precious one, and the same as before at levels 40 to 100");
+  check(G.collectionsOf(rows).length === 9 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`)");
+  check(G.seedName(P[2]) === "Wishing berry seeds" && G.seedName({ name: "Radish" }) === "Radish seeds", "a crop's seeds in words (\"Wishing berry seeds\")");
+  check(!G.hasPrecious({ crops: [{ id: "veg.radish" }] }) && G.hasPrecious(rows) && G.preciousOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 45: no precious crops");
+  const fakeJs = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
+  check(fakeJs.includes("G.collectionsOf(") && fakeJs.includes(".special"), "the pretend server reads the rows' `special` and grow.js's collections (hiding the ninth before update 45)");
+}
+
+// ===== Stage 4e: the big bed and giant crops (grow.js against the model) =====
+{
+  const Gs = G.giantsOf(rows);
+  check(JSON.stringify(Gs.map((c) => [c.id, c.level, c.base, c.size, c.fruit, c.seed])) === JSON.stringify(M.GIANTS.map((c) => [c.id, c.level, c.base, c.size, c.fruit, c.seed])), "the giants are the model's (" + Gs.map((c) => c.name + " " + c.fruit + " × " + c.base).join(", ") + ")");
+  check(Gs.every((c) => c.special === "giant" && c.for_sale === false && c.rhythm === "week" && c.stage === "4e") && Gs.map((c) => c.sort).join() === "34,35,36", "giant rows: not for sale (their own Shop part), a week each, after the precious ones");
+  check(G.BIGBED.level === rows.bigbed.level && G.BIGBED.plot === rows.bigbed.plot && G.BIGBED.price === rows.bigbed.price, "the big bed's level, plot and price are the model's (" + G.BIGBED.price + ")");
+  const plots = Array.from({ length: 24 }, (_, n) => ({ plot: n, tier: 1 })).concat([{ plot: 100, tier: 0 }]);
+  check(G.nextSoil(plots, 99, 1e12, 99).plot !== 100 && G.nextSoil(plots, 99, 1e12, 99).of === 24, "better soil never offered for the big bed (\"of 24 plots\")");
+  check(G.plotName(100) === "the big bed" && G.plotName(100, true) === "The big bed" && G.plotName(4) === "Plot 5", "a plot in words: never \"Plot 101\"");
+  const now = Date.parse("2027-01-01T10:00:00Z");
+  const sun = Gs.find((c) => c.id === "flower.giant_sunflower");
+  const p = (days) => ({ plot: 100, started: now - days * 86400000, skip: 0, cycle: 0, start_tier: 0 });
+  const scales = [0, 1, 2, 3, 4, 5, 6, 6.3].map((d) => G.giantScale(p(d), sun, now));
+  check(scales.every((x, i) => !i || x >= scales[i - 1]) && scales[scales.length - 1] === 1 && scales.every((x) => Math.abs(Math.round(x * 50) - x * 50) < 1e-9), "a giant grows a little every day, in 2% steps, full size once ripe (" + scales.join(", ") + ")");
+  check(/^\d\.\d m tall, ripe \w+$/.test(G.giantWords(p(2), sun, now)) && G.giantWords(p(7), sun, now) === "4.2 m tall, ripe", "a giant's words: its size and when it's ripe (\"" + G.giantWords(p(2), sun, now) + "\")");
+}
+
+{
+  const farmJs = fs.readFileSync(new URL("../../js/world/features/garden/farm.js", import.meta.url), "utf8");
+  check(/giant: "it's a giant: only its owner picks it"/.test(farmJs), "a friend's refused pick of a giant says why (\"it's a giant: only its owner picks it\")");
+}
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);

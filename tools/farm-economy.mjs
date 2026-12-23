@@ -157,6 +157,24 @@ export function priced([id, name, level, rhythm, harvests, stage]) {
 }
 export const CROPS = LIST.map(priced);
 
+// ----- Stage 4d: precious crops (the product owner: 3 magical crops, their seeds bought with golden beans; Dusk melon,
+// Glass roses, Wishing berries). A list of their own, never in CROPS (no ordinary check, rival, play choice or row
+// changes). Each sells as its rhythm and level do (priced()) plus 3 days of a plot's gold at its level for each bean (a
+// bonus: a bean always beats an ordinary crop over the same days); its seed costs beans, not gold -----
+export const BEAN_DAYS = 3;
+const PRECIOUS_LIST = [
+  // [id, name, one (for words: "Wishing berry seeds"), level, rhythm, harvests, beans]
+  ["fruit.dusk_melon", "Dusk melon", "Dusk melon", 40, "day3", 1, 1],
+  ["flower.glass_rose", "Glass roses", "Glass rose", 50, "day2", 1, 1],
+  ["fruit.wishing_berry", "Wishing berries", "Wishing berry", 60, "day", 3, 2],
+];
+export const PRECIOUS = PRECIOUS_LIST.map(([id, name, one, level, rhythm, harvests, beans]) => {
+  const c = priced([id, name, level, rhythm, harvests, 4]);
+  const bonus = BEAN_DAYS * 24 * rateOf(level) * beans;
+  const sell = nice((c.sell * c.fruit * harvests + bonus) / (c.fruit * harvests));
+  return Object.assign(c, { one, special: "precious", beans, seed: 0, sell, profit: sell * c.fruit * harvests, bonus });
+});
+
 // ----- A new farm: 6 plots, some gold, starter seeds -----
 export const START_GOLD = 6000;
 export const START_SEEDS = { "veg.potato": 6, "veg.radish": 12 };
@@ -215,6 +233,30 @@ export const MAX_PLOTS = 24;
 export const PLOT_LEVEL = [0, 0, 0, 0, 0, 0, 0, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 31, 34, 37, 40, 44];
 const PLOT_PAYBACK = (n) => 1 + (n - 7) * 1.5; // (days of the plot's own crop to pay for it: 1 for plot 7, 26.5 for 24)
 export const plotPrice = (n) => nice(PLOT_PAYBACK(n) * 24 * rateOf(Math.min(PLOT_LEVEL[n], 10))); // (priced on grade 1: stage 2 has only grade-1 crops)
+// ----- Stage 4e: the big bed and giant crops (the product owner: "Own big bed", "Giant crops", "Buy it, beside the
+// field", "Farm gold"). A day of a once-a-day child's whole farm at a level: every plot open by then, a day of its rate
+export const dayGold = (level) => plotsAt(level) * 24 * rateOf(level);
+// Giants: a list of their own (never in CROPS). Each takes a week; its harvest is its base crop's fruit, as many as make
+// its profit a week about one day of a once-a-day child's whole farm at its level; its seed (farm gold) a third of that
+// harvest's sale at most. Their rows: `fruit` the base fruit a harvest gives, `sell` the base's own price -----
+const GIANT_LIST = [
+  // [id, name, base, size (plots a side), level]
+  ["veg.giant_pumpkin", "Giant pumpkin", "veg.pumpkin", 2, 30],
+  ["fruit.giant_watermelon", "Giant watermelon", "fruit.watermelon", 3, 36],
+  ["flower.giant_sunflower", "Giant sunflower", "flower.sunflower", 4, 45],
+];
+export const GIANTS = GIANT_LIST.map(([id, name, base, size, level]) => {
+  const b = CROPS.find((c) => c.id === base);
+  const week = priced([id, name, level, "week", 1, 4]);
+  const want = 1.5 * dayGold(level); // (the sale: profit (a day's farm) and its seed (half of that) together)
+  const fruit = Math.round(want / b.sell);
+  const sale = fruit * b.sell;
+  const seed = nice(sale / 3.1);
+  return Object.assign({}, week, { id, name, base, size, level, special: "giant", fruit, sell: b.sell, seed, profit: sale - seed, sale });
+});
+// The big bed: from level 30, its price about 53 days of the giant pumpkin's profit a day: its first giant's sale a week
+// after it's bought, it pays back within 60 days
+export const BIGBED = { level: 30, plot: 100, price: nice((53 * GIANTS[0].profit) / 7 / 1.02) };
 
 // ----- Land tiers (stage 4): each plot upgraded in order; our names -----
 export const TIERS = [
@@ -285,8 +327,11 @@ export const COLLECTIONS = [
   { n: 6, name: "Fields", needs: ["veg.corn", "veg.wheat", "veg.sugar_cane"], gems: 0, bags: 3, beans: 0 },
   { n: 7, name: "Lucky finds", needs: ["find:plump", "find:glowing", "find:bountiful", "find:abundant"], gems: 0, bags: 0, beans: 1 },
   { n: 8, name: "A rare harvest", needs: ["find:rare"], gems: 10, bags: 0, beans: 0 },
+  // (stage 4d: the three precious crops harvested: 2 of their beans back, so trying them all costs less)
+  { n: 9, name: "Precious", needs: ["fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry"], gems: 0, bags: 0, beans: 2 },
 ];
-export const collectionRows = () => COLLECTIONS.map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }));
+export const COLLECTIONS_44 = 8; // (update 44's rows: the first 8; 45 adds the ninth)
+export const collectionRows = (upTo = COLLECTIONS.length) => COLLECTIONS.slice(0, upTo).map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }));
 export const BEANS_FROM = 40;
 
 // ----- Levels: XP from level L to L+1 -----
@@ -606,6 +651,43 @@ export function play(who, opts = {}) {
           earned[Math.min(day, days - 1)] += extra;
         }
       }
+      // (stage 4e: a child with the big bed (opts.giants): bought once its gold allows (seeds kept), then a giant a week
+      // (the newest open to it): its seed paid, its sale a week on (here at once: a week's crop each week))
+      if (opts.giants && day % 7 === 0 && s.level >= BIGBED.level) {
+        if (!s.bigbed && s.gold - BIGBED.price >= seedsFor(s.plots.length) + GIANTS[0].seed) {
+          s.gold -= BIGBED.price;
+          s.bigbed = day;
+          s.bigbedPaid = -BIGBED.price;
+        }
+        // (last week's giant harvested now: its sale; then this week's planted: its seed)
+        if (s.giant) {
+          s.gold += s.giant.sale;
+          s.bigbedPaid += s.giant.sale;
+          earned[Math.min(day, days - 1)] += s.giant.sale - s.giant.seed;
+          if (s.bigbedPaid >= 0 && s.bigbedBack === undefined) s.bigbedBack = day - s.bigbed;
+          s.giant = null;
+        }
+        const g = s.bigbed !== undefined && GIANTS.filter((k) => k.level <= s.level).pop();
+        if (g && s.gold >= g.seed) {
+          s.gold -= g.seed;
+          s.bigbedPaid -= g.seed;
+          s.giant = g;
+        }
+      }
+      // (stage 4d: a child who loves precious crops (opts.precious): each week, on its gift day, the dearest precious seed
+      // its level and beans allow (seeds first; soil gets what's left), grown on a plot: its bean bonus on top of what
+      // the plot would make; all three grown: the Precious collection's 2 beans back)
+      if (opts.precious && day % 7 === 6) {
+        const c = PRECIOUS.filter((k) => k.level <= s.level && k.beans <= s.beans).sort((a, b) => b.beans - a.beans || b.level - a.level)[0];
+        if (c) {
+          s.beans -= c.beans;
+          s.gold += c.bonus;
+          earned[Math.min(day, days - 1)] += c.bonus;
+          s.precious = s.precious || new Set();
+          s.precious.add(c.id);
+          if (s.precious.size === PRECIOUS.length && !s.preciousBack) (s.preciousBack = true), (s.beans += COLLECTIONS.find((k) => k.n === 9).beans);
+        }
+      }
     }
     // (replant each empty plot with the crop paying most for this player's rhythm: ripe between visits waits)
     // (a crop's span: from now to the first visit they plan after it's ripe (each of its crops); a first-day binge
@@ -673,7 +755,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -736,6 +818,34 @@ export function check(opts = {}) {
     for (let L = 1; L <= MAX_LEVEL; L++) want(giftSeeds(L).worth <= plotsAt(L) * 24 * rateOf(L), "the welcome back's seeds at level " + L + " are worth more than a day of a once-a-day child's crops");
     want(pickOf(8, 0) === 1 && pickOf(8, 1) === 1 && pickOf(8, 2) === 0 && pickOf(2, 0) === 0 && pickOf(20, 0) === 2 && pickOf(20, 4) === 2 && pickOf(20, 6) === 0, "a pick's sum: a carrot's 8 twice 1, a radish's 2 never, 20 three times 2");
   }
+  // (stage 4e: the giants and the big bed: a giant sells for at least 3 × its seed; its profit a week about a day of a
+  // once-a-day child's farm; never the best gold a plot-hour for a child who plays every hour; the big bed adds at most
+  // about 15% and pays back within 60 days)
+  if (has(opts.stage).tiers) {
+    for (const g of GIANTS) {
+      want(g.sale >= 3 * g.seed, g.name + ": its harvest sells for less than 3 × its seed");
+      want(Math.abs(g.profit / dayGold(g.level) - 1) <= 0.1, g.name + ": its profit a week isn't about a day's farm at level " + g.level + " (" + Math.round(g.profit) + " against " + Math.round(dayGold(g.level)) + ")");
+      want(g.profit / (168 * g.size * g.size) <= rateOf(g.level), g.name + ": more gold a plot-hour than an ordinary crop for a child who plays every hour");
+
+    }
+    want((60 * GIANTS[0].profit) / 7 >= BIGBED.price, "the big bed doesn't pay back within 60 days of giant pumpkins (" + BIGBED.price + ")");
+    if (!opts.stage) {
+      const grow = play("once a day (after school)", { giants: true });
+      want((once.levelAt[45] || 9999) <= 365, "once a day: the giant sunflower's level 45 isn't reached within a year (" + once.levelAt[45] + ")");
+      want(grow.bigbed !== undefined && grow.bigbedBack !== undefined && grow.bigbedBack <= 60, "once a day: the big bed bought and paid back within 60 days, its giants' sales counted at harvest (bought day " + grow.bigbed + ", back in " + grow.bigbedBack + ")");
+      // (what it adds: once a day with it against without, the second half of the year, at most about 15%)
+      const more = grow.perDay[6] / once.perDay[6] - 1;
+      want(more <= 0.16, "once a day: the big bed adds " + Math.round(more * 100) + "% to the second half-year's gold (want at most about 15%)");
+    }
+  }
+  // (stage 4d: a bean's precious crop out-earns every ordinary crop of its rhythm and grade over the same days)
+  if (has(opts.stage).tiers)
+    for (const c of PRECIOUS) {
+      const a = c.profit / (c.gap * c.harvests);
+      const rivals = CROPS.filter((k) => k.rhythm === c.rhythm && gradeOf(k.level) === gradeOf(c.level));
+      for (const k of rivals) want(a > k.profit / (k.gap * k.harvests), c.name + " earns less a day than " + k.name + " (a bean should always beat an ordinary crop)");
+      want(c.seed === 0 && c.beans >= 1 && c.special === "precious", c.name + ": its seed costs beans, not gold");
+    }
   if (has(opts.stage).friends) want(by["once a day, tricks allowed (5 friends)"].care <= once.care + 5, "allowing tricks loses " + by["once a day, tricks allowed (5 friends)"].care + "% to care (want at most 5% more than once a day)");
   // (gold has something to spend on: held gold in days of income, through the first 13 weeks once the tiers come)
   if (has(opts.stage).tiers) for (const r of results) want(Math.max(...r.held.slice(2, 4)) <= 45, r.who + ": holds " + Math.max(...r.held.slice(2, 4)) + " days of income in weeks 5 to 13 (want at most 45)");
@@ -809,8 +919,14 @@ export function check(opts = {}) {
 
 // ----- What the server (update 38's literal rows) and the page (`grow.js`, the pretend server) copy -----
 const KIND = (id) => id.split(".")[0];
+// (stage 4d: every row gains `special`, `beans`, `base`, `size`, `one`, none for ordinary crops; the precious rows come
+// after every ordinary one (from stage 4 on), `for_sale` false: every list that filters on it leaves them out)
+const rowOf = (c, i, more) => Object.assign({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage <= ON_SALE, sort: i + 1, special: null, beans: 0, base: null, size: 0, one: null }, more || {});
 export function cropRows(upTo = 2.5) {
-  return CROPS.filter((c) => c.stage <= upTo).map((c, i) => ({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage <= ON_SALE, sort: i + 1 }));
+  const rows = CROPS.filter((c) => c.stage <= upTo).map((c, i) => rowOf(c, i));
+  if (upTo >= 4) rows.push(...PRECIOUS.map((c, i) => rowOf(c, rows.length + i, { stage: "4d", for_sale: false, special: c.special, beans: c.beans, one: c.one })));
+  if (upTo >= 4) rows.push(...GIANTS.map((c, i) => rowOf(c, rows.length + i, { stage: "4e", for_sale: false, special: "giant", base: c.base, size: c.size, fruit: c.fruit, sell: c.sell, seed: c.seed })));
+  return rows;
 }
 export function levelRows() {
   // (level L: the XP from L to L+1 and in all to reach L; what reaching L pays; a daily task's pay at L; the room a day)
@@ -832,12 +948,12 @@ export function rowsSql44() {
   const cols = ["n", "name", "needs", "gems", "bags", "beans"];
   return [
     "-- (the numbers model's rows for update 44: node tools/farm-economy.mjs --sql44; don't edit by hand)",
-    "insert into farm_collections (" + cols.join(", ") + ") values\n" + collectionRows().map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + cols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_collections (" + cols.join(", ") + ") values\n" + collectionRows(COLLECTIONS_44).map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + cols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
     "-- (end of the numbers model's rows for update 44)",
   ].join("\n");
 }
 export function rowsJson() {
-  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM } };
+  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -879,6 +995,30 @@ export function rowsSql43() {
     "-- (end of the numbers model's rows for update 43)",
   ].join("\n");
 }
+// (update 45's literal rows (stage 4d): the precious crops (their new columns too) and the Precious collection)
+export function rowsSql45() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one"];
+  const rows = cropRows(4).filter((c) => c.special === "precious");
+  const ccols = ["n", "name", "needs", "gems", "bags", "beans"];
+  return [
+    "-- (the numbers model's rows for update 45: node tools/farm-economy.mjs --sql45; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_44).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 45)",
+  ].join("\n");
+}
+// (update 46's literal rows (stage 4e): the giants)
+export function rowsSql46() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one"];
+  const rows = cropRows(4).filter((c) => c.special === "giant");
+  return [
+    "-- (the numbers model's rows for update 46: node tools/farm-economy.mjs --sql46; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 46)",
+  ].join("\n");
+}
 // (update 42's literal rows (stage 4a): the soils and the luck)
 export function rowsSql42() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -899,6 +1039,8 @@ else if (main && args.includes("--sql40")) console.log(rowsSql40());
 else if (main && args.includes("--sql42")) console.log(rowsSql42());
 else if (main && args.includes("--sql43")) console.log(rowsSql43());
 else if (main && args.includes("--sql44")) console.log(rowsSql44());
+else if (main && args.includes("--sql45")) console.log(rowsSql45());
+else if (main && args.includes("--sql46")) console.log(rowsSql46());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
@@ -916,6 +1058,17 @@ else if (main) {
       console.log("\nPlots: " + Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => `#${i + START_PLOTS + 1} ${n(plotPrice(i + START_PLOTS + 1))} (L${PLOT_LEVEL[i + START_PLOTS + 1]})`).join(", "));
       console.log("Tiers (a plot): " + TIERS.slice(1).map((t, i) => `${t.name} L${t.level} ${n(tierPrice(i + 1))}${t.beans ? " + " + t.beans + " golden beans" : ""} (×${t.crop} crop, ${Math.round(t.time * 100)}% time, +${Math.round((t.xp - 1) * 100)}% XP, ×${t.luck} luck)`).join("; "));
       console.log("Levels (XP in all): " + [2, 3, 5, 10, 15, 20, 30, 40, 50, 60, 80, 100].map((L) => { let t = 0; for (let i = 1; i < L; i++) t += xpToNext(i); return "L" + L + " " + n(t); }).join(", "));
+      for (const g of GIANTS) console.log("Giant: " + g.name + " (" + g.size + " × " + g.size + ") L" + g.level + ", a week: " + g.fruit + " × " + g.base + " (" + n(g.sale) + "), its seed " + n(g.seed) + ", profit " + n(g.profit) + " (a day's farm at L" + g.level + ": " + n(dayGold(g.level)) + ")");
+      console.log("The big bed: L" + BIGBED.level + ", " + n(BIGBED.price) + " farm gold");
+      for (const c of PRECIOUS) console.log("Precious: " + c.name + " L" + c.level + ", " + c.label + ", " + c.beans + (c.beans === 1 ? " golden bean" : " golden beans") + " a seed, sells " + n(c.sell) + " each (" + n(c.profit) + " a seed; its bonus " + n(c.bonus) + ")");
+      if (!stage) {
+        // (the beans' pace with precious seeds: a child who saves, and one who buys the dearest it can each week)
+        const save = play("once a day (after school)", { days: 1095 });
+        const spend = play("once a day (after school)", { days: 1095, precious: true });
+        const wait = (r, L, t) => (r.levelAt[L] ? (r.tierAt[t] ? Math.round(r.tierAt[t] - r.levelAt[L]) + " days after level " + L : "not within 3 years of level " + L) : "level " + L + " not reached in 3 years");
+        const left = (r) => r.blue + " of 24 plots Blue at the end, " + r.beans + (r.beans === 1 ? " bean" : " beans") + " left";
+        console.log("Beans, three years of once a day: saving: the first Blue crystal soil " + wait(save, 70, 4) + ", Purple " + wait(save, 90, 5) + " (" + left(save) + "); a precious seed a week: Blue " + wait(spend, 70, 4) + ", Purple " + wait(spend, 90, 5) + " (" + left(spend) + ")");
+      }
       console.log("Sunrise coins: 1 for " + n(EXCHANGE) + " farm gold; room a day " + [1, 20, 40, 60, 80].map((L) => "L" + L + " " + roomPerDay(L)).join(", ") + " (saved up to " + ROOM_DAYS + " days)\n");
       console.log("Player                                 gold a day: wk1     wk2   wk3-4   wk5-8  wk9-13   wk14-26  wk27-52  lvl plots tiers care% pick%  L10/L20/L40 on day   plot 24  gems d30/60/365  coins/day wk1/wk5-8/wk27-52  gold held (days of income) d14/28/56/91/182/364");
       for (const r of results) {

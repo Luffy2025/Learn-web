@@ -95,6 +95,7 @@ export function createFarm(services, hooks = {}) {
     buy: (crop, n) => w.call("farmBuy", crop, n, request()),
     sell: (items) => w.call("farmSell", items, request()),
     buyPlot: () => w.call("farmBuyPlot", request()),
+    buyBigBed: () => w.call("farmBuyBigBed", request()), // (stage 4e)
     soil: () => w.call("farmSoil", request()),
     exchange: async (n) => {
       const a = await w.call("farmExchange", n, request());
@@ -142,7 +143,12 @@ export function createFarm(services, hooks = {}) {
     paint,
     // (the slanted field: its picture, and each picture's metres across and foot point; the camera is grow.js's
     // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
+    // (stage 4e: World's hooks for the big bed (none on the Dashboard's window): See it after a giant's harvest; is there
+    // room beside the field for it (null: not known here))
+    seeIt: hooks.seeIt ? () => hooks.seeIt() : null,
+    bedRoom: () => (hooks.bedRoom ? hooks.bedRoom() : null),
     field: () => ({
+      bigbed: sprites && sprites.bigbed ? { picture: sprites.base + sprites.bigbed.file + VERSION, foot: sprites.bigbed.foot, giants: Object.fromEntries(Object.entries(sprites.bigbed.giants).map(([id, f]) => [id, sprites.base + f + VERSION])) } : null,
       picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
       metres: (sprites && sprites.metres) || null,
       feet: (sprites && sprites.feet) || null,

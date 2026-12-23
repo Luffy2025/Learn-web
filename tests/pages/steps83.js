@@ -318,7 +318,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     const seedRow = (id) => panelEl().querySelector('.farmRowItem[data-seed="' + id + '"]');
     check(await until(() => seedRow("veg.carrot") && /back in an hour/.test(seedRow("veg.carrot").textContent) && seedRow("veg.cabbage").classList.contains("locked") && /From level 4/.test(seedRow("veg.cabbage").textContent)), "the Shop: seeds with their labels; cabbage locked till level 4");
     check(seedRow("veg.cress") && seedRow("veg.spring_onion") && seedRow("veg.cress").querySelector('[data-sprite="veg.cress"]'), "…stage 2b's crops on sale (cress, spring onions), each with its picture");
-    check(panelEl().querySelectorAll(".farmRowItem.locked[data-seed]").length === 3 && !seedRow("veg.corn"), "…and only the next 3 seeds locked, not every crop to level 40 (stage 4b's 30)");
+    check(panelEl().querySelectorAll(".farmRowItem.locked[data-seed]:not(.farmPreciousItem)").length === 3 && !seedRow("veg.corn"), "…and only the next 3 seeds locked, not every crop to level 40 (stage 4b's 30)");
     g0 = gold();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click(); // (a double tap: bought once)
@@ -512,7 +512,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     const plot1Right = () => close3(plant3("p0"), plot1At().x, plot1At().z);
     worldBuilder.select(fieldOf());
     check(await until(() => !bar.hidden && bar.querySelector('[data-do="delete"]').hidden && bar.querySelector('[data-do="copy"]').hidden && !bar.querySelector('[data-do="turn"]').hidden), "Build: the field selected: Turn, but no Copy or Delete");
-    check(await until(() => /^Farm field · garden\.farm_field\. .*Your farm's field stays: it can't be copied or deleted\./.test(hint())), "…the hint names it (Farm field) and says it stays");
+    check(await until(() => /^Farm field · garden\.farm_field\. .*It's your farm's: it can't be copied or deleted\./.test(hint())), "…the hint names it (Farm field) and says it stays");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
     check(await until(() => hint() === "This is your farm's field: it stays. You can move it.") && fieldOf() && fields() === 1, "the Delete key: refused, and said why");
     worldBuilder.remove();

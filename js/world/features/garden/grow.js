@@ -108,7 +108,7 @@ export const xpOf = (xp, tier) => Math.round(100 * xp * tierOf(tier).xp) / 100;
 // (the next plot for better soil: the lowest tier first, then the lowest plot; what it would be, how far along, or why
 // not ("top", "level", "gold", "beans"))
 export function nextSoil(plots, level, gold, beans) {
-  const owned = plots.filter((p) => p && typeof p.plot === "number");
+  const owned = plots.filter((p) => p && typeof p.plot === "number" && p.plot < MAX_PLOTS); // (stage 4e: never the big bed)
   if (!owned.length) return null;
   const at = owned.reduce((a, p) => ((p.tier || 0) < (a.tier || 0) || ((p.tier || 0) === (a.tier || 0) && p.plot < a.plot) ? p : a));
   const from = at.tier || 0;
@@ -153,7 +153,51 @@ export const COLLECTIONS = [
   { n: 6, name: "Fields", needs: ["veg.corn", "veg.wheat", "veg.sugar_cane"], gems: 0, bags: 3, beans: 0 },
   { n: 7, name: "Lucky finds", needs: ["find:plump", "find:glowing", "find:bountiful", "find:abundant"], gems: 0, bags: 0, beans: 1 },
   { n: 8, name: "A rare harvest", needs: ["find:rare"], gems: 10, bags: 0, beans: 0 },
+  // (stage 4d: the three precious crops harvested: 2 of their beans back)
+  { n: 9, name: "Precious", needs: ["fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry"], gems: 0, bags: 0, beans: 2 },
 ];
+// ----- Precious crops (stage 4d: their rows' `special`, `beans`, `one`; `for_sale` false, so every list filtering on it
+// leaves them out by itself; what shows them reads `special`) -----
+// (update 45 there? Its rows have the new columns: before it, nothing precious shows, and the ninth collection hides)
+export const hasPrecious = (rows) => Boolean(rows && rows.crops && rows.crops.length && "special" in rows.crops[0]);
+export const preciousOf = (rows) => (hasPrecious(rows) ? rows.crops.filter((c) => c.special === "precious").slice().sort((a, b) => a.sort - b.sort) : []);
+export const collectionsOf = (rows) => (hasPrecious(rows) ? COLLECTIONS : COLLECTIONS.filter((c) => c.n <= 8));
+// (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare: never first by
+// "last chosen", so a quick run of taps never spends beans or a rare seed by surprise)
+export const seedRank = (crop, rare) => (rare ? 2 : crop && crop.special === "precious" ? 1 : 0);
+// ----- The big bed and giant crops (stage 4e: the product owner's "Own big bed", "Giant crops"). Its plot is plot 100 on
+// the server; the model's price (a Node check against it and update 46) -----
+export const BIGBED = { level: 30, plot: 100, price: 3300000, size: 3.36, soil: 0.26 };
+export const hasGiants = (rows) => Boolean(rows && rows.crops && rows.crops.some((c) => c.special === "giant"));
+export const giantsOf = (rows) => (rows && rows.crops ? rows.crops.filter((c) => c.special === "giant").slice().sort((a, b) => a.sort - b.sort) : []);
+// (a plot in words: "Plot 5", or "the big bed": never "Plot 101")
+export const plotName = (n, start) => (n === BIGBED.plot ? (start ? "The big bed" : "the big bed") : "Plot " + (n + 1));
+// (each giant's full size, from its model: the way it's measured)
+export const GIANT_SIZE = { "veg.giant_pumpkin": [1.5, "across"], "fruit.giant_watermelon": [2.3, "long"], "flower.giant_sunflower": [4.2, "tall"] };
+// (how big a giant is now: by its stage, and within it by its progress (it grows a little every day), in 2% steps)
+const GIANT_AT = [0.08, 0.2, 0.55, 0.8, 1];
+export function giantScale(plot, crop, now) {
+  const p = progressAt(plot, crop, now);
+  let i = 0;
+  STAGE_AT.forEach((at, k) => p >= at - 1e-9 && (i = k));
+  if (i >= 4) return 1;
+  const t = (p - STAGE_AT[i]) / (STAGE_AT[i + 1] - STAGE_AT[i]);
+  return Math.round((GIANT_AT[i] + (GIANT_AT[i + 1] - GIANT_AT[i]) * t) * 50) / 50;
+}
+// ("1.8 m tall, ripe Saturday"; ripe: "1.5 m across, ripe")
+export function giantWords(plot, crop, now) {
+  const [m, way] = GIANT_SIZE[crop.id] || [1, "across"];
+  const size = (Math.round(m * giantScale(plot, crop, now) * 10) / 10).toFixed(1) + " m " + way;
+  const left = (1 - progressAt(plot, crop, now)) * growing(plot, crop) * 1000;
+  if (left <= 0) return size + ", ripe";
+  // (by calendar days: today, tomorrow, then its weekday (a week on: "next Wednesday"))
+  const day = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 86400000);
+  const days = day(now + left) - day(now);
+  const weekday = new Date(now + left).toLocaleDateString("en-AU", { weekday: "long" });
+  return size + ", ripe " + (days <= 0 ? "today" : days === 1 ? "tomorrow" : days >= 7 ? "next " + weekday : weekday);
+}
+// (a crop's seeds in words: "Wishing berry seeds", "Radish seeds")
+export const seedName = (crop) => (crop.one || crop.name) + " seeds";
 // (a collection's progress: each need met (a crop harvested once; a luck found on any crop; a rare crop harvested))
 export function collectionDone(c, harvested, found) {
   const met = c.needs.filter((k) => (k.startsWith("find:") ? (found || []).includes(k.slice(5)) : (harvested[k] || 0) > 0));

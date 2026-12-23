@@ -986,6 +986,157 @@ keys; the cached field in `tick`; Build dropping a lent set at its close; focus 
 near miss and a tap just off the field answered; the icons (ellipsis, store); more tests. Later: dragging to plant,
 the action button, the gesture.
 
+### The contract: stage 4d and 4e (precious crops; the big bed and giant crops: R12, R18; written 23 December 2026)
+
+**The product owner's answers** (23 December 2026, three rounds): masterwork crops grow on **their own big bed** beside
+the field, one at a time; the 24 plots and their soil stay as they are. **Precious crops: 3 magical crops** of their
+own (new models, beautiful, worth a lot), **their seeds bought with golden beans** (earned only, never gems), named
+**Dusk melon, Glass roses, Wishing berries**. **Masterwork crops: giant crops**, giant versions of crops you know: a
+**giant pumpkin (2 × 2)**, a **giant watermelon (3 × 3)**, a **giant sunflower (4 × 4)**. **The big bed: bought with farm
+gold from level 30**, beside your field in 3D and, in the farm window, a second field you switch to (Field / Big bed).
+**Giant seeds: in the Shop for farm gold**. **A ripe giant can be harvested by tapping it in 3D** too (the 24 plots stay
+plant-only in 3D).
+
+**In two parts**, each whole and tested before the next, the product owner trying each: **4d: precious crops** (with the
+groundwork both need), then **4e: the big bed and giant crops**.
+
+**The groundwork (in 4d)**
+- **`farm_crops.special`** (`precious`, `giant` or none; `kind` stays veg, fruit or flower: the pictures' fallback
+  and the model's `KIND` read it; special rows are `for_sale = false`, so every list that filters on it leaves them
+  out by itself, old pages too; what shows them reads `special`), **`beans`** (a precious seed's price in golden beans), **`base`** (a giant's base crop)
+  and **`size`** (a giant's 2, 3 or 4). Every list of crops says what it does with them: the Shop's Seeds (ordinary only;
+  precious in its Precious part, giants in its Giant part), the window's seed picker on the field and the hotbar (stage
+  H: ordinary and precious; never giant), the big bed's picker (giants only), the Crop book (every crop; precious and
+  giants in their own rows), the level-up list ("Now open: …" names a precious or giant crop as such), the day's gift,
+  the welcome back and main tasks (ordinary seeds only), **the weekly rare seed** (ordinary only: `farm_rare_crop`,
+  `grow.js`'s and the model's `rareCropOf` leave special crops out, so nobody's rotation changes: a Node check over a year
+  of days and levels; update 45 replaces `farm_rare_crop`).
+- **Nothing special is ever lost to others or by surprise**: precious and giant crops are **safe from friends' picks
+  and tricks** (refused by the server with their own reasons, "precious", "giant": their marks say "only its owner picks
+  it"; friends can still help tend them); a precious or giant seed **dug before it sprouts comes back**; after that
+  digging asks first, naming what's lost ("Your Dusk melon will be lost (1 golden bean)"; "Your giant pumpkin will be
+  lost").
+- **The Shops are fixed**: no rotation, timers, sales or "limited"; no notification, feed post or count of who grew
+  what (the UK Children's Code, standard 13: no nudges; standard 5: no sticky reward loops).
+
+**4d: precious crops**
+- **Dusk melon** (`fruit.dusk_melon`: a pale melon with silver crescent stripes, glowing softly at dusk; from level 40,
+  every 3 days, 1 golden bean a seed), **Glass roses** (`flower.glass_rose`: roses whose opaque petals are painted with
+  glassy highlights and an outline, never see-through: phones and the sprites; from level 50, every other day, 1 bean),
+  **Wishing berries** (`fruit.wishing_berry`: a vine of silver-white star-shaped berries with a star shimmer, never gold
+  (gold means a golden crop); from level 60, once a day, 3 crops, its vine between crops as grapes', 2 beans).
+  Storybook, not real plants (SUNRISE_NATURE_ART.md; never another game's names or look).
+- **Seeds**: `seed.<crop>`, only for golden beans, in the Shop's **Precious** part (each with its picture, level, what it
+  grows into and its price; locked below its level, "From level N"); buying asks first, honestly: "Spend 2 golden beans
+  on Wishing berry seeds? You'll have 3 left. Golden beans also make Blue and Purple crystal soil, from level 70." The
+  warehouse's beans say "for Blue and Purple crystal soil, and precious seeds".
+- **Growing** as any crop (stages, care, luck as long crops, fertiliser and fast fertiliser), on the 24 plots, in the
+  window and 3D; planted from the hotbar too, **listed last beside the rare seeds** (never first by "last chosen", so a
+  quick run of taps never spends beans by surprise), marked with the star icon (not the gem: they never cost gems).
+- **Worth a lot, and more than gold**: a precious crop's sale is its rhythm's and level's (the model's `priced()`) plus
+  **3 days of a plot's gold at its level for each bean** (`rateOf(level)`: a bonus, so a bean always beats an ordinary
+  crop in the same days); XP as its rhythm and grade. **Its first harvest is a keepsake on the Crop book's shelf**
+  (`farm_found` `precious`), something gold can't buy; the **Precious collection** (all three harvested: 2 golden beans
+  back).
+- **The beans' pace** (4c's promise kept, honestly): the model plays a child who saves (Blue and Purple crystal soil
+  never held back by beans) **and a child who spends every bean as soon as it can**, printing that child's wait for the
+  beans at levels 70 and 90 (shown, not hidden; the purchase question says what beans are also for).
+
+**4e: the big bed and giant crops**
+- **The big bed** (`garden.farm_bigbed`, an island thing marked `ref: "b"`; WORLD-ARCHITECTURE.md's marks and the
+  garden's row): a raised timber bed of 4 × 4 plots' size (about 3.4 m square), **bought in the Shop for farm gold from
+  level 30**, offered with the three giants' pictures and levels (what you're saving for); asked first. **Room first**:
+  the offer checks there's room beside your field (land/farm-field.js's search anchored on the field, the field counted
+  as staying) and never sells a bed that can't be put down ("Make room beside your field in Build first"). Put down
+  there like the field (the island's own trees, rocks and flowers moved aside; in play only; put back if it's gone; only
+  one marked); in Build it moves and turns but is never copied or deleted (`isFarmBed` covers both). **You don't walk
+  onto it** (its collision covers the bed, built in its script: COLLISION.md), so nobody walks through a giant.
+- **The big bed's plot is plot 100** on the server (`farm_buy_bigbed` makes its row): the checks that say plots are 0
+  to 23 (`farm_plots`, `farm_picks`, `farm_tricked`, `farm_log`) allow 100 too; **soil never goes there** (`farm_soil` and
+  `grow.js`'s next soil count plots under 24: "of 24 plots"); every word names it "the big bed", never "plot 101".
+- **Giant crops** (`special: giant`, each with its `base`): **giant pumpkin** (2 × 2, from level 30), **giant
+  watermelon** (3 × 3, from level 36), **giant sunflower** (4 × 4, from level 45: each reachable within a year of once a
+  day); **each takes a week** (the model's weekly rhythm: never quicker than its base crop); seeds `seed.veg.giant_pumpkin`,
+  `seed.fruit.giant_watermelon`, `seed.flower.giant_sunflower` in the Shop's **Giant** part (shown once you have the big
+  bed), for farm gold, **one held at a time of each**; **one giant at a time**, on the big bed only (refused on the 24
+  plots; nothing else on the big bed); a smaller giant sits in the bed's middle.
+- **Their gold** (one rule set, the model's, Node-checked): a giant's harvest sells for **at least 3 times its seed**; its
+  profit a week at its level is about **one day of a once-a-day child's whole farm** (so the big bed adds at most about
+  15% to a big farm's gold, and a giant is never the best gold an hour for a child who plays every hour); **the big bed
+  costs about 60 days of the giant pumpkin's profit a day** (paying back within 60 days of once a day, seeds counted).
+- **Growing**: stages as any crop, care as any crop (weeds and bugs placed across the bed, scaled to it), fertiliser and
+  fast fertiliser work (fast fertiliser on the farm's showpiece: added to the money PRD's list to check again, as luck);
+  no luck roll on the giant itself; no soil on the big bed. **It grows a little every day**: its model's size follows its
+  progress within each stage (one instance's scale, no cost), and the line says its size ("1.8 m tall, ripe Saturday").
+- **Harvest**: in the window, or **by tapping the ripe giant in 3D** (only a ripe one, only your own; a tap on an unripe
+  one says when it's ripe in the hotbar's line or a short note; it never plants anything). It gives **its base crop's
+  fruit** (the giant pumpkin as 4 plots of pumpkins and a fifth again: 4 × 36 + 36 = 180, the model's numbers), counted
+  as a harvest of its own kind (`kind:veg.giant_pumpkin`; it doesn't count for "Big fruit", which needs the ordinary
+  crops), a **keepsake on the shelf** (`farm_found` `giant`, the check widened), and **a moment**: in 3D the giant
+  bursts into a pile of its fruit on the bed (a still pile with calm motion), said in the live region; the window's card
+  ("A giant pumpkin! 180 pumpkins") offers **See it** (closing the window: the camera stays yours) and reminds you that
+  Photo works.
+- **Friends**: on your island they see the big bed and its giant (`farm_visit_json` and the 3D); in their window, **Field
+  / Big bed** too, help only (tricks and picks refused there with words); the window's Help all includes it.
+- **The window**: **Field / Big bed** (two 44 px buttons with `aria-pressed` and plain status: "Big bed: ripe"); the Big
+  bed is **its own view**, drawn slantwise and filling the width (its picture from its model, its own camera), the
+  giants drawn at their real size (no 1.7×) in **their own sprite sheet**; its words in the line under it; the same tools
+  (Seeds holds giant seeds there; Tend all, Harvest all and Fertiliser include it).
+- **3D**: the big bed beside the field with its giant (one model each, in full, within the triangle budget; SIZES.md: a
+  giant sunflower about 4 m tall); a speed test (steps67, 74 or 76's way) counts their draw calls. The hotbar's taps
+  never plant on it (stage H: "The big bed's giant grows in the Garden").
+
+**The server** (each part its own update, after 44; also in `setup.sql`; held with 42 to 44 until `main` gets the farm
+page; the re-run rule: an earlier update run again, every later one again): **update 45 (4d)**: `farm_crops.special`,
+`beans`, `base`, `size`, the three precious rows; `farm_rare_crop` (ordinary only); `farm_buy` (precious seeds for
+beans); `farm_act` (dig: a precious or giant seed back before it sprouts); `farm_plot_pickable`/`farm_pick` and the
+tricks (refused on precious and giant crops); `farm_found` (`precious`, `giant`); the Precious collection's row.
+**Update 46 (4e)**: the three giant rows; the plot checks allowing 100; `farm_farms.bigbed` (bought day);
+`farm_buy_bigbed(request)` (level, gold, one only; makes plot 100); `farm_act` (plot 100: giant crops only, a giant only
+there; the harvest's base fruit and keepsake); `farm_buy` (giant seeds, one held of each); `farm_soil` (plots under 24);
+`farm_plot_json`, `farm_json`, `farm_visit_json` (the big bed). Every copy listed in its task.
+
+**The numbers model first** (4d's and 4e's first tasks): the precious crops' sales (the bean bonus), the saving and the
+spending child's beans; the giants (seeds, yields, the week), the big bed's price and payback; Node checks against
+`grow.js`, the updates' rows and the pretend server.
+
+**Models** (BLENDER.md; ASSET_GUIDELINES.md; collision in each model's script: COLLISION.md): the three precious crops
+and Wishing berries' vine (`farm_crops_4.py`), the three giants, their fruit piles and the big bed (`farm_giant.py`), each
+tried in the game close up and **the first of each part shown to the product owner** before the rest (as 4b's). Their
+sprite cells (`farm_sprites.py`; the giants' own sheet).
+
+**Tests**: the SQL test (45, 46: rows, buying for beans and gold, the rare rotation unchanged, digs, picks and tricks
+refused, plot 100's checks, soil never there, friends' view); Node (rows, `grow.js`, the model, the rotation); steps92
+(4d: the Precious Shop and its question, buying, growing, safe from picks and tricks, dug before sprouting comes back,
+the keepsake and collection; the hotbar with a precious seed last); steps93 (4e: the offer and room, buying the big bed,
+put down in 3D and back if gone, Field / Big bed, a giant planted, tended, its size words, harvested in the window and by
+a tap in 3D, the pile, the keepsake; a friend's view; Build can't delete it; draw calls).
+
+**Defaults for the product owner to confirm**: the levels (precious 40, 50, 60; giants 30, 36, 45) and bean prices (1,
+1, 2); the bean bonus (3 days a bean); the Precious collection's 2 beans back; a giant a week; one giant seed held of
+each; the big bed's price rule (60 days of the pumpkin's profit); no soil on the big bed; a "Giant grower" sign for
+growing all three giants later, with stage 7's decorations.
+
+**Sources for 4d and 4e**: Stardew Valley (giant crops: a surprise, many of the base crop at harvest; Ancient Fruit as a
+precious long crop; Qi gems buying what nothing else can); Animal Crossing (star fragments never lost to others);
+Hay Day and Township (a special plot bought with coins as a gold sink; visitors only help); Disney Dreamlight Valley
+(moonstones; its rotating premium shop: what not to do) and Grow a Garden (continuous growth and weight shown; its
+timed restocks of rare seeds: what not to do); real giant-pumpkin contests (the size said); the UK Children's Code
+(standards 5 and 13).
+
+**The 4d/4e plan's reviews (23 December 2026)**: a design review (1 Blocker, 6 Major, 5 Minor) and an industry review (0
+Blockers, 5 Major, 6 Minor, 4 Nits). Taken in above: plot 100 against the checks that said 0 to 23, and soil never there
+(B1); the weekly rare seed leaving special crops out (M2); `special`, `beans`, `base`, `size` and every list's rule (M3);
+the giant's harvest as base fruit, its kind, `farm_found` (M4); one gold rule set, a week each, the example's numbers
+(M5, industry M3, m6); the beans as a bonus, the spending child played, the honest question, the keepsake (M6, industry
+M2); friends' view and help, tricks refused (M7, industry M4, M1); digging rules (industry M1); the giant growing daily,
+its size said, the 3D moment and See it, harvest by a tap in 3D (industry M5: the product owner); the bed beside the
+field with room checked first, put back, one marked (m8); the Big bed's own view and sprite sheet (m9); no walking onto
+the bed, hotbar taps never plant there, weeds scaled, draw calls tested (m10); the star mark and the order in the
+hotbar, one giant seed held, the vine, the warehouse's words (m11, industry m7, m8, n2); the fixed Shops and no nudges
+(industry m9); fast fertiliser on giants listed (industry m10); what you're saving for shown (industry m11); the names
+(the product owner: not another game's); the levels within a year (industry m6); the Code's standards cited right.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -1701,6 +1852,70 @@ plane first (no rays far off the field), nothing redrawn when it's the same, not
 words recorded as the window's ("Planted 2 × radish (10 left)"); Build not drawn twice entering Build.
 
 **For the product owner** (TH.6): confirm 1.5 m and 3 m, More seeds and Buy seeds, the outlines; plant on a real phone.
+
+## Result: stage 4d
+
+**Built** (23 December 2026): the groundwork (the crops' `special`, `beans`, `base`, `size`, `one`; special rows not for
+sale, so every list filtering on it leaves them out, old pages too) and the three precious crops: **Dusk melon** (a
+lilac melon with silver crescents that glow at night: its own glow picture; the product owner saw it first and said
+carry on), **Glass roses** (opaque petals painted like glass, with an outline) and **Wishing berries** (silver star
+berries on a willow arch, cropping 3 times, its vine between crops), `farm_crops_4.py`, each within its budget (725,
+1,760, 1,174 and 552 triangles), their sprite cells. The Shop's Precious part (locked below its level; the honest
+question with the beans left and what else beans are for); planted from the picker and the hotbar (both list precious
+seeds after the ordinary ones, with a star); safe from friends' picks and tricks (help welcome); dug once sprouted asks
+first naming the beans; the harvest's card says when its first harvest goes on the Crop book's shelf; the Crop book's
+Precious row and keepsakes; collection 9 (2 beans back). **Update 45** (held with 42 to 44). The numbers model keeps
+precious crops in a list of its own (no ordinary check moved); each sells as its rhythm and level plus 3 days of a plot's
+gold for each bean, spread over its fruit, so soil and luck multiply the bonus as they do any crop's fruit; a child who
+buys a precious seed each week still gets Blue crystal soil on all 24 plots within three years of once a day (1 bean
+left, against 116 for a child who saves).
+
+**Tests**: `npm run check` (economy 1,783; Garden 135); the SQL test both ways (348: the rows, buying for beans, a resent
+request once, planting, digging before and after it sprouts, picks and tricks refused and help welcome, the keepsake
+once, collection 9, the day's seeds gift at levels 40 to 100 claimed as ordinary seeds, the rare rotation unchanged, 40
+to 44 run again after 45, 45 run after every re-run in the second run); steps92 (new: 27) and steps83 to 91 pass.
+
+**The stage review** (a fresh reviewer, 23 December 2026): 0 Blockers, 0 Major, 5 Minor, 6 Nits. Fixed: "Wishing berries
+seeds" in the hotbar, the holding words and the Seeds button (now "Wishing berry seeds"); the gift checked through the
+server's own claim; digging after it sprouts tested; 45 after the last two re-runs in the second run; the picker's star and
+one ranking for the picker and the hotbar (`seedRank`); the dig question's names; the keepsake said in the harvest's
+answer and card; the server's "You can buy … from level N" passed through; a refused pick's reason the crop's own kind
+(ready for 4e's giants). Kept: the model's spender buys at most one precious seed a week (the printout says so).
+
+## Result: stage 4e
+
+**Built** (23 December 2026; the product owner: "Go on to 4e now", and "you stop too much at the end you can check if
+image ok": the models checked close up, not stopped for): the big bed (`farm_giant.py`: a raised timber bed 3.36 m square in
+the field's wood and soil, 1,144 triangles, its collision one box from the ground to head height) and three giants
+(pumpkin 1,572, watermelon 1,386, a 4.65 m sunflower 1,802 triangles) and their fruit piles; their slanted pictures for
+the window (`farm_sprites.py`: the bed and each giant from one camera, laid over each other). The numbers: a giant's
+profit a week about a day of a once-a-day child's farm at its level (a giant pumpkin: 253 pumpkins from a 210,000 seed),
+its harvest at least 3 × its seed; **the big bed 3,300,000 farm gold** (its giants counted at harvest, it pays back within
+60 days; it adds at most about 15% to the second half-year's gold of once a day: checked). **Update 46** (held with 42 to
+45). The Shop's Big bed (offered with the giants it grows, only with room beside the field; looking for room said;
+outside World, buy it from the Garden), its Giant seeds (one held); put down beside the field (the field's search anchored
+on the field; put back if gone; the farm's in Build); Field / Big bed; the bed's own view (its giant over it, smaller while
+it grows; one button; its words "1.2 m across, ripe Saturday"); giants only on the bed's picker, never the field's or the
+hotbar; Tend all, Harvest all and Help all with the bed (25 plots); the harvest's card ("A giant pumpkin! 253 × pumpkin"),
+See it, the pile in 3D, the keepsake; a tap on your own ripe giant harvests it; the Crop book's Giants row; level cards.
+
+**Tests**: `npm run check` (economy 1,806; Garden 148, with room for the bed beside the field on the starter island and new
+islands); the SQL test both ways (373: the bed bought once (level, gold, a resent request), plot 100, giant seeds (one held,
+only with the bed), giants only on 100 and 100 only giants, a week, the base fruit with no luck roll, the keepsake, 25 plots
+at once, soil never on the bed, a friend's view, pick and trick refused, help welcome, 40 to 45 run again after 46);
+steps93 (new: 37) and steps83 to 92 pass (steps69's rose arch fails as before this stage).
+
+**The stage review** (a fresh reviewer, 23 December 2026): 0 Blockers, 6 Major, 11 Minor, 3 Nits, fixed: the bed's switch
+and view hidden under a panel (Shop, Friends) and while loading; the room looked for again after Build and an open Shop
+drawn again when it's known (never stuck at "Looking for room"); the field's Tab stop never moved to the bed, focus back on
+the bed's button; a friend's refused pick of a giant says why, "Sam's big bed"; steps93's missing checks (the Shop
+drawn again, dug asks first, put back when gone, a friend's help and refused pick); the bed's view kept fresh; no
+grow-in for a giant's daily 2% step; its pile only on your own island; fingers counted for its tap; its entry looked for
+every 30 frames, not each; World's line's timer cleared on leaving; a giant's harvest shows the bed's view (See it there),
+its XP said, See it forgotten once planted again; the bed's empty picker says "No giant seeds"; "ripe today/tomorrow" by
+calendar days ("next Wednesday" a week on); no rising words over a field plot for the bed; the model's payback counted at
+harvest (the bed's price 3,800,000 → 3,300,000) and the 15% checked against play. Not tested in a browser (said): jumping
+at the bed (its collision is head high: walking checked), the draw-call count (the bed's group: a few layers).
 
 ## Where it comes from
 

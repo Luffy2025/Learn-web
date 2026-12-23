@@ -69,9 +69,12 @@ export function makePlanting(the) {
     const last = lastSeedOf();
     const seeds = Object.entries(farm().data.items)
       .map(([key, n]) => ({ key, n, item: G.itemOf(key) }))
-      .filter((x) => x.n > 0 && x.item && x.item.kind === "seed" && cropOf(x.item.crop))
+      .filter((x) => x.n > 0 && x.item && x.item.kind === "seed" && cropOf(x.item.crop) && cropOf(x.item.crop).special !== "giant") // (stage 4e: giants grow on the big bed: never planted from here)
       .map((x) => /** @type {any} */ ({ key: x.key, crop: x.item.crop, rare: x.item.rare, planted: x.item.crop + (x.item.rare ? "~rare" : "") }));
-    seeds.sort((a, b) => Number(a.rare) - Number(b.rare) || Number(!b.rare && b.crop === last) - Number(!a.rare && a.crop === last) || (cropOf(a.crop).sort || 0) - (cropOf(b.crop).sort || 0));
+    // (stage 4d: precious seeds last beside the rare ones, never first by "last chosen": a quick run of taps never spends
+    // beans by surprise)
+    const late = (e) => G.seedRank(cropOf(e.crop), e.rare);
+    seeds.sort((a, b) => late(a) - late(b) || Number(!late(b) && b.crop === last) - Number(!late(a) && a.crop === last) || (cropOf(a.crop).sort || 0) - (cropOf(b.crop).sort || 0));
     if (!seeds.length) return [{ special: "buy", key: "buy" }];
     return seeds.length > 9 ? seeds.slice(0, 8).concat([{ special: "more", key: "more" }]) : seeds;
   }
@@ -89,8 +92,8 @@ export function makePlanting(the) {
       const c = cropOf(e.crop);
       const n = Math.max(0, leftOf(e));
       const locked = c.level > level();
-      const name = (e.rare ? "Rare " + c.name.toLowerCase() : c.name) + " seeds: " + (locked ? "from level " + c.level : n);
-      const item = { key: e.key, name, model: the.modelOf(e.crop), count: locked ? null : n, mark: e.rare ? "sparkles" : null, locked, empty: !locked && n < 1 };
+      const name = (e.rare ? "Rare " + c.name.toLowerCase() + " seeds" : G.seedName(c)) + ": " + (locked ? "from level " + c.level : n);
+      const item = { key: e.key, name, model: the.modelOf(e.crop), count: locked ? null : n, mark: e.rare ? "sparkles" : c.special === "precious" ? "star" : null, locked, empty: !locked && n < 1 };
       return locked ? item : Object.assign(item, { pressed: Boolean(held && held.key === e.key) }); // (a toggle: only seeds you can hold)
     });
     return { label: "Seeds to plant", says: saysNow(), items, use };
@@ -127,7 +130,7 @@ export function makePlanting(the) {
     const c = cropOf(e.crop);
     if (c.level > level()) return say(c.name + " seeds are from level " + c.level);
     if (leftOf(e) < 1) return the.openScreen("shop");
-    if (!e.rare) chooseSeed(e.crop);
+    if (!e.rare && c.special !== "precious") chooseSeed(e.crop);
     held = e;
     listen(true);
     if (said) clearTimeout(said.timer);
@@ -256,6 +259,11 @@ export function makePlanting(the) {
     press = null;
     lightAt(null);
     if (!was || p.moved || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) >= TAP.far || performance.now() - p.t >= TAP.time || !p.at) return;
+    // (stage 4e: a tap on the big bed: its giant grows in the Garden, never planted from here)
+    if (the.onBed) {
+      const [bx, by] = ndc(ev);
+      if (the.onBed(bx, by)) return say("The big bed's giant grows in the Garden");
+    }
     if (p.at.off) {
       say("Tap the soil inside your field");
       if (!calm() && drawn()) drawn().outlines.pulse();
@@ -277,7 +285,7 @@ export function makePlanting(the) {
     const row = farm().data.plots.find((r) => r.plot === plot);
     if (!row) return refuse(plot, "That plot isn't yours yet: buy it in the Garden");
     if (row.crop) return refuse(plot, "That plot has a crop: harvest it in the Garden");
-    if (leftOf(held) < 1) return refuse(plot, "No " + nameOf(held) + " seeds left: buy more in the Garden");
+    if (leftOf(held) < 1) return refuse(plot, "No " + (held.rare ? nameOf(held) + " seeds" : G.seedName(cropOf(held.crop)).toLowerCase()) + " left: buy more in the Garden");
     if (gathering && gathering.crop !== held.planted) send();
     if (!gathering) gathering = { crop: held.planted, plots: [], timer: 0 };
     gathering.plots.push(plot);

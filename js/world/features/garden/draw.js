@@ -320,7 +320,11 @@ export function drawGarden(shown, assets, budget) {
     for (const p of plants) {
       const what = p.model + "|" + (p.size || 1);
       now.set(p.id, what);
-      if (!first && was.get(p.id) !== what) moving.set(p.id, { kind: "grow", t: 0 });
+      // (grows in when it's new or a stage on; not for a small step in size (a giant's 2% a day: stage 4e); still: no
+      // growing in (calm motion))
+      const before = was.get(p.id);
+      const step = before && before.split("|")[0] === p.model && Math.abs(Number(before.split("|")[1]) - (p.size || 1)) < 0.1;
+      if (!first && before !== what && !step && !p.still) moving.set(p.id, { kind: "grow", t: 0 });
     }
     for (const id of moving.keys()) if (!now.has(id)) moving.delete(id);
     was = now;

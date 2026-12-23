@@ -32,7 +32,10 @@ function keyOf(b) {
 }
 const cropOf = (ctx, id) => ctx.state().rows.crops.find((c) => c.id === id) || { id, name: id, kind: "veg" };
 let paintWith = null; // (the context's paint: the crop's picture from the sprite sheet)
+// (stage 4e: a giant has no cell of its own in the sheet: its base crop's picture)
+let baseOfGiant = null;
 const pic = (crop) => {
+  if (crop && crop.special === "giant" && baseOfGiant) crop = baseOfGiant(crop);
   const p = el("span", "farmPic");
   p.dataset.stage = "ripe";
   p.dataset.kind = crop.kind || "veg";
@@ -120,14 +123,14 @@ function warehouse(box, ctx, say, redraw) {
     const row = el("div", "farmRowItem");
     row.dataset.item = k;
     const rare = G.itemOf(k).rare;
-    row.append(pic(c), el("span", "farmItemName", (rare ? "Rare " + c.name.toLowerCase() + " seeds" : c.name + " seeds") + " × " + n), el("span", "farmItemPrice", rare ? G.goldenWords() : c.label || ""));
+    row.append(pic(c), el("span", "farmItemName", (rare ? "Rare " + c.name.toLowerCase() + " seeds" : G.seedName(c)) + " × " + n), el("span", "farmItemPrice", rare ? G.goldenWords() : (c.special === "precious" ? "Precious · " : "") + (c.label || "")));
     bag.append(row);
   }
   box.append(bag);
   box.append(el("p", "farmBags", "Fertiliser: " + (d.items.fertiliser || 0) + (d.items.fertiliser === 1 ? " bag" : " bags") + " (from the day's gift and tasks)."));
   // (stage 4c: golden beans: what they're for; never sold)
   const beans = d.items["bean.golden"] || 0;
-  if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70; never sold)."));
+  if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70" + (G.hasPrecious(ctx.state().rows) ? ", and precious seeds" : "") + "; never sold)."));
   const fast = d.items["fertiliser.fast"] || 0;
   if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop; 3 a day)."));
 }
@@ -182,6 +185,109 @@ function shop(box, ctx, say, redraw) {
   if (!d.plots.length || !("tier" in d.plots[0])) return;
   betterSoil(box, ctx, say, redraw);
   gemsPart(box, ctx, say, redraw);
+  if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw); // (stage 4d, once update 45's there)
+  if (G.hasGiants(s.rows)) bigBedPart(box, ctx, say, redraw); // (stage 4e, once update 46's there)
+}
+
+// ----- The big bed and giant seeds (stage 4e): the bed offered from level 30 with the giants it grows (what you're saving
+// for), only when there's room beside your field (World says: on the Dashboard's window, buy it from the Garden); once
+// it's yours, giant seeds for farm gold, one held at a time -----
+function bigBedPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const level = d.farm.level;
+  const gold = Number(d.wallet.gold || 0);
+  const giants = G.giantsOf(s.rows);
+  const mine = d.plots.some((p) => p.plot === G.BIGBED.plot);
+  if (!mine) {
+    box.append(el("h4", "", "Big bed"));
+    const row = el("div", "farmRowItem farmBigBedItem" + (level < G.BIGBED.level ? " locked" : ""));
+    row.dataset.item = "bigbed";
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", "The big bed"), document.createTextNode(" · beside your field, for one giant crop at a time: " + giants.map((c) => c.name.toLowerCase() + " (from level " + c.level + ")").join(", ")));
+    const pics = el("span", "farmGiantPics");
+    for (const c of giants) pics.append(pic(cropOf(ctx, c.base)));
+    row.append(pics, about);
+    const room = ctx.bedRoom();
+    if (level < G.BIGBED.level) row.append(el("span", "farmItemPrice", "From level " + G.BIGBED.level));
+    else {
+      row.append(el("span", "farmItemPrice", G.full(G.BIGBED.price) + " farm gold"));
+      const b = button("Buy it", async () => {
+        const ok = await ctx.askYesNo("Buy the big bed for " + G.full(G.BIGBED.price) + " farm gold?", { words: "It goes beside your field, for one giant crop at a time.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await run(ctx, say, redraw, () => ctx.buyBigBed(), "The big bed is yours: it's beside your field.");
+      }, "farmBuyBigBed");
+      b.disabled = room !== true || G.BIGBED.price > gold;
+      b.setAttribute("aria-label", "Buy the big bed for " + G.full(G.BIGBED.price) + " farm gold");
+      row.append(b);
+      if (room === null) row.append(el("span", "farmItemNote", "Buy it from the Garden on your island."));
+      else if (room === "checking") row.append(el("span", "farmItemNote", "Looking for room beside your field…"));
+      else if (room === false) row.append(el("span", "farmItemNote", "Make room beside your field in Build first."));
+    }
+    box.append(row);
+    return;
+  }
+  box.append(el("h4", "", "Giant seeds"));
+  const list = el("div", "farmList");
+  for (const c of giants) {
+    const base = cropOf(ctx, c.base);
+    const held = (d.items["seed." + c.id] || 0) >= 1;
+    const row = el("div", "farmRowItem farmGiantItem" + (c.level > level ? " locked" : ""));
+    row.dataset.seed = c.id;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", c.name), document.createTextNode(" · a week on the big bed · about " + c.fruit + " × " + base.name.toLowerCase()));
+    row.append(pic(base), about);
+    if (c.level > level) row.append(el("span", "farmItemPrice", "From level " + c.level));
+    else {
+      row.append(el("span", "farmItemPrice", held ? "You have one" : G.full(c.seed) + " a seed"));
+      const b = button("Buy 1", () => run(ctx, say, redraw, () => ctx.buy(c.id, 1), "Bought 1 × " + c.name.toLowerCase() + " seed: plant it on the big bed."), "farmBuyGiant");
+      b.dataset.n = "1";
+      b.disabled = held || c.seed > gold;
+      b.setAttribute("aria-label", "Buy 1 " + c.name.toLowerCase() + " seed for " + G.full(c.seed) + " farm gold");
+      row.append(b);
+    }
+    list.append(row);
+  }
+  box.append(list);
+}
+
+// ----- Precious seeds (stage 4d): bought only with golden beans; each asked first, honestly (what you'll have left, and
+// what else beans are for); never gold or gems; a fixed list (no timers, sales or "limited") -----
+function preciousPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const level = d.farm.level;
+  const beans = Number(d.items["bean.golden"] || 0);
+  const beanWords = (n) => n + (n === 1 ? " golden bean" : " golden beans");
+  box.append(el("h4", "", "Precious"));
+  box.append(el("p", "farmPreciousAbout", "Magical crops grown from seeds bought with golden beans. Only you pick them. You have " + beanWords(beans) + "."));
+  const list = el("div", "farmList");
+  for (const c of G.preciousOf(s.rows)) {
+    const row = el("div", "farmRowItem farmPreciousItem" + (c.level > level ? " locked" : ""));
+    row.dataset.seed = c.id;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", c.name), document.createTextNode(" · " + c.label + " · grows in " + hours(c.grow)));
+    row.append(pic(c), about);
+    if (c.level > level) {
+      row.append(el("span", "farmItemPrice", "From level " + c.level));
+    } else {
+      row.append(el("span", "farmItemPrice", beanWords(c.beans) + " a seed"));
+      const b = button("Buy 1", async () => {
+        const left = beans - c.beans;
+        const ok = await ctx.askYesNo("Spend " + beanWords(c.beans) + " on " + G.seedName(c) + "?", { words: "You'll have " + left + " left. Golden beans also make Blue and Purple crystal soil, from level 70.", yes: "Spend " + c.beans, no: "Not now" });
+        if (!ok) return;
+        await run(ctx, say, redraw, () => ctx.buy(c.id, 1), "Bought 1 × " + G.seedName(c) + ".");
+      }, "farmBuyPrecious");
+      b.dataset.n = "1";
+      b.disabled = c.beans > beans;
+      b.setAttribute("aria-label", "Buy 1 " + G.seedName(c).toLowerCase() + " for " + beanWords(c.beans));
+      row.append(b);
+    }
+    list.append(row);
+  }
+  box.append(list);
 }
 
 // ----- Better soil (stage 4a): the next plot (the lowest tier first, then the lowest plot), what it gives in plain words
@@ -627,12 +733,14 @@ function book(box, ctx, say, redraw) {
   if (bookRead.problem) return void box.append(el("p", "farmEmpty", bookRead.problem));
   const f = bookRead;
   const crops = s.rows.crops.filter((c) => c.for_sale).sort((a, b) => a.level - b.level || a.sort - b.sort);
+  const precious = G.preciousOf(s.rows); // (stage 4d: their own row)
+  const giants = G.giantsOf(s.rows); // (stage 4e: theirs too)
   const grown = (id) => (f.harvested[id] || 0) > 0;
-  const foundOn = (id) => f.found.filter((x) => x.crop === id);
+  const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant"); // (a precious or giant harvest is a keepsake, not luck)
   const LUCK = (what) => G.MUTATIONS.find((m) => m.id === what);
   if (bookPage) {
     // (a crop's page: its picture, label, harvests, stages (the field's pictures, scaled as there), the luck found on it)
-    const c = crops.find((x) => x.id === bookPage);
+    const c = crops.concat(precious, giants).find((x) => x.id === bookPage);
     const back = button("Back to the crop book", () => {
       const was = bookPage;
       bookPage = null;
@@ -671,36 +779,42 @@ function book(box, ctx, say, redraw) {
   const n = crops.filter((c) => grown(c.id)).length;
   box.append(el("p", "farmAbout", "Crops grown: " + n + " of " + crops.length + ". Tap one you've grown to see it."));
   // (the keepsakes' shelf: golden crops, Glowing finds)
-  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing");
+  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing" || x.what === "precious" || x.what === "giant"); // (stage 4d, 4e: a precious crop's and a giant's first harvest)
   if (keep.length) {
     const shelf = el("div", "farmBookShelf");
     shelf.append(el("h4", "", "Your finest finds"));
     for (const x of keep) {
-      const c = crops.find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
+      const c = crops.concat(precious, giants).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
       const item = el("span", "farmBookKeep");
-      item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " : "Glowing ") + c.name.toLowerCase() + " · " + new Date(x.first_at).toLocaleDateString()));
+      item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " + c.name.toLowerCase() : x.what === "glowing" ? "Glowing " + c.name.toLowerCase() : "Your first " + c.name.toLowerCase()) + " · " + new Date(x.first_at).toLocaleDateString()));
       shelf.append(item);
     }
     box.append(shelf);
   }
   // (the tiles: in level order; dim with its level till grown; a grown one opens its page)
-  const grid = el("div", "farmBookTiles");
-  for (const c of crops) {
-    const t = el("button", "farmBookTile" + (grown(c.id) ? "" : " dim"));
-    t.type = "button";
-    t.dataset.crop = c.id;
-    t.append(pic(c), el("span", "", grown(c.id) ? c.name : "From level " + c.level));
-    t.setAttribute("aria-label", grown(c.id) ? c.name + ": open its page" : c.name + ": not grown yet (from level " + c.level + ")");
-    if (grown(c.id)) t.addEventListener("click", () => {
-      bookPage = c.id;
-      redraw();
-      const b = document.querySelector("#worldFarm .farmBookBack");
-      if (b) /** @type {HTMLElement} */ (b).focus();
-    });
-    else t.disabled = true;
-    grid.append(t);
-  }
-  box.append(grid);
+  const tiles = (list) => {
+    const grid = el("div", "farmBookTiles");
+    for (const c of list) {
+      const t = el("button", "farmBookTile" + (grown(c.id) ? "" : " dim"));
+      t.type = "button";
+      t.dataset.crop = c.id;
+      t.append(pic(c), el("span", "", grown(c.id) ? c.name : "From level " + c.level));
+      t.setAttribute("aria-label", grown(c.id) ? c.name + ": open its page" : c.name + ": not grown yet (from level " + c.level + ")");
+      if (grown(c.id)) t.addEventListener("click", () => {
+        bookPage = c.id;
+        redraw();
+        const b = document.querySelector("#worldFarm .farmBookBack");
+        if (b) /** @type {HTMLElement} */ (b).focus();
+      });
+      else t.disabled = true;
+      grid.append(t);
+    }
+    return grid;
+  };
+  box.append(tiles(crops));
+  // (stage 4d: the precious crops, a row of their own)
+  if (precious.length) box.append(el("h4", "", "Precious"), tiles(precious));
+  if (giants.length) box.append(el("h4", "", "Giants"), tiles(giants));
   // (one "How luck works": every chance once, the golden promise and how near it is)
   const how = el("details", "farmBookHow");
   how.append(el("summary", "", "How luck works"));
@@ -709,7 +823,7 @@ function book(box, ctx, say, redraw) {
   // (the collections: progress, the reward said first, claimed once)
   box.append(el("h4", "", "Collections"));
   const cl = el("div", "farmList");
-  for (const c of G.COLLECTIONS) {
+  for (const c of G.collectionsOf(s.rows)) {
     const pr = G.collectionDone(c, f.harvested, [...new Set(f.found.map((x) => x.what))]);
     const reward = [c.gems ? c.gems + " gems" : "", c.bags ? c.bags + " bags of fertiliser" : "", c.beans ? c.beans + (c.beans === 1 ? " golden bean" : " golden beans") : ""].filter(Boolean).join(", ");
     const row = el("div", "farmRowItem farmCollection");
@@ -733,6 +847,7 @@ function book(box, ctx, say, redraw) {
 const PANELS = { warehouse, shop, coins, tasks, friends, book };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
+  baseOfGiant = (c) => cropOf(ctx, c.base);
   box.textContent = "";
   if (PANELS[name]) PANELS[name](box, ctx, say, redraw);
 }

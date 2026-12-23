@@ -16,7 +16,12 @@
    "xp": 0.05,
    "stage": "2a",
    "for_sale": true,
-   "sort": 1
+   "sort": 1,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.potato",
@@ -34,7 +39,12 @@
    "xp": 72,
    "stage": "2a",
    "for_sale": true,
-   "sort": 2
+   "sort": 2,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.cress",
@@ -52,7 +62,12 @@
    "xp": 0.1,
    "stage": "2b",
    "for_sale": true,
-   "sort": 3
+   "sort": 3,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.carrot",
@@ -70,7 +85,12 @@
    "xp": 3,
    "stage": "2a",
    "for_sale": true,
-   "sort": 4
+   "sort": 4,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "flower.sunflower",
@@ -88,7 +108,12 @@
    "xp": 144,
    "stage": "2a",
    "for_sale": true,
-   "sort": 5
+   "sort": 5,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.spring_onion",
@@ -106,7 +131,12 @@
    "xp": 0.25,
    "stage": "2b",
    "for_sale": true,
-   "sort": 6
+   "sort": 6,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.cabbage",
@@ -124,7 +154,12 @@
    "xp": 216,
    "stage": "2a",
    "for_sale": true,
-   "sort": 7
+   "sort": 7,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.pumpkin",
@@ -142,7 +177,12 @@
    "xp": 504,
    "stage": "2a",
    "for_sale": true,
-   "sort": 8
+   "sort": 8,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.lettuce",
@@ -160,7 +200,12 @@
    "xp": 0.5,
    "stage": "2a",
    "for_sale": true,
-   "sort": 9
+   "sort": 9,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.tomato",
@@ -178,7 +223,12 @@
    "xp": 36,
    "stage": "2a",
    "for_sale": true,
-   "sort": 10
+   "sort": 10,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.strawberry",
@@ -196,7 +246,12 @@
    "xp": 25.5,
    "stage": "2b",
    "for_sale": true,
-   "sort": 11
+   "sort": 11,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "flower.tulip",
@@ -214,7 +269,12 @@
    "xp": 6,
    "stage": "2a",
    "for_sale": true,
-   "sort": 12
+   "sort": 12,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.corn",
@@ -232,7 +292,12 @@
    "xp": 100.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 13
+   "sort": 13,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "flower.rose",
@@ -250,7 +315,12 @@
    "xp": 201.6,
    "stage": "4",
    "for_sale": true,
-   "sort": 14
+   "sort": 14,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.watermelon",
@@ -268,7 +338,12 @@
    "xp": 302.4,
    "stage": "4",
    "for_sale": true,
-   "sort": 15
+   "sort": 15,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.squash",
@@ -286,7 +361,12 @@
    "xp": 705.6,
    "stage": "4",
    "for_sale": true,
-   "sort": 16
+   "sort": 16,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.onion",
@@ -304,7 +384,12 @@
    "xp": 50.4,
    "stage": "4",
    "for_sale": true,
-   "sort": 17
+   "sort": 17,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.blueberry",
@@ -322,7 +407,12 @@
    "xp": 35.7,
    "stage": "4",
    "for_sale": true,
-   "sort": 18
+   "sort": 18,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.beans",
@@ -340,7 +430,12 @@
    "xp": 8.4,
    "stage": "4",
    "for_sale": true,
-   "sort": 19
+   "sort": 19,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.peas",
@@ -358,7 +453,12 @@
    "xp": 4.2,
    "stage": "4",
    "for_sale": true,
-   "sort": 20
+   "sort": 20,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.grape",
@@ -376,7 +476,12 @@
    "xp": 100.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 21
+   "sort": 21,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.garlic",
@@ -394,7 +499,12 @@
    "xp": 129.6,
    "stage": "4",
    "for_sale": true,
-   "sort": 22
+   "sort": 22,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "flower.lily",
@@ -412,7 +522,12 @@
    "xp": 259.2,
    "stage": "4",
    "for_sale": true,
-   "sort": 23
+   "sort": 23,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.melon",
@@ -430,7 +545,12 @@
    "xp": 388.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 24
+   "sort": 24,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.sugar_cane",
@@ -448,7 +568,12 @@
    "xp": 907.2,
    "stage": "4",
    "for_sale": true,
-   "sort": 25
+   "sort": 25,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.pepper",
@@ -466,7 +591,12 @@
    "xp": 64.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 26
+   "sort": 26,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "fruit.raspberry",
@@ -484,7 +614,12 @@
    "xp": 45.9,
    "stage": "4",
    "for_sale": true,
-   "sort": 27
+   "sort": 27,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.cucumber",
@@ -502,7 +637,12 @@
    "xp": 10.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 28
+   "sort": 28,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.wheat",
@@ -520,7 +660,12 @@
    "xp": 5.4,
    "stage": "4",
    "for_sale": true,
-   "sort": 29
+   "sort": 29,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
   },
   {
    "id": "veg.sweet_potato",
@@ -538,7 +683,150 @@
    "xp": 64.8,
    "stage": "4",
    "for_sale": true,
-   "sort": 30
+   "sort": 30,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null
+  },
+  {
+   "id": "fruit.dusk_melon",
+   "name": "Dusk melon",
+   "kind": "fruit",
+   "level": 40,
+   "rhythm": "day3",
+   "label": "a few days away",
+   "grow": 226800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 28,
+   "sell": 5200,
+   "seed": 0,
+   "xp": 388.8,
+   "stage": "4d",
+   "for_sale": false,
+   "sort": 31,
+   "special": "precious",
+   "beans": 1,
+   "base": null,
+   "size": 0,
+   "one": "Dusk melon"
+  },
+  {
+   "id": "flower.glass_rose",
+   "name": "Glass roses",
+   "kind": "flower",
+   "level": 50,
+   "rhythm": "day2",
+   "label": "every other day",
+   "grow": 151200,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 24,
+   "sell": 5900,
+   "seed": 0,
+   "xp": 316.8,
+   "stage": "4d",
+   "for_sale": false,
+   "sort": 32,
+   "special": "precious",
+   "beans": 1,
+   "base": null,
+   "size": 0,
+   "one": "Glass rose"
+  },
+  {
+   "id": "fruit.wishing_berry",
+   "name": "Wishing berries",
+   "kind": "fruit",
+   "level": 60,
+   "rhythm": "day",
+   "label": "once a day, 3 crops",
+   "grow": 75600,
+   "regrow": 75600,
+   "harvests": 3,
+   "fruit": 20,
+   "sell": 5000,
+   "seed": 0,
+   "xp": 187.2,
+   "stage": "4d",
+   "for_sale": false,
+   "sort": 33,
+   "special": "precious",
+   "beans": 2,
+   "base": null,
+   "size": 0,
+   "one": "Wishing berry"
+  },
+  {
+   "id": "veg.giant_pumpkin",
+   "name": "Giant pumpkin",
+   "kind": "veg",
+   "level": 30,
+   "rhythm": "week",
+   "label": "once a week",
+   "grow": 540000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 253,
+   "sell": 2600,
+   "seed": 210000,
+   "xp": 907.2,
+   "stage": "4e",
+   "for_sale": false,
+   "sort": 34,
+   "special": "giant",
+   "beans": 0,
+   "base": "veg.pumpkin",
+   "size": 2,
+   "one": null
+  },
+  {
+   "id": "fruit.giant_watermelon",
+   "name": "Giant watermelon",
+   "kind": "fruit",
+   "level": 36,
+   "rhythm": "week",
+   "label": "once a week",
+   "grow": 540000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 330,
+   "sell": 2200,
+   "seed": 230000,
+   "xp": 907.2,
+   "stage": "4e",
+   "for_sale": false,
+   "sort": 35,
+   "special": "giant",
+   "beans": 0,
+   "base": "fruit.watermelon",
+   "size": 3,
+   "one": null
+  },
+  {
+   "id": "flower.giant_sunflower",
+   "name": "Giant sunflower",
+   "kind": "flower",
+   "level": 45,
+   "rhythm": "week",
+   "label": "once a week",
+   "grow": 540000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 758,
+   "sell": 1300,
+   "seed": 320000,
+   "xp": 1108.8,
+   "stage": "4e",
+   "for_sale": false,
+   "sort": 36,
+   "special": "giant",
+   "beans": 0,
+   "base": "flower.sunflower",
+   "size": 4,
+   "one": null
   }
  ],
  "levels": [
@@ -2254,6 +2542,14 @@
    "gems": 10,
    "bags": 0,
    "beans": 0
+  },
+  {
+   "n": 9,
+   "name": "Precious",
+   "needs": "fruit.dusk_melon,flower.glass_rose,fruit.wishing_berry",
+   "gems": 0,
+   "bags": 0,
+   "beans": 2
   }
  ],
  "golden": {
@@ -2268,5 +2564,10 @@
    "week"
   ],
   "beansFrom": 40
+ },
+ "bigbed": {
+  "level": 30,
+  "plot": 100,
+  "price": 3300000
  }
 }

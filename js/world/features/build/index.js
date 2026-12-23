@@ -553,7 +553,7 @@ function worldBuildChanged(s) {
   let words = s.message;
   // (a thing selected: its name and its id first (search for either), then what you can do)
   const selectedIs = s.selected ? (worldThingName(s.selected) || nameOf(s.selected).replace(/^it$/, "")) : "";
-  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? (selectedIs ? selectedIs + " \u00b7 " : "") + s.selected + ". Drag it, or an arrow, to move it; drag round the ring to turn it. " + (s.farm ? "Or Turn. Your farm's field stays: it can't be copied or deleted." : "Or Turn, Copy, Delete.") : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
+  if (!words && s.tool === "things") words = s.picked ? "Tap the ground to put " + nameOf(s.picked) + " there. Tap it below again to stop." : s.selected ? (selectedIs ? selectedIs + " \u00b7 " : "") + s.selected + ". Drag it, or an arrow, to move it; drag round the ring to turn it. " + (s.farm ? "Or Turn. It's your farm's: it can't be copied or deleted." : "Or Turn, Copy, Delete.") : "Pick something below, then tap the ground. Tap a thing on your island to change it.";
   if (!words && s.tool === "paint") words = "Drag over the ground to paint it " + paintName + (s.paint === "." ? " (a pond, or more sea)." : ". Paint on the sea to make more land.");
   if (!words && s.tool === "height") words = "Drag over the ground to " + (s.height > 0 ? "raise it a step. Jump up, or put Stairs." : "lower it a step.");
   $id("worldBuildHint").textContent = words;

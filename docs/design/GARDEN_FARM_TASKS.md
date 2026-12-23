@@ -28,7 +28,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 4b Grades 2 and 3's crops | T4b.1 ☑ · T4b.2 ☑ · T4b.3 ☑ · T4b.4 ☑ · T4b.5 ☑ · T4b.6 ☑ · T4b.7 ☑ | ☑ (built and reviewed: the product owner's try; update 43 with 42) |
 | 4c Rare seeds, golden crops, the crop book | T4c.1 ☑ · T4c.2 ☑ · T4c.3 ☑ · T4c.4a ☑ · T4c.4b ☑ · T4c.5 ☑ · T4c.6 ☑ · T4c.7 ☑ · T4c.8 ☑ · T4c.9 ☑ · T4c.10 ☐ | ☑ (built and reviewed: the product owner's try; update 44 with 42 and 43) |
 | H Planting from the hotbar | TH.1 ☑ · TH.2 ☑ · TH.3 ☑ · TH.4a ☑ · TH.4b ☑ · TH.4c ☑ · TH.5 ☑ · TH.6 ☐ | ☑ (built and reviewed: the product owner's try) |
-| 4d to 7 | (each written when the one before is done and tried) | ☐ |
+| 4d Precious crops (and the groundwork) | T4d.1 ☑ · T4d.2 ☑ · T4d.3 ☑ · T4d.4 ☑ · T4d.5 ☑ · T4d.6 ☑ · T4d.7a ☑ · T4d.7b ☑ · T4d.7c ☑ · T4d.8 ☑ · T4d.9 ☑ · T4d.10 ☐ | ☑ (built and reviewed: the product owner's try; update 45 with 42 to 44) |
+| 4e The big bed and giant crops | T4e.1 ☑ · T4e.2 ☑ · T4e.3 ☑ · T4e.4 ☑ · T4e.5 ☑ · T4e.6 ☑ · T4e.7 ☑ · T4e.8 ☑ · T4e.9 ☑ · T4e.10 ☑ · T4e.11a ☑ · T4e.11b ☑ · T4e.11c ☑ · T4e.12 ☑ · T4e.13 ☑ · T4e.14 ☐ | ☑ (built and reviewed: the product owner's try of 4d and 4e; update 46 with 42 to 45) |
+| 5 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -1352,6 +1354,291 @@ wrapped to count calls and answer late (the pretend server has no pace; M5); the
 requirement (M6); the window's picker and `w.act` exposed, the near check adding `dt`, the camera's events checked as
 not blocked, steps90 from TH.1, the line placed after the bar, gathered taps sent on leaving, hover once a frame, the
 product owner's stop (minors); the same set defined, weeds and bugs as their plot (nits).
+
+## Stage 4d: precious crops (the PRD's "The contract: stage 4d and 4e"; the groundwork both parts need)
+
+The model first, then the models (the product owner sees Dusk melon early), then the sums, the server, the page. **The
+stops**: T4d.2 (the product owner sees Dusk melon before the other two are made), T4d.10 (the product owner's try, with
+updates 42 to 45). Tests run once at the end of the stage (WORKING_FAST), each new test's helpers checked against the
+page's globals first (steps90's lesson). **Precious rows are `for_sale = false`**: every list that filters on `for_sale`
+(the Shop's Seeds, the gifts, the welcome back, the weekly rare seed, the Crop book's grades, the level-up list, the old
+pages) leaves them out by itself; what shows them reads `special`. **Before update 45** the page knows by `"special" in
+rows.crops[0]` (as 4a's `"tier" in plots[0]`); `FB.farmPreciousOff` makes the pretend server's rows as before 45.
+
+### T4d.1 The numbers model: precious crops and the beans
+- **Change**: `tools/farm-economy.mjs`: a **`PRECIOUS` list of its own** (never in `LIST`/`CROPS`, so no ordinary check,
+  rival, play choice or row changes): Dusk melon (40, every 3 days, 1 bean), Glass roses (50, every other day, 1),
+  Wishing berries (60, once a day, 3 crops, 2), each `priced()` at its level and rhythm plus `3 × 24 × rateOf(level)`
+  farm gold a bean, spread over its fruit and harvests, `seed: 0` (bought with beans), `special: "precious"`, `one` (its
+  singular for words: "Wishing berry"); `cropRows()` adds them after every ordinary crop (sorts 31 to 33, stage `"4d"`,
+  `for_sale: false`, with the new columns `special`, `beans`, `base`, `size`: none for ordinary rows); **`COLLECTIONS_44
+  = 8`** (`rowsSql44()` unchanged) and collection 9, Precious (the three harvested: 2 beans); `rowsSql45()` (the three
+  rows and collection 9); `--json` and `tests/pages/farm-rows.json` made again; a **player who spends beans on precious
+  seeds first** (each as soon as its level and beans allow, then soil with what's left), beside the one who saves.
+- **Done when**: `npm run check`'s model passes unchanged for ordinary crops; new checks: a precious crop's gold a day
+  beats every ordinary crop of its rhythm and grade; the saver's crystal soil never held back by beans; the spender's
+  days from level 70 (and 90) to its first Blue (and Purple) crystal soil printed; `rareCropOf` unchanged (it reads
+  `CROPS`).
+- **Size**: M
+
+### T4d.2 The models: Dusk melon, Glass roses, Wishing berries (**risky**: the look; **a stop**: Dusk melon first)
+- **Change**: `tools/blender/models/farm_crops_4.py` (`crop_kit.py`'s helpers; no collision, said in its script, as
+  the other crops): Dusk melon ripe (young and growing are it smaller), **shown to the product owner** (a picture in the
+  game, close up); then Glass roses (opaque petals, painted glassy highlights and an outline) and Wishing berries
+  (silver-white star berries) with its vine between crops; their sprite cells (`farm_sprites.py`); the registry;
+  `index.js`'s `MODELS` and `BETWEEN`.
+- **Done when**: the product owner has seen Dusk melon (and said go on); `node tools/collide.mjs --check` and the model
+  checks pass; each seen in the game close up (SUNRISE_NATURE_ART.md, SIZES.md); the field's triangles within budget
+  (steps83's count).
+- **Size**: M
+
+### T4d.3 The sums in `grow.js`
+- **Change**: the rows' `special`, `beans`, `one`; `preciousOf(rows)` (the three, in order); collection 9 in
+  `COLLECTIONS`; `seedName(crop)` ("Wishing berry seeds"); `plant3d.js`'s `makeOrder` putting precious seeds last beside
+  rare ones (never first by "last chosen"; past 9 kinds they may be under More seeds: accepted).
+- **Done when**: Node: `tests/pages/farm-rows.json` is the model's; `preciousOf` and collection 9 match the model; the
+  ordinary lists' filters (`for_sale`) leave the three out; `rareCropOf` the same as before over a year × every level.
+- **Size**: S
+
+### T4d.4 Update 45's skeleton (**risky**: every copy listed here once)
+- **Change**: `supabase/updates/update-45-farm-precious.sql`: `farm_crops.special` (checked: precious or giant),
+  `beans`, `base`, `size`, `one`; the three rows (`for_sale` false) and collection 9's row; `farm_found`'s check (`alter
+  table farm_found drop constraint farm_found_what_check, add …`: `precious`, `giant`); **copied unchanged here, changed
+  in T4d.5**: `farm_buy` (42's), `farm_act` (44's), `farm_plot_pickable` and `farm_pick` (44's), `farm_trick` (40's);
+  `farm_rare_crop` and `farm_claim` need no copy (they read `for_sale`; no precious crop is a one-crop day crop);
+  `setup.sql`.
+- **Done when**: Node: 45's rows word for word, setup.sql holds it; the SQL test (both ways; **45 run at ALL mode's start
+  and after every place it runs 40 to 44 again**, a `run45()`): the rows and columns, 44's crops and collections checks
+  filtered to what's run; `farm_rare_crop` the same as before for every day of a year × every level; 40 to 44 run again
+  after 45, then 45 again.
+- **Size**: M
+
+### T4d.5 Update 45: buying with beans, planting, picks and tricks, the keepsake
+- **Change**: `farm_buy`: a precious seed for its golden beans (level and beans checked, never gold or gems, a request
+  id); ordinary seeds as before; `farm_act`: planting a precious seed on the 24 plots (accepted by `special`, not
+  `for_sale`); harvest: `farm_found` `precious` the first time, collection 9 among what it completes;
+  `farm_plot_pickable`/`farm_pick` and `farm_trick`: refused on a precious crop ("precious"); helping still allowed.
+- **Done when**: the SQL test: bought for beans (the beans gone, the seed there), refused below its level, without
+  beans, and for gold; planted, grown; dug before sprouting the seed back (44's rule, a test only), after lost; a
+  friend's pick and trick refused ("precious"), help allowed; the first harvest's keepsake once; collection 9 claimed
+  once for 2 beans; the day's gift and the welcome back at levels 40, 50, 60 and 100 give ordinary seeds; a resent
+  request once.
+- **Size**: M
+
+### T4d.6 The pretend server and the calls
+- **Change**: `fake.js` as update 45 (`FB.farmPreciousOff`: the rows and columns as before 45); `server.js`: the
+  refusals' words ("Precious crops are only their owner's", "Not enough golden beans").
+- **Done when**: steps83 to 91 pass unchanged; Node: fake.js uses the rows' `special` and `G.preciousOf`.
+- **Size**: S
+
+### T4d.7a The window: the Shop's Precious part and the warehouse
+- **Change**: `panels.js`: the Shop's **Precious** part (picture, level, what it grows into, its bean price; locked
+  below its level, "From level N"; buying asks first: "Spend 2 golden beans on Wishing berry seeds? You'll have 3 left.
+  Golden beans also make Blue and Purple crystal soil, from level 70."); the warehouse's beans words ("…and precious
+  seeds"); none of it before update 45.
+- **Done when**: steps92 (new; in `run.ps1` and TESTING.md): the Precious part (three, prices, one locked); its question
+  word for word; bought (beans down, seeds up); the warehouse's words; before update 45 nothing new; steps84's phone
+  sizes still fit.
+- **Size**: M
+
+### T4d.7b The window and the hotbar: planting, marks, digging, words
+- **Change**: `farm.js`: precious seeds in the seed picker; a precious plot's mark and words ("precious: only its owner
+  picks it"; a friend's view too); the dig question naming the beans lost after it sprouts; the level-up card's "Now
+  open" naming "Dusk melon (precious)" at 40; the hotbar (T4d.3's order) with the star mark.
+- **Done when**: steps92: planted from the picker and from the hotbar (last, the star); its mark; a friend's pick and
+  trick refused with words, a friend's help works; dug before sprouting comes back, after asks naming the beans; level
+  40's card names it.
+- **Size**: M
+
+### T4d.7c The Crop book: the precious row, the keepsake, collection 9
+- **Change**: `panels.js`'s Crop book: a Precious row of tiles (dim and "From level N" until grown), each page as the
+  others; the first harvest's keepsake on the shelf; collection 9 (progress, claim).
+- **Done when**: steps92: the row; after a harvest, the keepsake on the shelf; collection 9 claimed once for 2 beans.
+- **Size**: S
+
+### T4d.8 3D
+- **Change**: the three crops drawn on the field by stage (T4d.2's models in `MODELS`, Wishing berries' vine in
+  `BETWEEN`); no new layer kinds.
+- **Done when**: steps92's 3D part: each precious crop drawn when ripe (its model), the vine between crops.
+- **Size**: S
+
+### T4d.9 The docs and the stage review
+- **Change**: UI.md, PROJECT.md, SETUP-ONLINE.md (update 45: held with 42 to 44), TESTING.md, WORLD-ARCHITECTURE.md's
+  garden row, the PRD's Result 4d; hello.html's `?v=`; one test run of the farm's pages; a fresh reviewer.
+- **Done when**: `npm run check`; the SQL test both ways; steps83 to 92 pass; the review's findings fixed or answered.
+- **Size**: M
+
+### T4d.10 The product owner's try (a stop)
+- **Change**: none in code: 4d pushed to the preview when asked; the product owner tries it once updates 42 to 45 are
+  run (held together until `main` gets the farm page: T4a.10's stop).
+- **Done when**: the product owner has tried it; then 4e's tasks.
+- **Size**: S
+
+### 4d's task review (23 December 2026)
+A fresh reviewer: 0 Blockers, 6 Major, 4 Minor, 4 Nits. Taken in: precious crops in a `PRECIOUS` list of their own,
+never in `CROPS` (its checks, rivals and play untouched), `COLLECTIONS_44` keeping update 44's rows (M1); `for_sale =
+false`, so every old filter leaves them out, and what shows them reads `special` (M2); update 45 in the SQL test's ALL
+mode at every re-run (M3); the window's task split in three (M4); the models moved up, Dusk melon a stop (M5); the
+missing Done when lines (level 40's card, the warehouse's words, the Crop book's row, a friend's help, the gifts at
+levels 40 to 100) (m6); the copies named exactly (`farm_buy` 42's, the `farm_found` constraint by name) (m7); the dig
+rule already 44's (a test only) (m8); the spending player's rule (seeds first) and what's printed (m9); before update 45
+detected by the rows (m10); nits: precious seeds past 9 kinds under More seeds (accepted), no collision on crops, where
+the beans' words live, "Wishing berry seeds".
+
+## Stage 4e: the big bed and giant crops (the PRD's "The contract: stage 4d and 4e", 4e's part)
+
+The product owner (23 December 2026): "Go on to 4e now" (4d and 4e tried together once updates 42 to 46 are run). The
+model first, then the models (**a stop**: the big bed and the giant pumpkin shown before the other giants), the sums,
+the server, the page. Tests once at the end of the stage (WORKING_FAST); each new test's names checked against the
+page's globals first.
+
+### T4e.1 The numbers model: giants and the big bed
+- **Change**: `tools/farm-economy.mjs`: a `GIANTS` list of its own (never in `CROPS`): giant pumpkin (2 × 2, level 30),
+  giant watermelon (3 × 3, 36), giant sunflower (4 × 4, 45), each a week (the weekly rhythm), `special: "giant"`, its
+  `base` and `size`; its harvest's fruit (of its base crop) set so its **profit a week is about one day of a
+  once-a-day child's whole farm at its level** (the model's day's gold at that level), its seed **at most a third of
+  its harvest's sale**; `BIGBED` (level 30; its price **60 days of the giant pumpkin's profit a day**); `cropRows()`
+  adding the giants after the precious rows (`for_sale` false); `rowsSql46()`; the player who grows a giant a week from
+  the big bed's level (the big bed bought when its gold allows, seeds kept).
+- **Done when**: `npm run check`'s model passes; checks: each giant's sale ≥ 3 × its seed; its profit a week within
+  ±20% of a day's gold at its level; the big bed adds at most about 15% to a once-a-day child's gold a week once bought,
+  and pays back within 60 days; a giant is never the best gold an hour for a child who plays every hour; ordinary
+  numbers unchanged; the printout names the giants' fruit, seeds and the big bed's price.
+- **Size**: M
+
+### T4e.2 The models: the big bed, the giants, their piles (**risky**: the look and the triangles; **a stop**: the big bed
+and the giant pumpkin shown first)
+- **Change**: `tools/blender/models/farm_giant.py` (`crop_kit.py`'s helpers): the big bed (a raised timber bed 4 × 4
+  plots' size, about 3.4 m square, the field's timber and soil; **its collision built in**: a box over the whole bed, so
+  nobody walks onto it: COLLISION.md); the giant pumpkin (about 1.5 m across), **shown to the product owner** with the
+  bed; then the giant watermelon (about 2.3 m long) and the giant sunflower (about 4 m tall: SIZES.md); a pile of each
+  base fruit for the harvest's moment (pumpkins, watermelons, sunflower heads); the registry; collide.json.
+- **Done when**: the product owner has seen the big bed and the giant pumpkin (and said go on); each seen in the game
+  close up; `node tools/collide.mjs --check` passes; each giant in full at most about 6,000 triangles, the bed 2,000.
+- **Size**: L → done as M by the stop (the rest after the go)
+
+### T4e.3 The pictures: the big bed slantwise, the giants' own sheet
+- **Change**: `tools/blender/farm_sprites.py`: the big bed's slanted picture (its own camera, `BIGBED_VIEW`, filling the
+  window's width) and a giants' sheet (each giant's stages at its real size on the bed: no 1.7×); `grow.js`'s
+  `BIGBED_VIEW`.
+- **Done when**: Node: the sheet's JSON and `grow.js` agree (as the field's); the pictures written.
+- **Size**: M
+
+### T4e.4 The sums in `grow.js`
+- **Change**: `giantsOf(rows)`, `BIGBED` (plot 100, its level), `giantWords(plot, crop, now)` (its size in metres and when
+  it's ripe: "1.8 m tall, ripe Saturday"), the next soil counting plots under 24 (`nextSoil`), the lists' rule for giants
+  (the big bed's picker giants only; never the field's picker or the hotbar).
+- **Done when**: Node: the giants' rows the model's (farm-rows.json); `nextSoil` never offers plot 100; `giantWords`
+  over a week; the field's picker and hotbar lists leave giants out.
+- **Size**: S
+
+### T4e.5 Update 46's skeleton (**risky**: every copy listed here once)
+- **Change**: `supabase/updates/update-46-farm-giants.sql`: the giant rows; the plot checks allowing 100 (`farm_plots`,
+  `farm_picks`, `farm_tricked`, `farm_log`: `plot between 0 and 23 or plot = 100`, by their constraints' names);
+  `farm_farms.bigbed` (the day bought); **copied unchanged here, changed in T4e.6 and T4e.7**: `farm_buy` (45's),
+  `farm_act` (45's), `farm_soil` (42's), `farm_plot_pickable`, `farm_pick` (45's), `farm_trick` (45's), `farm_help`
+  (its latest), `farm_json` (44's), `farm_visit_json` (its latest); `setup.sql`.
+- **Done when**: Node: 46's rows word for word, setup.sql holds it; the SQL test (both ways; 46 at the second run's start
+  and after every re-run): the rows, the checks, 40 to 45 run again after 46, then 46 again.
+- **Size**: M
+
+### T4e.6 Update 46: the big bed and giants (buy, plant, grow, harvest, soil)
+- **Change**: `farm_buy_bigbed(request)` (level 30, the gold, one only; makes plot 100's row); `farm_buy`: giant seeds
+  for gold, one held of each (refused with one in the bag), only with the big bed; `farm_act`: plot 100 takes giants only,
+  giants only plot 100 (with words); its harvest gives its base crop's fruit (`fruit` of the base item), its XP, no luck
+  roll, `farm_found` `giant` (the keepsake flag in the answer), counted as `kind:<giant>`; a giant seed dug before it
+  sprouts comes back; `farm_soil`: plots under 24 only.
+- **Done when**: the SQL test: the big bed bought once (level, gold), plot 100 there; giant seeds bought (one held),
+  refused without the big bed; a giant only on 100, nothing else on 100; grown a week, harvested: the base fruit, the
+  keepsake once, `kind:veg.giant_pumpkin` counted, "Big fruit" not completed by it; dug before sprouting the seed back;
+  soil never offered for 100; a resent request once.
+- **Size**: M
+
+### T4e.7 Update 46: friends and the big bed
+- **Change**: `farm_visit_json` and `farm_json` (the big bed: `bigbed`, plot 100 in `plots`); `farm_plot_pickable`,
+  `farm_pick` (reason "giant"), `farm_trick` (refused on 100 and on giants); `farm_help` (plot 100 helped).
+- **Done when**: the SQL test: a friend sees the big bed and its giant; their pick and trick refused ("giant"); their
+  help on it welcome.
+- **Size**: S
+
+### T4e.8 The pretend server and the calls
+- **Change**: `fake.js` as update 46 (`FB.farmGiantsOff`: as before 46); `server.js`: `farmBuyBigBed`, the refusals'
+  words; `context.js`'s `buyBigBed`.
+- **Done when**: steps83 to 92 pass unchanged; Node: fake.js uses the rows' `special` and `G.giantsOf`.
+- **Size**: S
+
+### T4e.9 3D: the big bed beside the field (**risky**: placement and Build)
+- **Change**: `index.js`: the big bed put down beside the field once bought (`land/farm-field.js`'s search anchored on
+  the field: the field stays, the door clear; the island's own nature moved aside; in play only; put back if gone; one
+  marked `ref: "b"`); Build: moved and turned, never copied or deleted (`isFarmBed` for both); room checked before it's
+  offered (`bigBedRoom()`); WORLD-ARCHITECTURE.md's marks.
+- **Done when**: steps93: bought → put down beside the field, saved; no room → not offered ("Make room beside your field
+  in Build first"); Build can move it, not delete it; gone → put back; `npm run walkmap` and the collision report fine.
+- **Size**: M
+
+### T4e.10 3D: the giant growing, tapped, its moment
+- **Change**: `index.js`/`draw.js`: plot 100's giant on the big bed by stage, its size following its progress within a
+  stage (one instance's scale); weeds and bugs across the bed; `plant3d.js`: a tap on your own ripe giant harvests it
+  (an unripe one says when it's ripe; the hotbar never plants there); the moment: the giant swaps for its fruit pile
+  (still with calm motion), said in the live region; draw calls counted (a speed test's way).
+- **Done when**: steps93: the giant drawn by stage and growing within one; a tap on it unripe says when, ripe harvests it
+  (the pile shown, said); the hotbar's tap on the bed plants nothing; the field and bed within the draw-call budget.
+- **Size**: M
+
+### T4e.11 The window: the Shop's big bed and giants; Field / Big bed
+- **Change**: `panels.js`: the Shop's **Big bed** offer (from level 30: the three giants' pictures and levels, its price,
+  asked first; not offered without room) and **Giant** part once bought (seed price in gold, Buy 1, one held); `farm.js`:
+  **Field / Big bed** (two 44 px buttons, `aria-pressed`, plain status "Big bed: ripe"), the Big bed view (its picture,
+  its giant, its words "1.8 m tall, ripe Saturday"), the tools on it (Seeds holds giants there, Tend all and Harvest all
+  include it, the trowel asks first), the harvest card ("A giant pumpkin! 180 pumpkins", See it, the keepsake).
+- **Done when**: steps93: the offer and its question; the Giant part (one held); Field / Big bed; planted, tended,
+  harvested in the window (the card, See it closes the window); before update 46 nothing new; steps84's phone sizes.
+- **Size**: M
+
+### T4e.12 The Crop book and friends' views
+- **Change**: the Crop book's Giants row and keepsakes; a friend's window: Field / Big bed, help only (tricks and picks
+  refused with words); a friend's island: the big bed and giant drawn.
+- **Done when**: steps93: the Giants row and keepsake; a friend's Big bed view (help works, a pick refused with words);
+  the giant on their island in 3D.
+- **Size**: M
+
+### T4e.13 The docs, the stage review, the product owner's try (a stop)
+- **Change**: UI.md, PROJECT.md, SETUP-ONLINE.md (update 46: held with 42 to 45), TESTING.md, WORLD-ARCHITECTURE.md, the
+  PRD's Result 4e; hello.html's `?v=`; one test run of the farm's pages (83 to 93); a fresh reviewer; then the product
+  owner's try of 4d and 4e (with updates 42 to 46).
+- **Done when**: everything passes; the review's findings fixed or answered; the product owner has tried it.
+- **Size**: M
+
+### 4e's task review (23 December 2026)
+A fresh reviewer: 0 Blockers, 7 Major, 11 Minor, 4 Nits. Taken in (each task's change and Done when read with these):
+- **Plot lists up to 25** (24 and the big bed) in `farm_act`, `farm_help` and the pretend server (T4e.6 to T4e.8): Harvest
+  all, Tend all and Help all over 24 plots and the big bed work (M1).
+- **The room check outside World** (T4e.9, T4e.11): a hook through `context.js`, `room()`, null on the Dashboard's
+  window: there the bed isn't sold ("Buy it from the Garden on your island") and See it isn't offered (M2).
+- **The bed's collision from the ground to 1.7 m** (T4e.2): a jump (about 0.9 m) never lands on it; steps93 walks and jumps
+  at it from all four sides (M3).
+- **The bed follows Build on its own** (T4e.9, T4e.10): its giant drawn in its own group (`three.bed`), so moving the
+  field moves only the field's plants and moving the bed only its giant (M4).
+- **"The big bed", never "Plot 101"** (T4e.4: `G.plotName(n)`; T4e.11): no word, label or live-region text says 101 (M5).
+- **T4e.11 split** in three: 11a the Shop (the offer and the Giant part), 11b Field / Big bed and its view (keys, labels),
+  11c the tools on the bed and the harvest card (M6).
+- **The moment from any harvest** (T4e.10): the pile comes from `hooks.answered` for a harvest of plot 100 (the window's or
+  a tap's) and stays till you leave the island; with calm motion it simply appears (M7).
+- Minors: T4e.10 **risky**, its tap listened for in play near your bed (Build's tap rule), a friend's giant does nothing,
+  with seeds held the bar says "The big bed's giant grows in the Garden"; the giant's size stepped (2% steps) so a 10 s
+  check doesn't redraw everything; the model's day's gold `plotsAt(L) × 24 × rateOf(L)`, ±10%, level 45 within a year
+  (checked); `BIGBED` in `grow.js`, its price Node-checked against update 46; Done when lines added: fertiliser on the bed,
+  the dig question, level-up cards naming giants (30, 36, 45), Help all with the bed, a friend's trick refused in the
+  window, giant seeds never in the hotbar (steps93), the Crop book before update 46, `farm_trick`'s words for giants; the
+  giants' sheet loaded and painted (T4e.3); `giantWords`' metres from each giant's model (tall for the sunflower, long for
+  the watermelon, across for the pumpkin); no room when it's put down said (and put down after Build), "gone" looked for in
+  every piece of the island; T4e.2's piles at most 2,000 triangles, the bed `tray: false`; Build's words for the bed (it
+  says "farm's field" now); a Node check that the starter island has room for the bed beside its field (T4e.4);
+  `farm_plot_json` needs no copy (plot 100's row is as any); fast fertiliser on giants on the money PRD's list (T4e.13).
+- Nits: the card's Photo reminder; a smaller giant in the bed's middle; steps93 in `run.ps1` and TESTING.md; the review
+  and the product owner's try apart (T4e.13 the review, T4e.14 the try).
+- The product owner, 23 December 2026: "you stop too much at the end you can check if image ok": T4e.2's stop is my own
+  close check of each model's pictures (done: the bed, the three giants and their piles, each fixed where it was off).
 
 ## Task review
 

@@ -91,7 +91,7 @@ const H = 3600 * 1000;
     check(/A rare harvest is complete: claim it in the Crop book/.test(said()), "…and the collection it completed said (no badge)");
     check(me.items["bean.golden"] === 2, "2 golden beans in the warehouse");
     place("warehouse").click();
-    check(await until(() => /Golden beans: 2 \(for Blue and Purple crystal soil, from level 70; never sold\)/.test(panel().textContent)) && panel().querySelector('[data-item$="~rare"]'), "the warehouse: the golden beans and what they're for; the rare fruit listed");
+    check(await until(() => /Golden beans: 2 \(for Blue and Purple crystal soil, from level 70(, and precious seeds)?; never sold\)/.test(panel().textContent)) && panel().querySelector('[data-item$="~rare"]'), "the warehouse: the golden beans and what they're for; the rare fruit listed");
 
     // ----- digging a growing rare crop asks first -----
     place("field").click();

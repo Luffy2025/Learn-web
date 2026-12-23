@@ -149,6 +149,11 @@ CELLS = [
     ("veg.sweet_potato", "crop_sweet_potato.glb", True),
     # (a plant that crops again, between its crops: the vine alone (stage 4b: grapes))
     ("fruit.grape:vine", "crop_grapes_vine.glb", True),
+    # (stage 4d: the precious crops, on the shared mound; Wishing berries' vine between its crops)
+    ("fruit.dusk_melon", "crop_dusk_melon.glb", True),
+    ("flower.glass_rose", "crop_glass_roses.glb", True),
+    ("fruit.wishing_berry", "crop_wishing_berries.glb", True),
+    ("fruit.wishing_berry:vine", "crop_wishing_berries_vine.glb", True),
 ]
 
 
@@ -349,6 +354,64 @@ def render_field(tmp):
     return px, view_, check
 
 
+# (stage 4e: the big bed and its giants, from one camera of their own: the bed's picture, and each ripe giant alone on a
+# see-through picture the same size, so the window lays a giant over the bed as it is (no sums), smaller while it grows
+# (scaled round its foot); the picture tall enough for the giant sunflower)
+BIGBED_PX = 900
+BED_HALF = 3.36 / 2
+BED_SOIL = 0.26  # (the big bed's soil: grow.js BIGBED.soil)
+GIANTS = [("veg.giant_pumpkin", "crop_giant_pumpkin.glb"), ("fruit.giant_watermelon", "crop_giant_watermelon.glb"), ("flower.giant_sunflower", "crop_giant_sunflower.glb")]
+
+
+def render_bigbed(tmp):
+    _, right, down = view()
+    h = BED_HALF + ROOM
+    pts = [(sx * h, sy * h, 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * BED_HALF * 0.6, sy * BED_HALF * 0.6, 4.8) for sx in (-1, 1) for sy in (-1, 1)]
+    rs = [right(q) for q in pts]
+    ds = [down(q) for q in pts]
+    W, H = max(rs) - min(rs), max(ds) - min(ds)
+    mid_r, mid_d = (max(rs) + min(rs)) / 2, (max(ds) + min(ds)) / 2
+    a = math.radians(AZ)
+    e = math.radians(EL)
+    P = mid_d / math.sin(e)
+    target = Vector((math.cos(a) * mid_r + math.sin(a) * P, math.sin(a) * mid_r - math.cos(a) * P, 0))
+    size = (BIGBED_PX, round(BIGBED_PX * H / W))
+
+    def shot(files, with_grass):
+        s = setup(*size)
+        for f_, at in files:
+            bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
+            for o in [o for o in s.objects if o.name.startswith("COL_")]:
+                bpy.data.objects.remove(o, do_unlink=True)
+            for o in bpy.context.selected_objects:
+                o.location.z += at
+        if with_grass:
+            grass(s)
+        cam = camera(s, target, W)
+        light(s)
+        px = rendered(s, tmp)
+        foot = world_to_camera_view(s, cam, Vector((0, 0, BED_SOIL)))
+        return px, [round(foot.x, 5), round(1 - foot.y, 5)]
+
+    bed_px, foot = shot([("farm_bigbed.glb", 0)], True)
+    giants = {}
+    for gid, f_ in GIANTS:
+        px, _ = shot([(f_, BED_SOIL)], False)
+        giants[gid] = px
+    return bed_px, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5), "foot": foot}, giants
+
+
+def save_webp(name, px):
+    path = os.path.join(SUNRISE, name)
+    h_, w_ = px.shape[:2]
+    im = bpy.data.images.new(name, w_, h_, alpha=True)
+    im.pixels.foreach_set(px[::-1].ravel())
+    im.filepath_raw = path
+    im.file_format = "WEBP"
+    im.save()
+    return [w_, h_]
+
+
 def palette_png(path, rgba):
     """Writes the sheet (rows top first, RGBA 0 to 1) as an 8-bit palette PNG: 255 colours found by k-means over the
     pixels that show (their alpha too, for the soft edges), colour 0 see-through. Blender can't save one; numpy and
@@ -434,8 +497,15 @@ def main():
             os.remove(f_)
     field_png = keep
     field = dict(field_view, file=os.path.basename(keep), px=[w_, h_], check=check)
+    # (stage 4e: the big bed's picture and its giants')
+    bed_px, bed_view, giants = render_bigbed(tmp)
+    bigbed = dict(bed_view, file="farm_bigbed_slant.webp", px=save_webp("farm_bigbed_slant.webp", bed_px), giants={})
+    for gid, px in giants.items():
+        name = "farm_" + gid.split(".")[1] + "_slant.webp"
+        save_webp(name, px)
+        bigbed["giants"][gid] = name
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field}, f, indent=1)
+        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed}, f, indent=1)
         f.write("\n")
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
     print("SUNRISE-SPRITE field", json.dumps(field_view))
