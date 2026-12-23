@@ -164,6 +164,14 @@ const H = 3600 * 1000;
     check(garden().friend.name === "Sam" && list().includes("p2") && !list().includes("p0") && !list().includes("p1"), "…Sam's plants on it (the radish on plot 3), not Alex's own (" + list().filter((x) => x[0] === "p").join() + ")");
     check(samLog() === visits0, "…just looked at: no visit in Sam's log for walking there");
     {
+      // (stage 4a: a friend's better soil in 3D on their island: one tinted layer)
+      FB.farms[sam.id].plotRows[2].tier = 1;
+      garden().close();
+      garden().open(g);
+      check(await until(() => garden().friend && garden().friend.ready && garden().drawn && garden().drawn.drawn.soilCells.length === 1, 20000), "…Sam's Rich soil on plot 3: its tinted layer in 3D (" + JSON.stringify(garden().drawn ? garden().drawn.drawn.soilCells : null) + ")");
+      FB.farms[sam.id].plotRows[2].tier = 0;
+    }
+    {
       // (the phone's budget on a friend's island, their field drawn (PERFORMANCE.md: Low, 150 draws, 300k triangles))
       await garden().drawn.setting;
       const fo = worldShown.footOf(fieldOf());
@@ -272,6 +280,11 @@ const H = 3600 * 1000;
     plotEl(4).click();
     check(await until(() => /You've put a bug on that crop already/.test(said())) && pests("bug") === 1, "a 2nd bug on it: no (once each a plant)");
     farmWin().querySelector('[data-tool="trickBugs"]').click();
+    // (stage 4a: a friend's better soil shows on their field, and in its name)
+    ar[0].tier = 2;
+    await open();
+    await visitAlex();
+    check(await until(() => farmWin().querySelector('.farmSoilCell.t2[data-plot="0"]')) && /Dark loam/.test(plotEl(0).getAttribute("aria-label")), "a friend's Dark loam shows on their field, and in the plot's name");
     farmWin().querySelector(".farmNav .farmBack").click();
     await until(() => row());
     // (your settings: just your dogs: picking and tricks aren't settings (the product owner: a game feature nobody turns off))

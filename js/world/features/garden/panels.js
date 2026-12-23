@@ -51,38 +51,55 @@ async function run(ctx, say, redraw, call, words) {
   const key = from ? keyOf(from) : null;
   const box = from && from.closest(".farmPanel");
   if (box) box.querySelectorAll("button").forEach((b) => (/** @type {HTMLButtonElement} */ (b).disabled = true));
+  let answer = null;
   try {
-    const answer = await call();
+    answer = await call();
     say(typeof words === "function" ? words(answer) : words);
     if (answer && answer.levels && answer.levels.length && ctx.levelUp) ctx.levelUp(answer.levels);
   } catch (problem) {
+    answer = null;
     say(ctx.words(problem));
   } finally {
     calling = false;
   }
   redraw();
   const now = document.querySelector("#worldFarm .farmPanel");
-  if (!now || !key) return;
+  if (!now || !key) return answer;
   const all = /** @type {HTMLButtonElement[]} */ ([...now.querySelectorAll("button")]);
   const back = all.find((b) => keyOf(b) === key && !b.disabled) || all.find((b) => !b.disabled) || document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
   if (back) /** @type {HTMLElement} */ (back).focus();
+  return answer;
 }
 
 // ----- The warehouse: produce (sell), the seed bag, fertiliser -----
 function warehouse(box, ctx, say, redraw) {
   const G = ctx.G;
   const d = ctx.state().data;
-  const items = Object.entries(d.items).filter(([, n]) => n > 0);
-  const produce = items.filter(([k]) => !k.startsWith("seed.") && k !== "fertiliser");
-  const seeds = items.filter(([k]) => k.startsWith("seed."));
+  // (only items it knows (stage 4's names: G.itemOf); anything else skipped, never shown wrongly)
+  const items = Object.entries(d.items).filter(([k, n]) => n > 0 && G.itemOf(k));
+  const produce = items.filter(([k]) => G.itemOf(k).kind === "produce");
+  const seeds = items.filter(([k]) => G.itemOf(k).kind === "seed");
   box.append(el("h4", "", "Produce"));
   if (!produce.length) box.append(el("p", "farmEmpty", "Nothing to sell yet: harvest your crops."));
   const list = el("div", "farmList");
   for (const [id, n] of produce) {
-    const c = cropOf(ctx, id);
-    const row = el("div", "farmRowItem");
+    const it = G.itemOf(id);
+    const crop = cropOf(ctx, it.crop);
+    // (lucky fruit (stage 4a): its luck's name first, stars beside it (Plump ★, Glowing ★★), a glow on its picture)
+    const luck = it.luck ? G.MUTATIONS.find((m) => m.id === it.luck) : null;
+    const name = (luck ? luck.name + " " + crop.name.toLowerCase() : crop.name);
+    const c = Object.assign({}, crop, { name });
+    const row = el("div", "farmRowItem" + (luck ? " lucky" : ""));
     row.dataset.item = id;
-    row.append(pic(c), el("span", "farmItemName", c.name + " × " + n), el("span", "farmItemPrice", G.full(c.sell) + " each"));
+    const picture = pic(crop);
+    if (luck) picture.classList.add("lucky");
+    const label = el("span", "farmItemName", name + " × " + n);
+    if (luck) {
+      const stars = el("span", "farmStars", " " + "★".repeat(luck.stars || 1));
+      stars.setAttribute("aria-hidden", "true");
+      label.append(stars);
+    }
+    row.append(picture, label, el("span", "farmItemPrice", G.full(crop.sell * it.price) + " each"));
     row.append(
       button("Sell 1", () => run(ctx, say, redraw, () => ctx.sell({ [id]: 1 }), (a) => "Sold 1 × " + c.name + " for " + G.full(a.gold) + " farm gold."), "farmSellOne"),
       button("Sell all " + n, () => run(ctx, say, redraw, () => ctx.sell({ [id]: n }), (a) => "Sold " + n + " × " + c.name + " for " + G.full(a.gold) + " farm gold."), "farmSellKind")
@@ -98,7 +115,7 @@ function warehouse(box, ctx, say, redraw) {
   if (!seeds.length) box.append(el("p", "farmEmpty", "No seeds: buy some in the Shop."));
   const bag = el("div", "farmList");
   for (const [k, n] of seeds) {
-    const c = cropOf(ctx, k.slice(5));
+    const c = cropOf(ctx, G.itemOf(k).crop);
     const row = el("div", "farmRowItem");
     row.dataset.item = k;
     row.append(pic(c), el("span", "farmItemName", c.name + " seeds × " + n), el("span", "farmItemPrice", c.label || ""));
@@ -106,6 +123,8 @@ function warehouse(box, ctx, say, redraw) {
   }
   box.append(bag);
   box.append(el("p", "farmBags", "Fertiliser: " + (d.items.fertiliser || 0) + (d.items.fertiliser === 1 ? " bag" : " bags") + " (from the day's gift and tasks)."));
+  const fast = d.items["fertiliser.fast"] || 0;
+  if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop; 3 a day)."));
 }
 
 // ----- The Shop: seeds open at your level (and the next ones, locked), the next plot -----
@@ -142,15 +161,95 @@ function shop(box, ctx, say, redraw) {
   box.append(el("h4", "", "Land"));
   if (d.farm.plots >= 24) {
     box.append(el("p", "", "Your farm has all 24 plots."));
+  } else {
+    const land = s.rows.land.find((l) => l.plot === d.farm.plots);
+    const row = el("div", "farmRowItem farmLand");
+    row.append(el("span", "farmItemAbout", "Plot " + (land.plot + 1) + ": " + G.full(land.price) + " farm gold, from level " + land.level));
+    const b = button("Buy it", () => run(ctx, say, redraw, () => ctx.buyPlot(), "Plot " + (land.plot + 1) + " is yours."), "farmBuyPlot");
+    b.disabled = land.level > level || land.price > gold;
+    if (land.level > level) row.append(el("span", "farmItemPrice", "At level " + land.level));
+    row.append(b);
+    box.append(row);
+  }
+  // (stage 4a, once update 42's there (the plots carry their soil): better soil and the gems' part)
+  if (!d.plots.length || !("tier" in d.plots[0])) return;
+  betterSoil(box, ctx, say, redraw);
+  gemsPart(box, ctx, say, redraw);
+}
+
+// ----- Better soil (stage 4a): the next plot (the lowest tier first, then the lowest plot), what it gives in plain words
+// and odds, its price; asked first; then the field, the plot's new soil shown on it -----
+function soilGives(G, t, from) {
+  const T = G.TIERS[t];
+  const was = G.TIERS[from];
+  const out = ["×" + String(T.crop).replace(".5", "½") + " fruit at harvest"];
+  if (T.xp > 1) out.push("+" + Math.round((T.xp - 1) * 100) + "% XP");
+  if (T.time < 1) out.push("crops planted there grow in " + Math.round(T.time * 100) + "% of the time");
+  // (luck in words a child reads: "about 1 in 11 (was 1 in 12)", or a little more often when the words would match)
+  if (T.luck > was.luck) {
+    const now = G.oneIn(G.luckChance(t));
+    const before = G.oneIn(G.luckChance(from));
+    out.push(now === before ? "lucky harvests a little more often (" + now + ")" : "lucky harvests " + now + " (was " + before.replace("about ", "") + ")");
+  }
+  return out.join(", ");
+}
+function betterSoil(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const d = ctx.state().data;
+  box.append(el("h4", "", "Better soil"));
+  const offer = G.nextSoil(d.plots, d.farm.level, Number(d.wallet.gold || 0), d.items["bean.golden"] || 0);
+  if (!offer || offer.why === "top") {
+    box.append(el("p", "", "Every plot has the best soil."));
     return;
   }
-  const land = s.rows.land.find((l) => l.plot === d.farm.plots);
-  const row = el("div", "farmRowItem farmLand");
-  row.append(el("span", "farmItemAbout", "Plot " + (land.plot + 1) + ": " + G.full(land.price) + " farm gold, from level " + land.level));
-  const b = button("Buy it", () => run(ctx, say, redraw, () => ctx.buyPlot(), "Plot " + (land.plot + 1) + " is yours."), "farmBuyPlot");
-  b.disabled = land.level > level || land.price > gold;
-  if (land.level > level) row.append(el("span", "farmItemPrice", "At level " + land.level));
+  const row = el("div", "farmRowItem farmSoilOffer");
+  const swatch = el("span", "farmSoilSwatch t" + offer.to);
+  swatch.setAttribute("aria-hidden", "true");
+  const about = el("span", "farmItemAbout");
+  about.append(el("b", "", "Plot " + (offer.plot + 1) + ": " + offer.name), document.createTextNode(" · " + soilGives(G, offer.to, offer.from)));
+  const why = el("span", "farmSoilWhy", "Every plot gets " + offer.name + " before any gets better. " + offer.name + ": " + offer.done + " of " + offer.of + " plots. A crop growing there keeps its time and gets the soil's fruit when it's harvested.");
+  about.append(el("br"), why);
+  row.append(swatch, about);
+  const price = G.full(offer.price) + " farm gold" + (offer.beans ? " and " + offer.beans + " golden bean" + (offer.beans === 1 ? "" : "s") : "");
+  if (offer.why === "level") row.append(el("span", "farmItemPrice", "From level " + offer.level));
+  else row.append(el("span", "farmItemPrice", price));
+  const b = button("Get it", async () => {
+    const ok = await ctx.askYesNo("Give plot " + (offer.plot + 1) + " " + offer.name + " for " + price + "?", { words: offer.name + ": " + soilGives(G, offer.to, offer.from) + ".", yes: "Get it", no: "Not now" });
+    if (!ok) return;
+    // (the plot the server chose, from its answer; nothing shown when it was refused)
+    const a = await run(ctx, say, redraw, () => ctx.soil(), (x) => "Plot " + (x.soil.plot + 1) + " has " + G.TIERS[x.soil.tier].name + " now.");
+    if (a && a.soil && ctx.showSoil) ctx.showSoil(a.soil.plot, G.TIERS[a.soil.tier].name);
+  }, "farmGetSoil");
+  b.disabled = Boolean(offer.why);
+  b.setAttribute("aria-label", "Give plot " + (offer.plot + 1) + " " + offer.name + " for " + price);
   row.append(b);
+  if (offer.why === "gold") row.append(el("span", "farmSoilNot", "Not enough farm gold yet."));
+  if (offer.why === "beans") row.append(el("span", "farmSoilNot", "Needs golden beans."));
+  box.append(row);
+}
+
+// ----- Gems (stage 4a: the Shop's first gem item): fast fertiliser; never random, never a chance -----
+function gemsPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const d = ctx.state().data;
+  const gems = Number(d.wallet.gems || 0);
+  box.append(el("h4", "", "Gems"));
+  const row = el("div", "farmRowItem farmGemItem");
+  row.dataset.item = "fertiliser.fast";
+  const about = el("span", "farmItemAbout");
+  about.append(el("b", "", "Fast fertiliser"), document.createTextNode(" · takes 4 hours off a growing crop (at most 3 a day)"));
+  row.append(ctx.icon("zap"), about, el("span", "farmItemPrice", G.FAST.gems + " gems a bag"));
+  for (const n of [1, 5]) {
+    const cost = G.FAST.gems * n;
+    const b = button("Buy " + n, async () => {
+      if (n > 1 && !(await ctx.askYesNo("Buy " + n + " bags of fast fertiliser for " + cost + " gems?", { words: "Each takes 4 hours off a growing crop; at most 3 a day.", yes: "Buy " + n, no: "Not now" }))) return;
+      await run(ctx, say, redraw, () => ctx.buy("fertiliser.fast", n), "Bought " + n + (n === 1 ? " bag" : " bags") + " of fast fertiliser.");
+    }, "farmBuyFast");
+    b.dataset.n = String(n);
+    b.disabled = cost > gems;
+    b.setAttribute("aria-label", "Buy " + n + (n === 1 ? " bag" : " bags") + " of fast fertiliser for " + cost + " gems");
+    row.append(b);
+  }
   box.append(row);
 }
 

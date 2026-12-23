@@ -73,6 +73,9 @@ function make() {
   landPic.draggable = false;
   landPic.addEventListener("error", () => land.classList.add("plain")); // (no picture: plain soil diamonds)
   landPic.addEventListener("load", () => land.classList.remove("plain"));
+  // (stage 4a: each plot's soil, under the plants: a tinted diamond for a better soil)
+  const soilLayer = el("div", "farmSoil");
+  soilLayer.setAttribute("aria-hidden", "true");
   const plants = el("div", "farmPlants");
   plants.setAttribute("aria-hidden", "true");
   const marks = el("div", "farmMarks");
@@ -80,7 +83,7 @@ function make() {
   const field = el("div", "farmField");
   field.setAttribute("role", "grid");
   field.setAttribute("aria-label", "Your field: 4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows (down to the right) and its columns (down to the left)");
-  land.append(landPic, plants, field, marks);
+  land.append(landPic, soilLayer, plants, field, marks);
   const about = el("p", "farmOn");
   field.addEventListener("keydown", keys);
   field.addEventListener("click", (event) => {
@@ -194,7 +197,10 @@ function plotInfo(n) {
     const words = next ? "For sale: " + G.full(land.price) + " farm gold, from level " + land.level : "From level " + (land ? land.level : "?");
     return { plot: n, state: next ? "sale" : "locked", name: next ? "For sale" : "Locked", line: next ? G.short(land.price) + " · level " + land.level : "Level " + (land ? land.level : "?"), price: next ? G.short(land.price) : "", label: "Plot " + (n + 1) + ": " + words };
   }
-  if (!row.crop) return { plot: n, state: "empty", name: "Empty", line: seeing ? "" : "Plant", label: "Plot " + (n + 1) + ": empty" };
+  // (stage 4a: its soil, said after its other words when it's better than ordinary)
+  const tier = row.tier || 0;
+  const soilWords = tier ? ", " + G.TIERS[tier].name : "";
+  if (!row.crop) return { plot: n, state: "empty", tier, name: "Empty", line: seeing ? "" : "Plant", label: "Plot " + (n + 1) + ": empty" + soilWords };
   const crop = s.rows.crops.find((c) => c.id === row.crop) || { name: row.crop, grow: 1, regrow: 0 };
   const p = Object.assign({}, row, { started: ms(row.started) });
   const now = ctx.now();
@@ -223,13 +229,15 @@ function plotInfo(n) {
     pick: pickNow,
     picked: pickedMine,
     spotted,
+    tier,
+    fast: Boolean(row.fast),
     weeds: left.filter((x) => x.kind === "weeds").length,
     bugs: left.filter((x) => x.kind === "bugs").length,
     started: row.started,
     name: crop.name,
     line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : spotted ? "Spotted" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
-    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : ""),
+    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
   };
 }
 
@@ -359,12 +367,26 @@ function drawField(field) {
     field.style.height = "calc(" + grid.d.toFixed(4) + " * var(--m))";
     const m = [Math.cos(a), Math.sin(e) * Math.sin(a), -Math.sin(a), Math.sin(e) * Math.cos(a)].map((v) => v.toFixed(6));
     field.style.transform = "translate(-50%, -50%) matrix(" + m.join(", ") + ", 0, 0)";
+    // (the soil layer: the same grid, turned the same way, under the plants)
+    const soilGrid = /** @type {HTMLElement} */ (land.querySelector(".farmSoil"));
+    for (const k of ["left", "top", "width", "height", "transform"]) soilGrid.style[k] = field.style[k];
+    for (const cell of field.querySelectorAll(".farmCell")) {
+      const sc = el("span", "farmSoilCell");
+      const c = /** @type {HTMLElement} */ (cell);
+      sc.dataset.plot = /** @type {HTMLElement} */ (c.firstChild).dataset.plot;
+      for (const k of ["left", "top", "width", "height"]) sc.style[k] = c.style[k];
+      soilGrid.append(sc);
+    }
+  }
+  for (const sc of land.querySelectorAll(".farmSoilCell")) {
+    const t = plotInfo(Number(/** @type {HTMLElement} */ (sc).dataset.plot)).tier || 0;
+    sc.className = "farmSoilCell" + (t ? " t" + t : "");
   }
   const infos = Array.from({ length: 24 }, (_, n) => plotInfo(n));
   // (the plots: the same buttons, changed in place (one never replaced between a finger's down and up))
   for (const info of infos) {
     const b = /** @type {HTMLElement} */ (field.querySelector('.farmPlot[data-plot="' + info.plot + '"]'));
-    b.className = "farmPlot " + info.state + (isBusy(info.plot) ? " busy" : "") + (info.plot === onPlot ? " on" : "");
+    b.className = "farmPlot " + info.state + (info.tier ? " soil" + info.tier : "") + (isBusy(info.plot) ? " busy" : "") + (info.plot === onPlot ? " on" : "");
     if (isBusy(info.plot)) b.setAttribute("aria-busy", "true");
     else b.removeAttribute("aria-busy");
     b.tabIndex = info.plot === focusPlot ? 0 : -1;
@@ -862,7 +884,9 @@ async function flush() {
   if (planted.length) {
     const sprouted = planted.some((n) => plotInfo(n).stage !== "seed");
     const one = plotInfo(planted[0]).crop.name.toLowerCase();
-    const ok = await ctx.askYesNo(planted.length === 1 ? "Dig up the " + one + " on plot " + (planted[0] + 1) + "?" : "Dig up " + planted.length + " crops?", { words: sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.", yes: "Dig up", no: "Keep it", danger: true });
+    const fastFed = planted.some((n) => plotInfo(n).fast);
+    const words = (sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.") + (fastFed ? (planted.length === 1 ? " The fast fertiliser used on it is lost." : " Fast fertiliser used on them is lost.") : "");
+    const ok = await ctx.askYesNo(planted.length === 1 ? "Dig up the " + one + " on plot " + (planted[0] + 1) + "?" : "Dig up " + planted.length + " crops?", { words, yes: "Dig up", no: "Keep it", danger: true });
     if (!ok) {
       p.plots.forEach((n) => busy.delete(n));
       if (dialog) draw();
@@ -880,6 +904,13 @@ async function flush() {
   }
   if (dialog && ctx.state() && ctx.state().ready) draw();
 }
+// (fast fertiliser's refusals, in words)
+const FAST_WHY = {
+  "three today": "you've used 3 fast bags today: more tomorrow",
+  "nearly ripe": "under half an hour left: a fast bag would save only minutes",
+  "ripe already": "it's ripe already",
+  "no fast fertiliser left": "no fast fertiliser left",
+};
 // (what happened, in words: said in the live region)
 function report(p, a) {
   const G = ctx.G;
@@ -896,10 +927,25 @@ function report(p, a) {
     const lost = done.reduce((n, x) => n + (x.lost || 0), 0);
     if (lost) said.push(lost + " lost to weeds, bugs or dry soil: tend crops while they grow.");
   }
+  // (stage 4a: lucky harvests, in one calm card (never a reel), said in the live region too; each rising from its plot)
+  const lucky = p.what === "harvest" ? done.filter((x) => x.luck) : [];
+  if (lucky.length) {
+    const L = (x) => G.MUTATIONS.find((m) => m.id === x.luck) || { name: x.luck, words: "" };
+    const line = (x) => (L(x).price > 1 ? L(x).name + " " + cropOf(x.crop).name.toLowerCase() + ": " + L(x).words : cropOf(x.crop).name + ": " + L(x).words.replace(/!$/, "").toLowerCase());
+    said.push("Lucky! " + lucky.map(line).join("; ") + ".");
+    const odds = G.luckWords(plotInfo(lucky[0].plot).tier || 0);
+    toast(lucky[0].crop, "sparkles", lucky.length === 1 ? "Lucky! " + line(lucky[0]) : "Lucky harvests! " + lucky.map(line).join("; "), odds);
+    for (const x of lucky) rise(x.plot, x.crop, "sparkles", "★".repeat(L(x).stars || 1) + " " + L(x).name);
+  }
+  if (p.what === "feed_fast" && done.length) {
+    const x = done[0];
+    said.push("Fast fertiliser: ready " + G.readyIn(x.skip * 1000).replace("in ", "") + " sooner" + (x.fixed ? ", and the " + (x.fixed === 1 ? "problem" : "problems") + " it skipped fixed" : "") + " (" + x.left_today + " more today).");
+    rise(x.plot, null, "zap", "−" + G.shortTime(x.skip * 1000));
+  }
   if (p.what === "tend" && done.length) said.push("Tended " + done.length + (done.length === 1 ? " plot." : " plots."));
   if (p.what === "dig" && done.length) said.push(done.every((x) => x.seed) ? "Dug up: the seed's back in your bag." : "Dug up.");
   if (p.what === "feed" && done.length) said.push("Fertilised: " + done.map((x) => G.readyIn(x.skip * 1000).replace("in ", "")).join(", ") + " sooner.");
-  for (const x of (a && a.skipped) || []) said.push("Plot " + (x.plot + 1) + ": " + x.why + ".");
+  for (const x of (a && a.skipped) || []) said.push("Plot " + (x.plot + 1) + ": " + (FAST_WHY[x.why] || x.why) + ".");
   for (const l of (a && a.levels) || []) said.push("Level " + l.level + "! +" + G.full(l.gold) + " farm gold, +" + l.gems + " gems.");
   if (said.length) sayInFarm(said.join(" "));
   if (a && a.levels && a.levels.length) levelUp(a.levels);
@@ -912,7 +958,7 @@ function hold(tool) {
   dialog.querySelector(".farmSlant").classList.toggle("holding", Boolean(held));
   drawTools(dialog.querySelector(".farmTools"));
   if (held) {
-    const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : held.what === "trick" ? "a " + (held.kind === "weeds" ? "weed" : "bug") + ": tap one of " + (seeing ? seeing.name + "'s" : "their") + " young crops to put it there" : "fertiliser: tap growing crops";
+    const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : held.what === "trick" ? "a " + (held.kind === "weeds" ? "weed" : "bug") + ": tap one of " + (seeing ? seeing.name + "'s" : "their") + " young crops to put it there" : held.what === "fast" ? "fast fertiliser: tap one growing crop (it asks first)" : "fertiliser: tap growing crops";
     sayInFarm("Holding " + what + ". Tap the tool again (or Escape) to put it down.");
   }
 }
@@ -925,6 +971,49 @@ function useHeld(n, info) {
   }
   if (held.what === "dig" && info.crop) return queue("dig", null, n);
   if (held.what === "feed" && info.state === "growing") return queue("feed", null, n);
+  if (held.what === "fast") return fastOne(n, info);
+}
+// (fast fertiliser (stage 4a): one crop at a time, never by dragging, always asked first with what it does: the new ripe
+// time ("friends can pick from then") and the bags left today)
+let fasting = false;
+async function fastOne(n, info) {
+  if (fasting || busy.has(n)) return;
+  const G = ctx.G;
+  const s = ctx.state();
+  if (info.state !== "growing") return sayInFarm("Fast fertiliser goes on a growing crop.");
+  const row = s.data.plots.find((p) => p.plot === n);
+  const p = Object.assign({}, row, { started: ms(row.started) });
+  const now = ctx.now();
+  const skip = G.fastSkip(p, info.crop, now);
+  if (!skip) return sayInFarm("Under half an hour left: a fast bag would save only minutes.");
+  if (!(s.data.items["fertiliser.fast"] > 0)) return sayInFarm("No fast fertiliser left: it's in the Shop's Gems.");
+  // (today by the farm's clock: the window may have stayed open past the day's change)
+  const today = G.farmDay(ctx.now());
+  const used = today === s.data.day ? ((s.data.counts || {})[today] || {}).feed_fast || 0 : 0;
+  if (used >= G.FAST.perDay) return sayInFarm("You've used 3 fast bags today: more tomorrow.");
+  const off = now - Date.now();
+  const clock = (t) => new Date(t - off).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const was = G.ripeAt(p, info.crop);
+  fasting = true;
+  try {
+    const ok = await ctx.askYesNo("Use fast fertiliser on the " + info.crop.name.toLowerCase() + " on plot " + (n + 1) + "?", {
+      words: "Ripe at " + clock(was - skip * 1000) + " instead of " + clock(was) + ": friends can pick from then. " + (G.FAST.perDay - used - 1) + " more left today after this.",
+      yes: "Use it",
+      no: "Not now",
+    });
+    if (!ok) return;
+    busy.add(n);
+    refreshField();
+    const answer = await ctx.act([n], "feed_fast", null);
+    report({ what: "feed_fast", plots: [n] }, answer);
+  } catch (problem) {
+    sayInFarm(ctx.words(problem));
+    await ctx.reload().catch(() => null);
+  } finally {
+    fasting = false;
+    busy.delete(n);
+    if (dialog && ctx.state() && ctx.state().ready) draw();
+  }
 }
 // ----- Picking a plot: what you see (stage 2c, R1a) -----
 // As isometric games pick: a crop's picture, front to back, where it's solid (its pixel in the sprite sheet isn't
@@ -1015,7 +1104,7 @@ function dragStart(event) {
   }
 }
 function dragMove(event) {
-  if (!dragging || !held) return;
+  if (!dragging || !held || held.what === "fast") return; // (fast fertiliser: one crop at a time, never by dragging)
   const under = plotUnder(event);
   if (!under || under.near > INNER) return;
   setOn(under.plot);
@@ -1100,11 +1189,15 @@ function drawTools(box) {
     return;
   }
   const bags = s.data.items.fertiliser || 0;
+  // (fast fertiliser: once update 42's there (the plots carry their soil))
+  const fastBags = s.data.plots.length && "tier" in s.data.plots[0] ? s.data.items["fertiliser.fast"] || 0 : 0;
   const holding = (what) => Boolean(held && held.what === what);
   box.append(
     toolButton("plant", "sprout", holding("plant") ? cropOf(held.crop).name + " seeds" : "Seeds", () => (holding("plant") ? hold(null) : pick(null)), holding("plant")),
     toolButton("dig", "shovel", "Trowel", () => hold(holding("dig") ? null : { what: "dig" }), holding("dig")),
     toolButton("feed", "sparkle", "Fertiliser", () => (bags || holding("feed") ? hold(holding("feed") ? null : { what: "feed" }) : sayInFarm("No fertiliser: it comes in the day's gift and from tasks.")), holding("feed"), bags),
+    // (stage 4a: fast fertiliser, shown when you have a bag: one crop at a time, asked first)
+    ...(fastBags || holding("fast") ? [toolButton("fast", "zap", "Fast fertiliser", () => hold(holding("fast") ? null : { what: "fast" }), holding("fast"), fastBags)] : []),
     toolButton("tendAll", "hand-heart", "Tend all", tendAll),
     toolButton("harvestAll", "sparkles", "Harvest all", harvestAll)
   );
@@ -1293,6 +1386,12 @@ export function sayInFarm(words) {
 export function openFarm(context) {
   ctx = context;
   ctx.openPanel = showPanel;
+  // (stage 4a: a plot's new soil, shown on the field after the Shop's Better soil)
+  ctx.showSoil = (plot, name) => {
+    showPanel(null);
+    rise(plot, null, "sparkles", name + "!");
+    toast(null, "sparkles", "Plot " + (plot + 1) + " has " + name + "!", "Its crops give more fruit when they're harvested.");
+  };
   ctx.levelUp = levelUp;
   ctx.visit = visitFriend;
   if (!dialog) {

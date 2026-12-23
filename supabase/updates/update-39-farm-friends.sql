@@ -25,12 +25,13 @@ create trigger friendship_accepted_at before insert or update of status on frien
 
 -- ----- The days a farm is played (lifetime), and the last one -----
 alter table farm_farms add column if not exists played_day date;
+-- (`not valid`: running this again after update 42, whose rows have names of their own, still works; run 42 again then)
 alter table farm_totals drop constraint if exists farm_totals_what_check;
 alter table farm_totals add constraint farm_totals_what_check
-  check (what ~ '^(plant|harvest|sell|tend|buy|exchange|feed|days|help|kind:(veg|fruit|flower)\.[a-z_]{1,30})$');
+  check (what ~ '^(plant|harvest|sell|tend|buy|exchange|feed|days|help|kind:(veg|fruit|flower)\.[a-z_]{1,30})$') not valid;
 alter table farm_counts drop constraint if exists farm_counts_what_check;
 alter table farm_counts add constraint farm_counts_what_check
-  check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed', 'help'));
+  check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed', 'help')) not valid;
 
 -- ----- Your farm's log: who visited and helped (later: picked, played a trick, was caught), and thanks: kept 7 days -----
 create table if not exists farm_log (

@@ -9,7 +9,9 @@
 // asks for all 24 plots in full (at most about 75,000 triangles: PERFORMANCE.md).
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
-//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), tick(dt), wiggle(id), shift(t), remove() }
+//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), soil(cells), tick(dt), wiggle(id), shift(t), remove() }
+//   cells (stage 4a: each upgraded plot's soil): [{ x, y, z, turn, w, d, color }]: one thin tinted layer, one draw call,
+//   a little over the soil and drawn with a depth offset (never flickering against it); none while every plot is ordinary
 //   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
 //   (one sitting on another (a bug on a crop): on: that plant's id, across and along: shares of its half-width and
 //   half-depth (turned with it); it sits on that plant's surface there, found by a ray down onto its model's triangles
@@ -45,6 +47,35 @@ export function drawGarden(shown, assets, budget) {
   const forward = new THREE.Vector3(0, 0, 1);
   const at = new THREE.Vector3();
   const scale = new THREE.Vector3();
+  const tint = new THREE.Color();
+  let soilLayer = null; // (stage 4a: the soil layer, or null)
+  function dropSoil() {
+    if (!soilLayer) return;
+    root.remove(soilLayer);
+    soilLayer.geometry.dispose();
+    /** @type {any} */ (soilLayer.material).dispose();
+    soilLayer.dispose();
+    soilLayer = null;
+  }
+  function soil(cells) {
+    dropSoil();
+    if (!cells || !cells.length) return;
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    soilLayer = new THREE.InstancedMesh(geo, mat, cells.length);
+    soilLayer.name = "garden-soil";
+    cells.forEach((c, i) => {
+      place.compose(at.set(c.x, c.y, c.z), turn.setFromAxisAngle(up, c.turn || 0), scale.set(c.w, 1, c.d));
+      soilLayer.setMatrixAt(i, place);
+      soilLayer.setColorAt(i, tint.set(c.color));
+    });
+    soilLayer.instanceMatrix.needsUpdate = true;
+    if (soilLayer.instanceColor) soilLayer.instanceColor.needsUpdate = true;
+    soilLayer.receiveShadow = true;
+    soilLayer.computeBoundingSphere();
+    root.add(soilLayer);
+  }
 
   // (a model's box, as drawn (its parts placed), once)
   const boxes = new Map();
@@ -196,6 +227,7 @@ export function drawGarden(shown, assets, budget) {
   }
   return {
     set,
+    soil,
     tick,
     wiggle(id) {
       if (where.has(id)) moving.set(id, { kind: "wiggle", t: 0 });
@@ -209,6 +241,7 @@ export function drawGarden(shown, assets, budget) {
     remove() {
       wanted++;
       clear();
+      dropSoil();
       shown.view.scene.remove(root);
     },
     yOf(id) {
@@ -218,6 +251,11 @@ export function drawGarden(shown, assets, budget) {
     },
     get layers() {
       return made.length;
+    },
+    // (the soil layer's cells and their colours: the tests)
+    get soilCells() {
+      if (!soilLayer) return [];
+      return Array.from({ length: soilLayer.count }, (_, i) => (soilLayer.getColorAt(i, tint), "#" + tint.getHexString()));
     },
     get moving() {
       return moving.size;

@@ -1752,5 +1752,118 @@
   "WELCOME_AWAY": 14,
   "WELCOME_SEEDS": 6,
   "WELCOME_BAGS": 1
- }
+ },
+ "tiers": [
+  {
+   "tier": 0,
+   "name": "Ordinary soil",
+   "level": 0,
+   "crop": 1,
+   "time": 1,
+   "xp": 1,
+   "luck": 1,
+   "beans": 0,
+   "price": 0
+  },
+  {
+   "tier": 1,
+   "name": "Rich soil",
+   "level": 20,
+   "crop": 2,
+   "time": 1,
+   "xp": 1,
+   "luck": 1,
+   "beans": 0,
+   "price": 750000
+  },
+  {
+   "tier": 2,
+   "name": "Dark loam",
+   "level": 35,
+   "crop": 3,
+   "time": 1,
+   "xp": 1.05,
+   "luck": 1,
+   "beans": 0,
+   "price": 1800000
+  },
+  {
+   "tier": 3,
+   "name": "Golden soil",
+   "level": 50,
+   "crop": 4,
+   "time": 0.97,
+   "xp": 1.1,
+   "luck": 1.05,
+   "beans": 0,
+   "price": 3300000
+  },
+  {
+   "tier": 4,
+   "name": "Blue crystal soil",
+   "level": 70,
+   "crop": 4.5,
+   "time": 0.94,
+   "xp": 1.2,
+   "luck": 1.15,
+   "beans": 1,
+   "price": 4100000
+  },
+  {
+   "tier": 5,
+   "name": "Purple crystal soil",
+   "level": 90,
+   "crop": 5,
+   "time": 0.9,
+   "xp": 1.3,
+   "luck": 1.25,
+   "beans": 2,
+   "price": 6500000
+  }
+ ],
+ "luck": [
+  {
+   "kind": "plump",
+   "name": "Plump",
+   "words": "sells for twice as much",
+   "chance": 0.03,
+   "price": 2,
+   "qty": 1,
+   "sort": 1
+  },
+  {
+   "kind": "glowing",
+   "name": "Glowing",
+   "words": "sells for three times as much",
+   "chance": 0.01,
+   "price": 3,
+   "qty": 1,
+   "sort": 2
+  },
+  {
+   "kind": "bountiful",
+   "name": "Bountiful",
+   "words": "Double harvest!",
+   "chance": 0.03,
+   "price": 1,
+   "qty": 2,
+   "sort": 3
+  },
+  {
+   "kind": "abundant",
+   "name": "Abundant",
+   "words": "Triple harvest!",
+   "chance": 0.01,
+   "price": 1,
+   "qty": 3,
+   "sort": 4
+  }
+ ],
+ "fast": {
+  "skip": 14400,
+  "perDay": 3,
+  "gems": 5,
+  "least": 1800
+ },
+ "luckFrom": 1800
 }

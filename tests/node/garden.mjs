@@ -72,6 +72,11 @@ check(u40body.length > 1000 && setup.includes(u40body), "setup.sql holds update 
 const u41 = fs.readFileSync(new URL("../../supabase/updates/update-41-farm-invites.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 const u41body = u41.slice(u41.indexOf("-- ----- Invites: who invited whom")).trimEnd();
 check(u41body.length > 1000 && setup.includes(u41body), "setup.sql holds update 41 as it is (invites, the welcome back)");
+const u42 = fs.readFileSync(new URL("../../supabase/updates/update-42-farm-soil-luck.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+const u42body = u42.slice(u42.indexOf("-- ----- The soils and the luck")).trimEnd();
+check(u42body.length > 1000 && setup.includes(u42body), "setup.sql holds update 42 as it is (soil, luck, fast fertiliser)");
+check(u42.includes(M.rowsSql42()), "update 42's soils and luck are the model's rows word for word (node tools/farm-economy.mjs --sql42)");
+check(u42.includes("-(" + M.FAST.gems + " * n)") && u42.includes("least(" + M.FAST.skip + ", (1 - prog) * span)") && u42.includes("fast_used >= " + M.FAST.perDay) && u42.includes("(1 - prog) * span < " + M.FAST.least) && u42.includes("c.grow >= " + M.LUCK_FROM * 60), "update 42's fast fertiliser (5 gems, 4 hours, 3 a day, not under half an hour) and luck's half hour: the model's");
 {
   // (update 41's literal numbers: the model's)
   const has = (t) => u41.includes(t);
@@ -240,6 +245,44 @@ check(round && fits(built, round.x, round.z, round.r) && !round.aside.includes(b
 check(G.short(6000) === "6,000" && G.short(14400) === "14.4k" && G.short(380000) === "380k" && G.short(2712345) === "2.7M" && G.short(4.2e9) === "4.2B", "short numbers: 6,000, 14.4k, 380k, 2.7M, 4.2B");
 check(G.full(2712345) === "2,712,345", "full numbers, read aloud");
 check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in 5 min" && G.readyIn(27 * H) === "in 1 day 3 h" && G.readyIn(0) === "now" && G.readyIn(20000) === "in 1 min", "ready in: 2 h 10 min, 5 min, 1 day 3 h, now");
+
+// ===== Stage 4a: soil, luck, fast fertiliser (grow.js against the model) =====
+{
+  const T = rows.tiers;
+  check(JSON.stringify(G.TIERS.map((t, i) => Object.assign({ tier: i }, t))) === JSON.stringify(T.map((t) => ({ tier: t.tier, name: t.name, level: t.level, crop: t.crop, time: t.time, xp: t.xp, luck: t.luck, beans: t.beans, price: t.price }))), "the soils (names, levels, ×crop, time, XP, luck, beans, prices) match the model");
+  check(JSON.stringify(G.MUTATIONS.map((m) => [m.id, m.name, m.words, m.chance, m.price, m.qty])) === JSON.stringify(rows.luck.map((m) => [m.kind, m.name, m.words, m.chance, m.price, m.qty])), "the luck (Plump, Glowing, Bountiful, Abundant) matches the model");
+  check(JSON.stringify(G.FAST) === JSON.stringify(rows.fast) && G.LUCK_FROM === rows.luckFrom, "fast fertiliser and luck's half hour match the model");
+  // (one fruit sum and the XP by soil: every crop × soil × problems, as the model's)
+  let same = true;
+  for (const c of rows.crops) for (let t = 0; t < G.TIERS.length; t++) {
+    for (let n = 0; n <= 6; n++) if (G.baseOf(c.fruit, t, n) !== M.baseOf(c.fruit, t, n)) same = false;
+    if (G.xpOf(c.xp, t) !== M.xpOf(c.xp, t)) same = false;
+  }
+  check(same, "the fruit after soil and care, and the XP by soil, are the model's for every crop, soil and problem count");
+  check(G.baseOf(5, 4, 0) === 23 && G.baseOf(20, 1, 1) === 38 && G.baseOf(20, 0, 2) === 18, "round(fruit × soil) first: lettuce's 5 on Blue crystal soil 23 (22.5 rounded up); 20 on Rich soil with a problem 38");
+  // (luck: each edge; the soil's luck moves them; none for a crop under half an hour)
+  const L = (roll, t, secs = 3600) => (G.luckOf(roll, t, secs) || { id: null }).id;
+  check(L(0, 0) === "plump" && L(0.0299, 0) === "plump" && L(0.03, 0) === "glowing" && L(0.0399, 0) === "glowing" && L(0.04, 0) === "bountiful" && L(0.0699, 0) === "bountiful" && L(0.07, 0) === "abundant" && L(0.0799, 0) === "abundant" && L(0.08, 0) === null, "luck by its roll: Plump 3%, Glowing 1%, Bountiful 3%, Abundant 1%, then none");
+  check(L(0.0839, 3) === "abundant" && L(0.084, 3) === null && L(0.0314, 3) === "plump", "Golden soil's luck ×1.05 moves the edges (8.4% in all)");
+  check(L(0, 0, 1799) === null && L(0, 0, 1800) === "plump", "no luck for a crop under half an hour");
+  check(G.luckWords(0) === "About 1 in 12 harvests is lucky (one roll a crop): Plump 3 in 100, Glowing 1 in 100, double harvest 3 in 100, triple harvest 1 in 100." && /About 1 in 10 harvests/.test(G.luckWords(5)) && /Plump 4 in 100/.test(G.luckWords(5)), "a soil's luck in words: any luck about 1 in N, each luck N in 100 (Purple crystal soil's ×1.25: 1 in 10, Plump 4 in 100)");
+  check(G.oneIn(G.luckChance(0)) === "about 1 in 12" && G.oneIn(G.luckChance(3)) === "about 1 in 11" && G.oneIn(0.03) === "about 1 in 33", "the odds in words, rounded down: ordinary about 1 in 12, Golden soil about 1 in 11, Plump about 1 in 33");
+  // (the next soil: the lowest tier first, then the lowest plot; how far along; why not)
+  const P = (tiers) => tiers.map((t, i) => ({ plot: i, tier: t }));
+  const a1 = G.nextSoil(P([0, 0, 0]), 20, 1e9, 0);
+  const a2 = G.nextSoil(P([1, 0, 1]), 40, 1e9, 0);
+  const a3 = G.nextSoil(P([2, 1, 1]), 40, 1e9, 0);
+  check(a1.plot === 0 && a1.to === 1 && a1.why === null && a1.done === 0 && a1.of === 3 && a2.plot === 1 && a2.to === 1 && a2.done === 2 && a3.plot === 1 && a3.to === 2 && a3.done === 1, "the next soil: the lowest tier first, then the lowest plot; how many have it already");
+  check(G.nextSoil(P([0]), 19, 1e9, 0).why === "level" && G.nextSoil(P([0]), 20, 749999, 0).why === "gold" && G.nextSoil(P([3]), 70, 1e9, 0).why === "beans" && G.nextSoil(P([3]), 70, 1e9, 1).why === null && G.nextSoil(P([5]), 99, 1e9, 9).why === "top", "why not: its level, the gold, golden beans for Blue crystal soil; the top soil");
+  // (the growing time by the start soil; fast fertiliser's skip)
+  const fast = field({ start_tier: 5 });
+  check(G.ripeAt(fast, potato) === T0 + Math.round(potato.grow * 0.9) * 1000 || Math.abs(G.ripeAt(fast, potato) - (T0 + potato.grow * 0.9 * 1000)) < 1, "a crop started on Purple crystal soil grows in 90% of its time");
+  check(G.fastSkip(field({}), potato, at(1)) === 4 * 3600 && G.fastSkip(field({}), potato, T0 + (potato.grow - 3600) * 1000) === 3600 && G.fastSkip(field({}), potato, T0 + (potato.grow - 1799) * 1000) === 0 && G.fastSkip(field({}), potato, at(30)) === 0, "a fast bag: 4 hours off, or all that's left (an hour); none under half an hour left, none when ripe");
+  // (the items' names)
+  const I = (n) => JSON.stringify(G.itemOf(n));
+  check(G.itemOf("veg.potato~plump").price === 2 && G.itemOf("veg.potato~glowing").price === 3 && G.itemOf("veg.potato~rare~glowing").price === 6 && G.itemOf("veg.potato").price === 1 && G.itemOf("seed.veg.potato~rare").kind === "seed" && G.itemOf("fertiliser.fast").kind === "fertiliser.fast" && G.itemOf("bean.golden").kind === "bean.golden", "the items' names: produce with rare and luck (prices ×2, ×3, ×6), rare seeds, fast fertiliser, golden beans");
+  check(I("seed.veg.potato~plump") === "null" && I("veg.potato~plump~rare") === "null" && I("veg.potato~shiny") === "null" && I("toy.ball") === "null" && I("") === "null", "a wrong name: nothing (the page skips it)");
+}
 
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);

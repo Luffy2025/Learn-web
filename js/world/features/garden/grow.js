@@ -62,8 +62,79 @@ export const DAY_ZERO = "2026-01-01"; // (the daily tasks and the gift week coun
 // (natural problems a crop gets, by its growing time in minutes: none under 30, 1 under 3 hours, else 2)
 export const problemsFor = (seconds) => (seconds < 30 * 60 ? 0 : seconds < 180 * 60 ? 1 : 2);
 
+// ----- Soil and luck (stage 4a: the numbers model's TIERS and MUTATIONS, update 42's rows: a Node check) -----
+// (each plot's soil, upgraded one tier at a time, the lowest tier first, then the lowest plot: crop ×fruit, its growing
+// time's share (at each crop's start), XP ×, luck ×; golden beans for the top two; its price a plot)
+export const TIERS = [
+  { name: "Ordinary soil", level: 0, crop: 1, time: 1, xp: 1, luck: 1, beans: 0, price: 0 },
+  { name: "Rich soil", level: 20, crop: 2, time: 1, xp: 1, luck: 1, beans: 0, price: 750000 },
+  { name: "Dark loam", level: 35, crop: 3, time: 1, xp: 1.05, luck: 1, beans: 0, price: 1800000 },
+  { name: "Golden soil", level: 50, crop: 4, time: 0.97, xp: 1.1, luck: 1.05, beans: 0, price: 3300000 },
+  { name: "Blue crystal soil", level: 70, crop: 4.5, time: 0.94, xp: 1.2, luck: 1.15, beans: 1, price: 4100000 },
+  { name: "Purple crystal soil", level: 90, crop: 5, time: 0.9, xp: 1.3, luck: 1.25, beans: 2, price: 6500000 },
+];
+// (a harvest's luck: one roll a crop of half an hour or more, each chance × the soil's luck, in this order)
+export const MUTATIONS = [
+  { id: "plump", name: "Plump", words: "sells for twice as much", chance: 0.03, price: 2, qty: 1, stars: 1 },
+  { id: "glowing", name: "Glowing", words: "sells for three times as much", chance: 0.01, price: 3, qty: 1, stars: 2 },
+  { id: "bountiful", name: "Bountiful", words: "Double harvest!", chance: 0.03, price: 1, qty: 2 },
+  { id: "abundant", name: "Abundant", words: "Triple harvest!", chance: 0.01, price: 1, qty: 3 },
+];
+export const LUCK_FROM = 1800; // (seconds: a crop's growing; luck from half an hour)
+// (fast fertiliser (gems): 4 hours off at once, any stage, the problems it passes fixed; 3 a day; not under half an hour)
+export const FAST = { skip: 4 * 3600, perDay: 3, gems: 5, least: 1800 };
+const tierOf = (t) => TIERS[Math.max(0, Math.min(TIERS.length - 1, t || 0))];
+export function luckOf(roll, tier, seconds) {
+  if (seconds < LUCK_FROM) return null;
+  const k = tierOf(tier).luck;
+  for (const m of MUTATIONS) {
+    if (roll < m.chance * k) return m;
+    roll -= m.chance * k;
+  }
+  return null;
+}
+// (the chance of any luck on a soil, and in words a child reads: "about 1 in 12" (rounded down))
+export const luckChance = (tier) => MUTATIONS.reduce((t, m) => t + m.chance, 0) * tierOf(tier).luck;
+export const oneIn = (p) => "about 1 in " + Math.floor(1 / p + 1e-9);
+// (a soil's luck in plain words: any luck about 1 in N, and each luck's own "N in 100" (one roll a crop))
+export function luckWords(tier) {
+  const k = tierOf(tier).luck;
+  const each = MUTATIONS.map((m) => (m.price > 1 ? m.name : m.words.replace("!", "").toLowerCase()) + " " + Math.round(m.chance * k * 100) + " in 100");
+  return oneIn(luckChance(tier)).replace(/^a/, "A") + " harvests is lucky (one roll a crop): " + each.join(", ") + ".";
+}
+// (one fruit sum (the server's farm_base, the model's): round(fruit × the soil) first, then the care's loss)
+export const baseOf = (fruit, tier, problems) => careKept(Math.round(fruit * tierOf(tier).crop), problems);
+export const xpOf = (xp, tier) => Math.round(100 * xp * tierOf(tier).xp) / 100;
+// (the next plot for better soil: the lowest tier first, then the lowest plot; what it would be, how far along, or why
+// not ("top", "level", "gold", "beans"))
+export function nextSoil(plots, level, gold, beans) {
+  const owned = plots.filter((p) => p && typeof p.plot === "number");
+  if (!owned.length) return null;
+  const at = owned.reduce((a, p) => ((p.tier || 0) < (a.tier || 0) || ((p.tier || 0) === (a.tier || 0) && p.plot < a.plot) ? p : a));
+  const from = at.tier || 0;
+  if (from >= TIERS.length - 1) return { plot: null, why: "top" };
+  const to = from + 1;
+  const t = TIERS[to];
+  const done = owned.filter((p) => (p.tier || 0) >= to).length;
+  const offer = { plot: at.plot, from, to, name: t.name, price: t.price, beans: t.beans, level: t.level, done, of: owned.length };
+  if (level < t.level) return Object.assign(offer, { why: "level" });
+  if (gold < t.price) return Object.assign(offer, { why: "gold" });
+  if ((beans || 0) < t.beans) return Object.assign(offer, { why: "beans" });
+  return Object.assign(offer, { why: null });
+}
+// (the items' names (stage 4, settled once): produce <crop>[~rare][~plump|~glowing], seeds seed.<crop>[~rare],
+// fertiliser, fertiliser.fast, bean.golden; anything else: null (the page skips it))
+export function itemOf(name) {
+  if (name === "fertiliser" || name === "fertiliser.fast" || name === "bean.golden") return { kind: name };
+  const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
+  if (!m || (m[1] && m[4])) return null;
+  const luck = m[4] ? MUTATIONS.find((x) => "~" + x.id === m[4]) : null;
+  return { kind: m[1] ? "seed" : "produce", crop: m[2], rare: Boolean(m[3]), luck: luck ? luck.id : null, price: (m[3] ? 2 : 1) * (luck ? luck.price : 1) };
+}
+
 // ----- Growing -----
-const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : crop.grow);
+// (a crop's growing seconds: the crop's (or its regrowing time), × its start soil's time (stage 4a))
+const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : crop.grow) * tierOf(plot.start_tier).time;
 // (how far it's grown, 0 to 1: the time since this crop started, and what fertiliser took off)
 export function progressAt(plot, crop, now) {
   const g = growing(plot, crop);
@@ -82,6 +153,13 @@ export const problemsCome = (plot, crop, now) => (plot.problems || []).filter((p
 export function careKept(fruit, left) {
   const pct = Math.min(LOSS_MAX_PCT, left * LOSS_PCT);
   return fruit - Math.round((fruit * pct) / 100);
+}
+// (what a fast bag would do now (stage 4a): 4 hours off, or all that's left; none on a ripe crop or under half an hour)
+export function fastSkip(plot, crop, now) {
+  const p = progressAt(plot, crop, now);
+  const left = (1 - p) * growing(plot, crop);
+  if (p >= 1 || left < FAST.least) return 0;
+  return Math.round(Math.min(FAST.skip, left));
 }
 // (what a bag of fertiliser would do now: the rest of this stage, at most 4 hours; once a stage; nothing when ripe)
 export function feedSkip(plot, crop, now) {

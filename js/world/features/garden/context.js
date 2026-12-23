@@ -93,6 +93,7 @@ export function createFarm(services, hooks = {}) {
     buy: (crop, n) => w.call("farmBuy", crop, n, request()),
     sell: (items) => w.call("farmSell", items, request()),
     buyPlot: () => w.call("farmBuyPlot", request()),
+    soil: () => w.call("farmSoil", request()),
     exchange: async (n) => {
       const a = await w.call("farmExchange", n, request());
       if (a && typeof a.coins === "number" && hooks.coins) hooks.coins(a.coins);

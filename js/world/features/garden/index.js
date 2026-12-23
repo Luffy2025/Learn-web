@@ -37,6 +37,8 @@ const SIZE = { young: 0.55, growing: 0.8 };
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant
 // (draw.js finds its surface there))
+// (stage 4a: each better soil's colour in 3D, as the window's tint)
+const SOIL_COLOURS = [null, "#a8482a", "#2a1a12", "#eeb830", "#4892e8", "#9c54de"];
 const WEED = "garden.farm_weed";
 const BUG = "garden.farm_bug";
 
@@ -132,15 +134,20 @@ function draw3D() {
     three.base = null;
     three.sig = "";
     three.drawn.set([]);
+    three.drawn.soil([]);
+    three.soilSig = "";
     return;
   }
   const f = game.shown.footOf(e);
   three.at = footKey(f);
   const now = Date.now() + fm.offset;
   const list = [];
+  const soil = [];
   for (let n = 0; n < 24; n++) {
     const at = placeOn(f, n);
     const row = fm.data.plots.find((p) => p.plot === n);
+    // (stage 4a: a better soil: its tinted layer on the plot, a little over the soil)
+    if (row && row.tier) soil.push({ x: at.x, y: at.y + 0.012, z: at.z, turn: f.r, w: (G.FIELD.plot * f.hx) / (G.FIELD.width / 2), d: (G.FIELD.plot * f.hz) / (G.FIELD.depth / 2), color: SOIL_COLOURS[row.tier] || SOIL_COLOURS[1], tier: row.tier, plot: n });
     if (!row) {
       list.push(Object.assign({ id: "s" + n, model: STRAW, turn: f.r, size: 1 }, at));
       continue;
@@ -167,6 +174,8 @@ function draw3D() {
     }
   }
   // (drawn again only if something changed: a stage moved on, a plot was planted, the field moved; not every minute)
+  const soilSig = three.at + "|" + soil.map((c) => c.plot + ":" + c.tier).join();
+  if (soilSig !== three.soilSig) (three.soilSig = soilSig), three.drawn.soil(soil);
   const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size).join();
   three.list = list;
   if (sig === three.sig) return;
@@ -179,7 +188,7 @@ async function start3D() {
   const me = island;
   const assets = await game.app.module("render/assets.js");
   if (me !== island || three || !game.shown) return;
-  three = { drawn: drawGarden(game.shown, assets, { full: 250000, light: 0 }), timer: 0, field: null, at: null, base: null, still: null, ticks: 0, list: [], sig: "" };
+  three = { drawn: drawGarden(game.shown, assets, { full: 250000, light: 0 }), timer: 0, field: null, at: null, base: null, still: null, ticks: 0, list: [], sig: "", soilSig: "" };
   // (stages move on by the clock: looked at every 10 seconds, from the state (no server call); drawn again only when
   // one has)
   three.timer = setInterval(draw3D, 10000);

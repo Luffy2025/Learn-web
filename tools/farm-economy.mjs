@@ -231,15 +231,35 @@ export const tierPrice = (t) => nice(TIER_PAYBACK[t] * 24 * rateOf(TIERS[t].leve
 
 // ----- Luck (stage 4): mutations at harvest; chances × the soil's luck -----
 export const MUTATIONS = [
-  { name: "Plump", what: "sells for ×2", chance: 0.03, price: 2, qty: 1 },
-  { name: "Glowing", what: "sells for ×3", chance: 0.01, price: 3, qty: 1 },
-  { name: "Bountiful", what: "×2 fruit", chance: 0.03, price: 1, qty: 2 },
-  { name: "Abundant", what: "×3 fruit", chance: 0.01, price: 1, qty: 3 },
+  { id: "plump", name: "Plump", what: "sells for ×2", words: "sells for twice as much", chance: 0.03, price: 2, qty: 1 },
+  { id: "glowing", name: "Glowing", what: "sells for ×3", words: "sells for three times as much", chance: 0.01, price: 3, qty: 1 },
+  { id: "bountiful", name: "Bountiful", what: "×2 fruit", words: "Double harvest!", chance: 0.03, price: 1, qty: 2 },
+  { id: "abundant", name: "Abundant", what: "×3 fruit", words: "Triple harvest!", chance: 0.01, price: 1, qty: 3 },
 ];
+// (the luck a harvest gets from its roll (0 to 1): each chance × the soil's luck, in this order; none for a crop under
+// half an hour (seconds))
+export function luckOf(roll, tier, seconds) {
+  if (seconds < LUCK_FROM * 60) return null;
+  const luck = TIERS[tier].luck;
+  for (const m of MUTATIONS) {
+    if (roll < m.chance * luck) return m;
+    roll -= m.chance * luck;
+  }
+  return null;
+}
+// (one fruit sum: round(fruit × the soil's crop) first, then the care's loss (5% a problem left, at most 25%, rounded))
+export const baseOf = (fruit, tier, problems) => {
+  const f = Math.round(fruit * TIERS[tier].crop);
+  return f - Math.round((f * Math.min(Math.round(LOSS_MAX * 100), problems * Math.round(PROBLEM_LOSS * 100))) / 100);
+};
+// (the XP a harvest gives on a soil: to a hundredth)
+export const xpOf = (xp, tier) => Math.round(100 * xp * TIERS[tier].xp) / 100;
+// (the next plot for better soil: the lowest tier first, then the lowest plot number)
+export const nextSoilPlot = (plots) => plots.reduce((a, q) => (!a || q.tier < a.tier ? q : a), null);
 export const GOLDEN = 0.01; // (a rare seed's crop turning golden: its fruit sells for golden beans)
 export const GOLDEN_BEANS = 2; // (golden beans a golden crop)
 export const RARE_SEEDS_A_WEEK = 1; // (rare seeds earned in play (tasks, the day's gift, trips): about one a week; never sold for gems)
-// Golden beans come by play only: golden crops (rare, above) and fixed rewards: 2 a week from level 40 (main tasks,
+// Golden beans come by play only: golden crops (rare, above) and fixed rewards: 1 a week from level 40 (main tasks,
 // collections, events), so the top tiers never wait on gems (checked over 3 years)
 export const BEANS_A_WEEK = 1;
 export const BEANS_FROM = 40;
@@ -325,6 +345,12 @@ export const GEM_ITEMS = {
   "an exclusive decoration": { gems: 200, chance: false },
   "travel supplies": { gems: 20, chance: false },
 };
+// (stage 4a: fast fertiliser (the product owner, 23 December 2026: "Takes 4 hours off"): 4 hours off a growing crop at
+// once, any stage, the problems in the skipped time fixed with it; at most 3 a day; 5 gems a bag; not with under half an
+// hour left (it would save only minutes). Luck rolls only for crops of half an hour or more (as problems: the industry
+// review's M4))
+export const FAST = { skip: 4 * 3600, perDay: 3, gems: 5, least: 1800 };
+export const LUCK_FROM = 30; // (minutes: a crop's growing; luck from half an hour)
 export const GEM_PRICES = Object.fromEntries(Object.entries(GEM_ITEMS).map(([k, v]) => [k.replace(/ \(.*$/, ""), v.gems]));
 export const DOG_PRICES = [0, 0, 150000, 600000]; // (farm gold: the first dog is a reward; dog food a day: a tenth of an hour of a plot)
 
@@ -467,36 +493,43 @@ export function play(who, opts = {}) {
         s.bags--;
       }
     }
+    // (fast fertiliser (stage 4a): a player spending every gem on it (opts.fast): on the growing crop ripening soonest
+    // with half an hour or more left, at most 3 a day; the problems in the skipped time fixed with it)
+    if (opts.fast) {
+      if (s.fastDay !== day) (s.fastDay = day), (s.fastN = 0);
+      for (;;) {
+        if (s.fastN >= FAST.perDay || s.gems < FAST.gems) break;
+        const q = s.plots.filter((x) => x.crop && x.ripeAt - now >= FAST.least / 3600 - 1e-9).sort((a, b) => a.ripeAt - b.ripeAt)[0];
+        if (!q) break;
+        const skip = Math.min(FAST.skip / 3600, q.ripeAt - now);
+        q.problems = q.problems.filter((t) => t > now + skip).map((t) => t - skip);
+        q.ripeAt -= skip;
+        s.gems -= FAST.gems;
+        s.fastN++;
+        s.fastBags = (s.fastBags || 0) + 1;
+      }
+    }
     // (harvest what's ripe: problems left when it ripened take their share; friends picked if it waited too long)
     let value = 0;
     s.plots.forEach((pl, i) => {
       const c = pl.crop;
       if (!c || pl.ripeAt > now + 1e-9) return;
       const left = pl.problems.filter((t) => t <= pl.ripeAt).length;
-      const careLoss = Math.min(LOSS_MAX, left * PROBLEM_LOSS);
-      let fruit = c.fruit * TIERS[pl.tier].crop;
+      // (one fruit sum (stage 4a; the server's farm_base and grow.js the same): the fruit × the soil, rounded first, then
+      // the care's 5%s (rounded), then what friends picked, then luck's ×fruit)
+      const fruit = baseOf(c.fruit, pl.tier, 0);
+      const kept = baseOf(c.fruit, pl.tier, left);
       let picked = 0;
       if (on.friends && p.friends && now > pl.ripeAt + 1e-9) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
       let price = c.sell;
-      if (on.luck) {
-        const luck = TIERS[pl.tier].luck;
-        let roll = random();
-        for (const m of MUTATIONS) {
-          if (roll < m.chance * luck) {
-            price *= m.price;
-            fruit *= m.qty;
-            break;
-          }
-          roll -= m.chance * luck;
-        }
-      }
-      const full = fruit * price;
-      const kept = fruit - Math.round(fruit * careLoss); // (whole fruit: the loss rounded)
-      const got = kept * price * (1 - picked);
-      s.lostCare += full - kept * price;
-      s.lostPick += kept * price * picked;
+      let qty = 1;
+      const m = on.luck ? luckOf(random(), pl.tier, c.grow * 60) : null;
+      if (m) (price *= m.price), (qty = m.qty);
+      const got = kept * qty * price * (1 - picked);
+      s.lostCare += (fruit - kept) * qty * price;
+      s.lostPick += kept * qty * price * picked;
       value += got;
-      s.xp += Math.round(100 * c.xp * TIERS[pl.tier].xp) / 100;
+      s.xp += xpOf(c.xp, pl.tier);
       if (--pl.left > 0) plant(pl, c, now, true);
       else pl.crop = null;
     });
@@ -517,8 +550,9 @@ export function play(who, opts = {}) {
         continue;
       }
       if (on.tiers) {
-        const pl = s.plots.find((q) => q.tier < TIERS.length - 1 && s.level >= TIERS[q.tier + 1].level && s.beans >= TIERS[q.tier + 1].beans && s.gold - tierPrice(q.tier + 1) >= 20000);
-        if (pl) {
+        // (the soil's order (the server's): the lowest tier first, then the lowest plot; that plot or none)
+        const pl = nextSoilPlot(s.plots);
+        if (pl && pl.tier < TIERS.length - 1 && s.level >= TIERS[pl.tier + 1].level && s.beans >= TIERS[pl.tier + 1].beans && s.gold - tierPrice(pl.tier + 1) >= 20000) {
           s.gold -= tierPrice(pl.tier + 1);
           s.beans -= TIERS[pl.tier + 1].beans;
           pl.tier++;
@@ -655,6 +689,22 @@ export function check(opts = {}) {
   if (has(opts.stage).tiers) for (const r of results) want(Math.max(...r.held.slice(2, 4)) <= 45, r.who + ": holds " + Math.max(...r.held.slice(2, 4)) + " days of income in weeks 5 to 13 (want at most 45)");
   if (has(opts.stage).tiers) for (let t = 1; t < TIERS.length; t++) want(TIER_PAYBACK[t] <= 365, TIERS[t].name + " takes more than a year to pay back");
   if (has(opts.stage).tiers) for (let t = 2; t < TIERS.length; t++) want(tierPrice(t) > tierPrice(t - 1), TIERS[t].name + " costs less than " + TIERS[t - 1].name);
+  // (fast fertiliser (stage 4a): every player also played spending every gem on it (every hour with ordinary fertiliser
+  // on top; the industry review's M3). It helps only a child who comes again before the crop would have ripened: once a
+  // day gains nothing, three times a day about a tenth, every hour a little. Checked: at most 15% more for anyone; a
+  // weekends-only child catching up (its first weeks) never past once a day; every hour with it at most 1.35 × twice a day
+  // with it)
+  if (has(opts.stage).tiers && !opts.fast) {
+    const fast = Object.fromEntries(Object.keys(PLAYERS).map((w) => [w, play(w, Object.assign({}, opts, { fast: true }))]));
+    const weekends = "weekends only (Sat and Sun, 3 times)";
+    for (const r of results) {
+      for (let w = 1; w < when.length; w++) {
+        if (r.who === weekends) want(fast[r.who].perDay[w] <= 1.1 * once.perDay[w], when[w] + ": weekends only with fast fertiliser earns more than 1.1 × once a day");
+        else want(fast[r.who].perDay[w] <= 1.15 * r.perDay[w], when[w] + ": " + r.who + " with fast fertiliser earns " + (fast[r.who].perDay[w] / r.perDay[w]).toFixed(2) + " × without (want at most 1.15)");
+      }
+    }
+    for (let w = 1; w < when.length; w++) want(fast["every hour (7 to 21)"].perDay[w] <= 1.35 * fast["twice (breakfast, after school)"].perDay[w], when[w] + ": every hour with fast fertiliser earns more than 1.35 × twice a day with it");
+  }
   // (gems never buy a chance (the PRD review: rule 1); dogs and rare seeds are earned or bought with farm gold)
   for (const [item, g] of Object.entries(GEM_ITEMS)) want(!g.chance, "a gem item buys a chance: " + item);
   // (each crop's stage is its grade's: 2 grade 1, 4 grades 2-3, 5 grade 4, 6 grade 5, 7 grades 6-7)
@@ -717,8 +767,10 @@ export function levelRows() {
 }
 export const landRows = () => Array.from({ length: MAX_PLOTS - START_PLOTS }, (_, i) => ({ plot: START_PLOTS + i, level: PLOT_LEVEL[START_PLOTS + i + 1], price: plotPrice(START_PLOTS + i + 1) }));
 export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, STAGE_AT, PROBLEM_FROM, PROBLEM_TO, PROBLEM_LOSS, LOSS_MAX, problemsOf: [[30, 0], [180, 1], [Infinity, 2]].map(([below, n]) => ({ below: below === Infinity ? null : below, n })), FERTILISER_SKIP, GIFT_WEEK, GIFT_BAGS, GIFT_GEMS, GIFT_SEEDS: 6, SAVE_DAYS: GIFT_DAYS, EXCHANGE, TEND_XP: 1, TEND_XP_DAY: 30, HELP_XP_DAY, DAY_ZERO, PICK_SHARE, KEEP, PICKS_CROP, REAL_FRIEND_DAYS, REAL_PLAYED_DAYS, TRICKS_MAX, DOG_CATCH, DOG_FINE, DOG_PRICES, DOG_FOOD_DAYS, INVITE_BAGS, INVITE_GEMS, INVITES_MAX, INVITES_OPEN, INVITE_DAYS, WELCOME_AWAY, WELCOME_SEEDS, WELCOME_BAGS };
+export const tierRows = () => TIERS.map((t, i) => ({ tier: i, name: t.name, level: t.level, crop: t.crop, time: t.time, xp: t.xp, luck: t.luck, beans: t.beans, price: i ? tierPrice(i) : 0 }));
+export const mutationRows = () => MUTATIONS.map((m, i) => ({ kind: m.id, name: m.name, words: m.words, chance: m.chance, price: m.price, qty: m.qty, sort: i + 1 }));
 export function rowsJson() {
-  return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES };
+  return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60 };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -749,13 +801,27 @@ export function rowsSql40() {
   ].join("\n");
 }
 
+// (update 42's literal rows (stage 4a): the soils and the luck)
+export function rowsSql42() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const table = (name, cols, rows, key) =>
+    "insert into " + name + " (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (" + key + ") do update set " + cols.filter((c) => c !== key).map((c) => c + " = excluded." + c).join(", ") + ";";
+  return [
+    "-- (the numbers model's rows for update 42: node tools/farm-economy.mjs --sql42; don't edit by hand)",
+    table("farm_tiers", ["tier", "name", "level", "crop", "time", "xp", "luck", "beans", "price"], tierRows(), "tier"),
+    table("farm_mutations", ["kind", "name", "words", "chance", "price", "qty", "sort"], mutationRows(), "kind"),
+    "-- (end of the numbers model's rows for update 42)",
+  ].join("\n");
+}
+
 const args = typeof process !== "undefined" ? process.argv.slice(2) : [];
 const main = typeof process !== "undefined" && process.argv[1] && /farm-economy\.mjs$/.test(process.argv[1]);
 if (main && args.includes("--json")) console.log(JSON.stringify(rowsJson(), null, 1));
 else if (main && args.includes("--sql40")) console.log(rowsSql40());
+else if (main && args.includes("--sql42")) console.log(rowsSql42());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
-  const stages = args.includes("--check") ? [undefined, 2, 2.5, 3] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
+  const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
   let broken = 0;
   let all = 0;
   const n = (v) => Math.round(v).toLocaleString("en-AU");
