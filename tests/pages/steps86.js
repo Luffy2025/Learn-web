@@ -160,6 +160,13 @@ const H = 3600 * 1000;
     garden().close();
     garden().open(g);
     check(await until(() => garden().friend && garden().friend.ready && drawnField() && garden().drawn.list.some((p) => p.id === "p2"), 20000), "Alex on Sam's home island: Sam's farm read, the field drawn");
+    {
+      // (stage H: by a friend's field the hotbar never turns into seeds: only your own field's are yours to plant)
+      const f = worldShown.footOf(garden().drawn.field);
+      worldWalk.goTo(f.x + (f.hz + 1) * Math.sin(f.r), f.z + (f.hz + 1) * Math.cos(f.r), 0);
+      for (let i = 0; i < 3; i++) garden().tick(g, 0.6);
+      check(garden().planting && !garden().planting.near && garden().planting.order === null, "stage H: by Sam's field, Alex's hotbar isn't seeds (only your own field's)");
+    }
     const list = () => garden().drawn.list.map((p) => p.id);
     check(garden().friend.name === "Sam" && list().includes("p2") && !list().includes("p0") && !list().includes("p1"), "…Sam's plants on it (the radish on plot 3), not Alex's own (" + list().filter((x) => x[0] === "p").join() + ")");
     check(samLog() === visits0, "…just looked at: no visit in Sam's log for walking there");

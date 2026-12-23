@@ -1803,6 +1803,30 @@ export async function showWorld(canvas, options) {
     return best;
   };
 
+  // The point at the level y (the scene's metres) under a point on the screen: { x, z } in the scene's metres (as footOf
+  // gives, not tiles), or null (the ray never reaches it). The farm's soil (stage H): a tap on its plots
+  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const onLevel = new THREE.Vector3();
+  shown.pointAt = function (nx, ny, y) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
+    level.constant = -y;
+    const p = ray.ray.intersectPlane(level, onLevel);
+    return p ? { x: p.x, z: p.z } : null;
+  };
+  // The first island thing the ray under a point on the screen hits, and how far from the camera: { id (its kind),
+  // entry (the one of that kind standing there, or null), distance }, or null (stage H: the farm asks what's in front)
+  shown.hitAt = function (nx, ny) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), view.camera);
+    const hit = ray.intersectObject(thingsGroup, true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (o.parent && o.parent !== thingsGroup) o = o.parent;
+    const id = o.userData.id || null;
+    const p = hit.point;
+    const entry = entries.find((e) => (e.a === id || baseOf(e.a) === id) && inFoot(footOf(e), p.x, p.z, 0.15)) || null;
+    return { id, entry, distance: hit.distance };
+  };
+
   // ----- Showing what's picked, and what you're about to place -----
   let frame = null;
   const frameLook = { ok: new THREE.MeshBasicMaterial({ color: 0xff7e5f }), no: new THREE.MeshBasicMaterial({ color: 0xe03131 }) };

@@ -8,11 +8,13 @@
 // and the 3D, and gives the screen a context (the farm's calls, the state, saying things, icons, the server's clock),
 // never World's `game`, so Sunrise's main menu can open the same screen later (stage 3). World's 3D pauses while the
 // window is open. The field is put down for you by the cottage (ensureField; land/farm-field.js says where), and put
-// back if it's gone. Build asks it `isFarmBed(entry)` (the field can't be deleted or copied).
+// back if it's gone. Build asks it `isFarmBed(entry)` (the field can't be deleted or copied). Stage H: by your field the
+// hotbar is your seeds, planted with a tap on the 3D field (plant3d.js).
 import * as G from "./grow.js";
 import { closeFarm } from "./farm.js";
 import { createFarm } from "./context.js";
 import { drawGarden } from "./draw.js";
+import { makePlanting } from "./plant3d.js";
 
 const FIELD_ID = "garden.farm_field";
 const STRAW = "garden.plot_cover";
@@ -73,6 +75,8 @@ let friend = null; // (a friend's farm while you're on their home island (stage 
 let island = 0; // (each island opening's number: an answer from an older one is dropped)
 let three = null; // (the 3D while it's drawn: { drawn, timer, field, at (its foot's key), base (its foot when drawn), still (seconds since it moved), ticks, list, sig, setting })
 let placing = null; // (the field being put down: a Promise, never failing)
+let planting = null; // (stage H: planting from the hotbar (plant3d.js))
+let windowOpen = false; // (the farm window's open from World (the Garden button, the hotbar))
 
 const app = () => game.app;
 const server = () => app().Server;
@@ -102,6 +106,7 @@ const hooks = {
   // (your farm's answer: drawn in 3D; a tended crop wiggles happily)
   answered(name, args, answer) {
     draw3D();
+    if (planting) planting.answered();
     if (name === "farmAct" && args[1] === "tend" && three && onHome(game)) for (const d of answer.done || []) three.drawn.wiggle("p" + d.plot);
   },
   // (a friend's farm read in the window: their field in 3D too, when it's their island you're on; an older answer never
@@ -126,6 +131,7 @@ const hooks = {
   },
   // (the window's gone; the farm stays, drawn in 3D, and World goes on)
   closed() {
+    windowOpen = false;
     if (game && game.shown && game.shown.pause) game.shown.pause(false);
   },
 };
@@ -349,16 +355,28 @@ function isFarmBed(e) {
 }
 
 // The Garden button: the farm window (your farm read again, made the first time; update 38 not there: said kindly); on a
-// friend's island, straight to their farm. World pauses under it
-async function openScreen() {
+// friend's island, straight to their farm. World pauses under it. Stage H: the hotbar's seeds put down first, plantings
+// on their way waited for (under a second); `place`: "shop" or "seeds" (the hotbar's Buy seeds and More seeds)
+async function openScreen(place) {
   const there = game && onFriendFarm(game) ? friend : null;
-  if (game.shown && game.shown.pause) game.shown.pause(true);
-  const shown = await w.open(there ? there.id : null);
-  if (!shown) return;
-  await start3D();
-  await ensureField();
-  draw3D();
-  shown.again(); // (no room for the field: said)
+  const me = island;
+  windowOpen = true;
+  try {
+    planting.windowOpening();
+    await Promise.race([planting.waiting(), new Promise((r) => setTimeout(r, 1000))]); // (a second at most)
+    // (left the island, or into Build, meanwhile: no window)
+    if (me !== island || !game || !game.shown || game.mode === "build") return void (windowOpen = false);
+    if (game.shown.pause) game.shown.pause(true);
+    const shown = await w.open(there ? there.id : null, there ? undefined : place);
+    if (!shown) return;
+    await start3D();
+    await ensureField();
+    draw3D();
+    shown.again(); // (no room for the field: said)
+  } catch (problem) {
+    if (!document.getElementById("worldFarm")) windowOpen = false; // (no window: the seeds can come back)
+    throw problem;
+  }
 }
 
 // On your home island: your farm, if you have one (farmMine makes nothing); none, or update 38 not there: nothing
@@ -411,6 +429,18 @@ export default {
   setup(gm) {
     game = gm;
     w = createFarm(services, hooks);
+    planting = makePlanting({
+      game: () => game,
+      w: () => w,
+      three: () => three,
+      onHome: () => Boolean(game) && onHome(game),
+      windowOpen: () => windowOpen,
+      island: () => island,
+      placeOn,
+      modelOf: (crop) => MODELS[crop] || SPROUT,
+      fieldId: FIELD_ID,
+      openScreen: (place) => openScreen(place),
+    });
     // (its spoken name is the word it shows: a voice-control user says "Garden" (WCAG 2.5.3))
     gm.ui.playButton({ id: "worldGarden", label: "Garden", title: "Garden: the farm here", ariaLabel: "Garden", className: "worldAction", icon: "sprout", run: () => openScreen(), order: 25, when: (g) => atHome(g) || (onFriendFarm(g) && g.mode !== "build") });
   },
@@ -419,12 +449,14 @@ export default {
     openIsland();
   },
   mode(gm, mode) {
+    planting.mode(mode); // (Build: your things in the hotbar)
     // (back to play from Build: room made for the field, it's put down now)
     if (mode !== "build" && w.farm) ensureField();
   },
   tick(gm, dt) {
     if (!three) return;
     three.drawn.tick(dt);
+    planting.tick(dt); // (stage H: by your field, the hotbar's your seeds)
     // (the field moved (Build's drag, Undo, the ground raised under it), or went: the plants follow it. One thing
     // compared a frame: cheap)
     const e = three.field;
@@ -448,7 +480,8 @@ export default {
     } else if (three.still !== null && (three.still += dt) >= 0.25) draw3D(); // (still a quarter of a second: drawn properly)
   },
   close() {
-    // (leaving the island or World: the farm screen closes; the 3D goes)
+    // (leaving the island or World: the hotbar's seeds go (taps still gathering sent); the farm screen closes; the 3D goes)
+    planting.close();
     if (w.farm) closeFarm();
     island++;
     w.stale();
@@ -471,6 +504,10 @@ export default {
   },
   get drawn() {
     return three;
+  },
+  // (stage H: planting from the hotbar: its state, and what a point on the screen means)
+  get planting() {
+    return planting ? Object.assign(planting.state, { whatIsAt: planting.whatIsAt }) : null;
   },
   ensureField,
 };

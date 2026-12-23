@@ -13,7 +13,8 @@
 // without a mound (`mound: true`: grades 2 and 3) gets the shared one at its own size. The seed mound is drawn as it is.
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
-//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), soil(cells), tick(dt), wiggle(id), shift(t), remove() }
+//   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), soil(cells), tick(dt), wiggle(id), shift(t), remove(),
+//     cropUnder(nx, ny), outlines: { set(cells), light(plots), flash(plot), pulse() } }
 //   cells (stage 4a: each upgraded plot's soil): [{ x, y, z, turn, w, d, color }]: one thin tinted layer, one draw call,
 //   a little over the soil and drawn with a depth offset (never flickering against it); none while every plot is ordinary
 //   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
@@ -69,6 +70,7 @@ export function drawGarden(shown, assets, budget) {
   const tint = new THREE.Color();
   let soilLayer = null; // (stage 4a: the soil layer, or null)
   let moundOf = []; // (stage 4b: the plants standing on the shared mound: the tests)
+  let idsOf = new Map(); // (stage H: each layer's plants by instance: what a tap hit)
   function dropSoil() {
     if (!soilLayer) return;
     root.remove(soilLayer);
@@ -95,6 +97,92 @@ export function drawGarden(shown, assets, budget) {
     soilLayer.receiveShadow = true;
     soilLayer.computeBoundingSphere();
     root.add(soilLayer);
+  }
+
+  // ----- Stage H: while you hold seeds from the hotbar, an outline on each empty plot of yours (where a tap plants):
+  // cells [{ x, y, z, turn, w, d, plot }]; one layer, drawn over everything (one behind a tall crop shows too); lit (a
+  // press, the mouse, on its way), a coral flash (can't plant there), a pulse (a tap just off the field). The caller
+  // leaves out the flash and pulse with calm motion -----
+  const RING = { base: new THREE.Color("#fff4d8"), lit: new THREE.Color("#ffd23f"), no: new THREE.Color("#ff6f59") };
+  const OPACITY = 0.8;
+  let rings = null; // (the outlines' layer, or null)
+  let ringCells = [];
+  let ringLit = new Set();
+  let ringFlash = null; // ({ plot, t })
+  let ringPulse = -1; // (seconds into a pulse, or -1)
+  function dropRings() {
+    if (!rings) return;
+    root.remove(rings);
+    rings.geometry.dispose();
+    /** @type {any} */ (rings.material).dispose();
+    rings.dispose();
+    rings = null;
+  }
+  function ringColours() {
+    if (!rings) return;
+    ringCells.forEach((c, i) => rings.setColorAt(i, ringFlash && ringFlash.plot === c.plot ? RING.no : ringLit.has(c.plot) ? RING.lit : RING.base));
+    if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+  }
+  function setRings(cells) {
+    dropRings();
+    ringCells = cells || [];
+    ringFlash = null;
+    ringPulse = -1;
+    if (!ringCells.length) return;
+    // (a square frame, a plot's size: its middle open)
+    const shape = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(0.5, -0.5), new THREE.Vector2(0.5, 0.5), new THREE.Vector2(-0.5, 0.5)]);
+    shape.holes.push(new THREE.Path([new THREE.Vector2(-0.41, -0.41), new THREE.Vector2(-0.41, 0.41), new THREE.Vector2(0.41, 0.41), new THREE.Vector2(0.41, -0.41)]));
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: OPACITY, depthTest: false, depthWrite: false });
+    rings = new THREE.InstancedMesh(geo, mat, ringCells.length);
+    rings.name = "garden-outlines";
+    rings.renderOrder = 10;
+    ringCells.forEach((c, i) => {
+      place.compose(at.set(c.x, c.y, c.z), turn.setFromAxisAngle(up, c.turn || 0), scale.set(c.w, 1, c.d));
+      rings.setMatrixAt(i, place);
+    });
+    rings.instanceMatrix.needsUpdate = true;
+    ringColours();
+    rings.computeBoundingSphere();
+    root.add(rings);
+  }
+  const outlines = {
+    set: setRings,
+    light(plots) {
+      ringLit = new Set(plots || []);
+      ringColours();
+    },
+    flash(plot) {
+      ringFlash = { plot, t: 0 };
+      ringColours();
+    },
+    pulse() {
+      if (rings) ringPulse = 0;
+    },
+  };
+  function tickRings(step) {
+    if (!rings) return;
+    if (ringFlash && (ringFlash.t += step) >= 0.6) (ringFlash = null), ringColours();
+    if (ringPulse >= 0) {
+      ringPulse += step;
+      /** @type {any} */ (rings.material).opacity = ringPulse >= 0.7 ? OPACITY : OPACITY + Math.sin((ringPulse / 0.7) * Math.PI * 2) * 0.2;
+      if (ringPulse >= 0.7) ringPulse = -1;
+    }
+  }
+  // The first of the garden's plants under a point on the screen (-1 … 1): { plot, distance (from the camera) }, or null
+  // (a crop, its mound, straw, a weed or a bug: its plot's)
+  const picker = new THREE.Raycaster();
+  const screenAt = new THREE.Vector2();
+  function cropUnder(nx, ny) {
+    if (!made.length) return null;
+    picker.setFromCamera(screenAt.set(nx, ny), shown.view.camera);
+    for (const hit of picker.intersectObjects(made, false)) {
+      const id = (idsOf.get(hit.object) || [])[hit.instanceId];
+      const m = id && /^(?:m:)?[pswb](\d+)/.exec(id);
+      if (m) return { plot: Number(m[1]), distance: hit.distance };
+    }
+    return null;
   }
 
   // (a model's own mound's box (its soil parts), once)
@@ -238,6 +326,7 @@ export function drawGarden(shown, assets, budget) {
     was = now;
     clear();
     where = new Map();
+    idsOf = new Map();
     // (the mounds: one layer for them all)
     if (mounds.length) byModel.set(MOUND + "|mounds", { id: MOUND, far: false, list: mounds });
     moundOf = mounds.map((m) => m.id.slice(2));
@@ -253,6 +342,10 @@ export function drawGarden(shown, assets, budget) {
         layer.castShadow = !far && boxOf(id, t).max.y >= SHADOW_FROM;
         layer.receiveShadow = true;
         if (moving.size) layer.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        idsOf.set(layer, list.map((p) => p.id));
+        // (its bounds from each plant at full size, so a tap finds a crop still growing in (stage H's cropUnder))
+        list.forEach((p, i) => layer.setMatrixAt(i, matrixFor(p, part, null)));
+        layer.computeBoundingSphere();
         list.forEach(function (p, i) {
           layer.setMatrixAt(i, matrixFor(p, part, moving.get(p.id)));
           layer.setColorAt(i, p.model === MOUND ? WELL : tintOf(p));
@@ -261,7 +354,6 @@ export function drawGarden(shown, assets, budget) {
         });
         layer.instanceMatrix.needsUpdate = true;
         if (layer.instanceColor) layer.instanceColor.needsUpdate = true;
-        layer.computeBoundingSphere();
         root.add(layer);
         made.push(layer);
       }
@@ -270,6 +362,7 @@ export function drawGarden(shown, assets, budget) {
   // Each frame: the plants that are moving (only those)
   function tick(dt) {
     const step = Math.min(dt || 0, 0.1);
+    tickRings(step);
     if (!moving.size) return;
     const touched = new Set();
     for (const [id, anim] of moving) {
@@ -294,6 +387,8 @@ export function drawGarden(shown, assets, budget) {
     set,
     soil,
     tick,
+    cropUnder,
+    outlines,
     wiggle(id) {
       if (where.has(id)) moving.set(id, { kind: "wiggle", t: 0 });
     },
@@ -307,6 +402,7 @@ export function drawGarden(shown, assets, budget) {
       wanted++;
       clear();
       dropSoil();
+      dropRings();
       shown.view.scene.remove(root);
     },
     yOf(id) {
@@ -328,6 +424,17 @@ export function drawGarden(shown, assets, budget) {
     },
     get moving() {
       return moving.size;
+    },
+    // (stage H: the outlines drawn: their plots and colours, the layers so named, and the pulse's opacity: the tests)
+    get outlineCells() {
+      if (!rings) return [];
+      return ringCells.map((c, i) => (rings.getColorAt(i, tint), { plot: c.plot, color: "#" + tint.getHexString() }));
+    },
+    get outlineLayers() {
+      return root.children.filter((o) => o.name === "garden-outlines").length;
+    },
+    get outlineMoving() {
+      return Boolean(ringFlash) || ringPulse >= 0;
     },
   };
 }

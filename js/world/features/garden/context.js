@@ -3,7 +3,7 @@
 // World (index.js: its hooks draw the 3D, wiggle crops, set World's coins, pause and go again) and from Sunrise's
 // Dashboard (outside.js: no hooks, nothing of World made). It imports only the window's own modules (the layer check:
 // "the farm window").
-//   createFarm(services, hooks): { farm, call, context, open, loadSprites, stale, words }
+//   createFarm(services, hooks): { farm, call, act, context, open, loadSprites, stale, words }
 //     services(): { Server, iconElement, askYesNo, friendlyError, openReport, assetsBase }
 //     hooks (each may be left out): answered(name, args, answer): your farm's state changed by an answer; seen(id,
 //     answer): a friend's farm read; helped(id, answer); coins(n): your Sunrise coins after an exchange; closed(): the
@@ -84,6 +84,8 @@ export function createFarm(services, hooks = {}) {
     el.style.backgroundPosition = (sprites.cols > 1 ? (col / (sprites.cols - 1)) * 100 : 0) + "% " + (sprites.rows > 1 ? (row / (sprites.rows - 1)) * 100 : 0) + "%";
     el.dataset.sprite = name;
   }
+  // (stage H: planting from the hotbar in 3D: the window's own call, its own request id)
+  w.act = (plots, what, crop) => w.call("farmAct", plots, what, crop || null, request());
   // The window's context: everything it needs, nothing of World's
   w.context = () => ({
     G,
@@ -154,9 +156,10 @@ export function createFarm(services, hooks = {}) {
     },
   });
   // Opening the window: your farm read again (made the first time; before update 38, said kindly); `visit`: straight to
-  // that friend's farm (the window says it's loading till then, never your farm with its tools first). Answers, when
-  // your farm is ready and this is still the newest opening, { again }: draws the window again (after World's 3D)
-  w.open = async (visit) => {
+  // that friend's farm (the window says it's loading till then, never your farm with its tools first); `place` (stage
+  // H: from the hotbar): "shop", or "seeds" (the seed picker). Answers, when your farm is ready and this is still the
+  // newest opening, { again }: draws the window again (after World's 3D)
+  w.open = async (visit, place) => {
     const me = ++opening;
     const was = w.farm && w.farm.ready ? w.farm : null;
     if (!was) w.farm = { rows: null, data: null, offset: 0, ready: false, problem: null };
@@ -184,6 +187,8 @@ export function createFarm(services, hooks = {}) {
     }
     openFarm(ctx);
     if (!w.farm.ready) return null;
+    if (place === "seeds" && ctx.openPicker) ctx.openPicker();
+    else if (place && ctx.openPanel) ctx.openPanel(place);
     return { again: () => me === opening && w.farm === mine && openFarm(ctx) };
   };
   // (leaving: an answer still on its way is dropped)

@@ -27,6 +27,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 4a Soil, luck, fast fertiliser | T4a.1 ☑ · T4a.2 ☑ · T4a.3 ☑ · T4a.4 ☑ · T4a.5 ☑ · T4a.6 ☑ · T4a.7 ☑ · T4a.8 ☑ · T4a.9 ☑ · T4a.10 ☐ | ☑ (built and reviewed: the product owner's go for update 42 and `main`) |
 | 4b Grades 2 and 3's crops | T4b.1 ☑ · T4b.2 ☑ · T4b.3 ☑ · T4b.4 ☑ · T4b.5 ☑ · T4b.6 ☑ · T4b.7 ☑ | ☑ (built and reviewed: the product owner's try; update 43 with 42) |
 | 4c Rare seeds, golden crops, the crop book | T4c.1 ☑ · T4c.2 ☑ · T4c.3 ☑ · T4c.4a ☑ · T4c.4b ☑ · T4c.5 ☑ · T4c.6 ☑ · T4c.7 ☑ · T4c.8 ☑ · T4c.9 ☑ · T4c.10 ☐ | ☑ (built and reviewed: the product owner's try; update 44 with 42 and 43) |
+| H Planting from the hotbar | TH.1 ☑ · TH.2 ☑ · TH.3 ☑ · TH.4a ☑ · TH.4b ☑ · TH.4c ☑ · TH.5 ☑ · TH.6 ☐ | ☑ (built and reviewed: the product owner's try) |
 | 4d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -1235,6 +1236,122 @@ every copy listed in T4c.3, 40 to 42 run again after 44 (M5); the harvest's answ
 and T4c.2 were coded before this review (M7: kept, checked against it), and the weekends rule (the product owner: weeks
 5 to 13 together); T4c.4 split, T4c.9 risky, T4c.10 written, steps89's registration, `farm_rare_crop`'s check, the
 fake's Node check (minors); nits: the dig question names golden beans lost; the money list.
+
+## Stage H: planting from the hotbar (the PRD's "The contract: stage H")
+
+steps90 (a computer) is started in TH.1 and grows with each task; steps91 (a phone, 390 × 844) comes in TH.5. The
+pretend server answers at once and has no pace: steps90 wraps `Server.farmAct` to count calls and request ids and, where
+a check says so, to answer 800 ms late. The test browser draws about a frame a second: the near check adds up `tick`'s
+`dt`, and steps90 calls `worldGame.tick(0.1, …)` between the avatar's steps. Made-up pointers can't take the camera's
+pointer capture: steps90 checks the garden never blocks the camera's events, not that the camera turned.
+
+### TH.1 Where a tap lands
+- **Change**: `grow.js`: `plotAt(x, z, slack)` (the window's, unchanged without `slack`; with it: a plot that holds the
+  point first, else the nearest plot within `slack` metres, never outside the field's rectangle); `render/view.js`:
+  `shown.pointAt(nx, ny, y)` beside `pointOn` (the ray to the level `y`: `{ x, z }` in the scene's metres, as `footOf`
+  gives, or null) and `shown.hitAt(nx, ny)` (the first island thing the ray hits: `{ entry, distance }`, or null);
+  `draw.js`: `cropUnder(nx, ny)` (the first of the garden's plants under a screen point: `{ plot, distance }`; weeds
+  and bugs count as their plot's), from the view's camera. steps90 started (your home island, the farm, the camera set
+  as steps83 sets it, a plot's place on the screen worked out).
+- **Done when**: Node: `plotAt` without `slack` as before (its checks unchanged); with 0.15: 1 cm inside every
+  plot's corners that plot; a point in a plot 10 cm from its neighbour that plot; 0.1 m into a middle path the nearest
+  plot, 0.2 m null; 0.09 m past the rim null. steps90: a plot's middle to the screen and back by `pointAt` within 2 cm;
+  `hitAt` on the field's soil gives the field, on a tree's leaves the tree; `cropUnder` on a tall crop's top gives its
+  plot, nearer than the field.
+- **Size**: M
+
+### TH.2 Build's hotbar shows a lent set (**risky**: Build's own hotbar unchanged: steps69)
+- **Change**: `features/build/index.js`: `hotbarOf(set | null)` in its export, and a `close` that drops a lent set;
+  `worldHotbarShow` in play draws the set: the bar's label, each slot's picture from `model` (`pictureOf`) or its
+  `icon`, the count, the `mark` icon, `locked` (dim, padlock), `aria-pressed`, the slot's name, and the set's `says` in a
+  slim line (its own, polite, letting taps through) placed right after `#worldHotbar`, so the rules that hide the bar
+  (talking, Build on phones, a phone on its side) hide it too. The same label and the same items' keys in order is the
+  same set: changed in place (counts, pressed, locked, the line; focus kept); a new set waits while a pointer is down on
+  the bar and for 0.5 s after a tap on it, then a quick fade (none with calm motion), the scroll back to its start. A
+  click and the keys 1 to 9 call `set.use(n)`, only while the bar is shown. Its own things in Build mode or with `null`.
+  `css/world.css`: the count, mark, locked and pressed slot, the line.
+- **Done when**: steps69 passes unchanged; steps90: a set drawn (label, pictures, counts, the mark, a locked slot,
+  pressed, the names "Radish seeds: 12 (key 1)", "Rare corn seeds: 1 (key 9)", "Corn seeds: from level 12", the line);
+  a count changed keeps focus on its slot; a new set waits while a pointer is down on the bar and 0.5 s after a tap; the
+  keys do nothing while the bar is hidden (by a style); the line hides with the bar; `null`: your things back.
+- **Size**: M
+
+### TH.3 By your field, the bar is your seeds
+- **Change**: `garden/index.js`: the near check in `tick` (twice a second, from `three.field`, adding up `dt`: in within
+  1.5 m after half a second, out past 3 m; only `onHome`, playing, the farm ready, the window shut); the set: your seeds
+  in an order set when it's made (the last chosen first, the Shop's order, rare last with the sparkles mark), then only
+  counts change (an emptied one stays at 0: its tap opens the Shop), locked ones above your level (a tap says why, holds
+  nothing), More seeds as the 9th past 9 kinds, Buy seeds when none; lent and taken back (`hotbarOf`), its counts after
+  each answer, made again when the window closes, taken back at `close`; `openScreen(place)`. `farm.js`: the last seed
+  shared (`lastSeedOf()`, `chooseSeed(crop)`), and `openFarm` gives the context `openPicker` beside `openPanel`.
+  `context.js`: `w.open(visit, place)` (`"shop"`, or `"seeds"`: the picker) and `w.act(plots, what, crop)` (the
+  context's act, with its own request id).
+- **Done when**: steps90: by the field your seeds (counts, pictures, the order, rare last with its mark, a locked one,
+  the bar's name and line); away your things; the 1.5 m and 3 m edges from each side; walking past (0.1 s ticks
+  between steps) keeps your things; the door's spot measured and said; More seeds opens the picker, Buy seeds and an
+  emptied slot the Shop; a locked slot's tap says why and holds nothing; closing the window makes the order again, the
+  seed chosen there first; a friend's field, Build, indoors: your things.
+- **Size**: M
+
+### TH.4a Holding seeds and the outlines
+- **Change**: `garden/index.js`: hold and put down (the slot again, Escape, another slot, walking away, Build, the
+  window opening, leaving); the listeners on the 3D view added while holding, taken away when put down and at `close`.
+  `draw.js`: the outlines layer (empty plots of yours; drawn over everything, a little above the soil's tint; lit, a
+  coral flash, a pulse; none of the flash and pulse with calm motion; one draw call; only while holding).
+- **Done when**: steps90: a key holds (pressed, the line, outlines on the empty plots only, one layer); each way of
+  putting down takes the outlines and the listeners away; with calm motion (`matchMedia` stubbed) no flash or pulse;
+  holding nothing, a tap does nothing.
+- **Size**: M
+
+### TH.4b Which plot a tap means (**risky**: a tap against the camera's drag and pinch, on a phone)
+- **Change**: `garden/index.js`: pointers that went down on the 3D view, the main button, one pointer; let go within
+  8 px and 0.7 s; nothing stopped or prevented. From where it went down: `cropUnder` and `hitAt`, the nearer wins (a
+  crop: its plot; the field: `pointAt` at the soil's height, the field's own metres, `plotAt` with 0.15; any other
+  thing: nothing); lit on press; under a mouse, the plot lit as it moves (worked out at most once a frame); planted on
+  lift only on the same plot.
+- **Done when**: steps90: lit on press; let go on another plot: nothing planted; a tap 0.1 m onto a path plants that
+  plot; a tap on a tall crop, and on a tree's leaves over an empty plot, plants nothing; a drag and a two-finger touch
+  plant nothing; the camera's events never blocked (a later window listener still sees them, not `defaultPrevented`,
+  the camera's controls still on).
+- **Size**: M
+
+### TH.4c Planting
+- **Change**: `garden/index.js`: taps within 0.3 s in one `w.act` call (one request id); a plot on its way never sent
+  twice; seeds counted with those on their way; lit till the answer; the words in the bar's line (planted, has a crop,
+  not yours yet, none left, the level, the server's; a tap within 1 m off the field: "Tap the soil inside your field"
+  and the outlines pulse); a refusal reads the farm again; leaving: taps still gathering sent at once, the answer's words
+  dropped; the Garden button waits for plantings on their way.
+- **Done when**: steps90 (`Server.farmAct` wrapped): a tap plants (the count down, the line, its mound drawn); 6 quick
+  taps make at most 2 calls, each plot sent once, all 6 planted; 2 seeds left and 3 quick taps: the third says none
+  left and isn't sent; the order the same after, an emptied slot at 0 in its place; a planted plot and an unbought one
+  say why; a refusal reads the farm again; the window opened mid-planting (an 800 ms answer) shows it planted; leaving
+  mid-planting says nothing, and the taps were sent.
+- **Size**: M
+
+### TH.5 steps91, the docs, the stage review
+- **Change**: `tests/pages/steps91.js` (390 × 844: by the field the bar and its line fit and scroll, a held slot in
+  view, a tap on a plot plants; in `run.ps1`'s singles and its phone sizes, TESTING.md); steps90 in `run.ps1` and
+  TESTING.md; WORLD-ARCHITECTURE.md (the garden's and Build's lines in the features table; the request `hotbarOf` under
+  talking between parts); UI.md (the hotbar's seeds and its line; the plots exception names the 3D field's plots and
+  their safeguards); the PRD's Result H; hello.html's `?v=`; a fresh reviewer.
+- **Done when**: `npm run check`; steps69, 83 to 91 pass; the review's findings fixed or answered.
+- **Size**: M
+
+### TH.6 The product owner's try (a stop)
+- **Change**: none in code: the product owner confirms the defaults (1.5 m in, 3 m out; More seeds and Buy seeds; the
+  outlines) and plants on a real phone (a headless test can't feel a finger); then one commit, when asked.
+- **Done when**: the product owner has tried it (or chosen otherwise).
+- **Size**: S
+
+### H's task review (23 December 2026)
+A fresh reviewer: 0 Blockers, 6 Major, 8 Minor, 1 Nit. Taken in: TH.4 (L) split in three (M1); the first thing under
+a tap by `hitAt` and `cropUnder` with distances, the nearer winning (`pick` chooses by footprint: a tree's leaves over
+the field would have given the field; M2); `plotAt`'s near miss: a plot holding the point first, then the nearest (the
+plots in a bed touch; M3); the phone-size run as its own page, steps91 (one window size per page; M4); `farmAct`
+wrapped to count calls and answer late (the pretend server has no pace; M5); the Done when lines now catch every
+requirement (M6); the window's picker and `w.act` exposed, the near check adding `dt`, the camera's events checked as
+not blocked, steps90 from TH.1, the line placed after the bar, gathered taps sent on leaving, hover once a frame, the
+product owner's stop (minors); the same set defined, weeds and bugs as their plot (nits).
 
 ## Task review
 

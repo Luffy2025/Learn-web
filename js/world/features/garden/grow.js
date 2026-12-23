@@ -304,14 +304,18 @@ export function fieldAt(u, vv, y = FIELD.soil, v = FIELD_VIEW) {
   return { x: Math.cos(a) * right + Math.sin(a) * along, z: -Math.sin(a) * right + Math.cos(a) * along };
 }
 // The plot at a point on the field, and how near its middle (0 at the middle, 1 at its edge: the larger of across and
-// along), or null (a path, off the field)
-export function plotAt(x, z) {
+// along), or null (a path, off the field). `slack` (stage H: a tap in 3D): a plot holding the point first, else the
+// nearest plot up to `slack` metres away (a near miss onto a path), never outside the field
+export function plotAt(x, z, slack = 0) {
+  let best = null;
   for (let p = 0; p < MAX_PLOTS; p++) {
     const s = spotOf(p);
     const near = Math.max(Math.abs(x - s.x), Math.abs(z - s.z)) / (FIELD.plot / 2);
     if (near <= 1) return { plot: p, near };
+    if (slack > 0 && (!best || near < best.near)) best = { plot: p, near };
   }
-  return null;
+  if (!best || Math.abs(x) > FIELD.width / 2 || Math.abs(z) > FIELD.depth / 2) return null;
+  return best.near <= 1 + slack / (FIELD.plot / 2) ? best : null;
 }
 
 // ----- Words for numbers and times -----

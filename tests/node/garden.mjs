@@ -135,6 +135,22 @@ check(["mound", "sprout"].concat(forSale).every((n) => Number.isInteger(sheet.ce
 const png = fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size;
 check(png < 400 * 1024, "the sprite sheet is under 400 KB (" + Math.round(png / 1024) + " KB)");
 
+// ----- stage H: a tap on the 3D field: plotAt with a near miss (0.15 m onto a path counts as the nearest plot) -----
+{
+  const half = G.FIELD.plot / 2;
+  const inside = Array.from({ length: 24 }, (_, p) => { const s = G.spotOf(p); return [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1]].every(([a, b]) => { const c = G.plotAt(s.x + a * (half - 0.01), s.z + b * (half - 0.01), 0.15); return c && c.plot === p; }); });
+  check(inside.every(Boolean), "plotAt with a near miss: every plot's middle, and 1 cm inside each of its corners, is that plot");
+  const neighbour = Array.from({ length: 24 }, (_, p) => { const s = G.spotOf(p); return [-1, 1].every((k) => { const c = G.plotAt(s.x + k * (half - 0.1), s.z, 0.15); const d = G.plotAt(s.x, s.z + k * (half - 0.1), 0.15); return c && c.plot === p && d && d.plot === p; }); });
+  check(neighbour.every(Boolean), "…a point in a plot 10 cm from its neighbour is that plot, not the neighbour");
+  const inner = G.spotOf(1); // (bed 1's plot by the middle path across: x -0.88, its edge at -0.48)
+  const intoPath = (d) => G.plotAt(inner.x + half + d, inner.z, 0.15);
+  check(G.plotAt(inner.x + half + 0.1, inner.z) === null && intoPath(0.1) && intoPath(0.1).plot === 1 && intoPath(0.2) === null, "…0.1 m into the middle path is the nearest plot (none without the near miss); 0.2 m is none");
+  const front = G.spotOf(4); // (bed 1's middle-row plot by the middle path along z: z -0.88, its edge at -0.48)
+  check(G.plotAt(front.x, front.z + half + 0.1, 0.15) && G.plotAt(front.x, front.z + half + 0.1, 0.15).plot === 4 && G.plotAt(front.x, front.z + half + 0.2, 0.15) === null, "…the same across the middle path along the field");
+  const rim = G.FIELD.width / 2;
+  const outer = Array.from({ length: 24 }, (_, p) => G.spotOf(p)).find((s) => s.x + half > rim - 0.1);
+  check(outer && G.plotAt(rim + 0.09, outer.z, 0.15) === null && G.plotAt(outer.x, G.FIELD.depth / 2 + 0.09, 0.15) === null, "…0.09 m past the field's rim is none (never off the field)");
+}
 // ----- the slanted field (stage 2c): one camera for the field's picture and every cell; its maths in grow.js -----
 const V = G.FIELD_VIEW;
 check(["az", "el", "w", "h", "cx", "cy"].every((k) => sheet.field && sheet.field[k] === V[k]), "the field's picture was rendered from grow.js's camera (FIELD_VIEW: " + JSON.stringify(V) + ")");

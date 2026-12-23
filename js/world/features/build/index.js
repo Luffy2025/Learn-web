@@ -9,6 +9,7 @@ let game = null; // (the game: set up once)
 // (what these functions keep on themselves between calls)
 worldHotbarShow.made = undefined;
 worldHotbarShow.sizes = undefined;
+worldHotbarOf.timer = undefined;
 worldBuildRedraw.watching = undefined;
 worldShowTray.now = undefined;
 worldShowTray.ticket = undefined;
@@ -592,15 +593,175 @@ function worldHotbarRemember(item) {
   worldHotbarShow.made = "";
   worldHotbarShow(); // (in Build on a computer: it's showing, so it changes straight away)
 }
-function worldHotbarShow() {
+// ----- A set lent to the hotbar (stage H: the farm's seeds by your field; GARDEN_FARM_PRD.md "The contract: stage
+// H"): another feature asks Build to show its own slots in play, `hotbarOf(set | null)` (a request: decision 0006):
+// { label, says, items: [{ key, name, model | icon, count, mark, locked, empty, pressed }], use(n) }. The same label and
+// items' keys in order: changed in place (focus kept); a new set waits while a finger's on the bar and half a second
+// after a tap on it (nothing changes under a finger). In Build mode, or given null: your things -----
+let lent = null; // (the set showing, or null)
+let lentNext; // (a new set waiting: { set }, or undefined)
+const barTouch = { down: false, at: -Infinity }; // (a finger or the pointer on the bar; the last tap on it)
+const sameSet = (a, b) => Boolean(a && b && a.label === b.label && a.items.length === b.items.length && a.items.every((x, i) => x.key === b.items[i].key));
+function worldHotbarOf(set) {
+  clearTimeout(worldHotbarOf.timer);
+  if (sameSet(set, lent) || set === lent) {
+    lentNext = undefined;
+    lent = set;
+    return worldHotbarShow();
+  }
+  // (not showing before or after (Build mode): kept, nothing drawn again)
+  if (!lentShowing() && !(set && game.mode !== "build")) {
+    lentNext = undefined;
+    lent = set || null;
+    return;
+  }
+  // (a finger on the bar: waits, 3 seconds at most)
+  const since = lentNext ? lentNext.since : performance.now();
+  if ((barTouch.down || performance.now() - barTouch.at < 500) && performance.now() - since < 3000) {
+    lentNext = { set, since };
+    worldHotbarOf.timer = setTimeout(() => lentNext && worldHotbarOf(lentNext.set), 150);
+    return;
+  }
+  lentNext = undefined;
+  lent = set || null;
+  worldHotbarShow.made = "";
+  worldHotbarShow(true);
+}
+// (the lent set shows in play only)
+const lentShowing = () => Boolean(lent && game.mode !== "build");
+// (is the bar on the screen now? (a phone on its side, talking, Build on a phone hide it): the farm puts its seeds down)
+function worldHotbarShowing() {
+  const bar = document.getElementById("worldHotbar");
+  return Boolean(bar && !bar.hidden && getComputedStyle(bar).display !== "none");
+}
+// (after the bar's slots are made again: the slot that had focus keeps it, by its place; a new set: a quick fade and the
+// scroll back to its start)
+function hotbarRebuilt(bar, swap, focused) {
+  if (swap) {
+    bar.scrollLeft = 0;
+    bar.classList.remove("swap");
+    void bar.offsetWidth; // (the fade again)
+    bar.classList.add("swap");
+  }
+  const back = focused >= 0 && bar.children[Math.min(focused, bar.children.length - 1)];
+  if (back) /** @type {HTMLElement} */ (back).focus();
+}
+const focusedSlot = (bar) => (bar.contains(document.activeElement) ? Array.prototype.indexOf.call(bar.children, document.activeElement) : -1);
+// (the bar's line: right after the bar, so what hides the bar hides it too (css/world.css); a polite live region that
+// lets taps through)
+function worldHotbarSays(bar) {
+  let says = document.getElementById("worldHotbarSays");
+  if (!says) {
+    says = document.createElement("p");
+    says.id = "worldHotbarSays";
+    says.className = "worldHotbarSays";
+    says.setAttribute("role", "status");
+    says.setAttribute("aria-live", "polite");
+    bar.after(says);
+  }
+  const words = !bar.hidden && lentShowing() ? lent.says || "" : "";
+  if (says.textContent !== words) says.textContent = words;
+  says.hidden = !words;
+}
+// (a lent slot's parts as they are now: its count, pressed, locked, emptied, its name)
+function lentSlot(b, item, n) {
+  b.classList.toggle("locked", Boolean(item.locked));
+  b.classList.toggle("empty", Boolean(item.empty));
+  // (pressed only on seeds you can hold: More seeds, Buy seeds and locked ones aren't toggles)
+  if (typeof item.pressed === "boolean") b.setAttribute("aria-pressed", String(item.pressed));
+  else b.removeAttribute("aria-pressed");
+  const name = item.name + " (key " + (n + 1) + ")";
+  if (b.getAttribute("aria-label") !== name) (b.setAttribute("aria-label", name), (b.title = name));
+  const count = b.querySelector(".worldSlotCount");
+  if (count) {
+    const t = item.count === null || item.count === undefined ? "" : String(item.count);
+    if (count.textContent !== t) count.textContent = t;
+    count.hidden = !t;
+  }
+}
+function worldHotbarLent(bar, swap) {
+  const made = "lent|" + lent.label + "|" + lent.items.map((i) => i.key).join();
+  bar.setAttribute("aria-label", lent.label);
+  if (worldHotbarShow.made === made && bar.childElementCount) {
+    lent.items.forEach((item, n) => bar.children[n] && lentSlot(/** @type {HTMLElement} */ (bar.children[n]), item, n));
+    // (the slot you hold in view: a phone's bar scrolls sideways)
+    const on = /** @type {HTMLElement} */ (bar.querySelector('[aria-pressed="true"]'));
+    if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = Math.max(0, on.offsetLeft - 6);
+    return;
+  }
+  const focused = focusedSlot(bar);
+  worldHotbarShow.made = made;
+  bar.textContent = "";
+  const shown = game.shown;
+  let pictures = game.app.module("render/assets.js")
+    .then((a) => a.loadRegistry(game.parts.assetsBase))
+    .then((r) => (worldHotbarShow.sizes = Object.fromEntries(r.items.map((i) => [i.id, i.w]))))
+    .catch(() => null);
+  lent.items.forEach(function (item, n) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "worldSlot lent";
+    b.dataset.item = item.key;
+    const key = document.createElement("span");
+    key.className = "worldSlotKey";
+    key.textContent = String(n + 1);
+    const count = document.createElement("span");
+    count.className = "worldSlotCount";
+    if (item.model) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.width = 48;
+      img.height = 48;
+      b.append(img);
+      pictures = pictures.then(async function () {
+        if (shown !== game.shown) return;
+        try {
+          const url = await (await import("./build.js")).pictureOf(shown, item.model, worldHotbarSize({ id: item.model, w: 0.5 }));
+          if (url) img.src = url;
+        } catch (problem) {
+          // (no picture: the name and number still show)
+        }
+      });
+    } else b.append(iconElement(item.icon || "ellipsis"));
+    if (item.mark) {
+      const mark = iconElement(item.mark);
+      mark.classList.add("worldSlotMark");
+      b.append(mark);
+    }
+    if (item.locked) {
+      const lock = iconElement("lock");
+      lock.classList.add("worldSlotLock");
+      b.append(lock);
+    }
+    b.append(count, key);
+    lentSlot(b, item, n);
+    b.addEventListener("click", () => worldHotbarUse(n));
+    bar.appendChild(b);
+  });
+  hotbarRebuilt(bar, swap, focused);
+}
+function worldHotbarShow(swap) {
   const bar = document.getElementById("worldHotbar");
   if (!bar) return;
   const visiting = Boolean((Boolean(game.map) && game.session !== "own"));
   bar.hidden = !game.shown || !game.me || (visiting && !game.canBuild); // (in Build too, on a computer: css/world.css)
+  if (!bar.dataset.watched) {
+    // (a finger or the pointer on the bar: a new lent set waits)
+    bar.dataset.watched = "1";
+    bar.addEventListener("pointerdown", () => (barTouch.down = true));
+    const off = () => ((barTouch.down = false), (barTouch.at = performance.now()));
+    for (const name of ["pointerup", "pointercancel", "pointerleave", "click"]) bar.addEventListener(name, off);
+    // (let go anywhere (the bar hidden meanwhile): never left waiting)
+    for (const name of ["pointerup", "pointercancel"]) window.addEventListener(name, () => barTouch.down && off(), true);
+  }
+  worldHotbarSays(bar);
   if (bar.hidden) return;
+  if (lentShowing()) return worldHotbarLent(bar, swap === true);
+  bar.setAttribute("aria-label", "Things to put down");
   const list = worldHotbarList();
   const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
   if (worldHotbarShow.made === made && bar.childElementCount) return;
+  const focused = focusedSlot(bar);
   worldHotbarShow.made = made;
   bar.textContent = "";
   const shown = game.shown;
@@ -638,11 +799,18 @@ function worldHotbarShow() {
       }
     });
   });
+  hotbarRebuilt(bar, swap === true, focused);
 }
 // (a thing's size: as the models' list has it, like the tray; things made in code: as kept)
 const worldHotbarSize = (item) => (worldHotbarShow.sizes && item.id in worldHotbarShow.sizes ? worldHotbarShow.sizes[item.id] : item.w);
-// Use slot n: into Build mode with that thing picked (tap where it goes)
+// Use slot n: into Build mode with that thing picked (tap where it goes); a lent set's: its own use (only while the bar
+// is shown: a phone on its side hides it, and its keys too)
 async function worldHotbarUse(n) {
+  if (lentShowing()) {
+    const bar = document.getElementById("worldHotbar");
+    if (!bar || bar.hidden || getComputedStyle(bar).display === "none" || !lent.items[n]) return;
+    return lent.use(n);
+  }
   const item = worldHotbarList()[n];
   if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !game.canBuild)) return;
   if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
@@ -676,6 +844,13 @@ export default {
     worldBuildWait(game.ask("together").peopleHere() || []); // (who's building now: read, then heard)
     g.on("people:changed", ({ people }) => worldBuildWait(people)); // (Together: someone else building)
   },
+  close() {
+    // (a lent set goes with the place: no old use(n) left behind)
+    clearTimeout(worldHotbarOf.timer);
+    lent = null;
+    lentNext = undefined;
+    worldHotbarShow.made = "";
+  },
   // (what the old screen files and the tests still ask of it: world.js's old names)
   redraw: () => worldBuildRedraw(),
   enter: () => worldEnterBuild(),
@@ -687,4 +862,6 @@ export default {
   canGarden: () => worldCanGarden(),
   changed: (s) => worldBuildChanged(s),
   hotbarShow: () => worldHotbarShow(),
+  hotbarOf: (set) => worldHotbarOf(set), // (stage H: the farm's seeds by your field)
+  hotbarShowing: () => worldHotbarShowing(),
 };

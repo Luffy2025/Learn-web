@@ -277,7 +277,7 @@ export default {
 
 | Feature | What it is | Its test(s) |
 |---|---|---|
-| `build` | Build mode: tray, paint, height, undo, the hotbar, the example garden | steps61, 69, 76 |
+| `build` | Build mode: tray, paint, height, undo, the hotbar (another feature can lend it a set of its own: `hotbarOf`, the farm's seeds by your field), the example garden | steps61, 69, 76, 90 |
 | `coins` | Coins, quests, shop, quest list (the data is the core's `owned`) | steps62, 69 |
 | `together` | People near you, visiting friends, gestures, building in turns | two66, two75, steps74 |
 | `map` | The map, the mini-map, named places, fast travel | steps61, 74 |
@@ -291,7 +291,7 @@ export default {
 | `model-maker` | Making your own models | steps64 |
 | `adventures` | Rules, talking, quests, doors, the treasure hunt | steps65 |
 | `previews` | The previews' ⋮ items and their reports (for review) | steps76, 77, 78 |
-| `garden` | The Farm: the Garden button on your home island opens the farm screen (`farm.js`, `panels.js`: a window of plain buttons that takes a context, never `game`); the one farm state; the farm's sums (`grow.js`); the field in 3D on your home island: put down for you beside the cottage (`land/farm-field.js` says where: plain data), each plot's crop drawn by its stage (`draw.js`), straw on plots not bought; Build asks it `isFarmBed(e)` (the field moves and turns but is never copied or deleted). Friends (stage 3a): on a friend's home island (`session: "visiting"`, the island their field is on) it reads their farm (`farm_look`: nothing logged) and draws their plants on their field (the 3D always draws the island owner's farm, never yours), and the Garden button opens their farm in the window; the window's Friends place, visiting and helping take their calls from the same context; stage 3b's picking, tricks, settings and dogs too, and Block and Report through it (World passes Sunrise's `openReport` as it passes `askYesNo`). Stage 3c: the window's own part (`context.js`: your farm's state, its calls, its pictures, the context) is made from Sunrise's services alone, so the Dashboard's Farm card (`world.js`) opens the same window outside World through `outside.js` (loaded on a tap); `index.js` gives it World's hooks (the 3D, wiggles, World's coins, pausing). The layer check keeps the window's modules (`context.js`, `farm.js`, `panels.js`, `grow.js`, `outside.js`) importing only each other. Its data on the server: updates 38 to 41 (decision 0011; docs/design/GARDEN_FARM_PRD.md) | steps83, 84, 85, 86, 87; `tests/node/garden.mjs`, `tests/sql/garden.mjs` |
+| `garden` | The Farm: the Garden button on your home island opens the farm screen (`farm.js`, `panels.js`: a window of plain buttons that takes a context, never `game`); the one farm state; the farm's sums (`grow.js`); the field in 3D on your home island: put down for you beside the cottage (`land/farm-field.js` says where: plain data), each plot's crop drawn by its stage (`draw.js`), straw on plots not bought; Build asks it `isFarmBed(e)` (the field moves and turns but is never copied or deleted). Friends (stage 3a): on a friend's home island (`session: "visiting"`, the island their field is on) it reads their farm (`farm_look`: nothing logged) and draws their plants on their field (the 3D always draws the island owner's farm, never yours), and the Garden button opens their farm in the window; the window's Friends place, visiting and helping take their calls from the same context; stage 3b's picking, tricks, settings and dogs too, and Block and Report through it (World passes Sunrise's `openReport` as it passes `askYesNo`). Stage 3c: the window's own part (`context.js`: your farm's state, its calls, its pictures, the context) is made from Sunrise's services alone, so the Dashboard's Farm card (`world.js`) opens the same window outside World through `outside.js` (loaded on a tap); `index.js` gives it World's hooks (the 3D, wiggles, World's coins, pausing). The layer check keeps the window's modules (`context.js`, `farm.js`, `panels.js`, `grow.js`, `outside.js`) importing only each other. Stage H (`plant3d.js`): by your field the hotbar is your seeds (each the ripe crop's model, its count), lent to Build's hotbar by a request (`game.ask("build").hotbarOf(set | null)`: Build draws the set and its line, its keys call the set's `use(n)`, its own things in Build mode); hold one and tap a plot on the 3D field to plant it (the view's `pointAt` and `hitAt`, the garden's `cropUnder`; the tap's listeners only while you hold seeds). Its data on the server: updates 38 to 41 (decision 0011; docs/design/GARDEN_FARM_PRD.md) | steps83, 84, 85, 86, 87; `tests/node/garden.mjs`, `tests/sql/garden.mjs`; steps90, 91 (the hotbar) |
 
 ---
 
@@ -389,6 +389,8 @@ Event rules (from the known event-bus pitfalls):
   Build to redraw its panel for the builder's new state
   (`game.ask("build").changed(state)`): one feature, at once, in order, so a
   request, not news.
+- So is the farm lending Build's hotbar its seeds (`game.ask("build").hotbarOf(set | null)`): the first feature to
+  lend it a set; a second wanting the hotbar makes it the core's (the core track).
 - No event sends a reply, and nothing waits for an event to be handled.
 - A new event is added to the table above in the same change.
 

@@ -20,7 +20,7 @@ let panel = null; // (the panel showing instead of the field: "warehouse", "shop
 let timers = [];
 let focusPlot = 0; // (the plot the grid's Tab stop is on)
 let pending = null; // (taps waiting to go together: { what, crop, plots, timer })
-let lastSeed = null; // (the seed you planted last: first in the picker)
+let lastSeed = null; // (the seeds you chose last: first in the picker, and in the hotbar by your field (stage H))
 const busy = new Set(); // (plots acted on, waiting for the server's answer: drawn as done already)
 const helpBusy = new Set(); // (a friend's plots being helped, waiting for the server's answer)
 const helpNext = new Set(); // (a friend's plots tapped while a help is on its way: helped next)
@@ -1429,9 +1429,19 @@ export function sayInFarm(words) {
   if (said) said.textContent = words;
 }
 
+// (stage H: the seeds you chose last, shared with the hotbar by your field: choosing there moves it too)
+export const lastSeedOf = () => lastSeed;
+export function chooseSeed(crop) {
+  lastSeed = crop;
+}
 export function openFarm(context) {
   ctx = context;
   ctx.openPanel = showPanel;
+  // (stage H: the hotbar's More seeds: the field with the seed picker open)
+  ctx.openPicker = () => {
+    showPanel(null);
+    if (dialog && ctx.state() && ctx.state().ready) pick(null);
+  };
   // (stage 4a: a plot's new soil, shown on the field after the Shop's Better soil)
   ctx.showSoil = (plot, name) => {
     showPanel(null);

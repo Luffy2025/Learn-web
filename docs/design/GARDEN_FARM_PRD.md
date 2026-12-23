@@ -874,6 +874,118 @@ the rollout (44 held with 42 and 43); golden's guarantee and its moment (the pro
 4 weeks' wait (the product owner); odds where the draw happens; a completed collection said; `needs`' form; the model's
 gift beans; beans' use said; the re-run list; sources.
 
+### The contract: stage H (planting from the hotbar; written 23 December 2026)
+
+**The product owner's ask** (23 December 2026): "make it that your hot bar is where the 3D version of the plant is":
+**plant from the hotbar in 3D**: your seeds in World's hotbar (1 to 9), each slot the 3D plant it grows; pick one and tap
+a plot on your field to plant it there, without opening the farm window. **Their answers**: the hotbar **turns into
+your seeds near your field** (walk away: your things again; no switch to find); tapping the 3D field **only plants**
+(harvesting and tending stay in the window); **the camera stays theirs** (it never moves by itself: the safeguards
+below make the small plots work).
+
+- **When the bar is your seeds**: on your home island (`onHome`), playing (not Build), outdoors, your farm read, its
+  field on the island, the farm window shut, and you **within 1.5 m of the field's edge (or on it) for half a second**
+  (walking past doesn't swap it); your things again **past 3 m**. Never swapped while a finger or the pointer is down
+  on the bar, nor within half a second of a tap on it. Never on a friend's island, in a preview, indoors or while you
+  build (Build's hotbar is its things, as now). Only while the bar is shown: on a phone held sideways it's hidden (as
+  now), and then its keys don't hold seeds either (the window is the way there). The check uses the field the 3D
+  already keeps (`three.field`), never a search of the island.
+- **The slots**, **in an order set when the bar turns into seeds** (coming near, or the window closing) and kept till
+  it turns back: the seed you last chose first (the window's `lastSeed`: it moves when you choose seeds, in the
+  window's picker or a slot here), then the Shop's order; **rare seeds last**, each with the sparkles icon (as the
+  window's picker). While it's your seeds **only the counts change**: a seed you run out of **stays in its place**,
+  dimmed with 0 (tapping it opens the window's Shop), and nothing moves under a finger. Seeds of a crop above your level
+  (a gift's): **locked** (dimmed with the padlock, "Corn seeds: from level 12"; a tap says so and holds nothing). Each
+  slot: **the ripe crop's own 3D model**, drawn as Build draws its things (its picture of the model, made once), **the
+  seeds' count** in its corner, its key number. More than 9 kinds: slots 1 to 8, and a 9th, **More seeds** (the ellipsis
+  icon), opening the window's seed picker. No seeds at all: one slot, **Buy seeds** (the store icon), opening the
+  window's Shop. For screen readers the bar is "Seeds to plant" and a slot "Radish seeds: 12 (key 1)", "Rare corn seeds:
+  1 (key 9)". The swap is a quick fade (none with calm motion), the bar scrolled back to its start; keyboard focus stays
+  on the slot it was on (slots are changed in place when only counts or pressed change).
+- **The bar's line**: a slim line just above the bar, the bar's own (it lets taps through and is a polite live region;
+  **never the message card in the middle**, `#worldNote`, which would cover the field). Not holding: "Your seeds: pick
+  one, then tap your field". Holding: "Tap a plot to plant radish (12)". What happened, for about 3 seconds, then the
+  holding words again. Short enough for a 360 px phone on one line.
+- **Holding**: tap a slot (or press its key) to hold those seeds: the slot shows pressed (`aria-pressed`, a thick
+  outline). While you hold them **each empty plot of yours shows a soft outline** on the field in 3D, drawn over
+  everything (so one behind a tall crop shows too), its own layer a little above the soil's tint. Put down by: the slot
+  again, Escape, another slot (holding that instead), walking away, Build, the window opening, leaving the island.
+- **A tap on the field**: only pointers that went down on the 3D view count (a thumb on the stick doesn't), the mouse's
+  main button, one pointer on the view; let go within 8 px and 0.7 s of where it went down (Build's numbers; a drag still
+  turns the camera, a pinch still zooms: the farm never stops the camera's events). **Pressing lights the plot under it**
+  (a brighter outline; with a mouse, the plot under the pointer lights as it moves); **letting go on the same plot plants
+  it** (as the window). Which plot: from where it went down, **the first thing under it** (the nearer of the garden's
+  crops and the island's things the ray hits): one of the field's crops is its plot (not empty); any other thing in front
+  (a tree's leaves, the cottage) is nothing; the field itself is the point on its soil (the view's ray to the soil's height, not the ground under the field: `shown.pointAt(nx, ny, y)`, new beside
+  `pointOn`, in **the scene's metres as `footOf` gives** (not tiles)), turned and sized back into the field's own metres,
+  then the plot there (`G.plotAt`, which the window already uses: a plot holding the point first, else a near miss of
+  up to 15 cm onto a path counts as the nearest plot; never outside the field). Holding nothing, a tap does what it does now (nothing).
+- **Planting**: an empty plot of yours: planted with the window's call (`farm_act` plant). **Taps within 0.3 s go in one
+  call** (one request id, as the window gathers them: the server allows 5 calls a second); a plot on its way is never
+  sent twice; seeds are counted with those on their way. While on its way its outline stays lit; **on the answer the
+  mound grows in** (draw.js's own animation) and the count goes down; "Planted 2 × radish (10 left)" (the window's form). The Garden button
+  waits for plantings on their way (under a second) before opening the window, so the window never shows a plot empty
+  that's being planted. Leaving the island meanwhile: taps still being gathered are sent at once, the answer's words
+  dropped. Refused: the server's words, as the
+  window says them, and the farm read again (as the window does).
+- **Why not**, on the plot and in the line (3D plots have no numbers): the plot's outline flashes coral once (none with
+  calm motion), and "That plot has a crop: harvest it in the Garden", "That plot isn't yours yet: buy it in the Garden",
+  "No radish seeds left: buy more in the Garden", "Corn seeds are from level 12". A tap just off the field (within 1 m):
+  "Tap the soil inside your field", the outlines pulse once. Farther away: nothing (an ordinary tap on the island).
+- **The window stays the full way to plant**, and the keyboard, screen-reader and big-target way: the 3D plots are
+  small on a phone (about 65 × 28 px at the usual distance, smaller zoomed out), so UI.md's plots exception covers them
+  with the safeguards above (lit on press, planted on lift on the same plot, the near miss) and the window as the
+  equivalent with big targets (WCAG 2.5.8). One farm state: what you plant in 3D shows in the window and the other way
+  round.
+- **Where it goes** (WORLD-ARCHITECTURE.md): the hotbar stays Build's. The garden **asks Build to show a set of its
+  own** while you're by your field: `game.ask("build").hotbarOf(set | null)` (a request: one feature, at once; decision
+  0006): `{ label, says, items: [{ key, name, model | icon, count, mark, locked, pressed }], use(n) }`. Build draws the
+  set's slots (the pictures from `model`, its own way) and its line, its keys 1 to 9 call `use(n)` (only while the bar
+  is shown), and it shows its own things in Build, with `null`, and after its own close (it drops a lent set then). The
+  garden is the first to lend it a set: a second feature wanting the hotbar makes it the core's (the core track). The
+  garden's tap listener is on the 3D view **only while you hold seeds** (taken away when you put them down, and at
+  `close`); `shown.pointAt` is the view's (`render/`); `shown.hitAt` (the first island thing under a point, and how far) too; finding which crop is first
+  under a point is the garden's own layers' (`draw.js`).
+- **Costs** (PERFORMANCE.md): the near check twice a second (a few sums, nothing made); the outlines one layer (24 at
+  most, one draw call, only while holding); each slot's picture made once (Build's pictures); a tap's ray only on a tap (with a mouse, the lit plot worked out at most once a frame).
+- **Tests**: Node (`plotAt` with the near miss: every plot's middle and corners, the paths beyond 15 cm none); steps90
+  (new): by the field the bar is your seeds (counts, pictures, the order, the rare one last with its mark, a locked one,
+  the bar's name and line), away your things, the 1.5 m and 3 m edges from each side, walking past without stopping
+  keeps your things, the door's spot as you come out of the cottage on the test island (said, so the product owner sees
+  whether coming out swaps it); a key holds (pressed, the outlines on empty plots only); a tap at an empty plot's place
+  on the screen plants it (the pretend server), the count down, the line; 6 quick taps all planted, no "Slow down"; the
+  order the same after planting, an emptied slot at 0 in its place; a tap on a tall crop and on a tree in front plants
+  nothing; a planted plot and an unbought one say why; a drag and a two-finger touch plant nothing; Escape puts down;
+  the window opened mid-planting shows it planted; leaving the island mid-planting says nothing; More seeds and Buy
+  seeds; a friend's field, Build, indoors: your things. steps91 (new): the same at a phone's size (390 × 844). steps69
+  (Build's hotbar) and steps83 unchanged.
+
+**Defaults for the product owner to confirm**: 1.5 m in (half a second), 3 m out; More seeds and Buy seeds as slots;
+the empty plots' outlines while you hold seeds. **Later, if wanted** (the reviews): a drag that starts on an outlined
+plot plants along its path (Hay Day); Plant on the yellow action button beside an empty plot (Animal Crossing: also a
+keyboard way in 3D); the avatar's planting gesture and the seed bag in their hand. **Known**: the farm has no tutorial
+step yet (UI.md: the whole farm's, for its release to `main`).
+
+**Sources for H**: Stardew Valley (the toolbar is your bag's top row; seeds held; the tile under the cursor shown, on
+mobile the placement tile; a tap that "glows but nothing happens" is what players complain of); Minecraft (9 slots, keys
+1 to 9, the count in the slot's corner, slots that never move by themselves); Roblox's Grow a Garden (seeds as tools in
+the hotbar, "Carrot Seed x5", tap again to put away); Animal Crossing (hold it, then use it where you stand); Hay Day and
+Township (a drag that starts on a field sows, any other moves the camera: later); Norman's mode errors and Nielsen's
+visibility of system status (the bar swapping by itself: the line says it, never under a finger); NN/g on children
+(every tap answered); WCAG 2.1.1, 2.5.1, 2.5.8 and 4.1.2.
+
+**H's plan reviews (23 December 2026)**: a design review (0 Blockers, 5 Major, 9 Minor, 1 Nit) and an industry review
+(0 Blockers, 5 Major, 6 Minor, 2 Nits). Taken in above: the message card covered the field (the bar's own line); the
+server's 5 calls a second (taps gathered as the window does); a tap through a tall crop or a tree (the first thing under
+it); slots moving under a finger (the order set once, emptied slots stay); seeds above your level (locked); nothing
+marked the plot you'd plant (lit on press, the mouse's hover); the plots' size (the product owner: the camera stays
+theirs; the safeguards and the window as the equivalent); one record of plantings on their way (the Garden button waits;
+a refusal reads the farm again; leaving drops the words); the mound on the answer; what "one finger" means; `plotAt`
+reused, `pointAt` in scene metres; the band 1.5/3 m with half a second and the door's spot measured; the hidden bar's
+keys; the cached field in `tick`; Build dropping a lent set at its close; focus kept; words without plot numbers; a
+near miss and a tap just off the field answered; the icons (ellipsis, store); more tests. Later: dragging to plant,
+the action button, the gesture.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -1000,6 +1112,8 @@ owner's test garden goes: said in the Result); the page's garden feature is move
   friends, a welcome back, the farm from Sunrise's main menu.
 - **Stage 4: luck and land**: mutations, golden crops and golden beans, rare, precious and masterwork crops, special
   farmland, land tiers, the encyclopedia and collections, grades 2 and 3's crops; the gem Shop.
+- **Stage H: planting from the hotbar** (the product owner's ask, 23 December 2026; before 4d): by your field the
+  hotbar is your seeds, each the 3D plant; hold one, tap a plot in 3D to plant ("The contract: stage H").
 - **Stage 5: the ranch**: animals, grass, goods, buildings, giant animals and acorns, friends on the ranch, the
   travelling merchant; grade 4's crops.
 - **Stage 6: pet trips**: trips, postcards, souvenirs, travel crops, travelling with friends, swapping postcards;
@@ -1559,6 +1673,34 @@ luck; your own golden crop shows on the island once ripe (the farm read once); t
 stale read; golden's words ("rare crop", rolled when planted); the planting and holding words say rare; a made-up
 collection number refused kindly; tests (a dug seed's roll kept, after sprouting no seed, a friend sees golden, the
 book's count, a re-run after a later farm). Tests now: the SQL test 325 both ways, Node 121, steps89 26.
+
+## Result: stage H
+
+**Built** (23 December 2026): by your field the hotbar is your seeds, each slot the ripe crop's own 3D model with its
+count (`plant3d.js`; Build's hotbar takes a set lent by request, `hotbarOf`); hold one, tap a plot on the 3D field to
+plant it, with the window's own call. As the contract says: 1.5 m in after half a second, 3 m out; the order set once
+(the seeds you chose last first, rare last with the sparkles icon, locked ones, an emptied one at 0 opening the Shop,
+More seeds and Buy seeds); the bar's own line above it; the empty plots' outlines (one layer, drawn over everything);
+which plot a tap means (the first thing under it: `cropUnder` and the view's `hitAt`, the nearer winning, then the
+view's `pointAt` on the soil and `plotAt` with a 15 cm near miss); lit on press and under the mouse, planted on lift on
+the same plot; quick taps in one call; the words without plot numbers; the window waits for plantings (a second at
+most). No server change.
+
+**Tests**: `npm run check` (Garden 126: `plotAt`'s near miss); steps90 (79, a computer) and steps91 (15, a phone: the
+test browser goes no narrower than 476 px, still the phone layout); steps86 (a friend's field: no seeds); steps83 to 89
+pass. steps69 passes but for "the rose arch: you walk through it", which fails on 4c's commit too (a collision matter
+of its own, not this stage's). The door's spot on the test island is measured and said (steps90).
+
+**The stage review** (a fresh reviewer, 23 December 2026): 0 Blockers, 1 Major, 6 Minor, 3 Nits, all fixed: a crop
+just planted or moved on a stage could be missed by a tap (its layer's bounds were worked out at its small growing-in
+size: now from every plant at full size); the Garden button's wait a second at most, and no window if you left or went
+into Build meanwhile (and the seeds come back if it fails); Build's own things back with the same fade, scroll and
+focus; `aria-pressed` only on seeds you can hold; a finger let go anywhere never leaves a new set waiting (and 3 seconds
+at most); seeds put down when the bar hides (a phone on its side, talking); the mouse's lit plot worked out from a
+plane first (no rays far off the field), nothing redrawn when it's the same, nothing lit when the mouse leaves; the
+words recorded as the window's ("Planted 2 × radish (10 left)"); Build not drawn twice entering Build.
+
+**For the product owner** (TH.6): confirm 1.5 m and 3 m, More seeds and Buy seeds, the outlines; plant on a real phone.
 
 ## Where it comes from
 
