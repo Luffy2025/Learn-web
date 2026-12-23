@@ -106,7 +106,14 @@ const H = 3600 * 1000;
     // ----- the Crop book -----
     place("book").click();
     const tile = (id) => panel().querySelector('.farmBookTile[data-crop="' + id + '"]');
-    check(await until(() => tile(rareCrop) && !tile(rareCrop).disabled && tile("veg.corn") && tile("veg.corn").disabled && /From level 11/.test(tile("veg.corn").textContent)), "the Crop book: tiles; a grown crop opens; corn dim, \"From level 11\"");
+    check(await until(() => tile(rareCrop) && tile(rareCrop).getAttribute("aria-disabled") !== "true" && tile("veg.corn") && tile("veg.corn").getAttribute("aria-disabled") === "true" && /From level 11/.test(tile("veg.corn").textContent)), "the Crop book: tiles; a grown crop opens; corn dim, \"From level 11\"");
+    // (stage S1: the tiles take the arrows (one Tab stop); one not grown yet is focusable, and a tap says why)
+    const bookTiles = [...panel().querySelectorAll(".farmBookTiles")[0].querySelectorAll(".farmBookTile")];
+    bookTiles[0].focus();
+    bookTiles[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    check(document.activeElement === bookTiles[1] && bookTiles.filter((x) => x.tabIndex === 0).length === 1, "the Crop book's tiles: an arrow moves to the next tile; one Tab stop");
+    tile("veg.corn").click();
+    check(await until(() => /Corn: from level 11, not grown yet/.test(farmWin().querySelector(".farmSaid").textContent)), "…a tile not grown yet: a tap says why");
     check(/Crops grown: 1 of 30/.test(panel().textContent) && /Your finest finds/.test(panel().textContent), "…how many grown; the shelf of finest finds (the golden one)");
     const how = panel().querySelector(".farmBookHow");
     how.open = true;

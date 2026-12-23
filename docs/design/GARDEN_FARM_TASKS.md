@@ -31,7 +31,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 4d Precious crops (and the groundwork) | T4d.1 ☑ · T4d.2 ☑ · T4d.3 ☑ · T4d.4 ☑ · T4d.5 ☑ · T4d.6 ☑ · T4d.7a ☑ · T4d.7b ☑ · T4d.7c ☑ · T4d.8 ☑ · T4d.9 ☑ · T4d.10 ☐ | ☑ (built and reviewed: the product owner's try; update 45 with 42 to 44) |
 | 4e The big bed and giant crops | T4e.1 ☑ · T4e.2 ☑ · T4e.3 ☑ · T4e.4 ☑ · T4e.5 ☑ · T4e.6 ☑ · T4e.7 ☑ · T4e.8 ☑ · T4e.9 ☑ · T4e.10 ☑ · T4e.11a ☑ · T4e.11b ☑ · T4e.11c ☑ · T4e.12 ☑ · T4e.13 ☑ · T4e.14 ☐ | ☑ (built and reviewed: the product owner's try of 4d and 4e; update 46 with 42 to 45) |
 | L No daily limits | TL.1 ☑ · TL.2 ☑ · TL.3 ☑ · TL.4 ☑ · TL.5 ☑ · TL.6 ☑ · TL.7 ☐ | ☑ (built and reviewed: the product owner's try; update 47 with 42 to 46) |
-| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11 ☐ · T5a1.12 ☐ | ☐ (tasks written: the task review after stage L's build) |
+| S1 The Shop's tabs and cards | TS1.1 ☑ · TS1.2 ☑ · TS1.3 ☑ · TS1.4 ☑ · TS1.5 ☑ · TS1.6 ☑ · TS1.7 ☐ | ☑ (built and reviewed: the product owner's try; no update) |
+| S2, S3 Special plants | (tasks after S1) | ☐ |
+| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11a ☐ · T5a1.11b ☐ · T5a1.11c ☐ · T5a1.12 ☐ · T5a1.13 ☐ · T5a1.14 ☐ | ☐ (tasks reviewed: after stage R) |
 | 5a2 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -1745,130 +1747,289 @@ tricksters' bags, `farm_trick`'s order, update 42's checks `not valid` (M4); the
 (m6); the old server's words kept (m7); numeric XP only if `HELP_XP` is a share (m8); "Tricks open" in the friendly
 words (m9); " × N" counts, `rowsSql47`, the half hour by `c.grow` (nits).
 
+## Stage S1: the Shop's tabs and cards (the PRD's "The contract: stage S", S1's part)
+
+(Stage R, fruiting plants harvested 3 times, was planned and reviewed on 23 December 2026, then replaced by the
+product owner's special plants: its tasks were never started.)
+
+The product owner's go (23 December 2026): "yes go ahead and keep going". No server change: the page only. UI.md first;
+the order: the tabs and where each part lives, then the seed cards, then keys and looks, then the tests (one run at the
+end: WORKING_FAST).
+
+### TS1.1 The tabs and their links
+- **Change**: `panels.js`'s `shop()` becomes four tabs (Seeds, Pets, Items, Rare: 44 px buttons in a row, `aria-pressed`,
+  the pressed one lavender, as the Field / Big bed switch), each drawing its part in place; a tab shows only once the
+  server has what it sells (Pets once update 40's settings are there; Rare once precious seeds are, and later special
+  plants); the tab last chosen kept while the window's open; `farm.js`'s `showPanel(name, tab)` and
+  `ctx.openPanel("shop", tab)`: a plot for sale opens Items, the seed picker's Buy seeds and the hotbar's Buy seeds or an
+  emptied slot open Seeds (an emptied precious slot Rare); `context.js`'s `w.open(visit, place)` passes the tab;
+  `keyOf` and `run()` keep focus on a tab's button after a buy.
+- **Done when**: `tsc`; the steps checks written (run in TS1.6).
+- **Size**: M
+
+### TS1.2 Every part in its tab
+- **Change**: **Items**: the next plot (Land), better soil, Gems (fast fertiliser), Tricks, the big bed and giant seeds,
+  each part as it is now (its words, questions and checks); **Rare**: the Precious part; **Pets**: the guard dogs, all of
+  `settingsPart` moved from the Friends place (buying, Guard, Home, food), the Friends place keeping a line "Your guard
+  dogs: in the Shop's Pets" with a button to it; the Pets part's opening words as the Friends place's about dogs.
+- **Done when**: `tsc`; the steps checks written.
+- **Size**: M
+
+### TS1.3 The seed cards
+- **Change**: the Seeds tab: **the plant of the day's place left for S2**; the cards in a grid (the Crop book's tiles
+  made one shared grid: `auto-fill, minmax(96px, 1fr)`: 3 across at 375 px, 4 from 600 px): each card a button: the
+  crop's picture, its name, "Grade N", its time label, its price short (`G.short`: "800K"), "You have 3" when you do;
+  **your open crops, then the next 4 locked** (the picture dimmed, a padlock icon, "Level 31" in full contrast; its
+  price shown; a tap says "Tomato: from level 5." in the live region), then "N more crops to come"; tapping an open card
+  shows its **buy card** in place (its picture and name, "sells for 500 each, 16 a crop", its XP, its time; Buy 1, Buy
+  5, Buy 10, each disabled past your gold; Back to the cards), focus on its first Buy, Back returning focus to its card;
+  each card's spoken name says it all ("Tomato, grade 1, overnight, 800 farm gold, you have 3"; "Peppers, locked: from
+  level 30").
+- **Done when**: `tsc`; the steps checks written.
+- **Size**: M
+
+### TS1.4 Keys for both grids
+- **Change**: one helper (`gridKeys(container)`) for the seed cards and the Crop book's tiles: one Tab stop (roving
+  `tabindex`), arrows across and down as laid out (the columns read from the grid's layout), Home and End; focus kept
+  on the same card after a redraw.
+- **Done when**: `tsc`; the steps checks written (arrows move by the columns at 375 px and on a computer).
+- **Size**: S
+
+### TS1.5 The look (`css/farm.css`)
+- **Change**: the tab row (wrapping never: scrolling sideways on narrow screens, the pressed tab kept in view), the
+  cards (cream, lavender edge on focus and hover, two-tone focus outline), locked cards (picture `grayscale` and
+  dimmed, text at full contrast), the buy card; a phone on its side keeps the tabs in view above the part; dark theme
+  as the farm's.
+- **Done when**: the steps checks written (UI.md's 44 px and nothing wider than the screen at 375 px, upright and on its
+  side; contrast of the locked card's words).
+- **Size**: S
+
+### TS1.6 The tests, the docs, the one run, the stage review
+- **Change**: steps83 (its Shop rows become cards: buying from a buy card, focus after it, the next 4 locked and "more to
+  come"; UI.md's old "the next 3" rule changed), steps84 and steps85 (every tab at a phone's size, upright and on its
+  side), steps86 (the guard dogs in Pets; the Friends place's line), steps88 (corn's card; the Gems part in Items),
+  steps90 and steps91 (the hotbar's Buy seeds opens Seeds), steps92 (Precious in Rare), steps93 (the big bed and giant
+  seeds in Items), steps94 (Tricks in Items), and whatever else opens the Shop (searched: `place("shop")`,
+  `farmBuy`, `heads()`); a new check: a plot for sale opens Items, the Crop book's tiles take arrows; UI.md (the Shop),
+  PROJECT.md, TESTING.md, the PRD's Result S1; hello.html's `?v=`; **one test run** of the farm's pages (83 to 94); a
+  fresh reviewer.
+- **Done when**: everything passes; the review's findings fixed or answered.
+- **Size**: L
+
+### TS1.7 The product owner's try (a stop: S1 needs no update, so it can go to the preview at once)
+- **Done when**: tried.
+- **Size**: S
+
+### S1's task review (23 December 2026)
+A fresh reviewer: 0 Blockers, 4 Major, 8 Minor, 5 Nits. Taken in (each task read with these):
+- **The order**: TS1.4 (keys) first, on the Crop book as it is, then the tabs and cards; TS1.6 split: the tests, then
+  the docs, the run and the review (m12).
+- **TS1.4**: the Crop book's tiles not yet grown `aria-disabled` (focusable; a tap says "Corn: from level 11, not grown
+  yet"), never `disabled`; the roving Tab stop moved on `focusin`; Home and End to the grid's first and last (M1, m11).
+- **TS1.1**: the big bed's seed picker opens Items, an emptied precious slot Rare, an emptied rare (shimmering) slot
+  the warehouse (Seeds never sells them); the fast tool's "in the Shop's Gems" says Items; the tab passed as
+  `"shop:items"` through `openScreen` → `w.open` → `showPanel(name, tab)`; **focus kept on every redraw**: `drawNav`
+  and `drawPanel` note the focused element's key (`keyOf` with `[data-tab]`, `[data-place]`) and focus it again; a tab
+  click focuses its tab; `run()`'s fallback: the pressed button, else the nearest enabled one in the same part (on the
+  buy card Buy 1, then Back), else the pressed tab; the remembered tab and the open buy card live with the panel state
+  (cleared on a new window; the buy card on a tab change or a link naming a tab); the tab row named "Shop" (M2, M3, m5,
+  m6, m7, nits).
+- **TS1.2**: the Friends line in both places `friends()` draws the dogs, only when `d.settings` is there (m9).
+- **TS1.3**: `gradeOf` copied into `grow.js` with a Node check against the model; "N more crops to come" counts the
+  for-sale crops beyond the 4 shown (none when 0); the Seeds tab keeps its "Seeds" heading; prices short only from
+  10,000 (`G.short`), in full below; after Buy 5 the buy card stays open, "You have" updated, focus on Buy 5 (m6, m8,
+  nits).
+- **TS1.5**: on a phone on its side (844 × 390) the tab row stays in view (sticky, opaque) when the part scrolls; the
+  columns read from the layout (no fixed "4 from 600 px") (m10, nit).
+- **TS1.6**: the "before update N" checks rewritten as which tabs and parts show (before 40: no Pets tab, no Friends
+  line; before 42: Items only Land; before 45: no Rare tab; before 46 and 47: no Big bed, then no Tricks in Items:
+  steps86:233, steps88, steps92:51, steps93:49, steps94:77); steps89:109 and steps92:139 (tiles `aria-disabled`);
+  steps84:118/125 (dogs in Pets); a check that an emptied precious slot opens Rare; after the hotbar's Buy seeds and
+  after `again()`, focus on the pressed tab (M4, M1, m9, m7, M3).
+
 ## Stage 5a1: the paddock, grass, chickens and ducks (the PRD's "The contract: stage 5", 5a1's part)
 
-After stage L (update 48 starts from 47's functions). The model first (it sets every price and pace), then the sums (the
-trough's settle, the riskiest sum: one way in three places), the models (checked close up by me), the server, the
-pretend server, the 3D paddock and animals, the window. Tests once at the end of the stage (WORKING_FAST); each new
-test's names checked against the page's globals first.
+After stages L and R (update 49 starts from the latest copies). The model first (it sets every price and pace), then the
+sums with the placement check (2b's Blocker was placement), then update 49's skeleton and the SQL settle (the riskiest
+sum, checked against `grow.js`'s), then 49's other functions, the models and pictures, the pretend server, 3D, the
+window, the lists. **One settle in JavaScript** (`grow.js`'s `ranchSettle`, imported by the model, fake.js and the Node
+and SQL tests) **and one in SQL**. Tests once at the end (WORKING_FAST): each task's Done when says what it adds to the
+end's run; Node and the SQL test may run as each server task is done (they're quick). Each new test's names checked
+against the page's globals first.
 
-### T5a1.1 The numbers model: grass, the paddock, chickens and ducks (and 5a2's four, so prices fit together)
-- **Change**: `tools/farm-economy.mjs`:
-  - grass's row (`veg.grass`, `special: "feed"`, a day, 3 cuts, never sold: its plot-days counted against the field);
-  - `ANIMALS` (all six kinds: level, price, good, seconds a good, how fast it eats in the trough's units a second (60,000
-    to a grass), the good's price), `PADDOCK` (level 15, price, room 4 to 10, the room upgrades' levels and prices,
-    the new paddock's grass), `BALE` (its price above what its goods sell for with every kind);
-  - `ranchSettle(state, now)`: the trough's sums in pieces (continuous eating; whole units; growing up and emptying as
-    cuts; goods rounded down, the rest kept);
-  - `play()`'s ranch (`opts.ranch`): the paddock bought at 15 when its gold allows, animals as they open and the room
-    allows, grass on as many plots as feed them, all its grass fed when it comes; a bale-only player;
-  - `rowsSql48()` (and `--sql48`), `--json`'s ranch rows.
-- **Done when**: `--check` passes with the new checks: the ranch at most about 25% of the field's gold for every player;
-  every hour at most 1.3 × once a day and weekends at least 0.8 × once a day with the ranch, given the grass each grows;
-  the bale-only player never ahead of no ranch; an animal pays back within about 2 weeks of being fed; random cut points
-  settle the same as one settle (a thousand random cases); levels with the ranch in the PRD's ranges.
+**The settle's whole-number rules** (T5a1.1, T5a1.2, T5a1.4): time in whole seconds: `settled_at` moves on by the
+whole seconds settled (never to "now", which has microseconds on the server and milliseconds on the page); a young
+animal's grown time is its bought time + 3 days, a whole second; the trough in 60,000ths of a grass; each kind eats a
+whole number of them a second, at least 1; progress in whole seconds; goods rounded down, the rest kept.
+`farm_farms.trough_out` keeps when the trough last ran out (set by the settle, cleared by Feed) for "The trough ran out
+on Tuesday".
+
+### T5a1.1 The numbers model: grass, the paddock, chickens and ducks (5a2's four in the model only)
+- **Change**: `tools/farm-economy.mjs`: grass (`veg.grass`, `special: "feed"`, a day, 3 cuts, its level and seed price,
+  never in `CROPS` nor sold; its plot-days against the field); `ANIMALS` (all six, so prices fit together: level, price,
+  good, seconds a good, eats a second (whole, ≥ 1), the good's price), `PADDOCK` (level 15, price, room 4, the new
+  paddock's grass), `BALE` (above its goods' sale with every kind); the model imports `grow.js`'s `ranchSettle` (as
+  `tools/collide.mjs` imports World modules) once T5a1.2 has it; `play()`'s ranch (`opts.ranch`: the paddock bought at
+  15 when its gold allows, animals as they open and room allows, grass on as many plots as feed them, all its grass fed
+  when it comes) and a bale-only player; `rowsSql49()` (5a1's two kinds, grass, the names list) and `--sql49`; `--json`
+  with 5a1's two kinds only; earlier updates' rows unchanged (checked).
+- **Done when**: `--check` passes with the new checks (the ranch at most about 25% of the field's gold for every player;
+  every hour at most 1.3 × once a day and weekends at least 0.8 × with the ranch, given the grass each grows; the
+  bale-only player never ahead of no ranch; an animal pays back within about 2 weeks of being fed; levels in range).
 - **Size**: M
 
-### T5a1.2 The sums in `grow.js`
-- **Change**: `RANCH` (the paddock's level, room, units), `ranchSettle` (the model's, the same code path as fake.js),
-  `animalsOf(rows)`, `grownAt(animal)`, `troughWords(trough, eating)` ("Grass for about 3 days", "Trough empty: grow grass
-  to fill it"), `ranchNames` (the list of names, a fixed list of short friendly words checked by hand: no people's names
-  that could be a classmate's surname), `itemOf` knowing `goods.<name>` (kind `goods`) and grass; the rare rotation and
-  the hotbar's lists never take grass's luck or goods.
-- **Done when**: Node: `ranchSettle` against the model's for random states and cut points; the rows against the model;
-  `itemOf` names.
+### T5a1.2 The sums in `grow.js`, and room for the paddock
+- **Change**: `RANCH` (the paddock's level, room, units), `ranchSettle(state, now)` (the pieces: continuous eating, cut
+  at growing up and at emptying, the whole-number rules above; `trough_out` kept), `animalsOf(rows)`, `hasRanch(rows)`,
+  `grownAt`, `troughWords` ("Grass for about 3 days", "Trough empty: grow grass to fill it"), `itemOf` knowing
+  `goods.<name>` (kind `goods`) and grass (kind `feed`: never "produce", so Sell all never sends it); the names list read
+  from the rows. `tests/node/garden.mjs`: `ranchSettle` against itself at random cut points (fractional-millisecond cuts
+  too) for a thousand random states; **the field, the big bed and the paddock fit beside each other on the starter and
+  meadow islands, put down in either order** (beside the big bed's check).
+- **Done when**: Node passes.
 - **Size**: M
 
-### T5a1.3 The models: the paddock, chicken, duck, grass, goods (**risky**: the look and the triangles)
-- **Change**: `tools/blender/models/farm_ranch.py` (`crop_kit.py`'s helpers; ASSET_GUIDELINES, SIZES):
-  - the paddock about 6 × 5 m: open rails about 0.8 m, earth and straw, a trough (its hay as a separate part, drawn at
-    its level), a shelter; the room upgrades' parts (bigger shelter, hay barn, second shelter) as their own pieces;
-    **its collision built in**: one box over it to fence height;
-  - a cute chicken and a cute duck (round bodies, big heads, short legs, the farm's painterly colours; one material
-    each; young the same model drawn smaller), at most about 800 triangles each;
-  - the grass tuft (its crop stages), an egg and a duck egg (for the bubble atlas and the window);
-  - the registry; collide.json; the sprite cells (grass's stages, the goods) and the paddock's slanted picture.
-- **Done when**: each seen close up in Blender and in the game (by me: the product owner's "you can check if image ok"),
-  side by side with the farm's crops for colour; `node tools/collide.mjs --check` passes; the triangles within the budget.
+### T5a1.3 Update 49's skeleton and the SQL settle (**risky**: every copy listed here once)
+- **Change**: `supabase/updates/update-49-farm-ranch.sql` (the scratch generator): `farm_animal_kinds` (the model's rows:
+  chicken and duck), `farm_ranch_names` (the list), `farm_animals` (at most 30 a farm), `farm_farms.paddock` (when
+  bought), `paddock_room` (the column only: room is 5a2's), `trough`, `trough_out`, `settled_at`; grass's row and
+  `farm_crops.special` allowing `feed`; the items check gaining `goods\.[a-z_]{1,30}` (`not valid`, as 47's);
+  `farm_counts`/`farm_totals` gaining `collect`, `trough`, `animal` and `kind:goods.<name>` (`not valid`); RLS and
+  grants as every farm table; `farm_ranch_settle(owner)` under `farm_lock`, in a copy of 41's `farm_get`; the header:
+  run 49 after any re-run of 42 to 48; `setup.sql`.
+- **Done when**: the SQL test runs 49 both ways (after every re-run); the rows against the model's `--sql49`; **the SQL
+  settle gives exactly `grow.js`'s for 50 random states and cut points** (the test imports `grow.js`).
+- **Size**: M
+
+### T5a1.4 Update 49: buying, naming, swapping
+- **Change**: `farm_buy_paddock` (level 15, gold, once; never from a page that can't check room: the page decides, the
+  server only sells), `farm_buy_animal` (level, gold, the paddock or the meadow when full: said in the answer),
+  `farm_name_animal` (only a name from `farm_ranch_names`; one favourite), `farm_swap_animal`; each settles first; a
+  resent request answered once.
+- **Done when**: the SQL test: refused below 15, without gold, twice; animals bought (the meadow when full), named (a name
+  not on the list refused), the favourite moved, swapped; a resent request once.
+- **Size**: M
+
+### T5a1.5 Update 49: the trough, collecting, selling, and the old functions
+- **Change**: `farm_trough` (grass from the warehouse, all or some; a bale from the Shop; settles first, clears
+  `trough_out`), `farm_collect` (one or all; counts `collect` and `kind:goods.<name>` for the Crop book's Ranch row);
+  copies with changes of 42's `farm_sell` (goods; never grass), 42's `farm_count` (Feed and Collect count as a played day),
+  47's `farm_act` (grass never rolls luck; planting grass on the big bed refused as any non-giant), 47's `farm_trick` and
+  the picks (grass: "Grass is for your animals: no tricks on it", a pick refused with words the page has), 47's
+  `farm_json` and `farm_visit_json` (the paddock, animals, trough, `trough_out`, goods; settled values with
+  `settled_at` so the page works out what's built up since); **every check of `special`** listed and decided for `feed`.
+- **Done when**: the SQL test: Feed, buy one half-way, collect, 5 days away (goods while the grass lasted, then none,
+  `trough_out` set), a young one growing up mid-way; never while the trough's empty; goods sold, grass refused; a
+  friend's visit never settles; grass never lucky, never a keepsake.
+- **Size**: M
+
+### T5a1.6 The models: the paddock, chicken, duck, grass, goods (**risky**: the look and the triangles)
+- **Change**: `tools/blender/models/farm_ranch.py` (`crop_kit.py`'s helpers; ASSET_GUIDELINES, SIZES): the paddock
+  about 6 × 5 m (open rails about 0.8 m, earth and straw, a trough with its hay as its own part at three levels, a
+  shelter; its materials few, so about 14 draw calls still holds with 5a2's four kinds); **its collision built in: one
+  box over it from the ground to 1.7 m** (a jump, about 0.9 m, never lands on it: 4e's M3), `tray: false`; a cute
+  chicken and a cute duck (round bodies, big heads, short legs, the farm's painterly colours; one material each; young
+  the same model smaller), at most about 800 triangles each; the grass tuft's stages; an egg, a duck egg and hearts; the
+  registry, collide.json, SIZES.md's rows (chicken, duck, paddock).
+- **Done when**: each seen close up in Blender and in the game by me (the product owner's "you can check if image ok"),
+  beside the farm's crops for colour; `node tools/collide.mjs --check`, `npm run walkmap`; the triangles within budget.
 - **Size**: L
 
-### T5a1.4 Update 48's skeleton (**risky**: every copy listed here once)
-- **Change**: `supabase/updates/update-48-farm-ranch.sql` (the scratch generator, from 47's copies): `farm_animal_kinds`
-  (the model's rows: chicken and duck), `farm_animals`, `farm_farms.paddock_room`, `trough`, `settled_at`;
-  `farm_crops.special` allowing `feed`, grass's row; the items check gaining `goods.%`; `farm_counts`/`farm_totals`
-  gaining `collect`, `trough`, `animal`; `kind:` allowing goods; RLS and grants as every farm table; `setup.sql`.
-- **Done when**: the SQL test runs 48 both ways (after every re-run too); the rows against the model's `--sql48`.
+### T5a1.7 The pictures: the paddock slantwise, grass and goods, the bubble atlas
+- **Change**: `tools/blender/farm_sprites.py`: grass's stage cells and the goods' cells in the sheet; the paddock's
+  slanted picture (its own camera, as the big bed's); the bubble atlas (six slots: 5a2's four kept empty); `grow.js`'s
+  view; grass in `index.js`'s `MODELS` and `plant3d.js`'s `modelOf`.
+- **Done when**: Node: the sheet's JSON and `grow.js` agree; the pictures written and checked close up by me.
 - **Size**: M
 
-### T5a1.5 Update 48: the ranch's functions
-- **Change**: `farm_ranch_settle` (the pieces); `farm_buy_paddock` (level, gold, one), `farm_buy_animal` (level, gold,
-  the paddock or the meadow when full: said in the answer), `farm_name_animal` (from the list only; one favourite),
-  `farm_swap_animal`, `farm_trough` (grass from the warehouse, all or some; a bale from the Shop), `farm_collect` (one or
-  all), `farm_buy_room` (5a2's, its skeleton only); the settle first in each and in `farm_get`; `farm_json` and
-  `farm_visit_json` (47's copies) with the paddock, animals, trough and goods; `farm_sell` (goods; never grass);
-  `farm_act` refusing to plant grass on the big bed (as any non-giant). Which ranch actions count as a played day: Feed and
-  Collect (said in the update's comment).
-- **Done when**: the SQL test: buying (refused below 15, without gold, twice); animals bought, named (a name not on the
-  list refused), favourite moved, swapped; grass into the trough; the settle: feed, buy one half-way, collect, 5 days
-  away (goods while the grass lasted, then none), a young one growing up mid-way, random cut points equal one settle;
-  collecting; goods sold, grass refused; a friend's visit never settles.
-- **Size**: L
-
-### T5a1.6 The pretend server and the calls
-- **Change**: `fake.js` as update 48 (`FB.farmRanchOff`: before 48), using `grow.js`'s `ranchSettle`; `server.js`'s
-  calls (`farmBuyPaddock`, `farmBuyAnimal`, `farmNameAnimal`, `farmSwapAnimal`, `farmTrough`, `farmCollect`) and
-  friendly words; `context.js` gaining them.
-- **Done when**: steps83 to 94 pass unchanged.
+### T5a1.8 The pretend server and the calls
+- **Change**: `fake.js` as update 49 with `G.ranchSettle` (`FB.farmRanchOff`: before 49, also implied by every older
+  switch, as `limitsOn`; it drops grass and the kinds from the rows); `server.js`: the kinds and names read in a call of
+  their own that gives `[]` when the table isn't there (never a fifth query in `farmRows`, which throws on any error),
+  the ranch's calls and friendly words; `context.js`'s calls; `G.hasRanch(rows)`; the window and 3D work out goods from
+  `settled_at` with `G.ranchSettle` (some answers don't settle).
+- **Done when**: `tsc`; the diff read against update 49; a Node check that fake.js uses `G.ranchSettle` (the page tests
+  run once, in T5a1.13).
 - **Size**: M
 
-### T5a1.7 3D: the paddock beside the field (**risky**: placement and Build)
+### T5a1.9 3D: the paddock beside the field (**risky**: placement and Build)
 - **Change**: `features/garden/ranch.js` (as `bigbed.js`): `garden.farm_paddock` (`ref: "r"`) put down by
   `land/farm-field.js`'s `findFieldSpot` anchored on the field (the field and big bed stay; room checked before it's
-  sold, the `bedRoom` way); whoever stands where it goes moved out first (the big bed's placing too: steps93's room check
-  failed once in three runs during stage L, likely the avatar there); Build's tray
-  animals in its way moved aside; Build moves and turns it, never copies or deletes it (`isFarmBed` includes it); put
-  back if gone; the trough's hay drawn at its level; the room upgrades shown when bought.
-- **Done when**: steps95: bought, put down beside the field with the big bed there or not, in either order; someone
-  standing there moved out; Build moves it; the collision box (walk at it from four sides at ground level).
+  sold, the `bedRoom` way; never sold from the Dashboard's window: "Buy it from the Garden on your island"); whoever
+  stands where it goes moved out first (the big bed's placing too: steps93's room check failed once in three runs during
+  stage L, likely the avatar there); Build's tray animals' homes (`roam`) moved clear with `change`, never removed (the
+  big bed's aside deletes: not for animals); Build moves and turns it, never copies or deletes it (`isFarmBed`; Build's
+  words `FARM_STAYS` say "farm's", not "field"); put back if gone; the hay drawn at the trough's level.
+- **Done when**: steps96's checks written (run in T5a1.13): bought, put down beside the field with the big bed there or
+  not, either order; someone standing there moved out (the big bed's too); a tray animal's home moved, not removed; Build
+  moves it; walking and jumping at it from four sides at ground level.
 - **Size**: M
 
-### T5a1.8 3D: the animals (**risky**: draw calls and taps)
-- **Change**: `ranch.js`: one instanced layer per kind (one material), young drawn smaller; rigid bob (chicken) and
-  waddle (duck), turning at the fence, resting in the shelter, a fixed bounding sphere the paddock's size; the goods'
-  bubble atlas (one layer) over an animal with goods as it moves; a tap on your own animal collects or pets (hearts, a
-  hop, its sound under Sunrise's sound setting); the favourite to the fence when you stand by; calm motion: animals idle
-  in place; a friend's tap pets.
-- **Done when**: steps95: the ranch's draw calls at most about 14 (counted); a tap collects, then pets; calm motion
-  still; nothing moves when the island isn't shown.
+### T5a1.10 3D: the animals (**risky**: draw calls and taps)
+- **Change**: `ranch.js`: one instanced layer per kind (one material), young smaller; rigid bob (chicken) and waddle
+  (duck), turning at the fence, resting in the shelter, a fixed bounding sphere the paddock's size; an animal with goods
+  carries a small bubble as it moves (the atlas); a tap on your own animal collects or pets (hearts and a hop; a soft
+  cluck or quack made in the browser (WebAudio, no files), on by default, with an "Animal sounds" switch of its own in
+  World's settings, saved on the device: the product owner's choice); the favourite to the fence when you stand by; calm motion: animals idle in place; a
+  friend's tap only pets; the hotbar never plants on the paddock (`onRanch`, as `onBed`).
+- **Done when**: steps96's checks written: the ranch's draw calls at most about 14; a tap collects, then pets; calm motion
+  still; a friend's tap pets only; nothing moves when the island isn't shown.
 - **Size**: M
 
-### T5a1.9 The window: Field / Big bed / Ranch, and the Shop's Ranch part
-- **Change**: `farm.js`/`panels.js`: three views (each shown once yours; short statuses at 375 px); the Ranch view (the
-  paddock's picture, a card per animal: picture, name, star, "3 eggs ready" or "Grown in 2 days", Collect, Pet, 44 px;
-  the trough's words and Feed; Collect all; the meadow's list with Swap; names chosen from the list, "New names");
-  the Shop's Ranch part (the paddock, animals open at your level with their goods, a bale); grass in the seeds' lists; a
-  grass harvest offering "Put it in the trough"; "The trough ran out on Tuesday: 9 eggs while the grass lasted"; a
-  phone on its side laid out; the live region's words ("Clover laid 3 eggs").
-- **Done when**: steps95: each part, at 375 px and on its side; keys and screen-reader names.
-- **Size**: L → split by the task review if needed
-
-### T5a1.10 Every list: goods and grass
-- **Change**: the warehouse (goods with pictures; grass shown, never sold), Sell all (goods, never grass), the Crop book's
-  Ranch row and first-of-each keepsakes, "Now open" naming animals and the paddock, tasks' counts (`collect`, `animal`,
-  "sell" counting goods), the hotbar (grass plants from it; goods never), the rare rotation (never grass).
-- **Done when**: steps95's list checks; Node for `itemOf`.
+### T5a1.11a The window: the Shop's Ranch part
+- **Change**: a module of its own (`features/garden/ranch-window.js`: `farm.js` is 1,600 lines): the paddock (from 15,
+  its room checked, the Dashboard's words), the chicken and duck open at your level with their goods, a bale (its words:
+  for a child who forgot, not a way to make gold), grass seeds (only once you have the paddock: the
+  product owner's choice).
+- **Done when**: steps96's checks written.
 - **Size**: M
 
-### T5a1.11 steps95, the docs, the stage review
-- **Change**: `tests/pages/steps95.js` (from T5a1.7 to T5a1.10; before update 48 nothing new), in `run.ps1`; UI.md,
-  PROJECT.md, SETUP-ONLINE.md (update 48 held with 42 to 47), TESTING.md, WORLD-ARCHITECTURE.md (the `ref: "r"` mark),
-  the PRD's Result 5a1; hello.html's `?v=`; one test run of the farm's pages (83 to 95); a fresh reviewer.
+### T5a1.11b The window: Field / Big bed / Ranch, the animal cards
+- **Change**: three views (each once yours; short statuses at 375 px); the Ranch view: the paddock's picture with its hay,
+  a card per animal (picture, name, the favourite's star, "3 eggs ready" or "Grown in 2 days", Collect, Pet; 44 px),
+  Collect all, names chosen from the list ("New names"), the live region ("Clover laid 3 eggs"); never "hungry".
+- **Done when**: steps96's checks written (keys, screen-reader names).
+- **Size**: M
+
+### T5a1.11c The window: the trough, the meadow, a phone on its side
+- **Change**: the trough's words and Feed (all or some), "Put it in the trough" after a grass harvest, "The trough ran
+  out on Tuesday: 9 eggs while the grass lasted" (`trough_out`), the fill moment (hearts; calm motion still); the
+  meadow's list and Swap; the sideways layout.
+- **Done when**: steps96's checks written; steps84 and steps85 (a phone upright and on its side) gain the Ranch view.
+- **Size**: M
+
+### T5a1.12 Every list: goods and grass
+- **Change**: the warehouse (goods with pictures; grass shown, never sold), Sell all (goods, never grass), the Crop
+  book's Ranch row and first-of-each keepsakes, "Now open" naming animals and the paddock, tasks' counts (`collect`,
+  `animal`, "sell" counting goods), the hotbar (grass plants from it; goods never), the rare rotation (never grass); no
+  counts on the Dashboard's Farm card (no nudges).
+- **Done when**: steps96's checks written; Node for `itemOf`.
+- **Size**: M
+
+### T5a1.13 steps96, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps96.js` (T5a1.9 to T5a1.12's checks; before update 49 nothing new; a resent request; no
+  "hungry" anywhere), in `run.ps1`; UI.md, PROJECT.md, SETUP-ONLINE.md (update 49 held with 42 to 48), TESTING.md,
+  WORLD-ARCHITECTURE.md (the `ref: "r"` mark), the PRD's Result 5a1; hello.html's `?v=`; **one test run** of the farm's
+  pages (83 to 96); a fresh reviewer.
 - **Done when**: everything passes; the review's findings fixed or answered.
 - **Size**: M
 
-### T5a1.12 The product owner's try (a stop, with updates 42 to 48 run with `main`)
-- **Done when**: tried.
+### T5a1.14 The product owner's try (a stop, with updates 42 to 49 run with `main`; the names list and the defaults shown)
+- **Done when**: tried; the names list and the contract's defaults confirmed.
 - **Size**: S
+
+### Stage 5a1's task review (23 December 2026)
+A fresh reviewer: 0 Blockers, 8 Major, 9 Minor, 3 Nits. Taken in above: the server tasks split and the SQL settle early,
+checked against `grow.js`'s, the window split in three (M1); the whole-number rules (M2); `trough_out` (M3); the full
+copy list (`farm_sell` 42's, `farm_get`, `farm_count`, `farm_act`, `farm_trick`, `kind:goods`) (M4); every `special`
+check decided for grass, grass its own item kind (M5); the kinds read in a call that can fail softly, `hasRanch`,
+`FB.farmRanchOff` from every older switch, goods worked out from `settled_at` (M6); the collision to 1.7 m and the jump
+test, not sold from the Dashboard, walkmap, Build's words, `tray: false`, tray animals moved not removed (M7); the
+placement check in Node first (M8). Minors: page tests in the one run; steps84 and 85 for phone sizes; the sound and
+grass seeds asked of the product owner (soft sounds with their own switch; grass seeds once you have the paddock); few paddock materials for 14 draw calls, the atlas and hearts in T5a1.6 and
+T5a1.7; grass in `MODELS` and `modelOf`; T5a1.1's details; the names list in the rows, checked, shown to the product
+owner; the Done-when gaps; room moved to 5a2 (the column kept), 49's checks `not valid`, at most 30 animals. Nits: steps96 (steps95 is stage S's),
+the Ranch window its own module, SIZES.md's rows.
 
 ## Task review
 

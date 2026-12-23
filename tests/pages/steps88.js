@@ -3,7 +3,7 @@
 // one, how far along, what it gives; asked first; the plot's soil then shown on the field, in its words, and in 3D; the
 // order: every plot to Rich soil first); a lucky harvest (the dice fixed): one calm card with its odds, said in the live
 // region, its picture rising; the Plump fruit in the warehouse (its stars and price), sold at ×2; fast fertiliser (the
-// Shop's Gems: Buy 1, Buy 5 asked first; its own tool: one crop, asked first with its new ripe time and the bags left
+// Shop's Gems (in its Items tab): Buy 1, Buy 5 asked first; its own tool: one crop, asked first with its new ripe time and the bags left
 // today; a drag never uses it; 3 a day: the server before update 47 (FB.farmLimitsOn)); calm motion still shows the rising
 // picture, gone by itself
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
@@ -42,7 +42,14 @@ const H = 3600 * 1000;
       button().click();
       return until(() => S() && S().ready && farmWin() && farmWin().open && plotEl(0), 15000);
     };
-    const shop = async () => { place("shop").click(); await until(() => panel() && !panel().hidden && /Seeds/.test(panel().textContent)); };
+    // (stage S1: the Shop's tabs: better soil, Gems and land are in Items, seeds in Seeds)
+    const shop = async (tab = "items") => {
+      place("shop").click();
+      const t = () => panel() && panel().querySelector('.farmShopTab[data-tab="' + tab + '"]');
+      await until(() => t());
+      t().click();
+      await until(() => t().getAttribute("aria-pressed") === "true" && panel().childElementCount > 1);
+    };
 
     // ----- before update 42: nothing new -----
     FB.farmSoilOff = true;
@@ -51,7 +58,7 @@ const H = 3600 * 1000;
     me.items["fertiliser.fast"] = 2;
     await open();
     await shop();
-    check(!/Better soil|Gems/.test(panel().textContent) && !tool("fast") && !soilCell(0).className.includes(" t"), "before update 42: no Better soil, no Gems, no fast fertiliser tool, no soil drawn");
+    check(/Land/.test(panel().textContent) && !/Better soil|Gems/.test(panel().textContent) && !tool("fast") && !soilCell(0).className.includes(" t"), "before update 42: the Items tab has only Land: no Better soil, no Gems, no fast fertiliser tool, no soil drawn");
     FB.farmSoilOff = false;
     delete me.items["fertiliser.fast"];
 
@@ -194,9 +201,9 @@ const H = 3600 * 1000;
     const card = () => farmWin().querySelector(".farmLevelUp");
     check(await until(() => card() && /Level 11/.test(card().textContent) && /Corn/.test(card().textContent)), "level 11: the level up's card names the new seeds (corn) (" + (card() ? card().textContent : "no card") + ")");
     await open();
-    await shop();
-    const cornRow = panel().querySelector('.farmRowItem[data-seed="veg.corn"]');
-    check(cornRow && !cornRow.classList.contains("locked") && cornRow.querySelector('[data-sprite="veg.corn"]'), "…corn in the Shop, open, with its picture");
+    await shop("seeds");
+    const cornRow = panel().querySelector('.farmSeedCard[data-seed="veg.corn"]');
+    check(cornRow && !cornRow.classList.contains("locked") && cornRow.querySelector('[data-sprite="veg.corn"]'), "…corn in the Shop's Seeds, open, with its picture");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

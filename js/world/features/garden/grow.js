@@ -375,6 +375,9 @@ export function plotAt(x, z, slack = 0) {
   return best.near <= 1 + slack / (FIELD.plot / 2) ? best : null;
 }
 
+// (a crop's grade by its level: the numbers model's gradeOf (a Node check): grade 1 to level 10, then one every 15)
+export const gradeOf = (level) => (level <= 10 ? 1 : 1 + Math.ceil((level - 10) / 15));
+
 // ----- Words for numbers and times -----
 export const full = (n) => Math.round(n).toLocaleString("en-AU");
 export function short(n) {

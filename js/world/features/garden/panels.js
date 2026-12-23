@@ -1,5 +1,6 @@
 // Sunrise World: the farm screen's panels (docs/design/GARDEN_FARM_PRD.md R1, R4, R8, R9, R16, R20, R20a): the
-// warehouse (your seed bag, produce and fertiliser; selling), the Shop (seeds open at your level; the next plot), Sunrise
+// warehouse (your seed bag, produce and fertiliser; selling), the Shop (stage S1: tabs: Seeds as cards, Pets (guard
+// dogs), Items (land, soil, fast fertiliser, the big bed, tricks), Rare (precious seeds)), Sunrise
 // coins (changing farm gold into them, within the room), Tasks (the main task, the daily tasks waiting a week, the day's
 // gift), Friends (stage 3a, R21, R25: your friends' farms to visit, your farm's log and a Thank you). Drawn inside the
 // farm window (farm.js) from the same context (never World's `game`); every change is the server's (updates 38, 39), and
@@ -26,9 +27,16 @@ function button(words, action, cls) {
 }
 // (a button's place in its panel, the same when the panel's drawn again: its kind, its number, its row)
 function keyOf(b) {
-  const row = /** @type {HTMLElement} */ (b.closest("[data-item],[data-seed],[data-day],[data-task],[data-friend],[data-log]"));
-  const r = row ? row.dataset.item || row.dataset.seed || row.dataset.day || row.dataset.task || row.dataset.friend || row.dataset.log : "";
+  const row = /** @type {HTMLElement} */ (b.closest("[data-item],[data-seed],[data-day],[data-task],[data-friend],[data-log],[data-tab],[data-crop]"));
+  const r = row ? row.dataset.item || row.dataset.seed || row.dataset.day || row.dataset.task || row.dataset.friend || row.dataset.log || row.dataset.tab || row.dataset.crop : "";
   return b.className + "|" + (b.dataset.n || "") + "|" + r;
+}
+// (the row or card a button is in: its data's name and value, to find a button near it after a redraw)
+function placeOf(b) {
+  const row = /** @type {HTMLElement} */ (b.closest("[data-item],[data-seed],[data-day],[data-task],[data-friend],[data-log],[data-crop]"));
+  if (!row) return null;
+  const k = Object.keys(row.dataset).find((x) => ["item", "seed", "day", "task", "friend", "log", "crop"].includes(x));
+  return k ? '[data-' + k + '="' + row.dataset[k] + '"]' : null;
 }
 const cropOf = (ctx, id) => ctx.state().rows.crops.find((c) => c.id === id) || { id, name: id, kind: "veg" };
 let paintWith = null; // (the context's paint: the crop's picture from the sprite sheet)
@@ -52,6 +60,7 @@ async function run(ctx, say, redraw, call, words) {
   calling = true;
   const from = pressed;
   const key = from ? keyOf(from) : null;
+  const place = from ? placeOf(from) : null;
   const box = from && from.closest(".farmPanel");
   if (box) box.querySelectorAll("button").forEach((b) => (/** @type {HTMLButtonElement} */ (b).disabled = true));
   let answer = null;
@@ -69,7 +78,10 @@ async function run(ctx, say, redraw, call, words) {
   const now = document.querySelector("#worldFarm .farmPanel");
   if (!now || !key) return answer;
   const all = /** @type {HTMLButtonElement[]} */ ([...now.querySelectorAll("button")]);
-  const back = all.find((b) => keyOf(b) === key && !b.disabled) || all.find((b) => !b.disabled) || document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
+  // (the pressed button; else the nearest one in its row or card; else the Shop's pressed tab; else the panel's first)
+  const inPlace = place ? /** @type {HTMLButtonElement[]} */ ([...now.querySelectorAll(place + " button")]).filter((b) => !b.disabled) : [];
+  const near = inPlace.find((b) => from && b.className === from.className) || inPlace[0] || null;
+  const back = all.find((b) => keyOf(b) === key && !b.disabled) || near || now.querySelector('.farmShopTab[aria-pressed="true"]') || all.find((b) => !b.disabled) || document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
   if (back) /** @type {HTMLElement} */ (back).focus();
   return answer;
 }
@@ -137,39 +149,162 @@ function warehouse(box, ctx, say, redraw) {
   if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop" + aDay + ")."));
 }
 
-// ----- The Shop: seeds open at your level (and the next ones, locked), the next plot -----
+// ----- The Shop (stage S1, the product owner: "see how they do it much better"): four tabs, Seeds (the crop cards),
+// Pets (guard dogs), Items (land, soil, fast fertiliser, tricks, the big bed), Rare (precious seeds; special plants in
+// S2); each tab shows once the server has what it sells. The tab and an open buy card are kept while the window's open.
+let shopTab = "seeds";
+let buyCard = null; // (the crop whose buy card is open in the Seeds tab)
+// (a link into the Shop naming its tab ("shop:items"): that tab, no buy card open)
+export function setShopTab(tab) {
+  if (tab) shopTab = tab;
+  buyCard = null;
+}
+export function forgetShop() {
+  shopTab = "seeds";
+  buyCard = null;
+}
+const TABS = [
+  ["seeds", "sprout", "Seeds"],
+  ["pets", "dog", "Pets"],
+  ["items", "package", "Items"],
+  ["rare", "sparkles", "Rare"],
+];
 function shop(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const has = {
+    seeds: true,
+    pets: Boolean(d.settings), // (update 40's guard dogs)
+    items: true,
+    rare: G.hasPrecious(s.rows), // (update 45's precious seeds; S2's special plants)
+  };
+  if (!has[shopTab]) shopTab = "seeds";
+  const row = el("div", "farmShopTabs");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Shop");
+  for (const [key, icon, words] of TABS) {
+    if (!has[key]) continue;
+    const b = el("button", "farmShopTab");
+    b.type = "button";
+    b.dataset.tab = key;
+    b.setAttribute("aria-pressed", String(shopTab === key));
+    b.append(ctx.icon(icon), el("span", "", words));
+    b.addEventListener("click", () => {
+      if (calling) return;
+      shopTab = key;
+      buyCard = null;
+      redraw();
+      const again = document.querySelector('#worldFarm .farmShopTab[data-tab="' + key + '"]');
+      if (again) /** @type {HTMLElement} */ (again).focus();
+    });
+    row.append(b);
+  }
+  box.append(row);
+  const pressedTab = /** @type {HTMLElement} */ (row.querySelector('[aria-pressed="true"]'));
+  if (pressedTab) requestAnimationFrame(() => pressedTab.isConnected && pressedTab.scrollIntoView({ inline: "nearest", block: "nearest" }));
+  if (shopTab === "seeds") seedsTab(box, ctx, say, redraw);
+  else if (shopTab === "pets") settingsPart(box, ctx, say, redraw);
+  else if (shopTab === "items") itemsTab(box, ctx, say, redraw);
+  else if (shopTab === "rare") preciousPart(box, ctx, say, redraw);
+}
+
+// ----- Seeds: the crop cards (open ones, then the next 4 locked), a card's buy card -----
+function seedsTab(box, ctx, say, redraw) {
   const G = ctx.G;
   const s = ctx.state();
   const d = s.data;
   const gold = Number(d.wallet.gold || 0);
   const level = d.farm.level;
+  const price = (n) => (n >= 10000 ? G.short(n) : G.full(n));
+  const have = (c) => Number(d.items["seed." + c.id] || 0);
   box.append(el("h4", "", "Seeds"));
-  const list = el("div", "farmList");
-  // (the seeds open to you, then the next 3 (locked, saying their level): not every crop to level 40 at once)
   const sorted = s.rows.crops.filter((c) => c.for_sale).sort((a, b) => a.level - b.level || a.sort - b.sort);
-  const forSale = sorted.filter((c) => c.level <= level).concat(sorted.filter((c) => c.level > level).slice(0, 3));
-  for (const c of forSale) {
-    const row = el("div", "farmRowItem" + (c.level > level ? " locked" : ""));
-    row.dataset.seed = c.id;
-    const about = el("span", "farmItemAbout");
-    about.append(el("b", "", c.name), document.createTextNode(" · " + c.label + " · grows in " + hours(c.grow)));
-    row.append(pic(c), about);
-    if (c.level > level) {
-      row.append(el("span", "farmItemPrice", "From level " + c.level));
-    } else {
-      row.append(el("span", "farmItemPrice", c.seed ? G.full(c.seed) + " a seed" : "Free"));
-      for (const n of [1, 5]) {
-        const b = button("Buy " + n, () => run(ctx, say, redraw, () => ctx.buy(c.id, n), "Bought " + n + " × " + c.name + " seeds."), "farmBuy");
-        b.dataset.n = String(n);
-        b.disabled = c.seed * n > gold;
-        b.setAttribute("aria-label", "Buy " + n + " " + c.name.toLowerCase() + " seeds for " + G.full(c.seed * n) + " farm gold");
-        row.append(b);
-      }
+  const card = buyCard && sorted.find((c) => c.id === buyCard && c.level <= level);
+  if (card) {
+    // (its buy card, in place of the cards: what it gives, Buy 1, 5, 10, Back)
+    const c = card;
+    const bc = el("div", "farmBuyCard");
+    bc.dataset.seed = c.id;
+    const back = el("button", "farmBuyBack");
+    back.type = "button";
+    back.append(ctx.icon("arrow-left"), el("span", "", "Back to the seeds"));
+    back.addEventListener("click", () => {
+      if (calling) return;
+      buyCard = null;
+      redraw();
+      const t = document.querySelector('#worldFarm .farmSeedCard[data-seed="' + c.id + '"]');
+      if (t) /** @type {HTMLElement} */ (t).focus();
+    });
+    const head = el("div", "farmBuyHead");
+    head.append(pic(c), el("b", "", c.name));
+    bc.append(back, head);
+    bc.append(el("p", "", "Grade " + G.gradeOf(c.level) + " · " + c.label + " · grows in " + hours(c.grow)));
+    bc.append(el("p", "", "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
+    bc.append(el("p", "farmBuyHave", (c.seed ? G.full(c.seed) + " farm gold a seed" : "Free") + " · you have " + have(c)));
+    const buys = el("div", "farmBuyButtons");
+    for (const n of [1, 5, 10]) {
+      const b = button("Buy " + n, () => run(ctx, say, redraw, () => ctx.buy(c.id, n), "Bought " + n + " × " + c.name + " seeds."), "farmBuy");
+      b.dataset.n = String(n);
+      b.disabled = c.seed * n > gold;
+      b.setAttribute("aria-label", "Buy " + n + " " + c.name.toLowerCase() + " seeds" + (c.seed ? " for " + G.full(c.seed * n) + " farm gold" : ", free"));
+      buys.append(b);
     }
-    list.append(row);
+    bc.append(buys);
+    bc.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      back.click();
+    });
+    box.append(bc);
+    return;
   }
-  box.append(list);
+  // (the cards: your open crops, then the next 4 locked (their level), then how many more are to come)
+  const open = sorted.filter((c) => c.level <= level);
+  const later = sorted.filter((c) => c.level > level);
+  const grid = el("div", "farmGrid farmSeedCards");
+  for (const c of open.concat(later.slice(0, 4))) {
+    const locked = c.level > level;
+    const t = el("button", "farmSeedCard" + (locked ? " locked" : ""));
+    t.type = "button";
+    t.dataset.seed = c.id;
+    const picture = pic(c);
+    t.append(picture, el("b", "farmCardName", c.name), el("span", "farmCardAbout", "Grade " + G.gradeOf(c.level) + " · " + c.label.replace(/, \d+ crops$/, "")));
+    if (locked) {
+      const lock = el("span", "farmCardLock");
+      lock.append(ctx.icon("lock"), el("span", "", "Level " + c.level));
+      t.append(el("span", "farmCardPrice", c.seed ? price(c.seed) + " gold" : "Free"), lock);
+      t.setAttribute("aria-disabled", "true");
+      t.setAttribute("aria-label", c.name + ", locked: from level " + c.level + ", " + G.full(c.seed) + " farm gold a seed");
+      t.addEventListener("click", () => say(c.name + ": from level " + c.level + "."));
+    } else {
+      t.append(el("span", "farmCardPrice", c.seed ? price(c.seed) + " gold" : "Free"));
+      if (have(c)) t.append(el("span", "farmCardHave", "You have " + have(c)));
+      t.setAttribute("aria-label", c.name + ", grade " + G.gradeOf(c.level) + ", " + c.label + ", " + (c.seed ? G.full(c.seed) + " farm gold" : "free") + (have(c) ? ", you have " + have(c) : ""));
+      t.addEventListener("click", () => {
+        if (calling) return;
+        buyCard = c.id;
+        redraw();
+        const b = document.querySelector('#worldFarm .farmBuyCard .farmBuy:not([disabled])') || document.querySelector("#worldFarm .farmBuyBack");
+        if (b) /** @type {HTMLElement} */ (b).focus();
+      });
+    }
+    grid.append(t);
+  }
+  box.append(grid);
+  gridKeys(grid);
+  const more = later.length - 4;
+  if (more > 0) box.append(el("p", "farmAbout farmMoreCrops", more + (more === 1 ? " more crop" : " more crops") + " to come."));
+}
+
+// ----- Items: the next plot, better soil, fast fertiliser, tricks, the big bed (each as before) -----
+function itemsTab(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const gold = Number(d.wallet.gold || 0);
+  const level = d.farm.level;
   box.append(el("h4", "", "Land"));
   if (d.farm.plots >= 24) {
     box.append(el("p", "", "Your farm has all 24 plots."));
@@ -187,9 +322,36 @@ function shop(box, ctx, say, redraw) {
   if (!d.plots.length || !("tier" in d.plots[0])) return;
   betterSoil(box, ctx, say, redraw);
   gemsPart(box, ctx, say, redraw);
-  if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw); // (stage 4d, once update 45's there)
   if (G.hasGiants(s.rows)) bigBedPart(box, ctx, say, redraw); // (stage 4e, once update 46's there)
   if (G.noDayLimits(s.rows.levels)) tricksPart(box, ctx, say, redraw); // (stage L, once update 47's there)
+}
+
+// (a grid of cards or tiles (stage S1: the seed cards, the Crop book's tiles): one Tab stop, the arrows across and down
+// as laid out (its columns read from where the cards sit), Home and End; the Tab stop follows focus)
+function gridKeys(grid) {
+  const cards = () => /** @type {HTMLElement[]} */ ([...grid.children].filter((x) => x.tagName === "BUTTON"));
+  const all = cards();
+  if (!all.length) return;
+  all.forEach((c, i) => (c.tabIndex = i === 0 ? 0 : -1));
+  grid.addEventListener("focusin", (e) => {
+    const at = /** @type {HTMLElement} */ (e.target);
+    if (!all.includes(at)) return;
+    all.forEach((c) => (c.tabIndex = c === at ? 0 : -1));
+  });
+  grid.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const list = cards();
+    const i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+    if (i < 0) return;
+    const top = list[0].offsetTop;
+    const cols = Math.max(1, list.filter((c) => c.offsetTop === top).length);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + cols, ArrowUp: i - cols, Home: 0, End: list.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    // (past an edge: stay (up from the first row, down from the last, right from the last card, left from the first))
+    if (to < 0 || to >= list.length) return;
+    list[to].focus();
+  });
 }
 
 // ----- Tricks (stage L): a weed or a bug for a joke on a real friend, for farm gold by your level, used from your bag;
@@ -595,7 +757,7 @@ function friends(box, ctx, say, redraw) {
       });
     }
     if (!friendsRead) {
-      if (ctx.state().data.settings) settingsPart(box, ctx, say, redraw);
+      if (ctx.state().data.settings) dogsLine(box, ctx);
       return;
     }
   }
@@ -714,7 +876,16 @@ function friends(box, ctx, say, redraw) {
     if (!friendsRead.log.length) log.append(el("p", "farmEmpty", "Nobody's visited this week: when friends visit or help, it shows here for 7 days."));
     box.append(log);
   }
-  if (ctx.state().data.settings) settingsPart(box, ctx, say, redraw);
+  if (ctx.state().data.settings) dogsLine(box, ctx);
+}
+// (stage S1: your guard dogs live in the Shop's Pets: a line and a way there)
+function dogsLine(box, ctx) {
+  const p = el("p", "farmAbout farmDogsLine", "Your guard dogs: in the Shop's Pets. ");
+  const b = el("button", "farmToPets", "Open Pets");
+  b.type = "button";
+  b.addEventListener("click", () => ctx.openPanel && ctx.openPanel("shop:pets"));
+  p.append(b);
+  box.append(p);
 }
 
 // ----- Your farm's settings (stage 3b): your guard dogs. Picking and tricks aren't settings (the product owner: "it is
@@ -867,7 +1038,7 @@ function book(box, ctx, say, redraw) {
   }
   // (the tiles: in level order; dim with its level till grown; a grown one opens its page)
   const tiles = (list) => {
-    const grid = el("div", "farmBookTiles");
+    const grid = el("div", "farmBookTiles farmGrid");
     for (const c of list) {
       const t = el("button", "farmBookTile" + (grown(c.id) ? "" : " dim"));
       t.type = "button";
@@ -880,9 +1051,14 @@ function book(box, ctx, say, redraw) {
         const b = document.querySelector("#worldFarm .farmBookBack");
         if (b) /** @type {HTMLElement} */ (b).focus();
       });
-      else t.disabled = true;
+      else {
+        // (stage S1: focusable, so the grid's arrows reach every tile; a tap says why it won't open)
+        t.setAttribute("aria-disabled", "true");
+        t.addEventListener("click", () => say(c.name + ": from level " + c.level + ", not grown yet."));
+      }
       grid.append(t);
     }
+    gridKeys(grid);
     return grid;
   };
   box.append(tiles(crops));
@@ -922,6 +1098,13 @@ const PANELS = { warehouse, shop, coins, tasks, friends, book };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
   baseOfGiant = (c) => cropOf(ctx, c.base);
+  // (focus kept across a redraw (stage S1: a tab, a card, a buy button): found again by its key)
+  const was = /** @type {HTMLElement} */ (document.activeElement);
+  const had = was && box.contains(was) && was.tagName === "BUTTON" ? keyOf(was) : null;
   box.textContent = "";
   if (PANELS[name]) PANELS[name](box, ctx, say, redraw);
+  if (had && !box.contains(document.activeElement)) {
+    const again = /** @type {HTMLButtonElement[]} */ ([...box.querySelectorAll("button")]).find((b) => keyOf(b) === had && !b.disabled);
+    if (again) again.focus();
+  }
 }

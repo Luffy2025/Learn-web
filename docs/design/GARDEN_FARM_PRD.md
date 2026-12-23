@@ -1210,7 +1210,7 @@ helping XP either way); fake.js's `FB.farmLimitsOn` plays the old server, and st
 none and on a crop under half an hour, the crop's 3 kept, no XP for pulling one, never sold; tending and helping past 30
 XP in a day); Node (the model's checks; `grow.js` against the rows); **steps94** (the Tricks part, buying, the count on
 the tools, a trick used from the bag, "You have no weeds", the log's grouped line with Block; fast fertiliser past 3 in a
-day; before update 47). (Stage L takes steps94 and stage 5 steps95 and 96: L comes first.)
+day; before update 47). (Stage L takes steps94, stage S steps95, the ranch steps96 and 97.)
 
 **Defaults for the product owner to confirm**: a trick's price (about half an hour of one plot's gold at your level);
 tricks only on crops of half an hour or more; no review queue for a friend who tricks one child again and again (Block
@@ -1224,6 +1224,135 @@ m5); griefing: the grouped log line with Block, the Shop's honest words, sold on
 m1); tricks priced by level, no tasks, no "Now open" (industry m1); half an hour or more (industry m3); every place a
 limit lives and what stays (design m9); the numbering and the old-server fallback (design m10); `help_xp_left`'s home
 (design nit). Stage 5's findings are in its contract.
+
+### The contract: stage S (the Shop's tabs, the Rare tab and special plants; written 23 December 2026)
+
+**How it came about** (the product owner, 23 December 2026): "when i harvest thing like tomato and potato why do i lose
+the whole plant". A first plan (stage R: eight fruiting crops harvested 3 times) was reviewed, then replaced by the
+product owner's answer: **"these type of plants should be expensive and not common. only one at different stage, early
+game, like first month, or reach certain levels. how to get? expensive or complete challenge. ... the rare ones should
+be special in some ways not just earn more when you sell."** Asked: special by **all four ways** (helps the plots next
+to it, gives gifts, looks magical, friends get a gift); **"grapes can be the early one, everyone can get, with weaker
+power, like auto regrow, sells more"**; a five-plant draft approved. Then, showing another farm game's Shop ("see how
+they do it much better than our design"): **the Shop gets four tabs, Seeds, Pets, Items and Rare, seeds as a grid of
+cards** (grade, name, picture, price; locked ones greyed with a padlock and their level), and **special plants and rare
+seeds come from the Rare tab, each special plant there only once its challenge is done**. Ordinary Shop crops are
+harvested once (tomato, strawberry and the rest, as now). In Sunrise's own look and names, never the other game's.
+
+**The product owner's answers to the second reviews** (23 December 2026): special plants **"once unlocked, it can be
+always on sale, or only during the activate period, case by case"** (always on sale for now; an event may sell one only
+while it runs, in stage 7); **"rare seed never on discount"**; **"we can have plant of the day, do a special offer only
+for regular seeds"**; the Seeds tab shows **your open crops and the next 4 locked**; guard dogs **all in Pets**. The
+weekly rare seed (the shimmering kind) stays a free gift, never sold (selling it would let farm gold buy golden beans:
+both reviews' Blocker).
+
+**In parts**, each whole and tested, the product owner trying each: **S1 the Shop's tabs and cards** (no server
+change); **S2 the Rare tab, special plants' system, grapes and the honey bush, friends' gifts, the plant of the day**
+(update 48); **S3 marigolds, the clover patch and the lantern tree**.
+
+**S1: the Shop's tabs and cards** (UI.md first)
+- **Four tabs** across the Shop's top (44 px, the pressed one lavender), each a part of the Shop place (never a second
+  window): **Seeds**, **Pets** (guard dogs: buying them, which one guards, their food: all moved here from the Friends
+  place, which keeps a line "Your guard dog: in the Shop's Pets"), **Items** (the next plot, better soil, fast fertiliser
+  for gems, weeds and bugs, the big bed and giant seeds; grass and decorations later), **Rare** (precious seeds for
+  golden beans now; special plants in S2). A tab shows only once the server has what it sells (Pets from update 40, Rare
+  once there's something in it). Opening the Shop from the places row shows the tab last chosen; every link into the Shop
+  opens its own tab (`openPanel("shop", tab)`): a plot for sale → Items; the seed picker's and the hotbar's Buy seeds →
+  Seeds; an emptied precious or special slot → Rare. A phone on its side keeps the tabs in view.
+- **Seed cards**: the Crop book's tile grid (`auto-fill`, about 96 px each: 3 across at 375 px, 4 from 600 px), each card
+  a button: the crop's picture from the sheet, its name, its grade, its time ("overnight"), its price short ("800K"; in
+  full on its buy card and in its name), "You have 3"; **your open crops, then the next 4 locked** (the picture dimmed,
+  a padlock and "Level 31" in full contrast; a tap says "From level 31"), then a line "50 more crops to come". Tapping an
+  open card shows its buy card in place (what it gives: sells for, XP, its time; Buy 1, Buy 5, Buy 10 as your gold
+  allows; Back to the cards), focus kept on the button pressed. Keys: arrows across and down the grid as laid out, Home
+  and End (one keyboard pattern with the Crop book's); each card's spoken name says it all ("Tomato, grade 1, overnight,
+  800 farm gold, you have 3").
+- **Everything kept as it works now**: each part's words and questions; before each update the tabs show what the
+  server has, as each part does now.
+
+**S2: the Rare tab, special plants and the plant of the day**
+- **The Rare tab**: precious seeds (golden beans, as now); **the special plants you've unlocked, always on sale** at
+  their price (never discounted); **the special plants still to unlock**, greyed, each with its level, its challenge and
+  its progress ("Harvest 60 crops from level 20: 41 of 60"). Some special plant may later be sold only while an event
+  runs (stage 7, case by case). No paid refresh, no countdowns, no dots.
+- **The plant of the day** (the Seeds tab's top): one ordinary crop open to you at half price for the farm's day, by a
+  fixed turn (never random; never a rare, precious or special seed); as many as you like that day; said plainly ("Plant
+  of the day: carrots, half price"), no countdown or badge.
+- **The special plants** (names our own; challenges and numbers the model's, so every way of playing finishes each in
+  normal play within about a month of its level):
+
+| Plant | From level | Challenge (counted from that level) | Its power on the plots next to it | Harvests |
+|---|---|---|---|---|
+| Grapes | 10 | harvest 20 crops | none: its grapes sell for more, and it keeps regrowing | 4 |
+| Honey bush | 20 | harvest 60 crops | 10% more fruit (said on the harvest: "+2 from the honey bush"); bees about it; its honey sells | 6 |
+| Marigolds | 35 | grow 6 kinds of crop | 20% more XP at the harvest (weeds and bugs still come, with their XP); its flowers sell | 6 |
+| Clover patch | 50 | 5 lucky harvests | luckier (× 1.5); its clover sells | 6 |
+| Lantern tree | 65 | harvest 300 crops | none: each harvest also gives seeds (a listed gift, never a chance); glows at night | 6 |
+
+- **One planted at a time** of each (spare seeds may be held), so powers never stack. Each harvest a day apart (21 hours:
+  the "once a day" rhythm), then the plant is **done** (the plot empty); planting another takes another seed.
+- **Priced to pay back**: a special plant's seed costs much more than an ordinary seed, and less than its harvests and
+  power bring over its life for every way of playing, against what that plot would earn with an ordinary crop (the
+  model's). **Its seed never comes back when dug up** (asked first, naming the harvests left), so a power can't be moved
+  about by planting and digging.
+- **"Next to it"**: the bought plots sharing a side with it in its bed (2 or 3; never across a path; never the big bed);
+  shown on the field when you hold its seed or tap it ("Helps the 3 plots beside it": outlined in its colour; in 3D
+  too). **A crop planted next to it while it stands there gets its power** (its seed planted counts; in one call the
+  special plant first), worked out at that crop's start (as the soil's tier); a crop planted before it doesn't; the
+  plot's words name the power ("Honey bush: 10% more fruit"); a plot next to two special plants has both.
+- **Safe**: friends never pick it or play tricks on it ("Special plants are only their owner's"); no fast fertiliser on
+  it; ordinary fertiliser works; no luck roll on its own harvest.
+- **Friends' gift**: each real friend visiting can take one small gift **from each crop** of each of your special plants
+  (one a friend a crop; never a daily reset): seeds of their grade's day crop, given by the game (you lose nothing); your
+  log says so; the plant shows a small gift sign during a visit only (never in the Friends list).
+- **The look**: each special plant its own model (honey bush with bees, marigolds' warm glow, the clover's sparkles, the
+  lantern tree's glow at night; grapes as now), without its fruit between harvests; a magical edge on its card and plot;
+  in the window's sheet and in 3D within the field's budget (one shared effects layer, never a light each; draw calls
+  counted); calm motion stills bees and sparkles.
+- **Elsewhere**: the Crop book's Special plants row and a keepsake for each first harvest; the hotbar lists special seeds
+  last with a mark; grapes leave the Seeds tab (no player holds grapes yet: updates 42 to 47 have run nowhere); Mango and
+  Coffee (grades 6 and 7, not on sale yet) crop once; the precious Wishing berries keep their 3 crops (bought with golden
+  beans: already rare); R9 says only special and precious plants crop again.
+
+**The numbers model first** (S2): the special plants' rows, their seed prices, harvests and goods, their powers' worth,
+the challenges' targets, the plant of the day, the friends' gifts (a player helping 20 friends takes gifts from
+theirs): checked: each special seed pays back within its life for every way of playing; a player with all five at most
+about 15% more than without; every hour at most 1.35 × twice a day with them; no player less than 0.95 × without (weeks
+1 to 4 together, then each window); gems and beans unchanged; each challenge done by every way of playing (with or
+without friends) within about a month of its level; the plant of the day worth at most about 3% to anyone.
+
+**The server: update 48** (S2; after 47; also in `setup.sql`; held with 42 to 47 and run with them; the re-run rule;
+the ranch is 49 and 50): the special plants' rows (`special: 'plant'`, power, harvests, challenge and target), grapes'
+row, Mango's and Coffee's; `farm_plant_of_day(day, level)` (as the gift's week); `farm_buy` (a special plant: level and
+challenge done; the plant of the day's half price); `farm_act` (one planted at a time; a special seed never refunded;
+powers given at a neighbour's start while it stands; no fast fertiliser on it; its harvests); `farm_trick` and picks
+refusing it with its words; `farm_take_gift(friend, plot)` (a real friend, one a crop); the plot's JSON with its powers;
+`farm_json` with the challenges' progress and the plant of the day; `farm_visit_json` with the gifts you can take.
+
+**Tests**: S1: steps83 (its rows, Buy, focus, the next 4 locked), steps86 (the guard dogs in Pets), steps88 (corn's
+card), steps90 (which tab opens), steps84 and steps85 (every tab at a phone's size, upright and on its side); S2 and S3:
+the model's checks; Node (rows, the plant of the day by day, "next to it"); the SQL test (a challenge opening a plant,
+always on sale, one planted, a seed never refunded, a power given at a neighbour's start, a friend's gift once a crop,
+picks and tricks refused, no fast fertiliser, the plant of the day's price); steps95 (S2) and its S3 checks.
+
+**Defaults for the product owner to confirm**: the five, levels, challenges, powers and harvests; the plant of the day
+at half price; the friends' gift one a friend a crop, seeds only. **The marigolds' power** (the product owner, 23
+December 2026: "no weeds or bugs ... is useless, weeds and bugs when you clean them you get xp"): **20% more XP** for the
+crops beside them, so the three powers differ: fruit, XP and luck.
+
+**Changes from the approved draft, from stage S's reviews** (round 1: a design review, 1 Blocker, 6 Major; an industry
+review, 1 Blocker, 4 Major. Round 2: a design review, 2 Blockers, 4 Major, 6 Minor, 2 Nits; an industry review, 1
+Blocker, 2 Major, 5 Minor, 1 Nit): the lantern tree gives seeds, never gems or a golden bean, and rare seeds stay a gift
+(gold must never buy gems or beans: the Blockers); a seed priced to pay back within its plant's life; the honey bush
+gives 10% more fruit, not faster growing (faster only helps those who come often); the friends' gift one a friend a
+crop, seeds only (no daily reset, no fertiliser); special plants always on sale once unlocked, no daily offers (the
+product owner's answer to round 2's Majors: daily offers pay daily logins); challenges every way of playing finishes,
+counted from the plant's level; a special seed never refunded when dug, so powers can't be moved about (round 1's design
+M1; round 2's m4 on timing); safe from picks and tricks, no fast fertiliser; grapes keep 4 harvests; marigolds give 20% more
+XP, not fewer weeds and bugs (the product owner: pulling them gives XP); Mango and Coffee crop once; every Shop part and link given its tab, guard dogs to Pets, the
+next 4 locked cards (round 2's design M2, M3, the product owner); the tests named (M4); the buy card in place, the grid
+the Crop book's, contrast kept on locked cards, short prices, "You have 3", the harvest naming its power's gain (the
+Minors).
 
 ### The contract: stage 5 (the ranch: R26 to R29, grade 4's crops; written 23 December 2026)
 
@@ -1283,14 +1412,17 @@ countdowns; friends only help animals (feed, pet, clean), any share a thank-you 
 - **Never a sad animal**: an empty trough changes nothing you see: animals graze, nap in the shelter and play as always,
   never at an empty trough; no "hungry" word or icon anywhere; the window says only "Trough empty: grow grass to fill it"
   (and "Grass for 3 days"); filling it gives a small happy moment (hearts; still with calm motion).
-- **Petting**: a tap on an animal with nothing to collect pets it: hearts, a little hop and its sound (Sunrise's sound
-  setting; none ever plays to call you back); no gold, XP, counter or decay. A visiting friend's tap pets too.
+- **Petting**: a tap on an animal with nothing to collect pets it: hearts, a little hop and its sound (the product owner,
+  23 December 2026: **a soft cluck or quack made in the browser, on by default, with an "Animal sounds" switch of its
+  own in World's settings**; a collect makes its sound too; none ever plays to call you back); no gold, XP, counter or
+  decay. A visiting friend's tap pets too.
 - **The meadow**: the paddock holds **4 animals at first, 10 at most** (room bought in the Shop: a bigger shelter +2
   (level 18), a hay barn +2 (26), a second shelter +2 (34): things you see in the paddock); animals beyond the room live in
   the **meadow** (shown in the window: no goods, no eating, happy; "In the meadow", never "sent away"); **swap** who's in
   the paddock any time; buying an animal with the paddock full puts it in the meadow (said first).
 - **Grass** (`veg.grass`, `special: feed`): a **once-a-day crop that grows back** (3 cuts, as grapes; no luck roll), so one
-  or two plots feed a full paddock; its harvest goes to the warehouse and from there to the trough; **never sold** (not in
+  or two plots feed a full paddock; **its seeds in the Shop once you have the paddock** (the product owner, 23 December
+  2026: nobody buys food for animals they don't have); its harvest goes to the warehouse and from there to the trough; **never sold** (not in
   Sell all; `farm_sell` refuses it), safe from friends' picks and tricks; a bale of grass in the Shop (farm gold) goes
   straight into the trough, **priced above what its goods sell for** with any animal (a help for a child who forgot,
   never a way to turn gold into more gold: the model checks it). Its own model (a tuft of long grass).
@@ -1309,12 +1441,13 @@ countdowns; friends only help animals (feed, pet, clean), any share a thank-you 
   waiting **carries a small bubble as it moves** (its good's picture, one atlas layer, the tap target at least 44 px, no
   pulse: goods build up all day, so animals never stop to wait); the favourite comes to the fence when you stand by it;
   a tap on your own animal collects (or pets); with calm motion animals stay in place, idle. **At most about 14
-  draw calls** for the ranch; steps95 counts them. The hotbar never plants on the paddock (as the big bed).
+  draw calls** for the ranch; steps96 counts them. The hotbar never plants on the paddock (as the big bed).
 - **No nudges**: no counts on the Dashboard's Farm card, no badges, no notifications, no "come back" (Children's Code 5,
   13).
 
-**The server: update 48 (5a1) and 49 (5a2)** (after 47, stage L's; also in `setup.sql`; held with 42 to 47 until
-`main` gets the farm page; the re-run rule: 48 starts from 47's `farm_json`, `farm_visit_json` and `farm_sell`):
+**The server: update 49 (5a1) and 50 (5a2)** (after 48, stage R's; also in `setup.sql`; held with 42 to 48 until
+`main` gets the farm page; the re-run rule: 49 starts from the latest copies (47's `farm_json`, `farm_visit_json`,
+`farm_act`, `farm_trick`; 42's `farm_sell` and `farm_count`; 41's `farm_get`)):
 `farm_animal_kinds` (kind, name, young name, level, price, good, its seconds a good, how fast it eats (the trough's units
 a second), good's price, part); `farm_animals` (owner, n, kind, name, favourite, bought, in_paddock, goods, progress
 (seconds toward its next good); a `giant` column waiting for 5b); `farm_farms.paddock_room`, `trough` (bigint, 60,000 to
@@ -1343,9 +1476,9 @@ slanted picture.
 collect, 5 days away: goods while the grass lasted, then none), never while the trough's empty, collecting, selling,
 grass never sold; settling at random cut points the same as one settle); Node (rows, `grow.js`'s ranch sums: grown,
 goods from the trough, how long it lasts, random cut points; the field, paddock and big bed all fit beside each other on
-new islands, bought in either order); steps95 for 5a1 and steps96 for 5a2 (the paddock bought and put down; animals
+new islands, bought in either order); steps96 for 5a1 and steps97 for 5a2 (the paddock bought and put down; animals
 bought, named, grown, fed; goods kept and collected in the window and by a tap; petting; the meadow and swap; before
-update 48 nothing new; draw calls; a phone's size).
+update 49 nothing new; draw calls; a phone's size).
 
 **Defaults for the product owner to confirm**: the paddock from level 15; the animals' levels, goods and paces; 3 days to
 grow; how fast each kind eats; a bale's price; 4 animals at first, 10 at most; the ranch about a quarter of the field's income; no gems
@@ -1503,6 +1636,9 @@ owner's test garden goes: said in the Result); the page's garden feature is move
   hotbar is your seeds, each the 3D plant; hold one, tap a plot in 3D to plant ("The contract: stage H").
 - **Stage L: no daily limits** (the product owner's ask, 23 December 2026; before 5): fast fertiliser, tricks and XP
   limited by how much you have, never by days; weeds and bugs bought in the Shop ("The contract: stage L").
+- **Stage S: the Shop's tabs and special plants** (the product owner, 23 December 2026; before 5): a Shop of four tabs
+  with seed cards; special plants unlocked by challenges and sold in the Rare tab, each with a power; the plant of the
+  day ("The contract: stage S").
 - **Stage 5: the ranch**: animals, grass, goods, buildings, giant animals and acorns, friends on the ranch, the
   travelling merchant; grade 4's crops.
 - **Stage 6: pet trips**: trips, postcards, souvenirs, travel crops, travelling with friends, swapping postcards;
@@ -2206,6 +2342,39 @@ with `main`).
   once on a trick line (on the line; More keeps Report) and a phone check with a trick line (m6); the dead trick words
   gone (m7); update 47's doubled `revoke` lines, the sell refusal's words, no helping-XP words after 47 checked, the half
   hour said on the page (nits).
+
+## Result: stage S1
+
+**Built (23 December 2026)**: TS1.1 to TS1.6 (the product owner's try, TS1.7, next: no database update, so it can go to
+the preview at once).
+
+- **What it does**: the farm's Shop has four tabs (Seeds, Pets, Items, Rare: 44 px pills, the pressed one a darker
+  lavender for 5.4:1 contrast, staying in view as the part scrolls, with room for the window's close button; a tab shows
+  once the server has what it sells). **Seeds**: a grid of crop cards (as many columns as fit, 96 px or more each: 3 on a
+  375 px phone), each the crop's picture, name, grade, time and price ("800 gold"; short from 10,000), "You have 3"; your
+  open crops, then the next 4 locked (greyed picture, padlock, "Level 31" and its price at full contrast; a tap says from
+  which level), then "N more crops to come"; tapping a card shows its buy card in place (what it gives; Buy 1, 5, 10;
+  Back, or Escape). **Pets**: the guard dogs, moved from the Friends place (which keeps "Your guard dogs: in the Shop's
+  Pets" and Open Pets). **Items**: land, better soil, fast fertiliser, the big bed and giant seeds, tricks. **Rare**:
+  precious seeds (special plants come in S2). Every link opens its tab: a plot for sale Items, the seed picker's and the
+  hotbar's Buy seeds Seeds, the big bed's picker Items, an emptied precious slot Rare, an emptied rare (gift) slot the
+  warehouse. The seed cards and the Crop book's tiles share one keyboard pattern (one Tab stop, arrows by the layout's
+  columns, Home and End; past an edge focus stays); the Crop book's tiles not grown yet are focusable and say why. Focus
+  is kept when the window or a part is drawn again (a buy, a tab, 3D starting under the window).
+- **No server change**; `grow.js` gains `gradeOf` (a Node check against the model).
+- **Tests**: `npm run check` (Garden 153); the farm's pages, all passing on the final code: steps83 167 (the cards,
+  locked ones, arrows, Home and End, a buy card, focus), steps84 33 and steps85 23 (every tab at a phone's size, upright
+  and on its side; the tabs in view when scrolled; columns as wide as fit: Edge's narrowest window is 476 px, so the test
+  sees 4 across, the rule's 3 at 375 px worked out), steps86 98 (the dogs in Pets), steps87 15, steps88 43 (Items, corn's
+  card), steps89 28 (the Crop book's arrows), steps90 80 (the hotbar's Buy seeds opens Seeds, focus kept), steps91 15,
+  steps92 27 (Rare), steps93 37, steps94 32 (Items). Not tested in a browser: an emptied precious slot opening Rare (its
+  code path read in the review).
+- **The stage review** (a fresh reviewer, 23 December 2026; lenses 1 and 2): 1 Blocker, 0 Major, 7 Minor, 4 Nits, all
+  fixed: a test helper calling itself (B1); focus after a buy on the same kind of button (m1); locked cards' price shown
+  (m2); arrows at the edges and with modifier keys (m3); the tab row clear of the close button, the pressed tab kept in
+  view (m4); the pressed pills' contrast (m5); test gaps (m6: Home, End, the edges, every tab expected, the scroll
+  asserted); the docs and comments that were untrue (m7); the nits (the grid's CSS once, Escape on a buy card, a free
+  seed's name).
 
 ## Where it comes from
 

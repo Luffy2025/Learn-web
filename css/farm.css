@@ -199,12 +199,6 @@
   font-size: 14px;
 }
 /* (the Crop book: tiles 3 across on a phone, more on a computer; a grown one opens its page) */
-#worldFarm .farmBookTiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px;
-  margin: 8px 0 12px;
-}
 #worldFarm .farmBookTile {
   display: flex;
   flex-direction: column;
@@ -999,8 +993,8 @@ html.calmMotion #worldFarm * {
   font-weight: 700;
 }
 #worldFarm .farmBedTab[aria-pressed="true"] {
-  border-color: var(--sr-lavender);
-  background: var(--sr-lavender);
+  border-color: #7a52c8; /* (white words at 5.4:1: UI.md's 4.5:1) */
+  background: #7a52c8;
   color: white;
 }
 #worldFarm .farmBigBed {
@@ -1056,4 +1050,144 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmBigBedItem,
 #worldFarm .farmGiantItem {
   border-color: #e7b061;
+}
+
+/* ----- Stage S1: the Shop's tabs (Seeds, Pets, Items, Rare), the seed cards and a card's buy card ----- */
+/* (the tabs stay in view as the part scrolls (sticky, on the window's cream); a row that scrolls sideways, never wraps) */
+#worldFarm .farmShopTabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  margin: 0 44px 6px 0;
+  padding: 4px 0 6px;
+  overflow-x: auto;
+  background: var(--sr-cream);
+}
+#worldFarm .farmShopTab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 999px;
+  background: white;
+  color: var(--sr-plum);
+  font-weight: 700;
+}
+#worldFarm .farmShopTab svg {
+  width: 18px;
+  height: 18px;
+}
+#worldFarm .farmShopTab[aria-pressed="true"] {
+  border-color: #7a52c8;
+  background: #7a52c8;
+  color: white;
+}
+/* (one grid for the seed cards and the Crop book's tiles: as many columns as fit, about 96 px each) */
+#worldFarm .farmGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+#worldFarm .farmSeedCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: white;
+  color: var(--sr-plum);
+  font-size: 13px;
+  text-align: center;
+}
+#worldFarm .farmSeedCard:hover {
+  border-color: var(--sr-lavender);
+}
+#worldFarm .farmSeedCard:focus-visible,
+#worldFarm .farmShopTab:focus-visible {
+  outline: 3px solid var(--sr-lavender);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--sr-cream);
+}
+#worldFarm .farmSeedCard .farmPic {
+  width: 52px;
+  height: 52px;
+}
+#worldFarm .farmCardName {
+  font-size: 14px;
+}
+#worldFarm .farmCardAbout {
+  font-size: 12px;
+}
+#worldFarm .farmCardPrice {
+  font-weight: 700;
+}
+#worldFarm .farmCardHave {
+  font-size: 12px;
+  color: var(--sr-plum);
+}
+/* (locked: the picture greyed and dimmed; its words at full contrast (UI.md: 4.5:1)) */
+#worldFarm .farmSeedCard.locked {
+  background: #f3effa;
+}
+#worldFarm .farmSeedCard.locked .farmPic {
+  filter: grayscale(1) opacity(0.45);
+}
+#worldFarm .farmCardLock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+#worldFarm .farmCardLock svg {
+  width: 14px;
+  height: 14px;
+}
+#worldFarm .farmBuyCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 16px;
+  background: white;
+}
+#worldFarm .farmBuyCard p {
+  margin: 0;
+}
+#worldFarm .farmBuyBack {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+#worldFarm .farmBuyHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+}
+#worldFarm .farmBuyHead .farmPic {
+  width: 64px;
+  height: 64px;
+}
+#worldFarm .farmBuyButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#worldFarm .farmBuyButtons button,
+#worldFarm .farmToPets {
+  min-height: 44px;
+  min-width: 44px;
 }

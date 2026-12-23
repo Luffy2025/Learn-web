@@ -374,7 +374,8 @@ function isFarmBed(e) {
 
 // The Garden button: the farm window (your farm read again, made the first time; update 38 not there: said kindly); on a
 // friend's island, straight to their farm. World pauses under it. Stage H: the hotbar's seeds put down first, plantings
-// on their way waited for (under a second); `place`: "shop" or "seeds" (the hotbar's Buy seeds and More seeds)
+// on their way waited for (under a second); `place`: "shop:seeds", "shop:rare", "warehouse" or "seeds" (the hotbar's Buy
+// seeds, an emptied slot, More seeds)
 async function openScreen(place) {
   const there = game && onFriendFarm(game) ? friend : null;
   const me = island;

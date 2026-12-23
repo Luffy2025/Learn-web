@@ -12,7 +12,7 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES } from "./panels.js";
+import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
 
 let ctx = null;
 let dialog = null;
@@ -663,7 +663,7 @@ function tap(n) {
   }
   if (busy.has(n)) return;
   if (held) return useHeld(n, info);
-  if (info.state === "sale") return showPanel("shop");
+  if (info.state === "sale") return showPanel("shop:items");
   if (info.state === "locked") return sayInFarm(info.label.replace(/^Plot \d+: /, "This plot comes ").replace("From level", "at level") + ".");
   if (info.state === "empty") return pick(n);
   if (info.state === "ripe") return queue("harvest", null, n);
@@ -896,7 +896,7 @@ function pick(n) {
     buy.type = "button";
     buy.addEventListener("click", () => {
       picker.hidden = true;
-      if (ctx.openPanel) ctx.openPanel("shop");
+      if (ctx.openPanel) ctx.openPanel(forBed ? "shop:items" : "shop:seeds"); // (giant seeds are in the Items tab)
       else sayInFarm("Buy seeds in the Shop.");
     });
     picker.append(el("span", "", forBed ? "No giant seeds: buy one in the Shop. " : "Your seed bag is empty. "), buy);
@@ -1088,7 +1088,7 @@ async function fastOne(n, info) {
   const now = ctx.now();
   const skip = G.fastSkip(p, info.crop, now);
   if (!skip) return sayInFarm("Under half an hour left: a fast bag would save only minutes.");
-  if (!(s.data.items["fertiliser.fast"] > 0)) return sayInFarm("No fast fertiliser left: it's in the Shop's Gems.");
+  if (!(s.data.items["fertiliser.fast"] > 0)) return sayInFarm("No fast fertiliser left: it's in the Shop's Items.");
   // (before update 47: 3 a day, today by the farm's clock (the window may have stayed open past the day's change))
   const old = !G.noDayLimits(s.rows.levels);
   const today = G.farmDay(ctx.now());
@@ -1388,7 +1388,11 @@ const PLACES = [
   ["friends", "users", "Friends"],
   ["book", "bookmark", "Crop book"],
 ];
+// (stage S1: "shop:items" opens the Shop at its Items tab (a link into the Shop says which tab it means))
 function showPanel(name) {
+  const [which, tab] = String(name || "").split(":");
+  name = which;
+  if (name === "shop") setShopTab(tab || null);
   panel = name && name !== "field" ? name : null;
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (!dialog) return;
@@ -1396,11 +1400,20 @@ function showPanel(name) {
   if (picker) picker.hidden = true;
   if (panel && held) hold(null);
   draw();
-  const now = dialog.querySelector('.farmNav [aria-pressed="true"]');
+  // (a link naming the Shop's tab: focus on that tab; else the place pressed)
+  const now = (tab && dialog.querySelector('.farmShopTab[aria-pressed="true"]')) || dialog.querySelector('.farmNav [aria-pressed="true"]');
   if (now) /** @type {HTMLElement} */ (now).focus();
 }
 function drawNav(nav) {
+  // (focus kept across a redraw (stage S1: a window drawn again after 3D starts): the same place's button)
+  const was = /** @type {HTMLElement} */ (document.activeElement);
+  const had = was && nav.contains(was) ? was.dataset.place || (was.classList.contains("farmBack") ? "back" : null) : null;
   nav.textContent = "";
+  if (had) queueMicrotask(() => {
+    if (nav.contains(document.activeElement)) return;
+    const again = nav.querySelector(had === "back" ? ".farmBack" : '[data-place="' + had + '"]');
+    if (again && document.activeElement === document.body) /** @type {HTMLElement} */ (again).focus();
+  });
   // (a friend's farm: just the way back to yours)
   if (seeing) {
     const back = el("button", "farmPlace farmBack");
@@ -1609,6 +1622,7 @@ export function openFarm(context) {
     helpBusy.clear();
     helpNext.clear();
     forgetFriends();
+    forgetShop();
     dialog = make();
   }
   draw();

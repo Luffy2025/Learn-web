@@ -230,7 +230,12 @@ const H = 3600 * 1000;
     // (before update 40: no picking, tricks or settings)
     FB.farmPickingOff = true;
     await open();
-    check(!panel().querySelector(".farmDogs") && !/Something to pick/.test(row().textContent), "before update 40: no settings, no pick sign");
+    check(!panel().querySelector(".farmDogsLine") && !/Something to pick/.test(row().textContent), "before update 40: no guard dogs' line, no pick sign");
+    // (stage S1: and the Shop has no Pets tab)
+    place("shop").click();
+    check(await until(() => panel().querySelector('.farmShopTab[data-tab="seeds"]')) && !panel().querySelector('.farmShopTab[data-tab="pets"]'), "…and no Pets tab in the Shop");
+    place("friends").click();
+    await until(() => row());
     await visitAlex();
     check(farmWin().querySelectorAll(".farmTools button").length === 1, "…on Alex's farm just Help all");
     FB.farmPickingOff = false;
@@ -307,10 +312,14 @@ const H = 3600 * 1000;
     farmWin().querySelector(".farmNav .farmBack").click();
     await until(() => row());
     // (your settings: just your dogs: picking and tricks aren't settings (the product owner: a game feature nobody turns off))
-    check(!panel().querySelector(".farmRestSwitch, .farmNoTricksRow, .farmTricks") && !/Rest switch|No more tricks|Nobody/.test(panel().textContent) && panel().querySelector(".farmDogs"), "your settings: no rest switch, no tricks choice, no \"no more tricks\": just your dogs");
+    check(!panel().querySelector(".farmRestSwitch, .farmNoTricksRow, .farmTricks") && !/Rest switch|No more tricks|Nobody/.test(panel().textContent) && panel().querySelector(".farmDogsLine"), "your settings: no rest switch, no tricks choice, no \"no more tricks\": just your dogs");
     FB.farms[sam.id].dogs = [1];
     FAKE_FARM.settingsOf(sam.id).dog = 1;
     await open();
+    // (stage S1: your guard dogs live in the Shop's Pets: the Friends place's line takes you there)
+    check(/Your guard dogs: in the Shop's Pets/.test(panel().querySelector(".farmDogsLine").textContent), "the Friends place: a line saying your guard dogs are in the Shop's Pets");
+    panel().querySelector(".farmToPets").click();
+    check(await until(() => panel().querySelector('.farmShopTab[data-tab="pets"][aria-pressed="true"]') && panel().querySelector(".farmDog")), "…Open Pets: the Shop's Pets tab, your dog there");
     check(!/Biscuit/.test(farmWin().querySelector(".farmStats").textContent) && /not guarding: no food/.test(panel().querySelector(".farmDog").textContent), "your dog with no food: \"not guarding\" in your settings (plain words), nothing in the top bar (no standing nudge)");
     panel().querySelector('.farmDogFood[data-n="7"]').click();
     check(await until(() => /guarding, food till/.test(panel().querySelector(".farmDog").textContent) && /Biscuit: guarding/.test(farmWin().querySelector(".farmStats").textContent)), "7 days of food: Biscuit guards");
@@ -339,7 +348,7 @@ const H = 3600 * 1000;
       await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
       if (friendsToo) {
         place("friends").click();
-        await until(() => panel().querySelector(".farmDogs"));
+        await until(() => panel().querySelector(".farmDogsLine"));
         await wait(300);
       }
     };

@@ -168,7 +168,8 @@ export function createFarm(services, hooks = {}) {
   });
   // Opening the window: your farm read again (made the first time; before update 38, said kindly); `visit`: straight to
   // that friend's farm (the window says it's loading till then, never your farm with its tools first); `place` (stage
-  // H: from the hotbar): "shop", or "seeds" (the seed picker). Answers, when your farm is ready and this is still the
+  // H: from the hotbar): "shop" or "shop:<tab>" (stage S1: seeds, pets, items, rare), "warehouse", or "seeds" (the seed
+  // picker). Answers, when your farm is ready and this is still the
   // newest opening, { again }: draws the window again (after World's 3D)
   w.open = async (visit, place) => {
     const me = ++opening;

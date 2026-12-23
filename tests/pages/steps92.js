@@ -39,6 +39,15 @@ const farmWin = () => document.getElementById("worldFarm");
       return until(() => S() && S().ready && farmWin() && farmWin().open && plotEl(0), 15000);
     };
     const heads = () => [...panel().querySelectorAll("h4")].map((h) => h.textContent);
+    // (stage S1: the Shop's tabs: precious seeds are in Rare)
+    const shopTab = async (k) => {
+      place("shop").click();
+      await until(() => panel() && panel().querySelector('.farmShopTab[data-tab="seeds"]'));
+      const t = panel().querySelector('.farmShopTab[data-tab="' + k + '"]');
+      if (!t) return false;
+      t.click();
+      return until(() => t.getAttribute("aria-pressed") === "true");
+    };
 
     // ----- before update 45: nothing new -----
     FB.farmPreciousOff = true;
@@ -47,8 +56,8 @@ const farmWin = () => document.getElementById("worldFarm");
     me.level = 40;
     me.items["bean.golden"] = 3;
     await open();
-    place("shop").click();
-    check(await until(() => panel() && heads().includes("Seeds")) && !heads().includes("Precious"), "before update 45: no Precious part in the Shop");
+    await shopTab("seeds");
+    check(await until(() => panel() && heads().includes("Seeds")) && !panel().querySelector('.farmShopTab[data-tab="rare"]') && !heads().includes("Precious"), "before update 45: no Rare tab (its Precious part) in the Shop");
     place("book").click();
     check(await until(() => panel().querySelector(".farmCollection")) && !heads().includes("Precious") && panel().querySelectorAll(".farmCollection").length === 8, "…nor in the Crop book (8 collections)");
 
@@ -58,18 +67,18 @@ const farmWin = () => document.getElementById("worldFarm");
     S().rows = await Server.farmRows();
     me.level = 39;
     await open();
-    place("shop").click();
+    await shopTab("rare");
     const rows = () => [...panel().querySelectorAll(".farmPreciousItem")];
     check(await until(() => rows().length === 3) && rows().every((r) => r.classList.contains("locked")) && /From level 40/.test(rows()[0].textContent), "level 39: the Precious part, its three crops locked (Dusk melon from level 40)");
     me.level = 40;
     me.items["bean.golden"] = 0;
     await open();
-    place("shop").click();
+    await shopTab("rare");
     const buyDusk = () => panel().querySelector('.farmPreciousItem[data-seed="fruit.dusk_melon"] .farmBuyPrecious');
     check(await until(() => buyDusk()) && buyDusk().disabled, "no golden beans: its Buy can't be pressed");
     me.items["bean.golden"] = 3;
     await open();
-    place("shop").click();
+    await shopTab("rare");
     await until(() => buyDusk());
     check(/You have 3 golden beans/.test(panel().textContent) && /1 golden bean a seed/.test(rows()[0].textContent) && !buyDusk().disabled, "…its price in golden beans, and how many you have");
     asked.length = 0;
@@ -136,7 +145,7 @@ const farmWin = () => document.getElementById("worldFarm");
     place("book").click();
     check(await until(() => panel().querySelector(".farmBookShelf")) && /Your first dusk melon/.test(panel().querySelector(".farmBookShelf").textContent), "harvested: its keepsake on the Crop book's shelf");
     const tiles = [...panel().querySelectorAll(".farmBookTile")].filter((t) => ["fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry"].includes(t.dataset.crop));
-    check(heads().includes("Precious") && tiles.length === 3 && !tiles[0].disabled, "the Precious row: three tiles, Dusk melon's open");
+    check(heads().includes("Precious") && tiles.length === 3 && tiles[0].getAttribute("aria-disabled") !== "true", "the Precious row: three tiles, Dusk melon's open");
     const beans0 = me.items["bean.golden"];
     const claim9 = () => panel().querySelector('.farmCollection[data-item="collection:9"] .farmClaimCollection');
     check(await until(() => claim9() && !claim9().disabled), "collection 9 (Precious): ready");

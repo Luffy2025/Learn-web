@@ -79,6 +79,25 @@ const farmWin = () => document.getElementById("worldFarm");
       await until(() => !farmWin().querySelector(".farmPanel").hidden && farmWin().querySelector(".farmPanel").childElementCount > 0);
       check(small().length === 0 && fits(), "the " + place + " panel fits (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
+    // (stage S1: each Shop tab fits on its side; the tabs stay in view when the part scrolls to its end)
+    farmWin().querySelector('[data-place="shop"]').click();
+    const tabOf = (k) => farmWin().querySelector('.farmShopTab[data-tab="' + k + '"]');
+    await until(() => tabOf("seeds"));
+    for (const k of ["seeds", "pets", "items", "rare"]) {
+      if (!tabOf(k)) continue;
+      tabOf(k).click();
+      await until(() => tabOf(k).getAttribute("aria-pressed") === "true");
+      await wait(100);
+      check(small().length === 0 && fits(), "the Shop's " + k + " tab fits on its side (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    }
+    tabOf("seeds").click();
+    await until(() => farmWin().querySelector(".farmSeedCard"));
+    const scroller = (() => { let e = farmWin().querySelector(".farmPanel"); while (e && e !== farmWin() && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e || farmWin(); })();
+    scroller.scrollTop = scroller.scrollHeight;
+    await wait(150);
+    const tr = tabOf("seeds").getBoundingClientRect();
+    const wr = farmWin().getBoundingClientRect();
+    check(scroller.scrollTop > 0 && tr.top >= wr.top - 1 && tr.bottom <= wr.bottom + 1, "…the tabs still in view with the part scrolled to its end (scrolled " + Math.round(scroller.scrollTop) + " px; " + Math.round(tr.top) + " in " + Math.round(wr.top) + " to " + Math.round(wr.bottom) + ")");
 
     // ----- Sunrise's coins failing: changing farm gold into them says so, and takes nothing -----
     FB.farmShift = 24 * 3600 * 1000; // (a day's room)

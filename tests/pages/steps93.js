@@ -37,6 +37,15 @@ const farmWin = () => document.getElementById("worldFarm");
       return until(() => S() && S().ready && farmWin() && farmWin().open && plotEl(0), 15000);
     };
     const heads = () => [...panel().querySelectorAll("h4")].map((h) => h.textContent);
+    // (stage S1: the Shop's tabs: the big bed, giant seeds and tricks are in Items)
+    const shopTab = async (k) => {
+      place("shop").click();
+      await until(() => panel() && panel().querySelector('.farmShopTab[data-tab="seeds"]'));
+      const t = panel().querySelector('.farmShopTab[data-tab="' + k + '"]');
+      if (!t) return false;
+      t.click();
+      return until(() => t.getAttribute("aria-pressed") === "true");
+    };
 
     // ----- before update 46: nothing new -----
     FB.farmGiantsOff = true;
@@ -45,8 +54,8 @@ const farmWin = () => document.getElementById("worldFarm");
     me.level = 30;
     FAKE_FARM.pay(me, "gold", 9000000, "test");
     await open();
-    place("shop").click();
-    check(await until(() => panel() && heads().includes("Seeds")) && !heads().includes("Big bed"), "before update 46: no Big bed in the Shop");
+    await shopTab("items");
+    check(await until(() => panel() && heads().includes("Land")) && !heads().includes("Big bed"), "before update 46: no Big bed in the Shop's Items");
     await close();
 
     // ----- update 46: the Shop's big bed -----
@@ -54,12 +63,12 @@ const farmWin = () => document.getElementById("worldFarm");
     S().rows = await Server.farmRows();
     me.level = 29;
     await open();
-    place("shop").click();
+    await shopTab("items");
     const bedRow = () => panel().querySelector('.farmRowItem[data-item="bigbed"]');
     check(await until(() => bedRow()) && bedRow().classList.contains("locked") && /From level 30/.test(bedRow().textContent) && /giant pumpkin \(from level 30\)/.test(bedRow().textContent), "level 29: the Big bed offer, locked, saying the giants it grows");
     me.level = 30;
     await open();
-    place("shop").click();
+    await shopTab("items");
     const buyBed = () => bedRow() && bedRow().querySelector(".farmBuyBigBed");
     // (the Shop open while room's still being looked for: drawn again once it's found)
     check(await until(() => buyBed() && !buyBed().disabled, 20000), "level 30, room found beside the field: the open Shop's Buy it (" + (bedRow() ? bedRow().textContent : "") + ")");
@@ -88,7 +97,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await open();
     const tabs = () => [...farmWin().querySelectorAll(".farmBedTab")];
     check(await until(() => tabs().length === 2) && tabs()[0].getAttribute("aria-pressed") === "true" && /Big bed: empty/.test(tabs()[1].textContent), "Field / Big bed (\"Big bed: empty\")");
-    place("shop").click();
+    await shopTab("items");
     const giantRow = (id) => panel().querySelector('.farmGiantItem[data-seed="' + id + '"]');
     check(await until(() => giantRow("veg.giant_pumpkin")) && /a week on the big bed · about \d+ × pumpkin/.test(giantRow("veg.giant_pumpkin").textContent) && /From level 36/.test(giantRow("fruit.giant_watermelon").textContent), "the Shop's Giant seeds: what each gives; the watermelon from level 36");
     giantRow("veg.giant_pumpkin").querySelector(".farmBuyGiant").click();

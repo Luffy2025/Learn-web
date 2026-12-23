@@ -111,16 +111,37 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     await until(() => !farmWin());
     button().click();
     await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
-    // (stage L: with a real friend the Shop's Tricks part has its buttons: they fit too)
+    // (stage S1: every tab of the Shop fits a phone: the seed cards and a buy card, Pets (your dog and its food), Items
+    // (with stage L's Tricks part: a real friend), Rare when there's something in it)
     farmWin().querySelector('[data-place="shop"]').click();
-    check(await until(() => farmWin().querySelector(".farmTrickItem")) && small().length === 0 && fits(), "the Shop with its Tricks part (a real friend): buttons 44 px or more, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    const tabOf = (k) => farmWin().querySelector('.farmShopTab[data-tab="' + k + '"]');
+    await until(() => tabOf("seeds"));
+    check(["seeds", "pets", "items", "rare"].every((k) => tabOf(k)), "the Shop's four tabs: Seeds, Pets, Items, Rare (every update there)");
+    for (const k of ["seeds", "pets", "items", "rare"]) {
+      if (!tabOf(k)) continue;
+      tabOf(k).click();
+      await until(() => tabOf(k).getAttribute("aria-pressed") === "true" && farmWin().querySelector(".farmPanel").childElementCount > 1);
+      if (k === "items") await until(() => farmWin().querySelector(".farmTrickItem"));
+      if (k === "pets") await until(() => farmWin().querySelector(".farmDog"));
+      check(small().length === 0 && fits(), "the Shop's " + k + " tab fits: buttons 44 px or more, nothing wider than the screen (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    }
+    tabOf("seeds").click();
+    await until(() => farmWin().querySelector(".farmSeedCard:not(.locked)"));
+    const cardsRow = [...farmWin().querySelectorAll(".farmSeedCard")];
+    const across = cardsRow.filter((c) => c.offsetTop === cardsRow[0].offsetTop).length;
+    // (as many columns as fit, each at least 96 px with 8 px gaps: 3 at a 375 px phone's 343 px; Edge's narrowest window,
+    // 476 px, gives the test a wider grid)
+    const gridW = farmWin().querySelector(".farmSeedCards").getBoundingClientRect().width;
+    check(across === Math.floor((gridW + 8) / 104) && across >= 3, "…the seed cards as many across as fit, 96 px or more each (" + across + " across, the grid " + Math.round(gridW) + " px wide)");
+    farmWin().querySelector(".farmSeedCard:not(.locked)").click();
+    check(await until(() => farmWin().querySelector(".farmBuyCard")) && small().length === 0 && fits(), "…a seed's buy card fits: 44 px, nothing wider (" + small().join(", ") + ")");
     farmWin().querySelector('[data-place="friends"]').click();
-    await until(() => farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit') && farmWin().querySelector(".farmDog"));
+    await until(() => farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit') && farmWin().querySelector(".farmDogsLine"));
     farmWin().querySelectorAll(".farmSafety").forEach((d) => (d.open = true));
     await wait(100);
     const summaries = [...farmWin().querySelectorAll(".farmSafety summary")].filter((x) => { const r = x.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
     check([...farmWin().querySelectorAll(".farmLog")].some((r) => /played tricks on your crops: 2 weeds, 1 bug/.test(r.textContent) && r.querySelector(".farmBlockTricks")), "your log: Alex's tricks on one line, with Block on it");
-    check(small().length === 0 && !summaries.length && fits(), "the Friends place fits: the friend, More (Block, Report), the trick line's Block, your dog and its food: 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    check(small().length === 0 && !summaries.length && fits(), "the Friends place fits: the friend, More (Block, Report), the trick line's Block, the line to your dogs (in Pets): 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     // (a friend's farm: Help all, Pick all and the trick tools)
     farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
     await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));

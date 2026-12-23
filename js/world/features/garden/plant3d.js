@@ -124,12 +124,15 @@ export function makePlanting(the) {
   function use(n) {
     const e = order && order[n];
     if (!e || !ready()) return;
-    if (e.special === "buy") return the.openScreen("shop");
+    if (e.special === "buy") return the.openScreen("shop:seeds");
     if (e.special === "more") return the.openScreen("seeds");
-    if (held && held.key === e.key) return leftOf(e) < 1 ? the.openScreen("shop") : putDown(); // (run out: the Shop)
+    // (run out: where more come from (stage S1): precious seeds in the Shop's Rare tab, rare ones are gifts (the
+    // warehouse), the rest in Seeds)
+    const more = () => the.openScreen(e.rare ? "warehouse" : cropOf(e.crop).special === "precious" ? "shop:rare" : "shop:seeds");
+    if (held && held.key === e.key) return leftOf(e) < 1 ? more() : putDown();
     const c = cropOf(e.crop);
     if (c.level > level()) return say(c.name + " seeds are from level " + c.level);
-    if (leftOf(e) < 1) return the.openScreen("shop");
+    if (leftOf(e) < 1) return more();
     if (!e.rare && c.special !== "precious") chooseSeed(e.crop);
     held = e;
     listen(true);

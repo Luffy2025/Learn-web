@@ -48,6 +48,7 @@ check(G.PICKS_CROP === R.PICKS_CROP && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS
 // items)
 check(rows.levels.every((l) => G.trickPrice(rows.levels, l.level) === M.trickPrice(l.level)) && G.trickPrice([{ level: 5 }], 5) === null && G.trickPrice(rows.levels, 999) === null, "a trick's price by level matches the model (none in rows without it: before update 47)");
 check(G.TRICK_FROM === R.TRICK_FROM && G.TRICK_FROM === 1800, "tricks only on crops of half an hour or more: grow.js and the model");
+check(Array.from({ length: 100 }, (_, i) => i + 1).every((L) => G.gradeOf(L) === M.gradeOf(L)), "a crop's grade by its level: grow.js's gradeOf is the model's (the Shop's cards, stage S1)");
 check(G.itemOf("trick.weed").kind === "trick" && G.itemOf("trick.weed").trick === "weeds" && G.itemOf("trick.bug").trick === "bugs" && G.itemOf("trick.worm") === null, "the trick items' names");
 const sameTasks = Array.from({ length: 12 }, (_, i) => G.addDays("2026-12-20", i)).every((d) => JSON.stringify(G.tasksOf(d).map((t) => [t.what, t.target, t.words])) === JSON.stringify(M.dailyTasks(G.dayNumber(d)).map((t) => [t.what, t.target, t.words])));
 check(sameTasks, "the daily tasks match the model's, day by day");

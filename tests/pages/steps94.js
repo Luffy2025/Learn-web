@@ -42,6 +42,15 @@ const H = 3600 * 1000;
     const title = () => farmWin().querySelector(".farmTitle").textContent.trim();
     const tool = (k) => farmWin().querySelector('.farmTools [data-tool="' + k + '"]');
     const heads = () => [...panel().querySelectorAll("h4")].map((h) => h.textContent);
+    // (stage S1: the Shop's tabs: the big bed, giant seeds and tricks are in Items)
+    const shopTab = async (k) => {
+      place("shop").click();
+      await until(() => panel() && panel().querySelector('.farmShopTab[data-tab="seeds"]'));
+      const t = panel().querySelector('.farmShopTab[data-tab="' + k + '"]');
+      if (!t) return false;
+      t.click();
+      return until(() => t.getAttribute("aria-pressed") === "true");
+    };
     const open = async () => {
       if (farmWin()) { farmWin().querySelector(".dialogX").click(); await until(() => !farmWin()); }
       button().click();
@@ -73,7 +82,7 @@ const H = 3600 * 1000;
     young(ar[1], "veg.lettuce");
     ar[1].started = ago(1 / 60); // (a minute old: young, in its first half for 5 minutes)
     await open();
-    place("shop").click();
+    await shopTab("items");
     check(await until(() => panel() && heads().includes("Gems")) && !heads().includes("Tricks") && /at most 3 a day/.test(panel().textContent), "before update 47: no Tricks part; fast fertiliser \"at most 3 a day\"");
     place("warehouse").click();
     check(await until(() => /3 a day/.test(panel().textContent)), "…the warehouse's bags say 3 a day");
@@ -84,7 +93,7 @@ const H = 3600 * 1000;
     FB.farmLimitsOn = false;
     S().rows = await Server.farmRows();
     await open();
-    place("shop").click();
+    await shopTab("items");
     check(await until(() => panel() && heads().includes("Tricks")), "after update 47: the Shop has a Tricks part");
     check(/A joke on a friend: they'll see it was you, and they lose a little of that crop if they don't pull it\./.test(panel().textContent), "…its honest words: they'll see it was you, they lose a little if they don't pull it");
     check(!/at most 3 a day/.test(panel().textContent), "…and fast fertiliser no longer says 3 a day");
@@ -162,7 +171,7 @@ const H = 3600 * 1000;
     // ----- the Tricks part shut until a real friend (a phone's size: steps84, which has a real friend, checks every place) -----
     FB.friendships = FB.friendships.filter((x) => !(x.requester === sam.id && x.addressee === alex.id));
     await open();
-    place("shop").click();
+    await shopTab("items");
     check(await until(() => panel() && heads().includes("Tricks")) && /Tricks open once you've been friends a day with someone who plays their farm\./.test(panel().textContent) && !panel().querySelector(".farmTrickItem"), "no real friend: the Tricks part says when it opens, nothing to buy");
     log("DONE");
   } catch (e) {
