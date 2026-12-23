@@ -132,6 +132,35 @@ export function itemOf(name) {
   return { kind: m[1] ? "seed" : "produce", crop: m[2], rare: Boolean(m[3]), luck: luck ? luck.id : null, price: (m[3] ? 2 : 1) * (luck ? luck.price : 1) };
 }
 
+// ----- Rare seeds, golden crops, collections (stage 4c: the numbers model's, update 44's rows: a Node check) -----
+// (golden: 1 in 100, rolled when a rare seed is planted and shown once ripe; every 20th rare crop without one is golden; 2
+// golden beans)
+export const GOLDEN = { chance: 0.01, beans: 2, sure: 20, wait: 28, beansFrom: 40 };
+export const RARE_RHYTHMS = ["day", "day2", "day3", "week"];
+// (the week's rare seed: the crops of a day or longer that crop once, open at your level, by level then their list order,
+// the gift day's week round them (crops: the farm's rows, in their sort order))
+export function rareCropOf(dayNumber, level, crops) {
+  const list = crops.filter((c) => c.for_sale && RARE_RHYTHMS.includes(c.rhythm) && c.harvests === 1 && c.level <= level)
+    .slice().sort((a, b) => a.level - b.level || a.sort - b.sort);
+  return list.length ? list[Math.floor(dayNumber / 7) % list.length] : null;
+}
+export const COLLECTIONS = [
+  { n: 1, name: "First crops", needs: ["veg.radish", "veg.potato", "veg.carrot", "veg.cress", "flower.sunflower"], gems: 0, bags: 3, beans: 0 },
+  { n: 2, name: "Kitchen garden", needs: ["veg.cabbage", "veg.lettuce", "fruit.tomato", "veg.spring_onion", "veg.onion", "veg.garlic"], gems: 20, bags: 0, beans: 0 },
+  { n: 3, name: "Berries", needs: ["fruit.strawberry", "fruit.blueberry", "fruit.raspberry", "fruit.grape"], gems: 0, bags: 0, beans: 1 },
+  { n: 4, name: "Flowers", needs: ["flower.tulip", "flower.sunflower", "flower.rose", "flower.lily"], gems: 20, bags: 0, beans: 0 },
+  { n: 5, name: "Big fruit", needs: ["veg.pumpkin", "fruit.watermelon", "veg.squash", "fruit.melon"], gems: 0, bags: 0, beans: 1 },
+  { n: 6, name: "Fields", needs: ["veg.corn", "veg.wheat", "veg.sugar_cane"], gems: 0, bags: 3, beans: 0 },
+  { n: 7, name: "Lucky finds", needs: ["find:plump", "find:glowing", "find:bountiful", "find:abundant"], gems: 0, bags: 0, beans: 1 },
+  { n: 8, name: "A rare harvest", needs: ["find:rare"], gems: 10, bags: 0, beans: 0 },
+];
+// (a collection's progress: each need met (a crop harvested once; a luck found on any crop; a rare crop harvested))
+export function collectionDone(c, harvested, found) {
+  const met = c.needs.filter((k) => (k.startsWith("find:") ? (found || []).includes(k.slice(5)) : (harvested[k] || 0) > 0));
+  return { met: met.length, of: c.needs.length, done: met.length === c.needs.length };
+}
+export const goldenWords = (sinceGolden) => "About 1 rare crop in 100 turns golden, and every " + GOLDEN.sure + "th without one always does" + (sinceGolden !== undefined ? " (golden for sure within " + Math.max(1, GOLDEN.sure - sinceGolden) + " more rare harvests)" : "") + ".";
+
 // ----- Growing -----
 // (a crop's growing seconds: the crop's (or its regrowing time), × its start soil's time (stage 4a))
 const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : crop.grow) * tierOf(plot.start_tier).time;

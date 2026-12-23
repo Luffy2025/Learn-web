@@ -26,7 +26,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 3c Invites, welcome back, the Farm card | T3c.1 ☑ · T3c.2 ☑ · T3c.3 ☑ · T3c.4 ☑ · T3c.5 ☑ · T3c.6 ☑ · T3c.7 ☑ · T3c.8 ☑ | ☑ (built and reviewed: for the product owner) |
 | 4a Soil, luck, fast fertiliser | T4a.1 ☑ · T4a.2 ☑ · T4a.3 ☑ · T4a.4 ☑ · T4a.5 ☑ · T4a.6 ☑ · T4a.7 ☑ · T4a.8 ☑ · T4a.9 ☑ · T4a.10 ☐ | ☑ (built and reviewed: the product owner's go for update 42 and `main`) |
 | 4b Grades 2 and 3's crops | T4b.1 ☑ · T4b.2 ☑ · T4b.3 ☑ · T4b.4 ☑ · T4b.5 ☑ · T4b.6 ☑ · T4b.7 ☑ | ☑ (built and reviewed: the product owner's try; update 43 with 42) |
-| 4c to 7 | (each written when the one before is done and tried) | ☐ |
+| 4c Rare seeds, golden crops, the crop book | T4c.1 ☑ · T4c.2 ☑ · T4c.3 ☑ · T4c.4a ☑ · T4c.4b ☑ · T4c.5 ☑ · T4c.6 ☑ · T4c.7 ☑ · T4c.8 ☑ · T4c.9 ☑ · T4c.10 ☐ | ☑ (built and reviewed: the product owner's try; update 44 with 42 and 43) |
+| 4d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -1135,6 +1136,105 @@ their check (M4); `rowsJson` with 4, update 38's rows unchanged (m1); SIZES.md's
 the Shop's 30 crops (m3); the gift's and welcome back's seeds by level tested (m4); the version (m5); the batches named,
 sized M with the making not counted, helpers copied (m6); the tallest crop's tap, the models' Node check, the docs (m7);
 nits: the triangle budget's two numbers (75,000 planned, 80,000 checked: kept), the rows' stage "4", `giftSeeds`.
+
+## Stage 4c: rare seeds, golden crops, the crop book, collections
+
+The plan: the PRD's "The contract: stage 4c" (with the product owner's answers: golden's shown guarantee, decided when
+ripe; rare crops not pickable; the rare seed and bean wait 4 weeks). Luck's dice stay apart (`farm_golden_roll()`: no
+golden unless a test asks). One stage review at the end. **Stops**: the product owner's try; running 44 with 42 and 43
+when `main` gets the page (T4c.10).
+
+### T4c.1 The numbers
+- **Change**: `tools/farm-economy.mjs`: `COLLECTIONS` (name, needs, reward), `rareCropOf(day, level)` (by turn), golden
+  with the 20th-harvest promise, the rare seed and the level-40 bean as gifts claimed (waiting 4 weeks), rare fruit ×2;
+  checks (gems at most 3,000 a year with the collections; Blue crystal soil everywhere within three years once a day,
+  its beans' headroom printed; a week's rare seed at most 2% more income); `rowsSql44()`; `--json` with them.
+- **Done when**: `npm run check`'s model passes; the rows printed.
+- **Size**: M
+
+### T4c.2 The sums in `grow.js`
+- **Change**: `COLLECTIONS`, `GOLDEN` (1 in 100, the 20th), `rareCropOf(day, level, crops)`, `collectionDone(c, finds,
+  harvested)`, golden's words.
+- **Done when**: Node: all against the model; `rareCropOf` over a year of days and levels the same as the model's.
+- **Size**: S
+
+### T4c.3 Update 44's skeleton (**risky**: every copy listed here once)
+- **Change**: `supabase/updates/update-44-farm-rare.sql`: `farm_collections` (rows), `farm_plots.rare`, `golden`,
+  `farm_farms.rare_since_golden`, `rare_from`, `farm_golden_roll()`, `farm_rare_crop(d, level)`, `farm_finds()`; the
+  copies (42's `farm_plot_json`, `farm_act`; 40's `farm_plot_pickable`, `farm_pick`; 41's `farm_json`, `farm_claim`)
+  made in T4c.4 and T4c.5; `setup.sql`.
+- **Done when**: Node: 44's rows word for word, setup.sql holds it; the SQL test (both ways): the rows, the columns,
+  `farm_rare_crop` against `grow.js` over a year × every level, `farm_finds()` yours only, anon refused; 40, 41 and 42
+  run again after 44, then 44 again.
+- **Size**: M
+
+### T4c.4a Update 44: rare crops (plant, dig, harvest, picks) (**risky**: `farm_act` again)
+- **Change**: plant `<crop>~rare` (a rare seed; refused for a crop that crops more than once), the plot's `rare`; dig:
+  a rare seed back before it sprouts; harvest: rare fruit (luck on it), `farm_found` `rare`, the answer's `rare` and the
+  collections it completed; `farm_plot_pickable` and `farm_pick`: a rare crop not pickable ("rare").
+- **Done when**: the SQL test: planting rare, refused for grapes; the fruit `~rare` (×2, and Plump ×4 on sale); dig
+  before sprouting gives the rare seed back, after not; a friend's direct `farm_pick` refused ("rare"); a harvest
+  completing a collection says so.
+- **Size**: M
+
+### T4c.4b Update 44: golden
+- **Change**: at planting a rare crop, golden rolled (`farm_golden_roll()` under 1 in 100, or the count at 19) and the
+  count moved there (0 when golden); `farm_plot_json` shows `golden` once ripe; harvest: 2 golden beans, `farm_found`
+  `golden`, the answer's `golden` and `beans`.
+- **Done when**: the SQL test: golden by a fixed roll; 19 without, then sure; two rare crops growing at once keep the
+  promise; hidden before ripe, seen by a friend once ripe; the beans.
+- **Size**: S
+
+### T4c.5 Update 44: the rare seed gift, the bean, collections
+- **Change**: `farm_json` (41's): `rare_gifts` (gems days from `rare_from`, the last 28 days, not opened); `farm_claim`
+  (41's): `rare:<day>` (28 days; the crop by `farm_rare_crop` at your level; from level 40 a golden bean), the gems gift
+  opening it too; `collection:N` (needs met; once; the reward; the answer with the finds).
+- **Done when**: the SQL test: day 7 (the gems gone, the rare seed still there), day 27 and 28 (gone); opened with the
+  gems gift: not again; none before update 44's day; the crop by turn and at the level now; the bean from 40; each
+  collection once when done, refused before; a resent request once.
+- **Size**: M
+
+### T4c.6 The pretend server and the calls
+- **Change**: `fake.js` as update 44 (`FB.farmGolden`, `FB.farmRareOff`: as before 44; using `G.rareCropOf` and
+  `G.COLLECTIONS`); `server.js`: `farmFinds`, the refusals' words.
+- **Done when**: steps83 to 88 pass unchanged; Node: fake.js uses `G.rareCropOf` and `G.COLLECTIONS`.
+- **Size**: M
+
+### T4c.7 The window: rare seeds, the shimmer, golden, the warehouse, the cards
+- **Change**: the gift's rare seed shown a week ahead with its odds; rare seeds in the picker (apart, held as {crop,
+  rare}); the plot's shimmer and words; a golden plant once ripe; the dig question for a rare crop; a friend's rare crop
+  marked not pickable; the warehouse's rare fruit and golden beans (what they're for; not in Sell all); the luck card
+  with rare and golden; a completed collection said.
+- **Done when**: steps89 (new; in `run.ps1` and TESTING.md): each of these; before update 44 nothing new.
+- **Size**: M
+
+### T4c.8 The Crop book
+- **Change**: `panels.js`: the Crop book place (tiles, a crop's page, "How luck works", the keepsakes' shelf, the
+  collections with their claims); the seventh place in the nav.
+- **Done when**: steps89: the tiles (grown and not), a page with only its luck found, the guarantee's count, a
+  collection claimed; steps84: the nav's 7 places and the Crop book fit a phone (360 px, sideways).
+- **Size**: M
+
+### T4c.9 The tints in 3D, the docs, the stage review (**risky**: the tints' look, tried early, close up)
+- **Change**: `index.js`/`draw.js`: rare (cool, bright) and golden (gold) instance colours, with wilted as their
+  product; UI.md, PROJECT.md, SETUP-ONLINE.md (update 44; held with 42 and 43), TESTING.md, the PRD's Result 4c; a
+  fresh reviewer.
+- **Done when**: steps89's 3D part; the review's findings fixed or answered; everything passes.
+- **Size**: M
+
+### T4c.10 Running updates 42 to 44 (a stop: the product owner's go, with `main`)
+- **Change**: none in code: updates 42, 43 and 44 run, and `main` given the farm's page, in one sitting.
+- **Done when**: the product owner has done it (or chosen otherwise).
+- **Size**: S
+
+### 4c's task review (23 December 2026)
+A fresh reviewer: 1 Blocker, 7 Major, 9 Minor, 3 Nits. Taken in: golden rolled at planting, shown once ripe (B1: the
+product owner: "Yes, roll at planting"); `farm_pick` copied (M1); the count where golden's decided (M2); the rare seed's
+crop at your level when opened (M3); the rare seed gift's own key, 28 days, `rare_from`, the gems gift opening it (M4);
+every copy listed in T4c.3, 40 to 42 run again after 44 (M5); the harvest's answer names what it completed (M6); T4c.1
+and T4c.2 were coded before this review (M7: kept, checked against it), and the weekends rule (the product owner: weeks
+5 to 13 together); T4c.4 split, T4c.9 risky, T4c.10 written, steps89's registration, `farm_rare_crop`'s check, the
+fake's Node check (minors); nits: the dig question names golden beans lost; the money list.
 
 ## Task review
 

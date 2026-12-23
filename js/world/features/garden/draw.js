@@ -24,6 +24,16 @@ import { THREE } from "../../render/engine3d.js";
 
 const WILTED = new THREE.Color(0.78, 0.74, 0.62); // (paler, drier)
 const WELL = new THREE.Color(1, 1, 1);
+// (stage 4c: a rare crop a little brighter and cool (not gold, not the wilted colour); a golden one gold, once ripe; each
+// an instance's colour (no draw call more), wilted with them the product of the two)
+const RARE = new THREE.Color(1.08, 1.12, 1.25);
+const GOLD = new THREE.Color(1.55, 1.25, 0.45);
+const tintOf = (p) => {
+  const c = (p.wilted ? WILTED : WELL).clone();
+  if (p.golden) c.multiply(GOLD);
+  else if (p.rare) c.multiply(RARE);
+  return c;
+};
 const GROW = 0.75; // (seconds: growing in)
 const WIGGLE = 0.9; // (seconds: a happy wiggle)
 const SOIL = "garden_soil_own";
@@ -245,7 +255,7 @@ export function drawGarden(shown, assets, budget) {
         if (moving.size) layer.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         list.forEach(function (p, i) {
           layer.setMatrixAt(i, matrixFor(p, part, moving.get(p.id)));
-          layer.setColorAt(i, p.wilted ? WILTED : WELL);
+          layer.setColorAt(i, p.model === MOUND ? WELL : tintOf(p));
           if (!where.has(p.id)) where.set(p.id, []);
           where.get(p.id).push({ layer, i, p, part });
         });

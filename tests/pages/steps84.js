@@ -45,7 +45,7 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     field.dispatchEvent(new PointerEvent("pointermove", at(4)));
     field.dispatchEvent(new PointerEvent("pointerup", at(4)));
     check(await until(() => [0, 2, 4].every((n) => S().data.plots[n].crop === "veg.radish")), "a drag down the bed: 3 radishes planted");
-    check(farmWin() && farmWin().open && farmWin().scrollTop === top, "…the sheet neither scrolled nor closed");
+    check(farmWin() && farmWin().open && farmWin().scrollTop === top, "…the sheet neither scrolled nor closed (" + top + " → " + (farmWin() && farmWin().scrollTop) + ")");
     check(getComputedStyle(field).touchAction === "none" && field.closest(".farmSlant").classList.contains("noSheetPull"), "…holding a tool, the field doesn't pan or pull the sheet");
 
     // ----- everything fits a phone: buttons 44 px and on the screen, nothing wider than it, in every place -----
@@ -93,7 +93,7 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     check(getComputedStyle(plotEl(0)).backgroundColor === "rgba(0, 0, 0, 0)" && !misses().length, "the dark theme: the plots still see-through (only the field's picture shows), still pressed where they are");
     delete document.documentElement.dataset.theme;
 
-    for (const place of ["warehouse", "shop", "coins", "tasks"]) {
+    for (const place of ["warehouse", "shop", "coins", "tasks", "book"]) {
       farmWin().querySelector('[data-place="' + place + '"]').click();
       await until(() => !farmWin().querySelector(".farmPanel").hidden && farmWin().querySelector(".farmPanel").childElementCount > 0);
       check(small().length === 0 && fits(), "the " + place + " panel fits: buttons 44 px or more, nothing wider than the screen (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");

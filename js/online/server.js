@@ -586,6 +586,10 @@ const Server = {
     return answer(await this.client.rpc("farm_sell", { items, req: request || null }));
   },
   // (update 42: the next plot's soil one tier better)
+  // (update 44: the crop book's call: your finds, harvests by crop, the golden promise's count, the collections)
+  async farmFinds() {
+    return answer(await this.client.rpc("farm_finds"));
+  },
   async farmSoil(request) {
     return answer(await this.client.rpc("farm_soil", { req: request || null }));
   },
@@ -1630,7 +1634,7 @@ function friendlyError(problem) {
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
-  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready)/.test(text)) return text;
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

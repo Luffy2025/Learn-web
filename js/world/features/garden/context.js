@@ -104,6 +104,8 @@ export function createFarm(services, hooks = {}) {
     // (friends (update 39): straight to the server, never through call(): a friend's farm is never taken for yours;
     // helping gives you XP, so your level and XP are taken from its answer)
     friends: () => server().farmFriends().catch(notYet),
+    // (stage 4c: the crop book's finds: straight to the server, its own shape)
+    finds: () => server().farmFinds(),
     visitFarm: async (id) => seen(id, await server().farmVisit(id)),
     help: async (id, plots) => {
       const a = seen(id, await server().farmHelp(id, plots, request()));

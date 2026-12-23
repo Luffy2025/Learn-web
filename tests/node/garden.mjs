@@ -75,6 +75,9 @@ check(u41body.length > 1000 && setup.includes(u41body), "setup.sql holds update 
 const u42 = fs.readFileSync(new URL("../../supabase/updates/update-42-farm-soil-luck.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 const u42body = u42.slice(u42.indexOf("-- ----- The soils and the luck")).trimEnd();
 check(u42body.length > 1000 && setup.includes(u42body), "setup.sql holds update 42 as it is (soil, luck, fast fertiliser)");
+const u44 = fs.readFileSync(new URL("../../supabase/updates/update-44-farm-rare.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u44.includes(M.rowsSql44()) && setup.includes(u44.slice(u44.indexOf("-- ----- Collections: the numbers model's rows")).trimEnd()), "update 44's collections are the model's rows word for word; setup.sql holds it");
+check(u44.includes("farm_golden_roll() < " + M.GOLDEN + " or") && u44.includes("+ 1 >= " + M.GOLDEN_SURE + ";") && u44.includes("today - " + (M.RARE_WAIT_DAYS - 1)) && u44.includes("perform farm_give(me, 'bean.golden', " + M.GOLDEN_BEANS + ")") && u44.includes("if lv >= " + M.BEANS_FROM + " then"), "update 44's golden (1 in 100, the 20th, 2 beans), the 4 weeks and level 40's bean: the model's");
 const u43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (the numbers model's rows for update 43")).trimEnd()), "update 43's crops are the model's rows word for word; setup.sql holds it");
 {
@@ -324,6 +327,23 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const I = (n) => JSON.stringify(G.itemOf(n));
   check(G.itemOf("veg.potato~plump").price === 2 && G.itemOf("veg.potato~glowing").price === 3 && G.itemOf("veg.potato~rare~glowing").price === 6 && G.itemOf("veg.potato").price === 1 && G.itemOf("seed.veg.potato~rare").kind === "seed" && G.itemOf("fertiliser.fast").kind === "fertiliser.fast" && G.itemOf("bean.golden").kind === "bean.golden", "the items' names: produce with rare and luck (prices ×2, ×3, ×6), rare seeds, fast fertiliser, golden beans");
   check(I("seed.veg.potato~plump") === "null" && I("veg.potato~plump~rare") === "null" && I("veg.potato~shiny") === "null" && I("toy.ball") === "null" && I("") === "null", "a wrong name: nothing (the page skips it)");
+}
+
+// ===== Stage 4c: rare seeds, golden crops, collections (grow.js against the model) =====
+{
+  const fakeJs = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
+  check(fakeJs.includes("G.rareCropOf(") && fakeJs.includes("G.COLLECTIONS") && fakeJs.includes("G.collectionDone("), "the pretend server uses grow.js's rare crop, collections and their progress (not its own copies)");
+}
+{
+  check(JSON.stringify(G.COLLECTIONS.map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }))) === JSON.stringify(rows.collections), "the collections match the model");
+  check(G.GOLDEN.chance === rows.golden.chance && G.GOLDEN.beans === rows.golden.beans && G.GOLDEN.sure === rows.golden.sure && G.GOLDEN.wait === rows.golden.wait && G.GOLDEN.beansFrom === rows.golden.beansFrom && JSON.stringify(G.RARE_RHYTHMS) === JSON.stringify(rows.golden.rhythms), "golden's numbers (1 in 100, 2 beans, the 20th, 4 weeks, beans from 40) match the model");
+  let same = true;
+  for (let d = 0; d < 400; d += 3) for (const L of [1, 3, 5, 11, 13, 14, 25, 26, 28, 29, 40]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id) same = false;
+  check(same, "the week's rare crop, by turn, is the model's for every week and level");
+  check(G.rareCropOf(0, 1, rows.crops).id === "veg.potato" && G.rareCropOf(7, 1, rows.crops).id === "veg.potato" && G.rareCropOf(7, 3, rows.crops).id === "flower.sunflower", "level 1: always the potato; level 3: potato, then sunflowers");
+  const harvested = { "veg.radish": 2, "veg.potato": 1, "veg.carrot": 1, "veg.cress": 1 };
+  check(G.collectionDone(G.COLLECTIONS[0], harvested, []).met === 4 && !G.collectionDone(G.COLLECTIONS[0], harvested, []).done && G.collectionDone(G.COLLECTIONS[0], Object.assign({ "flower.sunflower": 1 }, harvested), []).done && G.collectionDone(G.COLLECTIONS[6], {}, ["plump", "glowing", "bountiful", "abundant"]).done && G.collectionDone(G.COLLECTIONS[7], {}, ["rare"]).done, "a collection's progress: crops harvested once, finds on any crop");
+  check(/every 20th without one always does \(golden for sure within 5 more rare harvests\)/.test(G.goldenWords(15)), "golden's words: the chance and the promise, how many more");
 }
 
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");

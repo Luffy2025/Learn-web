@@ -164,6 +164,71 @@
   font-size: 13px;
   font-weight: 400;
 }
+/* (stage 4c: a rare crop's still shimmer (cool and bright, not gold); a golden one once ripe) */
+#worldFarm .farmPlant.rare {
+  filter: drop-shadow(0 0 3px rgba(190, 225, 255, 0.95)) brightness(1.08);
+}
+#worldFarm .farmPlant.golden {
+  filter: drop-shadow(0 0 5px rgba(255, 200, 40, 1)) sepia(0.45) saturate(1.6) brightness(1.12);
+}
+#worldFarm .farmMark.rare {
+  background: #e3f0ff;
+}
+#worldFarm .farmMark.golden {
+  background: var(--sr-gold);
+}
+#worldFarm .farmSeed.rare,
+#worldFarm .farmRareGift {
+  border-color: #9ec5f0;
+}
+#worldFarm .farmPic.rare {
+  filter: drop-shadow(0 0 3px rgba(190, 225, 255, 0.95));
+}
+/* (the Crop book: tiles 3 across on a phone, more on a computer; a grown one opens its page) */
+#worldFarm .farmBookTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+#worldFarm .farmBookTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+#worldFarm .farmBookTile.dim .farmPic {
+  filter: grayscale(1) opacity(0.4);
+}
+#worldFarm .farmBookStages {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  margin: 6px 0;
+}
+#worldFarm .farmBookShelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#worldFarm .farmBookKeep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+#worldFarm .farmBookHow summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
 /* (lucky fruit: stars beside its name, a soft glow on its picture) */
 #worldFarm .farmStars {
   color: #d99a00;
@@ -696,6 +761,10 @@
 
 /* ----- Phones: smaller pictures in the panels ----- */
 @media (max-width: 599px) {
+  /* (the line saying what happened keeps two lines' height: a message getting shorter never moves the sheet) */
+  #worldFarm .farmSaid {
+    min-height: 2.8em;
+  }
   #worldFarm .farmPic {
     width: 30px;
     height: 30px;

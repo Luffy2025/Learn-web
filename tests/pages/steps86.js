@@ -285,6 +285,15 @@ const H = 3600 * 1000;
     await open();
     await visitAlex();
     check(await until(() => farmWin().querySelector('.farmSoilCell.t2[data-plot="0"]')) && /Dark loam/.test(plotEl(0).getAttribute("aria-label")), "a friend's Dark loam shows on their field, and in the plot's name");
+    // (stage 4c: a friend's rare crop: only its owner picks it, said on the plot and when tapped)
+    potato(ar[3], 22);
+    ar[3].rare = true;
+    await open();
+    await visitAlex();
+    check(/rare: only its owner picks it/.test(plotEl(3).getAttribute("aria-label")), "a friend's rare crop says only its owner picks it");
+    plotEl(3).click();
+    check(await until(() => /it's rare: only its owner picks it/.test(said())), "…tapped: not picked, and why (" + said() + ")");
+    ar[3].rare = false;
     farmWin().querySelector(".farmNav .farmBack").click();
     await until(() => row());
     // (your settings: just your dogs: picking and tricks aren't settings (the product owner: a game feature nobody turns off))

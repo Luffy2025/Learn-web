@@ -2189,5 +2189,84 @@
   "gems": 5,
   "least": 1800
  },
- "luckFrom": 1800
+ "luckFrom": 1800,
+ "collections": [
+  {
+   "n": 1,
+   "name": "First crops",
+   "needs": "veg.radish,veg.potato,veg.carrot,veg.cress,flower.sunflower",
+   "gems": 0,
+   "bags": 3,
+   "beans": 0
+  },
+  {
+   "n": 2,
+   "name": "Kitchen garden",
+   "needs": "veg.cabbage,veg.lettuce,fruit.tomato,veg.spring_onion,veg.onion,veg.garlic",
+   "gems": 20,
+   "bags": 0,
+   "beans": 0
+  },
+  {
+   "n": 3,
+   "name": "Berries",
+   "needs": "fruit.strawberry,fruit.blueberry,fruit.raspberry,fruit.grape",
+   "gems": 0,
+   "bags": 0,
+   "beans": 1
+  },
+  {
+   "n": 4,
+   "name": "Flowers",
+   "needs": "flower.tulip,flower.sunflower,flower.rose,flower.lily",
+   "gems": 20,
+   "bags": 0,
+   "beans": 0
+  },
+  {
+   "n": 5,
+   "name": "Big fruit",
+   "needs": "veg.pumpkin,fruit.watermelon,veg.squash,fruit.melon",
+   "gems": 0,
+   "bags": 0,
+   "beans": 1
+  },
+  {
+   "n": 6,
+   "name": "Fields",
+   "needs": "veg.corn,veg.wheat,veg.sugar_cane",
+   "gems": 0,
+   "bags": 3,
+   "beans": 0
+  },
+  {
+   "n": 7,
+   "name": "Lucky finds",
+   "needs": "find:plump,find:glowing,find:bountiful,find:abundant",
+   "gems": 0,
+   "bags": 0,
+   "beans": 1
+  },
+  {
+   "n": 8,
+   "name": "A rare harvest",
+   "needs": "find:rare",
+   "gems": 10,
+   "bags": 0,
+   "beans": 0
+  }
+ ],
+ "golden": {
+  "chance": 0.01,
+  "beans": 2,
+  "sure": 20,
+  "wait": 28,
+  "rhythms": [
+   "day",
+   "day2",
+   "day3",
+   "week"
+  ],
+  "beansFrom": 40
+ }
 }

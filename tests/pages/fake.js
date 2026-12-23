@@ -121,7 +121,34 @@ const FAKE_FARM = {
     const at = Array.from({ length: n }, () => 0.1 + 0.4 * Math.random()).sort((a, b) => a - b);
     Object.assign(p, { crop: c.id, cycle, started: FAKE_FARM.now(), skip: 0, fed: 0, picked: 0, start_tier: p.tier || 0, fast: false, problems: at.map((x) => ({ at: x, kind: ["dry", "weeds", "bugs"][Math.floor(Math.random() * 3)], fixed: false })) });
   },
-  empty: (p) => Object.assign(p, { tier: p.tier || 0, start_tier: p.start_tier || 0, crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, picked: 0, fast: false, problems: [] }),
+  empty: (p) => Object.assign(p, { tier: p.tier || 0, start_tier: p.start_tier || 0, crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, picked: 0, fast: false, rare: false, golden: false, problems: [] }),
+  // (update 44 (stage 4c): FB.farmRareOff: as if it weren't there; FB.farmGolden: golden's roll at planting (a number;
+  // none: never golden, so the tests before it stay as they were))
+  rare() {
+    if (FB.farmRareOff) throw new Error("Could not find the function public.farm_finds in the schema cache");
+  },
+  rareFrom: (f) => (f.rare_from && f.rare_from > f.made_day ? f.rare_from : f.made_day),
+  // (the collections ready to claim: needs met, not claimed)
+  ready(f) {
+    const G = FAKE_FARM.G;
+    const harvested = Object.fromEntries(Object.entries(f.totals).filter(([k]) => k.startsWith("kind:")).map(([k, n]) => [k.slice(5), n]));
+    const found = [...new Set(Object.keys(f.found || {}).map((k) => k.split(":")[1]))];
+    return G.COLLECTIONS.filter((c) => G.collectionDone(c, harvested, found).done && !f.claims.has("collection:" + c.n)).map((c) => c.n);
+  },
+  find(f, crop, what) {
+    f.found = f.found || {};
+    f.foundAt = f.foundAt || {};
+    const k = crop + ":" + what;
+    f.found[k] = (f.found[k] || 0) + 1;
+    f.foundAt[k] = f.foundAt[k] || new Date(FAKE_FARM.now()).toISOString();
+  },
+  openRare(f, day) {
+    if (f.claims.has("rare:" + day)) return;
+    f.claims.add("rare:" + day);
+    const c = FAKE_FARM.G.rareCropOf(FAKE_FARM.G.dayNumber(day), f.level, FAKE_FARM.rows.crops);
+    FAKE_FARM.give(f, "seed." + c.id + "~rare", 1);
+    if (f.level >= FAKE_FARM.G.GOLDEN.beansFrom) FAKE_FARM.give(f, "bean.golden", 1);
+  },
   // (update 42 (stage 4a): FB.farmSoilOff: as if it weren't there (no soil, luck or fast fertiliser); FB.farmLuck: luck's
   // roll (a number; none: no luck, so the tests before it stay as they were))
   soil() {
@@ -230,6 +257,7 @@ const FAKE_FARM = {
   // (picks a crop has had: at most PICKS_CROP (per plant, not per day: the product owner))
   timesPicked: (owner, p) => (FB.farmPicks || []).filter((k) => k.owner === owner && k.plot === p.plot && k.started === p.started).length,
   pickable(me, owner, p, now) {
+    if (p.rare && !FB.farmRareOff) return false; // (update 44: a rare crop is never picked)
     if (!p.crop) return false;
     const c = FAKE_FARM.crop(p.crop);
     const n = FAKE_FARM.G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
@@ -266,7 +294,7 @@ const FAKE_FARM = {
         if (!p.crop) return Object.assign({ plot: p.plot, crop: null }, soil);
         const c = FAKE_FARM.crop(p.crop);
         const prog = G.progressAt(p, c, now);
-        return Object.assign({ plot: p.plot, crop: p.crop, cycle: p.cycle, started: iso(p.started), skip: p.skip, fed: p.fed, problems: p.problems.map((x, n) => Object.assign({ n }, x)).filter((x) => x.at <= prog + 1e-9) }, FB.farmSoilOff ? {} : { tier: p.tier || 0, start_tier: p.start_tier || 0, fast: Boolean(p.fast) });
+        return Object.assign({ plot: p.plot, crop: p.crop, cycle: p.cycle, started: iso(p.started), skip: p.skip, fed: p.fed, problems: p.problems.map((x, n) => Object.assign({ n }, x)).filter((x) => x.at <= prog + 1e-9) }, FB.farmSoilOff ? {} : { tier: p.tier || 0, start_tier: p.start_tier || 0, fast: Boolean(p.fast) }, FB.farmRareOff ? {} : { rare: Boolean(p.rare), golden: Boolean(p.rare && p.golden && prog >= 1) });
       }),
       gifts: days.filter((d) => !f.claims.has("gift:" + d)).map((d) => ({ day: d, gift: G.giftOf(d) })),
       tasks: [].concat(...days.map((d) => G.tasksOf(d).filter((k) => !f.claims.has("task:" + d + ":" + k.n)).map((k) => ({ day: d, n: k.n, what: k.what, target: k.target, done: G.taskProgress(k, d, f.counts) })))),
@@ -281,6 +309,8 @@ const FAKE_FARM = {
       // (update 41: who invited you (your farm's first week; real Sunrise friends, not blocked); a welcome back waiting;
       // none before it)
       invited_by: FB.farmInvitesOff ? undefined : (FB.farmInvites || []).filter((i) => i.invitee === id && f.made_day >= G.addDays(today, -6) && areFriends(id, i.inviter) && !(FB.blocks || []).some((b) => (b.blocker === id && b.blocked === i.inviter) || (b.blocker === i.inviter && b.blocked === id))).map((i) => FAKE_FARM.name(i.inviter)),
+      // (update 44: the rare seed gifts waiting: each gems day's, 4 weeks, none from before it)
+      rare_gifts: FB.farmRareOff ? undefined : Array.from({ length: 28 }, (_, i) => G.addDays(today, -i)).reverse().filter((d) => d >= FAKE_FARM.rareFrom(f) && G.giftOf(d) === "gems" && !f.claims.has("rare:" + d)).map((d) => ({ day: d, crop: (G.rareCropOf(G.dayNumber(d), f.level, FAKE_FARM.rows.crops) || {}).id, bean: f.level >= G.GOLDEN.beansFrom })),
       welcome: FB.farmInvitesOff ? undefined : f.claims.has("welcome-offer:" + today.slice(0, 7)) && !f.claims.has("welcome:" + today.slice(0, 7)),
     }));
   },
@@ -446,8 +476,12 @@ Object.assign(Server, {
     if (!["plant", "tend", "harvest", "dig", "feed"].concat(FB.farmSoilOff ? [] : ["feed_fast"]).includes(what)) throw new Error("The farm can't do that.");
     if (!Array.isArray(plots) || !plots.length || plots.length > 24) throw new Error("Choose 1 to 24 plots.");
     if (what === "feed_fast" && plots.length > 1) throw new Error("Fast fertiliser goes on one crop at a time.");
-    const pick = what === "plant" ? FAKE_FARM.crop(cropId) : null;
-    if (what === "plant" && !pick) throw new Error("There are no seeds like that.");
+    const base = String(cropId || "").split("~")[0];
+    const pick = what === "plant" ? FAKE_FARM.crop(base) : null;
+    if (what === "plant" && (!pick || (cropId.includes("~") && (cropId !== base + "~rare" || FB.farmRareOff)))) throw new Error("There are no seeds like that.");
+    const plantRare = what === "plant" && cropId === base + "~rare";
+    if (plantRare && pick.harvests > 1) throw new Error("Rare seeds are for crops that crop once.");
+    const ready0 = what === "harvest" && !FB.farmRareOff ? FAKE_FARM.ready(f) : [];
     const now = FAKE_FARM.now();
     const today = FAKE_FARM.day();
     const done = [];
@@ -461,12 +495,22 @@ Object.assign(Server, {
       if (what === "plant") {
         if (p.crop) { skip(pl, "already planted"); continue; }
         if (!pick.for_sale || pick.level > f.level) { skip(pl, "not open to you yet"); continue; }
-        if (!(f.items["seed." + pick.id] >= 1)) { skip(pl, "no seeds left"); continue; }
-        f.items["seed." + pick.id]--;
+        if (!(f.items["seed." + cropId] >= 1)) { skip(pl, "no seeds left"); continue; }
+        f.items["seed." + cropId]--;
         FAKE_FARM.start(p, pick, 0);
         p.planted_day = today;
+        p.rare = plantRare;
+        p.golden = false;
+        if (plantRare && typeof f.rare_held === "boolean") {
+          p.golden = f.rare_held; // (a dug rare seed's roll kept: never rolled again)
+          f.rare_held = null;
+        } else if (plantRare) {
+          f.rare_since = f.rare_since || 0;
+          p.golden = (typeof FB.farmGolden === "number" ? FB.farmGolden : 1) < G.GOLDEN.chance || f.rare_since + 1 >= G.GOLDEN.sure;
+          f.rare_since = p.golden ? 0 : f.rare_since + 1;
+        }
         FAKE_FARM.count(f, "plant", 1, today);
-        done.push({ plot: pl, crop: pick.id });
+        done.push({ plot: pl, crop: pick.id, rare: plantRare });
         continue;
       }
       if (!p.crop) { skip(pl, "nothing growing"); continue; }
@@ -490,24 +534,28 @@ Object.assign(Server, {
         const base = FAKE_FARM.base(p, c);
         let kept = Math.max(0, base - (p.picked || 0));
         const luck = !FB.farmSoilOff && typeof FB.farmLuck === "number" ? G.luckOf(FB.farmLuck, tier, c.grow) : null;
-        let item = c.id;
+        let item = c.id + (p.rare ? "~rare" : "");
         if (luck) {
           kept *= luck.qty;
-          if (luck.price > 1) item = c.id + "~" + luck.id;
+          if (luck.price > 1) item = item + "~" + luck.id;
           f.found = f.found || {};
           f.found[c.id + ":" + luck.id] = (f.found[c.id + ":" + luck.id] || 0) + 1;
         }
         if (kept) FAKE_FARM.give(f, item, kept);
+        const golden = Boolean(p.rare && p.golden);
+        if (p.rare) (FAKE_FARM.find(f, c.id, "rare"), (f.rare_harvests_since = p.golden ? 0 : (f.rare_harvests_since || 0) + 1));
+        if (golden) (FAKE_FARM.give(f, "bean.golden", G.GOLDEN.beans), FAKE_FARM.find(f, c.id, "golden"));
         const xp = FB.farmSoilOff ? c.xp : G.xpOf(c.xp, tier);
         gained += xp;
         FAKE_FARM.count(f, "harvest", 1, today);
         FAKE_FARM.count(f, "kind:" + c.id, 1, null);
-        done.push(Object.assign({ plot: pl, crop: c.id, fruit: kept, picked: p.picked || 0, lost: Math.round(c.fruit * G.TIERS[tier].crop) - base, xp }, FB.farmSoilOff ? {} : { luck: luck ? luck.id : null, item }));
+        done.push(Object.assign({ plot: pl, crop: c.id, fruit: kept, picked: p.picked || 0, lost: Math.round(c.fruit * G.TIERS[tier].crop) - base, xp }, FB.farmSoilOff ? {} : { luck: luck ? luck.id : null, item }, FB.farmRareOff ? {} : { rare: Boolean(p.rare), golden, beans: golden ? G.GOLDEN.beans : 0 }));
         if (p.cycle + 1 < c.harvests) FAKE_FARM.start(p, c, p.cycle + 1);
         else FAKE_FARM.empty(p);
       } else if (what === "dig") {
         const seed = p.cycle === 0 && prog < G.STAGE_AT[1];
-        if (seed) { FAKE_FARM.give(f, "seed." + c.id, 1); FAKE_FARM.count(f, "plant", -1, p.planted_day); }
+        if (seed) { FAKE_FARM.give(f, "seed." + c.id + (p.rare ? "~rare" : ""), 1); FAKE_FARM.count(f, "plant", -1, p.planted_day); }
+        if (seed && p.rare) f.rare_held = Boolean(p.golden); // (its roll kept for the next rare one planted)
         done.push({ plot: pl, crop: c.id, seed });
         FAKE_FARM.empty(p);
       } else if (what === "feed") {
@@ -542,7 +590,21 @@ Object.assign(Server, {
     }
     if (what === "tend") { f.tend_day = today; f.tend_xp = tendUsed; }
     const levels = FAKE_FARM.addXp(f, gained);
-    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { done, skipped, levels }));
+    const completed = what === "harvest" && !FB.farmRareOff ? FAKE_FARM.ready(f).filter((n) => !ready0.includes(n)) : [];
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { done, skipped, levels }, FB.farmRareOff ? {} : { completed }));
+  },
+  // (update 44: the crop book's call)
+  async farmFinds() {
+    FAKE_FARM.rare();
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    return JSON.parse(JSON.stringify({
+      found: Object.entries(f.found || {}).map(([k, n]) => ({ crop: k.split(":")[0], what: k.split(":")[1], n, first_at: (f.foundAt || {})[k] || new Date(FAKE_FARM.now()).toISOString() })),
+      harvested: Object.fromEntries(Object.entries(f.totals).filter(([k]) => k.startsWith("kind:")).map(([k, n]) => [k.slice(5), n])),
+      since_golden: f.rare_harvests_since || 0, // (rare harvests since the last golden: never the hidden roll's count)
+      claimed: [...f.claims].filter((k) => k.startsWith("collection:")).map((k) => Number(k.slice(11))),
+      ready: FAKE_FARM.ready(f),
+    }));
   },
   async farmBuy(cropId, n, req) {
     await FAKE_FARM.load();
@@ -760,6 +822,7 @@ Object.assign(Server, {
       if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
       const c = FAKE_FARM.crop(p.crop);
       if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
+      if (p.rare && !FB.farmRareOff) { skipped.push({ plot: pl, why: "rare" }); continue; } // (update 44: a rare crop is its owner's own)
       const had = FB.farmPicks.find((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me);
       if (had) { skipped.push({ plot: pl, why: had.n > 0 ? "picked already" : "spotted" }); continue; }
       if (FAKE_FARM.timesPicked(friend, p) >= G.PICKS_CROP) { skipped.push({ plot: pl, why: "picked 3 times" }); continue; }
@@ -892,7 +955,25 @@ Object.assign(Server, {
         FAKE_FARM.give(f, "seed." + c.id, G.GIFT_SEEDS);
       } else if (gift === "fertiliser") FAKE_FARM.give(f, "fertiliser", G.GIFT_BAGS);
       else if (gift === "gold") FAKE_FARM.pay(f, "gold", lv.task_gold, "The day's gift");
-      else FAKE_FARM.pay(f, "gems", G.GIFT_GEMS, "The day's gift");
+      else {
+        FAKE_FARM.pay(f, "gems", G.GIFT_GEMS, "The day's gift");
+        if (!FB.farmRareOff && m[2] >= FAKE_FARM.rareFrom(f)) FAKE_FARM.openRare(f, m[2]); // (update 44: its rare seed too)
+      }
+    } else if (/^rare:\d{4}-\d\d-\d\d$/.test(what || "") && !FB.farmRareOff) {
+      const d = what.slice(5);
+      if (d > today || d < G.addDays(today, -(G.GOLDEN.wait - 1)) || d < FAKE_FARM.rareFrom(f) || G.giftOf(d) !== "gems") throw new Error("That one isn't waiting any more.");
+      if (f.claims.has(what)) throw new Error("You've opened that gift.");
+      FAKE_FARM.openRare(f, d);
+    } else if (/^collection:\d+$/.test(what || "") && !FB.farmRareOff) {
+      const c = G.COLLECTIONS.find((x) => x.n === Number(what.slice(11)));
+      if (!c) throw new Error("There's nothing like that to claim.");
+      if (f.claims.has(what)) throw new Error("You've had that collection's reward.");
+      if (!FAKE_FARM.ready(f).includes(c.n)) throw new Error("That collection isn't complete yet.");
+      f.claims.add(what);
+      if (c.gems) FAKE_FARM.pay(f, "gems", c.gems, c.name);
+      if (c.bags) FAKE_FARM.give(f, "fertiliser", c.bags);
+      if (c.beans) FAKE_FARM.give(f, "bean.golden", c.beans);
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { levels, finds: await Server.farmFinds() }));
     } else if (m && m[1] === "task" && m[3]) {
       const t = G.tasksOf(m[2]).find((x) => x.n === Number(m[3]));
       if (G.taskProgress(t, m[2], f.counts) < t.target) throw new Error("That task isn't done yet.");

@@ -179,9 +179,14 @@ function draw3D() {
     const crop = row.crop && fm.rows.crops.find((c) => c.id === row.crop);
     if (!crop) continue;
     const stage = G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, now);
+    // (stage 4c: your own rare crop just ripe: the farm read once, so a golden one shows gold on the island too)
+    if (row.rare && stage === "ripe" && !row.golden && onHome(game) && w && !(three.asked || (three.asked = new Set())).has(n + ":" + row.started)) {
+      three.asked.add(n + ":" + row.started);
+      w.call("farmGet").catch(() => null);
+    }
     const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
     const model = between || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
-    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between) }, at));
+    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
     if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)
     const left = (row.problems || []).filter((x) => !x.fixed);
     const weeds = left.filter((x) => x.kind === "weeds").length;
@@ -201,7 +206,7 @@ function draw3D() {
   // (drawn again only if something changed: a stage moved on, a plot was planted, the field moved; not every minute)
   const soilSig = three.at + "|" + soil.map((c) => c.plot + ":" + c.tier).join();
   if (soilSig !== three.soilSig) (three.soilSig = soilSig), three.drawn.soil(soil);
-  const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size).join();
+  const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size + (p.golden ? ":g" : p.rare ? ":r" : "")).join();
   three.list = list;
   if (sig === three.sig) return;
   three.sig = sig;

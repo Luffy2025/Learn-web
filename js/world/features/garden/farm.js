@@ -12,7 +12,7 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable, forgetFriends, DOG_NAMES } from "./panels.js";
+import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES } from "./panels.js";
 
 let ctx = null;
 let dialog = null;
@@ -232,6 +232,9 @@ function plotInfo(n) {
     picked: pickedMine,
     // (a plant that crops again, between its crops (grapes): drawn as its plant alone, full size, till ripe)
     between: Boolean(row.cycle > 0 && !ripe && crop.harvests > 1),
+    // (stage 4c: a rare crop (its owner's own: friends can't pick it); golden once ripe)
+    rare: Boolean(row.rare),
+    golden: Boolean(row.golden),
     spotted,
     tier,
     fast: Boolean(row.fast),
@@ -241,7 +244,7 @@ function plotInfo(n) {
     name: crop.name,
     line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : spotted ? "Spotted" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
-    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + whichCrop + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
+    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + whichCrop + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (row.golden ? ", golden" : row.rare ? ", rare" + (seeing ? ": only its owner picks it" : "") : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
   };
 }
 
@@ -420,7 +423,7 @@ function drawField(field) {
       shade.style.zIndex = z;
       plants.append(shade);
     }
-    const p = el("span", "farmPlant" + (isBusy(info.plot) ? " busy" : ""));
+    const p = el("span", "farmPlant" + (isBusy(info.plot) ? " busy" : "") + (info.golden ? " golden" : info.rare ? " rare" : ""));
     p.dataset.plot = String(info.plot);
     p.dataset.picture = name;
     p.style.left = pct(foot.u);
@@ -478,12 +481,13 @@ function drawField(field) {
     if (!words && !icon) continue;
     const s = G.spotOf(info.plot);
     const at = G.slantAt(s.x + 0.27, s.z + 0.27, G.FIELD.soil); // (toward the plot's front corner: clear of its plant's middle)
-    const m = el("span", "farmMark " + info.state + (info.needs && info.needs.length ? " needs" : "") + (info.picked ? " picked" : ""));
+    const m = el("span", "farmMark " + info.state + (info.needs && info.needs.length ? " needs" : "") + (info.picked ? " picked" : "") + (info.golden ? " golden" : info.rare ? " rare" : ""));
     m.dataset.plot = String(info.plot);
     m.style.left = pct(at.u);
     m.style.top = pct(at.v);
     m.style.zIndex = String(Math.round(at.v * 10000));
     if (icon) m.append(ctx.icon(icon));
+    if (info.rare) m.append(info.golden ? document.createTextNode("★ ") : ctx.icon("sparkles")); // (no emoji: UI.md)
     if (words) m.append(document.createTextNode(words));
     marks.append(m);
   }
@@ -609,7 +613,8 @@ function keys(event) {
 }
 
 // ----- Tapping: the obvious thing -----
-const cropOf = (id) => ctx.state().rows.crops.find((c) => c.id === id) || { id, name: id };
+// (a crop by its id; a rare seed's (veg.potato~rare) is its crop's (stage 4c))
+const cropOf = (id) => ctx.state().rows.crops.find((c) => c.id === String(id).split("~")[0]) || { id, name: id };
 function tap(n) {
   const s = ctx.state();
   if (!s || !s.ready) return;
@@ -716,6 +721,7 @@ let tricking = false;
 const PICK_WHY = {
   "picked already": "you've picked it already",
   spotted: "its guard dog spotted you there: the crop stays with its owner",
+  rare: "it's rare: only its owner picks it",
   "too small to pick": "it's too small to pick: its owner keeps at least 70%",
   "they keep the rest": "friends have picked all they can: its owner keeps the rest",
   "picked 3 times": "it's been picked 3 times: its owner keeps the rest",
@@ -811,17 +817,20 @@ function pick(n) {
   picker.setAttribute("role", "group");
   picker.setAttribute("aria-label", words.replace(":", ""));
   picker.append(el("span", "farmPickerTitle", words));
-  const seeds = Object.entries(s.data.items).filter(([k, c]) => k.startsWith("seed.") && c > 0).map(([k, c]) => ({ crop: cropOf(k.slice(5)), count: c }));
-  seeds.sort((a, b) => Number(b.crop.id === lastSeed) - Number(a.crop.id === lastSeed) || (a.crop.sort || 0) - (b.crop.sort || 0));
-  for (const { crop, count } of seeds) {
-    const b = el("button", "farmSeed");
+  // (stage 4c: rare seeds listed after the others, never first by "last seed"; planted as <crop>~rare)
+  const seeds = Object.entries(s.data.items).filter(([k, c]) => c > 0 && ctx.G.itemOf(k) && ctx.G.itemOf(k).kind === "seed").map(([k, c]) => ({ crop: cropOf(ctx.G.itemOf(k).crop), rare: ctx.G.itemOf(k).rare, count: c }));
+  seeds.sort((a, b) => Number(a.rare) - Number(b.rare) || Number(!b.rare && b.crop.id === lastSeed) - Number(!a.rare && a.crop.id === lastSeed) || (a.crop.sort || 0) - (b.crop.sort || 0));
+  for (const { crop, rare, count } of seeds) {
+    const b = el("button", "farmSeed" + (rare ? " rare" : ""));
     b.type = "button";
-    b.dataset.seed = crop.id;
-    b.append(el("span", "farmPic"), el("span", "", crop.name + " × " + count));
+    const id = crop.id + (rare ? "~rare" : "");
+    b.dataset.seed = id;
+    b.append(el("span", "farmPic" + (rare ? " rare" : "")), el("span", "", (rare ? "Rare " + crop.name.toLowerCase() : crop.name) + " × " + count));
+    if (rare) b.append(ctx.icon("sparkles"));
     b.querySelector(".farmPic").dataset.stage = "ripe";
     b.querySelector(".farmPic").dataset.kind = crop.kind || "veg";
     if (ctx.paint) ctx.paint(b.querySelector(".farmPic"), crop.id, "ripe");
-    b.setAttribute("aria-label", "Plant " + crop.name.toLowerCase() + " (" + count + " seeds, " + crop.label + ")");
+    b.setAttribute("aria-label", "Plant " + (rare ? "rare " : "") + crop.name.toLowerCase() + " (" + count + (rare ? " rare seeds: " + ctx.G.goldenWords().replace(/\.$/, "") : " seeds, " + crop.label) + ")");
     if (crop.level > ctx.state().data.farm.level) {
       // (seeds you can't plant yet (a reward ahead of your level): shown, waiting)
       b.disabled = true;
@@ -830,13 +839,13 @@ function pick(n) {
     }
     b.addEventListener("click", () => {
       picker.hidden = true;
-      lastSeed = crop.id;
+      if (!rare) lastSeed = crop.id;
       if (holding) {
-        hold({ what: "plant", crop: crop.id });
+        hold({ what: "plant", crop: id });
         const tool = dialog && dialog.querySelector('[data-tool="plant"]');
         if (tool) /** @type {HTMLElement} */ (tool).focus();
       } else {
-        queue("plant", crop.id, n);
+        queue("plant", id, n);
         const back = dialog && dialog.querySelector('.farmPlot[data-plot="' + n + '"]');
         if (back) /** @type {HTMLElement} */ (back).focus();
       }
@@ -893,7 +902,9 @@ async function flush() {
     const fastFed = planted.some((n) => plotInfo(n).fast);
     const regrows = planted.filter((n) => (plotInfo(n).crop.harvests || 1) > 1 && (plotInfo(n).stage !== "seed" || plotInfo(n).between));
     const again = regrows.length ? (planted.length === 1 ? " It won't crop again, and no seed comes back." : " Plants that crop again won't, once dug up.") : "";
-    const words = (sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.") + again + (fastFed ? (planted.length === 1 ? " The fast fertiliser used on it is lost." : " Fast fertiliser used on them is lost.") : "");
+    const rareOnes = planted.filter((n) => plotInfo(n).rare);
+    const rareWords = rareOnes.length ? (rareOnes.some((n) => plotInfo(n).stage !== "seed") ? " A rare crop dug up is lost" + (rareOnes.some((n) => plotInfo(n).golden) ? ", and its 2 golden beans" : "") + "." : " A rare seed comes back rare.") : "";
+    const words = (sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.") + again + rareWords + (fastFed ? (planted.length === 1 ? " The fast fertiliser used on it is lost." : " Fast fertiliser used on them is lost.") : "");
     const ok = await ctx.askYesNo(planted.length === 1 ? "Dig up the " + one + " on plot " + (planted[0] + 1) + "?" : "Dig up " + planted.length + " crops?", { words, yes: "Dig up", no: "Keep it", danger: true });
     if (!ok) {
       p.plots.forEach((n) => busy.delete(n));
@@ -924,7 +935,7 @@ function report(p, a) {
   const G = ctx.G;
   const done = (a && a.done) || [];
   const said = [];
-  if (p.what === "plant" && done.length) said.push("Planted " + done.length + " × " + cropOf(p.crop).name + ".");
+  if (p.what === "plant" && done.length) said.push("Planted " + done.length + " × " + (/~rare$/.test(p.crop || "") ? "rare " + cropOf(p.crop).name.toLowerCase() : cropOf(p.crop).name) + ".");
   if (p.what === "harvest" && done.length) {
     const by = {};
     let xp = 0;
@@ -948,13 +959,24 @@ function report(p, a) {
     if (lost) said.push(lost + " lost to weeds, bugs or dry soil: tend crops while they grow.");
   }
   // (stage 4a: lucky harvests, in one calm card (never a reel), said in the live region too; each rising from its plot)
+  // (stage 4c: golden and rare harvests, said first; a collection a harvest completed)
+  const golden = p.what === "harvest" ? done.filter((x) => x.golden) : [];
+  const rareOnes = p.what === "harvest" ? done.filter((x) => x.rare && !x.golden) : [];
+  if (golden.length) {
+    said.push(golden.map((x) => "Golden " + cropOf(x.crop).name.toLowerCase() + "! " + x.beans + " golden beans").join("; ") + ".");
+    toast(golden[0].crop, "sparkles", "Golden " + cropOf(golden[0].crop).name.toLowerCase() + "! " + golden[0].beans + " golden beans", "Golden beans are for Blue and Purple crystal soil.");
+    for (const x of golden) rise(x.plot, x.crop, "sparkles", "★ +" + x.beans);
+  }
+  if (rareOnes.length) said.push("Rare " + rareOnes.map((x) => cropOf(x.crop).name.toLowerCase()).join(", ") + ": rare fruit sells for twice as much.");
+  const completed = ((a && a.completed) || []).map((n) => ctx.G.COLLECTIONS.find((c) => c.n === n)).filter(Boolean);
+  if (completed.length) said.push(completed.map((c) => c.name).join(", ") + (completed.length === 1 ? " is" : " are") + " complete: claim it in the Crop book.");
   const lucky = p.what === "harvest" ? done.filter((x) => x.luck) : [];
   if (lucky.length) {
     const L = (x) => G.MUTATIONS.find((m) => m.id === x.luck) || { name: x.luck, words: "" };
     const line = (x) => (L(x).price > 1 ? L(x).name + " " + cropOf(x.crop).name.toLowerCase() + ": " + L(x).words : cropOf(x.crop).name + ": " + L(x).words.replace(/!$/, "").toLowerCase());
     said.push("Lucky! " + lucky.map(line).join("; ") + ".");
     const odds = G.luckWords(plotInfo(lucky[0].plot).tier || 0);
-    toast(lucky[0].crop, "sparkles", lucky.length === 1 ? "Lucky! " + line(lucky[0]) : "Lucky harvests! " + lucky.map(line).join("; "), odds);
+    if (!golden.length) toast(lucky[0].crop, "sparkles", lucky.length === 1 ? "Lucky! " + line(lucky[0]) : "Lucky harvests! " + lucky.map(line).join("; "), odds); // (a golden card first)
     for (const x of lucky) rise(x.plot, x.crop, "sparkles", "★".repeat(L(x).stars || 1) + " " + L(x).name);
   }
   if (p.what === "feed_fast" && done.length) {
@@ -978,7 +1000,7 @@ function hold(tool) {
   dialog.querySelector(".farmSlant").classList.toggle("holding", Boolean(held));
   drawTools(dialog.querySelector(".farmTools"));
   if (held) {
-    const what = held.what === "plant" ? cropOf(held.crop).name + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : held.what === "trick" ? "a " + (held.kind === "weeds" ? "weed" : "bug") + ": tap one of " + (seeing ? seeing.name + "'s" : "their") + " young crops to put it there" : held.what === "fast" ? "fast fertiliser: tap one growing crop (it asks first)" : "fertiliser: tap growing crops";
+    const what = held.what === "plant" ? (/~rare$/.test(held.crop) ? "rare " + cropOf(held.crop).name.toLowerCase() : cropOf(held.crop).name) + " seeds: tap or drag across empty plots" : held.what === "dig" ? "the trowel: tap or drag across crops to dig them up" : held.what === "trick" ? "a " + (held.kind === "weeds" ? "weed" : "bug") + ": tap one of " + (seeing ? seeing.name + "'s" : "their") + " young crops to put it there" : held.what === "fast" ? "fast fertiliser: tap one growing crop (it asks first)" : "fertiliser: tap growing crops";
     sayInFarm("Holding " + what + ". Tap the tool again (or Escape) to put it down.");
   }
 }
@@ -1295,9 +1317,11 @@ const PLACES = [
   ["coins", "arrow-left-right", "Sunrise coins"],
   ["tasks", "list-checks", "Tasks"],
   ["friends", "users", "Friends"],
+  ["book", "bookmark", "Crop book"],
 ];
 function showPanel(name) {
   panel = name && name !== "field" ? name : null;
+  if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (!dialog) return;
   const picker = dialog.querySelector(".farmPicker");
   if (picker) picker.hidden = true;
@@ -1320,6 +1344,8 @@ function drawNav(nav) {
     return;
   }
   for (const [key, icon, words] of PLACES) {
+    // (the Crop book once update 44's there: its rare seed gifts in the farm's answer say so)
+    if (key === "book" && ctx.state().data.rare_gifts === undefined) continue;
     const b = el("button", "farmPlace");
     b.type = "button";
     b.dataset.place = key;

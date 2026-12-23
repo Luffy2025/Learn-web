@@ -376,7 +376,8 @@ friends who visit, tend and pick):
 
 **The checks** (the model fails `npm run check` if one breaks): every hour ≤ 1.3 × twice a day (1.35 with land tiers);
 once a day ≥ 0.85 × twice; missing 1 day in 5 ≥ 0.7 × once (0.6 with tiers: they're bought later); every other day ≥
-0.8 ×; every third day ≥ 0.7 ×; weekends only between 0.5 × (from its fourth weekend) and 1.1 ×; a 2-hour first day at
+0.8 ×; every third day ≥ 0.7 ×; weekends only between 0.5 × (from its fourth weekend: weeks 5 to 13 taken together, then each window; the product
+owner, 23 December 2026: one plot bought on a Saturday or a Sunday swung a single window between 0.43 and 0.51) and 1.1 ×; a 2-hour first day at
 most 1.1 × later; an hour of radishes a day at most 1.3 × once a day and level 20 no sooner than 0.6 × its time; nobody
 runs out of farm gold; every hour loses at most 0.5% to care, twice a day at most 3%, once a day at most 12%, never
 tending at most half, allowing tricks at most 5% more; picking loses nothing when back by the label, at most 15%
@@ -774,6 +775,104 @@ the rule on chances and money said truly, and to be checked again before gems ar
 minute crops (industry M4); stars on lucky fruit, one calm card, the live region (minors); the soil layer under the
 plants and its 3D layer offset (m1, m2); the offer's plot shown, why, how far along (m4); the model's order first (m7);
 4d asked now (m8). Kept: lucky fruit in Sell all (the crop book keeps the finds); a card, no sound yet.
+
+### The contract: stage 4c (rare seeds, golden crops, the crop book, collections: R12, R14, R15; written 23 December 2026)
+
+What's there (4a and 4b): the items' names settled (`seed.<crop>~rare`, `<crop>~rare[~plump|~glowing]` selling ×2 (×4,
+×6 with luck), `bean.golden`); `farm_found` (`rare` and `golden` already allowed); `farm_luck_roll()`; the day's gift
+(`farm_gift_of`, the gems day once a week); `farm_claim` (41's); `farm_totals`' `kind:<crop>`; 30 crops on sale. The
+numbers model has `RARE_SEEDS_A_WEEK` (1), `GOLDEN` (1 in 100), `GOLDEN_BEANS` (2), `BEANS_A_WEEK` (1 from level 40).
+
+**The product owner's answers** (23 December 2026): **golden with a shown guarantee** (1 in 100, and "your 20th rare
+harvest without a golden one is always golden", said in the game; one rare seed a week: it can't be ground or bought);
+**golden decided when the crop ripens** (the plant turns golden on the field and in 3D, friends see it); **friends
+can't pick a rare crop** (the weekly rare seed is the child's own treat); **the rare seed and the golden bean wait 4
+weeks** in the gift (the other gifts 7 days).
+
+- **Rare seeds**: a seed of a crop you know. **One a week, in the day's gift**: each gems day also brings a **rare seed
+  gift** of its own (`rare:<day>`), waiting 4 weeks (the gems day's gift itself waits 7; opening it opens the rare seed
+  too); only gems days from update 44's day on (none back-dated). Its crop, by turn: the crops of a day or longer that
+  crop once (`rhythm` once a day to once a week; potato first), in (level, sort) order, those open at your level **when
+  you open it**, the gift day's week number (`farm_day_number(d) / 7`) round them (`farm_rare_crop(d, level)`: no
+  dice); the gift shows its crop for your level now. Never sold, never for
+  gems, never in the Shop. A claimed rare seed never goes. Shown in the gift a week ahead: "Rare corn seed: about 1 in
+  100 turns golden, and every 20th rare harvest without one always does".
+- **A rare crop**: planted from a rare seed (the window holds it as {crop, rare}, the call sends `veg.potato~rare`; the
+  seed picker lists rare seeds apart, never first by "last seed"); the plot remembers it (`farm_plots.rare`, cleared at
+  the harvest or dig); a rare seed dug before it sprouts comes back rare; digging a growing rare crop asks first ("your
+  rare potato will be lost"). It grows as the crop does with a still shimmer (in the window a soft glow and ✨ on its
+  mark; in 3D a slightly brighter, cool tint on the plant's instance: not gold, not the wilted colour; the plot's words
+  say "rare"). **Friends can't pick it** (its mark says so to them). Its fruit is rare fruit (`~rare`, ×2; luck rolls on
+  it as on any crop of half an hour or more).
+- **Golden**: **rolled when the rare seed is planted, hidden, shown when the crop ripens** (the product owner, 23
+  December 2026: "Yes, roll at planting": the server can't change a crop while only showing the farm; as problems are,
+  chosen at the start and hidden till they come); its own dice, `farm_golden_roll()`; flat 1 in 100, not the soil's luck;
+  **every 20th rare crop without a golden is golden**: a count per farm moved where golden is decided (at planting: two
+  rare crops growing at once keep the promise), shown in the Crop book ("golden for sure in N more"); once ripe, a golden
+  crop shows gold on the field and in 3D (its instance's colour) for you and friends; its harvest gives its rare fruit and **2 golden beans**, in the harvest's one calm luck card (no
+  "so close" when it isn't). `farm_found` `rare` and `golden`; a keepsake on the Book's shelf (the crop and the day).
+- **Golden beans** (`bean.golden`): from golden crops and, from level 40, **one a week** in the gems day's gift (waiting
+  4 weeks). The warehouse lists them with what they're for ("for Blue and Purple crystal soil"); never sold (not in Sell
+  all). 4d's precious crops will spend them too: 4d checks the beans' pace again.
+- **The crop book** (the seventh place, **Crop book**): a grid of crop tiles (3 across on a phone), in level order; a
+  tile: the crop's picture (dim and "From level N" until grown), its name; tapping a grown one opens its page: its
+  label, how many harvested, its stages (the field's pictures, scaled as on the field: not new pictures), and **only the
+  luck found on it** (no empty slots, no "complete" mark). A **"How luck works"** panel says every chance once (each
+  luck's "N in 100", golden's 1 in 100 and the 20th-harvest promise). The shelf of keepsakes (golden crops, Glowing
+  finds) at its top. Progress counts only crops grown. Read by a call of its own (`farm_finds()`).
+- **Collections** (in the Crop book, "4 of 6", each claimed once, its reward said first): First crops (radish, potato,
+  carrot, cress, sunflowers: 3 bags of fertiliser), Kitchen garden (cabbage, lettuce, tomato, spring onions, onions,
+  garlic: 20 gems), Berries (strawberries, blueberries, raspberries, grapes: 1 golden bean), Flowers (tulips, sunflowers,
+  roses, lilies: 20 gems), Big fruit (pumpkin, watermelon, squash, melon: 1 golden bean), Fields (corn, wheat, sugar
+  cane: 3 bags), Lucky finds (the four lucks each found once, on any crop: 1 golden bean), A rare harvest (a rare crop
+  harvested: 10 gems). **None needs a golden crop**; "grown" means harvested once. `needs`: crop ids, or `find:plump`,
+  `find:glowing`, `find:bountiful`, `find:abundant`, `find:rare` (one form, read the same by `grow.js` and the server:
+  a Node check). A harvest that completes one says so on its card ("Kitchen garden complete: claim it in the Crop
+  book"); no badge or dot on the place (no nudge).
+
+**The server: update 44** (after 43; also in `setup.sql`): `farm_collections` (the model's rows, read by everyone);
+`farm_plots.rare`, `golden`; `farm_farms.rare_since_golden` (the 20th-harvest count); `farm_golden_roll()`; copied
+with changes: `farm_act` (42's: plant `~rare` (refused for a crop that crops more than once), golden rolled then and
+the count moved; harvest: rare fruit, 2 beans when golden, `farm_found`, the answer's `rare`, `golden`, `beans` and the
+collections it completed; dig: a rare seed back before it sprouts), `farm_plot_json` (42's: `rare`, `golden` once
+ripe), `farm_plot_pickable` and `farm_pick` (40's: not a rare crop, a reason of its own), `farm_json` (41's: the rare
+seed gifts waiting, `rare_from`), `farm_claim` (41's: `rare:<day>` (4 weeks), the gems gift opening it too, from level
+40 a golden bean with it; `collection:N`, its answer with the finds); `farm_rare_crop(d, level)`; `farm_finds()` (your
+finds, harvests by crop, the count, collections claimed). `farm_farms.rare_from` (update 44's day for farms already
+there: no back-dated rare seeds). **Re-run rule**: running 38 to 43 again undoes 44's copies
+(run 44 again after). **Running it**: update 44 is held with 42 and 43 until the live site gets 4c's page (they share
+the database: an older page shows rare seeds wrongly).
+
+**The page**: `grow.js` (collections, the week's rare crop, golden's words, a collection's progress); the window (the
+Crop book; rare seeds in the picker; the shimmer and the golden plant; the warehouse's rare fruit and golden beans; the
+luck card with rare and golden; a completed collection said); `index.js`/`draw.js` (the rare and golden instance
+colours; rare and wilted together: the product of the two); the pretend server as update 44.
+
+**The numbers model**: the rare seed and the level-40 bean played as gifts claimed (waiting 4 weeks); golden with the
+20th-harvest promise; the collections' rewards (gems at most 3,000 a year; Blue crystal soil on every plot within three
+years of once a day, with the headroom 4d's precious crops will spend shown); the rare fruit's ×2 (at most 2% more
+income: checked).
+
+**Chances and money** (stage 4's rule, said for 4c): no gem item is random; rare seeds and golden beans are never sold;
+fast fertiliser (gems) adds harvests, so luck's finds (and the Lucky finds collection) come sooner with it: added to the
+list the money PRD checks again.
+
+**Defaults for the product owner to confirm**: rare seeds by turn from the weekly gift (not chosen); the Crop book as a
+seventh place; collection rewards are farm things (a sign or decoration per collection when stage 7's decorations come).
+
+**Sources for 4c**: Stardew Valley (collections and the museum: each item counted once, rewards given once, golden
+walnuts); Animal Crossing (Critterpedia, Blathers' notes, the museum's keepsakes); Pokémon's dex (shinies apart from the
+count); QQ Classic Farm (golden crops shown on the field); Grow a Garden's mutation index (what not to do: a grind of
+empty slots); the UK Children's Code (standard 5: reward loops); China's 2017 notice and the platforms' rules (odds
+shown where the draw happens).
+
+**The 4c plan's reviews (23 December 2026)**: a design review (0 Blockers, 5 Major) and an industry review (0
+Blockers, 3 Major). Taken in above: the rare seed's life on the plot (dig, the plot's mark, no regrowing rare crops);
+the week's crop (day-or-longer crops, the gift's day, by turn); the Book's pictures (the field's, scaled) and layout
+(tiles, a page per crop, only luck found, one "How luck works"); the rare tint (cool and bright, not gold, not wilted);
+the rollout (44 held with 42 and 43); golden's guarantee and its moment (the product owner); picks (the product owner);
+4 weeks' wait (the product owner); odds where the draw happens; a completed collection said; `needs`' form; the model's
+gift beans; beans' use said; the re-run list; sources.
 
 ### The design
 
@@ -1430,6 +1529,36 @@ weeks 5 to 8; a child keeping a round of seeds gets 0.51: the game doesn't teach
 `crop_kit.py` a copy of `garden_growing.py`'s helpers (sharing it means rebuilding grade 1's 12 models: not now); roses
 1,608 triangles (a bush of blooms, within its budget of 1,800). The PRD's whole-game table's Picked column predates
 3b's "as soon as it's ripe" (the model now: up to 30%): to be measured again with stage 4's numbers.
+
+## Result: stage 4c
+
+**Built** (23 December 2026; the board: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 4c):
+- **The numbers**: the collections, the week's rare crop by turn, golden's promise, the rare seed as a weekly gift (its
+  ×2: 0.6% of a once-a-day child's income), the collections' gems in the year's 3,000; the weekends rule over weeks 5 to
+  13 together (the product owner); 1,769 checks.
+- **Update 44** (`supabase/updates/update-44-farm-rare.sql`; also in `setup.sql`): `farm_collections`; `farm_plots.rare`,
+  `golden`; `farm_farms.rare_since_golden`, `rare_from`; `farm_golden_roll`, `farm_rare_crop`, `farm_open_rare`,
+  `farm_collection_done`, `farm_ready_collections`, `farm_finds`; copies of 42's `farm_plot_json` and `farm_act`, 40's
+  `farm_plot_pickable` and `farm_pick`, 41's `farm_json` and `farm_claim`.
+- **The window**: the rare seed gift (with its odds; opened with its gems gift; 4 weeks), rare seeds in the picker (after
+  the others), the shimmer and golden (window and 3D: instance colours), the dig question, a friend's rare crop not
+  pickable, the warehouse's rare fruit and golden beans, the golden card, a completed collection said; the Crop book.
+- **Tests**: the SQL test 319 both ways; Node 121; steps89 (new) 25; steps83 159, steps84 25 (the Crop book on a phone;
+  the line saying what happened kept two lines high on phones: a shorter message had moved the sheet), steps85 18,
+  steps86 94 (a friend's rare crop), steps87 15, steps88 43.
+- **Kept, and why**: the farm's places wrap to three rows on a narrow phone now (seven of them; the places are in
+  words there): to look at with the product owner's try.
+
+**The stage review** (a fresh reviewer, 23 December 2026; lenses 1 and 2): no Blockers, 4 Major, 6 Minor, 4 Nits.
+Fixed: **the crop book gave away the hidden golden roll, and digging re-rolled it** (a rare seed dug before it sprouts
+now keeps its roll for the next one planted, `rare_held`; the book counts rare harvests, `rare_harvests_since`, never the
+roll's own count); **running 44 again could stamp later farms' rare seed start** (backfilled only when the column is
+first added); **the rare seed wasn't shown a week ahead** (now in "Coming", with its odds); **✨ used as text** (UI.md:
+no emoji: the sparkles icon, hidden from screen readers, beside the word "rare"); a golden harvest no longer hides its
+luck; your own golden crop shows on the island once ripe (the farm read once); the Crop book keeps focus and drops a
+stale read; golden's words ("rare crop", rolled when planted); the planting and holding words say rare; a made-up
+collection number refused kindly; tests (a dug seed's roll kept, after sprouting no seed, a friend sees golden, the
+book's count, a re-run after a later farm). Tests now: the SQL test 325 both ways, Node 121, steps89 26.
 
 ## Where it comes from
 
