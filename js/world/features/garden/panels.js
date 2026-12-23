@@ -132,7 +132,9 @@ function warehouse(box, ctx, say, redraw) {
   const beans = d.items["bean.golden"] || 0;
   if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70" + (G.hasPrecious(ctx.state().rows) ? ", and precious seeds" : "") + "; never sold)."));
   const fast = d.items["fertiliser.fast"] || 0;
-  if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop; 3 a day)."));
+  // (stage L: "3 a day" only from the server before update 47)
+  const aDay = G.noDayLimits(ctx.state().rows.levels) ? "" : "; 3 a day";
+  if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop" + aDay + ")."));
 }
 
 // ----- The Shop: seeds open at your level (and the next ones, locked), the next plot -----
@@ -187,6 +189,40 @@ function shop(box, ctx, say, redraw) {
   gemsPart(box, ctx, say, redraw);
   if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw); // (stage 4d, once update 45's there)
   if (G.hasGiants(s.rows)) bigBedPart(box, ctx, say, redraw); // (stage 4e, once update 46's there)
+  if (G.noDayLimits(s.rows.levels)) tricksPart(box, ctx, say, redraw); // (stage L, once update 47's there)
+}
+
+// ----- Tricks (stage L): a weed or a bug for a joke on a real friend, for farm gold by your level, used from your bag;
+// honest about what it does; only once you have a real friend (said when it opens) -----
+function tricksPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const price = G.trickPrice(s.rows.levels, d.farm.level);
+  const gold = Number(d.wallet.gold || 0);
+  box.append(el("h4", "", "Tricks"));
+  box.append(el("p", "farmAbout", "A joke on a friend: they'll see it was you, and they lose a little of that crop if they don't pull it."));
+  if (!d.tricks_open) {
+    box.append(el("p", "farmEmpty farmTricksShut", "Tricks open once you've been friends a day with someone who plays their farm."));
+    return;
+  }
+  for (const [kind, item, one] of [["weeds", G.TRICK_ITEMS.weeds, "weed"], ["bugs", G.TRICK_ITEMS.bugs, "bug"]]) {
+    const have = Number(d.items[item] || 0);
+    const row = el("div", "farmRowItem farmTrickItem");
+    row.dataset.item = item;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", one === "weed" ? "Weeds" : "Bugs"), document.createTextNode(" · you have " + have));
+    row.append(ctx.icon(one === "weed" ? "leaf" : "bug"), about, el("span", "farmItemPrice", G.full(price) + " farm gold each"));
+    for (const n of [1, 5]) {
+      const cost = price * n;
+      const b = button("Buy " + n, () => run(ctx, say, redraw, () => ctx.buy(item, n), "Bought " + n + " " + (n === 1 ? one : kind) + "."), "farmBuyTrick");
+      b.dataset.n = String(n);
+      b.disabled = cost > gold;
+      b.setAttribute("aria-label", "Buy " + n + " " + (n === 1 ? one : kind) + " for " + G.full(cost) + " farm gold");
+      row.append(b);
+    }
+    box.append(row);
+  }
 }
 
 // ----- The big bed and giant seeds (stage 4e): the bed offered from level 30 with the giants it grows (what you're saving
@@ -350,12 +386,13 @@ function gemsPart(box, ctx, say, redraw) {
   const row = el("div", "farmRowItem farmGemItem");
   row.dataset.item = "fertiliser.fast";
   const about = el("span", "farmItemAbout");
-  about.append(el("b", "", "Fast fertiliser"), document.createTextNode(" · takes 4 hours off a growing crop (at most 3 a day)"));
+  const aDay = G.noDayLimits(ctx.state().rows.levels) ? "" : " (at most 3 a day)"; // (stage L: before update 47 only)
+  about.append(el("b", "", "Fast fertiliser"), document.createTextNode(" · takes 4 hours off a growing crop" + aDay));
   row.append(ctx.icon("zap"), about, el("span", "farmItemPrice", G.FAST.gems + " gems a bag"));
   for (const n of [1, 5]) {
     const cost = G.FAST.gems * n;
     const b = button("Buy " + n, async () => {
-      if (n > 1 && !(await ctx.askYesNo("Buy " + n + " bags of fast fertiliser for " + cost + " gems?", { words: "Each takes 4 hours off a growing crop; at most 3 a day.", yes: "Buy " + n, no: "Not now" }))) return;
+      if (n > 1 && !(await ctx.askYesNo("Buy " + n + " bags of fast fertiliser for " + cost + " gems?", { words: "Each takes 4 hours off a growing crop" + (aDay ? "; at most 3 a day." : "."), yes: "Buy " + n, no: "Not now" }))) return;
       await run(ctx, say, redraw, () => ctx.buy("fertiliser.fast", n), "Bought " + n + (n === 1 ? " bag" : " bags") + " of fast fertiliser.");
     }, "farmBuyFast");
     b.dataset.n = String(n);
@@ -490,20 +527,27 @@ function tasks(box, ctx, say, redraw) {
 // (each read on its own: one failing never hides the other, nor your settings)
 let friendsRead = null; // ({ list, log, listProblem, logProblem, at }: read when the place opens, and again after 20 seconds)
 let friendsAsking = false;
-const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", trick: "played a trick on your crops", caught: "was spotted by your guard dog" };
+const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", caught: "was spotted by your guard dog" };
 const problemWords = (ctx, problem) => (problem && problem.notReady ? problem.message : ctx.words(problem));
 // (what a log entry says, with the crop's name when there is one)
 function logWords(ctx, x) {
   const crop = x.crop ? cropOf(ctx, x.crop).name : "crops";
   if (x.what === "help" && x.n > 1) return "helped with your crops (" + x.n + " problems fixed)";
   if (x.what === "pick") return "picked " + x.n + " × " + crop + " from your farm";
-  if (x.what === "trick") return "played a trick on your " + crop.toLowerCase();
+  const one = (k) => (k === "weeds" ? ": a weed" : k === "bugs" ? ": a bug" : "");
+  if (x.what === "trick" && x.tricks && x.tricks.weeds + x.tricks.bugs + x.tricks.other === 1) return "played a trick on your " + crop.toLowerCase() + one(x.kind);
+  if (x.what === "trick" && x.tricks) {
+    // (stage L: a friend's tricks on one day, on one line: "6 weeds, 6 bugs" (entries before update 47 have no kind))
+    const t = x.tricks;
+    const part = (n, one, many) => (n ? n + " " + (n === 1 ? one : many) : "");
+    return "played tricks on your crops: " + [part(t.weeds, "weed", "weeds"), part(t.bugs, "bug", "bugs"), part(t.other, "trick", "tricks")].filter(Boolean).join(", ");
+  }
   if (x.what === "caught") return "was spotted picking your " + crop.toLowerCase() + " by your guard dog" + (Number(x.n) ? " (you got " + ctx.G.full(Number(x.n)) + " farm gold)" : "");
   return LOG_WORDS[x.what] || x.what;
 }
 // (a person's safety tools, tucked under "More" on each friend and log entry (stage 3b): Block and Report, Sunrise's
 // own. Each button's spoken name starts with its words (WCAG 2.5.3))
-function safety(ctx, say, redraw, id, name) {
+function safety(ctx, say, redraw, id, name, blockShown) {
   const box = el("details", "farmSafety");
   const more = el("summary", "", "More");
   more.setAttribute("aria-label", "More: " + name);
@@ -524,7 +568,9 @@ function safety(ctx, say, redraw, id, name) {
   block.setAttribute("aria-label", "Block " + name);
   const report = button("Report", () => ctx.report(id), "farmReport");
   report.setAttribute("aria-label", "Report " + name);
-  box.append(block, report);
+  // (a trick line has Block on the line itself (stage L): here only Report, so no two buttons share a name)
+  if (blockShown) box.append(report);
+  else box.append(block, report);
   return box;
 }
 function friends(box, ctx, say, redraw) {
@@ -619,7 +665,19 @@ function friends(box, ctx, say, redraw) {
   if (friendsRead.logProblem) box.append(alert(friendsRead.logProblem));
   else {
     const log = el("div", "farmList");
+    // (stage L: a friend's tricks on one day grouped on one line, Block beside it; the line where their first was)
+    const grouped = [];
+    const at = {};
     for (const x of friendsRead.log) {
+      if (x.what !== "trick") {
+        grouped.push(x);
+        continue;
+      }
+      const key = x.who + "|" + G.farmDay(Date.parse(x.at));
+      if (!at[key]) grouped.push((at[key] = Object.assign({}, x, { tricks: { weeds: 0, bugs: 0, other: 0 } })));
+      at[key].tricks[x.kind === "weeds" || x.kind === "bugs" ? x.kind : "other"]++;
+    }
+    for (const x of grouped) {
       const row = el("div", "farmRowItem farmLog");
       row.dataset.log = x.who + ":" + x.what + ":" + x.at;
       const when = dayName(G.farmDay(Date.parse(x.at)), today, G);
@@ -634,7 +692,23 @@ function friends(box, ctx, say, redraw) {
         b.setAttribute("aria-label", "Thank you, " + x.name + ", for helping");
         row.append(b);
       }
-      row.append(safety(ctx, say, redraw, x.who, x.name));
+      // (a grouped trick line: Block on the line itself, not tucked under More)
+      if (x.tricks) {
+        const blockNow = button("Block", async () => {
+          try {
+            if (await ctx.block(x.who, x.name)) {
+              friendsRead = null;
+              say(x.name + " is blocked.");
+              redraw();
+            }
+          } catch (problem) {
+            say(ctx.words(problem));
+          }
+        }, "farmBlock farmBlockTricks danger");
+        blockNow.setAttribute("aria-label", "Block " + x.name);
+        row.append(blockNow);
+      }
+      row.append(safety(ctx, say, redraw, x.who, x.name, Boolean(x.tricks)));
       log.append(row);
     }
     if (!friendsRead.log.length) log.append(el("p", "farmEmpty", "Nobody's visited this week: when friends visit or help, it shows here for 7 days."));

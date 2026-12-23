@@ -149,6 +149,9 @@ const H = 3600 * 1000;
     // (Sam's farm: a radish on plot 3 only)
     await Server.farmGet();
     FAKE_FARM.give(FB.farms[sam.id], "seed.veg.radish", 1);
+    // (update 47 (stage L): tricks come from your bag: Sam has 3 weeds and 3 bugs for the tricks below)
+    FAKE_FARM.give(FB.farms[sam.id], "trick.weed", 3);
+    FAKE_FARM.give(FB.farms[sam.id], "trick.bug", 3);
     await Server.farmAct([2], "plant", "veg.radish", null);
     const fields = worldShown.entries.filter((e) => e.a === "garden.farm_field").length;
     const g = worldGame;

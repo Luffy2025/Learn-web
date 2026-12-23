@@ -4,7 +4,8 @@
 // order: every plot to Rich soil first); a lucky harvest (the dice fixed): one calm card with its odds, said in the live
 // region, its picture rising; the Plump fruit in the warehouse (its stars and price), sold at ×2; fast fertiliser (the
 // Shop's Gems: Buy 1, Buy 5 asked first; its own tool: one crop, asked first with its new ripe time and the bags left
-// today; a drag never uses it; 3 a day); calm motion still shows the rising picture, gone by itself
+// today; a drag never uses it; 3 a day: the server before update 47 (FB.farmLimitsOn)); calm motion still shows the rising
+// picture, gone by itself
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 const garden = () => worldGame.ask("garden");
@@ -18,6 +19,8 @@ const H = 3600 * 1000;
     window.confirm = (q) => (asked.push(String(q)), true);
     // (the farm's questions with their words, as asked: yes to each)
     askYesNo = async (title, d) => (asked.push(String(title) + (d && d.words ? " " + d.words : "")), true);
+    // (stage L: this page checks the server before update 47 (its 3 fast bags a day); steps94 checks update 47's)
+    FB.farmLimitsOn = true;
     localStorage.setItem("sunrise-world-quality", "low");
     localStorage.setItem("sunrise-world-follow", "off");
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");

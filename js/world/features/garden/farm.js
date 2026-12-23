@@ -649,13 +649,15 @@ function tap(n) {
   const info = plotInfo(n);
   if (seeing) {
     if (held && held.what === "trick") {
+      // (stage L, once update 47's there: only on crops growing half an hour or more: said here, no call)
+      if (info.state === "growing" && info.crop && ctx.G.noDayLimits(ctx.state().rows.levels) && Number(info.crop.grow) < ctx.G.TRICK_FROM) return sayInFarm("Tricks only on crops that grow for half an hour or more.");
       if (info.state === "growing") return trickOn(n, held.kind);
       toast(null, "ban", "Only on a growing crop", "Tricks go on young growing crops.");
       return sayInFarm("Tricks go on young growing crops.");
     }
     if (info.pick) return pickOut([n]);
     if (info.needs && info.needs.length) return helpOut([n]);
-    // (a ripe crop you can't pick: the server says why (too small, picked already, today's limit…))
+    // (a ripe crop you can't pick: the server says why (too small, picked already…))
     if (info.state === "ripe" && seeing.data.real) return pickOut([n]);
     return sayInFarm(info.label.replace(/^(Plot \d+|The big bed): /, seeing.name + "'s " + ctx.G.plotName(n).replace(/^Plot/, "plot").replace(/^the /, "") + ": ") + ".");
   }
@@ -723,7 +725,7 @@ async function helpOut(plots) {
     if (!seeing || seeing.id !== who.id) return;
     seeing = Object.assign({}, seeing, { data: a });
     const fixed = (a.done || []).reduce((n, x) => n + x.fixed, 0);
-    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : a.help_xp_left > 0 ? " (friends' tricks give no XP)." : " (no more helping XP today).") : "Nothing there needs a hand right now.");
+    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : a.help_xp_left === 0 ? " (no more helping XP today)." : " (friends' tricks give no XP).") : "Nothing there needs a hand right now.");
     for (const x of a.done || []) if (x.fixed) rise(x.plot, null, "hand-heart", "Fixed!");
     if (fixed) toast(null, "hand-heart", "You helped " + who.name + "!", fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? ": +" + a.xp + " XP." : "."));
     if (a.levels && a.levels.length) {
@@ -801,7 +803,7 @@ function pickAll() {
   const infos = Array.from({ length: 24 }, (_, n) => plotInfo(n));
   const can = infos.filter((i) => i.pick).map((i) => i.plot);
   if (can.length) return pickOut(can);
-  // (ripe crops none of which you can pick: the server says why (too small, picked already, today's limit…))
+  // (ripe crops none of which you can pick: the server says why (too small, picked already…))
   const ripe = infos.filter((i) => i.state === "ripe").map((i) => i.plot);
   if (ripe.length) return pickOut(ripe);
   sayInFarm("Nothing on " + seeing.name + "'s farm is ripe yet.");
@@ -819,6 +821,9 @@ async function trickOn(n, kind) {
     const crop = plotInfo(n).name.toLowerCase();
     sayInFarm("You put a " + one + " on " + who.name + "'s " + crop + ".");
     toast(one, kind === "weeds" ? "leaf" : "bug", "You put a " + one + " on " + who.name + "'s " + crop + "!");
+    // (stage L: the bag's last one used: the tool let go)
+    const st = ctx.state();
+    if (st && ctx.G.noDayLimits(st.rows.levels) && !(Number(st.data.items[ctx.G.TRICK_ITEMS[kind]]) > 0)) hold(null);
   } catch (problem) {
     sayInFarm(ctx.words(problem));
     toast(null, "ban", "No trick there", ctx.words(problem));
@@ -1036,7 +1041,7 @@ function report(p, a) {
   }
   if (p.what === "feed_fast" && done.length) {
     const x = done[0];
-    said.push("Fast fertiliser: ready " + G.readyIn(x.skip * 1000).replace("in ", "") + " sooner" + (x.fixed ? ", and the " + (x.fixed === 1 ? "problem" : "problems") + " it skipped fixed" : "") + " (" + x.left_today + " more today).");
+    said.push("Fast fertiliser: ready " + G.readyIn(x.skip * 1000).replace("in ", "") + " sooner" + (x.fixed ? ", and the " + (x.fixed === 1 ? "problem" : "problems") + " it skipped fixed" : "") + (x.left_today !== undefined ? " (" + x.left_today + " more today)." : "."));
     rise(x.plot, null, "zap", "−" + G.shortTime(x.skip * 1000));
   }
   if (p.what === "tend" && done.length) said.push("Tended " + done.length + (done.length === 1 ? " plot." : " plots."));
@@ -1071,7 +1076,7 @@ function useHeld(n, info) {
   if (held.what === "fast") return fastOne(n, info);
 }
 // (fast fertiliser (stage 4a): one crop at a time, never by dragging, always asked first with what it does: the new ripe
-// time ("friends can pick from then") and the bags left today)
+// time ("friends can pick from then") and the bags left (stage L: as many as you have; before update 47, 3 a day))
 let fasting = false;
 async function fastOne(n, info) {
   if (fasting || busy.has(n)) return;
@@ -1084,17 +1089,19 @@ async function fastOne(n, info) {
   const skip = G.fastSkip(p, info.crop, now);
   if (!skip) return sayInFarm("Under half an hour left: a fast bag would save only minutes.");
   if (!(s.data.items["fertiliser.fast"] > 0)) return sayInFarm("No fast fertiliser left: it's in the Shop's Gems.");
-  // (today by the farm's clock: the window may have stayed open past the day's change)
+  // (before update 47: 3 a day, today by the farm's clock (the window may have stayed open past the day's change))
+  const old = !G.noDayLimits(s.rows.levels);
   const today = G.farmDay(ctx.now());
   const used = today === s.data.day ? ((s.data.counts || {})[today] || {}).feed_fast || 0 : 0;
-  if (used >= G.FAST.perDay) return sayInFarm("You've used 3 fast bags today: more tomorrow.");
+  if (old && used >= G.OLD_FAST_A_DAY) return sayInFarm("You've used 3 fast bags today: more tomorrow.");
+  const left = old ? G.OLD_FAST_A_DAY - used - 1 + " more left today after this." : s.data.items["fertiliser.fast"] - 1 + " left after this.";
   const off = now - Date.now();
   const clock = (t) => new Date(t - off).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const was = G.ripeAt(p, info.crop);
   fasting = true;
   try {
     const ok = await ctx.askYesNo("Use fast fertiliser on the " + info.crop.name.toLowerCase() + " on " + ctx.G.plotName(n).replace(/^Plot/, "plot") + "?", {
-      words: "Ripe at " + clock(was - skip * 1000) + " instead of " + clock(was) + ": friends can pick from then. " + (G.FAST.perDay - used - 1) + " more left today after this.",
+      words: "Ripe at " + clock(was - skip * 1000) + " instead of " + clock(was) + ": friends can pick from then. " + left,
       yes: "Use it",
       no: "Not now",
     });
@@ -1276,9 +1283,14 @@ function drawTools(box) {
       if (seeing.data.real) box.append(toolButton("pickAll", "hand", "Pick all", pickAll));
       if (f.tricks_ok) {
         const holding = (kind) => Boolean(held && held.what === "trick" && held.kind === kind);
+        // (stage L, once update 47's there: weeds and bugs from your bag, their counts on the tools; with none, a tap says
+        // so (no pop-up to buy))
+        const bag = ctx.G.noDayLimits(s.rows.levels);
+        const count = (kind) => (bag ? Number(s.data.items[ctx.G.TRICK_ITEMS[kind]] || 0) : undefined);
+        const tool = (kind) => () => (holding(kind) ? hold(null) : bag && !count(kind) ? sayInFarm("You have no " + kind + ".") : hold({ what: "trick", kind }));
         box.append(
-          toolButton("trickWeeds", "leaf", "Put a weed", () => hold(holding("weeds") ? null : { what: "trick", kind: "weeds" }), holding("weeds"), undefined, "weed"),
-          toolButton("trickBugs", "bug", "Put a bug", () => hold(holding("bugs") ? null : { what: "trick", kind: "bugs" }), holding("bugs"), undefined, "bug")
+          toolButton("trickWeeds", "leaf", "Put a weed", tool("weeds"), holding("weeds"), count("weeds"), "weed"),
+          toolButton("trickBugs", "bug", "Put a bug", tool("bugs"), holding("bugs"), count("bugs"), "bug")
         );
       }
     }

@@ -30,7 +30,7 @@ check(R.problemsOf.every((r) => G.problemsFor((r.below === null ? 10000 : r.belo
 check(G.FERTILISER_SKIP === R.FERTILISER_SKIP && G.SAVE_DAYS === R.SAVE_DAYS && G.EXCHANGE === R.EXCHANGE, "fertiliser, saving and the exchange match the model");
 check(JSON.stringify(G.GIFT_WEEK) === JSON.stringify(R.GIFT_WEEK) && G.GIFT_SEEDS === R.GIFT_SEEDS && G.GIFT_BAGS === R.GIFT_BAGS && G.GIFT_GEMS === R.GIFT_GEMS, "the gift week matches the model");
 check(G.START_GOLD === R.START_GOLD && JSON.stringify(G.START_SEEDS) === JSON.stringify(R.START_SEEDS) && G.START_PLOTS === R.START_PLOTS && G.MAX_PLOTS === R.MAX_PLOTS, "the start matches the model");
-check(G.TEND_XP === R.TEND_XP && G.TEND_XP_DAY === R.TEND_XP_DAY && G.DAY_ZERO === R.DAY_ZERO, "tending's XP and day zero match the model");
+check(G.TEND_XP === R.TEND_XP && G.HELP_XP === R.HELP_XP && G.DAY_ZERO === R.DAY_ZERO && R.TEND_XP_DAY === undefined && R.HELP_XP_DAY === undefined, "tending's and helping's XP (no daily cap: stage L) and day zero match the model");
 check(["INVITE_BAGS", "INVITE_GEMS", "INVITES_MAX", "INVITES_OPEN", "INVITE_DAYS", "WELCOME_AWAY", "WELCOME_SEEDS", "WELCOME_BAGS"].every((k) => G[k] === R[k]), "inviting's and the welcome back's numbers match the model (stage 3c)");
 check(G.PICKS_CROP === R.PICKS_CROP && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS && G.REAL_PLAYED_DAYS === R.REAL_PLAYED_DAYS && G.TRICKS_CROP === R.TRICKS_MAX && G.DOG_CATCH.join() === R.DOG_CATCH.join() && G.DOG_PRICES.join() === R.DOG_PRICES.join() && G.DOG_FOOD_DAYS === R.DOG_FOOD_DAYS, "picking's, tricks' and dogs' numbers match the model (stage 3b)");
 {
@@ -41,8 +41,14 @@ check(G.PICKS_CROP === R.PICKS_CROP && G.REAL_FRIEND_DAYS === R.REAL_FRIEND_DAYS
 {
   const sql39 = (await import("node:fs")).readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8");
   const limits = [...sql39.matchAll(/greatest\(0, (\d+) - coalesce\(\(select sum\((?:x\.)?n\) from farm_friend_day/g)].map((m) => Number(m[1]));
-  check(G.HELP_XP_DAY === R.HELP_XP_DAY && limits.length === 2 && limits.every((n) => n === R.HELP_XP_DAY), "helping's XP a day from friends' farms matches the model in grow.js and update 39 (" + limits.join(", ") + ")");
+  // (update 39's 30 a day is the old server's (before update 47, as fake.js's FB.farmLimitsOn): the model has no cap now)
+  check(limits.length === 2 && limits.every((n) => n === 30), "helping's old 30 XP a day in update 39 (" + limits.join(", ") + ")");
 }
+// (stage L: a weed or a bug's price by level, from the model's rows; tricks only on crops of half an hour or more; their
+// items)
+check(rows.levels.every((l) => G.trickPrice(rows.levels, l.level) === M.trickPrice(l.level)) && G.trickPrice([{ level: 5 }], 5) === null && G.trickPrice(rows.levels, 999) === null, "a trick's price by level matches the model (none in rows without it: before update 47)");
+check(G.TRICK_FROM === R.TRICK_FROM && G.TRICK_FROM === 1800, "tricks only on crops of half an hour or more: grow.js and the model");
+check(G.itemOf("trick.weed").kind === "trick" && G.itemOf("trick.weed").trick === "weeds" && G.itemOf("trick.bug").trick === "bugs" && G.itemOf("trick.worm") === null, "the trick items' names");
 const sameTasks = Array.from({ length: 12 }, (_, i) => G.addDays("2026-12-20", i)).every((d) => JSON.stringify(G.tasksOf(d).map((t) => [t.what, t.target, t.words])) === JSON.stringify(M.dailyTasks(G.dayNumber(d)).map((t) => [t.what, t.target, t.words])));
 check(sameTasks, "the daily tasks match the model's, day by day");
 
@@ -82,6 +88,9 @@ check(u45.includes(M.rowsSql45()) && setup.includes(u45.slice(u45.indexOf("-- --
 const u46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u46.includes(M.rowsSql46()) && setup.includes(u46.slice(u46.indexOf("-- ----- The big bed: plot 100 allowed")).trimEnd()) && u46.includes("-" + M.BIGBED.price + ", 'The big bed'"), "update 46's giants and the big bed's price are the model's word for word; setup.sql holds it");
 check(u44.includes("farm_golden_roll() < " + M.GOLDEN + " or") && u44.includes("+ 1 >= " + M.GOLDEN_SURE + ";") && u44.includes("today - " + (M.RARE_WAIT_DAYS - 1)) && u44.includes("perform farm_give(me, 'bean.golden', " + M.GOLDEN_BEANS + ")") && u44.includes("if lv >= " + M.BEANS_FROM + " then"), "update 44's golden (1 in 100, the 20th, 2 beans), the 4 weeks and level 40's bean: the model's");
+// (stage L: update 47's trick prices are the model's; no daily cap left in its functions; tricks from half an hour)
+const u47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u47.includes(M.rowsSql47()) && setup.includes(u47.slice(u47.indexOf("-- ----- The items' names: update 42's and the weeds")).trimEnd()) && !/fast_used|help_xp_left|xp_left|30 - tend_used|left_today/.test(u47) && u47.includes("if c.grow < " + M.TRICK_FROM * 60 + " then"), "update 47's trick prices are the model's rows word for word, no daily cap in it, tricks from half an hour; setup.sql holds it");
 const u43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (the numbers model's rows for update 43")).trimEnd()), "update 43's crops are the model's rows word for word; setup.sql holds it");
 {
@@ -122,7 +131,7 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
   check(!shared.length, "each crop model's own material is its own (shared by name they'd take each other's colours: " + (shared.join(", ") || "none") + ")");
 }
 check(u42.includes(M.rowsSql42()), "update 42's soils and luck are the model's rows word for word (node tools/farm-economy.mjs --sql42)");
-check(u42.includes("-(" + M.FAST.gems + " * n)") && u42.includes("least(" + M.FAST.skip + ", (1 - prog) * span)") && u42.includes("fast_used >= " + M.FAST.perDay) && u42.includes("(1 - prog) * span < " + M.FAST.least) && u42.includes("c.grow >= " + M.LUCK_FROM * 60), "update 42's fast fertiliser (5 gems, 4 hours, 3 a day, not under half an hour) and luck's half hour: the model's");
+check(u42.includes("-(" + M.FAST.gems + " * n)") && u42.includes("least(" + M.FAST.skip + ", (1 - prog) * span)") && u42.includes("fast_used >= 3") && M.FAST.perDay === undefined && u42.includes("(1 - prog) * span < " + M.FAST.least) && u42.includes("c.grow >= " + M.LUCK_FROM * 60), "update 42's fast fertiliser (5 gems, 4 hours, 3 a day, not under half an hour) and luck's half hour: the model's");
 {
   // (update 41's literal numbers: the model's)
   const has = (t) => u41.includes(t);

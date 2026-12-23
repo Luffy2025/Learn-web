@@ -107,12 +107,15 @@ left out). The figures are the numbers model's ("The numbers" below).
 - **R5 (Must) Gems** (the special coin; purchase-ready): **earned now** from level ups (5; 30 on every tenth level),
   main tasks (10 each), the day's gift (10, one day a week), an invited friend's thank-you (10, at most 5: stage 3c), later pet trips and the free side of event passes: once a
   day earns about 225 in the first month, 370 by day 60, 1,300 a year. **Spent on** (stage 4 on), each priced and none
-  containing or changing a chance: fast fertiliser (5; at most 3 a day), gift packs with fixed contents (150), a
+  containing or changing a chance: fast fertiliser (5; as many as you have since stage L), gift packs with fixed contents (150), a
   monthly card (300: its daily part saves up, so missing days loses nothing), the event pass's premium side (300),
   exclusive decorations (200), travel supplies (20). **Rules**: what gems buy is exactly what it says; gems never buy
   farm gold or coins; prices always shown. **Ready for later**: the ledger records where gems came from (earned now;
   bought later, kept apart); **later** (its own PRD): gems bought with real money, off until a parent turns it on in
-  Family view, with a monthly limit and the price in dollars shown.
+  Family view, with a monthly limit and the price in dollars shown. **For that PRD to check again** (stage L, 23 December
+  2026): fast fertiliser has no daily cap now, so saved gems can speed many crops at once; at its best use (on a week's
+  giant) a gem is worth about 2,100 farm gold against about 770 on an ordinary crop (the model's printout); luck's finds
+  come sooner with fast fertiliser (stage 4c).
 - **R6 (Must) Golden beans**: by play only: golden crops (R14) and fixed rewards (1 a week from level 40: main tasks,
   collections, events); needed for the top two land tiers (1 and 2 a plot); kept after events end. Over three years of
   once a day they never hold the tiers back (checked).
@@ -737,8 +740,8 @@ hour with ordinary fertiliser on top. It helps only a child who comes back befor
 day gains nothing, three times a day about a tenth (12% in its second week), every hour about 2%; a weekends-only child
 catches up in its first weeks (×1.9 in week 2, from very little). Checked: at most 15% more for anyone, a weekends-only
 child never past once a day, every hour at most 1.35 × twice a day, both with it (planned 10%: the model's 12% for three
-times a day in week 2 set it); a once-a-day child fertilising in the morning loses its crop's ripe hours to pickers: its
-loss shown, not hidden) and keeps its tier and luck checks; luck only on crops of half an hour or more; the tiers' order
+times a day in week 2 set it; stage L took the 3 a day away: see its Result); a once-a-day child fertilising in the
+morning loses its crop's ripe hours to pickers: its loss shown, not hidden) and keeps its tier and luck checks; luck only on crops of half an hour or more; the tiers' order
 (lowest first) played as the server does.
 
 **For the product owner to confirm** (defaults chosen, so the work can go on): soil upgraded in that order (the next plot
@@ -1137,6 +1140,239 @@ hotbar, one giant seed held, the vine, the warehouse's words (m11, industry m7, 
 (industry m9); fast fertiliser on giants listed (industry m10); what you're saving for shown (industry m11); the names
 (the product owner: not another game's); the levels within a year (industry m6); the Code's standards cited right.
 
+### The contract: stage L (no daily limits: as many as you have; written 23 December 2026)
+
+**The product owner's ask and answers** (23 December 2026): "make it that all things doesn't need days to place more
+instead is how much you have like the fertilizer, worms, weed": **every daily limit in the farm goes**, each thing
+limited by **how many you have**; **weeds and bugs become things you buy in the Shop** (with farm gold); **changing farm
+gold into Sunrise coins keeps its daily room** (it protects Sunrise's own coins); **the ranch's goods come from the grass
+you feed** (stage 5's contract). Gifts that give something each day (the day's gift, daily tasks, the gems day's rare
+seed, the weekly golden bean) stay: they give, they don't limit.
+
+- **Fast fertiliser**: no "3 a day": use as many bags as you have (one crop at a time, asked first, as before; not on a
+  crop with under half an hour left; the big bed's giant too, as now). Its tool shows how many you have ("Fast fertiliser
+  (4)"); "2 left today" goes. The money PRD's list gains a note: with no cap, a child's saved gems can speed many crops at
+  once (to check again before gems can ever be bought).
+- **Weeds and bugs (tricks)**:
+  - The Shop's **Tricks** part sells a weed (`trick.weed`) and a bug (`trick.bug`) for farm gold (Buy 1, Buy 5), **priced
+    by your level as dog food is** (about half an hour of one plot's gold: the levels' rows gain `trick`). It shows once
+    you have a real friend (friends a day, both played: the rule tricks have now); before that it says when it opens. Its
+    words: "A joke on a friend: they'll see it was you, and they lose a little of that crop if they don't pull it."
+  - Putting one on a real friend's young crop **uses one from your bag**. The tools show how many you have ("Put a weed
+    (4)"); with none the tool says only "You have no weeds" (no pop-up to buy).
+  - What protects the friend's crop stays as built: at most 3 tricks on one crop, one weed and one bug from you on a crop,
+    only in its first half, never on precious or giant crops. **New**: only on crops of half an hour or more (as natural
+    problems: a trick on a 2-minute radish is gone before anyone sees it).
+  - Tricks are **never a setting** (the product owner, stage 3b): Block is how a child stops a friend's tricks. The farm's
+    log groups a friend's tricks on one line ("Sam: 6 weeds, 6 bugs") with **Block** beside it (Sunrise's own block), and
+    Report where Sunrise has it.
+  - **A trick gives nobody XP** (as now: pulling one gives none), so bought tricks can't become XP between two friends;
+    tricks never count for tasks, get no "Now open", aren't listed in the warehouse (their counts are on the tools and in
+    the Shop) and are never sold (`farm_sell` refuses them).
+- **XP**: no daily cap on tending's XP (30) or helping's (30): 1 XP for each natural problem fixed, on your farm or a
+  friend's. A quick try of the model (23 December): tending's XP without the cap moves every hour's level 40 from day 191
+  to day 187, and once a day's not at all (its crops are ripe before it's back).
+- **What stays**: the coins exchange's daily room; the gifts that give each day (the day's gift, daily tasks, the week's
+  rare seed, the golden beans); a friend's thank-you once a day; the real-friend rule (friends a day, both played); dog
+  food bought up to 28 days ahead; picking's per-crop rules.
+- **Every place a daily limit lives** (each changed in its task): `grow.js` (`TEND_XP_DAY`, `HELP_XP_DAY`,
+  `FAST.perDay` and their words); the model (`FAST`, `GEM_ITEMS`' "at most 3 a day", `RULES`, the helper); the page
+  (`farm.js` refusing a 4th bag itself, "N more left today", "no more helping XP today"; `panels.js`' "3 a day"); fake.js;
+  update 47's functions; the tests that check them (the SQL test's `help_xp_left` and "three today", Node's caps,
+  steps88's "2 more today").
+- **The model first** (TL.1):
+  - **Tending XP for every player** (1 for each natural problem fixed, no cap) and **helpers**: "every hour, helps 10
+    friends" and "once a day, helps 20 friends" (each friend a once-a-day farm at their level, its problems shared by its
+    helpers). Checks kept: every hour reaches level 20 in at least 0.6 × twice a day's time; a helper reaches level 20 in at
+    least 0.75 × once a day's time; a helper's gold at most 1.15 × once a day's. If helping is too quick, each problem
+    fixed on a friend's farm gives a share of an XP (in hundredths, as crops' XP; worked out by the model, never a daily
+    cap), said in the Result.
+  - **Fast fertiliser without a cap**: the all-gems player spends as it goes; new, a saver who keeps 30 days of gems and
+    spends them at once on its giant and precious crops. Checks: at most 15% more for anyone (weeks 1 to 4 taken
+    together: a burst lands in one week), every hour with it at most 1.35 × twice a day with it; the gold a gem buys at its
+    best use printed (for the money PRD).
+  - **Tricks**: each level's price printed beside what a trick takes from the friend at most (5% of one crop).
+
+**The server: update 47** (after 46; also in `setup.sql`; held with 42 to 46 and run with them; the re-run rule; it
+starts from 46's functions): the items check gains `trick.weed`, `trick.bug` (update 42's three checks made `not valid`
+first, so 42 can run again while tricks are held); `farm_levels.trick`; `farm_log.kind` (a trick's weeds or bugs, for
+the grouped line); `farm_json`'s `tricks_open`; `farm_buy` (tricks for farm gold, between real friends only, no task
+count); `farm_trick` (uses one from your bag, last of its checks: "You have no weeds" / "You have no bugs"; refuses crops
+under half an hour; its answer with your items); `farm_act`'s `feed_fast` (no daily count; `left_today` gone) and tend (no daily
+XP cap); `farm_help` (no daily XP cap); `farm_visit_json`'s `help_xp_left` gone; `farm_sell` refuses tricks (its pattern
+already does: tested). Every copy listed in its task.
+
+**Before update 47** (the preview shares one database with the live site): the page follows what the server sends (the
+Tricks part only when the levels have `trick`; a trick tool with no count when the server doesn't send one; no word about
+helping XP either way); fake.js's `FB.farmLimitsOn` plays the old server, and steps94 checks both.
+
+**Tests**: the SQL test (a fourth and a tenth fast bag on one day used; tricks bought, used from the bag, refused with
+none and on a crop under half an hour, the crop's 3 kept, no XP for pulling one, never sold; tending and helping past 30
+XP in a day); Node (the model's checks; `grow.js` against the rows); **steps94** (the Tricks part, buying, the count on
+the tools, a trick used from the bag, "You have no weeds", the log's grouped line with Block; fast fertiliser past 3 in a
+day; before update 47). (Stage L takes steps94 and stage 5 steps95 and 96: L comes first.)
+
+**Defaults for the product owner to confirm**: a trick's price (about half an hour of one plot's gold at your level);
+tricks only on crops of half an hour or more; no review queue for a friend who tricks one child again and again (Block
+covers it; asked again when Sunrise's moderation is planned).
+
+**Stage L's plan reviews (23 December 2026)**: a design review (6 Major, 4 Minor, 1 Nit, with stage 5's changes) and an
+industry review (4 Major, 6 Minor, 1 Nit). Taken in above: tricks give no XP, as built (design M1, industry m2); no
+"tricks allowed" setting, and rare crops stay trickable as built (design M2, industry M1); tending and helping XP modelled
+without caps, never quietly capped (design M3, industry m4); fast fertiliser's saver and gold a gem (design M4, industry
+m5); griefing: the grouped log line with Block, the Shop's honest words, sold only between real friends (industry M2,
+m1); tricks priced by level, no tasks, no "Now open" (industry m1); half an hour or more (industry m3); every place a
+limit lives and what stays (design m9); the numbering and the old-server fallback (design m10); `help_xp_left`'s home
+(design nit). Stage 5's findings are in its contract.
+
+### The contract: stage 5 (the ranch: R26 to R29, grade 4's crops; written 23 December 2026)
+
+**The product owner's answers** (23 December 2026, two rounds): the ranch is **a paddock beside the field** (your
+animals in it in 3D, and the ranch in the farm window); **animals stay and keep giving** (never sold); **new animals of
+our own: cute real animals** (chickens, ducks, sheep, cows, pigs, alpacas made cute: round bodies, big heads, short legs,
+the farm's painterly colours; they bob, waddle and hop, never a realistic walk); **grass is a crop**; **goods from the grass you feed** (the product owner, stage L: "how much you have, not days": each
+animal turns grass into goods at its own pace, as much as it's fed, kept till collected: grass is the only limit, so once a
+day, every hour and weekends all get about the same; earlier "a day's goods, kept a week", replaced); **a meadow to
+swap with** (extra animals live happily in a meadow: no goods, no feeding; swap who's in the paddock any time); **pet
+them, and pick names** (a tap pets; names from a list, never typed; one favourite).
+
+**In parts**, each whole and tested before the next, the product owner trying each: **5a1: the paddock, grass, chickens
+and ducks** (the ranch working end to end on two kinds); **5a2: sheep, cows, pigs, alpacas and room**; **5b: giant
+goods, acorns and the travelling merchant** (R27, R29); **5c: friends on the ranch** (R28); **5d: grade 4's crops** (R9:
+levels 41 to 55). 5b to 5d each get their own contract, with the product owner's answers, before their tasks (noted for
+them now: R27's "sold for acorns" can't be an animal (never sold): a giant **good** by earned luck, its odds shown, never
+for gems; the merchant's stock changes **by days of play**, never a clock, each thing back within a stated cycle, no
+countdowns; friends only help animals (feed, pet, clean), any share a thank-you on top, never taken from the owner).
+
+**The ranch's rules (5a1 and 5a2)**
+- **The paddock** (`garden.farm_paddock`, an island thing marked `ref: "r"`): a fenced paddock (open rails about 0.8 m,
+  so a chick shows through) on earth and straw with a trough and a shelter, about 6 × 5 m, **from level 15**, bought in the
+  Shop for farm gold; put down beside the field as the big bed is (the field's search anchored on the field; the field and
+  big bed stay; room checked before it's sold; put back if gone; one marked; Build moves and turns it, never copies or
+  deletes it: `isFarmBed`); **one solid collision box over it to fence height** (nobody walks in among the animals: they're
+  seen and tapped over the fence); whoever stands where it goes is moved out first (and the big bed's placing does the
+  same); Build's own tray animals in its way move aside. Its final size from the start: room upgrades are things you see
+  inside it, never a bigger paddock.
+- **Animals** (`farm_animal_kinds`, the model's rows): **chicken** (level 15: eggs) and **duck** (17: duck eggs) in 5a1;
+  **sheep** (20: wool), **cow** (24: milk), **pig** (28: truffles it finds), **alpaca** (32: fleece) in 5a2; each bought
+  **young** for farm gold, **grown in 3 days** whether fed or not (drawn smaller), never sold, never sick, never lost.
+- **Names**: each animal gets a name **chosen from a list** (a few suggestions, "New names" for more; never typed: friends
+  will see them in 5c), changed any time; **one favourite** (listed first; it comes to the fence when you stand by it). Its
+  name in its button and the live region ("Clover laid 3 eggs").
+- **Goods from grass**: each **grown animal in the paddock** turns grass into its goods **at its own pace** (each kind's
+  seconds a good and how fast it eats, the model's: a chicken an egg about every hour, a cow milk every few hours…)
+  **while there's grass in the trough**, its goods **kept till collected** (in its nest or bucket); collected any time
+  (Collect all in the window, or a tap on the animal in 3D). No day counts anywhere: grass is the only limit.
+- **The trough**: a store of grass (`farm_farms.trough`); **Feed** puts grass from the warehouse into it (all you have, or
+  some); a grass harvest offers "Put it in the trough" at once; the paddock's grown animals eat from it together till
+  it's empty; young animals and the meadow's don't eat. The trough's hay is drawn at its level in 3D and in the window.
+  A new paddock starts with some grass in its trough.
+- **The trough's sums** (one way, the same in `grow.js`, the SQL and fake.js; checking often never gains or loses a good):
+  - Grass is eaten **continuously**: each grown animal in the paddock at its kind's rate, while the trough has grass.
+  - Stored as whole numbers: the trough in small units (60,000 to a grass, so each kind eats a whole number of them a
+    second), each animal's progress toward its next good in seconds, and `settled_at`.
+  - A settle runs from `settled_at` to now **in pieces**, each ending where something changes: a young animal grows up
+    (no write happens then, so the settle cuts there itself) or the trough empties (at the last whole second it can feed
+    everyone eating; what's left, less than a second's eating, stays). Within a piece each eating animal's progress grows
+    by its seconds and the trough falls by their rates × the seconds; goods are progress ÷ the seconds a good, rounded
+    down, the rest kept toward the next.
+  - **Settled before every write** that changes who eats or how much there is (Feed, buying, swapping, room, collecting)
+    and by `farm_get`; never by a read alone (a friend's visit). So a time the trough stood empty gives nothing, even when
+    Feed comes later; the window says what happened ("The trough ran out on Tuesday: 9 eggs while the grass lasted").
+  - Tests: settling at random cut points gives exactly what one settle gives (`grow.js`, the SQL and fake.js).
+- **Never a sad animal**: an empty trough changes nothing you see: animals graze, nap in the shelter and play as always,
+  never at an empty trough; no "hungry" word or icon anywhere; the window says only "Trough empty: grow grass to fill it"
+  (and "Grass for 3 days"); filling it gives a small happy moment (hearts; still with calm motion).
+- **Petting**: a tap on an animal with nothing to collect pets it: hearts, a little hop and its sound (Sunrise's sound
+  setting; none ever plays to call you back); no gold, XP, counter or decay. A visiting friend's tap pets too.
+- **The meadow**: the paddock holds **4 animals at first, 10 at most** (room bought in the Shop: a bigger shelter +2
+  (level 18), a hay barn +2 (26), a second shelter +2 (34): things you see in the paddock); animals beyond the room live in
+  the **meadow** (shown in the window: no goods, no eating, happy; "In the meadow", never "sent away"); **swap** who's in
+  the paddock any time; buying an animal with the paddock full puts it in the meadow (said first).
+- **Grass** (`veg.grass`, `special: feed`): a **once-a-day crop that grows back** (3 cuts, as grapes; no luck roll), so one
+  or two plots feed a full paddock; its harvest goes to the warehouse and from there to the trough; **never sold** (not in
+  Sell all; `farm_sell` refuses it), safe from friends' picks and tricks; a bale of grass in the Shop (farm gold) goes
+  straight into the trough, **priced above what its goods sell for** with any animal (a help for a child who forgot,
+  never a way to turn gold into more gold: the model checks it). Its own model (a tuft of long grass).
+- **Goods** (`goods.<name>`: egg, duck_egg, wool, milk, truffle, fleece): items the warehouse lists and sells (counting for
+  "sell" tasks), their first of each kind in the Crop book's Ranch row; `itemOf` and the server's items check gain them;
+  every list says what it does with goods and grass (the warehouse's pictures, Sell all, the Crop book, "Now open"
+  naming animals, tasks, the hotbar (grass seeds plant from it as any; goods never), the rare rotation (never grass)).
+- **The window**: **three views, Field / Big bed / Ranch** (each shown once yours; short statuses so they fit 375 px). The
+  Ranch: the paddock's picture at its top, then **a card per animal** (its picture, name, the favourite's star, "3 eggs
+  ready" or "Grown in 2 days"; Collect, Pet; 44 px), the trough ("Grass for about 3 days"; Feed), Collect all, the meadow's
+  list with Swap; the Shop's **Ranch** part (the paddock, animals open at your level with their goods, room); a phone on its
+  side laid out too.
+- **3D** (`features/garden/ranch.js`, as `bigbed.js`): the paddock with its animals moving gently about it (one
+  instanced layer per kind, one material each; rigid bob, waddle or hop by kind; turning at the fence; resting in the
+  shelter; a fixed bounding sphere the paddock's size so taps and culling never miss a moving animal); an animal with goods
+  waiting **carries a small bubble as it moves** (its good's picture, one atlas layer, the tap target at least 44 px, no
+  pulse: goods build up all day, so animals never stop to wait); the favourite comes to the fence when you stand by it;
+  a tap on your own animal collects (or pets); with calm motion animals stay in place, idle. **At most about 14
+  draw calls** for the ranch; steps95 counts them. The hotbar never plants on the paddock (as the big bed).
+- **No nudges**: no counts on the Dashboard's Farm card, no badges, no notifications, no "come back" (Children's Code 5,
+  13).
+
+**The server: update 48 (5a1) and 49 (5a2)** (after 47, stage L's; also in `setup.sql`; held with 42 to 47 until
+`main` gets the farm page; the re-run rule: 48 starts from 47's `farm_json`, `farm_visit_json` and `farm_sell`):
+`farm_animal_kinds` (kind, name, young name, level, price, good, its seconds a good, how fast it eats (the trough's units
+a second), good's price, part); `farm_animals` (owner, n, kind, name, favourite, bought, in_paddock, goods, progress
+(seconds toward its next good); a `giant` column waiting for 5b); `farm_farms.paddock_room`, `trough` (bigint, 60,000 to
+a grass), `settled_at`; `farm_crops.special` allowing `feed`; the items
+check gaining `goods.<name>`; `farm_counts`/`farm_totals` gaining `collect`, `trough`, `animal`, `kind:` allowing goods;
+functions `farm_buy_paddock`, `farm_buy_animal`, `farm_name_animal` (from the list, checked), `farm_swap_animal`,
+`farm_trough` (grass into the trough; never called feed: that's fertiliser's), `farm_collect`, `farm_buy_room`; the settle
+(`farm_ranch_settle`, the pieces above) in `farm_get` and first in every ranch write; `farm_json`/`farm_visit_json` with the animals, trough and goods; `farm_sell` (goods; never grass). Which ranch
+actions count as a played day is said in the task.
+
+**The numbers model first**: grass's row (a day, 3 cuts); each animal's price, its goods and their price;
+the paddock and room prices; each kind's seconds a good and how fast it eats (no day counts); played by every kind of
+player with the ranch, each feeding all the grass it grows when it comes: its income at most about **25% of the
+field's** for each; **the same goods for every way of playing, given the same grass** (every hour at most 1.3 × once a
+day, weekends close to once a day: a weekend child fills the trough for the week); a **bale-only player** (no grass
+grown, every bale bought) never ahead of not having a ranch (a bale's goods sell for less than the bale, with every kind);
+an animal paying back within about 2 weeks of being fed; grass's plot-days counted against the field; the levels reached
+in the first months of once a day; Node checks against `grow.js`, the updates' rows and the pretend server.
+
+**Models** (`farm_ranch.py`; checked close up by me, the product owner's "you can check if image ok"): the paddock (fence
+with its collision box, earth and straw, trough, shelter; the room upgrades' parts), the cute animals (one material each,
+young drawn smaller; 5a1: chicken and duck), the goods' pictures, the grass tuft; their sprite cells and the paddock's
+slanted picture.
+
+**Tests**: the SQL test (rows; the paddock, animals, names, swap, grass into the trough and its settle (feed, buy one half-way,
+collect, 5 days away: goods while the grass lasted, then none), never while the trough's empty, collecting, selling,
+grass never sold; settling at random cut points the same as one settle); Node (rows, `grow.js`'s ranch sums: grown,
+goods from the trough, how long it lasts, random cut points; the field, paddock and big bed all fit beside each other on
+new islands, bought in either order); steps95 for 5a1 and steps96 for 5a2 (the paddock bought and put down; animals
+bought, named, grown, fed; goods kept and collected in the window and by a tap; petting; the meadow and swap; before
+update 48 nothing new; draw calls; a phone's size).
+
+**Defaults for the product owner to confirm**: the paddock from level 15; the animals' levels, goods and paces; 3 days to
+grow; how fast each kind eats; a bale's price; 4 animals at first, 10 at most; the ranch about a quarter of the field's income; no gems
+anywhere in the ranch.
+
+**Sources for 5**: QQ Classic Farm's ranch (what the PRD asked for, never its names or look); Stardew Valley (the coop and
+barn, hay from a silo every day, products waiting till collected, names when bought, petting: never its friendship decay);
+Hay Day (products, animals never lost); My Singing Monsters (goods building up to a limit); Adopt Me (neglect only pauses);
+Neopets and Tamagotchi (what not to do: hungry, sad pets and the guilt; Turkle, *Alone Together*); Pokémon's boxes (who's
+out, swapped any time); Animal Crossing (cute, round); the UK Children's Code (standards 5 and 13).
+
+**Stage 5's plan reviews (23 December 2026)**: a design review (1 Blocker, 7 Major, 8 Minor) and an industry review (1
+Blocker, 4 Major, 5 Minor, 2 Nits). Taken in above: goods that reward checking often (both Blockers: the product owner's
+"a day's goods, kept a week"); the trough fair to every rhythm, its sums in whole seconds and settled only on writes, young
+and meadow animals not eating (M2, industry M2); never a sad animal (industry M3); petting and names (industry M4: the
+product owner); choices that can't be undone (both: the product owner's meadow); the server's names and checks (counts,
+`kind:`, never "feed"), goods in `itemOf` and every list (M3, M4); grass a day crop that grows back, never sold, its own
+special (M5, industry m6); the 3D system (instanced, one material, fixed bounds, a bubble atlas, a draw-call budget: M6);
+the collision box, moving people out, tray animals (M7, m12); the paddock's fixed size and visible upgrades (M8, industry
+m7); the window's three views and cards (m10); taps and the hotbar (m11, industry m8); no nudges (industry m9); fit for
+5b to 5d (m14, industry's outline notes); the split into 5a1 and 5a2 (16). **Again with stage L** (the same two
+reviews as L's): goods from grass at each kind's pace, the trough's sums in pieces (continuous eating, whole units,
+growing up and emptying as cuts, settled before every write, random cuts tested: design M5); no day counts left in the
+server and the model (design M6, industry M4); bales priced above their goods and a bale-only player (design m7,
+industry M3); animals with goods keep moving (design m8); the hay drawn, "Put it in the trough" and "while the grass
+lasted" (industry m6); the numbering after 47 (design m10).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -1265,6 +1501,8 @@ owner's test garden goes: said in the Result); the page's garden feature is move
   farmland, land tiers, the encyclopedia and collections, grades 2 and 3's crops; the gem Shop.
 - **Stage H: planting from the hotbar** (the product owner's ask, 23 December 2026; before 4d): by your field the
   hotbar is your seeds, each the 3D plant; hold one, tap a plot in 3D to plant ("The contract: stage H").
+- **Stage L: no daily limits** (the product owner's ask, 23 December 2026; before 5): fast fertiliser, tricks and XP
+  limited by how much you have, never by days; weeds and bugs bought in the Shop ("The contract: stage L").
 - **Stage 5: the ranch**: animals, grass, goods, buildings, giant animals and acorns, friends on the ranch, the
   travelling merchant; grade 4's crops.
 - **Stage 6: pet trips**: trips, postcards, souvenirs, travel crops, travelling with friends, swapping postcards;
@@ -1739,7 +1977,7 @@ trick row counts as a weed (only crops growing when the update is run; their bug
 - **Kept from the plan, done differently**: the offer's plot isn't highlighted on the field while the Shop shows (the
   Shop takes the field's place): the offer names the plot and shows its soil's colour, and after Get it the field shows
   the plot's new soil with a card; fast fertiliser's check is 15% (planned 10%: three times a day gains 12% in its
-  second week).
+  second week; with no cap since stage L, 22% in week 2 alone: Result L).
 
 **The stage review** (a fresh reviewer, 23 December 2026; lenses 1 and 2): no Blockers, 1 Major, 7 Minor, 4 Nits.
 Fixed: **a refused Better soil still showed the plot's new soil** (the Shop's call now gives its answer back: the card
@@ -1916,6 +2154,58 @@ its XP said, See it forgotten once planted again; the bed's empty picker says "N
 calendar days ("next Wednesday" a week on); no rising words over a field plot for the bed; the model's payback counted at
 harvest (the bed's price 3,800,000 → 3,300,000) and the 15% checked against play. Not tested in a browser (said): jumping
 at the bed (its collision is head high: walking checked), the draw-call count (the bed's group: a few layers).
+
+## Result: stage L
+
+**Built (23 December 2026)**: TL.1 to TL.6 (the product owner's try, TL.7, waits with 4a to 4e's: updates 42 to 47 run
+with `main`).
+
+- **What it does**: every daily limit in the farm is gone: things are limited by how many you have. Fast fertiliser: as
+  many bags as you have (asked first with the bags left after it). Tending and helping a friend: 1 XP for each natural
+  problem fixed, no 30 a day. Weeds and bugs for tricks are bought in the Shop's new Tricks part with farm gold, priced
+  by level as dog food is (300 at level 10, 480 at 30, 660 at 60: half an hour of one plot's gold; a trick takes at most
+  5% of one crop, 720 to 1,584), only once you have a real friend ("Tricks open once you've been friends a day with
+  someone who plays their farm"), with its honest words; used from your bag (the tools: "Put a weed × 4"; with none, "You
+  have no weeds"; the last one used lets the tool go); never on crops that grow under half an hour (said on the page,
+  no call); never XP, never a task's count, never sold, never in the warehouse. Your log puts a friend's tricks on one
+  day on one line ("Sam played tricks on your crops: 6 weeds, 6 bugs") with Block on the line (Report under More); one
+  trick keeps its own words ("played a trick on your potato: a weed"). Changing farm gold into Sunrise coins keeps its
+  daily room; the gifts that give each day stay.
+- **Update 47** (`update-47-farm-no-limits.sql`, in `setup.sql`): the items check gains `trick.weed` and `trick.bug`;
+  `farm_levels.trick` (the model's `--sql47`); `farm_log.kind`; `farm_any_real_friend`; copies of 46's `farm_buy`,
+  `farm_act`, `farm_trick`, `farm_help`, 44's `farm_json` (`tricks_open`), 40's `farm_visit_json` (no `help_xp_left`),
+  39's `farm_log_read` (`kind`). **Update 42's three checks are now `not valid`** (42 is held, run nowhere): without it
+  42 run again fails once anyone holds a weed. The page knows 47 is there by `trick` in the levels; before it, it says
+  what the old server does (3 a day, no Tricks part, the tools without counts).
+- **The numbers** (`tools/farm-economy.mjs`, 1811 checks): tending's XP for every player with no cap moves every hour's
+  level 40 from day 191 to day 187 (19,578 XP a year from tending), once a day's not at all. Two helpers replace "helps
+  at the day's limit": once a day helping 20 friends reaches level 20 on day 38.7 (once a day 42.6: 0.91 ×), gold 1.04
+  × over weeks 1 to 4 and at most 1.08 × after; every hour helping 10 reaches level 20 on day 32.5 (twice a day 41.3:
+  0.79 ×), gold 1.08 × over weeks 1 to 4 and at most 1.12 × after, so 1 XP a problem stays (no share needed).
+  **Said plainly** (the stage review): two week-2 results sit inside the weeks 1 to 4 checks: every hour helping 10
+  earns 1.23 × every hour in week 2 alone (levels come quickly and a plot is bought days sooner; 1.04 in weeks 3 to 4),
+  and the all-gems "three times a day" player with fast fertiliser 0.82 / 1.22 / 1.02 in weeks 1, 2 and 3 to 4 (a burst
+  of early gems; 1.03 over the four weeks; with the cap it was 12% in week 2). The saver (30 days of gems at once) spends
+  only on its giant: the best use (a gem there is about 2,100 farm gold, about 770 on an ordinary crop; speeding a
+  precious crop adds no beans' bonus, its seed still costs beans), 1,295 gems a year for 3.1 million farm gold, at most
+  1.01 × without; the players who come once a day or less use no fast bags (it only helps a child back before the crop
+  ripens), so for them the saver is the check. The money PRD's note is in R5.
+- **Tests**: Node (152: the trick prices, `TRICK_FROM`, update 47's literals and no cap in it); the SQL test both ways
+  (389: tricks bought only with a real friend, no "buy" counted, from the bag, refused with none and on a radish, no XP
+  for pulling one, never sold ("You can't sell that"), the log's kind; tending and helping past 30 XP in a day; 10 fast
+  bags in a day; 40 to 46 run again with tricks held, then 47; the old checks run against 39's and 42's own functions
+  where those were just run again); steps94 (new), steps84 (the Tricks part and a trick line at a phone's size), steps86
+  (Sam given bags), steps88 (the old server's 3 a day under `FB.farmLimitsOn`); the pretend server plays the old limits
+  under `FB.farmLimitsOn` and under every older-server switch. The farm's pages (83 to 94) all pass; steps93 failed once
+  in three runs (the big bed's room check found no room beside the field: passing alone, 37 of 37; stage 4e's, likely
+  the avatar standing where the bed goes: T5a1.7 moves whoever stands there out first, the big bed's placing too).
+- **The stage review** (a fresh reviewer, 23 December 2026; lenses 1 and 2): 0 Blockers, 1 Major, 6 Minor, 4 Nits, all
+  fixed: steps94's lettuce young before the visit (M1); the week-2 numbers said above and the 4a lines corrected (m2);
+  the saver's and the once-a-day players' gaps said above (m3); the SQL test's re-run of 40 to 45 after 39 now runs 46
+  and 47 too, its help check by version (m4); the pretend server's older-server switches imply the old limits (m5); Block
+  once on a trick line (on the line; More keeps Report) and a phone check with a trick line (m6); the dead trick words
+  gone (m7); update 47's doubled `revoke` lines, the sell refusal's words, no helping-XP words after 47 checked, the half
+  hour said on the page (nits).
 
 ## Where it comes from
 

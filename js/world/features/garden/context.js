@@ -127,7 +127,12 @@ export function createFarm(services, hooks = {}) {
       if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items, wallet: Object.assign({}, w.farm.data.wallet, { gold: a.me.gold }) });
       return a;
     },
-    trick: async (id, plot, kind) => seen(id, await server().farmTrick(id, plot, kind, request()).catch(notYet40)),
+    // (update 47: a trick uses one from your bag: your items with its answer, as a pick's)
+    trick: async (id, plot, kind) => {
+      const a = seen(id, await server().farmTrick(id, plot, kind, request()).catch(notYet40));
+      if (a && a.me && a.me.items && w.farm && w.farm.data) w.farm.data.items = a.me.items;
+      return a;
+    },
     set: (what, value) => w.call("farmSet", what, value, request()).catch(notYet40),
     dog: (what, n) => w.call("farmDog", what, n, request()).catch(notYet40),
     // (Sunrise's own: blocking (asked first) and the Report window)

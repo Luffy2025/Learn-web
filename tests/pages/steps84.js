@@ -102,16 +102,25 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     FB.farms[FB.me.id].totals.days = 5;
     FB.farms[FB.me.id].dogs = [1];
     FB.farms[FB.me.id].settings = { dog: 1, food_until: null };
+    // (stage L: Alex's tricks today in your log: one line with Block on it)
+    for (const k of ["weeds", "bugs", "weeds"]) {
+      FAKE_FARM.log(FB.farms[FB.me.id], alex.id, "trick", 1);
+      Object.assign(FB.farms[FB.me.id].log[FB.farms[FB.me.id].log.length - 1], { plot: 0, crop: "veg.potato", kind: k });
+    }
     farmWin().querySelector(".dialogX").click();
     await until(() => !farmWin());
     button().click();
     await until(() => S() && S().ready && farmWin() && farmWin().open, 15000);
+    // (stage L: with a real friend the Shop's Tricks part has its buttons: they fit too)
+    farmWin().querySelector('[data-place="shop"]').click();
+    check(await until(() => farmWin().querySelector(".farmTrickItem")) && small().length === 0 && fits(), "the Shop with its Tricks part (a real friend): buttons 44 px or more, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     farmWin().querySelector('[data-place="friends"]').click();
     await until(() => farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit') && farmWin().querySelector(".farmDog"));
     farmWin().querySelectorAll(".farmSafety").forEach((d) => (d.open = true));
     await wait(100);
     const summaries = [...farmWin().querySelectorAll(".farmSafety summary")].filter((x) => { const r = x.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
-    check(small().length === 0 && !summaries.length && fits(), "the Friends place fits: the friend, More (Block, Report), your dog and its food: 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    check([...farmWin().querySelectorAll(".farmLog")].some((r) => /played tricks on your crops: 2 weeds, 1 bug/.test(r.textContent) && r.querySelector(".farmBlockTricks")), "your log: Alex's tricks on one line, with Block on it");
+    check(small().length === 0 && !summaries.length && fits(), "the Friends place fits: the friend, More (Block, Report), the trick line's Block, your dog and its food: 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     // (a friend's farm: Help all, Pick all and the trick tools)
     farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
     await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));

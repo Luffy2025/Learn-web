@@ -72,16 +72,17 @@ alter table farm_found enable row level security;
 revoke all on farm_found from authenticated, anon;
 
 -- ----- The items' names (stage 4, settled once: produce <crop>[~rare][~plump|~glowing], seeds seed.<crop>[~rare],
--- fertiliser, fertiliser.fast, bean.golden) and the counts' names (soil, fast fertiliser, gem buys) -----
+-- fertiliser, fertiliser.fast, bean.golden) and the counts' names (soil, fast fertiliser, gem buys); `not valid` (stage L): rows
+-- a later update allows (update 47's weeds and bugs) never stop this update running again -----
 alter table farm_items drop constraint if exists farm_items_item_check;
 alter table farm_items add constraint farm_items_item_check
-  check (item ~ '^((veg|fruit|flower)\.[a-z_]{1,30}(~rare)?(~plump|~glowing)?|seed\.(veg|fruit|flower)\.[a-z_]{1,30}(~rare)?|fertiliser(\.fast)?|bean\.golden)$');
+  check (item ~ '^((veg|fruit|flower)\.[a-z_]{1,30}(~rare)?(~plump|~glowing)?|seed\.(veg|fruit|flower)\.[a-z_]{1,30}(~rare)?|fertiliser(\.fast)?|bean\.golden)$') not valid;
 alter table farm_counts drop constraint if exists farm_counts_what_check;
 alter table farm_counts add constraint farm_counts_what_check
-  check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed', 'help', 'soil', 'feed_fast', 'buy_gems'));
+  check (what in ('plant', 'harvest', 'sell', 'tend', 'buy', 'exchange', 'feed', 'help', 'soil', 'feed_fast', 'buy_gems')) not valid;
 alter table farm_totals drop constraint if exists farm_totals_what_check;
 alter table farm_totals add constraint farm_totals_what_check
-  check (what ~ '^(plant|harvest|sell|tend|buy|exchange|feed|days|help|soil|feed_fast|buy_gems|kind:(veg|fruit|flower)\.[a-z_]{1,30})$');
+  check (what ~ '^(plant|harvest|sell|tend|buy|exchange|feed|days|help|soil|feed_fast|buy_gems|kind:(veg|fruit|flower)\.[a-z_]{1,30})$') not valid;
 
 -- ----- Helpers (not called by the page) -----
 -- (luck's own dice (the guard dog's is farm_roll): a test can fix it)

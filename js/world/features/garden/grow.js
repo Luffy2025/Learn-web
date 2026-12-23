@@ -33,13 +33,24 @@ export const START_SEEDS = { "veg.potato": 6, "veg.radish": 12 };
 export const START_PLOTS = 6;
 export const MAX_PLOTS = 24;
 export const TEND_XP = 1;
-export const TEND_XP_DAY = 30; // (your own farm's tending XP, a day)
-export const HELP_XP_DAY = 30; // (helping friends (stage 3a): tending XP from friends' farms, a day, a pool of its own)
+export const HELP_XP = 1; // (stage L: 1 XP for each natural problem fixed on a friend's farm, no daily cap)
 // (picking, tricks, dogs (stage 3b): the numbers model's, the same in update 40)
 export const PICKS_CROP = 3; // (picks a crop at most, each by a different friend: per plant, not per day)
 export const REAL_FRIEND_DAYS = 1; // (picking between real friends: friends a day, both farms played on a day)
 export const REAL_PLAYED_DAYS = 1;
 export const TRICKS_CROP = 3; // (tricks on one crop, each friend once: per plant, not per day)
+// (stage L: a weed or a bug is bought in the Shop (update 47) and used from your bag: only on crops growing half an hour
+// or more (seconds, as natural problems); its price by level, from the levels' rows (none before update 47))
+export const TRICK_FROM = 1800;
+export const TRICK_ITEMS = { weeds: "trick.weed", bugs: "trick.bug" };
+// (update 47 is in: the levels carry a trick's price. Before it the server keeps its old daily limits (3 fast bags a day)
+// and sells no weeds or bugs: the page says what that server does)
+export const noDayLimits = (levels) => (levels || []).some((l) => l.trick != null);
+export const OLD_FAST_A_DAY = 3;
+export const trickPrice = (levels, level) => {
+  const row = (levels || []).find((l) => l.level === level);
+  return row && row.trick != null ? Number(row.trick) : null;
+};
 export const DOG_CATCH = [0, 0.1, 0.3, 0.5]; // (no dog, and the three dogs)
 export const DOG_PRICES = [0, 0, 150000, 600000]; // (farm gold: the first dog is main task 21's reward)
 export const DOG_FOOD_DAYS = 28; // (food bought ahead at most)
@@ -81,8 +92,9 @@ export const MUTATIONS = [
   { id: "abundant", name: "Abundant", words: "Triple harvest!", chance: 0.01, price: 1, qty: 3 },
 ];
 export const LUCK_FROM = 1800; // (seconds: a crop's growing; luck from half an hour)
-// (fast fertiliser (gems): 4 hours off at once, any stage, the problems it passes fixed; 3 a day; not under half an hour)
-export const FAST = { skip: 4 * 3600, perDay: 3, gems: 5, least: 1800 };
+// (fast fertiliser (gems): 4 hours off at once, any stage, the problems it passes fixed; not under half an hour; stage L:
+// as many bags as you have)
+export const FAST = { skip: 4 * 3600, gems: 5, least: 1800 };
 const tierOf = (t) => TIERS[Math.max(0, Math.min(TIERS.length - 1, t || 0))];
 export function luckOf(roll, tier, seconds) {
   if (seconds < LUCK_FROM) return null;
@@ -123,9 +135,10 @@ export function nextSoil(plots, level, gold, beans) {
   return Object.assign(offer, { why: null });
 }
 // (the items' names (stage 4, settled once): produce <crop>[~rare][~plump|~glowing], seeds seed.<crop>[~rare],
-// fertiliser, fertiliser.fast, bean.golden; anything else: null (the page skips it))
+// fertiliser, fertiliser.fast, bean.golden, trick.weed, trick.bug; anything else: null (the page skips it))
 export function itemOf(name) {
   if (name === "fertiliser" || name === "fertiliser.fast" || name === "bean.golden") return { kind: name };
+  if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : "bugs" };
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
   const luck = m[4] ? MUTATIONS.find((x) => "~" + x.id === m[4]) : null;
