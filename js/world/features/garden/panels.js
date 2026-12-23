@@ -136,7 +136,9 @@ function shop(box, ctx, say, redraw) {
   const level = d.farm.level;
   box.append(el("h4", "", "Seeds"));
   const list = el("div", "farmList");
-  const forSale = s.rows.crops.filter((c) => c.for_sale).sort((a, b) => a.level - b.level || a.sort - b.sort);
+  // (the seeds open to you, then the next 3 (locked, saying their level): not every crop to level 40 at once)
+  const sorted = s.rows.crops.filter((c) => c.for_sale).sort((a, b) => a.level - b.level || a.sort - b.sort);
+  const forSale = sorted.filter((c) => c.level <= level).concat(sorted.filter((c) => c.level > level).slice(0, 3));
   for (const c of forSale) {
     const row = el("div", "farmRowItem" + (c.level > level ? " locked" : ""));
     row.dataset.seed = c.id;

@@ -7,6 +7,10 @@
 // A level-of-detail budget, as games keep one: the plants in the order given in full (up to `full` triangles in all),
 // the next ones as a light stand-in (up to `light`; 0: none), the rest not drawn; only full ones cast shadows. The farm
 // asks for all 24 plots in full (at most about 75,000 triangles: PERFORMANCE.md).
+// One shared mound (stage 4b; the product owner's "One shared mound"): a crop's own soil mound (its `garden_soil_own`
+// part) isn't drawn; one `garden.farm_mound` instance stands under it instead, sized to the crop's own mound, so a field
+// of 24 different crops is each kind's plant once and one mound layer (within the phone's draw calls); a crop made
+// without a mound (`mound: true`: grades 2 and 3) gets the shared one at its own size. The seed mound is drawn as it is.
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
 //   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), soil(cells), tick(dt), wiggle(id), shift(t), remove() }
@@ -22,6 +26,11 @@ const WILTED = new THREE.Color(0.78, 0.74, 0.62); // (paler, drier)
 const WELL = new THREE.Color(1, 1, 1);
 const GROW = 0.75; // (seconds: growing in)
 const WIGGLE = 0.9; // (seconds: a happy wiggle)
+const SOIL = "garden_soil_own";
+const SHADOW_FROM = 0.3; // (metres: plants at least this tall cast a shadow)
+const MOUND = "garden.farm_mound";
+const SEED_SPOT = "garden.plant_mound";
+const isSoil = (part) => Boolean(part.material && part.material.name === SOIL);
 const trianglesOf = (t) => t.parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0);
 // (growing in: from small, past its size a little, back: an elastic ease)
 const springy = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -9 * t) * Math.cos(t * Math.PI * 2.4));
@@ -49,6 +58,7 @@ export function drawGarden(shown, assets, budget) {
   const scale = new THREE.Vector3();
   const tint = new THREE.Color();
   let soilLayer = null; // (stage 4a: the soil layer, or null)
+  let moundOf = []; // (stage 4b: the plants standing on the shared mound: the tests)
   function dropSoil() {
     if (!soilLayer) return;
     root.remove(soilLayer);
@@ -77,6 +87,19 @@ export function drawGarden(shown, assets, budget) {
     root.add(soilLayer);
   }
 
+  // (a model's own mound's box (its soil parts), once)
+  const soilBoxes = new Map();
+  function soilBoxOf(id, t) {
+    if (soilBoxes.has(id)) return soilBoxes.get(id);
+    const box = new THREE.Box3();
+    const b = new THREE.Box3();
+    for (const part of t.parts.filter(isSoil)) {
+      if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+      box.union(b.copy(part.geometry.boundingBox).applyMatrix4(part.matrix));
+    }
+    soilBoxes.set(id, box);
+    return box;
+  }
   // (a model's box, as drawn (its parts placed), once)
   const boxes = new Map();
   function boxOf(id, t) {
@@ -119,7 +142,7 @@ export function drawGarden(shown, assets, budget) {
       turn.multiply(tilt.setFromAxisAngle(forward, Math.sin(w * Math.PI * 5) * 0.22 * (1 - w))); // (side to side, dying away)
       squash *= 1 + Math.sin(w * Math.PI * 3) * 0.08 * (1 - w);
     }
-    place.compose(at.set(p.x, p.y, p.z), turn, scale.set(k, k * squash, k));
+    place.compose(at.set(p.x, p.y, p.z), turn, scale.set(k * (p.sx || 1), k * squash * (p.sy || 1), k * (p.sz || 1)));
     return matrix.multiplyMatrices(place, part.matrix);
   }
 
@@ -128,6 +151,7 @@ export function drawGarden(shown, assets, budget) {
     // (each model's parts, once)
     const ids = new Set();
     for (const p of plants) ids.add(p.model).add(p.light || p.model);
+    ids.add(MOUND);
     const templates = new Map();
     await Promise.all([...ids].map((id) => assets.template(id).then((t) => templates.set(id, t), () => null)));
     if (mine !== wanted) return; // (a newer set came while these loaded)
@@ -153,6 +177,30 @@ export function drawGarden(shown, assets, budget) {
     // (the new layers where they're given: any shift (a drag) is over)
     root.position.set(0, 0, 0);
     root.rotation.set(0, 0, 0);
+    // (the shared mound: one instance under each crop, sized to the crop's own mound (or the shared one's own size))
+    const moundT = templates.get(MOUND);
+    const mounds = [];
+    if (moundT) {
+      const mb = boxOf(MOUND, moundT);
+      for (const p of plants) {
+        const t = templates.get(p.model);
+        if (!t || p.model === SEED_SPOT || p.on) continue;
+        const soilParts = t.parts.filter(isSoil);
+        if (!soilParts.length && !p.mound) continue;
+        let sx = 1, sy = 1, sz = 1, ox = 0, oz = 0;
+        if (soilParts.length) {
+          const sb = soilBoxOf(p.model, t);
+          sx = (sb.max.x - sb.min.x) / Math.max(1e-6, mb.max.x - mb.min.x);
+          sy = (sb.max.y - Math.max(0, sb.min.y)) / Math.max(1e-6, mb.max.y);
+          sz = (sb.max.z - sb.min.z) / Math.max(1e-6, mb.max.z - mb.min.z);
+          ox = (sb.max.x + sb.min.x) / 2;
+          oz = (sb.max.z + sb.min.z) / 2;
+        }
+        const k = p.size || 1;
+        const r = p.turn || 0;
+        mounds.push({ id: "m:" + p.id, model: MOUND, mound: true, x: p.x + (ox * Math.cos(r) + oz * Math.sin(r)) * k, y: p.y, z: p.z + (-ox * Math.sin(r) + oz * Math.cos(r)) * k, turn: r, size: k, sx, sy, sz });
+      }
+    }
     // (nearest first: full while the budget lasts, then stand-ins, then nothing)
     let full = 0;
     let light = 0;
@@ -180,12 +228,19 @@ export function drawGarden(shown, assets, budget) {
     was = now;
     clear();
     where = new Map();
+    // (the mounds: one layer for them all)
+    if (mounds.length) byModel.set(MOUND + "|mounds", { id: MOUND, far: false, list: mounds });
+    moundOf = mounds.map((m) => m.id.slice(2));
     for (const { id, far, list } of byModel.values()) {
       const t = templates.get(id);
       if (!t) continue;
       for (const part of t.parts) {
+        // (a crop's own mound: drawn by the shared layer instead (not the seed spot's, nor the shared mound's own))
+        if (isSoil(part) && id !== MOUND && id !== SEED_SPOT && moundT) continue;
         const layer = new THREE.InstancedMesh(part.geometry, part.material, list.length);
-        layer.castShadow = !far; // (stand-ins: no shadows)
+        // (stand-ins: no shadows; nor low plants (under 30 cm: their shadow on the dark soil hardly shows) nor the shared
+        // mound: each shadow is a draw call more, and a field of 22 different crops keeps a phone's 150 (stage 4b))
+        layer.castShadow = !far && boxOf(id, t).max.y >= SHADOW_FROM;
         layer.receiveShadow = true;
         if (moving.size) layer.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         list.forEach(function (p, i) {
@@ -251,6 +306,10 @@ export function drawGarden(shown, assets, budget) {
     },
     get layers() {
       return made.length;
+    },
+    // (the plants on the shared mound: the tests)
+    get mounds() {
+      return moundOf.slice();
     },
     // (the soil layer's cells and their colours: the tests)
     get soilCells() {

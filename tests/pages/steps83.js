@@ -87,7 +87,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(markEl(6).closest("[aria-hidden]") && plantEl(6).closest("[aria-hidden]"), "…the marks and the plants hidden from screen readers (each plot's name says it)");
     // (the field's picture can't load: plain soil diamonds you can still use)
     landEl().querySelector(".farmSlantPic").src = "assets/world/sunrise/no_such_field.png";
-    check(await until(() => landEl().classList.contains("plain")) && getComputedStyle(plotEl(1)).backgroundColor !== "rgba(0, 0, 0, 0)" && !soilMisses().length, "the field's picture can't load: plain soil diamonds, every plot still pressed where it is");
+    // (waited for as a whole: the diamonds' colour can take a moment to show)
+    check(await until(() => landEl().classList.contains("plain") && getComputedStyle(plotEl(1)).backgroundColor !== "rgba(0, 0, 0, 0)" && !soilMisses().length), "the field's picture can't load: plain soil diamonds, every plot still pressed where it is");
     farmWin().close();
     await until(() => !farmWin());
     button().click();
@@ -316,7 +317,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     place("shop").click();
     const seedRow = (id) => panelEl().querySelector('.farmRowItem[data-seed="' + id + '"]');
     check(await until(() => seedRow("veg.carrot") && /back in an hour/.test(seedRow("veg.carrot").textContent) && seedRow("veg.cabbage").classList.contains("locked") && /From level 4/.test(seedRow("veg.cabbage").textContent)), "the Shop: seeds with their labels; cabbage locked till level 4");
-    check(seedRow("veg.cress") && seedRow("veg.spring_onion") && seedRow("fruit.strawberry").classList.contains("locked") && /From level 6/.test(seedRow("fruit.strawberry").textContent) && seedRow("fruit.strawberry").querySelector('.sprite[data-sprite="fruit.strawberry"], [data-sprite="fruit.strawberry"]'), "…stage 2b's crops on sale (cress, spring onions; strawberries from level 6), each with its picture");
+    check(seedRow("veg.cress") && seedRow("veg.spring_onion") && seedRow("veg.cress").querySelector('[data-sprite="veg.cress"]'), "…stage 2b's crops on sale (cress, spring onions), each with its picture");
+    check(panelEl().querySelectorAll(".farmRowItem.locked[data-seed]").length === 3 && !seedRow("veg.corn"), "…and only the next 3 seeds locked, not every crop to level 40 (stage 4b's 30)");
     g0 = gold();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click();
     seedRow("veg.carrot").querySelector('.farmBuy[data-n="5"]').click(); // (a double tap: bought once)
@@ -530,7 +532,9 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     // 80,000 more triangles (24 ripe tomatoes on their frames: the heaviest crop) =====
     {
       const ff2 = FB.farms[FB.me.id];
-      const kinds = FAKE_FARM.rows.crops.filter((c) => c.for_sale);
+      // (22 different kinds (24 plots: and the seed mound and the sprout): every grade 1 crop (the most parts: the tomato's
+      // frame, the carrots') and grades 2 and 3's first ten: the shared mound keeps this within the allowance (stage 4b))
+      const kinds = FAKE_FARM.rows.crops.filter((c) => c.for_sale).slice(0, 22);
       const tomato = kinds.find((c) => c.id === "fruit.tomato");
       while (ff2.plots < 24) ff2.plotRows.push(FAKE_FARM.empty({ plot: ff2.plots++ }));
       const fill = async (pick) => {
@@ -570,6 +574,14 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       await fill((n) => (n < kinds.length ? [kinds[n], 1.1] : n === kinds.length ? [tomato, 0.05] : n === kinds.length + 1 ? [tomato, 0.2] : [tomato, [0.45, 0.8, 1.1][n % 3]]));
       check(await until(() => g3().list.filter((x) => /^p/.test(x.id)).length === 24 && new Set(g3().list.map((x) => x.model)).size === kinds.length + 2, 8000), "24 plots planted: every kind, the seed mound and the sprout; no straw left (" + new Set(g3().list.map((x) => x.model)).size + " models)");
       const every = await look();
+      // (stage 4b: every crop on the shared mound (those with their own mound before, and grades 2 and 3's); not the
+      // seed spot, which is its own mound)
+      {
+        const on = new Set(g3().drawn.mounds);
+        const crops = g3().list.filter((x) => /^p/.test(x.id));
+        const want = crops.filter((x) => /crop_(corn|roses|watermelon|squash|onion|blueberries|beans|peas|grapes|garlic|potato|radish|sunflower|pumpkin|cress|spring_onion|strawberry)|plant_tulip|plant_sprout/.test(x.model));
+        check(want.length >= 18 && want.every((x) => on.has(x.id)) && !crops.some((x) => x.model === "garden.plant_mound" && on.has(x.id)), "the shared mound under every crop that stands on one (" + want.length + "), not under the seed spot");
+      }
       log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");
       check(every.more.calls <= 35 && every.more.triangles <= 80000, "every kind at every stage: " + every.more.calls + " more draw calls (35), " + Math.round(every.more.triangles / 1000) + "k more triangles (80k)");
       await fill(() => [tomato, 1.1]);

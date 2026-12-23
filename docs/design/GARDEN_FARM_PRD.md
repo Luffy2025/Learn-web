@@ -1387,6 +1387,50 @@ soil's colour on the plain diamonds when the field's picture isn't there; the mi
 rebuilt only when it changes; wording; an unused helper. Kept: `farm_count`'s played days count gem buys too (buying is
 playing, as buying seeds is).
 
+## Result: stage 4b
+
+**Built** (23 December 2026; the board: [GARDEN_FARM_TASKS.md](GARDEN_FARM_TASKS.md), stage 4b):
+- **One shared mound** (the product owner's answer): `garden.farm_mound`; `draw.js` draws a crop's own soil part as one
+  shared mound layer under it (sized to the crop's own mound; at its own size under the new crops): a field of 22
+  different crops, the seed mound and the sprout within the 35 more draw calls (steps83).
+- **A plant that crops again** (the product owner: "Vine stays, grapes regrow"): its next crop never below young (drawn
+  as the plant, not a seed mound), "crop 2 of 4" in the plot's words, "3 more crops to come" said at harvest, digging it
+  says no seed comes back.
+- **The 18 models** (`models/farm_crops_2.py`, `farm_crops_3.py`; their helpers in `tools/blender/crop_kit.py`): each
+  reference's features and look-alikes listed in its script first; the first three (corn, watermelon, grapes on their
+  frame) shown to the product owner ("Looks good, carry on"), then the other 15; previews looked at close up and
+  reworked (fuller roses, blueberries, beans, peas, raspberries and sweet potato; corn, sugar cane and the vines kept
+  to their plots); 552 to 1,952 triangles, each its own material.
+- **On sale**: the sprite sheet's 35 cells (198 KB; the new crops pictured on the shared mound); the registry; `MODELS`;
+  the model's `ON_SALE` 4; update 43 (the 18 rows); the Shop shows the open seeds and the next 3. The numbers model
+  learned to keep a round of seeds before buying land or soil (with grades 2 and 3 on sale, a weekends-only player
+  bought a plot just before replanting and left plots empty a week: the 0.5 × once a day check broke); 1,772 checks.
+- **Tests**: the SQL test 290 both ways (update 43's rows; corn at 11; grapes crop 4 times on the soil then; the gift's
+  seeds by level); Node 110 (43's rows, every crop's picture, model, registry entry and file, each material its own);
+  steps83 158 (the shared mound's draw calls; the Shop's next 3), steps84 24, steps86 92, steps88 41 (a plant that
+  crops again; level 11's corn in the card and the Shop). steps83's "the field's picture can't load" check is flaky (it
+  failed once in a run, passed the next; it did before this stage too).
+- **The look in the game** (T4b.7): all 18 ripe on the 3D field beside grade 1's, the avatar by it, seen from above:
+  every crop drawn on its mound, each reading as itself; wheat thin from afar (kept for now).
+- **Not yet**: a friend picking a plant's second crop and Harvest all on one in the browser tests (picks are keyed by
+  the crop's start: the same path as any crop); a Shop at level 40 on a phone.
+
+**The stage review** (a fresh reviewer, 23 December 2026; lenses 1 and 2): no Blockers, 1 Major, 7 Minor, 9 Nits.
+Fixed: **grapes between their crops shrank to young and grew back with their bunches on** (the vine doesn't stay):
+now `crop_grapes_vine` (the frame, vine and leaves, no bunches) full size until the next crop's ripe, in 3D and the
+window (its picture in the sheet; a crop with none keeps its own, full size); fertiliser on a next crop by its growing,
+as the server's (`feedSkip`); the shared mound tested (every crop on one, not the seed spot); the mound by the crop's
+stage (4 and later), not a list; the garden pack's material names checked (other packs' clashes from before, `leaves_own`
+and the cosy furniture's `book_0` to `book_7`, are a separate fix); the harvest's words in one line, the last crop said;
+the dig question only for plants that crop again; tidying. **Also found by the in-game check**: the whole phone view
+reached 159 draw calls with 22 different crops: only plants 30 cm or taller cast a shadow now (the low ones' shadows on
+the dark soil hardly show), and it's within the 150. **Kept, and why**: the model's seed reserve (with grades 2 and 3
+on sale, a weekends-only child who spends everything on land just before replanting falls to 0.47 × once a day in
+weeks 5 to 8; a child keeping a round of seeds gets 0.51: the game doesn't teach this yet, a Shop hint is for later);
+`crop_kit.py` a copy of `garden_growing.py`'s helpers (sharing it means rebuilding grade 1's 12 models: not now); roses
+1,608 triangles (a bush of blooms, within its budget of 1,800). The PRD's whole-game table's Picked column predates
+3b's "as soon as it's ripe" (the model now: up to 30%): to be measured again with stage 4's numbers.
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

@@ -144,6 +144,9 @@ export function stageAt(plot, crop, now) {
   const p = progressAt(plot, crop, now);
   let s = 0;
   STAGE_AT.forEach((at, i) => p >= at - 1e-9 && (s = i));
+  // (a plant's next crop (grapes: stage 4b; the product owner's "Vine stays, grapes regrow"): the plant stays standing,
+  // young at least, its fruit growing back on it)
+  if (plot.cycle > 0) s = Math.max(s, 2);
   return FARM_STAGES[s];
 }
 export const ripeAt = (plot, crop) => plot.started + (growing(plot, crop) - (plot.skip || 0)) * 1000;
@@ -165,7 +168,9 @@ export function fastSkip(plot, crop, now) {
 export function feedSkip(plot, crop, now) {
   const p = progressAt(plot, crop, now);
   if (p >= 1) return { skip: 0, stage: 4 };
-  const stage = FARM_STAGES.indexOf(stageAt(plot, crop, now));
+  // (the stage by its growing, as the server's: a plant's next crop drawn young from its start still feeds by its growing)
+  let stage = 0;
+  STAGE_AT.forEach((at, i) => i < 4 && p >= at - 1e-9 && (stage = i));
   if ((plot.fed || 0) & (1 << stage)) return { skip: 0, stage };
   const rest = (STAGE_AT[stage + 1] - p) * growing(plot, crop);
   return { skip: Math.max(0, Math.min(FERTILISER_SKIP, rest)), stage };

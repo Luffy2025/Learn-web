@@ -18,7 +18,26 @@
   "fruit.strawberry": 13,
   "straw": 14,
   "weed": 15,
-  "bug": 16
+  "bug": 16,
+  "veg.corn": 17,
+  "flower.rose": 18,
+  "fruit.watermelon": 19,
+  "veg.squash": 20,
+  "veg.onion": 21,
+  "fruit.blueberry": 22,
+  "veg.beans": 23,
+  "veg.peas": 24,
+  "fruit.grape": 25,
+  "veg.garlic": 26,
+  "flower.lily": 27,
+  "fruit.melon": 28,
+  "veg.sugar_cane": 29,
+  "veg.pepper": 30,
+  "fruit.raspberry": 31,
+  "veg.cucumber": 32,
+  "veg.wheat": 33,
+  "veg.sweet_potato": 34,
+  "fruit.grape:vine": 35
  },
  "metres": {
   "mound": 0.4672,
@@ -37,7 +56,26 @@
   "fruit.strawberry": 0.4472,
   "straw": 1.0477,
   "weed": 0.4224,
-  "bug": 0.1386
+  "bug": 0.1386,
+  "veg.corn": 1.4121,
+  "flower.rose": 0.5718,
+  "fruit.watermelon": 0.8587,
+  "veg.squash": 0.9372,
+  "veg.onion": 0.6995,
+  "fruit.blueberry": 0.5482,
+  "veg.beans": 1.1768,
+  "veg.peas": 0.8855,
+  "fruit.grape": 1.2115,
+  "veg.garlic": 0.8014,
+  "flower.lily": 0.7605,
+  "fruit.melon": 0.9086,
+  "veg.sugar_cane": 1.4064,
+  "veg.pepper": 0.5891,
+  "fruit.raspberry": 0.8526,
+  "veg.cucumber": 0.825,
+  "veg.wheat": 0.8713,
+  "veg.sweet_potato": 0.7771,
+  "fruit.grape:vine": 1.2115
  },
  "feet": {
   "mound": [
@@ -107,6 +145,82 @@
   "bug": [
    0.4278,
    0.5669
+  ],
+  "veg.corn": [
+   0.5273,
+   0.8
+  ],
+  "flower.rose": [
+   0.4877,
+   0.7269
+  ],
+  "fruit.watermelon": [
+   0.3502,
+   0.5634
+  ],
+  "veg.squash": [
+   0.3849,
+   0.5682
+  ],
+  "veg.onion": [
+   0.523,
+   0.6402
+  ],
+  "fruit.blueberry": [
+   0.4872,
+   0.7063
+  ],
+  "veg.beans": [
+   0.5196,
+   0.819
+  ],
+  "veg.peas": [
+   0.5108,
+   0.8091
+  ],
+  "fruit.grape": [
+   0.5016,
+   0.8211
+  ],
+  "veg.garlic": [
+   0.5062,
+   0.6061
+  ],
+  "flower.lily": [
+   0.4908,
+   0.8143
+  ],
+  "fruit.melon": [
+   0.3824,
+   0.6207
+  ],
+  "veg.sugar_cane": [
+   0.4908,
+   0.7902
+  ],
+  "veg.pepper": [
+   0.4881,
+   0.7406
+  ],
+  "fruit.raspberry": [
+   0.4945,
+   0.7463
+  ],
+  "veg.cucumber": [
+   0.4924,
+   0.8188
+  ],
+  "veg.wheat": [
+   0.5178,
+   0.7874
+  ],
+  "veg.sweet_potato": [
+   0.4509,
+   0.5472
+  ],
+  "fruit.grape:vine": [
+   0.5016,
+   0.8211
   ]
  },
  "boxes": {
@@ -211,6 +325,120 @@
    0.2292,
    0.8698,
    0.8177
+  ],
+  "veg.corn": [
+   0.2969,
+   0.2188,
+   0.7344,
+   0.8854
+  ],
+  "flower.rose": [
+   0.2031,
+   0.0885,
+   0.75,
+   0.9323
+  ],
+  "fruit.watermelon": [
+   0.0417,
+   0.3229,
+   0.8854,
+   0.7552
+  ],
+  "veg.squash": [
+   0.0,
+   0.2604,
+   0.9115,
+   0.7552
+  ],
+  "veg.onion": [
+   0.2448,
+   0.1979,
+   0.9115,
+   0.8073
+  ],
+  "fruit.blueberry": [
+   0.1927,
+   0.1146,
+   0.7604,
+   0.9219
+  ],
+  "veg.beans": [
+   0.3438,
+   0.1302,
+   0.7188,
+   0.9167
+  ],
+  "veg.peas": [
+   0.3177,
+   0.0677,
+   0.6979,
+   0.9427
+  ],
+  "fruit.grape": [
+   0.2969,
+   0.0938,
+   0.6979,
+   0.9479
+  ],
+  "veg.garlic": [
+   0.1562,
+   0.2083,
+   0.875,
+   0.7656
+  ],
+  "flower.lily": [
+   0.276,
+   0.0417,
+   0.7083,
+   0.9688
+  ],
+  "fruit.melon": [
+   0.0052,
+   0.3438,
+   0.9062,
+   0.7552
+  ],
+  "veg.sugar_cane": [
+   0.2396,
+   0.125,
+   0.7031,
+   0.875
+  ],
+  "veg.pepper": [
+   0.2135,
+   0.1302,
+   0.7708,
+   0.9375
+  ],
+  "fruit.raspberry": [
+   0.2083,
+   0.1302,
+   0.7656,
+   0.8854
+  ],
+  "veg.cucumber": [
+   0.2708,
+   0.099,
+   0.7135,
+   0.9844
+  ],
+  "veg.wheat": [
+   0.2917,
+   0.1094,
+   0.7448,
+   0.9219
+  ],
+  "veg.sweet_potato": [
+   0.0365,
+   0.2448,
+   0.8073,
+   0.7969
+  ],
+  "fruit.grape:vine": [
+   0.2969,
+   0.0938,
+   0.6979,
+   0.9479
   ]
  },
  "field": {

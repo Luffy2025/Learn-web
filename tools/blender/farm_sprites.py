@@ -127,14 +127,38 @@ CELLS = [
     # (a crop's problems, drawn on it in the farm window: a weed at its foot, a bug on it)
     ("weed", "farm_weed.glb"),
     ("bug", "farm_bug.glb"),
+    # (stage 4b: grades 2 and 3's crops, made without a mound (the farm's one shared mound goes under each): pictured
+    # on farm_mound.glb, as they stand in the game)
+    ("veg.corn", "crop_corn.glb", True),
+    ("flower.rose", "crop_roses.glb", True),
+    ("fruit.watermelon", "crop_watermelon.glb", True),
+    ("veg.squash", "crop_squash.glb", True),
+    ("veg.onion", "crop_onion.glb", True),
+    ("fruit.blueberry", "crop_blueberries.glb", True),
+    ("veg.beans", "crop_beans.glb", True),
+    ("veg.peas", "crop_peas.glb", True),
+    ("fruit.grape", "crop_grapes.glb", True),
+    ("veg.garlic", "crop_garlic.glb", True),
+    ("flower.lily", "crop_lilies.glb", True),
+    ("fruit.melon", "crop_melon.glb", True),
+    ("veg.sugar_cane", "crop_sugar_cane.glb", True),
+    ("veg.pepper", "crop_peppers.glb", True),
+    ("fruit.raspberry", "crop_raspberries.glb", True),
+    ("veg.cucumber", "crop_cucumber.glb", True),
+    ("veg.wheat", "crop_wheat.glb", True),
+    ("veg.sweet_potato", "crop_sweet_potato.glb", True),
+    # (a plant that crops again, between its crops: the vine alone (stage 4b: grapes))
+    ("fruit.grape:vine", "crop_grapes_vine.glb", True),
 ]
 
 
-def render_cell(path, tmp):
+def render_cell(path, tmp, on_mound=False):
     """One model alone, filling a CELL × CELL picture (RGBA 0 to 1, top row first), from the one camera; with its metres
     across and where its foot (the model's origin, on the ground) is in the cell, as shares."""
     s = setup(CELL, CELL)
     bpy.ops.import_scene.gltf(filepath=path)
+    if on_mound:
+        bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_mound.glb"))
     # (a model's collision shapes (COL_…: docs/COLLISION.md) aren't drawn in the game: not here either)
     for o in [o for o in s.objects if o.name.startswith("COL_")]:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -377,8 +401,8 @@ def main():
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
     cells, metres, feet, boxes = {}, {}, {}, {}
-    for i, (name, file) in enumerate(CELLS):
-        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp)
+    for i, (name, file, *on_mound) in enumerate(CELLS):
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(on_mound and on_mound[0]))
         r, c = divmod(i, COLS)
         sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
         cells[name] = i

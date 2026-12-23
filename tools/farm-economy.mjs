@@ -282,7 +282,7 @@ export const GIFT_GEMS = 10;
 // (the gift's seeds: 6 of the newest "once a day" crop open at your level (the PRD review: "the newest crop" swung from
 // 18,600 to 66 gold); stage 2a: the potato)
 // (the crops on sale: those of the stages built so far (stage 2b: 2.5))
-export const ON_SALE = 2.5;
+export const ON_SALE = 4; // (stage 4b: grades 2 and 3 on sale, with their models and pictures)
 export function giftSeeds(level) {
   const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= ON_SALE).sort((a, b) => b.level - a.level)[0];
   return { crop: c.id, n: 6, worth: 6 * c.seed };
@@ -540,10 +540,12 @@ export function play(who, opts = {}) {
     // (change gold into Sunrise coins while there's room, keeping a day's seeds)
     const sc = Math.floor(Math.min(s.room, (s.gold - 50000) / EXCHANGE));
     if (sc > 0) (s.room -= sc), (s.sc += sc), (s.gold -= sc * EXCHANGE), (scDay[Math.min(day, days - 1)] += sc);
-    // (buy land and tiers they can afford, keeping some gold for seeds)
+    // (buy land and tiers they can afford, keeping gold for a round of seeds: every plot (and the new one) replanted with the
+    // crop they plant (stage 4b: a big buy just before replanting left plots empty a week))
+    const seedsFor = (n) => Math.max(20000, n * (s.plantSeed || 0));
     for (;;) {
       const n = s.plots.length + 1;
-      if (n <= MAX_PLOTS && s.level >= PLOT_LEVEL[n] && s.gold - plotPrice(n) >= 20000) {
+      if (n <= MAX_PLOTS && s.level >= PLOT_LEVEL[n] && s.gold - plotPrice(n) >= seedsFor(n)) {
         s.gold -= plotPrice(n);
         s.plots.push({ crop: null, tier: 0 });
         plotAt[n] = +(now / 24).toFixed(1);
@@ -552,7 +554,7 @@ export function play(who, opts = {}) {
       if (on.tiers) {
         // (the soil's order (the server's): the lowest tier first, then the lowest plot; that plot or none)
         const pl = nextSoilPlot(s.plots);
-        if (pl && pl.tier < TIERS.length - 1 && s.level >= TIERS[pl.tier + 1].level && s.beans >= TIERS[pl.tier + 1].beans && s.gold - tierPrice(pl.tier + 1) >= 20000) {
+        if (pl && pl.tier < TIERS.length - 1 && s.level >= TIERS[pl.tier + 1].level && s.beans >= TIERS[pl.tier + 1].beans && s.gold - tierPrice(pl.tier + 1) >= seedsFor(s.plots.length)) {
           s.gold -= tierPrice(pl.tier + 1);
           s.beans -= TIERS[pl.tier + 1].beans;
           pl.tier++;
@@ -590,6 +592,7 @@ export function play(who, opts = {}) {
       const c = grinding ? open.find((k) => k.rhythm === "m1") : pick[0];
       if (s.gold < c.seed) return;
       s.gold -= c.seed;
+      s.plantSeed = c.seed;
       if (opts.trace) opts.trace[c.name] = (opts.trace[c.name] || 0) + 1;
       pl.left = c.harvests;
       plant(pl, c, now, false);
@@ -770,7 +773,7 @@ export const RULES = { START_GOLD, START_SEEDS, START_PLOTS, MAX_PLOTS, STAGES, 
 export const tierRows = () => TIERS.map((t, i) => ({ tier: i, name: t.name, level: t.level, crop: t.crop, time: t.time, xp: t.xp, luck: t.luck, beans: t.beans, price: i ? tierPrice(i) : 0 }));
 export const mutationRows = () => MUTATIONS.map((m, i) => ({ kind: m.id, name: m.name, words: m.words, chance: m.chance, price: m.price, qty: m.qty, sort: i + 1 }));
 export function rowsJson() {
-  return { crops: cropRows(), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60 };
+  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60 };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -801,6 +804,17 @@ export function rowsSql40() {
   ].join("\n");
 }
 
+// (update 43's literal rows (stage 4b): grades 2 and 3's crops, as update 38's (their sort after grade 1's))
+export function rowsSql43() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"];
+  const rows = cropRows(4).filter((c) => c.stage === "4");
+  return [
+    "-- (the numbers model's rows for update 43: node tools/farm-economy.mjs --sql43; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 43)",
+  ].join("\n");
+}
 // (update 42's literal rows (stage 4a): the soils and the luck)
 export function rowsSql42() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -819,6 +833,7 @@ const main = typeof process !== "undefined" && process.argv[1] && /farm-economy\
 if (main && args.includes("--json")) console.log(JSON.stringify(rowsJson(), null, 1));
 else if (main && args.includes("--sql40")) console.log(rowsSql40());
 else if (main && args.includes("--sql42")) console.log(rowsSql42());
+else if (main && args.includes("--sql43")) console.log(rowsSql43());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

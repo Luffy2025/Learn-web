@@ -24,6 +24,9 @@ see docs/BLENDER.md. Makes:
   crop_spring_onion  a clump of three spring onions: hollow blue-green leaves standing up and
                  leaning out (a few tips bent over), white where they come out of the soil, little
                  white bulbs showing, about 0.36 m tall.
+  farm_mound     the farm's shared mound (stage 4b: the product owner's "One shared mound"): a plain soft mound
+                 of tilled earth with a few lighter crumbs, about 0.34 m across and 5.5 cm high; drawn once for
+                 the whole field under every crop (a crop's own mound isn't drawn there: one draw call for all).
   farm_weed      a weed come up beside a crop (the Farm, stage 3b's tricks and the natural weeds): a low rosette
                  of toothed dandelion leaves, three blades of grass and a small yellow flower, about 0.3 m across.
   farm_bug       a ladybird, bigger than life (about 8 cm long): a red shell with black spots, a black head with
@@ -464,6 +467,21 @@ def seed_mound():
     soil.done(mat)
     k.collide_none()  # (walked over, like flowers: docs/COLLISION.md)
     k.finish("plant_mound", opts, budget=300, smooth_angle=70, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# 1b. The farm's shared mound (stage 4b): a plain mound, no dimple, no marker
+
+def farm_mound():
+    k.empty_scene()
+    soil = Sheet("farm_mound")
+    mat = soil_material()
+    R = 0.17
+    surf = mound(soil, R, 0.055, 11, rings=4, sides=16)
+    crumbs(soil, 5, R, surf, 12)
+    soil.done(mat)
+    k.collide_none()  # (walked over, like the crops: docs/COLLISION.md)
+    k.finish("farm_mound", opts, budget=300, smooth_angle=70, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1244,6 +1262,7 @@ def bug():
 
 
 seed_mound()
+farm_mound()
 sprout()
 radish()
 tulips()

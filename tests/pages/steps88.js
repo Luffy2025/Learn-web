@@ -155,6 +155,45 @@ const H = 3600 * 1000;
     plotEl(2).click();
     check(await until(() => /You've used 3 fast bags today/.test(said())) && !asked.length && me.items["fertiliser.fast"] === 3, "a 4th today: not asked, not used (" + said() + ")");
     tool("fast").click();
+
+    // ----- a plant that crops again (stage 4b's grapes; here the potato made to crop 3 times): the plant stays standing
+    // (young, its fruit growing back), the plot says which crop, the harvest says how many more; digging it says no seed -----
+    const fp = FAKE_FARM.crop("veg.potato");
+    const was = { harvests: fp.harvests, regrow: fp.regrow };
+    Object.assign(fp, { harvests: 3, regrow: fp.grow });
+    Object.assign(me.plotRows[3], { crop: "veg.potato", cycle: 0, started: FAKE_FARM.now() - 22 * H, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
+    await open();
+    Object.assign(S().rows.crops.find((c) => c.id === "veg.potato"), { harvests: 3, regrow: fp.grow });
+    plotEl(3).click();
+    check(await until(() => /Potato on plot 4: 2 more crops to come/.test(said())), "harvesting a plant that crops again: how many more crops (" + said() + ")");
+    check(await until(() => me.plotRows[3].cycle === 1 && /potato, crop 2 of 3, young/.test(plotEl(3).getAttribute("aria-label")) && farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "veg.potato"), "…the plant stays standing: young, drawn as the crop (not a seed mound), \"crop 2 of 3\" (" + plotEl(3).getAttribute("aria-label") + ")");
+    check(await until(() => (garden().drawn.list.find((p) => p.id === "p3") || {}).model === "garden.crop_potato", 15000), "…in 3D too: the plant, not a seed mound");
+    asked.length = 0;
+    tool("dig").click();
+    plotEl(3).click();
+    check(await until(() => !me.plotRows[3].crop) && asked.some((q) => /It won't crop again, and no seed comes back/.test(q)), "digging it up: asked first, saying it won't crop again and no seed comes back (" + asked.join(" | ") + ")");
+    tool("dig").click();
+    Object.assign(fp, was);
+    // (grapes between their crops: the vine alone, full size, in 3D and in the window, till the next crop's ripe)
+    Object.assign(me.plotRows[3], { crop: "fruit.grape", cycle: 1, started: FAKE_FARM.now() - 2 * H, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
+    await open();
+    check(await until(() => { const p = garden().drawn.list.find((x) => x.id === "p3"); return p && p.model === "garden.crop_grapes_vine" && p.size === 1; }, 15000), "grapes between their crops: the vine alone, full size, in 3D");
+    check(farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "fruit.grape:vine" && /grapes, crop 2 of 4, young/.test(plotEl(3).getAttribute("aria-label")), "…and in the window: the vine's picture; \"grapes, crop 2 of 4\"");
+    FAKE_FARM.empty(me.plotRows[3]);
+
+    // ----- stage 4b: reaching level 11 opens corn: the level up's card names it; the Shop sells it -----
+    const L11 = FAKE_FARM.rows.levels.find((l) => l.level === 11).total;
+    me.level = 10;
+    me.xp = L11 - 1;
+    Object.assign(me.plotRows[4], { crop: "veg.potato", cycle: 0, started: FAKE_FARM.now() - 22 * H, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
+    await open();
+    plotEl(4).click();
+    const card = () => farmWin().querySelector(".farmLevelUp");
+    check(await until(() => card() && /Level 11/.test(card().textContent) && /Corn/.test(card().textContent)), "level 11: the level up's card names the new seeds (corn) (" + (card() ? card().textContent : "no card") + ")");
+    await open();
+    await shop();
+    const cornRow = panel().querySelector('.farmRowItem[data-seed="veg.corn"]');
+    check(cornRow && !cornRow.classList.contains("locked") && cornRow.querySelector('[data-sprite="veg.corn"]'), "…corn in the Shop, open, with its picture");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

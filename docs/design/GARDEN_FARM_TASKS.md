@@ -25,7 +25,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 3b Picking, tricks, rest, dogs | T3b.1 ☑ · T3b.2 ☑ · T3b.3 ☑ · T3b.4 ☑ · T3b.5 ☑ · T3b.6 ☑ · T3b.7 ☑ · T3b.8 ☑ · T3b.9 ☑ · T3b.10 ☑ · T3b.11 ☑ | ☑ (built and reviewed: for the product owner) |
 | 3c Invites, welcome back, the Farm card | T3c.1 ☑ · T3c.2 ☑ · T3c.3 ☑ · T3c.4 ☑ · T3c.5 ☑ · T3c.6 ☑ · T3c.7 ☑ · T3c.8 ☑ | ☑ (built and reviewed: for the product owner) |
 | 4a Soil, luck, fast fertiliser | T4a.1 ☑ · T4a.2 ☑ · T4a.3 ☑ · T4a.4 ☑ · T4a.5 ☑ · T4a.6 ☑ · T4a.7 ☑ · T4a.8 ☑ · T4a.9 ☑ · T4a.10 ☐ | ☑ (built and reviewed: the product owner's go for update 42 and `main`) |
-| 4b to 7 | (each written when the one before is done and tried) | ☐ |
+| 4b Grades 2 and 3's crops | T4b.1 ☑ · T4b.2 ☑ · T4b.3 ☑ · T4b.4 ☑ · T4b.5 ☑ · T4b.6 ☑ · T4b.7 ☑ | ☑ (built and reviewed: the product owner's try; update 43 with 42) |
+| 4c to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -1056,6 +1057,85 @@ checks `not valid` (m5); a plot's `fast` mark (m6); the odds rounded down (m7); 
 three parts, `grow.js` M (m14); nits: `farm_finds()` left for 4c, 39's played-day list, the board's row, the yes/no's
 words, a friend's soil in steps86, calm motion.
 
+## Stage 4b: grades 2 and 3's crops
+
+The plan: the PRD's "The contract: stage 4" (4b): the model's 18 crops for levels 11 to 40, each its own model, its
+picture, its row, in the Shop from its level. **The product owner's answers** (23 December 2026): **one shared mound**
+("One shared mound": every crop's soil mound drawn by one shared layer, each crop's model only its plant: a field of 24
+different crops stays within the phone's draw calls; the 12 crops there are drawn the same way, looking the same);
+**grapes' vine stays between its crops** ("Vine stays, grapes regrow": drawn as young, the grapes growing back on it).
+Every new crop: its plant only (no mound), its foot at the soil (z = 0), one material of its own with a unique name (a
+Node check: each `_own` name one model's), at most about 1,500 triangles (a crop on a frame or canes: the tomato's
+3,100), its size by SIZES.md (rows added for the tall ones: corn, sugar cane, beans and peas on canes, grapes on a frame,
+about 1 to 1.2 m), its reference's features listed in its script first, the look-alikes told apart (onion, garlic and
+spring onion; melon, watermelon, squash, pumpkin and cucumber; sweet potato and potato; the berries; lilies, tulips
+and roses). **On sale only when their pictures and models are there** (one task, after them). **Stops**: the product
+owner sees the first three models (corn, grapes on their frame, watermelon) before the other 15; tries 4b (the test
+kit's level 11, or their farm raised on the preview: asked then); runs update 43 with 42 when `main` gets the page.
+
+### T4b.1 One shared mound (**risky**: every crop's drawing)
+- **Change**: `farm_mound` (a plain soft mound with a few crumbs, about 0.34 m across: `garden_growing.py`, the
+  registry); `draw.js`: a crop's own soil part (`garden_soil_own`) not drawn, one `farm_mound` instance under every crop
+  (not under the seed mound, the sprout or straw): one layer for the field; `farm_sprites.py`: a crop without its own
+  mound pictured on `farm_mound`.
+- **Done when**: steps83's 3D part: every crop for sale and the mound and sprout on 24 plots: the draw calls each kind's
+  plant once plus one mound layer, within the allowance; the 12 crops look the same (a screenshot beside the old, close
+  up); `npm run check`.
+- **Size**: M
+
+### T4b.2 A crop that crops again (**risky**: every path)
+- **Change**: a plant's next crop drawn from young (`grow.js` stage: never below young when its cycle is over 0;
+  `index.js`, the window, `fake.js` the same); the plot's words ("grapes, crop 2 of 4"); the harvest's words ("3 more
+  crops to come"); digging it up says no seed comes back.
+- **Done when**: Node: the stages of a next crop; steps83 (a test crop made to crop again: tapped, Harvest all, dug:
+  its look, words and question); steps86 (a friend picks its second crop).
+- **Size**: M
+
+### T4b.3 The first three models (**risky**: the look; a stop: the product owner sees them)
+- **Change**: `tools/blender/models/farm_crops_2.py` (its own helpers copied from `garden_growing.py`, which builds on
+  import): corn, grapes on a frame, watermelon; each reference's features listed first; previews close up beside grade
+  1's; one look in the game (the window's field and the 3D field, next to the avatar).
+- **Done when**: built (`make-model.ps1`); triangles, size, foot, material names checked; the product owner has seen
+  them (and their changes made).
+- **Size**: M (the models' making not counted)
+
+### T4b.4 and T4b.5 The other fifteen (**risky**: the look)
+- **Change**: T4b.4: roses, squash, onion, blueberries, beans, peas (in `farm_crops_2.py`); garlic, lilies (in
+  `farm_crops_3.py`); T4b.5: melon, sugar cane, peppers, raspberries, cucumber, wheat, sweet potato (`farm_crops_3.py`).
+  As T4b.3: references first, the look-alikes side by side at the window's picture size, one look in the game each batch.
+- **Done when**: as T4b.3 (shown with the result, not stopped for).
+- **Size**: M each (the models' making not counted)
+
+### T4b.6 Pictures, registry, 3D, on sale, update 43
+- **Change**: `farm_sprites.py`'s cells (35 cells, under 400 KB); the registry's 18 (`garden.crop_…`, no collision);
+  `index.js`'s `MODELS`; a Node check that every crop for sale has its picture, its `MODELS` entry, its registry entry
+  and its model file; `tools/farm-economy.mjs` grades 2 and 3 on sale (`ON_SALE` 4; `rowsJson` with them,
+  `farm-rows.json` made again; update 38's rows unchanged), `rowsSql43()`; `supabase/updates/update-43-farm-crops-2.sql`
+  (the 18 rows, nothing else) and `setup.sql`; the Shop with 30 crops (what's open, then the next 3 locked, not all).
+- **Done when**: Node: 43's rows word for word, setup.sql holds it, the pictures and models for every crop for sale; the
+  SQL test (both ways): corn refused at level 10, bought at 11; grapes crop 4 times (each next crop on its plot's soil);
+  the day's gift's and the welcome back's seeds by level (corn from 11, garlic from 26); the pretend server the same;
+  steps83 (the level up to 11 says "New seeds in the Shop: Corn"; the tallest crop's tap); steps84 (the Shop with 30
+  crops fits a phone); the version bumped.
+- **Size**: M
+
+### T4b.7 In the game, the docs, the stage review
+- **Change**: a look in the game: the window's field and the 3D field with all 18 ripe beside grade 1's, next to the
+  avatar; fixes; UI.md, PROJECT.md, SETUP-ONLINE.md (update 43: run with 42 when `main` gets the page), TESTING.md,
+  SIZES.md, the board, the PRD's Result 4b; a fresh reviewer (lenses 1 and 2).
+- **Done when**: the review's findings fixed or answered; `npm run check`, the SQL test both ways, steps83 to 88 pass.
+- **Size**: M
+
+### 4b's task review (23 December 2026)
+A fresh reviewer (on the draft): 1 Blocker, 4 Major, 7 Minor, 3 Nits. Taken in: the draw calls of a field of different
+crops (the Blocker: the product owner chose one shared mound: T4b.1, first); on sale only with the pictures and models,
+update 43 with them, its stop (M1); a crop that crops again on every path (M2: the product owner: the vine stays); the
+look judged early (the first three shown), references first, look-alikes side by side (M3); unique material names and
+their check (M4); `rowsJson` with 4, update 38's rows unchanged (m1); SIZES.md's tall crops and the frame's budget (m2);
+the Shop's 30 crops (m3); the gift's and welcome back's seeds by level tested (m4); the version (m5); the batches named,
+sized M with the making not counted, helpers copied (m6); the tallest crop's tap, the models' Node check, the docs (m7);
+nits: the triangle budget's two numbers (75,000 planned, 80,000 checked: kept), the rows' stage "4", `giftSeeds`.
+
 ## Task review
 
 **A fresh reviewer** (22 December 2026; read the code the tasks change, ran the model): 0 Blockers, 6 Major, 14 Minor,
@@ -1309,6 +1389,12 @@ Minor, 5 Nits. Taken in:
   285 both ways), T4a.7 (the pretend server: steps83 to 87 unchanged), T4a.8 (the window; steps88 33), the 3D soil and
   the docs (T4a.9). The stage review (1 Major: a refused Better soil still showed the new soil) and its fixes; the SQL
   test 285 both ways, Node 106, steps83 157, steps84 24, steps86 92, steps88 35.
+- 23 December 2026, stage 4b: the product owner's answers (one shared mound; the vine stays); T4b.1 (the shared mound),
+  T4b.2 (a plant that crops again), T4b.3 (corn, watermelon, grapes: shown, "Looks good, carry on"), T4b.4 and T4b.5
+  (the other 15), T4b.6 (pictures, registry, `MODELS`, on sale, update 43; the model's seed reserve); the SQL test 290
+  both ways, Node 110, steps83 158, steps84 24, steps86 92, steps88 41. T4b.7: the look in the game, the docs, the
+  stage review (1 Major: grapes between crops shrank; now the vine alone) and its fixes; only plants 30 cm or taller
+  cast shadows (the phone's 150 draw calls with 22 kinds). Node 112, steps83 159, steps88 43.
 
 ## History
 

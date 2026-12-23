@@ -75,6 +75,45 @@ check(u41body.length > 1000 && setup.includes(u41body), "setup.sql holds update 
 const u42 = fs.readFileSync(new URL("../../supabase/updates/update-42-farm-soil-luck.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 const u42body = u42.slice(u42.indexOf("-- ----- The soils and the luck")).trimEnd();
 check(u42body.length > 1000 && setup.includes(u42body), "setup.sql holds update 42 as it is (soil, luck, fast fertiliser)");
+const u43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (the numbers model's rows for update 43")).trimEnd()), "update 43's crops are the model's rows word for word; setup.sql holds it");
+{
+  // (every crop for sale: its picture, its 3D model in index.js's MODELS, its registry entry and its model file; each
+  // crop model's own material (`..._own`) one model's (the soil's shared))
+  const indexJs = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
+  const registry = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const missing = [];
+  const owners = {};
+  for (const c of rows.crops.filter((x) => x.for_sale)) {
+    const m = new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(indexJs);
+    const item = m && registry.find((r) => r.id === m[1]);
+    const file = item && new URL("../../assets/world/" + item.file, import.meta.url);
+    if (!m || !item || !fs.existsSync(file)) { missing.push(c.id); continue; }
+    const b = fs.readFileSync(file);
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString());
+    for (const mat of j.materials || []) if (/_own$/.test(mat.name) && mat.name !== "garden_soil_own") (owners[mat.name] = owners[mat.name] || new Set()).add(m[1]);
+  }
+  // (and every model in the farm's pack (the game shares materials by their pack and name, render/assets.js): a material's
+  // name one definition in it. Other packs' clashes from before stage 4b (leaves_own; the cosy furniture's book_0 to
+  // book_7) are a separate fix)
+  const defs = {};
+  for (const it of registry.filter((r) => r.file && /\.glb$/.test(r.file) && r.pack === "Sunrise garden (made in Blender)")) {
+    const url = new URL("../../assets/world/" + it.file, import.meta.url);
+    if (!fs.existsSync(url)) continue;
+    const b = fs.readFileSync(url);
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString());
+    for (const mat of j.materials || []) {
+      const name = it.pack + "/" + mat.name;
+      const key = JSON.stringify({ c: (mat.pbrMetallicRoughness || {}).baseColorFactor || null, t: Boolean((mat.pbrMetallicRoughness || {}).baseColorTexture), a: mat.alphaMode || "OPAQUE" });
+      (defs[name] = defs[name] || {})[key] = true;
+    }
+  }
+  const clashes = Object.entries(defs).filter(([n, d]) => Object.keys(d).length > 1 && !/\/leaves_own$/.test(n)).map(([n]) => n);
+  check(!clashes.length, "the garden pack's material names: one definition each (" + (clashes.join(", ") || "none new") + ")");
+  const shared = Object.entries(owners).filter(([, set]) => set.size > 1).map(([n]) => n);
+  check(!missing.length, "every crop for sale has its 3D model (MODELS), registry entry and model file (" + (missing.join(", ") || rows.crops.filter((x) => x.for_sale).length + " crops") + ")");
+  check(!shared.length, "each crop model's own material is its own (shared by name they'd take each other's colours: " + (shared.join(", ") || "none") + ")");
+}
 check(u42.includes(M.rowsSql42()), "update 42's soils and luck are the model's rows word for word (node tools/farm-economy.mjs --sql42)");
 check(u42.includes("-(" + M.FAST.gems + " * n)") && u42.includes("least(" + M.FAST.skip + ", (1 - prog) * span)") && u42.includes("fast_used >= " + M.FAST.perDay) && u42.includes("(1 - prog) * span < " + M.FAST.least) && u42.includes("c.grow >= " + M.LUCK_FROM * 60), "update 42's fast fertiliser (5 gems, 4 hours, 3 a day, not under half an hour) and luck's half hour: the model's");
 {
@@ -278,6 +317,9 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const fast = field({ start_tier: 5 });
   check(G.ripeAt(fast, potato) === T0 + Math.round(potato.grow * 0.9) * 1000 || Math.abs(G.ripeAt(fast, potato) - (T0 + potato.grow * 0.9 * 1000)) < 1, "a crop started on Purple crystal soil grows in 90% of its time");
   check(G.fastSkip(field({}), potato, at(1)) === 4 * 3600 && G.fastSkip(field({}), potato, T0 + (potato.grow - 3600) * 1000) === 3600 && G.fastSkip(field({}), potato, T0 + (potato.grow - 1799) * 1000) === 0 && G.fastSkip(field({}), potato, at(30)) === 0, "a fast bag: 4 hours off, or all that's left (an hour); none under half an hour left, none when ripe");
+  // (a plant that crops again (grapes, stage 4b): its next crop never below young: the plant stays standing)
+  check(G.feedSkip(field({ cycle: 1 }), potato, at(1)).stage === 0 && G.feedSkip(field({ cycle: 1 }), potato, at(4)).stage === 1 && Math.abs(G.feedSkip(field({ cycle: 1 }), potato, at(1)).skip - (0.1 * potato.grow - 3600)) < 1, "fertiliser on a plant's next crop goes by its growing (its stage's bit, the rest of that stage), as the server's");
+  check(G.stageAt(field({ cycle: 1 }), potato, T0 + 1000) === "young" && G.stageAt(field({ cycle: 1 }), potato, at(15)) === "growing" && G.stageAt(field({ cycle: 1 }), potato, at(22)) === "ripe" && G.stageAt(field({ cycle: 0 }), potato, T0 + 1000) === "seed", "a plant's next crop: young from its start (the plant stays), growing, ripe; a first crop from its seed");
   // (the items' names)
   const I = (n) => JSON.stringify(G.itemOf(n));
   check(G.itemOf("veg.potato~plump").price === 2 && G.itemOf("veg.potato~glowing").price === 3 && G.itemOf("veg.potato~rare~glowing").price === 6 && G.itemOf("veg.potato").price === 1 && G.itemOf("seed.veg.potato~rare").kind === "seed" && G.itemOf("fertiliser.fast").kind === "fertiliser.fast" && G.itemOf("bean.golden").kind === "bean.golden", "the items' names: produce with rare and luck (prices ×2, ×3, ×6), rare seeds, fast fertiliser, golden beans");

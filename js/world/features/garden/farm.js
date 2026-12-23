@@ -212,6 +212,8 @@ function plotInfo(n) {
   const clock = new Date(at - (now - Date.now())).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const when = ripe ? "Ripe" : "ready at " + clock + ", " + G.readyIn(at - now);
   const needWords = needs.map((k) => (NEEDS[k] || [null, k])[1]);
+  // (a plant that crops more than once (grapes): which crop this is)
+  const whichCrop = crop.harvests > 1 ? ", crop " + ((row.cycle || 0) + 1) + " of " + crop.harvests : "";
   // (a friend's ripe crop (stage 3b): you can pick some now (as soon as it's ripe: the product owner))
   const pickNow = Boolean(seeing && ripe && row.pick && row.pick.can);
   // (picked by you already (the product owner: "there is no anything told you if you picked or not"): marked so)
@@ -228,6 +230,8 @@ function plotInfo(n) {
     needs,
     pick: pickNow,
     picked: pickedMine,
+    // (a plant that crops again, between its crops (grapes): drawn as its plant alone, full size, till ripe)
+    between: Boolean(row.cycle > 0 && !ripe && crop.harvests > 1),
     spotted,
     tier,
     fast: Boolean(row.fast),
@@ -237,7 +241,7 @@ function plotInfo(n) {
     name: crop.name,
     line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : spotted ? "Spotted" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
-    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
+    label: "Plot " + (n + 1) + ": " + crop.name.toLowerCase() + whichCrop + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
   };
 }
 
@@ -315,7 +319,7 @@ const PEST = { weed: 1.25, bug: 1.9 };
 const pestsSeen = new Set();
 let pestsOf = null;
 // (a plot's picture: the seed mound, the sprout, the crop; straw on a plot not bought)
-const pictureOf = (info) => (info.state === "sale" || info.state === "locked" ? "straw" : !info.crop ? null : info.stage === "seed" ? "mound" : info.stage === "sprout" ? "sprout" : info.crop.id);
+const pictureOf = (info) => (info.state === "sale" || info.state === "locked" ? "straw" : !info.crop ? null : info.between ? info.crop.id + ":vine" : info.stage === "seed" ? "mound" : info.stage === "sprout" ? "sprout" : info.crop.id);
 
 function drawField(field) {
   const G = ctx.G;
@@ -401,8 +405,10 @@ function drawField(field) {
   if (first) pestsSeen.clear();
   pestsOf = farmKey;
   for (const info of infos) {
-    const name = pictureOf(info);
+    let name = pictureOf(info);
     if (!name) continue;
+    // (a plant between its crops with no picture of its own in the sheet: the crop's, full size)
+    if (/:vine$/.test(name) && !(look.metres && look.metres[name])) name = info.crop.id;
     const s = G.spotOf(info.plot);
     const foot = G.slantAt(s.x, s.z, G.FIELD.soil);
     const z = String(Math.round(foot.v * 10000));
@@ -422,11 +428,11 @@ function drawField(field) {
     p.style.zIndex = z;
     if (sized && ctx.paint) {
       const [fx, fy] = look.feet[name];
-      const k = ((info.state === "growing" && SIZE[info.stage]) || 1) * bigness(name, look.metres[name]);
+      const k = ((info.state === "growing" && !info.between && SIZE[info.stage]) || 1) * bigness(name, look.metres[name]);
       p.style.width = p.style.height = "calc(" + look.metres[name] + " * var(--m))";
       p.style.transformOrigin = pct(fx) + " " + pct(fy);
       p.style.transform = "translate(-" + pct(fx) + ", -" + pct(fy) + ")" + (k !== 1 ? " scale(" + k + ")" : "");
-      ctx.paint(p, name === "straw" ? "straw" : info.crop ? info.crop.id : name, name === "straw" ? "ripe" : info.stage);
+      ctx.paint(p, name === "straw" || /:vine$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between ? "ripe" : info.stage);
     } else {
       // (no pictures: a coloured round by the crop's kind, as 2a's)
       p.classList.add("round");
@@ -434,7 +440,7 @@ function drawField(field) {
     }
     plants.append(p);
     if (pests && info.state === "growing" && (info.weeds || info.bugs)) {
-      const k = ((SIZE[info.stage]) || 1) * (sized ? bigness(name, look.metres[name]) : 1);
+      const k = ((!info.between && SIZE[info.stage]) || 1) * (sized ? bigness(name, look.metres[name]) : 1);
       // (the part of its picture that shows: from its foot up to its top, from its left to its right, in metres)
       const box = (sized && look.boxes && look.boxes[name]) || [0.25, 0.3, 0.75, 1];
       const fx = sized ? look.feet[name][0] : 0.5;
@@ -885,7 +891,9 @@ async function flush() {
     const sprouted = planted.some((n) => plotInfo(n).stage !== "seed");
     const one = plotInfo(planted[0]).crop.name.toLowerCase();
     const fastFed = planted.some((n) => plotInfo(n).fast);
-    const words = (sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.") + (fastFed ? (planted.length === 1 ? " The fast fertiliser used on it is lost." : " Fast fertiliser used on them is lost.") : "");
+    const regrows = planted.filter((n) => (plotInfo(n).crop.harvests || 1) > 1 && (plotInfo(n).stage !== "seed" || plotInfo(n).between));
+    const again = regrows.length ? (planted.length === 1 ? " It won't crop again, and no seed comes back." : " Plants that crop again won't, once dug up.") : "";
+    const words = (sprouted ? "Seeds come back only before they sprout." : "The seed goes back in your bag.") + again + (fastFed ? (planted.length === 1 ? " The fast fertiliser used on it is lost." : " Fast fertiliser used on them is lost.") : "");
     const ok = await ctx.askYesNo(planted.length === 1 ? "Dig up the " + one + " on plot " + (planted[0] + 1) + "?" : "Dig up " + planted.length + " crops?", { words, yes: "Dig up", no: "Keep it", danger: true });
     if (!ok) {
       p.plots.forEach((n) => busy.delete(n));
@@ -922,6 +930,18 @@ function report(p, a) {
     let xp = 0;
     for (const x of done) (by[x.crop] = (by[x.crop] || 0) + x.fruit), (xp += Number(x.xp || 0));
     said.push("Harvested " + Object.entries(by).map(([id, n]) => n + " × " + cropOf(id).name).join(", ") + " (+" + Math.round(xp * 100) / 100 + " XP).");
+    // (a plant that crops again (grapes): how many more crops it has, or that it was its last: one line for them all)
+    const again = [];
+    for (const x of done) {
+      const row = ((a && a.plots) || []).find((q) => q.plot === x.plot);
+      const c = cropOf(x.crop);
+      if (!(c.harvests > 1)) continue;
+      if (row && row.crop === x.crop && row.cycle > 0) {
+        const more = c.harvests - row.cycle;
+        again.push(c.name + " on plot " + (x.plot + 1) + ": " + more + (more === 1 ? " more crop" : " more crops") + " to come");
+      } else again.push(c.name + " on plot " + (x.plot + 1) + ": that was its last crop");
+    }
+    if (again.length) said.push(again.join("; ") + ".");
     const picked = done.reduce((n, x) => n + (x.picked || 0), 0);
     if (picked) said.push("Friends picked " + picked + " of them first.");
     const lost = done.reduce((n, x) => n + (x.lost || 0), 0);

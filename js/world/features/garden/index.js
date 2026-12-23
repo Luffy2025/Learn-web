@@ -32,7 +32,31 @@ const MODELS = {
   "fruit.tomato": "garden.crop_tomato_tripod",
   "fruit.strawberry": "garden.crop_strawberry",
   "flower.tulip": "garden.plant_tulip",
+  // (stage 4b: grades 2 and 3, made without a mound: the shared one goes under them (draw.js))
+  "veg.corn": "garden.crop_corn",
+  "flower.rose": "garden.crop_roses",
+  "fruit.watermelon": "garden.crop_watermelon",
+  "veg.squash": "garden.crop_squash",
+  "veg.onion": "garden.crop_onion",
+  "fruit.blueberry": "garden.crop_blueberries",
+  "veg.beans": "garden.crop_beans",
+  "veg.peas": "garden.crop_peas",
+  "fruit.grape": "garden.crop_grapes",
+  "veg.garlic": "garden.crop_garlic",
+  "flower.lily": "garden.crop_lilies",
+  "fruit.melon": "garden.crop_melon",
+  "veg.sugar_cane": "garden.crop_sugar_cane",
+  "veg.pepper": "garden.crop_peppers",
+  "fruit.raspberry": "garden.crop_raspberries",
+  "veg.cucumber": "garden.crop_cucumber",
+  "veg.wheat": "garden.crop_wheat",
+  "veg.sweet_potato": "garden.crop_sweet_potato",
 };
+// (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
+// alone, full size, until its next crop is ripe)
+const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine" };
+// (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
+const onMound = (crop) => Number.parseInt(String(crop.stage), 10) >= 4;
 const SIZE = { young: 0.55, growing: 0.8 };
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant
@@ -155,8 +179,9 @@ function draw3D() {
     const crop = row.crop && fm.rows.crops.find((c) => c.id === row.crop);
     if (!crop) continue;
     const stage = G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, now);
-    const model = stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT;
-    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: SIZE[stage] || 1, stage }, at));
+    const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
+    const model = between || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
+    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between) }, at));
     if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)
     const left = (row.problems || []).filter((x) => !x.fixed);
     const weeds = left.filter((x) => x.kind === "weeds").length;
