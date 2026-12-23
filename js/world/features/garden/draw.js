@@ -14,7 +14,10 @@
 // Little animations (the product owner: "add growing animations"): a new plant, or one moving on a stage, grows in
 // with a springy overshoot; a tended one wiggles happily; only the moving ones are touched each frame.
 //   const garden = drawGarden(game.shown, assets, { full, light }) → { set(plants), soil(cells), tick(dt), wiggle(id), shift(t), remove(),
-//     cropUnder(nx, ny), outlines: { set(cells), light(plots), flash(plot), pulse() } }
+//     cropUnder(nx, ny), outlines: { set(cells), light(plots), flash(plot), pulse() }, bees(spots, still) }
+//   (stage S2: outline cells with `help` are the plots a special plant would help: lavender; bees: a few about each ripe
+//   honey bush (spots [{ x, y, z }]), one instanced layer for every bee, moved without making anything each frame; `still`
+//   (calm motion): they hover where they are)
 //   cells (stage 4a: each upgraded plot's soil): [{ x, y, z, turn, w, d, color }]: one thin tinted layer, one draw call,
 //   a little over the soil and drawn with a depth offset (never flickering against it); none while every plot is ordinary
 //   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
@@ -103,7 +106,7 @@ export function drawGarden(shown, assets, budget) {
   // cells [{ x, y, z, turn, w, d, plot }]; one layer, drawn over everything (one behind a tall crop shows too); lit (a
   // press, the mouse, on its way), a coral flash (can't plant there), a pulse (a tap just off the field). The caller
   // leaves out the flash and pulse with calm motion -----
-  const RING = { base: new THREE.Color("#fff4d8"), lit: new THREE.Color("#ffd23f"), no: new THREE.Color("#ff6f59") };
+  const RING = { base: new THREE.Color("#fff4d8"), lit: new THREE.Color("#ffd23f"), no: new THREE.Color("#ff6f59"), help: new THREE.Color("#b892ff") };
   const OPACITY = 0.8;
   let rings = null; // (the outlines' layer, or null)
   let ringCells = [];
@@ -120,7 +123,7 @@ export function drawGarden(shown, assets, budget) {
   }
   function ringColours() {
     if (!rings) return;
-    ringCells.forEach((c, i) => rings.setColorAt(i, ringFlash && ringFlash.plot === c.plot ? RING.no : ringLit.has(c.plot) ? RING.lit : RING.base));
+    ringCells.forEach((c, i) => rings.setColorAt(i, ringFlash && ringFlash.plot === c.plot ? RING.no : ringLit.has(c.plot) ? RING.lit : c.help ? RING.help : RING.base));
     if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
   }
   function setRings(cells) {
@@ -363,10 +366,71 @@ export function drawGarden(shown, assets, budget) {
       }
     }
   }
+  // ----- Stage S2: bees about each ripe honey bush (a small fixed count each), one layer, moved each frame by matrices
+  // made into the same objects (nothing new each frame); calm motion: still -----
+  const BEES_EACH = 3;
+  let beeLayer = null;
+  let beeSpots = [];
+  let beeStill = false;
+  let beeT = 0;
+  function dropBees() {
+    if (!beeLayer) return;
+    root.remove(beeLayer);
+    beeLayer.geometry.dispose();
+    /** @type {any} */ (beeLayer.material).dispose();
+    beeLayer.dispose();
+    beeLayer = null;
+  }
+  function bees(spots, still) {
+    beeStill = Boolean(still);
+    const same = beeLayer && spots.length === beeSpots.length && spots.every((p, i) => p.x === beeSpots[i].x && p.y === beeSpots[i].y && p.z === beeSpots[i].z);
+    beeSpots = (spots || []).slice();
+    if (same) return void placeBees();
+    dropBees();
+    if (!beeSpots.length) return;
+    // (a bee: a little gold body with a dark band, about 3 cm: SIZES.md (beside a 0.45 m bush))
+    const geo = new THREE.SphereGeometry(0.018, 6, 4);
+    geo.scale(1.4, 1, 1);
+    const colours = [];
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const band = Math.abs(pos.getX(i)) < 0.008;
+      colours.push(...(band ? [0.18, 0.13, 0.08] : [0.98, 0.76, 0.2]));
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    beeLayer = new THREE.InstancedMesh(geo, mat, beeSpots.length * BEES_EACH);
+    beeLayer.name = "garden-bees";
+    beeLayer.frustumCulled = false; // (they move: never left out by a stale bound)
+    root.add(beeLayer);
+    placeBees();
+  }
+  function placeBees() {
+    if (!beeLayer) return;
+    for (let k = 0; k < beeSpots.length; k++) {
+      const p = beeSpots[k];
+      for (let b = 0; b < BEES_EACH; b++) {
+        const a = (beeStill ? 0 : beeT * (1.6 + 0.3 * b)) + b * 2.1 + k;
+        const r = 0.22 + 0.06 * b;
+        at.set(p.x + Math.cos(a) * r, p.y + 0.38 + 0.06 * Math.sin(a * 2.3 + b), p.z + Math.sin(a) * r);
+        turn.setFromAxisAngle(up, -a);
+        place.compose(at, turn, scale.set(1, 1, 1));
+        beeLayer.setMatrixAt(k * BEES_EACH + b, place);
+      }
+    }
+    beeLayer.instanceMatrix.needsUpdate = true;
+  }
   // Each frame: the plants that are moving (only those)
   function tick(dt) {
     const step = Math.min(dt || 0, 0.1);
     tickRings(step);
+    if (beeLayer) {
+      // (far away (over 30 m): not drawn: too small to see)
+      const cam = shown.view.camera.position;
+      const p = beeSpots[0];
+      beeLayer.visible = (cam.x - p.x) * (cam.x - p.x) + (cam.z - p.z) * (cam.z - p.z) < 900;
+      if (beeLayer.visible && !beeStill) (beeT += step), placeBees();
+    }
     if (!moving.size) return;
     const touched = new Set();
     for (const [id, anim] of moving) {
@@ -393,6 +457,14 @@ export function drawGarden(shown, assets, budget) {
     tick,
     cropUnder,
     outlines,
+    bees,
+    // (stage S2: the bees drawn: how many, and the layers so named: the tests)
+    get beeCount() {
+      return beeLayer ? beeLayer.count : 0;
+    },
+    get beeLayers() {
+      return root.children.filter((o) => o.name === "garden-bees").length;
+    },
     wiggle(id) {
       if (where.has(id)) moving.set(id, { kind: "wiggle", t: 0 });
     },
@@ -407,6 +479,7 @@ export function drawGarden(shown, assets, budget) {
       clear();
       dropSoil();
       dropRings();
+      dropBees();
       shown.view.scene.remove(root);
     },
     yOf(id) {

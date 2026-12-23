@@ -391,7 +391,8 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const P = G.preciousOf(rows);
   check(JSON.stringify(P.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])) === JSON.stringify(M.PRECIOUS.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])), "the precious crops are the model's (" + P.map((c) => c.name).join(", ") + ")");
   check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out");
-  check(P.map((c) => c.sort).join() === "31,32,33" && rows.crops.slice(0, 30).every((c, i) => c.sort === i + 1), "precious rows after every ordinary one: no ordinary crop's sort moved");
+  const plain = rows.crops.filter((c) => !c.special);
+  check(P.map((c) => c.sort).join() === "31,32,33" && plain.length === 29 && plain.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(plain.map((c) => c.sort)).size === 29, "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now)");
   let same = true;
   for (let d = 0; d < 400; d += 3) for (const L of [40, 50, 60, 80, 100]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id || ((G.rareCropOf(d, L, rows.crops) || {}).special)) same = false;
   check(same, "the week's rare crop never a precious one, and the same as before at levels 40 to 100");
@@ -417,6 +418,35 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const scales = [0, 1, 2, 3, 4, 5, 6, 6.3].map((d) => G.giantScale(p(d), sun, now));
   check(scales.every((x, i) => !i || x >= scales[i - 1]) && scales[scales.length - 1] === 1 && scales.every((x) => Math.abs(Math.round(x * 50) - x * 50) < 1e-9), "a giant grows a little every day, in 2% steps, full size once ripe (" + scales.join(", ") + ")");
   check(/^\d\.\d m tall, ripe \w+$/.test(G.giantWords(p(2), sun, now)) && G.giantWords(p(7), sun, now) === "4.2 m tall, ripe", "a giant's words: its size and when it's ripe (\"" + G.giantWords(p(2), sun, now) + "\")");
+}
+
+// ===== Stage S: special plants and the plant of the day (grow.js against the model; update 48) =====
+{
+  const u48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u48.includes(M.rowsSql48()) && setup.includes(u48.slice(u48.indexOf("-- ----- The crops' new columns; special plants")).trimEnd()), "update 48's special plants are the model's rows word for word; setup.sql holds it");
+  const S = rows.crops.filter((c) => c.special === "plant");
+  const by = (id) => S.find((c) => c.id === id);
+  check(JSON.stringify(S.map((c) => [c.id, c.level, c.harvests, c.power, c.power_n, c.challenge, c.target, c.seed])) === JSON.stringify(M.SPECIAL.map((c) => [c.id, c.level, c.harvests, c.power, c.power_n, c.challenge, c.target, c.seed])) && S.map((c) => c.sort).join() === "37,38,39,40,41" && S.every((c) => !c.for_sale && c.stage === "S2" && c.regrow === c.grow && c.rhythm === "day"), "the five special plants are the model's: after the giants, not for sale, a day apart (" + S.map((c) => c.name).join(", ") + ")");
+  check(G.specialOf(rows).map((c) => c.id).join() === G.SPECIAL_SHOWN.join() && G.SPECIAL_SHOWN.join() === "fruit.grape,flower.honey_bush", "the page shows grapes and the honey bush (stage S2; S3 the other three)");
+  check(!G.hasSpecial({ crops: [{ id: "veg.radish", special: null }] }) && G.hasSpecial(rows) && G.specialOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 48 (rows without `power`): nothing special");
+  const all24 = Array.from({ length: 24 }, (_, i) => i);
+  let same = true;
+  for (const n of [6, 10, 17, 24]) for (let q = 0; q < 24; q++) if (G.neighboursOf(q, all24.slice(0, n)).join() !== M.neighbours(q, n).join()) same = false;
+  check(same && G.neighboursOf(2, all24).join() === "0,3,4" && G.neighboursOf(0, all24).join() === "1,2" && G.neighboursOf(100, all24).length === 0 && all24.every((q) => [2, 3].includes(G.neighboursOf(q, all24).length)), "the plots beside a plot (2 or 3, in its bed, bought ones): grow.js's are the model's; none for the big bed");
+  let pd = true;
+  for (let d = 0; d < 400; d++) for (const L of [1, 2, 3, 5, 9, 11, 20, 26, 40, 60, 100]) if ((G.plantOfDay(d, L, rows.crops) || {}).id !== (M.plantOfDay(d, L) || {}).id) pd = false;
+  check(pd && G.plantOfDay(5, 1, rows.crops).id === "veg.potato", "the plant of the day: the model's for 400 days × 11 levels (never radish's free seed, never special)");
+  check(G.halfPrice(1600) === 800 && G.halfPrice(5) === 3 && M.halfPrice(5) === 3 && G.halfPrice(1) === 1, "half price, rounded up: grow.js and the model");
+  check(Array.from({ length: 400 }, (_, k) => k).every((k) => G.honeyExtra(k, 0.1) === Math.floor((k + 5) / 10)), "the honey bush's extra fruit: a tenth, rounded half up, exact (the server's round(kept × 0.10))");
+  check(G.boostWords(by("flower.honey_bush")) === "Honey bush: 10% more fruit" && G.powerWords(by("flower.marigold")) === "20% more XP" && G.powerWords(by("flower.clover")) === "luckier (× 1.5)" && G.powerWords(by("fruit.grape")) === "its fruit sells for more" && G.powerWords(by("fruit.lantern_tree")) === "3 seeds with each harvest", "each power in words");
+  check(G.challengeWords(by("flower.honey_bush"), 41) === "Harvest 60 crops from level 20: 41 of 60" && G.challengeWords(by("flower.marigold"), 9) === "Grow 6 kinds of crop from level 35: 6 of 6" && G.challengeWords(by("flower.clover")) === "Have 5 lucky harvests from level 50", "each challenge in words, how far along");
+  check(G.helpsWords(3) === "Helps the 3 plots beside it" && G.helpsWords(1) === "Helps the plot beside it" && G.goodsName(by("flower.honey_bush")) === "Honey" && G.goodsName(by("fruit.grape")) === "Grapes", "the outline's words; the honey bush's goods (\"Honey\")");
+  check(G.GIFT_SPECIAL === rows.special.gift && u48.includes("perform farm_give(me, 'seed.' || seed_id, " + G.GIFT_SPECIAL + ");"), "a friend's gift: " + G.GIFT_SPECIAL + " seed in grow.js, the model and update 48");
+  check(G.seedRank(by("fruit.grape")) === 3 && G.seedRank(potato, true) === 2 && G.seedRank(potato) === 0, "special seeds last on the hotbar and in the picker");
+  check(rows.special.grape43 && rows.special.grape43.level === 25 && rows.special.grape43.for_sale === true && M.rowsSql43().includes("('fruit.grape', 'Grapes', 'fruit', 25"), "update 43's grape row kept word for word (the pretend server's rows before update 48)");
+  let rare = true;
+  for (let d = 0; d < 400; d += 3) for (const L of [1, 5, 10, 11, 20, 25, 26, 30]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id) rare = false;
+  check(rare && Array.from({ length: 100 }, (_, i) => i + 1).every((L) => M.giftSeeds(L).crop !== "fruit.grape"), "the week's rare crop and the gift's seeds never a special plant, the same at every level");
 }
 
 {

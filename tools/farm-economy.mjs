@@ -53,8 +53,9 @@ export const RHYTHMS = {
 const FRUIT = { m1: 2, m2: 3, m5: 4, m10: 5, h1: 8, h2: 10, school: 14, night: 16, day: 20, day2: 24, day3: 28, week: 36 };
 
 // ----- The crops: [id, name, level, rhythm, harvests, stage] -----
-// Only "once a day" plants crop more than once (3 or 4 crops: each a day apart): a plant that crops again on a shorter
-// rhythm doesn't land on real visits (twice a day's gaps are 9 hours, then 15; the PRD review).
+// Only special and precious plants crop more than once (stage S: the product owner's "should be expensive and not
+// common"), each a day apart: a plant that crops again on a shorter rhythm doesn't land on real visits (the PRD review).
+// Grapes' line stays for update 43's rows; they're a special plant now (SPECIAL).
 // stage: 2 (stage 2a, the farm in 2D: the crops with models, and three new ones), 2.5 (stage 2b: three more new models),
 // 4 (luck and land), 5, 6, 7 (a batch with each later stage).
 // Rare, masterwork, golden, event and travel crops are stage 4, 6 and 7's own (R12), not in this list.
@@ -109,7 +110,7 @@ const LIST = [
   ["fruit.cherry", "Cherries", 62, "school", 1, 6],
   ["flower.orchid", "Orchids", 65, "h2", 1, 6],
   ["veg.taro", "Taro", 68, "h1", 1, 6],
-  ["fruit.mango", "Mango", 70, "day", 3, 6],
+  ["fruit.mango", "Mango", 70, "day", 1, 6], // (stage S: only special and precious plants crop again)
   ["fruit.coconut", "Coconut", 71, "day", 1, 7],
   ["flower.peony", "Peonies", 72, "day2", 1, 7],
   ["fruit.dragonfruit", "Dragon fruit", 73, "day3", 1, 7],
@@ -119,7 +120,7 @@ const LIST = [
   ["veg.bamboo", "Bamboo shoots", 80, "h2", 1, 7],
   ["veg.artichoke", "Artichoke", 83, "h1", 1, 7],
   ["flower.lotus", "Lotus", 85, "night", 1, 7],
-  ["veg.coffee", "Coffee", 86, "day", 3, 7],
+  ["veg.coffee", "Coffee", 86, "day", 1, 7],
   ["veg.vanilla", "Vanilla", 87, "day2", 1, 7],
   ["veg.ginseng", "Ginseng", 88, "day3", 1, 7],
   ["veg.yam", "Yam", 89, "week", 1, 7],
@@ -156,7 +157,48 @@ export function priced([id, name, level, rhythm, harvests, stage]) {
   // a 1-minute crop gives 0.05: minute crops can't be ground for levels (the PRD review); the server keeps XP in hundredths)
   return { id, name, level, rhythm, label: r.label + (harvests > 1 ? ", " + harvests + " crops" : ""), grow: r.grow, regrow: harvests > 1 ? r.grow : 0, harvests, fruit, sell, seed, xp, stage, gap: r.gap, profit: sell * fruit * harvests - seed };
 }
-export const CROPS = LIST.map(priced);
+// ----- Stage S: special plants (the product owner, 23 December 2026: "expensive and not common ... special in some
+// ways, not just earn more when you sell"; grapes "the early one, everyone can get, with weaker power, like auto
+// regrow, sells more"). A list of their own, never in CROPS: grapes leave it (their old line stays in LIST for update
+// 43's rows, word for word). Each is "once a day" (21 hours, its next crop 21 hours on), harvested `harvests` times, then
+// done; open once its level is reached and its challenge done (counted from that level); one planted at a time; its
+// seed SPECIAL_SEED_DAYS days of a plot's gold at its level (never refunded, never discounted); its goods priced so its
+// life's sales less its seed are (1 + SPECIAL_PREMIUM) × its plot's ordinary once-a-day crop over the same days. Its
+// power on the bought plots beside it in its bed (crops started there while it stands): fruit (power_n more fruit), xp
+// (power_n more XP), luck (the chances × power_n); seeds: power_n of your grade's day crop with each of its harvests -----
+export const SPECIAL_PREMIUM = tune("SPP", 0.5);
+export const SPECIAL_SEED_DAYS = tune("SPD", 2);
+const SPECIAL_LIST = [
+  // [id, name, one (for words: "Grape seeds"), level, harvests, power, power_n, challenge, target]
+  ["fruit.grape", "Grapes", "Grape", 10, 4, null, 0, "harvest", 20],
+  ["flower.honey_bush", "Honey bush", "Honey bush", 20, 6, "fruit", 0.1, "harvest", 60],
+  ["flower.marigold", "Marigolds", "Marigold", 35, 6, "xp", 0.2, "kinds", 6],
+  ["flower.clover", "Clover patch", "Clover", 50, 6, "luck", 1.5, "lucky", 5],
+  ["fruit.lantern_tree", "Lantern tree", "Lantern tree", 65, 6, "seeds", tune("LANTERN", 3), "harvest", 200],
+];
+const SPECIAL_IDS = new Set(SPECIAL_LIST.map((x) => x[0]));
+export const CROPS = LIST.filter((x) => !SPECIAL_IDS.has(x[0])).map(priced);
+export const SPECIAL = SPECIAL_LIST.map(([id, name, one, level, harvests, power, power_n, challenge, target]) => {
+  const c = priced([id, name, level, "day", harvests, 4]);
+  const day = 24 * rateOf(level);
+  const seed = nice(SPECIAL_SEED_DAYS * day);
+  const sell = nice(((1 + SPECIAL_PREMIUM) * day * harvests + seed) / (c.fruit * harvests));
+  return Object.assign(c, { one, special: "plant", power, power_n, challenge, target, seed, sell, profit: sell * c.fruit * harvests - seed });
+});
+// (the bought plots sharing a side with plot i in its bed (4 beds of 6: 2 across, 3 deep; grow.js's neighboursOf):
+// n plots bought, numbered from 0)
+export function neighbours(i, n) {
+  const b = Math.floor(i / 6);
+  const s = i % 6;
+  const out = [s ^ 1];
+  if (s >= 2) out.push(s - 2);
+  if (s < 4) out.push(s + 2);
+  return out.map((x) => b * 6 + x).filter((x) => x < n).sort((a, b2) => a - b2);
+}
+// (friends' gifts: a real friend visiting takes GIFT_SPECIAL seeds of their grade's day crop from each of your special
+// plants, once in its whole life (given by the game: you lose nothing). The PRD's default was one a friend a crop: with
+// every friend's plants standing it paid a player helping 20 friends 1.19 to 1.28 × once a day (S2's task review))
+export const GIFT_SPECIAL = tune("GIFTSP", 1);
 
 // ----- Stage 4d: precious crops (the product owner: 3 magical crops, their seeds bought with golden beans; Dusk melon,
 // Glass roses, Wishing berries). A list of their own, never in CROPS (no ordinary check, rival, play choice or row
@@ -285,9 +327,9 @@ export const MUTATIONS = [
 ];
 // (the luck a harvest gets from its roll (0 to 1): each chance × the soil's luck, in this order; none for a crop under
 // half an hour (seconds))
-export function luckOf(roll, tier, seconds) {
+export function luckOf(roll, tier, seconds, more = 1) {
   if (seconds < LUCK_FROM * 60) return null;
-  const luck = TIERS[tier].luck;
+  const luck = TIERS[tier].luck * more; // (stage S: the clover patch's × 1.5 on the crops beside it)
   for (const m of MUTATIONS) {
     if (roll < m.chance * luck) return m;
     roll -= m.chance * luck;
@@ -362,6 +404,13 @@ export function giftSeeds(level) {
   const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= ON_SALE).sort((a, b) => b.level - a.level)[0];
   return { crop: c.id, n: 6, worth: 6 * c.seed };
 }
+// (stage S: the plant of the day: one ordinary crop open at your level at half price (rounded up) for the farm's day, by
+// a fixed turn (never random): the crops on sale with a seed price, by level then list order, the day's number round them)
+export function plantOfDay(dayNumber, level) {
+  const list = CROPS.filter((c) => c.stage <= ON_SALE && c.level <= level && c.seed > 0).map((c) => ({ c, i: CROPS.indexOf(c) })).sort((a, b) => a.c.level - b.c.level || a.i - b.i).map((x) => x.c);
+  return list.length ? list[((dayNumber % list.length) + list.length) % list.length] : null;
+}
+export const halfPrice = (seed) => Math.ceil(seed / 2);
 export const GIFT_DAYS = 7;
 export const TASKS_A_DAY = 3; // (daily tasks: each pays an hour of profit of 6 plots and 1 hour's XP of 6 plots)
 export const taskGold = (level) => nice(rateOf(level) * 6);
@@ -508,6 +557,10 @@ export function play(who, opts = {}) {
   const gemsAt = {};
   const heldAt = {};
   let mainDone = 0;
+  // (stage S: each special plant's challenge (counted from its level), the plot it stands on (an index) or null, the day
+  // its challenge was done; the gold its plants and gifts brought)
+  const sp = Object.fromEntries(SPECIAL.map((k) => [k.id, { n: 0, kinds: new Set(), done: false, at: null, doneDay: null }]));
+  const giftSeedPrice = (level) => giftSeeds(level).worth / giftSeeds(level).n;
   const levelUp = (now) => {
     while (s.level < MAX_LEVEL && s.xp >= xpToNext(s.level)) {
       s.xp -= xpToNext(s.level);
@@ -559,6 +612,15 @@ export function play(who, opts = {}) {
       s.xp += got;
       s.helpXp = (s.helpXp || 0) + got;
       levelUp(now);
+      // (stage S: a gift from each crop of each friend's special plants (the worst case: every friend at the helper's
+      // level with every plant open to it standing, each cropping once a day))
+      if (opts.special) {
+        const plants = SPECIAL.filter((k) => k.level <= s.level).reduce((t, k) => t + 1 / k.harvests, 0); // (one a friend a plant: its whole life)
+        const worth = p.helpN * plants * GIFT_SPECIAL * giftSeedPrice(s.level);
+        s.gold += worth;
+        s.giftGold = (s.giftGold || 0) + worth;
+        earned[Math.min(day, days - 1)] += worth;
+      }
     }
     // (tending: problems on crops still growing are fixed, unless careless; a ripe crop's were settled when it ripened;
     // 1 XP for each natural one (stage L: no cap), none for a friend's trick)
@@ -604,20 +666,42 @@ export function play(who, opts = {}) {
       // (one fruit sum (stage 4a; the server's farm_base and grow.js the same): the fruit × the soil, rounded first, then
       // the care's 5%s (rounded), then what friends picked, then luck's ×fruit)
       const fruit = baseOf(c.fruit, pl.tier, 0);
-      const kept = baseOf(c.fruit, pl.tier, left);
+      const plantOf = c.special === "plant"; // (stage S: a special plant: never picked, never lucky)
+      let kept = baseOf(c.fruit, pl.tier, left);
       let picked = 0;
-      if (on.friends && p.friends && now > pl.ripeAt + 1e-9) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
+      if (on.friends && p.friends && now > pl.ripeAt + 1e-9 && !plantOf) picked = Math.min(1 - KEEP, p.friends * PICK_SHARE);
+      // (stage S: a crop started beside a special plant: honey's more fruit (rounded), marigolds' XP, clover's luck)
+      const boost = pl.boost || { fruit: 0, xp: 0, luck: 1 };
+      kept += Math.round(kept * boost.fruit);
       let price = c.sell;
       let qty = 1;
-      const m = on.luck ? luckOf(random(), pl.tier, c.grow * 60) : null;
+      const m = on.luck && !plantOf ? luckOf(random(), pl.tier, c.grow * 60, boost.luck) : null;
       if (m) (price *= m.price), (qty = m.qty);
       const got = kept * qty * price * (1 - picked);
       s.lostCare += (fruit - kept) * qty * price;
       s.lostPick += kept * qty * price * picked;
       value += got;
-      s.xp += xpOf(c.xp, pl.tier);
+      if (boost.fruit) s.boostGold = (s.boostGold || 0) + Math.round(kept - kept / (1 + boost.fruit)) * qty * price * (1 - picked);
+      s.xp += xpOf(c.xp, pl.tier) * (1 + boost.xp);
+      // (stage S: each harvest counts toward the challenges open at your level: harvests, kinds, lucky harvests)
+      for (const k of SPECIAL) {
+        const q = sp[k.id];
+        if (q.done || s.level < k.level) continue;
+        if (k.challenge === "harvest") q.n++;
+        else if (k.challenge === "kinds") q.kinds.add(c.id), (q.n = q.kinds.size);
+        else if (k.challenge === "lucky" && m) q.n++;
+        if (q.n >= k.target) (q.done = true), (q.doneDay = day);
+      }
+      if (plantOf) {
+        s.plantGold = (s.plantGold || 0) + got;
+        // (the lantern tree: power_n of your grade's day crop's seeds with each harvest, at their price)
+        if (c.power === "seeds") (value += c.power_n * giftSeedPrice(s.level)), (s.plantGold += c.power_n * giftSeedPrice(s.level));
+      }
       if (--pl.left > 0) plant(pl, c, now, true);
-      else pl.crop = null;
+      else {
+        if (plantOf) sp[c.id].at = null;
+        pl.crop = null;
+      }
     });
     s.gold += value;
     s.sold += value;
@@ -733,15 +817,56 @@ export function play(who, opts = {}) {
       return at - here;
     };
     const open = crops.filter((c) => c.level <= s.level);
+    // (stage S: the plant of the day (opts.potd): its seeds half price today, so its profit is that much more)
+    const potd = opts.potd ? plantOfDay(day, s.level) : null;
+    const priceOf = (c) => (potd && c.id === potd.id ? halfPrice(c.seed) : c.seed);
+    const profitOf = (c) => c.profit + c.seed - priceOf(c);
     // (the crop paying most an hour of their rhythm; among those within 3% of it, the quickest: money sooner)
-    const best = Math.max(...open.map((c) => c.profit / span(c)));
-    const pick = open.filter((c) => c.profit / span(c) >= 0.97 * best).sort((a, b) => span(a) - span(b));
+    const best = Math.max(...open.map((c) => profitOf(c) / span(c)));
+    const pick = open.filter((c) => profitOf(c) / span(c) >= 0.97 * best).sort((a, b) => span(a) - span(b));
     const grinding = p.grind && times[v + 1] !== undefined && times[v + 1] - now < 0.05;
+    // (stage S (opts.special): each special plant open (its level, its challenge), not standing, planted when it pays for
+    // this player's rhythm: its life's sales less its seed, and its power on the plots beside it, against the best crop
+    // over the same span; on the empty plot with the most bought plots beside it)
+    if (opts.special && !grinding) {
+      for (const k of SPECIAL) {
+        const q = sp[k.id];
+        if (!q.done || q.at !== null || s.level < k.level) continue;
+        const empty = s.plots.map((pl, i) => i).filter((i) => !s.plots[i].crop);
+        if (!empty.length) break;
+        const i = empty.sort((a, b) => neighbours(b, s.plots.length).length - neighbours(a, s.plots.length).length || a - b)[0];
+        const nb = neighbours(i, s.plots.length).length;
+        const sk = span(k);
+        const power = k.power === "fruit" ? k.power_n * nb * best * sk : k.power === "luck" ? (k.power_n - 1) * 0.1 * nb * best * sk : k.power === "seeds" ? k.power_n * k.harvests * giftSeedPrice(s.level) : 0;
+        if ((k.profit + power) / sk < best) continue;
+        if (s.gold - k.seed < seedsFor(s.plots.length)) continue;
+        s.gold -= k.seed;
+        s.plantSeeds = (s.plantSeeds || 0) + k.seed;
+        s.plots[i].left = k.harvests;
+        plant(s.plots[i], k, now, false);
+        q.at = i;
+        q.planted = (q.planted || 0) + 1;
+      }
+      // (going for "grow 6 kinds": one plot a visit of the best crop of a kind not harvested since its level, not growing)
+      const mk = SPECIAL.find((k) => k.challenge === "kinds");
+      const q = sp[mk.id];
+      if (!q.done && s.level >= mk.level) {
+        const growing = new Set(s.plots.filter((pl) => pl.crop).map((pl) => pl.crop.id));
+        const fresh = open.filter((c) => !q.kinds.has(c.id) && !growing.has(c.id)).sort((a, b) => profitOf(b) / span(b) - profitOf(a) / span(a))[0];
+        const pl = s.plots.find((x) => !x.crop);
+        if (fresh && pl && s.gold >= priceOf(fresh)) {
+          s.gold -= priceOf(fresh);
+          pl.left = fresh.harvests;
+          plant(pl, fresh, now, false);
+        }
+      }
+    }
     s.plots.forEach((pl) => {
       if (pl.crop) return;
       const c = grinding ? open.find((k) => k.rhythm === "m1") : pick[0];
-      if (s.gold < c.seed) return;
-      s.gold -= c.seed;
+      if (s.gold < priceOf(c)) return;
+      s.gold -= priceOf(c);
+      s.potdSaved = (s.potdSaved || 0) + c.seed - priceOf(c);
       s.plantSeed = c.seed;
       if (opts.trace) opts.trace[c.name] = (opts.trace[c.name] || 0) + 1;
       pl.left = c.harvests;
@@ -753,6 +878,20 @@ export function play(who, opts = {}) {
   function plant(pl, c, now, again) {
     const time = TIERS[pl.tier].time;
     pl.crop = c;
+    // (stage S: the special plants beside it now give it their powers (worked out at its start); never to a special plant)
+    pl.boost = null;
+    if (opts.special && c.special !== "plant") {
+      const i = s.plots.indexOf(pl);
+      const b = { fruit: 0, xp: 0, luck: 1 };
+      for (const j of neighbours(i, s.plots.length)) {
+        const k = s.plots[j].crop;
+        if (!k || k.special !== "plant") continue;
+        if (k.power === "fruit") b.fruit += k.power_n;
+        if (k.power === "xp") b.xp += k.power_n;
+        if (k.power === "luck") b.luck *= k.power_n;
+      }
+      if (b.fruit || b.xp || b.luck !== 1) pl.boost = b;
+    }
     pl.ripeAt = now + (c.grow * time) / 60;
     pl.problems = [];
     for (let k = 0; k < problemsOf(c.grow); k++) {
@@ -784,7 +923,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0 };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -923,6 +1062,71 @@ export function check(opts = {}) {
     }
     for (let w = 1; w < when.length; w++) want(fast["every hour (7 to 21)"].perDay[w] <= 1.35 * fast["twice (breakfast, after school)"].perDay[w], when[w] + ": every hour with fast fertiliser earns more than 1.35 × twice a day with it");
   }
+  // (stage S: special plants, the plant of the day, friends' gifts (the full run only))
+  if (!opts.stage && !opts.special) {
+    const sp = Object.fromEntries(Object.keys(PLAYERS).map((w) => [w, play(w, { special: true })]));
+    const first4 = (r) => (r.perDay[0] * 7 + r.perDay[1] * 7 + r.perDay[2] * 14) / 28;
+    const mid = (r) => (r.perDay[3] * 28 + r.perDay[4] * 35) / 63; // (weeks 5 to 13 together)
+    const x = (a, b) => (a / b).toFixed(2);
+    // (each plant: for a player of its rhythm (once a day) its life's profit beats its plot's ordinary once-a-day crop
+    // over the same days; its sales always cover its seed; its seed much dearer than its level's ordinary day seed;
+    // a day apart, then done; never a gem or a golden bean)
+    for (const k of SPECIAL) {
+      const ordinary = k.harvests * 24 * rateOf(k.level);
+      want(k.profit >= ordinary, k.name + ": its life's profit " + k.profit + " is under its plot's ordinary once-a-day crop's " + Math.round(ordinary));
+      // (always on sale once open, so bought later too: it still beats an ordinary crop 10 levels on (about the next
+      // grade); later still, like any crop of its grade, newer ones pay more (S2's stage review: said in the Result))
+      const later = k.harvests * 24 * rateOf(k.level + 10);
+      want(k.profit >= later, k.name + ": 10 levels on, its life's profit " + k.profit + " is under an ordinary crop's " + Math.round(later));
+      want(k.sell * k.fruit * k.harvests >= 2 * k.seed, k.name + ": its sales under twice its seed");
+      const day = CROPS.filter((c) => c.rhythm === "day" && c.level <= k.level).pop();
+      want(k.seed >= 10 * day.seed, k.name + ": its seed (" + k.seed + ") isn't 10 × " + day.name + "'s (" + day.seed + ")");
+      want(k.rhythm === "day" && k.regrow === k.grow && k.harvests >= 4 && !k.beans, k.name + ": not a day apart, or gives beans");
+    }
+    for (let w = 0; w < when.length; w++) {
+      const r = (who) => [sp[who], by[who]];
+      // (once a day with special plants at most 1.15 × without; every hour with them at most 1.35 × twice a day with
+      // them; nobody under 0.95 × without: weeks 1 to 4 together, then each window)
+      const span = w < 3 ? first4 : (q) => q.perDay[w];
+      if (w > 0 && w < 3) continue;
+      const tag = w < 3 ? "weeks 1 to 4" : when[w];
+      want(span(sp["once a day (after school)"]) <= 1.15 * span(once), tag + ": once a day with special plants earns " + x(span(sp["once a day (after school)"]), span(once)) + " × without (want at most 1.15)");
+      want(span(sp["every hour (7 to 21)"]) <= 1.35 * span(sp["twice (breakfast, after school)"]), tag + ": every hour with special plants earns " + x(span(sp["every hour (7 to 21)"]), span(sp["twice (breakfast, after school)"])) + " × twice a day with them (want at most 1.35)");
+      for (const who of Object.keys(PLAYERS)) want(span(r(who)[0]) >= 0.95 * span(r(who)[1]), tag + ": " + who + " with special plants earns " + x(span(r(who)[0]), span(r(who)[1])) + " × without (want at least 0.95)");
+    }
+    // (helping with friends' gifts: within the helpers' 1.15: weeks 1 to 4, weeks 5 to 13 (a helper levels sooner, so its
+    // honey bush comes a few days earlier: timing, seen 1.16 in weeks 5 to 8 alone with no gifts at all), then each window)
+    const pairs = [["once a day, helps 20 friends", "once a day (after school)"], ["every hour, helps 10 friends", "every hour (7 to 21)"]];
+    for (const [h, o] of pairs) {
+      want(first4(sp[h]) <= 1.15 * first4(sp[o]), "weeks 1 to 4: " + h + " with gifts earns " + x(first4(sp[h]), first4(sp[o])) + " × " + o + " (want at most 1.15)");
+      want(mid(sp[h]) <= 1.15 * mid(sp[o]), "weeks 5 to 13: " + h + " with gifts earns " + x(mid(sp[h]), mid(sp[o])) + " × " + o + " (want at most 1.15)");
+      for (let w = 5; w < when.length; w++) want(sp[h].perDay[w] <= 1.15 * sp[o].perDay[w], when[w] + ": " + h + " with gifts earns " + x(sp[h].perDay[w], sp[o].perDay[w]) + " × " + o + " (want at most 1.15)");
+    }
+    for (const who of Object.keys(PLAYERS)) {
+      // (gems and golden beans: special plants give none; with and without differ only by levels' timing and luck's wobble)
+      want(Math.abs(sp[who].gems365 - by[who].gems365) <= 0.02 * by[who].gems365 && Math.abs(sp[who].beans - by[who].beans) <= 4, who + ": gems or golden beans change with special plants (" + sp[who].gems365 + " against " + by[who].gems365 + ", " + sp[who].beans + " against " + by[who].beans + ")");
+      // (each challenge done within 30 days of its level, for a player reaching it 30 days before the year's end)
+      for (const k of SPECIAL) {
+        const at = sp[who].levelAt[k.level];
+        if (at === undefined || at > 365 - 30) continue;
+        const done = sp[who].spDone[k.id];
+        want(done !== null && done - at <= 30, who + ": " + k.name + "'s challenge done on day " + done + ", level " + k.level + " on day " + at + " (want within 30 days)");
+      }
+      // (the plant of the day: what its half price saves, at most 3% of what the player earns)
+      const potd = play(who, { potd: true });
+      want(potd.potdSaved <= 0.03 * potd.earnedAll, who + ": the plant of the day saves " + ((100 * potd.potdSaved) / potd.earnedAll).toFixed(1) + "% (want at most 3%)");
+    }
+    // (three years, so the later plants' challenges (clover from 50, the lantern tree from 65) are proven too)
+    for (const who of ["once a day (after school)", "every hour (7 to 21)", "every third day", "weekends only (Sat and Sun, 3 times)"]) {
+      const r = play(who, { special: true, days: 1095 });
+      for (const k of SPECIAL) {
+        const at = r.levelAt[k.level];
+        if (at === undefined || at > 1095 - 30) continue;
+        const done = r.spDone[k.id];
+        want(done !== null && done - at <= 30, "three years, " + who + ": " + k.name + "'s challenge done on day " + done + ", level " + k.level + " on day " + at + " (want within 30 days)");
+      }
+    }
+  }
   // (gems never buy a chance (the PRD review: rule 1); dogs and rare seeds are earned or bought with farm gold)
   for (const [item, g] of Object.entries(GEM_ITEMS)) want(!g.chance, "a gem item buys a chance: " + item);
   // (each crop's stage is its grade's: 2 grade 1, 4 grades 2-3, 5 grade 4, 6 grade 5, 7 grades 6-7)
@@ -972,11 +1176,18 @@ export function check(opts = {}) {
 const KIND = (id) => id.split(".")[0];
 // (stage 4d: every row gains `special`, `beans`, `base`, `size`, `one`, none for ordinary crops; the precious rows come
 // after every ordinary one (from stage 4 on), `for_sale` false: every list that filters on it leaves them out)
-const rowOf = (c, i, more) => Object.assign({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage <= ON_SALE, sort: i + 1, special: null, beans: 0, base: null, size: 0, one: null }, more || {});
+const rowOf = (c, i, more) => Object.assign({ id: c.id, name: c.name, kind: KIND(c.id), level: c.level, rhythm: c.rhythm, label: c.label, grow: c.grow * 60, regrow: c.regrow * 60, harvests: c.harvests, fruit: c.fruit, sell: c.sell, seed: c.seed, xp: c.xp, stage: c.stage === 2.5 ? "2b" : String(c.stage === 2 ? "2a" : c.stage), for_sale: c.stage <= ON_SALE, sort: i + 1, special: null, beans: 0, base: null, size: 0, one: null, power: null, power_n: 0, challenge: null, target: 0 }, more || {});
+// (the ordinary rows up to a stage, each its sort from its place in LIST: stage S's special plants leave their places
+// empty (grapes'), so no other row moves; `old`: as before stage S (grapes an ordinary crop), for update 43's rows)
+const listRows = (upTo, old) => LIST.filter((x) => x[5] <= upTo).map((x, i) => [x, i]).filter(([x]) => old || !SPECIAL_IDS.has(x[0])).map(([x, i]) => rowOf(priced(x), i));
 export function cropRows(upTo = 2.5) {
-  const rows = CROPS.filter((c) => c.stage <= upTo).map((c, i) => rowOf(c, i));
-  if (upTo >= 4) rows.push(...PRECIOUS.map((c, i) => rowOf(c, rows.length + i, { stage: "4d", for_sale: false, special: c.special, beans: c.beans, one: c.one })));
-  if (upTo >= 4) rows.push(...GIANTS.map((c, i) => rowOf(c, rows.length + i, { stage: "4e", for_sale: false, special: "giant", base: c.base, size: c.size, fruit: c.fruit, sell: c.sell, seed: c.seed })));
+  const n = LIST.filter((x) => x[5] <= upTo).length;
+  const rows = listRows(upTo, false);
+  if (upTo >= 4) rows.push(...PRECIOUS.map((c, i) => rowOf(c, n + i, { stage: "4d", for_sale: false, special: c.special, beans: c.beans, one: c.one })));
+  if (upTo >= 4) rows.push(...GIANTS.map((c, i) => rowOf(c, n + PRECIOUS.length + i, { stage: "4e", for_sale: false, special: "giant", base: c.base, size: c.size, fruit: c.fruit, sell: c.sell, seed: c.seed })));
+  // (stage S: the special plants, after the giants; `for_sale` false (every list filtering on it leaves them out); their
+  // power, its number, their challenge and its target)
+  if (upTo >= 4) rows.push(...SPECIAL.map((c, i) => rowOf(c, n + PRECIOUS.length + GIANTS.length + i, { stage: "S2", for_sale: false, special: "plant", one: c.one, power: c.power, power_n: c.power_n, challenge: c.challenge, target: c.target })));
   return rows;
 }
 export function levelRows() {
@@ -1004,7 +1215,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -1047,7 +1258,7 @@ export function rowsSql40() {
 export function rowsSql43() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"];
-  const rows = cropRows(4).filter((c) => c.stage === "4");
+  const rows = listRows(4, true).filter((c) => c.stage === "4"); // (stage S: as they were: grapes an ordinary crop)
   return [
     "-- (the numbers model's rows for update 43: node tools/farm-economy.mjs --sql43; don't edit by hand)",
     "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
@@ -1078,6 +1289,17 @@ export function rowsSql46() {
     "-- (end of the numbers model's rows for update 46)",
   ].join("\n");
 }
+// (update 48's literal rows (stage S): the special plants (grapes' row replaced), with their new columns)
+export function rowsSql48() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one", "power", "power_n", "challenge", "target"];
+  const rows = cropRows(4).filter((c) => c.special === "plant");
+  return [
+    "-- (the numbers model's rows for update 48: node tools/farm-economy.mjs --sql48; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 48)",
+  ].join("\n");
+}
 // (update 42's literal rows (stage 4a): the soils and the luck)
 export function rowsSql42() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -1101,6 +1323,7 @@ else if (main && args.includes("--sql44")) console.log(rowsSql44());
 else if (main && args.includes("--sql45")) console.log(rowsSql45());
 else if (main && args.includes("--sql46")) console.log(rowsSql46());
 else if (main && args.includes("--sql47")) console.log(rowsSql47());
+else if (main && args.includes("--sql48")) console.log(rowsSql48());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
@@ -1129,6 +1352,7 @@ else if (main) {
         const saver = play("once a day (after school)", { giants: true, saver: true });
         console.log("A saver (once a day, 30 days of gems on its giant at once): " + n(saver.saverGems) + " gems for " + n(saver.saverGold) + " farm gold in a year");
       }
+      for (const k of SPECIAL) console.log("Special: " + k.name + " L" + k.level + " (" + k.challenge + " " + k.target + "), " + k.label + ", its seed " + n(k.seed) + ", sells " + n(k.sell) + " each, " + n(k.profit) + " a seed's life (its plot's ordinary crop: " + n(k.harvests * 24 * rateOf(k.level)) + ")" + (k.power ? "; " + k.power + " " + k.power_n : ""));
       for (const c of PRECIOUS) console.log("Precious: " + c.name + " L" + c.level + ", " + c.label + ", " + c.beans + (c.beans === 1 ? " golden bean" : " golden beans") + " a seed, sells " + n(c.sell) + " each (" + n(c.profit) + " a seed; its bonus " + n(c.bonus) + ")");
       if (!stage) {
         // (the beans' pace with precious seeds: a child who saves, and one who buys the dearest it can each week)

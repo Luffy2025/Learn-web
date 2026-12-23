@@ -41,7 +41,9 @@
   "fruit.dusk_melon": 36,
   "flower.glass_rose": 37,
   "fruit.wishing_berry": 38,
-  "fruit.wishing_berry:vine": 39
+  "fruit.wishing_berry:vine": 39,
+  "flower.honey_bush": 40,
+  "flower.honey_bush:vine": 41
  },
  "metres": {
   "mound": 0.4672,
@@ -83,7 +85,9 @@
   "fruit.dusk_melon": 0.9764,
   "flower.glass_rose": 0.5809,
   "fruit.wishing_berry": 0.9609,
-  "fruit.wishing_berry:vine": 0.9609
+  "fruit.wishing_berry:vine": 0.9609,
+  "flower.honey_bush": 0.7893,
+  "flower.honey_bush:vine": 0.7867
  },
  "feet": {
   "mound": [
@@ -245,6 +249,14 @@
   "fruit.wishing_berry:vine": [
    0.4834,
    0.7738
+  ],
+  "flower.honey_bush": [
+   0.5147,
+   0.7332
+  ],
+  "flower.honey_bush:vine": [
+   0.5147,
+   0.7316
   ]
  },
  "boxes": {
@@ -487,6 +499,18 @@
    0.1562,
    0.7969,
    0.9115
+  ],
+  "flower.honey_bush": [
+   0.1875,
+   0.224,
+   0.8281,
+   0.8802
+  ],
+  "flower.honey_bush:vine": [
+   0.1927,
+   0.2188,
+   0.8281,
+   0.8802
   ]
  },
  "field": {

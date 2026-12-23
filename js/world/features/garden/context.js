@@ -133,6 +133,12 @@ export function createFarm(services, hooks = {}) {
       if (a && a.me && a.me.items && w.farm && w.farm.data) w.farm.data.items = a.me.items;
       return a;
     },
+    // (update 48: a gift from a friend's special plant: your items with its answer)
+    takeGift: async (id, plot) => {
+      const a = seen(id, await server().farmTakeGift(id, plot, request()));
+      if (a && a.me && a.me.items && w.farm && w.farm.data) w.farm.data.items = a.me.items;
+      return a;
+    },
     set: (what, value) => w.call("farmSet", what, value, request()).catch(notYet40),
     dog: (what, n) => w.call("farmDog", what, n, request()).catch(notYet40),
     // (Sunrise's own: blocking (asked first) and the Report window)

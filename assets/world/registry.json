@@ -3419,6 +3419,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_honey_bush",
+   "name": "Honey bush",
+   "category": "outdoors",
+   "file": "sunrise/crop_honey_bush.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.5,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_honey_bush_bare",
+   "name": "Honey bush between its crops",
+   "category": "outdoors",
+   "file": "sunrise/crop_honey_bush_bare.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.5,
+   "tray": false
+  },
+  {
    "id": "garden.farm_field",
    "name": "Farm field",
    "category": "outdoors",

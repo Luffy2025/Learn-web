@@ -137,8 +137,8 @@ left out). The figures are the numbers model's ("The numbers" below).
   hours: a child who comes up to 3 hours early still finds it ripe) and is priced on its label's hours, so a child who
   comes back when the label says earns the same an hour with any crop of a grade (the weekly crop a little less, so it
   isn't the best for a daily child); a child who comes twice a day does as well with the once-a-day crops (the model's
-  twice-a-day child plants them). Each grade earns 30% more an hour than grade 1. Only "once a day" plants crop more
-  than once (3 or 4 crops, a day apart). Seeds bought with farm gold in the Shop (Buy 1, Buy 5) into a seed bag; a seed
+  twice-a-day child plants them). Each grade earns 30% more an hour than grade 1. Only special and precious plants crop
+  more than once (stage S: each "once a day", 3 to 6 crops a day apart; ordinary crops crop once). Seeds bought with farm gold in the Shop (Buy 1, Buy 5) into a seed bag; a seed
   costs a tenth of what its crop sells for.
 - **R10 (Must) Growth stages** (N): 5 stages a crop (seed, sprout, young, growing, ripe: at 10%, 30%, 60% and 100% of
   its time), each drawn.
@@ -1287,7 +1287,7 @@ change); **S2 the Rare tab, special plants' system, grapes and the honey bush, f
 | Honey bush | 20 | harvest 60 crops | 10% more fruit (said on the harvest: "+2 from the honey bush"); bees about it; its honey sells | 6 |
 | Marigolds | 35 | grow 6 kinds of crop | 20% more XP at the harvest (weeds and bugs still come, with their XP); its flowers sell | 6 |
 | Clover patch | 50 | 5 lucky harvests | luckier (× 1.5); its clover sells | 6 |
-| Lantern tree | 65 | harvest 300 crops | none: each harvest also gives seeds (a listed gift, never a chance); glows at night | 6 |
+| Lantern tree | 65 | harvest 200 crops (was 300: the model's, S2) | none: each harvest also gives seeds (a listed gift, never a chance); glows at night | 6 |
 
 - **One planted at a time** of each (spare seeds may be held), so powers never stack. Each harvest a day apart (21 hours:
   the "once a day" rhythm), then the plant is **done** (the plot empty); planting another takes another seed.
@@ -1302,8 +1302,8 @@ change); **S2 the Rare tab, special plants' system, grapes and the honey bush, f
   plot's words name the power ("Honey bush: 10% more fruit"); a plot next to two special plants has both.
 - **Safe**: friends never pick it or play tricks on it ("Special plants are only their owner's"); no fast fertiliser on
   it; ordinary fertiliser works; no luck roll on its own harvest.
-- **Friends' gift**: each real friend visiting can take one small gift **from each crop** of each of your special plants
-  (one a friend a crop; never a daily reset): seeds of their grade's day crop, given by the game (you lose nothing); your
+- **Friends' gift**: each real friend visiting can take one small gift **from each of your special plants, once in its
+  life** (one a friend a plant (S2's model: one a crop was too much); never a daily reset): seeds of their grade's day crop, given by the game (you lose nothing); your
   log says so; the plant shows a small gift sign during a visit only (never in the Friends list).
 - **The look**: each special plant its own model (honey bush with bees, marigolds' warm glow, the clover's sparkles, the
   lantern tree's glow at night; grapes as now), without its fruit between harvests; a magical edge on its card and plot;
@@ -1313,6 +1313,19 @@ change); **S2 the Rare tab, special plants' system, grapes and the honey bush, f
   last with a mark; grapes leave the Seeds tab (no player holds grapes yet: updates 42 to 47 have run nowhere); Mango and
   Coffee (grades 6 and 7, not on sale yet) crop once; the precious Wishing berries keep their 3 crops (bought with golden
   beans: already rare); R9 says only special and precious plants crop again.
+
+**What S2's numbers model and task review changed** (24 December 2026; said to the product owner with S2's Result):
+**"pays back for every way of playing"** can't hold with "at most about 15% more" (an every-third-day player's plot earns
+72 hours a harvest with a day3 crop: a special plant would need three times the premium, and five of them break the
+cap), so it is read as every crop's label is: **for a player coming once a day or more, a special plant beats its plot's
+ordinary crop (its plot earns about 1.5 ×); for everyone its sales are at least twice its seed (never a loss); slower
+players are told "Best if you come once a day"** (the model's slower players plant one only when it pays for them, and
+mostly don't). **Friends' gifts one a friend a plant** (its whole life), not one a crop (with every friend's plants
+standing, one a crop paid a player helping 20 friends 1.19 to 1.28 × once a day; one a plant 1.09 to 1.15), a seed of
+your grade's day crop. **The lantern tree's challenge: 200 harvests** (300 took an every-third-day player 38 days and a
+weekends-only one 42; 200 takes under a month). **Update 48 holds all five plants' server rules** (so S3 needs no
+update of its own and the ranch keeps 49 and 50); S2's page shows grapes and the honey bush, S3 the other three with
+their models. Special plants never help each other.
 
 **The numbers model first** (S2): the special plants' rows, their seed prices, harvests and goods, their powers' worth,
 the challenges' targets, the plant of the day, the friends' gifts (a player helping 20 friends takes gifts from
@@ -1566,7 +1579,7 @@ lasted" (industry m6); the numbering after 47 (design m10).
 - **Rare seeds, mutation helpers and guard dogs for gems** (QQ Classic Farm): paid chance (the industry review). Earned
   in play, or for farm gold.
 - **Plants that crop again on short rhythms** (version 2's first numbers): their crops don't land on real visits (the
-  design review). Only "once a day" plants crop again.
+  design review). Only "once a day" plants crop again (stage S: only special and precious ones).
 - **XP at least 1 a harvest**: a 1-minute radish gave 20 × the XP of its label; exact XP instead.
 - **Four separate beds** (version 1): a 3 × 3 or 4 × 4 crop can't fit, and moving beds later means changing every
   island. One field piece.
@@ -2375,6 +2388,62 @@ the preview at once).
   view (m4); the pressed pills' contrast (m5); test gaps (m6: Home, End, the edges, every tab expected, the scroll
   asserted); the docs and comments that were untrue (m7); the nits (the grid's CSS once, Escape on a buy card, a free
   seed's name).
+
+## Result: stage S2
+
+**Built (24 December 2026)**: TS2.1 to TS2.10 (the product owner's try, TS2.11, once updates 42 to 48 are run with the
+release).
+
+- **What it does**: special plants. **Grapes** (from level 10, after harvesting 20 crops counted from level 10; their
+  fruit sells for more; 4 crops) and the **honey bush** (from level 20, after 60 crops; 6 crops; the crops you plant on
+  the bought plots beside it in its bed while it stands give 10% more fruit, said at their harvest: "+2 from the honey
+  bush"). Each is in the Shop's Rare tab (a card with a magical edge: locked ones say their level, challenge and how far
+  along; an open one's buy card says its power, "Once a day: 6 crops, each a day apart, then it's done. Best if you come
+  once a day.", that its seed never comes back), always on sale for farm gold (never discounted), one of each planted at
+  a time (a second: "one of each special plant at a time"), planting one asks first naming the plots it will help (they
+  outline meanwhile), harvested a day apart (no luck roll on its own harvest; its first harvest a keepsake), then done;
+  digging one asks, naming the crops lost ("its 2 crops to come are lost"); no fast fertiliser on it. On the field: a
+  green-and-gold glow, the flower on its mark, "Helps the 3 plots beside it"; on it (or holding its seed over an empty
+  plot, in the window or by the field in 3D) the plots it helps are outlined in lavender. Friends never pick it or play
+  tricks on it; a real friend visiting sees a gift sign on it and takes one gift from each special plant in its life (a
+  seed of their grade's day crop, given by the game), and your log says so. **The plant of the day**: one ordinary crop
+  open to you at half price (rounded up) for the farm's day, a plain line at the top of the Seeds tab, its card "half
+  price". The Crop book's Special plants row; level 10's and 20's cards name the challenges; special seeds last on the
+  picker and the hotbar with the flower; an emptied special slot opens Rare. In 3D the honey bush (its own model, 2,817
+  triangles; the bush alone between its crops, 2,322) has three bees flying round it when ripe (one instanced layer, none
+  at Low quality or from 30 m off, still with calm motion).
+- **The server: update 48** holds all of stage S (all five plants' rows and rules, so S3 needs no update and the ranch
+  keeps 49 and 50): `farm_challenges` and `farm_gifts` (row level security on, no policy, grants revoked), the crops'
+  `power`, `power_n`, `challenge`, `target`, the plots' `boosts` (set at every crop's start, a regrowing crop's next crop
+  too), `farm_plant_of_day`, `farm_take_gift`; copies of 42's `farm_start`, 44's `farm_plot_json`, 47's `farm_json`,
+  `farm_visit_json`, `farm_buy`, `farm_act`, `farm_trick`. Update 45's two checks became `not valid` so 45 runs again
+  after 48. Held with 42 to 47.
+- **The numbers** (the model's; said to the product owner): **a special plant pays most to players who come once a day
+  or more** (its plot earns about 1.5 × an ordinary crop's; for everyone its sales are at least twice its seed): "pays
+  back for every way of playing" couldn't hold with "at most 15% more", so it reads as every crop's label does, and the
+  card says "Best if you come once a day". **It pays best in its own grade and the next** (checked: it still beats an
+  ordinary crop 10 levels on; later, like any crop, newer ones pay more: grapes bought at level 30 earn about 0.9 × an
+  ordinary crop). **Friends' gifts one a friend a plant**, not one a crop (one a crop paid a player helping 20 friends
+  1.19 to 1.28 × once a day). **The lantern tree's challenge 200 harvests** (300 took slower players 38 to 42 days). With
+  special plants once a day earns 1 to 3% more; nobody less than 0.97 ×; every challenge done within 30 days of its level
+  for every player (three years, so clover and the lantern tree too); the plant of the day saves at most 3%. The helpers'
+  1.15 is checked over weeks 1 to 4 and 5 to 13 together, then each window (the every-hour helper reaches the honey bush
+  5 days sooner: 1.16 in weeks 5 to 8 alone with no gifts at all, 1.12 over weeks 5 to 13).
+- **Tests**: `npm run check` (Farm economy 2,007, Garden 168); the SQL test 434 both ways (rows, the plant of the day
+  against the model for a year × 11 levels, challenges from their level, buying, one at a time, the big bed refused, no
+  luck, the keepsake, dug: no seed, fast fertiliser refused, powers from a crop's start (two plants, a crop planted before
+  none, a regrowing crop's next crop worked out again), the clover's luck, the lantern tree's seeds, picks and tricks
+  refused, help, gifts once a friend a plant (a stranger, yourself, a restricted or blocked player, a friend of under a
+  day, plot 100 and an ordinary crop refused), re-runs); the farm's pages: steps83 to 94 all passing on S2's code
+  (167, 33, 23, 98, 15, 43, 28, 80, 15, 27, 37, 32), steps95 59 (new); after the review's fixes steps83, 92 and 95 run again, passing (steps83 stalled once at its 12th check and passed on its next run).
+- **The stage review** (a fresh reviewer, 24 December 2026): 0 Blockers, 2 Major, 6 Minor, nits. Fixed: the dig
+  question's count on a ripe plant (M1); a check that each plant still pays 10 levels on, and the Result says when it
+  stops paying best (M2); bees cleared with the field (m3); "You've taken this plant's gift already" in the friendly
+  words (m4); planting a special seed asks first with its plots outlined (m6); locked cards show the challenge at every
+  level (m7); the plant of the day shown only on the day it was read for (m8); the nits (words, a plain loop each frame,
+  the bees following the ground's height, the visit's greeting mentioning gifts, harvests on the cards). Answered: the
+  helpers' grouped windows (m5: timing, said above); in 3D a tap on a standing special plant doesn't outline (a tap
+  there does nothing today; holding its seed does, and the window shows it).
 
 ## Where it comes from
 

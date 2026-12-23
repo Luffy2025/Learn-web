@@ -32,8 +32,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 4e The big bed and giant crops | T4e.1 ☑ · T4e.2 ☑ · T4e.3 ☑ · T4e.4 ☑ · T4e.5 ☑ · T4e.6 ☑ · T4e.7 ☑ · T4e.8 ☑ · T4e.9 ☑ · T4e.10 ☑ · T4e.11a ☑ · T4e.11b ☑ · T4e.11c ☑ · T4e.12 ☑ · T4e.13 ☑ · T4e.14 ☐ | ☑ (built and reviewed: the product owner's try of 4d and 4e; update 46 with 42 to 45) |
 | L No daily limits | TL.1 ☑ · TL.2 ☑ · TL.3 ☑ · TL.4 ☑ · TL.5 ☑ · TL.6 ☑ · TL.7 ☐ | ☑ (built and reviewed: the product owner's try; update 47 with 42 to 46) |
 | S1 The Shop's tabs and cards | TS1.1 ☑ · TS1.2 ☑ · TS1.3 ☑ · TS1.4 ☑ · TS1.5 ☑ · TS1.6 ☑ · TS1.7 ☐ | ☑ (built and reviewed: the product owner's try; no update) |
-| S2, S3 Special plants | (tasks after S1) | ☐ |
-| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11a ☐ · T5a1.11b ☐ · T5a1.11c ☐ · T5a1.12 ☐ · T5a1.13 ☐ · T5a1.14 ☐ | ☐ (tasks reviewed: after stage R) |
+| S2 The Rare tab, special plants, the plant of the day | TS2.1a ☑ · TS2.1b ☑ · TS2.2 ☑ · TS2.3 ☑ · TS2.4 ☑ · TS2.5a ☑ · TS2.5b ☑ · TS2.5c ☑ · TS2.6 ☑ · TS2.7a ☑ · TS2.7b1 ☑ · TS2.7b2 ☑ · TS2.7c ☑ · TS2.8 ☑ · TS2.9 ☑ · TS2.10 ☑ · TS2.11 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 48) |
+| S3 Marigolds, the clover patch, the lantern tree | (tasks after S2: their models, pictures, words and 3D; no update) | ☐ |
+| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11a ☐ · T5a1.11b ☐ · T5a1.11c ☐ · T5a1.12 ☐ · T5a1.13 ☐ · T5a1.14 ☐ | ☐ (tasks reviewed: after stage S) |
 | 5a2 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -1847,6 +1848,235 @@ A fresh reviewer: 0 Blockers, 4 Major, 8 Minor, 5 Nits. Taken in (each task read
   steps84:118/125 (dogs in Pets); a check that an emptied precious slot opens Rare; after the hotbar's Buy seeds and
   after `again()`, focus on the pressed tab (M4, M1, m9, m7, M3).
 
+## Stage S2: the Rare tab, special plants, the plant of the day (the PRD's "The contract: stage S", S2's part)
+
+The product owner's go (23 December 2026): "yes go ahead and keep going"; 24 December: "you stop too much, keep going".
+**One update for the whole of stage S**: update 48 holds all five special plants' rows and rules (challenges, powers,
+the lantern tree's seeds), so S3 needs no update of its own and the ranch keeps 49 and 50; **S2's page shows grapes
+and the honey bush** (a page list, `SPECIAL_SHOWN`, which S3 widens once the other three have their models). The model
+first, then the honey bush's model, the sums, the server, the pretend server, the page, 3D; tests once at the end
+(WORKING_FAST), each new test's names checked against the page's globals first. **Before update 48** the page knows by
+`"power" in rows.crops[0]` (as 4d's `"special"`); `FB.farmSpecialOff` makes the pretend server's rows and answers as
+before 48. Special plants are `for_sale = false` with `special = 'plant'`: every list filtering on `for_sale` (Seeds,
+gifts, the welcome back, the weekly rare seed, the level-up list) leaves them out by itself; what shows them reads
+`special`. **Special plants never help each other** (powers go to ordinary and precious crops; giants are on the big bed):
+no power on a power.
+
+### TS2.1a and TS2.1b The numbers model: special plants and their rows (a); the players, the plant of the day, friends' gifts and the checks (b)
+- **Change**: `tools/farm-economy.mjs`:
+  - **A `SPECIAL` list of its own** (never in `CROPS`): `[id, name, one, level, harvests, power, power_n, challenge,
+    target]`: Grapes (`fruit.grape`, 10, 4, none, harvest 20), Honey bush (`flower.honey_bush`, 20, 6, fruit 0.1,
+    harvest 60), Marigolds (`flower.marigold`, 35, 6, xp 0.2, kinds 6), Clover patch (`flower.clover`, 50, 6, luck 1.5,
+    lucky 5), Lantern tree (`fruit.lantern_tree`, 65, 6, seeds N, harvest 300); each the "day" rhythm (21 hours, its next
+    crop 21 hours on), its goods' price and its seed's priced by the model (`SPECIAL_PREMIUM`, `SPECIAL_SEED_DAYS`: its
+    seed much dearer than an ordinary seed; its life's sales beat its plot's ordinary crop for a player of its rhythm).
+  - **Grapes leave `CROPS`**; update 43's rows stay word for word (`rowsSql43()` keeps the old grape line: a frozen
+    `GRAPES_43`, as `COLLECTIONS_44`); every ordinary row keeps its `sort` (sorts from the list's own place, grapes' slot
+    left empty); Mango and Coffee crop once (harvests 1).
+  - **The players** (`opts.special`): each special plant, once its level and challenge allow, planted when it pays for
+    the player's rhythm (its life's sales and power against its plot's best crop over the same span: as every crop is
+    chosen), one of each at a time, on the empty plot with the most bought neighbours (`neighbours(i, n)`: the same plots
+    as `grow.js`'s: a side shared in its bed); its harvests without luck; the crops its neighbours start while it stands
+    get its power (fruit ×1.1, XP ×1.2, luck ×1.5); the lantern tree's harvest gives `LANTERN_SEEDS` of the player's
+    grade's day crop (at their price); the challenges counted from each plant's level (harvests; kinds harvested; lucky
+    harvests); a player going for "6 kinds" plants one plot of a new kind each visit till it's done.
+  - **The plant of the day** (`plantOfDay(dayNumber, level)`): the ordinary for-sale crops with a seed price, open at
+    that level, by level then list order, the day's number round them; half price; every player's seeds that day at half
+    price when their crop is it.
+  - **Friends' gifts**: the helpers ("helps 20 friends", "helps 10") take one gift from each crop of each friend's
+    special plants (the worst case: every friend at the helper's level with every plant open to it planted):
+    `GIFT_SPECIAL` seeds of the helper's grade's day crop, at their price.
+  - **Rows**: every row gains `power`, `power_n`, `challenge`, `target` (none for others); `cropRows()` adds the five
+    after the giants (stage `"S2"`, `for_sale` false, `special: "plant"`); `rowsSql48()` (the five rows, the grape row
+    replaced); `--sql48`; `--json` and `tests/pages/farm-rows.json` made again; the table printed.
+- **Done when**: `npm run check` passes, with new checks: for the once-a-day player each special plant (sales and power)
+  beats its plot's ordinary crop over its life; for every player its sales at least its seed (never a loss of gold);
+  once a day with special plants at most 1.15 × without (weeks 1 to 4 together, then each window); every hour with them
+  at most 1.35 × twice a day with them; no player under 0.95 × without; gems and golden beans the same with and without;
+  each challenge done within 30 days of its level by every player who reaches it 30 days before the year's end (with
+  and without friends); the plant of the day worth at most 3% to every player; the helpers with gifts still within their
+  checks (1.15). **The PRD's "pays back for every way of playing"** is read as every crop's label is: a "once a day"
+  plant pays most to players coming once a day or more, never a loss of gold to anyone (said in the Result if the model
+  needs it).
+- **Size**: L
+
+### TS2.2 The honey bush's model (**risky**: the look; checked by me, close up, SUNRISE_NATURE_ART.md)
+- **Change**: `tools/blender/models/` (a script beside `farm_crops_4.py`, `crop_kit.py`'s helpers; no collision, said in
+  its script, as the other crops): the honey bush growing, ripe (its golden honey blossoms) and between crops (the
+  bush without them); its sprite cells (`farm_sprites.py`: ripe and `:vine`, as grapes); the registry; `index.js`'s
+  `MODELS` and `BETWEEN`. Grapes as they are.
+- **Done when**: `node tools/collide.mjs --check` and the model checks pass; seen in the game close up beside grapes
+  and a potato (SIZES.md: a bush about knee high); the field's triangles within budget (steps83's count).
+- **Size**: M
+
+### TS2.3 The sums in `grow.js`
+- **Change**: `hasSpecial(rows)` (`"power" in rows.crops[0]`), `specialOf(rows)` (the five in order, only those in
+  `SPECIAL_SHOWN`), `neighboursOf(plot, owned)` (the bought plots sharing a side in its bed; never plot 100),
+  `plantOfDay(dayNumber, level, crops)` (the model's), `boostWords(crop)` ("Honey bush: 10% more fruit"),
+  `challengeWords(crop, progress)` ("Harvest 60 crops from level 20: 41 of 60"), `GOODS` (the warehouse's word for a
+  special plant's goods: "Honey"), `seedRank` (special seeds after rare ones: last), `HONEY` extra
+  (`honeyExtra(kept, n)`: the server's sum).
+- **Done when**: Node: `farm-rows.json` is the model's; `neighboursOf` for every plot (2 or 3, the model's the same);
+  `plantOfDay` the model's for every day of a year × every level; the ordinary lists (`for_sale`) leave the five out;
+  `rareCropOf` and the gift's seeds the same as before over a year × every level.
+- **Size**: S
+
+### TS2.4 Update 48's skeleton (**risky**: every copy listed here once)
+- **Change**: `supabase/updates/update-48-farm-special.sql`: `farm_crops`: `power`, `power_n`, `challenge`, `target`,
+  the `special` check widened to `plant`; `farm_plots.boosts text[]` (the special plants helping its crop, set at its
+  start); `farm_found`'s check (`plant`); `farm_log`'s `what` (`gift`) if checked; new tables `farm_challenges` (owner,
+  crop, n, kinds, done_at) and `farm_gifts` (owner, plot, started, friend, at: one a friend a crop), row level security
+  as the others; the five rows (the grape row replaced; `rowsSql48()`); **copied unchanged here, changed in TS2.5**:
+  `farm_start` (42's), `farm_plot_json` (44's), `farm_json` (47's), `farm_visit_json` (47's), `farm_buy` (47's),
+  `farm_act` (47's), `farm_trick` (47's); `farm_pick` and `farm_plot_pickable` need no copy (they refuse any `special`;
+  `farm_pick`'s reason is the kind: `plant`); `setup.sql`.
+- **Done when**: Node: 48's rows word for word, setup.sql holds it; the SQL test (both ways; **48 run at ALL mode's start
+  and after every place it runs 38 to 47 again**, a `run48()`): the rows and columns; every earlier section's checks
+  still pass with 48 in; 38 to 47 run again after 48, then 48 again.
+- **Size**: M
+
+### TS2.5a, TS2.5b, TS2.5c Update 48: challenges, buying and the plant of the day (a); planting, powers, harvests, digging (b); gifts and the JSON (c)
+- **Change**: `farm_challenge_step` (each harvest at or past a plant's level: harvests, the kind, a lucky one; done at
+  its target; counted from the level, or from update 48 for a player past it already); `farm_plant_of_day(day, level)`;
+  `farm_buy`: a special plant's seed for its farm gold (its level and challenge done; never at a discount), the plant of
+  the day's seeds at half price (rounded up); `farm_act`: planting a special seed (one of each planted at a time,
+  never on the big bed; spare seeds held), `boosts` at every crop's start from the special plants beside it then (not on
+  special plants or giants), its harvests (no luck roll; its keepsake the first time; the lantern tree's seeds), a
+  boosted crop's harvest (honey: `round(kept × 0.1)` more fruit before luck; marigolds: XP × 1.2; clover: the luck
+  chances × 1.5 with the soil's), digging it (its seed never back), fast fertiliser refused on it; `farm_trick`'s words
+  ("Special plants are only their owner's: no tricks on them."); `farm_take_gift(friend, plot, req)` (a real friend, a
+  standing special plant, one a friend a crop: `GIFT_SPECIAL` seeds of your grade's day crop, given by the game; its
+  owner's log says so); `farm_json` with `special` (each plant's progress, open or not) and `plant_of_day`;
+  `farm_visit_json` with each special plant's `gift` (`can`, `taken`); the harvest's answer with `boost` (the extra
+  fruit, the plant's name).
+- **Done when**: the SQL test: a challenge counted from its level and opening its plant; bought for gold, refused below
+  its level, before its challenge, at the plant of the day's half price; one planted at a time (a second refused, held
+  seeds kept); planted on the big bed refused; a neighbour planted after it boosted, before it not, a plot by two plants
+  both; the harvest's extra fruit; its own harvest never lucky; dug: the seed gone; fast fertiliser refused, ordinary
+  fertiliser works; a friend's pick and trick refused with the words, a friend's help works; a gift once a friend a crop
+  (the next crop again), never to a non-real friend or on an ordinary crop; the keepsake once; the plant of the day's price;
+  marigolds', clover's and the lantern tree's powers (the server is whole in 48); a resent request once.
+- **Size**: L
+
+### TS2.6 The pretend server and the calls
+- **Change**: `fake.js` as update 48 (`FB.farmSpecialOff`: rows and answers as before 48; `FAKE_FARM` helpers to set a
+  challenge's count and to plant beside a special plant); `server.js`: `farmTakeGift` and the refusals' friendly words
+  ("Special plants are only their owner's", "One honey bush at a time: harvest it first", "Finish its challenge first",
+  "No fast fertiliser on special plants").
+- **Done when**: steps83 to 94 pass unchanged (grapes' places in them changed to another crop where they used it);
+  Node: fake.js uses `G.neighboursOf`, `G.plantOfDay`, `G.honeyExtra`.
+- **Size**: M
+
+### TS2.7a The window: the Rare tab and the plant of the day
+- **Change**: `panels.js`: the Rare tab's **Special plants** part after Precious: each open plant a card (its picture,
+  name, "From level N", what it does, its harvests, its price; a magical edge) with its buy card (Buy 1, as your gold
+  allows; "You have 1"); each still locked greyed with its level, its challenge and progress (`challengeWords`); the Rare
+  tab shows once precious or special plants are there; the Seeds tab's top line "Plant of the day: carrots, half price"
+  (none before update 48), its card's and buy card's price the half; nothing new before update 48.
+- **Done when**: steps95 (new; in `run.ps1` and TESTING.md): the part (grapes open, the honey bush locked with its
+  progress, words word for word); bought (gold down, "You have 1"); the plant of the day's line and price, bought at it;
+  before update 48 nothing new; steps84's phone sizes still fit.
+- **Size**: M
+
+### TS2.7b1 and TS2.7b2 The field and the hotbar (b1); a friend's visit, the gift, the log (b2)
+- **Change**: `farm.js`: a special plant's plot (its magical edge; "crop 2 of 6"; its words "special: only its owner
+  picks it"); holding its seed or tapping it outlines the plots it helps ("Helps the 3 plots beside it"); a boosted
+  crop's words ("Honey bush: 10% more fruit"); the harvest's words ("+2 from the honey bush"); planting a second refused
+  with its words; the dig question naming the harvests left and the seed lost; fast fertiliser refused with words; the
+  level-up card at 10 and 20 naming the plant's challenge; a friend's visit: the gift sign on their special plants while
+  you can take one, a tap takes it (after helping, as a tap does), the toast naming the seeds; picks and tricks refused
+  with words; your log's gift line; `plant3d.js`: special seeds last on the hotbar with their mark, an emptied special
+  slot opens Rare.
+- **Done when**: steps95: planted from the picker and the hotbar (last, marked); a second refused; the outline (count
+  and words); a neighbour planted after it shows the boost and harvests the extra; its harvests 1 to 4, then the plot
+  empty; dug asks and loses the seed; fast refused; a friend's gift taken once (the sign gone), the log's line; picks and
+  tricks refused with words.
+- **Size**: L
+
+### TS2.7c The Crop book
+- **Change**: a Special plants row of tiles (dim and "From level N" until grown; its page: its challenge, power,
+  harvests), the first harvest's keepsake on the shelf.
+- **Done when**: steps95: the row; after a harvest the keepsake on the shelf.
+- **Size**: S
+
+### TS2.8 3D
+- **Change**: the honey bush drawn on the field by stage (`MODELS`, `BETWEEN`); bees about a ripe honey bush (one shared
+  instanced layer for every bee on the field, never a light each; still with calm motion); the helped plots' outline in
+  3D while you hold its seed (one shared mesh); draw calls counted (PERFORMANCE.md).
+- **Done when**: steps95's 3D part: the honey bush drawn when ripe and between crops; the bees' layer one draw call;
+  calm motion stills it; the outline shown and gone; steps83's triangle and draw-call counts within budget.
+- **Size**: M
+
+### TS2.9 The tests
+- **Change**: Node (`tests/node/garden.mjs`: 48's rows, the sums); the SQL test (TS2.4, TS2.5); steps95 (TS2.7 and 2.8;
+  its helpers checked against the page's globals first); the old pages using grapes as an ordinary crop (searched:
+  `fruit.grape`, `Grapes`) moved to another crop; steps84 and 85 (the Rare tab at a phone's size, upright and on its side).
+- **Done when**: written; run in TS2.10.
+- **Size**: M
+
+### TS2.10 The docs, the one run, the stage review
+- **Change**: UI.md (the Rare tab's special plants, the plant of the day, the field's outline, the gift sign),
+  PROJECT.md, SETUP-ONLINE.md (update 48: held with 42 to 47), TESTING.md, WORLD-ARCHITECTURE.md's garden row if it
+  changes, the PRD (R9: only special and precious plants crop again; the Result S2); hello.html's `?v=`; **one test run**
+  (`npm run check`, the SQL test both ways, the farm's pages 83 to 95); a fresh reviewer.
+- **Done when**: everything passes; the review's findings fixed or answered; committed and pushed to the preview.
+- **Size**: M
+
+### TS2.11 The product owner's try (with updates 42 to 48, at the release)
+- **Done when**: tried.
+- **Size**: S
+
+### S2's task review (24 December 2026)
+A fresh reviewer: 0 Blockers, 7 Major, 10 Minor, 4 Nits (it also ran the model). Taken in (each task read with these):
+- **TS2.1 (M1): "pays back for every way of playing"** can't hold with "at most 15% more" (an every-third-day player's
+  plot earns 72 hours a harvest with a day3 crop: a special plant would need 3 × the premium, and 5 of them break the
+  cap). Read as every crop's label is (the PRD's "The numbers": a crop pays most to players of its rhythm): **for a
+  player coming once a day or more, a special plant beats its plot's ordinary crop; for everyone its sales are at least
+  twice its seed (never a loss); the slower players' model plants one only when it pays for them** (it doesn't, mostly);
+  its card says "Best if you come once a day". A correction to the PRD by the numbers, said in the Result and to the
+  product owner (no stop: the product owner, 24 December: "you stop too much, keep going"; the only reading that keeps
+  the PRD's other rules).
+- **TS2.1 (M2): friends' gifts one a friend a crop break the helpers' 1.15** (the model with every friend's open plants
+  standing: once a day helping 20 at 1.19 to 1.28 ×). **One a friend a plant (its whole life)** passes (1.09 to 1.15);
+  the PRD's default changed, said in the Result (it was "for the product owner to confirm"). Gems and golden beans with
+  and without: a tolerance (gems within 2%, beans within 4: levels' timing and luck's wobble), never equal.
+- **TS2.1 (M3)**: the challenge checks also on three-year runs (once a day, every hour, every third day, weekends only)
+  so clover's and the lantern tree's are proven; marigolds' XP isn't counted as gold (each plant beats its plot on its
+  own profit alone).
+- **TS2.1 (M4)**: every row's sort frozen (precious from 31, giants from 34, the five special plants from 37; grapes'
+  place in the list left empty): `rowsSql43` to `rowsSql47` byte for byte as before (Node, lines 88 and 90).
+- **TS2.4 (M5)**: update 45's two checks (`farm_crops_special_check`, `farm_found_what_check`) made `not valid` (45 has
+  run nowhere), so 45 runs again after 48; 48 adds its own the same way; `farm_log_what_check` (39's, inline) widened
+  with `gift` (the "if checked" dropped).
+- **TS2.6 and TS2.9 (M6): the plant of the day never makes an old test depend on the date**: the SQL test checks the
+  real `farm_plant_of_day` against the model for a year × levels, then replaces it as `farm_luck_roll` (none, or a crop
+  a check names), again after every run of 48; `fake.js` gives none unless `FB.farmPlantOfDay` is set (a crop id, or
+  `"real"`); steps95 sets it.
+- **TS2.2 and TS2.8 (M7)**: the honey bush's budget (at most 3,500 triangles, as grapes' 3,100; its light stand-in as the
+  others'); bees a small fixed count, moved without making anything each frame, none at Low quality or far away; steps95
+  plants the worst case (honey bushes ripe with bees, grapes, the outline shown) and checks steps83's draw calls (+35)
+  and triangles (80,000).
+- **Minors**: `farm_take_gift`: `farm_friend_ok` (blocked, restricted, closed, yourself) then `farm_real_friends`, the
+  two farms locked as `farm_trick` does; `farm_gifts` keyed (owner, plot, started, friend) so a race gives one; plots 0
+  to 23; RLS on with no policy, `revoke all`, execute for `authenticated` only, the helpers revoked; gift rows deleted
+  with picks and tricks on harvest and dig; no XP, no count; one `farm_gift_ok` for the visit's `can` and the take; SQL
+  checks for a blocked friend, a restricted player, your own plant, plot 100. `FB.farmSpecialOff` serves the frozen 43
+  grape row (`--json` exports it) and drops the four new columns; TS2.6's Done when is `tsc` and Node (the old pages in
+  TS2.9's run). TS2.9 names steps88:187 to 191 (the vine: Wishing berries now: no ordinary crop crops again) and the SQL
+  test's 1141 to 1155, 1169, 1204 to 1207. TS2.5: `skipped.why` keys `one at a time`, `special` (fast fertiliser) with
+  their words in TS2.7b1; a special seed bought 1 to 99; a regrowing crop's boosts worked out again at each next crop (the
+  model's too); `farm_plot_json` with `boosts`; Done when lines for `farm_json`'s `special` and `plant_of_day`, the
+  visit's `gift`; Node checks 48's literals against the model. TS2.3: `halfPrice` (rounded up) and Node checks of
+  `honeyExtra`, `boostWords`, `challengeWords`. TS2.7a: locked special cards greyed with words at 4.5:1 (checked as
+  TS1.5), in `gridKeys`, the plant of the day in each card's spoken name, the warehouse's "Honey" (`GOODS`). TS2.7b: the
+  gift sign `icons.js`'s `gift` (never emoji) and in the plot's name; the outline 3:1 on the soil, with words; Done when
+  for the level-up card at 10 and 20 and an emptied special slot opening Rare; a plain drawing (its picture's fallback)
+  for a special plant not shown yet (S3's, seen on a friend's field). Sizes: TS2.1, TS2.5, TS2.7b split. Collection 3
+  (Berries) keeps grapes (from level 10 after 20 harvests: said in the Result).
+- **Nits**: Mango and Coffee crop once in the model only (not in the database yet: stages 6 and 7); "Helps the plot beside
+  it" for one; the plant of the day by its seeds' name ("Plant of the day: Carrot seeds, half price"); the board's 5a1
+  row says "after stage S".
+
 ## Stage 5a1: the paddock, grass, chickens and ducks (the PRD's "The contract: stage 5", 5a1's part)
 
 After stages L and R (update 49 starts from the latest copies). The model first (it sets every price and pace), then the
@@ -2290,6 +2520,11 @@ Minor, 5 Nits. Taken in:
   both ways, Node 110, steps83 158, steps84 24, steps86 92, steps88 41. T4b.7: the look in the game, the docs, the
   stage review (1 Major: grapes between crops shrank; now the vine alone) and its fixes; only plants 30 cm or taller
   cast shadows (the phone's 150 draw calls with 22 kinds). Node 112, steps83 159, steps88 43.
+- 24 December 2026, stage S2: the tasks and their review (S2's task review above); the model (special plants, the
+  plant of the day, friends' gifts: one a friend a plant; the lantern tree's 200; 2,007 checks), the honey bush's model
+  (checked close up, made rounder after the first try read as a fan of sticks), update 48 (all of stage S's server), the
+  pretend server, the page, 3D (the bees, the lavender outline); the SQL test 434 both ways, Node 168, steps83 to 94
+  passing, steps95 new; the stage review (2 Major, 6 Minor) and its fixes (the PRD's Result S2).
 
 ## History
 

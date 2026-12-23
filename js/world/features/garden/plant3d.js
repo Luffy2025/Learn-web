@@ -72,7 +72,7 @@ export function makePlanting(the) {
       .filter((x) => x.n > 0 && x.item && x.item.kind === "seed" && cropOf(x.item.crop) && cropOf(x.item.crop).special !== "giant") // (stage 4e: giants grow on the big bed: never planted from here)
       .map((x) => /** @type {any} */ ({ key: x.key, crop: x.item.crop, rare: x.item.rare, planted: x.item.crop + (x.item.rare ? "~rare" : "") }));
     // (stage 4d: precious seeds last beside the rare ones, never first by "last chosen": a quick run of taps never spends
-    // beans by surprise)
+    // beans by surprise; stage S2: special plants' seeds after them, marked)
     const late = (e) => G.seedRank(cropOf(e.crop), e.rare);
     seeds.sort((a, b) => late(a) - late(b) || Number(!late(b) && b.crop === last) - Number(!late(a) && a.crop === last) || (cropOf(a.crop).sort || 0) - (cropOf(b.crop).sort || 0));
     if (!seeds.length) return [{ special: "buy", key: "buy" }];
@@ -93,7 +93,7 @@ export function makePlanting(the) {
       const n = Math.max(0, leftOf(e));
       const locked = c.level > level();
       const name = (e.rare ? "Rare " + c.name.toLowerCase() + " seeds" : G.seedName(c)) + ": " + (locked ? "from level " + c.level : n);
-      const item = { key: e.key, name, model: the.modelOf(e.crop), count: locked ? null : n, mark: e.rare ? "sparkles" : c.special === "precious" ? "star" : null, locked, empty: !locked && n < 1 };
+      const item = { key: e.key, name, model: the.modelOf(e.crop), count: locked ? null : n, mark: e.rare ? "sparkles" : c.special === "precious" ? "star" : c.special === "plant" ? "flower" : null, locked, empty: !locked && n < 1 };
       return locked ? item : Object.assign(item, { pressed: Boolean(held && held.key === e.key) }); // (a toggle: only seeds you can hold)
     });
     return { label: "Seeds to plant", says: saysNow(), items, use };
@@ -128,12 +128,12 @@ export function makePlanting(the) {
     if (e.special === "more") return the.openScreen("seeds");
     // (run out: where more come from (stage S1): precious seeds in the Shop's Rare tab, rare ones are gifts (the
     // warehouse), the rest in Seeds)
-    const more = () => the.openScreen(e.rare ? "warehouse" : cropOf(e.crop).special === "precious" ? "shop:rare" : "shop:seeds");
+    const more = () => the.openScreen(e.rare ? "warehouse" : cropOf(e.crop).special === "precious" || cropOf(e.crop).special === "plant" ? "shop:rare" : "shop:seeds"); // (stage S2: a special plant's too)
     if (held && held.key === e.key) return leftOf(e) < 1 ? more() : putDown();
     const c = cropOf(e.crop);
     if (c.level > level()) return say(c.name + " seeds are from level " + c.level);
     if (leftOf(e) < 1) return more();
-    if (!e.rare && c.special !== "precious") chooseSeed(e.crop);
+    if (!e.rare && c.special !== "precious" && c.special !== "plant") chooseSeed(e.crop);
     held = e;
     listen(true);
     if (said) clearTimeout(said.timer);
@@ -165,6 +165,18 @@ export function makePlanting(the) {
       const at = the.placeOn(f, n);
       cells.push({ x: at.x, y: at.y + 0.02, z: at.z, turn: f.r, w: ((G.FIELD.plot * f.hx) / (G.FIELD.width / 2)) * 0.9, d: ((G.FIELD.plot * f.hz) / (G.FIELD.depth / 2)) * 0.9, plot: n });
     }
+    // (stage S2: holding a special plant's seed over an empty plot: the plots it would help from there, in lavender)
+    const hc = cropOf(held.crop);
+    if (hc && hc.special === "plant" && ["fruit", "xp", "luck"].includes(hc.power) && lit !== null && lit < 24 && cells.some((c) => c.plot === lit)) {
+      for (const n of G.neighboursOf(lit, farm().data.plots.map((p) => p.plot))) {
+        const had = cells.find((c) => c.plot === n);
+        if (had) (had.help = true);
+        else {
+          const at = the.placeOn(f, n);
+          cells.push({ x: at.x, y: at.y + 0.02, z: at.z, turn: f.r, w: ((G.FIELD.plot * f.hx) / (G.FIELD.width / 2)) * 0.9, d: ((G.FIELD.plot * f.hz) / (G.FIELD.depth / 2)) * 0.9, plot: n, help: true });
+        }
+      }
+    }
     d.outlines.set(cells);
     if (flashing) d.outlines.flash(flashing.plot);
     light();
@@ -173,7 +185,9 @@ export function makePlanting(the) {
     const d = drawn();
     if (d) d.outlines.light([...onTheWay.keys()].concat(lit === null ? [] : [lit]));
   }
-  const lightAt = (plot) => plot !== lit && ((lit = plot), light());
+  // (a special plant's seed held: the plots it would help follow the plot lit (stage S2))
+  const helpsHeld = () => Boolean(held && cropOf(held.crop) && cropOf(held.crop).special === "plant");
+  const lightAt = (plot) => plot !== lit && ((lit = plot), helpsHeld() ? outlinesNow() : light());
   // (can't plant there: said, and the plot flashes coral once (not with calm motion))
   function refuse(plot, text) {
     say(text);

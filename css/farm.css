@@ -1191,3 +1191,65 @@ html.calmMotion #worldFarm * {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* ===== Stage S2: special plants, the plant of the day, friends' gifts ===== */
+/* (a special plant: a warm gold-green glow on the field (its own: never the golden crop's gold, the precious lilac or the
+   rare blue); its mark; its cards' magical edge: a two-colour border) */
+#worldFarm .farmPlant.special {
+  filter: drop-shadow(0 0 3px rgba(190, 240, 150, 0.95)) drop-shadow(0 0 6px rgba(255, 220, 120, 0.6));
+}
+#worldFarm .farmMark.special {
+  background: #edf9e2;
+}
+#worldFarm .farmSpecialCard {
+  background: linear-gradient(#ffffff, #ffffff) padding-box, linear-gradient(135deg, #9ed26a, #f6c84c, #b892ff) border-box;
+  border-color: transparent;
+}
+#worldFarm .farmSpecialCard.locked {
+  background: linear-gradient(#f3effa, #f3effa) padding-box, linear-gradient(135deg, #cfd8c4, #e2dccb, #d7cfe8) border-box;
+}
+#worldFarm .farmCardChallenge {
+  font-size: 12px;
+}
+#worldFarm .farmSpecialAbout {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+#worldFarm .farmSpecialBuy {
+  border-color: #b6d98f;
+}
+#worldFarm .farmSpecialPower {
+  font-weight: 700;
+}
+/* (the plots a special plant helps (the one you're on, or where its held seed would go): a light lavender frame with a
+   dark plum line inside, so it shows on dark soil and on straw (WCAG 1.4.11: 3:1)) */
+#worldFarm .farmPlot.helped {
+  outline: 3px dashed #d9c4ff;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px rgba(58, 26, 79, 0.55);
+}
+/* (a friend's special plant you can take a gift from: its mark with the gift's picture, during a visit only) */
+#worldFarm .farmMark.gift {
+  background: #fff1c9;
+  box-shadow: 0 0 0 1px #c58a1c;
+}
+/* (the plant of the day: a plain line on the Seeds tab; its card says "half price") */
+#worldFarm .farmPlantOfDay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff6dc;
+  color: var(--sr-plum);
+  font-size: 14px;
+}
+#worldFarm .farmPlantOfDay svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#worldFarm .farmSeedCard.farmHalfPrice {
+  border-color: #e0b23c;
+}

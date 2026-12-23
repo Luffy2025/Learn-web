@@ -18,6 +18,7 @@ const sql44 = fs.readFileSync(new URL("../../supabase/updates/update-44-farm-rar
 const sql45 = fs.readFileSync(new URL("../../supabase/updates/update-45-farm-precious.sql", import.meta.url), "utf8");
 const sql46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8");
 const sql47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8");
+const sql48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8");
 const db = new PGlite();
 let failed = 0;
 let passed = 0;
@@ -99,21 +100,37 @@ const run44 = async () => {
 // (update 46 (stage 4e) after it, in the second run from the start and in the first once its own section has run)
 // (update 47 (stage L) likewise: in the second run from the start, in the first once its own section has run; the old
 // limits' checks ask `ran47` (before it, the old server's 30s and 3)
+// (update 48 (stage S) likewise; its plant of the day held still (none) unless a check names one, so no old check's price
+// depends on the date (S2's task review: M6); its section checks the real one against the model first)
 let ran46 = ALL;
 let ran47 = ALL;
+let ran48 = ALL;
+const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
+const after47 = async () => {
+  if (!ran48) return;
+  await db.exec(sql48);
+  await potd(null);
+};
 const run45 = async () => {
   await db.exec(sql45);
   if (ran46) await db.exec(sql46);
   if (ran47) await db.exec(sql47);
+  await after47();
 };
 const run46 = async () => {
   ran46 = true;
   await db.exec(sql46);
   if (ran47) await db.exec(sql47);
+  await after47();
 };
 const run47 = async () => {
   ran47 = true;
   await db.exec(sql47);
+  await after47();
+};
+const run48 = async () => {
+  ran48 = true;
+  await after47();
 };
 if (ALL) {
   await db.query("insert into friendships (requester, addressee, status, created_at) values ($1, $2, 'accepted', now() - interval '30 days')", [O, F]);
@@ -150,7 +167,7 @@ const crops = (await as(O, "select * from farm_crops order by sort")).rows;
 // (update 38's columns here; update 40's own after it runs)
 const sameRow = (db_, m) => Object.keys(m).filter((k) => k in db_).every((k) => (typeof m[k] === "number" ? Number(db_[k]) === m[k] : String(db_[k]) === String(m[k])));
 // (update 38's crops: grade 1's; update 43 adds grades 2 and 3 (in the second run, already there))
-const crops38 = ALL ? rows.crops : rows.crops.filter((c) => !String(c.stage).startsWith("4"));
+const crops38 = ALL ? rows.crops : rows.crops.filter((c) => !c.special && !String(c.stage).startsWith("4"));
 check(crops.length === crops38.length && crops38.every((c, i) => sameRow(crops[i], c)), "farm_crops is the model's rows (" + crops38.length + ")");
 const levels = (await as(O, "select * from farm_levels order by level")).rows;
 check(levels.length === 100 && rows.levels.every((l, i) => sameRow(levels[i], l)), "farm_levels is the model's 100 rows");
@@ -470,6 +487,7 @@ if (!ALL) await db.query("insert into friendships (requester, addressee, status,
 await db.exec(sql39);
 await db.exec(sql39); // (safe to run twice)
 if (ALL) await db.exec(sql40 + "\n" + sql41 + "\n" + sql42 + "\n" + sql44 + "\n" + sql45 + "\n" + sql46 + "\n" + sql47); // (40's to 47's versions back over 39's)
+if (ALL) await after47(); // (and 48's)
 if (ALL) await luckRoll(1);
 if (ALL) await goldenRoll(1);
 check(true, "update 39 runs, and runs again");
@@ -602,6 +620,7 @@ check(fDays >= 1 && (await days(F)) === fDays, "…Alex's planting counted as da
 await db.exec(sql40);
 await db.exec(sql40); // (safe to run twice)
 if (ALL) await db.exec(sql41 + "\n" + sql42 + "\n" + sql44 + "\n" + sql45 + "\n" + sql46 + "\n" + sql47); // (41's to 47's versions back over 40's)
+if (ALL) await after47(); // (and 48's)
 if (ALL) await luckRoll(1);
 if (ALL) await goldenRoll(1);
 check(true, "update 40 runs, and runs again");
@@ -1127,6 +1146,7 @@ check(true, "update 42 runs, and runs again");
 // ===== Update 43: grades 2 and 3's crops (stage 4b) =====
 await db.exec(sql43);
 await db.exec(sql43); // (safe to run twice)
+await after47(); // (the second run: 48's grape row back over 43's)
 {
   const all = (await as(O, "select * from farm_crops order by sort")).rows;
   const byId = Object.fromEntries(all.map((d) => [d.id, d]));
@@ -1583,9 +1603,215 @@ check(true, "update 47 runs, and runs again");
   check(again && (await items(Gil))["trick.bug"] === 3, "updates 40 to 46 run again with weeds and bugs held, then 47 again");
 }
 
+// ===== Update 48: special plants, the plant of the day, friends' gifts (stage S) =====
+await run48();
+await run48(); // (safe to run twice)
+check(true, "update 48 runs, and runs again");
+{
+  // ----- the rows: the five special plants (grapes' row replaced), word for word; the checks `not valid` -----
+  const all = (await as(O, "select * from farm_crops order by sort")).rows;
+  const byId = Object.fromEntries(all.map((d) => [d.id, d]));
+  const five = rows.crops.filter((c) => c.special === "plant");
+  const bad = five.filter((c) => !byId[c.id] || !sameRow(byId[c.id], c)).map((c) => c.id);
+  check(five.length === 5 && !bad.length && Number(byId["flower.honey_bush"].power_n) === 0.1 && byId["fruit.grape"].level === 10 && byId["fruit.grape"].for_sale === false && byId["fruit.lantern_tree"].target === 200, "update 48's five special plants are the model's, word for word (grapes' row replaced: level 10, not on sale)" + (bad.length ? " (" + bad.join(", ") + ")" : ""));
+  check(sql45.includes("'giant')) not valid;") && sql48.includes("'plant')) not valid;"), "update 45's and 48's special checks are `not valid` (45 runs again after 48)");
+  // (the real plant of the day: the model's for a year of days at many levels; then held still again)
+  await db.exec(sql48);
+  await db.query("update farm_crops set for_sale = false where id = 'fruit.testberry'"); // (the test's own crop: not the model's)
+  const dn = (iso) => Math.round((Date.parse(iso) - Date.parse("2026-01-01")) / 86400000);
+  const pd = (await db.query("select d::date::text as d, l, farm_plant_of_day(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '3 days') d, unnest(array[1, 2, 3, 5, 9, 11, 20, 26, 40, 60, 100]) l")).rows;
+  const off = pd.filter((x) => x.c !== ((M.plantOfDay(dn(x.d), x.l) || {}).id || null));
+  check(pd.length > 1000 && !off.length && pd.some((x) => x.l === 1 && x.c === "veg.potato"), "farm_plant_of_day: the model's for every day and level (" + pd.length + (off[0] ? "; " + JSON.stringify(off[0]) : "") + ")");
+  await db.query("update farm_crops set for_sale = true where id = 'fruit.testberry'");
+  await potd(null);
+}
+{
+  // ----- challenges counted from each plant's level; a special plant's seed bought; the plant of the day -----
+  const U = S2;
+  const sbuy = (who, id, n, req) => call(who, "select farm_buy($1, $2, $3) as a", [id, n, req || null]);
+  const chal = async (who, id) => (await get(who)).special.find((x) => x.crop === id);
+  const ripe = (who, plot, crop) => db.query("update farm_plots set crop = $3, cycle = 0, started = farm_now() - interval '30 days', skip = 0, fed = 0, problems = '{}', kinds = '{}', fixed = 0, tricks = 0, picked = 0, rare = false, golden = false, fast = false, boosts = '{}', planted_day = farm_day() where owner = $1 and plot = $2", [who, plot, crop]);
+  await db.query("update farm_farms set level = 9 where owner = $1", [U]);
+  await db.query("update farm_wallet set balance = 10000000 where owner = $1 and money = 'gold'", [U]);
+  await db.query("delete from farm_challenges where owner = $1", [U]);
+  await db.query("delete from farm_items where owner = $1 and item like 'seed.%'", [U]);
+  await db.query("update farm_plots set crop = null, cycle = 0, started = null, tier = 0, rare = false, golden = false, boosts = '{}' where owner = $1", [U]);
+  check(/from level 10/.test((await sbuy(U, "fruit.grape", 1)).err || ""), "grapes at level 9: not yet (from level 10)");
+  await ripe(U, 0, "veg.potato");
+  await act(U, [0], "harvest");
+  check((await chal(U, "fruit.grape")).n === 0 && (await get(U)).special.length === 5, "a harvest at level 9 isn't counted (grapes' challenge counts from level 10); farm_json lists the five");
+  await db.query("update farm_farms set level = 10 where owner = $1", [U]);
+  check(/Finish its challenge first: harvest 20 crops from level 10/.test((await sbuy(U, "fruit.grape", 1)).err || ""), "at level 10, its challenge not done: \"Finish its challenge first: harvest 20 crops from level 10.\"");
+  for (const pl of [0, 1, 2]) await ripe(U, pl, "veg.potato");
+  await act(U, [0, 1, 2], "harvest");
+  const c3 = await chal(U, "fruit.grape");
+  check(c3.n === 3 && c3.target === 20 && !c3.done && (await chal(U, "flower.honey_bush")).n === 0, "3 harvests at level 10: 3 of 20 (the honey bush's, from level 20, not counted)");
+  await db.query("update farm_challenges set n = 19 where owner = $1 and crop = 'fruit.grape'", [U]);
+  await ripe(U, 0, "veg.potato");
+  await act(U, [0], "harvest");
+  check((await chal(U, "fruit.grape")).done === true, "the 20th harvest: grapes' challenge done");
+  const grape = rows.crops.find((c) => c.id === "fruit.grape");
+  const g0 = Number((await wallet(U)).gold);
+  const gb = await sbuy(U, "fruit.grape", 2, "sp-buy-1");
+  const gb2 = await sbuy(U, "fruit.grape", 2, "sp-buy-1");
+  check(gb.ok && gb2.ok && (await items(U))["seed.fruit.grape"] === 2 && Number((await wallet(U)).gold) === g0 - 2 * grape.seed, "2 grape seeds bought for farm gold (" + grape.seed + " each); the same request again: once" + (gb.ok ? "" : " (" + gb.err + ")"));
+  check(/Buy 1 to 99/.test((await sbuy(U, "fruit.grape", 0)).err || ""), "0 special seeds: refused");
+  await potd("veg.carrot");
+  const carrot = rows.crops.find((c) => c.id === "veg.carrot");
+  const g1 = Number((await wallet(U)).gold);
+  const cb = await sbuy(U, "veg.carrot", 3);
+  check(cb.ok && Number((await wallet(U)).gold) === g1 - 3 * Math.ceil(carrot.seed / 2) && (await get(U)).plant_of_day === "veg.carrot", "the plant of the day (carrots): 3 seeds at half price, rounded up (" + Math.ceil(carrot.seed / 2) + " each); farm_json says which");
+  await potd("fruit.grape");
+  const g2 = Number((await wallet(U)).gold);
+  await sbuy(U, "fruit.grape", 1);
+  check(Number((await wallet(U)).gold) === g2 - grape.seed, "a special plant's seed is never discounted");
+  await potd(null);
+  check((await get(U)).plant_of_day === null, "no plant of the day: null");
+  // ----- planting: one at a time; fast fertiliser refused, ordinary welcome; no luck; a keepsake; dug: its seed gone -----
+  let a = await act(U, [0, 1], "plant", "fruit.grape");
+  check(a.ok && a.v.done.length === 1 && a.v.done[0].plot === 0 && why(a, 1) === "one at a time" && (await items(U))["seed.fruit.grape"] === 2, "grape seeds on 2 plots: one planted, the other \"one at a time\" (its seed kept)" + (a.ok ? "" : " (" + a.err + ")"));
+  await db.query("update farm_plots set problems = '{}', kinds = '{}' where owner = $1 and plot = 0", [U]);
+  await db.query("select farm_give($1, 'fertiliser.fast', 1), farm_give($1, 'fertiliser', 1)", [U]);
+  const fast0 = (await items(U))["fertiliser.fast"];
+  const ff = await act(U, [0], "feed_fast");
+  check(ff.ok && !ff.v.done.length && why(ff, 0) === "special" && (await items(U))["fertiliser.fast"] === fast0, "fast fertiliser on a special plant: refused (\"special\"), the bag kept" + " (" + JSON.stringify(ff.ok ? ff.v.skipped : ff.err) + ")");
+  check((await act(U, [0], "feed")).v.done.length === 1, "ordinary fertiliser on it: works");
+  await luckRoll(0);
+  await clock(22);
+  // (in the second run grapes were already grown here (update 43's section, with 48 in): no keepsake then)
+  const grown = (await db.query("select count(*)::int as n from farm_found where owner = $1 and crop = 'fruit.grape' and what = 'plant'", [U])).rows[0].n > 0;
+  a = await act(U, [0], "harvest");
+  check(a.ok && a.v.done[0].luck === null && a.v.done[0].keepsake === !grown && (await plotRow(U, 0)).cycle === 1, "grapes' first harvest: never lucky (the roll would be), its keepsake; the vine stays for its next crop" + (a.ok ? " (" + JSON.stringify(a.v.done) + ")" : " (" + a.err + ")"));
+  await clock(22);
+  a = await act(U, [0], "harvest");
+  check(a.ok && a.v.done[0].keepsake === false, "its second: no keepsake again");
+  await luckRoll(1);
+  await act(U, [0], "dig");
+  await act(U, [1], "plant", "fruit.grape");
+  const s0 = (await items(U))["seed.fruit.grape"] || 0;
+  a = await act(U, [1], "dig");
+  check(a.ok && a.v.done[0].seed === false && ((await items(U))["seed.fruit.grape"] || 0) === s0, "a special plant dug before it sprouts: its seed never comes back");
+  // ----- the challenges' kinds: marigolds count kinds, the clover lucky harvests, grapes every one -----
+  await db.query("update farm_farms set level = 50 where owner = $1", [U]);
+  await db.query("delete from farm_challenges where owner = $1", [U]);
+  await ripe(U, 0, "veg.potato");
+  await ripe(U, 1, "veg.carrot");
+  await ripe(U, 2, "veg.potato");
+  await act(U, [0, 1, 2], "harvest");
+  check((await chal(U, "flower.marigold")).n === 2 && (await chal(U, "flower.clover")).n === 0 && (await chal(U, "fruit.grape")).n === 3, "marigolds' challenge counts kinds (potato, carrot: 2), the clover's only lucky harvests (0), grapes' every harvest (3)");
+  await luckRoll(0);
+  await ripe(U, 0, "veg.potato");
+  await act(U, [0], "harvest");
+  await luckRoll(1);
+  check((await chal(U, "flower.clover")).n === 1, "a lucky harvest: the clover's 1 of 5");
+}
+{
+  // ----- powers: the crops started beside a special plant while it stands (the owner, level 70, every challenge done) -----
+  const pr = async (pl) => (await get(O)).plots.find((p) => p.plot === pl);
+  await db.query("update farm_farms set level = 70 where owner = $1", [O]);
+  for (const id of ["fruit.grape", "flower.honey_bush", "flower.marigold", "flower.clover", "fruit.lantern_tree"]) {
+    await db.query("insert into farm_challenges (owner, crop, n, done_at) values ($1, $2, 0, farm_now()) on conflict (owner, crop) do update set done_at = farm_now()", [O, id]);
+    await db.query("select farm_give($1, $2, 2)", [O, "seed." + id]);
+  }
+  await db.query("select farm_give($1, 'seed.veg.potato', 10)", [O]);
+  await db.query("update farm_plots set crop = null, cycle = 0, started = null, tier = 0, rare = false, golden = false, boosts = '{}', problems = '{}', kinds = '{}', fixed = 0, picked = 0, tricks = 0, fast = false where owner = $1", [O]);
+  check(why(await act(O, [100], "plant", "fruit.grape"), 100) === "the big bed grows giants", "a special plant on the big bed: refused");
+  // (plot 4 planted first; the honey bush on plot 2 (beside 0, 3 and 4), marigolds on 5 (beside 3 and 4); then plot 3)
+  await act(O, [4], "plant", "veg.potato");
+  await act(O, [2], "plant", "flower.honey_bush");
+  await act(O, [5], "plant", "flower.marigold");
+  await act(O, [3], "plant", "veg.potato");
+  check(JSON.stringify((await pr(3)).boosts) === JSON.stringify(["flower.honey_bush", "flower.marigold"]) && JSON.stringify((await pr(4)).boosts) === "[]" && JSON.stringify((await pr(2)).boosts) === "[]", "a crop planted beside the honey bush and marigolds has both powers (from its start); one planted before them none; a special plant none");
+  await db.query("update farm_plots set problems = '{}', kinds = '{}', fixed = 0 where owner = $1", [O]);
+  await clock(22);
+  const potato = rows.crops.find((c) => c.id === "veg.potato");
+  let a = await act(O, [3], "harvest");
+  let d = a.ok && a.v.done.find((x) => x.plot === 3);
+  check(d && d.fruit === 22 && d.extra === 2 && Number(d.xp) === Math.round(potato.xp * 1.2 * 100) / 100 && JSON.stringify(d.boosts) === JSON.stringify(["flower.honey_bush", "flower.marigold"]), "its harvest: 20 potatoes + 2 from the honey bush, its XP × 1.2 from the marigolds (" + JSON.stringify(d) + (a.ok ? "" : a.err) + ")");
+  // (the clover on plot 1 (beside 0 and 3): a potato on plot 0 is luckier: a roll of 0.1 lucky with it, not without)
+  await act(O, [1], "plant", "flower.clover");
+  await act(O, [0], "plant", "veg.potato");
+  await db.query("update farm_plots set problems = '{}', kinds = '{}', fixed = 0 where owner = $1", [O]);
+  await clock(22);
+  await luckRoll(0.1);
+  a = await act(O, [0, 4], "harvest");
+  await luckRoll(1);
+  const d0 = a.ok && a.v.done.find((x) => x.plot === 0);
+  const d4 = a.ok && a.v.done.find((x) => x.plot === 4);
+  check(d0 && d4 && d0.luck === "bountiful" && d0.fruit === 44 && d4.luck === null && d4.fruit === 20, "beside the clover (and the honey bush) a roll of 0.1 is lucky (Bountiful: 22 × 2); the same roll without: not (" + JSON.stringify([d0, d4]) + ")");
+  // (the lantern tree's harvest: 3 seeds of your grade's day crop)
+  await act(O, [3], "plant", "fruit.lantern_tree");
+  await db.query("update farm_plots set problems = '{}', kinds = '{}', fixed = 0 where owner = $1 and plot = 3", [O]);
+  await clock(22);
+  const day = rows.crops.filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= 70).sort((x, y) => y.level - x.level || x.sort - y.sort)[0];
+  const i0 = (await items(O))["seed." + day.id] || 0;
+  a = await act(O, [3], "harvest");
+  d = a.ok && a.v.done.find((x) => x.plot === 3);
+  check(d && d.seeds && d.seeds.crop === day.id && d.seeds.n === 3 && (await items(O))["seed." + day.id] === i0 + 3, "the lantern tree's harvest: 3 " + day.name.toLowerCase() + " seeds too (" + JSON.stringify(d) + ")");
+  // (a crop that crops again beside them: its powers worked out again at its next crop's start: the clover dug meanwhile)
+  await db.query("select farm_give($1, 'seed.fruit.testberry', 1)", [O]);
+  await act(O, [0], "plant", "fruit.testberry");
+  const tb0 = JSON.stringify((await pr(0)).boosts);
+  await act(O, [1], "dig");
+  await db.query("update farm_plots set problems = '{}', kinds = '{}', fixed = 0 where owner = $1 and plot = 0", [O]);
+  await clock(2);
+  await act(O, [0], "harvest");
+  check(tb0 === JSON.stringify(["flower.clover", "flower.honey_bush"]) && JSON.stringify((await pr(0)).boosts) === JSON.stringify(["flower.honey_bush"]) && (await pr(0)).cycle === 1, "a crop that crops again: its next crop's powers worked out again at its start (the clover dug: only the honey bush's) (" + tb0 + " then " + JSON.stringify((await pr(0)).boosts) + ")");
+  await act(O, [0], "dig");
+  // ----- friends: picks and tricks refused; help welcome; a gift once a friend a plant -----
+  const vp = (await visit(Gil, O)).v.plots.find((p) => p.plot === 2);
+  check(vp && vp.gift && vp.gift.can === true && vp.gift.taken === false && vp.pick.can === false && !(await visit(Gil, O)).v.plots.find((p) => p.plot === 4).gift, "Gil (a real friend) sees the honey bush's gift to take, and can't pick it; an ordinary crop has no gift");
+  const pk = await pick(Gil, O, [2]);
+  check(pk.ok && pk.v.done.length === 0 && pk.v.skipped[0].why === "plant", "Gil's pick on it: refused (\"plant\")" + (pk.ok ? "" : " (" + pk.err + ")"));
+  await act(O, [2], "harvest");
+  await db.query("update farm_plots set problems = '{0.001}', kinds = '{1}', fixed = 0 where owner = $1 and plot = 2", [O]);
+  await clock(1);
+  check(/Special plants are only their owner's: no tricks on them/.test((await trick(Gil, O, 2, "weeds")).err || ""), "a trick on it: \"Special plants are only their owner's: no tricks on them.\"");
+  const hp = await help(Gil, O, [2]);
+  check(hp.ok && hp.v.done.length === 1, "a friend's help on it: welcome" + (hp.ok ? "" : " (" + hp.err + ")"));
+  const take = (who, them, plot, req) => call(who, "select farm_take_gift($1, $2, $3) as a", [them, plot, req || null]);
+  const gl = Number((await db.query("select level from farm_farms where owner = $1", [Gil])).rows[0].level);
+  const seed = rows.crops.filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= gl).sort((x, y) => y.level - x.level || x.sort - y.sort)[0];
+  const s0 = (await items(Gil))["seed." + seed.id] || 0;
+  const tg = await take(Gil, O, 2, "gift-req-1");
+  const tg2 = await take(Gil, O, 2, "gift-req-1");
+  check(tg.ok && tg2.ok && (await items(Gil))["seed." + seed.id] === s0 + 1 && tg.v.gift.seed === seed.id && tg.v.plots.find((p) => p.plot === 2).gift.taken === true && tg.v.me.items["seed." + seed.id] === s0 + 1, "Gil takes the honey bush's gift: 1 " + seed.name.toLowerCase() + " seed (their grade's day crop); the same request again: once" + (tg.ok ? "" : " (" + tg.err + ")"));
+  check(/taken this plant's gift already/.test((await take(Gil, O, 2)).err || ""), "again: \"You've taken this plant's gift already.\"");
+  // (friends under a day: not yet a real friend: no gift)
+  const was = (await db.query("select accepted_at from friendships where requester = $1 and addressee = $2", [O, Gil])).rows[0].accepted_at;
+  await db.query("update friendships set accepted_at = farm_now() where requester = $1 and addressee = $2", [O, Gil]);
+  check(/once you've been friends a day/.test((await take(Gil, O, 5)).err || ""), "friends under a day: \"…once you've been friends a day…\"");
+  await db.query("update friendships set accepted_at = $3 where requester = $1 and addressee = $2", [O, Gil, was]);
+  const lgg = (await logOf(O)).find((x) => x.what === "gift" && x.who === Gil);
+  check(lgg && lgg.crop === "flower.honey_bush" && lgg.plot === 2, "the owner's log: Gil took a gift from the honey bush");
+  await clock(22);
+  await act(O, [2], "harvest");
+  check(/taken this plant's gift already/.test((await take(Gil, O, 2)).err || ""), "the honey bush's next crop: still taken (one a friend a plant, its whole life)");
+  check(/no special plant there/.test((await take(Gil, O, 4)).err || "") && /no special plant there/.test((await take(Gil, O, 100)).err || ""), "an ordinary crop, the big bed: \"There's no special plant there.\"");
+  check(/isn't open to you/.test((await take(S, O, 5)).err || "") && /isn't open to you/.test((await take(O, O, 5)).err || ""), "a stranger, and you on your own plant: \"That farm isn't open to you.\"");
+  await db.query("insert into restrictions (user_id) values ($1)", [Gil]);
+  check(/isn't open to you/.test((await take(Gil, O, 5)).err || ""), "a restricted player: no gift");
+  await db.query("delete from restrictions where user_id = $1", [Gil]);
+  await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [O, Gil]);
+  check(/isn't open to you/.test((await take(Gil, O, 5)).err || ""), "blocked: no gift");
+  await db.query("delete from blocks where blocker = $1 and blocked = $2", [O, Gil]);
+  check((await take(Gil, O, 5)).ok, "…unblocked: the marigolds' gift taken");
+  const before = await as(Gil, "select count(*) as n from farm_gifts");
+  check(!before.ok || Number(before.rows[0].n) === 0, "farm_gifts can't be read by a player (row level security)");
+  await act(O, [2], "dig");
+  check(Number((await db.query("select count(*) as n from farm_gifts where owner = $1 and plot = 2", [O])).rows[0].n) === 0, "the honey bush dug: its gifts' rows gone");
+}
+{
+  // ----- update 45, then 46 and 47 again with special plants planted: still runs (its checks `not valid`), then 48 -----
+  let again = true;
+  try { await run45(); } catch (e) { again = false; console.log(e.message); }
+  const g = (await as(O, "select * from farm_crops where id = 'fruit.grape'")).rows[0];
+  check(again && g.special === "plant" && g.level === 10, "updates 45 to 47 run again with special plants planted, then 48 again (grapes still special)");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 47): " + failed + " failed, " : "Farm (updates 38 to 47): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 48): " + failed + " failed, " : "Farm (updates 38 to 48): ") + passed + " checks passed");
 if (failed) process.exit(1);

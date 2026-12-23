@@ -96,9 +96,9 @@ export const LUCK_FROM = 1800; // (seconds: a crop's growing; luck from half an 
 // as many bags as you have)
 export const FAST = { skip: 4 * 3600, gems: 5, least: 1800 };
 const tierOf = (t) => TIERS[Math.max(0, Math.min(TIERS.length - 1, t || 0))];
-export function luckOf(roll, tier, seconds) {
+export function luckOf(roll, tier, seconds, more = 1) {
   if (seconds < LUCK_FROM) return null;
-  const k = tierOf(tier).luck;
+  const k = tierOf(tier).luck * more; // (stage S: × 1.5 beside a clover patch)
   for (const m of MUTATIONS) {
     if (roll < m.chance * k) return m;
     roll -= m.chance * k;
@@ -175,9 +175,61 @@ export const COLLECTIONS = [
 export const hasPrecious = (rows) => Boolean(rows && rows.crops && rows.crops.length && "special" in rows.crops[0]);
 export const preciousOf = (rows) => (hasPrecious(rows) ? rows.crops.filter((c) => c.special === "precious").slice().sort((a, b) => a.sort - b.sort) : []);
 export const collectionsOf = (rows) => (hasPrecious(rows) ? COLLECTIONS : COLLECTIONS.filter((c) => c.n <= 8));
-// (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare: never first by
-// "last chosen", so a quick run of taps never spends beans or a rare seed by surprise)
-export const seedRank = (crop, rare) => (rare ? 2 : crop && crop.special === "precious" ? 1 : 0);
+// (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare, then special
+// plants (stage S): never first by "last chosen", so a quick run of taps never spends beans, a rare seed or a special
+// plant's seed by surprise)
+export const seedRank = (crop, rare) => (crop && crop.special === "plant" ? 3 : rare ? 2 : crop && crop.special === "precious" ? 1 : 0);
+// ----- Special plants and the plant of the day (stage S: the numbers model's, update 48's rows: a Node check). Their rows:
+// `special: "plant"`, `for_sale` false (every list filtering on it leaves them out by itself), `power` (fruit, xp, luck,
+// seeds or none), `power_n`, `challenge` (harvest, kinds, lucky) and its `target` -----
+// (update 48 there? Its rows have the new columns: before it, nothing special shows, and there's no plant of the day)
+export const hasSpecial = (rows) => Boolean(rows && rows.crops && rows.crops.length && "power" in rows.crops[0]);
+// (the ones the page shows: stage S2's two; S3 adds the other three once their models are made)
+export const SPECIAL_SHOWN = ["fruit.grape", "flower.honey_bush"];
+export const specialOf = (rows) => (hasSpecial(rows) ? rows.crops.filter((c) => c.special === "plant" && SPECIAL_SHOWN.includes(c.id)).slice().sort((a, b) => a.sort - b.sort) : []);
+export const GIFT_SPECIAL = 1; // (seeds of your grade's day crop a friend takes from each special plant, once in its life)
+// (the bought plots sharing a side with a plot in its bed (four beds of 6: 2 across, 3 deep): 2 or 3; never across a
+// path, never the big bed. owned: the plots bought (numbers))
+export function neighboursOf(plot, owned) {
+  if (!(plot >= 0 && plot < MAX_PLOTS)) return [];
+  const b = Math.floor(plot / 6);
+  const s = plot % 6;
+  const near = [s ^ 1];
+  if (s >= 2) near.push(s - 2);
+  if (s < 4) near.push(s + 2);
+  const have = new Set(owned);
+  return near.map((x) => b * 6 + x).filter((x) => have.has(x)).sort((a, c) => a - c);
+}
+// (a crop beside a honey bush: its extra fruit, the server's round(kept × n) in whole hundredths, so it's exact)
+export const honeyExtra = (kept, n) => Math.round((kept * Math.round(n * 100)) / 100);
+// (the plant of the day: one ordinary crop open at your level, half price (rounded up) for the farm's day, by a fixed
+// turn: the crops on sale with a seed price, by level then their sort, the day's number round them; null: none)
+export const halfPrice = (seed) => Math.ceil(seed / 2);
+export function plantOfDay(dayNumber, level, crops) {
+  const list = (crops || []).filter((c) => c.for_sale && !c.special && c.level <= level && c.seed > 0).slice().sort((a, b) => a.level - b.level || a.sort - b.sort);
+  return list.length ? list[((dayNumber % list.length) + list.length) % list.length] : null;
+}
+// (a special plant's power in words, and on a crop beside it: "Honey bush: 10% more fruit")
+export function powerWords(c) {
+  const pct = Math.round(Number(c.power_n) * 100);
+  if (c.power === "fruit") return pct + "% more fruit";
+  if (c.power === "xp") return pct + "% more XP";
+  if (c.power === "luck") return "luckier (× " + Number(c.power_n) + ")";
+  if (c.power === "seeds") return Number(c.power_n) + " seeds with each harvest";
+  return "its fruit sells for more";
+}
+export const boostWords = (c) => c.name + ": " + powerWords(c);
+// (a special plant's challenge and how far along: "Harvest 60 crops from level 20: 41 of 60")
+export function challengeWords(c, n) {
+  const t = c.target;
+  const what = c.challenge === "kinds" ? "Grow " + t + " kinds of crop" : c.challenge === "lucky" ? "Have " + t + " lucky harvests" : "Harvest " + t + " crops";
+  return what + " from level " + c.level + (n === undefined ? "" : ": " + Math.min(n, t) + " of " + t);
+}
+// ("Helps the 3 plots beside it", "Helps the plot beside it")
+export const helpsWords = (n) => (n === 1 ? "Helps the plot beside it" : n ? "Helps the " + n + " plots beside it" : "No bought plots beside it yet");
+// (a special plant's goods in the warehouse: the honey bush's honey; the rest by the crop's name)
+export const GOODS = { "flower.honey_bush": "Honey" };
+export const goodsName = (crop) => GOODS[crop.id] || crop.name;
 // ----- The big bed and giant crops (stage 4e: the product owner's "Own big bed", "Giant crops"). Its plot is plot 100 on
 // the server; the model's price (a Node check against it and update 46) -----
 export const BIGBED = { level: 30, plot: 100, price: 3300000, size: 3.36, soil: 0.26 };

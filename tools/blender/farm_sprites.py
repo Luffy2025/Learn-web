@@ -154,6 +154,9 @@ CELLS = [
     ("flower.glass_rose", "crop_glass_roses.glb", True),
     ("fruit.wishing_berry", "crop_wishing_berries.glb", True),
     ("fruit.wishing_berry:vine", "crop_wishing_berries_vine.glb", True),
+    # (stage S2: the honey bush, and the bush alone between its crops)
+    ("flower.honey_bush", "crop_honey_bush.glb", True),
+    ("flower.honey_bush:vine", "crop_honey_bush_bare.glb", True),
 ]
 
 

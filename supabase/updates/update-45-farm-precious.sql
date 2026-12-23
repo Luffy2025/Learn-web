@@ -13,10 +13,10 @@ alter table farm_crops add column if not exists base text;
 alter table farm_crops add column if not exists size integer not null default 0;
 alter table farm_crops add column if not exists one text;
 alter table farm_crops drop constraint if exists farm_crops_special_check;
-alter table farm_crops add constraint farm_crops_special_check check (special is null or special in ('precious', 'giant'));
+alter table farm_crops add constraint farm_crops_special_check check (special is null or special in ('precious', 'giant')) not valid; -- (not valid: a re-run never fails on rows a later update allows (48's special plants))
 -- (the finds a keepsake can be: precious and giant crops too)
 alter table farm_found drop constraint if exists farm_found_what_check;
-alter table farm_found add constraint farm_found_what_check check (what in ('plump', 'glowing', 'bountiful', 'abundant', 'rare', 'golden', 'precious', 'giant'));
+alter table farm_found add constraint farm_found_what_check check (what in ('plump', 'glowing', 'bountiful', 'abundant', 'rare', 'golden', 'precious', 'giant')) not valid;
 
 -- (the numbers model's rows for update 45: node tools/farm-economy.mjs --sql45; don't edit by hand)
 insert into farm_crops (id, name, kind, level, rhythm, label, grow, regrow, harvests, fruit, sell, seed, xp, stage, for_sale, sort, special, beans, base, size, one) values

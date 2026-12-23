@@ -58,12 +58,14 @@ const MODELS = {
   "fruit.dusk_melon": "garden.crop_dusk_melon",
   "flower.glass_rose": "garden.crop_glass_roses",
   "fruit.wishing_berry": "garden.crop_wishing_berries",
+  // (stage S2: the special plants (grapes above); S3's three with their models)
+  "flower.honey_bush": "garden.crop_honey_bush",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)
-const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine" };
+const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare" };
 // (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
-const onMound = (crop) => Number.parseInt(String(crop.stage), 10) >= 4;
+const onMound = (crop) => crop.special === "plant" || Number.parseInt(String(crop.stage), 10) >= 4; // (stage S2: special plants too)
 const SIZE = { young: 0.55, growing: 0.8 };
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant
@@ -181,6 +183,7 @@ function draw3D() {
     three.sig = "";
     three.drawn.set([]);
     three.drawn.soil([]);
+    three.drawn.bees([], false); // (stage S2: no field, no bees)
     three.soilSig = "";
     return;
   }
@@ -189,6 +192,7 @@ function draw3D() {
   const now = Date.now() + fm.offset;
   const list = [];
   const soil = [];
+  const bees = []; // (stage S2: each ripe honey bush's bees (none at Low quality))
   for (let n = 0; n < 24; n++) {
     const at = placeOn(f, n);
     const row = fm.data.plots.find((p) => p.plot === n);
@@ -209,6 +213,7 @@ function draw3D() {
     const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
     const model = between || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
     list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
+    if (crop.id === "flower.honey_bush" && stage === "ripe" && !(game.device && game.device.quality && game.device.quality() === "low")) bees.push({ x: at.x, y: at.y, z: at.z });
     if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)
     const left = (row.problems || []).filter((x) => !x.fixed);
     const weeds = left.filter((x) => x.kind === "weeds").length;
@@ -228,6 +233,7 @@ function draw3D() {
   // (drawn again only if something changed: a stage moved on, a plot was planted, the field moved; not every minute)
   const soilSig = three.at + "|" + soil.map((c) => c.plot + ":" + c.tier).join();
   if (soilSig !== three.soilSig) (three.soilSig = soilSig), three.drawn.soil(soil);
+  three.drawn.bees(bees, calm());
   const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size + (p.golden ? ":g" : p.rare ? ":r" : "")).join();
   three.list = list;
   if (sig === three.sig) return;
