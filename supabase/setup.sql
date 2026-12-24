@@ -13203,7 +13203,10 @@ begin
       merchant_next = farm_rare_crop(date '2026-01-01' + (k + 1) * 7, f.level),
       merchant_deco = d, merchant_deco_next = dn
       where owner = me;
-  elsif (f.merchant_from, f.merchant_until, f.merchant_clock) is distinct from (c.c_from, c.c_until, c.c_visit) then
+  elsif (f.merchant_from, f.merchant_until, f.merchant_clock) is distinct from (c.c_from, c.c_until, c.c_visit)
+    -- (the 10 minutes after a visit you saw went: kept as it was, so a buy then is still honoured (the next visit is at
+    -- least 12 hours on); it's away all the same)
+    and not (at >= f.merchant_until and at < f.merchant_until + interval '10 minutes' and f.merchant_visit is not distinct from f.merchant_clock) then
     update farm_farms set merchant_from = c.c_from, merchant_until = c.c_until, merchant_clock = c.c_visit where owner = me;
   end if;
 end $$;
@@ -13442,6 +13445,9 @@ begin
     -- (your farm's own times moved back together, so everything happens as it would have; days stay the real ones)
     if arg ->> 'hours' in ('1', '6', '24') then
       h := (arg ->> 'hours')::double precision;
+    elsif arg ->> 'to' = 'ripe' and not exists (select 1 from farm_plots p join farm_crops c on c.id = p.crop where p.owner = me
+        and p.crop is not null and p.started is not null and farm_progress(p, c, farm_now()) < 1) then
+      h := 0; -- (every crop ripe already: nothing moved)
     elsif arg ->> 'to' = 'ripe' then
       lo := 0;
       hi := 168;

@@ -60,7 +60,7 @@ export function testerPanel(box, ctx, kit) {
   const which = select([["gold", "Farm gold"], ["gems", "Gems"], ["acorns", "Acorns"]]);
   const many = numberInput(10000, 1, 1000000);
   money.append(field("Money", which), field("How much (1 to 1,000,000)", many));
-  money.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { money: which.value, n: whole(many) }), "Given: " + whole(many) + " " + which.options[which.selectedIndex].text.toLowerCase() + "."), "farmTesterGo"));
+  money.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { money: which.value, n: whole(many) }), "Given: " + ctx.G.full(whole(many)) + " " + which.options[which.selectedIndex].text.toLowerCase() + "."), "farmTesterGo"));
   box.append(money);
   const crops = (rows.crops || []).slice().sort((a, b) => a.sort - b.sort);
   const goods = (rows.kinds || []).slice().sort((a, b) => a.sort - b.sort);
@@ -75,7 +75,7 @@ export function testerPanel(box, ctx, kit) {
   const item = select(items);
   const count = numberInput(10, 1, 1000000);
   thing.append(field("Item", item), field("How many", count));
-  thing.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { item: item.value, n: whole(count) }), "Given: " + whole(count) + " × " + item.options[item.selectedIndex].text + "."), "farmTesterGo"));
+  thing.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { item: item.value, n: whole(count) }), "Given: " + ctx.G.full(whole(count)) + " × " + item.options[item.selectedIndex].text + "."), "farmTesterGo"));
   box.append(thing);
   const decos = (rows.decorations || []).slice().sort((a, b) => a.sort - b.sort);
   if (decos.length) {

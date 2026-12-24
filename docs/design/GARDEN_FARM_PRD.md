@@ -1761,7 +1761,7 @@ grow crops and animals now"; testers "can't exchange"). Built before 5b3 (its up
   only, a mark saying so: a later run never adds anyone, so a name freed by a deleted account never makes a tester; one
   deleted leaves with its account). One server function, `farm_tester(what, arg, req)`, refuses everyone else ("That's
   for the farm's testers only."), its inputs checked (a level 1 to the top; amounts at most 1,000,000; real items; the
-  pace check; a request answered once), each change in the ledger as "Testing":
+  pace check; a request answered once), money given in the ledger as "Testing" (the other tools leave no trace):
   - **Set your level** (up or down: that level's XP; no level's gold or gems paid, no level-up card).
   - **Give yourself** farm gold, gems, acorns or golden beans, or any seed, crop, good or decoration (5b3's Build things
     too, through `earn_item`, once they're there).
@@ -3032,10 +3032,16 @@ release).
   page's `day`; the testers by id, the tables internal, a player refused, each tool, a picked crop still picked after
   time moves, the exchange refused to a tester, a deleted test1's name taken again never a tester; steps100 (15);
   steps98 (31: the clock's words), steps84 (38: a tester on a phone, in the Dashboard's window), steps85, steps99; the
-  farm's pages: steps84, 85, 98, 99 and 100 one at a time, all passing; the whole run of 83 to 100 still going when this
-  was pushed for the product owner's try (its result, and the stage review's fixes, in the next push).
-- **The stage review**: running when this was pushed (the product owner: "push it and I'll run 53"); its findings and
-  fixes in the next push.
+  farm's pages 83 to 100 one at a time: 18 of 18 (and steps98 and 100 again after the review's fixes).
+- **The stage review** (after the product owner's "push it and I'll run 53"): no Blockers, 1 Major, 3 Minors, 9 Nits.
+  Taken in: the 10 minutes' grace kept when the farm's read again in them (the window's minute had moved the clock on:
+  M1; update 53 changed, run again); "until every crop is ripe" with every crop ripe moving nothing (m1); every time
+  "move time on" shifts checked (m3); `merchantHere` by the answer's `here` and `until` (n1); the ledger's words (n2);
+  a fresh project's testers in SETUP-ONLINE (n3); the doubled word (n4); the model's next rare seed chosen when a visit's
+  seen, as the SQL's (n5); main task 11 in the pretend server too (n6); the Shop drawn again only on its Merchant tab
+  (n7); the Merchant tab's header (n8); numbers written as 5,000 (n9). **Accepted, for the product owner**: friends may
+  still pick a tester's crops (m2): what they sell turns into Sunrise coins only within each friend's own exchange room,
+  as any farm's crops do; say if testers' farms should refuse picks.
 
 ## Where it comes from
 

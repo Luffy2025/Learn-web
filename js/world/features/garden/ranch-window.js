@@ -194,10 +194,10 @@ export function ranchShop(box, ctx, kit) {
   box.append(glist);
 }
 
-// ----- The Shop's Merchant tab (stage 5b1; kit: panels.js's own button, run, pic): the travelling merchant, by the days
-// you open your farm (the server's): here (its stock: a rare seed for acorns, asked first, one held at a time; stage 5b2: a
-// decoration for the paddock, once, for acorns and eggs or duck eggs, in turn) or away ("back the next day you play"); what
-// it brings next always shown; never a countdown, a badge or "last chance" -----
+// ----- The Shop's Merchant tab (stage 5b1; kit: panels.js's own button, run, pic): the travelling merchant (stage M: by the
+// clock, the server's; before update 53, by the days you open your farm): here (its stock: a rare seed for acorns, asked
+// first, one held at a time; stage 5b2: a decoration for the paddock, once, for acorns and eggs or duck eggs, in turn) or
+// away; what it brings next always shown; never a countdown, a badge or "last chance" -----
 export function merchantShop(box, ctx, kit) {
   const G = ctx.G;
   const s = ctx.state();

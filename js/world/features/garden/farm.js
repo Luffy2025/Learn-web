@@ -213,7 +213,7 @@ function make() {
       refreshField();
       // (stage M: the merchant came or went (by the clock) while the Shop's open: it's drawn again)
       const m = !who && ctx.state().data && ctx.state().data.merchant;
-      if (panel === "shop" && m && was !== null && Boolean(m.here) !== was) draw();
+      if (panel === "shop" && m && was !== null && Boolean(m.here) !== was && dialog.querySelector('.farmShopTab[data-tab="merchant"][aria-pressed="true"]')) draw();
     }, () => null);
   }, 60000));
   return d;

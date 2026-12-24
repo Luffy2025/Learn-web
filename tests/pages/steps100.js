@@ -60,7 +60,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await until(() => row("money"));
     /** @type {HTMLInputElement} */ (row("money").querySelector("input")).value = "5000";
     go("money").click();
-    check(await until(() => me.wallet.gold === g0 + 5000 && /Given: 5000 farm gold\./.test(said())), "give yourself 5,000 farm gold");
+    check(await until(() => me.wallet.gold === g0 + 5000 && /Given: 5,000 farm gold\./.test(said())), "give yourself 5,000 farm gold");
     await until(() => row("item"));
     const sel = /** @type {HTMLSelectElement} */ (row("item").querySelector("select"));
     sel.value = "seed.veg.potato";

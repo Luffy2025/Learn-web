@@ -2372,8 +2372,9 @@ check(true, "update 53 runs, and runs again");
   await db.query("select farm_pay($1, 'acorns', 500, 'test', null)", [U]);
   const crop = (await mer()).stock[0].crop;
   await db.query("update farm_farms set merchant_until = farm_now() - interval '5 minutes' where owner = $1", [U]);
+  await open(); // (the window's minute: the farm read again in the 10 minutes)
   const late = await call(U, "select farm_merchant_buy($1, null) as a", ["rare:" + crop]);
-  check(late.ok && (await items(U))["seed." + crop + "~rare"] === 1, "5 minutes after it went: the buy honoured" + (late.ok ? "" : " (" + late.err + ")"));
+  check(late.ok && (await items(U))["seed." + crop + "~rare"] === 1 && !(await mer()).here, "5 minutes after it went, the farm read again since: the buy still honoured (it's away all the same)" + (late.ok ? "" : " (" + late.err + ")"));
   await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
   await db.query("update farm_farms set merchant_until = farm_now() - interval '15 minutes' where owner = $1", [U]);
   const gone = await call(U, "select farm_merchant_buy($1, null) as a", ["rare:" + crop]);
@@ -2412,8 +2413,22 @@ check(true, "update 53 runs, and runs again");
   const pk = (await db.query("select count(*)::int as n from farm_picks where owner = $1 and plot = 0 and started = $2", [T, st1])).rows[0].n;
   const ripe = (await db.query("select farm_progress(p, c, farm_now()) as g from farm_plots p join farm_crops c on c.id = p.crop where p.owner = $1 and p.plot = 0", [T])).rows[0].g;
   check(pl.ok && rp.ok && ripe === 1 && rp.v.hours > 0 && pk === 1, "move time on until every crop's ripe (" + (rp.ok ? rp.v.hours.toFixed(2) : rp.err) + " hours): the potato ripe, a friend's pick still its crop's");
+  check((await tz("time", { to: "ripe" })).v.hours === 0, "until ripe with every crop ripe already: nothing moved");
+  // (every time of the farm moves by the 6 hours together: the ranch's, an animal's, the merchant's, the dog's food, a
+  // friend's trick on a crop)
+  await db.query("update farm_farms set level = 30, trough_out = farm_now() - interval '1 hour' where owner = $1", [T]);
+  await db.query("select farm_pay($1, 'gold', 5000000, 'test', null)", [T]);
+  const ch = await call(T, "select farm_buy_animal('chicken', null) as a");
+  await db.query("insert into farm_settings (owner) values ($1) on conflict (owner) do nothing", [T]);
+  await db.query("update farm_settings set food_until = farm_now() + interval '1 day' where owner = $1", [T]);
+  const stNow = (await db.query("select started from farm_plots where owner = $1 and plot = 0", [T])).rows[0].started;
+  await db.query("insert into farm_tricked (owner, plot, started, friend, kind, at) values ($1, 0, $2, $3, 'weeds', farm_now()) on conflict do nothing", [T, stNow, F]);
+  const times = async () => (await db.query("select extract(epoch from f.settled_at) as settled, extract(epoch from f.trough_out) as out, extract(epoch from f.merchant_from) as mf, extract(epoch from f.merchant_until) as mu, (select extract(epoch from food_until) from farm_settings where owner = f.owner) as food, (select extract(epoch from grown_at) from farm_animals where owner = f.owner order by id limit 1) as grown, (select extract(epoch from bought_at) from farm_animals where owner = f.owner order by id limit 1) as bought, (select count(*)::int from farm_tricked k join farm_plots p on p.owner = k.owner and p.plot = k.plot and p.started = k.started where k.owner = f.owner) as tricks from farm_farms f where f.owner = $1", [T])).rows[0];
+  const before6 = await times();
   const h6 = await tz("time", { hours: "6" });
-  check(h6.ok && h6.v.hours === 6, "move time on 6 hours");
+  const after6 = await times();
+  const moved = ["settled", "out", "mf", "mu", "food", "grown", "bought"].every((k) => before6[k] !== null && Math.abs(Number(before6[k]) - Number(after6[k]) - 6 * 3600) < 0.01);
+  check(ch.ok && h6.ok && h6.v.hours === 6 && moved && after6.tricks === 1, "move time on 6 hours: the ranch's, an animal's, the merchant's and the dog's food's times all 6 hours back; a friend's trick still on its crop" + (ch.ok ? "" : " (" + ch.err + ")"));
   check(/^Testers' farms can't change gold into Sunrise coins\.$/.test((await call(T, "select farm_exchange(1, null) as a")).err || "") && !/Testers/.test((await call(O, "select farm_exchange(1, null) as a")).err || ""), "a tester's farm can't change gold into Sunrise coins; a player's can");
   check(Number((await db.query("select n from farm_totals where owner = $1 and what = 'exchange'", [T])).rows[0].n) >= 1, "a tester's main task 11 (the first exchange) counted done");
   // (a deleted test1 whose name is taken again: never a tester, 53 run again)

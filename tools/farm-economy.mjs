@@ -746,7 +746,8 @@ export function play(who, opts = {}) {
     if (m.seenVisit !== m.visit) {
       m.seenVisit = m.visit;
       m.seen++;
-      m.crop = rareCropOf((m.seen - 1) * 7, s.level);
+      m.crop = m.next !== undefined ? m.next : rareCropOf((m.seen - 1) * 7, s.level); // (the last seen visit's next, chosen at its level: the SQL's)
+      m.next = rareCropOf(m.seen * 7, s.level);
       if (!opts.noDecos) {
         s.deco = s.decoNext && !had.includes(s.decoNext) ? s.decoNext : decoTurn(open, had, s.deco || null, null);
         s.decoNext = s.deco ? decoTurn(open, had, s.deco, s.deco) : null;

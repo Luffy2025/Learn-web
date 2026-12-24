@@ -682,8 +682,8 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
 {
   check(["stay", "gapMin", "gapMax", "rareAcorns"].every((k) => G.MERCHANT[k] === M.MERCHANT[k]) && G.MERCHANT.stay === 48 && G.MERCHANT.gapMin === 12 && G.MERCHANT.gapMax === 72, "the merchant's clock (48 hours a visit, 12 to 72 between): grow.js's the model's");
   const t0 = Date.UTC(2026, 11, 24, 9);
-  const m = { from: new Date(t0).toISOString(), until: new Date(t0 + 48 * H).toISOString() };
-  check(G.merchantHere(m, t0) && G.merchantHere(m, t0 + 47.9 * H) && !G.merchantHere(m, t0 + 48 * H) && !G.merchantHere(m, t0 - 1) && !G.merchantHere({}, t0), "here from `from` up to `until`");
+  const m = { here: true, until: new Date(t0 + 48 * H).toISOString() };
+  check(G.merchantHere(m, t0) && G.merchantHere(m, t0 + 47.9 * H) && !G.merchantHere(m, t0 + 48 * H) && !G.merchantHere({ here: false, until: null }, t0) && !G.merchantHere({}, t0), "here by the answer's `here` up to its `until`");
   check(G.merchantWords(true) === "Here now. Each visit lasts two days." && /^Away for now: it comes back at a random time, usually within about 3 days, never straight after a visit\. Everything it sells comes round again\.$/.test(G.merchantWords(false)) && !/\d+ (hours|minutes) left|last chance|hurry/i.test(G.merchantWords(true) + G.merchantWords(false)), "the merchant's words: no countdown, no last chance");
   const u53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8");
   const setup = fs.readFileSync(new URL("../../supabase/setup.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");

@@ -199,7 +199,9 @@ const FAKE_FARM = {
         m.visit = c.clock;
         m.seen = k + 1;
       }
-      Object.assign(m, { from: c.from, until: c.until, clock: c.clock });
+      // (the 10 minutes after a visit you saw went: kept as it was, so a buy then is still honoured)
+      const grace = FAKE_FARM.now() >= m.until && FAKE_FARM.now() < m.until + 600000 && m.visit === m.clock;
+      if (!grace) Object.assign(m, { from: c.from, until: c.until, clock: c.clock });
       return;
     }
     if (m.day === FAKE_FARM.day()) return;
@@ -1425,6 +1427,7 @@ Object.assign(Server, {
     const f = FAKE_FARM.farm();
     const old = FAKE_FARM.answered(f, req);
     if (old) return old;
+    f.totals.exchange = Math.max(1, f.totals.exchange || 0); // (as the SQL: a tester's main task 11 counted done)
     const G = FAKE_FARM.G;
     const whole = (n, lo, hi) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
     let hours = 0;
@@ -1473,7 +1476,8 @@ Object.assign(Server, {
           }
           return hi;
         };
-        hours = Math.ceil(Math.max(0, ...f.plotRows.map(need)) * 60) / 60;
+        const most = Math.max(0, ...f.plotRows.map(need));
+        hours = most > 0.0001 ? Math.ceil(most * 60) / 60 : 0; // (every crop ripe already: nothing moved)
       } else throw new Error("The farm can't do that.");
       const ms = hours * 3600000;
       const me = FB.me.id;
