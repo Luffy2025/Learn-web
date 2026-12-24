@@ -191,6 +191,10 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       for (const n of plots.slice(1)) field.dispatchEvent(new PointerEvent("pointermove", Object.assign({ pointerId: 7, bubbles: true }, center(plotEl(n)))));
       field.dispatchEvent(new PointerEvent("pointerup", Object.assign({ pointerId: 7, bubbles: true }, center(plotEl(plots[plots.length - 1])))));
     };
+    // (the product owner, 25 December 2026: a plot's seed stays in your hand: the Seeds tool pressed; tapped, put down)
+    check(await until(() => tool("plant").getAttribute("aria-pressed") === "true" && /Potato seeds/.test(tool("plant").textContent)), "a plot's seed stays in your hand: holding potato seeds (the Seeds tool pressed)");
+    tool("plant").click();
+    check(await until(() => tool("plant").getAttribute("aria-pressed") === "false"), "…the Seeds tool tapped: put down");
     tool("plant").click();
     check(await until(() => !picker().hidden && /Hold seeds/.test(picker().textContent) && seedButton("veg.radish")), "the Seeds tool: choose the seeds to hold");
     seedButton("veg.radish").click();

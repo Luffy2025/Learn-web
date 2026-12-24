@@ -728,7 +728,9 @@ function tap(n) {
     return sayInFarm(info.label.replace(/^(Plot \d+|The big bed): /, seeing.name + "'s " + ctx.G.plotName(n).replace(/^Plot/, "plot").replace(/^the /, "") + ": ") + ".");
   }
   if (busy.has(n)) return;
-  if (held) return useHeld(n, info);
+  // (holding seeds, a plot that isn't empty acts as without them: a ripe one harvested, one that needs it tended, else how
+  // it's doing (the product owner, 25 December 2026: a plot's seed stays in your hand))
+  if (held && !(held.what === "plant" && info.state !== "empty")) return useHeld(n, info);
   if (info.state === "sale") return showPanel("shop:items");
   if (info.state === "locked") return sayInFarm(info.label.replace(/^Plot \d+: /, "This plot comes ").replace("From level", "at level") + ".");
   if (info.state === "empty") return pick(n);
@@ -982,6 +984,9 @@ function pick(n) {
         const tool = dialog && dialog.querySelector('[data-tool="plant"]');
         if (tool) /** @type {HTMLElement} */ (tool).focus();
       } else {
+        // (the product owner, 25 December 2026: a plot's seed stays in your hand, so you can tap or drag across more empty
+        // plots (as the Seeds tool's); not the big bed's giant, nor your last seed)
+        if (n !== BED && count > 1) hold({ what: "plant", crop: id });
         queue("plant", id, n);
         const back = plotButton(n);
         if (back) /** @type {HTMLElement} */ (back).focus();
