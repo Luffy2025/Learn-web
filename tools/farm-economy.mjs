@@ -375,6 +375,10 @@ export const LONG_GRASS = Object.assign(priced(["veg.long_grass", "Long grass", 
 // steered onto a dearer kind); it sells for 2 × its good and gives its kind's acorns at once, about the same acorns a
 // grass for every kind (a chicken's egg 1 … a pig's truffle 10))
 export const GIANT = { chance: 1 / 50, sure: 74, price: 2 };
+// (stage 5c1: friends on the ranch: a good made after a friend's brush 1 in 25 giant; the brushing friend's share one of a
+// kind's goods every 20 brushes of it (10 gave a helper with 20 friends 1.24 × once a day's gold), the feeding friend's
+// a thank-you egg every 10 grass; XP each brush and each grass (hundredths): grow.js's BRUSH (a Node check))
+export const BRUSH = { chance: 1 / 25, shareEvery: 20, eggEvery: 10, xp: 0.25, feedXp: 0.1 };
 export const giantAverage = () => { let q = 1, e = 0; for (let k = 1; k <= GIANT.sure; k++) { const p = k === GIANT.sure ? 1 : GIANT.chance; e += k * q * p; q *= 1 - p; } return e; }; // (goods a giant, on average: about 39)
 export const ACORNS = Object.fromEntries(ANIMALS.map((a) => [a.kind, Math.max(1, Math.round(((a.eats * a.every) / RANCH.unit) / ((ANIMALS[0].eats * ANIMALS[0].every) / RANCH.unit)))]));
 // (the travelling merchant: by days you play: here on 2 of every 3 (today counted once the farm's open); its rare seed (the
@@ -718,7 +722,7 @@ export function play(who, opts = {}) {
         got += k.sell;
         if (opts.noGiants) continue;
         giantSince[k.kind] = (giantSince[k.kind] || 0) + 1;
-        if (giantSince[k.kind] >= GIANT.sure || random() < GIANT.chance) {
+        if (giantSince[k.kind] >= GIANT.sure || random() < (opts.brushed ? BRUSH.chance : GIANT.chance)) { // (stage 5c1: opts.brushed: every good made after a brush, the worst case)
           giantSince[k.kind] = 0;
           got += k.sell * (GIANT.price - 1);
           s.giantGold = (s.giantGold || 0) + k.sell * (GIANT.price - 1);
@@ -878,6 +882,26 @@ export function play(who, opts = {}) {
       s.xp += got;
       s.helpXp = (s.helpXp || 0) + got;
       levelUp(now);
+      // (stage 5c1: opts.brushHelp: from the paddock's level a helper brushes every grown animal of each friend's full
+      // paddock once a day (each friend's ranch at the helper's level, the kinds open to it in equal numbers): its XP, and
+      // a share every BRUSH.shareEvery brushes of a kind)
+      if (opts.brushHelp && s.level >= PADDOCK.level) {
+        const places = PADDOCK.room + 2 * ROOMS.filter((r) => r.level <= s.level).length;
+        const brushes = p.helpN * places;
+        const was = s.brushes || 0;
+        s.brushes = was + brushes;
+        const xp = brushes * BRUSH.xp;
+        s.xp += xp;
+        s.helpXp = (s.helpXp || 0) + xp;
+        s.brushXp = (s.brushXp || 0) + xp;
+        const open = ANIMALS.filter((k) => k.level <= s.level);
+        const each = open.reduce((m, k) => m + k.sell, 0) / open.length;
+        const worth = (Math.floor(s.brushes / BRUSH.shareEvery) - Math.floor(was / BRUSH.shareEvery)) * each;
+        s.gold += worth;
+        s.shareGold = (s.shareGold || 0) + worth;
+        earned[Math.min(day, days - 1)] += worth;
+        levelUp(now);
+      }
       // (stage S: a gift from each crop of each friend's special plants (the worst case: every friend at the helper's
       // level with every plant open to it standing, each cropping once a day))
       if (opts.special) {
@@ -937,6 +961,19 @@ export function play(who, opts = {}) {
         ranchCollect(now, day);
         if (ranch) (ranch.trough += g * RANCH.unit), (ranch.trough_out = null);
         s.grassGrown = (s.grassGrown || 0) + g;
+        // (stage 5c1: opts.swapGrass: two friends putting all their grass in each other's troughs: the same grass in, and
+        // each gets the feeding friend's thanks: a thank-you egg every 10 grass and its XP)
+        if (ranch && opts.swapGrass) {
+          const was = s.fedGrass || 0;
+          s.fedGrass = was + g;
+          const eggs = Math.floor(s.fedGrass / BRUSH.eggEvery) - Math.floor(was / BRUSH.eggEvery);
+          const worth = eggs * ANIMALS.find((k) => k.kind === "chicken").sell;
+          s.gold += worth;
+          s.shareGold = (s.shareGold || 0) + worth;
+          earned[Math.min(day, days - 1)] += worth;
+          s.xp += g * BRUSH.feedXp;
+          s.helpXp = (s.helpXp || 0) + g * BRUSH.feedXp;
+        }
         s.xp += xpOf(c.xp, pl.tier);
         if (--pl.left > 0) plant(pl, c, now, true);
         else pl.crop = null;
@@ -1299,7 +1336,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -1602,6 +1639,37 @@ export function check(opts = {}) {
         want(r.merchantSeen <= r.merchantVisits && r.merchantVisits >= 80 && r.merchantVisits <= 140, who + ": the merchant came " + r.merchantVisits + " times in the year (want about 365 / 3.75), seen " + r.merchantSeen);
       }
       want(once.merchantSeen >= once.merchantVisits - 1, "once a day: sees every visit (" + once.merchantSeen + " of " + once.merchantVisits + ")");
+    }
+    // ----- stage 5c1: friends on the ranch: brushing and feeding -----
+    const log5c = [];
+    {
+      // (the worst case for brushing: every good made after a friend's brush (an every-hour collector with enough
+      // friends): giant goods at most 8% of the goods' gold, and 4c's caps with its acorns)
+      for (const who of Object.keys(PLAYERS)) {
+        const b = play(who, { ranch: true, brushed: true });
+        log5c.push(who + ", brushed every good: giants add " + ((100 * b.giantGold) / Math.max(1, b.ranchGold - b.giantGold)).toFixed(1) + "% (unbrushed " + ((100 * rr[who].giantGold) / Math.max(1, rr[who].ranchGold - rr[who].giantGold)).toFixed(1) + "%), acorns " + b.acornsAll + " (" + rr[who].acornsAll + "), merchant seeds " + b.merchantSeeds);
+        want(b.giantGold <= 0.08 * Math.max(1, b.ranchGold - b.giantGold), who + ": brushed every good, giant goods add " + ((100 * b.giantGold) / Math.max(1, b.ranchGold - b.giantGold)).toFixed(1) + "% to the goods' gold (want at most 8%)");
+        want(b.merchantSeeds <= 26 && b.merchantBeans <= 6 && b.rareGold / Math.max(1, b.earnedAll) <= 0.02, who + ": brushed every good: " + b.merchantSeeds + " rare seeds from the merchant (at most 26), " + b.merchantBeans + " golden beans (at most 6), rare fruit " + ((100 * b.rareGold) / Math.max(1, b.earnedAll)).toFixed(2) + "% (at most 2%)");
+      }
+      // (the helpers brushing their friends' animals too: a little quicker, never a race: level 20 in at least 0.75 × once
+      // a day's time, its gold at most 1.15 × (weeks 1 to 4, weeks 5 to 13, then each window))
+      const pairs = [["once a day, helps 20 friends", "once a day (after school)"], ["every hour, helps 10 friends", "every hour (7 to 21)"]];
+      for (const [h, o] of pairs) {
+        const hb = play(h, { ranch: true, brushHelp: true });
+        want(hb.brushes > 0 && (hb.levelAt[20] || 999) >= 0.75 * (rr[o].levelAt[20] || 999), h + " (brushing too): level 20 on day " + hb.levelAt[20] + " (" + o + ": " + rr[o].levelAt[20] + "; want at least 0.75 × its time)");
+        for (const [tag, f] of [["weeks 1 to 4", first4], ["weeks 5 to 13", mid], ...[5, 6].map((w) => [when[w], (r) => r.perDay[w]])]) want(f(hb) <= 1.15 * f(rr[o]), tag + ": " + h + " (brushing, " + hb.brushes + " brushes, " + hb.shareGold + " gold of shares) earns " + (f(hb) / Math.max(1, f(rr[o]))).toFixed(2) + " × " + o + " (want at most 1.15)");
+        log5c.push(h + ": " + hb.brushes + " brushes a year, " + hb.brushXp + " XP from them, " + hb.shareGold + " gold of shares; level 20 on day " + hb.levelAt[20]);
+      }
+      // (two friends swapping all their grass: the same grass, plus the thank-you eggs and XP: at most 1.15 ×)
+      const sw = play("once a day (after school)", { ranch: true, swapGrass: true });
+      log5c.push("two friends swapping their grass: " + sw.fedGrass + " grass a year, " + sw.shareGold + " gold of thank-you eggs");
+      if (args.includes("--5c")) console.log(log5c.join("\n"));
+      // (against once a day with its own ranch (what the swap adds), and its level 20 at least 0.75 × its time)
+      const onceR = rr["once a day (after school)"];
+      for (const [tag, f] of [["weeks 1 to 4", first4], ["weeks 5 to 13", mid], ...[5, 6].map((w) => [when[w], (r) => r.perDay[w]])]) want(f(sw) <= 1.15 * f(onceR), tag + ": two friends swapping their grass (" + sw.fedGrass + " grass, " + sw.shareGold + " gold of eggs) earn " + (f(sw) / Math.max(1, f(onceR))).toFixed(2) + " × once a day with its ranch (want at most 1.15)");
+      want((sw.levelAt[20] || 999) >= 0.75 * (onceR.levelAt[20] || 999), "two friends swapping their grass: level 20 on day " + sw.levelAt[20] + " (once a day: " + onceR.levelAt[20] + "; want at least 0.75 × its time)");
+      // (a friend's grass is always worth more in its own paddock than the egg it brings back: every kind)
+      for (const k of ANIMALS) want(ANIMALS.find((x) => x.kind === "chicken").sell < (BRUSH.eggEvery * RANCH.unit * k.sell) / (k.eats * k.every), "10 grass in your own " + k.name.toLowerCase() + "'s paddock (" + Math.round((BRUSH.eggEvery * RANCH.unit * k.sell) / (k.eats * k.every)) + " gold of goods) beat the thank-you egg for feeding them to a friend");
     }
     // ----- stage 5b2: paddock decorations -----
     for (const d of DECORATIONS) want(d.acorns >= 7 * acornsADay && d.acorns <= 28 * acornsADay, d.name + ": " + d.acorns + " acorns, want 1 to 4 weeks of once a day's (" + acornsADay.toFixed(1) + " a day)");

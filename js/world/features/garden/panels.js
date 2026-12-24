@@ -853,7 +853,12 @@ let friendsAsking = false;
 const LOG_WORDS = { visit: "visited your farm", help: "helped with your crops", thanks: "said thank you for your help", pick: "picked some of your crops", caught: "was spotted by your guard dog" };
 const problemWords = (ctx, problem) => (problem && problem.notReady ? problem.message : ctx.words(problem));
 // (what a log entry says, with the crop's name when there is one)
+// ("Clover", "Clover and Daisy", "Clover, Daisy and Pip")
+const listOf = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]);
 function logWords(ctx, x) {
+  // (stage 5c1: ranch help: a friend's brushes on one day on one line, their feeds summed)
+  if (x.what === "help" && x.kind === "brush") return "brushed " + listOf(x.brushed || [x.crop || "an animal"]);
+  if (x.what === "help" && x.kind === "feed") return "put " + x.n + " grass in your trough";
   const crop = x.crop ? cropOf(ctx, x.crop).name : "crops";
   if (x.what === "help" && x.n > 1) return "helped with your crops (" + x.n + " problems fixed)";
   if (x.what === "pick") return "picked " + x.n + " × " + crop + " from your farm";
@@ -993,6 +998,15 @@ function friends(box, ctx, say, redraw) {
     const grouped = [];
     const at = {};
     for (const x of friendsRead.log) {
+      // (stage 5c1: a friend's brushes on one day, one line naming them; their feeds on one day summed)
+      if (x.what === "help" && (x.kind === "brush" || x.kind === "feed")) {
+        const key = x.who + "|" + G.farmDay(Date.parse(x.at)) + "|" + x.kind;
+        if (!at[key]) grouped.push((at[key] = Object.assign({}, x, { brushed: [], n: 0 })));
+        if (x.kind === "brush" && x.crop) at[key].brushed.push(x.crop);
+        at[key].n += Number(x.n || 0);
+        at[key].can_thank = at[key].can_thank || x.can_thank;
+        continue;
+      }
       if (x.what !== "trick") {
         grouped.push(x);
         continue;
@@ -1255,7 +1269,7 @@ function book(box, ctx, say, redraw) {
   how.append(el("summary", "", "How luck works"));
   how.append(el("p", "", G.luckWords(0)), el("p", "", "Better soil (Golden soil and up) makes luck a little more likely."), el("p", "", G.goldenWords(f.since_golden)));
   // (stage 5b1: giant goods' odds, and rare seeds now for acorns at the travelling merchant too (never gold or gems))
-  if (G.hasGiantGoods(s.rows)) how.append(el("p", "", "Giant goods: " + G.giantGoodWords().replace(/^E/, "e") + " A giant gives acorns."), el("p", "", "Rare seeds: one a week as a gift, and for acorns from the travelling merchant (never for farm gold or gems)."));
+  if (G.hasGiantGoods(s.rows)) how.append(el("p", "", "Giant goods: " + G.giantGoodWords(G.hasBrushes(s.data && s.data.ranch)).replace(/^E/, "e") + " A giant gives acorns."), el("p", "", "Rare seeds: one a week as a gift, and for acorns from the travelling merchant (never for farm gold or gems)."));
   box.append(how);
   // (the collections: progress, the reward said first, claimed once)
   box.append(el("h4", "", "Collections"));

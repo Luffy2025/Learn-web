@@ -720,6 +720,41 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   }
   check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and 2 to 4 materials" + (off.length ? " (" + off.join("; ") + ")" : ""));
 }
+// ===== Stage 5c1: friends on the ranch: brushing and feeding =====
+{
+  check(JSON.stringify(G.BRUSH) === JSON.stringify(M.BRUSH), "brushing's numbers are the model's (1 in 25, a share every " + G.BRUSH.shareEvery + " brushes, an egg every " + G.BRUSH.eggEvery + " grass)");
+  const u57 = fs.readFileSync(new URL("../../supabase/updates/update-57-farm-ranch-friends.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u57.includes("then " + M.BRUSH.chance.toFixed(6) + " else " + M.GIANT.chance.toFixed(6) + " end") && u57.includes("if n % " + M.BRUSH.shareEvery + " = 0 then") && u57.includes("eggs := now_n / " + M.BRUSH.eggEvery + " - was / " + M.BRUSH.eggEvery + ";") && u57.includes("farm_add_xp(me, " + M.BRUSH.xp + ", req)") && u57.includes("round(put * " + M.BRUSH.feedXp.toFixed(2) + ", 2)") && setup.includes(u57.slice(u57.indexOf("-- ----- A friend's brush on an animal")).trimEnd()), "update 57's numbers are the model's (1 in 25, every 20 brushes, an egg every 10 grass, the XP); setup.sql holds it");
+  // (a waiting brush used by the next good made: settling at random cut points gives one settle's, brushes and all)
+  const kinds = G.kindRates({ kinds: rows.ranch.kinds });
+  let seed = 23;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let bad = 0;
+  let used = 0;
+  let waiting = 0;
+  for (let k = 0; k < 1000; k++) {
+    const t0 = 1800000000 + Math.floor(rnd() * 100000);
+    const state = { trough: Math.floor(rnd() * G.RANCH.unit * 40), settled_at: t0, trough_out: null, animals: Array.from({ length: 1 + Math.floor(rnd() * 6) }, (_, i) => ({ id: i, kind: ["chicken", "duck", "pig", "cow"][Math.floor(rnd() * 4)], grown_at: t0 + Math.floor((rnd() - 0.4) * 400000), place: rnd() < 0.8 ? "paddock" : "meadow", progress: Math.floor(rnd() * 3000), goods: 0, brushed_by: rnd() < 0.6 ? "Sam" : null, boosted: Math.floor(rnd() * 2) })) };
+    const end = t0 + rnd() * 90000;
+    const one = G.ranchSettle(state, kinds, end);
+    let x = state;
+    for (const c of Array.from({ length: 1 + Math.floor(rnd() * 8) }, () => t0 + rnd() * (end - t0)).sort((a, b) => a - b)) x = G.ranchSettle(x, kinds, c);
+    x = G.ranchSettle(x, kinds, end);
+    if (JSON.stringify(one) !== JSON.stringify(x)) bad++;
+    one.animals.forEach((a, i) => {
+      const was = state.animals[i];
+      if (was.brushed_by && !a.brushed_by) used++;
+      if (was.brushed_by && a.brushed_by) waiting++;
+      if ((was.brushed_by && !a.brushed_by) !== (was.brushed_by && a.goods > 0) || a.boosted !== was.boosted + (was.brushed_by && !a.brushed_by ? 1 : 0)) bad++;
+    });
+  }
+  check(!bad && used > 100 && waiting > 100, "a waiting brush used by the next good made, and only then (" + used + " used, " + waiting + " still waiting); at random cut points the same as one settle");
+  const hen = { name: "Chicken", good_name: "Eggs" };
+  const pig = { name: "Pig", good_name: "Truffles" };
+  check(G.brushedWords("A friend", hen) === "Brushed by a friend: the next egg it makes has a 1 in 25 chance of coming out giant" && G.brushedWords("Sam", hen) === "Brushed by Sam: the next egg it makes has a 1 in 25 chance of coming out giant" && G.boostedWords(1, hen) === "1 egg with a 1 in 25 chance, ready to collect" && G.boostedWords(2, pig) === "2 truffles with a 1 in 25 chance, ready to collect", "a brushed animal's words");
+  check(G.brushShareWords(17, hen) === "3 more chicken brushes for an egg of your own" && G.brushShareWords(19, pig) === "1 more pig brush for a truffle of your own" && G.brushShareWords(0, hen) === "20 more chicken brushes for an egg of your own" && G.feedShareWords(6) === "4 more grass for a thank-you egg", "the shares' words");
+  check(G.giantGoodWords(true) === "Each good 1 in 50; a good made after a friend's brush 1 in 25. Without brushes, on average about 1 in 39: the 74th of a kind without one always is." && G.giantGoodWords() === "Each good 1 in 50. On average about 1 in 39: the 74th of a kind without one always is.", "the giant odds with brushes (the average the friendless one); before update 57 as before");
+}
 // ===== Stage 5b3b: the rare looks =====
 {
   const looks = G.waresOf(rows.ranch).filter(G.isLook);

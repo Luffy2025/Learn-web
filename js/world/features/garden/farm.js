@@ -207,7 +207,7 @@ function make() {
     const who = seeing;
     if (who && helping) return; // (a help on its way brings the farm with its answer)
     const was = !who && ctx.state().data && ctx.state().data.merchant ? Boolean(ctx.state().data.merchant.here) : null;
-    const again = who ? ctx.visitFarm(who.id).then((data) => (seeing && seeing.id === who.id && !helping ? (seeing = Object.assign({}, seeing, { data })) : null)) : ctx.reload();
+    const again = who ? ctx.visitFarm(who.id).then((data) => (seeing && seeing.id === who.id && !helping && !(seeing.data && seeing.data.now && data && data.now && Date.parse(data.now) < Date.parse(seeing.data.now)) ? (seeing = Object.assign({}, seeing, { data })) : null)) : ctx.reload(); // (stage 5c1: never older than what a brush's or a feed's answer brought)
     again.then(() => {
       if (dialog !== d) return;
       refreshField();

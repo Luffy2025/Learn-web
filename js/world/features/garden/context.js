@@ -133,6 +133,18 @@ export function createFarm(services, hooks = {}) {
       if (hooks.helped) hooks.helped(id, a);
       return a;
     },
+    // (update 57: brushing a real friend's animal, feeding their trough with your grass: your level, XP and warehouse from
+    // the answer (the grass you gave, the share or eggs you got))
+    brush: async (id, animal) => {
+      const a = seen(id, await server().farmBrush(id, animal, request()));
+      if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items || w.farm.data.items }), w.farm.data.farm && Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
+      return a;
+    },
+    feedFriend: async (id, n) => {
+      const a = seen(id, await server().farmFeedFriend(id, n === undefined ? null : n, request()));
+      if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items || w.farm.data.items }), w.farm.data.farm && Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
+      return a;
+    },
     log: () => server().farmLog().catch(notYet),
     thank: (id) => server().farmThank(id, request()),
     // (inviting a friend without a farm (update 41): a call of its own; before it, said kindly)

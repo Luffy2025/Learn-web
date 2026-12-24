@@ -219,8 +219,9 @@ const farmWin = () => document.getElementById("worldFarm");
       const dark = lum(sheepOf(true));
       worldWalk.avatar().root.visible = true;
       log("info", "a sheep's wool from above: " + light.toFixed(0) + "; the black sheep's: " + dark.toFixed(0));
-      // (the picture in linear light, as the renderer works: a sheep's cream wool about 120 of 255)
-      check(light > 40 && dark < 0.6 * light, "the black sheep drawn with its own colouring: darker than a sheep (" + dark.toFixed(0) + " to " + light.toFixed(0) + ")");
+      // (the picture in linear light, as the renderer works: a sheep's cream wool about 120 of 255 by day, about 33 late at
+      // night (World's own sky): the black sheep's always well under it)
+      check(light > 15 && dark < 0.6 * light, "the black sheep drawn with its own colouring: darker than a sheep (" + dark.toFixed(0) + " to " + light.toFixed(0) + ")");
     }
     {
       for (const a of me.ranch.animals) a.goods = 1;

@@ -232,8 +232,10 @@ left out). The figures are the numbers model's ("The numbers" below).
   grow and give goods (eggs, milk, wool…) to sell, then can be sold grown; buildings (nests, sheds, feeders) upgraded
   for more animals and better prices. (Its numbers are added to the model in stage 5.)
 - **R27 (Must) Giant goods** (the product owner, stage 5b: never a giant animal, never sold): now and then a collected good comes out giant (odds shown, a sure one per kind, never for gems; friends' care later), giving acorns.
-- **R28 (Must) Friends on the ranch**: collect a share of goods, feed, clean, remove pests, mosquitoes (a trick: only
-  where allowed, a daily limit).
+- **R28 (Must) Friends on the ranch** (stage 5c, the product owner's answers): real friends brush your animals (a good
+  laid after a brush 1 in 25 giant), feed your trough with their grass and wave off mosquitoes, for helping XP and a share
+  made new (never taken from you); mosquitoes a trick (bought with farm gold, real friends only, one cloud per animal
+  between its collects, eating and laying at half pace for up to 6 hours).
 - **R29 (Must) The travelling merchant**: swaps acorns (and farm and ranch goods) for rare seeds, decorations, rare animals and island things (stage 5b); from stage M it comes at random times by the clock (two days a visit, 12 to 72 hours apart: the product owner's choice), never with a countdown or a "last chance", everything it sells coming round again.
 
 ### 4.8 Pets (G)
@@ -329,6 +331,8 @@ Each stage's tasks say exactly how; for every Must:
 | 4. Rewards for inviting friends | Pressure to bring friends in (UK Children's Code, standard 13) | Sunrise friends only; small; once they've played on 3 days and you're real friends; at most 5, 20 waiting; listed below your farm friends with no count; the inviter never sees the friend's progress; no reminders; nothing for bringing someone back |
 | 5. Events with deadlines | Fear of missing out | Free side needs play on at most half the days; tokens and earned rewards don't vanish when it ends; no notifications |
 | 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: as soon as ripe (the product owner), the owner keeps at least 70%; nothing saved up lost within a week |
+| 7. Mosquitoes on friends' animals (stage 5c) | Can feel mean; slows an animal you care for | Real friends only; one cloud per animal between its collects, whoever sends it; it only slows the animal (eating too: nothing lost), gone within 6 hours; friends can wave it off; the animal never looks sad; no XP; the log shows who, with Block and Report |
+| 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 
 ## The numbers
 
@@ -1175,7 +1179,8 @@ seed, the weekly golden bean) stay: they give, they don't limit.
 - **XP**: no daily cap on tending's XP (30) or helping's (30): 1 XP for each natural problem fixed, on your farm or a
   friend's. A quick try of the model (23 December): tending's XP without the cap moves every hour's level 40 from day 191
   to day 187, and once a day's not at all (its crops are ripe before it's back).
-- **What stays**: the coins exchange's daily room; the gifts that give each day (the day's gift, daily tasks, the week's
+- **What stays**: the coins exchange's daily room; (stage 5c) brushing a friend's animal once a day (a brush costs
+  nothing, so there's no amount to limit it by); the gifts that give each day (the day's gift, daily tasks, the week's
   rare seed, the golden beans); a friend's thank-you once a day; the real-friend rule (friends a day, both played); dog
   food bought up to 28 days ahead; picking's per-crop rules.
 - **Every place a daily limit lives** (each changed in its task): `grow.js` (`TEND_XP_DAY`, `HELP_XP_DAY`,
@@ -1425,7 +1430,8 @@ countdowns; friends only help animals (feed, pet, clean), any share a thank-you 
     and by `farm_get`; never by a read alone (a friend's visit). So a time the trough stood empty gives nothing, even when
     Feed comes later; the window says what happened ("The trough ran out on Tuesday: 9 eggs while the grass lasted").
   - Tests: settling at random cut points gives exactly what one settle gives (`grow.js`, the SQL and fake.js).
-- **Never a sad animal**: an empty trough changes nothing you see: animals graze, nap in the shelter and play as always,
+- **Never a sad animal** (stage 5c's one exception, the product owner's: a friend's mosquitoes slow an animal for a while;
+  it still never looks sad): an empty trough changes nothing you see: animals graze, nap in the shelter and play as always,
   never at an empty trough; no "hungry" word or icon anywhere; the window says only "Trough empty: grow grass to fill it"
   (and "Grass for 3 days"); filling it gives a small happy moment (hearts; still with calm motion).
 - **Petting**: a tap on an animal with nothing to collect pets it: hearts, a little hop and its sound (the product owner,
@@ -1826,6 +1832,141 @@ m1, m2, m5, industry m1); the server's full list (m3); the decorations' Node che
 the tests (m7); 5b split in three (m8); R7, R27, R29 and the non-goals rewritten (m9); no empty slots (industry m2);
 rare animals' rule for 5b3 (industry m3: the same goods a grass as their level); bales and acorns (industry m4); friends'
 odds for 5c (industry m5); sources (industry m6); asked before spending (industry n3).
+
+### The contract: stage 5c (friends on the ranch: R28; written 24 December 2026)
+
+**The product owner's answers** (24 December 2026, two rounds): a visiting friend can **brush an animal** (a care act,
+once per friend per animal per day; nothing ever looks dirty) and **feed your trough** with their own grass (petting
+stays; no collecting for you); a helper gets **a small share of goods made new, never taken from yours, and helping XP**;
+**mosquitoes are a ranch trick that slows an animal's goods until it's swatted** (this changes stage 5's "never a sad
+animal" for this one case: the animal still looks happy, only it slows down); **a brush raises that animal's chance of a
+giant good, shown plainly** (5b1's promise: without friends you never fall below today's odds). After the plan's
+reviews: **a clouded animal eats at half pace too** (it only slows down: no grass lost, the same for every way of
+playing); **a visiting friend can swat a cloud off as help** (R28's "remove pests").
+
+**In two parts**, each whole and tried: **5c1: brushing and feeding** (update 57); **5c2: mosquitoes** (update 58: it
+changes the ranch's settle, so on its own; its page on main first, then 58, as stage M).
+
+**Who can** (stage 3's checks on the server each time, and their order of locks: your pace row, then both farm rows in
+owner order): brushing, feeding and sending mosquitoes are between **real friends** only (friends a day, both played:
+R33, "anything of value passed between people"; a brush raises the owner's odds, feeding gives grass); swatting a
+friend's cloud is help, as pulling a friend's weed is (friends, not blocked, not restricted, their farm open to friends).
+
+**Brushing** (5c1)
+- On a real friend's farm the Ranch view's card for each **grown animal in their paddock** has **Brush** (44 px) beside
+  Pet. **Once per friend per animal per day** (the product owner's; the one daily limit on the ranch, named in stage L's
+  "What stays": a brush costs nothing, so there's no amount to limit it by), and an animal holds **one waiting brush at a
+  time** ("Clover's brushed already: the next egg it makes has the better chance").
+- **What it does**: the **next good the animal makes after the brush** (worked out by the settle: the brush is used by
+  that good, never by a collect, so collecting often or rarely gives the same) has a giant chance of **1 in 25** instead
+  of 1 in 50, rolled when it's collected (one roll, the server's, as now; any giant restarts that kind's count of 74, as
+  now). Said plainly: the owner's card "Brushed by Sam: the next egg it makes has a 1 in 25 chance of coming out giant",
+  then "1 egg with a 1 in 25 chance, ready to collect"; wherever the odds are, "Each good 1 in 50; a good made after a
+  friend's brush 1 in 25. Without brushes, on average about 1 in 39: the 74th of a kind without one always is." Nobody
+  falls below the friendless odds.
+- **The brushing friend gets**: helping XP (a share of an XP each brush, in hundredths: the model's, never a daily cap)
+  and **a share of goods made new**: every 20 brushes of one kind (on any friends' farms) give you one of its goods ("3
+  more chicken brushes for an egg of your own"; the model's: every 10 gave a helper with 20 friends 1.24 × once a day's
+  gold), counted per kind, **never expiring**; nothing ever says "brush again
+  tomorrow".
+
+**Feeding** (5c1)
+- On a real friend's farm the Ranch view's trough has **Feed 5** and **Feed all** with **your** grass (both grasses, as
+  your own feed), never more than you have; **Feed all asks first** ("Put all 24 of your grass in Alex's trough? Your own
+  trough has grass for about 2 days."); their ranch settled first (a write that changes how much there is).
+- **The feeding friend gets**: helping XP (the model's share each grass) and a share: **every 10 grass you put in
+  friends' troughs gives you a thank-you egg**, made new (always an egg, the cheapest good: never steered onto a dear
+  kind; the counter never expires).
+- Nothing is ever taken from the owner. **Two friends swapping their grass** gain only the eggs and the XP (each grass
+  can be fed once): the model plays them (both with their dearest kinds) and holds them to the helpers' 1.15 ×.
+
+**Mosquitoes** (5c2: a trick, as stage L's weeds and bugs)
+- `trick.mosquito` in the Shop's Tricks part (farm gold, priced by your level as a weed is; shown once you have a real
+  friend; never for gems); on a real friend's card **Put mosquitoes (3)** (44 px; with none, "You have no mosquitoes",
+  no pop-up to buy), on a **grown animal in their paddock**, using one from your bag.
+- **The cap, whoever sends them** (the industry review's Blocker): **one cloud per animal between its collects**: once a
+  cloud has come, no other until the owner next collects that animal's goods, however many friends try ("Clover's had
+  mosquitoes since it was last collected"); a weekend player's animal gets one cloud a weekend at most. The model plays
+  a once-a-day player with 5 real friends tricking at every chance: the ranch keeps at least 85% of its goods (crops'
+  15%), and every level's trick price is printed beside the most one takes.
+- **What it does**: while the cloud is on, that animal **eats and gives goods at half pace** (the product owner's: it
+  only slows down, no grass lost); it flies off when **swatted** (a wave of the hand: the owner's tap on the animal in 3D
+  waves them off before it collects or pets; **Wave them off** on its card), when a visiting friend waves them off (help:
+  XP for the helper, nothing for the sender), when the animal goes to the meadow, or on its own after **6 hours**. No XP
+  for sending or for the owner's swat (stage L: tricks give nobody XP), no tasks, never sold.
+- **The settle** (one rule: `grow.js`'s `ranchSettle`, which fake.js and the model use, and the SQL's
+  `farm_ranch_settle`, its signature unchanged so nothing that calls it is copied): a piece also ends when a cloud flies
+  off; a clouded animal counts its seconds in pairs (`(half + seconds) div 2` toward its next good, and its kind's units
+  eaten for each pair), the odd second kept (`farm_animals.half`), so settling at any cut points still gives exactly one
+  settle's; the trough empties at the last whole second it can feed everyone eating, slowed ones counted by their pairs.
+  **Sending a cloud and waving one off are writes that settle first** (under the both-farms lock), so a cloud sent long
+  after the last settle never slows the time before it.
+- **Seen**: a little cloud over the animal in 3D (a slot in the bubble atlas, a second instance in the bubble layer
+  beside its goods' bubble: no draw call more; still with calm motion), on its card ("Mosquitoes from Sam: eating and
+  laying at half pace till they're waved off, gone within 6 hours"; "a friend" if the owner has blocked them); the animal
+  itself never looks sad or sick; no "sad" or "hungry" word. The log groups them ("Sam: 2 mosquitoes") with Block and
+  Report, as crop tricks are. Its Shop words: "A joke on a friend: their animal eats and lays at half pace for up to 6
+  hours unless it's waved off. They'll see it was you."
+
+**The owner sees** (both parts): the log ("Sam brushed Clover and Daisy", "Sam put 10 grass in your trough", "Sam waved
+mosquitoes off Clover": `farm_log` `what = 'help'` with `kind` brush, feed or wave, so **Thank you** works as for crop help,
+once a day each friend); the brushed and clouded animals on their cards; a friend's help never asks anything of you.
+
+**The numbers** (the model first in each part): the helpers ("every hour, helps 10 friends", "once a day, helps 20
+friends") brush and feed too: a helper still reaches level 20 in at least 0.75 × once a day's time and earns at most 1.15 ×
+its gold; two friends swapping grass the same; the worst case for brushing (an every-hour collector with enough friends to
+brush every good): giant goods' gold at most 8% of the goods' (5b1: 5%), and 4c's caps checked again with its acorns
+(rare fruit at most 2%, the golden beans' pace), the merchant's wares a little sooner; every floor kept for a player
+with no friends; the mosquito player above.
+
+**The server**: update 57 (5c1): `farm_animals.brushed_by` (a waiting brush), `boosted` (goods made after a brush, not
+yet collected); `farm_brushes` (who brushed which animal on which day: a farm's older days cleared as its animals are brushed;
+internal; as many a day from one friend on a farm as its paddock holds);
+`farm_shares` (a helper's brushes per kind and grass toward their shares: internal); `farm_brush(friend, animal, req)`,
+`farm_feed_friend(friend, n, req)`; copies of `farm_ranch_settle` (a waiting brush used by the next good made),
+`farm_collect` (its boosted goods rolled at 1 in 25, `boosted` back to 0), `farm_ranch_json` (each animal's waiting
+brush and boosted goods), `farm_visit_json` (whether you brushed each animal today) and the `farm_log.kind` check (brush,
+feed); run again after the updates it copies. Update 58 (5c2): `trick.mosquito` in `farm_items`' item check, `farm_buy`'s
+tricks and their ledger words, the testers' give list, `farm_log.kind` (mosquitoes, wave); `farm_animals.mosquito_by`,
+`mosquito_until`, `clouded` (a cloud since the last collect), `half`; `farm_mosquito(friend, animal, req)`,
+`farm_wave(owner, animal, req)` (yours or a friend's); copies of `farm_ranch_settle`, `farm_collect` (`clouded` cleared),
+`farm_swap_animal` (to the meadow: the cloud goes) and `farm_ranch_json` (each cloud's end, its sender's name, `half`).
+
+**Before the updates** (the live site and the preview share one database): the page shows Brush and Feed only when the
+server sends their fields, mosquitoes only when the levels' rows have them; fake.js's `FB.farmBrushOff` and
+`FB.farmMosquitoOff` play the older servers, and steps103 and steps104 check both. **Moving over**: both parts' pages go on main first, then their updates (stage M's order): before 5c1's page an
+older page calls a friend's brush or feed "helped with your crops" (5c1's task review); an older page's own settle would
+overstate a clouded animal's goods (5c2).
+
+**Tests**: Node (the settle with clouds and brushes at random cut points; the words; the model's rows); the SQL test (who
+can; once a day and one waiting brush; the brush used by the next good made, not a collect; 1 in 25; the shares and
+their counters; Feed all; nothing taken from the owner; one cloud between collects whoever sends; half pace eating and
+laying; 6 hours; a cloud sent long after the last settle; waving off by the owner and by a friend; the meadow; Thank you
+for ranch help; Block); steps103 (5c1) and steps104 (5c2), one on a phone's size.
+
+**Defaults for the product owner to confirm** (at each part's try): 1 in 25 for a good made after a brush; a share every
+20 brushes of a kind; a thank-you egg every 10 grass; half pace and 6 hours for mosquitoes, one between collects; a
+mosquito priced as a weed.
+
+**The plan's reviews (24 December 2026)**: a design review (0 Blockers, 6 Major, 8 Minor, 5 Nits) and an industry review
+(1 Blocker, 4 Major, 3 Minor, 2 Nits). Taken in above: one cloud per animal between collects whoever sends it, with the
+model's worst case (industry B1, design M5); eating at half pace too (industry M1: the product owner); the brush used by
+the next good made, never a collect (industry M2, design M2); the mosquito and wave writes settle first (design M3); the
+cap's own column (design M4); grass swapped between two friends modelled, the share a fixed egg (design M1, industry m2);
+Thank you through `what = 'help'` (design M6); §7's rows and R28's words (industry M3); brushing and feeding between real
+friends, Feed all asked first (industry M4, design m); friends waving clouds off (industry m1, design m: the product
+owner); the odds' words, the count's restart (industry m3, design n); the server lists completed, the settle's callers
+left alone, `farm_visit_json` for "brushed today" (design m); the older servers and the older page, 5c2's page first
+(design m); Put mosquitoes and its words, a second bubble instance (design m); brushing's daily limit named in stage L
+(design m); the worst-case brushing and 4c's caps (design m); counters never expire, no "come back" words, a wave of the
+hand, the meadow (industry n1, n2); a blocked sender unnamed, `farm_brushes` kept 8 days (design n).
+
+**Sources for 5c**: FarmVille's neighbour limits ([Gamezebo](https://www.gamezebo.com/walkthroughs/farmville-walkthrough/));
+Pokémon GO's trading barriers ([Niantic](https://pokemongo.com/en/post/jundevupdate-trading)); Clash of Clans' shields
+after a raid ([Pocket Gamer](https://www.pocketgamer.com/clash-of-clans/the-clash-of-clans-community-ultimate-guide-to-shields));
+eSafety's [Safety by Design principles](https://www.esafety.gov.au/about-us/safety-by-design/principles-and-background);
+Stardew Valley's petting decay, players' reports ([forum](https://forums.stardewvalley.net/threads/do-friendship-points-decrease-when-you-dont-pet-animals-like-sheep-chicken.31517/latest):
+what not to do); Game Developer, [the reciprocity effect in social games](https://gamedeveloper.com/design/game-design-and-the-reciprocity-effect-in-social-games).
 
 ### The design
 
@@ -3125,6 +3266,42 @@ release).
   test running 56's guard without 55 and failing when there's no farm without the paddock (n5); the model's seeds rule in
   one place (n6); `look` written only by the server, said (n7); the ranch settled once in the buy (n8); the board and this
   Result after the run (n9).
+
+## Result: stage 5c1
+
+**Built (24 December 2026)**: T5c1.1 to T5c1.6 (the product owner's try, T5c1.7: this page on main first, then update 57).
+
+- **What it does**: friends on the ranch, between real friends (friends a day, both played). On a friend's Ranch view
+  **Brush** each grown animal in their paddock, once a day each (the product owner's), one waiting at a time: the **next
+  good it makes** after the brush (worked out by the settle, so collecting often or rarely gives the same) is rolled at
+  **1 in 25** for giant when it's collected (1 in 50 without; the count of 74 as before), said plainly on the owner's card
+  ("Brushed by Alex: the next egg it makes has a 1 in 25 chance of coming out giant", then "1 egg with a 1 in 25 chance,
+  ready to collect") and in "How luck works" (the average the friendless one). **Feed 5** and **Feed all** put your own
+  grass in their trough (all asked first, with your own trough's time). The helper gets helping XP (0.25 a brush, 0.1 a
+  grass) and a share made new, never taken from the owner: one of a kind's goods every 20 brushes of it, a thank-you egg
+  every 10 grass (counters that never expire). A visitor never learns who brushed; the owner does ("A friend" when
+  they've blocked them). The owner's log groups a friend's brushes on one line and their grass, as help, with Thank you.
+- **The numbers** (2,506 checks): a share every 10 brushes gave a helper with 20 friends 1.24 × once a day's gold, so
+  every 20 (valued at the open kinds' average): within 1.15 × and level 20 at least 0.75 × once a day's time; every good
+  brushed (the worst case): giant goods 4.0 to 4.4% of the goods' gold (2.5 to 2.7% without: the cap 8%), acorns about
+  1.6 ×, the merchant's rare seeds 5 to 15 a year (at most 26), rare fruit within 2%; two friends swapping all their
+  grass: within 1.15 ×; 10 grass in your own paddock always worth more than the thank-you egg, every kind.
+- **Tests**: `npm run check` (Farm economy 2,507; Garden 235: the brush rule at random cut points, the words, update
+  57's numbers the model's); the SQL test with 38 to 57 both ways (646; 616): who can (half-a-day friends, strangers,
+  restricted, a young or meadow animal, no paddock), once a day, one waiting, as many a day as the paddock holds, a collect
+  never using a brush, 1 in 25 for the good made after one, the shares and eggs, Feed (grass first, never more than you
+  have), nothing taken from the owner, a visitor never told who, "A friend" when blocked, Thank you, the settle with brushes
+  exactly `grow.js`'s, 57's guard run without 56; steps103 (26, on a phone's size); steps61, 62 and the farm's pages 83 to
+  103 one at a time (20 of 24: steps69's rose arch as before; steps98's 5b1 words now with update 57 off (fixed);
+  steps102's colour check too strict late at night, World's own darker sky (fixed); steps83 once 7 draws over the phone's
+  budget, then within it again); after the fixes steps83, 98, 101, 102 and 103 again: all pass.
+- **The stage review**: no Blockers, no Majors, 6 Minors, 6 Nits, all taken in: as many brushes a day from one friend on
+  a farm as its paddock holds (swapping from the meadow never brushes more) (m1); "Brushed by a friend" (m2); the SQL
+  checks that could never fail made real (a collect with eggs laid before the brush; the owner's gold) (m3, m4); the
+  swapping pair against once a day with its ranch, its level 20 checked (m5); a friend's farm read again never older than
+  a brush's or a feed's answer (m6). Nits: the view's `sig` with your grass on a friend's view; update 57's numbers tied
+  to the model; the PRD's words on `farm_brushes`; Feed all with your own trough empty; two animals of one name both
+  named in the log; steps103 checking a visitor never sees who.
 
 ## Where it comes from
 

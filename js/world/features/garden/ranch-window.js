@@ -464,7 +464,7 @@ function collectedWords(ctx, a) {
   // (stage 5b1: giants named in one line, with their acorns and the odds)
   const giants = got.filter((x) => x.giants > 0);
   const acorns = giants.reduce((t, x) => t + Number(x.acorns || 0), 0);
-  const giantLine = giants.length ? " " + giants.map((x) => (x.giants === 1 ? "A giant " + ctx.G.goodWord(goodOf(ctx, x.good), 1) : x.giants + " giant " + ctx.G.goodWord(goodOf(ctx, x.good), 2)) + " from " + x.name).join(", ") + "! +" + acorns + (acorns === 1 ? " acorn" : " acorns") + "." + (giants.some((x) => x.giant_first) ? " Your first giant: kept on the Crop book's shelf." : "") + " (" + ctx.G.giantGoodWords() + ")" : "";
+  const giantLine = giants.length ? " " + giants.map((x) => (x.giants === 1 ? "A giant " + ctx.G.goodWord(goodOf(ctx, x.good), 1) : x.giants + " giant " + ctx.G.goodWord(goodOf(ctx, x.good), 2)) + " from " + x.name).join(", ") + "! +" + acorns + (acorns === 1 ? " acorn" : " acorns") + "." + (giants.some((x) => x.giant_first) ? " Your first giant: kept on the Crop book's shelf." : "") + " (" + ctx.G.giantGoodWords(ctx.G.hasBrushes(ranchOf(ctx.state().data))) + ")" : "";
   return "Collected: " + got.map((x) => ctx.G.goodsWords(goodOf(ctx, x.good), Number(x.n)) + " from " + x.name).join(", ") + ". They're in your warehouse." + (firsts.length ? " Your first " + firsts.join(" and your first ") + ": kept on the Crop book's shelf." : "") + giantLine;
 }
 // (stage 5b1: giants in a collect: one calm card naming them all, the odds on it (as a lucky harvest's); for the eye only,
@@ -475,7 +475,7 @@ function giantCard(ctx, a) {
   const G = ctx.G;
   const acorns = giants.reduce((t, x) => t + Number(x.acorns || 0), 0);
   const words = giants.map((x) => (x.giants === 1 ? "A giant " + G.goodWord(goodOf(ctx, x.good), 1) : x.giants + " giant " + G.goodWord(goodOf(ctx, x.good), 2))).join(", ") + "! +" + acorns + (acorns === 1 ? " acorn" : " acorns");
-  ctx.toast(giants[0].good, "sparkles", words, G.giantGoodWords());
+  ctx.toast(giants[0].good, "sparkles", words, G.giantGoodWords(G.hasBrushes(ranchOf(ctx.state().data))));
 }
 // seeing: a friend's farm ({ id, name, data }), or null: yours
 export function ranchView(box, ctx, say, redraw, seeing) {
@@ -500,7 +500,7 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null])]);
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -553,6 +553,33 @@ export function ranchView(box, ctx, say, redraw, seeing) {
   if (!seeing && st.trough_out !== null) {
     const day = new Date(st.trough_out * 1000).toLocaleDateString("en-AU", { weekday: "long" });
     t.append(el("p", "farmTroughOut", "The trough ran out on " + day + (waiting ? ": " + waiting + " ready from while the grass lasted." : ".")));
+  }
+  // (stage 5c1: a real friend's trough: your own grass, 5 or all (all asked first, with your own trough's time); your
+  // thanks said: XP and a thank-you egg every 10)
+  if (seeing && G.hasBrushes(ranchOf(seeing.data)) && seeing.data.real) {
+    const mine = ctx.state().data;
+    const myGrass = Number(mine.items["veg.grass"] || 0) + Number(mine.items["veg.long_grass"] || 0);
+    const fed = (a) => {
+      if (!a) return "";
+      Object.assign(seeing.data, a);
+      return "You put " + a.fed + " grass in " + seeing.name + "'s trough (+" + a.xp + " XP). " + (a.eggs ? (a.eggs === 1 ? "A thank-you egg for you!" : a.eggs + " thank-you eggs for you!") : G.feedShareWords(a.grass_n) + ".");
+    };
+    if (!myGrass) t.append(el("p", "farmAbout farmFeedNone", "You have no grass to give: grow grass on your field."));
+    if (myGrass > 5) {
+      const five = button("Feed 5", "feed5:trough", "farmFeedFriend", () => run(ctx, say, redraw, "feed5:trough", () => ctx.feedFriend(seeing.id, 5), fed));
+      five.setAttribute("aria-label", "Put 5 of your " + myGrass + " grass in " + seeing.name + "'s trough");
+      t.append(five);
+    }
+    if (myGrass) {
+      const all = button("Feed all (" + myGrass + ")", "feedall:trough", "farmFeedFriend", async () => {
+        const own = settled(ctx, mine);
+        const ownWords = !own ? "You have no paddock of your own." : G.troughEmpty(own.st, own.kinds, own.now) ? "Your own trough is empty." : "Your own trough: " + G.troughWords(own.st, own.kinds, own.now).replace(/^\w/, (x) => x.toLowerCase()) + ".";
+        const ok = await ctx.askYesNo("Put all " + myGrass + " of your grass in " + seeing.name + "'s trough?", { words: ownWords, yes: "Put it in", no: "Not now" });
+        if (ok) run(ctx, say, redraw, "feedall:trough", () => ctx.feedFriend(seeing.id, null), fed);
+      });
+      all.setAttribute("aria-label", "Put all " + myGrass + " of your grass in " + seeing.name + "'s trough");
+      t.append(all);
+    }
   }
   if (!seeing) {
     const feed = button(grass ? "Feed " + grass + " grass" : "No grass yet", "feed:trough", "farmFeed", () => run(ctx, say, redraw, "feed:trough", () => ctx.trough("grass", null), (a) => (a ? a.fed + " grass in the trough." : "")));
@@ -649,11 +676,33 @@ function card(ctx, say, redraw, a, status, seeing) {
     name.append(star);
   }
   words.append(name, el("span", "farmAnimalKind", look ? what + " · rare" : what), el("span", "farmAnimalStatus", status));
+  // (stage 5c1: a friend's brush waiting (who: to you only), the goods made after one, ready)
+  const brushed = a.brushed || a.brushed_by;
+  if (!seeing && brushed) words.append(el("span", "farmAnimalBrushed", G.brushedWords(a.brushed_by || "a friend", k)));
+  if (!seeing && a.boosted) words.append(el("span", "farmAnimalBrushed", G.boostedWords(a.boosted, k)));
   head.append(words);
   c.append(head);
   const row = el("div", "farmAnimalButtons");
   if (!seeing && a.goods) row.append(button("Collect", "collect:" + a.id, "primary farmCollect", () => run(ctx, say, redraw, "collect:" + a.id, () => ctx.collect([a.id]), (ans) => collectedWords(ctx, ans)).then((ans) => giantCard(ctx, ans))));
   row.append(button("Pet", "pet:" + a.id, "farmPet", () => say(a.name + " is happy to see you.")));
+  // (stage 5c1: a real friend's grown animal in their paddock: Brush, once a day from you, one waiting at a time; said
+  // why when it can't be)
+  if (seeing && G.hasBrushes(ranchOf(seeing.data)) && seeing.data.real && a.place === "paddock" && a.grown_at <= Math.floor(ctx.now() / 1000)) {
+    const today = ((seeing.data.ranch_me && seeing.data.ranch_me.brushed) || []).includes(a.id);
+    const b = button("Brush", "brush:" + a.id, "farmBrush", () =>
+      run(ctx, say, redraw, "brush:" + a.id, () => ctx.brush(seeing.id, a.id), (ans) => {
+        if (!ans) return "";
+        Object.assign(seeing.data, ans);
+        const sh = ans.share || {};
+        return "You brushed " + a.name + ": the next " + G.goodWord(k, 1) + " it makes has a 1 in " + Math.round(1 / G.BRUSH.chance) + " chance of coming out giant (+" + ans.xp + " XP). " + (sh.given ? (/^[aeiou]/.test(G.goodWord(k, 1)) ? "An " : "A ") + G.goodWord(k, 1) + " of your own!" : G.brushShareWords(sh.n, k) + ".");
+      }),
+    );
+    b.disabled = today || Boolean(brushed);
+    b.setAttribute("aria-label", "Brush " + a.name + (today ? ": you brushed it today" : brushed ? ": brushed already" : ""));
+    row.append(b);
+    if (today) row.append(el("span", "farmItemNote", "You brushed " + a.name + " today."));
+    else if (brushed) row.append(el("span", "farmItemNote", "Brushed already: its next " + G.goodWord(k, 1) + " has the better chance."));
+  }
   if (!seeing) {
     const nm = button("Name", "name:" + a.id, "farmNameIt", () => {
       naming = naming && naming.id === a.id ? null : { id: a.id, page: 0 };

@@ -1371,9 +1371,18 @@ html.calmMotion #worldFarm * {
   fill: #f6c84c;
 }
 #worldFarm .farmAnimalKind,
-#worldFarm .farmAnimalStatus {
+#worldFarm .farmAnimalStatus,
+#worldFarm .farmAnimalBrushed,
+#worldFarm .farmAnimalButtons .farmItemNote {
   font-size: 13px;
   color: #755c54; /* (as the trough's: 6.2:1 on the white card in both themes) */
+}
+/* (stage 5c1: a friend's brush on your animal: said in words, its own line) */
+#worldFarm .farmAnimalBrushed {
+  display: block;
+}
+#worldFarm .farmAnimalButtons .farmItemNote {
+  align-self: center;
 }
 #worldFarm .farmAnimalButtons,
 #worldFarm .farmNames {

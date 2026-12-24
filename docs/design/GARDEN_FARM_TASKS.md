@@ -41,7 +41,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | M The merchant at random times, the testers' panel | TM.1 ☑ · TM.2 ☑ · TM.3 ☑ · TM.4a ☑ · TM.4b ☑ · TM.5 ☑ · TM.6a ☑ · TM.6b ☑ · TM.7 ☑ · TM.8 ☐ | ☑ (built and reviewed: main first, then update 53) |
 | 5b3a The core's earned things, six farm things for Build | T5b3a.1 ☑ · T5b3a.2 ☑ · T5b3a.3 ☑ · T5b3a.4 ☑ · T5b3a.5 ☑ · T5b3a.6 ☑ · T5b3a.7 ☑ · T5b3a.8 ☑ · T5b3a.9 ☑ · T5b3a.10 ☑ · T5b3a.11 ☐ | ☑ (built and reviewed: the product owner's try with update 55) |
 | 5b3b The rare looks | T5b3b.1 ☑ · T5b3b.2 ☑ · T5b3b.3 ☑ · T5b3b.4 ☑ · T5b3b.5 ☑ · T5b3b.6 ☑ · T5b3b.7 ☑ · T5b3b.8 ☑ · T5b3b.9 ☐ | ☑ (built and reviewed: the product owner's try with update 56) |
-| 5c to 7 | (each written when the one before is done and tried) | ☐ |
+| 5c1 Brushing and feeding (friends on the ranch) | T5c1.1 ☑ · T5c1.2 ☑ · T5c1.3 ☑ · T5c1.4 ☑ · T5c1.5 ☑ · T5c1.6 ☑ · T5c1.7 ☐ | ☑ (built and reviewed: this page on main first, then update 57) |
+| 5c2 Mosquitoes | (written when 5c1 is tried) | ☐ |
+| 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -3045,6 +3047,92 @@ and the room share), 256 × 512, the rare cells rendered by moving the UVs in Bl
 (m6); T5b3b.6 straight after .3 (m7); the buy's answer with the `animal`, fake.js's switches and turn, steps101 with
 looks off (m8). Nits: a look's own words ("you have the speckled hen already"), not "it's in Build" (n9); a look counts as
 an animal bought (n10); T5b3b.7 an M, every place an animal is named or pictured, 36 cards on a phone (n11).
+
+## Stage 5c1: brushing and feeding (the PRD's 5c contract, its first part)
+
+After 5b3b (main and the preview; update 56). The product owner (24 December 2026): the plan's answers (two rounds) and
+"yes go ahead and keep going". Update 57. Tests once at the end.
+
+**One rule** (`grow.js`, the SQL, fake.js and the model): a **waiting brush** (`brushed_by`) is used by the next good
+the animal makes (the settle: in the first piece where it makes a good, `boosted` gains 1 and the brush goes); a collect
+rolls that animal's first `boosted` goods at 1 in 25, the rest at 1 in 50 (the sure count as now), and sets `boosted` to
+0. Brushing and feeding are writes that settle the owner's ranch first.
+
+### T5c1.1 The numbers model: brushes and feeding
+- **Change**: `BRUSH` (chance 1/25, a share every 10 brushes of a kind, a thank-you egg every 10 grass, XP each brush and
+  each grass in hundredths); the settle's brush rule through `grow.js`; `opts.brushed` (every good made after a brush:
+  the worst case); the helpers brush every grown animal of each friend's paddock once a day (each friend's ranch at the
+  helper's level) and get their XP and shares; a pair swapping their grass (`opts.swapGrass`: each grass fed comes back,
+  with eggs and XP). Checks: brushed every way of playing: giant goods at most 8% of the goods' gold, rare fruit at most
+  2%, the merchant's seeds at most 26 and beans at most 6; the helpers: level 20 in at least 0.75 × once a day's time,
+  gold at most 1.15 ×; the swapping pair at most 1.15 × once a day's gold; friendless players unchanged (the old
+  checks).
+- **Done when**: the model passes; the numbers printed for the Result.
+- **Size**: M
+
+### T5c1.2 `grow.js`: brushes in the settle, the words
+- **Change**: `ranchSettle` keeps `brushed_by` and `boosted` (a waiting brush used by the next good made); `BRUSH` (the
+  model's, a Node check); the words: the giant odds with brushes ("Each good 1 in 50; a good laid after a friend's brush 1
+  in 25. Without brushes, on average about 1 in 39: the 74th of a kind without one always is."), a card's ("Brushed by
+  Sam: the next egg it lays has a 1 in 25 chance of coming out giant"; "1 egg with a 1 in 25 chance, ready to collect"),
+  the shares' ("3 more chicken brushes for an egg of your own"; "4 more grass for a thank-you egg").
+- **Done when**: Node: settling at random cut points with brushes gives one settle's; the words.
+- **Size**: S
+
+### T5c1.3 Update 57 (**risky**: copies of the settle and the collect)
+- **Size note**: L (the task review).
+- **Change**: `supabase/updates/update-57-farm-ranch-friends.sql` (stops with a message when 56 isn't there):
+  `farm_animals.brushed_by`, `boosted`; `farm_brushes` (owner, animal, who, day: kept 8 days, cleared in `farm_get`);
+  `farm_shares` (helper, what: a kind or `grass`, n); `farm_brush(friend, animal, req)` (real friends; their farm open to
+  friends; a grown animal in their paddock; once a day from you; one waiting; settled first; XP and the share; logged
+  `help`/`brush`), `farm_feed_friend(friend, n, req)` (real friends; your grass, both kinds; their ranch settled first;
+  XP and eggs; logged `help`/`feed`); copies of `farm_ranch_settle`, `farm_collect`, `farm_ranch_json` (each animal's
+  `brushed_by` name and `boosted`), `farm_visit_json` (the ranch's `brushed_today` by you, your shares), the
+  `farm_log.kind` check (brush, feed) and `farm_log_read` (the kinds); setup.sql.
+- **Done when**: the SQL test: who can (not a friend, not real, blocked, closed); once a day; one waiting; the brush used
+  by the next good made, never by a collect; 1 in 25 (the roll replaced); shares and eggs; Feed (both grasses, never more
+  than you have); nothing taken from the owner; Thank you for ranch help; an older page's reads unchanged.
+- **Size**: M
+
+### T5c1.4 The pretend server and the calls
+- **Change**: `server.js`: `farmBrush`, `farmFeedFriend`; fake.js as update 57 (`FB.farmBrushOff` before it).
+- **Done when**: `tsc`; steps103 checks the answers.
+- **Size**: S
+
+### T5c1.5 The window
+- **Change**: a real friend's Ranch view: **Brush** on each grown paddock animal's card (said when done, its share;
+  disabled with its words once today or while one waits), **Feed 5** and **Feed all** on their trough (Feed all asked
+  first, with your own trough's time); your own cards: "Brushed by Sam…" and boosted goods; the log's lines (brush, feed)
+  with Thank you; "How luck works" and the Ranch's giant counts say the brushed odds; nothing shown before update 57.
+- **Done when**: steps103's checks written.
+- **Size**: M
+
+### T5c1.6 steps103, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps103.js` (two users, real friends; brushing and feeding from the friend's view, the
+  owner's cards, the log and Thank you, the giant odds, before update 57; a phone's size for the friend's cards); the
+  farm's pages 83 to 103 and 61, 62, 69; `npm run check`; the SQL test both ways; UI.md, PROJECT.md, SETUP-ONLINE.md,
+  TESTING.md; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5c1.7 The product owner's try (a stop, with update 57; the defaults shown)
+- **Change**: stage M's order: 5c1's page on main first (it shows nothing without 57's fields: steps103's before-57
+  check), then the product owner runs update 57 (main's older page would call a friend's brush or feed "helped with your
+  crops").
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5c1's task review (24 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 4 Major, 5 Minor, 4 Nits, all taken in: main's page first,
+then 57 (M1); `context.js`' `brush` and `feedFriend`, the answers' `me` with your level, XP and items (M2); a visitor never
+told who brushed (only `brushed`; the owner the name, "A friend" when blocked) (M3); the helpers' checks on the ranch runs
+(their own runs against `rr`), the helpers' feeding as the swapping pair's (M4). Minors: who can, as `farm_help` (pace,
+`farm_friend_ok`, real friends, `farm_answered`, the locks), restricted and no-paddock refusals tested (m5); a farm's
+older brush rows cleared in `farm_brush` (no copy of `farm_get`), the re-run rule (m6); a brush's animal named in the
+log's `crop`, a friend's brushes grouped on one line, no copy of `farm_log_read` (it already sends `kind`) (m7); the SQL
+settle against `grow.js` with brushes (m8); one "57 is here" signal (`G.hasBrushes`), the odds' words everywhere, the
+view's `sig` (m9). Nits: the refusals' and Feed all's words; shares only given (`farm_give`: no roll, no keepsake, no
+count); T5c1.3 an L; T5c1.1 and T5c1.2 were begun before this review (their code adjusted to it).
 
 ## Task review
 

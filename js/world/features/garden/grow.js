@@ -472,7 +472,22 @@ export const giantGoodAverage = () => {
   }
   return e;
 };
-export const giantGoodWords = () => "Each good 1 in " + Math.round(1 / GIANT_GOOD.chance) + ". On average about 1 in " + Math.round(giantGoodAverage()) + ": the " + GIANT_GOOD.sure + "th of a kind without one always is.";
+// (brushes: update 57's there: the brushed odds said too, the average the friendless one)
+export const giantGoodWords = (brushes) => (brushes ? "Each good 1 in " + Math.round(1 / GIANT_GOOD.chance) + "; a good made after a friend's brush 1 in " + Math.round(1 / BRUSH.chance) + ". Without brushes, on average about 1 in " : "Each good 1 in " + Math.round(1 / GIANT_GOOD.chance) + ". On average about 1 in ") + Math.round(giantGoodAverage()) + ": the " + GIANT_GOOD.sure + "th of a kind without one always is.";
+// ----- Stage 5c1: friends on the ranch: brushing and feeding (GARDEN_FARM_PRD.md, "The contract: stage 5c") -----
+// (a good made after a friend's brush: 1 in 25 giant; the brushing friend's share: one of a kind's goods every 20 brushes
+// of it; the feeding friend's: a thank-you egg every 10 grass; XP each brush and each grass (hundredths): the numbers
+// model's (a Node check))
+export const BRUSH = { chance: 1 / 25, shareEvery: 20, eggEvery: 10, xp: 0.25, feedXp: 0.1 };
+// ("the next egg it makes" (every kind's word: a pig finds, a cow gives); kind: the animal's row)
+const goodOne = (k) => (k && k.good_name ? goodWord(k, 1) : "good");
+export const brushedWords = (by, k) => "Brushed by " + (by === "A friend" ? "a friend" : by) + ": the next " + goodOne(k) + " it makes has a 1 in " + Math.round(1 / BRUSH.chance) + " chance of coming out giant";
+export const boostedWords = (n, k) => (k && k.good_name ? goodsWords(k, n) : n + (n === 1 ? " good" : " goods")) + " with a 1 in " + Math.round(1 / BRUSH.chance) + " chance, ready to collect";
+// (the shares: n brushes of a kind (or grass) so far toward the next)
+export const brushShareWords = (n, k) => { const left = BRUSH.shareEvery - (Number(n || 0) % BRUSH.shareEvery); return left + " more " + (k ? k.name.toLowerCase() : "") + (left === 1 ? " brush" : " brushes") + " for " + (/^[aeiou]/.test(goodOne(k)) ? "an " : "a ") + goodOne(k) + " of your own"; };
+// (update 57 there: the ranch's answer says so)
+export const hasBrushes = (ranch) => Boolean(ranch && ranch.brushes);
+export const feedShareWords = (n) => { const left = BRUSH.eggEvery - (Number(n || 0) % BRUSH.eggEvery); return left + " more grass for a thank-you egg"; };
 export const giantGoodSureIn = (since) => Math.max(1, GIANT_GOOD.sure - Number(since || 0)); // (goods of that kind till a sure giant)
 export const hasGiantGoods = (rows) => Boolean(rows && rows.kinds && rows.kinds.some((k) => k.acorns !== undefined && k.acorns !== null)); // (update 51's)
 // (the travelling merchant: by the days you open your farm from when you have the paddock (the server counts them), here
@@ -592,7 +607,8 @@ export function troughWords(state, kinds, now) {
 }
 // state: { trough (units), settled_at (whole seconds), trough_out (whole seconds or null: when it last ran out),
 //   animals: [{ id, kind, grown_at (whole seconds), place: "paddock" | "meadow", progress (seconds toward its next good),
-//   goods (kept till collected) }] }; kinds: { kind: { eats (units a second, whole, at least 1), every (seconds a good) } };
+//   goods (kept till collected), brushed_by (stage 5c1: a friend's waiting brush, or null), boosted (goods made after a
+//   brush, not yet collected) }] }; kinds: { kind: { eats (units a second, whole, at least 1), every (seconds a good) } };
 // now: seconds (whole or not: settled to its whole second). Returns the settled state (a copy).
 // In pieces, each ending where something changes: a young animal in the paddock grows up, or the trough empties (at the
 // last whole second it can feed everyone eating; what's left, less than a second's eating, stays). Grown animals in the
@@ -618,8 +634,16 @@ export function ranchSettle(state, kinds, now) {
     for (const a of eaters) {
       const every = kinds[a.kind].every;
       a.progress += dt;
-      a.goods += Math.floor(a.progress / every);
+      const made = Math.floor(a.progress / every);
+      a.goods += made;
       a.progress %= every;
+      // (stage 5c1: a waiting brush is used by the next good it makes: that good's giant chance 1 in 25 when collected)
+      // (a visitor is told only that it's brushed (`brushed`), never who: either waits the same)
+      if (made > 0 && (a.brushed_by || a.brushed)) {
+        a.boosted = (a.boosted || 0) + 1;
+        a.brushed_by = null;
+        if (a.brushed) a.brushed = false;
+      }
     }
     s.trough -= rate * dt;
     if (to < next) {

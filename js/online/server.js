@@ -676,6 +676,13 @@ const Server = {
   async farmTrick(friend, plot, kind, request) {
     return answer(await this.client.rpc("farm_trick", { friend_id: friend, plot_n: plot, kind, req: request || null }));
   },
+  // (update 57: friends on the ranch: brushing a real friend's animal, feeding their trough with your grass)
+  async farmBrush(friend, animal, request) {
+    return answer(await this.client.rpc("farm_brush", { friend_id: friend, animal, req: request || null }));
+  },
+  async farmFeedFriend(friend, n, request) {
+    return answer(await this.client.rpc("farm_feed_friend", { friend_id: friend, n: n === undefined ? null : n, req: request || null }));
+  },
   // The ranch (update 49: stage 5a1): the paddock, animals, names, swapping, the trough, collecting
   async farmBuyPaddock(request) {
     return answer(await this.client.rpc("farm_buy_paddock", { req: request || null }));
@@ -1716,6 +1723,7 @@ function friendlyError(problem) {
   // (the farm: update 38's own words, already kind)
   if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift|The paddock |Get the paddock first|There's no animal like that|Your ranch has all|That isn't one of your animals|Choose a name from the list|That animal isn't|Buy 1 to 20 bales|Grass seeds come|Grass is for your animals|A bigger shelter comes|A hay barn comes|A second shelter comes|Not enough acorns|The merchant is away|The merchant hasn't that|You have a rare seed already|That's for the farm's testers|Testers' farms can't)/.test(text)) return text;
   if (/^The [a-z ]+ (comes from level \d+|is here now: buy it in the Merchant tab)\.$/.test(text)) return text; // (update 55: the wares)
+  if (/^(Already brushed: |That animal isn't on their ranch\.|They haven't a paddock yet\.)/.test(text)) return text; // (update 57: friends on the ranch)
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

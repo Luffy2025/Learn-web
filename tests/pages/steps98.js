@@ -58,6 +58,7 @@ const farmWin = () => document.getElementById("worldFarm");
     const U = 60000;
 
     // ----- before update 51: nothing new -----
+    FB.farmBrushOff = true; // (stage 5c1: 5b1's checks before update 57: the giant odds' words as they were)
     FB.farmAcornsOff = true;
     check(await open(), "the farm opens");
     const me = FB.farms[sam.id];
