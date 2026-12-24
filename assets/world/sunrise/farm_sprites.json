@@ -49,7 +49,13 @@
   "flower.clover": 44,
   "flower.clover:vine": 45,
   "fruit.lantern_tree": 46,
-  "fruit.lantern_tree:vine": 47
+  "fruit.lantern_tree:vine": 47,
+  "veg.grass": 48,
+  "veg.grass:vine": 49,
+  "animal.chicken": 50,
+  "animal.duck": 51,
+  "goods.egg": 52,
+  "goods.duck_egg": 53
  },
  "metres": {
   "mound": 0.4672,
@@ -99,7 +105,13 @@
   "flower.clover": 0.6378,
   "flower.clover:vine": 0.6287,
   "fruit.lantern_tree": 1.1037,
-  "fruit.lantern_tree:vine": 1.1037
+  "fruit.lantern_tree:vine": 1.1037,
+  "veg.grass": 0.6346,
+  "veg.grass:vine": 0.4673,
+  "animal.chicken": 0.46,
+  "animal.duck": 0.48,
+  "goods.egg": 0.2023,
+  "goods.duck_egg": 0.2054
  },
  "feet": {
   "mound": [
@@ -293,6 +305,30 @@
   "fruit.lantern_tree:vine": [
    0.5015,
    0.7479
+  ],
+  "veg.grass": [
+   0.5204,
+   0.7219
+  ],
+  "veg.grass:vine": [
+   0.485,
+   0.565
+  ],
+  "animal.chicken": [
+   0.5276,
+   0.7549
+  ],
+  "animal.duck": [
+   0.5685,
+   0.6736
+  ],
+  "goods.egg": [
+   0.499,
+   0.6463
+  ],
+  "goods.duck_egg": [
+   0.5102,
+   0.6517
   ]
  },
  "boxes": {
@@ -583,6 +619,42 @@
    0.0677,
    0.8333,
    0.8542
+  ],
+  "veg.grass": [
+   0.1771,
+   0.1198,
+   0.8073,
+   0.9062
+  ],
+  "veg.grass:vine": [
+   0.1406,
+   0.2917,
+   0.8073,
+   0.8177
+  ],
+  "animal.chicken": [
+   0.276,
+   0.2396,
+   0.7396,
+   0.8385
+  ],
+  "animal.duck": [
+   0.2083,
+   0.2656,
+   0.8385,
+   0.7604
+  ],
+  "goods.egg": [
+   0.1458,
+   0.2969,
+   0.8542,
+   0.8229
+  ],
+  "goods.duck_egg": [
+   0.151,
+   0.2812,
+   0.8542,
+   0.8385
   ]
  },
  "field": {
@@ -634,6 +706,17 @@
    "veg.giant_pumpkin": "farm_giant_pumpkin_slant.webp",
    "fruit.giant_watermelon": "farm_giant_watermelon_slant.webp",
    "flower.giant_sunflower": "farm_giant_sunflower_slant.webp"
+  }
+ },
+ "paddock": {
+  "az": 45.0,
+  "el": 42.0,
+  "w": 7.14178,
+  "h": 5.31235,
+  "files": {
+   "full": "farm_paddock_full.webp",
+   "half": "farm_paddock_half.webp",
+   "none": "farm_paddock_none.webp"
   }
  }
 }

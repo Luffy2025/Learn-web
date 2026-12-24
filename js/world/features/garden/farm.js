@@ -13,6 +13,7 @@
 // never the only way); Tend all and Harvest all (keys T and H).
 
 import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
+import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
 
 let ctx = null;
 let dialog = null;
@@ -31,9 +32,12 @@ const isBusy = (n) => (seeing ? helpBusy.has(n) || helpNext.has(n) || pickBusy.h
 let visits = 0; // (each Visit's number: an older one's answer, or one for a window since closed, is dropped)
 let held = null; // (the tool you're holding: { what: "plant" | "dig" | "feed", crop })
 let bedView = false; // (stage 4e: the big bed shown instead of the field (Field / Big bed))
+let ranchOn = false; // (stage 5a1: the ranch shown instead of the field (Field / Big bed / Ranch); never with bedView)
 let seeIt = false; // (stage 4e: a giant just harvested: See it offered (in World only))
 const BED = 100; // (the big bed's plot on the server)
 // (the farm shown (yours, or a friend's) has the big bed: its plot's row there)
+// (stage 5a1: the farm shown (yours or a friend's) has a paddock)
+const hasRanchView = () => Boolean(ctx && ctx.state() && ctx.state().ready && ranchOf(seeing ? seeing.data : ctx.state().data));
 const hasBed = () => Boolean(ctx && ctx.state() && ctx.state().ready && (seeing ? seeing.data : ctx.state().data).plots.some((p) => p.plot === BED));
 let dragging = null; // (a drag with a tool: the plots it has crossed)
 let seeing = null; // (a friend's farm open in the window (stage 3a): { id, name, data: farm_visit's answer }; null: yours)
@@ -142,7 +146,7 @@ function make() {
   // (stage 4e: Field / Big bed, and the big bed's own view: its picture, its giant, one button for it, its words)
   const bedSwitch = el("div", "farmBedSwitch");
   bedSwitch.setAttribute("role", "group");
-  bedSwitch.setAttribute("aria-label", "Field or big bed");
+  bedSwitch.setAttribute("aria-label", "Field, big bed or ranch");
   bedSwitch.hidden = true;
   const bed = el("div", "farmBigBed noSheetPull");
   bed.hidden = true;
@@ -155,11 +159,14 @@ function make() {
   bedPlot.addEventListener("click", () => tap(BED));
   const bedWords = el("p", "farmBedWords");
   bed.append(bedPic, giantPic, bedPlot);
-  d.append(closeX(d), head, nav, note, tools, picker, bedSwitch, land, bed, bedWords, about, box, said);
+  // (stage 5a1: the ranch's view (ranch-window.js))
+  const ranch = el("div", "farmRanch noSheetPull");
+  ranch.hidden = true;
+  d.append(closeX(d), head, nav, note, tools, picker, bedSwitch, land, bed, bedWords, ranch, about, box, said);
   // (keys: T tend all, H harvest all; Escape puts down what you're holding before it closes the window)
   d.addEventListener("keydown", (event) => {
     if (event.target.closest && event.target.closest("input, textarea, select")) return;
-    if (event.ctrlKey || event.metaKey || event.altKey || panel) return; // (the keys are the field's)
+    if (event.ctrlKey || event.metaKey || event.altKey || panel || ranchOn) return; // (the keys are the field's)
     // (on a friend's farm, T is Help all; H harvests nothing there: never your own farm's plots by their numbers)
     if (seeing) return void ((event.key === "t" || event.key === "T") && (event.preventDefault(), helpAll()));
     if (event.key === "t" || event.key === "T") (event.preventDefault(), tendAll());
@@ -601,7 +608,7 @@ function rise(plot, picture, icon, words, later = 0) {
   setTimeout(() => f.remove(), 1700 + later * 450);
 }
 function toast(picture, icon, words, more) {
-  const land = dialog && dialog.querySelector(bedView ? ".farmBigBed" : ".farmSlant"); // (stage 4e: over the big bed when it's shown)
+  const land = dialog && dialog.querySelector(bedView ? ".farmBigBed" : ranchOn ? ".farmRanch" : ".farmSlant"); // (stage 4e: over the big bed when it's shown; 5a1: the ranch)
   if (!land) return;
   for (const t of land.querySelectorAll(".farmToast")) t.remove();
   const t = el("div", "farmToast");
@@ -730,6 +737,8 @@ async function visitFriend(id) {
     const data = await ctx.visitFarm(id);
     if (dialog !== d || me !== visits || !dialog) return;
     seeing = { id, name: data.friend.name, data };
+    ranchOn = false; // (a friend's field first: its crops to help)
+    forgetRanch();
     clearShown();
     helpBusy.clear();
     helpNext.clear();
@@ -753,6 +762,7 @@ function leaveFriend() {
   if (held) hold(null);
   const was = seeing.name;
   seeing = null;
+  forgetRanch();
   clearShown();
   onPlot = null;
   forgetFriends(); // (the signs may have changed: read again)
@@ -808,6 +818,7 @@ const PICK_WHY = {
   "they keep the rest": "friends have picked all they can: its owner keeps the rest",
   "picked 3 times": "it's been picked 3 times: its owner keeps the rest",
   plant: "it's a special plant: only its owner picks it", // (stage S2)
+  feed: "it's grass for their animals: only its owner cuts it", // (stage 5a1)
 };
 async function pickOut(plots) {
   if (!seeing || picking || !plots.length) return;
@@ -1137,6 +1148,8 @@ function report(p, a) {
     if (picked) said.push("Friends picked " + picked + " of them first.");
     const lost = done.reduce((n, x) => n + (x.lost || 0), 0);
     if (lost) said.push(lost + " lost to weeds, bugs or dry soil: tend crops while they grow.");
+    // (stage 5a1: grass cut, with a paddock: Put it in the trough, in a small card)
+    if (!seeing && done.some((x) => cropOf(x.crop).special === "feed")) troughCard(dialog, ctx, sayInFarm, () => dialog && draw());
   }
   // (stage 4a: lucky harvests, in one calm card (never a reel), said in the live region too; each rising from its plot)
   // (stage 4c: golden and rare harvests, said first; a collection a harvest completed)
@@ -1448,7 +1461,11 @@ export function levelUp(levels) {
   const last = levels[levels.length - 1];
   const from = levels[0].level;
   // (stage 4d: a precious crop opening is named as such: its seeds are in the Shop's Precious part)
-  const fresh = ctx.state().rows.crops.filter((c) => (c.for_sale || (c.special && c.special !== "plant")) && c.level >= from && c.level <= last.level).map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
+  const opens = (n) => n >= from && n <= last.level;
+  const fresh = ctx.state().rows.crops.filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed")) && opens(c.level)).map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
+  // (stage 5a1: the paddock, its grass seeds and the animals opening at this level: in the Shop's Ranch tab)
+  const rows = ctx.state().rows;
+  const ranchNew = ctx.G.hasRanch(rows) ? (opens(ctx.G.RANCH.level) ? ["the paddock"] : []).concat(rows.crops.filter((c) => c.special === "feed" && opens(c.level)).map((c) => c.name.toLowerCase() + " seeds"), ctx.G.animalsOf(rows).filter((k) => opens(k.level)).map((k) => k.name.toLowerCase() + "s")) : [];
   // (stage S2: a special plant's challenge opening at this level: said, so it's known what to do for it)
   const challenges = ctx.G.specialOf(ctx.state().rows).filter((c) => c.level >= from && c.level <= last.level).map((c) => c.name + ": " + ctx.G.challengeWords(c).replace(/^\w/, (x) => x.toLowerCase()) + ", then buy its seed in the Shop's Rare tab");
   let card = dialog.querySelector(".farmLevelUp");
@@ -1461,7 +1478,7 @@ export function levelUp(levels) {
   card.textContent = "";
   const gold = levels.reduce((n, l) => n + Number(l.gold), 0);
   const gems = levels.reduce((n, l) => n + Number(l.gems), 0);
-  card.append(ctx.icon("party-popper"), el("b", "", " Level " + last.level + "!"), el("span", "", " +" + ctx.G.full(gold) + " farm gold, +" + gems + " gems." + (fresh.length ? " New seeds in the Shop: " + fresh.join(", ") + "." : "") + (challenges.length ? " A special plant's challenge: " + challenges.join("; ") + "." : "")));
+  card.append(ctx.icon("party-popper"), el("b", "", " Level " + last.level + "!"), el("span", "", " +" + ctx.G.full(gold) + " farm gold, +" + gems + " gems." + (fresh.length ? " New seeds in the Shop: " + fresh.join(", ") + "." : "") + (challenges.length ? " A special plant's challenge: " + challenges.join("; ") + "." : "") + (ranchNew.length ? " New in the Shop's Ranch tab: " + names(ranchNew) + "." : "")));
   const ok = el("button", "farmLevelOk", "Lovely");
   ok.type = "button";
   ok.addEventListener("click", () => card.remove());
@@ -1583,7 +1600,7 @@ function refreshField() {
   const farm = ctx.state();
   if (!dialog || !farm || !farm.ready || panel) return;
   drawStats(dialog.querySelector(".farmStats"));
-  if (bedView && hasBed()) drawBed(dialog.querySelector(".farmSlant"), dialog.querySelector(".farmOn"));
+  if ((bedView && hasBed()) || (ranchOn && hasRanchView())) drawBed(dialog.querySelector(".farmSlant"), dialog.querySelector(".farmOn"));
   else drawField(dialog.querySelector(".farmField"));
 }
 
@@ -1601,7 +1618,7 @@ function draw() {
   note.textContent = "";
   note.removeAttribute("role");
   // (stage 4e: the big bed's switch, view and words hidden till drawBed shows them (a panel, loading: never))
-  for (const sel of [".farmBedSwitch", ".farmBigBed", ".farmBedWords"]) /** @type {HTMLElement} */ (dialog.querySelector(sel)).hidden = true;
+  for (const sel of [".farmBedSwitch", ".farmBigBed", ".farmBedWords", ".farmRanch"]) /** @type {HTMLElement} */ (dialog.querySelector(sel)).hidden = true;
   if (farm.problem || !farm.ready) {
     note.textContent = farm.problem || "Loading the farm…";
     if (farm.problem) note.setAttribute("role", "alert");
@@ -1623,12 +1640,16 @@ function draw() {
   if (farm.noRoom && !seeing) note.textContent = "Your farm's field needs a level, clear space about 6 × 7 m near your cottage. Make room in Build: when you're back to playing, it will appear.";
   // (stage 4e: the big bed bought but no room for it beside the field: what to do)
   else if (farm.noBedRoom && !seeing) note.textContent = "Your big bed needs a clear space about 4 × 4 m beside your field. Make room in Build: when you're back to playing, it goes there by itself.";
+  // (stage 5a1: the paddock bought but no room for it beside the field (another device, an old save): what to do)
+  else if (farm.noPaddockRoom && !seeing) note.textContent = "Your paddock needs a clear space about 5 × 4 m beside your field. Make room in Build: when you're back to playing, it goes there by itself, with your animals.";
   // (who invited you (update 41), your farm's first week: plain words)
   else if (!seeing && (farm.data.invited_by || []).length) note.textContent = names(farm.data.invited_by) + " invited you to the farm.";
   welcomeCard(farm.data);
   land.hidden = Boolean(panel);
   aboutLine.hidden = Boolean(panel);
-  dialog.classList.toggle("fieldShown", !panel); // (a short screen lays the field out beside the rest: farm.css)
+  // (a short screen lays the field out beside the rest: farm.css; stage 5a1: the Ranch view scrolls as a panel does, its
+  // own picture beside its cards)
+  dialog.classList.toggle("fieldShown", !panel && !(ranchOn && hasRanchView()));
   tools.hidden = Boolean(panel);
   box.hidden = !panel;
   if (panel) {
@@ -1637,7 +1658,7 @@ function draw() {
   }
   drawTools(tools);
   drawBed(land, aboutLine);
-  if (!(bedView && hasBed())) drawField(field);
+  if (!(bedView && hasBed()) && !(ranchOn && hasRanchView())) drawField(field);
 }
 
 // ----- The big bed (stage 4e): Field / Big bed; its view: the bed's picture (its own camera), its giant laid over it the
@@ -1647,26 +1668,52 @@ function drawBed(land, aboutLine) {
   const bed = /** @type {HTMLElement} */ (dialog.querySelector(".farmBigBed"));
   const words = /** @type {HTMLElement} */ (dialog.querySelector(".farmBedWords"));
   const has = hasBed();
+  const hasR = hasRanchView(); // (stage 5a1)
   if (!has) bedView = false;
-  sw.hidden = !has;
-  if (has) {
-    const info = plotInfo(BED);
-    const status = !info.crop ? "empty" : info.state === "ripe" ? "ripe" : info.needs && info.needs.length ? "needs a hand" : "growing";
+  if (!hasR) ranchOn = false;
+  sw.hidden = !has && !hasR;
+  if (has || hasR) {
+    const views = [["field", "Field"]];
+    if (has) {
+      const info = plotInfo(BED);
+      views.push(["bed", "Big bed: " + (!info.crop ? "empty" : info.state === "ripe" ? "ripe" : info.needs && info.needs.length ? "needs a hand" : "growing")]);
+    }
+    if (hasR) views.push(["ranch", ranchStatus(ctx, seeing ? seeing.data : ctx.state().data)]);
+    const shown = bedView ? "bed" : ranchOn ? "ranch" : "field";
+    const focused = /** @type {HTMLElement} */ (document.activeElement);
+    const had = focused && sw.contains(focused) ? focused.dataset.view : null;
     sw.textContent = "";
-    for (const [key, label] of [["field", "Field"], ["bed", "Big bed: " + status]]) {
+    for (const [key, label] of views) {
       const b = el("button", "farmBedTab", label);
       b.type = "button";
       b.dataset.view = key;
-      b.setAttribute("aria-pressed", String((key === "bed") === bedView));
+      b.setAttribute("aria-pressed", String(key === shown));
       b.addEventListener("click", () => {
         bedView = key === "bed";
-        if (held && held.what === "plant") hold(null); // (seeds for the field aren't the bed's)
+        ranchOn = key === "ranch";
+        if (held && (held.what === "plant" || ranchOn)) hold(null); // (seeds for the field aren't the bed's; the ranch holds no tools)
         draw();
         const now = dialog && dialog.querySelector('.farmBedTab[data-view="' + key + '"]');
         if (now) /** @type {HTMLElement} */ (now).focus();
       });
       sw.append(b);
     }
+    // (the timer's redraw: focus stays on its tab)
+    const again = had && /** @type {HTMLElement} */ (sw.querySelector('[data-view="' + had + '"]'));
+    if (again) again.focus();
+  }
+  // (stage 5a1: the ranch's view in place of the field; the field's tools hidden)
+  const ranch = /** @type {HTMLElement} */ (dialog.querySelector(".farmRanch"));
+  const showRanch = hasR && ranchOn;
+  ranch.hidden = !showRanch;
+  if (showRanch) {
+    land.hidden = true;
+    aboutLine.hidden = true;
+    bed.hidden = true;
+    words.hidden = true;
+    /** @type {HTMLElement} */ (dialog.querySelector(".farmTools")).hidden = true;
+    ranchView(ranch, ctx, sayInFarm, () => dialog && draw(), seeing);
+    return;
   }
   const showBed = has && bedView;
   bed.hidden = !showBed;
@@ -1746,6 +1793,8 @@ export function openFarm(context) {
     onPlot = null;
     seeing = null;
     bedView = false;
+    ranchOn = false;
+    forgetRanch();
     seeIt = false;
     visits++;
     helpBusy.clear();

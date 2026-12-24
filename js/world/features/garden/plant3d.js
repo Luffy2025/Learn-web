@@ -128,7 +128,7 @@ export function makePlanting(the) {
     if (e.special === "more") return the.openScreen("seeds");
     // (run out: where more come from (stage S1): precious seeds in the Shop's Rare tab, rare ones are gifts (the
     // warehouse), the rest in Seeds)
-    const more = () => the.openScreen(e.rare ? "warehouse" : cropOf(e.crop).special === "precious" || cropOf(e.crop).special === "plant" ? "shop:rare" : "shop:seeds"); // (stage S2: a special plant's too)
+    const more = () => the.openScreen(e.rare ? "warehouse" : cropOf(e.crop).special === "precious" || cropOf(e.crop).special === "plant" ? "shop:rare" : cropOf(e.crop).special === "feed" ? "shop:ranch" : "shop:seeds"); // (stage S2: a special plant's too; 5a1: grass seeds are the Ranch tab's)
     if (held && held.key === e.key) return leftOf(e) < 1 ? more() : putDown();
     const c = cropOf(e.crop);
     if (c.level > level()) return say(c.name + " seeds are from level " + c.level);

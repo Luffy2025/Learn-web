@@ -52,7 +52,7 @@ function partOf(file) {
 }
 
 // (the farm window: opened from the Dashboard as well as World (GARDEN_FARM_PRD.md, stage 3c): only each other)
-const FARM_WINDOW = ["context.js", "farm.js", "panels.js", "grow.js", "outside.js"].map((n) => "features/garden/" + n);
+const FARM_WINDOW = ["context.js", "farm.js", "panels.js", "ranch-window.js", "grow.js", "outside.js"].map((n) => "features/garden/" + n);
 
 // What's wrong with one import (null: nothing)
 function problem(fromFile, toFile) {

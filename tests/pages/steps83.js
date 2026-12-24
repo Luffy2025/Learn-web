@@ -546,7 +546,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(await until(() => !bar.hidden && bar.querySelector('[data-do="delete"]').hidden && bar.querySelector('[data-do="copy"]').hidden && !bar.querySelector('[data-do="turn"]').hidden), "Build: the field selected: Turn, but no Copy or Delete");
     check(await until(() => /^Farm field · garden\.farm_field\. .*It's your farm's: it can't be copied or deleted\./.test(hint())), "…the hint names it (Farm field) and says it stays");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
-    check(await until(() => hint() === "This is your farm's field: it stays. You can move it.") && fieldOf() && fields() === 1, "the Delete key: refused, and said why");
+    check(await until(() => hint() === "This is part of your farm: it stays. You can move it.") && fieldOf() && fields() === 1, "the Delete key: refused, and said why");
     worldBuilder.remove();
     await worldBuilder.copy();
     check(fieldOf() && fields() === 1, "Delete and Copy, however asked: refused");

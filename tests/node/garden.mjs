@@ -102,7 +102,7 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
   const missing = [];
   const owners = {};
   // (stage S3's task review: special plants too (not for sale: bought in Rare), and every plant alone between its crops)
-  for (const c of rows.crops.filter((x) => x.for_sale || x.special === "plant")) {
+  for (const c of rows.crops.filter((x) => x.for_sale || x.special === "plant" || x.special === "feed")) {
     const m = new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(indexJs);
     const item = m && registry.find((r) => r.id === m[1]);
     const file = item && new URL("../../assets/world/" + item.file, import.meta.url);
@@ -145,7 +145,7 @@ check(JSON.stringify(fakeRows) === JSON.stringify(JSON.parse(JSON.stringify(rows
 
 // ----- the farm's pictures (tools/blender/farm_sprites.py): every crop for sale has its cell; the sheet stays small -----
 const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
-const forSale = rows.crops.filter((c) => c.for_sale || c.special === "plant").map((c) => c.id);
+const forSale = rows.crops.filter((c) => c.for_sale || c.special === "plant" || c.special === "feed").map((c) => c.id);
 const again = rows.crops.filter((c) => c.harvests > 1 && (c.for_sale || c.special)).map((c) => c.id + ":vine");
 check(["mound", "sprout"].concat(forSale, again).every((n) => Number.isInteger(sheet.cells[n])), "the sprite sheet has the seed mound, the sprout, every crop for sale and every special plant (" + forSale.length + "), each plant that crops again alone (" + again.join(", ") + ")");
 {
@@ -327,6 +327,29 @@ for (const [name, isle] of islands) {
   const bed = fieldSpot(bedIsle);
   check(bed && Math.hypot(bed.x - spot.x, bed.z - spot.z) <= 10 && fits(bedIsle, bed.x, bed.z, bed.r) !== null && bed.aside.every((t) => MOVABLE.test(t.a)), name + ": room for the big bed beside the field (" + (bed ? [bed.x, bed.z].join(", ") + ", " + Math.hypot(bed.x - spot.x, bed.z - spot.z).toFixed(1) + " m from it" : "none") + ")");
 }
+// (stage 5a1: the paddock (4.8 × 3.8 m: G.RANCH.paddock) beside the field too, with the big bed there or not, put down in either order)
+for (const [name, isle] of islands) {
+  const spot = fieldSpot(isle);
+  if (!spot) continue;
+  const moved = new Set(spot.aside);
+  const field = { a: "garden.farm_field", foot: { x: spot.x, z: spot.z, hx: 4.32 / 2, hz: 5.92 / 2, r: spot.r } };
+  const around = (things, size) => Object.assign({}, isle, { things, home: { x: spot.x, z: spot.z, r: spot.r }, size });
+  const put = (things, size, a) => {
+    const at = fieldSpot(around(things, size));
+    if (!at || !at.aside.every((t) => MOVABLE.test(t.a)) || fits(around(things, size), at.x, at.z, at.r) === null || Math.hypot(at.x - spot.x, at.z - spot.z) > 15) return null; // (the starter island is small: the second of the paddock and the big bed goes about 14 m off; meadow islands fit both close)
+    const gone = new Set(at.aside);
+    return { at, things: things.filter((t) => !gone.has(t)).concat([{ a, foot: { x: at.x, z: at.z, hx: size.w / 2, hz: size.d / 2, r: at.r } }]) };
+  };
+  const base = isle.things.filter((t) => !moved.has(t)).concat([field]);
+  const BED = { w: 3.36, d: 3.36 };
+  const PAD = G.RANCH.paddock;
+  const alone = put(base, PAD, "garden.farm_paddock");
+  const bedFirst = put(base, BED, "garden.farm_bigbed");
+  const thenPad = bedFirst && put(bedFirst.things, PAD, "garden.farm_paddock");
+  const padFirst = alone;
+  const thenBed = padFirst && put(padFirst.things, BED, "garden.farm_bigbed");
+  check(alone && thenPad && thenBed, name + ": room for the paddock beside the field, with the big bed put down before it or after (" + [alone, thenPad, thenBed].map((x) => (x ? Math.hypot(x.at.x - spot.x, x.at.z - spot.z).toFixed(1) + " m" : "none")).join(", ") + ")");
+}
 const starterIsle = islands[0][1];
 check(fits(starterIsle, 16, 20, 0) === null && fits(starterIsle, 16, 10.4, 0) === null && fits(starterIsle, 3, 3, 0) === null, "not on the path, the cottage or the sea");
 const bumpy = Object.assign({}, starterIsle, { heightAt: (i, j) => (starterIsle.heightAt(i, j) === null ? null : (i % 2) * 0.2) });
@@ -432,6 +455,54 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const scales = [0, 1, 2, 3, 4, 5, 6, 6.3].map((d) => G.giantScale(p(d), sun, now));
   check(scales.every((x, i) => !i || x >= scales[i - 1]) && scales[scales.length - 1] === 1 && scales.every((x) => Math.abs(Math.round(x * 50) - x * 50) < 1e-9), "a giant grows a little every day, in 2% steps, full size once ripe (" + scales.join(", ") + ")");
   check(/^\d\.\d m tall, ripe \w+$/.test(G.giantWords(p(2), sun, now)) && G.giantWords(p(7), sun, now) === "4.2 m tall, ripe", "a giant's words: its size and when it's ripe (\"" + G.giantWords(p(2), sun, now) + "\")");
+}
+
+// ===== Stage 5a1: the ranch's settle (grow.js's: the model's, update 49's and the pretend server's) =====
+{
+  // (settling at random cut points (fractions of a second too) gives exactly what one settle gives, for a thousand random
+  // states: young ones growing up mid-way, the meadow's not eating, the trough running out)
+  const kinds = G.kindRates({ kinds: rows.ranch.kinds });
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let bad = 0;
+  let emptied = 0;
+  for (let k = 0; k < 1000; k++) {
+    const t0 = 1800000000 + Math.floor(rnd() * 100000);
+    const state = { trough: Math.floor(rnd() * G.RANCH.unit * 40), settled_at: t0, trough_out: null, animals: Array.from({ length: 1 + Math.floor(rnd() * 6) }, (_, i) => ({ id: i, kind: rnd() < 0.5 ? "chicken" : "duck", grown_at: t0 + Math.floor((rnd() - 0.4) * 400000), place: rnd() < 0.8 ? "paddock" : "meadow", progress: Math.floor(rnd() * 3000), goods: Math.floor(rnd() * 3) })) };
+    const end = t0 + rnd() * 900000;
+    const one = G.ranchSettle(state, kinds, end);
+    let x = state;
+    for (const c of Array.from({ length: 1 + Math.floor(rnd() * 8) }, () => t0 + rnd() * (end - t0)).sort((a, b) => a - b)) x = G.ranchSettle(x, kinds, c);
+    x = G.ranchSettle(x, kinds, end);
+    if (JSON.stringify(one) !== JSON.stringify(x)) bad++;
+    if (one.trough_out !== null) emptied++;
+  }
+  check(!bad && emptied > 50, "the ranch's settle: at random cut points the same as one settle, for 1,000 random states (" + emptied + " ran out)");
+  const st = { trough: 4 * G.RANCH.unit, settled_at: 0, trough_out: null, animals: [{ id: 1, kind: "chicken", grown_at: 0, place: "paddock", progress: 0, goods: 0 }, { id: 2, kind: "duck", grown_at: 0, place: "meadow", progress: 0, goods: 0 }] };
+  const after = G.ranchSettle(st, kinds, 86400);
+  const lasts = Math.floor((4 * G.RANCH.unit) / kinds.chicken.eats);
+  check(after.animals[0].goods === Math.floor(lasts / kinds.chicken.every) && after.trough_out === lasts && after.animals[1].goods === 0 && after.trough < kinds.chicken.eats, "4 grass for one chicken: eggs while it lasts (" + after.animals[0].goods + "), the time it ran out kept; the meadow's duck eats nothing");
+  // (a chicken eats 4 units a second: a grass lasts it 15,000 seconds (4 h 10 min))
+  const words = [G.troughWords(st, kinds, 0), G.troughWords(after, kinds, 86400), G.troughWords(Object.assign({}, st, { trough: 20 * G.RANCH.unit }), kinds, 0)];
+  check(words.join("|") === "Grass for about 17 hours|Trough empty: grow grass to fill it|Grass for about 3 days", "the trough in words, never hungry (" + words.join("; ") + ")");
+  check(G.itemOf("goods.egg").kind === "goods" && G.itemOf("goods.egg").good === "egg" && G.itemOf("veg.grass").kind === "feed" && G.itemOf("seed.veg.grass").kind === "seed" && G.itemOf("goods.Egg") === null, "the items: goods.egg (goods), veg.grass (feed: never produce), grass seeds");
+  check(JSON.stringify(rows.ranch.kinds.map((k) => [k.kind, k.level, k.eats, k.every, k.sell, k.price])) === JSON.stringify(M.ANIMALS.slice(0, 2).map((a) => [a.kind, a.level, a.eats, a.every, a.sell, a.price])) && G.RANCH.level === M.PADDOCK.level && G.RANCH.room === M.PADDOCK.room && G.RANCH.unit === rows.ranch.unit && G.RANCH.grow === rows.ranch.grow && G.RANCH.price === M.PADDOCK.price && G.RANCH.start === M.PADDOCK.start && G.RANCH.bale.grass === M.BALE.grass && G.RANCH.bale.price === M.BALE.price, "the ranch's kinds (chicken, duck), level, room, units, growing time, paddock price, starting grass and bales: the model's");
+}
+
+{
+  // (update 49's rows and numbers: the model's; setup.sql holds it)
+  const u49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ranch.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u49.includes(M.rowsSql49()) && setup.includes(u49.slice(u49.indexOf("-- ----- What the farm keeps: goods and grass")).trimEnd()), "update 49's grass, animal kinds and names are the model's rows word for word; setup.sql holds it");
+  // (never a sad animal: "hungry" nowhere a player could read it: the ranch's code and the farm window's (comments left
+  // out), update 49's words, the pretend server's)
+  const code = (f) => fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8").split(/\r?\n/).map((l) => l.replace(/(^|\s)(\/\/|--).*$/, "")).join("\n");
+  const sad = ["js/world/features/garden/ranch.js", "js/world/features/garden/ranch-window.js", "js/world/features/garden/farm.js", "js/world/features/garden/panels.js", "js/world/features/garden/grow.js", "js/world/features/garden/index.js", "js/online/server.js", "tests/pages/fake.js", "supabase/updates/update-49-farm-ranch.sql"].filter((f) => /hungry|starv/i.test(code(f)));
+  check(!sad.length, "never \"hungry\" or \"starving\" where a player reads it (" + (sad.join(", ") || "none") + ")");
+  // (the pretend server settles with grow.js's own sum, never a copy of it; "kinds of crop" never counts goods)
+  const fk = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
+  check(/FAKE_FARM\.G\.ranchSettle\(f\.ranch,/.test(fk) && !/function ranchSettle/.test(fk) && /\^kind:\(veg\|fruit\|flower\)/.test(fk), "the pretend server settles with grow.js's ranchSettle; its kinds of crop count crops only");
+  check(G.troughWords({ trough: 0, settled_at: 0, trough_out: null, animals: [] }, {}, 0) === "Trough empty: grow grass to fill it" && G.grownIn(2 * 86400) === "in 2 days" && G.grownIn(5.2 * 3600) === "in 5 h" && G.grownIn(600) === "in under an hour", "an empty trough with nobody eating says it's empty; a young one's time in words that change at most hourly");
+  check(u49.includes("perform farm_pay(me, 'gold', -" + M.PADDOCK.price + ", 'The paddock', req);") && u49.includes("trough = " + M.PADDOCK.start * G.RANCH.unit + ",") && u49.includes("room := " + M.PADDOCK.room + " + 2") && u49.includes("-(" + M.BALE.price + "::bigint * n)") && u49.includes("put := " + M.BALE.grass + " * n;") && u49.includes("floor(extract(epoch from farm_now())) + " + G.RANCH.grow + ")") && u49.includes("put::bigint * " + G.RANCH.unit), "update 49's paddock price, starting grass, room, bales, growing time and units: the model's and grow.js's");
 }
 
 // ===== Stage S: special plants and the plant of the day (grow.js against the model; update 48) =====

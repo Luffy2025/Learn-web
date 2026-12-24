@@ -22,6 +22,7 @@ export const DEVICE_KEYS = Object.freeze({
   preset: "sunrise-world-preset", // island-look: colour and light
   hotbar: "sunrise-world-hotbar", // build (JSON)
   quests: "sunrise-world-quests", // coins: the quest list open or closed
+  animalSounds: "sunrise-world-animal-sounds", // garden: "off": the ranch's animals make no sound
   isleTrySeed: "sunrise-isle-try-seed", // maps: the island preview
 });
 // (names with something after them, like a room's comfort: "comfort", "16")

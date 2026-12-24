@@ -105,6 +105,22 @@ export function makeBigBed(the) {
     const aside = spot && fits(islandBeside(s, field), spot.x, spot.z, spot.r);
     fm.noBedRoom = !aside;
     if (!aside) return;
+    // (stage 5a1: whoever stands where it goes is moved out first, in front of it (as the paddock's): never inside it)
+    const you = game().me && game().me.spot && game().me.spot();
+    if (you) {
+      const b = { x: spot.x - s.half, z: spot.z - s.half, r: spot.r };
+      const dx = you.x - b.x;
+      const dz = you.z - b.z;
+      const u = dx * Math.cos(b.r) - dz * Math.sin(b.r);
+      const v = dx * Math.sin(b.r) + dz * Math.cos(b.r);
+      const half = G.BIGBED.size / 2;
+      if (Math.abs(u) < half + 0.5 && Math.abs(v) < half + 0.5) {
+        // (in front, else behind or to a side; if you can't be moved (sitting, nowhere to stand), it waits and tries again)
+        const away = [[u, half + 1.2], [u, -(half + 1.2)], [half + 1.2, v], [-(half + 1.2), v]];
+        const moved_ = away.some(([au, av]) => game().me.goTo(b.x + au * Math.cos(b.r) + av * Math.sin(b.r), b.z - au * Math.sin(b.r) + av * Math.cos(b.r), b.r));
+        if (!moved_) return void setTimeout(() => still_() && ensure(), 3000);
+      }
+    }
     const moved = [];
     let added = false;
     s.hold(true);

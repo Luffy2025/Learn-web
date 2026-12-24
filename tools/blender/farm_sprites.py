@@ -164,6 +164,13 @@ CELLS = [
     ("flower.clover:vine", "crop_clover_bare.glb", True),
     ("fruit.lantern_tree", "crop_lantern_tree.glb", True),
     ("fruit.lantern_tree:vine", "crop_lantern_tree_bare.glb", True),
+    # (stage 5a1: grass, and cut between its cuts; the animals (their cards) and their goods (the warehouse))
+    ("veg.grass", "crop_grass.glb", True),
+    ("veg.grass:vine", "crop_grass_cut.glb", True),
+    ("animal.chicken", "animal_chicken.glb"),
+    ("animal.duck", "animal_duck.glb"),
+    ("goods.egg", "goods_egg.glb"),
+    ("goods.duck_egg", "goods_duck_egg.glb"),
 ]
 
 
@@ -411,6 +418,43 @@ def render_bigbed(tmp):
     return bed_px, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5), "foot": foot}, giants
 
 
+PADDOCK_PX = 900
+HAY_FLOOR = 0.15  # (the trough's floor: the hay model's foot, farm_ranch.py)
+PAD_HALF = (2.45, 2.0)  # (the paddock model's half sizes: grow.js RANCH.paddock, its rails a little out)
+
+
+def render_paddock(tmp):
+    """Stage 5a1: the paddock slantwise (the window's Ranch view), as the big bed's: with its hay full, half and none."""
+    _, right, down = view()
+    hx, hy = PAD_HALF[0] + ROOM, PAD_HALF[1] + ROOM
+    pts = [(sx * hx, sy * hy, 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * PAD_HALF[0], sy * PAD_HALF[1], 1.1) for sx in (-1, 1) for sy in (-1, 1)]
+    rs = [right(q) for q in pts]
+    ds = [down(q) for q in pts]
+    W, H = max(rs) - min(rs), max(ds) - min(ds)
+    mid_r, mid_d = (max(rs) + min(rs)) / 2, (max(ds) + min(ds)) / 2
+    a = math.radians(AZ)
+    e = math.radians(EL)
+    P = mid_d / math.sin(e)
+    target = Vector((math.cos(a) * mid_r + math.sin(a) * P, math.sin(a) * mid_r - math.cos(a) * P, 0))
+    size = (PADDOCK_PX, round(PADDOCK_PX * H / W))
+    out = {}
+    for level in ("full", "half", "none"):
+        s = setup(*size)
+        for f_ in ["farm_paddock.glb"] + ([] if level == "none" else ["farm_paddock_hay.glb"]):
+            bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
+            for o in [o for o in s.objects if o.name.startswith("COL_")]:
+                bpy.data.objects.remove(o, do_unlink=True)
+            if f_ == "farm_paddock_hay.glb" and level == "half":
+                for o in bpy.context.selected_objects:
+                    o.scale.z *= 0.5
+                    o.location.z += HAY_FLOOR * 0.5  # (shrunk about the trough's floor, not the ground)
+        grass(s)
+        camera(s, target, W)
+        light(s)
+        out[level] = rendered(s, tmp)
+    return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}
+
+
 def save_webp(name, px):
     path = os.path.join(SUNRISE, name)
     h_, w_ = px.shape[:2]
@@ -514,8 +558,15 @@ def main():
         name = "farm_" + gid.split(".")[1] + "_slant.webp"
         save_webp(name, px)
         bigbed["giants"][gid] = name
+    # (stage 5a1: the paddock's pictures: its hay full, half and none)
+    pad_px, pad_view = render_paddock(tmp)
+    paddock = dict(pad_view, files={})
+    for level, px in pad_px.items():
+        name = "farm_paddock_" + level + ".webp"
+        save_webp(name, px)
+        paddock["files"][level] = name
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed}, f, indent=1)
+        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock}, f, indent=1)
         f.write("\n")
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
     print("SUNRISE-SPRITE field", json.dumps(field_view))

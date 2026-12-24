@@ -2480,6 +2480,72 @@ release).
   just over the clover, the script's sizes, guards, `low` once a draw). Answered: no stronger glow at sunset (at night
   only, as the plan says).
 
+## Result: stage 5a1
+
+**Built (24 December 2026)**: T5a1.1 to T5a1.13 (the product owner's try, T5a1.14, with update 49 run after 42 to 48).
+
+- **What it does**: from level 15 the Shop's new **Ranch** tab sells the paddock (720,000 farm gold, with 30 grass in its
+  trough), only once World has found room beside your field ("Buy it from the Garden on your island" on the Dashboard's
+  window); it's put down beside the field as the big bed is (`ref: "r"`; Build moves and turns it, never copies or
+  deletes it; put back if gone; whoever stands there is moved out first, and now the big bed's placing does the same;
+  Build's tray animals under it have their homes moved clear, never removed; one collision box over it to 1.7 m). Then
+  **chickens** (level 15, 54,000: 24 eggs a day while there's grass, 750 each) and **ducks** (17, 62,000: 18 duck eggs
+  a day, 1,200 each), bought young (grown in 3 days), each named from the list of 40 (the first on it not yet yours;
+  changed from four at a time and More names, never typed), the first one the favourite (changeable); 4 in the paddock,
+  more in the meadow (said when bought; Swap any time). **Grass** (`veg.grass`: a once-a-day crop cut 3 times, 12 a cut;
+  its seeds in the Ranch tab once you have the paddock, never sold, never lucky, never a keepsake, never tricked) goes to
+  the warehouse; a grass harvest offers Put it in the trough at once; Feed puts it all in (or 5) from the Ranch view, or
+  all from the warehouse; a bale (12 grass, 59,000) is dearer than its goods with either animal. The goods build up while there's
+  grass (one settle, the same in `grow.js`, update 49 and the pretend server), kept till collected: in the Ranch view
+  (Collect, Collect all) or by a tap on the animal in 3D. The Ranch view (Field / Big bed / Ranch): the paddock's picture
+  with its hay full, half or gone, the trough's words ("Grass for about a day.", "Trough empty: grow grass to fill it.",
+  "The trough ran out on Tuesday: 9 ready from while the grass lasted."), a card for each animal (its picture, name, the
+  favourite's star, "2 eggs ready" or "Grown in 2 days"; Collect, Pet, Name, Favourite), the meadow with Swap; a friend's
+  only Pet. The warehouse sells goods (and Sell all), shows grass apart (never sold); the Crop book's Ranch row (grass,
+  each kind's goods collected) and each kind's first goods kept on its shelf (update 49's `farm_found` 'goods'); the
+  level-up card names what opens ("New in the Shop's Ranch tab: the paddock, grass seeds and chickens."). Never
+  "hungry" or "starving" anywhere (a Node check over the code, update 49 and the pretend server).
+- **3D**: the paddock (2,808 triangles, 5 materials), its hay at the trough's level, the herd (one instanced layer per
+  kind and one per kind of goods: each model one material), chickens bobbing and ducks waddling about, resting by the
+  shelter, the favourite to the fence when you're by; one with goods carries its egg over it; a tap collects (a cluck or
+  quack made in the browser, "Animal sounds" in ⋮) or pets (hearts, a hop); filling the trough brings hearts; with calm
+  motion they stand still and the hearts show without rising. About 11 draw calls (steps96: at most 14).
+- **Changed from the plan** (each for the reason given): the paddock is **4.8 × 3.8 m**, not about 6 × 5: 6 × 5 fitted on
+  the starter island only 15 m off the field, and 5 × 4 not with the big bed down first; 4.8 × 3.8 fits in either order
+  (a Node check on all four islands). Goods waiting show as a little model of the good over the animal (one layer per
+  kind of goods), not a bubble atlas: the same one draw call each, the egg itself easier to read; so the tap target is
+  the animal itself (about 0.3 m), not a 44 px bubble: every layer's bounding sphere is the paddock's, so a tap where an
+  animal is always finds it, however far it has wandered. The live region says "Collected: 3 eggs from Clover." rather
+  than "Clover laid 3 eggs" (what you did, and where they went). The main tasks' "kinds of crop" count crops only (update
+  49 copies 38's `farm_main_progress`): an animal's goods are counted for the Crop book, never as a kind of crop.
+- **The numbers** (`tools/farm-economy.mjs`, 2,218 checks): played by every kind of player, the ranch keeps each window of
+  the year between 0.95 and 1.25 × not having it; bales alone never ahead (at most 1.01 ×); every hour at most 1.3 × once
+  a day for the same grass, weekends at least 0.8 × once a day; each animal paying back within 14 days, the paddock
+  within 31. **Grass is a once-a-day crop**: players who come every third day or only at weekends don't run a ranch in
+  the model (it doesn't pay them): the product owner may want to know.
+- **Tests**: `npm run check` (Farm economy 2,218; Garden 187: the paddock beside the field on all four islands with the
+  big bed before or after, the settle the same at 1,000 random cut points, update 49's rows and numbers, never
+  "hungry"; the pretend server settling with `grow.js`'s own sum); the SQL test with updates 38 to 49 both ways (474 each: the settle against `grow.js` over 50 random states,
+  buying, naming, swapping, the trough, collecting and its keepsake once, selling, bales, a friend's visit never settling,
+  grass never lucky or a keepsake, eggs never a kind of crop); `npm run walkmap -- island` (0 traps, 0 islands, 0 wrong
+  walks); steps96 (70: everything above in the browser, focus kept through the timer's redraw, a tap after an animal
+  wandered); steps84 and 85 (the Ranch view on a phone upright and on its side); the farm's pages 83 to 96 all passing
+  (167, 34, 25, 98, 15, 43, 28, 80, 15, 27, 37, 32, 79, 70), 83, 84, 85, 93 and 96 run again after the review's fixes.
+- **The stage review** (a fresh reviewer, 24 December 2026): 0 Blockers, 2 Major, 12 Minor, 7 Nits; the settle, the
+  copied functions, security (RLS, grants, every call's checks), a friend's visit and Build all checked and found sound.
+  Fixed: taps missing an animal once it had wandered (three keeps the first bounding sphere it works out): each layer's
+  sphere is the paddock's, kept round it, and culling is back on (M1); focus lost when the window's timer redrew the
+  Ranch view: kept on the same button, and a young one's time now changes at most hourly (M2); a friend's pick on grass
+  said "feed" (m3); the 3D hay from the unsettled trough, and one rule for "empty" in the words, the picture and the hay
+  (m4); a paddock with no room now says so, as the big bed (m5); "Animal sounds" in ⋮ only with a paddock (m6); the
+  shelter's corner and "in front" were the wrong way round (m7); moving you out tries every side, and waits rather than
+  putting it down round you (the big bed too) (m8); Feed 5 beside Feed all (m9); the new muted words at 6.2:1 in both
+  themes (m10); eggs counting as kinds of crop (m11); tests added (m12); the board and these words (m13); no new layers
+  each frame while Build drags it (m14); the nits (one egg, a double tap, the hearts' leftovers, a header, "(0 grass)",
+  "a player who stops playing", the sound after the browser pauses it). Answered: a friend's tap in 3D petting only isn't
+  in the browser test (it needs a visit to a friend's island; the code decides by `onHome()` alone, read by the
+  reviewer).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

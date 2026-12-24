@@ -16,6 +16,7 @@ import { createFarm } from "./context.js";
 import { drawGarden } from "./draw.js";
 import { makePlanting } from "./plant3d.js";
 import { makeBigBed } from "./bigbed.js";
+import { makeRanch } from "./ranch.js";
 
 const FIELD_ID = "garden.farm_field";
 const STRAW = "garden.plot_cover";
@@ -63,10 +64,11 @@ const MODELS = {
   "flower.marigold": "garden.crop_marigolds",
   "flower.clover": "garden.crop_clover",
   "fruit.lantern_tree": "garden.crop_lantern_tree",
+  "veg.grass": "garden.crop_grass", // (stage 5a1: grass for the animals)
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)
-const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare" };
+const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare", "veg.grass": "garden.crop_grass_cut" };
 // (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
 const onMound = (crop) => crop.special === "plant" || Number.parseInt(String(crop.stage), 10) >= 4; // (stage S2: special plants too)
 const SIZE = { young: 0.55, growing: 0.8 };
@@ -87,6 +89,7 @@ let three = null; // (the 3D while it's drawn: { drawn, timer, field, at (its fo
 let placing = null; // (the field being put down: a Promise, never failing)
 let planting = null; // (stage H: planting from the hotbar (plant3d.js))
 let bed = null; // (stage 4e: the big bed in 3D (bigbed.js))
+let ranch = null; // (stage 5a1: the paddock and its animals in 3D (ranch.js))
 let sayTimer = 0; // (the big bed's words in World's line: cleared after a moment)
 let windowShown = null; // (the farm window World opened: { again } (drawn again when the big bed's room is known))
 const calm = () => document.documentElement.classList.contains("calmMotion") || Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -124,6 +127,10 @@ const hooks = {
     // (stage 4e: a harvest of the big bed: its moment (the pile); the big bed just bought: put down beside the field)
     if (bed && name === "farmAct" && args[1] === "harvest") bed.harvested(answer);
     if (bed && name === "farmBuyBigBed") bed.ensure();
+    // (stage 5a1: the paddock just bought: put down beside the field; any change to the ranch: drawn again)
+    if (ranch && name === "farmBuyPaddock") ranch.ensure();
+    if (ranch && /^farm(BuyAnimal|NameAnimal|SwapAnimal|Trough|Collect|BuyPaddock)$/.test(name)) ranch.draw();
+    if (ranch && name === "farmTrough") ranch.filled(); // (the fill moment: hearts, a hop)
     if (name === "farmAct" && args[1] === "tend" && three && onHome(game)) for (const d of answer.done || []) three.drawn.wiggle("p" + d.plot);
   },
   // (a friend's farm read in the window: their field in 3D too, when it's their island you're on; an older answer never
@@ -150,6 +157,7 @@ const hooks = {
   // (stage 4e: See it after a giant's harvest: the window closes, the camera stays yours; room for the big bed?)
   seeIt: () => closeFarm(),
   bedRoom: () => (bed ? bed.room() : null),
+  paddockRoom: () => (ranch ? ranch.room() : null), // (stage 5a1: room beside the field for the paddock?)
   closed() {
     windowOpen = false;
     if (game && game.shown && game.shown.pause) game.shown.pause(false);
@@ -175,6 +183,7 @@ const footKey = (f) => [f.x, f.z, f.r, f.hx, f.hz, f.y0].map((v) => Math.round(v
 // ripe: the crop), every one in full (no stand-ins: a ripe crop is never drawn as a sprout); straw on unbought plots
 function draw3D() {
   if (bed) bed.draw(); // (stage 4e: the big bed's giant, in its own group)
+  if (ranch) ranch.draw(); // (stage 5a1: the paddock's hay and animals)
   const fm = shownFarm();
   if (!three || !fm || !fm.ready || !game || !game.shown || !game.shown.footOf) return;
   const e = fieldEntry();
@@ -259,6 +268,7 @@ async function start3D() {
   if (me !== island || three || !game.shown) return;
   three = { drawn: drawGarden(game.shown, assets, { full: 250000, light: 0 }), timer: 0, field: null, at: null, base: null, still: null, ticks: 0, list: [], sig: "", soilSig: "" };
   bed.start(assets);
+  ranch.start(assets);
   // (stages move on by the clock: looked at every 10 seconds, from the state (no server call); drawn again only when
   // one has)
   three.timer = setInterval(draw3D, 10000);
@@ -269,6 +279,7 @@ function stop3D() {
   clearInterval(three.timer);
   three.drawn.remove();
   bed.stop();
+  ranch.stop();
   three = null;
 }
 // ----- The field put down for you (land/farm-field.js: where) -----
@@ -386,7 +397,7 @@ async function placeField() {
 // Build asks: is this island thing the farm's field? (the field, marked, and the first such: so no other thing can
 // be made undeletable by a mark)
 function isFarmBed(e) {
-  return Boolean(e && e.a === FIELD_ID && e.ref === "f" && e === fieldEntry()) || Boolean(bed && bed.isBed(e)); // (stage 4e: the big bed too)
+  return Boolean(e && e.a === FIELD_ID && e.ref === "f" && e === fieldEntry()) || Boolean(bed && bed.isBed(e)) || Boolean(ranch && ranch.isPaddock(e)); // (stage 4e: the big bed too; 5a1: the paddock)
 }
 
 // The Garden button: the farm window (your farm read again, made the first time; update 38 not there: said kindly); on a
@@ -398,6 +409,7 @@ async function openScreen(place) {
   const me = island;
   windowOpen = true;
   if (!there) bed.checkRoom(); // (stage 4e: the Shop asks if there's room for the big bed)
+  if (!there) ranch.checkRoom(); // (stage 5a1: and for the paddock)
   try {
     planting.windowOpening();
     await Promise.race([planting.waiting(), new Promise((r) => setTimeout(r, 1000))]); // (a second at most)
@@ -436,6 +448,8 @@ async function openIsland() {
   await ensureField(); // (gone since: put back)
   await bed.ensure(); // (stage 4e: the big bed too)
   bed.checkRoom();
+  await ranch.ensure(); // (stage 5a1: the paddock too)
+  ranch.checkRoom();
 }
 
 // On a friend's island: their farm, if this is their home island (the one with their farm's field): read only to draw
@@ -480,7 +494,7 @@ export default {
       modelOf: (crop) => MODELS[crop] || SPROUT,
       fieldId: FIELD_ID,
       openScreen: (place) => openScreen(place),
-      onBed: (nx, ny) => Boolean(bed && bed.under(nx, ny)), // (stage 4e: a tap on the big bed isn't the field's)
+      onBed: (nx, ny) => Boolean((bed && bed.under(nx, ny)) || (ranch && ranch.under(nx, ny))), // (stage 4e: a tap on the big bed isn't the field's; 5a1: nor on an animal)
     });
     bed = makeBigBed({
       game: () => game,
@@ -499,6 +513,30 @@ export default {
         sayTimer = setTimeout(() => game.app.say(""), 4000);
       },
     });
+    ranch = makeRanch({
+      game: () => game,
+      w: () => w,
+      island: () => island,
+      onHome: () => Boolean(game) && onHome(game),
+      shownFarm,
+      islandOf,
+      fieldEntry,
+      calm,
+      roomKnown: () => windowShown && windowShown.again(),
+      sounds: () => game.device.get("animalSounds") !== "off",
+      say: (words) => {
+        game.app.say(words, false, false);
+        clearTimeout(sayTimer);
+        sayTimer = setTimeout(() => game.app.say(""), 4000);
+      },
+    });
+    // (stage 5a1: the ranch's animals' sounds: on by default, a switch of their own (the product owner), kept on the device)
+    // (shown only once you have a paddock: before update 49, or with none, nothing new)
+    gm.ui.menuItem({ order: 135, icon: "volume-2", label: () => "Animal sounds: " + (gm.device.get("animalSounds") === "off" ? "off" : "on") + " (change)", when: () => Boolean(w && w.farm && w.farm.ready && w.farm.data && w.farm.data.ranch), run: () => {
+      const off = gm.device.get("animalSounds") !== "off";
+      gm.device.set("animalSounds", off ? "off" : "on");
+      gm.app.say(off ? "The ranch's animals are quiet now." : "The ranch's animals make their soft sounds again.");
+    } });
     // (its spoken name is the word it shows: a voice-control user says "Garden" (WCAG 2.5.3))
     gm.ui.playButton({ id: "worldGarden", label: "Garden", title: "Garden: the farm here", ariaLabel: "Garden", className: "worldAction", icon: "sprout", run: () => openScreen(), order: 25, when: (g) => atHome(g) || (onFriendFarm(g) && g.mode !== "build") });
   },
@@ -511,7 +549,8 @@ export default {
     // (back to play from Build: room made for the field, it's put down now; the big bed too, and the room for one)
     if (mode !== "build" && w.farm) {
       bed.forgetRoom();
-      ensureField().then(() => bed.ensure()).then(() => bed.checkRoom());
+      ranch.forgetRoom();
+      ensureField().then(() => bed.ensure()).then(() => bed.checkRoom()).then(() => ranch.ensure()).then(() => ranch.checkRoom());
     }
   },
   tick(gm, dt) {
@@ -519,6 +558,7 @@ export default {
     three.drawn.tick(dt);
     if (game.shown && game.shown.isNight) three.drawn.night(game.shown.isNight()); // (stage S3: the lanterns follow the time of day at once)
     bed.tick(dt); // (stage 4e: the big bed's giant follows the bed alone)
+    ranch.tick(dt); // (stage 5a1: the animals move; the paddock followed when Build moves it)
     planting.tick(dt); // (stage H: by your field, the hotbar's your seeds)
     // (the field moved (Build's drag, Undo, the ground raised under it), or went: the plants follow it. One thing
     // compared a frame: cheap)
@@ -546,6 +586,7 @@ export default {
     // (leaving the island or World: the hotbar's seeds go (taps still gathering sent); the farm screen closes; the 3D goes)
     planting.close();
     bed.close();
+    ranch.close();
     clearTimeout(sayTimer);
     if (w.farm) closeFarm();
     island++;
@@ -569,6 +610,10 @@ export default {
   },
   get drawn() {
     return three;
+  },
+  // (stage 5a1: the ranch in 3D: its state, its entry)
+  get ranch() {
+    return ranch ? Object.assign(ranch.state, { entry: ranch.entry(), tap: ranch.tap }) : null;
   },
   // (stage 4e: the big bed in 3D: its state, its entry)
   get bigbed() {

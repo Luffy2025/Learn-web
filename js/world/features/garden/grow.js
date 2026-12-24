@@ -137,9 +137,15 @@ export function nextSoil(plots, level, gold, beans) {
   return Object.assign(offer, { why: null });
 }
 // (the items' names (stage 4, settled once): produce <crop>[~rare][~plump|~glowing], seeds seed.<crop>[~rare],
-// fertiliser, fertiliser.fast, bean.golden, trick.weed, trick.bug; anything else: null (the page skips it))
+// fertiliser, fertiliser.fast, bean.golden, trick.weed, trick.bug; stage 5a1: goods.<good>, veg.grass (feed); anything
+// else: null (the page skips it))
 export function itemOf(name) {
   if (name === "fertiliser" || name === "fertiliser.fast" || name === "bean.golden") return { kind: name };
+  // (stage 5a1: an animal's goods (goods.egg), sold; grass from a harvest, for the trough (its own kind: never produce,
+  // so Sell all never sends it))
+  const g = /^goods\.([a-z_]{1,30})$/.exec(name || "");
+  if (g) return { kind: "goods", good: g[1] };
+  if (name === "veg.grass") return { kind: "feed", crop: "veg.grass" };
   if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : "bugs" };
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
@@ -434,6 +440,89 @@ export function plotAt(x, z, slack = 0) {
   }
   if (!best || Math.abs(x) > FIELD.width / 2 || Math.abs(z) > FIELD.depth / 2) return null;
   return best.near <= 1 + slack / (FIELD.plot / 2) ? best : null;
+}
+
+// ----- The ranch (stage 5a1: GARDEN_FARM_PRD.md "The contract: stage 5"): the paddock's animals turn the trough's grass
+// into goods, each at its own pace, while there's grass; one settle, the same in the numbers model, update 49's SQL and
+// the pretend server (a Node and an SQL check: settling at any cut points gives exactly one settle's) -----
+// (the paddock's level and first room; the trough's units: 60,000 to a grass, so each kind eats a whole number a second;
+// a young animal grows up 3 days after it's bought; the paddock's price and the grass in its trough to start, a bale's
+// grass and price: update 49's, the numbers model's (a Node check))
+export const RANCH = { level: 15, room: 4, unit: 60000, grow: 3 * 86400, price: 720000, start: 30, bale: { grass: 12, price: 59000 }, paddock: { w: 4.8, d: 3.8 } }; // (the paddock about 5 × 4 m: the starter island has room for it and the big bed beside the field, in either order; 6 × 5 fitted only 15 m off, and 5 × 4 not with the big bed down first)
+// (the ranch's kinds and names, from their own call (update 49; none before it: no ranch shown))
+export const hasRanch = (rows) => Boolean(rows && rows.kinds && rows.kinds.length);
+export const animalsOf = (rows) => (rows && rows.kinds ? rows.kinds.slice().sort((a, b) => a.sort - b.sort) : []);
+export const kindRates = (rows) => Object.fromEntries(animalsOf(rows).map((k) => [k.kind, { eats: Number(k.eats), every: Number(k.every) }]));
+export const grownAt = (boughtSec) => boughtSec + RANCH.grow;
+// (a young animal's time to grown, in words that change at most hourly: "in 2 days", "in 5 h", "in under an hour")
+export function grownIn(seconds) {
+  if (seconds >= 36 * 3600) return "in " + Math.round(seconds / 86400) + " days";
+  if (seconds >= 20 * 3600) return "in a day";
+  if (seconds >= 3600) return "in " + Math.round(seconds / 3600) + " h";
+  return "in under an hour";
+}
+export const namesOf = (rows) => (rows && rows.names ? rows.names.slice() : []);
+// (empty, as the words, the window's picture and the 3D hay all say it: under a grass left, and that gone within the
+// hour or nobody eating it (a settled state))
+export function troughEmpty(state, kinds, now) {
+  const lasts = troughLasts(state, kinds, now);
+  return state.trough < RANCH.unit && (lasts < 3600 || lasts === Infinity);
+}
+// (the trough in words: "Grass for about 3 days", "about 5 hours", "Trough empty: grow grass to fill it"; never hungry)
+export function troughWords(state, kinds, now) {
+  const lasts = troughLasts(state, kinds, now);
+  if (troughEmpty(state, kinds, now)) return "Trough empty: grow grass to fill it";
+  if (lasts === Infinity) return "Grass for when they're grown (" + Math.floor(state.trough / RANCH.unit) + " grass)";
+  if (lasts >= 36 * 3600) return "Grass for about " + Math.round(lasts / 86400) + " days";
+  if (lasts >= 20 * 3600) return "Grass for about a day";
+  return "Grass for about " + Math.max(1, Math.round(lasts / 3600)) + (Math.round(lasts / 3600) === 1 ? " hour" : " hours");
+}
+// state: { trough (units), settled_at (whole seconds), trough_out (whole seconds or null: when it last ran out),
+//   animals: [{ id, kind, grown_at (whole seconds), place: "paddock" | "meadow", progress (seconds toward its next good),
+//   goods (kept till collected) }] }; kinds: { kind: { eats (units a second, whole, at least 1), every (seconds a good) } };
+// now: seconds (whole or not: settled to its whole second). Returns the settled state (a copy).
+// In pieces, each ending where something changes: a young animal in the paddock grows up, or the trough empties (at the
+// last whole second it can feed everyone eating; what's left, less than a second's eating, stays). Grown animals in the
+// paddock eat; young ones and the meadow's don't. Once it's empty nobody eats again till it's fed (more eaters only eat
+// more).
+export function ranchSettle(state, kinds, now) {
+  const end = Math.floor(now);
+  const s = { trough: state.trough, settled_at: state.settled_at, trough_out: state.trough_out === undefined ? null : state.trough_out, animals: state.animals.map((a) => Object.assign({}, a)) };
+  let t = s.settled_at;
+  if (!(end > t)) return s;
+  const paddock = s.animals.filter((a) => a.place === "paddock");
+  while (t < end) {
+    const eaters = paddock.filter((a) => a.grown_at <= t);
+    let next = end;
+    for (const a of paddock) if (a.grown_at > t && a.grown_at < next) next = a.grown_at;
+    const rate = eaters.reduce((n, a) => n + kinds[a.kind].eats, 0);
+    if (!rate) {
+      t = next;
+      continue;
+    }
+    const to = Math.min(next, t + Math.floor(s.trough / rate));
+    const dt = to - t;
+    for (const a of eaters) {
+      const every = kinds[a.kind].every;
+      a.progress += dt;
+      a.goods += Math.floor(a.progress / every);
+      a.progress %= every;
+    }
+    s.trough -= rate * dt;
+    if (to < next) {
+      // (empty: less than a second's eating left; the first time it ran out kept till it's fed)
+      if (s.trough_out === null) s.trough_out = to;
+      break;
+    }
+    t = to;
+  }
+  s.settled_at = end;
+  return s;
+}
+// (how long the trough's grass lasts the animals eating now, in seconds: Infinity when nobody eats)
+export function troughLasts(state, kinds, now) {
+  const rate = state.animals.filter((a) => a.place === "paddock" && a.grown_at <= Math.floor(now)).reduce((n, a) => n + kinds[a.kind].eats, 0);
+  return rate ? Math.floor(state.trough / rate) : Infinity;
 }
 
 // (a crop's grade by its level: the numbers model's gradeOf (a Node check): grade 1 to level 10, then one every 15)

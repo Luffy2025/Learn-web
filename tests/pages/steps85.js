@@ -1,7 +1,7 @@
 // Sunrise World: the farm on a phone held sideways (844 × 390; docs/design/GARDEN_FARM_PRD.md R1): before update 38 is
 // on the server the farm says so kindly; then the farm screen fits (every button 44 px or more and on the screen,
 // nothing wider than the screen, the field reached by scrolling the window); with Sunrise's coins failing, changing farm
-// gold into them says so kindly and takes nothing
+// gold into them says so kindly and takes nothing; stage 5a1: the Ranch view fits on its side
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 const garden = () => worldGame.ask("garden");
@@ -83,7 +83,7 @@ const farmWin = () => document.getElementById("worldFarm");
     farmWin().querySelector('[data-place="shop"]').click();
     const tabOf = (k) => farmWin().querySelector('.farmShopTab[data-tab="' + k + '"]');
     await until(() => tabOf("seeds"));
-    for (const k of ["seeds", "pets", "items", "rare"]) {
+    for (const k of ["seeds", "pets", "items", "rare", "ranch"]) {
       if (!tabOf(k)) continue;
       tabOf(k).click();
       await until(() => tabOf(k).getAttribute("aria-pressed") === "true");
@@ -99,6 +99,24 @@ const farmWin = () => document.getElementById("worldFarm");
     const wr = farmWin().getBoundingClientRect();
     check(scroller.scrollTop > 0 && tr.top >= wr.top - 1 && tr.bottom <= wr.bottom + 1, "…the tabs still in view with the part scrolled to its end (scrolled " + Math.round(scroller.scrollTop) + " px; " + Math.round(tr.top) + " in " + Math.round(wr.top) + " to " + Math.round(wr.bottom) + ")");
 
+    // ----- stage 5a1: the Ranch view on a phone (4 animals in the paddock, one in the meadow, the trough run out, a card's
+    // names open) -----
+    {
+      const f = FB.farms[FB.me.id];
+      const now = Math.floor(FAKE_FARM.now() / 1000);
+      f.level = Math.max(f.level, 17);
+      f.ranch = { paddock: FAKE_FARM.now(), trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 5).map((name, i) => ({ id: i + 1, kind: i % 2 ? "duck" : "chicken", name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 4 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
+      farmWin().close();
+      await until(() => !farmWin());
+      button().click();
+      await until(() => S() && S().ready && farmWin() && farmWin().querySelector('.farmBedTab[data-view="ranch"]'), 15000);
+      farmWin().querySelector('.farmBedTab[data-view="ranch"]').click();
+      await until(() => farmWin().querySelector(".farmRanch .farmAnimalCard"));
+      farmWin().querySelector(".farmRanch .farmNameIt").click();
+      await until(() => farmWin().querySelector(".farmRanch .farmNameChoice"));
+      await wait(150);
+      check(small().length === 0 && fits(), "the Ranch view on its side: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    }
     // ----- Sunrise's coins failing: changing farm gold into them says so, and takes nothing -----
     FB.farmShift = 24 * 3600 * 1000; // (a day's room)
     farmWin().close();

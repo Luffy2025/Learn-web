@@ -1079,6 +1079,33 @@
    "power_n": 3,
    "challenge": "harvest",
    "target": 200
+  },
+  {
+   "id": "veg.grass",
+   "name": "Grass",
+   "kind": "veg",
+   "level": 15,
+   "rhythm": "day",
+   "label": "once a day, 3 crops",
+   "grow": 75600,
+   "regrow": 75600,
+   "harvests": 3,
+   "fruit": 12,
+   "sell": 0,
+   "seed": 6000,
+   "xp": 100.8,
+   "stage": "5a1",
+   "for_sale": false,
+   "sort": 42,
+   "special": "feed",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
   }
  ],
  "levels": [
@@ -2932,6 +2959,88 @@
    "challenge": null,
    "target": 0
   }
+ },
+ "ranch": {
+  "kinds": [
+   {
+    "kind": "chicken",
+    "name": "Chicken",
+    "good": "goods.egg",
+    "good_name": "Eggs",
+    "level": 15,
+    "price": 54000,
+    "eats": 4,
+    "every": 3600,
+    "sell": 750,
+    "sort": 1
+   },
+   {
+    "kind": "duck",
+    "name": "Duck",
+    "good": "goods.duck_egg",
+    "good_name": "Duck eggs",
+    "level": 17,
+    "price": 62000,
+    "eats": 5,
+    "every": 4800,
+    "sell": 1200,
+    "sort": 2
+   }
+  ],
+  "names": [
+   "Daisy",
+   "Poppy",
+   "Maple",
+   "Hazel",
+   "Willow",
+   "Pebble",
+   "Button",
+   "Sunny",
+   "Bramble",
+   "Nutmeg",
+   "Toffee",
+   "Pip",
+   "Mochi",
+   "Waffle",
+   "Dumpling",
+   "Marble",
+   "Rosie",
+   "Fern",
+   "Tilly",
+   "Bubbles",
+   "Noodle",
+   "Pudding",
+   "Lulu",
+   "Oscar",
+   "Rufus",
+   "Winnie",
+   "Bonnie",
+   "Mabel",
+   "Archie",
+   "Frankie",
+   "Pickle",
+   "Doodle",
+   "Muffin",
+   "Lark",
+   "Sprinkles",
+   "Pumpernickel",
+   "Twig",
+   "Flossie",
+   "Bertie",
+   "Juno"
+  ],
+  "paddock": {
+   "level": 15,
+   "room": 4,
+   "price": 720000,
+   "start": 30
+  },
+  "bale": {
+   "grass": 12,
+   "price": 59000
+  },
+  "unit": 60000,
+  "grow": 259200
  },
  "golden": {
   "chance": 0.01,

@@ -96,6 +96,13 @@ export function createFarm(services, hooks = {}) {
     sell: (items) => w.call("farmSell", items, request()),
     buyPlot: () => w.call("farmBuyPlot", request()),
     buyBigBed: () => w.call("farmBuyBigBed", request()), // (stage 4e)
+    // (stage 5a1: the ranch: the paddock, animals, names, swapping, the trough, collecting)
+    buyPaddock: () => w.call("farmBuyPaddock", request()),
+    buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
+    nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
+    swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),
+    trough: (what, n) => w.call("farmTrough", what, n, request()),
+    collect: (ids) => w.call("farmCollect", ids || null, request()),
     soil: () => w.call("farmSoil", request()),
     exchange: async (n) => {
       const a = await w.call("farmExchange", n, request());
@@ -158,9 +165,12 @@ export function createFarm(services, hooks = {}) {
     // room beside the field for it (null: not known here))
     seeIt: hooks.seeIt ? () => hooks.seeIt() : null,
     bedRoom: () => (hooks.bedRoom ? hooks.bedRoom() : null),
+    paddockRoom: () => (hooks.paddockRoom ? hooks.paddockRoom() : null), // (stage 5a1: room beside the field for the paddock?)
     field: () => ({
       bigbed: sprites && sprites.bigbed ? { picture: sprites.base + sprites.bigbed.file + VERSION, foot: sprites.bigbed.foot, giants: Object.fromEntries(Object.entries(sprites.bigbed.giants).map(([id, f]) => [id, sprites.base + f + VERSION])) } : null,
       picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
+      // (stage 5a1: the paddock slantwise, its hay full, half and none)
+      paddock: sprites && sprites.paddock ? Object.fromEntries(Object.entries(sprites.paddock.files).map(([k, f]) => [k, sprites.base + f + VERSION])) : null,
       metres: (sprites && sprites.metres) || null,
       feet: (sprites && sprites.feet) || null,
       boxes: (sprites && sprites.boxes) || null,

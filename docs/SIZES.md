@@ -57,6 +57,8 @@ Set by the product owner (December 2026): "a house smaller than a human makes no
 | The farm's field | 0.27 (its beds' rims 0.22), 4.32 × 5.92 across | four farm beds, 2 × 3 plots each, 0.8 m paths: walkable (docs/design/GARDEN_FARM_PRD.md) |
 | A farm plot | 0.8 × 0.8 | its crop fills it; the farm screen's plots are the same |
 | A farm crop (ripe) | 0.25–0.4 (cress 0.13 and strawberries 0.2: low by nature); sunflowers 0.97; tomato on its frame 1.1; stage 4b's tall ones by nature: corn 1.15, sugar cane 1.14, runner beans on canes 1.1, grapes on a frame 1.07, peas on sticks 0.8, cucumbers on an A-frame 0.74, wheat 0.74, lilies 0.66; stage S's special plants: the honey bush 0.49, marigolds 0.32, the clover patch 0.17 (low by nature), the lantern tree 0.76 (its crown 0.69 across) | 0.3–0.6 across (vines trailing to 0.7): one to a plot |
+| A chicken; a duck (the ranch, stage 5a1) | chicken 0.34 (to its comb), duck 0.28; young ones 0.65 of that | chicken 0.27 long, duck 0.39: like the field's crops, small beside the avatar |
+| The paddock (the ranch, stage 5a1) | its fence about 0.8 (below the avatar's waist: the animals seen over it), the shelter's roof about 1.06; its collision 1.7 (above a jump) | 4.8 × 3.8: fits beside the field on the starter island with the big bed there too, either order (6 × 5 didn't) |
 | Straw over a plot | 0.07, 0.8 across | an unbought plot |
 | Reeds | 0.8–1.4 | |
 | Rock (garden) | 0.3–1.2 | |

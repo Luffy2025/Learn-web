@@ -34,7 +34,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | S1 The Shop's tabs and cards | TS1.1 ☑ · TS1.2 ☑ · TS1.3 ☑ · TS1.4 ☑ · TS1.5 ☑ · TS1.6 ☑ · TS1.7 ☐ | ☑ (built and reviewed: the product owner's try; no update) |
 | S2 The Rare tab, special plants, the plant of the day | TS2.1a ☑ · TS2.1b ☑ · TS2.2 ☑ · TS2.3 ☑ · TS2.4 ☑ · TS2.5a ☑ · TS2.5b ☑ · TS2.5c ☑ · TS2.6 ☑ · TS2.7a ☑ · TS2.7b1 ☑ · TS2.7b2 ☑ · TS2.7c ☑ · TS2.8 ☑ · TS2.9 ☑ · TS2.10 ☑ · TS2.11 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 48) |
 | S3 Marigolds, the clover patch, the lantern tree | TS3.1 ☑ · TS3.2 ☑ · TS3.3 ☑ · TS3.4 ☑ · TS3.5 ☑ · TS3.6 ☐ | ☑ (built and reviewed: the product owner's try with update 48) |
-| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11a ☐ · T5a1.11b ☐ · T5a1.11c ☐ · T5a1.12 ☐ · T5a1.13 ☐ · T5a1.14 ☐ | ☐ (tasks reviewed: after stage S) |
+| 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☑ · T5a1.2 ☑ · T5a1.3 ☑ · T5a1.4 ☑ · T5a1.5 ☑ · T5a1.6 ☑ · T5a1.7 ☑ · T5a1.8 ☑ · T5a1.9 ☑ · T5a1.10 ☑ · T5a1.11a ☑ · T5a1.11b ☑ · T5a1.11c ☑ · T5a1.12 ☑ · T5a1.13 ☑ · T5a1.14 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 49) |
 | 5a2 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -2155,7 +2155,7 @@ needs). Taken in:
 
 ## Stage 5a1: the paddock, grass, chickens and ducks (the PRD's "The contract: stage 5", 5a1's part)
 
-After stages L and R (update 49 starts from the latest copies). The model first (it sets every price and pace), then the
+After stages L and S (stage R was replaced by S: update 49 starts from the latest copies, 48's). The product owner (24 December 2026): "keep going". The model first (it sets every price and pace), then the
 sums with the placement check (2b's Blocker was placement), then update 49's skeleton and the SQL settle (the riskiest
 sum, checked against `grow.js`'s), then 49's other functions, the models and pictures, the pretend server, 3D, the
 window, the lists. **One settle in JavaScript** (`grow.js`'s `ranchSettle`, imported by the model, fake.js and the Node

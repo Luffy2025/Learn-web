@@ -1,11 +1,13 @@
 // Sunrise World: the farm screen's panels (docs/design/GARDEN_FARM_PRD.md R1, R4, R8, R9, R16, R20, R20a): the
 // warehouse (your seed bag, produce and fertiliser; selling), the Shop (stage S1: tabs: Seeds as cards, Pets (guard
-// dogs), Items (land, soil, fast fertiliser, the big bed, tricks), Rare (precious seeds; stage S2: special plants)), Sunrise
+// dogs), Items (land, soil, fast fertiliser, the big bed, tricks), Rare (precious seeds; stage S2: special plants), Ranch
+// (stage 5a1: ranch-window.js)), Sunrise
 // coins (changing farm gold into them, within the room), Tasks (the main task, the daily tasks waiting a week, the day's
 // gift), Friends (stage 3a, R21, R25: your friends' farms to visit, your farm's log and a Thank you). Drawn inside the
 // farm window (farm.js) from the same context (never World's `game`); every change is the server's (updates 38, 39), and
 // what happened is said in the farm's live region.
 //   drawPanel(name, box, ctx, say, redraw): fills box with the panel `name`
+import { ranchShop } from "./ranch-window.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -94,8 +96,11 @@ function warehouse(box, ctx, say, redraw) {
   const items = Object.entries(d.items).filter(([k, n]) => n > 0 && G.itemOf(k));
   const produce = items.filter(([k]) => G.itemOf(k).kind === "produce");
   const seeds = items.filter(([k]) => G.itemOf(k).kind === "seed");
+  // (stage 5a1: the animals' goods, sold as produce (their kinds' prices); a kind the page doesn't know: skipped)
+  const kindOfGood = (k) => (ctx.state().rows.kinds || []).find((x) => x.good === k);
+  const goods = items.filter(([k]) => G.itemOf(k).kind === "goods" && kindOfGood(k));
   box.append(el("h4", "", "Produce"));
-  if (!produce.length) box.append(el("p", "farmEmpty", "Nothing to sell yet: harvest your crops."));
+  if (!produce.length && !goods.length) box.append(el("p", "farmEmpty", "Nothing to sell yet: harvest your crops."));
   const list = el("div", "farmList");
   for (const [id, n] of produce) {
     const it = G.itemOf(id);
@@ -123,9 +128,21 @@ function warehouse(box, ctx, say, redraw) {
     );
     list.append(row);
   }
+  for (const [id, n] of goods) {
+    const k = kindOfGood(id);
+    const one = k.good_name.replace(/s$/, "");
+    const row = el("div", "farmRowItem farmGoodsItem");
+    row.dataset.item = id;
+    row.append(pic({ id, kind: "animal", name: k.good_name }), el("span", "farmItemName", k.good_name + " × " + n), el("span", "farmItemPrice", G.full(Number(k.sell)) + " each"));
+    row.append(
+      button("Sell 1", () => run(ctx, say, redraw, () => ctx.sell({ [id]: 1 }), (a) => "Sold 1 × " + one.toLowerCase() + " for " + G.full(a.gold) + " farm gold."), "farmSellOne"),
+      button("Sell all " + n, () => run(ctx, say, redraw, () => ctx.sell({ [id]: n }), (a) => "Sold " + n + " × " + k.good_name.toLowerCase() + " for " + G.full(a.gold) + " farm gold."), "farmSellKind")
+    );
+    list.append(row);
+  }
   box.append(list);
-  if (produce.length > 1) {
-    const all = Object.fromEntries(produce);
+  if (produce.length + goods.length > 1) {
+    const all = Object.fromEntries(produce.concat(goods)); // (never grass: it's for the trough)
     box.append(button("Sell all produce", () => run(ctx, say, redraw, () => ctx.sell(all), (a) => "Sold " + a.sold + " things for " + G.full(a.gold) + " farm gold."), "primary farmSellAll"));
   }
   box.append(el("h4", "", "Seed bag"));
@@ -141,6 +158,14 @@ function warehouse(box, ctx, say, redraw) {
   }
   box.append(bag);
   box.append(el("p", "farmBags", "Fertiliser: " + (d.items.fertiliser || 0) + (d.items.fertiliser === 1 ? " bag" : " bags") + " (from the day's gift and tasks)."));
+  // (stage 5a1: grass, for the trough: never sold; put in the trough from here with the paddock)
+  const grass = Number(d.items["veg.grass"] || 0);
+  if (grass) {
+    const line = el("p", "farmBags farmGrass", "Grass: " + grass + " (for your paddock's trough; never sold). ");
+    line.dataset.item = "veg.grass";
+    if (d.ranch) line.append(button("Put it in the trough", () => run(ctx, say, redraw, () => ctx.trough("grass", null), (a) => a.fed + " grass in the trough."), "farmGrassTrough"));
+    box.append(line);
+  }
   // (stage 4c: golden beans: what they're for; never sold)
   const beans = d.items["bean.golden"] || 0;
   if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70" + (G.hasPrecious(ctx.state().rows) ? ", and precious seeds" : "") + "; never sold)."));
@@ -150,9 +175,9 @@ function warehouse(box, ctx, say, redraw) {
   if (fast) box.append(el("p", "farmBags farmFastBags", "Fast fertiliser: " + fast + (fast === 1 ? " bag" : " bags") + " (takes 4 hours off a growing crop" + aDay + ")."));
 }
 
-// ----- The Shop (stage S1, the product owner: "see how they do it much better"): four tabs, Seeds (the crop cards),
+// ----- The Shop (stage S1, the product owner: "see how they do it much better"): its tabs, Seeds (the crop cards),
 // Pets (guard dogs), Items (land, soil, fast fertiliser, tricks, the big bed), Rare (precious seeds; stage S2: special
-// plants); each tab shows once the server has what it sells. The tab and an open buy card are kept while the window's
+// plants), Ranch (stage 5a1: the paddock, animals, grass; ranch-window.js); each tab shows once the server has what it sells. The tab and an open buy card are kept while the window's
 // open. Stage S2: the plant of the day on the Seeds tab (half price).
 let shopTab = "seeds";
 let buyCard = null; // (the crop whose buy card is open in the Seeds tab)
@@ -170,6 +195,7 @@ const TABS = [
   ["pets", "dog", "Pets"],
   ["items", "package", "Items"],
   ["rare", "sparkles", "Rare"],
+  ["ranch", "egg", "Ranch"], // (stage 5a1)
 ];
 function shop(box, ctx, say, redraw) {
   const G = ctx.G;
@@ -180,6 +206,7 @@ function shop(box, ctx, say, redraw) {
     pets: Boolean(d.settings), // (update 40's guard dogs)
     items: true,
     rare: G.hasPrecious(s.rows) || G.specialOf(s.rows).length > 0, // (update 45's precious seeds; 48's special plants)
+    ranch: G.hasRanch(s.rows), // (update 49's paddock and animals)
   };
   if (!has[shopTab]) shopTab = "seeds";
   const row = el("div", "farmShopTabs");
@@ -212,7 +239,7 @@ function shop(box, ctx, say, redraw) {
     if (specialPart(box, ctx, say, redraw, true)) return; // (a special plant's buy card open: only it)
     if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw);
     specialPart(box, ctx, say, redraw, false);
-  }
+  } else if (shopTab === "ranch") ranchShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
 }
 
 // ----- Seeds: the crop cards (open ones, then the next 4 locked), a card's buy card -----
@@ -1100,12 +1127,13 @@ function book(box, ctx, say, redraw) {
   const precious = G.preciousOf(s.rows); // (stage 4d: their own row)
   const giants = G.giantsOf(s.rows); // (stage 4e: theirs too)
   const special = G.specialOf(s.rows); // (stage S2: special plants, a row of their own)
+  const feed = G.hasRanch(s.rows) ? s.rows.crops.filter((c) => c.special === "feed") : []; // (stage 5a1: grass, in the Ranch row)
   const grown = (id) => (f.harvested[id] || 0) > 0;
-  const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant" && x.what !== "plant"); // (a precious, giant or special plant's first harvest is a keepsake, not luck)
+  const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant" && x.what !== "plant" && x.what !== "goods"); // (a precious, giant or special plant's first harvest is a keepsake, not luck)
   const LUCK = (what) => G.MUTATIONS.find((m) => m.id === what);
   if (bookPage) {
     // (a crop's page: its picture, label, harvests, stages (the field's pictures, scaled as there), the luck found on it)
-    const c = crops.concat(precious, giants, special).find((x) => x.id === bookPage);
+    const c = crops.concat(precious, giants, special, feed).find((x) => x.id === bookPage);
     const back = button("Back to the crop book", () => {
       const was = bookPage;
       bookPage = null;
@@ -1145,12 +1173,13 @@ function book(box, ctx, say, redraw) {
   const n = crops.filter((c) => grown(c.id)).length;
   box.append(el("p", "farmAbout", "Crops grown: " + n + " of " + crops.length + ". Tap one you've grown to see it."));
   // (the keepsakes' shelf: golden crops, Glowing finds)
-  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing" || x.what === "precious" || x.what === "giant" || x.what === "plant"); // (stage 4d, 4e, S2: a precious crop's, a giant's and a special plant's first harvest)
+  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing" || x.what === "precious" || x.what === "giant" || x.what === "plant" || (x.what === "goods" && G.hasRanch(s.rows))); // (stage 4d, 4e, S2: a precious crop's, a giant's and a special plant's first harvest; 5a1: each kind of goods' first)
   if (keep.length) {
     const shelf = el("div", "farmBookShelf");
     shelf.append(el("h4", "", "Your finest finds"));
     for (const x of keep) {
-      const c = crops.concat(precious, giants, special).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
+      const kind = x.what === "goods" ? (s.rows.kinds || []).find((k) => k.good === x.crop) : null;
+      const c = kind ? { id: x.crop, kind: "animal", name: kind.good_name.replace(/s$/, "") } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
       const item = el("span", "farmBookKeep");
       item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " + c.name.toLowerCase() : x.what === "glowing" ? "Glowing " + c.name.toLowerCase() : "Your first " + c.name.toLowerCase()) + " · " + new Date(x.first_at).toLocaleDateString()));
       shelf.append(item);
@@ -1158,7 +1187,7 @@ function book(box, ctx, say, redraw) {
     box.append(shelf);
   }
   // (the tiles: in level order; dim with its level till grown; a grown one opens its page)
-  const tiles = (list) => {
+  const tiles = (list, more) => {
     const grid = el("div", "farmBookTiles farmGrid");
     for (const c of list) {
       const t = el("button", "farmBookTile" + (grown(c.id) ? "" : " dim"));
@@ -1179,6 +1208,7 @@ function book(box, ctx, say, redraw) {
       }
       grid.append(t);
     }
+    if (more) more(grid);
     gridKeys(grid);
     return grid;
   };
@@ -1187,6 +1217,23 @@ function book(box, ctx, say, redraw) {
   if (precious.length) box.append(el("h4", "", "Precious"), tiles(precious));
   if (giants.length) box.append(el("h4", "", "Giants"), tiles(giants));
   if (special.length) box.append(el("h4", "", "Special plants"), tiles(special));
+  // (stage 5a1: the ranch: grass (its page as a crop's) and each animal's goods, collected so far (never opened: no page))
+  if (feed.length) {
+    const goods = G.animalsOf(s.rows);
+    box.append(el("h4", "", "Ranch"), tiles(feed, (grid) => {
+      for (const k of goods) {
+        const n = f.harvested[k.good] || 0;
+        const t = el("button", "farmBookTile farmBookGoods" + (n ? "" : " dim"));
+        t.type = "button";
+        t.dataset.crop = k.good;
+        t.setAttribute("aria-disabled", "true");
+        t.append(pic({ id: k.good, kind: "animal", name: k.good_name }), el("span", "", n ? k.good_name + " × " + G.full(n) : "From level " + k.level));
+        t.setAttribute("aria-label", n ? k.good_name + ": " + G.full(n) + " collected from your " + k.name.toLowerCase() + "s" : k.good_name + ": none yet (" + k.name.toLowerCase() + "s from level " + k.level + ")");
+        t.addEventListener("click", () => say(n ? k.good_name + ": " + G.full(n) + " collected from your " + k.name.toLowerCase() + "s." : k.good_name + ": from your " + k.name.toLowerCase() + "s, from level " + k.level + "."));
+        grid.append(t);
+      }
+    }));
+  }
   // (one "How luck works": every chance once, the golden promise and how near it is)
   const how = el("details", "farmBookHow");
   how.append(el("summary", "", "How luck works"));

@@ -561,13 +561,25 @@ const Server = {
   // The farm (update 38: docs/design/GARDEN_FARM_PRD.md, decision 0011): every change by a checked server function; each
   // answer is the whole farm as the page sees it (with what was done and skipped), with the server's time ("now")
   async farmRows() {
-    const [crops, levels, land, main] = await Promise.all([
+    const [crops, levels, land, main, ranch] = await Promise.all([
       this.client.from("farm_crops").select("*").order("sort"),
       this.client.from("farm_levels").select("*").order("level"),
       this.client.from("farm_land").select("*").order("plot"),
       this.client.from("farm_main_tasks").select("*").order("n"),
+      this.farmRanchRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [] };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names };
+  },
+  // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
+  // (a server before update 49: no ranch shown), never an error
+  async farmRanchRows() {
+    try {
+      const [kinds, names] = await Promise.all([this.client.from("farm_animal_kinds").select("*").order("sort"), this.client.from("farm_ranch_names").select("*").order("sort")]);
+      if (kinds.error || names.error) return { kinds: [], names: [] };
+      return { kinds: kinds.data || [], names: (names.data || []).map((n) => n.name) };
+    } catch (e) {
+      return { kinds: [], names: [] };
+    }
   },
   async farmGet() {
     return answer(await this.client.rpc("farm_get"));
@@ -630,6 +642,25 @@ const Server = {
   },
   async farmTrick(friend, plot, kind, request) {
     return answer(await this.client.rpc("farm_trick", { friend_id: friend, plot_n: plot, kind, req: request || null }));
+  },
+  // The ranch (update 49: stage 5a1): the paddock, animals, names, swapping, the trough, collecting
+  async farmBuyPaddock(request) {
+    return answer(await this.client.rpc("farm_buy_paddock", { req: request || null }));
+  },
+  async farmBuyAnimal(kind, request) {
+    return answer(await this.client.rpc("farm_buy_animal", { kind_id: kind, req: request || null }));
+  },
+  async farmNameAnimal(animal, name, favourite, request) {
+    return answer(await this.client.rpc("farm_name_animal", { animal, new_name: name === undefined ? null : name, make_favourite: favourite === undefined ? null : favourite, req: request || null }));
+  },
+  async farmSwapAnimal(comeIn, goOut, request) {
+    return answer(await this.client.rpc("farm_swap_animal", { come_in: comeIn, go_out: goOut === undefined ? null : goOut, req: request || null }));
+  },
+  async farmTrough(what, n, request) {
+    return answer(await this.client.rpc("farm_trough", { what, n: n === undefined ? null : n, req: request || null }));
+  },
+  async farmCollect(animals, request) {
+    return answer(await this.client.rpc("farm_collect", { animals: animals || null, req: request || null }));
   },
   // A gift from a friend's special plant: once a friend a plant (update 48: stage S)
   async farmTakeGift(friend, plot, request) {
@@ -1642,7 +1673,7 @@ function friendlyError(problem) {
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
-  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift)/.test(text)) return text;
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift|The paddock |Get the paddock first|There's no animal like that|Your ranch has all|That isn't one of your animals|Choose a name from the list|That animal isn't|Buy 1 to 20 bales|Grass seeds come|Grass is for your animals)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

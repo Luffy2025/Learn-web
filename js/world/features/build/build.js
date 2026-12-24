@@ -46,7 +46,7 @@ export function startBuilding(shown, ui) {
   const tell = () => ui.onChange && ui.onChange(state());
   // (your farm's field (the garden feature says which): moved and turned like anything else, never copied or deleted)
   const isFarm = (e) => Boolean(ui.isFarm && ui.isFarm(e));
-  const FARM_STAYS = "This is your farm's field: it stays. You can move it.";
+  const FARM_STAYS = "This is part of your farm: it stays. You can move it."; // (the field, the big bed, the paddock)
   function state() {
     return { tool, picked: picked && picked.id, selected: selected && selected.a, farm: Boolean(selected && isFarm(selected)), paint: paintWith, height: heightWay, brush: brushSize, strength: brushStrength, grid, canUndo: undoList.length > 0, canRedo: redoList.length > 0, message };
   }

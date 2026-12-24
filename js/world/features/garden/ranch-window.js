@@ -1,0 +1,421 @@
+// Sunrise World: the farm window's ranch (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 5", stage 5a1), a module
+// of its own (farm.js and panels.js are long):
+// - the Shop's Ranch tab (panels.js draws it with its own buttons and calls, one at a time): the paddock (from level 15,
+//   only with room beside your field), the animals open at your level and the next one, grass seeds and a bale (only once
+//   you have the paddock: nobody buys food for animals they don't have);
+// - the Ranch view (farm.js's Field / Big bed / Ranch): the paddock's picture with its hay at the trough's level, the
+//   trough's words and Feed, Collect all, a card for each animal in the paddock (its picture, name, the favourite's star,
+//   "3 eggs ready" or "Grown in 2 days"; Collect, Pet, Name from the list, Favourite), the meadow with Swap; a friend's
+//   ranch: only Pet;
+// - after a grass harvest, a small card: Put it in the trough.
+// What a player sees is worked out from the server's settled values with grow.js's ranchSettle (goods built up since);
+// every change is the server's (update 49). Never a sad animal: no "hungry" anywhere (a Node check); an empty trough says
+// only "Trough empty: grow grass to fill it".
+//   ranchShop(box, ctx, kit), ranchView(box, ctx, say, redraw, seeing), ranchStatus(ctx, data), ranchOf(data),
+//   troughCard(dialog, ctx, say, redraw), forgetRanch()
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+// (a farm's ranch, from its answer (yours or a friend's): null before the paddock, or before update 49)
+export const ranchOf = (data) => (data && data.ranch) || null;
+// (the ranch now: the server's settled values, settled on to the farm's clock)
+function settled(ctx, data) {
+  const r = ranchOf(data);
+  if (!r) return null;
+  const G = ctx.G;
+  const kinds = G.kindRates(ctx.state().rows);
+  const now = Math.floor(ctx.now() / 1000);
+  const known = r.animals.filter((a) => kinds[a.kind]); // (a kind the page doesn't know yet: left out, never an error)
+  const st = G.ranchSettle({ trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out === null ? null : Number(r.trough_out), animals: known.map((a) => Object.assign({}, a, { grown_at: Number(a.grown_at), progress: Number(a.progress), goods: Number(a.goods) })) }, kinds, now);
+  return { st, kinds, now, room: Number(r.room) };
+}
+const kindOf = (ctx, kind) => (ctx.state().rows.kinds || []).find((k) => k.kind === kind) || { kind, name: kind, good: "goods." + kind, good_name: "Goods" };
+const goodOf = (ctx, good) => (ctx.state().rows.kinds || []).find((k) => k.good === good) || { good, good_name: "Goods" };
+// ("1 egg", "3 eggs", "1 duck egg")
+const goodsWords = (k, n) => n + " " + (n === 1 ? k.good_name.toLowerCase().replace(/s$/, "") : k.good_name.toLowerCase());
+const lower = (k) => k.name.toLowerCase();
+// (the switch's word for the ranch: "Ranch: 5 ready", "Ranch")
+export function ranchStatus(ctx, data) {
+  const now = settled(ctx, data);
+  const n = now ? now.st.animals.reduce((t, a) => t + a.goods, 0) : 0;
+  return n ? "Ranch: " + n + " ready" : "Ranch";
+}
+
+// ----- The Shop's Ranch tab (kit: panels.js's own button(words, action, cls), run(call, words), pic(crop)) -----
+export function ranchShop(box, ctx, kit) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const level = d.farm.level;
+  const gold = Number(d.wallet.gold || 0);
+  const mine = ranchOf(d);
+  const kinds = G.animalsOf(s.rows);
+  const animal = (k) => kit.pic({ id: "animal." + k.kind, kind: "animal", name: k.name });
+  box.append(el("h4", "", "The paddock"));
+  if (!mine) {
+    const row = el("div", "farmRowItem farmPaddockItem" + (level < G.RANCH.level ? " locked" : ""));
+    row.dataset.item = "paddock";
+    const about = el("span", "farmItemAbout");
+    const first = kinds.slice(0, 2);
+    about.append(el("b", "", "The paddock"), document.createTextNode(" · beside your field, for " + first.map((k) => lower(k) + "s").join(" and ") + ": they turn the grass you grow into " + first.map((k) => k.good_name.toLowerCase()).join(" and ") + ". Room for " + G.RANCH.room + "; more live in a meadow."));
+    const pics = el("span", "farmGiantPics");
+    for (const k of first) pics.append(animal(k));
+    row.append(pics, about);
+    if (level < G.RANCH.level) row.append(el("span", "farmItemPrice", "From level " + G.RANCH.level));
+    else {
+      const room = ctx.paddockRoom();
+      row.append(el("span", "farmItemPrice", G.full(G.RANCH.price) + " farm gold"));
+      const b = kit.button("Buy it", async () => {
+        const ok = await ctx.askYesNo("Buy the paddock for " + G.full(G.RANCH.price) + " farm gold?", { words: "It goes beside your field, with " + G.RANCH.start + " grass in its trough to start. Then buy animals here.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await kit.run(() => ctx.buyPaddock(), "The paddock is yours: it's beside your field, with " + G.RANCH.start + " grass in its trough.");
+      }, "farmBuyPaddock");
+      b.disabled = room !== true || G.RANCH.price > gold;
+      b.setAttribute("aria-label", "Buy the paddock for " + G.full(G.RANCH.price) + " farm gold");
+      row.append(b);
+      if (room === null) row.append(el("span", "farmItemNote", "Buy it from the Garden on your island."));
+      else if (room === "checking") row.append(el("span", "farmItemNote", "Looking for room beside your field…"));
+      else if (room === false) row.append(el("span", "farmItemNote", "Make room beside your field in Build first (about 5 × 4 m)."));
+    }
+    box.append(row);
+  } else {
+    const inside = mine.animals.filter((a) => a.place === "paddock").length;
+    box.append(el("p", "farmAbout", "Your paddock is beside your field: " + inside + " of " + Number(mine.room) + " places taken" + (inside >= Number(mine.room) ? " (new animals live in the meadow: swap them in the Ranch view)." : ".")));
+  }
+  // (the animals: those open at your level, then the next, with its level)
+  box.append(el("h4", "", "Animals"));
+  const list = el("div", "farmList");
+  const later = kinds.filter((k) => k.level > level);
+  for (const k of kinds.filter((x) => x.level <= level).concat(later.slice(0, 1))) {
+    const row = el("div", "farmRowItem farmAnimalItem" + (k.level > level ? " locked" : ""));
+    row.dataset.item = "animal." + k.kind;
+    const about = el("span", "farmItemAbout");
+    const perDay = Math.round(86400 / Number(k.every));
+    about.append(el("b", "", k.name), document.createTextNode(" · " + perDay + " " + k.good_name.toLowerCase() + " a day while there's grass, each " + G.full(Number(k.sell)) + " farm gold · grown 3 days after you buy it"));
+    row.append(animal(k), about);
+    if (k.level > level) row.append(el("span", "farmItemPrice", "From level " + k.level));
+    else {
+      row.append(el("span", "farmItemPrice", G.full(Number(k.price)) + " farm gold"));
+      const full = mine && mine.animals.filter((a) => a.place === "paddock").length >= Number(mine.room);
+      const b = kit.button("Buy 1", () => kit.run(() => ctx.buyAnimal(k.kind), (a) => {
+        const got = a && a.animal;
+        if (!got) return "";
+        return got.place === "meadow" ? got.name + " the " + lower(k) + " is yours: the paddock's full, so " + got.name + " lives in the meadow (swap in the Ranch view)." : got.name + " the " + lower(k) + " is yours, in the paddock: grown in 3 days.";
+      }), "farmBuyAnimal");
+      b.dataset.n = "1";
+      b.disabled = !mine || Number(k.price) > gold;
+      b.setAttribute("aria-label", "Buy a " + lower(k) + " for " + G.full(Number(k.price)) + " farm gold" + (full ? ": it'll live in the meadow" : ""));
+      row.append(b);
+      if (!mine) row.append(el("span", "farmItemNote", "Get the paddock first."));
+    }
+    list.append(row);
+  }
+  box.append(list);
+  if (!mine) return;
+  // (grass: its seeds (a once-a-day crop cut 3 times), and a bale for when you forgot (dearer than its goods sell for))
+  box.append(el("h4", "", "Grass"));
+  const grass = s.rows.crops.find((c) => c.special === "feed");
+  const glist = el("div", "farmList");
+  if (grass) {
+    const row = el("div", "farmRowItem farmGrassItem");
+    row.dataset.seed = grass.id;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", "Grass seeds"), document.createTextNode(" · on your field: ready in a day, cut " + grass.harvests + " times, about " + grass.fruit + " grass a cut, for the trough · you have " + Number(d.items["seed." + grass.id] || 0)));
+    row.append(kit.pic(grass), about, el("span", "farmItemPrice", G.full(Number(grass.seed)) + " a seed"));
+    for (const n of [1, 5]) {
+      const b = kit.button("Buy " + n, () => kit.run(() => ctx.buy(grass.id, n), "Bought " + n + " × grass seeds: plant them on your field."), "farmBuyGrass");
+      b.dataset.n = String(n);
+      b.disabled = Number(grass.seed) * n > gold;
+      b.setAttribute("aria-label", "Buy " + n + " grass " + (n === 1 ? "seed" : "seeds") + " for " + G.full(Number(grass.seed) * n) + " farm gold");
+      row.append(b);
+    }
+    glist.append(row);
+  }
+  const bale = G.RANCH.bale;
+  const row = el("div", "farmRowItem farmBaleItem");
+  row.dataset.item = "bale";
+  const about = el("span", "farmItemAbout");
+  about.append(el("b", "", "A bale of grass"), document.createTextNode(" · " + bale.grass + " grass straight into the trough. Grass you grow costs far less: a bale is for when you forgot."));
+  row.append(kit.pic(grass || { id: "veg.grass", kind: "veg" }), about, el("span", "farmItemPrice", G.full(bale.price) + " farm gold"));
+  const b = kit.button("Buy 1", () => kit.run(() => ctx.trough("bale", 1), (a) => (a ? bale.grass + " grass in the trough." : "")), "farmBuyBale");
+  b.dataset.n = "1";
+  b.disabled = bale.price > gold;
+  b.setAttribute("aria-label", "Buy a bale of grass for " + G.full(bale.price) + " farm gold");
+  row.append(b);
+  glist.append(row);
+  box.append(glist);
+}
+
+// ----- The Ranch view -----
+let calling = false; // (a call in flight: the view's buttons wait)
+let naming = null; // (the animal whose names are shown, and which four: { id, page })
+let drawn = ""; // (what the view showed last: drawn again only when it changes (the window's timer redraws every 15 s; focus and a screen reader's place stay))
+export function forgetRanch() {
+  naming = null;
+  drawn = "";
+}
+// (a call to the server, one at a time: what happened said; a refusal said in its own words; drawn again; focus back
+// on the button pressed (by its key), else its card's first, else the view's first)
+async function run(ctx, say, redraw, key, call, words) {
+  if (calling) return null;
+  calling = true;
+  let answer = null;
+  try {
+    answer = await call();
+    say(typeof words === "function" ? words(answer) : words);
+    if (answer && answer.levels && answer.levels.length && ctx.levelUp) ctx.levelUp(answer.levels);
+  } catch (problem) {
+    answer = null;
+    say(ctx.words(problem));
+  } finally {
+    calling = false;
+  }
+  drawn = "";
+  redraw();
+  focusKey(key);
+  return answer;
+}
+function focusKey(key) {
+  const view = document.querySelector("#worldFarm .farmRanch");
+  if (!view || !key) return;
+  const card = key.split(":")[1];
+  const again = /** @type {HTMLButtonElement} */ (view.querySelector('[data-rkey="' + key + '"]'));
+  const near = /** @type {HTMLButtonElement} */ (view.querySelector('[data-rcard="' + card + '"] button:not(:disabled)'));
+  const back = (again && !again.disabled ? again : null) || near || /** @type {HTMLElement} */ (view.querySelector("button:not(:disabled)")) || /** @type {HTMLElement} */ (document.querySelector('#worldFarm .farmBedTab[data-view="ranch"]'));
+  if (back) back.focus();
+}
+function button(words, key, cls, action) {
+  const b = el("button", cls || "", words);
+  b.type = "button";
+  if (key) b.dataset.rkey = key;
+  b.addEventListener("click", () => {
+    if (!calling) action();
+  });
+  return b;
+}
+const picture = (ctx, name, cls) => {
+  const p = el("span", "farmPic " + (cls || ""));
+  p.dataset.stage = "ripe";
+  p.dataset.kind = "animal";
+  p.setAttribute("aria-hidden", "true");
+  if (ctx.paint) ctx.paint(p, name, "ripe");
+  return p;
+};
+function collectedWords(ctx, a) {
+  const got = (a && a.collected) || [];
+  if (!got.length) return "Nothing ready yet.";
+  const firsts = [...new Set(got.filter((x) => x.first).map((x) => goodOf(ctx, x.good).good_name.toLowerCase().replace(/s$/, "")))];
+  return "Collected: " + got.map((x) => goodsWords(goodOf(ctx, x.good), Number(x.n)) + " from " + x.name).join(", ") + ". They're in your warehouse." + (firsts.length ? " Your first " + firsts.join(" and your first ") + ": kept on the Crop book's shelf." : "");
+}
+// seeing: a friend's farm ({ id, name, data }), or null: yours
+export function ranchView(box, ctx, say, redraw, seeing) {
+  const G = ctx.G;
+  const data = seeing ? seeing.data : ctx.state().data;
+  const now = settled(ctx, data);
+  if (!now) {
+    if (drawn !== "none") (box.textContent = ""), box.append(el("p", "farmEmpty", seeing ? seeing.name + " has no ranch yet." : "No paddock yet: it's in the Shop's Ranch tab.")), (drawn = "none");
+    return;
+  }
+  const st = now.st;
+  const lasts = G.troughLasts(st, now.kinds, now.now);
+  const hay = G.troughEmpty(st, now.kinds, now.now) ? "none" : lasts !== Infinity && lasts < 86400 ? "half" : "full";
+  const trough = G.troughWords(st, now.kinds, now.now) + ".";
+  const paddock = st.animals.filter((a) => a.place === "paddock").sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id);
+  const meadow = st.animals.filter((a) => a.place === "meadow");
+  const waiting = paddock.concat(meadow).reduce((t, a) => t + a.goods, 0);
+  const grass = seeing ? 0 : Number(data.items["veg.grass"] || 0);
+  const status = (a) => {
+    const k = kindOf(ctx, a.kind);
+    if (a.grown_at > now.now) return "Grown " + G.grownIn(a.grown_at - now.now); // (words that change at most hourly)
+    return a.goods ? goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
+  };
+  // (drawn again only when what it shows changes)
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
+  if (sig === drawn && box.childElementCount) return;
+  drawn = sig;
+  // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
+  // page; quietly: no scrolling)
+  const was = /** @type {HTMLElement} */ (document.activeElement);
+  const inCard = was && box.contains(was) ? /** @type {HTMLElement} */ (was.closest("[data-rcard]")) : null;
+  const had = was && box.contains(was) ? { key: was.dataset.rkey || null, card: inCard ? inCard.dataset.rcard : null } : null;
+  box.textContent = "";
+  // (the paddock's picture, its hay by the trough's grass: full (a day or more), half, none)
+  const look = ctx.field().paddock;
+  if (look) {
+    const img = /** @type {HTMLImageElement} */ (el("img", "farmPaddockPic"));
+    img.alt = "";
+    img.setAttribute("aria-hidden", "true");
+    img.draggable = false;
+    img.src = look[hay];
+    img.dataset.hay = hay;
+    box.append(img);
+  }
+  // (the trough: its words; Feed; when it last ran out, and what was laid while it lasted (never "hungry"))
+  const t = el("div", "farmTrough");
+  t.dataset.rcard = "trough";
+  // (yours: "Grass for about a day."; a friend's: "Alex's trough: grass for about a day.", "Alex's trough is empty.")
+  const empty = G.troughEmpty(st, now.kinds, now.now);
+  t.append(el("p", "farmTroughWords", !seeing ? trough : empty ? seeing.name + "'s trough is empty." : seeing.name + "'s trough: " + trough.replace(/^\w/, (x) => x.toLowerCase())));
+  if (!seeing && st.trough_out !== null) {
+    const day = new Date(st.trough_out * 1000).toLocaleDateString("en-AU", { weekday: "long" });
+    t.append(el("p", "farmTroughOut", "The trough ran out on " + day + (waiting ? ": " + waiting + " ready from while the grass lasted." : ".")));
+  }
+  if (!seeing) {
+    const feed = button(grass ? "Feed " + grass + " grass" : "No grass yet", "feed:trough", "farmFeed", () => run(ctx, say, redraw, "feed:trough", () => ctx.trough("grass", null), (a) => (a ? a.fed + " grass in the trough." : "")));
+    feed.disabled = !grass;
+    feed.setAttribute("aria-label", grass ? "Put all " + grass + " grass from your warehouse in the trough" : "No grass in your warehouse: grow grass on your field");
+    t.append(feed);
+    // (or some: 5 at a time, the rest kept for later)
+    if (grass > 5) {
+      const some = button("Feed 5", "feed5:trough", "farmFeedSome", () => run(ctx, say, redraw, "feed5:trough", () => ctx.trough("grass", 5), (a) => (a ? a.fed + " grass in the trough; " + (grass - 5) + " kept in your warehouse." : "")));
+      some.setAttribute("aria-label", "Put 5 of your " + grass + " grass in the trough");
+      t.append(some);
+    }
+    if (ctx.openPanel) t.append(button("A bale in the Shop", "bale:trough", "farmToBale", () => ctx.openPanel("shop:ranch")));
+  }
+  box.append(t);
+  if (waiting && !seeing) box.append(button("Collect all (" + waiting + ")", "all:all", "primary farmCollectAll", () => run(ctx, say, redraw, "all:all", () => ctx.collect(null), (a) => collectedWords(ctx, a))));
+  // (a card for each animal in the paddock: the favourite first)
+  box.append(el("h4", "", "In the paddock: " + paddock.length + " of " + now.room));
+  if (!paddock.length) box.append(el("p", "farmEmpty", seeing ? "No animals yet." : "No animals yet: chickens are in the Shop's Ranch tab."));
+  const list = el("div", "farmAnimals");
+  for (const a of paddock) list.append(card(ctx, say, redraw, a, status(a), seeing));
+  box.append(list);
+  // (the meadow: animals beyond the paddock's room live there happily (they don't eat the trough's grass); swap any time)
+  if (meadow.length) {
+    box.append(el("h4", "", "In the meadow: " + meadow.length));
+    box.append(el("p", "farmAbout", "Animals in the meadow graze and play; only the paddock's animals eat from the trough and lay. Swap any time."));
+    const ml = el("div", "farmAnimals");
+    for (const a of meadow) {
+      const c = card(ctx, say, redraw, a, status(a), seeing);
+      if (!seeing) {
+        const row = el("div", "farmAnimalButtons farmSwaps");
+        if (paddock.length < now.room) row.append(button("Into the paddock", "in:" + a.id, "farmSwap", () => run(ctx, say, redraw, "in:" + a.id, () => ctx.swapAnimal(a.id, null), a.name + " is in the paddock now.")));
+        else
+          for (const out of paddock) row.append(button("Swap with " + out.name, "swap" + out.id + ":" + a.id, "farmSwap", () => run(ctx, say, redraw, "swap" + out.id + ":" + a.id, () => ctx.swapAnimal(a.id, out.id), a.name + " is in the paddock; " + out.name + " went to the meadow.")));
+        c.append(row);
+      }
+      ml.append(c);
+    }
+    box.append(ml);
+  }
+  if (had) {
+    const again = /** @type {HTMLButtonElement} */ ((had.key && box.querySelector('[data-rkey="' + had.key + '"]')) || (had.card && box.querySelector('[data-rcard="' + had.card + '"] button:not(:disabled)')) || box.querySelector("button:not(:disabled)"));
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+  }
+}
+function card(ctx, say, redraw, a, status, seeing) {
+  const G = ctx.G;
+  const k = kindOf(ctx, a.kind);
+  const c = el("div", "farmAnimalCard" + (a.favourite ? " favourite" : ""));
+  c.dataset.rcard = String(a.id);
+  c.setAttribute("role", "group");
+  c.setAttribute("aria-label", a.name + " the " + lower(k) + (a.favourite ? ", the favourite" : "") + ": " + status);
+  const head = el("div", "farmAnimalHead");
+  head.append(picture(ctx, "animal." + a.kind, a.grown_at > Math.floor(ctx.now() / 1000) ? "young" : ""));
+  const words = el("span", "farmAnimalWords");
+  const name = el("b", "farmAnimalName", a.name);
+  if (a.favourite) {
+    const star = el("span", "farmStar");
+    star.append(ctx.icon("star"));
+    star.title = "The favourite: it comes to the fence";
+    name.append(star);
+  }
+  words.append(name, el("span", "farmAnimalKind", k.name), el("span", "farmAnimalStatus", status));
+  head.append(words);
+  c.append(head);
+  const row = el("div", "farmAnimalButtons");
+  if (!seeing && a.goods) row.append(button("Collect", "collect:" + a.id, "primary farmCollect", () => run(ctx, say, redraw, "collect:" + a.id, () => ctx.collect([a.id]), (ans) => collectedWords(ctx, ans))));
+  row.append(button("Pet", "pet:" + a.id, "farmPet", () => say(a.name + " is happy to see you.")));
+  if (!seeing) {
+    const nm = button("Name", "name:" + a.id, "farmNameIt", () => {
+      naming = naming && naming.id === a.id ? null : { id: a.id, page: 0 };
+      drawn = "";
+      redraw();
+      focusKey(naming ? "nm0:" + a.id : "name:" + a.id);
+    });
+    nm.setAttribute("aria-expanded", String(Boolean(naming && naming.id === a.id)));
+    row.append(nm);
+    if (!a.favourite) row.append(button("Favourite", "fav:" + a.id, "farmFavourite", () => run(ctx, say, redraw, "fav:" + a.id, () => ctx.nameAnimal(a.id, null, true), a.name + " is your favourite now: it comes to the fence when you're by.")));
+  }
+  c.append(row);
+  // (names chosen from the list, never typed (friends see them): four at a time; More names for others)
+  if (!seeing && naming && naming.id === a.id) {
+    const names = G.namesOf(ctx.state().rows).filter((n) => n !== a.name);
+    const page = names.slice(naming.page * 4, naming.page * 4 + 4);
+    const box = el("div", "farmNames");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "A new name for " + a.name);
+    page.forEach((n, i) =>
+      box.append(
+        button(n, "nm" + i + ":" + a.id, "farmNameChoice", () => {
+          naming = null;
+          run(ctx, say, redraw, "name:" + a.id, () => ctx.nameAnimal(a.id, n, null), a.name + " is called " + n + " now.");
+        }),
+      ),
+    );
+    box.append(
+      button("More names", "more:" + a.id, "farmNameMore", () => {
+        naming = { id: a.id, page: (naming.page + 1) * 4 >= names.length ? 0 : naming.page + 1 };
+        drawn = "";
+        redraw();
+        focusKey("nm0:" + a.id);
+      }),
+    );
+    c.append(box);
+  }
+  return c;
+}
+
+// ----- After a grass harvest (your own farm, with the paddock): a small card, like a level up's: Put it in the trough -----
+export function troughCard(dialog, ctx, say, redraw) {
+  const have = Number(ctx.state().data.items["veg.grass"] || 0);
+  if (!dialog || !have || !ranchOf(ctx.state().data)) return;
+  let c = dialog.querySelector(".farmTroughCard");
+  if (!c) {
+    c = el("div", "farmTroughCard");
+    c.setAttribute("role", "group");
+    c.setAttribute("aria-label", "Grass for the trough");
+    dialog.querySelector(".farmTop").after(c);
+  }
+  c.textContent = "";
+  c.append(ctx.icon("leaf"), el("span", "", " " + have + " grass in your warehouse."));
+  const put = el("button", "primary farmTroughPut", "Put it in the trough");
+  put.type = "button";
+  const back = () => {
+    const to = dialog.querySelector('.farmPlot[tabindex="0"]') || dialog.querySelector(".farmBedTab");
+    if (to) /** @type {HTMLElement} */ (to).focus();
+  };
+  put.addEventListener("click", async () => {
+    if (calling) return;
+    calling = true;
+    put.disabled = true;
+    let done = false;
+    try {
+      const a = await ctx.trough("grass", null);
+      say(a.fed + " grass in the trough.");
+      done = true;
+    } catch (problem) {
+      say(ctx.words(problem));
+      put.disabled = false;
+    } finally {
+      calling = false;
+    }
+    if (!done) return;
+    c.remove();
+    drawn = "";
+    redraw();
+    back();
+  });
+  const no = el("button", "farmTroughLater", "Not now");
+  no.type = "button";
+  no.addEventListener("click", () => {
+    c.remove();
+    back();
+  });
+  c.append(put, no);
+}

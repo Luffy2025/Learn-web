@@ -1,6 +1,6 @@
 // Sunrise World: the farm on a phone held upright (390 × 844; docs/design/GARDEN_FARM_PRD.md R1): the farm screen as a
 // sheet; holding a tool and dragging it across plots plants them without scrolling or closing the sheet; every button
-// 44 px or more and on the screen, nothing wider than the screen, in the field and every panel
+// 44 px or more and on the screen, nothing wider than the screen, in the field and every panel (stage 5a1: and the Ranch view)
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
 const garden = () => worldGame.ask("garden");
@@ -146,6 +146,24 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
     await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));
     check(farmWin().querySelectorAll(".farmTools button").length === 4 && small().length === 0 && fits(), "a friend's farm on a phone: Help all, Pick all, Weeds and Bugs tricks, 44 px, nothing wider (" + small().join(", ") + ")");
+    // ----- stage 5a1: the Ranch view on a phone (4 animals in the paddock, one in the meadow, the trough run out, a card's
+    // names open) -----
+    {
+      const f = FB.farms[FB.me.id];
+      const now = Math.floor(FAKE_FARM.now() / 1000);
+      f.level = Math.max(f.level, 17);
+      f.ranch = { paddock: FAKE_FARM.now(), trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 5).map((name, i) => ({ id: i + 1, kind: i % 2 ? "duck" : "chicken", name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 4 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
+      farmWin().querySelector(".dialogX").click();
+      await until(() => !farmWin());
+      button().click();
+      await until(() => S() && S().ready && farmWin() && farmWin().querySelector('.farmBedTab[data-view="ranch"]'), 15000);
+      farmWin().querySelector('.farmBedTab[data-view="ranch"]').click();
+      await until(() => farmWin().querySelector(".farmRanch .farmAnimalCard"));
+      farmWin().querySelector(".farmRanch .farmNameIt").click();
+      await until(() => farmWin().querySelector(".farmRanch .farmNameChoice"));
+      await wait(150);
+      check(small().length === 0 && fits(), "the Ranch view on a phone: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    }
     // (stage 3c on a phone: the welcome back card, a friend without a farm (Invite), the window from the Dashboard)
     const nina = addUser("nina", "nina@drawlab.invalid", "password1");
     FB.friendships.push({ requester: FB.me.id, addressee: nina.id, status: "accepted" });
