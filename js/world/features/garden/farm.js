@@ -1465,7 +1465,7 @@ export function levelUp(levels) {
   const fresh = ctx.state().rows.crops.filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed")) && opens(c.level)).map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
   // (stage 5a1: the paddock, its grass seeds and the animals opening at this level: in the Shop's Ranch tab)
   const rows = ctx.state().rows;
-  const ranchNew = ctx.G.hasRanch(rows) ? (opens(ctx.G.RANCH.level) ? ["the paddock"] : []).concat(rows.crops.filter((c) => c.special === "feed" && opens(c.level)).map((c) => c.name.toLowerCase() + " seeds"), ctx.G.animalsOf(rows).filter((k) => opens(k.level)).map((k) => k.name.toLowerCase() + "s")) : [];
+  const ranchNew = ctx.G.hasRanch(rows) ? (opens(ctx.G.RANCH.level) ? ["the paddock"] : []).concat(rows.crops.filter((c) => c.special === "feed" && opens(c.level)).map((c) => c.name.toLowerCase() + " seeds"), ctx.G.animalsOf(rows).filter((k) => opens(k.level)).map((k) => ctx.G.animalsWord(k)), ctx.G.hasRoom(rows) && ctx.state().data.ranch ? ctx.G.ROOMS.filter((r) => opens(r.level)).map((r) => r.name.toLowerCase() + " (" + r.add + " more places)") : []) : []; // (stage 5a2: and room)
   // (stage S2: a special plant's challenge opening at this level: said, so it's known what to do for it)
   const challenges = ctx.G.specialOf(ctx.state().rows).filter((c) => c.level >= from && c.level <= last.level).map((c) => c.name + ": " + ctx.G.challengeWords(c).replace(/^\w/, (x) => x.toLowerCase()) + ", then buy its seed in the Shop's Rare tab");
   let card = dialog.querySelector(".farmLevelUp");

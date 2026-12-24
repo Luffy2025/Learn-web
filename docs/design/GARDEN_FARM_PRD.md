@@ -2546,6 +2546,63 @@ release).
   in the browser test (it needs a visit to a friend's island; the code decides by `onHome()` alone, read by the
   reviewer).
 
+## Result: stage 5a2
+
+**Built (24 December 2026)**: T5a2.1 to T5a2.9 (the product owner's try, T5a2.10, with update 50 run after 49).
+
+- **The product owner's answers** (24 December 2026, in the task review): the four kinds **small and cute** like the
+  chicken and duck (a cow about 0.5 m, an alpaca 0.82 m to its ears; ten fit in the paddock; toy-like beside Build's
+  life-size tray animals), and the goods ready shown as **bubbles** (5a1's little egg models go: their GLBs stay for the
+  pictures).
+- **What it does**: four more kinds (update 50's rows, the model's): **sheep** (level 20: wool bundles, 8 a day while
+  there's grass), **cow** (24: milk bottles, 6 a day), **pig** (28: truffles, 3 a day) and **alpaca** (32: fleece
+  bundles, 4 a day), each its own model (one baked material), its own way of moving (sheep bounce, cows sway, pigs trot,
+  alpacas nod) and its own soft sound made in the browser. **Room** in the Ranch tab: a bigger shelter (level 18,
+  410,000), a hay barn (26, 440,000) and a second shelter (34, 550,000), each 2 more places (4 at first, 10 at most),
+  bought in order and asked first; each a thing you see in the paddock (its size never changes: one model a step,
+  drawn with the hay); animals waiting in the meadow move in at once, the oldest first, said by name. The Ranch view
+  lays the room over the paddock's picture (rendered with the paddock held out, so the front rails still cross in front);
+  a meadow animal's card has one Swap in opening "Who goes to the meadow?". The animals wander clear of the trough and
+  the huts and rest in the shelters. Words by one rule (`grow.js`): "1 milk bottle", "3 wool bundles", "your sheep",
+  "Buy an alpaca"; room and kinds named in the level-up cards.
+- **3D**: the goods as **one bubble layer** for every kind (an instanced quad facing you, its atlas slot by an instanced
+  attribute: `farm_bubbles.webp`, six slots in the kinds' order, a Node check); at each kind's own height; a tap finds an
+  animal by a ray (its body or its bubble), else the nearest bubble within 22 px of where it's drawn (a 44 px target
+  however far off), never over your field's plots (they're the hotbar's). **Draw calls**: the ranch with all six kinds,
+  full room and ten bubbles measured **14** (steps97: the paddock 5, the hay 1, the room 1, six kinds 6, the bubbles 1;
+  the hearts 1 more for a second after a pet); 5a1's ranch now 9.
+- **Changed from the plan**: the task review found a player who fills every place with the best kind beat the 25% cap
+  (1.31 to 1.75 × in weeks 5 to 13): every kind now eats at most 5 units a second, so ten animals' grass is at most 6
+  plots (a good's worth a grass is set by its kind's level alone, so update 49's bale and paddock still hold: the bale
+  kept at 59,000 by name); the model plays that player (at most 1.20 ×). Room is bought by the model only when two more
+  animals would pay it back within a month at the player's rhythm (every other day: never). The models are in a script
+  of their own (`farm_ranch2.py`), so 5a1's models weren't rebuilt.
+- **The numbers** (`tools/farm-economy.mjs`, 2,279 checks): every player's ranch between 0.95 and 1.25 × not having
+  it in each window, the swapping player at most 1.25 ×, bales never ahead; each room step paying back within a month;
+  everyone who comes at least once a day gets all the room and four kinds within the year.
+- **Tests**: `npm run check` (Farm economy 2,279; Garden 191: room and the kinds the model's, update 50's rows and room
+  steps word for word, every kind's cells and a bubble slot each, the words for all six); the SQL test with updates 38 to
+  50 both ways (491 each: room in order, refused below its level, without gold, past 10 places and without a paddock,
+  the meadow moved in the oldest first, the settle before it, a resent request once, never counted as an animal bought,
+  signed-in players only, every kind's goods sold at its price); steps97 (37: each bubble's slot the sheet's, before
+  update 50 too); steps96 (70, Swap in's chooser); steps84 and
+  85 (the Ranch view with six kinds, the meadow and the chooser open; the Shop's Room row); the farm's pages 83 to 97 all
+  passing (167, 35, 26, 98, 15, 43, 28, 80, 15, 27, 37, 32, 79, 70, 37), 84, 85, 90, 91, 93, 96 and 97 run again after the
+  review's fixes.
+- **The stage review** (a fresh reviewer, 24 December 2026): 1 Blocker, 0 Major, 8 Minor, 6 Nits; update 50's order,
+  the settle, the resent request, the grants, the pretend server, the shader patch against three's chunks and the draw
+  calls all checked and found sound. Fixed: the bubbles were cut by how many kinds the rows have (two before update 50:
+  every bubble a squashed strip; four kinds' invisible after it on an open page): now by the sheet's own slots, the
+  material made again if the sheet changes and let go when the 3D stops (B1, m4); the model's room counting the meadow's
+  animals and never moving them in (the cap still holds: at most 1.16 ×) (m1); the 22 px fallback also kept off the
+  field's edge and the big bed (m2); level-up cards naming room only with a paddock (m3); the 3D settle leaving out kinds
+  the page doesn't know (m5); walks clear of the trough and the huts, the favourite only where it can stand (m6); the
+  chooser naming each animal's kind ("Daisy (cow)") (m7); tests for every kind's goods sold, the atlas's slot order, each
+  bubble's slot and the Room row on a phone (m8); the nits (spoken names holding their visible words: "Buy it: …",
+  "Buy 1 alpaca …"; the bubbles' own colours; hearts at a young one's height; one rule for the room's steps; resting
+  inside the second shelter). Answered: update 49's "a alpaca" in a refusal the page never lets happen (a locked row has
+  no button) is left.
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

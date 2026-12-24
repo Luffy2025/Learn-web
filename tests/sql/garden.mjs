@@ -20,6 +20,7 @@ const sql46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-gia
 const sql47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8");
 const sql48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8");
 const sql49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ranch.sql", import.meta.url), "utf8");
+const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -108,6 +109,7 @@ let ran46 = ALL;
 let ran47 = ALL;
 let ran48 = ALL;
 let ran49 = ALL; // (update 49 (stage 5a1) likewise)
+let ran50 = ALL; // (update 50 (stage 5a2) likewise)
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
 const after47 = async () => {
   if (ran48) {
@@ -115,6 +117,7 @@ const after47 = async () => {
     await potd(null);
   }
   if (ran49) await db.exec(sql49);
+  if (ran50) await db.exec(sql50);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -139,6 +142,10 @@ const run48 = async () => {
 };
 const run49 = async () => {
   ran49 = true;
+  await after47();
+};
+const run50 = async () => {
+  ran50 = true;
   await after47();
 };
 if (ALL) {
@@ -1825,7 +1832,7 @@ check(true, "update 49 runs, and runs again");
 {
   // ----- the rows: grass, the animals' kinds, the names: the model's -----
   const kinds = (await as(O, "select * from farm_animal_kinds order by sort")).rows;
-  check(kinds.length === 2 && rows.ranch.kinds.every((k, i) => sameRow(kinds[i], k)), "update 49's animal kinds are the model's (chicken, duck), read by anyone signed in");
+  check(kinds.length === (ran50 ? 6 : 2) && kinds.every((k, i) => sameRow(k, rows.ranch.kinds[i])), "update 49's animal kinds are the model's (chicken, duck; update 50's four after them when run), read by anyone signed in");
   const names = (await as(O, "select name from farm_ranch_names order by sort")).rows.map((r) => r.name);
   check(JSON.stringify(names) === JSON.stringify(rows.ranch.names), "the names list is the model's (" + names.length + ")");
   const grass = (await as(O, "select * from farm_crops where id = 'veg.grass'")).rows[0];
@@ -1970,9 +1977,64 @@ check(true, "update 49 runs, and runs again");
   check(/30/.test(sql49.match(/>= 30 then raise exception '[^']+30/)[0]), "at most 30 animals a farm");
 }
 
+// ===== Update 50: sheep, cows, pigs, alpacas and room (stage 5a2) =====
+await run50();
+await run50(); // (safe to run twice)
+check(true, "update 50 runs, and runs again");
+{
+  const kinds = (await as(O, "select * from farm_animal_kinds order by sort")).rows;
+  check(kinds.length === 6 && rows.ranch.kinds.every((k, i) => sameRow(kinds[i], k)), "update 50: the six kinds are the model's (sheep, cow, pig, alpaca after chicken and duck)");
+  check(sql50.includes(M.rowsSql50()) && G.ROOMS.every((r) => sql50.includes("(" + r.n + ", " + r.level + ", " + r.price + "::bigint, '" + r.name + "')")), "update 50's rows and room steps are the model's");
+  const U = S2;
+  const r50 = (q, params) => call(U, q, params);
+  check(/Get the paddock first/.test((await call(F, "select farm_buy_room(null) as a")).err || ""), "room without a paddock: refused");
+  const bought0 = async () => Number(((await db.query("select n from farm_totals where owner = $1 and what = 'animal'", [U])).rows[0] || { n: 0 }).n);
+  const anon = await db.query("select has_function_privilege('anon', 'farm_buy_room(text)', 'execute') as a, has_function_privilege('authenticated', 'farm_buy_room(text)', 'execute') as b");
+  check(anon.rows[0].a === false && anon.rows[0].b === true, "farm_buy_room: signed-in players only (anon refused)");
+  // (a fresh paddock: 6 chickens, 4 in it and 2 in the meadow, all grown; 2 hours of grass)
+  await db.query("delete from farm_animals where owner = $1", [U]);
+  await db.query("update farm_farms set paddock = farm_now(), paddock_room = 0, trough = $2, settled_at = date_trunc('second', farm_now()), trough_out = null, level = 17 where owner = $1", [U, 30 * G.RANCH.unit]);
+  await give(U, "gold", 20000000);
+  for (let i = 0; i < 6; i++) await r50("select farm_buy_animal('chicken', null) as a");
+  check(/You can have a sheep from level 20/.test((await r50("select farm_buy_animal('sheep', null) as a")).err || ""), "a sheep at level 17: from level 20");
+  check(/A bigger shelter comes at level 18/.test((await r50("select farm_buy_room(null) as a")).err || ""), "room at level 17: \"A bigger shelter comes at level 18.\"");
+  await db.query("update farm_farms set level = 18, settled_at = date_trunc('second', farm_now()) where owner = $1", [U]);
+  await db.query("update farm_animals set grown_at = date_trunc('second', farm_now()) - interval '1 second', progress = 0, goods = 0 where owner = $1", [U]);
+  await clock(2);
+  const g0 = Number((await wallet(U)).gold);
+  const boughtBefore = await bought0();
+  const b1 = await r50("select farm_buy_room('room-req-0001') as a");
+  const b2 = await r50("select farm_buy_room('room-req-0001') as a");
+  let rr = (await get(U)).ranch;
+  const byName = (n) => rr.animals.find((a) => a.name === n);
+  const moved = rows.ranch.names.slice(4, 6);
+  check(b1.ok && b2.ok && Number((await wallet(U)).gold) === g0 - G.ROOMS[0].price && rr.room === 6 && rr.animals.filter((a) => a.place === "paddock").length === 6 && JSON.stringify(b1.v.moved_in) === JSON.stringify(moved) && b1.v.bought_room.name === "A bigger shelter", "a bigger shelter (" + G.ROOMS[0].price + "): 6 places, the meadow's two moved in, the oldest first (" + (b1.ok ? b1.v.moved_in.join(", ") : b1.err) + "); the same request again: once");
+  check(moved.every((n) => byName(n).goods === 0 && byName(n).progress === 0) && rows.ranch.names.slice(0, 4).every((n) => byName(n).goods === 2), "settled first: the 4 that were in it laid 2 eggs each in the 2 hours; the 2 moved in nothing yet (they eat from now) (" + rr.animals.map((a) => a.name + ":" + a.place + ":" + a.goods + "/" + a.progress).join(", ") + ")");
+  check(/A hay barn comes at level 26/.test((await r50("select farm_buy_room(null) as a")).err || ""), "the next in order: \"A hay barn comes at level 26.\"");
+  await db.query("update farm_farms set level = 40 where owner = $1", [U]);
+  await db.query("update farm_wallet set balance = 0 where owner = $1 and money = 'gold'", [U]);
+  check(/Not enough farm gold/.test((await r50("select farm_buy_room(null) as a")).err || ""), "without the gold: refused");
+  await give(U, "gold", 20000000);
+  const b3 = await r50("select farm_buy_room(null) as a");
+  const b4 = await r50("select farm_buy_room(null) as a");
+  rr = (await get(U)).ranch;
+  const animalsBought = (await bought0()) - boughtBefore;
+  check(animalsBought === 0, "room never counts as an animal bought (" + animalsBought + " more)");
+  check(b3.ok && b4.ok && b3.v.bought_room.name === "A hay barn" && b4.v.bought_room.name === "A second shelter" && rr.room === 10 && b3.v.moved_in.length === 0, "a hay barn, then a second shelter: 10 places (nobody in the meadow to move)");
+  check(/all the room it can: 10 places/.test((await r50("select farm_buy_room(null) as a")).err || ""), "a fourth: \"Your paddock has all the room it can: 10 places.\"");
+  const sh = await r50("select farm_buy_animal('sheep', null) as a");
+  check(sh.ok && sh.v.animal.place === "paddock" && sh.v.animal.kind === "sheep", "a sheep at level 40: in the paddock");
+  await db.query("select farm_give($1, 'goods.wool', 3)", [U]);
+  const wl = await r50("select farm_sell($1::jsonb, null) as a", [JSON.stringify({ "goods.wool": 3 })]);
+  check(wl.ok && wl.v.gold === 3 * rows.ranch.kinds.find((k) => k.kind === "sheep").sell, "wool sold at the sheep's price");
+  for (const k of rows.ranch.kinds) await db.query("select farm_give($1, $2, 2)", [U, k.good]);
+  const all6 = await r50("select farm_sell($1::jsonb, null) as a", [JSON.stringify(Object.fromEntries(rows.ranch.kinds.map((k) => [k.good, 2])))]);
+  check(all6.ok && all6.v.gold === rows.ranch.kinds.reduce((t, k) => t + 2 * k.sell, 0), "every kind's goods sold at its kind's price (" + (all6.ok ? all6.v.gold : all6.err) + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 49): " + failed + " failed, " : "Farm (updates 38 to 49): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 50): " + failed + " failed, " : "Farm (updates 38 to 50): ") + passed + " checks passed");
 if (failed) process.exit(1);

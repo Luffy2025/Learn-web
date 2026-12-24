@@ -2985,6 +2985,54 @@
     "every": 4800,
     "sell": 1200,
     "sort": 2
+   },
+   {
+    "kind": "sheep",
+    "name": "Sheep",
+    "good": "goods.wool",
+    "good_name": "Wool bundles",
+    "level": 20,
+    "price": 52000,
+    "eats": 4,
+    "every": 10800,
+    "sell": 2200,
+    "sort": 3
+   },
+   {
+    "kind": "cow",
+    "name": "Cow",
+    "good": "goods.milk",
+    "good_name": "Milk bottles",
+    "level": 24,
+    "price": 66000,
+    "eats": 5,
+    "every": 14400,
+    "sell": 3700,
+    "sort": 4
+   },
+   {
+    "kind": "pig",
+    "name": "Pig",
+    "good": "goods.truffle",
+    "good_name": "Truffles",
+    "level": 28,
+    "price": 83000,
+    "eats": 5,
+    "every": 28800,
+    "sell": 9200,
+    "sort": 5
+   },
+   {
+    "kind": "alpaca",
+    "name": "Alpaca",
+    "good": "goods.fleece",
+    "good_name": "Fleece bundles",
+    "level": 32,
+    "price": 83000,
+    "eats": 5,
+    "every": 21600,
+    "sell": 6900,
+    "sort": 6
    }
   ],
   "names": [
@@ -3040,7 +3088,30 @@
    "price": 59000
   },
   "unit": 60000,
-  "grow": 259200
+  "grow": 259200,
+  "rooms": [
+   {
+    "n": 1,
+    "name": "A bigger shelter",
+    "level": 18,
+    "add": 2,
+    "price": 410000
+   },
+   {
+    "n": 2,
+    "name": "A hay barn",
+    "level": 26,
+    "add": 2,
+    "price": 440000
+   },
+   {
+    "n": 3,
+    "name": "A second shelter",
+    "level": 34,
+    "add": 2,
+    "price": 550000
+   }
+  ]
  },
  "golden": {
   "chance": 0.01,

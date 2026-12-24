@@ -279,7 +279,9 @@ export function makePlanting(the) {
     // (stage 4e: a tap on the big bed: its giant grows in the Garden, never planted from here)
     if (the.onBed) {
       const [bx, by] = ndc(ev);
-      if (the.onBed(bx, by)) return say("The big bed's giant grows in the Garden");
+      const on = the.onBed(bx, by);
+      if (on === "ranch") return; // (an animal: the ranch's own tap collects or pets it)
+      if (on) return say("The big bed's giant grows in the Garden");
     }
     if (p.at.off) {
       say("Tap the soil inside your field");

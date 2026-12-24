@@ -129,7 +129,7 @@ const hooks = {
     if (bed && name === "farmBuyBigBed") bed.ensure();
     // (stage 5a1: the paddock just bought: put down beside the field; any change to the ranch: drawn again)
     if (ranch && name === "farmBuyPaddock") ranch.ensure();
-    if (ranch && /^farm(BuyAnimal|NameAnimal|SwapAnimal|Trough|Collect|BuyPaddock)$/.test(name)) ranch.draw();
+    if (ranch && /^farm(BuyAnimal|NameAnimal|SwapAnimal|Trough|Collect|BuyPaddock|BuyRoom)$/.test(name)) ranch.draw();
     if (ranch && name === "farmTrough") ranch.filled(); // (the fill moment: hearts, a hop)
     if (name === "farmAct" && args[1] === "tend" && three && onHome(game)) for (const d of answer.done || []) three.drawn.wiggle("p" + d.plot);
   },
@@ -494,7 +494,7 @@ export default {
       modelOf: (crop) => MODELS[crop] || SPROUT,
       fieldId: FIELD_ID,
       openScreen: (place) => openScreen(place),
-      onBed: (nx, ny) => Boolean((bed && bed.under(nx, ny)) || (ranch && ranch.under(nx, ny))), // (stage 4e: a tap on the big bed isn't the field's; 5a1: nor on an animal)
+      onBed: (nx, ny) => (bed && bed.under(nx, ny) ? "bed" : ranch && ranch.under(nx, ny) ? "ranch" : false), // (stage 4e: a tap on the big bed isn't the field's; 5a1: nor on an animal (the ranch's own tap))
     });
     bed = makeBigBed({
       game: () => game,
@@ -524,6 +524,14 @@ export default {
       calm,
       roomKnown: () => windowShown && windowShown.again(),
       sounds: () => game.device.get("animalSounds") !== "off",
+      // (stage 5a2: the bubbles' atlas, from the farm's sprite sheet (loaded here if the window hasn't yet))
+      bubbles: async () => {
+        if (!w) return null;
+        await w.loadSprites();
+        return w.context().field().bubbles;
+      },
+      // (a tap there is the field's or the big bed's: on its plots, just off its soil, or on the bed)
+      overField: (nx, ny) => Boolean((planting && planting.whatIsAt && planting.whatIsAt(nx, ny)) || (bed && bed.under(nx, ny))),
       say: (words) => {
         game.app.say(words, false, false);
         clearTimeout(sayTimer);

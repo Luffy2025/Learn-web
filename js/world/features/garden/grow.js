@@ -451,6 +451,23 @@ export function plotAt(x, z, slack = 0) {
 export const RANCH = { level: 15, room: 4, unit: 60000, grow: 3 * 86400, price: 720000, start: 30, bale: { grass: 12, price: 59000 }, paddock: { w: 4.8, d: 3.8 } }; // (the paddock about 5 × 4 m: the starter island has room for it and the big bed beside the field, in either order; 6 × 5 fitted only 15 m off, and 5 × 4 not with the big bed down first)
 // (the ranch's kinds and names, from their own call (update 49; none before it: no ranch shown))
 export const hasRanch = (rows) => Boolean(rows && rows.kinds && rows.kinds.length);
+// (stage 5a2: room, bought in order, each 2 more places (4 at first, 10 at most), a thing you see in the paddock: the
+// numbers model's (a Node check) and update 50's)
+export const ROOMS = [
+  { n: 1, name: "A bigger shelter", level: 18, add: 2, price: 410000 },
+  { n: 2, name: "A hay barn", level: 26, add: 2, price: 440000 },
+  { n: 3, name: "A second shelter", level: 34, add: 2, price: 550000 },
+];
+// (room shown only once update 50's there: its kinds in the rows (49 has chicken and duck only))
+export const hasRoom = (rows) => animalsOf(rows).length > 2;
+export const roomOf = (n) => RANCH.room + ROOMS.slice(0, n).reduce((t, r) => t + r.add, 0); // (the paddock's places with n steps bought)
+export const nextRoom = (n) => ROOMS[n] || null;
+export const roomStep = (places) => Math.max(0, Math.min(ROOMS.length, Math.round((Number(places) - RANCH.room) / 2))); // (the steps bought, from the places)
+// (an animal's name in the plural: "chickens", "sheep"; its goods counted: "1 egg", "3 eggs", "1 wool bundle" (every
+// good's name a plural ending in "s": a Node check))
+export const animalsWord = (k) => (/sheep$/i.test(k.name) ? k.name.toLowerCase() : k.name.toLowerCase() + "s");
+export const goodWord = (k, n) => (n === 1 ? k.good_name.toLowerCase().replace(/s$/, "") : k.good_name.toLowerCase());
+export const goodsWords = (k, n) => n + " " + goodWord(k, n);
 export const animalsOf = (rows) => (rows && rows.kinds ? rows.kinds.slice().sort((a, b) => a.sort - b.sort) : []);
 export const kindRates = (rows) => Object.fromEntries(animalsOf(rows).map((k) => [k.kind, { eats: Number(k.eats), every: Number(k.every) }]));
 export const grownAt = (boughtSec) => boughtSec + RANCH.grow;

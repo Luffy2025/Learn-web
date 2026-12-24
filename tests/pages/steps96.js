@@ -190,7 +190,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check([...view().querySelectorAll("button")].every((b) => b.getBoundingClientRect().height >= 43.5), "every button at least 44 px tall");
     check(!/hungry/i.test(farmWin().textContent), "never \"hungry\"");
     const meadowCard = cards()[4];
-    check(meadowCard.querySelectorAll(".farmSwap").length === 4 && /Swap with/.test(meadowCard.textContent), "the meadow's card: Swap with each in the paddock");
+    check(meadowCard.querySelector(".farmSwapIn") && !meadowCard.querySelector(".farmSwap"), "the meadow's card: Swap in (stage 5a2: who goes out chosen from a list)");
     // (Collect: its eggs, the first a keepsake; focus kept in the view)
     const eggs0 = me.items["goods.egg"] || 0;
     first.querySelector(".farmCollect").click();
@@ -215,8 +215,10 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => me.ranch.animals.find((a) => a.id === id1).favourite && me.ranch.animals.filter((a) => a.favourite).length === 1), "Favourite: one favourite, now " + pick);
     // (Swap: the meadow's one in, the other out)
     const inId = me.ranch.animals.find((a) => a.place === "meadow").id;
-    const outBtn = view().querySelector('[data-rcard="' + inId + '"] .farmSwap');
-    const outName = outBtn.textContent.replace("Swap with ", "");
+    view().querySelector('[data-rcard="' + inId + '"] .farmSwapIn').click();
+    await until(() => view().querySelector('[data-rcard="' + inId + '"] .farmSwapPick .farmSwap'));
+    const outBtn = view().querySelector('[data-rcard="' + inId + '"] .farmSwapPick .farmSwap');
+    const outName = outBtn.textContent.replace(/ \(\w+\)$/, ""); // (stage 5a2: "Daisy (chicken)")
     outBtn.click();
     check(await until(() => me.ranch.animals.find((a) => a.id === inId).place === "paddock" && me.ranch.animals.find((a) => a.name === outName).place === "meadow"), "Swap: " + outName + " to the meadow (\"" + said() + "\")");
 

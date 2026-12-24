@@ -35,7 +35,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | S2 The Rare tab, special plants, the plant of the day | TS2.1a ☑ · TS2.1b ☑ · TS2.2 ☑ · TS2.3 ☑ · TS2.4 ☑ · TS2.5a ☑ · TS2.5b ☑ · TS2.5c ☑ · TS2.6 ☑ · TS2.7a ☑ · TS2.7b1 ☑ · TS2.7b2 ☑ · TS2.7c ☑ · TS2.8 ☑ · TS2.9 ☑ · TS2.10 ☑ · TS2.11 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 48) |
 | S3 Marigolds, the clover patch, the lantern tree | TS3.1 ☑ · TS3.2 ☑ · TS3.3 ☑ · TS3.4 ☑ · TS3.5 ☑ · TS3.6 ☐ | ☑ (built and reviewed: the product owner's try with update 48) |
 | 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☑ · T5a1.2 ☑ · T5a1.3 ☑ · T5a1.4 ☑ · T5a1.5 ☑ · T5a1.6 ☑ · T5a1.7 ☑ · T5a1.8 ☑ · T5a1.9 ☑ · T5a1.10 ☑ · T5a1.11a ☑ · T5a1.11b ☑ · T5a1.11c ☑ · T5a1.12 ☑ · T5a1.13 ☑ · T5a1.14 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 49) |
-| 5a2 to 7 | (each written when the one before is done and tried) | ☐ |
+| 5a2 Sheep, cows, pigs, alpacas and room | T5a2.1 ☑ · T5a2.2 ☑ · T5a2.3 ☑ · T5a2.4 ☑ · T5a2.5 ☑ · T5a2.6 ☑ · T5a2.7 ☑ · T5a2.8 ☑ · T5a2.9 ☑ · T5a2.10 ☐ | ☑ (built and reviewed: the product owner's try with update 50) |
+| 5b to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -2336,6 +2337,121 @@ grass seeds asked of the product owner (soft sounds with their own switch; grass
 T5a1.7; grass in `MODELS` and `modelOf`; T5a1.1's details; the names list in the rows, checked, shown to the product
 owner; the Done-when gaps; room moved to 5a2 (the column kept), 49's checks `not valid`, at most 30 animals. Nits: steps96 (steps95 is stage S's),
 the Ranch window its own module, SIZES.md's rows.
+
+## Stage 5a2: sheep, cows, pigs, alpacas and room (the PRD's "The contract: stage 5", 5a2's part)
+
+After 5a1 (built, reviewed and on the preview; the product owner ran updates 48 and 49: "keep going", 24 December
+2026). The model first (the four kinds' prices and paces are already in it; room is new), then `grow.js`, update 50, the
+models and pictures, the pretend server, 3D, the window. **The draw-call budget decides the 3D** (the contract: about
+14 for the ranch): with six kinds an InstancedMesh per kind of goods (5a1's way) no longer fits, so the goods become the
+contract's **bubble atlas** (one layer for every kind: a cream bubble with the good's picture, from the sprite pass) and
+each room level is **one baked model** drawn like the hay (one draw call); worst case the paddock 5 + hay 1 + room 1 +
+six kinds 6 + bubbles 1 = 14, and the hearts' 1 for a second after a pet. Tests once at the end (WORKING_FAST).
+
+**Room**: the paddock holds 4 at first, **10 at most**, room bought in the Ranch tab in order, each a thing you see in
+the paddock (never a bigger paddock: its size is fixed): **a bigger shelter** (+2, level 18), **a hay barn** (+2, 26),
+**a second shelter** (+2, 34); `farm_farms.paddock_room` (0 to 3; 49 made the column). Buying room moves animals from the
+meadow into the new places at once (the oldest first; said), the settle run first (who eats changes).
+
+### T5a2.1 The numbers model: room, and all six kinds played
+- **Change**: `tools/farm-economy.mjs`: `ROOMS` (the three steps: level, +2, price about `PADDOCK_DAYS` days of 2 of the
+  best animal open at its level's gain); `play()`'s ranch with every kind (`ranchKinds` 6) and room bought when it pays
+  (as the paddock's `ranchPays`); `animalRows(6)`; `rowsSql50()` (the four kinds' rows) and `--sql50`; `--json`'s ranch
+  gaining `rooms`; 49's rows unchanged (checked).
+- **Done when**: `--check` passes with the ranch's checks (each window 0.95 to 1.25 × without it, bale-only at most 1.01,
+  every hour at most 1.3 × once a day, weekends at least 0.8 ×) on all six kinds and room; each room step paying back
+  within 31 days; each kind within 14 days; bales dearer than any kind's goods.
+- **Size**: M
+
+### T5a2.2 `grow.js`: room
+- **Change**: `RANCH.rooms` (the three steps: name, level, price, +2: the model's, a Node check), `roomOf(n)` (the paddock's
+  places: 4 + 2 × n), `nextRoom(n)`; nothing in the settle changes (the meadow already eats nothing).
+- **Done when**: Node: the rooms against the model's; the settle's random cut points unchanged.
+- **Size**: S
+
+### T5a2.3 Update 50: the four kinds and room (**risky**: a copy)
+- **Change**: `supabase/updates/update-50-farm-ranch-room.sql` (generated, as 49): the four kinds' rows (the model's
+  `--sql50`); `farm_buy_room(req)` (the paddock first; the next step's level and price; at most 3; settled first; animals
+  from the meadow moved in, the oldest first, up to the new places; counted as a played day (`animal`); a resent request
+  answered once); the header: run 50 after any re-run of 38 to 49; `setup.sql`.
+- **Done when**: the SQL test both ways: the rows; room refused below its level, without gold, past 3, without the
+  paddock; bought in order; meadow animals moved in (the oldest first) and the settle run first (an animal moved in eats
+  only from then); a resent request once; goods of every kind sold at their kind's price.
+- **Size**: M
+
+### T5a2.4 The models: sheep, cow, pig, alpaca, their goods, the room (**risky**: the look and the triangles)
+- **Change**: `tools/blender/models/farm_ranch2.py` (a script of its own: 5a1's models not rebuilt): a cute sheep (a round woolly body), cow (patches, little horns),
+  pig (round, pink, a snout) and alpaca (a fluffy neck, a tuft), each one baked material, at most about 800 triangles,
+  in proportion with the chicken and duck (SIZES.md: small beside the avatar, a cow the biggest); wool, milk, a truffle
+  and fleece (for the pictures and bubbles); `farm_paddock_room1` to `room3` (each holding every part up to it: the
+  bigger shelter, then the hay barn, then a second shelter; one baked material; inside the paddock's collision box: no
+  collision of their own); the registry, collide.json, SIZES.md's rows.
+- **Done when**: each seen close up by me beside the chicken and duck, and in the paddock with ten animals; triangles
+  within budget; `node tools/collide.mjs --check`.
+- **Size**: L
+
+### T5a2.5 The pictures: cells, the bubble atlas, the room in the window
+- **Change**: `tools/blender/farm_sprites.py`: cells for the four animals and four goods; **the bubble atlas**
+  (`farm_bubbles.png`: six slots, each a cream bubble with a plum edge and the good's picture; its slots in the JSON);
+  the room's pictures over the paddock's (`farm_paddock_room1..3.webp`, the same camera, see-through: laid over the hay's
+  picture in the window).
+- **Done when**: Node: the sheet's JSON and `grow.js` agree (every kind's animal and goods cell, a bubble slot for each);
+  the pictures checked close up by me.
+- **Size**: M
+
+### T5a2.6 The pretend server and the calls
+- **Change**: `fake.js` as update 50 (`FB.farmRanch2Off`: before 50, the rows' four kinds left out and no room; implied
+  by `farmRanchOff`); `server.js`'s `farmBuyRoom` and its friendly words; `context.js`'s `buyRoom`.
+- **Done when**: `tsc`; the diff read against update 50.
+- **Size**: S
+
+### T5a2.7 3D: six kinds, the bubbles, the room (**risky**: draw calls and taps)
+- **Change**: `ranch.js`: the four kinds' models; the goods as **one bubble layer** (an instanced quad facing the camera,
+  each its atlas slot by an instanced attribute; replacing 5a1's goods models; still with calm motion); **taps found on
+  the screen** (an animal or its bubble within 22 px of where it's drawn, so the target is at least 44 px however small it
+  is far off; nearest first); the room's model drawn at the paddock's place (as the hay); the herd still one layer a kind.
+- **Done when**: steps97's checks written: six kinds drawn, the ranch's draw calls at most 14 with all six and full room
+  (hearts aside); a tap on a far-off chicken's bubble collects; calm motion still.
+- **Size**: M
+
+### T5a2.8 The window: the four kinds, room, every list
+- **Change**: `ranch-window.js`: the Ranch tab's four kinds by level (the next one locked), **Room** (the next step: its
+  name, "+2 places", level and price, Buy it asked first; the bought ones listed as there); the Ranch view's picture with
+  the room laid over; "In the paddock: 6 of 8"; `farm.js`'s level-up card naming room and kinds at 18, 20, 24, 26, 28, 32
+  and 34; the warehouse, Sell all and the Crop book's Ranch row for every kind (already by the rows: checked).
+- **Done when**: steps97's checks written; steps84 and 85 still fit with six kinds.
+- **Size**: M
+
+### T5a2.9 steps97, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps97.js` (before update 50 nothing new; the kinds by level; room in order, the meadow moved
+  in; 3D's six kinds, bubbles, room and draw calls; the window), in `run.ps1`; UI.md, PROJECT.md, SETUP-ONLINE.md
+  (update 50), TESTING.md, SIZES.md, the PRD's Result 5a2; hello.html's `?v=`; one test run of 83 to 97; the SQL test
+  both ways; a fresh reviewer; then committed and pushed to the preview.
+- **Done when**: everything passes; the review's findings fixed or answered.
+- **Size**: M
+
+### T5a2.10 The product owner's try (a stop, with update 50)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5a2's task review (24 December 2026)
+A fresh reviewer: 0 Blockers, 5 Major, 10 Minor, 6 Nits. The product owner's answers (24 December 2026): the four kinds
+**small and cute** (as the chicken and duck: a cow about 0.5 m, an alpaca 0.82 m to its ears; ten fit in the paddock,
+toy-like beside Build's life-size tray animals) and the goods as **bubbles** (the contract's: one layer, at least
+44 px; 5a1's little egg models go: their GLBs stay for the pictures). Taken in: a player who swaps the best kind into
+every place broke the 25% cap (M1): every kind now eats at most 5 units a second (10 animals' grass at most 6 plots:
+the cap holds however they're chosen; a good's worth a grass is set by its kind's level, so the bale and the paddock,
+fixed by update 49, still hold), and `--check` plays that player; sizes asked (M2); the room's floor plan (the bigger
+shelter beside the old one, the hay barn back left, the second shelter front right, the trough and gate clear) and
+places the animals keep out of, each shelter a resting spot (M3); a sound and a way of moving for each kind (M4); 3D
+next, its draw calls measured and logged (M5). Minors: update 50 copies nothing (said), anon refused, the room's prices
+checked against the model (m1); room marks a played day without counting as an animal bought (m2); Room shown only
+with update 50's kinds in the rows (m3); plurals by a rule for all six ("sheep"), goods' names all plurals ending in
+"s" (a Node check) (m4); the pretend server's places by `G.roomOf` (m5); Swap in opening a chooser, not a button per
+animal (m6); a ray hit wins, the 22 px fallback only for bubbles, never over the field's plots (m7); bubbles and
+hearts at each kind's height (m8); the room pictures with the paddock held out (m9); T5a2.4 done in two passes, the
+defaults shown at the try (m10). Nits: `farmBuyRoom` in the redraw list; the paddock's places called "places" in the
+page; draw calls counted at Low (shadows on High: PERFORMANCE.md's rule).
 
 ## Task review
 

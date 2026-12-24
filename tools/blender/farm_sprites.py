@@ -171,7 +171,19 @@ CELLS = [
     ("animal.duck", "animal_duck.glb"),
     ("goods.egg", "goods_egg.glb"),
     ("goods.duck_egg", "goods_duck_egg.glb"),
+    # (stage 5a2: the four more kinds and their goods)
+    ("animal.sheep", "animal_sheep.glb"),
+    ("animal.cow", "animal_cow.glb"),
+    ("animal.pig", "animal_pig.glb"),
+    ("animal.alpaca", "animal_alpaca.glb"),
+    ("goods.wool", "goods_wool.glb"),
+    ("goods.milk", "goods_milk.glb"),
+    ("goods.truffle", "goods_truffle.glb"),
+    ("goods.fleece", "goods_fleece.glb"),
 ]
+# (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
+BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece"]
+BUBBLE_PX = 128
 
 
 def render_cell(path, tmp, on_mound=False):
@@ -452,7 +464,64 @@ def render_paddock(tmp):
         camera(s, target, W)
         light(s)
         out[level] = rendered(s, tmp)
-    return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}
+    # (stage 5a2: each room level alone, the same camera, the paddock and its hay held out (so the fence in front still
+    # hides what's behind it): laid over the hay's picture in the window)
+    rooms = {}
+    for n in (1, 2, 3):
+        s = setup(*size)
+        for f_ in ("farm_paddock.glb", "farm_paddock_hay.glb", "farm_paddock_room%d.glb" % n):
+            bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
+            for o in [o for o in s.objects if o.name.startswith("COL_")]:
+                bpy.data.objects.remove(o, do_unlink=True)
+            if "room" not in f_:
+                for o in bpy.context.selected_objects:
+                    o.is_holdout = True
+        camera(s, target, W)
+        light(s)
+        rooms[n] = rendered(s, tmp)
+    return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}, rooms
+
+
+def resized(px, n):
+    """A picture (rows top first, RGBA 0 to 1) to n × n, bilinear, its colours weighted by their alpha."""
+    h, w = px.shape[:2]
+    ys = (np.arange(n) + 0.5) * h / n - 0.5
+    xs = (np.arange(n) + 0.5) * w / n - 0.5
+    y0 = np.clip(np.floor(ys).astype(int), 0, h - 1)
+    x0 = np.clip(np.floor(xs).astype(int), 0, w - 1)
+    y1, x1 = np.clip(y0 + 1, 0, h - 1), np.clip(x0 + 1, 0, w - 1)
+    fy, fx = (ys - np.floor(ys))[:, None, None], (xs - np.floor(xs))[None, :, None]
+    pre = px.copy()
+    pre[..., :3] *= pre[..., 3:4]
+    out = (pre[y0][:, x0] * (1 - fy) * (1 - fx) + pre[y0][:, x1] * (1 - fy) * fx + pre[y1][:, x0] * fy * (1 - fx) + pre[y1][:, x1] * fy * fx)
+    a = out[..., 3:4]
+    out[..., :3] = np.where(a > 1e-4, out[..., :3] / np.maximum(a, 1e-4), 0)
+    return out
+
+
+def bubble_atlas(goods):
+    """Stage 5a2: the bubbles: a row of BUBBLE_PX slots, each a cream round with a plum edge and the good's picture."""
+    n = BUBBLE_PX
+    atlas = np.zeros((n, n * len(BUBBLES), 4), np.float32)
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    d = np.hypot(xx - n / 2, yy - n / 2)
+    cream = np.array([1.0, 0.973, 0.91, 1.0], np.float32)  # (#FFF8E8)
+    plum = np.array([0.29, 0.208, 0.4, 1.0], np.float32)  # (#4A3566)
+    r = n / 2 - 2
+    edge = 5
+    for i, g in enumerate(BUBBLES):
+        slot = np.zeros((n, n, 4), np.float32)
+        inside = np.clip(r - d, 0, 1)[..., None]
+        ring = np.clip(r - d, 0, 1) * np.clip(d - (r - edge), 0, 1)
+        slot[...] = cream * inside
+        slot[...] = slot * (1 - ring[..., None]) + plum * ring[..., None] * inside
+        pic = resized(goods[g], int(n * 0.74))
+        o = (n - pic.shape[0]) // 2
+        a = pic[..., 3:4] * (np.clip(r - edge - d[o:o + pic.shape[0], o:o + pic.shape[1]], 0, 1)[..., None])
+        win = slot[o:o + pic.shape[0], o:o + pic.shape[1]]
+        win[..., :3] = win[..., :3] * (1 - a) + pic[..., :3] * a
+        atlas[:, i * n:(i + 1) * n] = slot
+    return atlas
 
 
 def save_webp(name, px):
@@ -518,8 +587,11 @@ def main():
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
     cells, metres, feet, boxes = {}, {}, {}, {}
+    goods = {}
     for i, (name, file, *on_mound) in enumerate(CELLS):
         px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(on_mound and on_mound[0]))
+        if name in BUBBLES:
+            goods[name] = px
         r, c = divmod(i, COLS)
         sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
         cells[name] = i
@@ -559,14 +631,21 @@ def main():
         save_webp(name, px)
         bigbed["giants"][gid] = name
     # (stage 5a1: the paddock's pictures: its hay full, half and none)
-    pad_px, pad_view = render_paddock(tmp)
-    paddock = dict(pad_view, files={})
+    pad_px, pad_view, room_px = render_paddock(tmp)
+    paddock = dict(pad_view, files={}, rooms={})
     for level, px in pad_px.items():
         name = "farm_paddock_" + level + ".webp"
         save_webp(name, px)
         paddock["files"][level] = name
+    for n, px in room_px.items():
+        name = "farm_paddock_room%d.webp" % n
+        save_webp(name, px)
+        paddock["rooms"][str(n)] = name
+    # (stage 5a2: the bubble atlas)
+    bub = bubble_atlas(goods)
+    bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock}, f, indent=1)
+        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}, f, indent=1)
         f.write("\n")
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
     print("SUNRISE-SPRITE field", json.dumps(field_view))

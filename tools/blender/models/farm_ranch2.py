@@ -1,0 +1,367 @@
+"""The Farm's ranch, stage 5a2 (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 5"): four more animals (a sheep,
+a cow, a pig and an alpaca), their goods (for the window's pictures and the 3D bubbles) and the paddock's room (things
+you see inside it: its size never changes). A Model Script: see docs/BLENDER.md; farm_ranch.py has the paddock, the
+chicken and the duck. Storybook models of Sunrise's own (docs/SUNRISE_NATURE_ART.md: cute real animals made round: big
+heads, short legs, the farm's painterly colours; never another game's). Sizes by SIZES.md (the avatar about 1.6 m):
+small beside you, a cow the biggest, an alpaca the tallest.
+
+Each model's reference first (what makes it read as itself):
+
+  animal_sheep    a cute sheep (about 0.45 m tall, 0.5 long): a big cloud of cream wool (lumpy, puffs on top), a soft
+                  brown face poking out in front with a woolly tuft on its head, floppy ears, short dark legs.
+                  (Not the alpaca: no long neck; lying low and round.)
+  animal_cow      a cute cow (about 0.55 m tall, 0.75 long): a white body with brown patches, a big head with a pale pink
+                  muzzle, two little cream horns and ears, short legs, a tail with a tuft. (The biggest; patches.)
+  animal_pig      a cute pig (about 0.36 m tall, 0.5 long): round and pink, a flat round snout with two nostrils, ears
+                  flopping forward, short legs, a curly tail.
+  animal_alpaca   a cute alpaca (about 0.78 m tall, 0.45 long): a fluffy cream-tan body, a long fluffy neck, a small head
+                  with a big tuft on top, tall pointed ears, longer legs. (Not the sheep: the neck and tall ears.)
+  goods_wool      a soft bundle of cream wool tied with a pink band.
+  goods_milk      a little glass bottle of milk with a red cap.
+  goods_truffle   a lumpy dark-brown truffle on two green leaves.
+  goods_fleece    a folded fluffy bundle of tan fleece tied with a blue band.
+  farm_paddock_room1  a bigger shelter: a lean-to beside the paddock's shelter (back right), planks and a red roof.
+  farm_paddock_room2  room1, and a hay barn in the back left corner: an open little barn with two hay bales inside.
+  farm_paddock_room3  room2, and a second shelter in the front right corner.
+
+Materials: sheep_own, cow_own, pig_own, alpaca_own, wool_own, milk_own, truffle_own, fleece_own, room_own (each one
+painted picture of colour bands: one draw call each).
+
+Origin: the middle of the foot, the ground at z = 0 (the room models: the paddock's own origin, so they sit on it).
+Collision: none (the animals are shown, never walked into: the paddock's box covers them and the room).
+
+Build them:  tools\\blender\\make-model.ps1 farm_ranch2
+"""
+
+import math
+import os
+import random
+import sys
+
+import numpy as np
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import sunrise_kit as k  # noqa: E402
+from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, rgb, shaded_material, stalk  # noqa: E402
+
+opts = k.args()
+
+W, D = 4.8, 3.8  # (the paddock: grow.js RANCH.paddock; farm_ranch.py's)
+
+
+def bands(name, colours, spots=None):
+    """A picture of horizontal bands (bottom to top), each a soft mottled colour: rect (0, v0, 1, v1) for band i.
+    spots: (band, colour, how many, seed): soft round patches painted on that band (a cow's)."""
+    img = np.zeros((256, 256, 4), np.float32)
+    n = len(colours)
+    for i, (lo, hi) in enumerate(colours):
+        y0 = int(256 * i / n)
+        y1 = int(256 * (i + 1) / n)
+        paint_band(img, 0, y0, 256, y1 - y0, rgb(lo), rgb(hi), 80 + i, mottle=0.05, streaks=0.1, power=0.9)
+    if spots:
+        band, colour, count, seed = spots
+        rng = random.Random(seed)
+        y0, y1 = int(256 * band / n), int(256 * (band + 1) / n)
+        yy, xx = np.mgrid[0:256, 0:256]
+        c = np.append(rgb(colour), np.float32(1.0)).astype(np.float32)
+        for _ in range(count):
+            cx, cy = rng.uniform(0, 256), rng.uniform(y0 + 6, y1 - 6)
+            r = rng.uniform(14, 26)
+            for dx in (-256, 0, 256):  # (round the lathe's seam)
+                d = np.sqrt(((xx - cx - dx) / r) ** 2 + ((yy - cy) / (r * 0.7)) ** 2)
+                m = np.clip((1.15 - d) * 4, 0, 1)[..., None] * ((yy >= y0) & (yy < y1))[..., None]
+                img[...] = img * (1 - m) + c[None, None, :] * m
+    rects = [(0.0, i / n, 1.0, (i + 1) / n) for i in range(n)]
+    return make_image(name, img), rects
+
+
+def ball(sh, rect, at, r, sides=10, rows=6, squash=1.0, shade=None, wobble=None):
+    prof = [(0.0, -r * squash)] + [(r * math.sin(math.pi * t), -r * squash * math.cos(math.pi * t)) for t in [i / rows for i in range(1, rows)]] + [(0.0, r * squash)]
+    lathe_grid(sh, prof, sides, rect, shade or (lambda s: 0.7 + 0.3 * s), at=tuple(at), wobble=wobble)
+
+
+def body(sh, rect, length, radius, z, sides=12, fat=1.0):
+    """A body lying along its length (y: the head at -y), rounder in the middle."""
+    h = length / 2
+    prof = [(0.0, -h), (radius * 0.62, -h * 0.84), (radius * 0.95, -h * 0.42), (radius, h * 0.08), (radius * 0.9 * fat, h * 0.55), (radius * 0.55, h * 0.88), (0.0, h)]
+    lathe_tilted(sh, prof, sides, rect, lambda s: 0.72 + 0.28 * s, at=(0.0, 0.0, z), axis=(1, 0, 0), angle=math.pi / 2)
+
+
+def legs(sh, rect, xs, ys, top, r=0.024):
+    for x in xs:
+        for y in ys:
+            stalk(sh, [Vector((x, y, top)), Vector((x * 1.04, y, 0.0))], [r, r * 0.95], 6, rect, lambda s: 0.75)
+
+
+def ear(sh, rect, at, az, length, width, droop=0.0):
+    leaf(sh, az, [(0.0, 0.0), (length * 0.5, -droop * 0.5), (length, -droop)], lambda s: width * math.sin(math.pi * min(1.0, 0.08 + s * 0.92)) ** 0.6,
+         2, 3, rect, lambda s, a: 0.8 + 0.15 * s, cup=0.35, flare=0.0, round_tip=0.6, base=tuple(at))
+
+
+def eyes(sh, rect, head, dx, dy, dz, r=0.012):
+    for sx in (-1, 1):
+        ball(sh, rect, head + Vector((sx * dx, dy, dz)), r, sides=6, rows=4)
+
+
+# ---------------------------------------------------------------------------
+# The animals
+
+def sheep():
+    k.empty_scene()
+    pic, (WOOL, FACE, EYE, HOOF) = bands("sheep_pic", [("#E9E3D4", "#FFFDF6"), ("#B88A64", "#DDB48C"), ("#1E1410", "#3A2A20"), ("#4A3A34", "#6A5650")])
+    mat = shaded_material("sheep_own", pic, clip=False)
+    sh = Sheet("animal_sheep")
+    rng = random.Random(201)
+    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.07 * math.cos(5 * th + p) * math.sin(math.pi * s), 0.0)
+    # (a cloud of wool: a round body, lumpy, and puffs on its back)
+    prof = [(0.0, -0.2), (0.11, -0.17), (0.16, -0.08), (0.165, 0.04), (0.14, 0.14), (0.07, 0.19), (0.0, 0.2)]
+    lathe_tilted(sh, prof, 12, WOOL, lambda s: 0.74 + 0.26 * s, at=(0.0, 0.0, 0.25), axis=(1, 0, 0), angle=math.pi / 2)
+    for x, y, z, r in ((0.0, -0.06, 0.39, 0.085), (0.0, 0.08, 0.38, 0.08), (0.1, 0.0, 0.33, 0.07), (-0.1, 0.0, 0.33, 0.07)):
+        ball(sh, WOOL, (x, y, z), r, sides=8, rows=5, wobble=wob)
+    # (the face: a soft brown oval poking out in front, a woolly tuft on top)
+    head = Vector((0.0, -0.22, 0.3))
+    ball(sh, FACE, head, 0.075, sides=10, rows=6, squash=1.15)
+    ball(sh, WOOL, head + Vector((0.0, 0.015, 0.075)), 0.05, sides=8, rows=4, wobble=wob)
+    eyes(sh, EYE, head, 0.038, -0.058, 0.02, 0.011)
+    for sx in (-1, 1):
+        ear(sh, FACE, head + Vector((sx * 0.06, 0.0, 0.02)), (0.0 if sx > 0 else math.pi), 0.07, 0.03, droop=0.03)
+    legs(sh, HOOF, (-0.07, 0.07), (-0.09, 0.09), 0.14)
+    ball(sh, WOOL, (0.0, 0.2, 0.28), 0.04, sides=6, rows=4)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("animal_sheep", opts, budget=800, smooth_angle=60, keep_origin=True)
+
+
+def cow():
+    k.empty_scene()
+    pic, (COAT, MUZZLE, HORN, EYE, HOOF) = bands("cow_pic", [("#ECE8E0", "#FFFFFF"), ("#E8A6A0", "#FFC8C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")], spots=(0, "#7A4A2E", 9, 301))
+    mat = shaded_material("cow_own", pic, clip=False)
+    sh = Sheet("animal_cow")
+    body(sh, COAT, 0.58, 0.17, 0.3, sides=14)
+    # (a big head at the front, a pale pink muzzle, two little horns, ears out to the sides)
+    head = Vector((0.0, -0.33, 0.39))
+    ball(sh, COAT, head, 0.1, sides=12, rows=7, squash=1.05)
+    ball(sh, MUZZLE, head + Vector((0.0, -0.07, -0.05)), 0.065, sides=10, rows=5, squash=0.75)
+    for sx in (-1, 1):
+        ball(sh, EYE, head + Vector((sx * 0.025, -0.13, -0.05)), 0.008, sides=6, rows=3)  # (nostrils)
+    eyes(sh, EYE, head, 0.05, -0.07, 0.03, 0.013)
+    for sx in (-1, 1):
+        lathe_tilted(sh, [(0.014, 0.0), (0.009, 0.025), (0.0, 0.045)], 6, HORN, lambda s: 0.85, at=tuple(head + Vector((sx * 0.05, 0.0, 0.085))), axis=(0, 1, 0), angle=sx * 0.5)
+        ear(sh, COAT, head + Vector((sx * 0.085, 0.01, 0.04)), (0.0 if sx > 0 else math.pi), 0.07, 0.032, droop=0.02)
+    legs(sh, HOOF, (-0.09, 0.09), (-0.15, 0.15), 0.18, r=0.03)
+    # (a tail with a little tuft)
+    stalk(sh, [Vector((0.0, 0.28, 0.36)), Vector((0.0, 0.32, 0.25)), Vector((0.0, 0.32, 0.17))], [0.01, 0.009, 0.008], 5, COAT, lambda s: 0.8)
+    ball(sh, HOOF, (0.0, 0.32, 0.15), 0.022, sides=6, rows=4)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("animal_cow", opts, budget=800, smooth_angle=60, keep_origin=True)
+
+
+def pig():
+    k.empty_scene()
+    pic, (SKIN, SNOUT, EYE, DARK) = bands("pig_pic", [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")])
+    mat = shaded_material("pig_own", pic, clip=False)
+    sh = Sheet("animal_pig")
+    body(sh, SKIN, 0.44, 0.145, 0.2, sides=12, fat=1.05)
+    head = Vector((0.0, -0.22, 0.25))
+    ball(sh, SKIN, head, 0.1, sides=12, rows=7)
+    # (the snout: a short flat cylinder pointing forward, two nostrils)
+    lathe_tilted(sh, [(0.0, 0.0), (0.042, 0.0), (0.045, 0.03), (0.04, 0.045), (0.0, 0.048)], 10, SNOUT, lambda s: 0.85 + 0.15 * s, at=tuple(head + Vector((0.0, -0.075, -0.02))), axis=(1, 0, 0), angle=math.pi / 2)
+    for sx in (-1, 1):
+        ball(sh, DARK, head + Vector((sx * 0.015, -0.124, -0.02)), 0.008, sides=6, rows=3)
+    eyes(sh, EYE, head, 0.045, -0.075, 0.035, 0.012)
+    # (ears: little pointed triangles tipping forward and out, solid from every side)
+    for sx in (-1, 1):
+        ax = Vector((1.0, sx * 0.7, 0.0)).normalized()
+        lathe_tilted(sh, [(0.034, 0.0), (0.02, 0.03), (0.0, 0.055)], 4, SKIN, lambda s: 0.78 + 0.15 * s, at=tuple(head + Vector((sx * 0.055, -0.01, 0.07))), axis=tuple(ax), angle=-0.75)
+    legs(sh, SKIN, (-0.07, 0.07), (-0.11, 0.11), 0.1, r=0.026)
+    # (a curly tail)
+    pts = [Vector((0.0, 0.22 + 0.02 * math.sin(t * 2.5), 0.24 + 0.025 * math.cos(t * 2.5) + 0.012 * t)) for t in [i * 0.4 for i in range(7)]]
+    stalk(sh, pts, [0.008] * len(pts), 5, SKIN, lambda s: 0.8)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("animal_pig", opts, budget=800, smooth_angle=60, keep_origin=True)
+
+
+def alpaca():
+    k.empty_scene()
+    pic, (FLEECE, FACE, EYE, HOOF) = bands("alpaca_pic", [("#DCC6A2", "#F4E6C8"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#6A5244", "#8A6E5C")])
+    mat = shaded_material("alpaca_own", pic, clip=False)
+    sh = Sheet("animal_alpaca")
+    rng = random.Random(401)
+    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.06 * math.cos(6 * th + p) * math.sin(math.pi * s), 0.0)
+    body(sh, FLEECE, 0.38, 0.125, 0.33, sides=12)
+    # (a long fluffy neck up from the front, a small head, a big tuft on top, tall pointed ears)
+    # (the neck: slim, tapering, leaning a little forward, fluffy; a puff of fleece at its chest)
+    neck = [(0.058, 0.0), (0.052, 0.08), (0.046, 0.17), (0.042, 0.25), (0.04, 0.3)]
+    lathe_tilted(sh, neck, 10, FLEECE, lambda s: 0.75 + 0.25 * s, at=(0.0, -0.11, 0.34), axis=(1, 0, 0), angle=0.12)
+    ball(sh, FLEECE, (0.0, -0.15, 0.36), 0.065, sides=8, rows=5, wobble=wob)
+    for z in (0.46, 0.55):
+        ball(sh, FLEECE, (0.0, -0.13 - (z - 0.34) * 0.12, z), 0.048, sides=8, rows=4, wobble=wob)
+    head = Vector((0.0, -0.16, 0.67))
+    ball(sh, FACE, head, 0.065, sides=10, rows=6, squash=1.1)
+    ball(sh, FLEECE, head + Vector((0.0, 0.01, 0.06)), 0.055, sides=8, rows=5, wobble=wob)
+    ball(sh, FACE, head + Vector((0.0, -0.055, -0.03)), 0.035, sides=8, rows=4, squash=0.8)
+    eyes(sh, EYE, head, 0.034, -0.05, 0.012, 0.011)
+    for sx in (-1, 1):
+        leaf(sh, -math.pi / 2, [(0.0, 0.0), (0.01, 0.04), (0.012, 0.085)], lambda s: 0.022 * math.sin(math.pi * min(1.0, 0.1 + s * 0.9)) ** 0.8,
+             2, 3, FACE, lambda s, a: 0.85, cup=0.4, flare=0.0, round_tip=0.2, base=tuple(head + Vector((sx * 0.04, 0.01, 0.06))))
+    legs(sh, HOOF, (-0.06, 0.06), (-0.09, 0.09), 0.24, r=0.022)
+    ball(sh, FLEECE, (0.0, 0.2, 0.37), 0.035, sides=6, rows=4)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("animal_alpaca", opts, budget=800, smooth_angle=60, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# The goods (the window's pictures and the 3D bubbles)
+
+def wool():
+    k.empty_scene()
+    pic, (WOOL, BAND) = bands("wool_pic", [("#E9E3D4", "#FFFDF6"), ("#E07A9A", "#FFA6C0")])
+    mat = shaded_material("wool_own", pic, clip=False)
+    sh = Sheet("goods_wool")
+    rng = random.Random(501)
+    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.08 * math.cos(5 * th + p) * math.sin(math.pi * s), 0.0)
+    ball(sh, WOOL, (0.0, 0.0, 0.05), 0.05, sides=10, rows=6, wobble=wob)
+    for x, y in ((0.04, 0.02), (-0.04, 0.015), (0.0, -0.04)):
+        ball(sh, WOOL, (x, y, 0.035), 0.032, sides=8, rows=4, wobble=wob)
+    lathe_grid(sh, [(0.052, 0.0), (0.054, 0.006), (0.052, 0.012)], 12, BAND, lambda s: 0.85, at=(0.0, 0.0, 0.044))
+    sh.done(mat)
+    k.collide_none()
+    k.finish("goods_wool", opts, budget=600, smooth_angle=60, keep_origin=True)
+
+
+def milk():
+    k.empty_scene()
+    pic, (GLASS, CAP) = bands("milk_pic", [("#E8ECF0", "#FFFFFF"), ("#C8242A", "#F0504A")])
+    mat = shaded_material("milk_own", pic, clip=False)
+    sh = Sheet("goods_milk")
+    lathe_grid(sh, [(0.0, 0.0), (0.03, 0.0), (0.033, 0.01), (0.033, 0.06), (0.024, 0.08), (0.016, 0.09), (0.016, 0.1)], 12, GLASS, lambda s: 0.8 + 0.2 * s, at=(0.0, 0.0, 0.0))
+    lathe_grid(sh, [(0.0175, 0.098), (0.019, 0.1), (0.019, 0.112), (0.0, 0.115)], 12, CAP, lambda s: 0.85, at=(0.0, 0.0, 0.0))
+    sh.done(mat)
+    k.collide_none()
+    k.finish("goods_milk", opts, budget=600, smooth_angle=60, keep_origin=True)
+
+
+def truffle():
+    k.empty_scene()
+    pic, (DARK, BUMP, LEAF) = bands("truffle_pic", [("#2A1A10", "#4A3220"), ("#5A3E28", "#7A5A40"), ("#3C7A2C", "#8CC060")])
+    mat = shaded_material("truffle_own", pic, clip=False)
+    sh = Sheet("goods_truffle")
+    rng = random.Random(601)
+    # (three green leaves under it, spread out)
+    for a in (0.3, 2.4, 4.3):
+        leaf(sh, a, [(0.0, 0.0), (0.045, 0.004), (0.085, 0.01)], lambda s: 0.038 * math.sin(math.pi * min(1.0, 0.05 + s * 0.95)) ** 0.7, 2, 3, LEAF, lambda s, a_: 0.8, cup=0.25, round_tip=0.5, base=(0.0, 0.0, 0.004))
+    # (the truffle: a dark lumpy knob, rough with little warts)
+    c = Vector((0.0, 0.0, 0.042))
+    ball(sh, DARK, c, 0.038, sides=10, rows=6, squash=0.92)
+    for i in range(9):
+        th = rng.uniform(0, TAU)
+        ph = rng.uniform(0.15, 0.85) * math.pi
+        d = Vector((math.sin(ph) * math.cos(th), math.sin(ph) * math.sin(th), math.cos(ph) * 0.92))
+        ball(sh, BUMP if i % 3 == 0 else DARK, c + d * 0.034, rng.uniform(0.011, 0.017), sides=6, rows=3)
+    sh.done(mat)
+    k.collide_none()
+    k.finish("goods_truffle", opts, budget=600, smooth_angle=60, keep_origin=True)
+
+
+def fleece():
+    k.empty_scene()
+    pic, (FLEECE, BAND) = bands("fleece_pic", [("#B8864E", "#E2B47C"), ("#3A7AC8", "#6AA6EE")])
+    mat = shaded_material("fleece_own", pic, clip=False)
+    sh = Sheet("goods_fleece")
+    rng = random.Random(701)
+    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.08 * math.cos(6 * th + p) * math.sin(math.pi * s), 0.0)
+    # (a folded fluffy fleece: a soft flat slab of tan puffs run together, an open blue band round it (not the wool's
+    # cream ball))
+    for z, sq in ((0.022, 0.5), (0.052, 0.45)):
+        for x in (-0.022, 0.022):
+            for y in (-0.018, 0.018):
+                ball(sh, FLEECE, (x, y, z), 0.046, sides=8, rows=4, squash=sq, wobble=wob)
+    lathe_grid(sh, [(0.066, 0.0), (0.068, 0.006), (0.066, 0.012)], 14, BAND, lambda s: 0.85, at=(0.0, 0.0, 0.032))
+    sh.done(mat)
+    k.collide_none()
+    k.finish("goods_fleece", opts, budget=600, smooth_angle=60, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# The room: things in the paddock (never a bigger paddock), each model every part up to its step
+
+def slab(sh, rect, at, size, rz=0.0, rx=0.0, ry=0.0, shade_top=1.0, shade_side=0.8):
+    """A box (sx, sy, sz) centred at `at`, turned round x, then y, then z: six faces of the sheet."""
+    sx, sy, sz = (v / 2 for v in size)
+    turn = Matrix.Rotation(rz, 3, "Z") @ Matrix.Rotation(ry, 3, "Y") @ Matrix.Rotation(rx, 3, "X")
+    at = Vector(at)
+    c = [at + turn @ Vector((x * sx, y * sy, z * sz)) for x, y, z in [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]]
+    u0, v0, u1, v1 = rect
+    uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    from crop_kit import grey
+    for quad, g in (((4, 5, 6, 7), shade_top), ((0, 3, 2, 1), 0.6), ((0, 1, 5, 4), shade_side), ((1, 2, 6, 5), shade_side * 0.95), ((2, 3, 7, 6), shade_side), ((3, 0, 4, 7), shade_side * 0.9)):
+        pts = [[c[quad[0]], c[quad[1]]], [c[quad[3]], c[quad[2]]]]
+        sh.grid(pts, [[uv[0], uv[1]], [uv[3], uv[2]]], [[grey(g)] * 2, [grey(g)] * 2])
+
+
+def room_pic():
+    return bands("room_pic", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#A8402E", "#D0604A"), ("#C8A448", "#EAD27A")])
+
+
+def hut(sh, R, cx, cy, w, d, h, open_to):
+    """A little plank hut, open on one side (open_to: (dx, dy) the open side), a pitched red roof along x."""
+    WOOD, DARK, ROOF, HAY = R
+    t = 0.05
+    if open_to != (0, -1):
+        slab(sh, WOOD, (cx, cy - d / 2, h / 2), (w, t, h))
+    if open_to != (0, 1):
+        slab(sh, WOOD, (cx, cy + d / 2, h / 2), (w, t, h))
+    for s in (-1, 1):
+        if open_to != (s, 0):
+            slab(sh, WOOD, (cx + s * w / 2, cy, h / 2), (t, d, h))
+    for s in (-1, 1):
+        slab(sh, ROOF, (cx, cy + s * d * 0.27, h + 0.12), (w + 0.12, d * 0.6, 0.04), rx=-s * 0.5)
+    slab(sh, DARK, (cx, cy, h + 0.03), (w + 0.04, 0.06, 0.06))
+    slab(sh, HAY, (cx, cy, 0.03), (w * 0.85, d * 0.8, 0.03), shade_top=0.95)
+
+
+def room(n):
+    k.empty_scene()
+    pic, R = room_pic()
+    WOOD, DARK, ROOF, HAY = R
+    mat = shaded_material("room_own", pic, clip=False)
+    name = "farm_paddock_room%d" % n
+    sh = Sheet(name)
+    hx, hy = W / 2, D / 2
+    # (1: a bigger shelter: a lean-to on the left of the paddock's shelter (back right), its own roof sloping down)
+    sx0 = hx - 0.75 - 1.2
+    sy0 = hy - 0.62
+    for s in (-1, 1):
+        slab(sh, WOOD, (sx0 + s * 0.45, sy0 + 0.42, 0.33), (0.08, 0.08, 0.66))
+    slab(sh, WOOD, (sx0, sy0 + 0.45, 0.33), (1.0, 0.05, 0.66))
+    slab(sh, ROOF, (sx0, sy0 + 0.05, 0.72), (1.1, 0.95, 0.04), rx=0.28)
+    slab(sh, HAY, (sx0, sy0, 0.03), (0.9, 0.7, 0.03), shade_top=0.95)
+    if n >= 2:
+        # (2: a hay barn in the back left corner: open at the front, two hay bales inside)
+        bx, by = -hx + 0.62, hy - 0.55
+        hut(sh, R, bx, by, 0.95, 0.75, 0.72, (0, -1))
+        for i, (dx, dz) in enumerate(((-0.2, 0.11), (0.2, 0.11), (0.0, 0.33))):
+            slab(sh, HAY, (bx + dx, by + 0.05, dz), (0.38, 0.3, 0.22), shade_top=1.0, shade_side=0.85)
+    if n >= 3:
+        # (3: a second shelter in the front right corner, open toward the middle)
+        hut(sh, R, hx - 0.6, -hy + 0.55, 0.9, 0.7, 0.66, (-1, 0))
+    sh.done(mat)
+    k.collide_none()
+    k.finish(name, opts, budget=1200, smooth_angle=30, keep_origin=True)
+
+
+sheep()
+cow()
+pig()
+alpaca()
+wool()
+milk()
+truffle()
+fleece()
+room(1)
+room(2)
+room(3)

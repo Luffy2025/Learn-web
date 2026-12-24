@@ -135,14 +135,18 @@ const FAKE_FARM = {
   ranchCheck() {
     if (FAKE_FARM.ranchOff()) throw new Error("Could not find the function public.farm_buy_paddock in the schema cache");
   },
-  kindsNow: () => (FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.kinds),
-  kindOf: (kind) => FAKE_FARM.rows.ranch.kinds.find((k) => k.kind === kind),
+  // (update 50 (stage 5a2): FB.farmRanch2Off: before it, only 49's two kinds and no room (also with every older switch);
+  // f.ranch.room: the room steps bought (0 to 3))
+  ranch2Off: () => Boolean(FB.farmRanch2Off || FAKE_FARM.ranchOff()),
+  kindsNow: () => (FAKE_FARM.ranchOff() ? [] : FAKE_FARM.ranch2Off() ? FAKE_FARM.rows.ranch.kinds.slice(0, 2) : FAKE_FARM.rows.ranch.kinds),
+  kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
+  placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
     if (!f.ranch || FAKE_FARM.ranchOff()) return;
-    const kept = { paddock: f.ranch.paddock };
+    const kept = { paddock: f.ranch.paddock, room: f.ranch.room || 0 }; // (the settle's state has no paddock or room: kept)
     f.ranch = Object.assign(kept, FAKE_FARM.G.ranchSettle(f.ranch, FAKE_FARM.G.kindRates({ kinds: FAKE_FARM.rows.ranch.kinds }), FAKE_FARM.now() / 1000));
   },
-  ranchJson: (f) => (FAKE_FARM.ranchOff() ? undefined : f.ranch ? JSON.parse(JSON.stringify({ paddock: new Date(f.ranch.paddock).toISOString(), trough: f.ranch.trough, settled_at: f.ranch.settled_at, trough_out: f.ranch.trough_out, room: FAKE_FARM.rows.ranch.paddock.room, animals: f.ranch.animals.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id) })) : null),
+  ranchJson: (f) => (FAKE_FARM.ranchOff() ? undefined : f.ranch ? JSON.parse(JSON.stringify({ paddock: new Date(f.ranch.paddock).toISOString(), trough: f.ranch.trough, settled_at: f.ranch.settled_at, trough_out: f.ranch.trough_out, room: FAKE_FARM.placesOf(f), animals: f.ranch.animals.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id) })) : null),
   boostsAt(f, plot) {
     const owned = f.plotRows.map((q) => q.plot);
     return FAKE_FARM.G.neighboursOf(plot, owned).map((n) => f.plotRows.find((q) => q.plot === n)).filter((q) => q && q.crop && ["fruit", "xp", "luck"].includes((FAKE_FARM.crop(q.crop) || {}).power) && FAKE_FARM.crop(q.crop).special === "plant").map((q) => q.crop);
@@ -513,7 +517,7 @@ Object.assign(Server, {
   async myInventory() { return (FB.inventory || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names })); },
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names })); }, // (update 50: four more kinds)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -1092,7 +1096,7 @@ Object.assign(Server, {
     if (f.ranch.animals.length >= 30) throw new Error("Your ranch has all the animals it can: 30.");
     FAKE_FARM.settle(f);
     FAKE_FARM.pay(f, "gold", -k.price, "A " + k.name.toLowerCase());
-    const room = FAKE_FARM.rows.ranch.paddock.room;
+    const room = FAKE_FARM.placesOf(f);
     const place = f.ranch.animals.filter((a) => a.place === "paddock").length < room ? "paddock" : "meadow";
     const id = f.ranch.animals.reduce((m, a) => Math.max(m, a.id), 0) + 1;
     const names = FAKE_FARM.rows.ranch.names;
@@ -1126,7 +1130,7 @@ Object.assign(Server, {
     if (old) return old;
     const inn = f.ranch && f.ranch.animals.find((x) => x.id === comeIn && x.place === "meadow");
     if (!inn) throw new Error("That animal isn't in the meadow.");
-    const room = FAKE_FARM.rows.ranch.paddock.room;
+    const room = FAKE_FARM.placesOf(f);
     const out = goOut === undefined || goOut === null ? null : f.ranch.animals.find((x) => x.id === goOut && x.place === "paddock");
     if (goOut !== undefined && goOut !== null && !out) throw new Error("That animal isn't in the paddock.");
     if (!out && f.ranch.animals.filter((x) => x.place === "paddock").length >= room) throw new Error("The paddock is full: choose who goes to the meadow.");
@@ -1185,6 +1189,27 @@ Object.assign(Server, {
     }
     FAKE_FARM.count(f, "collect", total, FAKE_FARM.day());
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { collected: got }));
+  },
+  // (update 50: room, as farm_buy_room: in order from its level, settled first, the meadow's oldest moved in; a played
+  // day, never an animal bought)
+  async farmBuyRoom(req) {
+    if (FAKE_FARM.ranch2Off()) throw new Error("Could not find the function public.farm_buy_room in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+    const step = FAKE_FARM.G.nextRoom(f.ranch.room || 0);
+    if (!step) throw new Error("Your paddock has all the room it can: 10 places.");
+    if (f.level < step.level) throw new Error(step.name + " comes at level " + step.level + ".");
+    FAKE_FARM.settle(f);
+    FAKE_FARM.pay(f, "gold", -step.price, step.name);
+    f.ranch.room = step.n;
+    const free = FAKE_FARM.placesOf(f) - f.ranch.animals.filter((a) => a.place === "paddock").length;
+    const moved = f.ranch.animals.filter((a) => a.place === "meadow").sort((a, b) => a.id - b.id).slice(0, Math.max(0, free));
+    for (const a of moved) a.place = "paddock";
+    FAKE_FARM.markDay(f);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought_room: { n: step.n, name: step.name }, moved_in: moved.map((a) => a.name) }));
   },
   // (update 48: a gift from a friend's special plant: once a friend a plant (its whole life), a seed of your grade's day
   // crop, given by the game; their log says so; no XP, no count)

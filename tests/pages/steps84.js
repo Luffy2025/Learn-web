@@ -55,7 +55,7 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     const wider = () => { const w = farmWin(); const edge = w.getBoundingClientRect().left + w.clientLeft + w.clientWidth + 1; return w.scrollWidth + " > " + w.clientWidth + ": " + [...w.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > edge).slice(0, 4).map((e) => (typeof e.className === "string" && e.className ? e.className : e.tagName) + " " + Math.round(e.getBoundingClientRect().right - edge)).join("; "); };
     // (the field's plots are UI.md's one exception to 44 px: checked for their own size below (T2c.4))
     // (buttons you can see: not inside a closed More (its content isn't shown, though it keeps a box))
-    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot") && !b.closest("details:not([open])")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5 || r.left < -0.5 || r.right > innerWidth + 0.5; }) // (half a pixel: layout's sub-pixel rounding).map((b) => { const r = b.getBoundingClientRect(); return (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20) + "@" + [r.left, r.right, r.width, r.height].map(Math.round).join("/") + "<" + innerWidth; });
+    const small = () => [...farmWin().querySelectorAll("button")].filter((b) => b.offsetParent !== null && !b.classList.contains("farmPlot") && !b.closest("details:not([open])")).filter((b) => { const r = b.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5 || r.left < -0.5 || r.right > innerWidth + 0.5; }) /* (half a pixel: layout's sub-pixel rounding) */.map((b) => { const r = b.getBoundingClientRect(); return (b.dataset.place || b.dataset.tool || b.dataset.plot || b.className || b.textContent).toString().slice(0, 20) + "@" + [r.left, r.right, r.width, r.height].map(Math.round).join("/") + "<" + innerWidth; });
     check(small().length === 0, "the field: every button 44 px or more, on the screen (" + small().join(", ") + ")");
     check(fits(), "…nothing wider than the screen");
     // ----- the field's plots (UI.md's one exception to 44 px: GARDEN_FARM_PRD.md R1a): at 390 and 360 px wide, the field
@@ -146,13 +146,15 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     farmWin().querySelector('.farmPanel [data-friend="' + alex.id + '"] .farmVisit').click();
     await until(() => /Alex's farm|alex's farm/.test(farmWin().querySelector(".farmTitle").textContent) && farmWin().querySelector('[data-tool="trickBugs"]'));
     check(farmWin().querySelectorAll(".farmTools button").length === 4 && small().length === 0 && fits(), "a friend's farm on a phone: Help all, Pick all, Weeds and Bugs tricks, 44 px, nothing wider (" + small().join(", ") + ")");
-    // ----- stage 5a1: the Ranch view on a phone (4 animals in the paddock, one in the meadow, the trough run out, a card's
-    // names open) -----
+    // ----- stage 5a1: the Ranch view on a phone (stage 5a2: six kinds, the paddock full, one in the meadow, the trough run out, a
+    // card's names and Swap in's list open) -----
     {
       const f = FB.farms[FB.me.id];
       const now = Math.floor(FAKE_FARM.now() / 1000);
-      f.level = Math.max(f.level, 17);
-      f.ranch = { paddock: FAKE_FARM.now(), trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 5).map((name, i) => ({ id: i + 1, kind: i % 2 ? "duck" : "chicken", name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 4 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
+      f.level = Math.max(f.level, 40); // (stage 5a2: the Shop's Room row too)
+      // (stage 5a2: all six kinds, the paddock full (10 places) and one in the meadow)
+      const kinds6 = ["chicken", "duck", "sheep", "cow", "pig", "alpaca"];
+      f.ranch = { paddock: FAKE_FARM.now(), room: 2, trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 11).map((name, i) => ({ id: i + 1, kind: kinds6[i % 6], name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 8 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
       farmWin().querySelector(".dialogX").click();
       await until(() => !farmWin());
       button().click();
@@ -161,8 +163,21 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
       await until(() => farmWin().querySelector(".farmRanch .farmAnimalCard"));
       farmWin().querySelector(".farmRanch .farmNameIt").click();
       await until(() => farmWin().querySelector(".farmRanch .farmNameChoice"));
+      farmWin().querySelector(".farmRanch .farmSwapIn").click();
+      await until(() => farmWin().querySelector(".farmRanch .farmSwapPick .farmSwap"));
       await wait(150);
       check(small().length === 0 && fits(), "the Ranch view on a phone: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+      farmWin().querySelector('[data-place="shop"]').click();
+      await until(() => farmWin().querySelector('.farmShopTab[data-tab="ranch"]'));
+      farmWin().querySelector('.farmShopTab[data-tab="ranch"]').click();
+      await until(() => farmWin().querySelector(".farmRoomItem .farmBuyRoom"));
+      await wait(100);
+      // (the Shop's tabs are a row that scrolls sideways (UI.md): one scrolled out of view isn't off the screen)
+      const smallHere = small().filter((x) => {
+        const m = /^farmShopTab@-?[\d.]+\/-?[\d.]+\/([\d.]+)\/([\d.]+)</.exec(String(x));
+        return !(m && Number(m[1]) >= 44 && Number(m[2]) >= 44); // (a tab of 44 px or more, only scrolled aside: fine)
+      });
+      check(smallHere.length === 0 && fits(), "the Shop's Ranch tab with Room on a phone: 44 px, nothing wider (" + smallHere.join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
     // (stage 3c on a phone: the welcome back card, a friend without a farm (Invite), the window from the Dashboard)
     const nina = addUser("nina", "nina@drawlab.invalid", "password1");

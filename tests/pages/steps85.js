@@ -99,13 +99,15 @@ const farmWin = () => document.getElementById("worldFarm");
     const wr = farmWin().getBoundingClientRect();
     check(scroller.scrollTop > 0 && tr.top >= wr.top - 1 && tr.bottom <= wr.bottom + 1, "…the tabs still in view with the part scrolled to its end (scrolled " + Math.round(scroller.scrollTop) + " px; " + Math.round(tr.top) + " in " + Math.round(wr.top) + " to " + Math.round(wr.bottom) + ")");
 
-    // ----- stage 5a1: the Ranch view on a phone (4 animals in the paddock, one in the meadow, the trough run out, a card's
-    // names open) -----
+    // ----- stage 5a1: the Ranch view on a phone (stage 5a2: six kinds, the paddock full, one in the meadow, the trough run out, a
+    // card's names and Swap in's list open) -----
     {
       const f = FB.farms[FB.me.id];
       const now = Math.floor(FAKE_FARM.now() / 1000);
-      f.level = Math.max(f.level, 17);
-      f.ranch = { paddock: FAKE_FARM.now(), trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 5).map((name, i) => ({ id: i + 1, kind: i % 2 ? "duck" : "chicken", name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 4 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
+      f.level = Math.max(f.level, 40); // (stage 5a2: the Shop's Room row too)
+      // (stage 5a2: all six kinds, the paddock full (10 places) and one in the meadow)
+      const kinds6 = ["chicken", "duck", "sheep", "cow", "pig", "alpaca"];
+      f.ranch = { paddock: FAKE_FARM.now(), room: 2, trough: 0, settled_at: now, trough_out: now - 3600, animals: FAKE_FARM.rows.ranch.names.slice(0, 11).map((name, i) => ({ id: i + 1, kind: kinds6[i % 6], name, favourite: i === 0, grown_at: i === 3 ? now + 86400 : now - 10, place: i < 8 ? "paddock" : "meadow", progress: 0, goods: i < 3 ? 2 : 0 })) };
       farmWin().close();
       await until(() => !farmWin());
       button().click();
@@ -114,8 +116,21 @@ const farmWin = () => document.getElementById("worldFarm");
       await until(() => farmWin().querySelector(".farmRanch .farmAnimalCard"));
       farmWin().querySelector(".farmRanch .farmNameIt").click();
       await until(() => farmWin().querySelector(".farmRanch .farmNameChoice"));
+      farmWin().querySelector(".farmRanch .farmSwapIn").click();
+      await until(() => farmWin().querySelector(".farmRanch .farmSwapPick .farmSwap"));
       await wait(150);
       check(small().length === 0 && fits(), "the Ranch view on its side: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+      farmWin().querySelector('[data-place="shop"]').click();
+      await until(() => farmWin().querySelector('.farmShopTab[data-tab="ranch"]'));
+      farmWin().querySelector('.farmShopTab[data-tab="ranch"]').click();
+      await until(() => farmWin().querySelector(".farmRoomItem .farmBuyRoom"));
+      await wait(100);
+      // (the Shop's tabs are a row that scrolls sideways (UI.md): one scrolled out of view isn't off the screen)
+      const smallHere = small().filter((x) => {
+        const m = /^farmShopTab@-?[\d.]+\/-?[\d.]+\/([\d.]+)\/([\d.]+)</.exec(String(x));
+        return !(m && Number(m[1]) >= 44 && Number(m[2]) >= 44); // (a tab of 44 px or more, only scrolled aside: fine)
+      });
+      check(smallHere.length === 0 && fits(), "the Shop's Ranch tab with Room on its side: 44 px, nothing wider (" + smallHere.join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     }
     // ----- Sunrise's coins failing: changing farm gold into them says so, and takes nothing -----
     FB.farmShift = 24 * 3600 * 1000; // (a day's room)

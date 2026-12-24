@@ -3,13 +3,15 @@
 // on the field: the field and the big bed stay, the island's own nature moved aside, Build's tray animals' homes moved
 // clear (never removed), anyone standing there moved out first; put back if it's gone), an island thing marked `ref: "r"`
 // (Build moves and turns it, never copies or deletes it). In it: the trough's hay at its level, and your animals in the
-// paddock (the meadow's are in the window only), each kind one instanced layer: chickens bob, ducks waddle, they wander
-// and rest, turning at the fence (calm motion: they stay where they are); a young one smaller; one with goods ready
-// carries a little picture of them over it; your favourite comes to the fence when you stand by. A tap on your own
+// paddock (the meadow's are in the window only), each kind one instanced layer, moving its own way (chickens bob, ducks
+// waddle, sheep bounce, cows sway, pigs trot, alpacas nod), wandering clear of the trough and the room's huts and resting
+// in the shelters (calm motion: they stay where they are); a young one smaller; one with goods ready carries a bubble with
+// their picture over it (stage 5a2: one layer for all, the atlas); the room bought drawn in it; your favourite comes to
+// the fence when you stand by. A tap on your own
 // animal collects its goods, or pets it (hearts, a hop and its soft sound: the "Animal sounds" switch); a friend's tap
 // pets only. Never a sad animal: an empty trough changes nothing you see.
 //   const ranch = makeRanch(the)  (the: index.js's parts: game, w, island, onHome, shownFarm, islandOf, fieldEntry,
-//     calm, roomKnown, held, say, sounds)
+//     calm, roomKnown, held, say, sounds, bubbles, overField)
 //   → { entry, isPaddock, ensure(), room(), checkRoom(), forgetRoom(), filled(), draw(), start(assets), stop(), tick(dt),
 //     under(nx, ny), close(), state }
 import * as G from "./grow.js";
@@ -18,12 +20,26 @@ import { drawGarden } from "./draw.js";
 
 export const PADDOCK = "garden.farm_paddock";
 const HAY = "garden.farm_paddock_hay";
-const ANIMAL = { chicken: "garden.animal_chicken", duck: "garden.animal_duck" };
-const GOOD = { "goods.egg": "garden.goods_egg", "goods.duck_egg": "garden.goods_duck_egg" };
+const ANIMAL = { chicken: "garden.animal_chicken", duck: "garden.animal_duck", sheep: "garden.animal_sheep", cow: "garden.animal_cow", pig: "garden.animal_pig", alpaca: "garden.animal_alpaca" };
+// (stage 5a2: the room's model by the steps bought (each every part up to it: tools/blender/models/farm_ranch2.py))
+const ROOM_MODEL = [null, "garden.farm_paddock_room1", "garden.farm_paddock_room2", "garden.farm_paddock_room3"];
 const FLOOR = 0.03; // (the paddock's earth over the ground)
 const YOUNG = 0.65; // (a young animal's size)
-const TAP = { far: 8, time: 700 };
-const SPEED = { chicken: 0.32, duck: 0.24 }; // (metres a second as they wander)
+const TAP = { far: 8, time: 700, near: 22 }; // (near: a bubble's tap target at least 44 px across, however far off)
+const SPEED = { chicken: 0.32, duck: 0.24, sheep: 0.26, cow: 0.2, pig: 0.3, alpaca: 0.26 }; // (metres a second as they wander)
+// (stage 5a2: the goods as bubbles: one layer for every kind, its atlas the sprite sheet's (tools/blender/farm_sprites.py:
+// farm_bubbles.webp), cut by the sheet's own slots)
+const BUBBLE = 0.2; // (metres across)
+// (the paddock's own places (its local metres: u along it, v across, the gate at +v), by the room bought: what the
+// animals keep out of (the trough, the hay barn's bales, the second shelter's walls) and where they rest (the shelters))
+// (the shelter's side walls (it opens toward the gate); the hay barn, full of bales; the second shelter's three walls (it
+// opens toward the middle): animals rest inside the shelters, walking in by their open sides)
+const KEEP_OUT = (room) =>
+  [{ u: -1.85, v: 0.2, hu: 0.35, hv: 0.65 }, { u: 1.08, v: -1.28, hu: 0.06, hv: 0.45 }, { u: 2.22, v: -1.28, hu: 0.06, hv: 0.45 }].concat(
+    room >= 2 ? [{ u: -1.78, v: -1.35, hu: 0.55, hv: 0.45 }] : [],
+    room >= 3 ? [{ u: 2.25, v: 1.35, hu: 0.06, hv: 0.4 }, { u: 1.8, v: 1.0, hu: 0.5, hv: 0.06 }, { u: 1.8, v: 1.7, hu: 0.5, hv: 0.06 }] : [],
+  );
+const RESTS = (room) => [{ u: 1.65, v: -1.25 }].concat(room >= 1 ? [{ u: 0.45, v: -1.25 }] : [], room >= 3 ? [{ u: 1.85, v: 1.35 }] : []);
 const HAY_FULL = 3 * 86400; // (the hay drawn full with three days' grass for those eating)
 const HAY_FLOOR = 0.15; // (the trough's floor: the hay model's foot (tools/blender/models/farm_ranch.py))
 const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 12));
@@ -167,6 +183,10 @@ export function makeRanch(the) {
   const footKey = (f) => [f.x, f.z, f.r, f.hx, f.hz, f.y0].map((v) => Math.round(v * 1000)).join();
   const nowSec = (fm) => (Date.now() + (fm.offset || 0)) / 1000;
   const kindsOf = (fm) => G.kindRates(fm.rows);
+  // (stage 5a2: the room steps bought, from the paddock's places: 4, 6, 8 or 10)
+  const roomStep = (fm) => G.roomStep(fm.data.ranch.room);
+  // (the ranch's animals of kinds the page knows (a kind from a newer server: left out, never an error), as the window)
+  const known = (fm) => { const k = kindsOf(fm); return fm.data.ranch.animals.filter((a) => k[a.kind]); };
 
   function draw() {
     const fm = the.shownFarm();
@@ -185,7 +205,7 @@ export function makeRanch(the) {
     const r = fm.data.ranch;
     // (the hay: full with three days' grass for those eating, lower as it empties, none when it's empty: from the trough
     // settled to now, as the window's words and picture)
-    const state = { trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out, animals: r.animals };
+    const state = { trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out, animals: known(fm) };
     const now = nowSec(fm);
     const settledNow = G.ranchSettle(state, kindsOf(fm), now);
     const lasts = G.troughLasts(settledNow, kindsOf(fm), now);
@@ -194,24 +214,56 @@ export function makeRanch(the) {
     // (shrunk about the trough's floor (0.15 m up the model), never into it)
     const sy = Math.round(level * 10) / 10;
     const hay = level > 0 ? [{ id: "hay", model: HAY, x: foot.x, y: foot.y0 + HAY_FLOOR * k * (1 - sy), z: foot.z, turn: foot.r, size: 1, sy, still: true }] : [];
-    const sig = footKeyNow + "|" + (hay[0] ? hay[0].sy : 0) + "|" + k.toFixed(2);
+    // (stage 5a2: the room bought, drawn with the hay (one more draw call: its one material))
+    const step = roomStep(fm);
+    if (ROOM_MODEL[step]) hay.push({ id: "room", model: ROOM_MODEL[step], x: foot.x, y: foot.y0, z: foot.z, turn: foot.r, size: 1, sy: 1, still: true });
+    const sig = footKeyNow + "|" + (level > 0 ? sy : 0) + "|" + k.toFixed(2) + "|" + step;
     if (sig !== haySig) (haySig = sig), (hayFoot = foot), hayDrawn.shift(null), hayDrawn.set(hay);
     buildHerd(fm);
   }
   function dropHerd() {
     if (!herd) return;
-    for (const l of herd.layers.concat(herd.goodsLayers)) (shown().view.scene.remove(l.mesh), l.mesh.dispose());
+    for (const l of herd.layers) (shown().view.scene.remove(l.mesh), l.mesh.dispose());
+    if (herd.bubbles) (shown().view.scene.remove(herd.bubbles), herd.bubbles.geometry.dispose(), herd.bubbles.dispose());
     herd = null;
   }
+  // (stage 5a2: the bubbles' one material: the sheet's atlas, cut by its own slots (never the rows': a server before
+  // update 50 has fewer kinds); made again if the sheet changes; let go when the 3D stops)
+  let bubbleMaterial = null;
+  let bubbleKey = "";
+  function dropBubbleMat() {
+    if (!bubbleMaterial) return;
+    if (bubbleMaterial.map) bubbleMaterial.map.dispose();
+    bubbleMaterial.dispose();
+    bubbleMaterial = null;
+    bubbleKey = "";
+  }
+  function bubbleMat(sheet) {
+    const n = sheet.n;
+    if (bubbleMaterial && bubbleKey === sheet.url + "|" + n) return bubbleMaterial;
+    dropBubbleMat();
+    const map = new THREE.TextureLoader().load(sheet.url);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map, transparent: false, alphaTest: 0.45, side: THREE.DoubleSide, toneMapped: false }); // (its own colours, as the window's picture)
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = "attribute float slot;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vec2((vMapUv.x + slot) / " + n.toFixed(1) + ", vMapUv.y);\n#endif");
+    };
+    m.customProgramCacheKey = () => "garden-bubbles-" + n;
+    bubbleMaterial = m;
+    bubbleKey = sheet.url + "|" + n;
+    return m;
+  }
+  const heights = new Map(); // (each kind's height as drawn: where its bubble and hearts go)
   async function buildHerd(fm) {
-    const inPaddock = fm.data.ranch.animals.filter((a) => a.place === "paddock" && ANIMAL[a.kind]);
+    const inPaddock = known(fm).filter((a) => a.place === "paddock" && ANIMAL[a.kind]);
     const sig = inPaddock.map((a) => a.id + ":" + a.kind).join(); // (not where it is: moving it (Build) only moves them, each frame)
     if (herd && herd.sig === sig) return;
     const mine = ++building;
     const kinds = [...new Set(inPaddock.map((a) => a.kind))];
-    const goodsKinds = [...new Set(inPaddock.map((a) => (fm.rows.kinds.find((k) => k.kind === a.kind) || {}).good).filter((g) => GOOD[g]))];
     const tpl = new Map();
-    await Promise.all(kinds.map((k) => assets.template(ANIMAL[k]).then((t) => tpl.set(k, t), () => null)).concat(goodsKinds.map((g) => assets.template(GOOD[g]).then((t) => tpl.set(g, t), () => null))));
+    /** @type {{ url: string, n: number, slots: Object<string, number> } | null} */
+    let sheet = null;
+    await Promise.all(kinds.map((k) => assets.template(ANIMAL[k]).then((t) => tpl.set(k, t), () => null)).concat([the.bubbles ? the.bubbles().then((b) => (sheet = b), () => null) : Promise.resolve()]));
     if (mine !== building || !shown()) return;
     const was = herd ? new Map(herd.animals.map((a) => [a.id, a])) : new Map();
     dropHerd();
@@ -221,17 +273,19 @@ export function makeRanch(the) {
     const animals = inPaddock.map((a, i) => {
       const old = was.get(a.id);
       if (old) return Object.assign(old, { row: a });
-      // (each starts somewhere in the paddock, facing anywhere)
-      const u = (((i * 0.37 + 0.13) % 1) - 0.5) * (f.hx * 2 - 1.2);
-      const v = (((i * 0.61 + 0.29) % 1) - 0.5) * (f.hz * 2 - 1.2);
-      return { id: a.id, kind: a.kind, row: a, u, v, tu: u, tv: v, heading: i * 2.1, phase: i * 1.3, rest: 1 + (i % 3), hop: 0 };
+      // (each starts somewhere in the paddock clear of its things, facing anywhere)
+      const p = spotIn(f.hx - 0.45, f.hz - 0.45, roomStep(fm), (i * 0.37 + 0.13) % 1, (i * 0.61 + 0.29) % 1);
+      return { id: a.id, kind: a.kind, row: a, u: p.u, v: p.v, tu: p.u, tv: p.v, heading: i * 2.1, phase: i * 1.3, rest: 1 + (i % 3), hop: 0 };
     });
     const layers = [];
     for (const kind of kinds) {
       const t = tpl.get(kind);
       if (!t) continue;
       const list = animals.filter((a) => a.kind === kind);
+      let top = 0;
       for (const part of t.parts) {
+        if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+        top = Math.max(top, part.geometry.boundingBox.clone().applyMatrix4(part.matrix).max.y);
         const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
         mesh.name = "garden-animals";
         mesh.castShadow = true;
@@ -240,33 +294,68 @@ export function makeRanch(the) {
         scene.add(mesh);
         layers.push({ mesh, part, kind, list });
       }
+      heights.set(kind, top || 0.35);
     }
-    const goodsLayers = [];
-    for (const g of goodsKinds) {
-      const t = tpl.get(g);
-      if (!t) continue;
-      const kind = (fm.rows.kinds.find((k) => k.good === g) || {}).kind;
-      const list = animals.filter((a) => a.kind === kind);
-      for (const part of t.parts) {
-        const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
-        mesh.name = "garden-goods";
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
-        scene.add(mesh);
-        goodsLayers.push({ mesh, part, kind, list, good: g });
-      }
+    // (the bubbles: one layer, an instance an animal (hidden while it has nothing), each its good's slot in the sheet; a good
+    // the sheet hasn't: no bubble)
+    let bubbles = null;
+    const slotOf = (a) => {
+      const good = ((fm.rows.kinds || []).find((k) => k.kind === a.kind) || {}).good;
+      return sheet && sheet.slots && good in sheet.slots ? sheet.slots[good] : -1;
+    };
+    if (animals.length && sheet && sheet.n) {
+      const geo = new THREE.PlaneGeometry(BUBBLE, BUBBLE);
+      geo.setAttribute("slot", new THREE.InstancedBufferAttribute(new Float32Array(animals.map((a) => Math.max(0, slotOf(a)))), 1));
+      bubbles = new THREE.InstancedMesh(geo, bubbleMat(sheet), animals.length);
+      bubbles.userData.slots = animals.map(slotOf);
+      bubbles.name = "garden-bubbles";
+      bubbles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      bubbles.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+      scene.add(bubbles);
     }
-    herd = { sig, layers, goodsLayers, animals };
+    herd = { sig, layers, bubbles, animals };
     goodsClock = 0;
     moveHerd(0);
   }
   function goodsNow(fm) {
     const r = fm.data.ranch;
-    const settled = G.ranchSettle({ trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out, animals: r.animals }, kindsOf(fm), nowSec(fm));
+    const settled = G.ranchSettle({ trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out, animals: known(fm) }, kindsOf(fm), nowSec(fm));
     shownGoods = new Map(settled.animals.map((a) => [a.id, a.goods]));
   }
-  // (each frame: they wander toward a spot, rest a while, pick another; chickens bob, ducks waddle; the favourite to the
-  // fence when you're by it; calm motion: they stay where they are, still)
+  // (a point clear of what's in the paddock (the trough, the shelters' walls, the room's huts); a straight walk clear too)
+  const clearAt = (out, u, v, m = 0.2) => !out.some((o) => Math.abs(u - o.u) < o.hu + m && Math.abs(v - o.v) < o.hv + m);
+  const clearWalk = (out, u0, v0, u1, v1) => {
+    for (let t = 0.1; t <= 1.0001; t += 0.1) if (!clearAt(out, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0.12)) return false;
+    return true;
+  };
+  // (a spot in the paddock clear of what's in it, reached by a clear walk from `from` (when given): a and b from 0 to 1,
+  // else at random)
+  function spotIn(limU, limV, room, a, b, from) {
+    const out = KEEP_OUT(room);
+    for (let i = 0; i < 16; i++) {
+      const u = ((i || a === undefined ? Math.random() : a) * 2 - 1) * limU;
+      const v = ((i || b === undefined ? Math.random() : b) * 2 - 1) * limV;
+      if (clearAt(out, u, v) && (!from || clearWalk(out, from.u, from.v, u, v))) return { u, v };
+    }
+    return from ? { u: from.u, v: from.v } : { u: 0, v: 0 };
+  }
+  // (each kind's way of moving as it walks: chickens bob, ducks waddle, sheep bounce, cows sway slowly, pigs trot, alpacas
+  // nod; rigid, never a realistic walk (the product owner's "they bob, waddle and hop"))
+  function gait(a, moving) {
+    if (!moving) return { lift: 0, roll: 0, pitch: 0 };
+    const ph = a.phase;
+    if (a.kind === "chicken") return { lift: Math.abs(Math.sin(ph)) * 0.03, roll: 0, pitch: 0 };
+    if (a.kind === "duck") return { lift: 0, roll: Math.sin(ph) * 0.12, pitch: 0 };
+    if (a.kind === "sheep") return { lift: Math.abs(Math.sin(ph * 0.8)) * 0.04, roll: 0, pitch: 0 };
+    if (a.kind === "cow") return { lift: 0, roll: Math.sin(ph * 0.5) * 0.05, pitch: 0 };
+    if (a.kind === "pig") return { lift: Math.abs(Math.sin(ph * 1.3)) * 0.025, roll: 0, pitch: 0 };
+    if (a.kind === "alpaca") return { lift: Math.abs(Math.sin(ph * 0.7)) * 0.015, roll: 0, pitch: Math.sin(ph * 0.7) * 0.06 };
+    return { lift: 0, roll: 0, pitch: 0 };
+  }
+  const side = new THREE.Vector3(1, 0, 0);
+  // (each frame: they wander toward a spot clear of the paddock's things, rest a while (sometimes in a shelter), pick
+  // another; each kind moves its own way; the favourite to the fence when you're by it; calm motion: they stay where they
+  // are, still)
   function moveHerd(dt) {
     if (!herd || !foot) return;
     const fm = the.shownFarm();
@@ -275,6 +364,7 @@ export function makeRanch(the) {
     const calm = the.calm();
     const limU = f.hx - 0.45;
     const limV = f.hz - 0.45;
+    const room = roomStep(fm);
     const now = nowSec(fm);
     if ((goodsClock -= dt) <= 0) (goodsClock = 1), goodsNow(fm);
     const you = game().me && game().me.spot && game().me.spot();
@@ -285,17 +375,19 @@ export function makeRanch(the) {
     }
     for (const a of herd.animals) {
       if (!calm) {
-        const fav = a.row.favourite && byYou;
+        // (the favourite to the fence by you: only where it can stand and walk to)
+        const fav = a.row.favourite && byYou && clearAt(KEEP_OUT(room), byYou.u, byYou.v) && clearWalk(KEEP_OUT(room), a.u, a.v, byYou.u, byYou.v);
         if (fav) (a.tu = byYou.u), (a.tv = byYou.v), (a.rest = 0);
         const du = a.tu - a.u;
         const dv = a.tv - a.v;
         const d = Math.hypot(du, dv);
         if (d < 0.05) {
           if ((a.rest -= dt) <= 0 && !fav) {
-            // (a new spot: anywhere inside the rails, sometimes the shelter's corner to rest in)
-            const shelter = Math.random() < 0.15;
-            a.tu = shelter ? limU - 0.4 : (Math.random() * 2 - 1) * limU;
-            a.tv = shelter ? -(limV - 0.3) : (Math.random() * 2 - 1) * limV; // (the shelter: the back right corner)
+            // (a new spot: anywhere clear inside the rails, sometimes a shelter to rest in)
+            const rests = RESTS(room).filter((r) => clearWalk(KEEP_OUT(room), a.u, a.v, r.u, r.v));
+            const p = Math.random() < 0.15 && rests.length ? rests[Math.floor(Math.random() * rests.length)] : spotIn(limU, limV, room, undefined, undefined, a);
+            a.tu = Math.max(-limU, Math.min(limU, p.u));
+            a.tv = Math.max(-limV, Math.min(limV, p.v));
             a.rest = 1.5 + Math.random() * 3.5;
           }
         } else {
@@ -317,36 +409,44 @@ export function makeRanch(the) {
     // (every layer's sphere the paddock's, wherever it stands: three works one out once and keeps it, so a tap or the
     // camera's culling would miss an animal that walked off from where they stood then)
     const reach = Math.hypot(f.hx, f.hz) + 1;
-    for (const L of herd.layers.concat(herd.goodsLayers)) L.mesh.boundingSphere.set(at.set(f.x, f.y0 + 0.5, f.z), reach);
+    for (const L of herd.layers) L.mesh.boundingSphere.set(at.set(f.x, f.y0 + 0.5, f.z), reach);
+    if (herd.bubbles) herd.bubbles.boundingSphere.set(at.set(f.x, f.y0 + 0.5, f.z), reach);
     for (const L of herd.layers) {
       L.list.forEach((a, i) => {
         const grown = a.row.grown_at <= now;
         const k = grown ? 1 : YOUNG;
         const moving = !calm && Math.hypot(a.tu - a.u, a.tv - a.v) >= 0.05;
-        const bob = calm ? 0 : a.kind === "chicken" ? (moving ? Math.abs(Math.sin(a.phase)) * 0.03 : 0) : 0;
+        const g = gait(a, moving);
         const hop = a.hop > 0 ? Math.sin((1 - a.hop / 0.5) * Math.PI) * 0.12 : 0;
-        const sway = !calm && a.kind === "duck" && moving ? Math.sin(a.phase) * 0.12 : 0;
-        at.set(f.x + a.u * cosR + a.v * sinR, f.y0 + FLOOR + bob + hop, f.z - a.u * sinR + a.v * cosR);
+        at.set(f.x + a.u * cosR + a.v * sinR, f.y0 + FLOOR + g.lift + hop, f.z - a.u * sinR + a.v * cosR);
         q.setFromAxisAngle(upV, a.heading + f.r + Math.PI);
-        if (sway) q.multiply(tq.setFromAxisAngle(fwd, sway));
+        if (g.roll) q.multiply(tq.setFromAxisAngle(fwd, g.roll));
+        if (g.pitch) q.multiply(tq.setFromAxisAngle(side, g.pitch));
         place.compose(at, q, sc.set(k, k, k));
         L.mesh.setMatrixAt(i, m4.multiplyMatrices(place, L.part.matrix));
       });
       L.mesh.instanceMatrix.needsUpdate = true;
     }
-    // (goods ready: a little picture of them over the animal, bobbing gently (still with calm motion); none: hidden)
-    for (const L of herd.goodsLayers) {
-      L.list.forEach((a, i) => {
-        const has = (shownGoods.get(a.id) || 0) > 0;
+    // (goods ready: its bubble over the animal, facing you, bobbing gently (still with calm motion); none: hidden)
+    if (herd.bubbles) {
+      const cam = shown().view.camera;
+      herd.animals.forEach((a, i) => {
+        const has = (shownGoods.get(a.id) || 0) > 0 && herd.bubbles.userData.slots[i] >= 0;
+        const k = a.row.grown_at <= now ? 1 : YOUNG;
         const lift = calm ? 0 : Math.sin(a.phase * 0.25 + i) * 0.015;
-        at.set(f.x + a.u * cosR + a.v * sinR, f.y0 + FLOOR + 0.42 + lift, f.z - a.u * sinR + a.v * cosR);
-        q.setFromAxisAngle(upV, a.heading + f.r);
-        const s = has ? 0.7 : 0.0001;
-        place.compose(at, q, sc.set(s, s, s));
-        L.mesh.setMatrixAt(i, m4.multiplyMatrices(place, L.part.matrix));
+        at.set(f.x + a.u * cosR + a.v * sinR, f.y0 + FLOOR + (heights.get(a.kind) || 0.35) * k + 0.14 + lift, f.z - a.u * sinR + a.v * cosR);
+        const s_ = has ? 1 : 0.0001;
+        place.compose(at, cam.quaternion, sc.set(s_, s_, s_));
+        herd.bubbles.setMatrixAt(i, place);
       });
-      L.mesh.instanceMatrix.needsUpdate = true;
+      herd.bubbles.instanceMatrix.needsUpdate = true;
     }
+  }
+  // (an animal's middle in the world, and its top: where its hearts go)
+  function worldOf(a) {
+    const f = foot;
+    const k = a.row && a.row.grown_at > nowSec(the.shownFarm()) ? YOUNG : 1;
+    return { x: f.x + a.u * Math.cos(f.r) + a.v * Math.sin(f.r), y: f.y0 + FLOOR, z: f.z - a.u * Math.sin(f.r) + a.v * Math.cos(f.r), top: f.y0 + FLOOR + (heights.get(a.kind) || 0.35) * k };
   }
   // ----- Hearts when you pet one: a few small red hearts rising (flat, turned to face you), gone in a second -----
   function heartGeometry() {
@@ -365,12 +465,13 @@ export function makeRanch(the) {
     const grown = herd.animals.filter((a) => a.row.place === "paddock" && a.row.grown_at <= now).slice(0, 3);
     for (const a of grown) {
       if (!the.calm()) a.hop = 0.5;
-      heartsAt(f.x + a.u * Math.cos(f.r) + a.v * Math.sin(f.r), f.y0 + FLOOR, f.z - a.u * Math.sin(f.r) + a.v * Math.cos(f.r));
+      const w = worldOf(a);
+      heartsAt(w.x, w.top, w.z);
     }
   }
   // (calm motion: the hearts shown still over it, for the same second: never rising or swaying)
   function heartsAt(x, y, z) {
-    for (let i = 0; i < 3; i++) hearts.push({ x: x + (i - 1) * 0.06, y: y + 0.3, z, t: 0, i });
+    for (let i = 0; i < 3; i++) hearts.push({ x: x + (i - 1) * 0.06, y: y + 0.06, z, t: 0, i }); // (y: the animal's top)
     if (!heartLayer) {
       heartLayer = new THREE.InstancedMesh(heartGeometry(), new THREE.MeshBasicMaterial({ color: 0xff5a78, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false }), 9);
       heartLayer.name = "garden-hearts";
@@ -415,12 +516,45 @@ export function makeRanch(the) {
       const out = audio.createGain();
       out.gain.setValueAtTime(0.0001, t0);
       out.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
-      out.gain.exponentialRampToValueAtTime(0.0001, t0 + (kind === "duck" ? 0.28 : 0.16));
+      out.gain.exponentialRampToValueAtTime(0.0001, t0 + ({ duck: 0.28, sheep: 0.32, cow: 0.32, pig: 0.14, alpaca: 0.3 }[kind] || 0.16));
       out.connect(audio.destination);
       const o = audio.createOscillator();
       const band = audio.createBiquadFilter();
       band.type = "bandpass";
-      if (kind === "duck") {
+      // (stage 5a2: a soft sound each: a baa with a little wobble, a low moo, a short oink, an alpaca's hum)
+      if (kind === "sheep") {
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(340, t0);
+        o.frequency.linearRampToValueAtTime(300, t0 + 0.3);
+        const wob = audio.createOscillator();
+        const depth = audio.createGain();
+        wob.frequency.value = 7;
+        depth.gain.value = 14;
+        wob.connect(depth).connect(o.frequency);
+        wob.start(t0);
+        wob.stop(t0 + 0.32);
+        band.frequency.value = 900;
+        band.Q.value = 2;
+      } else if (kind === "cow") {
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(150, t0);
+        o.frequency.linearRampToValueAtTime(115, t0 + 0.3);
+        band.frequency.value = 520;
+        band.Q.value = 1.4;
+      } else if (kind === "pig") {
+        o.type = "square";
+        o.frequency.setValueAtTime(230, t0);
+        o.frequency.exponentialRampToValueAtTime(150, t0 + 0.12);
+        band.frequency.value = 700;
+        band.Q.value = 2.5;
+      } else if (kind === "alpaca") {
+        o.type = "sine";
+        o.frequency.setValueAtTime(290, t0);
+        o.frequency.linearRampToValueAtTime(330, t0 + 0.15);
+        o.frequency.linearRampToValueAtTime(300, t0 + 0.3);
+        band.frequency.value = 600;
+        band.Q.value = 0.8;
+      } else if (kind === "duck") {
         o.type = "sawtooth";
         o.frequency.setValueAtTime(420, t0);
         o.frequency.linearRampToValueAtTime(300, t0 + 0.25);
@@ -448,13 +582,33 @@ export function makeRanch(the) {
   const fingers = new Set();
   const picker = new THREE.Raycaster();
   const ndcAt = new THREE.Vector2();
+  // (the animal a ray from the screen hits first: its body, or its bubble (stage 5a2))
   function animalUnder(nx, ny) {
     if (!herd || !herd.layers.length) return null;
     picker.setFromCamera(ndcAt.set(nx, ny), shown().view.camera);
-    const hit = picker.intersectObjects(herd.layers.map((l) => l.mesh), false)[0];
+    const hit = picker.intersectObjects(herd.layers.map((l) => l.mesh).concat(herd.bubbles ? [herd.bubbles] : []), false)[0];
     if (!hit || hit.instanceId === undefined) return null;
+    if (hit.object === herd.bubbles) return (shownGoods.get((herd.animals[hit.instanceId] || {}).id) || 0) > 0 ? herd.animals[hit.instanceId] : null;
     const L = herd.layers.find((l) => l.mesh === hit.object);
     return L ? L.list[hit.instanceId] : null;
+  }
+  // (stage 5a2: no ray hit: the nearest bubble whose middle is within TAP.near px of the tap, so a far-off one is still a
+  // 44 px target; never over your field's plots (they're the hotbar's))
+  function bubbleNear(ev) {
+    if (!herd || !herd.bubbles || !foot) return null;
+    const r = view.getBoundingClientRect();
+    const cam = shown().view.camera;
+    let best = null;
+    for (const a of herd.animals) {
+      if (!((shownGoods.get(a.id) || 0) > 0)) continue;
+      const w = worldOf(a);
+      const k = a.row.grown_at <= nowSec(the.shownFarm()) ? 1 : YOUNG;
+      const p = at.set(w.x, w.y + (heights.get(a.kind) || 0.35) * k + 0.14, w.z).project(cam);
+      if (p.z > 1) continue;
+      const d = Math.hypot(r.left + ((p.x + 1) / 2) * r.width - ev.clientX, r.top + ((1 - p.y) / 2) * r.height - ev.clientY);
+      if (d <= TAP.near && (!best || d < best.d)) best = { a, d };
+    }
+    return best ? best.a : null;
   }
   function ndc(ev) {
     const r = view.getBoundingClientRect();
@@ -473,7 +627,7 @@ export function makeRanch(the) {
     if (!p || p.id !== ev.pointerId || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) >= TAP.far || performance.now() - p.t >= TAP.time) return;
     if (!herd || game().mode === "build") return;
     const [nx, ny] = ndc(ev);
-    const a = animalUnder(nx, ny);
+    const a = animalUnder(nx, ny) || (the.overField && the.overField(nx, ny) ? null : bubbleNear(ev));
     if (a) await tapped(a);
   }
   let collecting = false; // (a collect on its way: a second quick tap waits for it)
@@ -493,8 +647,7 @@ export function makeRanch(the) {
         sound(a.kind);
         if (!the.calm()) a.hop = 0.5;
         goodsNow(the.shownFarm());
-        const word = kind.good_name.toLowerCase();
-        the.say(a.row.name + ": " + got + " " + (got === 1 ? word.replace(/s$/, "") : word) + " collected");
+        the.say(a.row.name + ": " + G.goodsWords(Object.assign({ good_name: "goods" }, kind), got) + " collected");
       } catch (problem) {
         if (me === the.island()) the.say(the.w().words(problem));
       } finally {
@@ -503,10 +656,12 @@ export function makeRanch(the) {
       return;
     }
     // (petted: hearts, a little hop, its sound; nothing more: no gold, XP or counter)
-    const f = foot;
     if (!the.calm()) a.hop = 0.5;
     sound(a.kind);
-    if (f) heartsAt(f.x + a.u * Math.cos(f.r) + a.v * Math.sin(f.r), f.y0 + FLOOR, f.z - a.u * Math.sin(f.r) + a.v * Math.cos(f.r));
+    if (foot) {
+      const w = worldOf(a);
+      heartsAt(w.x, w.top, w.z);
+    }
     the.say(a.row.name + " is happy to see you");
   }
   function listen(on) {
@@ -555,6 +710,7 @@ export function makeRanch(the) {
       listen(false);
       dropHerd();
       if (heartLayer) (shown() && shown().view.scene.remove(heartLayer), heartLayer.geometry.dispose(), /** @type {any} */ (heartLayer.material).dispose(), heartLayer.dispose(), (heartLayer = null));
+      dropBubbleMat();
       hearts.length = 0;
       if (hayDrawn) hayDrawn.remove();
       hayDrawn = null;
@@ -601,7 +757,12 @@ export function makeRanch(the) {
         room,
         hay: haySig,
         animals: herd ? herd.animals.map((a) => ({ id: a.id, kind: a.kind, u: a.u, v: a.v, goods: shownGoods.get(a.id) || 0 })) : [],
-        layers: herd ? herd.layers.length + herd.goodsLayers.length : 0,
+        layers: herd ? herd.layers.length + (herd.bubbles ? 1 : 0) : 0,
+        bubbles: herd && herd.bubbles ? herd.animals.filter((a) => (shownGoods.get(a.id) || 0) > 0).length : 0,
+        slots: herd && herd.bubbles ? herd.animals.map((a, i) => [a.kind, herd.bubbles.userData.slots[i]]) : [],
+        kinds: herd ? herd.layers.map((l) => l.kind) : [],
+        heights: Object.fromEntries(heights),
+        roomStep: (() => { const fm = the.shownFarm(); return hasPaddock(fm) ? roomStep(fm) : 0; })(), // (stage 5a2: the paddock's room steps bought; `room`: room beside the field)
         hearts: hearts.length,
       };
     },

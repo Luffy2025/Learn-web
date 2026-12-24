@@ -486,7 +486,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const words = [G.troughWords(st, kinds, 0), G.troughWords(after, kinds, 86400), G.troughWords(Object.assign({}, st, { trough: 20 * G.RANCH.unit }), kinds, 0)];
   check(words.join("|") === "Grass for about 17 hours|Trough empty: grow grass to fill it|Grass for about 3 days", "the trough in words, never hungry (" + words.join("; ") + ")");
   check(G.itemOf("goods.egg").kind === "goods" && G.itemOf("goods.egg").good === "egg" && G.itemOf("veg.grass").kind === "feed" && G.itemOf("seed.veg.grass").kind === "seed" && G.itemOf("goods.Egg") === null, "the items: goods.egg (goods), veg.grass (feed: never produce), grass seeds");
-  check(JSON.stringify(rows.ranch.kinds.map((k) => [k.kind, k.level, k.eats, k.every, k.sell, k.price])) === JSON.stringify(M.ANIMALS.slice(0, 2).map((a) => [a.kind, a.level, a.eats, a.every, a.sell, a.price])) && G.RANCH.level === M.PADDOCK.level && G.RANCH.room === M.PADDOCK.room && G.RANCH.unit === rows.ranch.unit && G.RANCH.grow === rows.ranch.grow && G.RANCH.price === M.PADDOCK.price && G.RANCH.start === M.PADDOCK.start && G.RANCH.bale.grass === M.BALE.grass && G.RANCH.bale.price === M.BALE.price, "the ranch's kinds (chicken, duck), level, room, units, growing time, paddock price, starting grass and bales: the model's");
+  check(JSON.stringify(rows.ranch.kinds.map((k) => [k.kind, k.level, k.eats, k.every, k.sell, k.price])) === JSON.stringify(M.ANIMALS.map((a) => [a.kind, a.level, a.eats, a.every, a.sell, a.price])) && G.RANCH.level === M.PADDOCK.level && G.RANCH.room === M.PADDOCK.room && G.RANCH.unit === rows.ranch.unit && G.RANCH.grow === rows.ranch.grow && G.RANCH.price === M.PADDOCK.price && G.RANCH.start === M.PADDOCK.start && G.RANCH.bale.grass === M.BALE.grass && G.RANCH.bale.price === M.BALE.price, "the ranch's six kinds (5a2: update 50's four too), level, room, units, growing time, paddock price, starting grass and bales: the model's");
 }
 
 {
@@ -498,11 +498,24 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const code = (f) => fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8").split(/\r?\n/).map((l) => l.replace(/(^|\s)(\/\/|--).*$/, "")).join("\n");
   const sad = ["js/world/features/garden/ranch.js", "js/world/features/garden/ranch-window.js", "js/world/features/garden/farm.js", "js/world/features/garden/panels.js", "js/world/features/garden/grow.js", "js/world/features/garden/index.js", "js/online/server.js", "tests/pages/fake.js", "supabase/updates/update-49-farm-ranch.sql"].filter((f) => /hungry|starv/i.test(code(f)));
   check(!sad.length, "never \"hungry\" or \"starving\" where a player reads it (" + (sad.join(", ") || "none") + ")");
+  // (stage 5a2: room: grow.js's steps the model's, 4 places at first, 10 at most)
+  check(JSON.stringify(G.ROOMS) === JSON.stringify(M.ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price }))) && JSON.stringify(rows.ranch.rooms) === JSON.stringify(G.ROOMS) && G.roomOf(0) === 4 && G.roomOf(3) === 10 && G.nextRoom(3) === null && G.nextRoom(1).name === "A hay barn", "room: grow.js's three steps the model's (4 places, 10 at most)");
+  // (stage 5a2: every kind's picture and its goods' in the sheet, a bubble slot for each good, the room's three pictures;
+  // the words: every good's name a plural ending in "s", the animals' plurals ("sheep"))
+  const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+  check(rows.ranch.kinds.every((k) => ("animal." + k.kind) in sheet.cells && k.good in sheet.cells && k.good in sheet.bubbles.slots) && Object.keys(sheet.bubbles.slots).length === rows.ranch.kinds.length && ["1", "2", "3"].every((n) => sheet.paddock.rooms[n]) && sheet.bubbles.px[0] === sheet.bubbles.slot * rows.ranch.kinds.length && rows.ranch.kinds.every((k, i) => sheet.bubbles.slots[k.good] === i), "every kind and its goods in the sheet, a bubble slot each in the kinds' order (" + sheet.bubbles.px.join(" × ") + "), the room's three pictures");
+  check(rows.ranch.kinds.every((k) => /s$/.test(k.good_name) && G.goodsWords(k, 1) !== G.goodsWords(k, 2).replace(/^2/, "1")) && rows.ranch.kinds.map((k) => G.animalsWord(k)).join() === "chickens,ducks,sheep,cows,pigs,alpacas" && G.goodsWords(rows.ranch.kinds[3], 1) === "1 milk bottle", "the words: every good a plural (\"1 milk bottle\", \"3 milk bottles\"); the animals' plurals (sheep)");
   // (the pretend server settles with grow.js's own sum, never a copy of it; "kinds of crop" never counts goods)
   const fk = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
   check(/FAKE_FARM\.G\.ranchSettle\(f\.ranch,/.test(fk) && !/function ranchSettle/.test(fk) && /\^kind:\(veg\|fruit\|flower\)/.test(fk), "the pretend server settles with grow.js's ranchSettle; its kinds of crop count crops only");
   check(G.troughWords({ trough: 0, settled_at: 0, trough_out: null, animals: [] }, {}, 0) === "Trough empty: grow grass to fill it" && G.grownIn(2 * 86400) === "in 2 days" && G.grownIn(5.2 * 3600) === "in 5 h" && G.grownIn(600) === "in under an hour", "an empty trough with nobody eating says it's empty; a young one's time in words that change at most hourly");
   check(u49.includes("perform farm_pay(me, 'gold', -" + M.PADDOCK.price + ", 'The paddock', req);") && u49.includes("trough = " + M.PADDOCK.start * G.RANCH.unit + ",") && u49.includes("room := " + M.PADDOCK.room + " + 2") && u49.includes("-(" + M.BALE.price + "::bigint * n)") && u49.includes("put := " + M.BALE.grass + " * n;") && u49.includes("floor(extract(epoch from farm_now())) + " + G.RANCH.grow + ")") && u49.includes("put::bigint * " + G.RANCH.unit), "update 49's paddock price, starting grass, room, bales, growing time and units: the model's and grow.js's");
+}
+
+{
+  // (stage 5a2: update 50's four kinds and room steps: the model's; setup.sql holds it)
+  const u50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u50.includes(M.rowsSql50()) && setup.includes(u50.slice(u50.indexOf("-- (the numbers model's rows for update 50")).trimEnd()) && G.ROOMS.every((r) => u50.includes("(" + r.n + ", " + r.level + ", " + r.price + "::bigint, '" + r.name + "')")), "update 50's kinds and room steps are the model's word for word; setup.sql holds it");
 }
 
 // ===== Stage S: special plants and the plant of the day (grow.js against the model; update 48) =====

@@ -130,7 +130,7 @@ function warehouse(box, ctx, say, redraw) {
   }
   for (const [id, n] of goods) {
     const k = kindOfGood(id);
-    const one = k.good_name.replace(/s$/, "");
+    const one = G.goodWord(k, 1);
     const row = el("div", "farmRowItem farmGoodsItem");
     row.dataset.item = id;
     row.append(pic({ id, kind: "animal", name: k.good_name }), el("span", "farmItemName", k.good_name + " × " + n), el("span", "farmItemPrice", G.full(Number(k.sell)) + " each"));
@@ -1179,7 +1179,7 @@ function book(box, ctx, say, redraw) {
     shelf.append(el("h4", "", "Your finest finds"));
     for (const x of keep) {
       const kind = x.what === "goods" ? (s.rows.kinds || []).find((k) => k.good === x.crop) : null;
-      const c = kind ? { id: x.crop, kind: "animal", name: kind.good_name.replace(/s$/, "") } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
+      const c = kind ? { id: x.crop, kind: "animal", name: G.goodWord(kind, 1) } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
       const item = el("span", "farmBookKeep");
       item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " + c.name.toLowerCase() : x.what === "glowing" ? "Glowing " + c.name.toLowerCase() : "Your first " + c.name.toLowerCase()) + " · " + new Date(x.first_at).toLocaleDateString()));
       shelf.append(item);
@@ -1228,8 +1228,8 @@ function book(box, ctx, say, redraw) {
         t.dataset.crop = k.good;
         t.setAttribute("aria-disabled", "true");
         t.append(pic({ id: k.good, kind: "animal", name: k.good_name }), el("span", "", n ? k.good_name + " × " + G.full(n) : "From level " + k.level));
-        t.setAttribute("aria-label", n ? k.good_name + ": " + G.full(n) + " collected from your " + k.name.toLowerCase() + "s" : k.good_name + ": none yet (" + k.name.toLowerCase() + "s from level " + k.level + ")");
-        t.addEventListener("click", () => say(n ? k.good_name + ": " + G.full(n) + " collected from your " + k.name.toLowerCase() + "s." : k.good_name + ": from your " + k.name.toLowerCase() + "s, from level " + k.level + "."));
+        t.setAttribute("aria-label", n ? k.good_name + ": " + G.full(n) + " collected from your " + G.animalsWord(k) : k.good_name + ": none yet (" + G.animalsWord(k) + " from level " + k.level + ")");
+        t.addEventListener("click", () => say(n ? k.good_name + ": " + G.full(n) + " collected from your " + G.animalsWord(k) + "." : k.good_name + ": from your " + G.animalsWord(k) + ", from level " + k.level + "."));
         grid.append(t);
       }
     }));

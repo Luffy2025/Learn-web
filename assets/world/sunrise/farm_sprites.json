@@ -55,7 +55,15 @@
   "animal.chicken": 50,
   "animal.duck": 51,
   "goods.egg": 52,
-  "goods.duck_egg": 53
+  "goods.duck_egg": 53,
+  "animal.sheep": 54,
+  "animal.cow": 55,
+  "animal.pig": 56,
+  "animal.alpaca": 57,
+  "goods.wool": 58,
+  "goods.milk": 59,
+  "goods.truffle": 60,
+  "goods.fleece": 61
  },
  "metres": {
   "mound": 0.4672,
@@ -111,7 +119,15 @@
   "animal.chicken": 0.46,
   "animal.duck": 0.48,
   "goods.egg": 0.2023,
-  "goods.duck_egg": 0.2054
+  "goods.duck_egg": 0.2054,
+  "animal.sheep": 0.7216,
+  "animal.cow": 0.9332,
+  "animal.pig": 0.6938,
+  "animal.alpaca": 0.9003,
+  "goods.wool": 0.1976,
+  "goods.milk": 0.1363,
+  "goods.truffle": 0.1963,
+  "goods.fleece": 0.1874
  },
  "feet": {
   "mound": [
@@ -329,6 +345,38 @@
   "goods.duck_egg": [
    0.5102,
    0.6517
+  ],
+  "animal.sheep": [
+   0.525,
+   0.724
+  ],
+  "animal.cow": [
+   0.5481,
+   0.6725
+  ],
+  "animal.pig": [
+   0.5533,
+   0.6569
+  ],
+  "animal.alpaca": [
+   0.5077,
+   0.8311
+  ],
+  "goods.wool": [
+   0.5346,
+   0.6728
+  ],
+  "goods.milk": [
+   0.5,
+   0.8136
+  ],
+  "goods.truffle": [
+   0.5035,
+   0.6212
+  ],
+  "goods.fleece": [
+   0.5,
+   0.6422
   ]
  },
  "boxes": {
@@ -655,6 +703,54 @@
    0.2812,
    0.8542,
    0.8385
+  ],
+  "animal.sheep": [
+   0.1823,
+   0.1667,
+   0.7969,
+   0.849
+  ],
+  "animal.cow": [
+   0.1719,
+   0.2135,
+   0.8125,
+   0.8125
+  ],
+  "animal.pig": [
+   0.1667,
+   0.1927,
+   0.8333,
+   0.8021
+  ],
+  "animal.alpaca": [
+   0.3021,
+   0.2292,
+   0.7031,
+   0.9271
+  ],
+  "goods.wool": [
+   0.2292,
+   0.2396,
+   0.9115,
+   0.8021
+  ],
+  "goods.milk": [
+   0.2656,
+   0.1146,
+   0.7344,
+   0.9583
+  ],
+  "goods.truffle": [
+   0.1042,
+   0.2344,
+   0.8854,
+   0.7135
+  ],
+  "goods.fleece": [
+   0.125,
+   0.1562,
+   0.875,
+   0.8438
   ]
  },
  "field": {
@@ -717,6 +813,27 @@
    "full": "farm_paddock_full.webp",
    "half": "farm_paddock_half.webp",
    "none": "farm_paddock_none.webp"
+  },
+  "rooms": {
+   "1": "farm_paddock_room1.webp",
+   "2": "farm_paddock_room2.webp",
+   "3": "farm_paddock_room3.webp"
+  }
+ },
+ "bubbles": {
+  "file": "farm_bubbles.webp",
+  "px": [
+   768,
+   128
+  ],
+  "slot": 128,
+  "slots": {
+   "goods.egg": 0,
+   "goods.duck_egg": 1,
+   "goods.wool": 2,
+   "goods.milk": 3,
+   "goods.truffle": 4,
+   "goods.fleece": 5
   }
  }
 }
