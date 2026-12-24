@@ -678,6 +678,47 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(decoTris.every((n) => n <= 250) && roomTris + decoTris.reduce((t, n) => t + n, 0) <= 2000, "each decoration at most 250 triangles (" + decoTris.join(", ") + "), all of them with the room and hay within the hay layer's 2,000");
   check(ids.every((id) => reg.find((x) => x.id === P.DECO_MODEL[id]).tray === false), "the decorations never in Build's tray (tray: false)");
 }
+// ===== Stage 5b3a: the merchant's wares =====
+{
+  check(JSON.stringify(G.waresOf(rows.ranch)) === JSON.stringify(M.WARES), "the wares' rows from the model, in order (things only)");
+  check(G.waresOf({ wares: M.WARES.concat([{ id: "speckled_hen", kind: "look", sort: 9 }]) }).length === M.WARES.length, "a ware kind this page doesn't know (5b3b's looks) left out");
+  let seed = 9;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let same = true;
+  for (let i = 0; i < 1500; i++) {
+    const level = 14 + Math.floor(rnd() * 24);
+    const had = M.WARES.filter(() => rnd() < 0.4).map((x) => x.id);
+    const pick = () => (rnd() < 0.25 ? null : M.WARES[Math.floor(rnd() * M.WARES.length)].id);
+    const after = pick();
+    const other = rnd() < 0.5 ? after : pick();
+    const open = M.WARES.filter((x) => x.level <= level);
+    if (G.wareTurn(open, had, after, other, M.WARES) !== M.decoTurn(open, had, after, other, M.WARES)) same = false;
+  }
+  check(same, "the wares' turn: grow.js's the model's (1,500 random visits)");
+  const w0 = M.WARES[0];
+  check(G.wareWhere(w0, null, 30, 6) === "The travelling merchant comes once you have the paddock (level 15)." && G.wareWhere(M.WARES[5], { here: true }, 20, 6) === "From level 34." && G.wareWhere(w0, { here: true, ware: { ware: w0.id } }, 30, 6) === "Here now." && G.wareWhere(w0, { here: false, ware_next: { ware: w0.id } }, 30, 6) === "Its next visit brings it." && G.wareWhere(w0, { here: true }, 30, 4) === "Comes round within 4 visits.", "where a ware is, in words");
+  check(fs.readFileSync(new URL("../../tools/farm-economy.mjs", import.meta.url), "utf8").includes("export function rowsSql55()"), "update 55's rows come from the model");
+  // (the wares and the registry's things earned on the farm: the same both ways; each model its planned size (10%), a
+  // prop's triangles and materials)
+  const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const marked = reg.filter((i) => i.earned === "garden").map((i) => i.id).sort();
+  check(JSON.stringify(marked) === JSON.stringify(M.WARES.map((x) => x.item).sort()) && M.WARES.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
+  const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
+  const plan = { "garden.farm_beehive": ["h", 0.9], "garden.farm_sign": ["h", 1.5], "garden.farm_hay_cart": ["l", 1.7], "garden.farm_dovecote": ["h", 2.2], "garden.farm_well": ["h", 2.0], "garden.farm_wind_pump": ["h", 3.0] };
+  const glb = (file) => {
+    const b = fs.readFileSync(new URL("../../assets/world/" + file, import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    return { tris: j.meshes.reduce((t, m) => t + m.primitives.reduce((u, p) => u + j.accessors[p.indices].count / 3, 0), 0), mats: (j.materials || []).length };
+  };
+  const off = [];
+  for (const [id, [axis, want]] of Object.entries(plan)) {
+    const box = C[id] && C[id].box;
+    const size = axis === "h" ? box[4] - box[1] : Math.max(box[3] - box[0], box[5] - box[2]);
+    const g = glb(reg.find((i) => i.id === id).file);
+    if (Math.abs(size - want) > 0.1 * want || g.tris < 300 || g.tris > 3000 || g.mats < 2 || g.mats > 4) off.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
+  }
+  check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and 2 to 4 materials" + (off.length ? " (" + off.join("; ") + ")" : ""));
+}
 // ===== Stage M: the merchant by the clock, the testers' panel =====
 {
   check(["stay", "gapMin", "gapMax", "rareAcorns"].every((k) => G.MERCHANT[k] === M.MERCHANT[k]) && G.MERCHANT.stay === 48 && G.MERCHANT.gapMin === 12 && G.MERCHANT.gapMax === 72, "the merchant's clock (48 hours a visit, 12 to 72 between): grow.js's the model's");

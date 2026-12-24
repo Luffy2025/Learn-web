@@ -183,6 +183,13 @@ CELLS = [
     # (stage 5b1: long grass, and cut between its cuts)
     ("veg.long_grass", "crop_long_grass.glb", True),
     ("veg.long_grass:vine", "crop_long_grass_cut.glb", True),
+    # (stage 5b3a: the merchant's wares, farm things for Build: their pictures in the Merchant tab)
+    ("ware.beehive", "farm_beehive.glb"),
+    ("ware.farm_sign", "farm_sign.glb"),
+    ("ware.hay_cart", "farm_hay_cart.glb"),
+    ("ware.dovecote", "farm_dovecote.glb"),
+    ("ware.stone_well", "farm_well.glb"),
+    ("ware.wind_pump", "farm_wind_pump.glb"),
 ]
 # (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
 BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant"]  # (stage 5b1: and the giant pop)

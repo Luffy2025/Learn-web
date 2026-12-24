@@ -175,6 +175,29 @@ const FAKE_FARM = {
     m.seen = m.visit === null || m.visit === undefined ? 0 : m.visit + 1;
   },
   isTester: (u) => Boolean(u && ["test1", "owner"].includes(u.username)),
+  // (update 55 (stage 5b3a): FB.farmWaresOff before it (implied by the older switches); FB.earned [{ user, item, source }];
+  // the merchant's wares (things) in turn, asked for, given through one helper)
+  waresOff: () => Boolean(FB.farmWaresOff || FAKE_FARM.clockOff()),
+  wareRows: () => (FAKE_FARM.waresOff() ? [] : FAKE_FARM.rows.ranch.wares),
+  wareHad: (id) => {
+    const x = FAKE_FARM.wareRows().find((y) => y.id === id);
+    return Boolean(x && (FB.earned || []).some((r) => r.user === FB.me.id && r.item === x.item));
+  },
+  wareGive(id, source) {
+    const x = FAKE_FARM.wareRows().find((y) => y.id === id);
+    if (!x) throw new Error("There's nothing like that.");
+    FB.earned = FB.earned || [];
+    if (!FB.earned.some((r) => r.user === FB.me.id && r.item === x.item)) FB.earned.push({ user: FB.me.id, item: x.item, source });
+  },
+  wareAfter(f, after, other) {
+    const all = FAKE_FARM.wareRows();
+    const had = all.filter((x) => FAKE_FARM.wareHad(x.id)).map((x) => x.id);
+    return FAKE_FARM.G.wareTurn(all.filter((x) => x.level <= f.level && x.kind === "thing"), had, after, other, all);
+  },
+  wareCard(id, extra) {
+    const x = id && !FAKE_FARM.wareHad(id) && FAKE_FARM.wareRows().find((y) => y.id === id);
+    return x ? Object.assign({ thing: "ware:" + x.id, ware: x.id, item: x.item, kind: x.kind, name: x.name, one: x.one, acorns: x.acorns, good: x.good, goods: x.goods }, extra || {}) : null;
+  },
   // (as update 52 when it runs: a farm already in a visit given that visit's decoration and the next)
   decoFill(f, m) {
     if (FAKE_FARM.decosOff() || m.visit === null || m.visit === undefined || m.deco !== undefined) return;
@@ -196,6 +219,12 @@ const FAKE_FARM = {
         m.next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.rows.crops) || {}).id || null;
         m.deco = m.decoNext && !(f.decos || []).includes(m.decoNext) ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
         m.decoNext = m.deco ? FAKE_FARM.decoAfter(f, m.deco, m.deco) : null;
+        if (!FAKE_FARM.waresOff()) {
+          const askedOk = m.wareAsked && !FAKE_FARM.wareHad(m.wareAsked);
+          m.ware = askedOk ? m.wareAsked : m.wareNext && !FAKE_FARM.wareHad(m.wareNext) ? m.wareNext : FAKE_FARM.wareAfter(f, m.ware || null, null);
+          m.wareNext = m.ware ? FAKE_FARM.wareAfter(f, m.ware, m.ware) : null;
+          m.wareAsked = null;
+        }
         m.visit = c.clock;
         m.seen = k + 1;
       }
@@ -246,7 +275,18 @@ const FAKE_FARM = {
         decoNext = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
       }
       const card = (x) => (x ? [{ thing: "rare:" + x, crop: x, acorns: G.MERCHANT.rareAcorns }] : []);
-      return { day: c.here ? 2 : 3, visit: c.clock, here: c.here, until: c.here ? new Date(c.until).toISOString() : null, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !had.includes(d.id)).length };
+      const out = { day: c.here ? 2 : 3, visit: c.clock, here: c.here, until: c.here ? new Date(c.until).toISOString() : null, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !had.includes(d.id)).length };
+      if (FAKE_FARM.waresOff()) return out;
+      // (update 55: the ware, this visit's and the next's (the one asked for first), in fields of their own)
+      const asked = m.wareAsked && !FAKE_FARM.wareHad(m.wareAsked) ? m.wareAsked : null;
+      const nextOkW = m.wareNext && !FAKE_FARM.wareHad(m.wareNext) ? m.wareNext : null;
+      let ware = null;
+      let wareNext = null;
+      if (c.here && m.visit === c.clock) (ware = m.ware), (wareNext = asked || m.wareNext);
+      else if (c.here) (ware = asked || nextOkW || FAKE_FARM.wareAfter(f, m.ware || null, null)), (wareNext = ware ? FAKE_FARM.wareAfter(f, ware, ware) : null);
+      else wareNext = asked || nextOkW || FAKE_FARM.wareAfter(f, m.ware || null, null);
+      const rowsW = FAKE_FARM.wareRows();
+      return Object.assign(out, { ware: FAKE_FARM.wareCard(ware), ware_next: FAKE_FARM.wareCard(wareNext, { asked: wareNext === asked && Boolean(asked) }), wares_left: rowsW.filter((x) => !FAKE_FARM.wareHad(x.id)).length, wares_turn: rowsW.filter((x) => !FAKE_FARM.wareHad(x.id)).map((x) => ({ ware: x.id, name: x.name, level: x.level, kind: x.kind })), ware_asked_now: Boolean(m.wareAsked) && m.wareAskedVisit === m.visit && !(c.here && m.visit !== c.clock) });
     }
     const G = FAKE_FARM.G;
     const m = f.merchant || { days: 0, day: null, visit: null };
@@ -644,9 +684,11 @@ Object.assign(Server, {
   async claimQuest(id) { return FAKE_COINS.claim(id); },
   async shopItems() { return JSON.parse(JSON.stringify(FAKE_COINS.shop)); },
   async myInventory() { return (FB.inventory || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
+  // (update 55: the things earned by play you have (decision 0012); before it, the table isn't there)
+  async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows() })); }, // (update 50: four more kinds; 52: the decorations)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows() })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -1384,6 +1426,9 @@ Object.assign(Server, {
       f.merchant = before;
       throw new Error(words);
     };
+    // (update 55: a ware you have: said so first)
+    const wareHad = /^ware:/.test(thing) && FAKE_FARM.wareRows().find((x) => "ware:" + x.id === thing && FAKE_FARM.wareHad(x.id));
+    if (wareHad) refuse("You have the " + wareHad.name.toLowerCase() + " already: it's in Build.");
     // (update 52: a decoration you have: said so, before anything else)
     const had = /^deco:/.test(thing) && FAKE_FARM.decoRows().find((x) => "deco:" + x.id === thing && (f.decos || []).includes(x.id));
     if (had) refuse("You have the " + had.name.toLowerCase() + " already.");
@@ -1393,8 +1438,20 @@ Object.assign(Server, {
     if (!grace) FAKE_FARM.merchantOpen(f);
     const m = grace ? FAKE_FARM.merchantJson(f, mm.until - 1000) : FAKE_FARM.merchantJson(f);
     if (!m.here) refuse(FAKE_FARM.clockOff() ? "The merchant is away today: back the next day you play." : "The merchant is away now: it comes back at a random time.");
-    const it = m.stock.concat(m.deco ? [m.deco] : []).find((x) => x.thing === thing);
+    const it = m.stock.concat(m.deco ? [m.deco] : [], m.ware ? [m.ware] : []).find((x) => x.thing === thing);
     if (!it) refuse(FAKE_FARM.clockOff() ? "The merchant hasn't that today." : "The merchant hasn't that now.");
+    if (it.ware) {
+      // (update 55: a ware: once; its acorns, then its ordinary goods; given as the testers' give is)
+      const x = FAKE_FARM.wareRows().find((y) => y.id === it.ware);
+      if ((f.wallet.acorns || 0) < x.acorns) refuse("Not enough acorns.");
+      const have = f.items[x.good] || 0;
+      if (have < x.goods) refuse("You need " + x.goods + " " + FAKE_FARM.kindsNow().find((k) => k.good === x.good).good_name.toLowerCase() + " for that: you have " + have + ".");
+      FAKE_FARM.pay(f, "acorns", -x.acorns, "The merchant: " + x.one);
+      FAKE_FARM.give(f, x.good, -x.goods);
+      FAKE_FARM.wareGive(x.id, "farm_merchant");
+      FAKE_FARM.markDay(f);
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing }));
+    }
     if (it.deco) {
       // (update 52: a decoration: once; its acorns, then its ordinary goods (a giant good never taken))
       const d = FAKE_FARM.decoRows().find((x) => x.id === it.deco);
@@ -1413,6 +1470,28 @@ Object.assign(Server, {
     FAKE_FARM.give(f, "seed." + it.crop + "~rare", 1);
     FAKE_FARM.markDay(f);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing }));
+  },
+  // (update 55: asking the merchant for a ware next: any open ware you haven't got but this visit's, once a visit)
+  async farmMerchantAsk(ware, req) {
+    if (FAKE_FARM.waresOff()) throw new Error("Could not find the function public.farm_merchant_ask in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+    FAKE_FARM.merchantOpen(f);
+    const x = FAKE_FARM.wareRows().find((y) => y.id === ware && y.kind === "thing");
+    if (!x) throw new Error("There's nothing like that.");
+    if (FAKE_FARM.wareHad(x.id)) throw new Error("You have the " + x.name.toLowerCase() + " already: it's in Build.");
+    if (x.level > f.level) throw new Error("The " + x.name.toLowerCase() + " comes from level " + x.level + ".");
+    const m = FAKE_FARM.merchantJson(f);
+    if (m.here && m.ware && m.ware.ware === x.id) throw new Error("The " + x.name.toLowerCase() + " is here now: buy it in the Merchant tab.");
+    const mm = f.merchant;
+    if (mm.wareAsked && mm.wareAskedVisit === mm.visit) throw new Error("You've asked for one this visit already: the next visit brings it.");
+    mm.wareAsked = x.id;
+    mm.wareAskedVisit = mm.visit;
+    FAKE_FARM.markDay(f);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { asked: x.id }));
   },
   // (update 53: are you a tester? before it, the function isn't there)
   async farmIsTester() {
@@ -1438,7 +1517,7 @@ Object.assign(Server, {
       f.level = arg.n;
       f.xp = FAKE_FARM.level(arg.n).total;
     } else if (tool === "give") {
-      const n = arg && arg.deco ? 1 : arg && arg.n;
+      const n = arg && (arg.deco || arg.ware) ? 1 : arg && arg.n;
       if (!whole(n, 1, 1000000)) throw new Error("Choose 1 to 1,000,000.");
       if (arg.money) {
         if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
@@ -1449,6 +1528,8 @@ Object.assign(Server, {
         const ok = ["fertiliser", "fertiliser.fast", "bean.golden", "trick.weed", "trick.bug"].includes(it) || crops.some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
         if (!ok) throw new Error("There's nothing like that.");
         FAKE_FARM.give(f, it, n);
+      } else if (arg.ware && !FAKE_FARM.waresOff()) {
+        FAKE_FARM.wareGive(arg.ware, "farm_testing"); // (update 55: as the merchant gives it: in Build)
       } else if (arg.deco) {
         if (!FAKE_FARM.decoRows().some((d) => d.id === arg.deco)) throw new Error("There's nothing like that.");
         if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");

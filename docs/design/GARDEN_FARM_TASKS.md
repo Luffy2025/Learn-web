@@ -39,7 +39,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5b1 Long grass, giant goods, acorns, the merchant's rare seeds | T5b1.1 ☑ · T5b1.2 ☑ · T5b1.3 ☑ · T5b1.4 ☑ · T5b1.5 ☑ · T5b1.6 ☑ · T5b1.7 ☑ · T5b1.8 ☑ · T5b1.9 ☑ · T5b1.10 ☐ | ☑ (built and reviewed: the product owner's try with update 51) |
 | 5b2 Paddock decorations | T5b2.1 ☑ · T5b2.2 ☑ · T5b2.3a ☑ · T5b2.3b ☑ · T5b2.4a ☑ · T5b2.4b ☑ · T5b2.5a ☑ · T5b2.5b ☑ · T5b2.6 ☑ · T5b2.7 ☑ · T5b2.8 ☑ · T5b2.9 ☐ | ☑ (built and reviewed: the product owner's try with update 52) |
 | M The merchant at random times, the testers' panel | TM.1 ☑ · TM.2 ☑ · TM.3 ☑ · TM.4a ☑ · TM.4b ☑ · TM.5 ☑ · TM.6a ☑ · TM.6b ☑ · TM.7 ☑ · TM.8 ☐ | ☑ (built and reviewed: main first, then update 53) |
-| 5b3 to 7 | (each written when the one before is done and tried) | ☐ |
+| 5b3a The core's earned things, six farm things for Build | T5b3a.1 ☑ · T5b3a.2 ☑ · T5b3a.3 ☑ · T5b3a.4 ☑ · T5b3a.5 ☑ · T5b3a.6 ☑ · T5b3a.7 ☑ · T5b3a.8 ☑ · T5b3a.9 ☑ · T5b3a.10 ☑ · T5b3a.11 ☐ | ☑ (built and reviewed: the product owner's try with update 55) |
+| 5b3b to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -2820,6 +2821,141 @@ bound, `seen`'s start (m7); `here` and `until` only (m8); the model's merchant e
 the rows' block, the Node checks (m9); main task 11 counted done for a tester (m10: decided here, testers only); the
 icon, eight places on a phone, steps100's list, the Dashboard's window (m11); what can be given (m12); the re-read's one
 timer (m13); measurable Done-whens (m14). Nit: the gap's hash readable from the code: fine (n15).
+
+## Stage 5b3a: the core's earned things, six farm things for Build (the PRD's 5b3 contract; CORE_EARNED_THINGS_PRD.md)
+
+After stage M (main and the preview; updates 53 and 54). The product owner (24 December 2026): "start 5b3" (the plan,
+the core PRD and its design shown with both reviews taken in: the core track's yes; decision 0012 accepted). The core
+first, then the farm's wares. Update 55. Tests once at the end, with every feature's test that uses the core's `owned`
+(steps61, 62, 69).
+
+**The wares' turn** (one rule in `grow.js`, the SQL, fake.js and the model: 5b2's `decoTurn` on the wares): the wares
+open to your level you haven't got (a thing: had when it's in the core's `earned`), in their `sort`; a visit's ware fixed
+when it's first seen (stage M), the next's then too. **Asking for one next** (`merchant_ware_asked`): any open ware you
+haven't got other than this visit's (buy that one here), here or away, once a visit (keyed on the visit last seen); the
+next visit brings it instead of the turn's next (also in a visit not looked at yet); the turn goes on after it.
+
+### T5b3a.1 The core: earned things (**risky**: the core track)
+- **Change**: `core/owned.js`: given World's events and the page's module loader (`render/assets.js` through
+  `game.app.module`, with `game.parts.assetsBase`: never a static import); `load()` reads the four as now, then on its
+  own the registry's earned marks (a Set of marked ids) and `server.myEarned()` (a missing table: none, quietly; another
+  failure: the last list kept; its own problem, never `owned.problem`), and says `owned:changed` itself; **only a
+  registry-marked id is ever locked by it** (Shop rows, outfits and ids outside the registry unchanged; before the marks
+  load, a marked id isn't known to be marked: Build waits for them, below); `owns(id)`; `earnedFrom(id)` → `{ feature,
+  words }`; `earnedReady` (a promise); `refreshEarned()` → `owned:changed`. `core/game.js` passes them; `core/settings.js`
+  DEVICE_KEYS gains "Hide things to get"; `core/events.js` and WORLD-ARCHITECTURE's tables (`owned:changed` from the
+  core; a feature named by data for `whereToEarn`).
+- **Done when**: Node (`tests/node/world-core.mjs`): `owns` for free, Shop, earned had and not had, before the marks
+  load (a bought Shop thing, an outfit and a free thing unchanged), before the update; `myEarned` throwing leaves the
+  coins, Shop and locks as they were.
+- **Size**: M
+
+### T5b3a.2 Build: locked earned things
+- **Change**: `features/build/index.js`: the tray and hotbar drawn once `earnedReady`; a locked earned thing last in the
+  tray, a padlock and its `from` words on the tile and when chosen, its accessible name ("Wind pump, locked: from the
+  travelling merchant on your farm"), its words 3:1; "Hide things to get" (earned locks only: Shop things stay) through
+  `game.device`; a tap asks `game.ask(feature).whereToEarn(id)` (never the coins Shop), focus back on the tile after; the
+  hotbar redrawn on `owned:changed` (its key with each slot's lock); `build.js`'s `canUse` guard in `pickTray` and
+  placing (any path refused), its Copy refusal naming where; `features/garden/index.js` gains `whereToEarn` (for now:
+  your own farm's window at the Shop, T5b3a.9 the rest).
+- **Done when**: Node: every registry entry with `earned` has `from`, its feature a `whereToEarn`; steps61 and 69 pass
+  again (steps101 checks the rest).
+- **Size**: M
+
+### T5b3a.3 The numbers model: the wares
+- **Change**: `tools/farm-economy.mjs`: `WARES` (id, item (the registry's id), name, one, level, acorns, good, goods,
+  sort: the six things); the merchant's step: a decoration, then a ware (the asked one if any), then rare seeds; a
+  second buyer (`opts.seedsFirst`); checks: each ware 2 to 5 weeks of a daily player's acorns; once a day every
+  decoration and at least half the wares within the year; every way of playing every decoration and a third of the
+  wares within two years (`days: 730`); both buyers within 4c's 2% and the tiers' checks; rare seeds at most 26 a year;
+  `rowsSql55`; `--json` (`ranch.wares`); `farm-rows.json`.
+- **Done when**: the model passes.
+- **Size**: M
+
+### T5b3a.4 `grow.js`: the wares' turn and words
+- **Change**: `waresOf(rows)` (only the kinds this page knows: `thing`), `wareTurn` (the model's), the words for where a
+  ware is ("Here now", "Its next visit brings it", "Comes round within 4 visits", "From level 24", "The travelling
+  merchant comes once you have the paddock (level 15).").
+- **Done when**: Node: the turn the model's over random sequences; the words.
+- **Size**: S
+
+### T5b3a.5 Update 55a: the core's `earned`, the wares' tables and turn (**risky**: security; copies of 53's open and json)
+- **Change**: `supabase/updates/update-55-earned-farm-wares.sql` (its header: run after 54; again after a re-run of 51 to
+  54; it stops with a message when 54 isn't there: `farm_tester`'s source has `'grow'`): `earned` (user_id references
+  profiles on delete cascade, item, source, got_at, `primary key (user_id, item)`; RLS: read your own; writes revoked)
+  and `earn_item(who, item, source)` (security definer, revoked from everyone; `on conflict do nothing`; item and source
+  checked; the source one of `farm_merchant`, `farm_testing`); `farm_ware_kinds` (the model's rows: id, item, kind
+  (`thing` or `look`), name, one, level, acorns, good, goods (empty for a look), sort; read by signed-in players);
+  `farm_farms.merchant_ware`, `merchant_ware_next`, `merchant_ware_asked`, `merchant_ware_asked_visit`; `farm_ware_had(me,
+  ware)` (a thing: in `earned`) and `farm_ware_after` (the turn); copies of 53's `farm_merchant_open_at` and
+  `farm_merchant_json_at` (`ware`, `ware_next`, `wares_left`, `wares_turn`: every ware left in order with its level; the
+  older lists untouched); a farm mid-visit given its ware.
+- **Done when**: the SQL test: `earned` yours only, `earn_item` uncallable, a source off the list refused, twice safe;
+  the rows the model's; the turn the same as `grow.js`'s; a ware fixed when seen; an older page's lists unchanged.
+- **Size**: M
+
+### T5b3a.6 Update 55b: buying, asking, the testers' give
+- **Change**: a copy of 53's `farm_merchant_buy` (`ware:<id>`: its acorns and ordinary goods, given through one helper
+  with the tester's give, once); `farm_merchant_ask(ware, req)`; a copy of 54's `farm_tester` (`give` a ware: through the
+  helper, source `farm_testing`); setup.sql.
+- **Done when**: the SQL test: asked for: the next brings it (and a visit not looked at yet), once a visit, not this
+  visit's; bought (once, a resent request, without acorns or goods: nothing taken), in `earned`; a ware a tester gave out
+  of the turn and its buy refused.
+- **Size**: M
+
+### T5b3a.7 The six farm things
+- **Change**: `tools/blender/models/farm_things.py` (new): the garden wind pump (about 3 m), the straw beehive on its
+  stand (0.9), the hay cart (1.7 long), the stone well with its roof (about 2 m), the farm sign (1.5), the dovecote on a
+  post (2.2): storybook nature's look, each a prop's budget (500 to 3,000 triangles, 2 to 4 materials), its
+  collision built in (COLLISION.md); `registry.json` (category `outdoors`, `"earned": "garden"`, `"from": "the
+  travelling merchant on your farm"`, in the tray); `collide.json`; `farm_sprites.py`: each one's cell (the Merchant tab's
+  picture); SIZES.md rows.
+- **Done when**: `node tools/collide.mjs --report`, `npm run walkmap`, `npm run check`; each model's box within 10% of its
+  SIZES.md row, its triangles and materials within budget (a Node check); the two lists the same both ways (every
+  `farm_ware_kinds` item a registry entry marked `earned: "garden"`, every such entry a ware); each looked at up close
+  beside the avatar, in the tray and in the Merchant tab.
+- **Size**: M
+
+### T5b3a.8 The pretend server and the calls
+- **Change**: `fake.js` as update 55 (`FB.farmWaresOff`, implied by the older switches; `FB.earned`; the wares, the ask,
+  the buy and the tester's give through one helper; `myEarned`); `server.js` (`myEarned`, `farmMerchantAsk`, `farmRows`
+  reading `farm_ware_kinds` on its own (none before 55), the friendly words); `context.js` (`merchantAsk`; one `earned()`
+  hook called after a ware's bought or a tester's given; `index.js` wires it to `game.owned.refreshEarned()`).
+- **Done when**: `tsc`; steps101 checks each answer's fields (`ware`, `ware_next`, `wares_turn`, `wares_left`).
+- **Size**: M
+
+### T5b3a.9 The window and `whereToEarn`
+- **Change**: `ranch-window.js`: the Merchant tab's ware (its picture, name, price, what you have; asked first; "It's in
+  Build now."), the whole turn's list (each ware left in order, a locked one with its level), "Ask for it next" (once a
+  visit); `features/garden/index.js` `whereToEarn(id)`: your own farm's window (`w.open(null, "shop:merchant")` with
+  World's hooks, never a friend's, in Build mode and on any map) at the Merchant tab, or where it isn't there yet (no
+  paddock, no farm yet, before 55) a line saying so; the `closed` hook returns focus to the tile; `tester-window.js` gives
+  a ware.
+- **Done when**: steps101's checks written.
+- **Size**: M
+
+### T5b3a.10 steps101, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps101.js` (before 55 every ware locked; a locked tile's words and name; tapped: the farm at
+  the Merchant tab with the right words (no paddock; above your level; in the turn); asked for next; bought: unlocked in
+  Build and on the hotbar without reloading, placed; hidden by the toggle; a tester gives one; a phone); steps61, 62, 69
+  and the farm's pages 83 to 101; `npm run check`; the SQL test both ways; UI.md, PROJECT.md, SETUP-ONLINE.md (update
+  55), TESTING.md, SIZES.md, WORLD-ARCHITECTURE.md; the PRD's and the core PRD's Results; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5b3a.11 The product owner's try (a stop, with update 55; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5b3a's task review (24 December 2026)
+A fresh reviewer (read the code each task changes, updates 53 and 54): 0 Blockers, 9 Major, 4 Minor, 2 Nits, all taken in
+above: the core track's yes recorded now (the product owner's "start 5b3"), decision 0012 accepted (M1); the hotbar
+redrawn on `owned:changed` (M2); only registry-marked ids locked, Build waiting for the marks (M3); `whereToEarn`'s own
+way to your farm, every case said (M4); one `earned()` hook after a buy or a tester's give (M5); a thing had when it's in
+`earned`, one helper for the buy and the give (M6); `grow.js`'s task (M7); the page's known kinds, the two lists checked
+both ways, the tester's give (M8); 55 in two (M9). Minors: the core first, each task's Done-when its own (m10); the ask's
+rule written (m11); the core's details (the events, `assetsBase`, DEVICE_KEYS, `outdoors`) (m12); measurable Done-whens
+(m13). Nits: the docs' details (n14); `canUse` guarding every path (n15).
 
 ## Task review
 

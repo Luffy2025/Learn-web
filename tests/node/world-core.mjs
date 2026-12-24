@@ -5,6 +5,7 @@ import { createEvents, EVENTS } from "../../js/world/core/events.js";
 import { createGame } from "../../js/world/core/game.js";
 import { createDevice, DEVICE_KEYS } from "../../js/world/core/settings.js";
 import { createOwned } from "../../js/world/core/owned.js";
+import fs from "fs";
 import { createUI } from "../../js/world/core/ui.js";
 import { createSave } from "../../js/world/core/save.js";
 
@@ -451,6 +452,49 @@ function memoryStorage() {
     }
   }
   check(asks > 30 && bad.length === 0, "asks: every ask names a method of that feature (" + asks + " asks" + (bad.length ? "; " + [...new Set(bad)].join("; ") : "") + ")");
+}
+// ----- Things earned by play (decision 0012): only a registry-marked id locked, till the server says you have it; the
+// list read on its own, never touching the coins, the Shop or their locks -----
+{
+  const state = { owned: null };
+  const said = [];
+  const items = [{ id: "garden.wind_pump", earned: "garden", from: "the travelling merchant on your farm" }, { id: "bench" }, { id: "hat_gold" }];
+  let earnedIds = [];
+  let earnedFails = null;
+  const server = { myCoins: async () => 40, myInventory: async () => ["hat_gold"], shopItems: async () => [{ id: "hat_gold", price: 30 }, { id: "armchair", price: 20 }], questBoard: async () => [], myEarned: async () => { if (earnedFails) throw earnedFails; return earnedIds; } };
+  // (the coins slow, the list slower: once the marks are read (at once), an earned thing is locked, even before the list)
+  let coinsGo = null;
+  const coinsWait = new Promise((r) => (coinsGo = r));
+  server.myCoins = async () => (await coinsWait, 40);
+  const owned = createOwned(state, server, { emit: (n) => said.push(n), marks: async () => items });
+  check(owned.earnedFrom("garden.wind_pump") === null, "earned: before the marks are read, nothing known (Build waits for earnedReady)");
+  earnedFails = new Error("relation \"earned\" does not exist");
+  const loading = owned.load();
+  await owned.earnedReady;
+  check(!owned.owns("garden.wind_pump") && owned.earnedFrom("garden.wind_pump") !== null, "earned: the marks read at once (the coins still loading): a marked thing locked, never free while the list loads");
+  coinsGo();
+  await loading;
+  check(!owned.owns("garden.wind_pump") && owned.owns("bench") && owned.owns("hat_gold") && !owned.owns("armchair") && state.owned.coins === 40 && owned.problem === null, "earned: before its update (no table), a marked thing locked; a free one, a bought Shop thing and the coins as they were");
+  check(JSON.stringify(owned.earnedFrom("garden.wind_pump")) === JSON.stringify({ feature: "garden", words: "the travelling merchant on your farm" }) && owned.earnedFrom("bench") === null && said.includes("owned:changed"), "earned: where it comes from; the core says owned:changed");
+  earnedFails = null;
+  earnedIds = ["garden.wind_pump"];
+  said.length = 0;
+  check((await owned.refreshEarned()) && owned.owns("garden.wind_pump") && said.includes("owned:changed"), "earned: given (the list read again): yours, owned:changed said");
+  check(!(await owned.refreshEarned()), "earned: read again, unchanged: nothing said");
+  earnedFails = new Error("network down");
+  check(!(await owned.refreshEarned()) && owned.owns("garden.wind_pump") && owned.earnedProblem && owned.problem === null && owned.owns("hat_gold"), "earned: the list failing to load keeps the last list; the coins' and the Shop's problem untouched");
+  earnedFails = null;
+  earnedIds = [];
+  await owned.refreshEarned();
+  check(!owned.owns("garden.wind_pump"), "earned: not had: locked");
+}
+// (every registry entry marked earned says where, and its feature answers whereToEarn; no Shop row is an earned thing)
+{
+  const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const marked = reg.filter((i) => i.earned || i.from);
+  const shopSql = fs.readFileSync(new URL("../../supabase/setup.sql", import.meta.url), "utf8");
+  const bad = marked.filter((i) => !i.earned || !i.from || !fs.existsSync(new URL("../../js/world/features/" + i.earned + "/index.js", import.meta.url)) || !/whereToEarn/.test(fs.readFileSync(new URL("../../js/world/features/" + i.earned + "/index.js", import.meta.url), "utf8")) || shopSql.includes("('" + i.id + "', "));
+  check(bad.length === 0, "earned: every marked registry entry has its feature and words, its feature a whereToEarn, none in the Shop (" + bad.map((i) => i.id).join(", ") + ")");
 }
 console.log("World core: " + passed + " checks passed" + (failed ? ", " + failed + " FAILED" : ""));
 process.exit(failed ? 1 : 0);

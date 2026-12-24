@@ -20,6 +20,7 @@ export const DEVICE_KEYS = Object.freeze({
   effects: "sunrise-world-effects",
   // features'
   preset: "sunrise-world-preset", // island-look: colour and light
+  hideToGet: "sunrise-world-hide-to-get", // build: "on": things earned by play you haven't got left out of the tray (decision 0012)
   hotbar: "sunrise-world-hotbar", // build (JSON)
   quests: "sunrise-world-quests", // coins: the quest list open or closed
   animalSounds: "sunrise-world-animal-sounds", // garden: "off": the ranch's animals make no sound

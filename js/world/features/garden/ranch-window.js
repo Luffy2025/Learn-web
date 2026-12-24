@@ -291,16 +291,68 @@ export function merchantShop(box, ctx, kit) {
     }
     return p;
   };
-  // (update 52: the decoration in fields of its own: `deco`, `deco_next`)
+  // (stage 5b3a: a ware, a farm thing for Build (earned by play: decision 0012): its picture, acorns and goods, what you
+  // have; asked first; once yours, it's in Build. Only the kinds this page knows (things))
+  const known = (it) => it && it.kind === "thing";
+  const wareCard = (it, buyable) => {
+    const row = el("div", "farmRowItem farmMerchantItem farmMerchantWare");
+    row.dataset.item = it.thing;
+    row.append(kit.pic({ id: "ware." + it.ware, kind: "thing" }));
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", it.name), document.createTextNode(" · for your island: put it down in Build as often as you like · once" + (it.asked ? " · you asked for it" : "")));
+    row.append(about, el("span", "farmItemPrice", G.decoWords(it, kinds)));
+    if (buyable) {
+      const short = acorns < it.acorns || goodsOf(it) < it.goods;
+      const b = kit.button("Buy", async () => {
+        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + G.decoWords(it, kinds) + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + (goodsOf(it) - it.goods) + " " + goodsName(it) + " left. It's yours in Build.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
+          await ctx.reload().catch(() => null);
+          throw problem;
+        }), it.name + " bought: it's in Build now.");
+      }, "farmMerchantBuy");
+      b.disabled = short;
+      b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + G.decoWords(it, kinds));
+      row.append(b, el("span", "farmItemNote", "You have " + acorns + " acorns and " + goodsOf(it) + " " + goodsName(it) + "."));
+    }
+    return row;
+  };
+  // (update 52: the decoration in fields of its own: `deco`, `deco_next`; 55: the ware too)
   if (m.here) for (const it of m.stock) list.append(card(it, true));
   if (m.here && m.deco) list.append(decoCard(m.deco, true));
+  if (m.here && known(m.ware)) list.append(wareCard(m.ware, true));
   box.append(list);
-  if ((m.next && m.next.length) || m.deco_next) {
+  if ((m.next && m.next.length) || m.deco_next || known(m.ware_next)) {
     box.append(el("h4", "", m.here ? "Its next visit brings" : "Next time it brings"));
     const nl = el("div", "farmList");
     for (const it of m.next || []) nl.append(card(it, false));
     if (m.deco_next) nl.append(decoCard(m.deco_next, false));
+    if (known(m.ware_next)) nl.append(wareCard(m.ware_next, false));
     box.append(nl);
+  }
+  // (stage 5b3a: every ware left in its turn, a locked one with its level; ask for one to come next, once a visit)
+  const turn = (m.wares_turn || []).filter(known);
+  if (turn.length) {
+    box.append(el("h4", "", "Things for your island it brings in turn"));
+    const tl = el("div", "farmList farmWareTurn");
+    const level = Number(d.farm.level);
+    for (const x of turn) {
+      const row = el("div", "farmRowItem farmWareTurnItem");
+      row.dataset.item = "turn:" + x.ware;
+      row.append(kit.pic({ id: "ware." + x.ware, kind: "thing" }));
+      row.append(el("span", "farmItemAbout", x.name + " · " + G.wareWhere(x, m, level, Number(m.wares_left || turn.length)).replace(/\.$/, "")));
+      const here = m.here && m.ware && m.ware.ware === x.ware;
+      const next = m.ware_next && m.ware_next.ware === x.ware;
+      if (!here && !next && x.level <= level) {
+        const ask = kit.button("Ask for it next", () => kit.run(() => ctx.merchantAsk(x.ware), "Asked: its next visit brings the " + x.name.toLowerCase() + "."), "farmWareAsk");
+        ask.disabled = Boolean(m.ware_asked_now);
+        ask.setAttribute("aria-label", "Ask for the " + x.name.toLowerCase() + " next");
+        row.append(ask);
+      }
+      tl.append(row);
+    }
+    box.append(tl);
+    if (m.ware_asked_now) box.append(el("p", "farmAbout", "You've asked for one this visit: its next visit brings it."));
   }
   // (the decorations' turn, in words; all had: said)
   if (m.decos_left !== undefined) {

@@ -11,7 +11,7 @@
 // back if it's gone. Build asks it `isFarmBed(entry)` (the field can't be deleted or copied). Stage H: by your field the
 // hotbar is your seeds, planted with a tap on the 3D field (plant3d.js).
 import * as G from "./grow.js";
-import { closeFarm } from "./farm.js";
+import { closeFarm, sayInFarm } from "./farm.js";
 import { createFarm } from "./context.js";
 import { drawGarden } from "./draw.js";
 import { makePlanting } from "./plant3d.js";
@@ -147,6 +147,10 @@ const hooks = {
   helped(id, a) {
     if (friend && friend.id === id && three && onFriendFarm(game) && a) for (const d of a.done || []) three.drawn.wiggle("p" + d.plot);
   },
+  // (stage 5b3a: a ware earned (bought, or a tester's give): the core reads the earned list again, Build's locks with it)
+  earned() {
+    if (game && game.owned && game.owned.refreshEarned) game.owned.refreshEarned();
+  },
   // (Sunrise coins from an exchange: World's coin button)
   coins(n) {
     if (game && game.owned) {
@@ -162,8 +166,34 @@ const hooks = {
   closed() {
     windowOpen = false;
     if (game && game.shown && game.shown.pause) game.shown.pause(false);
+    // (decision 0012: opened from a locked thing in Build: focus back on it)
+    if (earnedDone) {
+      const done = earnedDone;
+      earnedDone = null;
+      done();
+    }
   },
 };
+let earnedDone = null;
+// (decision 0012: where a thing earned by play is earned: your own farm's window (anywhere in World, in Build too, never a
+// friend's farm) at the Merchant tab, saying what's true for it; `done` when the window closes)
+async function whereToEarn(id, done) {
+  if (!w) return;
+  earnedDone = done || null;
+  windowOpen = true;
+  if (game && game.shown && game.shown.pause) game.shown.pause(true);
+  const shown = await w.open(null, "shop:merchant");
+  if (!shown) return;
+  shown.again();
+  const d = w.farm && w.farm.data;
+  if (d && !d.merchant) return sayInFarm("The travelling merchant comes once you have the paddock (level 15). It brings things for Build too.");
+  // (what's true for the thing tapped: here now, its next visit, its level, or where in the turn; its row shown)
+  const x = d && G.waresOf(w.farm.rows).find((y) => y.item === id);
+  if (!x) return sayInFarm("The travelling merchant doesn't bring that yet.");
+  sayInFarm(x.name + ": " + G.wareWhere(x, d.merchant, d.farm.level, Number(d.merchant.wares_left) || 1));
+  const row = document.querySelector('#worldFarm [data-item="turn:' + x.id + '"], #worldFarm [data-item="ware:' + x.id + '"]');
+  if (row) row.scrollIntoView({ block: "nearest" });
+}
 const seen = (id, a) => (hooks.seen(id, a), a);
 
 // ----- The field in 3D -----
@@ -607,6 +637,7 @@ export default {
     placing = null; // (a search still going finds the island gone and stops)
   },
   isFarmBed,
+  whereToEarn, // (decision 0012: Build asks it for a locked thing earned on the farm)
   // (what the tests ask of it)
   get state() {
     return w ? w.farm : null;

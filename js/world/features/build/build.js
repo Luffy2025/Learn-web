@@ -72,7 +72,10 @@ export function startBuilding(shown, ui) {
   const snap = (v) => (grid ? Math.floor(v) + 0.5 : Math.round(v * 20) / 20);
   const turnStep = () => (grid ? Math.PI / 2 : Math.PI / 4);
   const tidyTurn = (r) => Math.round((((r % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1000) / 1000;
+  // (decision 0012: what a locked thing says: an earned one where it's earned, a Shop one the coin button)
+  const lockedWords = (id) => (ui.lockedWords ? ui.lockedWords(id) : "That's from the shop: buy it first (the coin button), then you can have more.");
   async function place(id, x, z, w, r, ref) {
+    if (ui.canUse && !ui.canUse(id)) return void say(lockedWords(id)); // (every way of putting one down: never a locked thing)
     await shown.ensure(id);
     const e = { a: id, x: snap(x), z: snap(z), r: r === undefined ? turns[id] || 0 : r, w: w || 1 };
     if (ref) e.ref = ref; // (phase 5: which drawing, game… it shows)
@@ -94,6 +97,7 @@ export function startBuilding(shown, ui) {
     select(thing);
   }
   function pickTray(item) {
+    if (item && ui.canUse && !ui.canUse(item.id)) return void say(lockedWords(item.id));
     picked = item && (!picked || picked.id !== item.id) ? item : null;
     if (picked) select(null);
     shown.ghost(null);
@@ -115,7 +119,7 @@ export function startBuilding(shown, ui) {
     if (!selected) return;
     const e = selected;
     if (isFarm(e)) return say(FARM_STAYS);
-    if (ui.canUse && !ui.canUse(e.a)) return say("That's from the shop: buy it first (the coin button), then you can have more.");
+    if (ui.canUse && !ui.canUse(e.a)) return say(lockedWords(e.a));
     const c = await place(e.a, e.x + 1, e.z, e.w, e.r, e.ref);
     if (c && !grid) shown.change(c, { x: e.x + 1, z: e.z });
   }

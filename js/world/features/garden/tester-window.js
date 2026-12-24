@@ -94,6 +94,17 @@ export function testerPanel(box, ctx, kit) {
     box.append(dr);
   }
 
+  // (update 55: a farm thing for Build, as the merchant gives it)
+  const wares = ctx.G.waresOf(rows);
+  if (wares.length) {
+    const wr = el("div", "farmTesterRow");
+    wr.dataset.item = "ware";
+    const ware = select(wares.map((x) => [x.id, x.name]));
+    wr.append(field("A thing for Build", ware));
+    wr.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { ware: ware.value }), ware.options[ware.selectedIndex].text + " is yours in Build."), "farmTesterGo"));
+    box.append(wr);
+  }
+
   // ----- the merchant -----
   if (d.merchant) {
     box.append(el("h4", "", "The travelling merchant"));

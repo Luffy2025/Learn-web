@@ -108,7 +108,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await open();
     await shopTab("merchant");
     const deco = (id) => panel().querySelector('.farmMerchantDeco[data-item="deco:' + id + '"]');
-    const lists = () => [...panel().querySelectorAll(".farmList")];
+    const lists = () => [...panel().querySelectorAll(".farmList:not(.farmWareTurn)")]; // (stage 5b3a: the wares' turn a list of its own)
     check(await until(() => deco("flower_box")) && /Flower box/.test(deco("flower_box").textContent) && /60 acorns and 12 eggs/.test(deco("flower_box").textContent) && /url\(/.test(deco("flower_box").querySelector(".farmDecoPic").style.backgroundImage), "here: the flower box, with its picture, for 60 acorns and 12 eggs");
     const buyDeco = () => deco("flower_box") && deco("flower_box").querySelector(".farmMerchantBuy");
     check(buyDeco() && buyDeco().disabled && /You have 0 acorns and 0 eggs\./.test(deco("flower_box").textContent) && buyDeco().getAttribute("aria-label") === "Buy the flower box for 60 acorns and 12 eggs", "Buy waits for its acorns (\"You have 0 acorns and 0 eggs.\"), its spoken name");

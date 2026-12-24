@@ -506,6 +506,18 @@ export function decoWords(d, kinds) {
   const k = (kinds || []).find((x) => x.good === d.good);
   return d.acorns + " acorns and " + (k ? goodsWords(k, d.goods) : d.goods + " goods");
 }
+// ----- Stage 5b3a: the merchant's wares (farm things for Build, earned by play: decision 0012): the rows' kinds this page
+// knows (`thing`; 5b3b's looks left out till its page), the turn decoTurn's, the words for where one is -----
+export const waresOf = (rows) => (rows && rows.wares ? rows.wares.filter((x) => x.kind === "thing").slice().sort((a, b) => a.sort - b.sort) : []);
+export const wareTurn = decoTurn;
+// (where a ware is: m the merchant's answer (null: no paddock), level yours; left the wares you haven't got)
+export function wareWhere(ware, m, level, left) {
+  if (!m) return "The travelling merchant comes once you have the paddock (level 15).";
+  if (Number(ware.level) > Number(level)) return "From level " + ware.level + ".";
+  if (m.here && m.ware && m.ware.ware === ware.id) return "Here now.";
+  if (m.ware_next && m.ware_next.ware === ware.id) return "Its next visit brings it.";
+  return "Comes round within " + left + (left === 1 ? " visit." : " visits.");
+}
 // (left: the decorations you haven't got, open or not: each one comes round within that many visits)
 export const decoRoundWords = (left) => "Each decoration comes round in turn: back within " + left + (left === 1 ? " visit." : " visits.");
 // (room shown only once update 50's there: its kinds in the rows (49 has chicken and duck only))

@@ -1,6 +1,7 @@
 # Things earned by play: core PRD
 
-Status: For approval (its reviews taken in)
+Status: Design approved (the product owner, 24 December 2026: "start 5b3", the plan and its design shown with both
+reviews taken in); Building (the Farm's stage 5b3a)
 Track: Core
 Decision record: [docs/decisions/0012-things-earned-by-play.md](../decisions/0012-things-earned-by-play.md)
 Asked for by: the Farm's stage 5b3a (a core request: [GARDEN_FARM_PRD.md](GARDEN_FARM_PRD.md), "5b3: its contract"); the
@@ -68,9 +69,9 @@ the only way to lock a thing is to put it in the Shop for coins, which is what t
 ## 6. Acceptance
 - R1, R3: a Node check of `owns` (free, shop, earned and had, earned and not had, before the update); steps61 run again.
 - R2: the SQL test (`earned` read by its owner only; `earn_item` internal; anon refused).
-- R4: the Node check (every `earned` feature in the registry has `whereToEarn`); the farm's steps100 (a tap opens the
+- R4: the Node check (every `earned` feature in the registry has `whereToEarn`); the farm's steps101 (a tap opens the
   Merchant tab).
-- R5: steps100 (bought at the merchant: unlocked in Build without reloading).
+- R5: steps101 (bought at the merchant: unlocked in Build without reloading).
 - Always: `npm run check`; steps61, 62, 69 and the farm's pages.
 
 ## Design
@@ -122,7 +123,7 @@ Shop. The events catalogue has `owned:changed` (coins and the garden say it; Bui
 - **Hidden until earned** (the product owner chose "locked, says where").
 
 ### Moving over
-Nothing to move: no thing is earned today. Before the update is on the server, `myEarned()` is empty and earned things
+Nothing to move, and no old way to remove: no thing is earned today. Before the update is on the server, `myEarned()` is empty and earned things
 are locked, so nothing becomes free.
 
 ### Cross-cutting
@@ -136,6 +137,14 @@ under its lock. Tests: a Node check of `owns` and the registry's `earned` featur
 
 ## Stages
 One stage, built with the farm's stage 5b3 (its first part), the core part first.
+
+## Result: stage 1 (with the Farm's stage 5b3a, 24 December 2026)
+Built as designed (after the stage review: the marks read at once, beside the coins' calls, so `earnedReady` never waits
+on them): `owned.js`'s earned marks and list (read on their own; a missing table none, another failure the last list), `earnedFrom`, `earnedReady`, `refreshEarned` (`owned:changed`); Build's locked tiles (last, a padlock and "To get",
+the spoken name, "Hide things to get", the tap asking the feature's `whereToEarn`, focus back), the hotbar's lock, `canUse`
+guarding picking and placing; update 55's `earned` and `earn_item`. The farm's six things are the first earned things.
+Tests: World core 98, the SQL test, steps101, steps61 and 62 again (steps69's rose arch check fails as it did before this
+stage: an older problem, left for its own task).
 
 ## PRD review
 With the farm's 5b3 contract (24 December 2026): a design review (1 Blocker, 5 Major, 7 Minor, 3 Nits) and an industry

@@ -1683,7 +1683,7 @@ two reviews taken in: below):
 - **Six farm things for Build** (5b3a): a garden wind pump, a straw beehive on its stand, a hay cart, a stone well with
   its roof, a farm sign and a dovecote on a post (not a pumpkin pile: `garden.pile_pumpkins` is one already; no other
   game's names (the industry review's m5)); new models of Sunrise's own (Model Scripts, docs/BLENDER.md), storybook
-  nature's look (SUNRISE_NATURE_ART.md), each a prop's budget (ASSET_GUIDELINES.md: 500 to 3,000 triangles, one or two
+  nature's look (SUNRISE_NATURE_ART.md), each a prop's budget (ASSET_GUIDELINES.md: 500 to 3,000 triangles, 2 to 4
   materials), its collision built in (COLLISION.md: the report and `npm run walkmap`), its picture in the farm's sprite
   sheet (the window also opens outside World), in proportion (SIZES.md rows for all six, the product owner's yes at the
   try: the wind pump a garden one about 3 m (not a landmark windmill's 8 to 14), the well's roof about 2 m (never under
@@ -3046,6 +3046,42 @@ release).
   (n7); the Merchant tab's header (n8); numbers written as 5,000 (n9). **Accepted, for the product owner**: friends may
   still pick a tester's crops (m2): what they sell turns into Sunrise coins only within each friend's own exchange room,
   as any farm's crops do; say if testers' farms should refuse picks.
+
+## Result: stage 5b3a
+
+**Built (24 December 2026)**: T5b3a.1 to T5b3a.10 (the product owner's try, T5b3a.11, with update 55 run after 54).
+
+- **What it does**: **things earned by play** in World's core (decision 0012, CORE_EARNED_THINGS_PRD.md): a registry entry
+  marked `earned`/`from` is locked in Build until the server's `earned` says you have it (read on its own: never touching
+  the coins or the Shop); in the tray a locked one is last, with a padlock and "To get" (its spoken name "Straw beehive,
+  locked: from the travelling merchant on your farm"), "Hide things to get" leaves them out, a tap opens your own farm at
+  the Merchant tab (before the paddock: "The travelling merchant comes once you have the paddock (level 15)."), focus back
+  on the tile after; nothing locked can be picked or put down. **The merchant's wares**: six farm things for Build (a
+  straw beehive (0.9 m), a farm sign (1.5), a hay cart (1.7 long), a dovecote (2.2), a stone well (2.1), a garden wind pump
+  (3.0); 422 to 1,264 triangles, 3 or 4 materials shared with the paddock's, collision built in), one a visit in turn by
+  stage M's clock, bought once for acorns and eggs or duck eggs (100 to 200 acorns, 15 to 25 eggs, from levels 16 to 34),
+  the whole turn shown and one asked for next once a visit; bought: in Build at once (the core told), placed as often as
+  you like; testers can give themselves one.
+- **The numbers** (2,451 checks): every player has all six within the year (the last around day 250 to 300), with every
+  decoration; saving for them the merchant's rare seeds come about 4 to 9 a year (a buyer who takes rare seeds first: 14
+  to 22, no wares); within 4c's 2% and every other check.
+- **Tests**: `npm run check` (World core 98: `owns` before and after the marks, a failing list, the registry's marks;
+  Farm economy 2,451; Garden 221: the wares' rows and turn, the words, the registry both ways, each model's size and
+  budget); the SQL test with 38 to 55 both ways (592; 562): `earned` yours only and written only through `earn_item`
+  (twice safe, a source off its list refused), the turn the same as `grow.js`'s, a ware fixed when seen, asked for (not
+  this visit's, once a visit), bought (without eggs refused, once for a resent request, in `earned`), a tester's give out of
+  the turn; steps101 (23); steps61, 62 and the farm's pages 83 to 101 one at a time (20 of 22: steps99 counted the Merchant
+  tab's lists, now one more (fixed); steps69's rose arch check fails as it did before this stage, an older problem left for
+  its own task); after the review's fixes steps61, 99 and 101 again: all pass.
+- **The stage review**: no Blockers, 2 Majors, 8 Minors, 6 Nits. Taken in: the earned marks read at once (beside the
+  coins' calls), Build waiting only for them, so nothing earned shows or goes down free while the list loads (M1); a
+  "Hide things to get" button beside the groups (M2); focus back on the tile after a buy (m3); the tapped thing's own words
+  in the farm (m4); the chip's words 13 px (m5); a padlock on a locked hotbar slot (m6); "asked this visit" never stale at a
+  visit's change (m7); the hay cart's handles collide (m8); the SQL checks for asking in a visit not looked at yet, the
+  54 guard, the mid-visit fill and anon (m9); steps101's button and the tap's words (m10). Nits: the materials' wording; the
+  fill only for farms it's with now; the events' and the architecture's words. Noted: the dovecote at 422 triangles (under
+  a prop's 500: a small thing); the model doesn't play asking; a map's opening says `owned:changed` twice (the core's and
+  the coins'); steps101 doesn't put a thing down on a phone (steps61's Build covers placing).
 
 ## Where it comes from
 

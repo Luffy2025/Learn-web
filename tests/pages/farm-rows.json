@@ -3227,6 +3227,80 @@
     "goods": 24,
     "sort": 6
    }
+  ],
+  "wares": [
+   {
+    "id": "beehive",
+    "item": "garden.farm_beehive",
+    "kind": "thing",
+    "name": "Straw beehive",
+    "one": "a straw beehive",
+    "level": 16,
+    "acorns": 100,
+    "good": "goods.egg",
+    "goods": 15,
+    "sort": 1
+   },
+   {
+    "id": "farm_sign",
+    "item": "garden.farm_sign",
+    "kind": "thing",
+    "name": "Farm sign",
+    "one": "a farm sign",
+    "level": 19,
+    "acorns": 110,
+    "good": "goods.duck_egg",
+    "goods": 15,
+    "sort": 2
+   },
+   {
+    "id": "hay_cart",
+    "item": "garden.farm_hay_cart",
+    "kind": "thing",
+    "name": "Hay cart",
+    "one": "a hay cart",
+    "level": 22,
+    "acorns": 130,
+    "good": "goods.egg",
+    "goods": 20,
+    "sort": 3
+   },
+   {
+    "id": "dovecote",
+    "item": "garden.farm_dovecote",
+    "kind": "thing",
+    "name": "Dovecote",
+    "one": "a dovecote",
+    "level": 26,
+    "acorns": 150,
+    "good": "goods.duck_egg",
+    "goods": 20,
+    "sort": 4
+   },
+   {
+    "id": "stone_well",
+    "item": "garden.farm_well",
+    "kind": "thing",
+    "name": "Stone well",
+    "one": "a stone well",
+    "level": 30,
+    "acorns": 170,
+    "good": "goods.egg",
+    "goods": 25,
+    "sort": 5
+   },
+   {
+    "id": "wind_pump",
+    "item": "garden.farm_wind_pump",
+    "kind": "thing",
+    "name": "Garden wind pump",
+    "one": "a garden wind pump",
+    "level": 34,
+    "acorns": 200,
+    "good": "goods.duck_egg",
+    "goods": 25,
+    "sort": 6
+   }
   ]
  },
  "golden": {

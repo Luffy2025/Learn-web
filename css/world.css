@@ -1201,6 +1201,57 @@ html[data-theme="dark"] #worldApp .worldCoins {
   width: 13px;
   height: 13px;
 }
+/* (decision 0012: "Hide things to get" beside the groups: a device choice; 44 px) */
+.worldHideToGet {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1px solid var(--sr-plum, #4a2c5a);
+  background: var(--sr-cream, #fff8ee);
+  color: var(--sr-plum, #4a2c5a);
+  font: inherit;
+  font-weight: 700;
+}
+.worldHideToGet[aria-pressed="true"] {
+  background: var(--sr-plum, #4a2c5a);
+  color: #fff;
+}
+.worldSlotLock {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sr-cream, #fff8ee);
+  color: var(--sr-plum, #4a2c5a);
+}
+.worldSlotLock .ic {
+  width: 12px;
+  height: 12px;
+}
+/* (decision 0012: a thing earned by play you haven't got: a padlock and "To get" on the tile, its full words when chosen
+   and spoken; dark on light, never colour or fading alone) */
+.worldEarnedFrom {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--sr-cream, #fff8ee);
+  color: var(--sr-plum, #4a2c5a);
+  border: 1px solid var(--sr-plum, #4a2c5a);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+.worldEarnedFrom .ic {
+  width: 12px;
+  height: 12px;
+}
 .worldSwatch {
   position: relative;
 }

@@ -65,7 +65,13 @@
   "goods.truffle": 60,
   "goods.fleece": 61,
   "veg.long_grass": 62,
-  "veg.long_grass:vine": 63
+  "veg.long_grass:vine": 63,
+  "ware.beehive": 64,
+  "ware.farm_sign": 65,
+  "ware.hay_cart": 66,
+  "ware.dovecote": 67,
+  "ware.stone_well": 68,
+  "ware.wind_pump": 69
  },
  "metres": {
   "mound": 0.4672,
@@ -131,7 +137,13 @@
   "goods.truffle": 0.1963,
   "goods.fleece": 0.1874,
   "veg.long_grass": 0.8411,
-  "veg.long_grass:vine": 0.4717
+  "veg.long_grass:vine": 0.4717,
+  "ware.beehive": 1.0859,
+  "ware.farm_sign": 1.8049,
+  "ware.hay_cart": 2.0847,
+  "ware.dovecote": 2.2198,
+  "ware.stone_well": 2.6296,
+  "ware.wind_pump": 3.129
  },
  "feet": {
   "mound": [
@@ -389,6 +401,30 @@
   "veg.long_grass:vine": [
    0.4851,
    0.5839
+  ],
+  "ware.beehive": [
+   0.5,
+   0.808
+  ],
+  "ware.farm_sign": [
+   0.5,
+   0.817
+  ],
+  "ware.hay_cart": [
+   0.5,
+   0.6836
+  ],
+  "ware.dovecote": [
+   0.5,
+   0.8724
+  ],
+  "ware.stone_well": [
+   0.5,
+   0.8017
+  ],
+  "ware.wind_pump": [
+   0.5,
+   0.8585
   ]
  },
  "boxes": {
@@ -775,6 +811,42 @@
    0.3385,
    0.8021,
    0.8333
+  ],
+  "ware.beehive": [
+   0.1667,
+   0.1406,
+   0.8333,
+   0.9948
+  ],
+  "ware.farm_sign": [
+   0.2448,
+   0.0417,
+   0.7552,
+   0.974
+  ],
+  "ware.hay_cart": [
+   0.099,
+   0.2292,
+   0.9219,
+   0.875
+  ],
+  "ware.dovecote": [
+   0.2917,
+   0.125,
+   0.7083,
+   0.9427
+  ],
+  "ware.stone_well": [
+   0.1771,
+   0.0677,
+   0.8229,
+   0.9583
+  ],
+  "ware.wind_pump": [
+   0.2865,
+   0.1615,
+   0.6198,
+   0.9844
   ]
  },
  "field": {

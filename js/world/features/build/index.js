@@ -82,7 +82,7 @@ async function worldEnterBuild() {
   if (game.me) game.me.pause(true, true); // (you can walk about while you build)
   game.setMode("build"); // (each feature hears it in order: Adventures stops its rules…)
   worldBuildForPlace();
-  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id), isFarm: (e) => Boolean(game.ask("garden").isFarmBed && game.ask("garden").isFarmBed(e)) });
+  game.builder = build.startBuilding(game.shown, { surface: document.getElementById("worldView"), onChange: worldBuildChanged, onEdit: () => game.save.soon(), canUse: (id) => game.owned.owns(id), lockedWords: (id) => (game.owned.earnedFrom(id) ? "From " + game.owned.earnedFrom(id).words + ": get it there first, then you can have more." : "That's from the shop: buy it first (the coin button), then you can have more."), isFarm: (e) => Boolean(game.ask("garden").isFarmBed && game.ask("garden").isFarmBed(e)) });
   const find = /** @type {HTMLInputElement | null} */ (document.getElementById("worldFind"));
   if (find) find.value = ""; // (Build opens on a kind, not an old search)
   worldShowTray((game.map || {}).indoor ? (["nature", "outdoors"].includes(worldShowTray.now) || !worldShowTray.now ? "furniture" : worldShowTray.now) : worldShowTray.now || "nature");
@@ -254,7 +254,29 @@ async function worldShowTray(cat, group) {
   const groupsBar = document.getElementById("worldGroups");
   const ticket = (worldShowTray.ticket = (worldShowTray.ticket || 0) + 1);
   let items = find ? await worldFindItems(find) : await worldTrayItems(cat);
+  // (decision 0012: the things earned by play known first (never shown free by accident); a locked one last, or left out
+  // with "Hide things to get")
+  await Promise.race([game.owned.earnedReady, new Promise((r) => setTimeout(r, 4000))]);
   if (ticket !== worldShowTray.ticket) return;
+  const toGet = (i) => Boolean(game.owned.earnedFrom(i.id)) && !game.owned.owns(i.id);
+  const hiding = game.device.get("hideToGet") === "on";
+  // (the "Hide things to get" button: shown while there's something to get here, or it's on; a device choice)
+  let hide = /** @type {HTMLButtonElement | null} */ (document.getElementById("worldHideToGet"));
+  if (!hide) {
+    hide = document.createElement("button");
+    hide.type = "button";
+    hide.id = "worldHideToGet";
+    hide.className = "worldHideToGet";
+    hide.textContent = "Hide things to get";
+    hide.addEventListener("click", () => {
+      game.device.set("hideToGet", game.device.get("hideToGet") === "on" ? "off" : "on");
+      worldShowTray(worldShowTray.now);
+    });
+    groupsBar.after(hide);
+  }
+  hide.hidden = !hiding && !items.some(toGet);
+  hide.setAttribute("aria-pressed", String(hiding));
+  items = hiding ? items.filter((i) => !toGet(i)) : items.filter((i) => !toGet(i)).concat(items.filter(toGet));
   // (the kind's groups: All and each group that has something in it)
   const groups = find ? [] : (worldGroups[cat] || []).filter(([g]) => items.some((i) => worldGroupOf(cat, i) === g));
   if (!groups.some(([g]) => g === worldShowTray.group)) worldShowTray.group = "all";
@@ -307,6 +329,17 @@ async function worldShowTray(cat, group) {
       price.append(iconElement("coins"), document.createTextNode(" " + sale.price));
       b.append(price);
     }
+    // (decision 0012: earned by play and not yours yet: a padlock and where, seen and spoken; never the coins Shop)
+    const from = game.owned.earnedFrom(item.id);
+    if (from && !game.owned.owns(item.id)) {
+      b.classList.add("locked", "worldEarnedLocked");
+      b.title = item.name + ": from " + from.words;
+      b.setAttribute("aria-label", item.name + ", locked: from " + from.words);
+      const where = document.createElement("em");
+      where.className = "worldEarnedFrom";
+      where.append(iconElement("lock"), document.createTextNode(" To get"));
+      b.append(where);
+    }
     if (item.example) {
       b.classList.add("worldItemMaker");
       img.replaceWith(Object.assign(document.createElement("span"), { className: "worldItemIcon" }));
@@ -321,6 +354,12 @@ async function worldShowTray(cat, group) {
       if (!game.builder) return;
       if (item.maker) return game.ask("model-maker").openModelMaker();
       if (item.example) return game.ask("adventures").placeTreasureHunt();
+      const earnedFrom = game.owned.earnedFrom(item.id);
+      if (earnedFrom && !game.owned.owns(item.id))
+        return game.ask(earnedFrom.feature).whereToEarn(item.id, () => {
+          const again = /** @type {HTMLElement} */ (document.querySelector('#worldTray [data-item="' + item.id + '"]')); // (bought meanwhile: the tray drawn again)
+          if (again) again.focus();
+        });
       if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
       // (your Sunrise things: which drawing, game… first; tapping it again stops placing)
       if (item.shows && game.builder.state().picked !== item.id) {
@@ -759,7 +798,7 @@ function worldHotbarShow(swap) {
   if (lentShowing()) return worldHotbarLent(bar, swap === true);
   bar.setAttribute("aria-label", "Things to put down");
   const list = worldHotbarList();
-  const made = worldHotbarKey() + "|" + list.map((i) => i.id).join();
+  const made = worldHotbarKey() + "|" + list.map((i) => i.id + (game.owned.owns(i.id) ? "" : "!")).join(); // (with each slot's lock: redrawn when one's earned)
   if (worldHotbarShow.made === made && bar.childElementCount) return;
   const focused = focusedSlot(bar);
   worldHotbarShow.made = made;
@@ -787,6 +826,14 @@ function worldHotbarShow(swap) {
     b.append(img, key);
     const sale = game.owned.item(item.id);
     if (sale && !game.owned.owns(item.id)) b.classList.add("locked");
+    if (game.owned.earnedFrom(item.id) && !game.owned.owns(item.id)) {
+      b.classList.add("locked", "worldEarnedLocked");
+      b.setAttribute("aria-label", "Put down: " + item.name + ", locked: from " + game.owned.earnedFrom(item.id).words + " (key " + (n + 1) + ")");
+      const lock = document.createElement("span");
+      lock.className = "worldSlotLock";
+      lock.append(iconElement("lock")); // (never fading alone: a padlock on it)
+      b.append(lock);
+    }
     b.addEventListener("click", () => worldHotbarUse(n));
     bar.appendChild(b);
     pictures = pictures.then(async function () {
@@ -813,6 +860,9 @@ async function worldHotbarUse(n) {
   }
   const item = worldHotbarList()[n];
   if (!item || !game.shown || ((Boolean(game.map) && game.session !== "own") && !game.canBuild)) return;
+  await Promise.race([game.owned.earnedReady, new Promise((r) => setTimeout(r, 4000))]); // (decision 0012: known first)
+  const earnedFrom = game.owned.earnedFrom(item.id);
+  if (earnedFrom && !game.owned.owns(item.id)) return game.ask(earnedFrom.feature).whereToEarn(item.id);
   if (game.owned.item(item.id) && !game.owned.owns(item.id)) return game.ask("coins").openCoins("shop", item.id);
   if (game.mode !== "build") await worldEnterBuild();
   if (!game.builder) return;
@@ -838,6 +888,7 @@ export default {
     worldHotbarKeys();
     // (Coins: the tray's locks; for good, not only while open: you can build even if your avatar couldn't load)
     g.events.on("owned:changed", () => game.builder && worldShowTray.now && worldShowTray(worldShowTray.now));
+    g.events.on("owned:changed", () => worldHotbarShow()); // (decision 0012: an earned thing's lock on the hotbar too)
     g.events.on("models:changed", () => game.builder && worldShowTray("models")); // (Model Maker: a model saved or deleted)
   },
   open(g) {

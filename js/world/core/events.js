@@ -32,7 +32,7 @@ export const EVENTS = Object.freeze([
   "people:changed", // PeopleNews
   "thing:used", // UseNews
   "vehicle:left", // VehicleNews
-  "owned:changed", // {}: your coins or what you own changed (features/coins: the Build tray's locks)
+  "owned:changed", // {}: your coins or what you own changed (features/coins; the core: things earned by play read: the Build tray's and hotbar's locks)
   "quests:changed", // {}: this island's quests changed (features/adventures: the quest list redraws)
   "models:changed", // {}: one of your own models was saved or deleted (features/model-maker: Build's Models tray)
 ]);

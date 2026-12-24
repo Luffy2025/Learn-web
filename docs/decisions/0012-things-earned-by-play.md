@@ -1,6 +1,7 @@
 # 0012. Things earned by play: a third kind of island thing, locked in Build until earned, never for coins
 
-Status: Proposed (docs/design/CORE_EARNED_THINGS_PRD.md; for the product owner's yes, with the Farm's stage 5b3)
+Status: Accepted (the product owner, 24 December 2026: "start 5b3"; docs/design/CORE_EARNED_THINGS_PRD.md, with the
+Farm's stage 5b3)
 
 ## Context
 World's core knows free things and things the Sunrise Shop sells for coins (`core/owned.js`, update 31's `shop_items`

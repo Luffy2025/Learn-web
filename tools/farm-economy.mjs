@@ -412,6 +412,17 @@ export function decoTurn(open, had, after, other, all = DECORATIONS) {
   return (at === undefined ? pool[0] : pool.find((d) => d.sort > at) || pool[0]).id;
 }
 export const decosOpen = (level) => DECORATIONS.filter((d) => d.level <= level);
+// ----- Stage 5b3a: the merchant's wares (farm things for Build, earned by play: decision 0012): each opening at a level,
+// bought once for acorns and eggs or duck eggs, one a visit in turn (decoTurn's rule), or asked for next -----
+export const WARES = [
+  ["beehive", "garden.farm_beehive", "Straw beehive", "a straw beehive", 16, 100, "goods.egg", 15],
+  ["farm_sign", "garden.farm_sign", "Farm sign", "a farm sign", 19, 110, "goods.duck_egg", 15],
+  ["hay_cart", "garden.farm_hay_cart", "Hay cart", "a hay cart", 22, 130, "goods.egg", 20],
+  ["dovecote", "garden.farm_dovecote", "Dovecote", "a dovecote", 26, 150, "goods.duck_egg", 20],
+  ["stone_well", "garden.farm_well", "Stone well", "a stone well", 30, 170, "goods.egg", 25],
+  ["wind_pump", "garden.farm_wind_pump", "Garden wind pump", "a garden wind pump", 34, 200, "goods.duck_egg", 25],
+].map(([id, item, name, one, level, acorns, good, goods], i) => ({ id, item, kind: "thing", name, one, level, acorns, good, goods, sort: i + 1 }));
+export const waresOpen = (level) => WARES.filter((x) => x.level <= level);
 
 // ----- Land tiers (stage 4): each plot upgraded in order; our names -----
 export const TIERS = [
@@ -752,6 +763,12 @@ export function play(who, opts = {}) {
         s.deco = s.decoNext && !had.includes(s.decoNext) ? s.decoNext : decoTurn(open, had, s.deco || null, null);
         s.decoNext = s.deco ? decoTurn(open, had, s.deco, s.deco) : null;
       }
+      if (!opts.noWares) {
+        const wHad = (s.waresHad = s.waresHad || []);
+        const wOpen = waresOpen(s.level);
+        s.ware = s.wareNext && !wHad.includes(s.wareNext) ? s.wareNext : decoTurn(wOpen, wHad, s.ware || null, null, WARES);
+        s.wareNext = s.ware ? decoTurn(wOpen, wHad, s.ware, s.ware, WARES) : null;
+      }
     }
     let saving = false;
     if (!opts.noDecos) {
@@ -768,6 +785,24 @@ export function play(who, opts = {}) {
       }
       saving = open.some((x) => !had.includes(x.id) && held(x.good));
     }
+    // (stage 5b3a: the visit's ware, after the decorations: bought when its acorns and goods allow; the buyer saves for
+    // one open to it before a rare seed (opts.seedsFirst: rare seeds first, a ware with what's left))
+    if (!opts.noWares && !(saving && !opts.seedsFirst)) {
+      const held = (good) => ranch.animals.some((a) => ANIMALS.find((k) => k.kind === a.kind).good === good);
+      const wHad = (s.waresHad = s.waresHad || []);
+      const x = WARES.find((y) => y.id === s.ware);
+      const keep = opts.seedsFirst ? MERCHANT.rareAcorns : 0;
+      if (x && !wHad.includes(x.id) && (s.acorns || 0) - keep >= x.acorns && held(x.good)) {
+        const sell = ANIMALS.find((k) => k.good === x.good).sell;
+        s.acorns -= x.acorns;
+        s.gold -= x.goods * sell;
+        s.wareAcorns = (s.wareAcorns || 0) + x.acorns;
+        wHad.push(x.id);
+        (s.wareDays = s.wareDays || {})[x.id] = day;
+      }
+      if (!opts.seedsFirst) saving = saving || waresOpen(s.level).some((y) => !wHad.includes(y.id) && held(y.good));
+    }
+    if (opts.seedsFirst) saving = false;
     const c = m.crop;
     for (let n = 0; !saving && c && (s.acorns || 0) >= MERCHANT.rareAcorns && n < 30; n++) {
       s.acorns -= MERCHANT.rareAcorns;
@@ -1237,7 +1272,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, decoAcorns: s.decoAcorns || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, decoAcorns: s.decoAcorns || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -1513,6 +1548,18 @@ export function check(opts = {}) {
     const perGrassAcorns = ANIMALS.map((a) => ACORNS[a.kind] / ((a.eats * a.every) / RANCH.unit));
     want(Object.values(ACORNS).every((n) => Number.isInteger(n) && n >= 1) && Math.max(...perGrassAcorns) <= 1.3 * Math.min(...perGrassAcorns), "acorns a giant by kind (" + ANIMALS.map((a) => a.kind + " " + ACORNS[a.kind]).join(", ") + "): about the same acorns a grass for every kind");
     want(Math.abs(giantAverage() - 39) < 1.5 && GIANT.price === 2, "a giant on average every " + giantAverage().toFixed(1) + " goods (1 in 50, sure at 74): said as about 1 in 39");
+    // ----- stage 5b3a: the merchant's wares -----
+    {
+      for (const x of WARES) want(x.acorns >= 14 * acornsADay && x.acorns <= 35 * acornsADay, x.name + ": " + x.acorns + " acorns, want 2 to 5 weeks of once a day's (" + acornsADay.toFixed(1) + " a day)");
+      want(WARES.every((x, i) => (!i || x.level > WARES[i - 1].level) && ["goods.egg", "goods.duck_egg"].includes(x.good) && x.sort === i + 1 && /^garden\.farm_[a-z_]+$/.test(x.item)), "the wares: in level order, for eggs or duck eggs, each its registry id");
+      want(once.decos === DECORATIONS.length && once.wares >= WARES.length / 2, "once a day: every decoration and at least half the wares within the year (" + once.decos + ", " + once.wares + ")");
+      for (const who of Object.keys(PLAYERS)) {
+        const two = play(who, { ranch: true, days: 730 });
+        want(two.decos === DECORATIONS.length && two.wares >= WARES.length / 3, who + ": every decoration and a third of the wares within two years (" + two.decos + ", " + two.wares + ")");
+        const sf = play(who, { ranch: true, seedsFirst: true });
+        want(sf.merchantSeeds <= 26 && sf.merchantBeans <= 6 && sf.rareGold / Math.max(1, sf.earnedAll) <= 0.02, who + ": rare seeds first: " + sf.merchantSeeds + " seeds, " + sf.merchantBeans + " beans, rare fruit " + ((100 * sf.rareGold) / sf.earnedAll).toFixed(2) + "% (at most 26, 6, 2%)");
+      }
+    }
     // ----- stage M: the merchant by the clock -----
     {
       let lo = Infinity;
@@ -1664,7 +1711,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -1763,6 +1810,16 @@ export function rowsSql49() {
     "-- (end of the numbers model's rows for update 49)",
   ].join("\n");
 }
+// (update 55's literal rows (stage 5b3a): the merchant's wares)
+export function rowsSql55() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "item", "kind", "name", "one", "level", "acorns", "good", "goods", "sort"];
+  return [
+    "-- (the numbers model's rows for update 55: node tools/farm-economy.mjs --sql55; don't edit by hand)",
+    "insert into farm_ware_kinds (" + cols.join(", ") + ") values\n" + WARES.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 55)",
+  ].join("\n");
+}
 // (update 52's literal rows (stage 5b2): the paddock's decorations)
 export function rowsSql52() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -1823,6 +1880,7 @@ else if (main && args.includes("--sql49")) console.log(rowsSql49());
 else if (main && args.includes("--sql50")) console.log(rowsSql50());
 else if (main && args.includes("--sql51")) console.log(rowsSql51());
 else if (main && args.includes("--sql52")) console.log(rowsSql52());
+else if (main && args.includes("--sql55")) console.log(rowsSql55());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

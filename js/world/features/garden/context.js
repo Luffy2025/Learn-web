@@ -102,10 +102,12 @@ export function createFarm(services, hooks = {}) {
     // (stage 5a1: the ranch: the paddock, animals, names, swapping, the trough, collecting)
     buyPaddock: () => w.call("farmBuyPaddock", request()),
     buyRoom: () => w.call("farmBuyRoom", request()), // (stage 5a2)
-    merchantBuy: (thing) => w.call("farmMerchantBuy", thing, request()), // (stage 5b1)
+    // (stage 5b1; 5b3a: a ware bought is earned: the core asked to read its list again)
+    merchantBuy: (thing) => w.call("farmMerchantBuy", thing, request()).then((a) => (/^ware:/.test(thing) && hooks.earned && hooks.earned(), a)),
+    merchantAsk: (ware) => w.call("farmMerchantAsk", ware, request()), // (stage 5b3a: a ware asked for next)
     // (stage M: the farm's testers (asked once a window opening: false before update 53, never an error) and their panel)
     isTester: () => Boolean(w.farm && w.farm.tester),
-    tester: (tool, arg) => w.call("farmTester", tool, arg, request()),
+    tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),

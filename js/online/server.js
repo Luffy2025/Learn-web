@@ -551,6 +551,10 @@ const Server = {
   async shopItems() {
     return answer(await this.client.from("shop_items").select("id, kind, name, price").eq("active", true).order("sort")) || [];
   },
+  // (decision 0012: the things earned by play you have; before update 55 the table isn't there: the core says none)
+  async myEarned() {
+    return (answer(await this.client.from("earned").select("item")) || []).map((r) => r.item);
+  },
   async myInventory() {
     return (answer(await this.client.from("inventory").select("item")) || []).map((r) => r.item);
   },
@@ -568,7 +572,7 @@ const Server = {
       this.client.from("farm_main_tasks").select("*").order("n"),
       this.farmRanchRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares };
   },
   // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
   // (a server before update 49: no ranch shown), never an error. Stage 5b2: the paddock's decorations (update 52), read on
@@ -579,12 +583,18 @@ const Server = {
       .select("*")
       .order("sort")
       .then((d) => (d.error ? [] : d.data || []), () => []);
+    // (update 55: the merchant's wares, on their own too: none before it)
+    const wares = this.client
+      .from("farm_ware_kinds")
+      .select("*")
+      .order("sort")
+      .then((d) => (d.error ? [] : d.data || []), () => []);
     try {
       const [kinds, names] = await Promise.all([this.client.from("farm_animal_kinds").select("*").order("sort"), this.client.from("farm_ranch_names").select("*").order("sort")]);
-      if (kinds.error || names.error) return { kinds: [], names: [], decorations: await decorations };
-      return { kinds: kinds.data || [], names: (names.data || []).map((n) => n.name), decorations: await decorations };
+      if (kinds.error || names.error) return { kinds: [], names: [], decorations: await decorations, wares: await wares };
+      return { kinds: kinds.data || [], names: (names.data || []).map((n) => n.name), decorations: await decorations, wares: await wares };
     } catch (e) {
-      return { kinds: [], names: [], decorations: await decorations };
+      return { kinds: [], names: [], decorations: await decorations, wares: await wares };
     }
   },
   async farmGet() {
@@ -630,6 +640,10 @@ const Server = {
   // (update 53: the testers' panel: level, give, merchant or time (your own farm only; refused to everyone else))
   async farmTester(tool, arg, request) {
     return answer(await this.client.rpc("farm_tester", { tool, arg, req: request || null }));
+  },
+  // (update 55: ask the merchant for a ware next)
+  async farmMerchantAsk(ware, request) {
+    return answer(await this.client.rpc("farm_merchant_ask", { ware, req: request || null }));
   },
   async farmExchange(n, request) {
     return answer(await this.client.rpc("farm_exchange", { n, req: request || null }));
@@ -1701,6 +1715,7 @@ function friendlyError(problem) {
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
   if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift|The paddock |Get the paddock first|There's no animal like that|Your ranch has all|That isn't one of your animals|Choose a name from the list|That animal isn't|Buy 1 to 20 bales|Grass seeds come|Grass is for your animals|A bigger shelter comes|A hay barn comes|A second shelter comes|Not enough acorns|The merchant is away|The merchant hasn't that|You have a rare seed already|That's for the farm's testers|Testers' farms can't)/.test(text)) return text;
+  if (/^The [a-z ]+ (comes from level \d+|is here now: buy it in the Merchant tab)\.$/.test(text)) return text; // (update 55: the wares)
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

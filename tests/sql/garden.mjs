@@ -25,6 +25,7 @@ const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-gia
 const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
 const sql53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8");
 const sql54 = fs.readFileSync(new URL("../../supabase/updates/update-54-farm-testers-grow.sql", import.meta.url), "utf8");
+const sql55 = fs.readFileSync(new URL("../../supabase/updates/update-55-earned-farm-wares.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -120,6 +121,7 @@ let ran52 = ALL; // (update 52 (stage 5b2) likewise)
 let ran53 = ALL; // (update 53 (stage M) likewise: its gap held at 24 hours unless a check sets it; O (named owner) kept an
 // ordinary player for the older checks once the first run's testers are noted)
 let testersFirst = null;
+let ran55 = ALL; // (update 55 (stage 5b3a) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -142,6 +144,7 @@ const after47 = async () => {
     await db.query("delete from farm_testers where user_id = $1", [O]);
     await db.exec(sql54); // (update 54: 53's farm_tester with "grow")
   }
+  if (ran55) await db.exec(sql55);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -182,6 +185,10 @@ const run52 = async () => {
 };
 const run53 = async () => {
   ran53 = true;
+  await after47();
+};
+const run55 = async () => {
+  ran55 = true;
   await after47();
 };
 if (ALL) {
@@ -2451,9 +2458,98 @@ check(true, "update 53 runs, and runs again");
   check(!(await db.query("select 1 from farm_testers where user_id = $1", [T2])).rows.length && !(await db.query("select 1 from farm_testers where user_id = $1", [T])).rows.length, "a deleted test1's name taken again: never a tester (53 run again)");
 }
 
+// ===== Update 55: the core's things earned by play, the merchant's wares (stage 5b3a) =====
+await run55();
+await run55(); // (safe to run twice)
+check(true, "update 55 runs, and runs again");
+{
+  check(sql55.includes(M.rowsSql55()), "update 55's rows are the model's (the six wares)");
+  const wk = (await as(O, "select * from farm_ware_kinds order by sort")).rows;
+  check(wk.length === M.WARES.length && wk.every((r, i) => ["id", "item", "kind", "name", "one", "level", "acorns", "good", "goods", "sort"].every((c) => String(r[c]) === String(M.WARES[i][c]))), "the wares' rows, read by a signed-in player: the model's");
+  // ----- the core's earned: yours only; earn_item internal, its sources a fixed list, twice safe -----
+  await db.query("select earn_item($1, 'garden.farm_beehive', 'farm_merchant')", [F]);
+  await db.query("select earn_item($1, 'garden.farm_beehive', 'farm_merchant')", [F]);
+  check(Number((await db.query("select count(*)::int as n from earned where user_id = $1", [F])).rows[0].n) === 1, "earn_item twice: once");
+  check((await as(F, "select item from earned")).rows.length === 1 && (await as(O, "select item from earned")).rows.length === 0, "earned: each player reads only their own");
+  const bad = await db.query("select earn_item($1, 'garden.farm_beehive', 'gems')", [F]).then(() => "", (e) => e.message);
+  check(/isn't a way to earn things/.test(bad), "earn_item: a source off the list refused (" + bad + ")");
+  const ep = await db.query("select has_function_privilege('authenticated', 'earn_item(uuid, text, text)', 'execute') as a, has_table_privilege('authenticated', 'earned', 'insert') as b, has_table_privilege('anon', 'earned', 'select') as c, has_function_privilege('authenticated', 'farm_ware_give(uuid, text, text)', 'execute') as d");
+  check(Object.values(ep.rows[0]).every((x) => x === false), "earned written only through earn_item, which nobody may call; anon reads nothing");
+  await db.query("delete from earned where user_id = $1", [F]);
+  // ----- the turn: the SQL's farm_ware_after is grow.js's wareTurn -----
+  const U = S2;
+  const all = M.WARES;
+  const setHad = async (ids) => {
+    await db.query("delete from earned where user_id = $1", [U]);
+    for (const id of ids) await db.query("select earn_item($1, $2, 'farm_merchant')", [U, all.find((x) => x.id === id).item]);
+  };
+  let seed = 13;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let same = 0;
+  for (let i = 0; i < 40; i++) {
+    const level = 14 + Math.floor(rnd() * 24);
+    const had = all.filter(() => rnd() < 0.35).map((x) => x.id);
+    const pick = () => (rnd() < 0.25 ? null : all[Math.floor(rnd() * all.length)].id);
+    const after = pick();
+    const other = rnd() < 0.5 ? after : pick();
+    await db.query("update farm_farms set level = $2 where owner = $1", [U, level]);
+    await setHad(had);
+    const sqlSays = (await db.query("select farm_ware_after($1, $2, $3) as d", [U, after, other])).rows[0].d;
+    if (sqlSays === G.wareTurn(all.filter((x) => x.level <= level), had, after, other, all)) same++;
+  }
+  check(same === 40, "the wares' turn: the SQL's grow.js's (" + same + " of 40)");
+  await setHad([]);
+  // ----- a ware fixed when its visit's first seen; asked for: the next visit brings it -----
+  const mer = async () => (await get(U)).merchant;
+  const open = async () => call(U, "select farm_get() as a");
+  await gap(30);
+  await db.query("update farm_farms set level = 40, merchant_from = farm_now() - interval '1 hour', merchant_until = farm_now() + interval '47 hours', merchant_clock = coalesce(merchant_clock, 0) + 1, merchant_ware = null, merchant_ware_next = null, merchant_ware_asked = null, merchant_ware_asked_visit = null where owner = $1", [U]);
+  await open();
+  const m1 = await mer();
+  check(m1.here && m1.ware && m1.ware.ware === "beehive" && m1.ware_next && m1.ware_next.ware === "farm_sign" && m1.wares_left === 6 && m1.wares_turn.length === 6 && m1.stock.every((x) => x.crop) && m1.next.every((x) => x.crop), "a visit seen: its ware the beehive, the next the farm sign, all six left in the turn; the older lists rare seeds only (" + JSON.stringify(m1.ware && m1.ware.ware) + ")");
+  check(/here now/.test((await call(U, "select farm_merchant_ask('beehive', null) as a")).err || ""), "asking for this visit's ware: refused (it's here: buy it)");
+  const ask = await call(U, "select farm_merchant_ask('stone_well', 'ask-req-0001') as a");
+  check(ask.ok && (await mer()).ware_next.ware === "stone_well" && (await mer()).ware_next.asked === true, "asked for the stone well: shown as the next visit's" + (ask.ok ? "" : " (" + ask.err + ")"));
+  check(/asked for one this visit/.test((await call(U, "select farm_merchant_ask('dovecote', null) as a")).err || ""), "asking again this visit: refused");
+  await db.query("update farm_farms set merchant_until = farm_now() - interval '1 hour', merchant_from = farm_now() - interval '49 hours' where owner = $1", [U]);
+  await clock(32);
+  const notYet = (await db.query("select farm_merchant_json($1) as m", [U])).rows[0].m;
+  check(notYet.here && notYet.ware && notYet.ware.ware === "stone_well" && notYet.ware_asked_now === false, "a visit not looked at yet shows the stone well asked for (and asking's open again)");
+  await open();
+  const m2 = await mer();
+  check(m2.here && m2.ware && m2.ware.ware === "stone_well", "the next visit brings the stone well asked for (" + JSON.stringify(m2.ware && m2.ware.ware) + ")");
+  // ----- buying a ware: once, its acorns and ordinary goods, into earned -----
+  const setItem = (item, n) => db.query("insert into farm_items (owner, item, count) values ($1, $2, $3) on conflict (owner, item) do update set count = excluded.count", [U, item, n]);
+  const bal = async () => Number((await wallet(U)).acorns || 0);
+  await db.query("select farm_pay($1, 'acorns', $2, 'test', null)", [U, 500 - (await bal())]);
+  await setItem("goods.egg", 10);
+  const few = await call(U, "select farm_merchant_buy('ware:stone_well', null) as a");
+  check(/You need 25 eggs for that: you have 10/.test(few.err || "") && (await bal()) === 500, "without its eggs: refused, nothing taken");
+  await setItem("goods.egg", 40);
+  const b1 = await call(U, "select farm_merchant_buy('ware:stone_well', 'ware-req-0001') as a");
+  const b2 = await call(U, "select farm_merchant_buy('ware:stone_well', 'ware-req-0001') as a");
+  const inEarned = (await db.query("select item, source from earned where user_id = $1", [U])).rows;
+  check(b1.ok && b2.ok && (await bal()) === 330 && (await items(U))["goods.egg"] === 15 && inEarned.length === 1 && inEarned[0].item === "garden.farm_well" && inEarned[0].source === "farm_merchant", "the stone well bought: 170 acorns and 25 eggs, once for a resent request, in earned" + (b1.ok ? "" : " (" + b1.err + ")"));
+  check(/You have the stone well already/.test((await call(U, "select farm_merchant_buy('ware:stone_well', null) as a")).err || "") && !(await mer()).ware, "again: \"You have the stone well already\"; out of the stock");
+  check(sql55.includes("Run update 54 first (supabase/updates/update-54-farm-testers-grow.sql), then this one.") && (await db.query("select has_function_privilege('anon', 'farm_merchant_ask(text, text)', 'execute') as a")).rows[0].a === false, "update 55 stops with a message without 54; asking never anon's");
+  // (a farm already in a visit when 55 runs: its ware and the next given)
+  await db.query("update farm_farms set merchant_ware = null, merchant_ware_next = null, merchant_from = farm_now() - interval '1 hour', merchant_until = farm_now() + interval '47 hours', merchant_visit = merchant_clock where owner = $1", [U]);
+  await run55();
+  const filled = (await db.query("select merchant_ware, merchant_ware_next from farm_farms where owner = $1", [U])).rows[0];
+  check(filled.merchant_ware && filled.merchant_ware_next, "update 55 gives a farm mid-visit its ware and the next (" + filled.merchant_ware + ", " + filled.merchant_ware_next + ")");
+  // ----- a tester gives one: in earned, out of the turn, its buy refused -----
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [U]);
+  const tg = await call(U, "select farm_tester('give', $1::jsonb, null) as a", [JSON.stringify({ ware: "wind_pump" })]);
+  const src = (await db.query("select source from earned where user_id = $1 and item = 'garden.farm_wind_pump'", [U])).rows[0];
+  check(tg.ok && src && src.source === "farm_testing" && !(await mer()).wares_turn.some((x) => x.ware === "wind_pump"), "a tester gives themselves the wind pump: in earned (Testing), out of the turn" + (tg.ok ? "" : " (" + tg.err + ")"));
+  check(/You have the garden wind pump already/.test((await call(U, "select farm_merchant_buy('ware:wind_pump', null) as a")).err || ""), "buying the wind pump then: refused");
+  await db.query("delete from farm_testers where user_id = $1", [U]);
+  await db.query("delete from earned where user_id = $1", [U]);
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 54): " + failed + " failed, " : "Farm (updates 38 to 54): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 55): " + failed + " failed, " : "Farm (updates 38 to 55): ") + passed + " checks passed");
 if (failed) process.exit(1);

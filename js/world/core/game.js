@@ -55,7 +55,12 @@ export function createGame(state, app, storage, mapList) {
       /** @type {any} */ mapOptions: {}, // the open map's own choices (the island preview's seed)
       /** @type {any} */ arriveAt: null, // where you'll stand when the next map shows ({ x, z, face }, the scene): a development link
       device: createDevice(storage || globalThis.localStorage), // this device's choices
-      owned: createOwned(state, /** @type {any} */ (app || {}).Server), // your coins and what you own
+      // your coins and what you own (decision 0012: things earned by play, their marks from the registry through the page's
+      // module loader, never a static import)
+      owned: createOwned(state, /** @type {any} */ (app || {}).Server, {
+        emit: (name, detail) => events.emit(name, detail),
+        marks: async () => ((app || {}).module ? (await (await app.module("render/assets.js")).loadRegistry(state.parts && state.parts.assetsBase)).items : []),
+      }),
       ui: createUI(globalThis.document, /** @type {any} */ (app || {}).iconElement), // the screen's slots
       events,
       on: events.on,
