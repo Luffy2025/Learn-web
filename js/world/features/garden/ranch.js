@@ -330,7 +330,17 @@ export function makeRanch(the) {
   }
   function dropHerd() {
     if (!herd) return;
-    for (const l of herd.layers) (shown().view.scene.remove(l.mesh), l.mesh.dispose());
+    for (const l of herd.layers) {
+      shown().view.scene.remove(l.mesh);
+      l.mesh.dispose();
+      // (stage 5b3b: a layer with a look has its own geometry, sharing the template's attributes: those taken off first,
+      // so letting it go frees only its own `look`, never the template's buffers)
+      if (l.looks) {
+        for (const name of Object.keys(l.mesh.geometry.attributes)) if (name !== "look") l.mesh.geometry.deleteAttribute(name);
+        l.mesh.geometry.setIndex(null);
+        l.mesh.geometry.dispose();
+      }
+    }
     if (herd.bubbles) (shown().view.scene.remove(herd.bubbles), herd.bubbles.geometry.dispose(), herd.bubbles.dispose());
     herd = null;
   }
@@ -360,10 +370,45 @@ export function makeRanch(the) {
     bubbleKey = sheet.url + "|" + n;
     return m;
   }
+  // (stage 5b3b: a rare look: its kind's own model, its picture's upper half (animal_pics.py; glTF's v flipped, so -0.5
+  // here): a clone of the part's material reading the instance's `look` (0 or 1); one a part material, kept till the 3D
+  // stops; the shared picture never let go (the template's))
+  const lookMats = new Map();
+  function lookMat(material) {
+    let m = lookMats.get(material);
+    if (m) return m;
+    m = material.clone();
+    m.userData.patches = (material.userData.patches || []).slice(); // (a clone's userData comes through JSON: the changes' functions lost)
+    // (the engine's own changes to the material, if any (its patches: a clone keeps none), then the look's)
+    const before = material.onBeforeCompile;
+    const beforeKey = material.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => {
+      before.call(material, sh, r);
+      sh.vertexShader = "attribute float look;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= 0.5 * look;\n#endif");
+    };
+    m.customProgramCacheKey = () => beforeKey.call(material) + "|garden-animal-look";
+    lookMats.set(material, m);
+    return m;
+  }
+  function dropLookMats() {
+    for (const m of lookMats.values()) m.dispose();
+    lookMats.clear();
+  }
+  // (a layer's geometry with a look among it: its own, sharing the template's attributes and index, plus `look` an instance)
+  function lookGeometry(geometry, list) {
+    const g = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(geometry.attributes)) g.setAttribute(name, attr);
+    g.setIndex(geometry.index);
+    for (const grp of geometry.groups) g.addGroup(grp.start, grp.count, grp.materialIndex);
+    g.boundingBox = geometry.boundingBox;
+    g.boundingSphere = geometry.boundingSphere;
+    g.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(list.map((a) => (a.row.look ? 1 : 0))), 1));
+    return g;
+  }
   const heights = new Map(); // (each kind's height as drawn: where its bubble and hearts go)
   async function buildHerd(fm) {
     const inPaddock = known(fm).filter((a) => a.place === "paddock" && ANIMAL[a.kind]);
-    const sig = inPaddock.map((a) => a.id + ":" + a.kind).join(); // (not where it is: moving it (Build) only moves them, each frame)
+    const sig = inPaddock.map((a) => a.id + ":" + a.kind + ":" + (a.look || "")).join(); // (not where it is: moving it (Build) only moves them, each frame; stage 5b3b: and its look)
     if (herd && herd.sig === sig) return;
     const mine = ++building;
     const kinds = [...new Set(inPaddock.map((a) => a.kind))];
@@ -389,17 +434,18 @@ export function makeRanch(the) {
       const t = tpl.get(kind);
       if (!t) continue;
       const list = animals.filter((a) => a.kind === kind);
+      const looks = list.some((a) => a.row.look);
       let top = 0;
       for (const part of t.parts) {
         if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
         top = Math.max(top, part.geometry.boundingBox.clone().applyMatrix4(part.matrix).max.y);
-        const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+        const mesh = looks ? new THREE.InstancedMesh(lookGeometry(part.geometry, list), lookMat(part.material), list.length) : new THREE.InstancedMesh(part.geometry, part.material, list.length);
         mesh.name = "garden-animals";
         mesh.castShadow = true;
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1); // (the paddock's: kept round it in moveHerd)
         scene.add(mesh);
-        layers.push({ mesh, part, kind, list });
+        layers.push({ mesh, part, kind, list, looks });
       }
       heights.set(kind, top || 0.35);
     }
@@ -826,6 +872,7 @@ export function makeRanch(the) {
       dropHerd();
       if (heartLayer) (shown() && shown().view.scene.remove(heartLayer), heartLayer.geometry.dispose(), /** @type {any} */ (heartLayer.material).dispose(), heartLayer.dispose(), (heartLayer = null));
       dropBubbleMat();
+      dropLookMats();
       hearts.length = 0;
       if (hayDrawn) hayDrawn.remove();
       hayDrawn = null;
@@ -881,6 +928,10 @@ export function makeRanch(the) {
         slots: herd && herd.bubbles ? herd.animals.map((a, i) => [a.kind, herd.bubbles.userData.slots[i]]) : [],
         pops: herd ? herd.animals.filter((a) => a.pop > 0).length : 0, // (stage 5b1: giant bursts showing)
         kinds: herd ? herd.layers.map((l) => l.kind) : [],
+        // (stage 5b3b: each layer with a look among it: its kind and each instance's look (1: the rare half); the look
+        // materials made)
+        looks: herd ? [...new Set(herd.layers.filter((l) => l.looks).map((l) => l.kind + ":" + Array.from(l.mesh.geometry.getAttribute("look").array).join("")))] : [],
+        lookMaterials: lookMats.size,
         heights: Object.fromEntries(heights),
         roomStep: (() => { const fm = the.shownFarm(); return hasPaddock(fm) ? roomStep(fm) : 0; })(), // (stage 5a2: the paddock's room steps bought; `room`: room beside the field)
         hearts: hearts.length,

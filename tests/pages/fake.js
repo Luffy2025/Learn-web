@@ -178,22 +178,42 @@ const FAKE_FARM = {
   // (update 55 (stage 5b3a): FB.farmWaresOff before it (implied by the older switches); FB.earned [{ user, item, source }];
   // the merchant's wares (things) in turn, asked for, given through one helper)
   waresOff: () => Boolean(FB.farmWaresOff || FAKE_FARM.clockOff()),
-  wareRows: () => (FAKE_FARM.waresOff() ? [] : FAKE_FARM.rows.ranch.wares),
+  // (update 56 (stage 5b3b): FB.farmLooksOff before it (implied by farmWaresOff and the older switches): the rare looks,
+  // wares of kind `look`: had when an animal has it; given as a young animal of its kind, outside the 30)
+  looksOff: () => Boolean(FB.farmLooksOff || FAKE_FARM.waresOff()),
+  wareRows: () => (FAKE_FARM.waresOff() ? [] : FAKE_FARM.rows.ranch.wares.filter((x) => x.kind === "thing" || !FAKE_FARM.looksOff())),
   wareHad: (id) => {
     const x = FAKE_FARM.wareRows().find((y) => y.id === id);
+    if (x && x.kind === "look") {
+      const f = (FB.farms || {})[FB.me.id];
+      return Boolean(f && f.ranch && f.ranch.animals.some((a) => a.look === x.id));
+    }
     return Boolean(x && (FB.earned || []).some((r) => r.user === FB.me.id && r.item === x.item));
   },
   wareGive(id, source) {
     const x = FAKE_FARM.wareRows().find((y) => y.id === id);
     if (!x) throw new Error("There's nothing like that.");
+    if (x.kind === "look") {
+      if (FAKE_FARM.wareHad(x.id)) return; // (given twice: still one)
+      const f = FAKE_FARM.farm();
+      if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+      FAKE_FARM.settle(f);
+      const place = f.ranch.animals.filter((a) => a.place === "paddock").length < FAKE_FARM.placesOf(f) ? "paddock" : "meadow";
+      const nid = f.ranch.animals.reduce((m, a) => Math.max(m, a.id), 0) + 1;
+      const names = FAKE_FARM.rows.ranch.names;
+      const name = names.find((n) => !f.ranch.animals.some((a) => a.name === n)) || names[0];
+      f.ranch.animals.push({ id: nid, kind: x.item.replace(/^animal\./, ""), name, favourite: !f.ranch.animals.length, grown_at: Math.floor(FAKE_FARM.now() / 1000) + FAKE_FARM.G.RANCH.grow, place, progress: 0, goods: 0, look: x.id });
+      return;
+    }
     FB.earned = FB.earned || [];
     if (!FB.earned.some((r) => r.user === FB.me.id && r.item === x.item)) FB.earned.push({ user: FB.me.id, item: x.item, source });
   },
   wareAfter(f, after, other) {
     const all = FAKE_FARM.wareRows();
     const had = all.filter((x) => FAKE_FARM.wareHad(x.id)).map((x) => x.id);
-    return FAKE_FARM.G.wareTurn(all.filter((x) => x.level <= f.level && x.kind === "thing"), had, after, other, all);
+    return FAKE_FARM.G.wareTurn(all.filter((x) => x.level <= f.level), had, after, other, all);
   },
+  hadWords: (x) => (x.kind === "look" ? FAKE_FARM.G.lookHadWords(x) : "You have the " + x.name.toLowerCase() + " already: it's in Build."),
   wareCard(id, extra) {
     const x = id && !FAKE_FARM.wareHad(id) && FAKE_FARM.wareRows().find((y) => y.id === id);
     return x ? Object.assign({ thing: "ware:" + x.id, ware: x.id, item: x.item, kind: x.kind, name: x.name, one: x.one, acorns: x.acorns, good: x.good, goods: x.goods }, extra || {}) : null;
@@ -1268,7 +1288,8 @@ Object.assign(Server, {
     const k = FAKE_FARM.kindOf(kind);
     if (!k) throw new Error("There's no animal like that.");
     if (k.level > f.level) throw new Error("You can have a " + k.name.toLowerCase() + " from level " + k.level + ".");
-    if (f.ranch.animals.length >= 30) throw new Error("Your ranch has all the animals it can: 30.");
+    const G = FAKE_FARM.G;
+    if (G.ordinaryCount(f.ranch.animals) >= G.ANIMAL_CAP) throw new Error("Your ranch has all the animals it can: 30."); // (update 56: a rare look's outside the 30)
     FAKE_FARM.settle(f);
     FAKE_FARM.pay(f, "gold", -k.price, "A " + k.name.toLowerCase());
     const room = FAKE_FARM.placesOf(f);
@@ -1428,7 +1449,7 @@ Object.assign(Server, {
     };
     // (update 55: a ware you have: said so first)
     const wareHad = /^ware:/.test(thing) && FAKE_FARM.wareRows().find((x) => "ware:" + x.id === thing && FAKE_FARM.wareHad(x.id));
-    if (wareHad) refuse("You have the " + wareHad.name.toLowerCase() + " already: it's in Build.");
+    if (wareHad) refuse(FAKE_FARM.hadWords(wareHad));
     // (update 52: a decoration you have: said so, before anything else)
     const had = /^deco:/.test(thing) && FAKE_FARM.decoRows().find((x) => "deco:" + x.id === thing && (f.decos || []).includes(x.id));
     if (had) refuse("You have the " + had.name.toLowerCase() + " already.");
@@ -1440,6 +1461,21 @@ Object.assign(Server, {
     if (!m.here) refuse(FAKE_FARM.clockOff() ? "The merchant is away today: back the next day you play." : "The merchant is away now: it comes back at a random time.");
     const it = m.stock.concat(m.deco ? [m.deco] : [], m.ware ? [m.ware] : []).find((x) => x.thing === thing);
     if (!it) refuse(FAKE_FARM.clockOff() ? "The merchant hasn't that today." : "The merchant hasn't that now.");
+    if (it.ware && it.kind === "look") {
+      // (update 56: a look: once; its acorns and its kind's own farm-gold price, no goods; a young animal of its kind)
+      const x = FAKE_FARM.wareRows().find((y) => y.id === it.ware);
+      const k = FAKE_FARM.kindOf(x.item.replace(/^animal\./, ""));
+      if (!k) refuse("There's nothing like that.");
+      if ((f.wallet.acorns || 0) < x.acorns) refuse("Not enough acorns.");
+      if ((f.wallet.gold || 0) < k.price) refuse("Not enough farm gold.");
+      FAKE_FARM.pay(f, "acorns", -x.acorns, "The merchant: " + x.one);
+      FAKE_FARM.pay(f, "gold", -k.price, "The merchant: " + x.one);
+      FAKE_FARM.wareGive(x.id, "farm_merchant"); // (the ranch settled first, in there)
+      FAKE_FARM.count(f, "animal", 1, FAKE_FARM.day());
+      FAKE_FARM.markDay(f);
+      const a = f.ranch.animals.find((y) => y.look === x.id);
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing, animal: { id: a.id, kind: a.kind, name: a.name, place: a.place, look: a.look } }));
+    }
     if (it.ware) {
       // (update 55: a ware: once; its acorns, then its ordinary goods; given as the testers' give is)
       const x = FAKE_FARM.wareRows().find((y) => y.id === it.ware);
@@ -1480,9 +1516,9 @@ Object.assign(Server, {
     if (old) return old;
     if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
     FAKE_FARM.merchantOpen(f);
-    const x = FAKE_FARM.wareRows().find((y) => y.id === ware && y.kind === "thing");
+    const x = FAKE_FARM.wareRows().find((y) => y.id === ware);
     if (!x) throw new Error("There's nothing like that.");
-    if (FAKE_FARM.wareHad(x.id)) throw new Error("You have the " + x.name.toLowerCase() + " already: it's in Build.");
+    if (FAKE_FARM.wareHad(x.id)) throw new Error(FAKE_FARM.hadWords(x));
     if (x.level > f.level) throw new Error("The " + x.name.toLowerCase() + " comes from level " + x.level + ".");
     const m = FAKE_FARM.merchantJson(f);
     if (m.here && m.ware && m.ware.ware === x.id) throw new Error("The " + x.name.toLowerCase() + " is here now: buy it in the Merchant tab.");

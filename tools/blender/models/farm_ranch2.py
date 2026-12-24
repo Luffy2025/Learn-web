@@ -30,6 +30,10 @@ Each model's reference first (what makes it read as itself):
 Materials: sheep_own, cow_own, pig_own, alpaca_own, wool_own, milk_own, truffle_own, fleece_own, room_own (each one
 painted picture of colour bands: one draw call each).
 
+Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a black
+sheep: dark wool, a brown face; a ginger cow: ginger with cream patches; a spotted pig: pink with dark spots; a chocolate
+alpaca: deep brown), its UVs in the lower half; the game moves a look's.
+
 Origin: the middle of the foot, the ground at z = 0 (the room models: the paddock's own origin, so they sit on it).
 Collision: none (the animals are shown, never walked into: the paddock's box covers them and the room).
 
@@ -47,6 +51,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
 from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, paint_leaf, rgb, shaded_material, stalk  # noqa: E402
+from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
 
 opts = k.args()
 
@@ -112,7 +117,9 @@ def eyes(sh, rect, head, dx, dy, dz, r=0.012):
 
 def sheep():
     k.empty_scene()
-    pic, (WOOL, FACE, EYE, HOOF) = bands("sheep_pic", [("#E9E3D4", "#FFFDF6"), ("#B88A64", "#DDB48C"), ("#1E1410", "#3A2A20"), ("#4A3A34", "#6A5650")])
+    # (its rare look above: a black sheep, dark wool, a brown face)
+    pic, (WOOL, FACE, EYE, HOOF) = look_bands("sheep_pic", [("#E9E3D4", "#FFFDF6"), ("#B88A64", "#DDB48C"), ("#1E1410", "#3A2A20"), ("#4A3A34", "#6A5650")],
+                                              [("#2C282A", "#4A4446"), ("#6A5048", "#8A6A60"), ("#120C0A", "#241A14"), ("#2A2220", "#3E3430")])
     mat = shaded_material("sheep_own", pic, clip=False)
     sh = Sheet("animal_sheep")
     rng = random.Random(201)
@@ -138,7 +145,10 @@ def sheep():
 
 def cow():
     k.empty_scene()
-    pic, (COAT, MUZZLE, HORN, EYE, HOOF) = bands("cow_pic", [("#ECE8E0", "#FFFFFF"), ("#E8A6A0", "#FFC8C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")], spots=(0, "#7A4A2E", 9, 301))
+    # (its rare look above: a ginger cow, ginger with cream patches)
+    pic, (COAT, MUZZLE, HORN, EYE, HOOF) = look_bands("cow_pic", [("#ECE8E0", "#FFFFFF"), ("#E8A6A0", "#FFC8C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")],
+                                                      [("#C06A2E", "#E28E4E"), ("#E8B0A0", "#FFD0C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")],
+                                                      spots=[(0, "#7A4A2E", 9, 301, 14, 26)], rare_spots=[(0, "#F6EEE2", 9, 302, 14, 26)])
     mat = shaded_material("cow_own", pic, clip=False)
     sh = Sheet("animal_cow")
     body(sh, COAT, 0.58, 0.17, 0.3, sides=14)
@@ -163,7 +173,10 @@ def cow():
 
 def pig():
     k.empty_scene()
-    pic, (SKIN, SNOUT, EYE, DARK) = bands("pig_pic", [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")])
+    # (its rare look above: a spotted pig, pink with dark spots)
+    pic, (SKIN, SNOUT, EYE, DARK) = look_bands("pig_pic", [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")],
+                                               [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")],
+                                               rare_spots=[(0, "#3A2C2E", 18, 501, 7, 12)])
     mat = shaded_material("pig_own", pic, clip=False)
     sh = Sheet("animal_pig")
     body(sh, SKIN, 0.44, 0.145, 0.2, sides=12, fat=1.05)
@@ -189,7 +202,9 @@ def pig():
 
 def alpaca():
     k.empty_scene()
-    pic, (FLEECE, FACE, EYE, HOOF) = bands("alpaca_pic", [("#DCC6A2", "#F4E6C8"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#6A5244", "#8A6E5C")])
+    # (its rare look above: a chocolate alpaca, deep brown fleece, a lighter face)
+    pic, (FLEECE, FACE, EYE, HOOF) = look_bands("alpaca_pic", [("#DCC6A2", "#F4E6C8"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#6A5244", "#8A6E5C")],
+                                                [("#5C3A24", "#7E5636"), ("#7A5238", "#9A7052"), ("#0E0A08", "#24180F"), ("#3A2A22", "#54403A")])
     mat = shaded_material("alpaca_own", pic, clip=False)
     sh = Sheet("animal_alpaca")
     rng = random.Random(401)

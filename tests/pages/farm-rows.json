@@ -3300,6 +3300,78 @@
     "good": "goods.duck_egg",
     "goods": 25,
     "sort": 6
+   },
+   {
+    "id": "speckled_hen",
+    "item": "animal.chicken",
+    "kind": "look",
+    "name": "Speckled hen",
+    "one": "a speckled hen",
+    "level": 16,
+    "acorns": 100,
+    "good": null,
+    "goods": null,
+    "sort": 7
+   },
+   {
+    "id": "blue_duck",
+    "item": "animal.duck",
+    "kind": "look",
+    "name": "Blue duck",
+    "one": "a blue duck",
+    "level": 18,
+    "acorns": 110,
+    "good": null,
+    "goods": null,
+    "sort": 8
+   },
+   {
+    "id": "black_sheep",
+    "item": "animal.sheep",
+    "kind": "look",
+    "name": "Black sheep",
+    "one": "a black sheep",
+    "level": 22,
+    "acorns": 130,
+    "good": null,
+    "goods": null,
+    "sort": 9
+   },
+   {
+    "id": "ginger_cow",
+    "item": "animal.cow",
+    "kind": "look",
+    "name": "Ginger cow",
+    "one": "a ginger cow",
+    "level": 26,
+    "acorns": 150,
+    "good": null,
+    "goods": null,
+    "sort": 10
+   },
+   {
+    "id": "spotted_pig",
+    "item": "animal.pig",
+    "kind": "look",
+    "name": "Spotted pig",
+    "one": "a spotted pig",
+    "level": 30,
+    "acorns": 170,
+    "good": null,
+    "goods": null,
+    "sort": 11
+   },
+   {
+    "id": "chocolate_alpaca",
+    "item": "animal.alpaca",
+    "kind": "look",
+    "name": "Chocolate alpaca",
+    "one": "a chocolate alpaca",
+    "level": 34,
+    "acorns": 200,
+    "good": null,
+    "goods": null,
+    "sort": 12
    }
   ]
  },

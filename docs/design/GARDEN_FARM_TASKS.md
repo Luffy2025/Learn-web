@@ -40,7 +40,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5b2 Paddock decorations | T5b2.1 ☑ · T5b2.2 ☑ · T5b2.3a ☑ · T5b2.3b ☑ · T5b2.4a ☑ · T5b2.4b ☑ · T5b2.5a ☑ · T5b2.5b ☑ · T5b2.6 ☑ · T5b2.7 ☑ · T5b2.8 ☑ · T5b2.9 ☐ | ☑ (built and reviewed: the product owner's try with update 52) |
 | M The merchant at random times, the testers' panel | TM.1 ☑ · TM.2 ☑ · TM.3 ☑ · TM.4a ☑ · TM.4b ☑ · TM.5 ☑ · TM.6a ☑ · TM.6b ☑ · TM.7 ☑ · TM.8 ☐ | ☑ (built and reviewed: main first, then update 53) |
 | 5b3a The core's earned things, six farm things for Build | T5b3a.1 ☑ · T5b3a.2 ☑ · T5b3a.3 ☑ · T5b3a.4 ☑ · T5b3a.5 ☑ · T5b3a.6 ☑ · T5b3a.7 ☑ · T5b3a.8 ☑ · T5b3a.9 ☑ · T5b3a.10 ☑ · T5b3a.11 ☐ | ☑ (built and reviewed: the product owner's try with update 55) |
-| 5b3b to 7 | (each written when the one before is done and tried) | ☐ |
+| 5b3b The rare looks | T5b3b.1 ☑ · T5b3b.2 ☑ · T5b3b.3 ☑ · T5b3b.4 ☑ · T5b3b.5 ☑ · T5b3b.6 ☑ · T5b3b.7 ☑ · T5b3b.8 ☑ · T5b3b.9 ☐ | ☑ (built and reviewed: the product owner's try with update 56) |
+| 5c to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -2956,6 +2957,94 @@ way to your farm, every case said (M4); one `earned()` hook after a buy or a tes
 both ways, the tester's give (M8); 55 in two (M9). Minors: the core first, each task's Done-when its own (m10); the ask's
 rule written (m11); the core's details (the events, `assetsBase`, DEVICE_KEYS, `outdoors`) (m12); measurable Done-whens
 (m13). Nits: the docs' details (n14); `canUse` guarding every path (n15).
+
+## Stage 5b3b: the rare looks (the PRD's 5b3 contract, its second part)
+
+After 5b3a (main and the preview; update 55). The product owner (24 December 2026): "ran 55, merge to main and keep
+going". Update 56. Tests once at the end.
+
+**A rare look** (one rule in `grow.js`, the SQL, fake.js and the model): a ware of kind `look` (its `item` the animal's
+kind: `animal.chicken`…), had when you have an animal with that look; in the wares' turn with the things (5b3a's rule);
+bought once for its acorns plus its kind's own farm-gold price (never cheaper than an ordinary one): a young animal of
+that kind with that look (named as a bought one; the paddock if there's room, else the meadow), outside the 30 animals'
+cap (at most 36); the same goods at the same pace as its kind. 5b3a's page (on main) shows only things, never a look.
+
+### T5b3b.1 The numbers model: the looks
+- **Change**: `WARES` gains the six looks (a speckled hen 16, a blue duck 18, a black sheep 22, a ginger cow 26, a
+  spotted pig 30, a chocolate alpaca 34; acorns 2 to 5 weeks of a daily player's; their kind's price in gold); bought as a
+  ware (a young animal of its kind, its goods its kind's), held as an animal; checks: the ranch's windows (0.95 to 1.25 ×),
+  rare seeds at most 26, the floors (every decoration, half the wares within the year for once a day; a third in two
+  years for every way of playing), the looks' goods their kinds'; `rowsSql56`; `farm-rows.json`.
+- **Done when**: the model passes.
+- **Size**: M
+
+### T5b3b.2 `grow.js`: looks
+- **Change**: `waresOf` knows `look` too (this page's kinds); `lookOf(rows, animal)`; the words ("Daisy, a speckled hen";
+  a look's price "120 acorns and 410,000 farm gold").
+- **Done when**: Node: the words; the turn with looks the model's.
+- **Size**: S
+
+### T5b3b.3 The animals' rare pictures (**risky**: every animal's model built again)
+- **Change**: `farm_ranch.py` (chicken, duck) and `farm_ranch2.py` (sheep, cow, pig, alpaca): each kind's picture two
+  halves stacked (its own below, the rare look's above, a gutter between: never side by side, the cow's spots wrap round),
+  its UVs in the lower half; `animal_<kind>_rare.glb` (the same shape in the upper half) for the window's pictures only;
+  `farm_sprites.py`: a cell for each look (`animal.<kind>~<look>`).
+- **Done when**: each ordinary animal's cell the same as before, pixel for pixel within a little (a check in the script);
+  each look looked at up close beside its kind.
+- **Size**: M
+
+### T5b3b.4 Update 56 (**risky**: copies of 55's ware functions and 52's `farm_ranch_json`)
+- **Change**: `supabase/updates/update-56-farm-rare-looks.sql` (stops with a message when 55 isn't there; run again after
+  49 to 55): `farm_animals.look`; the looks' rows; copies of 55's `farm_ware_had` (a look: an animal with it),
+  `farm_ware_give` (a look: a young animal, outside the cap), `farm_ware_after` (looks in the turn), `farm_merchant_ask`
+  and `farm_merchant_buy` (a look: its acorns and its kind's gold, no goods), and 52's `farm_ranch_json` (each animal's
+  `look`); setup.sql.
+- **Done when**: the SQL test: the rows the model's; a look in the turn; bought: a young animal of its kind with its look,
+  outside the cap, its price taken; a tester gives one; the friend's view shows it; 5b3a's lists unchanged for things.
+- **Size**: M
+
+### T5b3b.5 The pretend server and the calls
+- **Change**: `fake.js` as update 56 (`FB.farmLooksOff`; looks bought and given; the ranch's `look`).
+- **Done when**: `tsc`; steps102 checks the answers' fields.
+- **Size**: S
+
+### T5b3b.6 3D: a look on its kind's layer
+- **Change**: `ranch.js`: each kind's layer a clone of its material, its picture's upper half chosen by an instanced
+  attribute (`look`, fixed length, set in place), let go when the 3D stops; no draw call more.
+- **Done when**: steps102 measures the ranch's draw calls with a look of each kind (14, as before).
+- **Size**: M
+
+### T5b3b.7 The window: looks
+- **Change**: `ranch-window.js`: the Merchant tab's look (its picture, acorns and gold, what you have; asked first), in
+  the turn's list; the Ranch view's animal card with its look's picture and words ("Daisy, a speckled hen"); a friend's
+  too; `tester-window.js` gives a look.
+- **Done when**: steps102's checks written.
+- **Size**: S
+
+### T5b3b.8 steps102, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps102.js`; the farm's pages 83 to 102; `npm run check`; the SQL test both ways; UI.md,
+  PROJECT.md, SETUP-ONLINE.md (update 56), TESTING.md, SIZES.md; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5b3b.9 The product owner's try (a stop, with update 56; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5b3b's task review (24 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 2 Major, 6 Minor, 3 Nits, all taken in: the 30 animals'
+cap counting ordinary animals only, in a copy of 49's `farm_buy_animal`, fake.js and the model (29 ordinary and 6 looks
+can still buy the 30th; 30 ordinary can still buy a look) (M1); a look given twice gives one animal, none without the
+paddock, a unique index on (owner, look) and `look` referencing `farm_ware_kinds` (M2). Minors: 5b3a's checks and
+`rowsSql55` kept to things, the looks checked apart (item `animal.<kind>`, no goods, level at least its kind's, sort 7 to
+12; `farm_animals.look` holds the ware's id) (m3); the model's look buy (acorns and its kind's gold, seeds kept; the paddock
+if there's room, else the meadow; outside the 30) (m4); the 3D: each layer its own geometry sharing the template's
+attributes plus `look`, a cache key, the shared picture never let go, glTF's flipped V, the look in the herd's `sig`, the
+attribute made with the layer (m5); the pictures: a new helper for the six animals only (never `bands()`, which the goods
+and the room share), 256 × 512, the rare cells rendered by moving the UVs in Blender (no extra files), the page's version
+(m6); T5b3b.6 straight after .3 (m7); the buy's answer with the `animal`, fake.js's switches and turn, steps101 with
+looks off (m8). Nits: a look's own words ("you have the speckled hen already"), not "it's in Build" (n9); a look counts as
+an animal bought (n10); T5b3b.7 an M, every place an animal is named or pictured, 36 cards on a phone (n11).
 
 ## Task review
 

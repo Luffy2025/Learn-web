@@ -71,7 +71,13 @@
   "ware.hay_cart": 66,
   "ware.dovecote": 67,
   "ware.stone_well": 68,
-  "ware.wind_pump": 69
+  "ware.wind_pump": 69,
+  "animal.chicken~speckled_hen": 70,
+  "animal.duck~blue_duck": 71,
+  "animal.sheep~black_sheep": 72,
+  "animal.cow~ginger_cow": 73,
+  "animal.pig~spotted_pig": 74,
+  "animal.alpaca~chocolate_alpaca": 75
  },
  "metres": {
   "mound": 0.4672,
@@ -143,7 +149,13 @@
   "ware.hay_cart": 2.0847,
   "ware.dovecote": 2.2198,
   "ware.stone_well": 2.6296,
-  "ware.wind_pump": 3.129
+  "ware.wind_pump": 3.129,
+  "animal.chicken~speckled_hen": 0.46,
+  "animal.duck~blue_duck": 0.48,
+  "animal.sheep~black_sheep": 0.7216,
+  "animal.cow~ginger_cow": 0.9332,
+  "animal.pig~spotted_pig": 0.6938,
+  "animal.alpaca~chocolate_alpaca": 0.9003
  },
  "feet": {
   "mound": [
@@ -425,6 +437,30 @@
   "ware.wind_pump": [
    0.5,
    0.8585
+  ],
+  "animal.chicken~speckled_hen": [
+   0.5276,
+   0.7549
+  ],
+  "animal.duck~blue_duck": [
+   0.5685,
+   0.6736
+  ],
+  "animal.sheep~black_sheep": [
+   0.525,
+   0.724
+  ],
+  "animal.cow~ginger_cow": [
+   0.5481,
+   0.6725
+  ],
+  "animal.pig~spotted_pig": [
+   0.5533,
+   0.6569
+  ],
+  "animal.alpaca~chocolate_alpaca": [
+   0.5077,
+   0.8311
   ]
  },
  "boxes": {
@@ -847,6 +883,42 @@
    0.1615,
    0.6198,
    0.9844
+  ],
+  "animal.chicken~speckled_hen": [
+   0.276,
+   0.2396,
+   0.7396,
+   0.8385
+  ],
+  "animal.duck~blue_duck": [
+   0.2083,
+   0.2656,
+   0.8385,
+   0.7604
+  ],
+  "animal.sheep~black_sheep": [
+   0.1823,
+   0.1667,
+   0.7969,
+   0.849
+  ],
+  "animal.cow~ginger_cow": [
+   0.1719,
+   0.2135,
+   0.8125,
+   0.8125
+  ],
+  "animal.pig~spotted_pig": [
+   0.1667,
+   0.1927,
+   0.8333,
+   0.8021
+  ],
+  "animal.alpaca~chocolate_alpaca": [
+   0.3021,
+   0.2292,
+   0.7031,
+   0.9271
   ]
  },
  "field": {

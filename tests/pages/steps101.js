@@ -21,6 +21,7 @@ const farmWin = () => document.getElementById("worldFarm");
     FB.me = sam;
     FB.ledger = [{ user: FB.me.id, amount: 100, reason: "test", at: new Date().toISOString() }];
     FB.farmWaresOff = true;
+    FB.farmLooksOff = true; // (stage 5b3b: 5b3a's page checks, before update 56: things only; steps102 has the looks)
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();

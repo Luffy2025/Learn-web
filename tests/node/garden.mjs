@@ -680,8 +680,8 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
 }
 // ===== Stage 5b3a: the merchant's wares =====
 {
-  check(JSON.stringify(G.waresOf(rows.ranch)) === JSON.stringify(M.WARES), "the wares' rows from the model, in order (things only)");
-  check(G.waresOf({ wares: M.WARES.concat([{ id: "speckled_hen", kind: "look", sort: 9 }]) }).length === M.WARES.length, "a ware kind this page doesn't know (5b3b's looks) left out");
+  check(JSON.stringify(G.waresOf(rows.ranch)) === JSON.stringify(M.WARES), "the wares' rows from the model, in order (things, then stage 5b3b's looks)");
+  check(G.waresOf({ wares: M.WARES.concat([{ id: "a_hat", kind: "hat", sort: 99 }]) }).length === M.WARES.length, "a ware kind this page doesn't know left out");
   let seed = 9;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let same = true;
@@ -697,12 +697,13 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(same, "the wares' turn: grow.js's the model's (1,500 random visits)");
   const w0 = M.WARES[0];
   check(G.wareWhere(w0, null, 30, 6) === "The travelling merchant comes once you have the paddock (level 15)." && G.wareWhere(M.WARES[5], { here: true }, 20, 6) === "From level 34." && G.wareWhere(w0, { here: true, ware: { ware: w0.id } }, 30, 6) === "Here now." && G.wareWhere(w0, { here: false, ware_next: { ware: w0.id } }, 30, 6) === "Its next visit brings it." && G.wareWhere(w0, { here: true }, 30, 4) === "Comes round within 4 visits.", "where a ware is, in words");
-  check(fs.readFileSync(new URL("../../tools/farm-economy.mjs", import.meta.url), "utf8").includes("export function rowsSql55()"), "update 55's rows come from the model");
+  const u55 = fs.readFileSync(new URL("../../supabase/updates/update-55-earned-farm-wares.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u55.includes(M.rowsSql55()) && setup.includes(u55.slice(u55.indexOf("-- ----- The core: things earned by play")).trimEnd()), "update 55's rows are the model's word for word; setup.sql holds it");
   // (the wares and the registry's things earned on the farm: the same both ways; each model its planned size (10%), a
   // prop's triangles and materials)
   const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const marked = reg.filter((i) => i.earned === "garden").map((i) => i.id).sort();
-  check(JSON.stringify(marked) === JSON.stringify(M.WARES.map((x) => x.item).sort()) && M.WARES.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
+  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
   const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
   const plan = { "garden.farm_beehive": ["h", 0.9], "garden.farm_sign": ["h", 1.5], "garden.farm_hay_cart": ["l", 1.7], "garden.farm_dovecote": ["h", 2.2], "garden.farm_well": ["h", 2.0], "garden.farm_wind_pump": ["h", 3.0] };
   const glb = (file) => {
@@ -718,6 +719,22 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     if (Math.abs(size - want) > 0.1 * want || g.tris < 300 || g.tris > 3000 || g.mats < 2 || g.mats > 4) off.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
   }
   check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and 2 to 4 materials" + (off.length ? " (" + off.join("; ") + ")" : ""));
+}
+// ===== Stage 5b3b: the rare looks =====
+{
+  const looks = G.waresOf(rows.ranch).filter(G.isLook);
+  const kinds = G.animalsOf(rows.ranch);
+  check(looks.length === 6 && JSON.stringify(looks) === JSON.stringify(M.LOOKS) && looks.every((x) => { const k = kinds.find((y) => y.kind === G.lookKind(x)); return k && x.level >= k.level && x.good === null && x.goods === null; }), "the six looks from the model: one a kind, from at least its kind's level, no goods");
+  check(G.ANIMAL_CAP === 30 && G.ordinaryCount([{ id: 1 }, { id: 2, look: "blue_duck" }, { id: 3, look: null }]) === 2 && fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8").includes("G.ordinaryCount(f.ranch.animals) >= G.ANIMAL_CAP"), "the cap counts ordinary animals only (30; the pretend server's rule)");
+  const hen = looks.find((x) => x.id === "speckled_hen");
+  const chicken = kinds.find((k) => k.kind === "chicken");
+  check(G.wareWords(hen, kinds) === hen.acorns + " acorns and " + G.full(chicken.price) + " farm gold" && G.lookGold(hen, kinds) === Number(chicken.price) && G.lookGold(hen, []) === null && G.wareWords(M.THINGS[0], kinds) === G.decoWords(M.THINGS[0], kinds), "a look's price in words (its acorns and its kind's gold); a thing's as before");
+  check(G.animalKindName({ kind: "chicken", look: "speckled_hen" }, rows.ranch) === "Speckled hen" && G.animalKindName({ kind: "chicken" }, rows.ranch) === "Chicken" && G.animalKindName({ kind: "alpaca", look: "nope" }, rows.ranch) === "Alpaca" && G.animalCell({ kind: "cow", look: "ginger_cow" }) === "animal.cow~ginger_cow" && G.animalCell({ kind: "cow" }) === "animal.cow" && G.lookCell(looks.find((x) => x.id === "black_sheep")) === "animal.sheep~black_sheep", "an animal's name and picture, with its look");
+  check(G.lookOf(rows.ranch, { look: "black_sheep" }) === looks.find((x) => x.id === "black_sheep") && G.lookOf(rows.ranch, { look: "beehive" }) === null && G.lookOf(rows.ranch, {}) === null, "an animal's look from the rows (a thing's id isn't a look)");
+  check(G.lookHadWords(hen) === "You have the speckled hen already." && fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8").includes("G.lookHadWords(x)"), "a look's own words when you have it (the pretend server's)");
+  check(G.wareWhere(hen, { here: true }, 15, 6) === "From level 16.", "where a look is, as a thing's");
+  const u56 = fs.readFileSync(new URL("../../supabase/updates/update-56-farm-rare-looks.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u56.includes(M.rowsSql56()) && setup.includes(u56.slice(u56.indexOf("-- ----- The rare looks")).trimEnd()), "update 56's rows are the model's word for word; setup.sql holds it");
 }
 // ===== Stage M: the merchant by the clock, the testers' panel =====
 {

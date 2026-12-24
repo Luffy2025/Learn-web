@@ -3083,6 +3083,49 @@ release).
   a prop's 500: a small thing); the model doesn't play asking; a map's opening says `owned:changed` twice (the core's and
   the coins'); steps101 doesn't put a thing down on a phone (steps61's Build covers placing).
 
+## Result: stage 5b3b
+
+**Built (24 December 2026)**: T5b3b.1 to T5b3b.8 (the product owner's try, T5b3b.9, with update 56 run after 55).
+
+- **What it does**: six **rare looks** join the merchant's wares, in its turn after the six farm things: a speckled hen
+  (level 16), a blue duck (18), a black sheep (22), a ginger cow (26), a spotted pig (30), a chocolate alpaca (34). Each is
+  bought once for its acorns (100 to 200) and its kind's own farm-gold price (never cheaper than an ordinary one), no
+  goods: a young animal of that kind with its own colouring (the paddock if there's room, else the meadow; named as a
+  bought one), the same goods at the same pace, beyond the ranch's 30 animals (36 at most). Asked for next like a thing;
+  bought again: "You have the speckled hen already."; a tester can give one (twice: one); friends see it. In the window:
+  the Merchant tab's card (its picture, "a rare chicken: its own colouring, the same goods as any chicken · beyond your
+  30 animals · once", asked first saying where it goes, then "Daisy the speckled hen is yours, in the paddock: grown in 3
+  days."), the turn ("Speckled hen (a rare chicken)"), the Ranch view's card ("Speckled hen · rare", its own picture).
+  5b3a's page (on main) shows only things.
+- **The pictures and 3D**: each animal's picture is two halves (256 × 512, `tools/blender/animal_pics.py`): its own
+  colouring below, its rare look's above, a gutter between, its UVs in the lower half; no file more (the farm sheet's
+  look cells are rendered by moving the UVs). The ordinary cells checked the same as before by the sprite script (their
+  shape exact, their colours within 1 to 2%). In 3D a look is an instanced `look` on its kind's layer (its own geometry
+  sharing the model's buffers, a clone of its material keeping the engine's own changes): no draw call more (14 with a
+  look of each kind). Each animal's file about 50 KB more (its picture's second half).
+- **The numbers** (2,458 checks): a daily player has 5 or 6 looks and 5 or 6 things in the year (each way of playing 3 to
+  6 looks); the ranch's windows, the rare seeds and every other check as before.
+- **Fixed on the way**: the Merchant tab's turn said every ware "Comes round within N visits" (it read a field the turn's
+  entries haven't): now "Here now" and "Its next visit brings it" where they are (5b3a's).
+- **Tests**: `npm run check` (World core 99; Farm economy 2,458; Garden 229: the looks' rows, turn, words and pictures,
+  update 55's and 56's rows in their files and setup.sql); the SQL test with 38 to 56 both ways (617; 587): the turn with
+  the looks the same as `grow.js`'s, a look bought (its acorns and the kind's gold, no goods, once for a resent request, a
+  young animal of its kind in the meadow with 30 there), outside the 30 (31 refused, the 30th bought with a look), its own
+  refusal words, asked for, given twice by a tester (one), never without the paddock, one of each a farm, a friend's view,
+  update 56's guard run without 55, a farm mid-visit given a look; steps102 (34, on a phone's size: the Merchant tab, the
+  turn's words, the buy, the cards, a friend's ginger cow, 36 cards inside the window with 44 px buttons, 3D: each kind's
+  layer with its looks, a black sheep 8 to a sheep's 120 from above, 14 draw calls); steps61, 62 and the farm's pages 83 to
+  102 one at a time (22 of 23: steps69's rose arch fails as before, an older problem); after the review's fixes steps101
+  and 102 again (pass; steps96 twice, each time one different chance miss: a tap's timing, then a giant egg's words).
+  Noted: the SQL test's "28 days on: gone" (update 44's gems gift) fails late in the evening, Sydney time, at the last
+  commit too (its shifted clock past the farm's midnight): an older problem, left for its own task.
+- **The stage review**: no Blockers, no Majors, 4 Minors, 5 Nits, all taken in: update 55's and 56's rows checked in
+  their files and setup.sql (m1); `grow.js`'s cap and words used by the pretend server, a helper the game never used gone
+  (m2); a friend's look checked in steps102 (m3); the look material keeping the engine's list of its changes (m4); the SQL
+  test running 56's guard without 55 and failing when there's no farm without the paddock (n5); the model's seeds rule in
+  one place (n6); `look` written only by the server, said (n7); the ranch settled once in the buy (n8); the board and this
+  Result after the run (n9).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

@@ -507,9 +507,43 @@ export function decoWords(d, kinds) {
   return d.acorns + " acorns and " + (k ? goodsWords(k, d.goods) : d.goods + " goods");
 }
 // ----- Stage 5b3a: the merchant's wares (farm things for Build, earned by play: decision 0012): the rows' kinds this page
-// knows (`thing`; 5b3b's looks left out till its page), the turn decoTurn's, the words for where one is -----
-export const waresOf = (rows) => (rows && rows.wares ? rows.wares.filter((x) => x.kind === "thing").slice().sort((a, b) => a.sort - b.sort) : []);
+// knows (`thing`, and stage 5b3b's `look`), the turn decoTurn's, the words for where one is -----
+export const WARE_KINDS = ["thing", "look"];
+export const waresOf = (rows) => (rows && rows.wares ? rows.wares.filter((x) => WARE_KINDS.includes(x.kind)).slice().sort((a, b) => a.sort - b.sort) : []);
 export const wareTurn = decoTurn;
+// ----- Stage 5b3b: the rare looks: a ware of kind `look` (its item the animal's kind: "animal.chicken"), a young animal
+// of that kind with its own colouring (the same goods at the same pace), bought once for its acorns and its kind's own
+// farm-gold price, outside the 30 animals' cap (ANIMAL_CAP ordinary ones; at most 36 in all); an animal's `look` the
+// ware's id -----
+export const ANIMAL_CAP = 30;
+export const isLook = (x) => Boolean(x && x.kind === "look");
+export const lookKind = (x) => (isLook(x) ? String(x.item).replace(/^animal\./, "") : null);
+export const lookOf = (rows, animal) => (animal && animal.look && rows && rows.wares ? rows.wares.find((x) => x.id === animal.look && isLook(x)) || null : null);
+export const ordinaryCount = (animals) => (animals || []).filter((a) => !a.look).length; // (the ones the cap counts)
+// (a look's gold: its kind's own price (kinds: the ranch's animal rows); null when the kind's unknown)
+export function lookGold(x, kinds) {
+  const k = (kinds || []).find((y) => y.kind === lookKind(x));
+  return k ? Number(k.price) : null;
+}
+// ("120 acorns and 410,000 farm gold"; a thing's: its acorns and goods)
+export function wareWords(x, kinds) {
+  if (!isLook(x)) return decoWords(x, kinds);
+  const g = lookGold(x, kinds);
+  return x.acorns + " acorns" + (g === null ? "" : " and " + full(g) + " farm gold");
+}
+// (an animal's picture's cell in the farm's sheet: "animal.chicken", a look's "animal.chicken~speckled_hen"; a look's
+// ware alone: lookCell(x))
+export const animalCell = (a) => "animal." + a.kind + (a.look ? "~" + a.look : "");
+export const lookCell = (x) => "animal." + lookKind(x) + "~" + x.id;
+// (what an animal is, in a word or two: "Speckled hen", "Chicken")
+export function animalKindName(a, rows) {
+  const look = lookOf(rows, a);
+  if (look) return look.name;
+  const k = animalsOf(rows).find((y) => y.kind === a.kind);
+  return k ? k.name : String(a.kind || "Animal");
+}
+// (a look's own words when you have it already: "You have the speckled hen already.")
+export const lookHadWords = (x) => "You have the " + String(x.name).toLowerCase() + " already.";
 // (where a ware is: m the merchant's answer (null: no paddock), level yours; left the wares you haven't got)
 export function wareWhere(ware, m, level, left) {
   if (!m) return "The travelling merchant comes once you have the paddock (level 15).";

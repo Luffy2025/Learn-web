@@ -292,9 +292,45 @@ export function merchantShop(box, ctx, kit) {
     return p;
   };
   // (stage 5b3a: a ware, a farm thing for Build (earned by play: decision 0012): its picture, acorns and goods, what you
-  // have; asked first; once yours, it's in Build. Only the kinds this page knows (things))
-  const known = (it) => it && it.kind === "thing";
+  // have; asked first; once yours, it's in Build. Only the kinds this page knows (things; stage 5b3b: rare looks))
+  const known = (it) => it && G.WARE_KINDS.includes(it.kind);
+  const gold = Number(d.wallet.gold || 0);
+  // (a ware's own row (its id, item, level), from the merchant's card or a turn's entry (which say `ware`, not `id`))
+  const wareRow = (it) => G.waresOf(s.rows).find((x) => x.id === it.ware) || Object.assign({ id: it.ware }, it);
+  // (stage 5b3b: a rare look: a young animal of its kind with its own colouring, for its acorns and its kind's gold;
+  // where it goes said (the paddock if there's room, else the meadow); outside your 30 animals)
+  const lookCard = (it, buyable) => {
+    const x = wareRow(it);
+    const kindName = (kinds.find((k) => k.kind === G.lookKind(x)) || { name: "animal" }).name.toLowerCase();
+    const row = el("div", "farmRowItem farmMerchantItem farmMerchantWare farmMerchantLook");
+    row.dataset.item = it.thing;
+    row.append(kit.pic({ id: G.lookCell(x), kind: "animal", name: it.name }));
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", it.name), document.createTextNode(" · a rare " + kindName + ": its own colouring, the same goods as any " + kindName + " · beyond your 30 animals · once" + (it.asked ? " · you asked for it" : "")));
+    const price = G.wareWords(x, kinds);
+    row.append(about, el("span", "farmItemPrice", price));
+    if (buyable) {
+      const g = G.lookGold(x, kinds) || 0;
+      const b = kit.button("Buy", async () => {
+        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + price + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + G.full(gold - g) + " farm gold left. A young " + kindName + ", grown in 3 days: in your paddock if there's room, else the meadow.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
+          await ctx.reload().catch(() => null);
+          throw problem;
+        }), (a) => {
+          const got = a && a.animal;
+          if (!got) return it.name + " bought: it's in your ranch.";
+          return got.place === "meadow" ? got.name + " the " + it.name.toLowerCase() + " is yours: the paddock's full, so " + got.name + " lives in the meadow (swap in the Ranch view)." : got.name + " the " + it.name.toLowerCase() + " is yours, in the paddock: grown in 3 days.";
+        });
+      }, "farmMerchantBuy");
+      b.disabled = acorns < it.acorns || gold < g;
+      b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + price);
+      row.append(b, el("span", "farmItemNote", "You have " + acorns + " acorns and " + G.full(gold) + " farm gold."));
+    }
+    return row;
+  };
   const wareCard = (it, buyable) => {
+    if (G.isLook(it)) return lookCard(it, buyable);
     const row = el("div", "farmRowItem farmMerchantItem farmMerchantWare");
     row.dataset.item = it.thing;
     row.append(kit.pic({ id: "ware." + it.ware, kind: "thing" }));
@@ -333,14 +369,15 @@ export function merchantShop(box, ctx, kit) {
   // (stage 5b3a: every ware left in its turn, a locked one with its level; ask for one to come next, once a visit)
   const turn = (m.wares_turn || []).filter(known);
   if (turn.length) {
-    box.append(el("h4", "", "Things for your island it brings in turn"));
+    box.append(el("h4", "", turn.some(G.isLook) ? "Things for your island and rare animals it brings in turn" : "Things for your island it brings in turn"));
     const tl = el("div", "farmList farmWareTurn");
     const level = Number(d.farm.level);
     for (const x of turn) {
       const row = el("div", "farmRowItem farmWareTurnItem");
       row.dataset.item = "turn:" + x.ware;
-      row.append(kit.pic({ id: "ware." + x.ware, kind: "thing" }));
-      row.append(el("span", "farmItemAbout", x.name + " · " + G.wareWhere(x, m, level, Number(m.wares_left || turn.length)).replace(/\.$/, "")));
+      const xr = wareRow(x);
+      row.append(G.isLook(x) ? kit.pic({ id: G.lookCell(xr), kind: "animal", name: x.name }) : kit.pic({ id: "ware." + x.ware, kind: "thing" }));
+      row.append(el("span", "farmItemAbout", x.name + (G.isLook(x) && G.lookKind(xr) ? " (a rare " + ((kinds.find((k) => k.kind === G.lookKind(xr)) || { name: "animal" }).name.toLowerCase()) + ")" : "") + " · " + G.wareWhere(xr, m, level, Number(m.wares_left || turn.length)).replace(/\.$/, "")));
       const here = m.here && m.ware && m.ware.ware === x.ware;
       const next = m.ware_next && m.ware_next.ware === x.ware;
       if (!here && !next && x.level <= level) {
@@ -410,12 +447,14 @@ function button(words, key, cls, action) {
   });
   return b;
 }
-const picture = (ctx, name, cls) => {
+// (over: a rare look's cell, painted over the kind's (a sheet without it keeps the kind's))
+const picture = (ctx, name, cls, over) => {
   const p = el("span", "farmPic " + (cls || ""));
   p.dataset.stage = "ripe";
   p.dataset.kind = "animal";
   p.setAttribute("aria-hidden", "true");
   if (ctx.paint) ctx.paint(p, name, "ripe");
+  if (ctx.paint && over) ctx.paint(p, over, "ripe");
   return p;
 };
 function collectedWords(ctx, a) {
@@ -461,7 +500,7 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null])]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -571,7 +610,7 @@ export function ranchView(box, ctx, say, redraw, seeing) {
           pick.append(el("span", "farmAbout", "Who goes to the meadow?"));
           paddock.forEach((out, i) =>
             pick.append(
-              button(out.name + " (" + lower(kindOf(ctx, out.kind)) + ")", "out" + i + ":" + a.id, "farmSwap", () => {
+              button(out.name + " (" + G.animalKindName(out, ctx.state().rows).toLowerCase() + ")", "out" + i + ":" + a.id, "farmSwap", () => {
                 swapping = null;
                 run(ctx, say, redraw, "swapin:" + a.id, () => ctx.swapAnimal(a.id, out.id), a.name + " is in the paddock; " + out.name + " went to the meadow.");
               }),
@@ -592,12 +631,15 @@ export function ranchView(box, ctx, say, redraw, seeing) {
 function card(ctx, say, redraw, a, status, seeing) {
   const G = ctx.G;
   const k = kindOf(ctx, a.kind);
-  const c = el("div", "farmAnimalCard" + (a.favourite ? " favourite" : ""));
+  // (stage 5b3b: a rare look: its own picture and name ("Speckled hen"), a friend's too)
+  const look = G.lookOf(ctx.state().rows, a);
+  const what = look ? look.name : k.name;
+  const c = el("div", "farmAnimalCard" + (a.favourite ? " favourite" : "") + (look ? " rare" : ""));
   c.dataset.rcard = String(a.id);
   c.setAttribute("role", "group");
-  c.setAttribute("aria-label", a.name + " the " + lower(k) + (a.favourite ? ", the favourite" : "") + ": " + status);
+  c.setAttribute("aria-label", a.name + " the " + what.toLowerCase() + (look ? " (rare)" : "") + (a.favourite ? ", the favourite" : "") + ": " + status);
   const head = el("div", "farmAnimalHead");
-  head.append(picture(ctx, "animal." + a.kind, a.grown_at > Math.floor(ctx.now() / 1000) ? "young" : ""));
+  head.append(picture(ctx, "animal." + a.kind, a.grown_at > Math.floor(ctx.now() / 1000) ? "young" : "", look ? G.animalCell(a) : null));
   const words = el("span", "farmAnimalWords");
   const name = el("b", "farmAnimalName", a.name);
   if (a.favourite) {
@@ -606,7 +648,7 @@ function card(ctx, say, redraw, a, status, seeing) {
     star.title = "The favourite: it comes to the fence";
     name.append(star);
   }
-  words.append(name, el("span", "farmAnimalKind", k.name), el("span", "farmAnimalStatus", status));
+  words.append(name, el("span", "farmAnimalKind", look ? what + " · rare" : what), el("span", "farmAnimalStatus", status));
   head.append(words);
   c.append(head);
   const row = el("div", "farmAnimalButtons");

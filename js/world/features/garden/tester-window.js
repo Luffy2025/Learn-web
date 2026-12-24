@@ -94,14 +94,19 @@ export function testerPanel(box, ctx, kit) {
     box.append(dr);
   }
 
-  // (update 55: a farm thing for Build, as the merchant gives it)
+  // (update 55: a farm thing for Build, as the merchant gives it; update 56: or a rare animal (a young one, in the paddock
+  // if there's room, else the meadow; given twice: still one))
   const wares = ctx.G.waresOf(rows);
   if (wares.length) {
     const wr = el("div", "farmTesterRow");
     wr.dataset.item = "ware";
-    const ware = select(wares.map((x) => [x.id, x.name]));
-    wr.append(field("A thing for Build", ware));
-    wr.append(kit.button("Give", () => kit.run(() => ctx.tester("give", { ware: ware.value }), ware.options[ware.selectedIndex].text + " is yours in Build."), "farmTesterGo"));
+    const looks = wares.some(ctx.G.isLook);
+    const ware = select(wares.map((x) => [x.id, x.name + (ctx.G.isLook(x) ? " (a rare animal)" : "")]));
+    wr.append(field(looks ? "A thing for Build or a rare animal" : "A thing for Build", ware));
+    wr.append(kit.button("Give", () => {
+      const x = wares.find((y) => y.id === ware.value);
+      return kit.run(() => ctx.tester("give", { ware: ware.value }), x && ctx.G.isLook(x) ? x.name + " is yours: in your paddock, or the meadow if it's full." : x.name + " is yours in Build.");
+    }, "farmTesterGo"));
     box.append(wr);
   }
 

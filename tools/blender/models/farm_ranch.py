@@ -25,6 +25,9 @@ Each model's reference first (what makes it read as itself):
 Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own,
 chicken_own, duck_own, grass_own, egg_own, duck_egg_own.
 
+Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a
+speckled hen: mahogany with cream speckles; a blue duck: slate blue), its UVs in the lower half; the game moves a look's.
+
 Origin: the middle of the foot, the ground at z = 0. Collision: the paddock's box; the rest none (docs/COLLISION.md).
 
 Build them:  tools\\blender\\make-model.ps1 farm_ranch
@@ -42,6 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
 from crop_kit import (TAU, UP, Sheet, lathe_grid, lathe_tilted, leaf, make_image, noise, paint_band, paint_leaf, rgb,  # noqa: E402
                       shaded_material, smooth, stalk)
+from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
 
 opts = k.args()
 
@@ -159,7 +163,10 @@ def ball(sh, rect, at, r, sides=10, rows=6, squash=1.0, shade=None):
 
 def chicken():
     k.empty_scene()
-    pic, (BODY, COMB, BEAK, EYE) = bands("chicken_pic", [("#EADFC8", "#FFFBF0"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")])
+    # (its rare look above: a speckled hen, mahogany with cream speckles)
+    pic, (BODY, COMB, BEAK, EYE) = look_bands("chicken_pic", [("#EADFC8", "#FFFBF0"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
+                                              [("#6A3C24", "#8E5A38"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
+                                              rare_spots=[(0, "#F4EAD6", 70, 411, 3.0, 6.0)])
     mat = shaded_material("chicken_own", pic, clip=False)
     sh = Sheet("animal_chicken")
     # (a round body, a little forward-heavy; a big round head on top at the front)
@@ -192,7 +199,9 @@ def chicken():
 
 def duck():
     k.empty_scene()
-    pic, (BODY, BILL, EYE, TIP) = bands("duck_pic", [("#E8E6DE", "#FFFFFF"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#CFCBBE", "#ECEAE2")])
+    # (its rare look above: a blue duck, slate blue, its tail tip darker)
+    pic, (BODY, BILL, EYE, TIP) = look_bands("duck_pic", [("#E8E6DE", "#FFFFFF"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#CFCBBE", "#ECEAE2")],
+                                             [("#5E7EA6", "#8EAED4"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#3E5A80", "#5E7AA0")])
     mat = shaded_material("duck_own", pic, clip=False)
     sh = Sheet("animal_duck")
     # (a plump body lying long, lathed along its length)

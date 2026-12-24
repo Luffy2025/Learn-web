@@ -32,6 +32,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sunrise_kit as k  # noqa: E402
+from animal_pics import LOOKS  # noqa: E402  (stage 5b3b: each kind's rare look)
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SUNRISE = os.path.join(ROOT, "assets", "world", "sunrise")
@@ -191,16 +192,25 @@ CELLS = [
     ("ware.stone_well", "farm_well.glb"),
     ("ware.wind_pump", "farm_wind_pump.glb"),
 ]
+# (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
+# file more. "animal.chicken~speckled_hen")
+for _kind, _look in LOOKS.items():
+    CELLS.append(("animal.%s~%s" % (_kind, _look), "animal_%s.glb" % _kind, False, True))
 # (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
 BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant"]  # (stage 5b1: and the giant pop)
 BUBBLE_PX = 128
 
 
-def render_cell(path, tmp, on_mound=False):
+def render_cell(path, tmp, on_mound=False, look=False):
     """One model alone, filling a CELL × CELL picture (RGBA 0 to 1, top row first), from the one camera; with its metres
-    across and where its foot (the model's origin, on the ground) is in the cell, as shares."""
+    across and where its foot (the model's origin, on the ground) is in the cell, as shares. look: an animal's rare look
+    (its UVs moved up to its picture's upper half)."""
     s = setup(CELL, CELL)
     bpy.ops.import_scene.gltf(filepath=path)
+    if look:
+        for o in [o for o in s.objects if o.type == "MESH"]:
+            for loop in o.data.uv_layers[0].data:
+                loop.uv = (loop.uv[0], loop.uv[1] + 0.5)
     if on_mound:
         bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_mound.glb"))
     # (a model's collision shapes (COL_…: docs/COLLISION.md) aren't drawn in the game: not here either)
@@ -643,14 +653,45 @@ def palette_png(path, rgba):
                 + chunk(b"tRNS", trns) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def before():
+    """The sheet as it was (stage 5b3b's check): its cells by name, RGBA 0 to 1, top row first; {} when there's none."""
+    png = os.path.join(SUNRISE, "farm_sprites.png")
+    js = os.path.join(SUNRISE, "farm_sprites.json")
+    if not (os.path.exists(png) and os.path.exists(js)):
+        return {}
+    with open(js, encoding="utf-8") as f:
+        old = json.load(f)
+    img = bpy.data.images.load(png)
+    w, h = img.size
+    px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1]
+    bpy.data.images.remove(img)
+    out = {}
+    for name, i in old["cells"].items():
+        r, c = divmod(i, old["cols"])
+        out[name] = px[r * old["cell"]:(r + 1) * old["cell"], c * old["cell"]:(c + 1) * old["cell"]].copy()
+    return out
+
+
 def main():
     rows = math.ceil(len(CELLS) / COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
     cells, metres, feet, boxes = {}, {}, {}, {}
     goods = {}
-    for i, (name, file, *on_mound) in enumerate(CELLS):
-        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(on_mound and on_mound[0]))
+    was = before()
+    for i, (name, file, *more) in enumerate(CELLS):
+        on_mound = bool(more and more[0])
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, on_mound, bool(len(more) > 1 and more[1]))
+        # (stage 5b3b: each ordinary animal's cell the same as before, within a little (its picture's bands a touch
+        # shorter, between the halves' gutters; the old sheet's 255 colours): its shape the same, its colours close)
+        if name.startswith("animal.") and "~" not in name and name in was:
+            old = was[name]
+            shape = int((np.abs(old[..., 3] - px[..., 3]) > 0.5).sum())
+            seen = (old[..., 3] > 0.5) & (px[..., 3] > 0.5)
+            colour = float(np.abs(old[..., :3] - px[..., :3])[seen].mean()) if seen.any() else 1.0
+            print("SUNRISE-SPRITE same as before", name, "shape off", shape, "px; colours off", round(colour, 4))
+            if shape > 40 or colour > 0.03:
+                raise SystemExit("SUNRISE-SPRITE ERROR: %s's cell isn't the same as before (%d px of its shape, %.4f in its colours)" % (name, shape, colour))
         if name in BUBBLES:
             goods[name] = px
         r, c = divmod(i, COLS)
