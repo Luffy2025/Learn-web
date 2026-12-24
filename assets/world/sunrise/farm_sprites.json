@@ -43,7 +43,13 @@
   "fruit.wishing_berry": 38,
   "fruit.wishing_berry:vine": 39,
   "flower.honey_bush": 40,
-  "flower.honey_bush:vine": 41
+  "flower.honey_bush:vine": 41,
+  "flower.marigold": 42,
+  "flower.marigold:vine": 43,
+  "flower.clover": 44,
+  "flower.clover:vine": 45,
+  "fruit.lantern_tree": 46,
+  "fruit.lantern_tree:vine": 47
  },
  "metres": {
   "mound": 0.4672,
@@ -87,7 +93,13 @@
   "fruit.wishing_berry": 0.9609,
   "fruit.wishing_berry:vine": 0.9609,
   "flower.honey_bush": 0.7893,
-  "flower.honey_bush:vine": 0.7867
+  "flower.honey_bush:vine": 0.7867,
+  "flower.marigold": 0.6097,
+  "flower.marigold:vine": 0.5507,
+  "flower.clover": 0.6378,
+  "flower.clover:vine": 0.6287,
+  "fruit.lantern_tree": 1.1037,
+  "fruit.lantern_tree:vine": 1.1037
  },
  "feet": {
   "mound": [
@@ -257,6 +269,30 @@
   "flower.honey_bush:vine": [
    0.5147,
    0.7316
+  ],
+  "flower.marigold": [
+   0.4905,
+   0.6909
+  ],
+  "flower.marigold:vine": [
+   0.4999,
+   0.697
+  ],
+  "flower.clover": [
+   0.4705,
+   0.6024
+  ],
+  "flower.clover:vine": [
+   0.4701,
+   0.5756
+  ],
+  "fruit.lantern_tree": [
+   0.5015,
+   0.7479
+  ],
+  "fruit.lantern_tree:vine": [
+   0.5015,
+   0.7479
   ]
  },
  "boxes": {
@@ -511,6 +547,42 @@
    0.2188,
    0.8281,
    0.8802
+  ],
+  "flower.marigold": [
+   0.2031,
+   0.2344,
+   0.8229,
+   0.8854
+  ],
+  "flower.marigold:vine": [
+   0.2083,
+   0.1979,
+   0.7917,
+   0.9115
+  ],
+  "flower.clover": [
+   0.1406,
+   0.2656,
+   0.8854,
+   0.8229
+  ],
+  "flower.clover:vine": [
+   0.1354,
+   0.2917,
+   0.8906,
+   0.7969
+  ],
+  "fruit.lantern_tree": [
+   0.2344,
+   0.0677,
+   0.8333,
+   0.8542
+  ],
+  "fruit.lantern_tree:vine": [
+   0.2344,
+   0.0677,
+   0.8333,
+   0.8542
   ]
  },
  "field": {

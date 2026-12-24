@@ -157,6 +157,13 @@ CELLS = [
     # (stage S2: the honey bush, and the bush alone between its crops)
     ("flower.honey_bush", "crop_honey_bush.glb", True),
     ("flower.honey_bush:vine", "crop_honey_bush_bare.glb", True),
+    # (stage S3: marigolds, the clover patch, the lantern tree, and each alone between its crops)
+    ("flower.marigold", "crop_marigolds.glb", True),
+    ("flower.marigold:vine", "crop_marigolds_bare.glb", True),
+    ("flower.clover", "crop_clover.glb", True),
+    ("flower.clover:vine", "crop_clover_bare.glb", True),
+    ("fruit.lantern_tree", "crop_lantern_tree.glb", True),
+    ("fruit.lantern_tree:vine", "crop_lantern_tree_bare.glb", True),
 ]
 
 

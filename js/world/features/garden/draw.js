@@ -365,6 +365,25 @@ export function drawGarden(shown, assets, budget) {
         made.push(layer);
       }
     }
+    glowNow(); // (stage S3: a lantern tree just drawn glows as the time of day says)
+  }
+  // ----- Stage S3: the lantern tree's lanterns glow more at night (as World's warm windows): its material's own glow by
+  // day, stronger at night; no light, no draw call -----
+  const NIGHT_GLOW = { lantern_tree_own: 4 };
+  let nightNow = false;
+  function glowNow() {
+    for (const layer of made) {
+      const m = /** @type {any} */ (layer.material);
+      const k = m && NIGHT_GLOW[m.name];
+      if (!k || !m.emissive) continue;
+      if (!m.userData.ownGlow) m.userData.ownGlow = m.emissiveIntensity;
+      m.emissiveIntensity = nightNow ? m.userData.ownGlow * k : m.userData.ownGlow;
+    }
+  }
+  function night(on) {
+    if (Boolean(on) === nightNow) return;
+    nightNow = Boolean(on);
+    glowNow();
   }
   // ----- Stage S2: bees about each ripe honey bush (a small fixed count each), one layer, moved each frame by matrices
   // made into the same objects (nothing new each frame); calm motion: still -----
@@ -383,8 +402,9 @@ export function drawGarden(shown, assets, budget) {
   }
   function bees(spots, still) {
     beeStill = Boolean(still);
+    spots = spots || [];
     const same = beeLayer && spots.length === beeSpots.length && spots.every((p, i) => p.x === beeSpots[i].x && p.y === beeSpots[i].y && p.z === beeSpots[i].z);
-    beeSpots = (spots || []).slice();
+    beeSpots = spots.slice();
     if (same) return void placeBees();
     dropBees();
     if (!beeSpots.length) return;
@@ -420,6 +440,54 @@ export function drawGarden(shown, assets, budget) {
     }
     beeLayer.instanceMatrix.needsUpdate = true;
   }
+  // ----- Stage S3: sparkles over each ripe clover patch (World's own, never the model's): a few small gold-white points
+  // twinkling (slower than 3 a second: WCAG 2.3.1), unlit so they show at night, one layer; calm motion: steady -----
+  const SPARKLES_EACH = 5;
+  let sparkLayer = null;
+  let sparkSpots = [];
+  let sparkStill = false;
+  let sparkT = 0;
+  function dropSparkles() {
+    if (!sparkLayer) return;
+    root.remove(sparkLayer);
+    sparkLayer.geometry.dispose();
+    /** @type {any} */ (sparkLayer.material).dispose();
+    sparkLayer.dispose();
+    sparkLayer = null;
+  }
+  function sparkles(spots, still) {
+    sparkStill = Boolean(still);
+    spots = spots || [];
+    const same = sparkLayer && spots.length === sparkSpots.length && spots.every((p, i) => p.x === sparkSpots[i].x && p.y === sparkSpots[i].y && p.z === sparkSpots[i].z);
+    sparkSpots = spots.slice();
+    if (same) return void placeSparkles();
+    dropSparkles();
+    if (!sparkSpots.length) return;
+    const geo = new THREE.OctahedronGeometry(0.014, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.9, depthWrite: false });
+    sparkLayer = new THREE.InstancedMesh(geo, mat, sparkSpots.length * SPARKLES_EACH);
+    sparkLayer.name = "garden-sparkles";
+    sparkLayer.frustumCulled = false;
+    root.add(sparkLayer);
+    placeSparkles();
+  }
+  function placeSparkles() {
+    if (!sparkLayer) return;
+    for (let k = 0; k < sparkSpots.length; k++) {
+      const p = sparkSpots[k];
+      for (let b = 0; b < SPARKLES_EACH; b++) {
+        const a = b * 2.4 + k;
+        const r = 0.06 + 0.035 * b;
+        // (each twinkles at its own pace, 0.5 to 0.9 a second; steady with calm motion)
+        const tw = sparkStill ? 0.8 : 0.35 + 0.65 * Math.abs(Math.sin(sparkT * Math.PI * (0.5 + 0.1 * b) + b));
+        at.set(p.x + Math.cos(a) * r, p.y + 0.17 + 0.025 * (b % 3), p.z + Math.sin(a) * r); // (just over the clover's 0.15 m)
+        turn.setFromAxisAngle(up, a + sparkT * 0.3);
+        place.compose(at, turn, scale.set(tw, tw, tw));
+        sparkLayer.setMatrixAt(k * SPARKLES_EACH + b, place);
+      }
+    }
+    sparkLayer.instanceMatrix.needsUpdate = true;
+  }
   // Each frame: the plants that are moving (only those)
   function tick(dt) {
     const step = Math.min(dt || 0, 0.1);
@@ -430,6 +498,12 @@ export function drawGarden(shown, assets, budget) {
       const p = beeSpots[0];
       beeLayer.visible = (cam.x - p.x) * (cam.x - p.x) + (cam.z - p.z) * (cam.z - p.z) < 900;
       if (beeLayer.visible && !beeStill) (beeT += step), placeBees();
+    }
+    if (sparkLayer) {
+      const cam = shown.view.camera.position;
+      const p = sparkSpots[0];
+      sparkLayer.visible = (cam.x - p.x) * (cam.x - p.x) + (cam.z - p.z) * (cam.z - p.z) < 900;
+      if (sparkLayer.visible && !sparkStill) (sparkT += step), placeSparkles();
     }
     if (!moving.size) return;
     const touched = new Set();
@@ -458,6 +532,19 @@ export function drawGarden(shown, assets, budget) {
     cropUnder,
     outlines,
     bees,
+    sparkles,
+    night,
+    // (stage S3: the sparkles drawn, and the lantern tree's glow now: the tests)
+    get sparkleCount() {
+      return sparkLayer ? sparkLayer.count : 0;
+    },
+    get sparkleLayers() {
+      return root.children.filter((o) => o.name === "garden-sparkles").length;
+    },
+    get lanternGlow() {
+      const layer = made.find((l) => /** @type {any} */ (l.material) && /** @type {any} */ (l.material).name === "lantern_tree_own");
+      return layer ? /** @type {any} */ (layer.material).emissiveIntensity : null;
+    },
     // (stage S2: the bees drawn: how many, and the layers so named: the tests)
     get beeCount() {
       return beeLayer ? beeLayer.count : 0;
@@ -476,10 +563,13 @@ export function drawGarden(shown, assets, budget) {
     },
     remove() {
       wanted++;
+      nightNow = false; // (the shared material back to its own glow: never left bright after leaving at night)
+      glowNow();
       clear();
       dropSoil();
       dropRings();
       dropBees();
+      dropSparkles();
       shown.view.scene.remove(root);
     },
     yOf(id) {

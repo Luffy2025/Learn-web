@@ -540,7 +540,7 @@ function specialPart(box, ctx, say, redraw, buyOnly) {
     const head = el("div", "farmBuyHead");
     head.append(pic(c), el("b", "", c.name));
     bc.append(back, head);
-    bc.append(el("p", "farmSpecialPower", powerLine(G, c)));
+    bc.append(el("p", "farmSpecialPower", powerLine(G, c, G.daySeedOf(level, s.rows.crops))));
     bc.append(el("p", "", "Once a day: " + c.harvests + " crops, each a day apart, then it's done. Best if you come once a day."));
     bc.append(el("p", "", "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
     bc.append(el("p", "", "One planted at a time. Its seed never comes back if you dig it up. Friends can't pick it."));
@@ -600,9 +600,9 @@ function specialPart(box, ctx, say, redraw, buyOnly) {
   return false;
 }
 // (a special plant's power, said in full on its buy card)
-function powerLine(G, c) {
+function powerLine(G, c, daySeed) {
   if (c.power === "fruit" || c.power === "xp" || c.power === "luck") return "Its power: crops you plant beside it (in its bed, while it stands) get " + G.powerWords(c) + ".";
-  if (c.power === "seeds") return "Its power: each harvest also gives " + Number(c.power_n) + " seeds of your grade's day crop.";
+  if (c.power === "seeds") return "Its power: each harvest also gives " + Number(c.power_n) + " seeds of the newest once-a-day crop open to you" + (daySeed ? " (" + G.seedName(daySeed).toLowerCase() + " now)" : "") + ".";
   return "Its power: " + G.powerWords(c) + " than an ordinary crop's.";
 }
 
@@ -1118,7 +1118,7 @@ function book(box, ctx, say, redraw) {
     head.append(pic(c), el("h4", "", c.name));
     box.append(head);
     box.append(el("p", "", c.label + " · harvested " + f.harvested[c.id] + (f.harvested[c.id] === 1 ? " time" : " times") + " · from level " + c.level));
-    if (c.special === "plant") box.append(el("p", "farmSpecialPower", powerLine(G, c) + " Its challenge: " + G.challengeWords(c).replace(/^\w/, (x) => x.toLowerCase()) + "."));
+    if (c.special === "plant") box.append(el("p", "farmSpecialPower", powerLine(G, c, G.daySeedOf(s.data.farm.level, s.rows.crops)) + " Its challenge: " + G.challengeWords(c).replace(/^\w/, (x) => x.toLowerCase()) + "."));
     const stages = el("div", "farmBookStages");
     stages.setAttribute("role", "img");
     stages.setAttribute("aria-label", "Its stages: seed, sprout, young, growing, ripe");

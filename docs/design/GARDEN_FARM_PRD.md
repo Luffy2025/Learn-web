@@ -2445,6 +2445,41 @@ release).
   helpers' grouped windows (m5: timing, said above); in 3D a tap on a standing special plant doesn't outline (a tap
   there does nothing today; holding its seed does, and the window shows it).
 
+## Result: stage S3
+
+**Built (24 December 2026)**: TS3.1 to TS3.5 (the product owner's try, TS3.6, with update 48: no update of its own).
+
+- **What it does**: the last three special plants, each its own model (checked close up by day and night; reworked once
+  each for marigolds (first a row of orange balls on bare stems) and the clover (first tall stems with pointed leaves)):
+  **marigolds** (from level 35, after growing 6 kinds of crop; ruffled orange pompoms in a clump of fern-cut leaves,
+  0.32 m; crops beside them give 20% more XP, their harvest says the gain: "+14.4 XP from the marigolds", rising from the
+  plot), **the clover patch** (from level 50, after 5 lucky harvests; a low carpet of round trefoils, a few gold-edged
+  four-leaf ones, pink-white heads, 0.17 m; crops beside it are lucky 1.5 times as often: a lucky harvest says "Luckier
+  beside the clover patch" and its card's odds count the × 1.5; five sparkles twinkle over it in 3D) and **the lantern
+  tree** (from level 65, after 200 harvests; a little tree, 0.76 m, its crown 0.69 m across, papery orange lanterns that
+  glow softly, four times as much at night (its material's own glow raised at night, as World's warm windows: no light,
+  no draw call); each harvest also gives 3 seeds of your grade's day crop, said, and planting it says so). A special
+  plant's first crop shows the plant alone, smaller, until it's ripe (no glowing lanterns on a young tree). Goods by their
+  own names (Honey, Clover, Lantern fruit). The Rare tab shows all five.
+- **3D**: the sparkles are one instanced layer of their own (+1 draw call while a clover patch is ripe; the PRD's "one
+  shared effects layer" is one per effect: bees and sparkles, each one draw call), unlit, twinkling at 0.5 to 0.9 a
+  second (WCAG 2.3.1: under 3), steady with calm motion, none at Low quality or from 30 m off, cleared with the field.
+- **Tests**: `npm run check` (Farm economy 2,007, Garden 173: special plants' models, pictures and bare models checked
+  like every crop's; marigolds' XP sum against update 48's and the pretend server's; the clover's odds exact; the day's
+  crop by level); steps95 (S2 and S3 together: the five cards, marigolds' "+14.4 XP" with the harvest's 86.4, a roll
+  lucky only beside the clover (+40 potatoes) and its card's exact odds, the lantern tree's seeds in the warehouse and
+  its planting question, the cards at 35, 50 and 65, the five Crop book tiles with their pictures, each drawn in 3D, a
+  young tree bare in 3D and in the window, the sparkles (none at Low, one layer, steady with calm motion), the glow at
+  night and back by day, the budget with all five ripe): 79; the farm's pages 83 to 95 all passing on the final code (167, 33, 23, 98, 15, 43, 28, 80, 15, 27, 37, 32, 79). World's
+  performance pages (steps67, 74, 76) aren't needed: the field's budget is steps83's and steps95's.
+- **The stage review** (a fresh reviewer, 24 December 2026): 0 Blockers, 1 Major, 6 Minor, nits; every sum checked
+  against update 48 exactly. Fixed: the clover's odds were rounded up (14 in 100 shown against 12): now to a tenth
+  ("4.5 in 100", M1); the lanterns follow the time of day at once (m1); the shared material's glow put back when leaving
+  (m2); checks that couldn't fail made real (m3, m4); the lantern tree's seeds named by their crop, never "your grade's"
+  (m5); a plot's rises one after another, never on top of each other (m6); the nits (the odds card's words, the sparkles
+  just over the clover, the script's sizes, guards, `low` once a draw). Answered: no stronger glow at sunset (at night
+  only, as the plan says).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

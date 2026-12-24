@@ -262,6 +262,8 @@ function plotInfo(n) {
     picked: pickedMine,
     // (a plant that crops again, between its crops (grapes): drawn as its plant alone, full size, till ripe)
     between: Boolean(row.cycle > 0 && !ripe && crop.harvests > 1),
+    // (stage S3: a special plant's first crop, young or growing: its plant alone (no lanterns or blooms yet), smaller)
+    bare: Boolean(special && !(row.cycle > 0) && (stage === "young" || stage === "growing")),
     // (stage 4c: a rare crop (its owner's own: friends can't pick it); golden once ripe)
     rare: Boolean(row.rare),
     golden: Boolean(row.golden),
@@ -357,7 +359,7 @@ const PEST = { weed: 1.25, bug: 1.9 };
 const pestsSeen = new Set();
 let pestsOf = null;
 // (a plot's picture: the seed mound, the sprout, the crop; straw on a plot not bought)
-const pictureOf = (info) => (info.state === "sale" || info.state === "locked" ? "straw" : !info.crop ? null : info.between ? info.crop.id + ":vine" : info.stage === "seed" ? "mound" : info.stage === "sprout" ? "sprout" : info.crop.id);
+const pictureOf = (info) => (info.state === "sale" || info.state === "locked" ? "straw" : !info.crop ? null : info.between || info.bare ? info.crop.id + ":vine" : info.stage === "seed" ? "mound" : info.stage === "sprout" ? "sprout" : info.crop.id);
 
 function drawField(field) {
   const G = ctx.G;
@@ -470,7 +472,7 @@ function drawField(field) {
       p.style.width = p.style.height = "calc(" + look.metres[name] + " * var(--m))";
       p.style.transformOrigin = pct(fx) + " " + pct(fy);
       p.style.transform = "translate(-" + pct(fx) + ", -" + pct(fy) + ")" + (k !== 1 ? " scale(" + k + ")" : "");
-      ctx.paint(p, name === "straw" || /:vine$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between ? "ripe" : info.stage);
+      ctx.paint(p, name === "straw" || /:vine$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between || info.bare ? "ripe" : info.stage);
     } else {
       // (no pictures: a coloured round by the crop's kind, as 2a's)
       p.classList.add("round");
@@ -579,7 +581,9 @@ function pest(name, info, i, look) {
 // ----- What just happened, shown on the field (the product owner: "there is no anything told you if you picked or not";
 // "now it is all text"): a picture rising from the plot with a few words, and a card over the field. Both for the eye
 // only: the live region says it in words (sayInFarm). Each goes by itself (a timer, so calm motion still sees it) -----
-function rise(plot, picture, icon, words) {
+// (stage S3: `later`: a second or third rise from one plot (the honey's fruit, the marigolds' XP, a luck) starts a moment
+// after the one before, so they never sit on top of each other)
+function rise(plot, picture, icon, words, later = 0) {
   if (plot === 100) return; // (stage 4e: the big bed's words are said in its line, never over a field plot)
   const land = dialog && dialog.querySelector(".farmSlant");
   if (!land) return;
@@ -592,8 +596,9 @@ function rise(plot, picture, icon, words) {
   f.style.top = pct(at.v);
   f.append(picOrIcon(picture, icon, "farmRisePic"));
   if (words) f.append(el("span", "farmRiseWords", words));
+  if (later) f.style.animationDelay = later * 0.45 + "s";
   land.append(f);
-  setTimeout(() => f.remove(), 1700);
+  setTimeout(() => f.remove(), 1700 + later * 450);
 }
 function toast(picture, icon, words, more) {
   const land = dialog && dialog.querySelector(bedView ? ".farmBigBed" : ".farmSlant"); // (stage 4e: over the big bed when it's shown)
@@ -1046,7 +1051,8 @@ async function flush() {
     planting = powered ? { plot: n, crop: sp } : null;
     markHelped();
     const near = ctx.G.neighboursOf(n, ctx.state().data.plots.map((q) => q.plot));
-    const helps = powered ? ctx.G.helpsWords(near.length) + (near.length ? " (" + near.map((x) => "plot " + (x + 1)).join(", ") + "): " + ctx.G.powerWords(sp) : "") + ". " : "";
+    const seedCrop = ctx.G.daySeedOf(ctx.state().data.farm.level, ctx.state().rows.crops);
+    const helps = powered ? ctx.G.helpsWords(near.length) + (near.length ? " (" + near.map((x) => "plot " + (x + 1)).join(", ") + "): " + ctx.G.powerWords(sp) : "") + ". " : sp.power === "seeds" && seedCrop ? "Each harvest also gives " + Number(sp.power_n) + " " + ctx.G.seedName(seedCrop).toLowerCase() + ". " : "";
     const ok = await ctx.askYesNo("Plant the " + sp.name.toLowerCase() + " on " + ctx.G.plotName(n).replace(/^Plot/, "plot") + "?", { words: helps + sp.harvests + " crops, each a day apart, then it's done. Its seed never comes back if you dig it up.", yes: "Plant it", no: "Not here" });
     planting = null;
     markHelped();
@@ -1097,7 +1103,7 @@ function report(p, a) {
       if (ctx.seeIt) seeItOffer();
     }
     const rest = Object.entries(by).filter(([id]) => cropOf(id).special !== "giant");
-    if (rest.length) said.push("Harvested " + rest.map(([id, n]) => n + " × " + cropOf(id).name).join(", ") + " (+" + Math.round(xp * 100) / 100 + " XP).");
+    if (rest.length) said.push("Harvested " + rest.map(([id, n]) => n + " × " + G.goodsName(cropOf(id))).join(", ") + " (+" + Math.round(xp * 100) / 100 + " XP).");
     // (a plant that crops again (grapes): how many more crops it has, or that it was its last: one line for them all)
     const again = [];
     for (const x of done) {
@@ -1118,8 +1124,13 @@ function report(p, a) {
         said.push(cropOf(x.crop).name + " on plot " + (x.plot + 1) + ": +" + x.extra + " from the " + honey.join(" and the ") + ".");
         rise(x.plot, x.crop, "flower", "+" + x.extra);
       }
+      // (stage S3: marigolds' gain named: "+14.4 XP from the marigolds", rising as the honey's fruit)
       const marig = by.filter((c) => c.power === "xp");
-      if (marig.length) said.push(cropOf(x.crop).name + " on plot " + (x.plot + 1) + ": " + marig.map((c) => G.powerWords(c)).join(", ") + " from the " + marig.map((c) => c.name.toLowerCase()).join(" and the ") + ".");
+      if (marig.length) {
+        const gain = G.xpExtra(Number(cropOf(x.crop).xp), plotInfo(x.plot).tier || 0, marig.reduce((t, c) => t + Number(c.power_n), 0));
+        said.push(cropOf(x.crop).name + " on plot " + (x.plot + 1) + ": +" + gain + " XP from the " + marig.map((c) => c.name.toLowerCase()).join(" and the ") + ".");
+        rise(x.plot, null, "flower", "+" + gain + " XP", x.extra > 0 ? 1 : 0);
+      }
       if (x.seeds && x.seeds.n) said.push("The " + cropOf(x.crop).name.toLowerCase() + " gave " + x.seeds.n + " " + (cropOf(x.seeds.crop).one || cropOf(x.seeds.crop).name).toLowerCase() + " seeds too.");
     }
     const picked = done.reduce((n, x) => n + (x.picked || 0), 0);
@@ -1147,9 +1158,13 @@ function report(p, a) {
     const L = (x) => G.MUTATIONS.find((m) => m.id === x.luck) || { name: x.luck, words: "" };
     const line = (x) => (L(x).price > 1 ? L(x).name + " " + cropOf(x.crop).name.toLowerCase() + ": " + L(x).words : cropOf(x.crop).name + ": " + L(x).words.replace(/!$/, "").toLowerCase());
     said.push("Lucky! " + lucky.map(line).join("; ") + ".");
-    const odds = G.luckWords(plotInfo(lucky[0].plot).tier || 0);
+    // (stage S3: beside a clover patch the odds are its × 1.5: said so)
+    const cloverOf = (x) => (x.boosts || []).map((id) => cropOf(id)).find((c) => c.power === "luck");
+    const clover = cloverOf(lucky[0]);
+    const odds = G.luckWords(plotInfo(lucky[0].plot).tier || 0, clover ? Number(clover.power_n) : 1).replace(" harvests is lucky", " harvests is lucky" + (clover ? " beside the " + clover.name.toLowerCase() : ""));
+    if (lucky.some(cloverOf)) said.push("Luckier beside the " + cloverOf(lucky.find(cloverOf)).name.toLowerCase() + ".");
     if (!golden.length) toast(lucky[0].crop, "sparkles", lucky.length === 1 ? "Lucky! " + line(lucky[0]) : "Lucky harvests! " + lucky.map(line).join("; "), odds); // (a golden card first)
-    for (const x of lucky) rise(x.plot, x.crop, "sparkles", "★".repeat(L(x).stars || 1) + " " + L(x).name);
+    for (const x of lucky) rise(x.plot, x.crop, "sparkles", "★".repeat(L(x).stars || 1) + " " + L(x).name, (x.extra > 0 ? 1 : 0) + ((x.boosts || []).some((id) => cropOf(id).power === "xp") ? 1 : 0));
   }
   if (p.what === "feed_fast" && done.length) {
     const x = done[0];

@@ -101,7 +101,8 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
   const registry = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const missing = [];
   const owners = {};
-  for (const c of rows.crops.filter((x) => x.for_sale)) {
+  // (stage S3's task review: special plants too (not for sale: bought in Rare), and every plant alone between its crops)
+  for (const c of rows.crops.filter((x) => x.for_sale || x.special === "plant")) {
     const m = new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(indexJs);
     const item = m && registry.find((r) => r.id === m[1]);
     const file = item && new URL("../../assets/world/" + item.file, import.meta.url);
@@ -144,8 +145,21 @@ check(JSON.stringify(fakeRows) === JSON.stringify(JSON.parse(JSON.stringify(rows
 
 // ----- the farm's pictures (tools/blender/farm_sprites.py): every crop for sale has its cell; the sheet stays small -----
 const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
-const forSale = rows.crops.filter((c) => c.for_sale).map((c) => c.id);
-check(["mound", "sprout"].concat(forSale).every((n) => Number.isInteger(sheet.cells[n])), "the sprite sheet has the seed mound, the sprout and every crop for sale (" + forSale.length + ")");
+const forSale = rows.crops.filter((c) => c.for_sale || c.special === "plant").map((c) => c.id);
+const again = rows.crops.filter((c) => c.harvests > 1 && (c.for_sale || c.special)).map((c) => c.id + ":vine");
+check(["mound", "sprout"].concat(forSale, again).every((n) => Number.isInteger(sheet.cells[n])), "the sprite sheet has the seed mound, the sprout, every crop for sale and every special plant (" + forSale.length + "), each plant that crops again alone (" + again.join(", ") + ")");
+{
+  // (each plant that crops again: its model alone between crops in index.js's BETWEEN, registered, its file there)
+  const indexJs = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
+  const registry = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const between = /const BETWEEN = \{([^}]*)\}/.exec(indexJs)[1];
+  const lost = rows.crops.filter((c) => c.harvests > 1 && (c.for_sale || c.special)).filter((c) => {
+    const m = new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(between);
+    const item = m && registry.find((r) => r.id === m[1]);
+    return !item || !fs.existsSync(new URL("../../assets/world/" + item.file, import.meta.url));
+  }).map((c) => c.id);
+  check(!lost.length, "every plant that crops again has its model alone between crops, registered, its file there" + (lost.length ? " (missing: " + lost.join(", ") + ")" : ""));
+}
 const png = fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size;
 check(png < 400 * 1024, "the sprite sheet is under 400 KB (" + Math.round(png / 1024) + " KB)");
 
@@ -347,7 +361,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(L(0, 0) === "plump" && L(0.0299, 0) === "plump" && L(0.03, 0) === "glowing" && L(0.0399, 0) === "glowing" && L(0.04, 0) === "bountiful" && L(0.0699, 0) === "bountiful" && L(0.07, 0) === "abundant" && L(0.0799, 0) === "abundant" && L(0.08, 0) === null, "luck by its roll: Plump 3%, Glowing 1%, Bountiful 3%, Abundant 1%, then none");
   check(L(0.0839, 3) === "abundant" && L(0.084, 3) === null && L(0.0314, 3) === "plump", "Golden soil's luck ×1.05 moves the edges (8.4% in all)");
   check(L(0, 0, 1799) === null && L(0, 0, 1800) === "plump", "no luck for a crop under half an hour");
-  check(G.luckWords(0) === "About 1 in 12 harvests is lucky (one roll a crop): Plump 3 in 100, Glowing 1 in 100, double harvest 3 in 100, triple harvest 1 in 100." && /About 1 in 10 harvests/.test(G.luckWords(5)) && /Plump 4 in 100/.test(G.luckWords(5)), "a soil's luck in words: any luck about 1 in N, each luck N in 100 (Purple crystal soil's ×1.25: 1 in 10, Plump 4 in 100)");
+  check(G.luckWords(0) === "About 1 in 12 harvests is lucky (one roll a crop): Plump 3 in 100, Glowing 1 in 100, double harvest 3 in 100, triple harvest 1 in 100." && /About 1 in 10 harvests/.test(G.luckWords(5)) && /Plump 3\.8 in 100/.test(G.luckWords(5)), "a soil's luck in words: any luck about 1 in N, each luck N in 100, to a tenth when not whole (Purple crystal soil's ×1.25: 1 in 10, Plump 3.8 in 100)");
   check(G.oneIn(G.luckChance(0)) === "about 1 in 12" && G.oneIn(G.luckChance(3)) === "about 1 in 11" && G.oneIn(0.03) === "about 1 in 33", "the odds in words, rounded down: ordinary about 1 in 12, Golden soil about 1 in 11, Plump about 1 in 33");
   // (the next soil: the lowest tier first, then the lowest plot; how far along; why not)
   const P = (tiers) => tiers.map((t, i) => ({ plot: i, tier: t }));
@@ -427,7 +441,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const S = rows.crops.filter((c) => c.special === "plant");
   const by = (id) => S.find((c) => c.id === id);
   check(JSON.stringify(S.map((c) => [c.id, c.level, c.harvests, c.power, c.power_n, c.challenge, c.target, c.seed])) === JSON.stringify(M.SPECIAL.map((c) => [c.id, c.level, c.harvests, c.power, c.power_n, c.challenge, c.target, c.seed])) && S.map((c) => c.sort).join() === "37,38,39,40,41" && S.every((c) => !c.for_sale && c.stage === "S2" && c.regrow === c.grow && c.rhythm === "day"), "the five special plants are the model's: after the giants, not for sale, a day apart (" + S.map((c) => c.name).join(", ") + ")");
-  check(G.specialOf(rows).map((c) => c.id).join() === G.SPECIAL_SHOWN.join() && G.SPECIAL_SHOWN.join() === "fruit.grape,flower.honey_bush", "the page shows grapes and the honey bush (stage S2; S3 the other three)");
+  check(G.specialOf(rows).map((c) => c.id).join() === G.SPECIAL_SHOWN.join() && G.SPECIAL_SHOWN.join() === S.map((c) => c.id).join(), "the page shows all five special plants (stage S3), in their order");
   check(!G.hasSpecial({ crops: [{ id: "veg.radish", special: null }] }) && G.hasSpecial(rows) && G.specialOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 48 (rows without `power`): nothing special");
   const all24 = Array.from({ length: 24 }, (_, i) => i);
   let same = true;
@@ -438,7 +452,20 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(pd && G.plantOfDay(5, 1, rows.crops).id === "veg.potato", "the plant of the day: the model's for 400 days × 11 levels (never radish's free seed, never special)");
   check(G.halfPrice(1600) === 800 && G.halfPrice(5) === 3 && M.halfPrice(5) === 3 && G.halfPrice(1) === 1, "half price, rounded up: grow.js and the model");
   check(Array.from({ length: 400 }, (_, k) => k).every((k) => G.honeyExtra(k, 0.1) === Math.floor((k + 5) / 10)), "the honey bush's extra fruit: a tenth, rounded half up, exact (the server's round(kept × 0.10))");
-  check(G.boostWords(by("flower.honey_bush")) === "Honey bush: 10% more fruit" && G.powerWords(by("flower.marigold")) === "20% more XP" && G.powerWords(by("flower.clover")) === "luckier (× 1.5)" && G.powerWords(by("fruit.grape")) === "its fruit sells for more" && G.powerWords(by("fruit.lantern_tree")) === "3 seeds with each harvest", "each power in words");
+  check(G.boostWords(by("flower.honey_bush")) === "Honey bush: 10% more fruit" && G.powerWords(by("flower.marigold")) === "20% more XP" && G.powerWords(by("flower.clover")) === "lucky harvests 1.5 times as often" && G.powerWords(by("fruit.grape")) === "its fruit sells for more" && G.powerWords(by("fruit.lantern_tree")) === "3 seeds with each harvest", "each power in words");
+  // (stage S3: marigolds' gain, the server's sum (its XP with the power less without, each to a hundredth); the clover's
+  // odds said with its × 1.5)
+  let xpSame = true;
+  for (const c of rows.crops.filter((x) => x.for_sale)) for (let t = 0; t < G.TIERS.length; t++) {
+    const fake = Math.round(100 * c.xp * G.TIERS[t].xp * 1.2) / 100 - Math.round(100 * c.xp * G.TIERS[t].xp) / 100;
+    if (Math.abs(G.xpExtra(c.xp, t, 0.2) - fake) > 1e-9) xpSame = false;
+  }
+  const u48s = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8");
+  const fakeS = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
+  check(xpSame && G.xpExtra(72, 0, 0.2) === 14.4 && u48s.includes("got_xp := round(c.xp * coalesce(t.xp, 1) * (1 + b_xp), 2);") && fakeS.includes('Math.round(100 * c.xp * G.TIERS[tier].xp * (1 + sum("xp"))) / 100'), "marigolds' XP gain: grow.js's xpExtra is the XP with the power less without, each to a hundredth, as update 48 and the pretend server sum it (a potato's 72 XP: +14.4)");
+  check(G.daySeedOf(70, rows.crops).id === M.giftSeeds(70).crop && G.daySeedOf(11, rows.crops).id === M.giftSeeds(11).crop, "the day's crop by level (the lantern tree's seeds, a friend's gift): the model's gift seeds");
+  check(G.luckWords(0, 1.5) === "About 1 in 8 harvests is lucky (one roll a crop): Plump 4.5 in 100, Glowing 1.5 in 100, double harvest 4.5 in 100, triple harvest 1.5 in 100.", "the luck's odds beside a clover patch (× 1.5), exact: \"" + G.luckWords(0, 1.5) + "\"");
+  check(G.goodsName(by("flower.clover")) === "Clover" && G.goodsName(by("fruit.lantern_tree")) === "Lantern fruit", "the clover's and the lantern tree's goods by their own names");
   check(G.challengeWords(by("flower.honey_bush"), 41) === "Harvest 60 crops from level 20: 41 of 60" && G.challengeWords(by("flower.marigold"), 9) === "Grow 6 kinds of crop from level 35: 6 of 6" && G.challengeWords(by("flower.clover")) === "Have 5 lucky harvests from level 50", "each challenge in words, how far along");
   check(G.helpsWords(3) === "Helps the 3 plots beside it" && G.helpsWords(1) === "Helps the plot beside it" && G.goodsName(by("flower.honey_bush")) === "Honey" && G.goodsName(by("fruit.grape")) === "Grapes", "the outline's words; the honey bush's goods (\"Honey\")");
   check(G.GIFT_SPECIAL === rows.special.gift && u48.includes("perform farm_give(me, 'seed.' || seed_id, " + G.GIFT_SPECIAL + ");"), "a friend's gift: " + G.GIFT_SPECIAL + " seed in grow.js, the model and update 48");

@@ -16,6 +16,7 @@ const button = () => document.getElementById("worldGarden");
 const farmWin = () => document.getElementById("worldFarm");
 // (contrast of two "rgb(…)" colours (WCAG))
 const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => Number(x) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const seedName = (c) => (c.one || c.name) + " seeds";
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 (async () => {
   try {
@@ -80,7 +81,9 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
     await shopTab("seeds");
     check(await until(() => panel().querySelector(".farmSeedCard")) && !panel().querySelector('.farmSeedCard[data-seed="fruit.grape"]'), "update 48: grapes leave the Seeds tab");
     await shopTab("rare");
-    check(await until(() => card("fruit.grape") && card("flower.honey_bush")) && heads().includes("Special plants") && !card("flower.marigold"), "the Rare tab's Special plants: grapes and the honey bush (S2's two)");
+    const five = ["fruit.grape", "flower.honey_bush", "flower.marigold", "flower.clover", "fruit.lantern_tree"];
+    check(await until(() => five.every((id) => card(id))) && heads().includes("Special plants") && [...panel().querySelectorAll(".farmSpecialCard")].map((c) => c.dataset.seed).join() === five.join(), "the Rare tab's Special plants: all five, in order (stage S3)");
+    check(/Grow 6 kinds of crop from level 35: 0 of 6/.test(card("flower.marigold").textContent) && /Have 5 lucky harvests from level 50: 0 of 5/.test(card("flower.clover").textContent) && /Harvest 200 crops from level 65: 0 of 200/.test(card("fruit.lantern_tree").textContent) && card("fruit.lantern_tree").querySelector(".farmPic.sprite"), "…marigolds', the clover's and the lantern tree's challenges said (their pictures from the sheet)");
     check(card("fruit.grape").classList.contains("locked") && card("fruit.grape").getAttribute("aria-disabled") === "true" && /Harvest 20 crops from level 10: 0 of 20/.test(card("fruit.grape").textContent) && /Level 10/.test(card("fruit.grape").querySelector(".farmCardLock").textContent) && /locked: Harvest 20 crops from level 10/.test(card("fruit.grape").getAttribute("aria-label")), "level 9: grapes locked, its level and challenge shown (\"Harvest 20 crops from level 10: 0 of 20\", the padlock with \"Level 10\")");
     me.level = 20;
     FAKE_FARM.challenge(me, "flower.honey_bush").n = 41;
@@ -216,8 +219,8 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
     // ----- the Crop book: the Special plants row, grapes' keepsake -----
     place("book").click();
     check(await until(() => panel().querySelector(".farmBookShelf")) && /Your first grapes/.test(panel().querySelector(".farmBookShelf").textContent), "the Crop book's shelf: your first grapes");
-    const sp = [...panel().querySelectorAll(".farmBookTile")].filter((t) => ["fruit.grape", "flower.honey_bush"].includes(t.dataset.crop));
-    check(heads().includes("Special plants") && sp.length === 2 && sp[0].getAttribute("aria-disabled") !== "true" && sp[1].getAttribute("aria-disabled") === "true", "the Special plants row: grapes grown (opens), the honey bush not yet");
+    const sp = [...panel().querySelectorAll(".farmBookTile")].filter((t) => five.includes(t.dataset.crop));
+    check(heads().includes("Special plants") && sp.length === 5 && sp[0].getAttribute("aria-disabled") !== "true" && sp.slice(1).every((t) => t.getAttribute("aria-disabled") === "true") && sp.every((t) => t.querySelector(".farmPic").dataset.sprite === t.dataset.crop), "the Special plants row: five tiles with their pictures, grapes grown (opens), the rest not yet");
     sp[0].click();
     check(await until(() => /Its challenge: harvest 20 crops from level 10/.test(panel().textContent)), "grapes' page: its power and challenge");
     await close();
@@ -317,6 +320,97 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
     check(empty && (await until(() => farmWin() && panel() && panel().querySelector('.farmShopTab[data-tab="rare"][aria-pressed="true"]'))), "an emptied grape slot opens the Shop's Rare tab");
     await close();
 
+    // ----- stage S3: marigolds' XP, the clover's luck, the lantern tree's seeds; their level-up cards -----
+    {
+      me.level = 70;
+      for (const id of five) FAKE_FARM.challenge(me, id).done = true;
+      for (const n of [0, 1, 2, 3, 4, 5]) FAKE_FARM.empty(rowOf(n));
+      for (const id of ["flower.marigold", "flower.clover", "fruit.lantern_tree", "veg.potato"]) me.items["seed." + id] = 2;
+      // (marigolds on 6 (beside 4 and 5), the clover on 2 (beside 1 and 4), the lantern tree on 3; then potatoes on 1 and 5)
+      await Server.farmAct([5], "plant", "flower.marigold", "req-95-s3a");
+      await Server.farmAct([1], "plant", "flower.clover", "req-95-s3b");
+      await Server.farmAct([2], "plant", "fruit.lantern_tree", "req-95-s3c");
+      await Server.farmAct([0, 4], "plant", "veg.potato", "req-95-s3d");
+      check(JSON.stringify(rowOf(4).boosts) === JSON.stringify(["flower.marigold"]) && JSON.stringify(rowOf(0).boosts) === JSON.stringify(["flower.clover"]), "potatoes planted beside marigolds and the clover: each its power");
+      const potato = FAKE_FARM.crop("veg.potato");
+      for (const n of [0, 2, 4]) (rowOf(n).started = FAKE_FARM.now() - 1.1 * FAKE_FARM.crop(rowOf(n).crop).grow * 1000), (rowOf(n).problems = []);
+      await open();
+      check(/Marigolds: 20% more XP/.test(label(4)) && /Clover patch: lucky harvests 1\.5 times as often/.test(label(0)), "their words on the plots beside them");
+      FB.farmLuck = 0.1; // (lucky only with the clover's × 1.5: about 0.08 without, 0.12 with)
+      plotEl(4).click();
+      check(await until(() => /Potato on plot 5: \+14\.4 XP from the marigolds/.test(said())) && /\(\+86\.4 XP\)/.test(said()) && !/Lucky/.test(said()), "beside the marigolds: 86.4 XP (\"+14.4 XP from the marigolds\"); the same roll not lucky away from the clover (" + said() + ")");
+      const pot0 = me.items["veg.potato"] || 0;
+      plotEl(0).click();
+      check(await until(() => /Lucky!/.test(said()) && /Luckier beside the clover patch/.test(said())) && me.items["veg.potato"] === pot0 + 40, "beside the clover the same roll is lucky: a double harvest (+40 potatoes), said (" + said() + ")");
+      check(/About 1 in 8 harvests is lucky beside the clover patch \(one roll a crop\): Plump 4\.5 in 100/.test((farmWin().querySelector(".farmToast") || {}).textContent || ""), "…its card's odds beside the clover, exact (" + ((farmWin().querySelector(".farmToast") || {}).textContent || "") + ")");
+      FB.farmLuck = undefined;
+      const daySeed = FAKE_FARM.daySeed(70);
+      const s0 = me.items["seed." + daySeed.id] || 0;
+      plotEl(2).click();
+      check(await until(() => /The lantern tree gave 3 .* seeds too/.test(said())) && me.items["seed." + daySeed.id] === s0 + 3 && /Harvested 20 × Lantern fruit/.test(said()), "the lantern tree's harvest: 20 lantern fruit and 3 " + daySeed.name.toLowerCase() + " seeds (" + said() + ")");
+      place("warehouse").click();
+      check(await until(() => panel() && /Lantern fruit × 20/.test(panel().textContent) && new RegExp(seedName(daySeed) + " × " + (s0 + 3)).test(panel().textContent)), "…in the warehouse: Lantern fruit × 20, the seeds");
+      const farmMod2 = await import("./js/world/features/garden/farm.js");
+      farmMod2.levelUp([{ level: 35, gold: "0", gems: "0" }]);
+      const lu = () => (farmWin().querySelector(".farmLevelUp") || {}).textContent || "";
+      check(/Marigolds: grow 6 kinds of crop from level 35/.test(lu()), "level 35's card: marigolds' challenge");
+      farmMod2.levelUp([{ level: 50, gold: "0", gems: "0" }]);
+      check(/Clover patch: have 5 lucky harvests from level 50/.test(lu()), "level 50's: the clover's");
+      farmMod2.levelUp([{ level: 65, gold: "0", gems: "0" }]);
+      check(/Lantern tree: harvest 200 crops from level 65/.test(lu()), "level 65's: the lantern tree's");
+      // (3D: each drawn as itself, ripe; a young one alone; the clover's sparkles; the lantern tree's glow at night)
+      setCrop(5, "flower.marigold", 1.1);
+      setCrop(1, "flower.clover", 1.1);
+      setCrop(2, "fruit.lantern_tree", 1.1);
+      setCrop(3, "fruit.lantern_tree", 0.45);
+      await open();
+      await close();
+      const modelOf = (n) => (g3().list.find((p) => p.id === "p" + n) || {}).model;
+      check(await until(() => modelOf(5) === "garden.crop_marigolds" && modelOf(1) === "garden.crop_clover" && modelOf(2) === "garden.crop_lantern_tree", 15000), "in 3D: marigolds, the clover patch and the lantern tree drawn as themselves, ripe");
+      check(modelOf(3) === "garden.crop_lantern_tree_bare" && (g3().list.find((p) => p.id === "p3") || {}).size < 1, "a young lantern tree: the tree alone (no lanterns yet), smaller");
+      await open();
+      check(farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "fruit.lantern_tree:vine" && /scale\(0\.\d+\)/.test(farmWin().querySelector('.farmPlant[data-plot="3"]').style.transform), "…in the window too: the tree alone, smaller");
+      // (planting the lantern tree asks first, naming the seeds it gives)
+      FAKE_FARM.empty(rowOf(4));
+      me.items["seed.fruit.lantern_tree"] = 1;
+      FAKE_FARM.empty(rowOf(2));
+      FAKE_FARM.empty(rowOf(3));
+      await open();
+      plotEl(4).click();
+      await until(() => farmWin().querySelector('.farmPicker [data-seed="fruit.lantern_tree"]'));
+      asked.length = 0;
+      farmWin().querySelector('.farmPicker [data-seed="fruit.lantern_tree"]').click();
+      check(await until(() => asked.length) && new RegExp("Plant the lantern tree on plot 5\\?\\|Each harvest also gives 3 " + seedName(FAKE_FARM.daySeed(70)).toLowerCase()).test(asked[0]), "planting the lantern tree asks first, naming its seeds (" + asked[0] + ")");
+      await until(() => rowOf(4).crop === "fruit.lantern_tree");
+      setCrop(2, "fruit.lantern_tree", 1.1);
+      setCrop(3, "fruit.lantern_tree", 0.45);
+      await close();
+      check(g3().drawn.sparkleCount === 0, "at Low quality: no sparkles");
+      localStorage.setItem("sunrise-world-quality", "medium");
+      await open();
+      await close();
+      check(await until(() => g3().drawn.sparkleCount === 5 && g3().drawn.sparkleLayers === 1), "at Medium: 5 sparkles over the clover, one layer");
+      document.documentElement.classList.add("calmMotion");
+      await open();
+      await close();
+      await wait(300);
+      const sp0 = worldShown.view.scene.getObjectByName("garden-sparkles").instanceMatrix.array.slice(0, 16).join();
+      await wait(500);
+      check(worldShown.view.scene.getObjectByName("garden-sparkles").instanceMatrix.array.slice(0, 16).join() === sp0, "with calm motion: the sparkles steady (still shown)");
+      document.documentElement.classList.remove("calmMotion");
+      localStorage.setItem("sunrise-world-quality", "low");
+      const look0 = Object.assign({}, worldShown.view.look);
+      const day = g3().drawn.lanternGlow;
+      worldShown.setLook(Object.assign({}, look0, { time: "night" }));
+      await open();
+      await close();
+      check(await until(() => g3().drawn.lanternGlow > day && day !== null), "the lantern tree's lanterns glow more at night (" + day + " by day, " + g3().drawn.lanternGlow + " at night)");
+      worldShown.setLook(look0);
+      await open();
+      await close();
+      check(await until(() => g3().drawn.lanternGlow === day), "…their own glow by day again");
+    }
+
     // ----- 3D: the honey bush ripe and between its crops; its bees; the field's budget -----
     setCrop(2, "flower.honey_bush", 1.1);
     await open();
@@ -351,10 +445,12 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
       // sprout; the outline shown: against the same view with the field hidden: steps83's allowance)
       localStorage.setItem("sunrise-world-quality", "medium");
       while (me.plots < 24) me.plotRows.push(FAKE_FARM.empty({ plot: me.plots++ }));
-      const kinds = FAKE_FARM.rows.crops.filter((c) => c.for_sale).slice(0, 20);
+      const kinds = FAKE_FARM.rows.crops.filter((c) => c.for_sale).slice(0, 17);
+      const specials = five.map((id) => FAKE_FARM.crop(id));
       const now = FAKE_FARM.now();
       me.plotRows.forEach((row, n) => {
-        const pick = n < 20 ? [kinds[n], 1.1] : n === 20 ? [honey, 1.1] : n === 21 ? [grape, 1.1] : [kinds[0], n === 22 ? 0.05 : 0.2];
+        // (17 kinds ripe, all five special plants ripe (bees and sparkles at Medium), the seed mound and the sprout)
+        const pick = n < 17 ? [kinds[n], 1.1] : n < 22 ? [specials[n - 17], 1.1] : [kinds[0], n === 22 ? 0.05 : 0.2];
         Object.assign(FAKE_FARM.empty(row), { crop: pick[0].id, started: now - pick[1] * pick[0].grow * 1000, problems: [] });
       });
       await open();
@@ -372,14 +468,15 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
       worldShown.setHidden(fieldOf(), true);
       await g3().drawn.set([]);
       g3().drawn.bees([]);
+      g3().drawn.sparkles([]);
       await wait(1500);
       const without = v.stats();
       worldShown.setHidden(fieldOf(), false);
       await g3().drawn.set(kept);
       const calls = withIt.calls - without.calls;
       const tris = withIt.triangles - without.triangles;
-      log("info", "with the honey bush, its bees and grapes: " + calls + " draws and " + tris + " triangles more");
-      check(calls <= 35 && tris <= 80000, "the field with the honey bush (its bees) and grapes: " + calls + " more draw calls (35), " + Math.round(tris / 1000) + "k more triangles (80k)");
+      log("info", "with all five special plants (bees and sparkles): " + calls + " draws and " + tris + " triangles more");
+      check(calls <= 35 && tris <= 80000, "the field with all five special plants ripe (the bees, the sparkles): " + calls + " more draw calls (35), " + Math.round(tris / 1000) + "k more triangles (80k)");
       localStorage.setItem("sunrise-world-quality", "low");
     }
     log("DONE");

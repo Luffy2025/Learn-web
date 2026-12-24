@@ -33,7 +33,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | L No daily limits | TL.1 ☑ · TL.2 ☑ · TL.3 ☑ · TL.4 ☑ · TL.5 ☑ · TL.6 ☑ · TL.7 ☐ | ☑ (built and reviewed: the product owner's try; update 47 with 42 to 46) |
 | S1 The Shop's tabs and cards | TS1.1 ☑ · TS1.2 ☑ · TS1.3 ☑ · TS1.4 ☑ · TS1.5 ☑ · TS1.6 ☑ · TS1.7 ☐ | ☑ (built and reviewed: the product owner's try; no update) |
 | S2 The Rare tab, special plants, the plant of the day | TS2.1a ☑ · TS2.1b ☑ · TS2.2 ☑ · TS2.3 ☑ · TS2.4 ☑ · TS2.5a ☑ · TS2.5b ☑ · TS2.5c ☑ · TS2.6 ☑ · TS2.7a ☑ · TS2.7b1 ☑ · TS2.7b2 ☑ · TS2.7c ☑ · TS2.8 ☑ · TS2.9 ☑ · TS2.10 ☑ · TS2.11 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 48) |
-| S3 Marigolds, the clover patch, the lantern tree | (tasks after S2: their models, pictures, words and 3D; no update) | ☐ |
+| S3 Marigolds, the clover patch, the lantern tree | TS3.1 ☑ · TS3.2 ☑ · TS3.3 ☑ · TS3.4 ☑ · TS3.5 ☑ · TS3.6 ☐ | ☑ (built and reviewed: the product owner's try with update 48) |
 | 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☐ · T5a1.2 ☐ · T5a1.3 ☐ · T5a1.4 ☐ · T5a1.5 ☐ · T5a1.6 ☐ · T5a1.7 ☐ · T5a1.8 ☐ · T5a1.9 ☐ · T5a1.10 ☐ · T5a1.11a ☐ · T5a1.11b ☐ · T5a1.11c ☐ · T5a1.12 ☐ · T5a1.13 ☐ · T5a1.14 ☐ | ☐ (tasks reviewed: after stage S) |
 | 5a2 to 7 | (each written when the one before is done and tried) | ☐ |
 
@@ -2076,6 +2076,82 @@ A fresh reviewer: 0 Blockers, 7 Major, 10 Minor, 4 Nits (it also ran the model).
 - **Nits**: Mango and Coffee crop once in the model only (not in the database yet: stages 6 and 7); "Helps the plot beside
   it" for one; the plant of the day by its seeds' name ("Plant of the day: Carrot seeds, half price"); the board's 5a1
   row says "after stage S".
+
+## Stage S3: marigolds, the clover patch, the lantern tree (the PRD's "The contract: stage S", S3's part)
+
+The product owner (24 December 2026): "keep going". **No update**: update 48 has the three plants' rows and rules
+(challenges: 6 kinds from 35, 5 lucky harvests from 50, 200 harvests from 65; powers: 20% more XP, luck × 1.5, 3
+seeds of your grade's day crop with each harvest), and the pretend server answers them. S3 is their look and words.
+The models first (checked by me, close up), then the page, 3D, the tests (one run at the end), the docs.
+
+### TS3.1 The three models (**risky**: the look; checked close up, SUNRISE_NATURE_ART.md, SIZES.md)
+- **Change**: `tools/blender/models/farm_crops_5.py` gains: **marigolds** (a low clump, about 0.35 m: ferny leaves, a
+  dozen round ruffled orange-and-gold blooms with a warm glow at dusk; between crops the leaves and green buds),
+  **the clover patch** (a low mound of trefoil leaves, about 0.2 m, white-pink clover heads, a few four-leaf ones
+  marked by a faint gold edge; between crops leaves only), **the lantern tree** (a little tree, about 0.9 m: a slim
+  trunk, a round crown of heart-shaped leaves, papery orange lantern fruit hanging (each a five-ribbed husk) that glow
+  softly at night; between crops the tree alone); each at most 3,500 triangles, no collision, one material each;
+  their sprite cells (ripe and `:vine`); the registry; `node tools/collide.mjs`; `index.js`'s `MODELS` and `BETWEEN`.
+- **Done when**: each previewed by day and night and looked at close up (reads as itself beside its look-alikes:
+  marigolds not the sunflowers, the clover not the cress, the lantern tree not the dusk melon's glow); the model checks
+  and `node tools/collide.mjs --check` pass.
+- **Size**: M
+
+### TS3.2 The page shows all five
+- **Change**: `grow.js`'s `SPECIAL_SHOWN` all five; `GOODS` (the lantern tree's "Lantern fruit"); the harvest's words
+  for each power (marigolds: "+20% XP from the marigolds" already said; the clover: a lucky harvest beside it says
+  "luckier beside the clover patch"); the window's sprite names.
+- **Done when**: `tsc`; Node's `SPECIAL_SHOWN` check names five.
+- **Size**: S
+
+### TS3.3 3D: the clover's sparkles, the glows
+- **Change**: `draw.js`: a sparkles layer like the bees' (one instanced layer for every ripe clover patch: a few small
+  gold-white points twinkling; still with calm motion; none at Low or far away); marigolds' and the lantern tree's glow
+  are their materials' own (no light each, PERFORMANCE.md).
+- **Done when**: steps95's S3 part (below).
+- **Size**: S
+
+### TS3.4 The tests
+- **Change**: steps95's S3 part: the Rare tab's five cards (marigolds' challenge "Grow 6 kinds of crop from level 35",
+  the clover's "Have 5 lucky harvests from level 50"); marigolds beside a crop: its words and its harvest's XP said; the
+  clover beside a crop: a lucky harvest's words; the lantern tree's harvest: "gave 3 … seeds too"; each drawn in 3D ripe
+  and between crops; the sparkles' layer (one, none at Low, still with calm motion); the field's budget with all five.
+- **Done when**: written; run in TS3.5.
+- **Size**: S
+
+### TS3.5 The docs, the one run, the stage review
+- **Change**: UI.md, PROJECT.md, TESTING.md, the PRD's Result S3; hello.html's `?v=`; one run (`npm run check`, the
+  farm's pages 83 to 95); a fresh reviewer.
+- **Done when**: everything passes; the findings fixed or answered; committed and pushed to the preview.
+- **Size**: M
+
+### TS3.6 The product owner's try (with update 48)
+- **Done when**: tried.
+- **Size**: S
+
+### S3's task review (24 December 2026)
+A fresh reviewer: 0 Blockers, 4 Major, 8 Minor, nits; the server checked whole (update 48 and fake.js have all S3
+needs). Taken in:
+- **TS3.2 (M1)**: marigolds' harvest names its gain ("+1.2 XP from the marigolds", rising like the honey's "+2"):
+  `xpExtra` in `grow.js` (the server's sum), a Node check. The clover's lucky card's odds with its × 1.5
+  (`luckWords(tier, more)`); "lucky harvests 1.5 times as often"; `GOODS` "Clover", "Lantern fruit", and `goodsName` in
+  the harvest's line; the lantern tree's planting question says its seeds; `SPECIAL_SHOWN` kept, with why (a row with no
+  model stays hidden).
+- **TS3.4 (M2)**: Node's model, registry, own-material and sprite checks widened to special plants, every `BETWEEN`
+  entry and a `:vine` cell for each crop that crops again.
+- **TS3.3 (M3)**: the lantern tree's glow at night as World's warm windows (view.js's `glowsAtNight`): stronger at night,
+  its own by day; no light, no draw call; steps95 checks night above day; a night look in the game.
+- **TS3.4 (M4)**: the budget's "without" clears the sparkles too; the worst case all five special plants ripe at Medium;
+  S2's checks flipped (five cards, five tiles).
+- **Minors**: the sparkles one layer of their own (+1 draw call: said in the Result), unlit, twinkling under 3 a second,
+  steady with calm motion, none at Low or far, cleared with the field, dropped on remove, test getters; World's own,
+  never in the model. TS3.1 checked in the game at three distances beside the avatar and the honey bush, the lantern
+  tree at night; crowns at most 0.65 m across; the honey bush among the look-alikes. Tests: the clover's roll lucky only
+  with × 1.5, the lantern tree's seeds in the warehouse, the level-up cards at 35, 50 and 65, the Crop book's five tiles
+  with pictures. SIZES.md's farm-crop row; steps67, 74 and 76 (World's performance pages) not needed (the field's budget
+  is steps83's and steps95's), said in the Result.
+- **Nits**: a special plant's first crop drawn as its bare model while young and growing (no glowing lanterns on a young
+  tree), in the window and in 3D.
 
 ## Stage 5a1: the paddock, grass, chickens and ducks (the PRD's "The contract: stage 5", 5a1's part)
 

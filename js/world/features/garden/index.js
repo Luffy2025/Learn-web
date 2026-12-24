@@ -60,10 +60,13 @@ const MODELS = {
   "fruit.wishing_berry": "garden.crop_wishing_berries",
   // (stage S2: the special plants (grapes above); S3's three with their models)
   "flower.honey_bush": "garden.crop_honey_bush",
+  "flower.marigold": "garden.crop_marigolds",
+  "flower.clover": "garden.crop_clover",
+  "fruit.lantern_tree": "garden.crop_lantern_tree",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)
-const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare" };
+const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare" };
 // (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
 const onMound = (crop) => crop.special === "plant" || Number.parseInt(String(crop.stage), 10) >= 4; // (stage S2: special plants too)
 const SIZE = { young: 0.55, growing: 0.8 };
@@ -184,6 +187,7 @@ function draw3D() {
     three.drawn.set([]);
     three.drawn.soil([]);
     three.drawn.bees([], false); // (stage S2: no field, no bees)
+    three.drawn.sparkles([], false); // (stage S3: nor sparkles)
     three.soilSig = "";
     return;
   }
@@ -193,6 +197,8 @@ function draw3D() {
   const list = [];
   const soil = [];
   const bees = []; // (stage S2: each ripe honey bush's bees (none at Low quality))
+  const sparkles = []; // (stage S3: each ripe clover patch's sparkles (none at Low quality))
+  const low = Boolean(game.device && game.device.quality && game.device.quality() === "low");
   for (let n = 0; n < 24; n++) {
     const at = placeOn(f, n);
     const row = fm.data.plots.find((p) => p.plot === n);
@@ -211,9 +217,12 @@ function draw3D() {
       w.call("farmGet").catch(() => null);
     }
     const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
-    const model = between || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
-    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
-    if (crop.id === "flower.honey_bush" && stage === "ripe" && !(game.device && game.device.quality && game.device.quality() === "low")) bees.push({ x: at.x, y: at.y, z: at.z });
+    // (stage S3: a special plant's first crop, young or growing: its plant alone, smaller (no lanterns or blooms yet))
+    const bare = crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
+    const model = between || bare || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
+    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between || model === bare), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
+    if (crop.id === "flower.honey_bush" && stage === "ripe" && !low) bees.push({ x: at.x, y: at.y, z: at.z });
+    if (crop.id === "flower.clover" && stage === "ripe" && !low) sparkles.push({ x: at.x, y: at.y, z: at.z }); // (stage S3)
     if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)
     const left = (row.problems || []).filter((x) => !x.fixed);
     const weeds = left.filter((x) => x.kind === "weeds").length;
@@ -234,6 +243,8 @@ function draw3D() {
   const soilSig = three.at + "|" + soil.map((c) => c.plot + ":" + c.tier).join();
   if (soilSig !== three.soilSig) (three.soilSig = soilSig), three.drawn.soil(soil);
   three.drawn.bees(bees, calm());
+  three.drawn.sparkles(sparkles, calm());
+  three.drawn.night(Boolean(game.shown.isNight && game.shown.isNight())); // (stage S3: the lantern tree's glow, more at night)
   const sig = three.at + "|" + list.map((p) => p.id + ":" + p.model + ":" + p.size + (p.golden ? ":g" : p.rare ? ":r" : "")).join();
   three.list = list;
   if (sig === three.sig) return;
@@ -506,6 +517,7 @@ export default {
   tick(gm, dt) {
     if (!three) return;
     three.drawn.tick(dt);
+    if (game.shown && game.shown.isNight) three.drawn.night(game.shown.isNight()); // (stage S3: the lanterns follow the time of day at once)
     bed.tick(dt); // (stage 4e: the big bed's giant follows the bed alone)
     planting.tick(dt); // (stage H: by your field, the hotbar's your seeds)
     // (the field moved (Build's drag, Undo, the ground raised under it), or went: the plants follow it. One thing
