@@ -91,6 +91,18 @@ const farmWin = () => document.getElementById("worldFarm");
     go("time", 3).click();
     const p = () => me.plotRows.find((r) => r.plot === 0);
     check(await until(() => /every crop is ripe/.test(said())) && FAKE_FARM.G.progressAt(p(), FAKE_FARM.rows.crops.find((c) => c.id === "veg.potato"), FAKE_FARM.now()) >= 1, "move time on until every crop is ripe (" + said() + ")");
+    // (update 54: grow every plant now, nothing else moved)
+    await Server.farmAct([1], "plant", "veg.potato", null);
+    const mFrom = me.merchant && me.merchant.from;
+    await open();
+    await testing();
+    await until(() => row("grow"));
+    go("grow").click();
+    const p1 = () => me.plotRows.find((r) => r.plot === 1);
+    check(await until(() => /Grown: 1 plant is ready now\./.test(said())) && FAKE_FARM.G.progressAt(p1(), FAKE_FARM.rows.crops.find((c) => c.id === "veg.potato"), FAKE_FARM.now()) >= 1 && (me.merchant && me.merchant.from) === mFrom, "grow every plant now: the new potato ripe, the merchant's time left as it was (" + said() + ")");
+    await until(() => row("grow"));
+    go("grow").click();
+    check(await until(() => /Every plant is ready already\./.test(said())), "and again: every plant is ready already");
     // (a tester's farm can't exchange)
     place("coins").click();
     check(await until(() => /Testers' farms can't change gold into Sunrise coins/.test(panel().textContent)) && !panel().querySelector(".farmExchange"), "the Sunrise coins place: a tester's farm can't exchange");

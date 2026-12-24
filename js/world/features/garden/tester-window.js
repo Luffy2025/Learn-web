@@ -45,6 +45,13 @@ export function testerPanel(box, ctx, kit) {
   box.append(el("p", "farmAbout", "For the farm's testers: these change your own farm only. Money given shows in your farm's history as Testing."));
   const top = Math.max(1, ...(rows.levels || []).map((l) => Number(l.level)));
 
+  // ----- your crops (update 54): every plant grown now, nothing else moved -----
+  const gr = el("div", "farmTesterRow");
+  gr.dataset.item = "grow";
+  gr.append(el("span", "farmAbout", "Every crop on your field and big bed ripe now (animals, the trough and the merchant stay as they are)."));
+  gr.append(kit.button("Grow every plant now", () => kit.run(() => ctx.tester("grow", {}), (a) => (a && a.grown ? "Grown: " + a.grown + (a.grown === 1 ? " plant is" : " plants are") + " ready now." : "Every plant is ready already.")), "farmTesterGo"));
+  box.append(gr);
+
   // ----- your level -----
   const lv = el("div", "farmTesterRow");
   lv.dataset.item = "level";

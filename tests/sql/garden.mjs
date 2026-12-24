@@ -24,6 +24,7 @@ const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ran
 const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8");
 const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
 const sql53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8");
+const sql54 = fs.readFileSync(new URL("../../supabase/updates/update-54-farm-testers-grow.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -139,6 +140,7 @@ const after47 = async () => {
     await gap(24);
     if (!testersFirst) testersFirst = (await db.query("select user_id from farm_testers order by user_id")).rows.map((r) => r.user_id);
     await db.query("delete from farm_testers where user_id = $1", [O]);
+    await db.exec(sql54); // (update 54: 53's farm_tester with "grow")
   }
 };
 const run45 = async () => {
@@ -2431,6 +2433,16 @@ check(true, "update 53 runs, and runs again");
   check(ch.ok && h6.ok && h6.v.hours === 6 && moved && after6.tricks === 1, "move time on 6 hours: the ranch's, an animal's, the merchant's and the dog's food's times all 6 hours back; a friend's trick still on its crop" + (ch.ok ? "" : " (" + ch.err + ")"));
   check(/^Testers' farms can't change gold into Sunrise coins\.$/.test((await call(T, "select farm_exchange(1, null) as a")).err || "") && !/Testers/.test((await call(O, "select farm_exchange(1, null) as a")).err || ""), "a tester's farm can't change gold into Sunrise coins; a player's can");
   check(Number((await db.query("select n from farm_totals where owner = $1 and what = 'exchange'", [T])).rows[0].n) >= 1, "a tester's main task 11 (the first exchange) counted done");
+  // (update 54: grow every plant now: a young potato ripe, the merchant's and the ranch's times left as they were)
+  await db.query("update farm_plots set crop = null, started = null, cycle = 0 where owner = $1 and plot = 1", [T]);
+  await db.query("select farm_give($1, 'seed.veg.potato', 1)", [T]);
+  await call(T, "select farm_act(array[1], 'plant', 'veg.potato', null) as a");
+  const keep = async () => (await db.query("select extract(epoch from settled_at) as s, extract(epoch from merchant_from) as m from farm_farms where owner = $1", [T])).rows[0];
+  const k0 = await keep();
+  const gr = await tz("grow", {});
+  const ripe1 = (await db.query("select farm_progress(p, c, farm_now()) as g from farm_plots p join farm_crops c on c.id = p.crop where p.owner = $1 and p.plot = 1", [T])).rows[0].g;
+  check(gr.ok && gr.v.grown >= 1 && ripe1 === 1 && JSON.stringify(await keep()) === JSON.stringify(k0), "grow every plant now: the young potato ripe (" + (gr.ok ? gr.v.grown : gr.err) + " grown); the ranch's and the merchant's times left as they were");
+  check((await tz("grow", {})).v.grown === 0, "again: nothing left to grow");
   // (a deleted test1 whose name is taken again: never a tester, 53 run again)
   await db.query("delete from profiles where id = $1", [T]);
   const T2 = "00000000-0000-0000-0000-0000000000ef";
@@ -2443,5 +2455,5 @@ check(true, "update 53 runs, and runs again");
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 53): " + failed + " failed, " : "Farm (updates 38 to 53): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 54): " + failed + " failed, " : "Farm (updates 38 to 54): ") + passed + " checks passed");
 if (failed) process.exit(1);

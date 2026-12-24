@@ -1431,6 +1431,7 @@ Object.assign(Server, {
     const G = FAKE_FARM.G;
     const whole = (n, lo, hi) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
     let hours = 0;
+    let grown = 0;
     if (tool === "level") {
       const top = Math.max(...FAKE_FARM.rows.levels.map((l) => l.level));
       if (!whole(arg && arg.n, 1, top)) throw new Error("Choose a level from 1 to " + top + ".");
@@ -1492,8 +1493,27 @@ Object.assign(Server, {
       }
       if (f.merchant && f.merchant.from !== undefined) (f.merchant.from -= ms), (f.merchant.until -= ms);
       if (f.settings && f.settings.food_until) f.settings.food_until -= ms;
+    } else if (tool === "grow" && !FB.farmGrowOff) {
+      // (update 54: every plant grown now: each plot's own start moved back by what it had left (its picks and tricks
+      // with it); nothing else moves)
+      const now = FAKE_FARM.now();
+      for (const p of f.plotRows) {
+        const c = p.crop && p.started && FAKE_FARM.rows.crops.find((x) => x.id === p.crop);
+        if (!c || G.progressAt(p, c, now) >= 1) continue;
+        let lo = 0;
+        let hi = 3600 * 24 * 60;
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2;
+          if (G.progressAt(Object.assign({}, p, { started: p.started - mid * 1000 }), c, now) < 1) lo = mid;
+          else hi = mid;
+        }
+        const ms = Math.ceil(hi + 1) * 1000;
+        for (const k of (FB.farmPicks || []).concat(FB.farmTricked || [])) if (k.owner === FB.me.id && k.plot === p.plot && k.started === p.started) k.started -= ms;
+        p.started -= ms;
+        grown++;
+      }
     } else throw new Error("The farm can't do that.");
-    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { tested: tool, hours }));
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { tested: tool, hours, grown }));
   },
   // (update 48: a gift from a friend's special plant: once a friend a plant (its whole life), a seed of your grade's day
   // crop, given by the game; their log says so; no XP, no count)

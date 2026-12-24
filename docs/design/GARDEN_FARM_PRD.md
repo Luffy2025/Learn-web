@@ -1673,7 +1673,7 @@ the product owner's answers: "rare looks of the six", "new farm things", Build s
 two reviews taken in: below):
 - **In two parts**, each whole and tried, after stage M: **5b3a: the core's earned things and six farm things for
   Build** (a core request on the core track: [CORE_EARNED_THINGS_PRD.md](CORE_EARNED_THINGS_PRD.md), decision 0012;
-  update 54), then **5b3b: the rare looks** (update 55). The core first (the riskiest).
+  update 55), then **5b3b: the rare looks** (update 56). The core first (the riskiest).
 - **The merchant's wares** (never called "finds" or "rare": they're bought, never rolled; the industry review's m4):
   each visit also brings one ware you haven't got, open to your level, in a fixed turn by 5b2's rule (the first after
   the last visit's; fixed when the visit starts, with the next's), in fields of their own (`ware`, `ware_next`,
@@ -1709,15 +1709,15 @@ two reviews taken in: below):
   once a day has every decoration and at least half the wares within the year, every way of playing every decoration
   and a third of the wares within two years (`days: 730`); rare seeds still at most 26 a year; a rare look's goods its
   kind's.
-- **The server**: update 54 (5b3a): the core's `earned` and `earn_item` (decision 0012: its sources a fixed list of play
+- **The server**: update 55 (5b3a): the core's `earned` and `earn_item` (decision 0012: its sources a fixed list of play
   sources, checked); `farm_ware_kinds` (the model's rows: id, `item` (the registry's id, for things), kind (`thing` or
   `look`: the check allows both from the start), name, one, level, acorns, good and goods (empty for a look), sort; read
   by signed-in players), `farm_wares` (owner, ware: internal), `farm_farms.merchant_ware`, `merchant_ware_next`,
   `merchant_ware_asked`; copies of 53's `farm_merchant_open`, `farm_merchant_json` and `farm_merchant_buy`
   (`ware:<id>`: a thing given through `earn_item`), and `farm_merchant_ask(ware, req)`; a farm mid-visit given its ware;
-  run again after a re-run of 51, 52 or 53. Update 55 (5b3b): the looks' rows, `farm_animals.look`, the buy giving a
-  young animal (named as a bought one), copies of 54's merchant functions and **52's** `farm_ranch_json` (its decorations
-  kept) with each animal's look; run again after 49 to 54.
+  run again after a re-run of 51, 52, 53 or 54. Update 56 (5b3b): the looks' rows, `farm_animals.look`, the buy giving a
+  young animal (named as a bought one), copies of 55's merchant functions and **52's** `farm_ranch_json` (its decorations
+  kept) with each animal's look; run again after 49 to 55.
 - **Checks across the two lists**: every `item` in `farm_ware_kinds` is a registry entry with `"earned": "garden"`, and
   every such entry is a ware (a Node check both ways); no `shop_items` row is an earned thing.
 - **Defaults for the product owner to confirm** (at each part's try): the six things and six looks; their sizes (the wind
@@ -1733,7 +1733,7 @@ two reviews taken in: below):
   for gems or money (industry M1); the looks outside the cap (industry M3); "wares", never "finds" (m4); no "golden" or
   other games' names (m5); the whole turn and asking for one next (m6); floors for every way of playing (m7); locked
   things last and "Hide things to get" (m9). Noted: the hotbar's lock is drawn with the tray's (design m7); an earned
-  thing's `free: true` is its licence, not its price (n1); before 54 a tile names the merchant that can't sell it yet:
+  thing's `free: true` is its licence, not its price (n1); before 55 a tile names the merchant that can't sell it yet:
   accepted (n2); stage M's clock ends opening the farm just to move the merchant on (industry n10).
 
 **Stage M (the merchant at random times; the testers' panel): its contract** (the product owner, 24 December 2026:
@@ -1789,6 +1789,10 @@ grow crops and animals now"; testers "can't exchange"). Built before 5b3 (its up
   the panel refused to a player (not O: its username is `owner`), a deleted-and-retaken name never a tester, each tool,
   the exchange refused to a tester; the 51 and 52 sections' day checks only before 53); fake.js, `tests/node/garden.mjs`,
   steps84, 85, 98 and 99 moved to the clock; steps100 (the panel only for a tester, each tool, the merchant's words).
+- **Grow every plant now** (update 54, the product owner after the try: "add a grow all plant in my garden thing"): a
+  Testing tool that ripens every crop on your field and big bed at once, each plot's own start moved back by what it had
+  left (friends' picks and tricks with it), nothing else moved (animals, the trough, the merchant, the days); 5b3's
+  updates become 55 and 56.
 - **Its review (24 December 2026)**: both lenses (1 Blocker, 8 Major, 7 Minor, 2 Nits), all taken in above: testers added
   by name once only (B1); visits of two days (M1); the gap a hash, the clock written down (M2); the rare seed by visits
   seen (M3); the end sent for a re-read, the 10 minutes, the words (M4); an older page's `day`, main first (M5); the
