@@ -1106,6 +1106,33 @@
    "power_n": 0,
    "challenge": null,
    "target": 0
+  },
+  {
+   "id": "veg.long_grass",
+   "name": "Long grass",
+   "kind": "veg",
+   "level": 15,
+   "rhythm": "week",
+   "label": "once a week, 3 crops",
+   "grow": 540000,
+   "regrow": 540000,
+   "harvests": 3,
+   "fruit": 84,
+   "sell": 0,
+   "seed": 37000,
+   "xp": 705.6,
+   "stage": "5b1",
+   "for_sale": false,
+   "sort": 43,
+   "special": "feed",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
   }
  ],
  "levels": [
@@ -2972,7 +2999,8 @@
     "eats": 4,
     "every": 3600,
     "sell": 750,
-    "sort": 1
+    "sort": 1,
+    "acorns": 1
    },
    {
     "kind": "duck",
@@ -2984,7 +3012,8 @@
     "eats": 5,
     "every": 4800,
     "sell": 1200,
-    "sort": 2
+    "sort": 2,
+    "acorns": 2
    },
    {
     "kind": "sheep",
@@ -2996,7 +3025,8 @@
     "eats": 4,
     "every": 10800,
     "sell": 2200,
-    "sort": 3
+    "sort": 3,
+    "acorns": 3
    },
    {
     "kind": "cow",
@@ -3008,7 +3038,8 @@
     "eats": 5,
     "every": 14400,
     "sell": 3700,
-    "sort": 4
+    "sort": 4,
+    "acorns": 5
    },
    {
     "kind": "pig",
@@ -3020,7 +3051,8 @@
     "eats": 5,
     "every": 28800,
     "sell": 9200,
-    "sort": 5
+    "sort": 5,
+    "acorns": 10
    },
    {
     "kind": "alpaca",
@@ -3032,7 +3064,8 @@
     "eats": 5,
     "every": 21600,
     "sell": 6900,
-    "sort": 6
+    "sort": 6,
+    "acorns": 8
    }
   ],
   "names": [
@@ -3111,7 +3144,25 @@
     "add": 2,
     "price": 550000
    }
-  ]
+  ],
+  "giant": {
+   "chance": 0.02,
+   "sure": 74,
+   "price": 2
+  },
+  "merchant": {
+   "every": 3,
+   "stays": 2,
+   "rareAcorns": 90
+  },
+  "acorns": {
+   "chicken": 1,
+   "duck": 2,
+   "sheep": 3,
+   "cow": 5,
+   "pig": 10,
+   "alpaca": 8
+  }
  },
  "golden": {
   "chance": 0.01,

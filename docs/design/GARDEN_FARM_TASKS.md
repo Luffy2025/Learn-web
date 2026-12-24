@@ -36,7 +36,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | S3 Marigolds, the clover patch, the lantern tree | TS3.1 ☑ · TS3.2 ☑ · TS3.3 ☑ · TS3.4 ☑ · TS3.5 ☑ · TS3.6 ☐ | ☑ (built and reviewed: the product owner's try with update 48) |
 | 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☑ · T5a1.2 ☑ · T5a1.3 ☑ · T5a1.4 ☑ · T5a1.5 ☑ · T5a1.6 ☑ · T5a1.7 ☑ · T5a1.8 ☑ · T5a1.9 ☑ · T5a1.10 ☑ · T5a1.11a ☑ · T5a1.11b ☑ · T5a1.11c ☑ · T5a1.12 ☑ · T5a1.13 ☑ · T5a1.14 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 49) |
 | 5a2 Sheep, cows, pigs, alpacas and room | T5a2.1 ☑ · T5a2.2 ☑ · T5a2.3 ☑ · T5a2.4 ☑ · T5a2.5 ☑ · T5a2.6 ☑ · T5a2.7 ☑ · T5a2.8 ☑ · T5a2.9 ☑ · T5a2.10 ☐ | ☑ (built and reviewed: the product owner's try with update 50) |
-| 5b to 7 | (each written when the one before is done and tried) | ☐ |
+| 5b1 Long grass, giant goods, acorns, the merchant's rare seeds | T5b1.1 ☑ · T5b1.2 ☑ · T5b1.3 ☑ · T5b1.4 ☑ · T5b1.5 ☑ · T5b1.6 ☑ · T5b1.7 ☑ · T5b1.8 ☑ · T5b1.9 ☑ · T5b1.10 ☐ | ☑ (built and reviewed: the product owner's try with update 51) |
+| 5b2 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -2452,6 +2453,129 @@ animal (m6); a ray hit wins, the 22 px fallback only for bubbles, never over the
 hearts at each kind's height (m8); the room pictures with the paddock held out (m9); T5a2.4 done in two passes, the
 defaults shown at the try (m10). Nits: `farmBuyRoom` in the redraw list; the paddock's places called "places" in the
 page; draw calls counted at Low (shadows on High: PERFORMANCE.md's rule).
+
+## Stage 5b1: long grass, giant goods, acorns and the merchant's rare seeds (the PRD's "The contract: stage 5b", 5b1)
+
+After 5a2 (on the preview; update 50 run). The product owner (24 December 2026): "yes build 5b1, keep going". The model
+first (every number), then `grow.js`'s rules (the played day, the visit, the roll's words), update 51 in two tasks, the
+long grass's model and the pictures, the pretend server, 3D, the window. Tests once at the end (WORKING_FAST).
+
+**The merchant's days** (the contract's Blocker; the task review's M2, M3): a counter of the days you **open** your farm
+from when you have the paddock (`farm_farms.merchant_days`, `merchant_day`: written by `farm_get`, never by a read of a
+friend's), so opening and closing on an away day still moves it on (a played day for tasks and invites stays "by
+doing": 3a's); p = merchant_days (+ 1 if today isn't counted yet, for a page open across midnight). The merchant is
+**here when (p − 1) mod 3 < 2**, visit v = ⌊(p − 1) / 3⌋. **Each visit's rare seed is fixed when the visit starts**
+(`merchant_visit`, `merchant_crop`, `merchant_next`: the next visit's crop chosen then too), so a level-up mid-visit
+never changes it and "what it will bring" is exactly the next visit's. One rule in `grow.js` (`merchantVisit`), the SQL
+and fake.js.
+
+### T5b1.1 The numbers model: long grass, giants, acorns, the merchant's rare seed
+- **Change**: `tools/farm-economy.mjs`: `LONG_GRASS` (`veg.long_grass`, feed, 3 days, 3 cuts, its cut's grass about 3
+  days of grass); `GIANT` (1 in 50, sure at 74 per kind; `GIANT_GOOD` in grow.js); each kind's acorns a giant (about the same acorns a grass for
+  every kind); `play()`: long grass for players it suits (by rhythm, as grass), giants rolled per good with per-kind
+  counts (expected values: a good's chance of being giant with the sure count), acorns, giant goods sold at 2 ×; the
+  merchant by played days (here 2 of every 3), its rare seed (the visit's crop) bought as acorns allow, one held at a
+  time, planted as the weekly gift's; `rowsSql51()` (long grass, the kinds' acorns) and `--sql51`; `--json`'s ranch
+  gaining `giant`, `merchant`.
+- **Done when**: `--check` passes with: every rhythm runs a ranch (weekends and every third day too: ranch gold and
+  acorns at least 0.5 × once a day's, every hour at most 1.3 ×); giants at most about 5% of the goods' gold; a
+  steering player (collecting the dearest kind at its count) no better than any other (per-kind counts); bale-only acorns
+  at most a grower's; rare fruit within 4c's 2%; golden beans a year and the land tiers' pace within 4c's for every
+  rhythm; the ranch's 1.25 cap with giants and the merchant; a rare seed within about a week of a once-a-day player's
+  acorns; 49's and 50's rows unchanged.
+- **Size**: M
+
+### T5b1.2 `grow.js`: the played day, the visit, giants' words
+- **Change**: `GIANT_GOOD` (the model's), `merchantDay(days, countedOn, today)`, `merchantVisit(p)` ({ here, visit, next }),
+  `merchantSeed(visit, level, crops)` (the visit's rare seed crop: a fixed turn over your open crops, as `rareCropOf`),
+  `giantGoodWords()` ("Each good 1 in 50. On average about 1 in 39: …"), `giantGoodSureIn(since)`; `itemOf` knowing
+  `goods.<x>~giant` (kind `goods`, `giant: true`).
+- **Done when**: Node: the rules against the model's; `itemOf`; the visit's rule for 100 played days.
+- **Size**: S
+
+### T5b1.3 Update 51's skeleton: rows, checks, the played day, the roll (**risky**: every copy listed)
+- **Change**: `supabase/updates/update-51-farm-giants-merchant.sql` (generated): long grass's row; `farm_animal_kinds`
+  gaining `acorns` (the model's); the items check gaining `~giant`; `farm_wallet`/`farm_ledger` money gaining `acorns`;
+  `farm_found`'s what gaining `giant_good`; `farm_giant_counts` (owner, kind, since); `farm_giant_roll()` (random(): the
+  SQL test replaces it); `farm_played_day(me)`; the header (after 50; run again after any re-run of 38 to 50; its copies
+  named); `setup.sql`.
+- **Done when**: the SQL test runs 51 both ways; the rows against `--sql51`; `farm_played_day` (a new day before and
+  after the first action: the same).
+- **Size**: M
+
+### T5b1.4 Update 51: collecting, selling, feeding (a), the merchant (b)
+- **Change**: copies with changes of 49's `farm_collect` (each good rolled: giant by the roll or the kind's count; the
+  count reset; acorns by kind to the wallet (ledger "A giant egg"); the giant item; the first a keepsake; `collected`
+  gaining each giant), 49's `farm_sell` (giant goods at 2 ×), 49's `farm_trough` (both grasses: all you have, or n), 48's
+  `farm_act` via 49's copy (fast fertiliser refuses `feed`), `farm_merchant_json(me)` (internal: here or away, this
+  visit's and the next's stock with prices), `farm_merchant_buy(thing, req)` (only this visit's stock, at its price,
+  refused while away, one rare seed held (the weekly gift's counts), acorns; a played day), `farm_json` (acorns,
+  `merchant`, each kind's `giant_since`); `farm_visit_json` unchanged (never yours).
+- **Done when**: the SQL test: giants by the fixed roll (the threshold, the 74th exactly, per kind); acorns and the
+  ledger summing; the keepsake once; giant goods sold at 2 ×; both grasses fed; fast fertiliser refused on grass; the
+  merchant: here or away by the rule (open, act, buy: the same visit), twice a day, a long gap, its stock's turn, a buy
+  refused away or not in stock, one rare seed held, a resent request once; a friend's visit shows no acorns or merchant.
+- **Size**: M + M (two parts: (a) giants, acorns, both grasses, fast fertiliser; (b) the merchant's days, its stock fixed
+  a visit, buying)
+
+### T5b1.5 The models and pictures: long grass, giant goods, the giant pop
+- **Change**: `tools/blender/models/farm_ranch2.py`: `crop_long_grass` (a taller, seeded tuft) and its `_cut`; the
+  registry, collide.json; `farm_sprites.py`: long grass's cells, the bubble atlas gaining a 7th slot (the giant pop: a gold
+  star burst); giant goods drawn in the window from their good's cell with a gold ring (no cell of their own); `index.js`'s
+  `MODELS`/`BETWEEN`.
+- **Done when**: seen close up by me beside grass; Node: the sheet and `grow.js` agree.
+- **Size**: M
+
+### T5b1.6 The pretend server and the calls
+- **Change**: `fake.js` as update 51 (`FB.farmAcornsOff`: before 51 (implied by every older switch; the rows without `acorns`); `FB.farmGiantRoll`:
+  the roll fixed for tests), `server.js` (`farmMerchantBuy`, the friendly words), `context.js` (`merchantBuy`).
+- **Done when**: `tsc`; the diff read against update 51.
+- **Size**: M
+
+### T5b1.7 3D: long grass, the giant pop
+- **Change**: `plant3d.js`/`draw.js` (long grass as any crop: its model and cut); `ranch.js`: after a collect's answer
+  with giants, a short gold pop over the animal (the bubble layer's giant slot; still with calm motion), the live region's
+  words; the draw calls unchanged.
+- **Done when**: steps98's checks written.
+- **Size**: S
+
+### T5b1.8 The window: acorns, giant goods, the merchant, long grass
+- **Change**: the top bar's acorns (once you've had any); the collect's card for giants (one card for several; the odds
+  as the contract says) and "How luck works"; the Ranch view's per-kind counts and "The merchant is here" line; the
+  warehouse (giant goods: their good's picture with a gold ring, sold at 2 ×, in Sell all); the Crop book's shelf (first
+  giant of each kind); the Ranch tab's long grass seeds; **the Shop's Merchant tab** (once you have the paddock: away
+  ("Away today: back the next day you play", what it will bring) or here (the rare seed's card: its price in acorns, Buy
+  asked first, one held)); Feed counting both grasses; fast fertiliser's words for grass.
+- **Every place that assumed one grass** (the task review's M1): `itemOf` (long grass a feed), the warehouse's grass line
+  and its "Put it in the trough", `troughCard`, the Ranch tab's seeds (both grasses), Feed, the pretend trough, steps96's
+  "never the grass" and Sell all with long grass held.
+- **Done when**: steps98's checks written; steps84 and 85 with the Merchant tab and the top bar's acorns at 360 px.
+- **Size**: M + M (two parts: (a) acorns, giants, the counts, the lists, long grass, Feed; (b) the Merchant tab)
+
+### T5b1.9 steps98, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps98.js` (before update 51 nothing new; everything above), in `run.ps1`; UI.md,
+  PROJECT.md, SETUP-ONLINE.md (update 51), TESTING.md, SIZES.md, the PRD's Result 5b1; hello.html's `?v=`; one run of 83
+  to 98; the SQL test both ways; a fresh reviewer; committed and pushed to the preview.
+- **Done when**: everything passes; the review's findings fixed or answered.
+- **Size**: M
+
+### T5b1.10 The product owner's try (a stop, with update 51; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5b1's task review (24 December 2026)
+A fresh reviewer: 0 Blockers, 6 Major, 14 Minor, 5 Nits. Taken in: every place that assumed one grass, listed (M1); the
+merchant's own counter of days you open the farm, from the paddock, so an away day opened and closed still moves it on
+(M2, m10, m12); each visit's rare seed fixed when it starts, the next visit's chosen then (M3); the sure giant the 74th
+of a kind without one, said that way ("every 74th of a kind without one always is"), both sides tested (M4); names apart
+from 4e's giant crops (`GIANT_GOOD`, `giantGoodWords`, `hasGiantGoods`, `FB.farmAcornsOff`) (M5); T5b1.4 and T5b1.8 in
+two parts each (M6). Minors: one held means any rare seed in the warehouse, the weekly gift's too (m1); the giant
+counts in `farm_json` only, a friend's view without them (m2); update 51's literals checked against the model, the
+merchant's crop over many visits and levels (m3); `farm-rows.json` (m4); before 51 the rows' `acorns`, and 51 without a
+paddock (m5); the top bar at 360 px, a nut icon (m6); measurable Done-whens (m7: the merchant's beans at most 6 a year;
+the peak draw calls); both grasses fed grass first (m8); R12's, R5's and "How luck works"' words (m9); giants counted as
+their goods (m11); anon refused, internals revoked (m13); no paddock, no merchant (m14). Nits: the parameter's name
+(n1); "38 to 49" (n2); `GIANT_GOOD` (n3); the average worked out (n5).
 
 ## Task review
 

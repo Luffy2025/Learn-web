@@ -115,7 +115,9 @@ left out). The figures are the numbers model's ("The numbers" below).
   Family view, with a monthly limit and the price in dollars shown. **For that PRD to check again** (stage L, 23 December
   2026): fast fertiliser has no daily cap now, so saved gems can speed many crops at once; at its best use (on a week's
   giant) a gem is worth about 2,100 farm gold against about 770 on an ordinary crop (the model's printout); luck's finds
-  come sooner with fast fertiliser (stage 4c).
+  come sooner with fast fertiliser (stage 4c). Stage 5b1: nothing bought with gems gives, grows or speeds grass, bales,
+  goods, giant goods or acorns (fast fertiliser refuses both grasses; no gem pack holds grass, bales or acorns; an event's
+  acorns only on its free side): check it stays so once gems are sold.
 - **R6 (Must) Golden beans**: by play only: golden crops (R14) and fixed rewards (1 a week from level 40: main tasks,
   collections, events); needed for the top two land tiers (1 and 2 a plot); kept after events end. Over three years of
   once a day they never hold the tiers back (checked).
@@ -148,7 +150,8 @@ left out). The figures are the numbers model's ("The numbers" below).
   all, never more. Tending fixes them while the crop grows (XP: 1 each, up to 30 a day); a ripe crop's problems are
   settled. A child who looks in half-way loses nothing; one who only comes at harvest loses about 10% (friends can tend
   for them: stage 3). Ripe crops wait for ever; nothing ever dies.
-- **R12 (Must) Crop kinds** (E): ordinary; rare (earned in play, never sold for gems; can turn golden); precious;
+- **R12 (Must) Crop kinds** (E): ordinary; rare (earned in play, never for gold or gems; for acorns at the travelling
+  merchant (stage 5b1); can turn golden); precious;
   masterwork (big crops over 2 × 2, 3 × 3 or 4 × 4 plots on special farmland); golden (mutations); event crops; travel
   crops (from pet trips).
 - **R13 (Must) Fertiliser** (M): **ordinary**: skips the rest of the crop's stage, up to 4 hours, once a stage; only as
@@ -1535,9 +1538,9 @@ with rare seeds** (update 51: the economy and the played-day rule first); **5b2:
 catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a stand-in for Sunrise coins).
 
 **Long grass** (5b1)
-- `veg.long_grass` (`special: feed`, as grass): **ready in 3 days, cut 3 times**, more grass a cut than grass (the
-  model's: about a day's grass for each of the 3 days), so a player who comes every third day or at weekends feeds a
-  paddock as a daily player does with grass. Its seeds once you have the paddock; never sold, never lucky, never tricked
+- `veg.long_grass` (`special: feed`, as grass): **a week's crop, cut 3 times**, a week's grass a cut (84: the model's;
+  built as a week's, not 3 days: a 3-day crop gave a weekend player one cut a week), so a player who comes at weekends or
+  every third day runs a paddock too (every third day about 9 grass a day a plot against a daily player's 12). Its seeds once you have the paddock; never sold, never lucky, never tricked
   or picked; its own model (a taller, seeded tuft) and its cut. **Every feed puts both grasses in the trough** (a long
   grass is a grass in the trough: the same units).
 - The model plays **every rhythm with a ranch** and checks ranch gold and acorns against the same floors as the field's
@@ -1546,9 +1549,9 @@ catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a st
 **Giant goods** (5b1)
 - **When**: rolled by the server **when a good is collected** (one roll a good, whenever it's collected: checking often
   or rarely gives the same; never seen early; the page never works it out): **each good 1 in 50**, and **sure when 74 of
-  that kind in a row haven't been** (a count per kind, so a sure giant can't be steered onto a dearer kind): on average
-  about 1 in 39, said that way ("Each good 1 in 50. On average about 1 in 39: if 74 of a kind in a row aren't giant, the
-  next always is."), in the collect's card and "How luck works" (4c's one place for every chance). The Ranch view says
+  that kind haven't been** (the 74th of a kind without one always is: a count per kind, so a sure giant can't be steered
+  onto a dearer kind): on average about 1 in 39, said that way ("Each good 1 in 50. On average about 1 in 39: the 74th
+  of a kind without one always is."), in the collect's card and "How luck works" (4c's one place for every chance). The Ranch view says
   each kind's count plainly ("Chickens: a giant egg for sure within 12 more"), as golden crops' count is said. A
   function of its own for the roll (`farm_giant_roll()`, replaced in the SQL test). Friends' care raising the odds is
   5c's: the odds shown will always include it, and a player without friends never falls below them.
@@ -1561,7 +1564,7 @@ catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a st
 - **Never bought**: nothing bought with gems gives, grows or speeds grass, bales, goods, giant goods or acorns: **fast
   fertiliser refuses both grasses** (as special plants: the server and the page); a gem gift pack never holds grass,
   bales or acorns; an event's acorns only on its free side (stage 7). Bales are farm gold, dearer than their goods (5a1):
-  the model checks a bale-only player never gets more acorns a year than a grower. Added to R5's list for the money PRD.
+  the model checks a bale-only player gets at most about a grower's acorns a year, for every rhythm (1.2 ×: a full trough always, at a gold loss). Added to R5's list for the money PRD.
 
 **Acorns** (5b1)
 - A money of their own in the farm's wallet (`farm_wallet` and `farm_ledger` gaining `acorns`; never below zero; the
@@ -1570,11 +1573,11 @@ catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a st
   never shows yours.
 
 **The travelling merchant** (5b1)
-- **When**: by **played days** (your farm's own days, counted by the server): **today counts as soon as you open your
-  farm** (`days`, plus 1 if today isn't marked yet: one rule in `grow.js`, the SQL and fake.js), so the merchant never
-  appears or goes mid-visit. Played day p (from 1): visit v = ⌊(p − 1) / 3⌋, **here when (p − 1) mod 3 < 2** (2 of
-  every 3 days you play), from your first played day with the paddock. A long gap counts as one played day; coming twice
-  a day counts once.
+- **When**: by **the days you open your farm** (from when you have the paddock; counted by the server when the farm opens,
+  so the merchant never appears or goes mid-visit, and an away day opened and closed still moves it on; the task review
+  (5b1)): day p (from 1): visit v = ⌊(p − 1) / 3⌋, **here when (p − 1) mod 3 < 2** (2 of every 3 days you open it). A
+  long gap counts as one; twice a day counts once. **Each visit's stock is fixed when it starts** (the next visit's chosen
+  then too), so a level-up mid-visit never changes it and "what it will bring" is exactly the next visit's.
 - **Where**: the Shop's last tab, **Merchant**, shown once you have the paddock: while it's here its stock; while it's
   away "Away today: back the next day you play" and **what it will bring** (the turn shown a visit ahead, as the day's
   gift is: never a countdown, badge, dot or "last chance"). A line in the Ranch view while it's here ("The merchant is
@@ -1590,9 +1593,10 @@ catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a st
 
 **The server: update 51 (5b1)** (after 50; also in `setup.sql`; every copy named in the tasks with the re-run order):
 long grass's row; the items check gaining `~giant`; `farm_wallet`/`farm_ledger` money gaining `acorns`; `farm_found`'s
-what gaining `giant_good`; `farm_giant_counts` (owner, kind, since); `farm_giant_roll()`; a copy of 49's `farm_collect`
+what gaining `giant_good`; `farm_giant_counts` (owner, kind, since); `farm_giant_roll()`; `farm_farms`' merchant
+columns and `farm_merchant_open(me)` (in copies of 49's `farm_get` and `farm_buy_paddock`); a copy of 49's `farm_collect`
 (the roll, the sure count, acorns, the keepsake); copies of 49's `farm_sell` (giant goods at 2 ×) and `farm_trough` (both
-grasses); a copy of 49's `farm_act` (fast fertiliser refusing feed); `farm_played_day(me)` (today counted on opening);
+grasses); a copy of 49's `farm_act` (fast fertiliser refusing feed); the merchant's days and fixed stock (above);
 `farm_merchant_json(me)` (here or away, this visit's and the next's stock; internal); `farm_merchant_buy(thing, req)`
 (only what's in this visit's stock, at the server's price, refused while it's away, acorns, one rare seed held, a
 resent request once); `farm_json` gaining `acorns`, `merchant` and each kind's count; `farm_visit_json` never.
@@ -1612,8 +1616,10 @@ update 51 nothing new; long grass planted, cut and fed; a giant good's card, its
 away and here, the next visit's stock, a rare seed bought, asked first; the Ranch view's line and counts); steps84/85
 (the Merchant tab on a phone).
 
-**Defaults for the product owner to confirm** (shown at 5b1's try): long grass's pace; 1 in 50 and the 74th; 2 × a
-good's price; acorns per kind; the merchant 2 of every 3 days you play; a rare seed's price in acorns.
+**Defaults for the product owner to confirm** (shown at 5b1's try): long grass a week's crop, 84 a cut; 1 in 50 and
+the 74th; 2 × a good's price; acorns per kind (1, 2, 3, 5, 10, 8); the merchant 2 of every 3 days you open your farm; a
+rare seed 90 acorns (about two weeks of a daily player's: "about a week" sold too many); bales' acorns at most about
+1.2 × a grower's (a full trough always, at a gold loss).
 
 **5b2 (paddock decorations), noted now**: about six (a flower box, a weathervane, a bench, a bunting line, a scarecrow, a
 water trough for the ducks), looks only, each bought once for acorns plus some goods (the model's), from the merchant's
@@ -2732,6 +2738,53 @@ release).
   "Buy 1 alpaca …"; the bubbles' own colours; hearts at a young one's height; one rule for the room's steps; resting
   inside the second shelter). Answered: update 49's "a alpaca" in a refusal the page never lets happen (a locked row has
   no button) is left.
+
+## Result: stage 5b1
+
+**Built (24 December 2026)**: T5b1.1 to T5b1.9 (the product owner's try, T5b1.10, with update 51 run after 50).
+
+- **What it does**: **long grass** (`veg.long_grass`, from level 15 with the paddock: a week's crop cut 3 times, 84 grass a
+  cut, its seeds 37,000; never sold, lucky, picked or tricked), so every way of playing runs a ranch in the model (every
+  third day and weekends too, full room by the year's end); both grasses on one warehouse line, fed together (grass
+  first). **Giant goods**: each good collected is giant 1 in 50, and the 74th of a kind without one always is (a count
+  per kind, kept by the server; on average about 1 in 39: said that way in the collect's words, "How luck works" and each
+  kind's count in the Ranch view); a giant sells for 2 × its good and gives its kind's acorns at once (chicken 1, duck 2,
+  sheep 3, cow 5, pig 10, alpaca 8: about the same acorns a grass for every kind); its first of each kind a keepsake; in
+  3D a gold star burst over the animal a moment after a tap brings one (the bubble layer's own slot: no draw call more).
+  **Acorns** in the farm's wallet and ledger, in the top bar (an acorn icon of Sunrise's own) once you've had any.
+  **Fast fertiliser refuses both grasses**. **The travelling merchant**: by the days you open your farm (from the
+  paddock: counted when it opens, so an away day opened and closed moves it on), here on 2 of every 3; each visit's rare
+  seed fixed when it starts (the next visit's chosen then too, so "what it brings" is what it brings); the Shop's
+  Merchant tab ("Here today and the next day you play.", "Away today: back the next day you play.", the next visit's
+  stock), its rare seed (4c's kind, by the same turn) for **90 acorns**, asked first, one held at a time; a line in the
+  Ranch view while it's here.
+- **The numbers** (2,361 checks): a player of every rhythm earns about 1,800 to 2,300 acorns a year; buys about 20 to 25
+  rare seeds a year from the merchant (half the weekly gift's at most), adding 0 to 4 golden beans a year (at most 6);
+  giants add about 2.5 to 2.7% to the goods' gold (at most 5%); rare fruit 0.4 to 1.2% of income (4c's 2%); a bale-only
+  player's acorns at most 1.17 × a grower's, for every rhythm (a full trough always, at a gold loss); the ranch within
+  0.95 to 1.25 × every window for every player, the swapping one too.
+- **Changed from the plan**: long grass is **a week's crop** (each cut a week's grass), not 3 days: a 3-day crop gave a
+  weekend player one cut a week, and a ranch didn't pay them (the model); a week's grass serves weekends and every third
+  day, and is the same as grass for a daily player. A rare seed is **90 acorns** (about two weeks of a daily player's),
+  not "about a week": at 15 the merchant sold about 140 a year and golden beans came 1.5 to 3 × as fast. The task review
+  moved the merchant from played days to **the days you open your farm** (opening an away day without acting would have
+  kept it away), and fixed each visit's stock when it starts (a level-up mid-visit changed it).
+- **Tests**: `npm run check` (Farm economy 2,361; Garden 198: update 51's rows and literals, the visit's rule and the
+  merchant's crop the model's, the words, every cell and the atlas's 7 slots); the SQL test with 38 to 51 (523: long grass's row, acorns by kind, the merchant's days (opening, once a day, a long gap, an away day opened and
+  closed), 2 of every 3, its crop over 30 visits × 3 levels, a visit's stock fixed through a level-up, giants (the sure
+  74th per kind, both sides of the boundary, the roll always), acorns and the ledger, the keepsake once, giant goods at
+  2 ×, both grasses fed, fast fertiliser refused on grass, buying (once for a resent request, one held, not in stock,
+  away, without acorns), signed-in players only, a friend's view without merchant, acorns or counts, no paddock no
+  merchant, a trick that goes through after 51: up to now only 47's tests reached a trick's end); steps98 (29); steps84 and 85 (the Merchant tab and the acorns on a phone); the farm's pages 83 to 98
+  (2 at once: 15 of 16; steps83's Build hint missed once under the load and passed alone, 167 of 167; earlier, steps95's
+  measured draws once came out at 5 and 35 on the re-run: an older timing weakness, not 5b1's).
+- **The stage review**: no Blockers, 3 Majors, 10 Minors and some nits, all taken in: the next visit's rare seed when a
+  visit starts after midnight (the server and the pretend server: what the window said it brings is what it brought);
+  the bale cap checked for every rhythm, not once a day's alone; the PRD and the tasks brought in line with what was built
+  (the merchant's open days in place of played days, the names, the defaults); the paddock's buy counting the merchant's
+  first day; the page reloading after a refused buy; "Here today." on a visit's last day; one calm card naming the
+  giants; fast fertiliser refused on grass before asking; more model and SQL checks; the pretend server undoing a refused
+  buy; the buy button's spoken name ("Buy 1 rare X seed").
 
 ## Where it comes from
 

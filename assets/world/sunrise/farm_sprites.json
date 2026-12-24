@@ -63,7 +63,9 @@
   "goods.wool": 58,
   "goods.milk": 59,
   "goods.truffle": 60,
-  "goods.fleece": 61
+  "goods.fleece": 61,
+  "veg.long_grass": 62,
+  "veg.long_grass:vine": 63
  },
  "metres": {
   "mound": 0.4672,
@@ -127,7 +129,9 @@
   "goods.wool": 0.1976,
   "goods.milk": 0.1363,
   "goods.truffle": 0.1963,
-  "goods.fleece": 0.1874
+  "goods.fleece": 0.1874,
+  "veg.long_grass": 0.8411,
+  "veg.long_grass:vine": 0.4717
  },
  "feet": {
   "mound": [
@@ -377,6 +381,14 @@
   "goods.fleece": [
    0.5,
    0.6422
+  ],
+  "veg.long_grass": [
+   0.4959,
+   0.7763
+  ],
+  "veg.long_grass:vine": [
+   0.4851,
+   0.5839
   ]
  },
  "boxes": {
@@ -751,6 +763,18 @@
    0.1562,
    0.875,
    0.8438
+  ],
+  "veg.long_grass": [
+   0.3021,
+   0.125,
+   0.7448,
+   0.9167
+  ],
+  "veg.long_grass:vine": [
+   0.1406,
+   0.3385,
+   0.8021,
+   0.8333
   ]
  },
  "field": {
@@ -823,7 +847,7 @@
  "bubbles": {
   "file": "farm_bubbles.webp",
   "px": [
-   768,
+   896,
    128
   ],
   "slot": 128,
@@ -833,7 +857,8 @@
    "goods.wool": 2,
    "goods.milk": 3,
    "goods.truffle": 4,
-   "goods.fleece": 5
+   "goods.fleece": 5,
+   "giant": 6
   }
  }
 }

@@ -23,6 +23,9 @@ Each model's reference first (what makes it read as itself):
   farm_paddock_room1  a bigger shelter: a lean-to beside the paddock's shelter (back right), planks and a red roof.
   farm_paddock_room2  room1, and a hay barn in the back left corner: an open little barn with two hay bales inside.
   farm_paddock_room3  room2, and a second shelter in the front right corner.
+  crop_long_grass     stage 5b1: long grass (about 0.5 m): a tall meadow tuft, blades golden-green to straw tips, a few
+                      seed heads nodding on thin stems. (Not grass: taller, paler, seed heads.) Its _cut: the tuft cut
+                      low (about 0.1 m), a few stubs.
 
 Materials: sheep_own, cow_own, pig_own, alpaca_own, wool_own, milk_own, truffle_own, fleece_own, room_own (each one
 painted picture of colour bands: one draw call each).
@@ -43,7 +46,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
-from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, rgb, shaded_material, stalk  # noqa: E402
+from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, paint_leaf, rgb, shaded_material, stalk  # noqa: E402
 
 opts = k.args()
 
@@ -354,6 +357,42 @@ def room(n):
     k.finish(name, opts, budget=1200, smooth_angle=30, keep_origin=True)
 
 
+def long_grass(cut=False):
+    """Stage 5b1: long grass: a tall meadow tuft with nodding seed heads (its _cut: cut low)."""
+    k.empty_scene()
+    rng = random.Random(801 if not cut else 802)
+    img = np.zeros((256, 256, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 192, rgb("#6E8E2E"), rgb("#E2D08A"), rgb("#B8C060"), rgb("#7E9A3A"), 803, veins=1, vein_slope=0.0, rib=0.08, rim_w=0.02, vein_w=0.03, mottle=0.08)
+    paint_band(img, 0, 192, 256, 64, rgb("#C8A85A"), rgb("#EAD28A"), 804, mottle=0.1, streaks=0.3, power=0.9)
+    BLADE, HEAD = (0.0, 0.0, 1.0, 0.75), (0.0, 0.75, 1.0, 1.0)
+    mat = shaded_material("long_grass_own", make_image("long_grass_pic", img), clip=True)
+    name = "crop_long_grass_cut" if cut else "crop_long_grass"
+    sh = Sheet(name)
+    n = 34 if not cut else 22
+    for i in range(n):
+        a = rng.uniform(0, TAU)
+        r = 0.09 * math.sqrt(rng.uniform(0, 1))
+        base = (r * math.cos(a), r * math.sin(a), -0.005)
+        h = rng.uniform(0.32, 0.5) if not cut else rng.uniform(0.07, 0.11)
+        out = h * rng.uniform(0.2, 0.45)
+        leaf(sh, a + rng.uniform(-0.4, 0.4), [(0.0, 0.0), (out * 0.3, h * 0.6), (out, h)], lambda s, w=rng.uniform(0.013, 0.019): w * (1 - 0.85 * s), 1, 3, BLADE,
+             lambda s, a_: 0.6 + 0.4 * s, cup=0.15, flare=0.0, round_tip=0.2, twist=rng.uniform(-0.6, 0.6), base=base)
+    if not cut:
+        # (a few seed heads nodding on thin stems above the blades)
+        for i in range(6):
+            a = rng.uniform(0, TAU)
+            r = 0.05 * math.sqrt(rng.uniform(0, 1))
+            x0, y0 = r * math.cos(a), r * math.sin(a)
+            top = rng.uniform(0.48, 0.58)
+            lean = rng.uniform(0.04, 0.09)
+            tip = Vector((x0 + lean * math.cos(a), y0 + lean * math.sin(a), top))
+            stalk(sh, [Vector((x0, y0, 0.0)), Vector((x0 + lean * 0.4 * math.cos(a), y0 + lean * 0.4 * math.sin(a), top * 0.6)), tip], [0.004, 0.0035, 0.003], 4, BLADE, lambda s: 0.75)
+            lathe_tilted(sh, [(0.0, 0.0), (0.011, 0.012), (0.012, 0.03), (0.007, 0.05), (0.0, 0.06)], 6, HEAD, lambda s: 0.8 + 0.2 * s, at=tuple(tip), axis=(-math.sin(a), math.cos(a), 0), angle=0.6)
+    sh.done(mat)
+    k.collide_none()
+    k.finish(name, opts, budget=900, smooth_angle=60, keep_origin=True)
+
+
 sheep()
 cow()
 pig()
@@ -365,3 +404,5 @@ fleece()
 room(1)
 room(2)
 room(3)
+long_grass()
+long_grass(cut=True)

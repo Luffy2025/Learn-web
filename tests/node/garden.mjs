@@ -503,8 +503,18 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // (stage 5a2: every kind's picture and its goods' in the sheet, a bubble slot for each good, the room's three pictures;
   // the words: every good's name a plural ending in "s", the animals' plurals ("sheep"))
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
-  check(rows.ranch.kinds.every((k) => ("animal." + k.kind) in sheet.cells && k.good in sheet.cells && k.good in sheet.bubbles.slots) && Object.keys(sheet.bubbles.slots).length === rows.ranch.kinds.length && ["1", "2", "3"].every((n) => sheet.paddock.rooms[n]) && sheet.bubbles.px[0] === sheet.bubbles.slot * rows.ranch.kinds.length && rows.ranch.kinds.every((k, i) => sheet.bubbles.slots[k.good] === i), "every kind and its goods in the sheet, a bubble slot each in the kinds' order (" + sheet.bubbles.px.join(" × ") + "), the room's three pictures");
+  check(rows.ranch.kinds.every((k) => ("animal." + k.kind) in sheet.cells && k.good in sheet.cells && k.good in sheet.bubbles.slots) && Object.keys(sheet.bubbles.slots).length === rows.ranch.kinds.length + 1 && sheet.bubbles.slots.giant === rows.ranch.kinds.length && ["1", "2", "3"].every((n) => sheet.paddock.rooms[n]) && sheet.bubbles.px[0] === sheet.bubbles.slot * (rows.ranch.kinds.length + 1) && rows.ranch.kinds.every((k, i) => sheet.bubbles.slots[k.good] === i), "every kind and its goods in the sheet, a bubble slot each in the kinds' order (" + sheet.bubbles.px.join(" × ") + "), the room's three pictures");
   check(rows.ranch.kinds.every((k) => /s$/.test(k.good_name) && G.goodsWords(k, 1) !== G.goodsWords(k, 2).replace(/^2/, "1")) && rows.ranch.kinds.map((k) => G.animalsWord(k)).join() === "chickens,ducks,sheep,cows,pigs,alpacas" && G.goodsWords(rows.ranch.kinds[3], 1) === "1 milk bottle", "the words: every good a plural (\"1 milk bottle\", \"3 milk bottles\"); the animals' plurals (sheep)");
+  // (stage 5b1: giant goods, the played day and the merchant: grow.js's the model's)
+  check(JSON.stringify(G.GIANT_GOOD) === JSON.stringify(M.GIANT) && Math.abs(G.giantGoodAverage() - M.giantAverage()) < 1e-9 && JSON.stringify(G.MERCHANT) === JSON.stringify(M.MERCHANT) && rows.ranch.kinds.every((k) => k.acorns === M.ACORNS[k.kind]), "giant goods (1 in 50, sure at 74, 2 ×), each kind's acorns and the merchant: grow.js's the model's");
+  let visits = true;
+  for (let p = 1; p <= 100; p++) if (JSON.stringify([G.merchantVisit(p).here, G.merchantVisit(p).visit]) !== JSON.stringify([M.merchantVisit(p).here, M.merchantVisit(p).visit])) visits = false;
+  check(visits && [1, 2, 3, 4, 5, 6].map((p) => (G.merchantVisit(p).here ? "H" : "-")).join("") === "HH-HH-" && G.merchantDay(10, "2026-12-24", "2026-12-24") === 10 && G.merchantDay(10, "2026-12-23", "2026-12-24") === 11, "the merchant here on 2 of every 3 days the farm's opened (HH-HH-), today counted if not yet: the model's for 100 days");
+  let seeds = true;
+  for (let v = 0; v < 60; v++) for (const L of [15, 22, 40, 80]) if ((G.merchantSeed(v, L, rows.crops) || {}).id !== (M.rareCropOf(v * 7, L) || {}).id) seeds = false;
+  check(seeds, "the merchant's rare seed by visit: grow.js's the model's (60 visits × 4 levels)");
+  check(G.itemOf("goods.egg~giant").giant === true && G.itemOf("goods.egg~giant").price === 2 && G.itemOf("goods.egg").giant === false && G.itemOf("veg.long_grass").kind === "feed" && G.itemOf("goods.egg~rare") === null, "items: a giant egg (2 ×), long grass for the trough");
+  check(/^Each good 1 in 50\. On average about 1 in 39: the 74th of a kind without one always is\.$/.test(G.giantGoodWords()) && G.giantGoodSureIn(62) === 12, "the giant odds in words (" + G.giantGoodWords() + ")");
   // (the pretend server settles with grow.js's own sum, never a copy of it; "kinds of crop" never counts goods)
   const fk = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
   check(/FAKE_FARM\.G\.ranchSettle\(f\.ranch,/.test(fk) && !/function ranchSettle/.test(fk) && /\^kind:\(veg\|fruit\|flower\)/.test(fk), "the pretend server settles with grow.js's ranchSettle; its kinds of crop count crops only");
@@ -516,6 +526,13 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // (stage 5a2: update 50's four kinds and room steps: the model's; setup.sql holds it)
   const u50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8").split("\r\n").join("\n");
   check(u50.includes(M.rowsSql50()) && setup.includes(u50.slice(u50.indexOf("-- (the numbers model's rows for update 50")).trimEnd()) && G.ROOMS.every((r) => u50.includes("(" + r.n + ", " + r.level + ", " + r.price + "::bigint, '" + r.name + "')")), "update 50's kinds and room steps are the model's word for word; setup.sql holds it");
+}
+
+{
+  // (stage 5b1: update 51's rows, odds, sure count, price and the merchant's rule: the model's; setup.sql holds it)
+  const u51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u51.includes(M.rowsSql51()) && setup.includes(u51.slice(u51.indexOf("-- ----- What the farm keeps: giant goods")).trimEnd()), "update 51's long grass and acorns are the model's rows word for word; setup.sql holds it");
+  check(u51.includes("if since >= " + M.GIANT.sure + " or farm_giant_roll() < " + M.GIANT.chance.toFixed(6) + " then") && u51.includes("k2.sell * case when k like '%~giant' then " + M.GIANT.price + " else 1 end") && u51.includes("'acorns', " + M.MERCHANT.rareAcorns + ")") && u51.includes("(p - 1) % " + M.MERCHANT.every + " < " + M.MERCHANT.stays), "update 51's giant odds, sure count, price, the rare seed's acorns and the merchant's days: the model's");
 }
 
 // ===== Stage S: special plants and the plant of the day (grow.js against the model; update 48) =====

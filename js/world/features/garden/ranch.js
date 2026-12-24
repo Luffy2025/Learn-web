@@ -275,7 +275,7 @@ export function makeRanch(the) {
       if (old) return Object.assign(old, { row: a });
       // (each starts somewhere in the paddock clear of its things, facing anywhere)
       const p = spotIn(f.hx - 0.45, f.hz - 0.45, roomStep(fm), (i * 0.37 + 0.13) % 1, (i * 0.61 + 0.29) % 1);
-      return { id: a.id, kind: a.kind, row: a, u: p.u, v: p.v, tu: p.u, tv: p.v, heading: i * 2.1, phase: i * 1.3, rest: 1 + (i % 3), hop: 0 };
+      return { id: a.id, kind: a.kind, row: a, u: p.u, v: p.v, tu: p.u, tv: p.v, heading: i * 2.1, phase: i * 1.3, rest: 1 + (i % 3), hop: 0, pop: 0 };
     });
     const layers = [];
     for (const kind of kinds) {
@@ -308,6 +308,7 @@ export function makeRanch(the) {
       geo.setAttribute("slot", new THREE.InstancedBufferAttribute(new Float32Array(animals.map((a) => Math.max(0, slotOf(a)))), 1));
       bubbles = new THREE.InstancedMesh(geo, bubbleMat(sheet), animals.length);
       bubbles.userData.slots = animals.map(slotOf);
+      bubbles.userData.pop = sheet.slots && "giant" in sheet.slots ? sheet.slots.giant : -1; // (stage 5b1: the giant pop's slot)
       bubbles.name = "garden-bubbles";
       bubbles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       bubbles.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
@@ -427,15 +428,21 @@ export function makeRanch(the) {
       });
       L.mesh.instanceMatrix.needsUpdate = true;
     }
-    // (goods ready: its bubble over the animal, facing you, bobbing gently (still with calm motion); none: hidden)
+    // (goods ready: its bubble over the animal, facing you, bobbing gently (still with calm motion); none: hidden; stage
+    // 5b1: just after a giant's collected, the gold burst a moment instead (bigger; still with calm motion))
     if (herd.bubbles) {
       const cam = shown().view.camera;
+      const slotAttr = herd.bubbles.geometry.getAttribute("slot");
       herd.animals.forEach((a, i) => {
-        const has = (shownGoods.get(a.id) || 0) > 0 && herd.bubbles.userData.slots[i] >= 0;
+        const popping = a.pop > 0 && herd.bubbles.userData.pop >= 0;
+        const want = popping ? herd.bubbles.userData.pop : Math.max(0, herd.bubbles.userData.slots[i]);
+        if (slotAttr.array[i] !== want) (slotAttr.array[i] = want), (slotAttr.needsUpdate = true);
+        if (a.pop > 0) a.pop = Math.max(0, a.pop - dt);
+        const has = popping || ((shownGoods.get(a.id) || 0) > 0 && herd.bubbles.userData.slots[i] >= 0);
         const k = a.row.grown_at <= now ? 1 : YOUNG;
         const lift = calm ? 0 : Math.sin(a.phase * 0.25 + i) * 0.015;
         at.set(f.x + a.u * cosR + a.v * sinR, f.y0 + FLOOR + (heights.get(a.kind) || 0.35) * k + 0.14 + lift, f.z - a.u * sinR + a.v * cosR);
-        const s_ = has ? 1 : 0.0001;
+        const s_ = popping ? 1.4 : has ? 1 : 0.0001;
         place.compose(at, cam.quaternion, sc.set(s_, s_, s_));
         herd.bubbles.setMatrixAt(i, place);
       });
@@ -647,7 +654,11 @@ export function makeRanch(the) {
         sound(a.kind);
         if (!the.calm()) a.hop = 0.5;
         goodsNow(the.shownFarm());
-        the.say(a.row.name + ": " + G.goodsWords(Object.assign({ good_name: "goods" }, kind), got) + " collected");
+        // (stage 5b1: a giant among them: the gold burst a moment, and said)
+        const giant = ((ans && ans.collected) || []).find((x) => x.giants > 0);
+        const k = Object.assign({ good_name: "goods" }, kind);
+        if (giant) a.pop = 1.2;
+        the.say(a.row.name + ": " + G.goodsWords(k, got) + " collected" + (giant ? ". A giant " + G.goodWord(k, 1) + "! +" + giant.acorns + (giant.acorns === 1 ? " acorn" : " acorns") : ""));
       } catch (problem) {
         if (me === the.island()) the.say(the.w().words(problem));
       } finally {
@@ -760,6 +771,7 @@ export function makeRanch(the) {
         layers: herd ? herd.layers.length + (herd.bubbles ? 1 : 0) : 0,
         bubbles: herd && herd.bubbles ? herd.animals.filter((a) => (shownGoods.get(a.id) || 0) > 0).length : 0,
         slots: herd && herd.bubbles ? herd.animals.map((a, i) => [a.kind, herd.bubbles.userData.slots[i]]) : [],
+        pops: herd ? herd.animals.filter((a) => a.pop > 0).length : 0, // (stage 5b1: giant bursts showing)
         kinds: herd ? herd.layers.map((l) => l.kind) : [],
         heights: Object.fromEntries(heights),
         roomStep: (() => { const fm = the.shownFarm(); return hasPaddock(fm) ? roomStep(fm) : 0; })(), // (stage 5a2: the paddock's room steps bought; `room`: room beside the field)

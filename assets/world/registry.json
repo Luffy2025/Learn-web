@@ -3615,6 +3615,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_long_grass",
+   "name": "Long grass",
+   "category": "outdoors",
+   "file": "sunrise/crop_long_grass.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.4,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_long_grass_cut",
+   "name": "Long grass, cut",
+   "category": "outdoors",
+   "file": "sunrise/crop_long_grass_cut.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.2,
+   "tray": false
+  },
+  {
    "id": "garden.goods_egg",
    "name": "An egg",
    "category": "outdoors",

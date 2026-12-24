@@ -138,7 +138,37 @@ const FAKE_FARM = {
   // (update 50 (stage 5a2): FB.farmRanch2Off: before it, only 49's two kinds and no room (also with every older switch);
   // f.ranch.room: the room steps bought (0 to 3))
   ranch2Off: () => Boolean(FB.farmRanch2Off || FAKE_FARM.ranchOff()),
-  kindsNow: () => (FAKE_FARM.ranchOff() ? [] : FAKE_FARM.ranch2Off() ? FAKE_FARM.rows.ranch.kinds.slice(0, 2) : FAKE_FARM.rows.ranch.kinds),
+  // (update 51 (stage 5b1): FB.farmAcornsOff: before it, no long grass, no `acorns` in the rows, no giants, no merchant (also
+  // with every older switch); FB.farmGiantRoll: the giant roll fixed (0: always, 1: never; none: Math.random); f.giantSince
+  // { kind: n }; f.merchant { days, day, visit, crop, next })
+  acornsOff: () => Boolean(FB.farmAcornsOff || FAKE_FARM.ranch2Off()),
+  merchantOpen(f) {
+    if (FAKE_FARM.acornsOff() || !f.ranch) return;
+    const m = (f.merchant = f.merchant || { days: 0, day: null, visit: null, crop: null, next: null });
+    if (m.day === FAKE_FARM.day()) return;
+    const G = FAKE_FARM.G;
+    m.days += 1;
+    m.day = FAKE_FARM.day();
+    const v = G.merchantVisit(m.days).visit;
+    if (m.visit !== v) {
+      m.crop = (m.visit === v - 1 && m.next) || (G.merchantSeed(v, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+      m.next = (G.merchantSeed(v + 1, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+      m.visit = v;
+    }
+  },
+  merchantJson(f) {
+    if (FAKE_FARM.acornsOff()) return undefined;
+    if (!f.ranch) return null;
+    const G = FAKE_FARM.G;
+    const m = f.merchant || { days: 0, day: null, visit: null };
+    const p = G.merchantDay(m.days, m.day, FAKE_FARM.day());
+    const at = G.merchantVisit(p);
+    const crop = m.visit === at.visit ? m.crop : m.visit === at.visit - 1 && m.next ? m.next : (G.merchantSeed(at.visit, f.level, FAKE_FARM.rows.crops) || {}).id; // (a visit not opened yet: the one chosen as next)
+    const next = m.visit === at.visit ? m.next : (G.merchantSeed(at.visit + 1, f.level, FAKE_FARM.rows.crops) || {}).id;
+    const card = (c) => (c ? [{ thing: "rare:" + c, crop: c, acorns: G.MERCHANT.rareAcorns }] : []);
+    return { day: p, visit: at.visit, here: at.here, stock: card(crop), next: card(next) };
+  },
+  kindsNow: () => (FAKE_FARM.ranchOff() ? [] : (FAKE_FARM.ranch2Off() ? FAKE_FARM.rows.ranch.kinds.slice(0, 2) : FAKE_FARM.rows.ranch.kinds).map((k) => (FAKE_FARM.acornsOff() ? Object.fromEntries(Object.entries(k).filter(([key]) => key !== "acorns")) : k))),
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
@@ -195,7 +225,7 @@ const FAKE_FARM = {
   rowsNow() {
     const r000 = FAKE_FARM.rows;
     // (update 49: before it, no grass row)
-    const r00 = FAKE_FARM.ranchOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.special !== "feed") }) : r000;
+    const r00 = FAKE_FARM.ranchOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.special !== "feed") }) : FAKE_FARM.acornsOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.id !== "veg.long_grass") }) : r000; // (update 51: before it, no long grass)
     // (update 48: before it, grapes' old row (update 43's) back in its place, no special plants, no new columns)
     const r0 = FAKE_FARM.specialOff() ? Object.assign({}, r00, { crops: r00.crops.filter((c) => c.special !== "plant").concat([r00.special.grape43]).sort((a, b) => a.sort - b.sort).map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !["power", "power_n", "challenge", "target"].includes(k)))) }) : r00;
     const r = FAKE_FARM.limitsOn() ? Object.assign({}, r0, { levels: r0.levels.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== "trick"))) }) : r0;
@@ -398,6 +428,9 @@ const FAKE_FARM = {
       // (update 48: each special plant's challenge; the plant of the day at your level)
       special: FAKE_FARM.specialOff() ? undefined : FAKE_FARM.rows.crops.filter((c) => c.special === "plant").map((c) => { const h = FAKE_FARM.challenge(f, c.id); return { crop: c.id, n: h.n, target: c.target, done: h.done }; }),
       plant_of_day: FAKE_FARM.specialOff() ? undefined : FAKE_FARM.plantOfDay(f),
+      // (update 51: the travelling merchant; each kind's goods since its last giant)
+      merchant: FAKE_FARM.merchantJson(f),
+      giant_since: FAKE_FARM.acornsOff() ? undefined : Object.assign({}, f.giantSince || {}),
       ranch: FAKE_FARM.ranchJson(f), // (update 49)
     }));
   },
@@ -532,6 +565,7 @@ Object.assign(Server, {
     // (update 41: invite rewards settled in the inviter's own call; a welcome back offered when it's earned)
     const f = FAKE_FARM.farm();
     FAKE_FARM.settle(f); // (update 49: the ranch's goods built up since)
+    FAKE_FARM.merchantOpen(f); // (update 51: the merchant's days counted on opening)
     const me = FB.me.id;
     const rewards = [];
     if (!FB.farmInvitesOff) {
@@ -686,6 +720,7 @@ Object.assign(Server, {
         // update 47 (FAKE_FARM.limitsOn()), as many as you have after)
         if (prog >= 1) { skip(pl, "ripe already"); continue; }
         if (c.special === "plant" && !FAKE_FARM.specialOff()) { skip(pl, "special"); continue; } // (update 48)
+        if (c.special === "feed" && !FAKE_FARM.acornsOff()) { skip(pl, "grass"); continue; } // (update 51: never on grass)
         const add = G.fastSkip(p, c, now);
         if (!add) { skip(pl, "nearly ripe"); continue; }
         const used = ((f.counts[today] || {}).feed_fast || 0);
@@ -801,7 +836,7 @@ Object.assign(Server, {
     let all = 0;
     const G = FAKE_FARM.G;
     const what = (k) => (FB.farmSoilOff ? (FAKE_FARM.crop(k) ? { crop: k, price: 1, kind: "produce" } : null) : G.itemOf(k));
-    const goodsPrice = (k) => { const kd = !FAKE_FARM.ranchOff() && FAKE_FARM.rows.ranch.kinds.find((x) => x.good === k); return kd ? kd.sell : null; };
+    const goodsPrice = (k) => { const giant = /~giant$/.test(k) && !FAKE_FARM.acornsOff(); const kd = !FAKE_FARM.ranchOff() && FAKE_FARM.rows.ranch.kinds.find((x) => x.good === k.replace(/~giant$/, "")); return kd ? kd.sell * (giant ? G.GIANT_GOOD.price : 1) : null; }; // (update 51: a giant good 2 ×)
     for (const [k, n] of Object.entries(items)) {
       const it = what(k);
       if (it && it.kind === "feed") throw new Error("Grass is for your animals: put it in the trough."); // (update 49)
@@ -1081,6 +1116,7 @@ Object.assign(Server, {
     if (f.level < P.level) throw new Error("The paddock comes at level " + P.level + ".");
     FAKE_FARM.pay(f, "gold", -P.price, "The paddock");
     f.ranch = { paddock: FAKE_FARM.now(), trough: P.start * FAKE_FARM.G.RANCH.unit, settled_at: Math.floor(FAKE_FARM.now() / 1000), trough_out: null, animals: [] };
+    FAKE_FARM.merchantOpen(f); // (update 51: the merchant's first day counted, its first visit fixed)
     return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
   async farmBuyAnimal(kind, req) {
@@ -1152,10 +1188,14 @@ Object.assign(Server, {
     const U = FAKE_FARM.G.RANCH.unit;
     let put;
     if (what === "grass") {
-      const have = f.items["veg.grass"] || 0;
+      // (update 51: both grasses, grass first)
+      const short = f.items["veg.grass"] || 0;
+      const have = short + (FAKE_FARM.acornsOff() ? 0 : f.items["veg.long_grass"] || 0);
       put = n === undefined || n === null ? have : n;
       if (put < 1 || put > have) throw new Error("You have " + have + " grass: grow some on your field.");
-      f.items["veg.grass"] -= put;
+      const fromShort = Math.min(put, short);
+      f.items["veg.grass"] = short - fromShort;
+      if (put > fromShort) f.items["veg.long_grass"] -= put - fromShort;
     } else {
       if (!(n >= 1 && n <= 20)) throw new Error("Buy 1 to 20 bales at a time.");
       const B = FAKE_FARM.rows.ranch.bale;
@@ -1178,13 +1218,34 @@ Object.assign(Server, {
     let total = 0;
     for (const a of (f.ranch ? f.ranch.animals : []).slice().sort((x, y) => x.id - y.id)) {
       if (!a.goods || (animals && !animals.includes(a.id))) continue;
-      const good = FAKE_FARM.kindOf(a.kind).good;
-      FAKE_FARM.give(f, good, a.goods);
+      const kind = FAKE_FARM.kindOf(a.kind);
+      const good = kind.good;
+      // (update 51: each good rolled giant (1 in 50, the 74th of a kind without one always), its kind's acorns)
+      let giants = 0;
+      if (!FAKE_FARM.acornsOff()) {
+        f.giantSince = f.giantSince || {};
+        let since = f.giantSince[a.kind] || 0;
+        for (let i = 0; i < a.goods; i++) {
+          since += 1;
+          const r = typeof FB.farmGiantRoll === "number" ? FB.farmGiantRoll : Math.random();
+          if (since >= FAKE_FARM.G.GIANT_GOOD.sure || r < FAKE_FARM.G.GIANT_GOOD.chance) (giants += 1), (since = 0);
+        }
+        f.giantSince[a.kind] = since;
+      }
+      if (a.goods > giants) FAKE_FARM.give(f, good, a.goods - giants);
+      let giantFirst = false;
+      if (giants) {
+        FAKE_FARM.give(f, good + "~giant", giants);
+        const each = kind.acorns === undefined || kind.acorns === null ? 1 : Number(kind.acorns);
+        if (each > 0) FAKE_FARM.pay(f, "acorns", giants * each, "Giant goods");
+        giantFirst = !(f.found || {})[good + ":giant_good"];
+        for (let i = 0; i < giants; i++) FAKE_FARM.find(f, good, "giant_good");
+      }
       FAKE_FARM.count(f, "kind:" + good, a.goods, null);
       total += a.goods;
       const first = !(f.found || {})[good + ":goods"]; // (each kind of goods' first: a keepsake)
       FAKE_FARM.find(f, good, "goods");
-      got.push({ id: a.id, name: a.name, good, n: a.goods, first });
+      got.push(Object.assign({ id: a.id, name: a.name, good, n: a.goods, first }, FAKE_FARM.acornsOff() ? {} : { giants, acorns: giants * (kind.acorns === undefined || kind.acorns === null ? 1 : Number(kind.acorns)), giant_first: giantFirst }));
       a.goods = 0;
     }
     FAKE_FARM.count(f, "collect", total, FAKE_FARM.day());
@@ -1210,6 +1271,33 @@ Object.assign(Server, {
     for (const a of moved) a.place = "paddock";
     FAKE_FARM.markDay(f);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought_room: { n: step.n, name: step.name }, moved_in: moved.map((a) => a.name) }));
+  },
+  // (update 51: buying from the merchant, as farm_merchant_buy: only this visit's stock, while it's here, for acorns; a rare
+  // seed only while you hold none)
+  async farmMerchantBuy(thing, req) {
+    if (FAKE_FARM.acornsOff()) throw new Error("Could not find the function public.farm_merchant_buy in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+    // (as the SQL: a refusal leaves nothing changed, the day counted on the way rolled back too)
+    const before = f.merchant ? Object.assign({}, f.merchant) : undefined;
+    const refuse = (words) => {
+      f.merchant = before;
+      throw new Error(words);
+    };
+    FAKE_FARM.merchantOpen(f);
+    const m = FAKE_FARM.merchantJson(f);
+    if (!m.here) refuse("The merchant is away today: back the next day you play.");
+    const it = m.stock.find((x) => x.thing === thing);
+    if (!it) refuse("The merchant hasn't that today.");
+    if (Object.entries(f.items).some(([k, n]) => /^seed\..*~rare$/.test(k) && n > 0)) refuse("You have a rare seed already: plant it first.");
+    if ((f.wallet.acorns || 0) < it.acorns) refuse("Not enough acorns.");
+    FAKE_FARM.pay(f, "acorns", -it.acorns, "The merchant: a rare seed");
+    FAKE_FARM.give(f, "seed." + it.crop + "~rare", 1);
+    FAKE_FARM.markDay(f);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing }));
   },
   // (update 48: a gift from a friend's special plant: once a friend a plant (its whole life), a seed of your grade's day
   // crop, given by the game; their log says so; no XP, no count)

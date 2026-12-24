@@ -11,7 +11,7 @@
 // What a player sees is worked out from the server's settled values with grow.js's ranchSettle (goods built up since);
 // every change is the server's (update 49). Never a sad animal: no "hungry" anywhere (a Node check); an empty trough says
 // only "Trough empty: grow grass to fill it".
-//   ranchShop(box, ctx, kit), ranchView(box, ctx, say, redraw, seeing), ranchStatus(ctx, data), ranchOf(data),
+//   ranchShop(box, ctx, kit), merchantShop(box, ctx, kit), ranchView(box, ctx, say, redraw, seeing), ranchStatus(ctx, data), ranchOf(data),
 //   troughCard(dialog, ctx, say, redraw), forgetRanch()
 
 const el = (tag, cls, text) => {
@@ -154,19 +154,23 @@ export function ranchShop(box, ctx, kit) {
   }
   // (grass: its seeds (a once-a-day crop cut 3 times), and a bale for when you forgot (dearer than its goods sell for))
   box.append(el("h4", "", "Grass"));
-  const grass = s.rows.crops.find((c) => c.special === "feed");
+  // (stage 5b1: and long grass: a week's crop, a week's grass a cut, for those who come less often)
+  const grasses = s.rows.crops.filter((c) => c.special === "feed").sort((a, b) => a.sort - b.sort);
+  const grass = grasses[0];
   const glist = el("div", "farmList");
-  if (grass) {
+  for (const g of grasses) {
+    const long = g.rhythm !== "day";
+    const word = long ? "long grass" : "grass";
     const row = el("div", "farmRowItem farmGrassItem");
-    row.dataset.seed = grass.id;
+    row.dataset.seed = g.id;
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", "Grass seeds"), document.createTextNode(" · on your field: ready in a day, cut " + grass.harvests + " times, about " + grass.fruit + " grass a cut, for the trough · you have " + Number(d.items["seed." + grass.id] || 0)));
-    row.append(kit.pic(grass), about, el("span", "farmItemPrice", G.full(Number(grass.seed)) + " a seed"));
+    about.append(el("b", "", long ? "Long grass seeds" : "Grass seeds"), document.createTextNode(" · on your field: " + (long ? "ready in a week" : "ready in a day") + ", cut " + g.harvests + " times, about " + g.fruit + " grass a cut, for the trough" + (long ? " (for when you come less often)" : "") + " · you have " + Number(d.items["seed." + g.id] || 0)));
+    row.append(kit.pic(g), about, el("span", "farmItemPrice", G.full(Number(g.seed)) + " a seed"));
     for (const n of [1, 5]) {
-      const b = kit.button("Buy " + n, () => kit.run(() => ctx.buy(grass.id, n), "Bought " + n + " × grass seeds: plant them on your field."), "farmBuyGrass");
+      const b = kit.button("Buy " + n, () => kit.run(() => ctx.buy(g.id, n), "Bought " + n + " × " + word + " seeds: plant them on your field."), "farmBuyGrass");
       b.dataset.n = String(n);
-      b.disabled = Number(grass.seed) * n > gold;
-      b.setAttribute("aria-label", "Buy " + n + " grass " + (n === 1 ? "seed" : "seeds") + " for " + G.full(Number(grass.seed) * n) + " farm gold");
+      b.disabled = Number(g.seed) * n > gold;
+      b.setAttribute("aria-label", "Buy " + n + " " + word + " " + (n === 1 ? "seed" : "seeds") + " for " + G.full(Number(g.seed) * n) + " farm gold");
       row.append(b);
     }
     glist.append(row);
@@ -184,6 +188,61 @@ export function ranchShop(box, ctx, kit) {
   row.append(b);
   glist.append(row);
   box.append(glist);
+}
+
+// ----- The Shop's Merchant tab (stage 5b1; kit: panels.js's own button, run, pic): the travelling merchant, by the days
+// you open your farm (the server's): here (its stock: a rare seed for acorns, asked first, one held at a time) or away
+// ("back the next day you play"); what it brings next always shown; never a countdown, a badge or "last chance" -----
+export function merchantShop(box, ctx, kit) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const m = d.merchant;
+  const acorns = Number(d.wallet.acorns || 0);
+  const cropOf = (id) => s.rows.crops.find((c) => c.id === id) || { id, name: id };
+  const seedName = (id) => "Rare " + (cropOf(id).one || cropOf(id).name).toLowerCase() + " seeds";
+  const aSeed = (id) => "a rare " + (cropOf(id).one || cropOf(id).name).toLowerCase() + " seed";
+  box.append(el("h4", "", "The travelling merchant"));
+  const into = (m.day - 1) % G.MERCHANT.every;
+  box.append(el("p", "farmAbout farmMerchantWhen", m.here ? (into === 0 ? "Here today and the next day you play." : "Here today.") : "Away today: back the next day you play."));
+  box.append(el("p", "farmAbout", "It comes on 2 of every 3 days you open your farm, and trades for acorns (from giant goods)."));
+  const holding = Object.entries(d.items).some(([k, n]) => /^seed\..*~rare$/.test(k) && n > 0);
+  const list = el("div", "farmList");
+  const card = (it, buyable) => {
+    const row = el("div", "farmRowItem farmMerchantItem");
+    row.dataset.item = it.thing;
+    const picture = kit.pic(cropOf(it.crop));
+    picture.classList.add("rare");
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", seedName(it.crop)), document.createTextNode(" · a rare seed: its crop sells for twice as much, and may turn golden (golden beans) · one held at a time"));
+    row.append(picture, about, el("span", "farmItemPrice", it.acorns + " acorns"));
+    if (buyable) {
+      const b = kit.button("Buy 1", async () => {
+        const ok = await ctx.askYesNo("Buy " + aSeed(it.crop) + " for " + it.acorns + " acorns?", { words: "You'll have " + (acorns - it.acorns) + " acorns left. Plant it on your field; one rare seed held at a time.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        // (refused (the merchant gone past midnight, not in stock): the farm read again, so the tab shows what's true)
+        await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
+          await ctx.reload().catch(() => null);
+          throw problem;
+        }), "Bought " + aSeed(it.crop) + ": plant it on your field.");
+      }, "farmMerchantBuy");
+      b.dataset.n = "1";
+      b.disabled = acorns < it.acorns || holding;
+      b.setAttribute("aria-label", "Buy 1 " + aSeed(it.crop).replace(/^a /, "") + " for " + it.acorns + " acorns");
+      row.append(b);
+      if (holding) row.append(el("span", "farmItemNote", "You have a rare seed: plant it first."));
+      else if (acorns < it.acorns) row.append(el("span", "farmItemNote", "You have " + acorns + " acorns."));
+    }
+    return row;
+  };
+  if (m.here) for (const it of m.stock) list.append(card(it, true));
+  box.append(list);
+  if (m.next && m.next.length) {
+    box.append(el("h4", "", m.here ? "Its next visit brings" : "Next time it brings"));
+    const nl = el("div", "farmList");
+    for (const it of m.next) nl.append(card(it, false));
+    box.append(nl);
+  }
 }
 
 // ----- The Ranch view -----
@@ -247,7 +306,21 @@ function collectedWords(ctx, a) {
   const got = (a && a.collected) || [];
   if (!got.length) return "Nothing ready yet.";
   const firsts = [...new Set(got.filter((x) => x.first).map((x) => ctx.G.goodWord(goodOf(ctx, x.good), 1)))];
-  return "Collected: " + got.map((x) => ctx.G.goodsWords(goodOf(ctx, x.good), Number(x.n)) + " from " + x.name).join(", ") + ". They're in your warehouse." + (firsts.length ? " Your first " + firsts.join(" and your first ") + ": kept on the Crop book's shelf." : "");
+  // (stage 5b1: giants named in one line, with their acorns and the odds)
+  const giants = got.filter((x) => x.giants > 0);
+  const acorns = giants.reduce((t, x) => t + Number(x.acorns || 0), 0);
+  const giantLine = giants.length ? " " + giants.map((x) => (x.giants === 1 ? "A giant " + ctx.G.goodWord(goodOf(ctx, x.good), 1) : x.giants + " giant " + ctx.G.goodWord(goodOf(ctx, x.good), 2)) + " from " + x.name).join(", ") + "! +" + acorns + (acorns === 1 ? " acorn" : " acorns") + "." + (giants.some((x) => x.giant_first) ? " Your first giant: kept on the Crop book's shelf." : "") + " (" + ctx.G.giantGoodWords() + ")" : "";
+  return "Collected: " + got.map((x) => ctx.G.goodsWords(goodOf(ctx, x.good), Number(x.n)) + " from " + x.name).join(", ") + ". They're in your warehouse." + (firsts.length ? " Your first " + firsts.join(" and your first ") + ": kept on the Crop book's shelf." : "") + giantLine;
+}
+// (stage 5b1: giants in a collect: one calm card naming them all, the odds on it (as a lucky harvest's); for the eye only,
+// the said line says it)
+function giantCard(ctx, a) {
+  const giants = ((a && a.collected) || []).filter((x) => x.giants > 0);
+  if (!giants.length || !ctx.toast) return;
+  const G = ctx.G;
+  const acorns = giants.reduce((t, x) => t + Number(x.acorns || 0), 0);
+  const words = giants.map((x) => (x.giants === 1 ? "A giant " + G.goodWord(goodOf(ctx, x.good), 1) : x.giants + " giant " + G.goodWord(goodOf(ctx, x.good), 2))).join(", ") + "! +" + acorns + (acorns === 1 ? " acorn" : " acorns");
+  ctx.toast(giants[0].good, "sparkles", words, G.giantGoodWords());
 }
 // seeing: a friend's farm ({ id, name, data }), or null: yours
 export function ranchView(box, ctx, say, redraw, seeing) {
@@ -265,14 +338,14 @@ export function ranchView(box, ctx, say, redraw, seeing) {
   const paddock = st.animals.filter((a) => a.place === "paddock").sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id);
   const meadow = st.animals.filter((a) => a.place === "meadow");
   const waiting = paddock.concat(meadow).reduce((t, a) => t + a.goods, 0);
-  const grass = seeing ? 0 : Number(data.items["veg.grass"] || 0);
+  const grass = seeing ? 0 : Number(data.items["veg.grass"] || 0) + Number(data.items["veg.long_grass"] || 0); // (stage 5b1: both grasses)
   const status = (a) => {
     const k = kindOf(ctx, a.kind);
     if (a.grown_at > now.now) return "Grown " + G.grownIn(a.grown_at - now.now); // (words that change at most hourly)
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -328,7 +401,13 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     if (ctx.openPanel) t.append(button("A bale in the Shop", "bale:trough", "farmToBale", () => ctx.openPanel("shop:ranch")));
   }
   box.append(t);
-  if (waiting && !seeing) box.append(button("Collect all (" + waiting + ")", "all:all", "primary farmCollectAll", () => run(ctx, say, redraw, "all:all", () => ctx.collect(null), (a) => collectedWords(ctx, a))));
+  if (waiting && !seeing) box.append(button("Collect all (" + waiting + ")", "all:all", "primary farmCollectAll", () => run(ctx, say, redraw, "all:all", () => ctx.collect(null), (a) => collectedWords(ctx, a)).then((a) => giantCard(ctx, a))));
+  // (stage 5b1: the merchant's here (a line for phones, where the Shop's tab row scrolls); each kind's sure giant, plainly)
+  if (!seeing && data.merchant && data.merchant.here) box.append(el("p", "farmAbout farmMerchantHere", "The travelling merchant is here: in the Shop's Merchant tab."));
+  if (!seeing && G.hasGiantGoods(ctx.state().rows) && data.giant_since) {
+    const kinds = [...new Set(paddock.map((a) => a.kind))].map((kind) => kindOf(ctx, kind));
+    if (kinds.length) box.append(el("p", "farmAbout farmGiantCounts", kinds.map((k) => G.animalsWord(k).replace(/^\w/, (x) => x.toUpperCase()) + ": a giant " + G.goodWord(k, 1) + " for sure within " + G.giantGoodSureIn(data.giant_since[k.kind]) + " more").join(". ") + "."));
+  }
   // (a card for each animal in the paddock: the favourite first)
   box.append(el("h4", "", "In the paddock: " + paddock.length + " of " + now.room));
   if (!paddock.length) box.append(el("p", "farmEmpty", seeing ? "No animals yet." : "No animals yet: chickens are in the Shop's Ranch tab."));
@@ -403,7 +482,7 @@ function card(ctx, say, redraw, a, status, seeing) {
   head.append(words);
   c.append(head);
   const row = el("div", "farmAnimalButtons");
-  if (!seeing && a.goods) row.append(button("Collect", "collect:" + a.id, "primary farmCollect", () => run(ctx, say, redraw, "collect:" + a.id, () => ctx.collect([a.id]), (ans) => collectedWords(ctx, ans))));
+  if (!seeing && a.goods) row.append(button("Collect", "collect:" + a.id, "primary farmCollect", () => run(ctx, say, redraw, "collect:" + a.id, () => ctx.collect([a.id]), (ans) => collectedWords(ctx, ans)).then((ans) => giantCard(ctx, ans))));
   row.append(button("Pet", "pet:" + a.id, "farmPet", () => say(a.name + " is happy to see you.")));
   if (!seeing) {
     const nm = button("Name", "name:" + a.id, "farmNameIt", () => {
@@ -447,7 +526,7 @@ function card(ctx, say, redraw, a, status, seeing) {
 
 // ----- After a grass harvest (your own farm, with the paddock): a small card, like a level up's: Put it in the trough -----
 export function troughCard(dialog, ctx, say, redraw) {
-  const have = Number(ctx.state().data.items["veg.grass"] || 0);
+  const have = Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0); // (stage 5b1: both grasses)
   if (!dialog || !have || !ranchOf(ctx.state().data)) return;
   let c = dialog.querySelector(".farmTroughCard");
   if (!c) {

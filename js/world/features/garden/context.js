@@ -99,6 +99,7 @@ export function createFarm(services, hooks = {}) {
     // (stage 5a1: the ranch: the paddock, animals, names, swapping, the trough, collecting)
     buyPaddock: () => w.call("farmBuyPaddock", request()),
     buyRoom: () => w.call("farmBuyRoom", request()), // (stage 5a2)
+    merchantBuy: (thing) => w.call("farmMerchantBuy", thing, request()), // (stage 5b1)
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),

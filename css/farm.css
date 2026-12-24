@@ -51,6 +51,9 @@
 #worldFarm .farmGems .ic {
   color: var(--sr-lavender);
 }
+#worldFarm .farmAcorns .ic {
+  color: #8a5a2a; /* (stage 5b1: an acorn's brown) */
+}
 /* (words for screen readers only: the full numbers) */
 #worldFarm .farmHidden {
   position: absolute;
@@ -1439,4 +1442,20 @@ html.calmMotion #worldFarm * {
   #worldFarm .farmAnimals {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   }
+}
+
+/* ----- Stage 5b1: giant goods (their good's picture with a gold ring), the merchant ----- */
+#worldFarm .farmPic.giantGood {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #d9a520, 0 0 8px 2px rgba(240, 190, 60, 0.6);
+}
+#worldFarm .farmGoodsItem.giant {
+  border-color: #e0b23c;
+}
+#worldFarm .farmMerchantWhen {
+  font-weight: 700;
+  color: var(--sr-plum);
+}
+#worldFarm .farmMerchantItem {
+  border-color: #c7b2ea;
 }

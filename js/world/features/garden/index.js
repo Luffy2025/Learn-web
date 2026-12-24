@@ -65,10 +65,11 @@ const MODELS = {
   "flower.clover": "garden.crop_clover",
   "fruit.lantern_tree": "garden.crop_lantern_tree",
   "veg.grass": "garden.crop_grass", // (stage 5a1: grass for the animals)
+  "veg.long_grass": "garden.crop_long_grass", // (stage 5b1: long grass, a week's)
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)
-const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare", "veg.grass": "garden.crop_grass_cut" };
+const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare", "veg.grass": "garden.crop_grass_cut", "veg.long_grass": "garden.crop_long_grass_cut" };
 // (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
 const onMound = (crop) => crop.special === "plant" || Number.parseInt(String(crop.stage), 10) >= 4; // (stage S2: special plants too)
 const SIZE = { young: 0.55, growing: 0.8 };

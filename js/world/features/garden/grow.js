@@ -143,9 +143,9 @@ export function itemOf(name) {
   if (name === "fertiliser" || name === "fertiliser.fast" || name === "bean.golden") return { kind: name };
   // (stage 5a1: an animal's goods (goods.egg), sold; grass from a harvest, for the trough (its own kind: never produce,
   // so Sell all never sends it))
-  const g = /^goods\.([a-z_]{1,30})$/.exec(name || "");
-  if (g) return { kind: "goods", good: g[1] };
-  if (name === "veg.grass") return { kind: "feed", crop: "veg.grass" };
+  const g = /^goods\.([a-z_]{1,30})(~giant)?$/.exec(name || "");
+  if (g) return { kind: "goods", good: g[1], giant: Boolean(g[2]), price: g[2] ? GIANT_GOOD.price : 1 }; // (stage 5b1: a giant good)
+  if (name === "veg.grass" || name === "veg.long_grass") return { kind: "feed", crop: name }; // (stage 5b1: long grass too)
   if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : "bugs" };
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
@@ -458,6 +458,30 @@ export const ROOMS = [
   { n: 2, name: "A hay barn", level: 26, add: 2, price: 440000 },
   { n: 3, name: "A second shelter", level: 34, add: 2, price: 550000 },
 ];
+// ----- Stage 5b1: giant goods, acorns, the travelling merchant (GARDEN_FARM_PRD.md, "The contract: stage 5b") -----
+// (a giant good: each good 1 in 50 when it's collected (the server's roll), sure when 74 of its kind in a row haven't been;
+// it sells for 2 × its good and gives its kind's acorns (the rows' `acorns`): the numbers model's (a Node check))
+export const GIANT_GOOD = { chance: 1 / 50, sure: 74, price: 2 };
+export const giantGoodAverage = () => {
+  let q = 1;
+  let e = 0;
+  for (let k = 1; k <= GIANT_GOOD.sure; k++) {
+    const p = k === GIANT_GOOD.sure ? 1 : GIANT_GOOD.chance;
+    e += k * q * p;
+    q *= 1 - p;
+  }
+  return e;
+};
+export const giantGoodWords = () => "Each good 1 in " + Math.round(1 / GIANT_GOOD.chance) + ". On average about 1 in " + Math.round(giantGoodAverage()) + ": the " + GIANT_GOOD.sure + "th of a kind without one always is.";
+export const giantGoodSureIn = (since) => Math.max(1, GIANT_GOOD.sure - Number(since || 0)); // (goods of that kind till a sure giant)
+export const hasGiantGoods = (rows) => Boolean(rows && rows.kinds && rows.kinds.some((k) => k.acorns !== undefined && k.acorns !== null)); // (update 51's)
+// (the travelling merchant: by the days you open your farm from when you have the paddock (the server counts them), here
+// on 2 of every 3; each visit's rare seed fixed when it starts (the server's), the visit's crop by a fixed turn over your
+// open crops (as the week's gift's), for acorns)
+export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90 };
+export const merchantDay = (days, countedOn, today) => Number(days || 0) + (countedOn === today ? 0 : 1); // (today counted if not yet)
+export const merchantVisit = (p) => ({ here: (p - 1) % MERCHANT.every < MERCHANT.stays, visit: Math.floor((p - 1) / MERCHANT.every) });
+export const merchantSeed = (visit, level, crops) => rareCropOf(visit * 7, level, crops);
 // (room shown only once update 50's there: its kinds in the rows (49 has chicken and duck only))
 export const hasRoom = (rows) => animalsOf(rows).length > 2;
 export const roomOf = (n) => RANCH.room + ROOMS.slice(0, n).reduce((t, r) => t + r.add, 0); // (the paddock's places with n steps bought)

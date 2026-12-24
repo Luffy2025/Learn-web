@@ -7,7 +7,7 @@
 // farm window (farm.js) from the same context (never World's `game`); every change is the server's (updates 38, 39), and
 // what happened is said in the farm's live region.
 //   drawPanel(name, box, ctx, say, redraw): fills box with the panel `name`
-import { ranchShop } from "./ranch-window.js";
+import { ranchShop, merchantShop } from "./ranch-window.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -97,7 +97,7 @@ function warehouse(box, ctx, say, redraw) {
   const produce = items.filter(([k]) => G.itemOf(k).kind === "produce");
   const seeds = items.filter(([k]) => G.itemOf(k).kind === "seed");
   // (stage 5a1: the animals' goods, sold as produce (their kinds' prices); a kind the page doesn't know: skipped)
-  const kindOfGood = (k) => (ctx.state().rows.kinds || []).find((x) => x.good === k);
+  const kindOfGood = (k) => (ctx.state().rows.kinds || []).find((x) => x.good === String(k).replace(/~giant$/, "")); // (stage 5b1: a giant good's kind its good's)
   const goods = items.filter(([k]) => G.itemOf(k).kind === "goods" && kindOfGood(k));
   box.append(el("h4", "", "Produce"));
   if (!produce.length && !goods.length) box.append(el("p", "farmEmpty", "Nothing to sell yet: harvest your crops."));
@@ -130,13 +130,18 @@ function warehouse(box, ctx, say, redraw) {
   }
   for (const [id, n] of goods) {
     const k = kindOfGood(id);
-    const one = G.goodWord(k, 1);
-    const row = el("div", "farmRowItem farmGoodsItem");
+    // (stage 5b1: a giant good: "Giant eggs", its good's picture with a gold ring, at 2 × its price)
+    const giant = G.itemOf(id).giant;
+    const names = giant ? "Giant " + k.good_name.toLowerCase() : k.good_name;
+    const one = giant ? "giant " + G.goodWord(k, 1) : G.goodWord(k, 1);
+    const row = el("div", "farmRowItem farmGoodsItem" + (giant ? " giant" : ""));
     row.dataset.item = id;
-    row.append(pic({ id, kind: "animal", name: k.good_name }), el("span", "farmItemName", k.good_name + " × " + n), el("span", "farmItemPrice", G.full(Number(k.sell)) + " each"));
+    const picture = pic({ id: k.good, kind: "animal", name: names });
+    if (giant) picture.classList.add("giantGood");
+    row.append(picture, el("span", "farmItemName", names + " × " + n), el("span", "farmItemPrice", G.full(Number(k.sell) * G.itemOf(id).price) + " each"));
     row.append(
       button("Sell 1", () => run(ctx, say, redraw, () => ctx.sell({ [id]: 1 }), (a) => "Sold 1 × " + one.toLowerCase() + " for " + G.full(a.gold) + " farm gold."), "farmSellOne"),
-      button("Sell all " + n, () => run(ctx, say, redraw, () => ctx.sell({ [id]: n }), (a) => "Sold " + n + " × " + k.good_name.toLowerCase() + " for " + G.full(a.gold) + " farm gold."), "farmSellKind")
+      button("Sell all " + n, () => run(ctx, say, redraw, () => ctx.sell({ [id]: n }), (a) => "Sold " + n + " × " + names.toLowerCase() + " for " + G.full(a.gold) + " farm gold."), "farmSellKind")
     );
     list.append(row);
   }
@@ -158,10 +163,12 @@ function warehouse(box, ctx, say, redraw) {
   }
   box.append(bag);
   box.append(el("p", "farmBags", "Fertiliser: " + (d.items.fertiliser || 0) + (d.items.fertiliser === 1 ? " bag" : " bags") + " (from the day's gift and tasks)."));
-  // (stage 5a1: grass, for the trough: never sold; put in the trough from here with the paddock)
-  const grass = Number(d.items["veg.grass"] || 0);
+  // (stage 5a1: grass, for the trough: never sold; put in the trough from here with the paddock; stage 5b1: long grass too)
+  const short = Number(d.items["veg.grass"] || 0);
+  const long = Number(d.items["veg.long_grass"] || 0);
+  const grass = short + long;
   if (grass) {
-    const line = el("p", "farmBags farmGrass", "Grass: " + grass + " (for your paddock's trough; never sold). ");
+    const line = el("p", "farmBags farmGrass", (long ? (short ? "Grass: " + short + ", long grass: " + long : "Long grass: " + long) : "Grass: " + short) + " (for your paddock's trough; never sold). ");
     line.dataset.item = "veg.grass";
     if (d.ranch) line.append(button("Put it in the trough", () => run(ctx, say, redraw, () => ctx.trough("grass", null), (a) => a.fed + " grass in the trough."), "farmGrassTrough"));
     box.append(line);
@@ -196,6 +203,7 @@ const TABS = [
   ["items", "package", "Items"],
   ["rare", "sparkles", "Rare"],
   ["ranch", "egg", "Ranch"], // (stage 5a1)
+  ["merchant", "store", "Merchant"], // (stage 5b1: the travelling merchant, once you have the paddock)
 ];
 function shop(box, ctx, say, redraw) {
   const G = ctx.G;
@@ -207,6 +215,7 @@ function shop(box, ctx, say, redraw) {
     items: true,
     rare: G.hasPrecious(s.rows) || G.specialOf(s.rows).length > 0, // (update 45's precious seeds; 48's special plants)
     ranch: G.hasRanch(s.rows), // (update 49's paddock and animals)
+    merchant: Boolean(d.merchant), // (update 51's, once you have the paddock)
   };
   if (!has[shopTab]) shopTab = "seeds";
   const row = el("div", "farmShopTabs");
@@ -240,6 +249,7 @@ function shop(box, ctx, say, redraw) {
     if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw);
     specialPart(box, ctx, say, redraw, false);
   } else if (shopTab === "ranch") ranchShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
+  else if (shopTab === "merchant") merchantShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
 }
 
 // ----- Seeds: the crop cards (open ones, then the next 4 locked), a card's buy card -----
@@ -1129,7 +1139,7 @@ function book(box, ctx, say, redraw) {
   const special = G.specialOf(s.rows); // (stage S2: special plants, a row of their own)
   const feed = G.hasRanch(s.rows) ? s.rows.crops.filter((c) => c.special === "feed") : []; // (stage 5a1: grass, in the Ranch row)
   const grown = (id) => (f.harvested[id] || 0) > 0;
-  const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant" && x.what !== "plant" && x.what !== "goods"); // (a precious, giant or special plant's first harvest is a keepsake, not luck)
+  const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant" && x.what !== "plant" && x.what !== "goods" && x.what !== "giant_good"); // (a precious, giant or special plant's first harvest is a keepsake, not luck)
   const LUCK = (what) => G.MUTATIONS.find((m) => m.id === what);
   if (bookPage) {
     // (a crop's page: its picture, label, harvests, stages (the field's pictures, scaled as there), the luck found on it)
@@ -1173,13 +1183,13 @@ function book(box, ctx, say, redraw) {
   const n = crops.filter((c) => grown(c.id)).length;
   box.append(el("p", "farmAbout", "Crops grown: " + n + " of " + crops.length + ". Tap one you've grown to see it."));
   // (the keepsakes' shelf: golden crops, Glowing finds)
-  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing" || x.what === "precious" || x.what === "giant" || x.what === "plant" || (x.what === "goods" && G.hasRanch(s.rows))); // (stage 4d, 4e, S2: a precious crop's, a giant's and a special plant's first harvest; 5a1: each kind of goods' first)
+  const keep = f.found.filter((x) => x.what === "golden" || x.what === "glowing" || x.what === "precious" || x.what === "giant" || x.what === "plant" || ((x.what === "goods" || x.what === "giant_good") && G.hasRanch(s.rows))); // (stage 4d, 4e, S2: a precious crop's, a giant's and a special plant's first harvest; 5a1: each kind of goods' first; 5b1: each kind's first giant)
   if (keep.length) {
     const shelf = el("div", "farmBookShelf");
     shelf.append(el("h4", "", "Your finest finds"));
     for (const x of keep) {
-      const kind = x.what === "goods" ? (s.rows.kinds || []).find((k) => k.good === x.crop) : null;
-      const c = kind ? { id: x.crop, kind: "animal", name: G.goodWord(kind, 1) } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
+      const kind = x.what === "goods" || x.what === "giant_good" ? (s.rows.kinds || []).find((k) => k.good === x.crop) : null;
+      const c = kind ? { id: x.crop, kind: "animal", name: (x.what === "giant_good" ? "giant " : "") + G.goodWord(kind, 1) } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
       const item = el("span", "farmBookKeep");
       item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " + c.name.toLowerCase() : x.what === "glowing" ? "Glowing " + c.name.toLowerCase() : "Your first " + c.name.toLowerCase()) + " · " + new Date(x.first_at).toLocaleDateString()));
       shelf.append(item);
@@ -1238,6 +1248,8 @@ function book(box, ctx, say, redraw) {
   const how = el("details", "farmBookHow");
   how.append(el("summary", "", "How luck works"));
   how.append(el("p", "", G.luckWords(0)), el("p", "", "Better soil (Golden soil and up) makes luck a little more likely."), el("p", "", G.goldenWords(f.since_golden)));
+  // (stage 5b1: giant goods' odds, and rare seeds now for acorns at the travelling merchant too (never gold or gems))
+  if (G.hasGiantGoods(s.rows)) how.append(el("p", "", "Giant goods: " + G.giantGoodWords().replace(/^E/, "e") + " A giant gives acorns."), el("p", "", "Rare seeds: one a week as a gift, and for acorns from the travelling merchant (never for farm gold or gems)."));
   box.append(how);
   // (the collections: progress, the reward said first, claimed once)
   box.append(el("h4", "", "Collections"));

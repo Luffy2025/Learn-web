@@ -281,7 +281,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => panel().querySelector(".farmBookShelf")) && /Your first egg/.test(panel().querySelector(".farmBookShelf").textContent) && heads().includes("Ranch") && /Eggs × \d+/.test(panel().querySelector('.farmBookTile[data-crop="goods.egg"]').textContent), "the Crop book: the Ranch row and the first egg's keepsake");
     const farmMod = await import("./js/world/features/garden/farm.js");
     farmMod.levelUp([{ level: 15, gold: "0", gems: "0" }]);
-    check(/New in the Shop's Ranch tab: the paddock, grass seeds and chickens\./.test(farmWin().querySelector(".farmLevelUp").textContent) && !/New seeds in the Shop: .*Grass/.test(farmWin().querySelector(".farmLevelUp").textContent), "level 15's card: the paddock, grass seeds and chickens");
+    check(/New in the Shop's Ranch tab: the paddock, grass seeds, long grass seeds and chickens\./.test(farmWin().querySelector(".farmLevelUp").textContent) && !/New seeds in the Shop: .*Grass/.test(farmWin().querySelector(".farmLevelUp").textContent), "level 15's card: the paddock, grass seeds, long grass seeds (stage 5b1) and chickens");
     farmMod.levelUp([{ level: 17, gold: "0", gems: "0" }]);
     check(/New in the Shop's Ranch tab: ducks\./.test(farmWin().querySelector(".farmLevelUp").textContent), "level 17's card: ducks");
 

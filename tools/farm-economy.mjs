@@ -10,6 +10,7 @@
 //   node tools/farm-economy.mjs --sql40        (update 40's: each level's dog food, main task 21)
 //   node tools/farm-economy.mjs --sql47        (update 47's: each level's price of a weed or a bug)
 //   node tools/farm-economy.mjs --sql50        (update 50's: the ranch's four more kinds)
+//   node tools/farm-economy.mjs --sql51        (update 51's: long grass, each kind's acorns a giant)
 //   node tools/farm-economy.mjs --json         (the rows and the rules' numbers, for the Node checks and the pretend server)
 //
 // The rules (the research, version 1's lessons and the PRD's reviews):
@@ -363,6 +364,22 @@ export const ROOMS = [
 export const RANCH_NAMES = ["Daisy", "Poppy", "Maple", "Hazel", "Willow", "Pebble", "Button", "Sunny", "Bramble", "Nutmeg", "Toffee", "Pip", "Mochi", "Waffle", "Dumpling", "Marble", "Rosie", "Fern", "Tilly", "Bubbles", "Noodle", "Pudding", "Lulu", "Oscar", "Rufus", "Winnie", "Bonnie", "Mabel", "Archie", "Frankie", "Pickle", "Doodle", "Muffin", "Lark", "Sprinkles", "Pumpernickel", "Twig", "Flossie", "Bertie", "Juno"];
 // (stage 5a2: fixed at update 49's (already run): the check below keeps it dearer than its goods with every kind)
 export const BALE = { grass: GRASS_CUT, price: 59000 };
+// ----- Stage 5b1 (the product owner: a slow grass, so a ranch pays for every way of playing; "giant" a giant good, earned
+// by play, its odds shown; acorns from giant goods; the merchant by days you play) -----
+// (long grass: a week's crop cut 3 times, each cut a week of grass: a player who comes at weekends or every third day feeds
+// a paddock as a daily player does with grass (for whom the two are the same))
+export const LONG_GRASS_CUT = 7 * GRASS_CUT;
+export const LONG_GRASS = Object.assign(priced(["veg.long_grass", "Long grass", RANCH.level, "week", 3, "5b1"]), { special: "feed", fruit: LONG_GRASS_CUT, sell: 0 });
+// (a giant good: each good 1 in 50 when collected, sure when 74 of its kind in a row haven't been (a count per kind: never
+// steered onto a dearer kind); it sells for 2 × its good and gives its kind's acorns at once, about the same acorns a
+// grass for every kind (a chicken's egg 1 … a pig's truffle 10))
+export const GIANT = { chance: 1 / 50, sure: 74, price: 2 };
+export const giantAverage = () => { let q = 1, e = 0; for (let k = 1; k <= GIANT.sure; k++) { const p = k === GIANT.sure ? 1 : GIANT.chance; e += k * q * p; q *= 1 - p; } return e; }; // (goods a giant, on average: about 39)
+export const ACORNS = Object.fromEntries(ANIMALS.map((a) => [a.kind, Math.max(1, Math.round(((a.eats * a.every) / RANCH.unit) / ((ANIMALS[0].eats * ANIMALS[0].every) / RANCH.unit)))]));
+// (the travelling merchant: by days you play: here on 2 of every 3 (today counted once the farm's open); its rare seed (the
+// week's kind, 4c's: the visit's crop by a fixed turn) for acorns, as many as acorns allow, one held at a time)
+export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90 }; // (a rare seed about two weeks of a daily player's acorns: at most half the weekly gift's again (golden beans' pace, 4c's))
+export const merchantVisit = (p) => ({ here: (p - 1) % MERCHANT.every < MERCHANT.stays, visit: Math.floor((p - 1) / MERCHANT.every) });
 
 // ----- Land tiers (stage 4): each plot upgraded in order; our names -----
 export const TIERS = [
@@ -626,11 +643,30 @@ export function play(who, opts = {}) {
   let ranch = null;
   let ranchRoom = 0; // (stage 5a2: room steps bought (the settle's state has no room: it's who's in the paddock that counts))
   const secOf = (h) => Math.round(h * 3600);
+  // (stage 5b1: each good collected rolled giant (1 in GIANT.chance, sure at GIANT.sure of its kind): 2 × its price and its
+  // kind's acorns (opts.noGiants: none, for the checks' comparison))
+  const giantSince = {};
   const ranchCollect = (now, day) => {
     if (!ranch) return;
     ranch = ranchSettle(ranch, kindRates, secOf(now));
     let got = 0;
-    for (const a of ranch.animals) if (a.goods) (got += a.goods * ANIMALS.find((k) => k.kind === a.kind).sell), (a.goods = 0);
+    for (const a of ranch.animals) {
+      if (!a.goods) continue;
+      const k = ANIMALS.find((x) => x.kind === a.kind);
+      for (let i = 0; i < a.goods; i++) {
+        got += k.sell;
+        if (opts.noGiants) continue;
+        giantSince[k.kind] = (giantSince[k.kind] || 0) + 1;
+        if (giantSince[k.kind] >= GIANT.sure || random() < GIANT.chance) {
+          giantSince[k.kind] = 0;
+          got += k.sell * (GIANT.price - 1);
+          s.giantGold = (s.giantGold || 0) + k.sell * (GIANT.price - 1);
+          s.acorns = (s.acorns || 0) + ACORNS[k.kind];
+          s.acornsAll = (s.acornsAll || 0) + ACORNS[k.kind];
+        }
+      }
+      a.goods = 0;
+    }
     s.gold += got;
     s.ranchGold = (s.ranchGold || 0) + got;
     earned[Math.min(day, days - 1)] += got;
@@ -814,6 +850,7 @@ export function play(who, opts = {}) {
         if (pl && pl.tier < TIERS.length - 1 && s.level >= TIERS[pl.tier + 1].level && s.beans >= TIERS[pl.tier + 1].beans && s.gold - tierPrice(pl.tier + 1) >= seedsFor(s.plots.length)) {
           s.gold -= tierPrice(pl.tier + 1);
           s.beans -= TIERS[pl.tier + 1].beans;
+          s.beansSpent = (s.beansSpent || 0) + TIERS[pl.tier + 1].beans;
           pl.tier++;
           tierAt[pl.tier] = tierAt[pl.tier] || +(now / 24).toFixed(1);
           continue;
@@ -896,6 +933,22 @@ export function play(who, opts = {}) {
           earned[Math.min(day, days - 1)] += extra;
         }
       }
+      // (stage 5b1: the merchant on 2 of every 3 days played (with the paddock): its rare seed bought as acorns allow, one
+      // held at a time (planted at once: its fruit ×2 and its golden roll, as the week's gift's))
+      s.played = (s.played || 0) + 1;
+      if (ranch && !opts.noMerchant && merchantVisit(s.played).here) {
+        const c = rareCropOf(merchantVisit(s.played).visit * 7, s.level);
+        for (let n = 0; c && (s.acorns || 0) >= MERCHANT.rareAcorns && n < 30; n++) {
+          s.acorns -= MERCHANT.rareAcorns;
+          s.merchantSeeds = (s.merchantSeeds || 0) + 1;
+          s.rareSince = (s.rareSince || 0) + 1;
+          if (random() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.merchantBeans = (s.merchantBeans || 0) + GOLDEN_BEANS);
+          const extra = c.fruit * c.sell;
+          s.gold += extra;
+          s.rareGold = (s.rareGold || 0) + extra;
+          earned[Math.min(day, days - 1)] += extra;
+        }
+      }
       // (stage 4e: a child with the big bed (opts.giants): bought once its gold allows (seeds kept), then a giant a week
       // (the newest open to it): its seed paid, its sale a week on (here at once: a week's crop each week))
       if (opts.giants && day % 7 === 0 && s.level >= BIGBED.level) {
@@ -937,6 +990,7 @@ export function play(who, opts = {}) {
         const c = PRECIOUS.filter((k) => k.level <= s.level && k.beans <= s.beans).sort((a, b) => b.beans - a.beans || b.level - a.level)[0];
         if (c) {
           s.beans -= c.beans;
+          s.beansSpent = (s.beansSpent || 0) + c.beans;
           s.gold += c.bonus;
           earned[Math.min(day, days - 1)] += c.bonus;
           s.precious = s.precious || new Set();
@@ -1010,9 +1064,11 @@ export function play(who, opts = {}) {
     // against its best crop: worked out at each visit, for buying the paddock at the next)
     // (stage 5a2: and what one more of the best kind gains a day at this rhythm, its grass plots given up: room is bought
     // only when two of them would pay it back within a month)
+    // (stage 5b1: the grass that gives this player most a day: grass, or long grass (opts.noLongGrass: grass only))
+    const grassHere = opts.noLongGrass ? GRASS : [GRASS, LONG_GRASS].sort((x, y) => (y.fruit * y.harvests) / span(y) - (x.fruit * x.harvests) / span(x))[0];
     if (opts.ranch) {
       const k = kindsOf.filter((a) => a.level <= s.level).pop() || kindsOf[0];
-      const grassADayHere = (GRASS_CUT * GRASS.harvests * 24) / span(GRASS);
+      const grassADayHere = (grassHere.fruit * grassHere.harvests * 24) / span(grassHere);
       const cropPerPlot = pick[0] ? (pick[0].profit / span(pick[0])) * 24 : 0;
       if (!ranch) s.ranchPays = Boolean(pick[0]) && grassADayHere * ((k.sell * 86400) / k.every / k.grass) > cropPerPlot;
       s.kindGain = (k.sell * 86400) / k.every - (k.grass / grassADayHere) * cropPerPlot;
@@ -1025,17 +1081,19 @@ export function play(who, opts = {}) {
       const eat = eaters.reduce((n, a) => n + ANIMALS.find((k) => k.kind === a.kind).grass, 0);
       const perGrass = eaters.reduce((n, a) => { const k = ANIMALS.find((x) => x.kind === a.kind); return n + (k.sell * 86400) / k.every; }, 0) / eat;
       // (a grass plot's grass a day for this player: its 3 cuts over the span its visits give them)
-      const cutsADay = (GRASS.harvests * 24) / span(GRASS);
-      let have = s.plots.filter((pl) => pl.crop && pl.crop.special === "feed").reduce((n, pl) => n + baseOf(GRASS_CUT, pl.tier, 0) * cutsADay, 0);
+      const G_ = grassHere;
+      const cutsADay = (G_.harvests * 24) / span(G_);
+      let have = s.plots.filter((pl) => pl.crop && pl.crop.special === "feed").reduce((n, pl) => n + baseOf(pl.crop.fruit, pl.tier, 0) * ((pl.crop.harvests * 24) / span(pl.crop)), 0);
       const empty = s.plots.filter((pl) => !pl.crop).sort((a, b) => a.tier - b.tier);
       for (const pl of empty) {
-        if (have >= eat - 1e-9 || s.gold < GRASS.seed) break;
-        const grass = baseOf(GRASS_CUT, pl.tier, 0) * cutsADay;
+        if (have >= eat - 1e-9 || s.gold < G_.seed) break;
+        const grass = baseOf(G_.fruit, pl.tier, 0) * cutsADay;
         const crop = pick[0] ? (pick[0].profit / span(pick[0])) * 24 * TIERS[pl.tier].crop : 0;
-        if (Math.min(grass, eat - have) * perGrass < crop) break; // (the whole plot given up for the grass eaten from it)
-        s.gold -= GRASS.seed;
-        pl.left = GRASS.harvests;
-        plant(pl, GRASS, now, false);
+        // (the whole plot given up for the grass eaten from it)
+        if (Math.min(grass, eat - have) * perGrass < crop) break;
+        s.gold -= G_.seed;
+        pl.left = G_.harvests;
+        plant(pl, G_, now, false);
         have += grass;
       }
     }
@@ -1101,7 +1159,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, boostGold: Math.round(s.boostGold || 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -1350,6 +1408,33 @@ export function check(opts = {}) {
     want(once.room === ROOMS.length && once.kindsHeld >= 4, "once a day: all the room (" + once.room + ") and at least 4 kinds (" + once.kindsHeld + ") within the year");
     want(GRASS.level === PADDOCK.level && ANIMALS[0].level === PADDOCK.level && ANIMALS.every((a, i) => !i || a.level > ANIMALS[i - 1].level) && ANIMALS[ANIMALS.length - 1].level <= 40, "the ranch's levels: grass and chickens at the paddock's, each kind later, all by level 40");
     want(GRASS.special === "feed" && GRASS.sell === 0 && GRASS.harvests === 3 && GRASS.rhythm === "day", "grass: a once-a-day crop cut 3 times, never sold");
+    // ----- stage 5b1: long grass, giant goods, acorns, the merchant's rare seed -----
+    want(LONG_GRASS.special === "feed" && LONG_GRASS.sell === 0 && LONG_GRASS.harvests === 3 && LONG_GRASS.rhythm === "week" && LONG_GRASS.level === GRASS.level, "long grass: a week's crop cut 3 times, never sold, from the paddock's level");
+    for (const who of Object.keys(PLAYERS)) want(rr[who].paddockAt !== undefined, who + ": runs a ranch (long grass: every way of playing)");
+    const acornsOf = (r) => r.acornsAll;
+    for (const who of ["every third day", "weekends only (Sat and Sun, 3 times)", "every other day"]) want(acornsOf(rr[who]) >= 0.5 * acornsOf(once), who + ": acorns a year " + acornsOf(rr[who]) + ", at least half once a day's (" + acornsOf(once) + ")");
+    want(acornsOf(rr["every hour (7 to 21)"]) <= 1.3 * acornsOf(once), "every hour's acorns " + acornsOf(rr["every hour (7 to 21)"]) + " at most 1.3 × once a day's (" + acornsOf(once) + ")");
+    for (const who of Object.keys(PLAYERS)) {
+      const r = rr[who];
+      want(r.giantGold <= 0.05 * Math.max(1, r.ranchGold - r.giantGold), who + ": giant goods add " + ((100 * r.giantGold) / Math.max(1, r.ranchGold - r.giantGold)).toFixed(1) + "% to the goods' gold (want at most 5%)");
+      // (the merchant's rare seeds: at most half the weekly gift's (26 a year), adding at most about 6 golden beans a year)
+      want(r.merchantSeeds <= 26 && r.merchantBeans <= 6, who + ": " + r.merchantSeeds + " rare seeds a year from the merchant (at most 26), " + r.merchantBeans + " golden beans from them (at most 6)");
+    }
+    // (bales cost more than their goods, so acorns from bales always cost gold: at most about a grower's, for every rhythm
+    // (a full trough always, where grass leaves gaps: 1.2 ×))
+    for (const who of Object.keys(PLAYERS)) {
+      const bale = play(who, { ranch: true, bale: true });
+      want(bale.acornsAll <= 1.2 * rr[who].acornsAll, who + ": bales only, " + bale.acornsAll + " acorns a year, at most about a grower's (" + rr[who].acornsAll + ", want at most 1.2 ×)");
+      want(rr[who].rareGold / Math.max(1, rr[who].earnedAll) <= 0.02, who + ": rare fruit with the merchant's seeds " + ((100 * rr[who].rareGold) / rr[who].earnedAll).toFixed(2) + "% of income (want at most 2%: 4c's)");
+    }
+    // (the ranch's gold by rhythm: the same floors as acorns' (stage 5b1: long grass))
+    for (const who of ["every third day", "weekends only (Sat and Sun, 3 times)", "every other day"]) want(rr[who].ranchGold >= 0.5 * once.ranchGold, who + ": the ranch's gold a year " + rr[who].ranchGold + ", at least half once a day's (" + once.ranchGold + ")");
+    want(rr["every hour (7 to 21)"].ranchGold <= 1.3 * once.ranchGold, "every hour's ranch gold at most 1.3 × once a day's");
+    const acornsADay = once.acornsAll / Math.max(1, 365 - (once.paddockAt || 0));
+    want(MERCHANT.rareAcorns <= 21 * acornsADay && MERCHANT.rareAcorns >= 7 * acornsADay, "a rare seed's " + MERCHANT.rareAcorns + " acorns: 1 to 3 weeks of once a day's acorns (" + acornsADay.toFixed(1) + " a day)");
+    const perGrassAcorns = ANIMALS.map((a) => ACORNS[a.kind] / ((a.eats * a.every) / RANCH.unit));
+    want(Object.values(ACORNS).every((n) => Number.isInteger(n) && n >= 1) && Math.max(...perGrassAcorns) <= 1.3 * Math.min(...perGrassAcorns), "acorns a giant by kind (" + ANIMALS.map((a) => a.kind + " " + ACORNS[a.kind]).join(", ") + "): about the same acorns a grass for every kind");
+    want(Math.abs(giantAverage() - 39) < 1.5 && GIANT.price === 2, "a giant on average every " + giantAverage().toFixed(1) + " goods (1 in 50, sure at 74): said as about 1 in 39");
   }
   // (gems never buy a chance (the PRD review: rule 1); dogs and rare seeds are earned or bought with farm gold)
   for (const [item, g] of Object.entries(GEM_ITEMS)) want(!g.chance, "a gem item buys a chance: " + item);
@@ -1415,10 +1500,12 @@ export function cropRows(upTo = 2.5) {
   // (stage 5a1: grass, after the special plants: not for sale (the Shop sells its seeds once you have the paddock), its
   // fruit grass for the trough, never sold)
   if (upTo >= 4) rows.push(rowOf(GRASS, n + PRECIOUS.length + GIANTS.length + SPECIAL.length, { stage: "5a1", for_sale: false, special: "feed", fruit: GRASS_CUT, sell: 0 }));
+  // (stage 5b1: long grass, after grass)
+  if (upTo >= 4) rows.push(rowOf(LONG_GRASS, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 1, { stage: "5b1", for_sale: false, special: "feed", fruit: LONG_GRASS_CUT, sell: 0 }));
   return rows;
 }
 // (stage 5a1: the animals' kinds as update 49's rows (5a1's two): eats in units a second, every in seconds a good)
-export const animalRows = (upTo = ANIMALS_5A1) => ANIMALS.slice(0, upTo).map((a, i) => ({ kind: a.kind, name: a.name, good: a.good, good_name: a.goodName, level: a.level, price: a.price, eats: a.eats, every: a.every, sell: a.sell, sort: i + 1 }));
+export const animalRows = (upTo = ANIMALS_5A1) => ANIMALS.slice(0, upTo).map((a, i) => ({ kind: a.kind, name: a.name, good: a.good, good_name: a.goodName, level: a.level, price: a.price, eats: a.eats, every: a.every, sell: a.sell, sort: i + 1, acorns: ACORNS[a.kind] })); // (acorns: update 51's column)
 export function levelRows() {
   // (level L: the XP from L to L+1 and in all to reach L; what reaching L pays; a daily task's pay at L; the room a day)
   const rows = [];
@@ -1444,7 +1531,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })) }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -1533,7 +1620,7 @@ export function rowsSql48() {
 export function rowsSql49() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one", "power", "power_n", "challenge", "target"];
-  const grass = cropRows(4).filter((c) => c.special === "feed");
+  const grass = cropRows(4).filter((c) => c.id === "veg.grass"); // (update 49's: grass alone (51 adds long grass))
   const kcols = ["kind", "name", "good", "good_name", "level", "price", "eats", "every", "sell", "sort"];
   return [
     "-- (the numbers model's rows for update 49: node tools/farm-economy.mjs --sql49; don't edit by hand)",
@@ -1541,6 +1628,18 @@ export function rowsSql49() {
     "insert into farm_animal_kinds (" + kcols.join(", ") + ") values\n" + animalRows().map((r) => "  (" + kcols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + kcols.filter((c) => c !== "kind").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_ranch_names (name, sort) values\n" + RANCH_NAMES.map((n, i) => "  (" + q(n) + ", " + (i + 1) + ")").join(",\n") + "\non conflict (name) do update set sort = excluded.sort;",
     "-- (end of the numbers model's rows for update 49)",
+  ].join("\n");
+}
+// (update 51's literal rows (stage 5b1): long grass; each kind's acorns a giant)
+export function rowsSql51() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one", "power", "power_n", "challenge", "target"];
+  const long = cropRows(4).filter((c) => c.id === "veg.long_grass");
+  return [
+    "-- (the numbers model's rows for update 51: node tools/farm-economy.mjs --sql51; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + long.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    ...ANIMALS.map((a) => "update farm_animal_kinds set acorns = " + ACORNS[a.kind] + " where kind = " + q(a.kind) + ";"),
+    "-- (end of the numbers model's rows for update 51)",
   ].join("\n");
 }
 // (update 50's literal rows (stage 5a2): the four more kinds (sheep, cow, pig, alpaca); 49's two unchanged)
@@ -1579,6 +1678,7 @@ else if (main && args.includes("--sql47")) console.log(rowsSql47());
 else if (main && args.includes("--sql48")) console.log(rowsSql48());
 else if (main && args.includes("--sql49")) console.log(rowsSql49());
 else if (main && args.includes("--sql50")) console.log(rowsSql50());
+else if (main && args.includes("--sql51")) console.log(rowsSql51());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

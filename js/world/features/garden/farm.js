@@ -331,6 +331,8 @@ function drawStats(box) {
   const gold = money("farmGold", "coins", goldN, "farm gold", G.full(goldN) + " farm gold");
   const gems = money("farmGems", "gem", gemsN, "gems", "Gems: earned by playing, for later");
   box.append(level, bar, gold, gems);
+  // (stage 5b1: acorns, once you've had any (from giant goods: spent at the merchant))
+  if (d.wallet.acorns !== undefined) box.append(money("farmAcorns", "acorn", Number(d.wallet.acorns || 0), "acorns", "Acorns: from giant goods, for the travelling merchant"));
   // (your guard dog (stage 3b), while it guards: its name; nothing when it doesn't (no standing nudge to buy food))
   const st = d.settings;
   if (st && st.dog && d.guarded) box.append(sign("farmDogSign", "dog", DOG_NAMES[st.dog] + ": guarding"));
@@ -1092,6 +1094,7 @@ const FAST_WHY = {
   "no fast fertiliser left": "no fast fertiliser left",
   special: "no fast fertiliser on special plants (ordinary fertiliser is fine)", // (stage S2)
   "one at a time": "one of each special plant at a time: this one's growing already", // (stage S2)
+  grass: "fast fertiliser isn't for grass (the ranch's grass grows at its own pace)", // (stage 5b1)
 };
 // (what happened, in words: said in the live region)
 function report(p, a) {
@@ -1223,6 +1226,8 @@ async function fastOne(n, info) {
   const G = ctx.G;
   const s = ctx.state();
   if (info.state !== "growing") return sayInFarm("Fast fertiliser goes on a growing crop.");
+  // (stage 5b1: never on grass (once update 51's there): said before asking)
+  if (info.crop && info.crop.special === "feed" && G.hasGiantGoods(s.rows)) return sayInFarm("Fast fertiliser isn't for grass: the ranch's grass grows at its own pace.");
   const row = s.data.plots.find((p) => p.plot === n);
   const p = Object.assign({}, row, { started: ms(row.started) });
   const now = ctx.now();
@@ -1782,6 +1787,7 @@ export function openFarm(context) {
     toast(null, "sparkles", "Plot " + (plot + 1) + " has " + name + "!", "Its crops give more fruit when they're harvested.");
   };
   ctx.levelUp = levelUp;
+  ctx.toast = toast; // (stage 5b1: the ranch's giant goods' card, over the Ranch view)
   ctx.visit = visitFriend;
   if (!dialog) {
     // (a new window: nothing left over from the last one)

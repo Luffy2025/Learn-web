@@ -180,9 +180,12 @@ CELLS = [
     ("goods.milk", "goods_milk.glb"),
     ("goods.truffle", "goods_truffle.glb"),
     ("goods.fleece", "goods_fleece.glb"),
+    # (stage 5b1: long grass, and cut between its cuts)
+    ("veg.long_grass", "crop_long_grass.glb", True),
+    ("veg.long_grass:vine", "crop_long_grass_cut.glb", True),
 ]
 # (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
-BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece"]
+BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant"]  # (stage 5b1: and the giant pop)
 BUBBLE_PX = 128
 
 
@@ -499,6 +502,26 @@ def resized(px, n):
     return out
 
 
+def giant_pop(n):
+    """Stage 5b1: the giant pop: a gold eight-pointed burst with a cream heart, a plum edge (shown a moment after a giant)."""
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    dx, dy = xx - n / 2, yy - n / 2
+    r = np.hypot(dx, dy)
+    th = np.arctan2(dy, dx)
+    rim = (n / 2 - 4) * (0.5 + 0.5 * np.abs(np.cos(4 * th)) ** 5)  # (eight sharp points: a star burst)
+    inside = np.clip(rim - r, 0, 1)
+    edge = inside * np.clip(r - (rim - 5), 0, 1)
+    gold = np.array([1.0, 0.78, 0.26, 1.0], np.float32)
+    cream = np.array([1.0, 0.97, 0.86, 1.0], np.float32)
+    plum = np.array([0.29, 0.208, 0.4, 1.0], np.float32)
+    out = gold[None, None, :] * inside[..., None]
+    heart = np.clip(n * 0.18 - r, 0, 1)[..., None]
+    out = out * (1 - heart) + cream * heart * inside[..., None]
+    out = out * (1 - edge[..., None]) + plum * edge[..., None]
+    out[..., 3] = inside
+    return out.astype(np.float32)
+
+
 def bubble_atlas(goods):
     """Stage 5a2: the bubbles: a row of BUBBLE_PX slots, each a cream round with a plum edge and the good's picture."""
     n = BUBBLE_PX
@@ -510,6 +533,9 @@ def bubble_atlas(goods):
     r = n / 2 - 2
     edge = 5
     for i, g in enumerate(BUBBLES):
+        if g == "giant":
+            atlas[:, i * n:(i + 1) * n] = giant_pop(n)
+            continue
         slot = np.zeros((n, n, 4), np.float32)
         inside = np.clip(r - d, 0, 1)[..., None]
         ring = np.clip(r - d, 0, 1) * np.clip(d - (r - edge), 0, 1)
