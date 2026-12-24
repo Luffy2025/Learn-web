@@ -38,6 +38,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5a2 Sheep, cows, pigs, alpacas and room | T5a2.1 ☑ · T5a2.2 ☑ · T5a2.3 ☑ · T5a2.4 ☑ · T5a2.5 ☑ · T5a2.6 ☑ · T5a2.7 ☑ · T5a2.8 ☑ · T5a2.9 ☑ · T5a2.10 ☐ | ☑ (built and reviewed: the product owner's try with update 50) |
 | 5b1 Long grass, giant goods, acorns, the merchant's rare seeds | T5b1.1 ☑ · T5b1.2 ☑ · T5b1.3 ☑ · T5b1.4 ☑ · T5b1.5 ☑ · T5b1.6 ☑ · T5b1.7 ☑ · T5b1.8 ☑ · T5b1.9 ☑ · T5b1.10 ☐ | ☑ (built and reviewed: the product owner's try with update 51) |
 | 5b2 Paddock decorations | T5b2.1 ☑ · T5b2.2 ☑ · T5b2.3a ☑ · T5b2.3b ☑ · T5b2.4a ☑ · T5b2.4b ☑ · T5b2.5a ☑ · T5b2.5b ☑ · T5b2.6 ☑ · T5b2.7 ☑ · T5b2.8 ☑ · T5b2.9 ☐ | ☑ (built and reviewed: the product owner's try with update 52) |
+| M The merchant at random times, the testers' panel | TM.1 ☑ · TM.2 ☑ · TM.3 ☑ · TM.4a ☑ · TM.4b ☑ · TM.5 ☑ · TM.6a ☑ · TM.6b ☑ · TM.7 ☑ · TM.8 ☐ | ☑ (built and reviewed: main first, then update 53) |
 | 5b3 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -2703,6 +2704,122 @@ arguments (n2); "Decorations:" (n3); the spots' check apart (n4).
 A fresh reviewer (read the diff, ran the model, the Node check and tsc): 0 Blockers, 1 Major, 9 Minor, 3 Nits, all
 recorded in the PRD's Result 5b2 with what was taken in. The Major: the merchant's decoration moved out of its stock
 and next lists into `deco` and `deco_next`, so the live site's page from before 5b2 keeps working once update 52 runs.
+
+## Stage M: the merchant at random times, the testers' panel (the PRD's "Stage M": its contract)
+
+After 5b2 (on the preview; update 52 run). The product owner (24 December 2026): random visits ("it could be hours or
+days", never straight after), a testers' panel for test1 and owner beside the Crop book (both exist; testers can't
+exchange); "keep going after you do this". Before 5b3 (its updates now 54 and 55). Update 53. Tests once at the end.
+
+**The clock rule** (one rule in `grow.js`, the SQL, fake.js and the model): a visit is here from `from` for 48 hours
+(`until`); the next `from` is `until` plus `gap(owner, visit)`, 12 to 72 hours, even, from a hash (the same whenever
+it's worked out); worked out when the farm's read or acted on: a farm opened long after passes over the visits that
+came and went (plain sums, a bounded loop), never selling them later. `visit` counts every visit; `seen` the visits
+looked at: a visit seen for the first time fixes its stock (the rare seed by `seen`, the decorations' turn by the last
+seen) and the next's. A buy honoured for 10 minutes after `until`.
+
+### TM.1 The numbers model: the clock merchant
+- **Change**: `tools/farm-economy.mjs`: `MERCHANT` { stay 48, gapMin 12, gapMax 72 } (hours) and the gap's hash (its
+  own: the model's farms have no ids, so its wobble); the merchant's code moved out of the once-a-day block to every
+  session; a player who comes once a day at a random hour (a field of its own, not `visits`); in `play()` the merchant
+  by each session's time (`times[v]`): with
+  the paddock, then by the rule; the stock by visits seen; buying as before. A player who comes once a day at a random
+  hour. Checks: the gap 12 to 72 and a visit 48; that player sees every visit; as before: rare seeds at most 26 a year,
+  every decoration within the year for every player who opens it by day 300, the ranch's and acorns' windows.
+- **Done when**: the model passes.
+- **Size**: M
+
+### TM.2 `grow.js`: the clock's rule and words
+- **Change**: `MERCHANT`'s stay and gap; `merchantHere(m, nowMs)` (from the answer's `from`/`until`); `merchantWords`
+  (here, away); the old `merchantDay` kept for fake.js before 53 only.
+- **Done when**: Node: the rule, the words.
+- **Size**: S
+
+### TM.3 Update 53: the clock merchant (**risky**: copies of 52's merchant functions)
+- **Change**: `supabase/updates/update-53-farm-merchant-clock-testers.sql` (its header: run after 52; again after a re-run
+  of 38, 51 or 52): `farm_farms.merchant_from`, `merchant_until`, `merchant_seen`; `farm_merchant_gap(owner, visit)`;
+  copies of 52's `farm_merchant_open`, `farm_merchant_json` (`here`, `until`; `day` 2 while here, 3 away (an older page's
+  "Here today."); the old lists kept) and `farm_merchant_buy` (the 10 minutes; "The merchant is away now: it comes back at
+  a random time."; "The merchant hasn't that now."); every farm with the paddock and no
+  `merchant_from` yet given a visit from now (its stock kept; `merchant_seen` from its visit); one helper,
+  `farm_merchant_clock(from, until, visit, owner, now)`, used by open, json and buy (the loop bounded: past it, the visit
+  due now worked out by sums); the gap `immutable`, from md5; a visit seen only in an action's answer not counted as
+  seen (accepted); the answer's `here` and `until` (never the next `from`); setup.sql.
+- **Done when**: the SQL test: a visit two days, the gap 12 to 72, a long absence, the stock fixed when first seen, the
+  next shown the next brought, the 10 minutes, an older page's `day`; run twice, a farm's from, until and seen unchanged.
+- **Size**: M
+
+### TM.4a Update 53: the testers, level, give, the merchant, the exchange (**risky**: security)
+- **Change**: `farm_testers` (user_id, cascade) and `farm_testers_added` (the once-only mark): both RLS on, all revoked;
+  the accounts named test1 and owner added that once; `farm_is_tester()` (security definer, no argument);
+  `farm_tester(what, arg, req)` (security definer; revoked from public and anon): `level` (a whole number 1 to the top,
+  its XP), `give` (`money` gold, gems, acorns or beans; or `item`: `seed.<crop>`, `<crop>`, `<crop>~rare`,
+  `goods.<good>`, `goods.<good>~giant`, `fertiliser`, `fertiliser.fast`, `bean.golden`, `trick.weed`, `trick.bug`,
+  checked against the rows; or `deco`; `n` a whole number 1 to 1,000,000), `merchant` (`here`, `away`); `what` and `arg`
+  checked, refused in the game's words; the pace check; a request answered once; "Testing" in the ledger; a copy of 38's
+  `farm_exchange` refusing a tester; main task 11 (the first exchange) counted done for a tester.
+- **Done when**: the SQL test: refused to a player (F) and anon; `has_table_privilege` false for both tables; a deleted
+  test1 whose name is taken again (53 run again) never a tester; each tool; the exchange refused to a tester, a player's
+  still works.
+- **Size**: M
+
+### TM.4b Update 53: move time on (**risky**: data)
+- **Change**: `farm_tester('time', …)`: 1, 6 or 24 hours, or `ripe` (by `farm_progress`: soil, skip, regrow; at most 7
+  days); moves back together: `farm_plots.started` (the big bed's plot 100 too), `farm_picks.started`,
+  `farm_tricked.started`, `farm_animals.grown_at` and `bought_at`, `farm_farms.settled_at` and `trough_out`,
+  `merchant_from` and `merchant_until`, `farm_settings.food_until`. Stays on the real date (said in the panel): the day's
+  gift, the daily tasks and counts, the week's rare seed, played days, `planted_day`, `room_at`.
+- **Done when**: the SQL test: a crop ripe after `ripe`; a picked crop stays picked and a trick stays done; the trough
+  and goods as the hours say; the merchant's visit moved.
+- **Size**: M
+
+### TM.5 The pretend server and the calls (M: the clock, the gap and every tool)
+- **Change**: `fake.js` as update 53 (`FB.farmClockOff` before it (implied by the older switches); `FB.merchantGap(visit)`
+  for tests; testers: the pretend users named test1 and owner); `server.js` (`farmIsTester`, `farmTester`, the friendly
+  words); `context.js` (`isTester` (missing before 53: quietly not a tester), `tester(what, arg)`, the re-read at `until`: one timer,
+  only while either window is open, cleared on close); the page with 52's answer (no `until`) still right.
+- **Done when**: `tsc`; each tool's answer shape the SQL's; the clock rule `grow.js`'s (a Node check).
+- **Size**: M
+
+### TM.6a The window: the merchant's words
+- **Change**: `ranch-window.js`: the Merchant tab's and the Ranch view's words by the clock (with 52's answer: as before).
+- **Done when**: steps98's checks (with and without `FB.farmClockOff`).
+- **Size**: S
+
+### TM.6b The window: the Testing place
+- **Change**: `tester-window.js` (new, one
+  of the window's own modules: the layer check's list, the import map): the Testing place beside the Crop book, only for
+  a tester (its picture and word): set your level; give yourself money, an item (chosen from a list) or a decoration;
+  the merchant here or away; move time on (what stays on the real date said); each said when done; the Sunrise coins
+  place says why a tester can't exchange; the `sliders-horizontal` icon added to `js/icons.js`. `css/farm.css`; UI.md.
+- **Done when**: steps100's checks written (the Dashboard's window too); steps84 and 85 with a tester (eight places: 44
+  px, on the screen).
+- **Size**: M
+
+### TM.7 The tests moved to the clock, steps100, the one run, the docs, the stage review
+- **Change**: the SQL test: a `test1` profile among its users; under `ran53` O's exchange checks with a non-tester, the
+  51 and 52 sections' `at(p)` setting `from`/`until`, after47 setting the test's gap after each run of 53; the 51 and 52
+  day checks only before 53; `tests/node/garden.mjs` (its `MERCHANT.every` checks), `farm-rows.json`; steps84, 85, 98,
+  99 (the merchant made here by `from`/`until`); `tests/pages/steps100.js` (in `run.ps1`'s list); the farm's pages 83 to 100;
+  `npm run check`; the SQL test both ways; UI.md, PROJECT.md, SETUP-ONLINE.md (update 53 after main has stage M's page),
+  TESTING.md; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### TM.8 The product owner's try (a stop: main first, then update 53)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage M's task review (24 December 2026)
+A fresh reviewer (read the code the tasks change): 0 Blockers, 6 Major, 8 Minor, 1 Nit, all taken in above: every column
+"move time on" moves, picks and tricks with their crops, what stays on the real date (M1); both testers' tables locked
+down, the functions' grants (M2); the SQL test made able to pass (a test1 profile, O's exchange under 53, `at(p)`, the
+gap after each run) (M3); the back-fill only for farms without a visit (M4); stage M's page against 52's answer (M5);
+TM.4 and TM.6 in two each, TM.5 an M, the risky ones flagged (M6). Minors: one clock helper, the gap from md5, its
+bound, `seen`'s start (m7); `here` and `until` only (m8); the model's merchant every session, its random-hour player,
+the rows' block, the Node checks (m9); main task 11 counted done for a tester (m10: decided here, testers only); the
+icon, eight places on a phone, steps100's list, the Dashboard's window (m11); what can be given (m12); the re-read's one
+timer (m13); measurable Done-whens (m14). Nit: the gap's hash readable from the code: fine (n15).
 
 ## Task review
 

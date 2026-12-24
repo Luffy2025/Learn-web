@@ -234,7 +234,7 @@ left out). The figures are the numbers model's ("The numbers" below).
 - **R27 (Must) Giant goods** (the product owner, stage 5b: never a giant animal, never sold): now and then a collected good comes out giant (odds shown, a sure one per kind, never for gems; friends' care later), giving acorns.
 - **R28 (Must) Friends on the ranch**: collect a share of goods, feed, clean, remove pests, mosquitoes (a trick: only
   where allowed, a daily limit).
-- **R29 (Must) The travelling merchant**: swaps acorns (and farm and ranch goods) for rare seeds, decorations, rare animals and island things; its stock changes by days you play, never a clock (stage 5b).
+- **R29 (Must) The travelling merchant**: swaps acorns (and farm and ranch goods) for rare seeds, decorations, rare animals and island things (stage 5b); from stage M it comes at random times by the clock (two days a visit, 12 to 72 hours apart: the product owner's choice), never with a countdown or a "last chance", everything it sells coming round again.
 
 ### 4.8 Pets (G)
 
@@ -1386,7 +1386,7 @@ and ducks** (the ranch working end to end on two kinds); **5a2: sheep, cows, pig
 goods, acorns and the travelling merchant** (R27, R29); **5c: friends on the ranch** (R28); **5d: grade 4's crops** (R9:
 levels 41 to 55). 5b to 5d each get their own contract, with the product owner's answers, before their tasks (noted for
 them now: R27's "sold for acorns" can't be an animal (never sold): a giant **good** by earned luck, its odds shown, never
-for gems; the merchant's stock changes **by days of play**, never a clock, each thing back within a stated cycle, no
+for gems; the merchant's stock changes **by days of play**, never a clock (stage M: by the clock at random, the product owner's later choice), each thing back within a stated cycle, no
 countdowns; friends only help animals (feed, pet, clean), any share a thank-you on top, never taken from the owner).
 
 **The ranch's rules (5a1 and 5a2)**
@@ -1527,7 +1527,7 @@ lasted" (industry m6); the numbering after 47 (design m10).
 **The product owner's answers** (24 December 2026, two rounds): **"giant" is a giant good**, never an animal (animals are
 never sold): now and then a collected good comes out giant, **earned by play, its odds shown, never for gems**; **acorns
 come from giant goods** (only by play, never bought); **the travelling merchant sells rare seeds, rare animals, paddock
-decorations and island things for Build**, its stock changing **by days you play** (never a clock), each thing back
+decorations and island things for Build**, its stock changing **by days you play** (never a clock; stage M later: at random times by the clock, the product owner's choice), each thing back
 within a stated cycle, no countdowns. After the plan's reviews: **a slow grass**, so a ranch (and so acorns and the
 merchant) pays for every way of playing; the merchant's things cost **acorns plus some goods** (R29's "swaps farm and
 ranch goods and acorns"; a rare seed acorns only); the merchant is **in the farm window only** (no cart in 3D).
@@ -1667,6 +1667,135 @@ passed; update 52):
 - **Defaults for the product owner to confirm** (shown at 5b2's try): the six and their spots; their levels (the
   animals'); the acorns (60 to 150) and eggs or duck eggs (12 to 24); one a visit in turn; the model's buyer saving its
   acorns for a decoration before a rare seed.
+
+**5b3 (the merchant's wares: farm things for Build and rare looks): its contract** (written after 5b2, 24 December 2026;
+the product owner's answers: "rare looks of the six", "new farm things", Build shows them "locked, says where"; its
+two reviews taken in: below):
+- **In two parts**, each whole and tried, after stage M: **5b3a: the core's earned things and six farm things for
+  Build** (a core request on the core track: [CORE_EARNED_THINGS_PRD.md](CORE_EARNED_THINGS_PRD.md), decision 0012;
+  update 54), then **5b3b: the rare looks** (update 55). The core first (the riskiest).
+- **The merchant's wares** (never called "finds" or "rare": they're bought, never rolled; the industry review's m4):
+  each visit also brings one ware you haven't got, open to your level, in a fixed turn by 5b2's rule (the first after
+  the last visit's; fixed when the visit starts, with the next's), in fields of their own (`ware`, `ware_next`,
+  `wares_left`: never in the lists an older page reads); bought there, asked first. **The whole turn shown**: every ware
+  you haven't got in its order, a locked one with its level; **ask for one to come next** (once a visit: the next visit
+  brings it, shown so; the industry review's m6: never a wait because it came round when you were short).
+- **Six farm things for Build** (5b3a): a garden wind pump, a straw beehive on its stand, a hay cart, a stone well with
+  its roof, a farm sign and a dovecote on a post (not a pumpkin pile: `garden.pile_pumpkins` is one already; no other
+  game's names (the industry review's m5)); new models of Sunrise's own (Model Scripts, docs/BLENDER.md), storybook
+  nature's look (SUNRISE_NATURE_ART.md), each a prop's budget (ASSET_GUIDELINES.md: 500 to 3,000 triangles, one or two
+  materials), its collision built in (COLLISION.md: the report and `npm run walkmap`), its picture in the farm's sprite
+  sheet (the window also opens outside World), in proportion (SIZES.md rows for all six, the product owner's yes at the
+  try: the wind pump a garden one about 3 m (not a landmark windmill's 8 to 14), the well's roof about 2 m (never under
+  the avatar), the cart 1.7 long, the beehive 0.9, the sign 1.5, the dovecote 2.2). Each bought once for acorns plus
+  eggs or duck eggs, then placed in Build as often as you like, as a Shop thing is.
+- **In Build** (the core's): locked till you have it, last in the tray (with "Hide things to get": the industry
+  review's m9), a padlock and its words on the tile and when chosen ("From the travelling merchant on your farm"; its
+  accessible name "Wind pump, locked: from the travelling merchant on your farm"; the lock never by colour or fading
+  alone, its words 3:1 at least); a tap opens **your own farm** (anywhere: the window as the Dashboard opens it) at the
+  Merchant tab, which says what's true for that ware: before the paddock "The travelling merchant comes once you have the
+  paddock (level 15)."; a ware above your level its level; else where it is in the turn; focus back on the tray when the
+  window closes. Never for Sunrise coins or gems, or anything bought with money, directly or indirectly (decision 0012).
+- **Rare looks** (5b3b): one of each kind (a speckled hen, a blue duck, a black sheep, a ginger cow, a spotted pig, a
+  chocolate alpaca: never "golden", the farm's word for luck): a new animal of that kind with its own colouring and **the
+  same goods at the same pace** as its kind (industry m3), bought once each for acorns plus its kind's own farm-gold price
+  (never cheaper than an ordinary one), young at first; outside the 30 animals' cap (so a full ranch can still have all
+  six: at most 36; the industry review's M3); in 3D the same layer as its kind (its picture's second half, stacked above
+  the first with a gutter, chosen by an instanced attribute on a clone of the kind's material: no draw call more; the
+  design review's m5); its own picture in the window ("Daisy, a speckled hen"); friends see it. 5b3a's page shows only
+  the ware kinds it knows, so 55's looks never confuse it.
+- **The numbers** (the model's): each ware 2 to 5 weeks of a daily player's acorns; the model plays both buyers (a
+  decoration, then a ware, before a rare seed; and rare seeds first), both within 4c's 2% and the tiers' checks; floors:
+  once a day has every decoration and at least half the wares within the year, every way of playing every decoration
+  and a third of the wares within two years (`days: 730`); rare seeds still at most 26 a year; a rare look's goods its
+  kind's.
+- **The server**: update 54 (5b3a): the core's `earned` and `earn_item` (decision 0012: its sources a fixed list of play
+  sources, checked); `farm_ware_kinds` (the model's rows: id, `item` (the registry's id, for things), kind (`thing` or
+  `look`: the check allows both from the start), name, one, level, acorns, good and goods (empty for a look), sort; read
+  by signed-in players), `farm_wares` (owner, ware: internal), `farm_farms.merchant_ware`, `merchant_ware_next`,
+  `merchant_ware_asked`; copies of 53's `farm_merchant_open`, `farm_merchant_json` and `farm_merchant_buy`
+  (`ware:<id>`: a thing given through `earn_item`), and `farm_merchant_ask(ware, req)`; a farm mid-visit given its ware;
+  run again after a re-run of 51, 52 or 53. Update 55 (5b3b): the looks' rows, `farm_animals.look`, the buy giving a
+  young animal (named as a bought one), copies of 54's merchant functions and **52's** `farm_ranch_json` (its decorations
+  kept) with each animal's look; run again after 49 to 54.
+- **Checks across the two lists**: every `item` in `farm_ware_kinds` is a registry entry with `"earned": "garden"`, and
+  every such entry is a ware (a Node check both ways); no `shop_items` row is an earned thing.
+- **Defaults for the product owner to confirm** (at each part's try): the six things and six looks; their sizes (the wind
+  pump's and the well's above all), levels and prices; the looks priced with their kind's farm gold too; asking for a
+  ware to come next.
+- **Its reviews (24 December 2026)**: a design review (1 Blocker, 5 Major, 7 Minor, 3 Nits) and an industry review (0
+  Blockers, 3 Major, 6 Minor, 2 Nits). Taken in here and in the core PRD: the earned list loaded on its own, never
+  making Shop things free or hiding the coins (design B1); the registry reached through the page's module loader (M1);
+  `whereToEarn` true in every case, your own farm, the lock's words visible and spoken (design M2, industry M2, m8); 52's
+  `farm_ranch_json` copied (M3); the ware kinds an older page knows (M4); the sizes, budgets and pictures (M5); the
+  dependents listed (m1); `earnedFrom` with the feature (m2); the two lists checked both ways (m3); `earn_item` safe to
+  run twice, `earned` as `inventory` (m4); the looks' picture halves and material (m5); both buyers modelled (m6); never
+  for gems or money (industry M1); the looks outside the cap (industry M3); "wares", never "finds" (m4); no "golden" or
+  other games' names (m5); the whole turn and asking for one next (m6); floors for every way of playing (m7); locked
+  things last and "Hide things to get" (m9). Noted: the hotbar's lock is drawn with the tray's (design m7); an earned
+  thing's `free: true` is its licence, not its price (n1); before 54 a tile names the merchant that can't sell it yet:
+  accepted (n2); stage M's clock ends opening the farm just to move the merchant on (industry n10).
+
+**Stage M (the merchant at random times; the testers' panel): its contract** (the product owner, 24 December 2026:
+"make the merchant spawn at random time but definitely not right after another"; "it could be hours or days"; an admin
+panel for test1 and owner "next to the crop book" to set your level, give things to yourself and spawn the merchant;
+the answers: "these two accounts, fixed" (both exist now); "set my level, give myself things, bring the merchant now,
+grow crops and animals now"; testers "can't exchange"). Built before 5b3 (its updates now 54 and 55). Update 53.
+- **The merchant by the clock, at random** (this replaces 5b1's "2 of every 3 days you open your farm" and R29's "never a
+  clock": the product owner's choice; decision 0011's note): it comes when you get the paddock; each visit lasts **two
+  days** (48 hours from when it came: anyone who plays once each day, at any hour, sees every visit); when it has gone,
+  the next comes **12 to 72 hours later** (never straight after: a morning-and-evening player never sees it go and come
+  back; on average about 42), the gap drawn evenly from a hash of the farm and the visit's number
+  (`farm_merchant_gap(owner, visit)`: the same each time it's worked out, nothing rolled again, set by the SQL test), so
+  a read and a write always agree and a long absence is plain sums (the visits that came and went while you were away
+  are passed over, never sold to you later). **Visits you see** are counted (`merchant_seen`): the rare seed by them (so
+  "its next visit brings" is what your next visit brings, a missed visit or not) and the decorations' turn by them; each
+  visit's stock fixed when it's first looked at, the next's then too. The answer sends the visit's end (`until`) for the
+  page to read the farm again then (never shown: no countdown); a buy is honoured for 10 minutes after it goes. Words:
+  "Here now. Each visit lasts two days." / "Away for now: it comes back at a random time, usually within about 3 days,
+  never straight after a visit. Everything it sells comes round again." Never a countdown, badge, notice or "last
+  chance", and never a way to bring it or keep it with gems or money (the panel's tools are for testers only).
+- **The testers' panel**: a place beside the Crop book (its picture `sliders-horizontal` and its word "Testing", as
+  every place on a short screen), shown only to the farm's testers: **the accounts named test1 and owner when update 53
+  first runs**, kept by their account ids (`farm_testers`, row-level security on, no grants; added by name that once
+  only, a mark saying so: a later run never adds anyone, so a name freed by a deleted account never makes a tester; one
+  deleted leaves with its account). One server function, `farm_tester(what, arg, req)`, refuses everyone else ("That's
+  for the farm's testers only."), its inputs checked (a level 1 to the top; amounts at most 1,000,000; real items; the
+  pace check; a request answered once), each change in the ledger as "Testing":
+  - **Set your level** (up or down: that level's XP; no level's gold or gems paid, no level-up card).
+  - **Give yourself** farm gold, gems, acorns or golden beans, or any seed, crop, good or decoration (5b3's Build things
+    too, through `earn_item`, once they're there).
+  - **The merchant**: here now (a new visit from now) or away now (gone; the next at its gap from now).
+  - **Move time on**: 1, 6 or 24 hours, or "until every crop is ripe" (at most a week): your farm's own times moved back
+    by that much (plots' starts, the animals' and the trough's, the merchant's), so everything happens as it would have
+    (problems, care, luck, giants, acorns, the trough's grass): never faked ripeness.
+  Plain buttons and number fields (UI.md: 44 px, labels, no emoji); never in a friend's view; the same in the window
+  outside World (the Dashboard's).
+- **Testers never make Sunrise coins**: a tester's farm can't change farm gold into Sunrise coins ("Testers' farms
+  can't change gold into Sunrise coins."). Friends may still pick and help on a tester's farm as on any farm (its crops
+  are ordinary crops).
+- **An older page on the same database** (main's 5b1 page reads the merchant's `day` by 3 and says "2 of every 3 days"):
+  the answer's `day` is sent so it reads "Here today." while it's here; **stage M's page goes to main before update 53 is
+  run** (SETUP-ONLINE says so), so no player sees the old words for long.
+- **The server** (update 53): `farm_farms.merchant_from`, `merchant_until`, `merchant_seen`; `farm_merchant_gap(owner,
+  visit)`; copies of 52's `farm_merchant_open` (the clock), `farm_merchant_json` (`here`, `until`, `day` for an older
+  page; the stock by visits seen) and `farm_merchant_buy` (the 10 minutes; "…hasn't that now"); `farm_testers`, its mark,
+  `farm_is_tester()`, `farm_tester(what, arg, req)`; a copy of 38's `farm_exchange` (testers refused); every farm with the
+  paddock given a visit from now (its stock kept); run again after a re-run of 38, 51 or 52 (never 52 after 53 alone:
+  it would bring the days back); setup.sql.
+- **Tests**: the model by the clock, with a player who comes once a day at a random hour (its checks as before: rare
+  seeds at most 26, every decoration within the year, the ranch's windows); the SQL test (a visit two days, the gap 12 to
+  72 hours, a long absence, the stock fixed when first seen and the next shown the next brought, an older page's `day`;
+  the panel refused to a player (not O: its username is `owner`), a deleted-and-retaken name never a tester, each tool,
+  the exchange refused to a tester; the 51 and 52 sections' day checks only before 53); fake.js, `tests/node/garden.mjs`,
+  steps84, 85, 98 and 99 moved to the clock; steps100 (the panel only for a tester, each tool, the merchant's words).
+- **Its review (24 December 2026)**: both lenses (1 Blocker, 8 Major, 7 Minor, 2 Nits), all taken in above: testers added
+  by name once only (B1); visits of two days (M1); the gap a hash, the clock written down (M2); the rare seed by visits
+  seen (M3); the end sent for a re-read, the 10 minutes, the words (M4); an older page's `day`, main first (M5); the
+  server's list and the re-run order (M6); every test to move (M7); no Sunrise coins for testers (M8: the product owner);
+  friends on a tester's farm (m1); time moved on, never faked (m2); the level both ways (m3); the inputs checked (m4); the
+  place's picture and word (m5); the gap from 12 hours, its average, the words (m6); R29 and 5b's words rewritten (m7);
+  "now" (n1); 5b3's things through the panel (n2).
 
 **Sources for 5b**: Stardew Valley's [travelling cart](https://stardewvalleywiki.com/Traveling_Cart) (by in-game days)
 and [large eggs](https://stardewvalleywiki.com/Large_egg); Animal Crossing's [Daisy Mae](https://nookipedia.com/wiki/Daisy_Mae)
@@ -2872,6 +3001,41 @@ release).
   decorations in their island's 3D aren't checked in a browser test (the same drawing as your own: the shown farm's
   ranch) (m6); each decoration's file carries the room's picture again, about 75 KB each, as the rooms' do (m9). Nits:
   the list's order checked exactly; the Merchant tab's header; the model check's words.
+
+## Result: stage M
+
+**Built (24 December 2026)**: TM.1 to TM.7 (the product owner's try, TM.8: stage M's page on main first, then update 53).
+
+- **What it does**: **the travelling merchant by the clock**: it comes when you get the paddock; each visit lasts two
+  days; the next comes 12 to 72 hours after it goes (from a hash of the farm and the visit: the same however often it's
+  worked out; never shown); a visit that came and went while you were away is passed over; each visit's stock fixed when
+  it's first looked at, by the visits you've seen (so what "its next visit brings" says is what your next visit brings);
+  a buy honoured for 10 minutes after it goes; the Merchant tab's words "Here now. Each visit lasts two days." / "Away for
+  now: it comes back at a random time, usually within about 3 days, never straight after a visit. Everything it sells
+  comes round again."; the Shop drawn again when it comes or goes while it's open (the window's minute). **The testers'
+  panel**: the Testing place right after the Crop book, only for the accounts named test1 and owner when update 53 first
+  runs (by id, never by name again): set your level, give yourself farm gold, gems, acorns or any item or decoration,
+  bring the merchant or send it away, move your farm's time on (an hour, 6 hours, a day, or until every crop is ripe:
+  its own times moved back together, friends' picks and tricks with their crops); testers' farms can't change gold into
+  Sunrise coins (their main task 11 counted done).
+- **The numbers** (2,415 checks): the merchant comes about 85 to 95 times a year; a daily player sees every visit, a
+  player who comes once a day at any hour too, every third day about 70, weekends about 42; rare seeds 13 to 19 a year
+  (9 for the any-hour player, who earns fewer acorns), every decoration by day 130 to 210.
+- **Changed from the plan**: the window's existing minute's re-read serves for "read the farm again when it goes" (one
+  timer, as the task review asked: no second one); the any-hour player is the merchant's check alone (with the farm's
+  other numbers it found fast fertiliser and bales worth more to it than the checks allow: those belong to their own
+  stages); the parameter is `tool`, not `what` (a column's name).
+- **Tests**: `npm run check` (Farm economy 2,415; Garden 214: the clock's rule and words against the model, update 53's
+  literals and setup.sql, the Testing place); the SQL test with 38 to 53 both ways (571; 541 with every older check against
+  53's functions, 51's and 52's day checks left to their own updates): a visit two days, the gap from the hash 12 to 72,
+  a long absence, the stock by visits seen, the next shown the next brought, 5 minutes' grace and 15 refused, an older
+  page's `day`; the testers by id, the tables internal, a player refused, each tool, a picked crop still picked after
+  time moves, the exchange refused to a tester, a deleted test1's name taken again never a tester; steps100 (15);
+  steps98 (31: the clock's words), steps84 (38: a tester on a phone, in the Dashboard's window), steps85, steps99; the
+  farm's pages: steps84, 85, 98, 99 and 100 one at a time, all passing; the whole run of 83 to 100 still going when this
+  was pushed for the product owner's try (its result, and the stage review's fixes, in the next push).
+- **The stage review**: running when this was pushed (the product owner: "push it and I'll run 53"); its findings and
+  fixes in the next push.
 
 ## Where it comes from
 

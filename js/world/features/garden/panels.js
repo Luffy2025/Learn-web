@@ -8,6 +8,7 @@
 // what happened is said in the farm's live region.
 //   drawPanel(name, box, ctx, say, redraw): fills box with the panel `name`
 import { ranchShop, merchantShop } from "./ranch-window.js";
+import { testerPanel } from "./tester-window.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -724,6 +725,11 @@ function gemsPart(box, ctx, say, redraw) {
 function coins(box, ctx, say, redraw) {
   const G = ctx.G;
   const d = ctx.state().data;
+  // (stage M: a tester's farm never makes Sunrise coins: said plainly, nothing to press)
+  if (ctx.isTester && ctx.isTester()) {
+    box.append(el("p", "farmAbout", "Testers' farms can't change gold into Sunrise coins (their gold may be the Testing place's)."));
+    return;
+  }
   const gold = Number(d.wallet.gold || 0);
   const room = Math.floor(d.farm.room);
   const most = Math.min(room, Math.floor(gold / G.EXCHANGE));
@@ -1275,7 +1281,9 @@ function book(box, ctx, say, redraw) {
   box.append(cl);
 }
 
-const PANELS = { warehouse, shop, coins, tasks, friends, book };
+// (stage M: the testers' place: its own module)
+const testing = (box, ctx, say, redraw) => (ctx.isTester && ctx.isTester() ? testerPanel(box, ctx, { button, run: (call, words) => run(ctx, say, redraw, call, words) }) : null);
+const PANELS = { warehouse, shop, coins, tasks, friends, book, testing };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
   baseOfGiant = (c) => cropOf(ctx, c.base);

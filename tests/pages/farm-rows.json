@@ -3153,7 +3153,10 @@
   "merchant": {
    "every": 3,
    "stays": 2,
-   "rareAcorns": 90
+   "rareAcorns": 90,
+   "stay": 48,
+   "gapMin": 12,
+   "gapMax": 72
   },
   "acorns": {
    "chicken": 1,

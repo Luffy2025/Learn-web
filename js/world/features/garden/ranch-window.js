@@ -208,9 +208,11 @@ export function merchantShop(box, ctx, kit) {
   const seedName = (id) => "Rare " + (cropOf(id).one || cropOf(id).name).toLowerCase() + " seeds";
   const aSeed = (id) => "a rare " + (cropOf(id).one || cropOf(id).name).toLowerCase() + " seed";
   box.append(el("h4", "", "The travelling merchant"));
+  // (stage M: by the clock once update 53's there (its answer says `until`, empty while it's away); before it, 5b1's days)
+  const byClock = "until" in m;
   const into = (m.day - 1) % G.MERCHANT.every;
-  box.append(el("p", "farmAbout farmMerchantWhen", m.here ? (into === 0 ? "Here today and the next day you play." : "Here today.") : "Away today: back the next day you play."));
-  box.append(el("p", "farmAbout", "It comes on 2 of every 3 days you open your farm, and trades for acorns (from giant goods)."));
+  box.append(el("p", "farmAbout farmMerchantWhen", byClock ? G.merchantWords(m.here) : m.here ? (into === 0 ? "Here today and the next day you play." : "Here today.") : "Away today: back the next day you play."));
+  box.append(el("p", "farmAbout", byClock ? "It trades for acorns (from giant goods)." : "It comes on 2 of every 3 days you open your farm, and trades for acorns (from giant goods)."));
   const holding = Object.entries(d.items).some(([k, n]) => /^seed\..*~rare$/.test(k) && n > 0);
   const list = el("div", "farmList");
   const card = (it, buyable) => {

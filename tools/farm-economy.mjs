@@ -379,8 +379,17 @@ export const giantAverage = () => { let q = 1, e = 0; for (let k = 1; k <= GIANT
 export const ACORNS = Object.fromEntries(ANIMALS.map((a) => [a.kind, Math.max(1, Math.round(((a.eats * a.every) / RANCH.unit) / ((ANIMALS[0].eats * ANIMALS[0].every) / RANCH.unit)))]));
 // (the travelling merchant: by days you play: here on 2 of every 3 (today counted once the farm's open); its rare seed (the
 // week's kind, 4c's: the visit's crop by a fixed turn) for acorns, as many as acorns allow, one held at a time)
-export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90 }; // (a rare seed about two weeks of a daily player's acorns: at most half the weekly gift's again (golden beans' pace, 4c's))
+export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90, stay: 48, gapMin: 12, gapMax: 72 }; // (a rare seed about two weeks of a daily player's acorns: at most half the weekly gift's again (golden beans' pace, 4c's); stage M: by the clock, a visit 48 hours, the next 12 to 72 hours after (every and stays: 5b1's days, before update 53))
 export const merchantVisit = (p) => ({ here: (p - 1) % MERCHANT.every < MERCHANT.stays, visit: Math.floor((p - 1) / MERCHANT.every) });
+// (stage M: the gap before a visit, in hours, even from 12 to 72: from a hash of the visit's number (the server's of the
+// farm and the visit: the same however often it's worked out); `salt`: the model's own farm)
+const hash01 = (a, b) => {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+export const merchantGap = (visit, salt = 0) => MERCHANT.gapMin + (MERCHANT.gapMax - MERCHANT.gapMin) * hash01(visit, salt);
 // ----- Stage 5b2: paddock decorations (looks only): each opening at an animal's level, bought once from the merchant
 // for acorns and eggs or duck eggs (the goods every ranch has from its start: the model's ranches never keep sheep or
 // pigs, so their goods would shut a decoration away); `one`: said in a list ("a flower box", "bunting") -----
@@ -577,6 +586,10 @@ export const LUCK_FROM = 30; // (minutes: a crop's growing; luck from half an ho
 export const GEM_PRICES = Object.fromEntries(Object.entries(GEM_ITEMS).map(([k, v]) => [k.replace(/ \(.*$/, ""), v.gems]));
 export const DOG_PRICES = [0, 0, 150000, 600000]; // (farm gold: the first dog is a reward; dog food a day: a tenth of an hour of a plot)
 
+// (stage M: a player who comes once a day at any hour from 7 am to 10 pm, for the merchant by the clock alone (the farm's
+// other numbers are checked by the players below))
+export const ANY_HOUR = "once a day, at any hour (7 am to 10 pm)";
+const ANY_HOUR_PLAYER = { visits: [16.5], anyHour: [7, 22] };
 // ----- Kinds of player -----
 // visits: hours of the day; every: days between visit days; skip: a share of visit days missed; days: which days of the
 // week (0 Monday … 6 Sunday); first: a first-day binge; grind: an extra hour a day of minute crops; careless: never
@@ -615,7 +628,7 @@ export function play(who, opts = {}) {
   const days = opts.days || 365;
   const on = has(opts.stage);
   const crops = CROPS.filter((c) => !opts.stage || c.stage <= opts.stage);
-  const p = PLAYERS[who];
+  const p = PLAYERS[who] || (who === ANY_HOUR ? ANY_HOUR_PLAYER : undefined);
   seed = 7 + who.length;
   const times = [];
   const plan = []; // (the visits they mean to make: no days missed, no wobble; they choose crops by these)
@@ -641,7 +654,7 @@ export function play(who, opts = {}) {
     if (p.every && d % p.every) continue;
     if (p.days && !p.days.includes(d % 7)) continue;
     if (p.skip && d > 0 && random() < p.skip) continue;
-    const today = p.visits.map((h) => d * 24 + h + (p.visits.length < 4 ? (random() - 0.5) * 3 : 0)); // (±1½ h)
+    const today = p.anyHour ? [d * 24 + p.anyHour[0] + random() * (p.anyHour[1] - p.anyHour[0])] : p.visits.map((h) => d * 24 + h + (p.visits.length < 4 ? (random() - 0.5) * 3 : 0)); // (±1½ h; stage M: any hour of the day)
     if (p.first && d === 0) for (let h = p.first.from; h <= p.first.to; h += p.first.every) today.push(d * 24 + h);
     if (p.grind) for (let m = 1; m <= 60 * p.grind; m += 1) today.push(d * 24 + 19 + m / 60); // (an hour from 7 pm, each minute)
     times.push(...today.sort((a, b) => a - b));
@@ -709,6 +722,61 @@ export function play(who, opts = {}) {
         mainDone++;
         s.gems += MAIN_TASK_GEMS;
       }
+    }
+  };
+  // (stage M: the travelling merchant by the clock (with the paddock): here 48 hours from when it came, the next 12 to 72
+  // hours after it goes (merchantGap: the same however often it's worked out), a visit missed passed over; each visit's
+  // stock fixed when it's first seen, by the visits seen (the rare seed by their count, the decorations' turn by the last
+  // seen); stage 5b2: its decoration bought first when its acorns allow and its kind's laid (the goods' gold not earned),
+  // no rare seed while one open to you is still to get (the buyer saves for it); then its rare seed as acorns allow, one
+  // held at a time (planted at once: its fruit ×2 and its golden roll, as the week's gift's))
+  const salt = [...who].reduce((t, ch) => (t * 31 + ch.charCodeAt(0)) | 0, 7);
+  const merchantStep = (now, day) => {
+    if (!ranch || opts.noMerchant) return;
+    const m = (s.merchant = s.merchant || { from: now, until: now + MERCHANT.stay, visit: 0, seen: 0, seenVisit: -1, visits: 1 });
+    for (let guard = 0; now >= m.until && guard < 10000; guard++) {
+      m.from = m.until + merchantGap(m.visit + 1, salt);
+      m.until = m.from + MERCHANT.stay;
+      m.visit++;
+      if (m.from < days * 24) m.visits++;
+    }
+    if (now < m.from) return;
+    const had = (s.decoHad = s.decoHad || []);
+    const open = decosOpen(s.level);
+    if (m.seenVisit !== m.visit) {
+      m.seenVisit = m.visit;
+      m.seen++;
+      m.crop = rareCropOf((m.seen - 1) * 7, s.level);
+      if (!opts.noDecos) {
+        s.deco = s.decoNext && !had.includes(s.decoNext) ? s.decoNext : decoTurn(open, had, s.deco || null, null);
+        s.decoNext = s.deco ? decoTurn(open, had, s.deco, s.deco) : null;
+      }
+    }
+    let saving = false;
+    if (!opts.noDecos) {
+      const held = (good) => ranch.animals.some((a) => ANIMALS.find((k) => k.kind === a.kind).good === good);
+      const d = DECORATIONS.find((x) => x.id === s.deco);
+      if (d && !had.includes(d.id) && (s.acorns || 0) >= d.acorns && held(d.good)) {
+        const sell = ANIMALS.find((k) => k.good === d.good).sell;
+        s.acorns -= d.acorns;
+        s.gold -= d.goods * sell;
+        s.decoAcorns = (s.decoAcorns || 0) + d.acorns;
+        s.decoGold = (s.decoGold || 0) + d.goods * sell;
+        had.push(d.id);
+        (s.decoDays = s.decoDays || {})[d.id] = day;
+      }
+      saving = open.some((x) => !had.includes(x.id) && held(x.good));
+    }
+    const c = m.crop;
+    for (let n = 0; !saving && c && (s.acorns || 0) >= MERCHANT.rareAcorns && n < 30; n++) {
+      s.acorns -= MERCHANT.rareAcorns;
+      s.merchantSeeds = (s.merchantSeeds || 0) + 1;
+      s.rareSince = (s.rareSince || 0) + 1;
+      if (random() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.merchantBeans = (s.merchantBeans || 0) + GOLDEN_BEANS);
+      const extra = c.fruit * c.sell;
+      s.gold += extra;
+      s.rareGold = (s.rareGold || 0) + extra;
+      earned[Math.min(day, days - 1)] += extra;
     }
   };
   for (let v = 0; v < times.length; v++) {
@@ -853,6 +921,7 @@ export function play(who, opts = {}) {
     earned[Math.min(day, days - 1)] += value;
     levelUp(now);
     ranchCollect(now, day); // (stage 5a1: every visit, the goods built up since collected and sold)
+    merchantStep(now, day); // (stage M: the merchant by the clock, at every visit)
     // (change gold into Sunrise coins while there's room, keeping a day's seeds)
     const sc = Math.floor(Math.min(s.room, (s.gold - 50000) / EXCHANGE));
     if (sc > 0) (s.room -= sc), (s.sc += sc), (s.gold -= sc * EXCHANGE), (scDay[Math.min(day, days - 1)] += sc);
@@ -956,48 +1025,7 @@ export function play(who, opts = {}) {
           earned[Math.min(day, days - 1)] += extra;
         }
       }
-      // (stage 5b1: the merchant on 2 of every 3 days played (with the paddock): its rare seed bought as acorns allow, one
-      // held at a time (planted at once: its fruit ×2 and its golden roll, as the week's gift's))
-      s.played = (s.played || 0) + 1;
-      // (stage 5b2: each visit's decoration fixed when it starts, the next's then too (the turn); bought first when its
-      // acorns allow and its kind's laid (the goods' gold not earned); no rare seed while one open to you is still to
-      // get (the buyer saves for it))
-      let saving = false;
-      if (ranch && !opts.noMerchant && !opts.noDecos) {
-        const at = merchantVisit(s.played);
-        const had = (s.decoHad = s.decoHad || []);
-        const open = decosOpen(s.level);
-        if (s.decoVisit !== at.visit) {
-          s.deco = s.decoVisit === at.visit - 1 && s.decoNext && !had.includes(s.decoNext) ? s.decoNext : decoTurn(open, had, s.deco || null, null);
-          s.decoNext = s.deco ? decoTurn(open, had, s.deco, s.deco) : null;
-          s.decoVisit = at.visit;
-        }
-        const held = (good) => ranch.animals.some((a) => ANIMALS.find((k) => k.kind === a.kind).good === good);
-        const d = DECORATIONS.find((x) => x.id === s.deco);
-        if (at.here && d && !had.includes(d.id) && (s.acorns || 0) >= d.acorns && held(d.good)) {
-          const sell = ANIMALS.find((k) => k.good === d.good).sell;
-          s.acorns -= d.acorns;
-          s.gold -= d.goods * sell;
-          s.decoAcorns = (s.decoAcorns || 0) + d.acorns;
-          s.decoGold = (s.decoGold || 0) + d.goods * sell;
-          had.push(d.id);
-          (s.decoDays = s.decoDays || {})[d.id] = day;
-        }
-        saving = open.some((x) => !had.includes(x.id) && held(x.good));
-      }
-      if (ranch && !opts.noMerchant && !saving && merchantVisit(s.played).here) {
-        const c = rareCropOf(merchantVisit(s.played).visit * 7, s.level);
-        for (let n = 0; c && (s.acorns || 0) >= MERCHANT.rareAcorns && n < 30; n++) {
-          s.acorns -= MERCHANT.rareAcorns;
-          s.merchantSeeds = (s.merchantSeeds || 0) + 1;
-          s.rareSince = (s.rareSince || 0) + 1;
-          if (random() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.merchantBeans = (s.merchantBeans || 0) + GOLDEN_BEANS);
-          const extra = c.fruit * c.sell;
-          s.gold += extra;
-          s.rareGold = (s.rareGold || 0) + extra;
-          earned[Math.min(day, days - 1)] += extra;
-        }
-      }
+      s.played = (s.played || 0) + 1; // (days played; stage M: the merchant by the clock, at every visit: merchantStep)
       // (stage 4e: a child with the big bed (opts.giants): bought once its gold allows (seeds kept), then a giant a week
       // (the newest open to it): its seed paid, its sale a week on (here at once: a week's crop each week))
       if (opts.giants && day % 7 === 0 && s.level >= BIGBED.level) {
@@ -1208,7 +1236,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, decoAcorns: s.decoAcorns || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, decoAcorns: s.decoAcorns || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -1484,6 +1512,20 @@ export function check(opts = {}) {
     const perGrassAcorns = ANIMALS.map((a) => ACORNS[a.kind] / ((a.eats * a.every) / RANCH.unit));
     want(Object.values(ACORNS).every((n) => Number.isInteger(n) && n >= 1) && Math.max(...perGrassAcorns) <= 1.3 * Math.min(...perGrassAcorns), "acorns a giant by kind (" + ANIMALS.map((a) => a.kind + " " + ACORNS[a.kind]).join(", ") + "): about the same acorns a grass for every kind");
     want(Math.abs(giantAverage() - 39) < 1.5 && GIANT.price === 2, "a giant on average every " + giantAverage().toFixed(1) + " goods (1 in 50, sure at 74): said as about 1 in 39");
+    // ----- stage M: the merchant by the clock -----
+    {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let v = 1; v <= 5000; v++) for (const salt of [0, 7, 123456]) (lo = Math.min(lo, merchantGap(v, salt))), (hi = Math.max(hi, merchantGap(v, salt)));
+      want(lo >= MERCHANT.gapMin && hi <= MERCHANT.gapMax && hi - lo > 0.95 * (MERCHANT.gapMax - MERCHANT.gapMin) && MERCHANT.stay === 48 && MERCHANT.gapMin >= 12, "the merchant's gap " + lo.toFixed(1) + " to " + hi.toFixed(1) + " hours (want 12 to 72, never straight after), a visit " + MERCHANT.stay + " hours");
+      const any = play(ANY_HOUR, { ranch: true });
+      want(any.merchantSeen >= any.merchantVisits - 1, "once a day at any hour: sees every visit (" + any.merchantSeen + " of " + any.merchantVisits + ")");
+      for (const who of Object.keys(PLAYERS)) {
+        const r = rr[who];
+        want(r.merchantSeen <= r.merchantVisits && r.merchantVisits >= 80 && r.merchantVisits <= 140, who + ": the merchant came " + r.merchantVisits + " times in the year (want about 365 / 3.75), seen " + r.merchantSeen);
+      }
+      want(once.merchantSeen >= once.merchantVisits - 1, "once a day: sees every visit (" + once.merchantSeen + " of " + once.merchantVisits + ")");
+    }
     // ----- stage 5b2: paddock decorations -----
     for (const d of DECORATIONS) want(d.acorns >= 7 * acornsADay && d.acorns <= 28 * acornsADay, d.name + ": " + d.acorns + " acorns, want 1 to 4 weeks of once a day's (" + acornsADay.toFixed(1) + " a day)");
     want(DECORATIONS.every((d, i) => ANIMALS.some((a) => a.level === d.level) && (!i || d.level > DECORATIONS[i - 1].level) && ["goods.egg", "goods.duck_egg"].includes(d.good) && Number.isInteger(d.goods) && d.goods >= 1 && d.sort === i + 1), "decorations: at the animals' levels, in order, for eggs or duck eggs");

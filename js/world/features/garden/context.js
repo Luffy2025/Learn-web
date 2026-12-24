@@ -103,6 +103,9 @@ export function createFarm(services, hooks = {}) {
     buyPaddock: () => w.call("farmBuyPaddock", request()),
     buyRoom: () => w.call("farmBuyRoom", request()), // (stage 5a2)
     merchantBuy: (thing) => w.call("farmMerchantBuy", thing, request()), // (stage 5b1)
+    // (stage M: the farm's testers (asked once a window opening: false before update 53, never an error) and their panel)
+    isTester: () => Boolean(w.farm && w.farm.tester),
+    tester: (tool, arg) => w.call("farmTester", tool, arg, request()),
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),
@@ -202,9 +205,10 @@ export function createFarm(services, hooks = {}) {
     const ctx = w.context();
     openFarm(ctx);
     try {
-      const [rows, data] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), w.loadSprites()]);
+      const [rows, data, tester] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), server().farmIsTester ? server().farmIsTester().catch(() => false) : false, w.loadSprites()]);
       if (me !== opening || w.farm !== mine) return null;
       w.farm.rows = rows;
+      w.farm.tester = tester === true;
       if (!w.farm.data || Date.parse(data.now) >= Date.parse(w.farm.data.now)) {
         w.farm.data = data;
         w.farm.offset = G.clockFrom(Date.parse(data.now), Date.now());

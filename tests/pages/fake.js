@@ -154,6 +154,27 @@ const FAKE_FARM = {
     const d = id && !(f.decos || []).includes(id) && FAKE_FARM.decoRows().find((x) => x.id === id);
     return d ? { thing: "deco:" + d.id, deco: d.id, name: d.name, one: d.one, acorns: d.acorns, good: d.good, goods: d.goods } : null;
   },
+  // (update 53 (stage M): FB.farmClockOff: before it, 5b1's days (also with every older switch); the merchant by the clock:
+  // here 48 hours from `from`, the next FB.merchantGap(visit) hours after it goes (30 when not set); f.merchant's from and
+  // until (ms), clock (the visits counted), seen (the visits looked at), visit (the last looked at: its stock fixed);
+  // testers: the pretend users named test1 and owner)
+  clockOff: () => Boolean(FB.farmClockOff || FAKE_FARM.decosOff()),
+  gapOf: (visit) => (typeof FB.merchantGap === "function" ? FB.merchantGap(visit) : 30) * 3600000,
+  clockAt(m, at) {
+    let from = m.from;
+    let until = m.until;
+    let clock = m.clock || 0;
+    for (let i = 0; at >= until && i < 2000; i++) (from = until + FAKE_FARM.gapOf(clock + 1)), (until = from + 48 * 3600000), clock++;
+    return { from, until, clock, here: at >= from && at < until };
+  },
+  clockStart(f, m) {
+    if (m.from !== undefined) return;
+    m.from = FAKE_FARM.now();
+    m.until = m.from + 48 * 3600000;
+    m.clock = m.visit === null || m.visit === undefined ? 0 : m.visit;
+    m.seen = m.visit === null || m.visit === undefined ? 0 : m.visit + 1;
+  },
+  isTester: (u) => Boolean(u && ["test1", "owner"].includes(u.username)),
   // (as update 52 when it runs: a farm already in a visit given that visit's decoration and the next)
   decoFill(f, m) {
     if (FAKE_FARM.decosOff() || m.visit === null || m.visit === undefined || m.deco !== undefined) return;
@@ -164,6 +185,23 @@ const FAKE_FARM = {
     if (FAKE_FARM.acornsOff() || !f.ranch) return;
     const m = (f.merchant = f.merchant || { days: 0, day: null, visit: null, crop: null, next: null });
     FAKE_FARM.decoFill(f, m);
+    if (!FAKE_FARM.clockOff()) {
+      // (update 53: the clock moved on; a visit looked at for the first time has its stock fixed, the next's too)
+      const G = FAKE_FARM.G;
+      FAKE_FARM.clockStart(f, m);
+      const c = FAKE_FARM.clockAt(m, FAKE_FARM.now());
+      if (c.here && m.visit !== c.clock) {
+        const k = m.seen || 0;
+        m.crop = (m.visit !== null && m.visit !== undefined && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+        m.next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+        m.deco = m.decoNext && !(f.decos || []).includes(m.decoNext) ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
+        m.decoNext = m.deco ? FAKE_FARM.decoAfter(f, m.deco, m.deco) : null;
+        m.visit = c.clock;
+        m.seen = k + 1;
+      }
+      Object.assign(m, { from: c.from, until: c.until, clock: c.clock });
+      return;
+    }
     if (m.day === FAKE_FARM.day()) return;
     const G = FAKE_FARM.G;
     m.days += 1;
@@ -179,9 +217,35 @@ const FAKE_FARM = {
       m.visit = v;
     }
   },
-  merchantJson(f) {
+  merchantJson(f, atMs) {
     if (FAKE_FARM.acornsOff()) return undefined;
     if (!f.ranch) return null;
+    if (!FAKE_FARM.clockOff()) {
+      const G = FAKE_FARM.G;
+      const m = f.merchant || { visit: null, seen: 0 };
+      const now = atMs === undefined ? FAKE_FARM.now() : atMs;
+      const c = m.from === undefined ? { from: now, until: now + 48 * 3600000, clock: m.clock || 0, here: true } : FAKE_FARM.clockAt(m, now);
+      const had = f.decos || [];
+      const k = m.seen || 0;
+      const seenBefore = m.visit !== null && m.visit !== undefined;
+      const nextOk = m.decoNext && !had.includes(m.decoNext);
+      let crop = null;
+      let next = null;
+      let deco = null;
+      let decoNext = null;
+      if (c.here && m.visit === c.clock) (crop = m.crop), (next = m.next), (deco = m.deco), (decoNext = m.decoNext);
+      else if (c.here) {
+        crop = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id;
+        next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.rows.crops) || {}).id;
+        deco = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
+        decoNext = deco ? FAKE_FARM.decoAfter(f, deco, deco) : null;
+      } else {
+        next = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id;
+        decoNext = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
+      }
+      const card = (x) => (x ? [{ thing: "rare:" + x, crop: x, acorns: G.MERCHANT.rareAcorns }] : []);
+      return { day: c.here ? 2 : 3, visit: c.clock, here: c.here, until: c.here ? new Date(c.until).toISOString() : null, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !had.includes(d.id)).length };
+    }
     const G = FAKE_FARM.G;
     const m = f.merchant || { days: 0, day: null, visit: null };
     const p = G.merchantDay(m.days, m.day, FAKE_FARM.day());
@@ -937,6 +1001,7 @@ Object.assign(Server, {
     const f = FAKE_FARM.farm();
     const old = FAKE_FARM.answered(f, req);
     if (old) return old;
+    if (!FAKE_FARM.clockOff() && FAKE_FARM.isTester(FB.me)) throw new Error("Testers' farms can't change gold into Sunrise coins."); // (update 53)
     if (!(n >= 1 && n <= 1000)) throw new Error("Choose how many Sunrise coins.");
     const space = FAKE_FARM.room(f);
     if (n > Math.floor(space)) throw new Error("You can change up to " + Math.floor(space) + " Sunrise coins now: the room fills up again over time.");
@@ -1320,11 +1385,14 @@ Object.assign(Server, {
     // (update 52: a decoration you have: said so, before anything else)
     const had = /^deco:/.test(thing) && FAKE_FARM.decoRows().find((x) => "deco:" + x.id === thing && (f.decos || []).includes(x.id));
     if (had) refuse("You have the " + had.name.toLowerCase() + " already.");
-    FAKE_FARM.merchantOpen(f);
-    const m = FAKE_FARM.merchantJson(f);
-    if (!m.here) refuse("The merchant is away today: back the next day you play.");
+    // (update 53: a buy honoured for 10 minutes after the visit went: its stock as it was)
+    const mm = f.merchant || {};
+    const grace = !FAKE_FARM.clockOff() && mm.until !== undefined && FAKE_FARM.now() >= mm.until && FAKE_FARM.now() < mm.until + 600000 && mm.visit === mm.clock;
+    if (!grace) FAKE_FARM.merchantOpen(f);
+    const m = grace ? FAKE_FARM.merchantJson(f, mm.until - 1000) : FAKE_FARM.merchantJson(f);
+    if (!m.here) refuse(FAKE_FARM.clockOff() ? "The merchant is away today: back the next day you play." : "The merchant is away now: it comes back at a random time.");
     const it = m.stock.concat(m.deco ? [m.deco] : []).find((x) => x.thing === thing);
-    if (!it) refuse("The merchant hasn't that today.");
+    if (!it) refuse(FAKE_FARM.clockOff() ? "The merchant hasn't that today." : "The merchant hasn't that now.");
     if (it.deco) {
       // (update 52: a decoration: once; its acorns, then its ordinary goods (a giant good never taken))
       const d = FAKE_FARM.decoRows().find((x) => x.id === it.deco);
@@ -1343,6 +1411,85 @@ Object.assign(Server, {
     FAKE_FARM.give(f, "seed." + it.crop + "~rare", 1);
     FAKE_FARM.markDay(f);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing }));
+  },
+  // (update 53: are you a tester? before it, the function isn't there)
+  async farmIsTester() {
+    if (FAKE_FARM.clockOff()) throw new Error("Could not find the function public.farm_is_tester in the schema cache");
+    return FAKE_FARM.isTester(FB.me);
+  },
+  // (update 53: the testers' panel, as the SQL's farm_tester)
+  async farmTester(tool, arg, req) {
+    if (FAKE_FARM.clockOff()) throw new Error("Could not find the function public.farm_tester in the schema cache");
+    await FAKE_FARM.load();
+    if (!FAKE_FARM.isTester(FB.me)) throw new Error("That's for the farm's testers only.");
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const G = FAKE_FARM.G;
+    const whole = (n, lo, hi) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
+    let hours = 0;
+    if (tool === "level") {
+      const top = Math.max(...FAKE_FARM.rows.levels.map((l) => l.level));
+      if (!whole(arg && arg.n, 1, top)) throw new Error("Choose a level from 1 to " + top + ".");
+      f.level = arg.n;
+      f.xp = FAKE_FARM.level(arg.n).total;
+    } else if (tool === "give") {
+      const n = arg && arg.deco ? 1 : arg && arg.n;
+      if (!whole(n, 1, 1000000)) throw new Error("Choose 1 to 1,000,000.");
+      if (arg.money) {
+        if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
+        FAKE_FARM.pay(f, arg.money, n, "Testing");
+      } else if (arg.item) {
+        const it = arg.item;
+        const crops = FAKE_FARM.rows.crops;
+        const ok = ["fertiliser", "fertiliser.fast", "bean.golden", "trick.weed", "trick.bug"].includes(it) || crops.some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
+        if (!ok) throw new Error("There's nothing like that.");
+        FAKE_FARM.give(f, it, n);
+      } else if (arg.deco) {
+        if (!FAKE_FARM.decoRows().some((d) => d.id === arg.deco)) throw new Error("There's nothing like that.");
+        if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+        if (!(f.decos || []).includes(arg.deco)) f.decos = (f.decos || []).concat(arg.deco);
+      } else throw new Error("The farm can't do that.");
+    } else if (tool === "merchant") {
+      if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+      FAKE_FARM.merchantOpen(f);
+      const m = f.merchant;
+      if (arg && arg.to === "here") Object.assign(m, { from: FAKE_FARM.now(), until: FAKE_FARM.now() + 48 * 3600000, clock: (m.clock || 0) + 1 }), FAKE_FARM.merchantOpen(f);
+      else if (arg && arg.to === "away") Object.assign(m, { until: Math.min(m.until, FAKE_FARM.now()), from: Math.min(m.from, FAKE_FARM.now()) });
+      else throw new Error("The farm can't do that.");
+    } else if (tool === "time") {
+      if (arg && ["1", "6", "24"].includes(String(arg.hours))) hours = Number(arg.hours);
+      else if (arg && arg.to === "ripe") {
+        const now = FAKE_FARM.now();
+        const need = (p) => {
+          const c = p.crop && FAKE_FARM.rows.crops.find((x) => x.id === p.crop);
+          if (!c || !p.started) return 0;
+          let lo = 0;
+          let hi = 168;
+          for (let i = 0; i < 16; i++) {
+            const mid = (lo + hi) / 2;
+            if (G.progressAt(Object.assign({}, p, { started: p.started - mid * 3600000 }), c, now) < 1) lo = mid;
+            else hi = mid;
+          }
+          return hi;
+        };
+        hours = Math.ceil(Math.max(0, ...f.plotRows.map(need)) * 60) / 60;
+      } else throw new Error("The farm can't do that.");
+      const ms = hours * 3600000;
+      const me = FB.me.id;
+      for (const p of f.plotRows) if (p.started) {
+        for (const k of (FB.farmPicks || []).concat(FB.farmTricked || [])) if (k.owner === me && k.plot === p.plot && k.started === p.started) k.started -= ms;
+        p.started -= ms;
+      }
+      if (f.ranch) {
+        for (const a of f.ranch.animals) (a.grown_at -= ms / 1000), a.bought_at !== undefined && (a.bought_at -= ms / 1000);
+        f.ranch.settled_at -= ms / 1000;
+        if (f.ranch.trough_out !== null && f.ranch.trough_out !== undefined) f.ranch.trough_out -= ms / 1000;
+      }
+      if (f.merchant && f.merchant.from !== undefined) (f.merchant.from -= ms), (f.merchant.until -= ms);
+      if (f.settings && f.settings.food_until) f.settings.food_until -= ms;
+    } else throw new Error("The farm can't do that.");
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { tested: tool, hours }));
   },
   // (update 48: a gift from a friend's special plant: once a friend a plant (its whole life), a seed of your grade's day
   // crop, given by the game; their log says so; no XP, no count)

@@ -140,7 +140,8 @@ const farmWin = () => document.getElementById("worldFarm");
     await showRanch();
     check(/Chickens: a giant egg for sure within 12 more\./.test(view().textContent), "the Ranch view: each kind's sure giant, plainly");
 
-    // ----- the merchant -----
+    // ----- the merchant (5b1's days: before update 53's clock) -----
+    FB.farmClockOff = true;
     const today = FAKE_FARM.day();
     me.merchant = { days: 3, day: today, visit: null, crop: null, next: null };
     await open();
@@ -162,6 +163,19 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => buy() && buy().disabled && /You have a rare seed: plant it first\./.test(panel().textContent)), "one held at a time: Buy waits (\"You have a rare seed: plant it first.\")");
     await showRanch();
     check(/The travelling merchant is here: in the Shop's Merchant tab\./.test(view().textContent), "the Ranch view's line while it's here");
+    // ----- stage M: the merchant by the clock (update 53): its words; gone once its two days are over -----
+    FB.farmClockOff = false;
+    me.merchant = { days: 0, day: null, visit: null, crop: null, next: null };
+    await open();
+    await shopTab("merchant");
+    check(await until(() => /Here now\. Each visit lasts two days\./.test(panel().textContent)) && !/2 of every 3 days|Here today/.test(panel().textContent) && S().data.merchant.until, "by the clock: \"Here now. Each visit lasts two days.\" (no days' words)");
+    me.merchant.until = FAKE_FARM.now() - 3600000;
+    me.merchant.from = me.merchant.until - 48 * 3600000;
+    FB.merchantGap = () => 30;
+    await open();
+    await shopTab("merchant");
+    check(await until(() => /Away for now: it comes back at a random time, usually within about 3 days, never straight after a visit\. Everything it sells comes round again\./.test(panel().textContent)) && !panel().querySelector(".farmMerchantBuy") && S().data.merchant.until === null, "an hour after it went: \"Away for now: it comes back at a random time…\", nothing to buy, no time sent");
+    FB.merchantGap = undefined;
 
     // ----- 3D: a tap's giant burst -----
     FB.farmGiantRoll = 0;

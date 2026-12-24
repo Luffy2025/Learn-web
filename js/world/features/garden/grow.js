@@ -478,10 +478,15 @@ export const hasGiantGoods = (rows) => Boolean(rows && rows.kinds && rows.kinds.
 // (the travelling merchant: by the days you open your farm from when you have the paddock (the server counts them), here
 // on 2 of every 3; each visit's rare seed fixed when it starts (the server's), the visit's crop by a fixed turn over your
 // open crops (as the week's gift's), for acorns)
-export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90 };
+export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90, stay: 48, gapMin: 12, gapMax: 72 }; // (stage M: by the clock (hours); every and stays: 5b1's days, before update 53)
 export const merchantDay = (days, countedOn, today) => Number(days || 0) + (countedOn === today ? 0 : 1); // (today counted if not yet)
 export const merchantVisit = (p) => ({ here: (p - 1) % MERCHANT.every < MERCHANT.stays, visit: Math.floor((p - 1) / MERCHANT.every) });
 export const merchantSeed = (visit, level, crops) => rareCropOf(visit * 7, level, crops);
+// (stage M: the merchant by the clock: here from `from` to `until` (the server's answer, in its time; never shown: no
+// countdown); a buy honoured for 10 minutes after it goes; the words)
+export const MERCHANT_GRACE = 600;
+export const merchantHere = (m, nowMs) => Boolean(m && m.from !== undefined && Date.parse(m.from) <= nowMs && nowMs < Date.parse(m.until));
+export const merchantWords = (here) => (here ? "Here now. Each visit lasts two days." : "Away for now: it comes back at a random time, usually within about 3 days, never straight after a visit. Everything it sells comes round again.");
 // ----- Stage 5b2: the paddock's decorations (the rows: farm_decoration_kinds, the numbers model's): each opening at an
 // animal's level, bought once from the merchant for acorns and eggs or duck eggs; one a visit in turn -----
 export const decorationsOf = (rows) => (rows && rows.decorations ? rows.decorations.slice().sort((a, b) => a.sort - b.sort) : []);

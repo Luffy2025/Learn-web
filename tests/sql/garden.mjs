@@ -23,6 +23,7 @@ const sql49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ran
 const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8");
 const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8");
 const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
+const sql53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -31,6 +32,7 @@ const check = (ok, what) => (ok ? passed++ : (failed++, console.log("FAIL " + wh
 const O = "00000000-0000-0000-0000-00000000000a"; // (the owner)
 const F = "00000000-0000-0000-0000-00000000000b"; // (a friend)
 const S = "00000000-0000-0000-0000-00000000000d"; // (a stranger)
+const T = "00000000-0000-0000-0000-0000000000ee"; // (stage M: the account named test1, a tester)
 const W = "10000000-0000-0000-0000-000000000001";
 await db.exec(`
   create role authenticated; create role anon;
@@ -41,7 +43,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   create table profiles (id uuid primary key, username text, display_name text);
-  insert into profiles values ('${O}', 'owner', 'Owner'), ('${F}', 'alex', 'Alex'), ('${S}', 'stranger', 'Stranger');
+  insert into profiles values ('${O}', 'owner', 'Owner'), ('${F}', 'alex', 'Alex'), ('${S}', 'stranger', 'Stranger'), ('${T}', 'test1', 'Tess');
   -- (Sunrise's friends, blocks and restrictions, as supabase/setup.sql makes them: stage 3's farm asks them)
   create table friendships (requester uuid not null references profiles (id) on delete cascade, addressee uuid not null references profiles (id) on delete cascade,
     status text not null default 'pending' check (status in ('pending', 'accepted')), created_at timestamptz not null default now(),
@@ -114,6 +116,10 @@ let ran49 = ALL; // (update 49 (stage 5a1) likewise)
 let ran50 = ALL; // (update 50 (stage 5a2) likewise)
 let ran51 = ALL; // (update 51 (stage 5b1) likewise: its giant roll held off (0.5: never) unless a check sets it)
 let ran52 = ALL; // (update 52 (stage 5b2) likewise)
+let ran53 = ALL; // (update 53 (stage M) likewise: its gap held at 24 hours unless a check sets it; O (named owner) kept an
+// ordinary player for the older checks once the first run's testers are noted)
+let testersFirst = null;
+const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
 const after47 = async () => {
@@ -128,6 +134,12 @@ const after47 = async () => {
     await roll(0.5);
   }
   if (ran52) await db.exec(sql52);
+  if (ran53) {
+    await db.exec(sql53);
+    await gap(24);
+    if (!testersFirst) testersFirst = (await db.query("select user_id from farm_testers order by user_id")).rows.map((r) => r.user_id);
+    await db.query("delete from farm_testers where user_id = $1", [O]);
+  }
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -164,6 +176,10 @@ const run51 = async () => {
 };
 const run52 = async () => {
   ran52 = true;
+  await after47();
+};
+const run53 = async () => {
+  ran53 = true;
   await after47();
 };
 if (ALL) {
@@ -2062,64 +2078,67 @@ check(true, "update 51 runs, and runs again");
   check(kinds.every((k) => k.acorns === M.ACORNS[k.kind]), "each kind's acorns a giant: the model's (" + kinds.map((k) => k.kind + " " + k.acorns).join(", ") + ")");
   const U = S2;
   const r51 = (q, params) => call(U, q, params);
-  // ----- the merchant's days: counted when you open your farm (once a day); an away day opened and closed moves it on -----
   const mrow = async () => (await db.query("select merchant_days, merchant_day, merchant_visit, merchant_crop, merchant_next from farm_farms where owner = $1", [U])).rows[0];
   const open = async () => call(U, "select farm_get() as a");
-  await db.query("update farm_farms set merchant_days = 5, merchant_day = farm_day() - 1, merchant_visit = null, merchant_crop = null, merchant_next = null where owner = $1", [U]);
-  const g1 = await open();
-  const d1 = (await mrow()).merchant_days;
-  await open();
-  check(g1.ok && d1 === 6 && (await mrow()).merchant_days === 6 && g1.v.merchant.day === 6, "opening your farm counts today for the merchant (6), once a day (" + d1 + ", " + (await mrow()).merchant_days + ")");
-  await clock(24 * 10);
-  await open();
-  check((await mrow()).merchant_days === 7, "10 days away: one more (7)");
-  // (day 9 is an away day: opened and closed without acting, the next day the merchant's here)
-  await db.query("update farm_farms set merchant_days = 8, merchant_day = farm_day() - 1 where owner = $1", [U]);
-  const g9 = await open();
-  await clock(24);
-  const g10 = await open();
-  check(!g9.v.merchant.here && g10.v.merchant.here && g10.v.merchant.day === 10, "an away day opened and closed: the next day it's here (day 9 away, 10 here)");
   const mer = async () => (await get(U)).merchant;
   const at = async (p) => db.query("update farm_farms set merchant_days = $2, merchant_day = farm_day(), merchant_visit = null, merchant_crop = null, merchant_next = null where owner = $1", [U, p]);
-  const seen = [];
-  for (let p = 1; p <= 6; p++) {
-    await at(p);
-    seen.push((await mer()).here ? "H" : "-");
-  }
-  check(seen.join("") === "HH-HH-", "the merchant here on 2 of every 3 days you open the farm (" + seen.join("") + ")");
-  await at(4);
-  const lv = Number((await get(U)).farm.level);
-  const m4 = await mer();
-  check(m4.here && m4.visit === 1 && m4.stock.filter((x) => x.crop).length === 1 && m4.stock[0].acorns === M.MERCHANT.rareAcorns && m4.stock[0].crop === G.merchantSeed(1, lv, rows.crops).id && m4.next[0].crop === G.merchantSeed(2, lv, rows.crops).id, "this visit's rare seed and the next's: grow.js's turn (" + m4.stock[0].crop + ", then " + m4.next[0].crop + ")");
-  let turn = true;
-  for (let v = 0; v < 30; v++) for (const L of [15, 30, 60]) if ((await db.query("select farm_rare_crop(date '2026-01-01' + $1::integer * 7, $2) as c", [v, L])).rows[0].c !== (G.merchantSeed(v, L, rows.crops) || {}).id) turn = false;
-  check(turn, "the merchant's crop by visit: the SQL's grow.js's (30 visits × 3 levels)");
-  // (a visit's stock fixed when it starts: a level-up mid-visit changes nothing; the next visit brings what was shown)
-  await db.query("update farm_farms set merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = 'veg.radish', merchant_next = 'veg.potato' where owner = $1", [U]);
-  await open(); // (day 4: a new visit: its crop the one shown as next)
-  const fixed = (await mer()).stock[0].crop;
-  await db.query("update farm_farms set level = level + 15 where owner = $1", [U]);
-  const after = (await mer()).stock[0].crop;
-  await db.query("update farm_farms set level = level - 15 where owner = $1", [U]);
-  check(fixed === "veg.potato" && after === "veg.potato", "a new visit brings what was shown as next (potato); a level-up mid-visit changes nothing");
-  check(!("giant_since" in (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v), "a friend's view: no giant counts");
-  // (a page open past midnight: the new visit not opened yet shows the crop chosen as next, and sells it)
-  await db.query("update farm_farms set merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = 'veg.radish', merchant_next = 'veg.potato', level = level + 15 where owner = $1", [U]);
-  const shown = (await mer()).stock[0].crop;
-  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
-  await db.query("select farm_pay($1, 'acorns', 100, 'test', null)", [U]);
-  const late = await r51("select farm_merchant_buy('rare:veg.potato', null) as a");
-  await db.query("update farm_farms set level = level - 15 where owner = $1", [U]);
-  check(shown === "veg.potato" && late.ok && (await items(U))["seed.veg.potato~rare"] === 1, "a page open past midnight (and a level up since): it shows the visit's crop chosen as next (potato) and sells it" + (late.ok ? "" : " (" + late.err + ")"));
-  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
-  check((await db.query("select farm_json($1) as v", [F])).rows[0].v.merchant === null && /Get the paddock first/.test((await call(F, "select farm_merchant_buy('rare:veg.potato', null) as a")).err || ""), "no paddock: no merchant, and buying refused");
-  {
-    // (the paddock's day: the merchant's first, counted as it's bought, its first visit fixed)
-    await db.query("update farm_farms set level = 15 where owner = $1", [F]);
-    await give(F, "gold", 1000000);
-    const bp = await call(F, "select farm_buy_paddock(null) as a");
-    const fr = (await db.query("select merchant_days, merchant_visit, merchant_crop from farm_farms where owner = $1", [F])).rows[0];
-    check(bp.ok && fr.merchant_days === 1 && fr.merchant_visit === 0 && fr.merchant_crop && bp.v.merchant.here && bp.v.merchant.stock[0].crop === fr.merchant_crop, "the paddock bought: the merchant's first day counted, its first visit fixed (" + fr.merchant_crop + ")" + (bp.ok ? "" : " (" + bp.err + ")"));
+  if (!ran53) {
+    // (update 51's days, before update 53 moves the merchant to the clock (its own section checks the clock))
+    // ----- the merchant's days: counted when you open your farm (once a day); an away day opened and closed moves it on -----
+    await db.query("update farm_farms set merchant_days = 5, merchant_day = farm_day() - 1, merchant_visit = null, merchant_crop = null, merchant_next = null where owner = $1", [U]);
+    const g1 = await open();
+    const d1 = (await mrow()).merchant_days;
+    await open();
+    check(g1.ok && d1 === 6 && (await mrow()).merchant_days === 6 && g1.v.merchant.day === 6, "opening your farm counts today for the merchant (6), once a day (" + d1 + ", " + (await mrow()).merchant_days + ")");
+    await clock(24 * 10);
+    await open();
+    check((await mrow()).merchant_days === 7, "10 days away: one more (7)");
+    // (day 9 is an away day: opened and closed without acting, the next day the merchant's here)
+    await db.query("update farm_farms set merchant_days = 8, merchant_day = farm_day() - 1 where owner = $1", [U]);
+    const g9 = await open();
+    await clock(24);
+    const g10 = await open();
+    check(!g9.v.merchant.here && g10.v.merchant.here && g10.v.merchant.day === 10, "an away day opened and closed: the next day it's here (day 9 away, 10 here)");
+    const seen = [];
+    for (let p = 1; p <= 6; p++) {
+      await at(p);
+      seen.push((await mer()).here ? "H" : "-");
+    }
+    check(seen.join("") === "HH-HH-", "the merchant here on 2 of every 3 days you open the farm (" + seen.join("") + ")");
+    await at(4);
+    const lv = Number((await get(U)).farm.level);
+    const m4 = await mer();
+    check(m4.here && m4.visit === 1 && m4.stock.filter((x) => x.crop).length === 1 && m4.stock[0].acorns === M.MERCHANT.rareAcorns && m4.stock[0].crop === G.merchantSeed(1, lv, rows.crops).id && m4.next[0].crop === G.merchantSeed(2, lv, rows.crops).id, "this visit's rare seed and the next's: grow.js's turn (" + m4.stock[0].crop + ", then " + m4.next[0].crop + ")");
+    let turn = true;
+    for (let v = 0; v < 30; v++) for (const L of [15, 30, 60]) if ((await db.query("select farm_rare_crop(date '2026-01-01' + $1::integer * 7, $2) as c", [v, L])).rows[0].c !== (G.merchantSeed(v, L, rows.crops) || {}).id) turn = false;
+    check(turn, "the merchant's crop by visit: the SQL's grow.js's (30 visits × 3 levels)");
+    // (a visit's stock fixed when it starts: a level-up mid-visit changes nothing; the next visit brings what was shown)
+    await db.query("update farm_farms set merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = 'veg.radish', merchant_next = 'veg.potato' where owner = $1", [U]);
+    await open(); // (day 4: a new visit: its crop the one shown as next)
+    const fixed = (await mer()).stock[0].crop;
+    await db.query("update farm_farms set level = level + 15 where owner = $1", [U]);
+    const after = (await mer()).stock[0].crop;
+    await db.query("update farm_farms set level = level - 15 where owner = $1", [U]);
+    check(fixed === "veg.potato" && after === "veg.potato", "a new visit brings what was shown as next (potato); a level-up mid-visit changes nothing");
+    check(!("giant_since" in (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v), "a friend's view: no giant counts");
+    // (a page open past midnight: the new visit not opened yet shows the crop chosen as next, and sells it)
+    await db.query("update farm_farms set merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = 'veg.radish', merchant_next = 'veg.potato', level = level + 15 where owner = $1", [U]);
+    const shown = (await mer()).stock[0].crop;
+    await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+    await db.query("select farm_pay($1, 'acorns', 100, 'test', null)", [U]);
+    const late = await r51("select farm_merchant_buy('rare:veg.potato', null) as a");
+    await db.query("update farm_farms set level = level - 15 where owner = $1", [U]);
+    check(shown === "veg.potato" && late.ok && (await items(U))["seed.veg.potato~rare"] === 1, "a page open past midnight (and a level up since): it shows the visit's crop chosen as next (potato) and sells it" + (late.ok ? "" : " (" + late.err + ")"));
+    await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+    check((await db.query("select farm_json($1) as v", [F])).rows[0].v.merchant === null && /Get the paddock first/.test((await call(F, "select farm_merchant_buy('rare:veg.potato', null) as a")).err || ""), "no paddock: no merchant, and buying refused");
+    {
+      // (the paddock's day: the merchant's first, counted as it's bought, its first visit fixed)
+      await db.query("update farm_farms set level = 15 where owner = $1", [F]);
+      await give(F, "gold", 1000000);
+      const bp = await call(F, "select farm_buy_paddock(null) as a");
+      const fr = (await db.query("select merchant_days, merchant_visit, merchant_crop from farm_farms where owner = $1", [F])).rows[0];
+      check(bp.ok && fr.merchant_days === 1 && fr.merchant_visit === 0 && fr.merchant_crop && bp.v.merchant.here && bp.v.merchant.stock[0].crop === fr.merchant_crop, "the paddock bought: the merchant's first day counted, its first visit fixed (" + fr.merchant_crop + ")" + (bp.ok ? "" : " (" + bp.err + ")"));
+    }
   }
   // ----- giants: the sure count per kind; the roll; acorns and the ledger; the keepsake; sold at 2 × -----
   await db.query("delete from farm_items where owner = $1 and item like 'goods.%'", [U]);
@@ -2176,23 +2195,26 @@ check(true, "update 51 runs, and runs again");
   await db.query("select farm_give($1, 'fertiliser.fast', 1)", [U]);
   const ff = await act(U, [0], "feed_fast");
   check(ff.ok && !ff.v.done.length && ff.v.skipped[0].why === "grass", "fast fertiliser on long grass: refused (\"grass\": nothing bought with gems grows the ranch's goods)");
-  // ----- buying from the merchant -----
-  await at(4);
-  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
-  await db.query("select farm_pay($1, 'acorns', 200, 'test', null)", [U]);
-  const crop = (await mer()).stock[0].crop;
-  const a0 = Number((await wallet(U)).acorns);
-  const b1 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
-  const b2 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
-  check(b1.ok && b2.ok && (await items(U))["seed." + crop + "~rare"] === 1 && Number((await wallet(U)).acorns) === a0 - M.MERCHANT.rareAcorns, "a rare seed bought for " + M.MERCHANT.rareAcorns + " acorns; the same request again: once" + (b1.ok ? "" : " (" + b1.err + ")"));
-  check(/You have a rare seed already/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "a second while one's held: refused");
-  check(/hasn't that today/.test((await r51("select farm_merchant_buy('rare:veg.nothing', null) as a")).err || ""), "a thing not in this visit's stock: refused");
-  await at(3);
-  check(/away today/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "while it's away: refused (\"The merchant is away today\")");
-  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
-  await at(4);
-  await db.query("update farm_wallet set balance = 10 where owner = $1 and money = 'acorns'", [U]);
-  check(/Not enough acorns/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "without the acorns: \"Not enough acorns.\"");
+  if (!ran53) {
+    // (update 51's days, before update 53)
+    // ----- buying from the merchant -----
+    await at(4);
+    await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+    await db.query("select farm_pay($1, 'acorns', 200, 'test', null)", [U]);
+    const crop = (await mer()).stock[0].crop;
+    const a0 = Number((await wallet(U)).acorns);
+    const b1 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
+    const b2 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
+    check(b1.ok && b2.ok && (await items(U))["seed." + crop + "~rare"] === 1 && Number((await wallet(U)).acorns) === a0 - M.MERCHANT.rareAcorns, "a rare seed bought for " + M.MERCHANT.rareAcorns + " acorns; the same request again: once" + (b1.ok ? "" : " (" + b1.err + ")"));
+    check(/You have a rare seed already/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "a second while one's held: refused");
+    check(/hasn't that today/.test((await r51("select farm_merchant_buy('rare:veg.nothing', null) as a")).err || ""), "a thing not in this visit's stock: refused");
+    await at(3);
+    check(/away today/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "while it's away: refused (\"The merchant is away today\")");
+    await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+    await at(4);
+    await db.query("update farm_wallet set balance = 10 where owner = $1 and money = 'acorns'", [U]);
+    check(/Not enough acorns/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "without the acorns: \"Not enough acorns.\"");
+  }
   const anon = await db.query("select has_function_privilege('anon', 'farm_merchant_buy(text, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_merchant_json(uuid)', 'execute') as b");
   check(anon.rows[0].a === false && anon.rows[0].b === false, "the merchant: buying for signed-in players only; its stock internal");
   const vj = (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v;
@@ -2241,67 +2263,170 @@ check(true, "update 52 runs, and runs again");
     if (sqlSays === pageSays && pageSays === M.decoTurn(open, had, after, other)) same++;
   }
   check(same === tried, "the merchant's turn: the SQL's, grow.js's and the model's the same (" + same + " of " + tried + ")");
-  // ----- each visit's decoration fixed when it starts, with the next; a level-up mid-visit changes nothing -----
-  await setHad([]);
-  await db.query("update farm_farms set level = 18, merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = null, merchant_next = null, merchant_deco = 'flower_box', merchant_deco_next = 'water_tub' where owner = $1", [U]);
-  const open = async () => call(U, "select farm_get() as a");
-  const mer = async () => (await get(U)).merchant;
-  const og = await open(); // (day 4: a new visit: its decoration the one shown as next)
-  const m1 = await mer();
-  // (in fields of their own, never in `stock`/`next`: a page from before 5b2 reads every stock item as a rare seed)
-  const stockDeco = (m) => (m.deco && m.deco.deco) || null;
-  const nextDeco = (m) => (m.deco_next && m.deco_next.deco) || null;
-  check(og.ok && m1.here && stockDeco(m1) === "water_tub" && nextDeco(m1) === "flower_box" && m1.decos_left === all.length, "a new visit brings the decoration shown as next (the water tub); its next the flower box (round again at level 18); 6 left (" + stockDeco(m1) + ", " + nextDeco(m1) + ", " + m1.decos_left + ")");
-  check(m1.stock.every((x) => x.crop) && m1.next.every((x) => x.crop), "the stock and next lists hold rare seeds only (a page from before 5b2 reads them so)");
-  const card = m1.deco;
-  check(card && card.thing === "deco:water_tub" && card.name === "Water tub" && card.acorns === 75 && card.good === "goods.duck_egg" && card.goods === 12 && card.one === "a water tub for the ducks", "its card: the name, acorns and goods (75 acorns and 12 duck eggs)");
-  await db.query("update farm_farms set level = 40 where owner = $1", [U]);
-  const m2 = await mer();
-  check(stockDeco(m2) === "water_tub" && nextDeco(m2) === "flower_box", "a level-up mid-visit changes neither this visit's nor the next's");
-  await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 6 where owner = $1", [U]);
-  await open(); // (day 7: the next visit)
-  const m3 = await mer();
-  check(stockDeco(m3) === "flower_box" && nextDeco(m3) === "water_tub", "the next visit brings what was shown (the flower box); its next the first after it (the water tub)");
-  // (a page open past midnight: the new visit not opened yet shows the decoration chosen as next)
-  await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 9 where owner = $1", [U]);
-  check(stockDeco(await mer()) === "water_tub", "a visit not opened yet today shows the one chosen as next (the water tub)");
-  // (a farm already in a visit when 52 runs: that visit's decoration and the next given)
-  await db.query("update farm_farms set merchant_deco = null, merchant_deco_next = null, merchant_day = farm_day(), merchant_visit = 3, merchant_days = 10 where owner = $1", [U]);
-  await run52();
-  const filled = (await db.query("select merchant_deco, merchant_deco_next from farm_farms where owner = $1", [U])).rows[0];
-  check(filled.merchant_deco === "flower_box" && filled.merchant_deco_next === "water_tub", "update 52 gives a farm mid-visit its decoration and the next (" + filled.merchant_deco + ", " + filled.merchant_deco_next + ")");
-  // ----- buying: once, for its acorns and ordinary goods -----
-  const bal = async (m) => Number((await wallet(U))[m] || 0);
-  const setItem = (item, n) => db.query("insert into farm_items (owner, item, count) values ($1, $2, $3) on conflict (owner, item) do update set count = excluded.count", [U, item, n]);
-  const setAcorns = async (n) => db.query("select farm_pay($1, 'acorns', $2, 'test', null)", [U, n - (await bal("acorns"))]);
-  await setAcorns(50);
-  await setItem("goods.egg", 30);
-  const poor = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
-  check(/Not enough acorns/.test(poor.err || "") && (await bal("acorns")) === 50 && (await items(U))["goods.egg"] === 30, "without its acorns: \"Not enough acorns.\", nothing taken");
-  await setAcorns(200);
-  await setItem("goods.egg", 5);
-  await setItem("goods.egg~giant", 20);
-  const few = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
-  check(/^You need 12 eggs for that: you have 5\.$/.test(few.err || "") && (await bal("acorns")) === 200 && (await items(U))["goods.egg"] === 5 && (await items(U))["goods.egg~giant"] === 20, "without its goods: \"You need 12 eggs for that: you have 5.\", nothing taken, the giant eggs never (" + few.err + ")");
-  await setItem("goods.egg", 30);
-  const b1 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
-  const b2 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
-  check(b1.ok && b2.ok && (await bal("acorns")) === 140 && (await items(U))["goods.egg"] === 18 && (await items(U))["goods.egg~giant"] === 20 && JSON.stringify(await decosOf()) === JSON.stringify(["flower_box"]) && JSON.stringify(b1.v.ranch.decorations) === JSON.stringify(["flower_box"]), "the flower box bought: 60 acorns and 12 eggs, once for a resent request; the ranch's view has it" + (b1.ok ? "" : " (" + b1.err + ")"));
-  check(!b1.v.merchant.deco && b1.v.merchant.decos_left === all.length - 1, "once bought it's out of the stock; 5 left");
-  const again = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
-  check(/^You have the flower box already\.$/.test(again.err || "") && (await bal("acorns")) === 140, "again: \"You have the flower box already.\", nothing taken (" + again.err + ")");
-  check(/hasn't that/.test((await call(U, "select farm_merchant_buy('deco:bench', null) as a")).err || ""), "one not in this visit's stock: \"The merchant hasn't that today.\"");
-  const fv = (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v;
-  check(fv.ranch && JSON.stringify(fv.ranch.decorations) === JSON.stringify(["flower_box"]), "a friend's view shows your decorations");
+  if (!ran53) {
+    // (update 52's days, before update 53 (its section buys a decoration by the clock))
+    // ----- each visit's decoration fixed when it starts, with the next; a level-up mid-visit changes nothing -----
+    await setHad([]);
+    await db.query("update farm_farms set level = 18, merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = null, merchant_next = null, merchant_deco = 'flower_box', merchant_deco_next = 'water_tub' where owner = $1", [U]);
+    const open = async () => call(U, "select farm_get() as a");
+    const mer = async () => (await get(U)).merchant;
+    const og = await open(); // (day 4: a new visit: its decoration the one shown as next)
+    const m1 = await mer();
+    // (in fields of their own, never in `stock`/`next`: a page from before 5b2 reads every stock item as a rare seed)
+    const stockDeco = (m) => (m.deco && m.deco.deco) || null;
+    const nextDeco = (m) => (m.deco_next && m.deco_next.deco) || null;
+    check(og.ok && m1.here && stockDeco(m1) === "water_tub" && nextDeco(m1) === "flower_box" && m1.decos_left === all.length, "a new visit brings the decoration shown as next (the water tub); its next the flower box (round again at level 18); 6 left (" + stockDeco(m1) + ", " + nextDeco(m1) + ", " + m1.decos_left + ")");
+    check(m1.stock.every((x) => x.crop) && m1.next.every((x) => x.crop), "the stock and next lists hold rare seeds only (a page from before 5b2 reads them so)");
+    const card = m1.deco;
+    check(card && card.thing === "deco:water_tub" && card.name === "Water tub" && card.acorns === 75 && card.good === "goods.duck_egg" && card.goods === 12 && card.one === "a water tub for the ducks", "its card: the name, acorns and goods (75 acorns and 12 duck eggs)");
+    await db.query("update farm_farms set level = 40 where owner = $1", [U]);
+    const m2 = await mer();
+    check(stockDeco(m2) === "water_tub" && nextDeco(m2) === "flower_box", "a level-up mid-visit changes neither this visit's nor the next's");
+    await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 6 where owner = $1", [U]);
+    await open(); // (day 7: the next visit)
+    const m3 = await mer();
+    check(stockDeco(m3) === "flower_box" && nextDeco(m3) === "water_tub", "the next visit brings what was shown (the flower box); its next the first after it (the water tub)");
+    // (a page open past midnight: the new visit not opened yet shows the decoration chosen as next)
+    await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 9 where owner = $1", [U]);
+    check(stockDeco(await mer()) === "water_tub", "a visit not opened yet today shows the one chosen as next (the water tub)");
+    // (a farm already in a visit when 52 runs: that visit's decoration and the next given)
+    await db.query("update farm_farms set merchant_deco = null, merchant_deco_next = null, merchant_day = farm_day(), merchant_visit = 3, merchant_days = 10 where owner = $1", [U]);
+    await run52();
+    const filled = (await db.query("select merchant_deco, merchant_deco_next from farm_farms where owner = $1", [U])).rows[0];
+    check(filled.merchant_deco === "flower_box" && filled.merchant_deco_next === "water_tub", "update 52 gives a farm mid-visit its decoration and the next (" + filled.merchant_deco + ", " + filled.merchant_deco_next + ")");
+    // ----- buying: once, for its acorns and ordinary goods -----
+    const bal = async (m) => Number((await wallet(U))[m] || 0);
+    const setItem = (item, n) => db.query("insert into farm_items (owner, item, count) values ($1, $2, $3) on conflict (owner, item) do update set count = excluded.count", [U, item, n]);
+    const setAcorns = async (n) => db.query("select farm_pay($1, 'acorns', $2, 'test', null)", [U, n - (await bal("acorns"))]);
+    await setAcorns(50);
+    await setItem("goods.egg", 30);
+    const poor = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+    check(/Not enough acorns/.test(poor.err || "") && (await bal("acorns")) === 50 && (await items(U))["goods.egg"] === 30, "without its acorns: \"Not enough acorns.\", nothing taken");
+    await setAcorns(200);
+    await setItem("goods.egg", 5);
+    await setItem("goods.egg~giant", 20);
+    const few = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+    check(/^You need 12 eggs for that: you have 5\.$/.test(few.err || "") && (await bal("acorns")) === 200 && (await items(U))["goods.egg"] === 5 && (await items(U))["goods.egg~giant"] === 20, "without its goods: \"You need 12 eggs for that: you have 5.\", nothing taken, the giant eggs never (" + few.err + ")");
+    await setItem("goods.egg", 30);
+    const b1 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
+    const b2 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
+    check(b1.ok && b2.ok && (await bal("acorns")) === 140 && (await items(U))["goods.egg"] === 18 && (await items(U))["goods.egg~giant"] === 20 && JSON.stringify(await decosOf()) === JSON.stringify(["flower_box"]) && JSON.stringify(b1.v.ranch.decorations) === JSON.stringify(["flower_box"]), "the flower box bought: 60 acorns and 12 eggs, once for a resent request; the ranch's view has it" + (b1.ok ? "" : " (" + b1.err + ")"));
+    check(!b1.v.merchant.deco && b1.v.merchant.decos_left === all.length - 1, "once bought it's out of the stock; 5 left");
+    const again = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+    check(/^You have the flower box already\.$/.test(again.err || "") && (await bal("acorns")) === 140, "again: \"You have the flower box already.\", nothing taken (" + again.err + ")");
+    check(/hasn't that/.test((await call(U, "select farm_merchant_buy('deco:bench', null) as a")).err || ""), "one not in this visit's stock: \"The merchant hasn't that today.\"");
+    const fv = (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v;
+    check(fv.ranch && JSON.stringify(fv.ranch.decorations) === JSON.stringify(["flower_box"]), "a friend's view shows your decorations");
+  }
   const priv = await db.query("select has_table_privilege('authenticated', 'farm_decorations', 'select') as a, has_function_privilege('authenticated', 'farm_deco_after(uuid, text, text)', 'execute') as b, has_function_privilege('anon', 'farm_merchant_buy(text, text)', 'execute') as c, has_table_privilege('authenticated', 'farm_decoration_kinds', 'insert') as d");
   check(Object.values(priv.rows[0]).every((x) => x === false), "the decorations had and the turn internal; the rows read only; buying for signed-in players only");
   await setHad([]);
   await db.query("update farm_farms set level = $2 where owner = $1", [U, level0]);
 }
 
+// ===== Update 53: the merchant by the clock, the testers' panel (stage M) =====
+await run53();
+await run53(); // (safe to run twice)
+check(true, "update 53 runs, and runs again");
+{
+  const U = S2;
+  const fr = async () => (await db.query("select merchant_from, merchant_until, merchant_clock, merchant_seen, merchant_visit, merchant_crop, merchant_next from farm_farms where owner = $1", [U])).rows[0];
+  const mer = async () => (await get(U)).merchant;
+  const open = async () => call(U, "select farm_get() as a");
+  const r0 = await fr();
+  await run53();
+  const r1 = await fr();
+  check(r0.merchant_from && JSON.stringify(r0) === JSON.stringify(r1), "a farm's clock left as it was when 53 runs again");
+  // (the gap's own function: even from 12 to 72 hours, the same each time)
+  const realGap = sql53.slice(sql53.indexOf("create or replace function farm_merchant_gap"), sql53.indexOf("revoke execute on function farm_merchant_gap"));
+  await db.exec(realGap);
+  const gaps = (await db.query("select min(g) as lo, max(g) as hi, bool_and(g = farm_merchant_gap($1, v)) as same from (select v, farm_merchant_gap($1, v) as g from generate_series(1, 400) v) x", [U])).rows[0];
+  check(gaps.lo >= 12 && gaps.hi <= 72 && gaps.hi - gaps.lo > 55 && gaps.same, "the gap from a hash: " + Number(gaps.lo).toFixed(1) + " to " + Number(gaps.hi).toFixed(1) + " hours, the same each time");
+  await gap(30);
+  // ----- a visit lasts two days; the next 30 hours after (the test's gap); the old page's `day` -----
+  await db.query("update farm_farms set merchant_from = farm_now() - interval '47 hours', merchant_until = farm_now() + interval '1 hour', merchant_clock = 7, merchant_visit = null, merchant_seen = 3 where owner = $1", [U]);
+  await open();
+  const m1 = await mer();
+  const f1 = await fr();
+  check(m1.here && m1.day === 2 && m1.until && f1.merchant_visit === 7 && f1.merchant_seen === 4 && f1.merchant_crop === (G.merchantSeed(3, Number((await get(U)).farm.level), rows.crops) || {}).id, "here in a visit's last hour: seen (4), its stock by the visits seen, `until` sent, `day` 2 for an older page");
+  const shownNext = m1.next[0] && m1.next[0].crop;
+  await clock(2);
+  const m2 = await mer();
+  check(!m2.here && m2.day === 3 && !m2.until && m2.stock.length === 0 && m2.next[0] && m2.next[0].crop === shownNext, "two days on it's gone: no `until`, nothing to buy, what the next visit brings shown");
+  await clock(28);
+  check(!(await mer()).here, "29 hours after: still away (the gap 30)");
+  await clock(2);
+  await open();
+  const f3 = await fr();
+  check((await mer()).here && f3.merchant_clock === 8 && f3.merchant_crop === shownNext, "31 hours after: here, the next visit (8), bringing what was shown (" + shownNext + ")");
+  // (a long absence: the visits that came and went passed over; the next seen brings what was shown)
+  const next3 = f3.merchant_next;
+  await clock(24 * 30);
+  await open();
+  const f4 = await fr();
+  check(f4.merchant_clock > 12 && f4.merchant_seen === f3.merchant_seen + ((await mer()).here ? 1 : 0) && (!(await mer()).here || f4.merchant_crop === next3), "30 days away: the visits missed passed over (now " + f4.merchant_clock + "), never counted as seen; the next seen brings what was shown");
+  // ----- buying by the clock: 10 minutes' grace after a visit goes -----
+  await db.query("update farm_farms set merchant_from = farm_now() - interval '1 hour', merchant_until = farm_now() + interval '47 hours', merchant_clock = coalesce(merchant_clock, 0) + 1 where owner = $1", [U]);
+  await open();
+  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+  await db.query("select farm_pay($1, 'acorns', 500, 'test', null)", [U]);
+  const crop = (await mer()).stock[0].crop;
+  await db.query("update farm_farms set merchant_until = farm_now() - interval '5 minutes' where owner = $1", [U]);
+  const late = await call(U, "select farm_merchant_buy($1, null) as a", ["rare:" + crop]);
+  check(late.ok && (await items(U))["seed." + crop + "~rare"] === 1, "5 minutes after it went: the buy honoured" + (late.ok ? "" : " (" + late.err + ")"));
+  await db.query("delete from farm_items where owner = $1 and item like 'seed.%~rare'", [U]);
+  await db.query("update farm_farms set merchant_until = farm_now() - interval '15 minutes' where owner = $1", [U]);
+  const gone = await call(U, "select farm_merchant_buy($1, null) as a", ["rare:" + crop]);
+  check(/^The merchant is away now: it comes back at a random time\.$/.test(gone.err || ""), "15 minutes after: \"The merchant is away now: it comes back at a random time.\" (" + gone.err + ")");
+  // ----- the testers -----
+  check(JSON.stringify(testersFirst) === JSON.stringify([O, T].sort()), "the first run made the accounts named owner and test1 testers (by id)");
+  const priv = await db.query("select has_table_privilege('authenticated', 'farm_testers', 'select') as a, has_table_privilege('authenticated', 'farm_testers_added', 'delete') as b, has_function_privilege('anon', 'farm_tester(text, jsonb, text)', 'execute') as c, has_function_privilege('authenticated', 'farm_merchant_gap(uuid, integer)', 'execute') as d");
+  check(Object.values(priv.rows[0]).every((x) => x === false), "the testers and their mark internal; the panel never anon's; the gap internal");
+  await call(T, "select farm_get() as a");
+  check((await call(T, "select farm_is_tester() as a")).v === true && (await call(F, "select farm_is_tester() as a")).v === false, "farm_is_tester: yours");
+  check(/^That's for the farm's testers only\.$/.test((await call(F, "select farm_tester('level', '{\"n\": 30}'::jsonb, null) as a")).err || ""), "a player: \"That's for the farm's testers only.\"");
+  const tz = async (what, arg) => call(T, "select farm_tester($1, $2::jsonb, null) as a", [what, JSON.stringify(arg)]);
+  const tfarm = async () => (await db.query("select level, xp from farm_farms where owner = $1", [T])).rows[0];
+  const g0 = Number((await wallet(T)).gold);
+  const lv = await tz("level", { n: 30 });
+  check(lv.ok && Number((await tfarm()).level) === 30 && Number((await tfarm()).xp) === rows.levels.find((l) => l.level === 30).total && Number((await wallet(T)).gold) === g0, "set your level to 30: its XP, no level's gold paid" + (lv.ok ? "" : " (" + lv.err + ")"));
+  check((await tz("level", { n: 3 })).ok && Number((await tfarm()).level) === 3, "and down to 3");
+  check(/Choose a level from 1 to/.test((await tz("level", { n: 2.5 })).err || "") && /Choose a level from 1 to/.test((await tz("level", { n: 9999 })).err || ""), "a level that isn't one: refused");
+  const gg = await tz("give", { money: "gold", n: 5000 });
+  const led = (await db.query("select reason from farm_ledger where owner = $1 order by at desc, ctid desc limit 1", [T])).rows[0];
+  check(gg.ok && Number((await wallet(T)).gold) === g0 + 5000 && led && led.reason === "Testing", "give yourself 5,000 farm gold: in the ledger as \"Testing\"");
+  check((await tz("give", { item: "seed.veg.potato", n: 10 })).ok && (await items(T))["seed.veg.potato"] >= 10, "give yourself 10 potato seeds");
+  check(/nothing like that/.test((await tz("give", { item: "seed.veg.unicorn", n: 1 })).err || "") && /Choose 1 to 1,000,000/.test((await tz("give", { money: "gems", n: 0 })).err || "") && /Choose 1 to 1,000,000/.test((await tz("give", { money: "gems", n: 2000000 })).err || ""), "no such item, 0 or over a million: refused");
+  check(/Get the paddock first/.test((await tz("give", { deco: "bench" })).err || ""), "a decoration without the paddock: refused");
+  await db.query("update farm_farms set paddock = farm_now(), trough = 1800000, settled_at = date_trunc('second', farm_now()) where owner = $1", [T]);
+  check((await tz("give", { deco: "bench" })).ok && (await db.query("select count(*)::int as n from farm_decorations where owner = $1 and decoration = 'bench'", [T])).rows[0].n === 1, "give yourself the bench: in your paddock");
+  check((await tz("merchant", { to: "here" })).ok && (await get(T)).merchant.here, "bring the merchant now: here");
+  check((await tz("merchant", { to: "away" })).ok && !(await get(T)).merchant.here, "send it away: gone");
+  // (move time on: a potato planted, then "until every crop is ripe"; a friend's pick of it still the same crop's)
+  await db.query("update farm_plots set crop = null, started = null, cycle = 0 where owner = $1 and plot = 0", [T]);
+  const pl = await call(T, "select farm_act(array[0], 'plant', 'veg.potato', null) as a");
+  const st0 = (await db.query("select started from farm_plots where owner = $1 and plot = 0", [T])).rows[0].started;
+  await db.query("insert into farm_picks (owner, plot, started, friend, n, at) values ($1, 0, $2, $3, 1, farm_now()) on conflict do nothing", [T, st0, F]);
+  const rp = await tz("time", { to: "ripe" });
+  const st1 = (await db.query("select started from farm_plots where owner = $1 and plot = 0", [T])).rows[0].started;
+  const pk = (await db.query("select count(*)::int as n from farm_picks where owner = $1 and plot = 0 and started = $2", [T, st1])).rows[0].n;
+  const ripe = (await db.query("select farm_progress(p, c, farm_now()) as g from farm_plots p join farm_crops c on c.id = p.crop where p.owner = $1 and p.plot = 0", [T])).rows[0].g;
+  check(pl.ok && rp.ok && ripe === 1 && rp.v.hours > 0 && pk === 1, "move time on until every crop's ripe (" + (rp.ok ? rp.v.hours.toFixed(2) : rp.err) + " hours): the potato ripe, a friend's pick still its crop's");
+  const h6 = await tz("time", { hours: "6" });
+  check(h6.ok && h6.v.hours === 6, "move time on 6 hours");
+  check(/^Testers' farms can't change gold into Sunrise coins\.$/.test((await call(T, "select farm_exchange(1, null) as a")).err || "") && !/Testers/.test((await call(O, "select farm_exchange(1, null) as a")).err || ""), "a tester's farm can't change gold into Sunrise coins; a player's can");
+  check(Number((await db.query("select n from farm_totals where owner = $1 and what = 'exchange'", [T])).rows[0].n) >= 1, "a tester's main task 11 (the first exchange) counted done");
+  // (a deleted test1 whose name is taken again: never a tester, 53 run again)
+  await db.query("delete from profiles where id = $1", [T]);
+  const T2 = "00000000-0000-0000-0000-0000000000ef";
+  await db.query("insert into profiles values ($1, 'test1', 'Someone')", [T2]);
+  await run53();
+  check(!(await db.query("select 1 from farm_testers where user_id = $1", [T2])).rows.length && !(await db.query("select 1 from farm_testers where user_id = $1", [T])).rows.length, "a deleted test1's name taken again: never a tester (53 run again)");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 52): " + failed + " failed, " : "Farm (updates 38 to 52): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 53): " + failed + " failed, " : "Farm (updates 38 to 53): ") + passed + " checks passed");
 if (failed) process.exit(1);

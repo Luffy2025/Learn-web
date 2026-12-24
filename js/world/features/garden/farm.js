@@ -206,8 +206,15 @@ function make() {
     // (a friend's farm read again too: their crops grow and are tended while you look)
     const who = seeing;
     if (who && helping) return; // (a help on its way brings the farm with its answer)
+    const was = !who && ctx.state().data && ctx.state().data.merchant ? Boolean(ctx.state().data.merchant.here) : null;
     const again = who ? ctx.visitFarm(who.id).then((data) => (seeing && seeing.id === who.id && !helping ? (seeing = Object.assign({}, seeing, { data })) : null)) : ctx.reload();
-    again.then(() => dialog === d && refreshField(), () => null);
+    again.then(() => {
+      if (dialog !== d) return;
+      refreshField();
+      // (stage M: the merchant came or went (by the clock) while the Shop's open: it's drawn again)
+      const m = !who && ctx.state().data && ctx.state().data.merchant;
+      if (panel === "shop" && m && was !== null && Boolean(m.here) !== was) draw();
+    }, () => null);
   }, 60000));
   return d;
 }
@@ -1538,6 +1545,7 @@ const PLACES = [
   ["tasks", "list-checks", "Tasks"],
   ["friends", "users", "Friends"],
   ["book", "bookmark", "Crop book"],
+  ["testing", "sliders-horizontal", "Testing"], // (stage M: the farm's testers only)
 ];
 // (stage S1: "shop:items" opens the Shop at its Items tab (a link into the Shop says which tab it means))
 function showPanel(name) {
@@ -1579,6 +1587,7 @@ function drawNav(nav) {
   for (const [key, icon, words] of PLACES) {
     // (the Crop book once update 44's there: its rare seed gifts in the farm's answer say so)
     if (key === "book" && ctx.state().data.rare_gifts === undefined) continue;
+    if (key === "testing" && !(ctx.isTester && ctx.isTester())) continue;
     const b = el("button", "farmPlace");
     b.type = "button";
     b.dataset.place = key;

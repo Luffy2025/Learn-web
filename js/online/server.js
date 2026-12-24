@@ -618,6 +618,19 @@ const Server = {
   async farmBuyBigBed(request) {
     return answer(await this.client.rpc("farm_buy_bigbed", { req: request || null }));
   },
+  // (update 53: are you one of the farm's testers? false before the update, never an error)
+  async farmIsTester() {
+    try {
+      const r = await this.client.rpc("farm_is_tester");
+      return !r.error && r.data === true;
+    } catch (e) {
+      return false;
+    }
+  },
+  // (update 53: the testers' panel: level, give, merchant or time (your own farm only; refused to everyone else))
+  async farmTester(tool, arg, request) {
+    return answer(await this.client.rpc("farm_tester", { tool, arg, req: request || null }));
+  },
   async farmExchange(n, request) {
     return answer(await this.client.rpc("farm_exchange", { n, req: request || null }));
   },
@@ -1687,7 +1700,7 @@ function friendlyError(problem) {
   // (coins, quests and the shop: update 31)
   if (/^(Not enough coins|That isn't in the shop|That's from the shop|Not done yet|No such quest|Sign in first)/.test(text)) return text;
   // (the farm: update 38's own words, already kind)
-  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift|The paddock |Get the paddock first|There's no animal like that|Your ranch has all|That isn't one of your animals|Choose a name from the list|That animal isn't|Buy 1 to 20 bales|Grass seeds come|Grass is for your animals|A bigger shelter comes|A hay barn comes|A second shelter comes|Not enough acorns|The merchant is away|The merchant hasn't that|You have a rare seed already)/.test(text)) return text;
+  if (/^(Slow down|Not enough farm gold|Not enough gems|That one isn't waiting|Your |Choose |Those seeds|There are no seeds|There's nothing like that|That task isn't done|The farm can't|Buy 1 to 99|Tricks open|That request isn't right|Please sign in|That farm isn't open|They haven't|You've thanked|You've put a|Open your own farm|You can't visit|You can pick|Nothing's growing|Tricks only|That crop has had|That's 3 tricks|That's all your tricks|That isn't one of your friends|You haven't got that dog|You've got that dog|The third dog|You need a dog|Dog food|Picking and tricks aren't ready|Inviting isn't ready|They've a farm already|You've invited them already|That's 20 invites waiting|You can play tricks|You can get |Rare seeds are for|That collection isn't|Precious crops are only|Giant crops are only|Not enough golden beans|You can buy |You have the big bed|Giant seeds|You have a |Choose 1 to 25|You've had that collection|Every plot has the best soil|Blue crystal soil|Purple crystal soil|Fast fertiliser goes|Friends' farms aren't ready|Finish its challenge first|Special plants are only|There's no special plant|You've taken this plant's gift|The paddock |Get the paddock first|There's no animal like that|Your ranch has all|That isn't one of your animals|Choose a name from the list|That animal isn't|Buy 1 to 20 bales|Grass seeds come|Grass is for your animals|A bigger shelter comes|A hay barn comes|A second shelter comes|Not enough acorns|The merchant is away|The merchant hasn't that|You have a rare seed already|That's for the farm's testers|Testers' farms can't|There's nothing like that)/.test(text)) return text;
   if (/maximum allowed size|too large|Payload too large/i.test(text))
     return "That file is too big. Videos can be up to 5 MB.";
   if (/mime type/i.test(text))

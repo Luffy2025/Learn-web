@@ -56,3 +56,10 @@ set the numbers; two PRD reviews (design, industry) changed them.
   no "no more tricks from"); a guard dog is the farm's defence, and Sunrise's Block ends the friendship. Stage 3c
   (update 41): invites and a welcome back; and the farm window outside World (the Dashboard's Farm card): its own part
   (`context.js`) made from Sunrise's services, with a layer rule keeping it free of World and its 3D.
+
+## Later: the travelling merchant by the clock (stage M, 24 December 2026)
+The product owner moved the travelling merchant from "2 of every 3 days you open your farm" (stage 5b1) to random times
+by the clock: two days a visit, 12 to 72 hours apart, the gap from a hash of the farm and the visit (the same however
+often it's worked out), never a countdown or "last chance", everything it sells coming round again. Testers (the
+accounts named test1 and owner when update 53 first ran, by id) have a panel to change their own farm; their farms can't
+change farm gold into Sunrise coins. (GARDEN_FARM_PRD.md, "Stage M".)

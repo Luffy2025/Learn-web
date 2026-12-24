@@ -212,6 +212,16 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     await wait(500);
     const r2 = farmWin().getBoundingClientRect();
     check(r2.left >= 0 && r2.right <= innerWidth + 0.5 && small().length === 0 && fits(), "…as a sheet, buttons 44 px, nothing wider (" + small().join(", ") + ")");
+    // (stage M: a tester's eight places and the Testing place on a phone, in the Dashboard's window too)
+    farmWin().querySelector(".dialogX").click();
+    await until(() => !farmWin());
+    FB.me.username = "test1";
+    document.getElementById("farmCard").click();
+    check(await until(() => farmWin() && farmWin().open && farmWin().querySelector('.farmPlace[data-place="testing"]'), 15000) && small().length === 0 && fits(), "a tester on a phone: eight places, 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    farmWin().querySelector('.farmPlace[data-place="testing"]').click();
+    await until(() => farmWin().querySelector('.farmTesterRow[data-item="time"]'));
+    await wait(100);
+    check(small().length === 0 && fits(), "the Testing place on a phone: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

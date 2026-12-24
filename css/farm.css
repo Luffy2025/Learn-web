@@ -1456,6 +1456,32 @@ html.calmMotion #worldFarm * {
   font-weight: 700;
   color: var(--sr-plum);
 }
+/* (stage M: the testers' place: labelled fields and buttons, 44 px, wrapping on a phone) */
+#worldFarm .farmTesterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+#worldFarm .farmTesterField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+#worldFarm .farmTesterLabel {
+  font-size: 0.85rem;
+}
+#worldFarm .farmTesterInput {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+#worldFarm .farmTesterGo {
+  min-height: 44px;
+}
 /* (stage 5b2: a decoration's picture in the Merchant tab: its part of the paddock's picture, 32 px everywhere) */
 #worldFarm .farmRowItem .farmDecoPic {
   width: 32px;
