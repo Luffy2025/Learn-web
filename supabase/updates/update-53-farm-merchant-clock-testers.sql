@@ -10,6 +10,14 @@
 -- run more than once. It copies 52's farm_merchant_open, farm_merchant_json and farm_merchant_buy, and 38's
 -- farm_exchange: after running update 38, 51 or 52 again, run this one again.
 
+-- (update 52 first: this copies its merchant functions; stopped before anything changes when it isn't there)
+do $$
+begin
+  if to_regclass('public.farm_decoration_kinds') is null or to_regclass('public.farm_decorations') is null then
+    raise exception 'Run update 52 first (supabase/updates/update-52-farm-decorations.sql), then this one.';
+  end if;
+end $$;
+
 -- ----- The merchant's clock: its visit's start and end, the visits counted, the visits you've seen -----
 alter table farm_farms add column if not exists merchant_from timestamptz;
 alter table farm_farms add column if not exists merchant_until timestamptz;
