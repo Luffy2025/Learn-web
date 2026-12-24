@@ -842,7 +842,65 @@
    "1": "farm_paddock_room1.webp",
    "2": "farm_paddock_room2.webp",
    "3": "farm_paddock_room3.webp"
-  }
+  },
+  "decos": {
+   "scarecrow": "farm_paddock_deco_scarecrow.webp",
+   "weathervane": "farm_paddock_deco_weathervane.webp",
+   "water_tub": "farm_paddock_deco_water_tub.webp",
+   "bench": "farm_paddock_deco_bench.webp",
+   "bunting": "farm_paddock_deco_bunting.webp",
+   "flower_box": "farm_paddock_deco_flower_box.webp"
+  },
+  "deco_order": [
+   "scarecrow",
+   "weathervane",
+   "water_tub",
+   "bench",
+   "bunting",
+   "flower_box"
+  ],
+  "deco_boxes": {
+   "scarecrow": [
+    484,
+    137,
+    535,
+    214
+   ],
+   "weathervane": [
+    698,
+    253,
+    728,
+    294
+   ],
+   "water_tub": [
+    598,
+    467,
+    658,
+    519
+   ],
+   "bench": [
+    108,
+    258,
+    180,
+    337
+   ],
+   "bunting": [
+    63,
+    255,
+    234,
+    374
+   ],
+   "flower_box": [
+    330,
+    435,
+    385,
+    482
+   ]
+  },
+  "px": [
+   900,
+   669
+  ]
  },
  "bubbles": {
   "file": "farm_bubbles.webp",

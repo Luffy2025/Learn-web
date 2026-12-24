@@ -191,7 +191,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(R().slots.length === 10 && R().slots.every(([k, s]) => s === order[k]), "each bubble its good's slot in the sheet (" + R().slots.map(([k, s]) => k + " " + s).join(", ") + ")");
     const hs = R().heights;
     check(hs.cow > hs.pig && hs.alpaca > hs.cow && hs.chicken < hs.sheep, "each kind's own height for its bubble (" + Object.entries(hs).map(([k, h]) => k + " " + h.toFixed(2)).join(", ") + ")");
-    check(/\|3$/.test(R().hay), "the room's model drawn with the hay (" + R().hay.split("|").slice(-2).join(", ") + ")");
+    check(await until(() => R().merged && /farm_paddock_room3$/.test(R().merged.sig) && R().merged.parts === 1), "the room's model drawn with the hay, one shape (" + JSON.stringify(R().merged) + ")"); // (stage 5b2: merged with the decorations had; none yet)
     document.documentElement.classList.add("calmMotion");
     const pos = () => R().animals.map((a) => a.u.toFixed(3) + "," + a.v.toFixed(3)).join("|");
     const p1 = pos();

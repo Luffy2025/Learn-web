@@ -1456,6 +1456,13 @@ html.calmMotion #worldFarm * {
   font-weight: 700;
   color: var(--sr-plum);
 }
+/* (stage 5b2: a decoration's picture in the Merchant tab: its part of the paddock's picture, 32 px everywhere) */
+#worldFarm .farmRowItem .farmDecoPic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  background-repeat: no-repeat;
+}
 #worldFarm .farmMerchantItem {
   border-color: #c7b2ea;
 }

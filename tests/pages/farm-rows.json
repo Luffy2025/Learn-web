@@ -3162,7 +3162,69 @@
    "cow": 5,
    "pig": 10,
    "alpaca": 8
-  }
+  },
+  "decorations": [
+   {
+    "id": "flower_box",
+    "name": "Flower box",
+    "one": "a flower box",
+    "level": 15,
+    "acorns": 60,
+    "good": "goods.egg",
+    "goods": 12,
+    "sort": 1
+   },
+   {
+    "id": "water_tub",
+    "name": "Water tub",
+    "one": "a water tub for the ducks",
+    "level": 17,
+    "acorns": 75,
+    "good": "goods.duck_egg",
+    "goods": 12,
+    "sort": 2
+   },
+   {
+    "id": "bench",
+    "name": "Bench",
+    "one": "a bench",
+    "level": 20,
+    "acorns": 90,
+    "good": "goods.egg",
+    "goods": 18,
+    "sort": 3
+   },
+   {
+    "id": "bunting",
+    "name": "Bunting",
+    "one": "bunting",
+    "level": 24,
+    "acorns": 105,
+    "good": "goods.duck_egg",
+    "goods": 18,
+    "sort": 4
+   },
+   {
+    "id": "scarecrow",
+    "name": "Scarecrow",
+    "one": "a scarecrow",
+    "level": 28,
+    "acorns": 120,
+    "good": "goods.egg",
+    "goods": 24,
+    "sort": 5
+   },
+   {
+    "id": "weathervane",
+    "name": "Weathervane",
+    "one": "a weathervane",
+    "level": 32,
+    "acorns": 150,
+    "good": "goods.duck_egg",
+    "goods": 24,
+    "sort": 6
+   }
+  ]
  },
  "golden": {
   "chance": 0.01,

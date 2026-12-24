@@ -307,12 +307,17 @@ def slab(sh, rect, at, size, rz=0.0, rx=0.0, ry=0.0, shade_top=1.0, shade_side=0
 
 
 def room_pic():
-    return bands("room_pic", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#A8402E", "#D0604A"), ("#C8A448", "#EAD27A")])
+    """The room's picture, the decorations' too (stage 5b2: one material, so the room and the decorations you have are one
+    mesh, one draw call): wood, dark wood, the red roof, hay (the room's), then cream paint, leaves, pink, yellow, blue,
+    dark metal and earth."""
+    return bands("room_pic", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#A8402E", "#D0604A"), ("#C8A448", "#EAD27A"),
+                              ("#E2D6BC", "#F4ECD8"), ("#4E8A3A", "#72AE50"), ("#D8668A", "#F4A2BC"), ("#E6B42E", "#F6D862"),
+                              ("#4A84BE", "#7CB2E2"), ("#3E3A38", "#5C5652"), ("#6A4A2E", "#88623E")])
 
 
 def hut(sh, R, cx, cy, w, d, h, open_to):
     """A little plank hut, open on one side (open_to: (dx, dy) the open side), a pitched red roof along x."""
-    WOOD, DARK, ROOF, HAY = R
+    WOOD, DARK, ROOF, HAY = R[:4]
     t = 0.05
     if open_to != (0, -1):
         slab(sh, WOOD, (cx, cy - d / 2, h / 2), (w, t, h))
@@ -330,7 +335,7 @@ def hut(sh, R, cx, cy, w, d, h, open_to):
 def room(n):
     k.empty_scene()
     pic, R = room_pic()
-    WOOD, DARK, ROOF, HAY = R
+    WOOD, DARK, ROOF, HAY = R[:4]
     mat = shaded_material("room_own", pic, clip=False)
     name = "farm_paddock_room%d" % n
     sh = Sheet(name)
@@ -355,6 +360,134 @@ def room(n):
     sh.done(mat)
     k.collide_none()
     k.finish(name, opts, budget=1200, smooth_angle=30, keep_origin=True)
+
+
+# ---------------------------------------------------------------------------
+# Stage 5b2: the paddock's decorations, each in the room's picture and material (merged with the room in World: one mesh),
+# at its own spot in the paddock's metres (x along, y back: the gate at -y), solid shapes, at most 250 triangles each, in
+# the paddock's small scale (its huts under 1 m); kept clear of the huts, trough, rests, gate and the animals' reach by a
+# Node check from their built boxes (tests/node/garden.mjs)
+
+DECO_BUDGET = 250
+
+
+def tri(sh, rect, a, b, c, g=1.0):
+    """A flat triangle (the material is two-sided): a flag, a petal."""
+    from crop_kit import grey
+    vs = [sh.bm.verts.new(Vector(p)) for p in (a, b, c)]
+    u0, v0, u1, v1 = rect
+    sh.cap(vs, [(u0, v0), (u1, v0), ((u0 + u1) / 2, v1)], [grey(g)] * 3)
+
+
+def deco_flower_box(sh, R):
+    """A cream flower box on the front top rail right of the gate, over its outer side (beyond an alpaca's reach):
+    earth, leaves and pink, yellow and blue flowers."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0, top = 0.9, -D / 2 - 0.04, 0.785  # (the rail's top)
+    slab(sh, CREAM, (x0, y0, top + 0.05), (0.48, 0.13, 0.1))
+    slab(sh, EARTH, (x0, y0, top + 0.105), (0.44, 0.1, 0.02), shade_top=0.9)
+    slab(sh, LEAF, (x0, y0, top + 0.125), (0.42, 0.09, 0.035), shade_top=1.0, shade_side=0.85)
+    colours = [PINK, YELLOW, BLUE, PINK, YELLOW, PINK, BLUE, YELLOW]
+    for i, c in enumerate(colours):
+        x = x0 - 0.18 + i * 0.36 / 7
+        y = y0 + (0.025 if i % 2 else -0.025)
+        z = top + 0.165 + (0.012 if i % 3 == 0 else 0.0)
+        slab(sh, c, (x, y, z), (0.042, 0.042, 0.03), rz=0.785, rx=0.25, shade_top=1.0, shade_side=0.85)
+
+
+def deco_water_tub(sh, R):
+    """A little wooden tub of water for the ducks by the right fence: staves, two dark bands, blue water."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0 = W / 2 - 0.28, -0.1
+    w, d, h = 0.26, 0.44, 0.14
+    for s_ in (-1, 1):
+        slab(sh, WOOD, (x0 + s_ * (w / 2 - 0.02), y0, h / 2), (0.04, d, h))
+        slab(sh, WOOD, (x0, y0 + s_ * (d / 2 - 0.02), h / 2), (w - 0.08, 0.04, h))
+    slab(sh, BLUE, (x0, y0, h - 0.03), (w - 0.06, d - 0.06, 0.02), shade_top=1.0)
+    for z in (0.035, h - 0.04):
+        slab(sh, METAL, (x0, y0, z), (w + 0.012, d + 0.012, 0.018), shade_top=0.9)
+
+
+def deco_bench(sh, R):
+    """A little wooden bench in the front-left corner along the left fence, facing in: a seat, a back, dark legs."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0 = -W / 2 + 0.27, -1.3
+    slab(sh, WOOD, (x0, y0, 0.2), (0.2, 0.6, 0.035))
+    slab(sh, WOOD, (x0 - 0.09, y0, 0.33), (0.03, 0.6, 0.12), shade_side=0.85)
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            slab(sh, DARK, (x0 + sx * 0.07, y0 + sy * 0.25, 0.09), (0.035, 0.035, 0.18))
+        slab(sh, DARK, (x0 - 0.09, y0 + sy * 0.25, 0.3), (0.035, 0.035, 0.18))
+
+
+def deco_bunting(sh, R):
+    """Bunting along the front fence left of the gate: a line sagging between the post tops, little flags hanging."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    y0 = -D / 2 - 0.035
+    colours = [PINK, YELLOW, BLUE, CREAM, ROOF]
+    n = 0
+    for xa, xb in ((-W / 2, -1.44), (-1.44, -0.48)):
+        pts = []
+        for i in range(4):
+            t = i / 3
+            pts.append(Vector((xa + (xb - xa) * t, y0, 0.9 - 0.06 * math.sin(math.pi * t))))
+        for a, b in zip(pts, pts[1:]):
+            m = (a + b) / 2
+            ln = (b - a).length
+            slab(sh, CREAM, tuple(m), (ln + 0.01, 0.008, 0.008), ry=-math.atan2(b.z - a.z, b.x - a.x), shade_side=0.9)
+        for i in range(5):
+            t = (i + 0.5) / 5
+            x = xa + (xb - xa) * t
+            z = 0.9 - 0.06 * math.sin(math.pi * t)
+            tri(sh, colours[n % len(colours)], (x - 0.04, y0, z), (x + 0.04, y0, z), (x, y0, z - 0.09))
+            n += 1
+
+
+def deco_scarecrow(sh, R):
+    """A friendly little scarecrow at the back between the hay barn and the lean-to: a pole, a blue shirt with straw at
+    its cuffs, a cream sack head and a straw hat."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0 = -0.95, D / 2 - 0.28
+    slab(sh, DARK, (x0, y0, 0.31), (0.04, 0.04, 0.62))
+    slab(sh, BLUE, (x0, y0, 0.47), (0.16, 0.09, 0.2))
+    slab(sh, BLUE, (x0, y0, 0.53), (0.42, 0.06, 0.06))
+    for s_ in (-1, 1):
+        slab(sh, HAY, (x0 + s_ * 0.23, y0, 0.52), (0.05, 0.05, 0.07), rx=0.3, shade_top=1.0)
+    slab(sh, HAY, (x0, y0, 0.35), (0.12, 0.07, 0.06), shade_top=1.0)
+    slab(sh, CREAM, (x0, y0, 0.63), (0.11, 0.1, 0.11))
+    slab(sh, YELLOW, (x0, y0, 0.695), (0.22, 0.2, 0.018), shade_top=1.0)
+    slab(sh, YELLOW, (x0, y0, 0.73), (0.1, 0.09, 0.06))
+    slab(sh, ROOF, (x0, y0, 0.708), (0.105, 0.095, 0.014))
+
+
+def deco_weathervane(sh, R):
+    """A weathervane on the shelter's ridge: a dark pole, its four arms, an arrow over them and a gold ball on top."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0, z0 = W / 2 - 0.75, D / 2 - 0.62, 1.05  # (the shelter's ridge: farm_ranch.py)
+    slab(sh, METAL, (x0, y0, z0 + 0.02), (0.07, 0.07, 0.04))
+    slab(sh, METAL, (x0, y0, z0 + 0.2), (0.018, 0.018, 0.36))
+    slab(sh, METAL, (x0, y0, z0 + 0.17), (0.2, 0.012, 0.012))
+    slab(sh, METAL, (x0, y0, z0 + 0.17), (0.012, 0.2, 0.012))
+    slab(sh, METAL, (x0, y0, z0 + 0.29), (0.28, 0.012, 0.016))
+    tri(sh, YELLOW, (x0 + 0.14, y0, z0 + 0.32), (x0 + 0.14, y0, z0 + 0.26), (x0 + 0.2, y0, z0 + 0.29))
+    tri(sh, METAL, (x0 - 0.14, y0, z0 + 0.34), (x0 - 0.14, y0, z0 + 0.24), (x0 - 0.06, y0, z0 + 0.29))
+    slab(sh, YELLOW, (x0, y0, z0 + 0.39), (0.035, 0.035, 0.035), rz=0.785, rx=0.6, shade_top=1.0)
+
+
+DECOS = [("flower_box", deco_flower_box), ("water_tub", deco_water_tub), ("bench", deco_bench), ("bunting", deco_bunting),
+         ("scarecrow", deco_scarecrow), ("weathervane", deco_weathervane)]
+
+
+def decoration(key, make):
+    k.empty_scene()
+    pic, R = room_pic()
+    mat = shaded_material("room_own", pic, clip=False)
+    name = "farm_paddock_deco_" + key
+    sh = Sheet(name)
+    make(sh, R)
+    sh.done(mat)
+    k.collide_none()
+    k.finish(name, opts, budget=DECO_BUDGET, smooth_angle=30, keep_origin=True)
 
 
 def long_grass(cut=False):
@@ -404,5 +537,7 @@ fleece()
 room(1)
 room(2)
 room(3)
+for key_, make_ in DECOS:
+    decoration(key_, make_)
 long_grass()
 long_grass(cut=True)

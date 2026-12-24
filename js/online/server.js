@@ -568,17 +568,23 @@ const Server = {
       this.client.from("farm_main_tasks").select("*").order("n"),
       this.farmRanchRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations };
   },
   // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
-  // (a server before update 49: no ranch shown), never an error
+  // (a server before update 49: no ranch shown), never an error. Stage 5b2: the paddock's decorations (update 52), read on
+  // their own: before 52, none (never blanking the ranch)
   async farmRanchRows() {
+    const decorations = this.client
+      .from("farm_decoration_kinds")
+      .select("*")
+      .order("sort")
+      .then((d) => (d.error ? [] : d.data || []), () => []);
     try {
       const [kinds, names] = await Promise.all([this.client.from("farm_animal_kinds").select("*").order("sort"), this.client.from("farm_ranch_names").select("*").order("sort")]);
-      if (kinds.error || names.error) return { kinds: [], names: [] };
-      return { kinds: kinds.data || [], names: (names.data || []).map((n) => n.name) };
+      if (kinds.error || names.error) return { kinds: [], names: [], decorations: await decorations };
+      return { kinds: kinds.data || [], names: (names.data || []).map((n) => n.name), decorations: await decorations };
     } catch (e) {
-      return { kinds: [], names: [] };
+      return { kinds: [], names: [], decorations: await decorations };
     }
   },
   async farmGet() {

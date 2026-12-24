@@ -31,8 +31,12 @@ function settled(ctx, data) {
   const now = Math.floor(ctx.now() / 1000);
   const known = r.animals.filter((a) => kinds[a.kind]); // (a kind the page doesn't know yet: left out, never an error)
   const st = G.ranchSettle({ trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out === null ? null : Number(r.trough_out), animals: known.map((a) => Object.assign({}, a, { grown_at: Number(a.grown_at), progress: Number(a.progress), goods: Number(a.goods) })) }, kinds, now);
-  return { st, kinds, now, room: Number(r.room) };
+  return { st, kinds, now, room: Number(r.room), decos: decosHad(ctx, r) };
 }
+// (stage 5b2: the decorations a ranch has, as their rows, in order (one the page doesn't know yet: left out))
+const decosHad = (ctx, r) => ctx.G.decorationsOf(ctx.state().rows).filter((d) => (r.decorations || []).includes(d.id));
+// ("a flower box, bunting and a bench")
+const listWords = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]);
 const kindOf = (ctx, kind) => (ctx.state().rows.kinds || []).find((k) => k.kind === kind) || { kind, name: kind, good: "goods." + kind, good_name: "Goods" };
 const goodOf = (ctx, good) => (ctx.state().rows.kinds || []).find((k) => k.good === good) || { good, good_name: "Goods" };
 const lower = (k) => k.name.toLowerCase();
@@ -191,8 +195,9 @@ export function ranchShop(box, ctx, kit) {
 }
 
 // ----- The Shop's Merchant tab (stage 5b1; kit: panels.js's own button, run, pic): the travelling merchant, by the days
-// you open your farm (the server's): here (its stock: a rare seed for acorns, asked first, one held at a time) or away
-// ("back the next day you play"); what it brings next always shown; never a countdown, a badge or "last chance" -----
+// you open your farm (the server's): here (its stock: a rare seed for acorns, asked first, one held at a time; stage 5b2: a
+// decoration for the paddock, once, for acorns and eggs or duck eggs, in turn) or away ("back the next day you play"); what
+// it brings next always shown; never a countdown, a badge or "last chance" -----
 export function merchantShop(box, ctx, kit) {
   const G = ctx.G;
   const s = ctx.state();
@@ -235,13 +240,70 @@ export function merchantShop(box, ctx, kit) {
     }
     return row;
   };
+  // (stage 5b2: a decoration for the paddock: its own picture, its acorns and goods, what you have of each; asked first)
+  const kinds = G.animalsOf(s.rows);
+  const goodsOf = (it) => Number(d.items[it.good] || 0);
+  const goodsName = (it) => {
+    const k = kinds.find((x) => x.good === it.good);
+    return k ? k.good_name.toLowerCase() : "goods";
+  };
+  const theOne = (it) => "the " + it.name.toLowerCase();
+  const decoCard = (it, buyable) => {
+    const row = el("div", "farmRowItem farmMerchantItem farmMerchantDeco");
+    row.dataset.item = it.thing;
+    row.append(decoPic(it.deco));
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", it.name), document.createTextNode(" · for your paddock, to see in it (looks only) · once"));
+    row.append(about, el("span", "farmItemPrice", G.decoWords(it, kinds)));
+    if (buyable) {
+      const short = acorns < it.acorns || goodsOf(it) < it.goods;
+      const b = kit.button("Buy", async () => {
+        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + G.decoWords(it, kinds) + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + (goodsOf(it) - it.goods) + " " + goodsName(it) + " left. It goes in your paddock.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
+          await ctx.reload().catch(() => null);
+          throw problem;
+        }), it.name + " bought: it's in your paddock.");
+      }, "farmMerchantBuy");
+      b.disabled = short;
+      b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + G.decoWords(it, kinds));
+      row.append(b);
+      // (what you have of each, always: the stage review's m7)
+      row.append(el("span", "farmItemNote", "You have " + acorns + " acorns and " + goodsOf(it) + " " + goodsName(it) + "."));
+    }
+    return row;
+  };
+  // (its picture: that part of the window's picture of it in the paddock)
+  const decoPic = (id) => {
+    const look = ctx.field && ctx.field() && ctx.field().paddock;
+    const boxOf = look && look.deco_boxes && look.deco_boxes[id];
+    const p = el("span", "farmPic farmDecoPic");
+    p.setAttribute("aria-hidden", "true");
+    if (boxOf && look.decos[id]) {
+      const [x0, y0, x1, y1] = boxOf;
+      const n = 32; // (a row's picture: css/farm.css)
+      const k = n / Math.max(x1 - x0, y1 - y0, 1);
+      p.style.backgroundImage = "url(" + JSON.stringify(look.decos[id]) + ")";
+      p.style.backgroundSize = Math.round(look.px[0] * k) + "px " + Math.round(look.px[1] * k) + "px";
+      p.style.backgroundPosition = Math.round(-x0 * k + (n - (x1 - x0) * k) / 2) + "px " + Math.round(-y0 * k + (n - (y1 - y0) * k) / 2) + "px";
+    }
+    return p;
+  };
+  // (update 52: the decoration in fields of its own: `deco`, `deco_next`)
   if (m.here) for (const it of m.stock) list.append(card(it, true));
+  if (m.here && m.deco) list.append(decoCard(m.deco, true));
   box.append(list);
-  if (m.next && m.next.length) {
+  if ((m.next && m.next.length) || m.deco_next) {
     box.append(el("h4", "", m.here ? "Its next visit brings" : "Next time it brings"));
     const nl = el("div", "farmList");
-    for (const it of m.next) nl.append(card(it, false));
+    for (const it of m.next || []) nl.append(card(it, false));
+    if (m.deco_next) nl.append(decoCard(m.deco_next, false));
     box.append(nl);
+  }
+  // (the decorations' turn, in words; all had: said)
+  if (m.decos_left !== undefined) {
+    const shown = Boolean(m.deco || m.deco_next);
+    box.append(el("p", "farmAbout farmDecoTurn", m.decos_left === 0 ? "You have every decoration for your paddock." : shown ? "It brings a decoration for your paddock each visit. " + G.decoRoundWords(m.decos_left) : "More decorations for your paddock come as your level rises."));
   }
 }
 
@@ -345,7 +407,7 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a)])]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -375,8 +437,20 @@ export function ranchView(box, ctx, say, redraw, seeing) {
       over.dataset.room = String(step);
       wrap.append(over);
     }
+    // (stage 5b2: each decoration had laid over the room's, from the same camera, back to front)
+    for (const id of look.deco_order || []) {
+      if (!now.decos.some((d) => d.id === id) || !look.decos || !look.decos[id]) continue;
+      const over = /** @type {HTMLImageElement} */ (el("img", "farmPaddockRoom farmPaddockDeco"));
+      over.alt = "";
+      over.draggable = false;
+      over.src = look.decos[id];
+      over.dataset.deco = id;
+      wrap.append(over);
+    }
     box.append(wrap);
   }
+  // (stage 5b2: the decorations had, in words (never empty slots))
+  if (now.decos.length) box.append(el("p", "farmAbout farmDecoList", "Decorations: " + listWords(now.decos.map((d) => d.one)) + "."));
   // (the trough: its words; Feed; when it last ran out, and what was laid while it lasted (never "hungry"))
   const t = el("div", "farmTrough");
   t.dataset.rcard = "trough";

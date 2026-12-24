@@ -20,7 +20,8 @@
 //   (calm motion): they hover where they are)
 //   cells (stage 4a: each upgraded plot's soil): [{ x, y, z, turn, w, d, color }]: one thin tinted layer, one draw call,
 //   a little over the soil and drawn with a depth offset (never flickering against it); none while every plot is ordinary
-//   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted }]
+//   plants: [{ id, model (a registry id), light (its stand-in's id), lightSize, x, y, z, turn, size, wilted, template }]
+//   (stage 5b2: template: its own parts { parts, box }, made by its feature, used as it is (model: its own id))
 //   (one sitting on another (a bug on a crop): on: that plant's id, across and along: shares of its half-width and
 //   half-depth (turned with it); it sits on that plant's surface there, found by a ray down onto its model's triangles
 //   (nearer its middle if the ray misses; up, a share of its height, if it misses there too))
@@ -250,12 +251,19 @@ export function drawGarden(shown, assets, budget) {
   async function set(plants) {
     const mine = ++wanted;
     // (each model's parts, once)
+    // (stage 5b2: a plant may bring its own template, made by its feature (the paddock's room and decorations merged):
+    // used as it is, never loaded)
     const ids = new Set();
-    for (const p of plants) ids.add(p.model).add(p.light || p.model);
+    const own = new Map();
+    for (const p of plants) {
+      if (p.template) own.set(p.model, p.template);
+      else ids.add(p.model).add(p.light || p.model);
+    }
     ids.add(MOUND);
     const templates = new Map();
     await Promise.all([...ids].map((id) => assets.template(id).then((t) => templates.set(id, t), () => null)));
-    if (mine !== wanted) return; // (a newer set came while these loaded)
+    for (const [id, t] of own) templates.set(id, t);
+    if (mine !== wanted) return false; // (a newer set came while these loaded)
     // (the ones sitting on another plant: put on it, by its model's size as drawn)
     const byId = new Map(plants.map((p) => [p.id, p]));
     plants = plants.map((p) => {
@@ -366,6 +374,7 @@ export function drawGarden(shown, assets, budget) {
       }
     }
     glowNow(); // (stage S3: a lantern tree just drawn glows as the time of day says)
+    return true; // (stage 5b2: drawn (false: a newer set won))
   }
   // ----- Stage S3: the lantern tree's lanterns glow more at night (as World's warm windows): its material's own glow by
   // day, stronger at night; no light, no draw call -----

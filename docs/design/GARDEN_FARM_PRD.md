@@ -1621,13 +1621,52 @@ the 74th; 2 × a good's price; acorns per kind (1, 2, 3, 5, 10, 8); the merchant
 rare seed 90 acorns (about two weeks of a daily player's: "about a week" sold too many); bales' acorns at most about
 1.2 × a grower's (a full trough always, at a gold loss).
 
-**5b2 (paddock decorations), noted now**: about six (a flower box, a weathervane, a bench, a bunting line, a scarecrow, a
-water trough for the ducks), looks only, each bought once for acorns plus some goods (the model's), from the merchant's
-turn (the ones you haven't got, in a fixed order; each back within its stated number of visits); **baked into the room's
-own picture and merged with the room into one mesh** (one draw call: the ranch stays at 14, 15 with the hearts for a
-second: steps measure the peak with everything on); each at a fixed spot a Node check keeps clear of the room, the
-trough and the animals' paths for every room step, laid over the window's picture in order; in proportion with the
-cute animals; shown to friends; listed in the Ranch view (never as empty slots).
+**5b2 (paddock decorations): its contract** (written after 5b1, 24 December 2026, within the outline its reviews
+passed; update 52):
+- **Six decorations, looks only**, opening at the animals' levels and bought once for **acorns plus eggs or duck eggs**
+  (the goods every ranch has from its start: the task review found the model's ranches never keep sheep or pigs, so
+  their goods would shut a decoration away; the model's): a flower box on the front rail (level 15: 60 acorns and 12
+  eggs), a water tub for the ducks by the right fence (17: 75 and 12 duck eggs), a bench in the front-left corner (20: 90
+  and 18 eggs), bunting along the front fence left of the gate (24: 105 and 18 duck eggs), a scarecrow at the back (28:
+  120 and 24 eggs), a weathervane on the shelter's roof (32: 150 and 24 duck eggs). The goods are ordinary ones from your
+  warehouse (a giant good stays yours, to sell at 2 ×); never gems, gold or Sunrise coins. In the paddock's own small
+  scale (its huts under 1 m: the scarecrow about 0.75, the bench's seat about 0.2), never a person's.
+- **The merchant's turn**: each visit brings, besides its rare seed, **one decoration you haven't got**, open to your
+  level, the next after the last visit's in the fixed order above (round again from the first); fixed when the visit
+  starts, the next visit's chosen then too (5b1's rule: "what it brings" is what it brings), so each one you haven't
+  got **comes back within as many visits as you have decorations left to get, open or not** (a level-up opens one into
+  the turn: counting the unopened keeps the words true; said in the Merchant tab: "Each decoration comes round in turn:
+  back within 3 visits."). Bought there, asked first ("Buy the bench for 90 acorns and 8 wool bundles?",
+  what you'll have left); none left: the tab says you have them all. A level-up mid-visit never changes this visit's or
+  the next's.
+- **In 3D: merged with the room into one mesh** (one draw call: the ranch stays at 14 at its peak, 15 with the hearts
+  for a second): each decoration made in the room's own picture and material (its colours added to the room's: the rooms
+  built again, the same look), solid shapes (the room's material is opaque), at its fixed spot in the paddock's metres,
+  at most 250 triangles; the room's model and the ones you have merged (the same attributes, indexed) when either
+  changes, drawn as one model with the hay at the paddock's own origin and scale (the room too); the merged shape let go
+  once the next is drawn, the shared material never. **Each spot kept clear** by a Node check from their built boxes
+  (`collide.json`), for every room step: inside the paddock; clear of the huts, the trough, the rest spots, the gate's
+  gap and each other; a decoration on the ground is a keep-out box for the animals (its box and 0.3 m: a cow's nose is
+  0.47 m ahead of it), the rest spots still reached with all six; one on the fence or above them out of every animal's
+  reach (where its middle can walk and its own length) or over its head; in proportion with the cute animals
+  (SIZES.md).
+- **In the window**: each one you have laid over the paddock's picture after the room's, from the same camera, in a fixed
+  order back to front, each spot one no hut hides from the camera (checked in the pictures' script: each rendered with
+  and without every room held out, the same); listed in the Ranch view ("Decorations: a flower box and a bench."; never
+  empty slots);
+  shown to friends (their Ranch view and their island's 3D).
+- **The server** (update 52): `farm_decoration_kinds` (the model's rows: id, name, level, acorns, good, goods, sort; read
+  by everyone signed in); `farm_decorations` (owner, decoration, at; internal); `farm_farms.merchant_deco`,
+  `merchant_deco_next`; copies of 51's `farm_merchant_open`, `farm_merchant_json` (the visit's decoration and the next's: their
+  names, acorns and goods, in fields of their own (`deco`, `deco_next`: a page from before 5b2 reads every stock item as
+  a rare seed); `decos_left`: all you haven't got, open or not) and `farm_merchant_buy` (a decoration: once; your level; the ordinary goods taken from the
+  warehouse; refusals "You have the bench already.", "You need 8 wool bundles for that:
+  you have 5."); 49's `farm_ranch_json` copied with the decorations you have (so a friend's view shows them); a farm already in a visit
+  given that visit's decoration and the next when 52 runs (never a visit with none shown); run again after a re-run of
+  49 or 51.
+- **Defaults for the product owner to confirm** (shown at 5b2's try): the six and their spots; their levels (the
+  animals'); the acorns (60 to 150) and eggs or duck eggs (12 to 24); one a visit in turn; the model's buyer saving its
+  acorns for a decoration before a rare seed.
 
 **Sources for 5b**: Stardew Valley's [travelling cart](https://stardewvalleywiki.com/Traveling_Cart) (by in-game days)
 and [large eggs](https://stardewvalleywiki.com/Large_egg); Animal Crossing's [Daisy Mae](https://nookipedia.com/wiki/Daisy_Mae)
@@ -2785,6 +2824,54 @@ release).
   first day; the page reloading after a refused buy; "Here today." on a visit's last day; one calm card naming the
   giants; fast fertiliser refused on grass before asking; more model and SQL checks; the pretend server undoing a refused
   buy; the buy button's spoken name ("Buy 1 rare X seed").
+
+## Result: stage 5b2
+
+**Built (24 December 2026)**: T5b2.1 to T5b2.8 (the product owner's try, T5b2.9, with update 52 run after 51).
+
+- **What it does**: **six decorations for the paddock**, looks only, each opening at an animal's level and bought once
+  from the travelling merchant for acorns and eggs or duck eggs (ordinary ones: a giant good is never taken): a flower
+  box on the front rail (level 15: 60 acorns and 12 eggs), a water tub for the ducks (17: 75 and 12 duck eggs), a bench
+  (20: 90 and 18 eggs), bunting along the front fence (24: 105 and 18 duck eggs), a scarecrow (28: 120 and 24 eggs) and a
+  weathervane on the shelter's ridge (32: 150 and 24 duck eggs). **The merchant's turn**: each visit brings one you
+  haven't got, open to your level, the first after the last visit's, fixed when the visit starts with the next visit's
+  (a level-up mid-visit changes neither), so each comes back within as many visits as you have left to get (said so in
+  the Merchant tab). **In 3D** the room's model and the decorations you have are merged into one shape with one material
+  (the room's picture gained their colours): the ranch's peak is still 14 draw calls with all six, the full room, six
+  kinds and ten bubbles (588 triangles more); the room and decorations now drawn at the paddock's own origin and scale;
+  the ones on the ground (the tub, bench and scarecrow) are kept out of by the animals. **In the window**: each one had
+  laid over the Ranch view's picture (rendered from the same camera; no hut hides any of them: checked as the pictures
+  are made) and listed ("Decorations: a flower box and a bench."); its card in the Merchant tab with its own picture,
+  its price, what you have, Buy asked first; friends see them.
+- **The numbers** (2,398 checks): every player has all six within the year (the last about day 135 to 175); saving for
+  them first, the merchant's rare seeds fall from about 23 a year to about 17; each decoration 1 to 4 weeks of a daily
+  player's acorns; the turn checked over 400 random runs of level-ups and buys.
+- **Changed from the plan**: the goods are eggs and duck eggs for all six, not each animal's own: the task review found
+  the model's ranches never keep sheep or pigs, so wool or truffles would shut a decoration away. The flower box moved
+  4 cm out over the rail: the spots' check found an alpaca's head could just reach it; the ones on the fence or above
+  are checked against each animal's reach and height rather than one height. The merchant's decoration comes in fields
+  of its own (the stage review: a page from before 5b2 on the same database).
+- **Tests**: `npm run check` (Farm economy 2,398; Garden 208: the turn grow.js's and the model's, the words, update 52's
+  rows in it and setup.sql, every decoration's built box clear for every room step (inside the paddock; off the huts,
+  trough, rests, gate and each other; the ground ones kept out of with the rests still reached; the rest beyond every
+  animal's reach), at most 250 triangles each, never in Build's tray); the SQL test with 38 to 52 both ways (541 each:
+  the rows, the turn the same in SQL, grow.js and the model over 60 random cases, a visit's decoration and next fixed
+  through a level-up and past midnight, a farm mid-visit given its own when 52 runs, buying once for a resent request,
+  refused without acorns or eggs with nothing taken and giant eggs never, a friend's view, grants); steps99 (24); the
+  farm's pages 83 to 99 (2 at once: 15 of 17: steps97's room check read the hay's old signature (now the merged room's
+  own state), steps83 missed one check under the load and passed alone (167 of 167), steps96's measure read 13 draws
+  under the load and 9 alone; after the review's fixes steps84, 85 and 96 to 99 again, one at a time: all pass).
+- **The stage review**: no Blockers, 1 Major, 9 Minors, 3 Nits. Taken in: the decoration in fields of its own in the
+  merchant's answer (`deco`, `deco_next`), never in its stock and next lists: the live site's 5b1 page reads every item
+  there as a rare seed and would have broken once 52 ran on the shared database (M1); the hay drawn at the paddock's own
+  origin and scale too (m1); an animal heading into a keep-out that has just come (a decoration bought, the models'
+  boxes loaded) chooses again, and may walk out of one it stands in (m2); "You have the bench already." reached (checked
+  before the stock) (m3); the contract's reach rule written as built (m4); the pretend server gives a farm mid-visit its
+  decoration, as 52 does (m5); the decoration's card on a phone checked (steps84, 85) (m6); the card always says what
+  you have of each (m7); the old merged shapes let go only after a drawing without them (m8). Left as they are: friends'
+  decorations in their island's 3D aren't checked in a browser test (the same drawing as your own: the shown farm's
+  ranch) (m6); each decoration's file carries the room's picture again, about 75 KB each, as the rooms' do (m9). Nits:
+  the list's order checked exactly; the Merchant tab's header; the model check's words.
 
 ## Where it comes from
 

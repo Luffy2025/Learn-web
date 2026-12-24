@@ -482,6 +482,27 @@ export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90 };
 export const merchantDay = (days, countedOn, today) => Number(days || 0) + (countedOn === today ? 0 : 1); // (today counted if not yet)
 export const merchantVisit = (p) => ({ here: (p - 1) % MERCHANT.every < MERCHANT.stays, visit: Math.floor((p - 1) / MERCHANT.every) });
 export const merchantSeed = (visit, level, crops) => rareCropOf(visit * 7, level, crops);
+// ----- Stage 5b2: the paddock's decorations (the rows: farm_decoration_kinds, the numbers model's): each opening at an
+// animal's level, bought once from the merchant for acorns and eggs or duck eggs; one a visit in turn -----
+export const decorationsOf = (rows) => (rows && rows.decorations ? rows.decorations.slice().sort((a, b) => a.sort - b.sort) : []);
+// (the turn: of `open` (the decorations open to your level, in order) the ones not in `had`, the first after `after`
+// (round again from the first; none: the first), never `other` while another is left; null: none left. A visit's is
+// fixed when it starts, its next then too: decoTurn(open, had, this one, this one). One rule with the SQL's
+// farm_deco_after and the numbers model's; `all`: every decoration, to find `after`'s place)
+export function decoTurn(open, had, after, other, all = open) {
+  const left = open.filter((d) => !had.includes(d.id));
+  const pool = other && left.length > 1 ? left.filter((d) => d.id !== other) : left;
+  if (!pool.length) return null;
+  const at = after ? (all.find((d) => d.id === after) || {}).sort : undefined;
+  return (at === undefined ? pool[0] : pool.find((d) => d.sort > at) || pool[0]).id;
+}
+// ("60 acorns and 12 eggs"; kinds: the ranch's animal rows, for the goods' name)
+export function decoWords(d, kinds) {
+  const k = (kinds || []).find((x) => x.good === d.good);
+  return d.acorns + " acorns and " + (k ? goodsWords(k, d.goods) : d.goods + " goods");
+}
+// (left: the decorations you haven't got, open or not: each one comes round within that many visits)
+export const decoRoundWords = (left) => "Each decoration comes round in turn: back within " + left + (left === 1 ? " visit." : " visits.");
 // (room shown only once update 50's there: its kinds in the rows (49 has chicken and duck only))
 export const hasRoom = (rows) => animalsOf(rows).length > 2;
 export const roomOf = (n) => RANCH.room + ROOMS.slice(0, n).reduce((t, r) => t + r.add, 0); // (the paddock's places with n steps bought)

@@ -22,6 +22,7 @@ const sql48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-spe
 const sql49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ranch.sql", import.meta.url), "utf8");
 const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8");
 const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8");
+const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -112,6 +113,7 @@ let ran48 = ALL;
 let ran49 = ALL; // (update 49 (stage 5a1) likewise)
 let ran50 = ALL; // (update 50 (stage 5a2) likewise)
 let ran51 = ALL; // (update 51 (stage 5b1) likewise: its giant roll held off (0.5: never) unless a check sets it)
+let ran52 = ALL; // (update 52 (stage 5b2) likewise)
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
 const after47 = async () => {
@@ -125,6 +127,7 @@ const after47 = async () => {
     await db.exec(sql51);
     await roll(0.5);
   }
+  if (ran52) await db.exec(sql52);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -157,6 +160,10 @@ const run50 = async () => {
 };
 const run51 = async () => {
   ran51 = true;
+  await after47();
+};
+const run52 = async () => {
+  ran52 = true;
   await after47();
 };
 if (ALL) {
@@ -2083,7 +2090,7 @@ check(true, "update 51 runs, and runs again");
   await at(4);
   const lv = Number((await get(U)).farm.level);
   const m4 = await mer();
-  check(m4.here && m4.visit === 1 && m4.stock.length === 1 && m4.stock[0].acorns === M.MERCHANT.rareAcorns && m4.stock[0].crop === G.merchantSeed(1, lv, rows.crops).id && m4.next[0].crop === G.merchantSeed(2, lv, rows.crops).id, "this visit's rare seed and the next's: grow.js's turn (" + m4.stock[0].crop + ", then " + m4.next[0].crop + ")");
+  check(m4.here && m4.visit === 1 && m4.stock.filter((x) => x.crop).length === 1 && m4.stock[0].acorns === M.MERCHANT.rareAcorns && m4.stock[0].crop === G.merchantSeed(1, lv, rows.crops).id && m4.next[0].crop === G.merchantSeed(2, lv, rows.crops).id, "this visit's rare seed and the next's: grow.js's turn (" + m4.stock[0].crop + ", then " + m4.next[0].crop + ")");
   let turn = true;
   for (let v = 0; v < 30; v++) for (const L of [15, 30, 60]) if ((await db.query("select farm_rare_crop(date '2026-01-01' + $1::integer * 7, $2) as c", [v, L])).rows[0].c !== (G.merchantSeed(v, L, rows.crops) || {}).id) turn = false;
   check(turn, "the merchant's crop by visit: the SQL's grow.js's (30 visits × 3 levels)");
@@ -2198,9 +2205,103 @@ check(true, "update 51 runs, and runs again");
   check(tb.ok && tb.v.tricked === 1 && tb.v.kind === "bugs" && Number(tb.v.me.items["trick.bug"] || 0) === bugs0 - 1 && (await plotRow(U, 1)).kinds.join() === "2", "a bug on a friend's young potato goes through after update 51 (one from the bag)" + (tb.ok ? "" : " (" + tb.err + ")"));
 }
 
+// ===== Update 52: the paddock's decorations (stage 5b2) =====
+await run52();
+await run52(); // (safe to run twice)
+check(true, "update 52 runs, and runs again");
+{
+  check(sql52.includes(M.rowsSql52()), "update 52's rows are the model's (the six decorations)");
+  const dk = (await as(O, "select * from farm_decoration_kinds order by sort")).rows;
+  check(dk.length === M.DECORATIONS.length && dk.every((r, i) => ["id", "name", "one", "good", "goods", "level", "sort", "acorns"].every((c) => String(r[c]) === String(M.DECORATIONS[i][c]))), "the decorations' rows, read by a signed-in player: the model's");
+  const U = S2;
+  const all = M.DECORATIONS;
+  const decosOf = async () => (await db.query("select decoration from farm_decorations where owner = $1 order by decoration", [U])).rows.map((r) => r.decoration);
+  const setHad = async (ids) => {
+    await db.query("delete from farm_decorations where owner = $1", [U]);
+    for (const id of ids) await db.query("insert into farm_decorations (owner, decoration) values ($1, $2)", [U, id]);
+  };
+  const level0 = Number((await db.query("select level from farm_farms where owner = $1", [U])).rows[0].level);
+  // ----- the turn: the SQL's farm_deco_after is grow.js's decoTurn (random levels, decorations had, after and other) -----
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let same = 0;
+  let tried = 0;
+  for (let i = 0; i < 60; i++) {
+    const level = 14 + Math.floor(rnd() * 22);
+    const had = all.filter(() => rnd() < 0.35).map((d) => d.id);
+    const pick = () => (rnd() < 0.25 ? null : all[Math.floor(rnd() * all.length)].id);
+    const after = pick();
+    const other = rnd() < 0.5 ? after : pick();
+    await db.query("update farm_farms set level = $2 where owner = $1", [U, level]);
+    await setHad(had);
+    const sqlSays = (await db.query("select farm_deco_after($1, $2, $3) as d", [U, after, other])).rows[0].d;
+    const open = all.filter((d) => d.level <= level);
+    const pageSays = G.decoTurn(open, had, after, other, all);
+    tried++;
+    if (sqlSays === pageSays && pageSays === M.decoTurn(open, had, after, other)) same++;
+  }
+  check(same === tried, "the merchant's turn: the SQL's, grow.js's and the model's the same (" + same + " of " + tried + ")");
+  // ----- each visit's decoration fixed when it starts, with the next; a level-up mid-visit changes nothing -----
+  await setHad([]);
+  await db.query("update farm_farms set level = 18, merchant_days = 3, merchant_day = farm_day() - 1, merchant_visit = 0, merchant_crop = null, merchant_next = null, merchant_deco = 'flower_box', merchant_deco_next = 'water_tub' where owner = $1", [U]);
+  const open = async () => call(U, "select farm_get() as a");
+  const mer = async () => (await get(U)).merchant;
+  const og = await open(); // (day 4: a new visit: its decoration the one shown as next)
+  const m1 = await mer();
+  // (in fields of their own, never in `stock`/`next`: a page from before 5b2 reads every stock item as a rare seed)
+  const stockDeco = (m) => (m.deco && m.deco.deco) || null;
+  const nextDeco = (m) => (m.deco_next && m.deco_next.deco) || null;
+  check(og.ok && m1.here && stockDeco(m1) === "water_tub" && nextDeco(m1) === "flower_box" && m1.decos_left === all.length, "a new visit brings the decoration shown as next (the water tub); its next the flower box (round again at level 18); 6 left (" + stockDeco(m1) + ", " + nextDeco(m1) + ", " + m1.decos_left + ")");
+  check(m1.stock.every((x) => x.crop) && m1.next.every((x) => x.crop), "the stock and next lists hold rare seeds only (a page from before 5b2 reads them so)");
+  const card = m1.deco;
+  check(card && card.thing === "deco:water_tub" && card.name === "Water tub" && card.acorns === 75 && card.good === "goods.duck_egg" && card.goods === 12 && card.one === "a water tub for the ducks", "its card: the name, acorns and goods (75 acorns and 12 duck eggs)");
+  await db.query("update farm_farms set level = 40 where owner = $1", [U]);
+  const m2 = await mer();
+  check(stockDeco(m2) === "water_tub" && nextDeco(m2) === "flower_box", "a level-up mid-visit changes neither this visit's nor the next's");
+  await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 6 where owner = $1", [U]);
+  await open(); // (day 7: the next visit)
+  const m3 = await mer();
+  check(stockDeco(m3) === "flower_box" && nextDeco(m3) === "water_tub", "the next visit brings what was shown (the flower box); its next the first after it (the water tub)");
+  // (a page open past midnight: the new visit not opened yet shows the decoration chosen as next)
+  await db.query("update farm_farms set merchant_day = farm_day() - 1, merchant_days = 9 where owner = $1", [U]);
+  check(stockDeco(await mer()) === "water_tub", "a visit not opened yet today shows the one chosen as next (the water tub)");
+  // (a farm already in a visit when 52 runs: that visit's decoration and the next given)
+  await db.query("update farm_farms set merchant_deco = null, merchant_deco_next = null, merchant_day = farm_day(), merchant_visit = 3, merchant_days = 10 where owner = $1", [U]);
+  await run52();
+  const filled = (await db.query("select merchant_deco, merchant_deco_next from farm_farms where owner = $1", [U])).rows[0];
+  check(filled.merchant_deco === "flower_box" && filled.merchant_deco_next === "water_tub", "update 52 gives a farm mid-visit its decoration and the next (" + filled.merchant_deco + ", " + filled.merchant_deco_next + ")");
+  // ----- buying: once, for its acorns and ordinary goods -----
+  const bal = async (m) => Number((await wallet(U))[m] || 0);
+  const setItem = (item, n) => db.query("insert into farm_items (owner, item, count) values ($1, $2, $3) on conflict (owner, item) do update set count = excluded.count", [U, item, n]);
+  const setAcorns = async (n) => db.query("select farm_pay($1, 'acorns', $2, 'test', null)", [U, n - (await bal("acorns"))]);
+  await setAcorns(50);
+  await setItem("goods.egg", 30);
+  const poor = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+  check(/Not enough acorns/.test(poor.err || "") && (await bal("acorns")) === 50 && (await items(U))["goods.egg"] === 30, "without its acorns: \"Not enough acorns.\", nothing taken");
+  await setAcorns(200);
+  await setItem("goods.egg", 5);
+  await setItem("goods.egg~giant", 20);
+  const few = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+  check(/^You need 12 eggs for that: you have 5\.$/.test(few.err || "") && (await bal("acorns")) === 200 && (await items(U))["goods.egg"] === 5 && (await items(U))["goods.egg~giant"] === 20, "without its goods: \"You need 12 eggs for that: you have 5.\", nothing taken, the giant eggs never (" + few.err + ")");
+  await setItem("goods.egg", 30);
+  const b1 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
+  const b2 = await call(U, "select farm_merchant_buy('deco:flower_box', 'deco-req-0001') as a");
+  check(b1.ok && b2.ok && (await bal("acorns")) === 140 && (await items(U))["goods.egg"] === 18 && (await items(U))["goods.egg~giant"] === 20 && JSON.stringify(await decosOf()) === JSON.stringify(["flower_box"]) && JSON.stringify(b1.v.ranch.decorations) === JSON.stringify(["flower_box"]), "the flower box bought: 60 acorns and 12 eggs, once for a resent request; the ranch's view has it" + (b1.ok ? "" : " (" + b1.err + ")"));
+  check(!b1.v.merchant.deco && b1.v.merchant.decos_left === all.length - 1, "once bought it's out of the stock; 5 left");
+  const again = await call(U, "select farm_merchant_buy('deco:flower_box', null) as a");
+  check(/^You have the flower box already\.$/.test(again.err || "") && (await bal("acorns")) === 140, "again: \"You have the flower box already.\", nothing taken (" + again.err + ")");
+  check(/hasn't that/.test((await call(U, "select farm_merchant_buy('deco:bench', null) as a")).err || ""), "one not in this visit's stock: \"The merchant hasn't that today.\"");
+  const fv = (await db.query("select farm_visit_json($1, $2) as v", [Gil, U])).rows[0].v;
+  check(fv.ranch && JSON.stringify(fv.ranch.decorations) === JSON.stringify(["flower_box"]), "a friend's view shows your decorations");
+  const priv = await db.query("select has_table_privilege('authenticated', 'farm_decorations', 'select') as a, has_function_privilege('authenticated', 'farm_deco_after(uuid, text, text)', 'execute') as b, has_function_privilege('anon', 'farm_merchant_buy(text, text)', 'execute') as c, has_table_privilege('authenticated', 'farm_decoration_kinds', 'insert') as d");
+  check(Object.values(priv.rows[0]).every((x) => x === false), "the decorations had and the turn internal; the rows read only; buying for signed-in players only");
+  await setHad([]);
+  await db.query("update farm_farms set level = $2 where owner = $1", [U, level0]);
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 51): " + failed + " failed, " : "Farm (updates 38 to 51): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 52): " + failed + " failed, " : "Farm (updates 38 to 52): ") + passed + " checks passed");
 if (failed) process.exit(1);

@@ -438,6 +438,10 @@ HAY_FLOOR = 0.15  # (the trough's floor: the hay model's foot, farm_ranch.py)
 PAD_HALF = (2.45, 2.0)  # (the paddock model's half sizes: grow.js RANCH.paddock, its rails a little out)
 
 
+# (stage 5b2: the paddock's decorations, back to front from the window's camera (laid over in this order))
+DECO_ORDER = ["scarecrow", "weathervane", "water_tub", "bench", "bunting", "flower_box"]
+
+
 def render_paddock(tmp):
     """Stage 5a1: the paddock slantwise (the window's Ranch view), as the big bed's: with its hay full, half and none."""
     _, right, down = view()
@@ -482,7 +486,31 @@ def render_paddock(tmp):
         camera(s, target, W)
         light(s)
         rooms[n] = rendered(s, tmp)
-    return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}, rooms
+    # (stage 5b2: each decoration alone, the same camera, the paddock and its hay held out (laid over the room's in the
+    # window, back to front); rendered again with every room held out too, which must come out the same: no hut hides
+    # it from this camera (the task review's m7))
+    decos = {}
+    for key in DECO_ORDER:
+        pics = []
+        for with_rooms in (False, True):
+            s = setup(*size)
+            files = ["farm_paddock.glb", "farm_paddock_hay.glb"] + (["farm_paddock_room3.glb"] if with_rooms else []) + ["farm_paddock_deco_%s.glb" % key]
+            for f_ in files:
+                bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
+                for o in [o for o in s.objects if o.name.startswith("COL_")]:
+                    bpy.data.objects.remove(o, do_unlink=True)
+                if "deco" not in f_:
+                    for o in bpy.context.selected_objects:
+                        o.is_holdout = True
+            camera(s, target, W)
+            light(s)
+            pics.append(rendered(s, tmp))
+        hidden = int((np.abs(pics[0][..., 3] - pics[1][..., 3]) > 0.5).sum())
+        print("SUNRISE-SPRITE decoration", key, "pixels", int((pics[0][..., 3] > 0.5).sum()), "hidden by the room", hidden)
+        if hidden > 12:
+            raise SystemExit("SUNRISE-SPRITE ERROR: a hut hides the %s from the window's camera (%d pixels)" % (key, hidden))
+        decos[key] = pics[0]
+    return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}, rooms, decos
 
 
 def resized(px, n):
@@ -657,8 +685,8 @@ def main():
         save_webp(name, px)
         bigbed["giants"][gid] = name
     # (stage 5a1: the paddock's pictures: its hay full, half and none)
-    pad_px, pad_view, room_px = render_paddock(tmp)
-    paddock = dict(pad_view, files={}, rooms={})
+    pad_px, pad_view, room_px, deco_px = render_paddock(tmp)
+    paddock = dict(pad_view, files={}, rooms={}, decos={}, deco_order=DECO_ORDER)
     for level, px in pad_px.items():
         name = "farm_paddock_" + level + ".webp"
         save_webp(name, px)
@@ -667,6 +695,15 @@ def main():
         name = "farm_paddock_room%d.webp" % n
         save_webp(name, px)
         paddock["rooms"][str(n)] = name
+    paddock["deco_boxes"] = {}
+    for key, px in deco_px.items():
+        name = "farm_paddock_deco_%s.webp" % key
+        save_webp(name, px)
+        paddock["decos"][key] = name
+        # (where it shows in the picture, in pixels: the Merchant tab's card shows that part)
+        ys, xs = np.nonzero(px[..., 3] > 0.5)
+        paddock["deco_boxes"][key] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+        paddock["px"] = [int(px.shape[1]), int(px.shape[0])]
     # (stage 5a2: the bubble atlas)
     bub = bubble_atlas(goods)
     bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}

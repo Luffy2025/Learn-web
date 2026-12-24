@@ -17,6 +17,7 @@
 import * as G from "./grow.js";
 import { THREE } from "../../render/engine3d.js";
 import { drawGarden } from "./draw.js";
+import { KEEP_OUT as keepOut, RESTS, clearAt, clearWalk, DECO_MODEL } from "./paddock-places.js";
 
 export const PADDOCK = "garden.farm_paddock";
 const HAY = "garden.farm_paddock_hay";
@@ -30,16 +31,51 @@ const SPEED = { chicken: 0.32, duck: 0.24, sheep: 0.26, cow: 0.2, pig: 0.3, alpa
 // (stage 5a2: the goods as bubbles: one layer for every kind, its atlas the sprite sheet's (tools/blender/farm_sprites.py:
 // farm_bubbles.webp), cut by the sheet's own slots)
 const BUBBLE = 0.2; // (metres across)
-// (the paddock's own places (its local metres: u along it, v across, the gate at +v), by the room bought: what the
-// animals keep out of (the trough, the hay barn's bales, the second shelter's walls) and where they rest (the shelters))
-// (the shelter's side walls (it opens toward the gate); the hay barn, full of bales; the second shelter's three walls (it
-// opens toward the middle): animals rest inside the shelters, walking in by their open sides)
-const KEEP_OUT = (room) =>
-  [{ u: -1.85, v: 0.2, hu: 0.35, hv: 0.65 }, { u: 1.08, v: -1.28, hu: 0.06, hv: 0.45 }, { u: 2.22, v: -1.28, hu: 0.06, hv: 0.45 }].concat(
-    room >= 2 ? [{ u: -1.78, v: -1.35, hu: 0.55, hv: 0.45 }] : [],
-    room >= 3 ? [{ u: 2.25, v: 1.35, hu: 0.06, hv: 0.4 }, { u: 1.8, v: 1.0, hu: 0.5, hv: 0.06 }, { u: 1.8, v: 1.7, hu: 0.5, hv: 0.06 }] : [],
-  );
-const RESTS = (room) => [{ u: 1.65, v: -1.25 }].concat(room >= 1 ? [{ u: 0.45, v: -1.25 }] : [], room >= 3 ? [{ u: 1.85, v: 1.35 }] : []);
+// (the paddock's own places: paddock-places.js (the trough, the huts, the decorations on the ground; the rest spots))
+// (stage 5b2: models' parts merged into one template (draw.js draws a plant's own `template`): the parts sharing the
+// first's material and attributes baked into one indexed shape (positions, normals, uvs, colours); a part that doesn't
+// match kept as its own part, said in the console; `shapes`: the ones made here, to let go)
+function mergeTemplates(ts) {
+  const parts = ts.flatMap((t) => t.parts);
+  const first = parts[0];
+  const names = Object.keys(first.geometry.attributes).sort();
+  const fits = (p) =>
+    p.material === first.material &&
+    Object.keys(p.geometry.attributes).sort().join() === names.join() &&
+    names.every((n) => !p.geometry.attributes[n].isInterleavedBufferAttribute && p.geometry.attributes[n].itemSize === first.geometry.attributes[n].itemSize && p.geometry.attributes[n].array.constructor === first.geometry.attributes[n].array.constructor && p.geometry.attributes[n].normalized === first.geometry.attributes[n].normalized);
+  const into = parts.filter(fits);
+  const apart = parts.filter((p) => !fits(p));
+  if (apart.length) console.warn("Sunrise: " + apart.length + " part(s) of the paddock's room drawn on their own (another material or attributes)");
+  const baked = into.map((p) => {
+    const g = p.geometry.clone();
+    g.applyMatrix4(p.matrix);
+    return g.index ? g : g.setIndex([...Array(g.attributes.position.count).keys()]);
+  });
+  const geo = new THREE.BufferGeometry();
+  for (const n of names) {
+    const a0 = first.geometry.attributes[n];
+    const arr = new a0.array.constructor(baked.reduce((t, g) => t + g.attributes[n].array.length, 0));
+    let o = 0;
+    for (const g of baked) arr.set(g.attributes[n].array, o), (o += g.attributes[n].array.length);
+    geo.setAttribute(n, new THREE.BufferAttribute(arr, a0.itemSize, a0.normalized));
+  }
+  const count = baked.reduce((t, g) => t + g.attributes.position.count, 0);
+  const index = new (count > 65535 ? Uint32Array : Uint16Array)(baked.reduce((t, g) => t + g.index.count, 0));
+  let o = 0;
+  let base = 0;
+  for (const g of baked) {
+    for (let i = 0; i < g.index.count; i++) index[o + i] = g.index.array[i] + base;
+    o += g.index.count;
+    base += g.attributes.position.count;
+    g.dispose();
+  }
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  const box = new THREE.Box3();
+  for (const t of ts) box.union(t.box);
+  return { parts: [{ geometry: geo, material: first.material, matrix: new THREE.Matrix4() }].concat(apart), box, shapes: [geo] };
+}
 const HAY_FULL = 3 * 86400; // (the hay drawn full with three days' grass for those eating)
 const HAY_FLOOR = 0.15; // (the trough's floor: the hay model's foot (tools/blender/models/farm_ranch.py))
 const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 12));
@@ -167,6 +203,19 @@ export function makeRanch(the) {
   let foot = null; // (the paddock as drawn: its foot)
   let footKeyNow = "";
   let hayFoot = null; // (where the hay was last set: a Build drag shifts it from there till the paddock's still)
+  // (stage 5b2: the decorations the farm shown has, their models' built boxes, the paddock's frame (its scale and its box's
+  // middle: its models share its origin); the room's model and the decorations merged into one (`merged`), made again
+  // when either changes, the old shape let go once the new one's drawn)
+  let decosNow = [];
+  let keepSig = "";
+  const decoBoxes = {};
+  let frameNow = null;
+  let padBox = null;
+  let padAsked = false;
+  let merged = null; // ({ sig, id, template })
+  let merging = "";
+  let mergedN = 0;
+  const oldShapes = [];
   let stillFor = null; // (seconds the paddock has stood still since it was moved: drawn again after a quarter of one)
   let shownGoods = new Map(); // (each animal's goods now: from the settled state, worked out each second)
   let goodsClock = 0;
@@ -213,13 +262,71 @@ export function makeRanch(the) {
     const k = (foot.y1 - foot.y0) / 1.07 || 1;
     // (shrunk about the trough's floor (0.15 m up the model), never into it)
     const sy = Math.round(level * 10) / 10;
-    const hay = level > 0 ? [{ id: "hay", model: HAY, x: foot.x, y: foot.y0 + HAY_FLOOR * k * (1 - sy), z: foot.z, turn: foot.r, size: 1, sy, still: true }] : [];
-    // (stage 5a2: the room bought, drawn with the hay (one more draw call: its one material))
+    // (stage 5b2: at the paddock's own origin and scale, as the paddock's drawn (the room too); till its model's box is
+    // known, by its box's middle)
+    const frame = paddockFrame(e, foot);
+    const at = frame ? { x: frame.x, z: frame.z, k: frame.k } : { x: foot.x, z: foot.z, k: 1 };
+    const hay = level > 0 ? [{ id: "hay", model: HAY, x: at.x, y: foot.y0 + HAY_FLOOR * (frame ? frame.k : k) * (1 - sy), z: at.z, turn: foot.r, size: at.k, sy, still: true }] : [];
+    // (stage 5a2: the room bought, drawn with the hay; stage 5b2: merged with the decorations had into one model (one draw
+    // call, its one material), at the paddock's own origin and scale, as the paddock's drawn (the task review's m1))
     const step = roomStep(fm);
-    if (ROOM_MODEL[step]) hay.push({ id: "room", model: ROOM_MODEL[step], x: foot.x, y: foot.y0, z: foot.z, turn: foot.r, size: 1, sy: 1, still: true });
-    const sig = footKeyNow + "|" + (level > 0 ? sy : 0) + "|" + k.toFixed(2) + "|" + step;
-    if (sig !== haySig) (haySig = sig), (hayFoot = foot), hayDrawn.shift(null), hayDrawn.set(hay);
+    decosNow = (r.decorations || []).filter((d) => DECO_MODEL[d]);
+    const room = frame && roomTemplate(step, decosNow);
+    // (the keep-outs changed (a decoration bought, the models' boxes loaded): an animal heading into one chooses again)
+    const outSig = step + "|" + decosNow.join() + "|" + Object.keys(decoBoxes).length + "|" + (frameNow ? frameNow.k.toFixed(4) : "");
+    if (outSig !== keepSig) {
+      keepSig = outSig;
+      const out = KEEP_OUT(step);
+      if (herd) for (const a of herd.animals) if (!clearAt(out, a.tu, a.tv)) (a.tu = a.u), (a.tv = a.v), (a.rest = 0);
+    }
+    if (room) hay.push({ id: "room", model: room.id, template: room.template, x: frame.x, y: foot.y0, z: frame.z, turn: foot.r, size: frame.k, sy: 1, still: true });
+    const sig = footKeyNow + "|" + (level > 0 ? sy : 0) + "|" + k.toFixed(2) + "|" + step + "|" + (room ? room.id : "") + "|" + (frame ? frame.k.toFixed(4) : "");
+    if (sig !== haySig) {
+      haySig = sig;
+      hayFoot = foot;
+      hayDrawn.shift(null);
+      // (the old merged shapes let go only once a set has drawn without them (a newer one may win: kept for it))
+      const drop = oldShapes.splice(0);
+      hayDrawn.set(hay).then((drew) => (drew ? drop.forEach((g) => g.dispose()) : oldShapes.push(...drop)));
+    }
     buildHerd(fm);
+  }
+  // (the paddock's frame as drawn: its scale and origin, from its model's box (footOf gives its box's middle); the
+  // decorations' keep-out boxes in it; null till its model's loaded, then drawn again)
+  function paddockFrame(e, f) {
+    if (!padBox) {
+      if (assets && !padAsked) {
+        padAsked = true;
+        assets.template(e.a).then((t) => ((padBox = t.box.clone()), (haySig = ""), draw()), () => (padAsked = false));
+      }
+      return null;
+    }
+    const k = f.hx / ((padBox.max.x - padBox.min.x) / 2) || 1;
+    const cx = (padBox.min.x + padBox.max.x) / 2;
+    const cz = (padBox.min.z + padBox.max.z) / 2;
+    frameNow = { k, cx, cz };
+    return { k, cx, cz, x: f.x - (cx * Math.cos(f.r) + cz * Math.sin(f.r)) * k, z: f.z - (-cx * Math.sin(f.r) + cz * Math.cos(f.r)) * k };
+  }
+  // (the room's model and the decorations had, merged into one template: one shape for every part sharing the room's
+  // material and attributes (a part that doesn't, drawn on its own, said in the console); a new id each (draw.js keeps
+  // boxes by id); the one before drawn till this one's ready)
+  function roomTemplate(step, decos) {
+    const ids = [ROOM_MODEL[step]].concat(decos.map((d) => DECO_MODEL[d])).filter(Boolean);
+    const sig = ids.join("+");
+    if (!sig) return null;
+    if (merged && merged.sig === sig) return merged;
+    if (merging !== sig && assets) {
+      merging = sig;
+      Promise.all(ids.map((id) => assets.template(id))).then((ts) => {
+        if (merging !== sig || !assets) return;
+        for (let i = 0; i < ids.length; i++) if (ts[i].box) decoBoxes[ids[i]] = [ts[i].box.min.x, ts[i].box.min.y, ts[i].box.min.z, ts[i].box.max.x, ts[i].box.max.y, ts[i].box.max.z];
+        if (merged) oldShapes.push(...merged.template.shapes);
+        merged = Object.assign({ sig, id: "ranch.room:" + ++mergedN }, { template: mergeTemplates(ts) });
+        haySig = "";
+        draw();
+      }, () => (merging = ""));
+    }
+    return merged;
   }
   function dropHerd() {
     if (!herd) return;
@@ -323,12 +430,9 @@ export function makeRanch(the) {
     const settled = G.ranchSettle({ trough: Number(r.trough), settled_at: Number(r.settled_at), trough_out: r.trough_out, animals: known(fm) }, kindsOf(fm), nowSec(fm));
     shownGoods = new Map(settled.animals.map((a) => [a.id, a.goods]));
   }
-  // (a point clear of what's in the paddock (the trough, the shelters' walls, the room's huts); a straight walk clear too)
-  const clearAt = (out, u, v, m = 0.2) => !out.some((o) => Math.abs(u - o.u) < o.hu + m && Math.abs(v - o.v) < o.hv + m);
-  const clearWalk = (out, u0, v0, u1, v1) => {
-    for (let t = 0.1; t <= 1.0001; t += 0.1) if (!clearAt(out, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0.12)) return false;
-    return true;
-  };
+  // (what the animals keep out of: the trough, the huts by the room bought, and (stage 5b2) each decoration on the ground
+  // the farm shown has, by its built box in the paddock's frame (paddock-places.js))
+  const KEEP_OUT = (room) => keepOut(room, decosNow, decoBoxes, frameNow);
   // (a spot in the paddock clear of what's in it, reached by a clear walk from `from` (when given): a and b from 0 to 1,
   // else at random)
   function spotIn(limU, limV, room, a, b, from) {
@@ -727,6 +831,10 @@ export function makeRanch(the) {
       hayDrawn = null;
       haySig = "";
       foot = null;
+      // (stage 5b2: the merged room's shapes let go (never the shared material: the room's models still use it))
+      for (const g of oldShapes.splice(0).concat(merged ? merged.template.shapes : [])) g.dispose();
+      merged = null;
+      merging = "";
     },
     // (each frame: the animals move; the paddock moved (Build): drawn again where it is; the hay and goods looked at again
     // every half a second)
@@ -776,6 +884,10 @@ export function makeRanch(the) {
         heights: Object.fromEntries(heights),
         roomStep: (() => { const fm = the.shownFarm(); return hasPaddock(fm) ? roomStep(fm) : 0; })(), // (stage 5a2: the paddock's room steps bought; `room`: room beside the field)
         hearts: hearts.length,
+        // (stage 5b2: the decorations drawn, the merged room's models and parts (1: one shape), where the animals keep out)
+        decorations: decosNow.slice(),
+        merged: merged ? { sig: merged.sig, parts: merged.template.parts.length } : null,
+        keepOut: hasPaddock(the.shownFarm()) ? KEEP_OUT(roomStep(the.shownFarm())).length : 0,
       };
     },
   };

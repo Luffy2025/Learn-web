@@ -37,7 +37,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5a1 The paddock, grass, chickens and ducks | T5a1.1 ☑ · T5a1.2 ☑ · T5a1.3 ☑ · T5a1.4 ☑ · T5a1.5 ☑ · T5a1.6 ☑ · T5a1.7 ☑ · T5a1.8 ☑ · T5a1.9 ☑ · T5a1.10 ☑ · T5a1.11a ☑ · T5a1.11b ☑ · T5a1.11c ☑ · T5a1.12 ☑ · T5a1.13 ☑ · T5a1.14 ☐ | ☑ (built and reviewed: the product owner's try with updates 42 to 49) |
 | 5a2 Sheep, cows, pigs, alpacas and room | T5a2.1 ☑ · T5a2.2 ☑ · T5a2.3 ☑ · T5a2.4 ☑ · T5a2.5 ☑ · T5a2.6 ☑ · T5a2.7 ☑ · T5a2.8 ☑ · T5a2.9 ☑ · T5a2.10 ☐ | ☑ (built and reviewed: the product owner's try with update 50) |
 | 5b1 Long grass, giant goods, acorns, the merchant's rare seeds | T5b1.1 ☑ · T5b1.2 ☑ · T5b1.3 ☑ · T5b1.4 ☑ · T5b1.5 ☑ · T5b1.6 ☑ · T5b1.7 ☑ · T5b1.8 ☑ · T5b1.9 ☑ · T5b1.10 ☐ | ☑ (built and reviewed: the product owner's try with update 51) |
-| 5b2 to 7 | (each written when the one before is done and tried) | ☐ |
+| 5b2 Paddock decorations | T5b2.1 ☑ · T5b2.2 ☑ · T5b2.3a ☑ · T5b2.3b ☑ · T5b2.4a ☑ · T5b2.4b ☑ · T5b2.5a ☑ · T5b2.5b ☑ · T5b2.6 ☑ · T5b2.7 ☑ · T5b2.8 ☑ · T5b2.9 ☐ | ☑ (built and reviewed: the product owner's try with update 52) |
+| 5b3 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -2576,6 +2577,132 @@ paddock (m5); the top bar at 360 px, a nut icon (m6); measurable Done-whens (m7:
 the peak draw calls); both grasses fed grass first (m8); R12's, R5's and "How luck works"' words (m9); giants counted as
 their goods (m11); anon refused, internals revoked (m13); no paddock, no merchant (m14). Nits: the parameter's name
 (n1); "38 to 49" (n2); `GIANT_GOOD` (n3); the average worked out (n5).
+
+## Stage 5b2: paddock decorations (the PRD's "The contract: stage 5b", 5b2's contract)
+
+After 5b1 (main and the preview; update 51 run). The product owner (24 December 2026): "ok ran 51, keep going". The
+model first (prices and the turn), then the risky merge tried early with one decoration (T5b2.4a, T5b2.6), `grow.js`'s
+turn, update 52 in two parts, the rest of the models and their window pictures, the spots' check, the pretend server,
+the window. Tests once at the end (WORKING_FAST).
+
+**The turn** (one rule in `grow.js`, the SQL and fake.js; the same arguments everywhere: `(open, had, after, other)`):
+the decorations open to your level (`level <= yours`) that you haven't got, in their `sort`; a visit's decoration is
+the first of them after the previous visit's (round again from the first; none before: the first); fixed when the
+visit starts (`merchant_deco`), the next visit's then too (`merchant_deco_next`: the first after this one, other than
+it; none other: this one). On a new visit the decoration is the last visit's next if you still haven't got it, else the
+turn's after the last visit's. Shown: this visit's and the next's while you haven't got them. **Back within** as many
+visits as you have decorations left to get, open or not (the task review's M2: a level-up opens one into the turn).
+
+### T5b2.1 The numbers model: the six, their prices, buying them
+- **Change**: `tools/farm-economy.mjs`: `DECORATIONS` (id, name, level, acorns, good: `goods.egg` or `goods.duck_egg`,
+  goods), `decoTurn(open, had, after, other)`; `play()`: on a merchant day the visit's decoration bought first when its
+  acorns and ordinary goods allow (the goods' gold not earned); **no rare seed while a decoration open to you is still
+  to get** (the buyer saves for it: the task review's M1); `opts.noDecos`; the return's `decos`, `decoAcorns`,
+  `decoGold`; `rowsSql52()`, `--sql52`; `--json`'s ranch gains `decorations`. Checks: each decoration 1 to 4 weeks of a
+  daily player's acorns; once a day has all six within the year; every player buys within the year every one open to its level by day 300; the merchant's rare seeds still at most 26 a year; the turn: every open one you haven't got back within as many
+  visits as are left (random buys and level-ups over many runs).
+- **Done when**: the model passes; `farm-rows.json` again.
+- **Size**: M
+
+### T5b2.2 `grow.js`: the turn and the words
+- **Change**: `decoTurn` (the model's), `decorationsOf(rows)`, `decoWords(d, kinds)` ("60 acorns and 12 eggs"),
+  `decoRoundWords(left)`.
+- **Done when**: Node: the turn the model's over random sequences; the words.
+- **Size**: S
+
+### T5b2.3a Update 52's skeleton (**risky**: copies of 51's merchant functions)
+- **Change**: `supabase/updates/update-52-farm-decorations.sql` (its header: run it again after a re-run of 49 or 51):
+  `farm_decoration_kinds` (rows from `rowsSql52`, RLS: read by signed-in players), `farm_decorations` (RLS on, all
+  revoked), `farm_farms.merchant_deco`, `merchant_deco_next`, `farm_deco_after(me, after, other)`; copies of
+  `farm_merchant_open` (the visit's decoration and next) and `farm_merchant_json` (both in `stock`/`next` with name,
+  acorns, good, goods; `decos_left`); farms already in a visit given its decoration and next (m3); runs twice; setup.sql.
+- **Done when**: the SQL test's rows, the turn over many visits against `grow.js`, fixed through a level-up, the next
+  shown the next brought, a farm mid-visit.
+- **Size**: M
+
+### T5b2.3b Update 52: buying, the ranch's view
+- **Change**: a copy of `farm_merchant_buy` (`deco:<id>`: once, your level, acorns then ordinary goods, the friendly
+  refusals); a copy of 49's `farm_ranch_json` (`decorations`: yours in order).
+- **Done when**: the SQL test: buying (once for a resent request, again refused, without acorns, without goods: nothing
+  taken, a giant good never taken); a friend's view shows them; internals revoked; 38 to 52 both ways.
+- **Size**: M
+
+### T5b2.4a One decoration and the room's new picture (early: the merge's try)
+- **Change**: `farm_ranch2.py`: the room's picture gains the decorations' colours (the rooms built again: the same look,
+  checked); the flower box (`farm_paddock_deco_flower_box`) in `room_own` with the identical picture, solid shapes, at
+  most 250 triangles (a check in the script), collide_none; registry (`"tray": false`), `collide.json`.
+- **Done when**: T5b2.6's merge drawn with it.
+- **Size**: S
+
+### T5b2.4b The other five and the window's pictures
+- **Change**: the water tub, bench, bunting (left of the gate, never across it), scarecrow (between the hay barn and
+  the lean-to), weathervane (on the shelter's ridge, over 1.06 m), each at most 250 triangles; `farm_sprites.py`: each
+  one's picture over the paddock's (the paddock and hay held out), checked the same with every room held out (no hut
+  hides it: m7), `paddock.decos`; SIZES.md's row.
+- **Done when**: `npm run check` (collide, registry); each looked at up close beside the animals, and in the window.
+- **Size**: M
+
+### T5b2.5a The spots' check
+- **Change**: `js/world/features/garden/paddock-places.js` (new, no imports: `KEEP_OUT(room, decos, boxes)`, `RESTS`,
+  `DECOS` (id, model, ground or high); the boxes from each model's own (never repeated by hand: n1); ranch.js imports it;
+  the import map); Node: from `collide.json`, for every room step, each decoration inside the paddock and clear of the
+  huts, trough, rest spots, gate gap and each other; a ground one's box and 0.3 m kept out, the rest spots still reached
+  from the middle with all six; a high one over 0.85 m; in the paddock's frame (its origin and scale).
+- **Done when**: the Node check.
+- **Size**: S
+
+### T5b2.5b The pretend server and the calls
+- **Change**: `fake.js` as update 52 (`FB.farmDecosOff`, implied by the older switches; the turn; buying),
+  `server.js` (`farmRanchRows` reads the decorations' kinds on their own, empty before 52, never blanking the ranch:
+  m5; the friendly words), `context.js` (the buy goes through `merchantBuy`).
+- **Done when**: `tsc`; the fake read against update 52.
+- **Size**: S
+
+### T5b2.6 3D: the decorations merged with the room
+- **Change**: `draw.js`: a plant may bring its own `template` (made, never loaded); `ranch.js`: the room's model and the
+  decorations you (or the friend shown) have merged into one template when either changes (positions, normals, uvs and
+  colours; indexed; a part that doesn't match drawn on its own, said in the console), a new id for each (draw.js keeps
+  boxes by id), at the paddock's own origin and scale (the room too: m1), the hay's budget room for all (M4), the hay's
+  `sig` with them (m6); the ground ones kept out of the animals' walks; the old merged shape let go once the new is
+  drawn, the shared material never.
+- **Done when**: steps99 measures the peak draw calls with all six (14, as before).
+- **Size**: M
+
+### T5b2.7 The window: the Merchant tab, the Ranch view
+- **Change**: `ranch-window.js`: the Merchant tab's decoration (its picture, name, price in acorns and goods, what you have
+  of each; asked first; the turn's words; all had: said); the Ranch view's pictures (each one's laid over, in order),
+  "Decorations: …" (never empty slots: n3), its `sig` with them (m6); a friend's too. `css/farm.css` as needed.
+- **Done when**: steps99's checks written.
+- **Size**: M
+
+### T5b2.8 steps99, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps99.js` (buy one; refused without goods; the turn's next; all six drawn in 3D and the
+  window; a friend's; the draw calls; a phone); hello.html's `?v=` (the room's new picture: never an old one's cached);
+  the farm's pages 83 to 99; `npm run check`; the SQL test; UI.md, PROJECT.md, SETUP-ONLINE.md (update 52), TESTING.md,
+  SIZES.md; the PRD's Result 5b2; a stage review and its fixes.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5b2.9 The product owner's try (a stop, with update 52; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5b2's task review (24 December 2026)
+A fresh reviewer (read the code, ran the model, looked into the rooms' files): 0 Blockers, 4 Major, 9 Minor, 4 Nits.
+Taken in: the model's ranches never keep sheep or pigs, so the goods are eggs and duck eggs, and the buyer saves its
+acorns for a decoration before a rare seed (M1); "back within" counts every one left, open or not (M2); a ground
+decoration a keep-out box with 0.3 m (a cow's nose 0.47 m ahead), a high one over 0.85 m (M3); the merge's rules:
+the hay's triangle budget, the same attributes indexed (never `mergeByMaterial`, which drops the colours), the identical
+picture and material, the page's version, letting go, a new id each, tried early (M4). Minors: the paddock's own origin
+and scale (m1); the sizes in the paddock's small scale and each spot's limits (m2); a farm mid-visit at 52 (m3); the
+re-run note (m4); the rows read on their own (m5); the redraw signatures (m6); no hut hiding a decoration in the
+window's pictures (m7); `tray: false` (m8); T5b2.3 in two (m9). Nits: the boxes from the models alone (n1); the same
+arguments (n2); "Decorations:" (n3); the spots' check apart (n4).
+
+### Stage 5b2's stage review (24 December 2026)
+A fresh reviewer (read the diff, ran the model, the Node check and tsc): 0 Blockers, 1 Major, 9 Minor, 3 Nits, all
+recorded in the PRD's Result 5b2 with what was taken in. The Major: the merchant's decoration moved out of its stock
+and next lists into `deco` and `deco_next`, so the live site's page from before 5b2 keeps working once update 52 runs.
 
 ## Task review
 

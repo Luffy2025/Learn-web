@@ -133,7 +133,7 @@ const farmWin = () => document.getElementById("worldFarm");
       await until(() => farmWin().querySelector(".farmMerchantBuy"));
       await wait(100);
       const smallM = small().filter((x) => { const m = /^farmShopTab@-?[\d.]+\/-?[\d.]+\/([\d.]+)\/([\d.]+)</.exec(String(x)); return !(m && Number(m[1]) >= 44 && Number(m[2]) >= 44); });
-      check(smallM.length === 0 && fits() && farmWin().querySelector(".farmAcorns"), "the Merchant tab and the top bar's acorns on its side: 44 px, nothing wider (" + smallM.join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+      check(smallM.length === 0 && fits() && farmWin().querySelector(".farmAcorns") && farmWin().querySelector(".farmMerchantDeco .farmMerchantBuy"), "the Merchant tab (its decoration's card too: stage 5b2) and the top bar's acorns on its side: 44 px, nothing wider (" + smallM.join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
       farmWin().querySelector('[data-place="shop"]').click();
       await until(() => farmWin().querySelector('.farmShopTab[data-tab="ranch"]'));
       farmWin().querySelector('.farmShopTab[data-tab="ranch"]').click();

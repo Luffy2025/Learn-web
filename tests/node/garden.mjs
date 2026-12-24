@@ -581,5 +581,102 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const farmJs = fs.readFileSync(new URL("../../js/world/features/garden/farm.js", import.meta.url), "utf8");
   check(/giant: "it's a giant: only its owner picks it"/.test(farmJs), "a friend's refused pick of a giant says why (\"it's a giant: only its owner picks it\")");
 }
+// ===== Stage 5b2: the paddock's decorations =====
+{
+  const P = await import("../../js/world/features/garden/paddock-places.js");
+  // (the turn: grow.js's the model's over random sequences; the words)
+  let seed = 5;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const all = M.DECORATIONS;
+  let turnSame = true;
+  for (let i = 0; i < 2000; i++) {
+    const level = 14 + Math.floor(rnd() * 22);
+    const had = all.filter(() => rnd() < 0.4).map((d) => d.id);
+    const pick = () => (rnd() < 0.25 ? null : all[Math.floor(rnd() * all.length)].id);
+    const after = pick();
+    const other = rnd() < 0.5 ? after : pick();
+    const open = all.filter((d) => d.level <= level);
+    if (G.decoTurn(open, had, after, other, all) !== M.decoTurn(open, had, after, other)) turnSame = false;
+  }
+  check(turnSame, "the merchant's turn: grow.js's the model's (2,000 random visits)");
+  check(JSON.stringify(G.decorationsOf(rows.ranch)) === JSON.stringify(all), "the decorations' rows from the model (in order)");
+  const kinds = rows.ranch.kinds;
+  check(G.decoWords(all[0], kinds) === "60 acorns and 12 eggs" && G.decoWords(all[1], kinds) === "75 acorns and 12 duck eggs", "a decoration's price in words (\"60 acorns and 12 eggs\")");
+  check(G.decoRoundWords(3) === "Each decoration comes round in turn: back within 3 visits." && G.decoRoundWords(1) === "Each decoration comes round in turn: back within 1 visit.", "the turn's words");
+  const u52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
+  const setup = fs.readFileSync(new URL("../../supabase/setup.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  check(u52.includes(M.rowsSql52()) && setup.includes(M.rowsSql52()) && setup.includes("create or replace function farm_deco_after(me uuid, after text, other text)"), "update 52's rows the model's, and in setup.sql");
+  // (each decoration's spot, from the models' own built boxes, for every room step: inside the paddock; clear of the huts,
+  // the trough, the rest spots, the gate's gap and each other; a ground one a keep-out box the animals at most brush (a
+  // cow's nose 0.47 m ahead of its middle), the rest spots still reached with all six; the others beyond every animal's
+  // reach or over its head (the task review's M3))
+  const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
+  const pad = C["garden.farm_paddock"].box;
+  const frame = { k: 4.8 / (pad[3] - pad[0]), cx: (pad[0] + pad[3]) / 2, cz: (pad[2] + pad[5]) / 2 };
+  const ids = Object.keys(P.DECO_MODEL);
+  check(ids.length === all.length && all.every((d) => P.DECO_MODEL[d.id] && C[P.DECO_MODEL[d.id]]), "every decoration has its model and built box (collide.json)");
+  const box = (id) => P.inPaddock(C[P.DECO_MODEL[id]].box, frame);
+  const inside = P.inPaddock(pad, frame);
+  const hx = (inside.u1 - inside.u0) / 2;
+  const hz = (inside.v1 - inside.v0) / 2;
+  const limU = hx - 0.45;
+  const limV = hz - 0.45;
+  const overlaps = (a, b, m = 0) => a.u0 < b.u1 + m && b.u0 < a.u1 + m && a.v0 < b.v1 + m && b.v0 < a.v1 + m;
+  const rect = (o) => ({ u0: o.u - o.hu, u1: o.u + o.hu, v0: o.v - o.hv, v1: o.v + o.hv });
+  const problems = [];
+  for (const id of ids) {
+    const b = box(id);
+    if (b.u0 < inside.u0 || b.u1 > inside.u1 || b.v0 < inside.v0 || b.v1 > inside.v1) problems.push(id + " outside the paddock");
+    for (let room = 0; room <= 3; room++) {
+      const huts = P.KEEP_OUT(room, [], {}, frame).map(rect);
+      if (b.y0 < 0.85 && huts.some((h) => overlaps(b, h))) problems.push(id + " on a hut or the trough at room step " + room);
+      if (b.y0 < 0.85 && P.RESTS(room).some((r) => r.u > b.u0 - 0.35 && r.u < b.u1 + 0.35 && r.v > b.v0 - 0.35 && r.v < b.v1 + 0.35)) problems.push(id + " on a rest spot at room step " + room);
+    }
+    // (room 1's lean-to: its own box)
+    if (b.y0 < 0.85 && overlaps(b, P.inPaddock(C["garden.farm_paddock_room1"].box, frame))) problems.push(id + " on the lean-to");
+    if (b.y0 < 1.0 && b.v1 > hz - 0.4 && b.u0 < 0.45 && b.u1 > -0.45) problems.push(id + " in the gate's gap");
+    for (const other of ids) if (other !== id && overlaps(b, box(other)) && b.y0 < box(other).y1 && box(other).y0 < b.y1) problems.push(id + " overlaps " + other);
+    if (!P.DECO_GROUND.includes(id)) {
+      for (const k of ["chicken", "duck", "sheep", "cow", "pig", "alpaca"]) {
+        const a = C["garden.animal_" + k].box;
+        const reach = Math.max(Math.abs(a[2]), Math.abs(a[5]), Math.abs(a[0]), Math.abs(a[3]));
+        const height = a[4];
+        const touches = b.u0 < limU + reach && b.u1 > -limU - reach && b.v0 < limV + reach && b.v1 > -limV - reach;
+        if (touches && b.y0 < height) problems.push(id + " within a " + k + "'s reach (not kept out)");
+      }
+    }
+  }
+  const noseMax = Math.max(...["chicken", "duck", "sheep", "cow", "pig", "alpaca"].map((k) => Math.max(...C["garden.animal_" + k].box.map(Math.abs).filter((_, i) => i !== 1 && i !== 4))));
+  check(P.DECO_MARGIN + 0.12 >= noseMax - 0.05, "a ground decoration kept out by enough that an animal at most brushes it (" + (P.DECO_MARGIN + 0.12).toFixed(2) + " against a nose " + noseMax.toFixed(2) + " m ahead)");
+  // (the rest spots still reached: from the open grid inside the walk, as many points reach each rest with all six as
+  // at least half of those without)
+  const boxes = Object.fromEntries(ids.map((id) => [P.DECO_MODEL[id], C[P.DECO_MODEL[id]].box]));
+  for (let room = 0; room <= 3; room++) {
+    const none = P.KEEP_OUT(room, [], boxes, frame);
+    const six = P.KEEP_OUT(room, ids, boxes, frame);
+    for (const r of P.RESTS(room)) {
+      let before = 0;
+      let after = 0;
+      for (let u = -limU; u <= limU + 1e-9; u += 0.25) for (let v = -limV; v <= limV + 1e-9; v += 0.25) {
+        if (P.clearAt(none, u, v) && P.clearWalk(none, u, v, r.u, r.v)) before++;
+        if (P.clearAt(six, u, v) && P.clearWalk(six, u, v, r.u, r.v)) after++;
+      }
+      if (after < before / 2 || !after) problems.push("the rest at " + r.u + ", " + r.v + " (room step " + room + "): reached from " + after + " points with all six, " + before + " without");
+    }
+  }
+  check(!problems.length, "the decorations' spots clear for every room step" + (problems.length ? ": " + problems.join("; ") : ""));
+  // (each decoration at most 250 triangles (the hay's layer draws them all with the room in its 2,000))
+  const tris = (file) => {
+    const b = fs.readFileSync(new URL("../../assets/world/" + file, import.meta.url));
+    const len = b.readUInt32LE(12);
+    const j = JSON.parse(b.slice(20, 20 + len).toString("utf8"));
+    return j.meshes.reduce((t, m) => t + m.primitives.reduce((u, p) => u + j.accessors[p.indices].count / 3, 0), 0);
+  };
+  const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const decoTris = ids.map((id) => tris(reg.find((x) => x.id === P.DECO_MODEL[id]).file));
+  const roomTris = tris(reg.find((x) => x.id === "garden.farm_paddock_room3").file) + tris(reg.find((x) => x.id === "garden.farm_paddock_hay").file);
+  check(decoTris.every((n) => n <= 250) && roomTris + decoTris.reduce((t, n) => t + n, 0) <= 2000, "each decoration at most 250 triangles (" + decoTris.join(", ") + "), all of them with the room and hay within the hay layer's 2,000");
+  check(ids.every((id) => reg.find((x) => x.id === P.DECO_MODEL[id]).tray === false), "the decorations never in Build's tray (tray: false)");
+}
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);
