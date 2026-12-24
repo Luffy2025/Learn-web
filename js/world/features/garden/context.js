@@ -17,9 +17,12 @@ const VERSION = new URL(import.meta.url).search;
 // (an update not on the server yet: its functions or tables aren't there)
 export const missing = (problem) => /schema cache|does not exist|PGRST20[0-9]|42P01|42883/i.test(String((problem && (problem.message || problem.code)) || problem));
 const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 12));
-// (said kindly before its update is on the server)
+// (said kindly before its update is on the server: only when the function called isn't there (PostgREST's PGRST202). Any
+// other problem, a "does not exist" from inside a function the server has too, is said as it is: the real reason, so a
+// fault on the server is never passed off as "not ready")
+const notThere = (problem) => /PGRST202|Could not find the function/i.test(String((problem && [problem.code, problem.message].join(" ")) || problem));
 const notYetWith = (words) => (problem) => {
-  if (missing(problem)) throw Object.assign(new Error(words), { notReady: true });
+  if (notThere(problem)) throw Object.assign(new Error(words), { notReady: true });
   throw problem;
 };
 const notYet = notYetWith("Friends' farms aren't ready on the server yet. Please try again later."); // (update 39)
