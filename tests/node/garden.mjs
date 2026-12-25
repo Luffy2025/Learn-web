@@ -94,6 +94,9 @@ check(u62.includes(M.rowsSql62()) && setup.includes(u62.slice(u62.indexOf("-- --
 // (stage 6a1: update 63's rows the model's (the first two places, their postcards, each level's bags); setup.sql holds it)
 const u63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u63.includes(M.rowsSql63()) && setup.includes(u63.slice(u63.indexOf("-- ----- The places, their postcards")).trimEnd()) && u63.includes("select " + M.TRIP.card + "::numeric") && u63.includes("select " + M.TRIP.level + " $$"), "update 63's places, postcards and bags are the model's rows word for word, its postcard hours and level the model's; setup.sql holds it");
+// (stage 6a2: update 64's six places and their postcards, the model's, rows added only; setup.sql holds it after 63's)
+const u64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u64.includes(M.rowsSql64()) && !/update farm_|delete from/.test(u64) && setup.includes(u64.slice(u64.indexOf("-- ----- The other six places")).trimEnd()) && setup.indexOf(u64.slice(u64.indexOf("-- ----- The other six places"), u64.indexOf("-- ----- The other six places") + 60)) > setup.indexOf("-- ----- The places, their postcards"), "update 64's six places and their postcards are the model's rows word for word (rows added only); setup.sql holds it after 63's");
 // (Supabase's GitHub link: every update from 59 on in supabase/migrations, word for word, in order (tools/migrations.mjs))
 {
   const MG = await import("../../tools/migrations.mjs");
@@ -128,7 +131,7 @@ check(u63.includes(M.rowsSql63()) && setup.includes(u63.slice(u63.indexOf("-- --
     else picBytes += fs.statSync(url).size;
   }
   for (const pet of ["cat", "dog", "bunny"]) if (!fs.existsSync(new URL("../../assets/world/sunrise/pets/" + pet + ".webp", import.meta.url))) pics.push("pets/" + pet + ".webp missing");
-  check(!pics.length && (rows.postcards || []).length === 12, "every postcard's three pictures (one with each pet) and each pet's picture, each at most 20 KB (" + (pics.join(", ") || (rows.postcards.length * 3) + " pictures, " + Math.round(picBytes / 1024) + " KB") + ")");
+  check(!pics.length && (rows.postcards || []).length === 48 && rows.postcards.length === M.postcardRows().length && picBytes <= 1.2 * 1024 * 1024, "every postcard's three pictures (one with each pet) and each pet's picture, each at most 20 KB, all at most 1.2 MB (" + (pics.join(", ") || (rows.postcards.length * 3) + " pictures, " + Math.round(picBytes / 1024) + " KB") + ")");
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
   // (World's pets feature says the away words as grow.js does (features never import features): the same at its times)

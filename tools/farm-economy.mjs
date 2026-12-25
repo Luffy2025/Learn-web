@@ -2397,7 +2397,7 @@ export function rowsSql49() {
 // (update 58's literal rows (stage 5c2): each level's sender's gold back for a trick)
 // (update 61's literal rows (stage 5c3): each kind's own XP, for a mosquito's reward)
 // (update 63's literal rows (stage 6a1): the first two places and their postcards)
-export const TRIP_PARTS = ["6a1"]; // (the parts whose places are on the server: 6a2 adds its own)
+export const TRIP_PARTS = ["6a1", "6a2"]; // (the parts whose places are on the server (6a1: update 63; 6a2: update 64))
 export function rowsSql63() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const pc = ["id", "name", "level", "words", "cards", "gems", "sort"];
@@ -2411,6 +2411,18 @@ export function rowsSql63() {
     "insert into farm_postcards (" + cc.join(", ") + ") values\n" + cards.map((r) => "  (" + cc.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cc.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_trip_bags (" + bc.join(", ") + ") values\n" + tripBagRows().map((r) => "  (" + bc.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (level, length) do update set hours = excluded.hours, worth = excluded.worth;",
     "-- (end of the numbers model's rows for update 63)",
+  ].join("\n");
+}
+// (update 64's literal rows (stage 6a2): the other six places and their postcards: rows added, none changed)
+export function rowsSql64() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const pc = ["id", "name", "level", "words", "cards", "gems", "sort"];
+  const cc = ["id", "place", "n", "words"];
+  return [
+    "-- (the numbers model's rows for update 64: node tools/farm-economy.mjs --sql64; don't edit by hand)",
+    "insert into farm_places (" + pc.join(", ") + ") values\n" + placeRows("6a2").map((r) => "  (" + pc.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + pc.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_postcards (" + cc.join(", ") + ") values\n" + postcardRows("6a2").map((r) => "  (" + cc.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cc.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 64)",
   ].join("\n");
 }
 // (update 62's literal rows (stage 5d): grade 4's crops and their two collections: rows added, none changed)
@@ -2533,6 +2545,7 @@ else if (main && args.includes("--sql60")) console.log(rowsSql60());
 else if (main && args.includes("--sql61")) console.log(rowsSql61());
 else if (main && args.includes("--sql62")) console.log(rowsSql62());
 else if (main && args.includes("--sql63")) console.log(rowsSql63());
+else if (main && args.includes("--sql64")) console.log(rowsSql64());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4, 5] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

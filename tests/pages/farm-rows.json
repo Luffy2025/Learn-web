@@ -17,6 +17,60 @@
    "cards": 6,
    "gems": 10,
    "sort": 2
+  },
+  {
+   "id": "bluebell_valley",
+   "name": "Bluebell Valley",
+   "level": 15,
+   "words": "a valley of flowers and a winding stream",
+   "cards": 6,
+   "gems": 10,
+   "sort": 3
+  },
+  {
+   "id": "lantern_market",
+   "name": "Lantern Market",
+   "level": 20,
+   "words": "an evening market under paper lanterns",
+   "cards": 6,
+   "gems": 10,
+   "sort": 4
+  },
+  {
+   "id": "mossy_bridge",
+   "name": "Mossy Bridge",
+   "level": 25,
+   "words": "a rope bridge in a green rainforest",
+   "cards": 6,
+   "gems": 10,
+   "sort": 5
+  },
+  {
+   "id": "windmill_hill",
+   "name": "Windmill Hill",
+   "level": 30,
+   "words": "a hill of windmills and tulip fields",
+   "cards": 6,
+   "gems": 10,
+   "sort": 6
+  },
+  {
+   "id": "coral_cove",
+   "name": "Coral Cove",
+   "level": 40,
+   "words": "a warm cove of palm trees and coral",
+   "cards": 6,
+   "gems": 10,
+   "sort": 7
+  },
+  {
+   "id": "starry_dunes",
+   "name": "Starry Dunes",
+   "level": 50,
+   "words": "sand dunes under a sky of stars",
+   "cards": 6,
+   "gems": 10,
+   "sort": 8
   }
  ],
  "postcards": [
@@ -91,6 +145,222 @@
    "place": "snowcap",
    "n": 6,
    "words": "I made a little snow friend."
+  },
+  {
+   "id": "bluebell_valley.1",
+   "place": "bluebell_valley",
+   "n": 1,
+   "words": "Bluebells as far as I can see!"
+  },
+  {
+   "id": "bluebell_valley.2",
+   "place": "bluebell_valley",
+   "n": 2,
+   "words": "A little bridge over the stream."
+  },
+  {
+   "id": "bluebell_valley.3",
+   "place": "bluebell_valley",
+   "n": 3,
+   "words": "A butterfly landed on my nose."
+  },
+  {
+   "id": "bluebell_valley.4",
+   "place": "bluebell_valley",
+   "n": 4,
+   "words": "I rolled all the way down the flowery hill."
+  },
+  {
+   "id": "bluebell_valley.5",
+   "place": "bluebell_valley",
+   "n": 5,
+   "words": "Busy bees in the wildflowers."
+  },
+  {
+   "id": "bluebell_valley.6",
+   "place": "bluebell_valley",
+   "n": 6,
+   "words": "Stepping stones across the water."
+  },
+  {
+   "id": "lantern_market.1",
+   "place": "lantern_market",
+   "n": 1,
+   "words": "Lanterns glowing all over the square!"
+  },
+  {
+   "id": "lantern_market.2",
+   "place": "lantern_market",
+   "n": 2,
+   "words": "A stall full of sweet buns."
+  },
+  {
+   "id": "lantern_market.3",
+   "place": "lantern_market",
+   "n": 3,
+   "words": "Someone gave me a paper fish."
+  },
+  {
+   "id": "lantern_market.4",
+   "place": "lantern_market",
+   "n": 4,
+   "words": "Music and dancing in the lantern light."
+  },
+  {
+   "id": "lantern_market.5",
+   "place": "lantern_market",
+   "n": 5,
+   "words": "Lanterns bobbing on the river."
+  },
+  {
+   "id": "lantern_market.6",
+   "place": "lantern_market",
+   "n": 6,
+   "words": "A lantern just my size."
+  },
+  {
+   "id": "mossy_bridge.1",
+   "place": "mossy_bridge",
+   "n": 1,
+   "words": "The rope bridge wobbles. Eek!"
+  },
+  {
+   "id": "mossy_bridge.2",
+   "place": "mossy_bridge",
+   "n": 2,
+   "words": "Giant leaves, like umbrellas."
+  },
+  {
+   "id": "mossy_bridge.3",
+   "place": "mossy_bridge",
+   "n": 3,
+   "words": "A waterfall behind the ferns."
+  },
+  {
+   "id": "mossy_bridge.4",
+   "place": "mossy_bridge",
+   "n": 4,
+   "words": "Bright little frogs on a mossy log."
+  },
+  {
+   "id": "mossy_bridge.5",
+   "place": "mossy_bridge",
+   "n": 5,
+   "words": "A parrot said hello."
+  },
+  {
+   "id": "mossy_bridge.6",
+   "place": "mossy_bridge",
+   "n": 6,
+   "words": "Mushrooms taller than me!"
+  },
+  {
+   "id": "windmill_hill.1",
+   "place": "windmill_hill",
+   "n": 1,
+   "words": "The windmills wave their arms."
+  },
+  {
+   "id": "windmill_hill.2",
+   "place": "windmill_hill",
+   "n": 2,
+   "words": "Rows and rows of tulips."
+  },
+  {
+   "id": "windmill_hill.3",
+   "place": "windmill_hill",
+   "n": 3,
+   "words": "A ride in a little wooden cart."
+  },
+  {
+   "id": "windmill_hill.4",
+   "place": "windmill_hill",
+   "n": 4,
+   "words": "Clogs by the door, just my size."
+  },
+  {
+   "id": "windmill_hill.5",
+   "place": "windmill_hill",
+   "n": 5,
+   "words": "A picnic by the canal."
+  },
+  {
+   "id": "windmill_hill.6",
+   "place": "windmill_hill",
+   "n": 6,
+   "words": "The sails go round and round."
+  },
+  {
+   "id": "coral_cove.1",
+   "place": "coral_cove",
+   "n": 1,
+   "words": "Palm trees and warm sand."
+  },
+  {
+   "id": "coral_cove.2",
+   "place": "coral_cove",
+   "n": 2,
+   "words": "Little fish in the rock pools."
+  },
+  {
+   "id": "coral_cove.3",
+   "place": "coral_cove",
+   "n": 3,
+   "words": "A hammock between two palms."
+  },
+  {
+   "id": "coral_cove.4",
+   "place": "coral_cove",
+   "n": 4,
+   "words": "Coconuts! Thump!"
+  },
+  {
+   "id": "coral_cove.5",
+   "place": "coral_cove",
+   "n": 5,
+   "words": "A turtle came to say hi."
+  },
+  {
+   "id": "coral_cove.6",
+   "place": "coral_cove",
+   "n": 6,
+   "words": "The sunset turns the sea orange."
+  },
+  {
+   "id": "starry_dunes.1",
+   "place": "starry_dunes",
+   "n": 1,
+   "words": "So many stars tonight!"
+  },
+  {
+   "id": "starry_dunes.2",
+   "place": "starry_dunes",
+   "n": 2,
+   "words": "Rolling down a big dune."
+  },
+  {
+   "id": "starry_dunes.3",
+   "place": "starry_dunes",
+   "n": 3,
+   "words": "A tent glowing in the dark."
+  },
+  {
+   "id": "starry_dunes.4",
+   "place": "starry_dunes",
+   "n": 4,
+   "words": "A shooting star! I made a wish."
+  },
+  {
+   "id": "starry_dunes.5",
+   "place": "starry_dunes",
+   "n": 5,
+   "words": "Flowers by the oasis."
+  },
+  {
+   "id": "starry_dunes.6",
+   "place": "starry_dunes",
+   "n": 6,
+   "words": "The moon over the dunes."
   }
  ],
  "trip": {

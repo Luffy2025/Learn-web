@@ -1724,3 +1724,8 @@ html.calmMotion #worldFarm * {
   font-size: 13px;
   color: #755c54;
 }
+#worldFarm .farmAlbumLocked {
+  margin: 0;
+  font-size: 14px;
+  color: #755c54;
+}

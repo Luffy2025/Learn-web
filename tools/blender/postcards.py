@@ -22,7 +22,7 @@ from pets_kit import make_pet  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "assets", "world", "sunrise", "postcards")
 PETS_OUT = os.path.join(ROOT, "assets", "world", "sunrise", "pets")
-PLACES = ["pebble_bay", "snowcap"]  # (stage 6a1's two; 6a2 adds the others)
+PLACES = ["pebble_bay", "snowcap", "bluebell_valley", "lantern_market", "mossy_bridge", "windmill_hill", "coral_cove", "starry_dunes"]  # (stage 6a1's two; 6a2's six)
 PETS = ["cat", "dog", "bunny"]
 
 

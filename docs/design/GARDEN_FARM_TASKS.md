@@ -48,7 +48,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☑ · T5c3.2 ☑ · T5c3.3a ☑ · T5c3.3b ☑ · T5c3.4 ☑ · T5c3.5 ☑ · T5c3.6a ☑ · T5c3.6b ☑ · T5c3.7 ☑ · T5c3.8 ☐ | ☑ (built and reviewed: this page on main first, then update 61 after 59 and 60) |
 | 5d Grade 4's crops (update 62) | T5d.1 ☑ · T5d.2 ☑ · T5d.3a ☑ · T5d.3b ☑ · T5d.4 ☑ · T5d.5 ☑ · T5d.6 ☑ · T5d.7 ☑ · T5d.8 ☐ | ☑ (built and reviewed: this page on main first, then update 62 after 59 to 61) |
 | 6a1 Pet trips and the album, two places (update 63) | T6a1.1 ☑ · T6a1.2 ☑ · T6a1.3a ☑ · T6a1.3b ☑ · T6a1.4 ☑ · T6a1.5 ☑ · T6a1.6 ☑ · T6a1.7a ☑ · T6a1.7b ☑ · T6a1.8 ☑ · T6a1.9 ☑ · T6a1.10 ☐ | ☑ (built and reviewed: this page on main first, then update 63 after 59 to 62) |
-| 6a2 The other six places (update 64) | T6a2.1 ☐ · T6a2.2a ☐ · T6a2.2b ☐ · T6a2.3 ☐ · T6a2.4 ☐ · T6a2.5 ☐ · T6a2.6 ☐ | ☐ (tasks written) |
+| 6a2 The other six places (update 64) | T6a2.1 ☑ · T6a2.2a ☑ · T6a2.2b ☑ · T6a2.3 ☑ · T6a2.4 ☑ · T6a2.5 ☑ · T6a2.6 ☐ | ☑ (built: main runs 63 then 64 by itself) |
 | 6b to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3880,9 +3880,23 @@ each pet). Update 64. Tests once at the end.
 - **Done when**: all pass; committed and pushed to the preview.
 - **Size**: M
 
-### T6a2.6 The product owner's try (a stop: this page on main first, then update 64 after 63)
+### T6a2.6 The product owner's try (a stop: main gets this page; Supabase's link runs 63, then 64, by itself: the push's
+Supabase check)
 - **Done when**: tried.
 - **Size**: S
+
+### Stage 6a2's task review (25 December 2026)
+A fresh reviewer: 0 Blockers, 2 Major, 5 Minor, 4 Nits, all taken in: update 64's migration file
+(`node tools/migrations.mjs`) written last, after the pictures, so 64 never reaches the database before them; the try's
+words (main runs 63 then 64); SETUP-ONLINE's "59 to 64" (M1); the album shows a place above your level as one line
+("Bluebell Valley: opens at level 15"), no blank tiles, checked in steps108 at level 12 (M2). Minors: `TRIP_PARTS` and
+`rowsSql64` (6a2's places, then postcards; no bags), the lines already in (m1); 64's guard on a function of 63's
+(`farm_trip_roll`), tested in a rolled-back transaction (m2); "opens at its level" already true: tested for certain with
+the 63 section's player (all 12 found: at level 14 spares only, at 15 every card Bluebell Valley's); `ran64` in
+`after47`; the closing line (m3); `postcard_kit.py`'s `lamp()` and `stars()` and a fill light for the evening places
+(m4); a total budget for all the postcards (about 1.2 MB) and the count from the rows (m5). Nits: render only the new
+places; 64 checked as 62 (no update or delete); steps108's count from the rows; TESTING's "38 to 64"; the run: steps108,
+steps67 and `npm run check` (only rows and pictures change), plus the farm's pages once.
 
 ## Task review
 

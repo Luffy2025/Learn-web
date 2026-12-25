@@ -34,6 +34,7 @@ const sql60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pic
 const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8");
 const sql62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8");
 const sql63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8");
+const sql64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -139,6 +140,7 @@ let ran60 = ALL; // (update 60 (stage P) likewise)
 let ran61 = ALL; // (update 61 (stage 5c3) likewise)
 let ran62 = ALL; // (update 62 (stage 5d) likewise: before its section, the rows without grade 4)
 let ran63 = ALL; // (update 63 (stage 6a1) likewise)
+let ran64 = ALL; // (update 64 (stage 6a2) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -175,6 +177,7 @@ const after47 = async () => {
   if (ran61) await db.exec(sql61);
   if (ran62) await db.exec(sql62);
   if (ran63) await db.exec(sql63);
+  if (ran64) await db.exec(sql64);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -3766,6 +3769,37 @@ check(true, "update 63 runs, and runs again");
   check((await as(T, "select count(*)::int as n from farm_postcards_found")).rows[0].n === 0, "the postcards found can't be read straight from the table (no read policy)");
   const alb = await call(T, "select farm_album() as a");
   check(alb.ok && alb.v.length === 12 && alb.v.every((x) => x.pet === "cat"), "the album: every postcard found, the pet that found it");
+  // ===== Update 64: the other six places (stage 6a2), with this player (every one of the first two places' found) =====
+  await db.exec(sql64);
+  await db.exec(sql64); // (safe to run twice)
+  ran64 = true;
+  check(sql64.includes(M.rowsSql64()) && !/update farm_|delete from/.test(sql64), "update 64's six places and their postcards are the model's rows (rows added, none changed); it runs, and runs again");
+  const places = (await as(T, "select id, level from farm_places order by sort")).rows;
+  check(places.length === 8 && (await as(T, "select count(*)::int as n from farm_postcards")).rows[0].n === 48, "eight places and 48 postcards, read by anyone signed in");
+  await clock(2.1);
+  await home().catch(() => null);
+  await db.query("select farm_give($1, 'veg.potato', 400)", [T]);
+  await db.query("update farm_farms set level = 14 where owner = $1", [T]);
+  const d14 = Math.ceil(Number((await db.query("select worth from farm_trip_bags where level = 14 and length = 'day'")).rows[0].worth) / potato);
+  const s14 = await send("day", { "veg.potato": d14 });
+  const t14 = (await db.query("select place, cards from farm_trips where owner = $1", [T])).rows[0];
+  check(s14.ok && ["pebble_bay", "snowcap"].includes(t14.place) && t14.cards.every((c) => /^(pebble_bay|snowcap)\./.test(c.card)), "at level 14 Bluebell Valley isn't open yet: the first two places only (spares) (" + t14.place + ")");
+  await clock(20.1);
+  await home();
+  await db.query("update farm_farms set level = 15 where owner = $1", [T]);
+  const d15 = Math.ceil(Number((await db.query("select worth from farm_trip_bags where level = 15 and length = 'day'")).rows[0].worth) / potato);
+  const s15 = await send("day", { "veg.potato": d15 });
+  const t15 = (await db.query("select place, cards from farm_trips where owner = $1", [T])).rows[0];
+  check(s15.ok && t15.place === "bluebell_valley" && t15.cards.length === 2 && t15.cards.every((c) => /^bluebell_valley\./.test(c.card)), "at level 15 it opens: the trip goes there, every postcard new from it (" + t15.place + ")");
+  await clock(20.1);
+  await home();
+  await db.query("update farm_farms set level = 12 where owner = $1", [T]);
+  // ----- update 64's guard -----
+  const guard64 = sql64.slice(sql64.indexOf("do $$"), sql64.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_trip_roll(uuid, integer, numeric, timestamptz) rename to farm_trip_roll_kept");
+  const stopped64 = await db.exec(guard64).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 63 first \(supabase\/updates\/update-63-farm-trips\.sql\), then this one\.$/.test(stopped64), "update 64 without 63: stops with its message (" + stopped64 + ")");
   // ----- update 63's guard -----
   const guard63 = sql63.slice(sql63.indexOf("do $$"), sql63.indexOf("end $$;") + "end $$;".length);
   await db.exec("begin; delete from farm_crops where id = 'veg.rice'");
@@ -3778,5 +3812,5 @@ check(true, "update 63 runs, and runs again");
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 63): " + failed + " failed, " : "Farm (updates 38 to 63): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 64): " + failed + " failed, " : "Farm (updates 38 to 64): ") + passed + " checks passed");
 if (failed) process.exit(1);

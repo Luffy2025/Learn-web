@@ -27,6 +27,7 @@ node_modules/
 tools/blender/previews/
 tools/blender/__pycache__/
 tools/blender/models/__pycache__/
+tools/blender/places/__pycache__/
 
 # Reference pictures for docs/SUNRISE_NATURE_ART.md: some are screenshots of
 # other games, so they stay on this computer (not in git, not on the site)

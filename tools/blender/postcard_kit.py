@@ -182,3 +182,37 @@ def shot(path, at, look, lens=40, w=360, h=240):
     bpy.data.images.remove(img)
     os.remove(tmp)
     return os.path.getsize(path)
+
+
+# ---------------------------------------------------------------------------
+# For evening and night places (stage 6a2: Lantern Market, Starry Dunes): a warm lamp, a soft fill from the camera's
+# side (a dark sky lights little: never a pet in silhouette), stars big enough to stay after the picture is halved
+
+def lamp(at, power=60.0, colour="#ffb870"):
+    light = bpy.data.lights.new("lamp", "POINT")
+    light.energy = power
+    light.color = _lin(colour)[:3]
+    o = bpy.data.objects.new("lamp", light)
+    o.location = at
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def fill(power=0.8, colour="#b9c8ff", turn=(65, 0, -20)):
+    light = bpy.data.lights.new("fill", "SUN")
+    light.energy = power
+    light.color = _lin(colour)[:3]
+    o = bpy.data.objects.new("fill", light)
+    o.rotation_euler = tuple(math.radians(a) for a in turn)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def stars(n=60, seed=1, y=40.0, width=60.0, low=3.0, high=22.0, r=(0.12, 0.22)):
+    """Little glowing stars on the sky beyond the scene (y metres away): each at least about 3 pixels across at the
+    render's size, so it survives being halved and saved small."""
+    import random
+    rnd = random.Random(seed)
+    star = mat("star", "#fff6d8", glow=8)
+    for _ in range(n):
+        ball((rnd.uniform(-width / 2, width / 2), y + rnd.uniform(-4, 4), rnd.uniform(low, high)), rnd.uniform(*r), star, detail=1)

@@ -241,10 +241,18 @@ function album(box, ctx, kit) {
   const found = Object.fromEntries(chosen.album.map((x) => [x.card, x]));
   const level = ctx.state().data.farm.level;
   for (const p of rows.places || []) {
+    // (a place above your level: one line, as the Shop's locked seeds: never six blank tiles you can't fill yet)
+    if (level < p.level) {
+      const sec = el("section", "farmAlbumPlace locked");
+      sec.dataset.place = p.id;
+      sec.append(el("p", "farmAlbumLocked", p.name + ": opens at level " + p.level + "."));
+      box.append(sec);
+      continue;
+    }
     const cards = (rows.postcards || []).filter((c) => c.place === p.id).sort((a, b) => a.n - b.n);
     const got = cards.filter((c) => found[c.id]).length;
     const sec = el("section", "farmAlbumPlace");
-    sec.append(el("h3", "farmAlbumName", p.name + (level < p.level ? " (from level " + p.level + ")" : "")), el("p", "farmItemNote", got === cards.length ? "All " + cards.length + " found: its " + p.gems + " gems given." : got + " of " + cards.length + " found."));
+    sec.append(el("h3", "farmAlbumName", p.name), el("p", "farmItemNote", got === cards.length ? "All " + cards.length + " found: its " + p.gems + " gems given." : got + " of " + cards.length + " found."));
     const tiles = el("ul", "farmAlbumTiles");
     for (const c of cards) {
       const f = found[c.id];

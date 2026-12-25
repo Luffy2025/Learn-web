@@ -83,7 +83,7 @@ def build(n, kind):
     if n == 3:
         base()
         hill = pk.mat("slope", "#eef3fb", rough=0.8)
-        pk.plane((0, 4.2, 1.3), (14, 8), hill, turn=(-22, 0, 0))
+        pk.plane((0, 4.2, 1.3), (14, 8), hill, turn=(22, 0, 0))  # (rising away from the camera)
         red = pk.mat("sled", "#d8473e")
         pk.box((0, 0.6, 0.12), (0.4, 0.85, 0.05), red, turn=(-12, 0, 0))
         for dx in (-0.18, 0.18):

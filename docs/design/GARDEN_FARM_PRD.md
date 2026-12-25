@@ -4146,6 +4146,37 @@ update 63, after 59 to 62).
   words, the fake's oldest island, whole hours (nits). Noted: the pet shows for a moment on the first map after a page
   loads, till its read answers; no two-window page (Together's look without the pet checked in steps67).
 
+## Result: stage 6a2
+
+**Built (25 December 2026)**: T6a2.1 to T6a2.5 (the product owner's try, T6a2.6: main gets this page; Supabase's
+GitHub link runs 63, then 64, by itself).
+
+- **What it does**: six more places for your pet's trips, each opening at its level, each six postcards with its own
+  lines: Bluebell Valley (15: bluebells, a footbridge, a butterfly on the nose, the flowery hill, bees, stepping stones),
+  Lantern Market (20, an evening place: lanterns over the square, a stall of sweet buns, a paper fish, the drum, lanterns
+  on the river, a lantern its size), Mossy Bridge (25: the rope bridge, giant leaves, a waterfall, frogs on a log, a
+  parrot, mushrooms), Windmill Hill (30: three windmills, tulip rows, a wooden cart, little clogs, a canal picnic, the
+  sails close), Coral Cove (40: palms, a rock pool, a hammock, coconuts, a turtle, the orange sunset) and Starry Dunes
+  (50, a night place: the stars, a dune, a glowing tent, a shooting star, the oasis, the moon). 48 postcards in all,
+  each painted three times (once with each pet): 144 pictures, about 1 MB (each under 15 KB). The album shows a place
+  above your level as one line ("Bluebell Valley: opens at level 15"), not six blank tiles (the task review's M2).
+- **The pictures** (each close up before done): reworked the footbridge (a humped bridge with rails, not a raft), the
+  butterfly (a small blue one in a V on the nose, not glasses or a lollipop), the lanterns (deep colours, glowing in
+  every market view), the buns on the counter, the river's glare, the clogs, the windmill's close view, the palms
+  (curving trunks, long fronds), the hammock and the night views' framing; the kit gained lamps, a fill light and stars
+  for the evening and night places.
+- **Tests**: `npm run check` (Garden 282: update 64's rows the model's, only added, in setup.sql after 63's; every
+  postcard's three pictures, all within 1.2 MB; Supabase's six migrations); the SQL test with 38 to 64 both ways (866;
+  832): 64's rows, eight places and 48 postcards, a level-14 trip never to Bluebell Valley, a level-15 one there with
+  every postcard new from it, 64's guard; steps108 (the album at level 12: the two open places' tiles, the six others
+  one line each) and steps67.
+- **The stage review** (0 Blockers, 2 Major, 4 Minor, 2 Nits), all taken in: the page's version (already moved as the
+  review read it) (M1); "Rolling down a big dune": its slope tilted the wrong way (its underside hid the sky): now
+  rising away, its trail on it, and the same mistake found and mended in Bluebell Valley's flowery hill and Snowcap's
+  sled hill (6a1) (M2); the rope bridge over a rocky stream, its ropes seen (m1); the tests count 48 and the album's 2
+  open and 6 shut places, so a missing part fails (m2); Blender's cache folder for the places ignored (m3); PROJECT's
+  6a1 line (update 63 runs by itself) (m4); the sizes said (each under 15 KB); the river over the paving's lines (nits).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December
