@@ -17,6 +17,10 @@ a core, features that plug in, maps as descriptions; read "Where does it go?"
 before adding anything to World. The redesign in progress:
 [docs/design/WORLD_REDESIGN_TASKS.md](docs/design/WORLD_REDESIGN_TASKS.md) (its board).
 
+Database updates run by themselves: Supabase's GitHub link runs `supabase/migrations/` on every push to `main`
+(since update 59). After writing an update, add it to `supabase/setup.sql` and run `node tools/migrations.mjs`; never ask
+the product owner to paste SQL ([docs/SETUP-ONLINE.md](docs/SETUP-ONLINE.md), "Updates by themselves").
+
 Collision (models' shapes, walking's rules, checking a map): [docs/COLLISION.md](docs/COLLISION.md): built into
 each model in its Blender script (never guessed from its look), checked for every model at once (`node tools/collide.mjs
 --report`) and every map (`npm run walkmap`), seen in Build mode on a selected thing; never spot by spot.

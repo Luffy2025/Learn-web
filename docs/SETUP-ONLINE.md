@@ -37,16 +37,25 @@ and videos (you can see it under **Storage**).
 > **Authentication → Users** (their usernames are lost, so they can't log
 > in properly any more).
 
-### Updates by themselves (Supabase's GitHub link)
+### Updates by themselves (Supabase's GitHub link): nobody pastes SQL any more
 
-From update 59 on, Supabase runs each new update itself when `main` gets it: no pasting. Every update from 59 is also
+**On since 25 December 2026, and checked working** (updates 59 to 63 found in the live database after their pushes to
+`main`, none pasted by hand). From update 59 on, Supabase runs each new update itself when `main` gets it: no copying,
+no SQL editor, no "Run without RLS". Every update from 59 is also
 in `supabase/migrations/` (`node tools/migrations.mjs` copies them there, word for word; a Node check keeps them the
 same), and Supabase runs each file there once, in order, keeping which it has run in
 `supabase_migrations.schema_migrations`. Running one that's already been run by hand is safe (every update is), and
 59 to 64 in order is safe whatever was run before. A failing update stops the ones after it: the GitHub check on the
 push says so. Never change an update once it's on `main`: put a fix in the next one.
 
-To turn it on (once, in the Supabase dashboard; it needs no keys or passwords):
+**For whoever writes an update** (a person or Claude): write `supabase/updates/update-NN-….sql` as before (it stops with a
+message when the one before is missing; safe to run more than once), add its part to `supabase/setup.sql`, then run
+`node tools/migrations.mjs` (its copy in `supabase/migrations/`; `npm run check` fails without it). It reaches the
+database when `main` gets it, with the page that uses it, so an update must never break the live site's older page.
+Never ask the product owner to paste an update. To see that one ran: the push's **Supabase** check on GitHub, or its
+functions on the live database.
+
+How it was turned on (once, in the Supabase dashboard; it needs no keys or passwords):
 
 1. Open your project, then **Project Settings → Integrations → GitHub Integration**.
 2. Press **Authorize GitHub**, sign in to GitHub and allow Supabase, then choose the repository (`Learn-web`).
@@ -57,11 +66,11 @@ To turn it on (once, in the Supabase dashboard; it needs no keys or passwords):
 
 Updates 1 to 58 and the fixes (`fix-58a-…`) were run by hand before the link, as below.
 
-### Updates
+### Updates (1 to 58: the history, run by hand before the link)
 
-Some new Sunrise features need a small database change. Those come as
-`supabase/updates/update-N-....sql` files. Run each one once, the same way (SQL
-Editor → New query → paste → Run). Unlike the full setup, **updates keep all
+Updates 1 to 58 and the fixes (`fix-58a-…`) were run by hand, each once, in the SQL Editor (New query → paste → Run).
+They're listed here as a record; from 59 on, see above: they run by themselves. Some new Sunrise features need a small
+database change. Those come as `supabase/updates/update-N-....sql` files. Unlike the full setup, **updates keep all
 your data**. If you set up a brand new project with `supabase/setup.sql`,
 you don't need them, because it already includes them.
 
