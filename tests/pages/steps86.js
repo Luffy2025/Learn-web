@@ -17,6 +17,7 @@ const H = 3600 * 1000;
 (async () => {
   try {
     window.confirm = () => true;
+    FB.farmPickAllOff = true; // (stage P: this stage's own picking rules, from before update 60 (steps106 checks after it))
     localStorage.setItem("sunrise-world-quality", "low");
     localStorage.setItem("sunrise-world-follow", "off");
     // (Alex: a friend with a farm (2 potatoes planted) and an island of their own)

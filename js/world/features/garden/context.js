@@ -129,6 +129,7 @@ export function createFarm(services, hooks = {}) {
     bigMessageSend: (target, words) => server().bigMessageSend(target, words, request()),
     takeGifts: () => w.takeGifts(),
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
+    guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),

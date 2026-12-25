@@ -44,7 +44,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5c1 Brushing and feeding (friends on the ranch) | T5c1.1 ☑ · T5c1.2 ☑ · T5c1.3 ☑ · T5c1.4 ☑ · T5c1.5 ☑ · T5c1.6 ☑ · T5c1.7 ☑ | ☑ (built, reviewed, on main; update 57 run) |
 | 5c2 Weeds and bugs that reward both | T5c2.1 ☑ · T5c2.2 ☑ · T5c2.3a ☑ · T5c2.3b ☑ · T5c2.4 ☑ · T5c2.5 ☑ · T5c2.6 ☑ · T5c2.7 ☐ | ☑ (built and reviewed: this page on main first, then update 58) |
 | A The admin panel (Me, a player, everyone) and big messages | TA.1a ☑ · TA.1b ☑ · TA.2 ☑ · TA.3 ☑ · TA.4 ☑ · TA.5 ☑ · TA.6 ☑ · TA.7 ☑ · TA.8 ☐ | ☑ (built and reviewed: this page on main first, then update 58 if not yet, then 59) |
-| P Picking every plant, guard berries | TP.1 ☐ · TP.2 ☐ · TP.3 ☐ · TP.4a ☐ · TP.4b ☐ · TP.5 ☐ · TP.6a ☐ · TP.6b ☐ · TP.7 ☐ · TP.8 ☐ | ☐ (tasks written and reviewed) |
+| P Picking every plant, guard berries | TP.1 ☑ · TP.2 ☑ · TP.3 ☑ · TP.4a ☑ · TP.4b ☑ · TP.5 ☑ · TP.6a ☑ · TP.6b ☑ · TP.7 ☑ · TP.8 ☐ | ☑ (built and reviewed: this page on main first, then update 60 after 59) |
 | 5c3 Mosquitoes, the same way (update 61) | (written when stage P is tried) | ☐ |
 | 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
@@ -3372,11 +3372,11 @@ plant's next crop.
   at every chance" is the full 30% on every crop not harvested the moment it ripens, the most-picking checks force 30%;
   grass for a picker with a paddock, special plants, guard berries; a giant's own fruit (its row's `sell`, the base's:
   its gold unchanged; nothing to change for tasks: none asks for pumpkins, a giant never filled Big fruit); the guard
-  berry row (`fruit.guard_berry`, kind fruit, `special: guard`, level 8, a day's crop cropped 3 times, about 8 a crop,
+  berry row (`fruit.guard_berry`, kind fruit, `special: guard`, level 8, a day's crop cropped 3 times, 20 a crop,
   its seed's price; the special plants' boosts apply as to any crop) and `GUARD`; a once-a-day player with 5 friends
   picking at every chance, with no bush, one and two (what picking costs, what the berries save, plots guarded a day,
   the best case on giants and precious crops); the older checks (4c rare at most 2%, 4d a bean beats an ordinary crop,
-  4e a giant 3× its seed and the big bed's 60 days) kept unpicked and added at the most picking (2×, 90 days); each
+  4e a giant 3× its seed and the big bed's 60 days) kept unpicked and added at the most picking (2×, 100 days); each
   kind's share taken printed; `--sql60` (the new row) and `--json` (`tests/pages/farm-rows.json` made again; the Node
   "rows word for word" check).
 - **Done when**: the model passes; the numbers printed for the Result.
@@ -3392,15 +3392,15 @@ plant's next crop.
 - **Done when**: Node: the guard's end on growing, ripe and topped-up crops; the words.
 - **Size**: M
 
-### TP.3 The pictures: the guard berry bush and the giants' own cells
+### TP.3 The pictures: the guard berry bush (a giant's own fruit: its base's picture with the gold ring)
 - **Change**: `tools/blender/models/farm_crops_6.py` (a Model Script, BLENDER.md's row): `crop_guard_berry` (a low bush,
   glossy dark leaves, silver-white berries, knee high as SIZES.md, its line there; the docstring naming blueberries and
   wishing berries as look-alikes to stay apart from) and `crop_guard_berry_bare` (between its crops); `k.collide_none()`
   as every farm crop; no LODs, as every crop; at most 3,500 triangles (`k.finish`); a material name of its own (the Node
   check); the registry; index.js's two maps; `farm_sprites.py`'s `CELLS`: `fruit.guard_berry`, `fruit.guard_berry:vine`
-  and the three giants' own cells from their `crop_giant_*.glb` (the sheet under 400 KB); `pic()` stops swapping a giant
-  to its base after 60; `node tools/collide.mjs --report`; checked in the game myself, close up beside the blueberries.
-- **Done when**: the report and budgets pass; the bush and the giants' cells look of a piece with the farm.
+  (the sheet under 400 KB); a giant's own fruit keeps its base's picture with the gold ring giant goods have (a giant is
+  too big for a plot's cell); `node tools/collide.mjs --report`; checked myself, close up beside the blueberries.
+- **Done when**: the report and budgets pass; the bush looks of a piece with the farm.
 - **Size**: M
 
 ### TP.4a Update 60, picking every plant and the guard berry's row (**risky**: every visit's pick test)
@@ -3424,7 +3424,7 @@ plant's next crop.
   `farm_act`: a giant's harvest its own fruit (`got_item`), the guard and `own_only` cleared in each of its four
   `update farm_plots set …` lists (planting, the regrow, the last harvest, dig), no luck and no fast fertiliser on
   `guard`.
-- **Done when**: the SQL test: guard berries bought, planted, harvested 3 times (about 8 each), dug before sprouting
+- **Done when**: the SQL test: guard berries bought, planted, harvested 3 times (20 each), dug before sprouting
   (its seed back); a giant's harvest its own fruit, sold at the base's price; the guard on a growing and a ripe crop,
   topped up, its end exactly `grow.js`'s; a guarded crop not picked till its end; the four resets; refused guards spend
   nothing; never lucky or fertilised.

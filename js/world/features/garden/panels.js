@@ -111,10 +111,12 @@ function warehouse(box, ctx, say, redraw) {
     const cname = G.goodsName(crop); // (stage S: a special plant's goods by their own name: the honey bush's "Honey")
     const name = (it.rare ? "Rare " : "") + (luck ? (it.rare ? luck.name.toLowerCase() : luck.name) + " " + cname.toLowerCase() : it.rare ? cname.toLowerCase() : cname);
     const c = Object.assign({}, crop, { name });
-    const row = el("div", "farmRowItem" + (luck ? " lucky" : ""));
+    const giantFruit = crop.special === "giant"; // (stage P: a giant's own fruit: its base's picture with the gold ring, as giant goods)
+    const row = el("div", "farmRowItem" + (luck ? " lucky" : "") + (giantFruit ? " farmGoodsItem giant" : ""));
     row.dataset.item = id;
     const picture = pic(crop);
     if (luck) picture.classList.add("lucky");
+    if (giantFruit) picture.classList.add("giantGood");
     const label = el("span", "farmItemName", name + " × " + n);
     if (it.rare) label.append(ctx.icon("sparkles"));
     if (luck) {
@@ -177,6 +179,9 @@ function warehouse(box, ctx, say, redraw) {
   // (stage 4c: golden beans: what they're for; never sold)
   const beans = d.items["bean.golden"] || 0;
   if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70" + (G.hasPrecious(ctx.state().rows) ? ", and precious seeds" : "") + "; never sold)."));
+  // (stage P: guard berries: what they're for; never sold)
+  const berries = Number(d.items[G.GUARD_ITEM] || 0);
+  if (berries) box.append(el("p", "farmBags farmGuardBerries", "Guard berries: " + berries + " (with the Guard tool on the field, each keeps friends from picking one of your crops for an hour once it's ripe; never sold)."));
   const fast = d.items["fertiliser.fast"] || 0;
   // (stage L: "3 a day" only from the server before update 47)
   const aDay = G.noDayLimits(ctx.state().rows.levels) ? "" : "; 3 a day";
@@ -294,7 +299,7 @@ function seedsTab(box, ctx, say, redraw) {
     head.append(pic(c), el("b", "", c.name));
     bc.append(back, head);
     bc.append(el("p", "", "Grade " + G.gradeOf(c.level) + " · " + c.label + " · grows in " + hours(c.grow)));
-    bc.append(el("p", "", "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
+    bc.append(el("p", "", c.special === "guard" ? "Its berries are never sold: with the Guard tool, each keeps friends from picking one of your crops for an hour once it's ripe. " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop" : "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
     const half = cost(c) < c.seed;
     bc.append(el("p", "farmBuyHave", (c.seed ? G.full(cost(c)) + " farm gold a seed" + (half ? " (the plant of the day: half price; usually " + G.full(c.seed) + ")" : "") : "Free") + " · you have " + have(c)));
     const buys = el("div", "farmBuyButtons");
@@ -491,7 +496,7 @@ function bigBedPart(box, ctx, say, redraw) {
     const row = el("div", "farmRowItem farmGiantItem" + (c.level > level ? " locked" : ""));
     row.dataset.seed = c.id;
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", c.name), document.createTextNode(" · a week on the big bed · about " + c.fruit + " × " + base.name.toLowerCase()));
+    about.append(el("b", "", c.name), document.createTextNode(" · a week on the big bed · about " + (G.hasPickAll(ctx.state().rows) ? G.giantFruitWords(c.fruit, c) : c.fruit + " × " + base.name.toLowerCase())));
     row.append(pic(base), about);
     if (c.level > level) row.append(el("span", "farmItemPrice", "From level " + c.level));
     else {
@@ -517,7 +522,7 @@ function preciousPart(box, ctx, say, redraw) {
   const beans = Number(d.items["bean.golden"] || 0);
   const beanWords = (n) => n + (n === 1 ? " golden bean" : " golden beans");
   box.append(el("h4", "", "Precious"));
-  box.append(el("p", "farmPreciousAbout", "Magical crops grown from seeds bought with golden beans. Only you pick them. You have " + beanWords(beans) + "."));
+  box.append(el("p", "farmPreciousAbout", "Magical crops grown from seeds bought with golden beans. " + (G.hasPickAll(s.rows) ? "Friends may pick a little once they're ripe: guard berries keep them off." : "Only you pick them.") + " You have " + beanWords(beans) + "."));
   const list = el("div", "farmList");
   for (const c of G.preciousOf(s.rows)) {
     const row = el("div", "farmRowItem farmPreciousItem" + (c.level > level ? " locked" : ""));
@@ -531,7 +536,7 @@ function preciousPart(box, ctx, say, redraw) {
       row.append(el("span", "farmItemPrice", beanWords(c.beans) + " a seed"));
       const b = button("Buy 1", async () => {
         const left = beans - c.beans;
-        const ok = await ctx.askYesNo("Spend " + beanWords(c.beans) + " on " + G.seedName(c) + "?", { words: "You'll have " + left + " left. Golden beans also make Blue and Purple crystal soil, from level 70.", yes: "Spend " + c.beans, no: "Not now" });
+        const ok = await ctx.askYesNo("Spend " + beanWords(c.beans) + " on " + G.seedName(c) + "?", { words: "You'll have " + left + " left. Golden beans also make Blue and Purple crystal soil, from level 70." + (G.hasPickAll(ctx.state().rows) ? " Friends may pick a little of it once it's ripe: guard berries keep them off." : ""), yes: "Spend " + c.beans, no: "Not now" });
         if (!ok) return;
         await run(ctx, say, redraw, () => ctx.buy(c.id, 1), "Bought 1 × " + G.seedName(c) + ".");
       }, "farmBuyPrecious");
@@ -581,7 +586,7 @@ function specialPart(box, ctx, say, redraw, buyOnly) {
     bc.append(el("p", "farmSpecialPower", powerLine(G, c, G.daySeedOf(level, s.rows.crops))));
     bc.append(el("p", "", "Once a day: " + c.harvests + " crops, each a day apart, then it's done. Best if you come once a day."));
     bc.append(el("p", "", "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
-    bc.append(el("p", "", "One planted at a time. Its seed never comes back if you dig it up. Friends can't pick it."));
+    bc.append(el("p", "", "One planted at a time. Its seed never comes back if you dig it up. " + (G.hasPickAll(s.rows) ? "Friends may pick a little of each crop once it's ripe: guard berries keep them off." : "Friends can't pick it.")));
     bc.append(el("p", "farmBuyHave", G.full(c.seed) + " farm gold a seed · you have " + have(c)));
     const buys = el("div", "farmBuyButtons");
     const b = button("Buy 1", () => run(ctx, say, redraw, () => ctx.buy(c.id, 1), "Bought 1 × " + G.seedName(c) + "."), "farmBuy farmBuySpecial");

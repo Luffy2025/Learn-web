@@ -66,18 +66,20 @@
   "goods.fleece": 61,
   "veg.long_grass": 62,
   "veg.long_grass:vine": 63,
-  "ware.beehive": 64,
-  "ware.farm_sign": 65,
-  "ware.hay_cart": 66,
-  "ware.dovecote": 67,
-  "ware.stone_well": 68,
-  "ware.wind_pump": 69,
-  "animal.chicken~speckled_hen": 70,
-  "animal.duck~blue_duck": 71,
-  "animal.sheep~black_sheep": 72,
-  "animal.cow~ginger_cow": 73,
-  "animal.pig~spotted_pig": 74,
-  "animal.alpaca~chocolate_alpaca": 75
+  "fruit.guard_berry": 64,
+  "fruit.guard_berry:vine": 65,
+  "ware.beehive": 66,
+  "ware.farm_sign": 67,
+  "ware.hay_cart": 68,
+  "ware.dovecote": 69,
+  "ware.stone_well": 70,
+  "ware.wind_pump": 71,
+  "animal.chicken~speckled_hen": 72,
+  "animal.duck~blue_duck": 73,
+  "animal.sheep~black_sheep": 74,
+  "animal.cow~ginger_cow": 75,
+  "animal.pig~spotted_pig": 76,
+  "animal.alpaca~chocolate_alpaca": 77
  },
  "metres": {
   "mound": 0.4672,
@@ -144,6 +146,8 @@
   "goods.fleece": 0.1874,
   "veg.long_grass": 0.8411,
   "veg.long_grass:vine": 0.4717,
+  "fruit.guard_berry": 0.7765,
+  "fruit.guard_berry:vine": 0.7765,
   "ware.beehive": 1.0859,
   "ware.farm_sign": 1.8049,
   "ware.hay_cart": 2.0847,
@@ -413,6 +417,14 @@
   "veg.long_grass:vine": [
    0.4851,
    0.5839
+  ],
+  "fruit.guard_berry": [
+   0.5203,
+   0.6594
+  ],
+  "fruit.guard_berry:vine": [
+   0.5203,
+   0.6594
   ],
   "ware.beehive": [
    0.5,
@@ -847,6 +859,18 @@
    0.3385,
    0.8021,
    0.8333
+  ],
+  "fruit.guard_berry": [
+   0.1615,
+   0.2031,
+   0.875,
+   0.8125
+  ],
+  "fruit.guard_berry:vine": [
+   0.1615,
+   0.2031,
+   0.875,
+   0.8125
   ],
   "ware.beehive": [
    0.1667,

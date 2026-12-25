@@ -685,7 +685,8 @@
 }
 #worldFarm .farmLevelUp,
 #worldFarm .farmWelcome,
-#worldFarm .farmSunriseGift {
+#worldFarm .farmSunriseGift,
+#worldFarm .farmGuardCard {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -698,7 +699,8 @@
 }
 #worldFarm .farmLevelUp button,
 #worldFarm .farmWelcome button,
-#worldFarm .farmSunriseGift button {
+#worldFarm .farmSunriseGift button,
+#worldFarm .farmGuardCard button {
   min-height: 44px;
   margin-left: auto;
 }
@@ -1492,6 +1494,19 @@ html.calmMotion #worldFarm * {
 }
 #worldFarm .farmTesterGo {
   min-height: 44px;
+}
+/* (stage P: the Guard card: − and + around the hours, Guard and Cancel; 44 px) */
+#worldFarm .farmGuardCard button {
+  min-width: 44px;
+  margin-left: 0;
+}
+#worldFarm .farmGuardCard .farmGuardGo {
+  margin-left: auto;
+}
+#worldFarm .farmGuardCount {
+  min-width: 5.5em;
+  text-align: center;
+  font-weight: 700;
 }
 /* (stage A: the Admin panel's row: Me | Username: [box] | Everyone, three radios drawn as boxes; the chosen one outlined
    green (the product owner's drawing) with its dot, never by colour alone; 44 px; wrapping on a phone) */

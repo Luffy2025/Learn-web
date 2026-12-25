@@ -15,6 +15,7 @@ const farmWin = () => document.getElementById("worldFarm");
     const asked = [];
     let answer = true;
     window.confirm = () => true;
+    FB.farmPickAllOff = true; // (stage P: this stage's own picking rules, from before update 60 (steps106 checks after it))
     askYesNo = async (title, d) => (asked.push(String(title) + "|" + ((d && d.words) || "")), answer);
     localStorage.setItem("sunrise-world-quality", "low");
     localStorage.setItem("sunrise-world-follow", "off");

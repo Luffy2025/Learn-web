@@ -147,6 +147,7 @@ export function itemOf(name) {
   if (g) return { kind: "goods", good: g[1], giant: Boolean(g[2]), price: g[2] ? GIANT_GOOD.price : 1 }; // (stage 5b1: a giant good)
   if (name === "veg.grass" || name === "veg.long_grass") return { kind: "feed", crop: name }; // (stage 5b1: long grass too)
   if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : "bugs" };
+  if (name === "fruit.guard_berry") return { kind: "guard", crop: name }; // (stage P: guard berries: never produce, never sold)
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
   const luck = m[4] ? MUTATIONS.find((x) => "~" + x.id === m[4]) : null;
@@ -402,6 +403,36 @@ export function trickWords(t, plot, crop, now) {
 export const trickSentWords = (xp, gold, name, until, now) => "+" + xp + " XP and " + full(gold) + " farm gold. " + name + " has till " + clockWords(until, now) + " to pull it before it slows the crop.";
 // (a pull's words: "+3 XP and 140 farm gold")
 export const trickPulledWords = (xp, gold) => "+" + xp + " XP and " + full(gold) + " farm gold";
+// ----- Stage P (update 60): every plant picked by friends; guard berries (the numbers model's GUARD: a Node check). A
+// crop's `guard`: hours friends can't pick it, counted from its ripe time (the server's farm_ripe_at + guard); n berries
+// put on make it greatest(guard, hours since ripe) + n, so one put on a ripe crop counts from now -----
+export const GUARD = { level: 8, hour: 3600, harvests: 3 };
+export const GUARD_ITEM = "fruit.guard_berry";
+export const hasPickAll = (rows) => Boolean(rows && rows.crops && rows.crops.some((c) => c.id === GUARD_ITEM));
+export function guardEnd(plot, crop) {
+  const h = Number(plot && plot.guard) || 0;
+  return h > 0 && crop ? ripeAt(plot, crop) + h * GUARD.hour * 1000 : null;
+}
+export function guardAfter(plot, crop, n, now) {
+  const since = Math.max(0, (now - ripeAt(plot, crop)) / (GUARD.hour * 1000));
+  return Math.max(Number(plot.guard) || 0, since) + n;
+}
+export const hoursOf = (h) => {
+  const r = Math.round(h * 10) / 10;
+  return r === 1 ? "an hour" : r + " hours";
+};
+// (the guard in its owner's words: growing, for how long once it's ripe; ripe, till when (their clock); over: nothing.
+// A visiting friend only ever sees GUARD_FRIEND_WORDS: never when it ends)
+export function guardWords(plot, crop, now) {
+  const end = guardEnd(plot, crop);
+  if (end === null || now >= end) return "";
+  if (now < ripeAt(plot, crop)) return "Guarded: friends can't pick it for " + hoursOf(Number(plot.guard)) + " once it's ripe.";
+  return "Guarded till " + clockWords(end, now) + ": friends can't pick it.";
+}
+export const GUARD_FRIEND_WORDS = "Guarded: no picking.";
+export const GUARD_TOOL_WORDS = "Guard berries: each one keeps friends from picking a crop for an hour once it's ripe (from now if it's ripe already). Weeds and bugs still come.";
+// (a giant's own fruit (stage P: "make the big fruit a separate fruit"): "253 giant pumpkins"; its name as the crop's)
+export const giantFruitWords = (n, crop) => full(n) + " " + crop.name.toLowerCase() + (n === 1 ? "" : "s");
 export const TRICK_SHOP_WORDS = "A joke on a friend: if they don't pull it within a quarter of the crop's growing time, it slows the crop for a while. You both get a little for it. They'll see it was you.";
 // (the problems that have come by now and aren't fixed: the pretend server knows them all; the page gets only these)
 export const problemsCome = (plot, crop, now) => (plot.problems || []).filter((p) => !p.fixed && p.at <= progressAt(plot, crop, now) + 1e-9);

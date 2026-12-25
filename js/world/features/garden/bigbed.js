@@ -224,7 +224,8 @@ export function makeBigBed(the) {
     try {
       const a = await the.w().act([BED], "harvest");
       const d = ((a && a.done) || []).find((x) => x.plot === BED);
-      if (me === the.island() && d) the.say("A " + crop.name.toLowerCase() + "! " + d.fruit + " × " + (fm.rows.crops.find((c) => c.id === crop.base) || { name: crop.base }).name.toLowerCase());
+      // (stage P: its own fruit: "A giant pumpkin! 253 giant pumpkins")
+      if (me === the.island() && d) the.say("A " + crop.name.toLowerCase() + "! " + (G.hasPickAll(fm.rows) ? G.giantFruitWords(d.fruit, crop) : d.fruit + " × " + (fm.rows.crops.find((c) => c.id === crop.base) || { name: crop.base }).name.toLowerCase()));
     } catch (problem) {
       if (me === the.island()) the.say(the.w().words(problem));
     }

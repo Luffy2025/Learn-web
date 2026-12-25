@@ -1133,6 +1133,33 @@
    "power_n": 0,
    "challenge": null,
    "target": 0
+  },
+  {
+   "id": "fruit.guard_berry",
+   "name": "Guard berries",
+   "kind": "fruit",
+   "level": 8,
+   "rhythm": "day",
+   "label": "once a day, 3 crops",
+   "grow": 75600,
+   "regrow": 75600,
+   "harvests": 3,
+   "fruit": 20,
+   "sell": 0,
+   "seed": 4800,
+   "xp": 72,
+   "stage": "P",
+   "for_sale": true,
+   "sort": 44,
+   "special": "guard",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "Guard berry",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
   }
  ],
  "levels": [

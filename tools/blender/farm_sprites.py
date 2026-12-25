@@ -184,6 +184,9 @@ CELLS = [
     # (stage 5b1: long grass, and cut between its cuts)
     ("veg.long_grass", "crop_long_grass.glb", True),
     ("veg.long_grass:vine", "crop_long_grass_cut.glb", True),
+    # (stage P: guard berries, and the bush alone between its crops)
+    ("fruit.guard_berry", "crop_guard_berry.glb", True),
+    ("fruit.guard_berry:vine", "crop_guard_berry_bare.glb", True),
     # (stage 5b3a: the merchant's wares, farm things for Build: their pictures in the Merchant tab)
     ("ware.beehive", "farm_beehive.glb"),
     ("ware.farm_sign", "farm_sign.glb"),

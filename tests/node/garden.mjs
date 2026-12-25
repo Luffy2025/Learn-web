@@ -427,7 +427,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
 {
   const P = G.preciousOf(rows);
   check(JSON.stringify(P.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])) === JSON.stringify(M.PRECIOUS.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])), "the precious crops are the model's (" + P.map((c) => c.name).join(", ") + ")");
-  check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out");
+  check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special || c.special === "guard"), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out (stage P: guard berries the one special crop for sale)");
   const plain = rows.crops.filter((c) => !c.special);
   check(P.map((c) => c.sort).join() === "31,32,33" && plain.length === 29 && plain.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(plain.map((c) => c.sort)).size === 29, "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now)");
   let same = true;
@@ -838,6 +838,28 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(setup.includes("create or replace function farm_tester(tool text, arg jsonb, req text)") && setup.includes("Testers'' farms can''t change gold into Sunrise coins."), "setup.sql holds update 53 (the testers' panel, the exchange refused to a tester)");
   const farmJs = fs.readFileSync(new URL("../../js/world/features/garden/farm.js", import.meta.url), "utf8");
   check(/\["testing", "sliders-horizontal", "Admin"\]/.test(farmJs) && /key === "testing" && !\(ctx\.isTester && ctx\.isTester\(\)\)/.test(farmJs), "the Testing place beside the Crop book, only for a tester");
+}
+// ----- stage P: picking every plant, guard berries (grow.js, the model, update 60) -----
+{
+  const u60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pick-all-guard.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  check(JSON.stringify(G.GUARD) === JSON.stringify(M.GUARD) && G.GUARD_ITEM === M.GUARD_BERRY.id, "grow.js's GUARD is the model's (" + JSON.stringify(G.GUARD) + ")");
+  check(u60.includes(M.rowsSql60()), "update 60's row is the model's (node tools/farm-economy.mjs --sql60)");
+  const crop = { id: "veg.potato", grow: 75600, regrow: 0, harvests: 1 };
+  const t0 = Date.UTC(2027, 0, 1, 8);
+  const plot = { started: t0, skip: 0, cycle: 0, start_tier: 0, tricks: [], guard: 0 };
+  const ripe = G.ripeAt(plot, crop);
+  check(G.guardEnd(plot, crop) === null && G.guardWords(plot, crop, t0) === "", "no berries: no guard, no words");
+  const g3 = G.guardAfter(plot, crop, 3, t0);
+  check(g3 === 3 && G.guardEnd(Object.assign({}, plot, { guard: g3 }), crop) === ripe + 3 * 3600000, "3 berries on a growing crop: 3 hours from its ripe time");
+  const g5 = G.guardAfter(Object.assign({}, plot, { guard: 3 }), crop, 2, ripe + 1800000);
+  check(g5 === 5, "2 more on it half an hour after ripe: 5 (counted from ripe, topped up)");
+  check(Math.abs(G.guardAfter(plot, crop, 1, ripe + 2 * 3600000) - 3) < 1e-9, "1 berry on a crop ripe 2 hours: 3 hours from ripe (an hour from now)");
+  check(/^Guarded: friends can't pick it for 3 hours once it's ripe\.$/.test(G.guardWords(Object.assign({}, plot, { guard: 3 }), crop, t0)) && /^Guarded till .+: friends can't pick it\.$/.test(G.guardWords(Object.assign({}, plot, { guard: 3 }), crop, ripe + 60000)) && G.guardWords(Object.assign({}, plot, { guard: 3 }), crop, ripe + 3 * 3600000) === "", "the owner's words: for how long once ripe; till when; nothing once it's over");
+  check(G.GUARD_FRIEND_WORDS === "Guarded: no picking." && !/\d/.test(G.GUARD_FRIEND_WORDS), "a friend sees only \"Guarded\": never when it ends");
+  check(G.itemOf("fruit.guard_berry").kind === "guard" && G.itemOf("seed.fruit.guard_berry").kind === "seed", "guard berries are never produce (Sell all never sends them); their seeds are seeds");
+  check(G.giantFruitWords(253, { name: "Giant pumpkin" }) === "253 giant pumpkins" && G.giantFruitWords(1, { name: "Giant pumpkin" }) === "1 giant pumpkin", "a giant's own fruit: 253 giant pumpkins");
+  check(G.hasPickAll({ crops: [{ id: "fruit.guard_berry" }] }) && !G.hasPickAll({ crops: [{ id: "veg.potato" }] }), "update 60 is there when the guard berry's row is");
+  check(u60.includes("tricks = 0, picked = 0, guard = 0, own_only = false,") && (u60.match(/guard = 0, own_only = false/g) || []).length === 4, "update 60's farm_act clears the guard and the old rule at its four plot writes");
 }
 // ----- stage A: the Admin panel's words and limits (tester-window.js), as update 59's -----
 {

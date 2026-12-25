@@ -3531,6 +3531,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_guard_berry",
+   "name": "Guard berries",
+   "category": "outdoors",
+   "file": "sunrise/crop_guard_berry.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.55,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_guard_berry_bare",
+   "name": "Guard berry bush between its crops",
+   "category": "outdoors",
+   "file": "sunrise/crop_guard_berry_bare.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.55,
+   "tray": false
+  },
+  {
    "id": "garden.farm_paddock",
    "name": "The farm's paddock",
    "category": "outdoors",

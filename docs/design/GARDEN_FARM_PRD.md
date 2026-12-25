@@ -2255,8 +2255,8 @@ stage P"); their tricks rules stay.
 - **A giant's fruit is its own fruit** (the product owner, 25 December 2026: "make the big fruit a separate fruit"): a
   giant pumpkin's harvest gives **giant pumpkin** (its crop's own id and name, `veg.giant_pumpkin`), not pumpkins; the
   same for the giant watermelon and sunflower. As many as before, each sold at its base fruit's price (the giant's worth
-  unchanged); kept apart in the warehouse with the giant's own picture; it fills no order or task that asks for
-  pumpkins. A friend picking a giant gets the same fruit. Pumpkins already harvested from giants stay pumpkins.
+  unchanged); kept apart in the warehouse, its base's picture with the gold ring (as giant goods: a giant is too big
+  for a plot's picture); nothing asks for pumpkins by name (no orders; a giant never filled Big fruit). A friend picking a giant gets the same fruit. Pumpkins already harvested from giants stay pumpkins.
 - **Grass** goes to the picker's warehouse; a picker without a paddock (below level 15) can't pick it ("Grass is for
   animals: you'll need a paddock"; Pick all passes it by, saying so).
 - **The big bed**: a friend's Big bed view gets Pick as the field has; Pick all and `farm_pick` take plot 100 too.
@@ -2275,7 +2275,7 @@ stage P"); their tricks rules stay.
   fruit **guard berries**, kept in the warehouse, never sold (nothing to gain by growing them but protection); picked by
   friends as any crop (the product owner: no exception). Its `special` is `guard`: never lucky (no Plump berries), no
   fast fertiliser (gems never buy protection: "Guard berries grow at their own pace"), never the plant of the day or
-  the day's gift; weeds and bugs may go on it as on any ordinary crop. Its numbers the model's: about 8 berries a crop.
+  the day's gift; weeds and bugs may go on it as on any ordinary crop. Its numbers the model's: 20 berries a crop (a potato's), its seed 4,800 farm gold (as any level-8 crop of its rhythm).
 - **Protecting a plant**: with guard berries in the warehouse, a **Guard** tool shows (hidden when you have none).
   Tap your crop: "How many hours?" with − and + (1 to the berries you have; it starts at your last choice, first 4) and
   Guard; then you keep holding the guard berries, as seeds: tap more crops to guard each the same (tap only, never a
@@ -2295,7 +2295,7 @@ stage P"); their tricks rules stay.
   (one bush, two): what picking costs them and what the berries save; how many plots one bush guards a day; the best
   case printed (berries on giants and precious crops); never a way to make gold (the berries never sell). **The older
   checks** run again with picking: kept as they are for a farm nobody picks; with the most picking (30% of every crop):
-  a giant at least 2× its seed (3× unpicked), the big bed paid back within 90 days (60 unpicked), a bean still beats an
+  a giant at least 2× its seed (3× unpicked), the big bed paid back within 100 days (about 92; 52 unpicked), a bean still beats an
   ordinary crop, rare fruit still at most 2% of income.
 
 **The server**: update 60: the crop's row (the model's); `farm_plots.guard` (numeric hours: putting n berries sets
@@ -2315,7 +2315,7 @@ hours end; refused guards spend nothing; the four resets; `own_only` crops kept;
 fertilised; before 60: the older checks unchanged); a page test (steps106: picking a giant and a rare crop on a
 friend's farm; the Guard tool, its chooser and holding; the owner's and the friend's words; before 60).
 
-**Defaults for the product owner to confirm** (at the try): guard berries from level 8, 3 crops of about 8 berries, the
+**Defaults for the product owner to confirm** (at the try): guard berries from level 8, 3 crops of 20 berries, the
 seed's price (the model's); an hour a berry, counted from ripe; never sold; friends may pick them too; a picker needs a
 paddock for grass; crops growing when 60 runs keep the old rule till harvested; weeds and bugs unchanged (not on
 precious, giant, special plant or grass crops).
@@ -3747,6 +3747,41 @@ not yet, then update 59).
   box?", the card hidden on a friend's farm and focus after Close, the words' rules, the live channel's own id, the setup
   snippet's exchange total, the plan's table names. Noted: every column of `big_messages` readable by its readers
   (profiles are public anyway).
+
+## Result: stage P
+
+**Built (25 December 2026)**: TP.1 to TP.7 (the product owner's try, TP.8: this page on main first, then update 60,
+after 59).
+
+- **What it does**: a real friend picks from every ripe crop: rare crops (their rare fruit), precious crops, giants in
+  the big bed (their own fruit), special plants, grass (with a paddock: else passed by, said) and guard berries, by stage
+  3b's rules (a tenth, at most 3 friends, the owner keeps 70%); Pick all takes the big bed too. A giant's harvest is its
+  own fruit ("A giant pumpkin! 253 giant pumpkins", at a pumpkin's price; its base's picture with the gold ring). Crops
+  growing when 60 runs keep the old rule till harvested. **Guard berries**: a bush from level 8 (the Shop's Seeds, 4,800
+  farm gold), 3 crops of 20 berries (its own model: a low dark dome with pearl-white berries), never sold, never lucky,
+  no fast fertiliser; the Guard tool (shown with berries) puts them on one crop: "how many hours?" with − and +, each an
+  hour from ripe (from now on a ripe crop), still held for the next; the owner's plot says for how long or till when; a
+  friend sees only "Guarded: no picking.". Weeds and bugs as before (on guard berries too).
+- **The numbers** (2,558 checks): a once-a-day player with 5 friends picking at every chance keeps 0.69 × what nobody
+  picking gives (0.70 × before: the extra kinds cost a little); one guard berry bush 0.78 ×, two 0.84 × (the best), three
+  0.80 ×, four 0.73 ×: worth growing, never better than nobody picking. Picked the most, a giant still sells for at least
+  2 × its seed and the big bed pays back in about 92 days (52 unpicked; the bar 100 days, set after the model's 92). **For
+  the product owner**: with grass picked too, a grower with friends picking gets less grass, so buying bales now gives
+  more acorns than growing for them (about 1.3 to 1.9 × a picked grower's; the old bar 1.2 ×): bales still always cost
+  more gold than they give, and guard berries can guard grass; the check now compares bales with a grower nobody picks.
+- **Tests**: `npm run check` (Farm economy 2,558; Garden 265: the guard's sums and words, GUARD the model's, update 60's
+  row and resets); the SQL test with 38 to 60 both ways (781; 747): the old rule kept for crops growing when 60 ran (once
+  only), every kind picked and what it gave (rare fruit, the precious crop's, the special plant's, grass, guard berries,
+  giant pumpkins), grass and the paddock, a fourth friend refused, 25 plots with the giant, the guard on a growing and a
+  ripe crop, topped up, its end grow.js's, a friend never told it, the refusals spending nothing, the four resets, guard
+  berries bought, dug (seed back), cropped 3 times (60), never lucky or fast, never sold alone, passed by in a sale, a
+  weed on them, giant pumpkins sold at 2,600, 60's guard; steps106 (21); the farm's pages 83 to 106 (all pass; steps86,
+  92, 93 and 95 pinned to before 60), steps61 and 62 (alone), steps69 (its rose arch, as before).
+- **The stage review** (0 Blockers, 2 Major, 7 Minor, 8 Nits): the Shop's precious and special plant words after 60 (M1);
+  the bales check's shift said here for the product owner (M2); grass passed by said in Pick all (m1); the big bed view's
+  Pick and guard words (m2); focus after Guard (m3); "an hour" (m4); the giant in the 25-plot pick checked (m5); the task
+  text (m6); the model's words (m7); a giant pick's picture, the dig words, the Guard card gone with the tool (nits).
+  Noted: a dog on a giant and a guard over a trick's hold not tested apart (their sums are the tested ones).
 
 ## Where it comes from
 

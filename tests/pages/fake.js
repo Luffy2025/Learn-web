@@ -179,6 +179,11 @@ const FAKE_FARM = {
   // gifts (FB.sunriseGifts: { id, by, to (a user id or null: everyone), what, words, at, back, opened [ids] }) each farm
   // opens at farm_get; big messages (FB.bigMessages: { id, by, to_user, words, at, taken_back, request }; FB.bigReads))
   adminOff: () => Boolean(FB.adminOff || FAKE_FARM.trickRewardsOff()),
+  // (update 60 (stage P): FB.farmPickAllOff before it (implied by the older switches): rare, precious, giant and special
+  // crops their owner's, giants giving their base, no guard berries; after it every plant picked, guarded ones not)
+  pickAllOff: () => Boolean(FB.farmPickAllOff || FAKE_FARM.adminOff()),
+  guarded: (p, c, now) => Boolean(!FAKE_FARM.pickAllOff() && p.crop && c && Number(p.guard) > 0 && now < FAKE_FARM.G.ripeAt(p, c) + Number(p.guard) * 3600000),
+  hasPaddock: (id) => Boolean(FB.farms && FB.farms[id] && FB.farms[id].ranch),
   isAdmin: (u) => Boolean(u && u.username === "owner" && !FAKE_FARM.adminOff()),
   giftWords(w) {
     const n = w.n || 1;
@@ -470,7 +475,7 @@ const FAKE_FARM = {
   // (the old limits: FAKE_FARM.limitsOn(), or any switch playing a server from before update 47 (it needs 39 to 46 first))
   limitsOn: () => Boolean(FB.farmLimitsOn || FB.farmFriendsOff || FB.farmPickingOff || FB.farmInvitesOff || FB.farmSoilOff || FB.farmRareOff || FB.farmPreciousOff || FB.farmGiantsOff),
   rowsNow() {
-    const r000 = FAKE_FARM.rows;
+    const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, FAKE_FARM.rows, { crops: FAKE_FARM.rows.crops.filter((c) => c.special !== "guard") }) : FAKE_FARM.rows; // (update 60: guard berries)
     // (update 49: before it, no grass row)
     const r00 = FAKE_FARM.ranchOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.special !== "feed") }) : FAKE_FARM.acornsOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.id !== "veg.long_grass") }) : r000; // (update 51: before it, no long grass)
     // (update 48: before it, grapes' old row (update 43's) back in its place, no special plants, no new columns)
@@ -566,7 +571,7 @@ const FAKE_FARM = {
     const plots = full.plots.map((q) => {
       const p = f.plotRows.find((x) => x.plot === q.plot);
       const gift = !FAKE_FARM.specialOff() && p.crop && (FAKE_FARM.crop(p.crop) || {}).special === "plant" ? { gift: { can: FAKE_FARM.giftOk(me, them, p), taken: FAKE_FARM.giftTaken(them, p, me) } } : {}; // (update 48)
-      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && k.n > 0), spotted: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && !k.n) } }, gift) : q;
+      return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && k.n > 0), spotted: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && !k.n), guarded: FAKE_FARM.guarded(p, FAKE_FARM.crop(p.crop), now) } }, gift) : q;
     });
     if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
     return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.limitsOn() ? FAKE_FARM.helpXpLeft(me) : undefined, thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them), ranch: FAKE_FARM.ranchJson(f, them, me), ranch_me: FAKE_FARM.brushOff() ? undefined : FAKE_FARM.ranchMe(me, them) }));
@@ -616,10 +621,12 @@ const FAKE_FARM = {
   // (picks a crop has had: at most PICKS_CROP (per plant, not per day: the product owner))
   timesPicked: (owner, p) => (FB.farmPicks || []).filter((k) => k.owner === owner && k.plot === p.plot && k.started === p.started).length,
   pickable(me, owner, p, now) {
-    if (p.rare && !FB.farmRareOff) return false; // (update 44: a rare crop is never picked)
-    if (!FB.farmPreciousOff && (FAKE_FARM.crop(p.crop) || {}).special) return false; // (update 45: nor a precious one)
+    const all = !FAKE_FARM.pickAllOff(); // (update 60: every plant, but one kept by the old rule, a guarded one, grass for a picker with no paddock)
+    if (!all && p.rare && !FB.farmRareOff) return false; // (update 44: a rare crop is never picked)
+    if (!all && !FB.farmPreciousOff && (FAKE_FARM.crop(p.crop) || {}).special) return false; // (update 45: nor a precious one)
     if (!p.crop) return false;
     const c = FAKE_FARM.crop(p.crop);
+    if (all && (p.own_only || FAKE_FARM.guarded(p, c, now) || (c.special === "feed" && !FAKE_FARM.hasPaddock(me)))) return false;
     const n = FAKE_FARM.G.pickOf(FAKE_FARM.base(p, c), p.picked || 0);
     return FAKE_FARM.G.progressAt(p, c, now) >= 1 && !(FB.farmPicks || []).some((k) => k.owner === owner && k.plot === p.plot && k.started === p.started && k.friend === me) && FAKE_FARM.timesPicked(owner, p) < FAKE_FARM.G.PICKS_CROP && n > 0;
   },
@@ -656,7 +663,7 @@ const FAKE_FARM = {
         const prog = G.progressAt(p, c, now);
         const owner = Object.keys(FB.farms).find((k) => FB.farms[k] === f);
         const viewer = FB.me && FB.me.id;
-        return Object.assign({ plot: p.plot, crop: p.crop, cycle: p.cycle, started: iso(p.started), skip: p.skip, fed: p.fed, problems: p.problems.map((x, n) => Object.assign({ n }, x)).filter((x) => x.at <= prog + 1e-9 && (FAKE_FARM.trickRewardsOff() || !FAKE_FARM.trickGone(p, x, now))) }, FB.farmSoilOff ? {} : { tier: p.tier || 0, start_tier: p.start_tier || 0, fast: Boolean(p.fast) }, FB.farmRareOff ? {} : { rare: Boolean(p.rare), golden: Boolean(p.rare && p.golden && prog >= 1) }, FAKE_FARM.specialOff() ? {} : { boosts: (p.boosts || []).slice() }, FAKE_FARM.trickRewardsOff() ? {} : { tricks: (p.tricks || []).map((t) => ({ n: t.n, kind: t.kind, at: iso(t.at), pulled: iso(t.pulled), by: viewer === owner ? (FAKE_FARM.blockedBetween(owner, t.friend) ? "A friend" : FAKE_FARM.name(t.friend)) : null, mine: t.friend === viewer })) });
+        return Object.assign({ plot: p.plot, crop: p.crop, cycle: p.cycle, started: iso(p.started), skip: p.skip, fed: p.fed, problems: p.problems.map((x, n) => Object.assign({ n }, x)).filter((x) => x.at <= prog + 1e-9 && (FAKE_FARM.trickRewardsOff() || !FAKE_FARM.trickGone(p, x, now))) }, FB.farmSoilOff ? {} : { tier: p.tier || 0, start_tier: p.start_tier || 0, fast: Boolean(p.fast) }, FB.farmRareOff ? {} : { rare: Boolean(p.rare), golden: Boolean(p.rare && p.golden && prog >= 1) }, FAKE_FARM.specialOff() ? {} : { boosts: (p.boosts || []).slice() }, FAKE_FARM.trickRewardsOff() ? {} : { tricks: (p.tricks || []).map((t) => ({ n: t.n, kind: t.kind, at: iso(t.at), pulled: iso(t.pulled), by: viewer === owner ? (FAKE_FARM.blockedBetween(owner, t.friend) ? "A friend" : FAKE_FARM.name(t.friend)) : null, mine: t.friend === viewer })) }, FAKE_FARM.pickAllOff() ? {} : { guard: viewer === owner ? Number(p.guard) || 0 : null, own_only: Boolean(p.own_only) }); // (update 60: the guard's hours to its owner only)
       }),
       gifts: days.filter((d) => !f.claims.has("gift:" + d)).map((d) => ({ day: d, gift: G.giftOf(d) })),
       tasks: [].concat(...days.map((d) => G.tasksOf(d).filter((k) => !f.claims.has("task:" + d + ":" + k.n)).map((k) => ({ day: d, n: k.n, what: k.what, target: k.target, done: G.taskProgress(k, d, f.counts) })))),
@@ -931,8 +938,8 @@ Object.assign(Server, {
         const extra = G.honeyExtra(kept, sum("fruit"));
         kept += extra;
         const moreLuck = bs.filter((k) => k.power === "luck").reduce((t, k) => Math.max(t, Number(k.power_n)), 1);
-        const luck = !FB.farmSoilOff && typeof FB.farmLuck === "number" && c.special !== "giant" && c.special !== "plant" && c.special !== "feed" ? G.luckOf(FB.farmLuck, tier, c.grow, moreLuck) : null; // (update 49: nor grass) // (update 46: a giant never rolls; 48: nor a special plant)
-        let item = (c.special === "giant" ? c.base : c.id) + (p.rare ? "~rare" : ""); // (update 46: a giant's harvest is its base crop's fruit)
+        const luck = !FB.farmSoilOff && typeof FB.farmLuck === "number" && c.special !== "giant" && c.special !== "plant" && c.special !== "feed" && c.special !== "guard" ? G.luckOf(FB.farmLuck, tier, c.grow, moreLuck) : null; // (update 49: nor grass) // (update 46: a giant never rolls; 48: nor a special plant)
+        let item = (c.special === "giant" && FAKE_FARM.pickAllOff() ? c.base : c.id) + (p.rare ? "~rare" : ""); // (update 46: a giant's harvest is its base crop's fruit; update 60: its own)
         if (luck) {
           kept *= luck.qty;
           if (luck.price > 1) item = item + "~" + luck.id;
@@ -986,6 +993,7 @@ Object.assign(Server, {
         if (prog >= 1) { skip(pl, "ripe already"); continue; }
         if (c.special === "plant" && !FAKE_FARM.specialOff()) { skip(pl, "special"); continue; } // (update 48)
         if (c.special === "feed" && !FAKE_FARM.acornsOff()) { skip(pl, "grass"); continue; } // (update 51: never on grass)
+        if (c.special === "guard") { skip(pl, "guard"); continue; } // (update 60: gems never buy protection)
         const add = G.fastSkip(p, c, now);
         if (!add) { skip(pl, "nearly ripe"); continue; }
         const used = ((f.counts[today] || {}).feed_fast || 0);
@@ -1003,6 +1011,8 @@ Object.assign(Server, {
     }
     if (what === "tend") { f.tend_day = today; f.tend_xp = tendUsed; }
     // (update 48: the gifts friends took from a special plant that's gone)
+    // (update 60: the guard and the old rule gone with the crop: planted, harvested (its next crop too), dug)
+    if (!FAKE_FARM.pickAllOff() && ["plant", "harvest", "dig"].includes(what)) for (const d of done) { const q = f.plotRows.find((x) => x.plot === d.plot); if (q) (q.guard = 0), (q.own_only = false); }
     if (what === "harvest" || what === "dig") FB.farmGifts = (FB.farmGifts || []).filter((g) => { if (g.owner !== FB.me.id) return true; const q = f.plotRows.find((x) => x.plot === g.plot); return q && q.crop && FAKE_FARM.giftKey(q) === g.key; });
     const levels = FAKE_FARM.addXp(f, gained);
     const completed = what === "harvest" && !FB.farmRareOff ? FAKE_FARM.ready(f).filter((n) => !ready0.includes(n)) : [];
@@ -1102,6 +1112,8 @@ Object.assign(Server, {
     const G = FAKE_FARM.G;
     const what = (k) => (FB.farmSoilOff ? (FAKE_FARM.crop(k) ? { crop: k, price: 1, kind: "produce" } : null) : G.itemOf(k));
     const goodsPrice = (k) => { const giant = /~giant$/.test(k) && !FAKE_FARM.acornsOff(); const kd = !FAKE_FARM.ranchOff() && FAKE_FARM.rows.ranch.kinds.find((x) => x.good === k.replace(/~giant$/, "")); return kd ? kd.sell * (giant ? G.GIANT_GOOD.price : 1) : null; }; // (update 51: a giant good 2 ×)
+    if (Object.keys(items).length === 1 && what(Object.keys(items)[0]) && what(Object.keys(items)[0]).kind === "guard") throw new Error("Guard berries aren't for selling: use them to guard a crop.");
+    for (const k of Object.keys(items)) if (what(k) && what(k).kind === "guard") delete items[k]; // (update 60: passed by in a sale of several)
     for (const [k, n] of Object.entries(items)) {
       const it = what(k);
       if (it && it.kind === "feed") throw new Error("Grass is for your animals: put it in the trough."); // (update 49)
@@ -1309,7 +1321,8 @@ Object.assign(Server, {
     const mine = FAKE_FARM.farm();
     const old = FAKE_FARM.answered(mine, req);
     if (old) return old;
-    if (!Array.isArray(plots) || !plots.length || plots.length > 24) throw new Error("Choose 1 to 24 plots.");
+    const all = !FAKE_FARM.pickAllOff();
+    if (!Array.isArray(plots) || !plots.length || plots.length > (all ? 25 : 24)) throw new Error(all ? "Choose 1 to 25 plots." : "Choose 1 to 24 plots.");
     if (!FAKE_FARM.realFriends(me, friend)) throw new Error("You can pick on a friend's farm once you've been friends a day and you've both played your farms.");
     const theirs = FAKE_FARM.settingsOf(friend);
     const now = FAKE_FARM.now();
@@ -1323,8 +1336,11 @@ Object.assign(Server, {
       if (!p || !p.crop) { skipped.push({ plot: pl, why: "nothing growing" }); continue; }
       const c = FAKE_FARM.crop(p.crop);
       if (G.progressAt(p, c, now) < 1) { skipped.push({ plot: pl, why: "not ripe yet" }); continue; }
-      if (p.rare && !FB.farmRareOff) { skipped.push({ plot: pl, why: "rare" }); continue; } // (update 44: a rare crop is its owner's own)
-      if (!FB.farmPreciousOff && (FAKE_FARM.crop(p.crop) || {}).special) { skipped.push({ plot: pl, why: FAKE_FARM.crop(p.crop).special }); continue; } // (update 45: nor a precious one: the reason its kind)
+      if (!all && p.rare && !FB.farmRareOff) { skipped.push({ plot: pl, why: "rare" }); continue; } // (update 44: a rare crop is its owner's own)
+      if (!all && !FB.farmPreciousOff && (FAKE_FARM.crop(p.crop) || {}).special) { skipped.push({ plot: pl, why: FAKE_FARM.crop(p.crop).special }); continue; } // (update 45: nor a precious one: the reason its kind)
+      if (all && p.own_only) { skipped.push({ plot: pl, why: p.rare ? "rare" : c.special || "rare" }); continue; } // (update 60: planted before it: the old rule)
+      if (all && FAKE_FARM.guarded(p, c, now)) { skipped.push({ plot: pl, why: "guarded" }); continue; }
+      if (all && c.special === "feed" && !FAKE_FARM.hasPaddock(me)) { skipped.push({ plot: pl, why: "no paddock" }); continue; }
       const had = FB.farmPicks.find((k) => k.owner === friend && k.plot === pl && k.started === p.started && k.friend === me);
       if (had) { skipped.push({ plot: pl, why: had.n > 0 ? "picked already" : "spotted" }); continue; }
       if (FAKE_FARM.timesPicked(friend, p) >= G.PICKS_CROP) { skipped.push({ plot: pl, why: "picked 3 times" }); continue; }
@@ -1342,10 +1358,11 @@ Object.assign(Server, {
       } else {
         FB.farmPicks.push({ owner: friend, plot: pl, started: p.started, friend: me, n });
         p.picked = (p.picked || 0) + n;
-        FAKE_FARM.give(mine, c.id, n);
+        const item = c.id + (all && p.rare ? "~rare" : ""); // (update 60: what the owner loses: a rare crop's rare fruit)
+        FAKE_FARM.give(mine, item, n);
         FAKE_FARM.log(f, me, "pick", n);
         Object.assign(f.log[f.log.length - 1], { plot: pl, crop: c.id });
-        done.push({ plot: pl, crop: c.id, n });
+        done.push(Object.assign({ plot: pl, crop: c.id, n }, all ? { item } : {}));
       }
     }
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { done, skipped, caught, me: { gold: mine.wallet.gold || 0, items: Object.fromEntries(Object.entries(mine.items).filter(([, n]) => n > 0)) } }));
@@ -1364,7 +1381,7 @@ Object.assign(Server, {
     const p = f.plotRows.find((x) => x.plot === plot);
     if (!p || !p.crop) throw new Error("Nothing's growing there.");
     if (!FAKE_FARM.ranchOff() && FAKE_FARM.crop(p.crop).special === "feed") throw new Error("Grass is for your animals: no tricks on it."); // (update 49)
-    if (!FB.farmPreciousOff && FAKE_FARM.crop(p.crop).special) throw new Error(({ giant: "Giant crops", plant: "Special plants" }[FAKE_FARM.crop(p.crop).special] || "Precious crops") + " are only their owner's: no tricks on them."); // (update 45, 46, 48)
+    if (!FB.farmPreciousOff && FAKE_FARM.crop(p.crop).special && FAKE_FARM.crop(p.crop).special !== "guard") throw new Error(({ giant: "Giant crops", plant: "Special plants" }[FAKE_FARM.crop(p.crop).special] || "Precious crops") + " are only their owner's: no tricks on them."); // (update 45, 46, 48)
     const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), FAKE_FARM.now());
     if (prog >= 0.5) throw new Error("Tricks only on a crop in the first half of its growing.");
     // (a weed and a bug, once each a crop from each friend; at most 3 a crop: per plant, not per day (the product owner))
@@ -1728,6 +1745,27 @@ Object.assign(Server, {
     mm.wareAskedVisit = mm.visit;
     FAKE_FARM.markDay(f);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { asked: x.id }));
+  },
+  // (update 60: guard berries on a crop: as the SQL's farm_guard)
+  async farmGuard(plot, n, req) {
+    if (FAKE_FARM.pickAllOff()) throw new Error("Could not find the function public.farm_guard in the schema cache");
+    await FAKE_FARM.load();
+    const G = FAKE_FARM.G;
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!(Number.isInteger(n) && n >= 1 && n <= 1000)) throw new Error("Choose 1 to 1,000 hours.");
+    const p = f.plotRows.find((x) => x.plot === plot);
+    if (!p || !p.crop) throw new Error("There's nothing growing there.");
+    const c = FAKE_FARM.crop(p.crop);
+    if (p.own_only) throw new Error("Friends can't pick this one anyway: it was planted before every plant could be picked.");
+    if (FAKE_FARM.timesPicked(FB.me.id, p) >= G.PICKS_CROP) throw new Error("Friends have picked this one 3 times already: nobody else can pick it.");
+    if (!G.pickOf(FAKE_FARM.base(p, c), p.picked || 0)) throw new Error((p.picked || 0) ? "Friends have taken all they can of this one: no need to guard it." : "This one is too small for friends to pick: no need to guard it.");
+    const have = f.items[G.GUARD_ITEM] || 0;
+    if (have < n) throw new Error("You have " + have + " guard " + (have === 1 ? "berry" : "berries") + ".");
+    f.items[G.GUARD_ITEM] = have - n;
+    p.guard = G.guardAfter(p, c, n, FAKE_FARM.now());
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { guarded: { plot, n, hours: p.guard, until: new Date(G.guardEnd(p, c)).toISOString() } }));
   },
   // ----- update 59 (stage A): Sunrise's admin; big messages (none waiting unless a test sends one) -----
   async sunriseIsAdmin() {

@@ -642,6 +642,10 @@ const Server = {
   async farmTester(tool, arg, request) {
     return answer(await this.client.rpc("farm_tester", { tool, arg, req: request || null }));
   },
+  // (update 60: guard berries on one of your crops: n hours friends can't pick it, from when it's ripe)
+  async farmGuard(plot, n, request) {
+    return answer(await this.client.rpc("farm_guard", { plot_n: plot, n, req: request || null }));
+  },
   // ----- Sunrise's admin (update 59): false before the update, never an error -----
   async sunriseIsAdmin() {
     try {
