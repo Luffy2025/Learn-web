@@ -215,13 +215,18 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
     // (stage M: a tester's eight places and the Testing place on a phone, in the Dashboard's window too)
     farmWin().querySelector(".dialogX").click();
     await until(() => !farmWin());
-    FB.me.username = "test1";
+    FB.me.username = "owner"; // (stage A: the admin: the row, the big message box and what you've sent too)
     document.getElementById("farmCard").click();
     check(await until(() => farmWin() && farmWin().open && farmWin().querySelector('.farmPlace[data-place="testing"]'), 15000) && small().length === 0 && fits(), "a tester on a phone: eight places, 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     farmWin().querySelector('.farmPlace[data-place="testing"]').click();
-    await until(() => farmWin().querySelector('.farmTesterRow[data-item="time"]'));
+    await until(() => farmWin().querySelector('.farmTesterRow[data-item="time"]') && farmWin().querySelector(".farmAdminWho"));
     await wait(100);
-    check(small().length === 0 && fits(), "the Testing place on a phone: every button 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    const choice = () => [...farmWin().querySelectorAll(".farmAdminChoice")].filter((c) => { const r = c.getBoundingClientRect(); return r.height < 43.5 || r.right > innerWidth + 0.5; }).length;
+    check(small().length === 0 && fits() && farmWin().querySelectorAll(".farmAdminChoice").length === 3 && choice() === 0, "the Admin panel on a phone (the admin: Me | Username | Everyone, every tool): every button and choice 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
+    farmWin().querySelector('.farmAdminWho input[value="everyone"]').click();
+    await until(() => !farmWin().querySelector('.farmTesterRow[data-item="time"]'));
+    await wait(100);
+    check(small().length === 0 && fits(), "…for everyone (only what adds): 44 px, nothing wider (" + small().join(", ") + (fits() ? "" : "; wider: " + wider()) + ")");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);

@@ -175,6 +175,84 @@ const FAKE_FARM = {
     m.seen = m.visit === null || m.visit === undefined ? 0 : m.visit + 1;
   },
   isTester: (u) => Boolean(u && ["test1", "owner"].includes(u.username)),
+  // (update 59 (stage A): FB.adminOff before it (implied by the older switches); Sunrise's admin the account named owner;
+  // gifts (FB.sunriseGifts: { id, by, to (a user id or null: everyone), what, words, at, back, opened [ids] }) each farm
+  // opens at farm_get; big messages (FB.bigMessages: { id, by, to_user, words, at, taken_back, request }; FB.bigReads))
+  adminOff: () => Boolean(FB.adminOff || FAKE_FARM.trickRewardsOff()),
+  isAdmin: (u) => Boolean(u && u.username === "owner" && !FAKE_FARM.adminOff()),
+  giftWords(w) {
+    const n = w.n || 1;
+    const full = (x) => Number(x).toLocaleString("en");
+    if (w.money) return full(n) + " " + (w.money === "gold" ? "farm gold" : w.money === "gems" ? (n === 1 ? "gem" : "gems") : n === 1 ? "acorn" : "acorns");
+    if (w.item) {
+      const it = w.item;
+      const base = it.replace(/^seed\./, "").split("~")[0];
+      const crop = FAKE_FARM.rows.crops.find((c) => c.id === base);
+      const kind = FAKE_FARM.kindsNow().find((k) => k.good === base);
+      const nm = it === "bean.golden" ? (n === 1 ? "golden bean" : "golden beans") : it === "fertiliser" ? (n === 1 ? "bag of fertiliser" : "bags of fertiliser") : it === "fertiliser.fast" ? (n === 1 ? "bag of fast fertiliser" : "bags of fast fertiliser") : it.startsWith("goods.") ? (it.endsWith("~giant") ? "giant " : "") + (kind ? kind.good_name.toLowerCase() : it) : it.startsWith("seed.") ? (it.endsWith("~rare") ? "rare " : "") + (crop ? crop.name.toLowerCase() : it) + " seeds" : (it.endsWith("~rare") ? "rare " : "") + (crop ? crop.name.toLowerCase() : it);
+      return /^(seed\.|bean\.|fertiliser)/.test(it) ? full(n) + " " + (it.startsWith("seed.") && n === 1 ? nm.replace(/ seeds$/, " seed") : nm) : full(n) + " × " + nm;
+    }
+    if (w.deco) return (FAKE_FARM.decoRows().find((d) => d.id === w.deco) || { one: "a decoration" }).one;
+    if (w.ware) return (FAKE_FARM.wareRows().find((x) => x.id === w.ware) || { one: "a thing for Build" }).one;
+    if (w.level) return "up to level " + w.level;
+    if (w.merchant) return "the travelling merchant, here now";
+    return "a gift";
+  },
+  openGifts(f, u) {
+    const out = { gifts: [], levels: [] };
+    const now = FAKE_FARM.now();
+    const paddock = () => {
+      if (!f.ranch) throw new Error("Get the paddock first: it's in the Shop's Ranch part.");
+    };
+    for (const g of (FB.sunriseGifts || []).slice().sort((a, b) => a.at - b.at || a.id - b.id)) {
+      if (g.back || now - g.at > 30 * 86400000 || (g.opened || []).includes(u.id)) continue;
+      if (g.to ? g.to !== u.id : u.made && u.made > g.at) continue;
+      const w = g.what;
+      let gave = true;
+      try {
+        if (w.money) FAKE_FARM.pay(f, w.money, w.n, "A gift from Sunrise");
+        else if (w.item) {
+          if ((f.items[w.item] || 0) + w.n > 1000000) throw new Error("Your warehouse is full of those: sell or use some first.");
+          FAKE_FARM.give(f, w.item, w.n);
+        } else if (w.deco) {
+          paddock();
+          gave = !(f.decos || []).includes(w.deco);
+          if (gave) f.decos = (f.decos || []).concat(w.deco);
+        } else if (w.ware) {
+          gave = !FAKE_FARM.wareHad(w.ware) && !(f.ranch && f.ranch.animals.some((a) => a.look === w.ware));
+          FAKE_FARM.wareGive(w.ware, "farm_gift");
+        } else if (w.level) {
+          const need = FAKE_FARM.level(w.level).total - f.xp;
+          gave = need > 0;
+          if (need > 0) out.levels.push(...FAKE_FARM.addXp(f, need));
+        } else if (w.merchant) {
+          paddock();
+          FAKE_FARM.merchantOpen(f);
+          Object.assign(f.merchant, { from: FAKE_FARM.now(), until: FAKE_FARM.now() + 48 * 3600000, clock: (f.merchant.clock || 0) + 1 });
+          FAKE_FARM.merchantOpen(f);
+        }
+        g.opened = (g.opened || []).concat(u.id);
+        if (gave) out.gifts.push({ id: g.id, words: g.words, ware: Boolean(w.ware) });
+      } catch (e) {
+        if (!/warehouse is full|paddock first/.test(e.message)) g.opened = (g.opened || []).concat(u.id); // (else it waits)
+      }
+    }
+    return out;
+  },
+  bigFor: (m, u) => Boolean(u && !m.taken_back && Date.now() - m.at < 7 * 86400000 && (m.to_user === u.id || (!m.to_user && !(u.made && u.made > m.at)))),
+  adminCheck() {
+    if (FAKE_FARM.adminOff()) throw new Error("Could not find the function public.sunrise_admin_who in the schema cache");
+    if (!FAKE_FARM.isAdmin(FB.me)) throw new Error("That's for Sunrise's admin only.");
+  },
+  whoOf(target) {
+    if (target === "everyone") return { to: null, name: "everyone" };
+    if (target && typeof target === "object" && typeof target.user === "string") {
+      const u = FB.users.find((x) => x.username === target.user.trim().toLowerCase());
+      if (!u) throw new Error("There's nobody called " + target.user.trim().slice(0, 20) + ".");
+      return { to: u.id, name: u.username };
+    }
+    return { to: FB.me.id, name: "me" };
+  },
   // (update 55 (stage 5b3a): FB.farmWaresOff before it (implied by the older switches); FB.earned [{ user, item, source }];
   // the merchant's wares (things) in turn, asked for, given through one helper)
   waresOff: () => Boolean(FB.farmWaresOff || FAKE_FARM.clockOff()),
@@ -756,7 +834,8 @@ Object.assign(Server, {
       const last = f.played_day || f.made_day;
       if (last <= FAKE_FARM.G.addDays(FAKE_FARM.day(), -FAKE_FARM.G.WELCOME_AWAY)) f.claims.add("welcome-offer:" + FAKE_FARM.day().slice(0, 7));
     }
-    return Object.assign(FAKE_FARM.json(f), FB.farmInvitesOff ? {} : { invite_rewards: rewards });
+    const opened = FAKE_FARM.adminOff() ? null : FAKE_FARM.openGifts(f, FB.me); // (update 59: gifts from Sunrise)
+    return Object.assign(FAKE_FARM.json(f), FB.farmInvitesOff ? {} : { invite_rewards: rewards }, opened ? { sunrise_gifts: opened.gifts, sunrise_levels: opened.levels } : {});
   },
   async farmMine() {
     await FAKE_FARM.load();
@@ -1650,6 +1729,66 @@ Object.assign(Server, {
     FAKE_FARM.markDay(f);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { asked: x.id }));
   },
+  // ----- update 59 (stage A): Sunrise's admin; big messages (none waiting unless a test sends one) -----
+  async sunriseIsAdmin() {
+    return FAKE_FARM.isAdmin(FB.me);
+  },
+  async adminWho(name) {
+    FAKE_FARM.adminCheck();
+    const n = String(name || "").trim().toLowerCase();
+    const u = n ? FB.users.find((x) => x.username === n) : null;
+    return { found: Boolean(u), username: u ? u.username : null, name: u ? u.display_name : null, farm: Boolean(u && FB.farms && FB.farms[u.id]), accounts: FB.users.length };
+  },
+  async adminSent() {
+    FAKE_FARM.adminCheck();
+    const to = (id) => (id === null || id === undefined ? "everyone" : id === FB.me.id ? "me" : (FB.users.find((u) => u.id === id) || {}).username);
+    const gifts = (FB.sunriseGifts || []).filter((g) => g.by === FB.me.id).map((g) => ({ kind: "gift", id: g.id, at: new Date(g.at).toISOString(), words: g.words, back: g.back, to: to(g.to), opened: (g.opened || []).length }));
+    const msgs = (FB.bigMessages || []).filter((m) => m.by === FB.me.id).map((m) => ({ kind: "message", id: m.id, at: new Date(m.at).toISOString(), words: m.words, back: Boolean(m.taken_back), to: to(m.to_user), opened: (FB.bigReads || []).filter((r) => r.message === m.id).length }));
+    return gifts.concat(msgs).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id).slice(0, 20);
+  },
+  async adminTakeBack(kind, id) {
+    FAKE_FARM.adminCheck();
+    const x = kind === "gift" ? (FB.sunriseGifts || []).find((g) => g.id === id && g.by === FB.me.id) : (FB.bigMessages || []).find((m) => m.id === id && m.by === FB.me.id);
+    if (!x) throw new Error("There's nothing like that.");
+    if (kind === "gift") x.back = true;
+    else x.taken_back = Date.now();
+    return Server.adminSent();
+  },
+  async bigMessageSend(target, words, req) {
+    if (FAKE_FARM.adminOff()) throw new Error("Could not find the function public.big_message_send in the schema cache");
+    if (!FAKE_FARM.isAdmin(FB.me)) throw new Error("That's for Sunrise's admin only.");
+    FB.bigMessages = FB.bigMessages || [];
+    const was = FB.bigMessages.find((m) => m.by === FB.me.id && m.request === req);
+    if (was) return { id: was.id, to: was.to_user === null ? "everyone" : was.to_user === FB.me.id ? "me" : (FB.users.find((u) => u.id === was.to_user) || {}).username };
+    const who = FAKE_FARM.whoOf(target);
+    const w = String(words || "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/[\u0001-\u0009\u000B-\u001F\u007F-\u009F\u200B\u200C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").replace(/^[\s\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+|[\s\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+$/g, "");
+    if (!w) throw new Error("Write your message first.");
+    if (Array.from(w).length > 300) throw new Error("A big message is at most 300 letters.");
+    if ((w.match(/\n/g) || []).length > 8) throw new Error("A big message has at most 8 line breaks.");
+    if (!who.to && FB.bigMessages.filter((m) => !m.to_user && Date.now() - m.at < 86400000).length >= 5) throw new Error("That's 5 big messages to everyone today: send the next tomorrow.");
+    const m = { id: FB.bigMessages.length + 1, by: FB.me.id, to_user: who.to, words: w, at: Date.now(), taken_back: null, request: req };
+    FB.bigMessages.push(m);
+    for (const h of FB.bigListeners || []) if (FAKE_FARM.bigFor(m, h.user)) setTimeout(() => h.onNew({ id: m.id, words: m.words, at: new Date(m.at).toISOString(), to_user: m.to_user }), 50); // (heard live, as row-level security sends it)
+    return { id: m.id, to: who.name };
+  },
+  async bigMessagesWaiting() {
+    if (FAKE_FARM.adminOff()) throw new Error("Could not find the function public.big_messages_waiting in the schema cache");
+    if (!FB.me) return [];
+    return (FB.bigMessages || []).filter((m) => FAKE_FARM.bigFor(m, FB.me) && !(FB.bigReads || []).some((r) => r.message === m.id && r.user === FB.me.id)).sort((a, b) => a.at - b.at || a.id - b.id).map((m) => ({ id: m.id, words: m.words, at: new Date(m.at).toISOString() }));
+  },
+  async bigMessageRead(id) {
+    if (FAKE_FARM.adminOff()) throw new Error("Could not find the function public.big_message_read in the schema cache");
+    const m = (FB.bigMessages || []).find((x) => x.id === id);
+    if (!m || !FAKE_FARM.bigFor(m, FB.me)) return;
+    FB.bigReads = FB.bigReads || [];
+    if (!FB.bigReads.some((r) => r.message === id && r.user === FB.me.id)) FB.bigReads.push({ message: id, user: FB.me.id });
+  },
+  listenBigMessages(onNew) {
+    FB.bigListeners = FB.bigListeners || [];
+    const h = { user: FB.me, onNew };
+    FB.bigListeners.push(h);
+    return () => (FB.bigListeners = FB.bigListeners.filter((x) => x !== h));
+  },
   // (update 53: are you a tester? before it, the function isn't there)
   async farmIsTester() {
     if (FAKE_FARM.clockOff()) throw new Error("Could not find the function public.farm_is_tester in the schema cache");
@@ -1666,6 +1805,42 @@ Object.assign(Server, {
     f.totals.exchange = Math.max(1, f.totals.exchange || 0); // (as the SQL: a tester's main task 11 counted done)
     const G = FAKE_FARM.G;
     const whole = (n, lo, hi) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
+    const tgt = arg && arg.target;
+    if (!FAKE_FARM.adminOff() && tgt && tgt !== "me") {
+      // (update 59: for a player or everyone: the admin only; the adding tools only; one gift each farm opens itself)
+      if (!FAKE_FARM.isAdmin(FB.me)) throw new Error("That's for Sunrise's admin only.");
+      const who = FAKE_FARM.whoOf(tgt);
+      let what = null;
+      if (tool === "give") {
+        const n = arg.deco || arg.ware ? 1 : arg.n;
+        const cap = arg.money ? 100000 : 1000;
+        if (!whole(n, 1, cap)) throw new Error("For others, choose 1 to " + cap.toLocaleString("en") + ".");
+        if (arg.money) {
+          if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
+          what = { money: arg.money, n };
+        } else if (arg.item) {
+          const it = arg.item;
+          const ok = ["fertiliser", "fertiliser.fast", "bean.golden"].includes(it) || FAKE_FARM.rows.crops.some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
+          if (!ok) throw new Error("There's nothing like that.");
+          what = { item: it, n };
+        } else if (arg.ware) {
+          if (!FAKE_FARM.wareRows().some((x) => x.id === arg.ware)) throw new Error("There's nothing like that.");
+          what = { ware: arg.ware };
+        } else if (arg.deco) {
+          if (!FAKE_FARM.decoRows().some((d) => d.id === arg.deco)) throw new Error("There's nothing like that.");
+          what = { deco: arg.deco };
+        } else throw new Error("The farm can't do that.");
+      } else if (tool === "level") {
+        const top = Math.max(...FAKE_FARM.rows.levels.map((l) => l.level));
+        if (!whole(arg.n, 1, top)) throw new Error("Choose a level from 1 to " + top + ".");
+        what = { level: arg.n };
+      } else if (tool === "merchant" && arg.to === "here") what = { merchant: "here" };
+      else throw new Error("That's for your own farm only.");
+      FB.sunriseGifts = FB.sunriseGifts || [];
+      const g = { id: FB.sunriseGifts.length + 1, by: FB.me.id, to: who.to, what, words: FAKE_FARM.giftWords(what), at: FAKE_FARM.now(), back: false, opened: [] };
+      FB.sunriseGifts.push(g);
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { tested: tool, hours: 0, grown: 0, sent: { id: g.id, words: g.words, to: who.name } }));
+    }
     let hours = 0;
     let grown = 0;
     if (tool === "level") {

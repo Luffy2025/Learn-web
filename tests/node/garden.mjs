@@ -837,7 +837,19 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(u53.includes("select 12 + 60 * (('x' || substr(md5(owner_id::text || ':' || visit::text), 1, 8))::bit(32)::bigint / 4294967296.0)") && (u53.match(/interval '48 hours'/g) || []).length >= 4 && u53.includes("where username in ('test1', 'owner')") && u53.includes("if not exists (select 1 from farm_testers_added) then"), "update 53: the gap 12 to 72 from md5, visits of 48 hours, test1 and owner added once only");
   check(setup.includes("create or replace function farm_tester(tool text, arg jsonb, req text)") && setup.includes("Testers'' farms can''t change gold into Sunrise coins."), "setup.sql holds update 53 (the testers' panel, the exchange refused to a tester)");
   const farmJs = fs.readFileSync(new URL("../../js/world/features/garden/farm.js", import.meta.url), "utf8");
-  check(/\["testing", "sliders-horizontal", "Testing"\]/.test(farmJs) && /key === "testing" && !\(ctx\.isTester && ctx\.isTester\(\)\)/.test(farmJs), "the Testing place beside the Crop book, only for a tester");
+  check(/\["testing", "sliders-horizontal", "Admin"\]/.test(farmJs) && /key === "testing" && !\(ctx\.isTester && ctx\.isTester\(\)\)/.test(farmJs), "the Testing place beside the Crop book, only for a tester");
+}
+// ----- stage A: the Admin panel's words and limits (tester-window.js), as update 59's -----
+{
+  const A = await import("../../js/world/features/garden/tester-window.js");
+  const u59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-panel-messages.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  check(A.forWords("me") === "For you." && A.forWords("user", "  ", null) === "Type a username." && /^Looking for pia/.test(A.forWords("user", " Pia ", null)), "the row's line: for you; type a username; looking (trimmed, lower case)");
+  check(A.forWords("user", "pia", { asked: "pia", found: false }) === "There's nobody called pia." && A.forWords("user", "pia", { asked: "pia", found: true, username: "pia", name: "Pia", farm: true }) === "For pia (Pia)." && /haven't opened their farm yet/.test(A.forWords("user", "pia", { asked: "pia", found: true, username: "pia", name: "Pia", farm: false })), "…nobody by that name; a player (their name); one with no farm yet");
+  check(A.forWords("user", "pia", { asked: "pi", found: true, username: "pi", name: "Pi", farm: true }).startsWith("Looking for pia"), "…an answer for another name never shown as this one's");
+  check(A.forWords("everyone", "", null, 412) === "For every player (about 412 accounts)." && A.forWords("everyone", "", null, 0) === "For every player.", "…every player, the accounts counted");
+  check(A.lettersOf("a\u{1F600}b") === 3 && A.lettersOf("") === 0, "a big message's letters counted by characters (an emoji one), as the server's char_length");
+  check(A.BIG_MAX === 300 && u59.includes("if char_length(w) > 300 then") && A.OTHERS_MONEY === 100000 && A.OTHERS_THINGS === 1000 && u59.includes("cap := case when arg ? 'money' then 100000 else 1000 end;"), "the page's limits are update 59's (300 letters; 100,000 money and 1,000 of a thing for others)");
+  check(u59.includes("'sunrise_gifts', opened -> 'gifts'") && !u59.includes("jsonb_build_object('invite_rewards', rewards, 'gifts'"), "update 59's opened gifts are `sunrise_gifts`, never the day's `gifts`");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);

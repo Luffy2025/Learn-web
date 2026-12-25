@@ -198,7 +198,7 @@ left out). The figures are the numbers model's ("The numbers" below).
 ### 4.6 Friends (items 2, 3, 4, 6)
 
 - **R21 (Must) Visiting and picking** (6; the product owner's word: **pick**): friends visit your farm (2D, and 3D on
-  your island); a friend can pick a tenth of a ripe crop (at least 1), once per friend per plot per crop; the owner
+  your island); a friend can pick a tenth of a ripe crop (at least 1; every plant: replaced by stage P), once per friend per plot per crop; the owner
   always keeps at least 70%; as soon as the crop is ripe (the product owner, 22 December 2026: "As soon as it's ripe";
   planned: only once it had waited its label's time and a quarter, so a child coming back on time lost none). You see
   who picked what. With 5 active friends picking whenever they can, each crop not harvested the moment it ripens loses
@@ -220,7 +220,8 @@ left out). The figures are the numbers model's ("The numbers" below).
   feature no one can turn it off!"; it was: nobody picks or plays tricks on your farm while it's on).
 - **R23 (Must) Guard dogs** (3): a dog guards your farm (one at a time): a chance to catch a friend picking (three dogs:
   10%, 30%, 50%): the pick stays with you and they drop a tenth of its worth to you; a dog needs food (farm gold) to
-  guard; the first dog from a main task, the better ones for farm gold (150,000 and 600,000), never for gems.
+  guard; the first dog from a main task, the better ones for farm gold (150,000 and 600,000), never for gems. Beside the dog, guard berries
+  (stage P) stop picking on one crop for sure, an hour a berry.
 - **R24 (Must) Inviting friends** (4): invite your Sunrise friends to the farm; a small reward once the friend has
   played on 3 days (at most 5 in all); a friend coming back after a while gets a small welcome gift themselves; no
   reminders to invite, nothing for bringing someone back.
@@ -333,9 +334,11 @@ Each stage's tasks say exactly how; for every Must:
 | 3. Guard dogs that catch friends | Losing a little gold to a friend's dog can upset | A tenth of the pick's worth; the catch shown kindly; dogs never sold for gems |
 | 4. Rewards for inviting friends | Pressure to bring friends in (UK Children's Code, standard 13) | Sunrise friends only; small; once they've played on 3 days and you're real friends; at most 5, 20 waiting; listed below your farm friends with no count; the inviter never sees the friend's progress; no reminders; nothing for bringing someone back |
 | 5. Events with deadlines | Fear of missing out | Free side needs play on at most half the days; tokens and earned rewards don't vanish when it ends; no notifications |
-| 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: as soon as ripe (the product owner), the owner keeps at least 70%; nothing saved up lost within a week |
+| 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: as soon as ripe (the product owner), every plant (stage P: the product owner's "no exception"), the owner keeps at least 70%, the picker gets only what the owner loses; crops growing when stage P came keep the old rule till harvested; guard berries stop it; nothing saved up lost within a week |
 | 7. Mosquitoes on friends' animals (stage 5c3) | Can feel mean; slows an animal you care for | As row 2: real friends only; one cloud per animal between its collects, whoever sends it; not waved off within a quarter of its goods time, it eats and lays at half pace (nothing lost) for at most ¾ of it, and it can always be waved off (a reward either way); friends can wave it off; the animal never looks sad; the log shows who, with Block and Report |
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
+| 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
+| 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
 
 ## The numbers
 
@@ -799,7 +802,7 @@ numbers model has `RARE_SEEDS_A_WEEK` (1), `GOLDEN` (1 in 100), `GOLDEN_BEANS` (
 **The product owner's answers** (23 December 2026): **golden with a shown guarantee** (1 in 100, and "your 20th rare
 harvest without a golden one is always golden", said in the game; one rare seed a week: it can't be ground or bought);
 **golden decided when the crop ripens** (the plant turns golden on the field and in 3D, friends see it); **friends
-can't pick a rare crop** (the weekly rare seed is the child's own treat); **the rare seed and the golden bean wait 4
+can't pick a rare crop** (replaced by stage P: they can; the weekly rare seed is the child's own treat); **the rare seed and the golden bean wait 4
 weeks** in the gift (the other gifts 7 days).
 
 - **Rare seeds**: a seed of a crop you know. **One a week, in the day's gift**: each gems day also brings a **rare seed
@@ -815,7 +818,7 @@ weeks** in the gift (the other gifts 7 days).
   the harvest or dig); a rare seed dug before it sprouts comes back rare; digging a growing rare crop asks first ("your
   rare potato will be lost"). It grows as the crop does with a still shimmer (in the window a soft glow and ✨ on its
   mark; in 3D a slightly brighter, cool tint on the plant's instance: not gold, not the wilted colour; the plot's words
-  say "rare"). **Friends can't pick it** (its mark says so to them). Its fruit is rare fruit (`~rare`, ×2; luck rolls on
+  say "rare"). **Friends can't pick it** (its mark says so to them; replaced by stage P: they can, its `~rare` fruit). Its fruit is rare fruit (`~rare`, ×2; luck rolls on
   it as on any crop of half an hour or more).
 - **Golden**: **rolled when the rare seed is planted, hidden, shown when the crop ripens** (the product owner, 23
   December 2026: "Yes, roll at planting": the server can't change a crop while only showing the farm; as problems are,
@@ -1025,7 +1028,7 @@ groundwork both need), then **4e: the big bed and giant crops**.
   `grow.js`'s and the model's `rareCropOf` leave special crops out, so nobody's rotation changes: a Node check over a year
   of days and levels; update 45 replaces `farm_rare_crop`).
 - **Nothing special is ever lost to others or by surprise**: precious and giant crops are **safe from friends' picks
-  and tricks** (refused by the server with their own reasons, "precious", "giant": their marks say "only its owner picks
+  and tricks** (picks: replaced by stage P) (refused by the server with their own reasons, "precious", "giant": their marks say "only its owner picks
   it"; friends can still help tend them); a precious or giant seed **dug before it sprouts comes back**; after that
   digging asks first, naming what's lost ("Your Dusk melon will be lost (1 golden bean)"; "Your giant pumpkin will be
   lost").
@@ -1090,7 +1093,7 @@ groundwork both need), then **4e: the big bed and giant crops**.
   ("A giant pumpkin! 180 pumpkins") offers **See it** (closing the window: the camera stays yours) and reminds you that
   Photo works.
 - **Friends**: on your island they see the big bed and its giant (`farm_visit_json` and the 3D); in their window, **Field
-  / Big bed** too, help only (tricks and picks refused there with words); the window's Help all includes it.
+  / Big bed** too, help only (tricks and picks refused there with words; picks: replaced by stage P, Pick there too); the window's Help all includes it.
 - **The window**: **Field / Big bed** (two 44 px buttons with `aria-pressed` and plain status: "Big bed: ripe"); the Big
   bed is **its own view**, drawn slantwise and filling the width (its picture from its model, its own camera), the
   giants drawn at their real size (no 1.7×) in **their own sprite sheet**; its words in the line under it; the same tools
@@ -1311,7 +1314,7 @@ change); **S2 the Rare tab, special plants' system, grapes and the honey bush, f
   too). **A crop planted next to it while it stands there gets its power** (its seed planted counts; in one call the
   special plant first), worked out at that crop's start (as the soil's tier); a crop planted before it doesn't; the
   plot's words name the power ("Honey bush: 10% more fruit"); a plot next to two special plants has both.
-- **Safe**: friends never pick it or play tricks on it ("Special plants are only their owner's"); no fast fertiliser on
+- **Safe**: friends never pick it (replaced by stage P: they can) or play tricks on it ("Special plants are only their owner's"); no fast fertiliser on
   it; ordinary fertiliser works; no luck roll on its own harvest.
 - **Friends' gift**: each real friend visiting can take one small gift **from each of your special plants, once in its
   life** (one a friend a plant (S2's model: one a crop was too much); never a daily reset): seeds of their grade's day crop, given by the game (you lose nothing); your
@@ -1448,7 +1451,7 @@ countdowns; friends only help animals (feed, pet, clean), any share a thank-you 
 - **Grass** (`veg.grass`, `special: feed`): a **once-a-day crop that grows back** (3 cuts, as grapes; no luck roll), so one
   or two plots feed a full paddock; **its seeds in the Shop once you have the paddock** (the product owner, 23 December
   2026: nobody buys food for animals they don't have); its harvest goes to the warehouse and from there to the trough; **never sold** (not in
-  Sell all; `farm_sell` refuses it), safe from friends' picks and tricks; a bale of grass in the Shop (farm gold) goes
+  Sell all; `farm_sell` refuses it), safe from friends' picks (replaced by stage P: a picker with a paddock can) and tricks; a bale of grass in the Shop (farm gold) goes
   straight into the trough, **priced above what its goods sell for** with any animal (a help for a child who forgot,
   never a way to turn gold into more gold: the model checks it). Its own model (a tuft of long grass).
 - **Goods** (`goods.<name>`: egg, duck_egg, wool, milk, truffle, fleece): items the warehouse lists and sells (counting for
@@ -1550,7 +1553,7 @@ catalogue reads `game.owned`, the Sunrise Shop's; a core request, and never a st
 - `veg.long_grass` (`special: feed`, as grass): **a week's crop, cut 3 times**, a week's grass a cut (84: the model's;
   built as a week's, not 3 days: a 3-day crop gave a weekend player one cut a week), so a player who comes at weekends or
   every third day runs a paddock too (every third day about 9 grass a day a plot against a daily player's 12). Its seeds once you have the paddock; never sold, never lucky, never tricked
-  or picked; its own model (a taller, seeded tuft) and its cut. **Every feed puts both grasses in the trough** (a long
+  or picked (picked: replaced by stage P, by a picker with a paddock); its own model (a taller, seeded tuft) and its cut. **Every feed puts both grasses in the trough** (a long
   grass is a grass in the trough: the same units).
 - The model plays **every rhythm with a ranch** and checks ranch gold and acorns against the same floors as the field's
   (weekends at least 0.5 × once a day, every hour at most 1.3 ×).
@@ -1989,7 +1992,7 @@ from when it's put down, **whoever pulls it gets the reward** (a friend helping 
 owner's). This replaces stage L's "a trick gives nobody XP" and the 5c contract's mosquitoes (above) where they differ.
 
 **In two parts**, each whole and tried: **5c2: weeds and bugs that reward both** (update 58: it changes every crop's
-progress, so on its own); **5c3: mosquitoes, the same way** (update 59: the ranch's settle). Each part's page on main
+progress, so on its own); **5c3: mosquitoes, the same way** (update 61, after the admin panel's 59 and stage P's 60: the ranch's settle). Each part's page on main
 first, then its update.
 
 **What stays** (stage 3b and L): tricks between real friends only, bought in the Shop's Tricks part for farm gold (priced
@@ -2052,12 +2055,12 @@ new `farm_ripe_at`; `farm_trick` (the sender's rewards; ledger "A trick's thanks
 a trick: the owner's reward, ledger "A trick pulled"; a helper never their own; late pulls stop the hold); `farm_base` (no
 loss for a trick); `farm_plot_json` (`problems` pullable only, `holds`, each trick's sender to the owner only, "a friend"
 when blocked); `farm_needs_help` and `farm_friends` (the same test); the resets of `problems` (`farm_act`, `farm_start`);
-`farm_tester` (its time and grow tools by the holds); the Shop's words. Update 59 (5c3): the 5c contract's mosquito list
+`farm_tester` (its time and grow tools by the holds); the Shop's words. Update 61 (5c3; 59 is the admin panel's, 60 stage P's): the 5c contract's mosquito list
 with these times and rewards, the settle cut at each cloud's deadline too, waving off late allowed.
 
 **Tests**: Node (the sum and its inverse at random times and cut points; the words); the SQL test (the rewards, in time,
 late, never your own, a helper's; the holds capped at ¾G; the half speed exactly `grow.js`'s; no harvest loss for a trick;
-a trick from before 58; trading tricks loses gold; an older page's `problems`); steps104 (5c2) and steps105 (5c3).
+a trick from before 58; trading tricks loses gold; an older page's `problems`); steps104 (5c2) and steps107 (5c3; steps105 is the admin panel's, steps106 stage P's).
 
 **Defaults for the product owner to confirm** (at each part's try): a quarter to pull, three quarters at most slowed; half
 speed; the rewards' sizes; no review queue for a friend who tricks someone again and again (stage L's default, asked
@@ -2079,6 +2082,261 @@ rewards between chosen opponents); a [2009 QQ Farm guide](https://www.winzheng.c
 capped; tricks only cut the crop); the EU's [DSA guidelines for minors](https://eur-lex.europa.eu/eli/C/2025/5519/oj)
 (summary: [CMS](https://cms.law/en/fra/news-information/protecting-minors-in-the-digital-space)); Zagal, Björk and Lewis
 (playing by appointment), cited for 5b.
+
+### The contract: stage A (the admin panel: me, a player or everyone; big messages; written 25 December 2026)
+
+**The product owner's ask** (25 December 2026, with a drawing: "Admin panel", then three boxes in a row: **Me**,
+**Username: [a box]**, **Everyone**, the chosen one outlined green): "add this to the top of the admin panel; the green
+outline means that option is selected; Me should be selected by default; if there is a username typed inside the box
+then the user will receive the things I give, set and do; and Everyone is global stuff. Then make it that I can send
+messages globally: a big message will show up showing what I said; this applies to the Me, username, everyone thing."
+Built before stage P: its update is 59 (stage P's 60, 5c3's 61).
+
+**Who** (the default, said so to the product owner): the panel (stage M's) stays for test1 and owner, for their own
+farm, as now. **Giving to a player or to everyone, and big messages, are for Sunrise's admins only**: `sunrise_admins`,
+the account named **owner** when update 59 first runs, kept by its id (stage M's way: a once-only mark, never added by
+name again; update 59 makes it a tester too if it isn't). test1's password is known to many, so test1 keeps Me only;
+the server refuses everyone else ("That's for Sunrise's admin only."). A name of Sunrise's own (not the farm's): big
+messages are for the whole of Sunrise. Safety's admin (`am_i_admin`, the first account: reports and alerts) is a
+separate thing and stays as it is. A fresh project has no owner account when 59 first runs: SETUP-ONLINE says how to
+add the admin by id by hand.
+
+**The panel**
+- Its place is renamed **Admin** (its picture as now) and its heading **Admin panel** (the drawing's words), for test1
+  too.
+- At its top, for an admin, a row of three **radio buttons drawn as boxes**: **Me** | **Username:** with a labelled text
+  box right after it | **Everyone**. The chosen one has a green outline (3 px, at least 3:1 against the panel) and a
+  filled dot, so it never rests on colour alone; the focus ring looks different from the outline. Me is chosen when the
+  panel opens. Typing in the box, or going into it, chooses Username; tapping Me or Everyone chooses it (the name stays).
+  The choice, the name and a message being written **stay while the window is open**, through every action and redraw
+  (back to Me only when the Admin place is opened again).
+- A line under the row (read out when it changes) always says who gets what you do: "For you." / "For alex (Alex
+  Smith)." (an admin's name check, a moment after typing stops: "There's nobody called alex."; "Type a username.") /
+  "For every player." Nothing goes to Username until the name is real.
+- **What goes to a player or to everyone** (the tools that only add):
+  - **Give**: farm gold, gems, acorns, golden beans, fertiliser, seeds, crops, goods, decorations, Build things and rare
+    animals (to a player or everyone at most 100,000 of money and 1,000 of a thing: a slip of a finger never floods
+    every farm; for you as now).
+  - **Level up**: to a chosen level, by giving the XP it takes, so every level's gold and gems are paid as in play;
+    nobody goes down (a farm at or above it gets nothing).
+  - **The merchant here now**.
+  - **A big message** (below).
+- **For your own farm only** (hidden when it isn't Me, a line saying why: "Growing, moving time on, sending the merchant
+  away and lowering a level are for your own farm: on a player's farm they could cost them fruit or progress."): set
+  your level up or down, grow every plant, move time on, send the merchant away.
+- **Asked first** when it isn't Me, saying exactly what will happen, Cancel first: "Give 10,000 farm gold to every
+  player (about 412 accounts)? You can take it back until they open it." / "Give alex (Alex Smith) a garden bench?".
+  Me never asks. The answer names who: "Sent to alex: 10,000 farm gold. They get it when they next open their farm."
+- **Gifts come like mail** (the industry's way): a gift to a player or to everyone is one row (`sunrise_gifts`); each
+  farm takes it the next time it's opened (`farm_get`), once, so a gift to everyone is one quick call however many
+  players there are, never locks anyone's farm, and reaches players who haven't opened the farm yet. A gift to everyone
+  goes to the accounts made before it was sent. A gift a farm can't take yet waits (a decoration or the merchant with
+  no paddock; a full warehouse), up to **30 days**, then it's gone. Opening it shows a card in the farm window: **"A
+  gift from Sunrise: 10,000 farm gold."** (Close). Money from a gift shows in the farm's history as "A gift from
+  Sunrise" (yours, given to yourself, still "Testing"); a Build thing's source is `farm_gift`. Everyone includes the
+  admins' and testers' own farms (as "A gift from Sunrise"). Only your own farm is a tester's (can't change gold into
+  Sunrise coins; main task 11 marked for the caller only): a player given gold can change it, the admin's choice.
+- **What you've sent**: a list at the panel's foot (the last 20 gifts and messages: when, to whom, what, how many have
+  opened or read it), each with **Take back** (it stops for everyone who hasn't opened or seen it yet).
+- **A record of everything**: every use of the panel (yours and test1's, Me too) goes in `admin_log` (who, the tool, to
+  whom, what, the request, when), kept a year, never changed or deleted by the panel, read only by the admins.
+
+**Big messages**
+- In the panel: **A big message** (a labelled box, at most 300 letters, "12 of 300" beside it, under it "Keep it kind
+  and calm: no hurry, no links, never ask anyone for details.") and **Send**; it goes to the chosen one (Me: to
+  yourself, to see it; a player; everyone), asked first when it isn't Me. At most 5 to everyone a day.
+- **On the player's screen**: a big window over everything (a real `<dialog>`, so World stops its keys): **"A message
+  from Sunrise"**, the words large (their lines kept, scrolling if long, fine at 200% zoom), a small fixed line "Sunrise
+  never asks for your password.", and one **Close** (44 px; focus on it). Every way of closing it (Close, Escape, a
+  phone's pull-down) counts as read, and it never shows to that person again, on any device. Several waiting: one after
+  another, oldest first ("1 of 3").
+- **When**: it comes within seconds while they're on, else when they next sign in or come back to the page. It **waits
+  until they're free**: never during a call, a running game, the welcome or tutorial card, or while another window is
+  open; it shows at the next calm moment (a screen change, the game's end, the window closed). Signing out closes it and
+  forgets the queue (nobody else on that device sees it).
+- A message waits **7 days** (the chat's days); a message to everyone goes to the accounts made before it was sent.
+- Plain words only (shown as text, never as code); the server trims them, refuses only spaces, keeps at most 8 line
+  breaks and takes out control and direction-flipping characters. No picture, sound, notification outside Sunrise or
+  reply.
+
+**The server**: update 59 (stops with a message when 58 isn't there):
+- `sunrise_admins` (row-level security on, no grants) and its once-only mark; `sunrise_is_admin()`; the owner added to
+  `farm_testers` if missing; `sunrise_admin_who(name)` (the admin's name check: found, their display name, a farm yet).
+- A copy of 58's `farm_tester`, same three inputs (an older page's named call still works): the target is
+  **`arg.target`** ("me" or missing: as now; `{"user": name}`; "everyone"; `arg.to` stays the merchant's and the time
+  tool's own word); for a player or everyone only the four adding tools, the admin only, the caps; each makes a
+  `sunrise_gifts` row (the request answered once), never touching another farm in the call. Every call written to
+  `admin_log`.
+- `sunrise_gifts` (by, `to_user` or none for everyone, what, `at`, `taken_back`) and `sunrise_gifts_opened` (per farm, once);
+  a copy of the latest `farm_get` opening waiting gifts first (each in its own safe step: one that can't be taken yet
+  waits, never failing the farm's opening), the answer's `sunrise_gifts` for the card (never `gifts`: the day's gifts); level up through `farm_add_xp`.
+- `big_messages` (`to_user` or none, `words`, `at`, `taken_back`, a unique request; SELECT granted to `authenticated`,
+  its policy `to authenticated`: yours or everyone's, the last 7 days, made after your account for everyone's, not
+  taken back), added to the live updates (safe to run twice); `big_message_reads` (yours only);
+  `big_message_send(target, words, req)` (admins only; the words' rules; 5 a day to everyone; no farm needed);
+  `big_messages_waiting()` (yours not read, oldest first); `big_message_read(id)` (only one you can see);
+  `admin_sent()` (the list) and `admin_take_back(kind, id)`.
+- **Moving over**: the page goes on main first, then the product owner runs 59. Until 59 is there the panel shows no row,
+  no message box and no list (`sunrise_is_admin` missing, as `farm_is_tester` before 53), and no big message is asked
+  for (its check stops after the first "missing"). After running 58 again, run 59 again; 5c3's update copies 59's
+  `farm_tester`.
+
+**The page**: the row, the box and the list in `tester-window.js` (the farm window's own module), the choice kept in
+the window's state; the gift card in the farm window (`farm.js`); the big window in `js/online/bigmessage.js` (the whole
+of Sunrise, never World's): **its own live channel** (as calls have: if the server has no big messages yet, chat and
+everything else still work), its own check (the first read, every 30 seconds while the page shows, when it comes back
+into view), started at sign-in and stopped at sign-out (`accounts.js`); `hello.html`'s `?v=` moved.
+
+**Tests**: the SQL test (admins only, test1 refused for others; `arg.target` beside an older page's `arg.to`; the gift
+rows: opened once, accounts made before only, a gift waiting for a paddock and a full warehouse, gone after 30 days,
+taken back; level up pays every level, never down; the caps; main task 11 for the caller only; the log; big messages
+read by the right people only, once each, gone after 7 days, the words' rules, 5 a day, a retry answered once; before
+59); Node (the row's and the tools' words); a page test (steps105: the row, Me by default, typing chooses Username, the
+choice kept after an action, the outline and dot, the asking, the adding tools only, a gift opened on a player's farm
+with its card, a message to yourself shown once and closed by Escape, one waiting at sign-in, held while another window
+is open, gone at sign-out, test1 without the row, before 59), and the panel on a phone (steps84's phone check); fake.js
+plays the server (none waiting by default, so no other test sees a big window; the new channel); steps100 and the Node
+test's "Testing" words renamed; `q_steps105.html` and `run.ps1`.
+
+**Children and young players** (§7 row 10): messages and gifts from Sunrise.
+
+**Defaults for the product owner to confirm** (at the try): the account named owner is the admin; test1 keeps Me only;
+growing, time, sending the merchant away and lowering a level are for your own farm only; the caps for others (100,000
+money, 1,000 of a thing); asked first unless it's Me; gifts like mail, waiting 30 days; level up pays each level; a
+big message waits 7 days, shown when the player is free; its heading "A message from Sunrise", 300 letters, 5 to
+everyone a day; Take back.
+
+**The plan's reviews (25 December 2026)**: a design review (1 Blocker, 3 Major, 12 Minor, 5 Nits) and an industry review
+(2 Blockers, 7 Major, 5 Minor, 4 Nits). Taken in: big messages on their own channel and check, cleared at sign-out
+(design B1, m9; industry m4); `arg.target`, the signature kept (design M1); the choice kept through redraws (design M2);
+gifts like mail, one quick call, nobody's farm locked, one farm's trouble never stopping the rest (design M3, m3;
+industry M2, M3); the record and the list with Take back (industry B1, m2); only the adding tools for others (industry
+B2); level up through XP, never down (industry M1); held while a player is busy (industry M5); 7 days, accounts made
+before (industry M6); §7 row 10 (industry M7); the name check (design m1); each tool's words for others (design m2);
+task 11 the caller's only (design m4); the admin a tester too (design m5); the tables' rights and the words' rules
+(design m6, industry m3); a real dialog, every close counted (design m7); real radios, the dot, the live line (design
+m8); a Sunrise-wide name beside safety's admin (design m10); setup and re-run notes (design m11); the tests listed
+(design m12); exact asking, Cancel first, caps (industry m1, m5); Close, not OK (industry n1); everyone includes your
+own farm (industry n3); `farm_gift` as a Build thing's source, the count by characters (design nits). Noted, not done:
+two-factor sign-in (Sunrise has none yet; the record, the caps, the asking and Take back stand in for it: industry M4,
+n2); typing "everyone" to confirm (Take back covers a slip: industry m1); the DSA has nothing more for a service this
+size (industry n4).
+
+**Sources for A**: [OWASP logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (record
+every admin action); [AccelByte's audit log](https://docs.accelbyte.io/gaming-services/services/utilities/guide-audit-log);
+[Supabase timeouts](https://supabase.com/docs/guides/database/postgres/timeouts) (8 seconds a call) and
+[Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes); compensation by mail, opened once, for
+accounts made before ([Genshin Impact](https://sportskeeda.com/esports/genshin-impact-3-1-maintenance-duration-server-downtime-free-primogems));
+[PlayFab Title News](https://learn.microsoft.com/en-us/gaming/playfab/features/engagement/news/quickstart);
+[NN/g on confirmations](https://www.nngroup.com/articles/confirmation-dialog/);
+[WCAG 2.2.4 Interruptions](https://www.w3.org/WAI/WCAG22/Understanding/interruptions.html) and the
+[W3C alert dialog](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/);
+[Steam's warning on fake admins](https://help.steampowered.com/faqs/view/6639-EB3C-EC79-FF60);
+[NSPCC on online communities](https://learning.nspcc.org.uk/online-safety/social-media-online-communities-safeguarding).
+
+### The contract: stage P (picking every plant, and guard berries; written 25 December 2026)
+
+**The product owner's ask** (25 December 2026): "any plants should be able to be picked by a friend. no exception!";
+"we can [have a] rare seed that produce[s] protect[ing] fruit, that you can apply to one plant you want to protect, each
+fruit maybe add 1 hour protection. you can apply to any plant any amount as long as you have this fruit. i let you work
+out this new plant['s] price, hours and productivity that makes sense"; protection "stop[s] picking only" (weeds and
+bugs are a bonus, never stopped). Built before 5c3 (mosquitoes): its update is 60 (after the admin panel's 59), 5c3's 61. It replaces the older
+lines that kept crops from friends: R21's and R23's words, stage 4c's "friends can't pick a rare crop", 4d's and 4e's
+"safe from friends' picks", the big bed's "help only", special plants' and grass's "safe" (each marked "replaced by
+stage P"); their tricks rules stay.
+
+**Picking every plant**
+- A friend may pick from **every ripe crop**: rare and golden crops, precious crops, giant crops in the big bed, special
+  plants' crops, grass and guard berries, as any other (stage 3b's rules unchanged: real friends; a tenth, at least 1;
+  once per friend per crop; at most 3 picks a crop; the owner always keeps at least 70%; a guard dog may spot the
+  picker, fined by the crop's own `sell`). **What the picker gets is what the owner loses**, never more, never made
+  new: a rare crop's `~rare` fruit; a giant's own fruit (below); a special plant's or a precious crop's own fruit; guard berries (`fruit.guard_berry`). What stays the owner's:
+  golden beans and keepsakes (at harvest), the lantern tree's seeds, special plants' gifts (made new, as now).
+- **A giant's fruit is its own fruit** (the product owner, 25 December 2026: "make the big fruit a separate fruit"): a
+  giant pumpkin's harvest gives **giant pumpkin** (its crop's own id and name, `veg.giant_pumpkin`), not pumpkins; the
+  same for the giant watermelon and sunflower. As many as before, each sold at its base fruit's price (the giant's worth
+  unchanged); kept apart in the warehouse with the giant's own picture; it fills no order or task that asks for
+  pumpkins. A friend picking a giant gets the same fruit. Pumpkins already harvested from giants stay pumpkins.
+- **Grass** goes to the picker's warehouse; a picker without a paddock (below level 15) can't pick it ("Grass is for
+  animals: you'll need a paddock"; Pick all passes it by, saying so).
+- **The big bed**: a friend's Big bed view gets Pick as the field has; Pick all and `farm_pick` take plot 100 too.
+- **Crops already growing when update 60 runs** keep the old rule until their next harvest (`farm_plots.own_only`, set
+  by the update on every rare, precious, giant, special plant and grass crop then growing; cleared at its harvest, dig
+  or replanting): nothing a player planted thinking it safe is picked by surprise.
+- The words that said "only its owner picks it" go; the window marks such crops Pick as any other (the 3D has no pick
+  marks: nothing new there). Weeds and bugs stay as they are: not on precious, giant, special plant or grass crops.
+
+**Guard berries** (a plant of our own: never another game's)
+- `fruit.guard_berry` (a fruit's name, as every crop: the server's checks on crop and item names stay as they are;
+  `farm_sell` passes guard berries by in a sale of several and refuses them alone, so an older page's Sell all still
+  sells the rest): a low bush with glossy dark leaves and **silver-white berries** (its own model, the farm's look and
+  budgets; never like the blueberries or wishing berries), from **level 8**, its seeds
+  in the Shop's Seeds for farm gold (never gems or money), a once-a-day crop that crops **3 times** (as grass does); its
+  fruit **guard berries**, kept in the warehouse, never sold (nothing to gain by growing them but protection); picked by
+  friends as any crop (the product owner: no exception). Its `special` is `guard`: never lucky (no Plump berries), no
+  fast fertiliser (gems never buy protection: "Guard berries grow at their own pace"), never the plant of the day or
+  the day's gift; weeds and bugs may go on it as on any ordinary crop. Its numbers the model's: about 8 berries a crop.
+- **Protecting a plant**: with guard berries in the warehouse, a **Guard** tool shows (hidden when you have none).
+  Tap your crop: "How many hours?" with − and + (1 to the berries you have; it starts at your last choice, first 4) and
+  Guard; then you keep holding the guard berries, as seeds: tap more crops to guard each the same (tap only, never a
+  drag, so none are put on by mistake). **Each berry is an hour** friends can't pick it, counted from when it's ripe;
+  one put on a ripe crop counts from now; as many as you like on any crop of yours, growing or ripe; they stay with that
+  crop (harvested, dug or replanted: gone; a regrowing plant's next crop starts unguarded). Refused, with the reason
+  and nothing spent, on a crop nobody can pick (picked 3 times already; too small to pick, as radishes and cress; its
+  owner-only time from before 60).
+- **The words**: to the owner on the plot and its label ("Guarded: friends can't pick it for 3 hours once it's ripe";
+  ripe: "Guarded till 4:30 pm", on the owner's own clock); to a visiting friend only "Guarded" (never the end time, as
+  a dog's never says when it sleeps: nobody waits for the minute it ends); a guarded crop is never marked Pick. No
+  countdown, no colour change as the end nears, no notification.
+- **Guard dogs and berries** work side by side: the dog still has its chance on unguarded crops; the berries stop
+  picking on one crop for sure.
+- **The numbers** (the model first): every kind's share taken by friends printed (rare, precious, giant, special,
+  grass, guard); a new **once-a-day player with 5 friends picking at every chance**, with and without guard berries
+  (one bush, two): what picking costs them and what the berries save; how many plots one bush guards a day; the best
+  case printed (berries on giants and precious crops); never a way to make gold (the berries never sell). **The older
+  checks** run again with picking: kept as they are for a farm nobody picks; with the most picking (30% of every crop):
+  a giant at least 2× its seed (3× unpicked), the big bed paid back within 90 days (60 unpicked), a bean still beats an
+  ordinary crop, rare fruit still at most 2% of income.
+
+**The server**: update 60: the crop's row (the model's); `farm_plots.guard` (numeric hours: putting n berries sets
+`guard = greatest(guard, hours since ripe) + n`, so the guard ends at `farm_ripe_at + guard` hours, one sum in
+`grow.js` and the SQL, checked by the Node test) and `farm_plots.own_only`; copies of `farm_plot_pickable` (every crop;
+not a guarded one, an own-only one or grass for a picker with no paddock), `farm_pick` (what the owner loses; plot 100;
+the giant's own fruit), `farm_act`'s harvest (a giant's own fruit, not its base), `farm_plot_json` (`guard` and its end to the owner; `pick.guarded` yes or no to a friend, `own_only`), `farm_visit_json`
+(the same), `farm_act` (the guard and `own_only` cleared at planting, the regrow, the last harvest and digging; luck and
+fertiliser refused on `guard`), `farm_sell` (guard berries passed by in a sale of several, refused alone), `farm_plant_of_day` and the day's gift (never
+`guard`), `farm_trick` (on guard berries as on an ordinary crop), and a new `farm_guard(plot, n, req)` (the owner's farm
+only, locked as `farm_act`). The page goes on main first, then the product owner runs 60; until 60 is there the page
+keeps the old rules and no Guard tool (`FB.farmPickAllOff`, which keeps the older tests as they are).
+
+**Tests**: Node (the guard's end: put on growing, on ripe, topped up; the words to owner and friend); the SQL test
+(every kind picked, the picker given what the owner lost; plot 100; grass and the paddock; a guarded crop not, till its
+hours end; refused guards spend nothing; the four resets; `own_only` crops kept; berries never sold, lucky or
+fertilised; before 60: the older checks unchanged); a page test (steps106: picking a giant and a rare crop on a
+friend's farm; the Guard tool, its chooser and holding; the owner's and the friend's words; before 60).
+
+**Defaults for the product owner to confirm** (at the try): guard berries from level 8, 3 crops of about 8 berries, the
+seed's price (the model's); an hour a berry, counted from ripe; never sold; friends may pick them too; a picker needs a
+paddock for grass; crops growing when 60 runs keep the old rule till harvested; weeds and bugs unchanged (not on
+precious, giant, special plant or grass crops).
+
+**The plan's reviews (25 December 2026)**: a design review (1 Blocker, 4 Major, 8 Minor, 3 Nits) and an industry review
+(0 Blockers, 3 Major, 3 Minor, 2 Nits). Taken in: guard berries picked as any crop, the product owner's "no exception"
+(design B1, industry n1); the picker gets what the owner loses: `~rare`, a giant's fruit (its own, the product owner's later choice), the right
+"stays the owner's" list (design M1, industry m2); the guard as hours from ripe, one sum, the four resets (design M2); `fruit.guard_berry`'s name (the task review: `guard.berry` broke five name checks),
+`special = 'guard'` and every list it touches, the page first (design M3); the older checks with picking and a
+once-a-day player with friends (design M4); friends see only "Guarded" (industry M1); crops growing at 60 keep the old
+rule (industry M2); §7's rows 6 and 9 (industry M3); the big bed's Pick, guards refused where nothing can be picked,
+tap only, the − and + chooser, grass and the paddock, tricks unchanged, the older lines marked, the older tests kept by
+`FB.farmPickAllOff`, no 3D marks, dogs beside berries (design minors); the tool and its remembered choice (industry m1);
+sources (industry m3); the owner's clock (industry n2); the nits (grass crops 3 times; 5c3's update 61 and steps107).
+
+**Sources for P**: Tencent's [QQ Farm](https://www.winzheng.com/archive/essay/20090916-1889) (picking any ripe crop, a
+share kept; dogs), Supercell's Clash of Clans shield (protection bought by the hour, the end shown to its owner only),
+FarmVille and Hay Day (no picking: what a player grows stays theirs), the UK ICO's Children's Code (standard 13: no
+nudges) and the EU's [DSA guidelines for minors](https://eur-lex.europa.eu/eli/C/2025/5519/oj) (no countdowns to come
+back for).
+
 
 ### The design
 
@@ -3448,6 +3706,47 @@ release).
   and locale, the copies' sources (nits). Noted, accepted: a bag bought before level 11 and used after level 40 can make a
   pair a little gold (about 14% of its price: tiny beside that level's income); fertiliser's "sooner" in growing time
   under a hold.
+
+## Result: stage A
+
+**Built (25 December 2026)**: TA.1a to TA.7 (the product owner's try, TA.8: this page on main first, then update 58 if
+not yet, then update 59).
+
+- **What it does**: the farm window's Testing place is now **Admin** (the Admin panel). For Sunrise's admin (the account
+  named owner, `sunrise_admins`) a row at its top: **Me** | **Username: [box]** | **Everyone**, three radios drawn as
+  boxes, the chosen one outlined green with its dot, Me first, typing a name choosing Username (checked a moment after:
+  "For pia (Pia)."), the choice kept while the window is open. For a player or everyone only what adds: give (money at
+  most 100,000, a thing at most 1,000; never weeds or bugs for tricks), level up (each level's gold and gems, never
+  down) and the merchant here, each asked first ("Give 2,000 farm gold to pia (Pia)?"), each one gift that each farm
+  opens on its own next opening (30 days; an everyone gift for accounts made before it), with a card "A gift from
+  Sunrise: 2,000 farm gold." (none for a gift that gave nothing), money in the history as "A gift from Sunrise". Grow,
+  time, sending the merchant away and lowering a level stay for your own farm. A **big message** (300 letters, 8 line
+  breaks) to yourself, a player or everyone (5 a day): a big window "A message from Sunrise", the words, "Sunrise never
+  asks for your password.", Close; shown once (every close counts as read, on any device), when the player is free
+  (never over another window, a call, a game, the tour), within 7 days, asked again just before showing (a taken-back
+  one never shows). "What you've sent" (the last 20) with Take back. Every use of the panel in `admin_log` (a year).
+  test1 keeps Me only.
+- **Found on the way**: the product owner's farm wouldn't open after update 58 ("column t.kind does not exist"): the
+  database's `farm_tricked` came from an early copy of update 40, before its `kind` column. `fix-58a-farm-tricked-kind.sql`
+  added it and listed nothing else missing (run 25 December 2026); update 58 now carries the same lines. The farm window
+  now says the server's own words when something inside it is missing, "not ready" only when its own function isn't there.
+- **Tests**: `npm run check` (Farm economy 2,536; Garden 253: the row's words, the limits update 59's, `sunrise_gifts`
+  never `gifts`); the SQL test with 38 to 59 both ways (750; 720): admins only, test1 and players refused, an older
+  page's `arg.to`, a gift row a send, a retry once, opened once by the right farms (a player, everyone, a farm made later,
+  never an account made after), every kind (gold, gems, acorns, items, seeds, a Build thing as `farm_gift`, a decoration,
+  a rare animal, the merchant, level up paying each level, never down), waiting for a paddock and for room, 30 days, Take
+  back, the caps, task 11 the caller's only, the record, big messages read by the right people only, once, 7 days, the
+  words' rules (spaces of every kind, line separators, controls out, an emoji's joiner kept), 5 a day, row-level security,
+  59's guard; steps105 (32), steps84 (the admin's panel on a phone), steps100, steps87; the farm's pages 83 to 105 with
+  steps26, 49, 59, 61, 62 and two17: all pass one at a time but steps69's rose arch (as before) and `steps`' first check
+  (the test page couldn't load supabase-js from the internet: its "Couldn't load" words).
+- **The stage review** (1 Blocker, 2 Major, 4 Minor, 9 Nits), all taken in: `?v=` moved (B1); a queued big message asked
+  again before showing (M1); no dark outline on the cream window (M2); gift cards kept till shown, after the window's
+  minute reading too (m1); a busy database leaves a gift waiting (m2); the "1 of 3" reset at sign-out (m3); a failed name
+  check tried again (m4); no card for a gift that gave nothing, "1 gem", "1 rare potato seed", "Give pia (Pia) a flower
+  box?", the card hidden on a friend's farm and focus after Close, the words' rules, the live channel's own id, the setup
+  snippet's exchange total, the plan's table names. Noted: every column of `big_messages` readable by its readers
+  (profiles are public anyway).
 
 ## Where it comes from
 

@@ -42,6 +42,7 @@ export function createFarm(services, hooks = {}) {
   w.call = async (name, ...args) => {
     const mine = w.farm;
     const answer = await server()[name](...args);
+    gifted(answer); // (opened on the server: kept even when this answer is too old to be your farm's state)
     if (w.farm !== mine || !w.farm) return answer;
     if (answer && answer.plots && (!w.farm.data || Date.parse(answer.now) >= Date.parse(w.farm.data.now))) {
       w.farm.offset = G.clockFrom(Date.parse(answer.now), Date.now());
@@ -58,6 +59,18 @@ export function createFarm(services, hooks = {}) {
     const who = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
     sayInFarm("Thanks for inviting " + who + ": " + G.INVITE_BAGS * names.length + " bags of fertiliser and " + G.INVITE_GEMS * names.length + " gems.");
   }
+  // (stage A: gifts from Sunrise, opened with your farm (farm_get, update 59: `sunrise_gifts`, never the day's `gifts`):
+  // kept till the window shows their card (World may read the farm with no window open); a Build thing among them: the
+  // core told; the levels they reached: the window's level-up card)
+  const waiting = { gifts: [], levels: [] };
+  function gifted(answer) {
+    const list = (answer && Array.isArray(answer.sunrise_gifts) && answer.sunrise_gifts) || [];
+    if (!list.length) return;
+    waiting.gifts.push(...list.map((g) => String((g && g.words) || "a gift")));
+    if (Array.isArray(answer.sunrise_levels)) waiting.levels.push(...answer.sunrise_levels);
+    if (list.some((g) => g && g.ware) && hooks.earned) hooks.earned();
+  }
+  w.takeGifts = () => (waiting.gifts.length ? { gifts: waiting.gifts.splice(0), levels: waiting.levels.splice(0) } : null);
   const seen = (id, a) => {
     if (hooks.seen) hooks.seen(id, a);
     return a;
@@ -107,6 +120,14 @@ export function createFarm(services, hooks = {}) {
     merchantAsk: (ware) => w.call("farmMerchantAsk", ware, request()), // (stage 5b3a: a ware asked for next)
     // (stage M: the farm's testers (asked once a window opening: false before update 53, never an error) and their panel)
     isTester: () => Boolean(w.farm && w.farm.tester),
+    // (stage A: Sunrise's admin (asked once a window opening, for a tester only: false before update 59, never an error):
+    // the panel's Me / a player / everyone, the name check, big messages, what you've sent)
+    isAdmin: () => Boolean(w.farm && w.farm.admin),
+    adminWho: (name) => server().adminWho(name),
+    adminSent: () => server().adminSent(),
+    adminTakeBack: (kind, id) => server().adminTakeBack(kind, id),
+    bigMessageSend: (target, words) => server().bigMessageSend(target, words, request()),
+    takeGifts: () => w.takeGifts(),
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
@@ -220,9 +241,12 @@ export function createFarm(services, hooks = {}) {
     openFarm(ctx);
     try {
       const [rows, data, tester] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), server().farmIsTester ? server().farmIsTester().catch(() => false) : false, w.loadSprites()]);
+      gifted(data); // (stage A: opened on the server with this reading: kept even if this opening is dropped)
+      const admin = tester === true && server().sunriseIsAdmin ? await server().sunriseIsAdmin().catch(() => false) : false;
       if (me !== opening || w.farm !== mine) return null;
       w.farm.rows = rows;
       w.farm.tester = tester === true;
+      w.farm.admin = admin === true;
       if (!w.farm.data || Date.parse(data.now) >= Date.parse(w.farm.data.now)) {
         w.farm.data = data;
         w.farm.offset = G.clockFrom(Date.parse(data.now), Date.now());
@@ -251,6 +275,6 @@ export function createFarm(services, hooks = {}) {
     return { again: () => me === opening && w.farm === mine && openFarm(ctx) };
   };
   // (leaving: an answer still on its way is dropped)
-  w.stale = () => opening++;
+  w.stale = () => opening++; // (gifts not yet shown wait: this whole state goes at sign-out (a new World, a new window))
   return w;
 }

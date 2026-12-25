@@ -29,6 +29,7 @@ const sql55 = fs.readFileSync(new URL("../../supabase/updates/update-55-earned-f
 const sql56 = fs.readFileSync(new URL("../../supabase/updates/update-56-farm-rare-looks.sql", import.meta.url), "utf8");
 const sql57 = fs.readFileSync(new URL("../../supabase/updates/update-57-farm-ranch-friends.sql", import.meta.url), "utf8");
 const sql58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8");
+const sql59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-panel-messages.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -47,7 +48,7 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
-  create table profiles (id uuid primary key, username text, display_name text);
+  create table profiles (id uuid primary key, username text, display_name text, created_at timestamptz not null default now());
   insert into profiles values ('${O}', 'owner', 'Owner'), ('${F}', 'alex', 'Alex'), ('${S}', 'stranger', 'Stranger'), ('${T}', 'test1', 'Tess');
   -- (Sunrise's friends, blocks and restrictions, as supabase/setup.sql makes them: stage 3's farm asks them)
   create table friendships (requester uuid not null references profiles (id) on delete cascade, addressee uuid not null references profiles (id) on delete cascade,
@@ -128,6 +129,8 @@ let ran55 = ALL; // (update 55 (stage 5b3a) likewise)
 let ran56 = ALL; // (update 56 (stage 5b3b) likewise)
 let ran57 = ALL; // (update 57 (stage 5c1) likewise)
 let ran58 = ALL; // (update 58 (stage 5c2) likewise)
+let ran59 = ALL; // (update 59 (stage A) likewise: O (named owner) kept an ordinary player for the older checks once its admins are noted)
+let adminsFirst = null;
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -154,6 +157,12 @@ const after47 = async () => {
   if (ran56) await db.exec(sql56);
   if (ran57) await db.exec(sql57);
   if (ran58) await db.exec(sql58);
+  if (ran59) {
+    await db.exec(sql59);
+    if (!adminsFirst) adminsFirst = (await db.query("select user_id from sunrise_admins order by user_id")).rows.map((r) => r.user_id);
+    await db.query("delete from sunrise_admins where user_id = $1", [O]);
+    await db.query("delete from farm_testers where user_id = $1", [O]);
+  }
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -210,6 +219,10 @@ const run57 = async () => {
 };
 const run58 = async () => {
   ran58 = true;
+  await after47();
+};
+const run59 = async () => {
+  ran59 = true;
   await after47();
 };
 if (ALL) {
@@ -3034,9 +3047,167 @@ check(true, "update 58 runs, and runs again");
   check(/^Run update 57 first \(supabase\/updates\/update-57-farm-ranch-friends\.sql\), then this one\.$/.test(stopped), "update 58 without 57: stops with its message (" + stopped + ")");
 }
 
+// ===== Update 59: the admin panel (me, a player or everyone) and big messages (stage A) =====
+await run59();
+await run59(); // (safe to run twice)
+check(true, "update 59 runs, and runs again");
+check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise's admin: the account named owner when 59 first ran (by id), never test1");
+{
+  const A9 = "00000000-0000-0000-0000-000000005901"; // (an admin, as owner is)
+  const P9 = "00000000-0000-0000-0000-000000005902"; // (a player)
+  const Q9 = "00000000-0000-0000-0000-000000005903"; // (a player with no farm yet)
+  const N9 = "00000000-0000-0000-0000-000000005904"; // (an account made after the gifts)
+  const T = "00000000-0000-0000-0000-000000005905"; // (a tester who isn't an admin, as test1)
+  for (const [id, u] of [[A9, "ada59"], [P9, "pia59"], [Q9, "quin59"], [N9, "neve59"], [T, "tess59"]]) await db.query("insert into profiles values ($1, $2, initcap($2))", [id, u]);
+  await db.query("insert into sunrise_admins (user_id) values ($1)", [A9]);
+  await db.query("insert into farm_testers (user_id) values ($1), ($2) on conflict do nothing", [A9, T]);
+  await get(A9);
+  await get(P9);
+  await get(T);
+  const tester = (who, tool, arg, req) => call(who, "select farm_tester($1, $2::jsonb, $3) as a", [tool, JSON.stringify(arg), req || null]);
+  const wallet = async (who, m) => Number(((await db.query("select balance from farm_wallet where owner = $1 and money = $2", [who, m])).rows[0] || { balance: 0 }).balance);
+  const item = async (who, it) => Number(((await db.query("select count from farm_items where owner = $1 and item = $2", [who, it])).rows[0] || { count: 0 }).count);
+  // ----- who: the admin only for others -----
+  check((await as(A9, "select sunrise_is_admin() as a")).v === true && (await as(P9, "select sunrise_is_admin() as a")).v === false && (await as(T, "select sunrise_is_admin() as a")).v === false, "sunrise_is_admin: the admin yes; a player and test1 no");
+  const who1 = await as(A9, "select sunrise_admin_who(' PIA59 ') as a");
+  check(who1.ok && who1.v.found && who1.v.username === "pia59" && who1.v.name === "Pia59" && who1.v.farm === true && who1.v.accounts > 4, "the admin's name check: found (trimmed, any case), their name, a farm, the accounts counted");
+  const who2 = await as(A9, "select sunrise_admin_who('quin59') as a");
+  check(who2.v.found && who2.v.farm === false && (await as(A9, "select sunrise_admin_who('nobody59') as a")).v.found === false, "…a player with no farm yet; nobody by that name");
+  check(/admin only/.test((await as(T, "select sunrise_admin_who('pia59') as a")).err || ""), "…refused to test1");
+  const t1 = await tester(T, "give", { money: "gold", n: 5 });
+  check(t1.ok, "test1 still gives to their own farm" + (t1.ok ? "" : " (" + t1.err + ")"));
+  check(/admin only/.test((await tester(T, "give", { money: "gold", n: 5, target: { user: "pia59" } })).err || "") && /admin only/.test((await tester(T, "give", { money: "gold", n: 5, target: "everyone" })).err || ""), "test1 can't give to a player or to everyone");
+  check(/testers only/.test((await tester(P9, "give", { money: "gold", n: 5, target: "everyone" })).err || ""), "…nor can a player (not a tester)");
+  // ----- an older page's arg.to (the merchant's and the time tool's own word) stays its own -----
+  check((await tester(A9, "time", { hours: "1" })).ok && (await tester(A9, "time", { hours: "1", target: "me" })).ok, "an older page's call (no target) and target \"me\": your own farm, as before");
+  // ----- a gift to a player: one row; nothing moves till they open their farm -----
+  const g0 = await wallet(P9, "gold");
+  const s1 = await tester(A9, "give", { money: "gold", n: 10000, target: { user: "Pia59" } }, "gift-req-0001");
+  check(s1.ok && s1.v.sent && s1.v.sent.to === "pia59" && s1.v.sent.words === "10,000 farm gold" && s1.v.plots, "the admin gives pia59 10,000 farm gold: sent (its words), the answer the admin's own farm" + (s1.ok ? "" : " (" + s1.err + ")"));
+  check((await wallet(P9, "gold")) === g0, "…nothing moves on pia59's farm in the admin's call");
+  const again = await tester(A9, "give", { money: "gold", n: 10000, target: { user: "pia59" } }, "gift-req-0001");
+  check(again.ok && (await db.query("select count(*)::int as n from sunrise_gifts where to_user = $1", [P9])).rows[0].n === 1, "a retry of the same request: answered once (one gift)");
+  const op1 = await get(P9);
+  check(op1.sunrise_gifts && op1.sunrise_gifts.length === 1 && op1.sunrise_gifts[0].words === "10,000 farm gold" && (await wallet(P9, "gold")) === g0 + 10000, "pia59 opens their farm: the gift opened, its words for the card, the gold theirs");
+  check(Array.isArray(op1.gifts) || (op1.gifts && typeof op1.gifts === "object"), "…the day's gifts still under `gifts` (never replaced)");
+  check((await db.query("select count(*)::int as n from farm_ledger where owner = $1 and reason = 'A gift from Sunrise' and change = 10000", [P9])).rows[0].n === 1, "…\"A gift from Sunrise\" in their history");
+  const op2 = await get(P9);
+  check(op2.sunrise_gifts.length === 0 && (await wallet(P9, "gold")) === g0 + 10000, "opened again: nothing more (once)");
+  check((await db.query("select count(*)::int as n from farm_totals where owner = $1 and what = 'exchange'", [P9])).rows[0].n === 0, "the player's main task 11 untouched (the caller's own only)");
+  // ----- the caps, and the tools for your own farm only -----
+  check(/1 to 100,000/.test((await tester(A9, "give", { money: "gold", n: 100001, target: "everyone" })).err || "") && /1 to 1,000/.test((await tester(A9, "give", { item: "fertiliser", n: 1001, target: { user: "pia59" } })).err || ""), "for others at most 100,000 of money and 1,000 of a thing");
+  check((await tester(A9, "give", { money: "gold", n: 1000000 })).ok, "…for yourself still 1,000,000");
+  for (const [tool, arg] of [["grow", {}], ["time", { hours: "6" }], ["merchant", { to: "away" }]]) {
+    check(/own farm only/.test((await tester(A9, tool, Object.assign({ target: { user: "pia59" } }, arg))).err || ""), tool + " for a player: refused (for your own farm only)");
+  }
+  check(/nothing like that/.test((await tester(A9, "give", { item: "trick.weed", n: 3, target: { user: "pia59" } })).err || ""), "weeds for tricks are never a gift");
+  check(/nobody called/.test((await tester(A9, "give", { money: "gold", n: 5, target: { user: "nobody59" } })).err || ""), "a name that's nobody's: refused, said");
+  // ----- level up: every level's rewards, never down -----
+  const lv10 = (await db.query("select sum(gold)::bigint as g, sum(gems)::bigint as m from farm_levels where level between 2 and 10")).rows[0];
+  const gb = await wallet(P9, "gold");
+  const mb = await wallet(P9, "gems");
+  check((await tester(A9, "level", { n: 10, target: { user: "pia59" } })).ok, "level up to 10 sent to pia59");
+  const op3 = await get(P9);
+  check(op3.farm.level === 10 && op3.sunrise_levels.length === 9 && (await wallet(P9, "gold")) === gb + Number(lv10.g) && (await wallet(P9, "gems")) === mb + Number(lv10.m), "pia59 opens: level 10, each level's gold and gems paid as in play (9 levels)");
+  await tester(A9, "level", { n: 5, target: { user: "pia59" } });
+  const op4 = await get(P9);
+  check(op4.farm.level === 10 && op4.sunrise_gifts.length === 0 && (await db.query("select count(*)::int as n from sunrise_gifts_opened o join sunrise_gifts g on g.id = o.gift where o.owner = $1 and g.what ->> 'level' = '5'", [P9])).rows[0].n === 1, "a level up to 5 on a level-10 farm: opened, nobody goes down, no card (it gave nothing)");
+  // ----- every kind of gift, and the ones that wait -----
+  const look = (await db.query("select id from farm_ware_kinds where kind = 'look' order by sort limit 1")).rows[0];
+  const thing = (await db.query("select id, item from farm_ware_kinds where kind = 'thing' order by sort limit 1")).rows[0];
+  const deco = (await db.query("select id from farm_decoration_kinds order by sort limit 1")).rows[0];
+  for (const arg of [{ money: "gems", n: 7 }, { money: "acorns", n: 30 }, { item: "fertiliser", n: 3 }, { item: "seed.veg.potato", n: 12 }, { item: "seed.veg.potato~rare", n: 1 }, { ware: thing.id }, { deco: deco.id }, { ware: look.id }]) {
+    const r = await tester(A9, "give", Object.assign({ target: { user: "pia59" } }, arg));
+    check(r.ok, "sent: " + JSON.stringify(arg) + (r.ok ? " (" + r.v.sent.words + ")" : " (" + r.err + ")"));
+  }
+  check((await tester(A9, "merchant", { to: "here", target: { user: "pia59" } })).ok, "sent: the merchant here now");
+  const op5 = await get(P9);
+  const words5 = op5.sunrise_gifts.map((x) => x.words);
+  check(op5.sunrise_gifts.length === 6 && words5.includes("7 gems") && words5.includes("30 acorns") && words5.includes("3 bags of fertiliser") && words5.includes("12 potato seeds") && words5.includes("1 rare potato seed"), "pia59 opens: money, acorns, fertiliser and seeds (" + words5.join("; ") + ")");
+  check((await db.query("select source from earned where user_id = $1 and item = $2", [P9, thing.item])).rows[0]?.source === "farm_gift" && op5.sunrise_gifts.some((x) => x.ware), "…a Build thing earned as a gift from Sunrise (`farm_gift`)");
+  check(op5.sunrise_gifts.length === 6, "…a decoration, a rare animal and the merchant wait: no paddock yet");
+  await tester(A9, "give", { deco: deco.id, target: { user: "pia59" } }); // (the same decoration again: opened with the first, no card for it)
+  await db.query("update farm_farms set paddock = farm_now(), trough = 1800000, settled_at = to_timestamp(floor(extract(epoch from farm_now()))) where owner = $1", [P9]);
+  const op6 = await get(P9);
+  check(op6.sunrise_gifts.length === 3 && (await db.query("select count(*)::int as n from farm_decorations where owner = $1 and decoration = $2", [P9, deco.id])).rows[0].n === 1 && (await db.query("select count(*)::int as n from farm_animals where owner = $1 and look = $2", [P9, look.id])).rows[0].n === 1 && op6.merchant && op6.merchant.here, "with a paddock: the decoration (given twice: one card), the rare animal and the merchant opened (" + op6.sunrise_gifts.map((x) => x.words).join("; ") + ")");
+  await db.query("update farm_items set count = 999999 where owner = $1 and item = 'fertiliser'", [P9]);
+  await tester(A9, "give", { item: "fertiliser", n: 5, target: { user: "pia59" } });
+  check((await get(P9)).sunrise_gifts.length === 0 && (await item(P9, "fertiliser")) === 999999, "a full warehouse: the gift waits");
+  await db.query("update farm_items set count = 0 where owner = $1 and item = 'fertiliser'", [P9]);
+  check((await get(P9)).sunrise_gifts.length === 1 && (await item(P9, "fertiliser")) === 5, "…room again: it opens");
+  // ----- a gift to everyone: each farm once; accounts made after it never; a farm made later still -----
+  await db.query("update profiles set created_at = farm_now() + interval '1 hour' where id = $1", [N9]);
+  const m0 = await wallet(P9, "gems");
+  const se = await tester(A9, "give", { money: "gems", n: 5, target: "everyone" });
+  check(se.ok && se.v.sent.to === "everyone", "5 gems sent to everyone");
+  check((await get(P9)).sunrise_gifts.length === 1 && (await wallet(P9, "gems")) === m0 + 5, "pia59 opens it");
+  const q = await get(Q9);
+  check(q.sunrise_gifts.length === 1 && (await wallet(Q9, "gems")) === 5, "quin59 (no farm when it was sent) opens their new farm: theirs too");
+  check((await get(N9)).sunrise_gifts.length === 0 && (await wallet(N9, "gems")) === 0, "neve59, an account made after it: not theirs");
+  check((await get(A9)).sunrise_gifts.length === 1, "…the admin's own farm opens an everyone gift too");
+  // ----- take back; what you've sent; 30 days -----
+  const tb = await tester(A9, "give", { money: "gold", n: 500, target: { user: "pia59" } });
+  const back = await as(A9, "select admin_take_back('gift', $1) as a", [tb.v.sent.id]);
+  check(back.ok && back.v[0].kind === "gift" && back.v[0].back === true, "taken back: the list says so");
+  check((await get(P9)).sunrise_gifts.length === 0, "…pia59 never gets it");
+  check(/admin only/.test((await as(P9, "select admin_take_back('gift', $1) as a", [tb.v.sent.id])).err || "") && /admin only/.test((await as(T, "select admin_sent() as a")).err || ""), "a player can't take one back; test1 can't see the list");
+  const sent = (await as(A9, "select admin_sent() as a")).v;
+  const ev = sent.find((x) => x.to === "everyone" && x.kind === "gift");
+  check(sent.length <= 20 && ev && ev.opened === 3 && ev.words === "5 gems", "what you've sent: the last 20, the everyone gift opened by 3");
+  await tester(A9, "give", { money: "gold", n: 700, target: { user: "pia59" } });
+  await clock(31 * 24);
+  check((await get(P9)).sunrise_gifts.length === 0, "a gift not opened within 30 days: gone");
+  // ----- the record -----
+  const log = (await db.query("select tool, target, by_user from admin_log")).rows;
+  check(log.some((r) => r.by_user === A9 && r.target === "pia59" && r.tool === "give") && log.some((r) => r.by_user === A9 && r.target === "everyone") && log.some((r) => r.by_user === T && r.target === "me") && log.some((r) => r.tool === "take_back"), "the record: the admin's gifts (a player, everyone), test1's own, the take back");
+  check(!(await as(A9, "select * from admin_log")).ok && !(await as(A9, "select * from sunrise_gifts")).ok, "nobody reads the record or the gifts directly");
+  // ----- big messages -----
+  const send = (who, target, words, req) => as(who, "select big_message_send($1::jsonb, $2, $3) as a", [JSON.stringify(target), words, req]);
+  const waiting = async (who) => (await as(who, "select big_messages_waiting() as a")).v;
+  const seeRows = async (who) => (await as(who, "select id from big_messages order by id")).rows.map((r) => Number(r.id));
+  const b1 = await send(A9, "me", "  Hello from Sunrise!  ", "big-req-0001");
+  check(b1.ok && b1.v.to === "me", "a big message to yourself" + (b1.ok ? "" : " (" + b1.err + ")"));
+  const w1 = await waiting(A9);
+  check(w1.length === 1 && w1[0].words === "Hello from Sunrise!" && (await waiting(P9)).length === 0, "…waiting for you (trimmed), nobody else");
+  const b2 = await send(A9, { user: "pia59" }, "Thanks for playing, Pia.", "big-req-0002");
+  check(b2.ok && b2.v.to === "pia59" && (await waiting(P9)).length === 1 && (await waiting(Q9)).length === 0, "a big message to pia59: theirs only");
+  check((await seeRows(P9)).includes(Number(b2.v.id)) && !(await seeRows(Q9)).includes(Number(b2.v.id)) && !(await seeRows(P9)).includes(Number(b1.v.id)), "…read through row-level security (and so heard live) by them alone");
+  const b3 = await send(A9, "everyone", "Line one\r\nLine two\u0007\u202E", "big-req-0003");
+  const wp = await waiting(P9);
+  check(b3.ok && wp.length === 2 && wp[1].words === "Line one\nLine two" && (await waiting(Q9)).length === 1 && (await waiting(N9)).length === 0, "a big message to everyone: pia59 and quin59; not neve59 (made after); its lines kept, control and direction characters out");
+  check((await send(A9, "everyone", "Line one\r\nLine two", "big-req-0003")).v.id === b3.v.id && (await db.query("select count(*)::int as n from big_messages where request = 'big-req-0003'")).rows[0].n === 1, "a retry: answered once");
+  check((await as(P9, "select big_message_read($1) as a", [b2.v.id])).ok && (await waiting(P9)).length === 1 && (await waiting(A9)).length === 2, "read: never waiting again for them; nobody else's changes (the admin's own and the everyone one still waiting)");
+  await as(Q9, "select big_message_read($1) as a", [b1.v.id]);
+  check((await db.query("select count(*)::int as n from big_message_reads where message = $1", [b1.v.id])).rows[0].n === 0, "…reading one that isn't yours does nothing");
+  check(/admin only/.test((await send(T, "everyone", "Hi", "big-req-0004")).err || "") && /admin only/.test((await send(P9, "me", "Hi", "big-req-0005")).err || ""), "test1 and players can't send one");
+  check(/Write your message/.test((await send(A9, "me", " \n  ", "big-req-0006")).err || "") && /300 letters/.test((await send(A9, "me", "x".repeat(301), "big-req-0007")).err || "") && /8 line breaks/.test((await send(A9, "me", "a\nb\nc\nd\ne\nf\ng\nh\ni\nj", "big-req-0008")).err || ""), "only spaces, 301 letters, 9 line breaks: refused");
+  check(/Choose who/.test((await send(A9, 5, "Hi", "big-req-0009")).err || ""), "…no one to send it to: refused");
+  check(/Write your message/.test((await send(A9, "me", "\u00a0\u3000 \u2003", "big-req-0010")).err || "") && /8 line breaks/.test((await send(A9, "me", "a\u2028b\u2028c\u2028d\u2028e\u2028f\u2028g\u2028h\u2028i\u2029j", "big-req-0011")).err || ""), "…only non-breaking spaces: refused; line separators count as line breaks");
+  const zwj = await send(A9, "me", "Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u0085here", "big-req-0012");
+  check(zwj.ok && (await waiting(A9)).some((x) => x.words === "Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} here"), "…an emoji's joiner kept, a C1 control taken out");
+  for (let i = 0; i < 4; i++) await send(A9, "everyone", "News " + i, "big-req-01" + i + "0000");
+  check(/5 big messages to everyone today/.test((await send(A9, "everyone", "One more", "big-req-0199")).err || "") && (await send(A9, "me", "To me still", "big-req-0198")).ok, "5 to everyone a day (to yourself still)");
+  check(!(await as(P9, "insert into big_messages (to_user, words, request) values (null, 'x', 'big-req-0200')")).ok && !(await as(P9, "select * from big_message_reads")).ok, "nobody writes a big message or reads the reads directly");
+  await db.exec("set role anon");
+  const anonSees = await db.query("select count(*) from big_messages").then(() => true, () => false);
+  await db.exec("reset role");
+  check(!anonSees, "someone not signed in reads none");
+  const tbm = await as(A9, "select admin_take_back('message', $1) as a", [b3.v.id]);
+  check(tbm.ok && !(await seeRows(Q9)).includes(Number(b3.v.id)) && (await waiting(Q9)).every((x) => x.id !== Number(b3.v.id)), "a big message taken back: gone for anyone who hadn't seen it");
+  await db.query("update big_messages set at = now() - interval '8 days' where id = $1", [b2.v.id]);
+  check(!(await seeRows(P9)).includes(Number(b2.v.id)), "a big message older than 7 days: gone");
+  check((await db.query("select count(*)::int as n from admin_log where tool = 'message'")).rows[0].n >= 7, "every big message in the record");
+  // ----- update 59's guard -----
+  const guard = sql59.slice(sql59.indexOf("do $$"), sql59.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_ripe_at(farm_plots, farm_crops) rename to farm_ripe_at_kept");
+  const stopped = await db.exec(guard).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 58 first \(supabase\/updates\/update-58-farm-tricks-reward\.sql\), then this one\.$/.test(stopped), "update 59 without 58: stops with its message (" + stopped + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 58): " + failed + " failed, " : "Farm (updates 38 to 58): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 59): " + failed + " failed, " : "Farm (updates 38 to 59): ") + passed + " checks passed");
 if (failed) process.exit(1);

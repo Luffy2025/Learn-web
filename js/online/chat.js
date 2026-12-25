@@ -165,6 +165,7 @@ async function startChat() {
     },
   });
   startCallListening(); // (calls.js)
+  if (typeof startBigMessages === "function") startBigMessages(); // (bigmessage.js: big messages from Sunrise, on their own channel)
   // Live updates can stop (like when a phone sleeps), so also check
   // every 30 seconds while the page is showing
   checkTimer = setInterval(function () {
@@ -177,6 +178,7 @@ async function startChat() {
 
 function stopChat() {
   stopCallListening(); // (and hangs up any call)
+  if (typeof stopBigMessages === "function") stopBigMessages(); // (bigmessage.js: closed, its queue forgotten)
   stopOnline();
   for (const id in onlineNow) delete onlineNow[id];
   if (stopListening) stopListening();

@@ -47,7 +47,7 @@ const farmWin = () => document.getElementById("worldFarm");
     FB.farmClockOff = false;
     await open();
     const places = [...farmWin().querySelectorAll(".farmPlace")].map((b) => b.dataset.place);
-    check(places.indexOf("testing") === places.indexOf("book") + 1 && place("testing").getAttribute("aria-label") === "Testing" && place("testing").querySelector("svg"), "test1: the Testing place right after the Crop book, its picture and word");
+    check(places.indexOf("testing") === places.indexOf("book") + 1 && place("testing").getAttribute("aria-label") === "Admin" && place("testing").querySelector("svg"), "test1: the Testing place (its word Admin, stage A) right after the Crop book, its picture and word");
     const me = FB.farms[tess.id];
     // (set your level)
     await testing();

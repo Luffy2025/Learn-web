@@ -17,6 +17,14 @@ begin
   end if;
 end $$;
 
+-- ----- The weeds-and-bugs table's kind (update 40's own lines, again: a database made by an early copy of update 40 has
+-- no `kind`, and this update's plot words read it) -----
+alter table farm_tricked add column if not exists kind text not null default 'weeds';
+alter table farm_tricked drop constraint if exists farm_tricked_kind_check;
+alter table farm_tricked add constraint farm_tricked_kind_check check (kind in ('weeds', 'bugs'));
+alter table farm_tricked drop constraint if exists farm_tricked_pkey;
+alter table farm_tricked add constraint farm_tricked_pkey primary key (owner, plot, started, friend, kind);
+
 -- ----- Each trick's place, its pull and its price (a trick from before 58 has none: no hold, no reward) -----
 alter table farm_tricked add column if not exists n smallint check (n is null or n between 0 and 15); -- (its problem's index on the plot)
 alter table farm_tricked add column if not exists pulled_at timestamptz;

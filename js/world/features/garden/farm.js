@@ -14,6 +14,7 @@
 
 import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
 import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
+import { forgetAdmin } from "./tester-window.js";
 
 let ctx = null;
 let dialog = null;
@@ -211,6 +212,7 @@ function make() {
     again.then(() => {
       if (dialog !== d) return;
       refreshField();
+      if (!who) giftCard(); // (stage A: a gift opened by this reading: its card now)
       // (stage M: the merchant came or went (by the clock) while the Shop's open: it's drawn again)
       const m = !who && ctx.state().data && ctx.state().data.merchant;
       if (panel === "shop" && m && was !== null && Boolean(m.here) !== was && dialog.querySelector('.farmShopTab[data-tab="merchant"][aria-pressed="true"]')) draw();
@@ -1557,6 +1559,38 @@ function welcomeCard(d) {
   dialog.querySelector(".farmTop").after(card);
 }
 
+// ----- Gifts from Sunrise (stage A, update 59): opened with your farm (in World too, with no window open: kept till now);
+// one card, like the welcome's, every gift in it till it's closed; the levels they reached as a level up's card -----
+function giftCard() {
+  const was = dialog.querySelector(".farmSunriseGift");
+  if (was) was.hidden = Boolean(seeing); // (a friend's farm: never your gifts' card over it; back on yours, it's there again)
+  if (seeing || !ctx.takeGifts) return;
+  const got = ctx.takeGifts();
+  if (!got) return;
+  if (got.levels.length) levelUp(got.levels);
+  let card = dialog.querySelector(".farmSunriseGift");
+  if (!card) {
+    card = el("div", "farmSunriseGift");
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", "A gift from Sunrise");
+    card.dataset.words = "";
+    dialog.querySelector(".farmTop").after(card);
+  }
+  const all = (card.dataset.words ? card.dataset.words.split("\n") : []).concat(got.gifts);
+  card.dataset.words = all.join("\n");
+  card.textContent = "";
+  card.append(ctx.icon("gift"), el("b", "", " A gift from Sunrise:"), el("span", "", " " + all.join("; ") + "."));
+  const ok = el("button", "farmGiftClose", "Close");
+  ok.type = "button";
+  ok.addEventListener("click", () => {
+    card.remove();
+    const back = dialog && (dialog.querySelector('.farmNav [aria-pressed="true"]') || dialog.querySelector(".farmPlace"));
+    if (back) /** @type {HTMLElement} */ (back).focus(); // (focus never left on nothing)
+  });
+  card.append(ok);
+  sayInFarm("A gift from Sunrise: " + got.gifts.join("; ") + ".");
+}
+
 // ----- The places: the field, or a panel (panels.js) -----
 const PLACES = [
   ["field", "sprout", "Field"],
@@ -1566,7 +1600,7 @@ const PLACES = [
   ["tasks", "list-checks", "Tasks"],
   ["friends", "users", "Friends"],
   ["book", "bookmark", "Crop book"],
-  ["testing", "sliders-horizontal", "Testing"], // (stage M: the farm's testers only)
+  ["testing", "sliders-horizontal", "Admin"], // (stage M: the farm's testers only; stage A: its word "Admin", the product owner's)
 ];
 // (stage S1: "shop:items" opens the Shop at its Items tab (a link into the Shop says which tab it means))
 function showPanel(name) {
@@ -1575,6 +1609,7 @@ function showPanel(name) {
   if (name === "shop") setShopTab(tab || null);
   panel = name && name !== "field" ? name : null;
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
+  if (panel === "testing") forgetAdmin(); // (stage A: opened again: Me chosen, as at first)
   if (!dialog) return;
   const picker = dialog.querySelector(".farmPicker");
   if (picker) picker.hidden = true;
@@ -1680,6 +1715,7 @@ function draw() {
   // (who invited you (update 41), your farm's first week: plain words)
   else if (!seeing && (farm.data.invited_by || []).length) note.textContent = names(farm.data.invited_by) + " invited you to the farm.";
   welcomeCard(farm.data);
+  giftCard();
   land.hidden = Boolean(panel);
   aboutLine.hidden = Boolean(panel);
   // (a short screen lays the field out beside the rest: farm.css; stage 5a1: the Ranch view scrolls as a panel does, its
@@ -1837,6 +1873,7 @@ export function openFarm(context) {
     helpNext.clear();
     forgetFriends();
     forgetShop();
+    forgetAdmin();
     dialog = make();
   }
   draw();

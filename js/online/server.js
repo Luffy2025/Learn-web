@@ -637,9 +637,54 @@ const Server = {
       return false;
     }
   },
-  // (update 53: the testers' panel: level, give, merchant or time (your own farm only; refused to everyone else))
+  // (update 53: the testers' panel: level, give, merchant or time (your own farm only; refused to everyone else); update
+  // 59: `arg.target` ("me", {user}, "everyone") for Sunrise's admin: a gift each farm opens itself)
   async farmTester(tool, arg, request) {
     return answer(await this.client.rpc("farm_tester", { tool, arg, req: request || null }));
+  },
+  // ----- Sunrise's admin (update 59): false before the update, never an error -----
+  async sunriseIsAdmin() {
+    try {
+      const r = await this.client.rpc("sunrise_is_admin");
+      return !r.error && r.data === true;
+    } catch (e) {
+      return false;
+    }
+  },
+  // (the admin's name check: { found, username, name, farm, accounts })
+  async adminWho(name) {
+    return answer(await this.client.rpc("sunrise_admin_who", { name: name || "" }));
+  },
+  // (what you've sent: the last 20 gifts and big messages)
+  async adminSent() {
+    return answer(await this.client.rpc("admin_sent")) || [];
+  },
+  async adminTakeBack(kind, id) {
+    return answer(await this.client.rpc("admin_take_back", { kind, id })) || [];
+  },
+  // ----- Big messages from Sunrise (update 59) -----
+  async bigMessageSend(target, words, request) {
+    return answer(await this.client.rpc("big_message_send", { target, words, req: request }));
+  },
+  async bigMessagesWaiting() {
+    return answer(await this.client.rpc("big_messages_waiting")) || [];
+  },
+  async bigMessageRead(id) {
+    answer(await this.client.rpc("big_message_read", { id }));
+  },
+  // (heard live: its own channel, as calls have: if the server has no big messages yet, everything else still works;
+  // row-level security sends each person only theirs)
+  listenBigMessages(onNew) {
+    const channel = this.client
+      .channel("sunrise-big-messages")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "big_messages" }, function (change) {
+        onNew(change.new);
+      })
+      .subscribe();
+    const client = this.client;
+    return function () {
+      client.removeChannel(channel);
+    };
   },
   // (update 55: ask the merchant for a ware next)
   async farmMerchantAsk(ware, request) {

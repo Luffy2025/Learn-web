@@ -684,7 +684,8 @@
   text-align: center;
 }
 #worldFarm .farmLevelUp,
-#worldFarm .farmWelcome {
+#worldFarm .farmWelcome,
+#worldFarm .farmSunriseGift {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -696,7 +697,8 @@
   color: var(--sr-plum);
 }
 #worldFarm .farmLevelUp button,
-#worldFarm .farmWelcome button {
+#worldFarm .farmWelcome button,
+#worldFarm .farmSunriseGift button {
   min-height: 44px;
   margin-left: auto;
 }
@@ -1490,6 +1492,89 @@ html.calmMotion #worldFarm * {
 }
 #worldFarm .farmTesterGo {
   min-height: 44px;
+}
+/* (stage A: the Admin panel's row: Me | Username: [box] | Everyone, three radios drawn as boxes; the chosen one outlined
+   green (the product owner's drawing) with its dot, never by colour alone; 44 px; wrapping on a phone) */
+#worldFarm .farmAdminWho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+#worldFarm .farmAdminLegend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+#worldFarm .farmAdminChoice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--sr-line);
+  border-radius: 10px;
+  max-width: 100%;
+}
+#worldFarm .farmAdminChoice.chosen {
+  border-color: #2e7d32;
+  box-shadow: 0 0 0 2px #2e7d32;
+}
+#worldFarm .farmAdminPick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#worldFarm .farmAdminPick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #2e7d32;
+}
+#worldFarm .farmAdminName {
+  width: 10em;
+}
+#worldFarm .farmAdminFor {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+#worldFarm .farmAdminMessage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+#worldFarm .farmAdminTextField {
+  flex: 1 1 100%;
+}
+#worldFarm .farmAdminText {
+  width: 100%;
+  resize: vertical;
+}
+#worldFarm .farmAdminCount.over {
+  color: #b3261e;
+  font-weight: 700;
+}
+#worldFarm .farmAdminSent {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+#worldFarm .farmAdminSentItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
 }
 /* (stage 5b2: a decoration's picture in the Merchant tab: its part of the paddock's picture, 32 px everywhere) */
 #worldFarm .farmRowItem .farmDecoPic {

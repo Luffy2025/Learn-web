@@ -585,6 +585,11 @@ Object.assign(Server, {
   },
   async callNotes(id) { needAuth(); return clone((S.calls || []).filter((r) => r.call_id === id && (r.receiver === ME.id || r.sender === ME.id))); },
   async ringingCall() { needAuth(); const r = (S.calls || []).filter((r) => r.receiver === ME.id && r.kind === "ring" && Date.now() - Date.parse(r.created_at) < 60000).pop(); return r ? clone({ call_id: r.call_id, created_at: r.created_at }) : null; },
+  // (update 59: big messages from Sunrise: none waiting here)
+  async bigMessagesWaiting() { return []; },
+  async bigMessageRead() {},
+  listenBigMessages() { return () => {}; },
+  async sunriseIsAdmin() { return false; },
   listenCalls(myId, fn) { const l = { userId: myId, fn }; (S.callListeners = S.callListeners || []).push(l); return () => S.callListeners.splice(S.callListeners.indexOf(l), 1); },
   listen(handlers) { const l = { userId: ME.id, handlers }; S.listeners.push(l); later(() => handlers.status("SUBSCRIBED")); return () => S.listeners.splice(S.listeners.indexOf(l), 1); },
   // ----- Comments + versions (Phase 4) -----

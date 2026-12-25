@@ -73,6 +73,8 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - **A long window gets a ✕ at the top:** add its `id` to the list in `js/ask.js`.
 - **Closing:** the ✕, pulling down, Escape and tapping outside all send the window's `cancel` event first. Put "on close" work in a `close` (or `cancel`) listener, not only in your Close button.
 - For a question, a yes/no or a message, use `askText`, `askYesNo` or `tellUser` (`js/ask.js`), never the browser's `prompt`, `confirm` or `alert`.
+- **A big message from Sunrise** (`js/online/bigmessage.js`, `#bigMessageDialog`): the one window that comes by itself. It waits until the player is free (no other window open, no call, no game being played, no tour or tutorial offer) and every way of closing it counts as read. Nothing else should pop up a window on its own.
+- **Choosing one of a few** (the Admin panel's Me | Username | Everyone): real radio buttons drawn as 44 px boxes, the chosen one outlined (never by colour alone: its dot shows too), a line under them saying what the choice means (`aria-live`).
 
 ### Quick info (`js/tips.js`)
 

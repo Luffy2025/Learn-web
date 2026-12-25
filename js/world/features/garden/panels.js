@@ -1296,7 +1296,7 @@ function book(box, ctx, say, redraw) {
 }
 
 // (stage M: the testers' place: its own module)
-const testing = (box, ctx, say, redraw) => (ctx.isTester && ctx.isTester() ? testerPanel(box, ctx, { button, run: (call, words) => run(ctx, say, redraw, call, words) }) : null);
+const testing = (box, ctx, say, redraw) => (ctx.isTester && ctx.isTester() ? testerPanel(box, ctx, { button, say, run: (call, words) => run(ctx, say, redraw, call, words) }) : null);
 const PANELS = { warehouse, shop, coins, tasks, friends, book, testing };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;

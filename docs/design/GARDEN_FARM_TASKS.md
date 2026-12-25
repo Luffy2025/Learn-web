@@ -43,7 +43,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5b3b The rare looks | T5b3b.1 ☑ · T5b3b.2 ☑ · T5b3b.3 ☑ · T5b3b.4 ☑ · T5b3b.5 ☑ · T5b3b.6 ☑ · T5b3b.7 ☑ · T5b3b.8 ☑ · T5b3b.9 ☐ | ☑ (built and reviewed: the product owner's try with update 56) |
 | 5c1 Brushing and feeding (friends on the ranch) | T5c1.1 ☑ · T5c1.2 ☑ · T5c1.3 ☑ · T5c1.4 ☑ · T5c1.5 ☑ · T5c1.6 ☑ · T5c1.7 ☑ | ☑ (built, reviewed, on main; update 57 run) |
 | 5c2 Weeds and bugs that reward both | T5c2.1 ☑ · T5c2.2 ☑ · T5c2.3a ☑ · T5c2.3b ☑ · T5c2.4 ☑ · T5c2.5 ☑ · T5c2.6 ☑ · T5c2.7 ☐ | ☑ (built and reviewed: this page on main first, then update 58) |
-| 5c3 Mosquitoes, the same way | (written when 5c2 is tried) | ☐ |
+| A The admin panel (Me, a player, everyone) and big messages | TA.1a ☑ · TA.1b ☑ · TA.2 ☑ · TA.3 ☑ · TA.4 ☑ · TA.5 ☑ · TA.6 ☑ · TA.7 ☑ · TA.8 ☐ | ☑ (built and reviewed: this page on main first, then update 58 if not yet, then 59) |
+| P Picking every plant, guard berries | TP.1 ☐ · TP.2 ☐ · TP.3 ☐ · TP.4a ☐ · TP.4b ☐ · TP.5 ☐ · TP.6a ☐ · TP.6b ☐ · TP.7 ☐ · TP.8 ☐ | ☐ (tasks written and reviewed) |
+| 5c3 Mosquitoes, the same way (update 61) | (written when stage P is tried) | ☐ |
 | 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3232,6 +3234,252 @@ viewer (m1); a trick past T + G gone, one from before 58 pulled with no reward (
 the old words and a helper's pull told to the owner (m4); `hasTrickRewards` from the levels' `trick_back` (m5); the
 plot's `tricks` shape, `holdsOf` parsing it (m6); T5c2.3 in two (m7). Nits: each pull's reward in `done`; pulled tricks
 not counted for the tend task; a ripe crop's trick can't be pulled, said.
+
+## Stage A: the admin panel (me, a player or everyone) and big messages (the PRD's "stage A" contract)
+
+After 5c2 (main; update 58 waiting for the product owner: 58 first, then 59). The product owner (25 December 2026): the
+drawing and the ask, then the reviewed plan: "yes go ahead and keep going". Update 59. Tests once at the end.
+
+**One rule**: only Sunrise's admins (`sunrise_admins`: the account named owner) act for others; for others only the
+adding tools (give, level up, the merchant here, a big message), each one row (`sunrise_gifts`, `big_messages`) that each
+person takes once, on their own next opening; nothing in the call touches another farm; every use of the panel in
+`admin_log`.
+
+### TA.1a Update 59: the admins, the record, sending gifts
+- **Change**: `supabase/updates/update-59-admin-panel-messages.sql` (stops with a message when 58 isn't there; its
+  header: it copies 51's `farm_get` and 58's `farm_tester`, run it again after either): `sunrise_admins` and its
+  once-only mark (the account named owner, made a tester (with its `exchange` total, as 53) only inside that once-only
+  step), `sunrise_is_admin()`, `sunrise_admin_who(name)` (found, display name, a farm yet; and the count of accounts for
+  "about N"); `admin_log` (row-level security on, no grants; cleared after a year); `sunrise_gifts` (row-level security
+  on, no grants; an index by `to_user` and `at`) and `sunrise_gifts_opened` (by gift and owner); a copy of 58's
+  `farm_tester` (same inputs; `arg.target` beside `arg.to`; for others only give (money, golden beans, fertiliser,
+  seeds and rare seeds, crops, goods, decorations, Build things, rare animals: never trick weeds or bugs), level up and
+  the merchant here; the caps; a gift row; the request answered once; task 11 the caller's only; every call logged);
+  `earned`'s source check and a copy of `earn_item` with `farm_gift` (decision 0012's list too); setup.sql.
+- **Done when**: the SQL test: admins only (test1 refused for others); an older page's `arg.to`; the caps; a gift row
+  per send; task 11; the log; before 59.
+- **Size**: M
+
+### TA.1b Update 59: opening gifts (**risky**: every farm's opening)
+- **Change**: `sunrise_gift_open(me)` (each waiting gift in its own safe step: only the known "can't yet" refusals (no
+  paddock, a full warehouse) leave it waiting, anything else logged and passed by; 30 days; an everyone gift only for
+  accounts made before it; money as "A gift from Sunrise"; level up through `farm_add_xp`, the levels reached returned;
+  a Build thing as `farm_gift`); a copy of the latest `farm_get` (51's) calling it after the lock, its answer's
+  **`sunrise_gifts`** (never `gifts`: that's the day's gifts) and `levels`.
+- **Done when**: the SQL test: one gift of every kind opened (gold, gems, acorns, an item, a decoration, a Build thing,
+  a rare animal, level up, the merchant), once, by the right farms only; waiting for a paddock and for room; gone after
+  30 days; level up pays every level, never down; the day's `gifts` untouched.
+- **Size**: M
+
+### TA.2 Update 59: big messages, the sent list, take back
+- **Change**: `big_messages` (SELECT to `authenticated`, insert, update and delete revoked; the policy `to
+  authenticated`: yours or everyone's, 7 days, made after your account for everyone's, not taken back; a unique
+  request; an index by `to_user` and `at`) and `big_message_reads` (yours); added to `supabase_realtime` (the guard
+  catching `duplicate_object` and `undefined_object`); `big_message_send(target, words, req)` (the target as
+  `arg.target`; admins only; trimmed, not only spaces, at most 300 characters and 8 line breaks, control and direction
+  characters taken out; 5 a day to everyone; logged), `big_messages_waiting()`, `big_message_read(id)` (one you can
+  see); then, after both tables, `admin_sent()` (the last 20 gifts and messages, how many opened or read) and
+  `admin_take_back(kind, id)`.
+- **Done when**: the SQL test: read by the right people only, once each; 7 days; an everyone message not for an account
+  made after it; the words' rules; 5 a day; a retry answered once; taken back (gift and message). The test's stand-ins:
+  `profiles.created_at`; `ran59` at the end of `after47`; who 59 made admin noted, then O taken out of the admins and
+  testers for the older checks (as after 53).
+- **Size**: M
+
+### TA.3 The pretend servers and the calls
+- **Change**: `Server` calls (`sunriseIsAdmin`, `adminWho`, `adminSent`, `adminTakeBack`, `bigMessageSend`,
+  `bigMessagesWaiting`, `bigMessageRead`, `listenBigMessages` on its own channel); `context.js` gives the window
+  `isAdmin`, `adminWho`, `adminSent`, `adminTakeBack`, `bigMessageSend` and the tester call with a target; fake.js as
+  update 59 (`FB.adminOff` before it, implied by the older farm switches: those calls missing; owner an admin; gifts
+  opened at `farm_get` as `sunrise_gifts`; none waiting by default; the channel faked); fake2.js the calls too (none
+  waiting); `bigmessage.js` stops quietly on any failure at its start.
+- **Done when**: `tsc`; steps105 checks the answers.
+- **Size**: S
+
+### TA.4 The panel
+- **Change**: `tester-window.js`: the place's word **Admin** and heading **Admin panel**; the row (three radios drawn as
+  boxes, the name box after Username, the green outline and dot, the live line, the name check after typing stops,
+  its answer put in the line in place (never a redraw while typing), a stale answer dropped); the choice, name and
+  draft kept in the module's state through redraws, reset by farm.js's `openFarm` (beside `forgetShop`) and
+  `showPanel("testing")`; for others only the adding tools, "Level up", each tool's words ("Give alex", "Give every
+  player"), the line on the tools kept for your own farm; the asking (`askYesNo` with `danger`: focus on Cancel,
+  exactly what happens, "about N accounts"); the big message box (count, the kind-and-calm line, Send; a message to
+  yourself: "It shows when you close this window."); "What you've sent" with Take back; before 59 as now. The
+  panel's styles (UI.md: 44 px, 4.5:1, 3:1 for the outline).
+- **Done when**: steps105's panel checks written; the panel fits a phone (steps84, its user named owner).
+- **Size**: M
+
+### TA.5 The gift card
+- **Change**: `context.js`: the opened `sunrise_gifts` taken from every `farm_get` answer (`w.open` and `w.call`, as the
+  invite rewards' `thanked`), kept on `w.farm` until the window shows the card ("A gift from Sunrise: 10,000 farm
+  gold." Close; several in one card); a Build thing: `hooks.earned()`; levels reached: farm.js's `levelUp`; the
+  warehouse and levels redrawn.
+- **Done when**: steps105's gift checks written.
+- **Size**: S
+
+### TA.6 The big window (`js/online/bigmessage.js`)
+- **Change**: a `<dialog>` (showModal; heading, the words, the password line, Close; aria labelled and described; every
+  close counted as read); its own channel and check (the first read, every 30 seconds while the page is visible, back
+  into view; stopped after "missing"); a queue, oldest first, one id once (live and checked), "1 of 3", a taken-back
+  one dropped before showing; **busy** as breaks.js counts it (`dialog[open]`, `call`, `inGameWithFriends()`), a game
+  played alone (`gameNow` with the games screen showing), the tour and the tutorial (`tourNow`, `tutorialRun`,
+  `#tutorialOffer`); a calm moment noticed by a short check while the queue isn't empty; started and stopped from
+  chat.js's `startChat` and `stopChat` (all three sign-outs), an answer after sign-out dropped, sign-out closing it and
+  emptying the queue; its styles; `hello.html`'s script and `?v=`.
+- **Done when**: steps105's message checks written.
+- **Size**: M
+
+### TA.7 steps105, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps105.js` (the Dashboard's farm window for the panel and gifts, World for one look) and
+  `run.ps1`'s singles; the Node test (the row's and the tools' words); steps100's and the Node test's "Testing" words;
+  the farm's pages 83 to 105 and 61, 62, 69, and `steps` (sign in and out), `steps26` (the tutorial card), `steps49`
+  (the break), `two17` (a call) and one games test; `npm run check`; the SQL test both ways; UI.md (the big window, the
+  row), PROJECT.md, SETUP-ONLINE.md (58 then 59; adding the admin by hand), TESTING.md, decision 0012; the PRD's Result;
+  a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### TA.8 The product owner's try (a stop: this page on main first, then update 58 if not yet, then 59; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage A's task review (25 December 2026)
+A fresh reviewer (read the code each task changes): 1 Blocker, 4 Major, 7 Minor, 8 Nits, all taken in: `sunrise_gifts`,
+not `gifts` (the day's gifts) (B1); `farm_gift` as a source, every kind of gift opened in the test, only known refusals
+waiting (M1); gifts kept until the window shows them, the Build list and the level-up card (M2); the SQL test's
+stand-ins and O kept ordinary (M3); fake2.js and the wider test run (M4). Minors: busy and calm named in code, duplicates
+and taken-back ones dropped (m1); started and stopped from chat.js (m2); where the kept state resets, the name check in
+place (m3); the window's calls in context.js, the accounts' count (m4); TA.1 in two, risky, the sent list once (m5);
+indexes, rights, the year's clean-up, the header note, the exchange total (m6); decision 0012 and the Node test (m7).
+Nits: the allowed items; `q_steps105.html` made by run.ps1; "while the page is visible"; `askYesNo` with `danger`;
+steps84's user named owner; `FB.adminOff` implied; the Dashboard's window; 58 then 59, the Me message after the window.
+
+## Stage P: picking every plant, and guard berries (the PRD's "stage P" contract)
+
+After stage A (the admin panel; update 59). The product owner (25 December 2026): "any plants should be able to be
+picked by a friend. no exception!", guard berries ("each fruit maybe add 1 hour protection… i let you work out this new
+plant price hours and productivity"), protection "stops picking only", then "make the big fruit a separate fruit, yes".
+Update 60. Tests once at the end.
+
+**One rule** (`grow.js`, the SQL, fake.js and the model): a friend may pick any ripe crop unless it is guarded or kept
+from before 60 (`own_only`); the picker gets what the owner loses; a giant's harvest is its own fruit (the giant crop's
+id) at its base's price; n berries on a crop set `guard = max(guard, hours since ripe) + n`, the guard ending at the
+crop's ripe time + `guard` hours; the guard and `own_only` go at the crop's harvest, dig, replanting and a regrowing
+plant's next crop.
+
+### TP.1 The numbers model: every plant picked, giants' own fruit, guard berries
+- **Change**: the rare, giant and precious blocks (worked out outside the plot loop) each get a picked share; "picking
+  at every chance" is the full 30% on every crop not harvested the moment it ripens, the most-picking checks force 30%;
+  grass for a picker with a paddock, special plants, guard berries; a giant's own fruit (its row's `sell`, the base's:
+  its gold unchanged; nothing to change for tasks: none asks for pumpkins, a giant never filled Big fruit); the guard
+  berry row (`fruit.guard_berry`, kind fruit, `special: guard`, level 8, a day's crop cropped 3 times, about 8 a crop,
+  its seed's price; the special plants' boosts apply as to any crop) and `GUARD`; a once-a-day player with 5 friends
+  picking at every chance, with no bush, one and two (what picking costs, what the berries save, plots guarded a day,
+  the best case on giants and precious crops); the older checks (4c rare at most 2%, 4d a bean beats an ordinary crop,
+  4e a giant 3× its seed and the big bed's 60 days) kept unpicked and added at the most picking (2×, 90 days); each
+  kind's share taken printed; `--sql60` (the new row) and `--json` (`tests/pages/farm-rows.json` made again; the Node
+  "rows word for word" check).
+- **Done when**: the model passes; the numbers printed for the Result.
+- **Size**: M
+
+### TP.2 `grow.js`: the guard, the pick rule, the words
+- **Change**: `GUARD` (the model's, a Node check); `guardEnd(plot, crop)` and `guardAfter(plot, crop, n, now)` (the sum
+  above); `hasPickAll(rows)` (the guard berry's row: the page's "60 is here"); guard berries in `itemOf` never produce
+  (never in Sell all, their own warehouse line); a giant's own fruit's words and plural ("253 giant pumpkins"); a pick's
+  words for a giant and a rare crop; the guard's words (owner growing, owner ripe on their clock, a friend's "Guarded";
+  refused: picked 3 times or friends have taken all they can, too small (from the crop's fruit at its soil), kept from
+  before 60); `FAST_WHY`'s `guard` ("Guard berries grow at their own pace").
+- **Done when**: Node: the guard's end on growing, ripe and topped-up crops; the words.
+- **Size**: M
+
+### TP.3 The pictures: the guard berry bush and the giants' own cells
+- **Change**: `tools/blender/models/farm_crops_6.py` (a Model Script, BLENDER.md's row): `crop_guard_berry` (a low bush,
+  glossy dark leaves, silver-white berries, knee high as SIZES.md, its line there; the docstring naming blueberries and
+  wishing berries as look-alikes to stay apart from) and `crop_guard_berry_bare` (between its crops); `k.collide_none()`
+  as every farm crop; no LODs, as every crop; at most 3,500 triangles (`k.finish`); a material name of its own (the Node
+  check); the registry; index.js's two maps; `farm_sprites.py`'s `CELLS`: `fruit.guard_berry`, `fruit.guard_berry:vine`
+  and the three giants' own cells from their `crop_giant_*.glb` (the sheet under 400 KB); `pic()` stops swapping a giant
+  to its base after 60; `node tools/collide.mjs --report`; checked in the game myself, close up beside the blueberries.
+- **Done when**: the report and budgets pass; the bush and the giants' cells look of a piece with the farm.
+- **Size**: M
+
+### TP.4a Update 60, picking every plant and the guard berry's row (**risky**: every visit's pick test)
+- **Change**: `supabase/updates/update-60-farm-pick-all-guard.sql` (stops with a message when 59 isn't there):
+  `farm_crops_special_check` with `guard` (dropped and added again, `not valid`); the crop's row (the model's);
+  `farm_plots.guard` (numeric hours) and `own_only` (added in a `do` block only when the column isn't there, setting it
+  that once on every rare, precious, giant, special plant and grass crop then planted, growing or ripe: a second run
+  marks nothing); copies of `farm_plot_pickable` (every crop; not guarded (`guard > 0` checked before `farm_ripe_at`),
+  not own-only, not grass for a picker with no paddock), `farm_pick` (1 to 25 plots; what the owner loses: `~rare`, a
+  giant's own fruit; `done[].item` named; the dog's fine by the plain `sell`, as now), `farm_plot_json` (the guard and
+  its end to the owner; `pick.guarded` to a friend; `own_only`), `farm_visit_json`, `farm_sell` (guard berries passed
+  by in a sale of several, refused alone), `farm_trick` (on guard berries as on an ordinary crop); setup.sql. No copy
+  needed: `farm_buy`, the plant of the day, the day's gift, `farm_tester` (59's: the guard counts from ripe).
+- **Done when**: the SQL test: every kind picked and what it gave (grass, a guard berry, a `~rare`, a giant's own); plot
+  100 in Pick all; grass and the paddock; own-only kept till harvested, a second run marking nothing; the owner keeps
+  70%; a dog on a giant; Sell all with guard berries; before 60: the older checks unchanged.
+- **Size**: M
+
+### TP.4b Update 60, the guard and the harvest
+- **Change**: `farm_guard(plot, n, req)` (the owner only; the sum; refused with reasons and nothing spent); one copy of
+  `farm_act`: a giant's harvest its own fruit (`got_item`), the guard and `own_only` cleared in each of its four
+  `update farm_plots set …` lists (planting, the regrow, the last harvest, dig), no luck and no fast fertiliser on
+  `guard`.
+- **Done when**: the SQL test: guard berries bought, planted, harvested 3 times (about 8 each), dug before sprouting
+  (its seed back); a giant's harvest its own fruit, sold at the base's price; the guard on a growing and a ripe crop,
+  topped up, its end exactly `grow.js`'s; a guarded crop not picked till its end; the four resets; refused guards spend
+  nothing; never lucky or fertilised.
+- **Size**: M
+
+### TP.5 The pretend server, the calls, the older tests
+- **Change**: fake.js as update 60 (`FB.farmPickAllOff` before it: the old refusals (:541, :1247), giants giving their
+  base (:856), 24 plots, `rowsNow()` without the guard row; implied by the older pins); `Server.farmGuard`,
+  `context.js`'s `guard`; the older checks pinned to before 60 or branched on `ran60`: steps86 (:303), steps92
+  (:127), steps93 (:102, :151, :169, :206), steps95 (:239), the SQL test (:1338, :1519, :1600, :1618, :1853), Node
+  (:582 kept for before 60); the older tests a new level-8 crop moves (steps83's locked cards, the level-8 card, the
+  crop book) put right in the one run.
+- **Done when**: `tsc`; steps106 checks the answers.
+- **Size**: M
+
+### TP.6a The window: Pick everywhere, the giants' fruit
+- **Change**: Pick on every kind in a friend's field and Big bed view (Pick all with plot 100; grass passed by without
+  a paddock, said); `PICK_WHY`'s `guarded`, own-only and no-paddock reasons; the labels that said "only its owner picks
+  it" (farm.js :302, panels.js :520, :584) after 60; a giant's harvest words and toast (farm.js :1134), the 3D tap's
+  (bigbed.js :227), the Shop's "about N giant pumpkins" (panels.js :465, :488); the 3D pile after a giant harvest stays
+  as it is (said at the try); before 60 the old words.
+- **Done when**: steps106's pick checks written.
+- **Size**: M
+
+### TP.6b The window: the Guard tool and the berries' words
+- **Change**: the **Guard** tool (shown only with berries; fast fertiliser's one-crop pattern, never dragged; in the Big
+  bed view too): tap a crop, the "How many hours?" chooser (− and +, your last choice, first 4), Guard, then holding
+  the berries for more crops; refusals said, nothing spent; the owner's and the friend's words; the warehouse's line
+  for guard berries (what they're for); the Seeds card's words (never "sells for 0"); the dig asking says the berries on
+  it go; the buy words of precious seeds ("friends may pick a little; guard berries keep them off").
+- **Done when**: steps106's guard checks written.
+- **Size**: M
+
+### TP.7 steps106, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps106.js` and `q_steps106.html`, `run.ps1` (a friend picks a giant (its own fruit) and a
+  rare crop; the Guard tool, its chooser and holding; the words to owner and friend; a guarded crop not picked; before
+  60); the farm's pages 83 to 106 and 61, 62, 69; `npm run check`; the SQL test both ways; UI.md, PROJECT.md,
+  SETUP-ONLINE.md, TESTING.md; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### TP.8 The product owner's try (a stop: this page on main first, then update 60; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage P's task review (25 December 2026)
+A fresh reviewer (read the code each task changes): 1 Blocker, 6 Major, 13 Minor, 8 Nits, all taken in: `fruit.guard_berry`,
+not `guard.berry` (that broke the crop, item and count name checks), `farm_sell` passing it by (B1); Pick all's 25 plots
+(M1); `own_only` set once (M2); every older test listed, TP.5 an M (M3); the giants' own cells, every giant word (M4);
+picking in the model's rare, giant and precious blocks (M5); TP.6 in two (M6). Minors: no `farm_tester` copy; the copies
+not needed named; one `farm_act` copy, its four lists; the row in TP.4a; `--sql60`, `--json` and fake.js's rows; `own_only`
+and `done[].item` in the JSON; `FAST_WHY` and the dig words; the warehouse and Seeds words; the look-alikes; the Model
+Script's rules; the older tests a level-8 crop moves; kinds counted one way (a fruit's name: both count it); the
+refusals' reasons. Nits: no orders to change; the plural; `pick.guarded`; the dog's plain fine; the boosts apply; TP.4a
+risky; the 3D pile said at the try.
 
 ## Task review
 
