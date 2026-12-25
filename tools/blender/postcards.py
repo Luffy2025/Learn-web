@@ -6,6 +6,7 @@ counts them and their sizes. Run it after changing a place, its views or the pet
 
   blender -b --factory-startup --python tools/blender/postcards.py              (every place)
   blender -b --factory-startup --python tools/blender/postcards.py -- snowcap   (one place)
+  blender -b --factory-startup --python tools/blender/postcards.py -- pets      (only the pets' own pictures)
 """
 
 import importlib
@@ -38,11 +39,11 @@ def pets_pictures():
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         s.collection.objects.link(cam)
         path = os.path.join(PETS_OUT, kind + ".webp")
-        s.render.resolution_x = s.render.resolution_y = 320
+        s.render.resolution_x = s.render.resolution_y = 480
         cam.data.lens = 60
         from mathutils import Vector
-        at = Vector((0.4, -2.2, 0.9))
         look = Vector((0, 0, 0.3))
+        at = look + (Vector((0.4, -2.2, 0.9)) - look) / 1.4  # (closer: the pet fills its picture, ears and all)
         cam.location = at
         cam.rotation_euler = (look - at).normalized().to_track_quat("-Z", "Y").to_euler()
         s.camera = cam
@@ -52,7 +53,7 @@ def pets_pictures():
         s.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(tmp)
-        img.scale(160, 160)
+        img.scale(240, 240)  # (shown about 74 px: sharp on a 3× phone)
         img.filepath_raw = path
         img.file_format = "WEBP"
         img.save()
@@ -63,6 +64,8 @@ def pets_pictures():
 
 def main():
     want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if want == ["pets"]:  # (only the pets' own pictures)
+        return pets_pictures()
     os.makedirs(OUT, exist_ok=True)
     total = 0
     for place in PLACES:

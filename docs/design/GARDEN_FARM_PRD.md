@@ -2570,12 +2570,14 @@ something comes is never by chance, only which of the open postcards):
      win and its reward together); after that **one every 14 finds** with nothing new between (about a week of a
      once-a-day player's trips: 6a's promise). From one place at a time (the place finished first), its three keepsakes
      before its decoration.
-  3. Otherwise **6b1: a spare postcard** (as now); **6b2: a packet of the trip's place's seeds**, and still a spare
-     postcard every 4th time (the model's; the product owner's "swap", below: 6c's swaps need spares).
-- **The count** (`farm_totals` 'trip_quiet', in its `what` check): the find number (the trip hours' slot) of the last
-  new thing, set slot by slot as the roll goes (never at find time); "found" includes what's rolled earlier in the same
-  trip. When update 65 runs it's empty: a player whose places are already finished gets their first souvenir on their
-  next trip's first find (meant: the reward for what they've done).
+  3. Otherwise **6b1: a spare postcard** (as now); **6b2: a seed packet** (from the finished place whose seeds you've had fewest of,
+     by level on a tie), and still a spare postcard every 4th time (the model's; the product owner's "swap", below: 6c's swaps need spares).
+- **The count** (`farm_totals` 'trip_quiet' and 'trip_plain', in its `what` check): 'trip_quiet' the find number (the
+  trip hours' slot) of the last new thing, set slot by slot as the roll goes (never at find time), only by a first-found
+  postcard or a souvenir (spares and seed packets never); 'trip_plain' the plain finds counted (every 4th a spare in
+  6b2); "found" includes what's rolled earlier in the same trip. When update 65 runs 'trip_quiet' is empty: a player
+  whose places are already finished gets the first place in line's first souvenir on their next find, the others in
+  turn (meant: the reward for what they've done). The exact rule is written once in the tasks ("The finds' rule").
 - **Home and mail**: postcards and seed packets whose time comes while it's away come by mail (as 6a); **a souvenir is
   kept till the pet's home** (its time unchanged), so the homecoming brings it: "Your cat's back from Snowcap Village!
   It brought a snow globe."
@@ -2629,10 +2631,10 @@ something comes is never by chance, only which of the open postcards):
   2,000 triangles, its own material, a cell, `collide_none`), checked close up. `farm_places.crop` links each place to
   its crop.
 - **Scarce and worth it at any level** (as other games' crops from elsewhere are: worth more than your own): a packet
-  is **one or two seeds** (the model's), each plants once, held in the warehouse with your seeds, planted from the seed
+  is **one or two seeds** (the model's: one fixed number), each plants once, held in the warehouse with your seeds, planted from the seed
   card as a precious seed is ("2 sea kale seeds from your pet's trips"); a travel crop grows in a day and **sells for
-  more than the best day crop open to you at your level** (the model's: about 1.5 to 2 times it, worked out by the
-  server when you sell, and by the page the same way for its prices: a Node check keeps them equal), so a level 10
+  more than the best day crop open to you at your level** (the model's: about 1.5 to 2 times it, the same for all
+  eight; kept as rows per level, `farm_travel_prices`, as the bags are: the server sells by them, the page shows them), so a level 10
   place's crop is still worth a plot at level 50. The model checks the gold with trips stays within about 5% of no trips
   and the seeds' worth against a plot's day at each level.
 - **Where they're not**: never in the Shop, the Rare tab, the plant of the day, gifts, rare seeds or the level-up
@@ -2648,8 +2650,9 @@ something comes is never by chance, only which of the open postcards):
   the tap test reads each sheet's see-through-ness), its own budget (300 KB), loaded only when a travel crop is shown.
   An older page draws a travel crop as a coloured round (its `paint()` finds no cell): fine, said here.
 - **The server** (update 66, after 65): the crops' rows (`for_sale` false, `seed` 0), `farm_places.crop`, the
-  collection; the seeds you've had of each place (`farm_totals` 'seeds:<place>'); copies of 65's roll (seed packets),
-  find, land and mail (seeds held), the sell (a travel crop's price by your level), and the functions above. No new
+  price rows, the collection; the seeds you've had of each place (`farm_totals` 'seeds:<place>'); copies of 65's roll
+  (seed packets), find and land (seeds held; mailed in the answer's `seeds`), the sell (a travel crop's price by your
+  level), and the functions above (the task list names each). No new
   send: 63's `farm_trip_send` keeps working for every page.
 - **A new page on an older server**: travel crops hidden without 66's rows; `FB.farmTravelOff`.
 
@@ -2665,8 +2668,8 @@ trip's place's first; counted as now), the rest seed packets. 6c's swapping uses
 **The farm window**: the album's shelf (6b1); the homecoming card with a souvenir's picture, the mail with a seed
 packet (6b2); a phone's size (UI.md), the words read out.
 
-**The numbers** (the model first): the souvenirs' pace (14 finds), each place's four within about five weeks of its
-sixth postcard for once a day, all 32 by about day 400, the longest wait for something new while souvenirs are left
+**The numbers** (the model first): the souvenirs' pace (14 finds), each place's four within about six weeks of its
+first souvenir for once a day (places wait their turn in line: the gap from a place's sixth postcard printed), all 32 within the year, the longest wait for something new while souvenirs are left
 (about 8 days for once a day) and the longest wait in all (now 126 days: printed, it falls but doesn't vanish, since a
 place has only four); the packet's size, the travel crops' worth by level, each crop's first packet within about two
 weeks of its place's postcards, the gold with and without trips; printed for the Result.

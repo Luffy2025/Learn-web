@@ -983,6 +983,12 @@ Object.assign(Server, {
   },
   async farmMine() {
     await FAKE_FARM.load();
+    // (a blip: the first FB.farmMineFails reads fail (steps109: the island's farm read tried again))
+    FB.farmMineCalls = (FB.farmMineCalls || 0) + 1;
+    if (FB.farmMineFails > 0) {
+      FB.farmMineFails--;
+      throw new Error("Failed to fetch");
+    }
     FB.farms = FB.farms || {};
     return FB.farms[FB.me.id] ? FAKE_FARM.json(FB.farms[FB.me.id]) : null;
   },

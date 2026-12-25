@@ -93,6 +93,8 @@ const BUG = "garden.farm_bug";
 
 let game = null;
 let home; // (your first island's id: the farm's home; undefined: not known)
+const RETRY_AFTER_MS = [2000, 5000, 15000]; // (an island's farm read that failed: tried again after these)
+let retryTimer = 0;
 let w = null; // (the farm window's own part (context.js): your farm's state (w.farm: on your home island, or while the window's open), its calls, its pictures)
 let friend = null; // (a friend's farm while you're on their home island (stage 3a): { id, world, name, rows, data, offset, ready, timer })
 let island = 0; // (each island opening's number: an answer from an older one is dropped)
@@ -485,19 +487,39 @@ async function openScreen(place) {
   }
 }
 
-// On your home island: your farm, if you have one (farmMine makes nothing); none, or update 38 not there: nothing
-async function openIsland() {
-  const me = ++island;
+// On your home island: your farm, if you have one (farmMine makes nothing); none, or update 38 not there: nothing.
+// A read that fails (a slow first connection, the server busy), or your islands' list not read yet, is tried again a
+// few times, quietly, within the same opening (its number kept: answers of this visit still count): never a farm that
+// shows only once the Garden window's opened (the product owner, 25 December 2026: "when i first enter my iland, my
+// farm and garden all empty")
+function openIsland() {
+  clearTimeout(retryTimer);
+  return readIsland(++island, 0);
+}
+// (tried again after RETRY_AFTER_MS[tries], if this opening's still the one; a friend's island the same way)
+function retry(me, tries, read) {
+  if (tries >= RETRY_AFTER_MS.length) return;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => me === island && game && game.shown && read(me, tries + 1), RETRY_AFTER_MS[tries]);
+}
+async function readIsland(me, tries) {
+  if (tries && three && shownFarm()) return; // (the window read it meanwhile, and it's drawn)
   await findHome();
   if (me !== island || !game.shown) return;
-  if (!onHome(game)) return openFriendIsland(me);
+  if (!onHome(game)) {
+    if (game.session === "own" && !home && !(game.map && game.map.indoor)) return void retry(me, tries, readIsland); // (which island is home: not known yet)
+    return openFriendIsland(me, tries);
+  }
   try {
     const [rows, data] = await Promise.all([server().farmRows(), server().farmMine(), w.loadSprites()]);
-    if (me !== island || !data) return;
-    // (the farm window may have opened meanwhile, with its own state: that one's kept (it's newer, and its calls go on))
-    if (!w.farm) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
+    if (me !== island || !data) return; // (no farm here yet: nothing drawn, nothing said)
+    // (the farm window may have opened meanwhile, with its own state: that one's kept (it's newer, and its calls go on),
+    // unless its own read failed: then this one's used)
+    if (!w.farm || (!w.farm.ready && w.farm.problem)) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
   } catch (problem) {
-    return; // (no farm here yet, or the server hasn't update 38's farm_mine: nothing drawn, nothing said)
+    // (the server hasn't update 38's farm_mine, or a blip: nothing said; noted for whoever looks, and tried again)
+    console.warn("Sunrise: your farm couldn't be read for your island" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
+    return void retry(me, tries, readIsland);
   }
   if (!w.farm || !w.farm.ready) return; // (the window's state, still loading: it draws the 3D when it's ready)
   await start3D();
@@ -510,17 +532,19 @@ async function openIsland() {
 
 // On a friend's island: their farm, if this is their home island (the one with their farm's field): read only to draw
 // (farm_look: no visit logged; opening the window is a visit). Not their home island, no field, not friends, their
-// island closed, update 39 not there: nothing
-async function openFriendIsland(me) {
+// island closed, update 39 not there: nothing. A read that fails is tried again, as your own island's
+async function openFriendIsland(me, tries = 0) {
   const g = game;
   const owner = g.world && g.world.owner;
   if (g.session !== "visiting" || !owner || !g.shown || !fieldAnywhere(g.shown)) return;
+  if (tries && friend && friend.ready) return;
   try {
     const [rows, data] = await Promise.all([server().farmRows(), server().farmLook(owner), w.loadSprites()]);
     if (me !== island || !data || !data.friend || data.friend.home !== g.world.id) return;
     friend = { id: owner, world: g.world.id, name: data.friend.name, rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, timer: 0 };
   } catch (problem) {
-    return;
+    console.warn("Sunrise: your friend's farm couldn't be read for their island" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
+    return void retry(me, tries, openFriendIsland);
   }
   // (read again every 2 minutes while you're there: what they plant or harvest meanwhile shows)
   const them = friend;
@@ -652,6 +676,7 @@ export default {
     bed.close();
     ranch.close();
     clearTimeout(sayTimer);
+    clearTimeout(retryTimer); // (a farm read waiting to be tried again: not now)
     if (w.farm) closeFarm();
     island++;
     w.stale();
