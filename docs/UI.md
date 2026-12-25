@@ -75,7 +75,8 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - For a question, a yes/no or a message, use `askText`, `askYesNo` or `tellUser` (`js/ask.js`), never the browser's `prompt`, `confirm` or `alert`.
 - **A big message from Sunrise** (`js/online/bigmessage.js`, `#bigMessageDialog`): the one window that comes by itself. It waits until the player is free (no other window open, no call, no game being played, no tour or tutorial offer) and every way of closing it counts as read. Nothing else should pop up a window on its own.
 - **Choosing a number in a window** (the farm's Guard card: how many hours): − and + buttons (44 px, each with an `aria-label` and `title`: "An hour less", "An hour more") around the number (an `output` read out when it changes), never a bare text box; then the action and Cancel.
-- **Choosing one of a few** (the Admin panel's Me | Username | Everyone): real radio buttons drawn as 44 px boxes, the chosen one outlined (never by colour alone: its dot shows too), a line under them saying what the choice means (`aria-live`).
+- **A homecoming card** (the farm's pet trips: "Your cat's back from Pebble Bay! It brought 2 postcards."): the gift card's look at the window's top, with "See the album" and Close; said once; no countdown or notification anywhere while it's away, only its words ("back tomorrow about 7:00 am").
+- **Choosing one of a few** (the Admin panel's Me | Username | Everyone; the farm's trip lengths): real radio buttons drawn as 44 px boxes, the chosen one outlined (never by colour alone: its dot shows too), a line under them saying what the choice means (`aria-live`).
 
 ### Quick info (`js/tips.js`)
 

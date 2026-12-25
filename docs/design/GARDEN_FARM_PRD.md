@@ -109,7 +109,7 @@ left out). The figures are the numbers model's ("The numbers" below).
   day earns about 225 in the first month, 370 by day 60, 1,300 a year. **Spent on** (stage 4 on), each priced and none
   containing or changing a chance: fast fertiliser (5; as many as you have since stage L), gift packs with fixed contents (150), a
   monthly card (300: its daily part saves up, so missing days loses nothing), the event pass's premium side (300),
-  exclusive decorations (200), travel supplies (20). **Rules**: what gems buy is exactly what it says; gems never buy
+  exclusive decorations (200) (stage 6: no gem travel supplies: anything gems bought for a trip would change what it finds). **Rules**: what gems buy is exactly what it says; gems never buy
   farm gold or coins; prices always shown. **Ready for later**: the ledger records where gems came from (earned now;
   bought later, kept apart); **later** (its own PRD): gems bought with real money, off until a parent turns it on in
   Family view, with a monthly limit and the price in dollars shown. **For that PRD to check again** (stage L, 23 December
@@ -339,6 +339,7 @@ Each stage's tasks say exactly how; for every Must:
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
+| 11. Pet trips (stage 6a1) | A pull to come back when the pet's due home; missing your pet while it's away | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found), never by chance or for gems; a set's gems fixed; snacks a small share of a day's farm |
 
 ## The numbers
 
@@ -2439,6 +2440,108 @@ eggplants seen from above, cotton beside the guard berries, the levels spread (i
 bigger than the lantern tree, asparagus without fronds, "Warm fields", the bean for the harder set (industry m1 to m4);
 cotton's kind said (industry nit).
 
+### The contract: stage 6 (pet trips: R30, R12's travel crops, R5's gems from trips, grade 5's crops; written 25 December 2026)
+
+**The product owner's answers** (25 December 2026, asked before this plan): **your own pet goes** (the cat, dog or bunny
+in Your look), **gone from your side while it's away** (a note says where it's gone); **made-up storybook places** of
+Sunrise's own, each postcard a painted picture in our style; **a bag packed from your farm** (crops and ranch goods
+from the warehouse); **you send it off** (you pack the bag and press Go; the bag decides how long it's away; it waits at
+home once it's back, so coming late loses nothing).
+
+**In parts**, each whole and tried before the next: **6a1: trips and the album, with two places** (update 63: the
+server, the bag, the pet away everywhere, the album; the pictures' way proved on two places); **6a2: the other places**
+(their pictures and rows); **6b: souvenirs and travel crops**; **6c: with friends** (travelling together; spare
+postcards: swapped or sent as a copy, asked of the product owner then, as R30 says "swap"); **6d: grade 5's crops**
+(R9: levels 56 to 70, as 5d did grade 4). 6b to 6d each get their details (and questions) before their tasks.
+
+**Which pet, and away everywhere** (the design review's B1, M1)
+- The pet that goes is **your farm's home island's** (the first island, as update 39 finds it: its look's pet), read
+  by the server and kept with the trip and with each postcard it finds (changing Your look later never redraws one).
+  With none, Trips says so with a button to Your look. From **level 10**; one trip at a time.
+- **While it's away, no pet follows you anywhere**: the pets feature reads the trip itself when each map opens (a
+  small `farm_trip_now()`: away or not, back when), not through the farm (which runs only on your home island);
+  Together sends no pet while it's away; Your look's pet choice says "Away on a trip: back tomorrow about 7 am" and
+  can't be changed till then. A send or a homecoming tells World (a new core event, in its events table).
+- **Away ends at the back time**: the pet follows you again from then (a player who only plays World has it back); what
+  it found waits for the farm's card. Words with a day when it's not today ("back tomorrow about 7 am"); no
+  countdown, no notification, no "hurry". Pets have no names: "Your cat's back from Pebble Bay!" (industry m6).
+
+**The bag** (industry M1, M5; the design review's M3)
+- **Three lengths, the farm's own rhythms**: "back in a couple of hours" (2 h), "overnight" (about 10 h), "once a day"
+  (about 20 h: a once-a-day player coming back early still finds it home). Shown by its words, not a sum of hours.
+- **A bag's worth, not a count**: each length needs snacks worth a set amount of farm gold (by their `sell`; the
+  model's: a "once a day" bag about 3 to 5% of a day's farm at your level), packed from your warehouse: ordinary crops
+  and ranch goods, plain only (never lucky, rare, golden, giant, precious, special plants' or the guard's things, and
+  never grass); the Trips place fills it for you from what you hold most of (never a crop a collection still needs),
+  each line with − and + (44 px, the number read out: UI.md); Go is asked first, saying what's used up. What's packed
+  is used up, taken last on the server (a refusal spends nothing); never by a daily count (limits by amount).
+- **Better snacks bring nothing more** (packing never becomes a tax): every bag of a length finds the same. No gems for
+  trips: R5's "travel supplies (20)" and the model's gem item go.
+
+**What it finds** (industry M2, M3; the design review's M2, M4)
+- **Postcards by the hours away**: one for about every 10 hours away (the model's), so a short trip counts its share
+  toward the next and every way of playing finds about as many a day. A postcard whose time comes while it's away comes
+  **to the mailbox** (found when you next open the farm: a long trip's first, or more after short trips; no
+  notification), the rest when it's home.
+- **The place**: rolled when it's sent (its postcards' order with it): the pet's choice among the open places with
+  postcards left; **shown while it's away** (the product owner's "a note says where it's gone": "Away on a trip to
+  Pebble Bay"); its postcards never in the farm's answer till found (R33). **Never a duplicate till every open postcard is found**
+  (steady progress, not a lucky draw); after that, spares (kept as counts, for 6c). Fewer left in a place than a trip
+  brings: the rest from another open place.
+- **Gems, fixed, never by chance**: a place's set complete gives its gems (ledger "A place's postcards"), within a raised
+  year's total the model sets and checks (a once-a-day player already earns about 1,305 a year).
+- `farm_trip_home` from two devices: the second "already home", no card twice.
+
+**The places and pictures** (industry M4, the design review's B2, m4)
+- Eight storybook places (each its level: two at level 10, then 15, 20, 25, 30, 40 and 50), about six postcards each
+  (the model's, checked so a once-a-day player never goes more than about a week of trips without something new once
+  6b's souvenirs come; in 6a alone, spares between openings). 6a1 has the two at level 10.
+- **Each place a Blender scene** (a Model Script: simple models of our own and the World's, Sunrise's soft painterly
+  look), its postcards its views; **the pets re-made in Blender from `pet-model.js`'s own shapes and colours** (a Node
+  check compares the numbers), and every postcard rendered **three times, once with each pet**, posed in the scene
+  (behind what's in front of it; some with a snack from the bag), so the pet belongs in the picture, never a sticker.
+  Small pictures (about 360 × 240, at most about 20 KB each; a budget for all of them, loaded only when shown; the
+  service worker's keeping counted), checked close up before done (ASSET_GUIDELINES.md).
+
+**The farm window**: a new place **Trips** (its own `trips-window.js`, in the layer check's farm window; its icon and
+place in the list in UI.md): the pet (its picture), the bag, Go, the trip's words; and **the album** (tiles as the Crop
+book's: found ones their picture and place, the place's name and "Not found yet" on blank ones, each with words naming
+the place and your pet). The album has its own read (as `farm_finds`), not in every answer. Hidden until the server
+sends `trip` (an older server: nothing new); the Dashboard's window the same.
+
+**The server** (update 63, after 62: it stops with a message without it): the places and postcards (the model's rows),
+a trip per farm (its pet, bag's worth, start, back time, place and postcards rolled), the postcards found (counts);
+`farm_trip_send(length, bag, req)`, `farm_trip_home(req)`, `farm_trip_now()`, the album's read; the trip in the farm's
+answer; copies of `farm_json` and of 61's `farm_tester` (its time tool moving a trip's times); the gems' ledger reason.
+
+**The numbers** (the model first): each length's worth by level, postcards an hour away, the gems a set, every way of
+playing (finds a day, the gaps between something new, the album's length), the gold not earned for snacks (small
+beside a day's farm), the year's gems.
+
+**Tests**: Node (the rows the model's; the pets' Blender numbers `pet-model.js`'s; every postcard's three pictures and
+their sizes); the SQL test (send, refusals spend nothing, the bag's allowed items, the worth, away, mid-trip and home
+cards, home once from two devices, no duplicates till all, spares counted, a set's gems once, the time tool, 63's
+guard, an older page's answer); the pretend server's `FB.farmTripsOff`; a new steps page (Trips, the bag's − and +,
+Go asked first, away words with their day, the card, the album, a phone's size) and the pet gone in World and from
+Together (steps67's and Together's checks); the farm's pages once at the end.
+
+**R34** (section 7): a row for trips (the pull of a back time; finds steady, not by chance; gems fixed).
+
+**Defaults for the product owner** (said with the plan): trips from level 10; three lengths (a couple of hours,
+overnight, once a day); a bag's worth about 3 to 5% of a day's farm; a postcard about every 10 hours away; no
+duplicates till all; eight places, about six cards each; gems only for a finished place; no names ("your cat").
+
+**The plan's reviews (25 December 2026)**: a design review (2 Blockers, 5 Major, 6 Minor, 3 Nits) and an industry review
+(0 Blockers, 5 Major, 5 Minor, 2 Nits), all taken in: away everywhere, read by the pets feature itself, Together and
+Your look (design B1); the pets painted into each postcard in Blender, three times (design B2, industry M4); the home
+island's pet, no names (design M1, industry m6); gems fixed and the year's total raised, no gem supplies (design M2,
+industry M2); the bag by worth, its allowed items, better snacks nothing more (design M3, industry M5); rolls kept from
+the answer, spares counted, home once, the album's own read (design M4); tests and accessibility (design M5); the
+farm's rhythms for lengths (industry M1); postcards by hours away, places' pacing and 6c's question (industry M2, M3);
+Trips its own place and file, moving over, R34's row, the pictures' budget, day words, 6a split in two (design m1 to
+m6); the pet back at its back time, Your look locked, each postcard's pet kept, a mid-trip card (industry m7 to m10);
+the places' levels listed, the album its own place's tab (nits).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -3979,6 +4082,69 @@ after 59 to 61).
   the server's crops (m1); grade 4's one mesh checked (m2); the plan's heights the built ones (cotton about 0.5 m,
   lavender 0.45, the avocado 0.7); steps83's words (Low: no shadows); Market stall's bean not in the simulated year,
   said (nits).
+
+## Result: stage 6a1
+
+**Built (25 December 2026)**: T6a1.1 to T6a1.9 (the product owner's try, T6a1.10: this page on main first, then
+update 63, after 59 to 62).
+
+- **What it does**: from level 10, the farm window's new place **Trips**: your farm's home island's pet (the cat, dog
+  or bunny in Your look; with none, Trips says where to choose one) goes travelling. Choose how long (back in a couple
+  of hours, overnight, once a day: boxes as the Admin panel's); the bag fills itself with snacks from what you hold
+  most of (plain crops and ranch goods; never lucky, rare, giant, precious, grass or the guard's), each line with − and
+  +; Go is asked first ("It takes 11 × Potato (used up), and it's back once a day."). While it's away no pet follows you
+  anywhere in World, the others there see none, and Your look keeps it ("Away on a trip: back tomorrow about 7:00 am.
+  Your pet stays the same till it's home."); the farm says "Away on a trip to Pebble Bay: back tomorrow about 7:00 am"
+  (no countdown, no notification). It's home by itself at its back time; opening the farm shows a card ("Your cat's
+  back from Pebble Bay! It brought 2 postcards."), with "See the album". A postcard for every 10 hours away in all (a
+  long trip's first comes while it's still away: its own card); never a repeat till every open postcard is found, then
+  spares (counted); a place's six found: 10 gems, once. The album: each place's six, found ones their picture with the
+  pet that found it and its line, the rest "Not found yet". Two places so far: Pebble Bay and Snowcap Village (6a2
+  adds the other six).
+- **The pictures**: each place a Blender scene (`tools/blender/places/`), each of its six views rendered three times,
+  once with each pet painted in (the pets re-made in Blender from the game's own numbers: `pet-shapes.js`, which the
+  game's pet now builds from too); looked at close up and reworked (the shell, the lighthouse's framing, the huts' pet
+  facing you, the sled's slope, the inn's fire and roofs, the mountains' pink); 36 postcards and the 3 pets' pictures,
+  about 200 KB in all (each under 8 KB).
+- **The numbers** (3,140 checks; trips their own run in the model, as special plants and mosquitoes are): once a day
+  sends a "once a day" trip each visit (20 hours away a day), twice a day the same, every hour short trips by day and
+  overnight (24 hours): within 1.2 ×; the snacks about 2.5% of a player's gold, never more than 5%; the gold and the
+  level times within 3% of no trips; the gems only the places' (80 with all eight). With all eight places a once-a-day
+  player's album is done about day 341; the longest wait for a new postcard is between places' levels (about 126 days
+  before level 40): 6b's souvenirs are for those gaps. With 6a1's two places, a once-a-day player finds all 12 in about
+  a week of trips from level 10, then spares till 6a2.
+- **Tests**: `npm run check` (Farm economy 3,140; Garden 280: update 63's rows the model's and in setup.sql, `TRIP`
+  the model's, the bag's rules and fill, the words with their day (World's the farm's), the pets for Blender every
+  number pet-shapes.js's, every postcard's three pictures and each pet's; World core 99 with the new event); the SQL test
+  with 38 to 63 both ways (861; 827): level 10, a pet (the first island's, only a cat, dog or bunny), the bag's items
+  (plain crops and ranch goods; lucky, rare, giant, the guard's, seeds and grass refused, nothing spent), its worth,
+  more than you hold refused, a retry once, away refused, the tables unreadable straight (no read policy), the mid-trip
+  postcard, home only after its back time and once (another device: already home), no duplicate till all twelve,
+  both sets' gems once, spares counted, sent again past its back time (home first), the testers' time tool and "home
+  now", the album, 63's guard; steps108 (15: before 63, no pet, the lengths, the bag's − and +, Go asked first, away
+  words with their day (the farm's clock pinned to 10 am), the mid-trip card, home, the album); steps67 (50: a trip
+  already out found by the pets feature's own read, home by its own timer; away: no pet, Together's look without it,
+  Your look kept (Randomize too), home at its back time); the farm's pages 83 to 108 with steps61, 62, 67 and 69, after the
+  review's fixes: all pass but steps69's rose arch (as before). steps67's budget check had slipped over its line in some
+  runs: the test had made a farm for its player (the farm's field then drawn on its island): it now pretends the trip's
+  answer instead; three runs in a row clean. A race found on the way: a read begun before newer news could undo it (the
+  pets feature now drops such a read).
+- **The database updates by themselves** (the product owner: "manually update sqls ... not so good"): Supabase's GitHub
+  link turned on (its Deploy to production, branch main); `supabase/migrations/` holds every update from 59 on, word for
+  word (`tools/migrations.mjs`, a Node check); 59 to 62 went to main to try it (Supabase's check on the push passed); 63
+  goes with this page.
+- **The stage review** (1 Blocker, 3 Major, 7 Minor, 3 Nits), all taken in: Your look's new ask was called `open`, which
+  the core calls on every map, so the look window opened by itself: now `openLook` (B1); Your look offered only on your
+  home island (else where it is) (M1); the place shown while it's away (the product owner's "a note says where it's
+  gone"), the postcards still hidden till found: the plan says so now (M2); focus back on the chosen length, each change
+  said in the farm's words line, the tabs their own focus keys, − down to none keeps its line (M3); a failed welcome home
+  reads the farm again once and waits a minute (m1); mid-trip postcards kept till the window says them (World's field
+  reads too), a place's gems said (m2); every postcard due while it's away to the mailbox, said (m3); Go's words
+  ("it's away about a day") (m4); the album's failure said once, with Try again (m5); the tests made real (the pets
+  feature's own read, Randomize, World's words against the farm's, the pets' whole numbers, ranch goods and every
+  refused kind, the found table unreadable, the clock pinned) (m6); the model's sets in order noted (m7); the tester's
+  words, the fake's oldest island, whole hours (nits). Noted: the pet shows for a moment on the first map after a page
+  loads, till its read answers; no two-window page (Together's look without the pet checked in steps67).
 
 ## Where it comes from
 

@@ -143,7 +143,11 @@ const hooks = {
     if (ranch && /^farm(BuyAnimal|NameAnimal|SwapAnimal|Trough|Collect|BuyPaddock|BuyRoom)$/.test(name)) ranch.draw();
     if (ranch && name === "farmTrough") ranch.filled(); // (the fill moment: hearts, a hop)
     if (name === "farmAct" && args[1] === "tend" && three && onHome(game)) for (const d of answer.done || []) three.drawn.wiggle("p" + d.plot);
+    tripNews(answer); // (stage 6a1: your pet's trip: sent, home or moved by the testers' time)
   },
+  // (stage 6a1: Your look, from the Trips place (no pet yet)): on your home island only (it saves your home's look)
+  canOpenLook: () => Boolean(game && onHome(game)),
+  openLook: () => game && onHome(game) && game.ask("look").openLook && game.ask("look").openLook(),
   // (a friend's farm read in the window: their field in 3D too, when it's their island you're on; an older answer never
   // replaces a newer one)
   seen(id, a) {
@@ -185,6 +189,17 @@ const hooks = {
   },
 };
 let earnedDone = null;
+// (stage 6a1: your pet's trip changed in an answer: World told (the pets feature hides or shows your pet), once a change)
+let tripWas = null;
+function tripNews(answer) {
+  if (!game || !answer || !answer.trip) return;
+  const out = answer.trip.out;
+  const away = Boolean(out && !out.home && Date.parse(out.back_at) > Date.parse(answer.now));
+  const key = away + "|" + (out ? out.back_at : "");
+  if (key === tripWas) return;
+  tripWas = key;
+  game.emit("trip:changed", { away, back: away ? out.back_at : null, now: answer.now });
+}
 // (decision 0012: where a thing earned by play is earned: your own farm's window (anywhere in World, in Build too, never a
 // friend's farm) at the Merchant tab, saying what's true for it; `done` when the window closes)
 async function whereToEarn(id, done) {

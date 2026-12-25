@@ -21,6 +21,7 @@
 /** @typedef {{ people: any[] }} PeopleNews who's here now (features/together; to read: game.ask("together").peopleHere()) */
 /** @typedef {{ use: any }} UseNews the thing near you that you used (core/screen.js; one listener: features/adventures) */
 /** @typedef {{ e: any, from: any }} VehicleNews you got out of a boat or a go-kart: here (e), where you got in (from) */
+/** @typedef {{ away: boolean, back: string | null, now?: string }} TripNews your pet's trip (the farm's stage 6a1): away or not, back when (the server's clock), its now (features/garden on a send, a homecoming or the testers' time; features/pets when its own read or timer flips it; to read: game.ask("pets").away()) */
 
 export const EVENTS = Object.freeze([
   "map:opened", // MapNews: a map opened and you're there (after the features opened)
@@ -35,6 +36,7 @@ export const EVENTS = Object.freeze([
   "owned:changed", // {}: your coins or what you own changed (features/coins; the core: things earned by play read: the Build tray's and hotbar's locks)
   "quests:changed", // {}: this island's quests changed (features/adventures: the quest list redraws)
   "models:changed", // {}: one of your own models was saved or deleted (features/model-maker: Build's Models tray)
+  "trip:changed", // TripNews: your pet went on a trip or came home (features/pets: no pet out while it's away; together: the others see none)
 ]);
 
 export function createEvents() {

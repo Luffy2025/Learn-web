@@ -15,6 +15,7 @@
 import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
 import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
 import { forgetAdmin } from "./tester-window.js";
+import { forgetTrips, cardWords, setTripsTab } from "./trips-window.js";
 
 let ctx = null;
 let dialog = null;
@@ -1698,6 +1699,59 @@ function giftCard() {
   sayInFarm("A gift from Sunrise: " + got.gifts.join("; ") + ".");
 }
 
+// (stage 6a1: your pet back from its trip: welcomed home once (its card: what it brought); a postcard come while it's
+// away said once, in the same card)
+let welcoming = false;
+let welcomeFailed = 0; // (when a welcome last failed: tried again a minute on, never in a loop)
+function tripCard() {
+  if (seeing || !ctx || !ctx.tripHome) return;
+  const d = ctx.state().data;
+  const out = d && d.trip && d.trip.out;
+  const mail = ctx.takeMail ? ctx.takeMail() : null;
+  if (mail) {
+    const n = mail.cards.length;
+    showTripCard((n === 1 ? "A postcard came from your pet's trip: it's in the album." : n + " postcards came from your pet's trip: they're in the album.") + (mail.gems ? " And " + mail.gems + " gems: a place's postcards all found!" : ""));
+  }
+  if (!out || out.home || Date.parse(out.back_at) > ctx.now() || welcoming || Date.now() - welcomeFailed < 60000) return;
+  welcoming = true;
+  ctx.tripHome().then((a) => {
+    welcoming = false;
+    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed));
+    draw();
+  }, () => {
+    // (another device welcomed it, or a blip: the farm read again once (its trip home, so no call again), then drawn)
+    welcomeFailed = Date.now();
+    ctx.reload().then(() => ((welcoming = false), draw()), () => (welcoming = false));
+  });
+}
+function showTripCard(words) {
+  if (!dialog) return;
+  let card = dialog.querySelector(".farmTripCard");
+  if (!card) {
+    card = el("div", "farmTripCard farmSunriseGift");
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", "Your pet's trip");
+    dialog.querySelector(".farmTop").after(card);
+  }
+  card.textContent = "";
+  card.append(ctx.icon("map"), el("span", "", " " + words));
+  const see = el("button", "farmGiftClose", "See the album");
+  see.type = "button";
+  see.addEventListener("click", () => {
+    card.remove();
+    showPanel("trips:album");
+  });
+  const ok = el("button", "farmGiftClose", "Close");
+  ok.type = "button";
+  ok.addEventListener("click", () => {
+    card.remove();
+    const back = dialog && (dialog.querySelector('.farmNav [aria-pressed="true"]') || dialog.querySelector(".farmPlace"));
+    if (back) /** @type {HTMLElement} */ (back).focus();
+  });
+  card.append(see, ok);
+  sayInFarm(words);
+}
+
 // ----- The places: the field, or a panel (panels.js) -----
 const PLACES = [
   ["field", "sprout", "Field"],
@@ -1706,6 +1760,7 @@ const PLACES = [
   ["coins", "arrow-left-right", "Sunrise coins"],
   ["tasks", "list-checks", "Tasks"],
   ["friends", "users", "Friends"],
+  ["trips", "map", "Trips"], // (stage 6a1: your pet's trips and the album, once update 63's there)
   ["book", "bookmark", "Crop book"],
   ["testing", "sliders-horizontal", "Admin"], // (stage M: the farm's testers only; stage A: its word "Admin", the product owner's)
 ];
@@ -1717,6 +1772,7 @@ function showPanel(name) {
   panel = name && name !== "field" ? name : null;
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (panel === "testing") forgetAdmin(); // (stage A: opened again: Me chosen, as at first)
+  if (panel === "trips") forgetTrips(), tab && setTripsTab(tab); // (stage 6a1: opened again: the album read again)
   if (!dialog) return;
   const picker = dialog.querySelector(".farmPicker");
   if (picker) picker.hidden = true;
@@ -1751,6 +1807,7 @@ function drawNav(nav) {
     // (the Crop book once update 44's there: its rare seed gifts in the farm's answer say so)
     if (key === "book" && ctx.state().data.rare_gifts === undefined) continue;
     if (key === "testing" && !(ctx.isTester && ctx.isTester())) continue;
+    if (key === "trips" && !ctx.G.hasTrips(ctx.state().rows)) continue;
     const b = el("button", "farmPlace");
     b.type = "button";
     b.dataset.place = key;
@@ -1823,6 +1880,7 @@ function draw() {
   else if (!seeing && (farm.data.invited_by || []).length) note.textContent = names(farm.data.invited_by) + " invited you to the farm.";
   welcomeCard(farm.data);
   giftCard();
+  tripCard(); // (stage 6a1: your pet back from its trip, or a postcard come while it's away)
   land.hidden = Boolean(panel);
   aboutLine.hidden = Boolean(panel);
   // (a short screen lays the field out beside the rest: farm.css; stage 5a1: the Ranch view scrolls as a panel does, its

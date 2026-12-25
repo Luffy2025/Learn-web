@@ -14,6 +14,14 @@ let worldChannel = null; // (the island's live channel: Server.joinWorld)
 let worldTogether = null; // (everyone else here: js/world/together.js)
 let worldPeopleNow = []; // (who's here: [{ id, name, look, at, building }])
 let worldJoinedAt = 0;
+// (stage 6a1: your look as the others here see it: no pet while yours is away on a trip (the pets feature knows))
+let worldPetAway = false;
+function worldMyLook() {
+  const look = game.me.avatar().look();
+  const petsNow = game.ask("pets");
+  worldPetAway = Boolean(petsNow && typeof petsNow.away === "function" && petsNow.away().away);
+  return worldPetAway ? Object.assign({}, look, { pet: null }) : look;
+}
 const worldMyName = () => (currentUser && (currentUser.displayName || currentUser.display_name || currentUser.username)) || "Me";
 async function worldJoin() {
   worldLeave();
@@ -34,7 +42,7 @@ async function worldJoin() {
     const s = game.me.spot();
     // (the big world: the live channel for the square km you're in)
     if ((game.map || {}).big) worldRegion = worldRegionKey();
-    worldChannel = Server.joinWorld((game.map || {}).big ? worldRegion : game.world.id, { id: currentUser.id, name: worldMyName(), look: game.me.avatar().look(), at: worldJoinedAt, spot: { x: s.x, y: s.y, z: s.z, f: s.face, in: (game.map || {}).indoor ? game.world.room || 16 : 0 } }, {
+    worldChannel = Server.joinWorld((game.map || {}).big ? worldRegion : game.world.id, { id: currentUser.id, name: worldMyName(), look: worldMyLook(), at: worldJoinedAt, spot: { x: s.x, y: s.y, z: s.z, f: s.face, in: (game.map || {}).indoor ? game.world.room || 16 : 0 } }, {
       people(list) {
         if ((game.map || {}).big) return worldEveryoneHere(list); // (the big world: only the ones near you are shown)
         // (up to 8 others: if it's full, the newest one waits)
@@ -454,6 +462,7 @@ export default {
   open(g) {
     g.on("world:saved", () => worldChannel && worldChannel.changed()); // (the others here: the new island)
     g.on("look:saved", () => worldJoin()); // (Look: the others here see your new look)
+    g.on("trip:changed", (news) => Boolean(news && news.away) !== worldPetAway && worldJoin()); // (stage 6a1: your pet away or home: the others see it so)
     worldJoin();
   },
   close() {

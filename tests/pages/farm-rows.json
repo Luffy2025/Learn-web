@@ -1,4 +1,1924 @@
 {
+ "places": [
+  {
+   "id": "pebble_bay",
+   "name": "Pebble Bay",
+   "level": 10,
+   "words": "a seaside town of little boats and striped huts",
+   "cards": 6,
+   "gems": 10,
+   "sort": 1
+  },
+  {
+   "id": "snowcap",
+   "name": "Snowcap Village",
+   "level": 10,
+   "words": "a snowy mountain village of wooden houses",
+   "cards": 6,
+   "gems": 10,
+   "sort": 2
+  }
+ ],
+ "postcards": [
+  {
+   "id": "pebble_bay.1",
+   "place": "pebble_bay",
+   "n": 1,
+   "words": "The little boats bob in the harbour."
+  },
+  {
+   "id": "pebble_bay.2",
+   "place": "pebble_bay",
+   "n": 2,
+   "words": "Striped huts all along the beach!"
+  },
+  {
+   "id": "pebble_bay.3",
+   "place": "pebble_bay",
+   "n": 3,
+   "words": "I found a shell as big as my paw."
+  },
+  {
+   "id": "pebble_bay.4",
+   "place": "pebble_bay",
+   "n": 4,
+   "words": "The lighthouse winks at me."
+  },
+  {
+   "id": "pebble_bay.5",
+   "place": "pebble_bay",
+   "n": 5,
+   "words": "A picnic by the water. Yum!"
+  },
+  {
+   "id": "pebble_bay.6",
+   "place": "pebble_bay",
+   "n": 6,
+   "words": "Waves to chase and sand to dig."
+  },
+  {
+   "id": "snowcap.1",
+   "place": "snowcap",
+   "n": 1,
+   "words": "Snow up to my nose!"
+  },
+  {
+   "id": "snowcap.2",
+   "place": "snowcap",
+   "n": 2,
+   "words": "Smoke curls from every chimney."
+  },
+  {
+   "id": "snowcap.3",
+   "place": "snowcap",
+   "n": 3,
+   "words": "A sled ride down the hill. Whee!"
+  },
+  {
+   "id": "snowcap.4",
+   "place": "snowcap",
+   "n": 4,
+   "words": "Warm by the fire at the inn."
+  },
+  {
+   "id": "snowcap.5",
+   "place": "snowcap",
+   "n": 5,
+   "words": "The mountains glow pink at sunrise."
+  },
+  {
+   "id": "snowcap.6",
+   "place": "snowcap",
+   "n": 6,
+   "words": "I made a little snow friend."
+  }
+ ],
+ "trip": {
+  "level": 10,
+  "lengths": [
+   {
+    "id": "short",
+    "hours": 2,
+    "words": "back in a couple of hours"
+   },
+   {
+    "id": "night",
+    "hours": 10,
+    "words": "overnight"
+   },
+   {
+    "id": "day",
+    "hours": 20,
+    "words": "once a day"
+   }
+  ],
+  "share": 0.08,
+  "card": 10,
+  "cards": 6,
+  "setGems": 10
+ },
+ "tripBags": [
+  {
+   "level": 1,
+   "length": "short",
+   "hours": 2,
+   "worth": 690
+  },
+  {
+   "level": 1,
+   "length": "night",
+   "hours": 10,
+   "worth": 3500
+  },
+  {
+   "level": 1,
+   "length": "day",
+   "hours": 20,
+   "worth": 6900
+  },
+  {
+   "level": 2,
+   "length": "short",
+   "hours": 2,
+   "worth": 690
+  },
+  {
+   "level": 2,
+   "length": "night",
+   "hours": 10,
+   "worth": 3500
+  },
+  {
+   "level": 2,
+   "length": "day",
+   "hours": 20,
+   "worth": 6900
+  },
+  {
+   "level": 3,
+   "length": "short",
+   "hours": 2,
+   "worth": 810
+  },
+  {
+   "level": 3,
+   "length": "night",
+   "hours": 10,
+   "worth": 4000
+  },
+  {
+   "level": 3,
+   "length": "day",
+   "hours": 20,
+   "worth": 8100
+  },
+  {
+   "level": 4,
+   "length": "short",
+   "hours": 2,
+   "worth": 810
+  },
+  {
+   "level": 4,
+   "length": "night",
+   "hours": 10,
+   "worth": 4000
+  },
+  {
+   "level": 4,
+   "length": "day",
+   "hours": 20,
+   "worth": 8100
+  },
+  {
+   "level": 5,
+   "length": "short",
+   "hours": 2,
+   "worth": 920
+  },
+  {
+   "level": 5,
+   "length": "night",
+   "hours": 10,
+   "worth": 4600
+  },
+  {
+   "level": 5,
+   "length": "day",
+   "hours": 20,
+   "worth": 9200
+  },
+  {
+   "level": 6,
+   "length": "short",
+   "hours": 2,
+   "worth": 920
+  },
+  {
+   "level": 6,
+   "length": "night",
+   "hours": 10,
+   "worth": 4600
+  },
+  {
+   "level": 6,
+   "length": "day",
+   "hours": 20,
+   "worth": 9200
+  },
+  {
+   "level": 7,
+   "length": "short",
+   "hours": 2,
+   "worth": 1000
+  },
+  {
+   "level": 7,
+   "length": "night",
+   "hours": 10,
+   "worth": 5200
+  },
+  {
+   "level": 7,
+   "length": "day",
+   "hours": 20,
+   "worth": 10000
+  },
+  {
+   "level": 8,
+   "length": "short",
+   "hours": 2,
+   "worth": 1000
+  },
+  {
+   "level": 8,
+   "length": "night",
+   "hours": 10,
+   "worth": 5200
+  },
+  {
+   "level": 8,
+   "length": "day",
+   "hours": 20,
+   "worth": 10000
+  },
+  {
+   "level": 9,
+   "length": "short",
+   "hours": 2,
+   "worth": 1200
+  },
+  {
+   "level": 9,
+   "length": "night",
+   "hours": 10,
+   "worth": 5800
+  },
+  {
+   "level": 9,
+   "length": "day",
+   "hours": 20,
+   "worth": 12000
+  },
+  {
+   "level": 10,
+   "length": "short",
+   "hours": 2,
+   "worth": 1200
+  },
+  {
+   "level": 10,
+   "length": "night",
+   "hours": 10,
+   "worth": 5800
+  },
+  {
+   "level": 10,
+   "length": "day",
+   "hours": 20,
+   "worth": 12000
+  },
+  {
+   "level": 11,
+   "length": "short",
+   "hours": 2,
+   "worth": 1600
+  },
+  {
+   "level": 11,
+   "length": "night",
+   "hours": 10,
+   "worth": 8200
+  },
+  {
+   "level": 11,
+   "length": "day",
+   "hours": 20,
+   "worth": 16000
+  },
+  {
+   "level": 12,
+   "length": "short",
+   "hours": 2,
+   "worth": 1600
+  },
+  {
+   "level": 12,
+   "length": "night",
+   "hours": 10,
+   "worth": 8200
+  },
+  {
+   "level": 12,
+   "length": "day",
+   "hours": 20,
+   "worth": 16000
+  },
+  {
+   "level": 13,
+   "length": "short",
+   "hours": 2,
+   "worth": 1800
+  },
+  {
+   "level": 13,
+   "length": "night",
+   "hours": 10,
+   "worth": 9000
+  },
+  {
+   "level": 13,
+   "length": "day",
+   "hours": 20,
+   "worth": 18000
+  },
+  {
+   "level": 14,
+   "length": "short",
+   "hours": 2,
+   "worth": 1800
+  },
+  {
+   "level": 14,
+   "length": "night",
+   "hours": 10,
+   "worth": 9000
+  },
+  {
+   "level": 14,
+   "length": "day",
+   "hours": 20,
+   "worth": 18000
+  },
+  {
+   "level": 15,
+   "length": "short",
+   "hours": 2,
+   "worth": 1900
+  },
+  {
+   "level": 15,
+   "length": "night",
+   "hours": 10,
+   "worth": 9700
+  },
+  {
+   "level": 15,
+   "length": "day",
+   "hours": 20,
+   "worth": 19000
+  },
+  {
+   "level": 16,
+   "length": "short",
+   "hours": 2,
+   "worth": 1900
+  },
+  {
+   "level": 16,
+   "length": "night",
+   "hours": 10,
+   "worth": 9700
+  },
+  {
+   "level": 16,
+   "length": "day",
+   "hours": 20,
+   "worth": 19000
+  },
+  {
+   "level": 17,
+   "length": "short",
+   "hours": 2,
+   "worth": 2100
+  },
+  {
+   "level": 17,
+   "length": "night",
+   "hours": 10,
+   "worth": 10000
+  },
+  {
+   "level": 17,
+   "length": "day",
+   "hours": 20,
+   "worth": 21000
+  },
+  {
+   "level": 18,
+   "length": "short",
+   "hours": 2,
+   "worth": 2100
+  },
+  {
+   "level": 18,
+   "length": "night",
+   "hours": 10,
+   "worth": 10000
+  },
+  {
+   "level": 18,
+   "length": "day",
+   "hours": 20,
+   "worth": 21000
+  },
+  {
+   "level": 19,
+   "length": "short",
+   "hours": 2,
+   "worth": 2200
+  },
+  {
+   "level": 19,
+   "length": "night",
+   "hours": 10,
+   "worth": 11000
+  },
+  {
+   "level": 19,
+   "length": "day",
+   "hours": 20,
+   "worth": 22000
+  },
+  {
+   "level": 20,
+   "length": "short",
+   "hours": 2,
+   "worth": 2200
+  },
+  {
+   "level": 20,
+   "length": "night",
+   "hours": 10,
+   "worth": 11000
+  },
+  {
+   "level": 20,
+   "length": "day",
+   "hours": 20,
+   "worth": 22000
+  },
+  {
+   "level": 21,
+   "length": "short",
+   "hours": 2,
+   "worth": 2400
+  },
+  {
+   "level": 21,
+   "length": "night",
+   "hours": 10,
+   "worth": 12000
+  },
+  {
+   "level": 21,
+   "length": "day",
+   "hours": 20,
+   "worth": 24000
+  },
+  {
+   "level": 22,
+   "length": "short",
+   "hours": 2,
+   "worth": 2400
+  },
+  {
+   "level": 22,
+   "length": "night",
+   "hours": 10,
+   "worth": 12000
+  },
+  {
+   "level": 22,
+   "length": "day",
+   "hours": 20,
+   "worth": 24000
+  },
+  {
+   "level": 23,
+   "length": "short",
+   "hours": 2,
+   "worth": 2500
+  },
+  {
+   "level": 23,
+   "length": "night",
+   "hours": 10,
+   "worth": 13000
+  },
+  {
+   "level": 23,
+   "length": "day",
+   "hours": 20,
+   "worth": 25000
+  },
+  {
+   "level": 24,
+   "length": "short",
+   "hours": 2,
+   "worth": 2500
+  },
+  {
+   "level": 24,
+   "length": "night",
+   "hours": 10,
+   "worth": 13000
+  },
+  {
+   "level": 24,
+   "length": "day",
+   "hours": 20,
+   "worth": 25000
+  },
+  {
+   "level": 25,
+   "length": "short",
+   "hours": 2,
+   "worth": 2700
+  },
+  {
+   "level": 25,
+   "length": "night",
+   "hours": 10,
+   "worth": 13000
+  },
+  {
+   "level": 25,
+   "length": "day",
+   "hours": 20,
+   "worth": 27000
+  },
+  {
+   "level": 26,
+   "length": "short",
+   "hours": 2,
+   "worth": 3300
+  },
+  {
+   "level": 26,
+   "length": "night",
+   "hours": 10,
+   "worth": 17000
+  },
+  {
+   "level": 26,
+   "length": "day",
+   "hours": 20,
+   "worth": 33000
+  },
+  {
+   "level": 27,
+   "length": "short",
+   "hours": 2,
+   "worth": 3300
+  },
+  {
+   "level": 27,
+   "length": "night",
+   "hours": 10,
+   "worth": 17000
+  },
+  {
+   "level": 27,
+   "length": "day",
+   "hours": 20,
+   "worth": 33000
+  },
+  {
+   "level": 28,
+   "length": "short",
+   "hours": 2,
+   "worth": 3500
+  },
+  {
+   "level": 28,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 28,
+   "length": "day",
+   "hours": 20,
+   "worth": 35000
+  },
+  {
+   "level": 29,
+   "length": "short",
+   "hours": 2,
+   "worth": 3500
+  },
+  {
+   "level": 29,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 29,
+   "length": "day",
+   "hours": 20,
+   "worth": 35000
+  },
+  {
+   "level": 30,
+   "length": "short",
+   "hours": 2,
+   "worth": 3500
+  },
+  {
+   "level": 30,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 30,
+   "length": "day",
+   "hours": 20,
+   "worth": 35000
+  },
+  {
+   "level": 31,
+   "length": "short",
+   "hours": 2,
+   "worth": 3700
+  },
+  {
+   "level": 31,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 31,
+   "length": "day",
+   "hours": 20,
+   "worth": 37000
+  },
+  {
+   "level": 32,
+   "length": "short",
+   "hours": 2,
+   "worth": 3700
+  },
+  {
+   "level": 32,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 32,
+   "length": "day",
+   "hours": 20,
+   "worth": 37000
+  },
+  {
+   "level": 33,
+   "length": "short",
+   "hours": 2,
+   "worth": 3700
+  },
+  {
+   "level": 33,
+   "length": "night",
+   "hours": 10,
+   "worth": 18000
+  },
+  {
+   "level": 33,
+   "length": "day",
+   "hours": 20,
+   "worth": 37000
+  },
+  {
+   "level": 34,
+   "length": "short",
+   "hours": 2,
+   "worth": 3900
+  },
+  {
+   "level": 34,
+   "length": "night",
+   "hours": 10,
+   "worth": 19000
+  },
+  {
+   "level": 34,
+   "length": "day",
+   "hours": 20,
+   "worth": 39000
+  },
+  {
+   "level": 35,
+   "length": "short",
+   "hours": 2,
+   "worth": 3900
+  },
+  {
+   "level": 35,
+   "length": "night",
+   "hours": 10,
+   "worth": 19000
+  },
+  {
+   "level": 35,
+   "length": "day",
+   "hours": 20,
+   "worth": 39000
+  },
+  {
+   "level": 36,
+   "length": "short",
+   "hours": 2,
+   "worth": 3900
+  },
+  {
+   "level": 36,
+   "length": "night",
+   "hours": 10,
+   "worth": 19000
+  },
+  {
+   "level": 36,
+   "length": "day",
+   "hours": 20,
+   "worth": 39000
+  },
+  {
+   "level": 37,
+   "length": "short",
+   "hours": 2,
+   "worth": 4100
+  },
+  {
+   "level": 37,
+   "length": "night",
+   "hours": 10,
+   "worth": 20000
+  },
+  {
+   "level": 37,
+   "length": "day",
+   "hours": 20,
+   "worth": 41000
+  },
+  {
+   "level": 38,
+   "length": "short",
+   "hours": 2,
+   "worth": 4100
+  },
+  {
+   "level": 38,
+   "length": "night",
+   "hours": 10,
+   "worth": 20000
+  },
+  {
+   "level": 38,
+   "length": "day",
+   "hours": 20,
+   "worth": 41000
+  },
+  {
+   "level": 39,
+   "length": "short",
+   "hours": 2,
+   "worth": 4100
+  },
+  {
+   "level": 39,
+   "length": "night",
+   "hours": 10,
+   "worth": 20000
+  },
+  {
+   "level": 39,
+   "length": "day",
+   "hours": 20,
+   "worth": 41000
+  },
+  {
+   "level": 40,
+   "length": "short",
+   "hours": 2,
+   "worth": 4200
+  },
+  {
+   "level": 40,
+   "length": "night",
+   "hours": 10,
+   "worth": 21000
+  },
+  {
+   "level": 40,
+   "length": "day",
+   "hours": 20,
+   "worth": 42000
+  },
+  {
+   "level": 41,
+   "length": "short",
+   "hours": 2,
+   "worth": 5000
+  },
+  {
+   "level": 41,
+   "length": "night",
+   "hours": 10,
+   "worth": 25000
+  },
+  {
+   "level": 41,
+   "length": "day",
+   "hours": 20,
+   "worth": 50000
+  },
+  {
+   "level": 42,
+   "length": "short",
+   "hours": 2,
+   "worth": 5000
+  },
+  {
+   "level": 42,
+   "length": "night",
+   "hours": 10,
+   "worth": 25000
+  },
+  {
+   "level": 42,
+   "length": "day",
+   "hours": 20,
+   "worth": 50000
+  },
+  {
+   "level": 43,
+   "length": "short",
+   "hours": 2,
+   "worth": 5000
+  },
+  {
+   "level": 43,
+   "length": "night",
+   "hours": 10,
+   "worth": 25000
+  },
+  {
+   "level": 43,
+   "length": "day",
+   "hours": 20,
+   "worth": 50000
+  },
+  {
+   "level": 44,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 44,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 44,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 45,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 45,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 45,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 46,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 46,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 46,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 47,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 47,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 47,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 48,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 48,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 48,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 49,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 49,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 49,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 50,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 50,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 50,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 51,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 51,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 51,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 52,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 52,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 52,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 53,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 53,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 53,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 54,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 54,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 54,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 55,
+   "length": "short",
+   "hours": 2,
+   "worth": 5300
+  },
+  {
+   "level": 55,
+   "length": "night",
+   "hours": 10,
+   "worth": 26000
+  },
+  {
+   "level": 55,
+   "length": "day",
+   "hours": 20,
+   "worth": 53000
+  },
+  {
+   "level": 56,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 56,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 56,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 57,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 57,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 57,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 58,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 58,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 58,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 59,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 59,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 59,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 60,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 60,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 60,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 61,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 61,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 61,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 62,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 62,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 62,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 63,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 63,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 63,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 64,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 64,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 64,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 65,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 65,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 65,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 66,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 66,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 66,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 67,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 67,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 67,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 68,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 68,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 68,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 69,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 69,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 69,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 70,
+   "length": "short",
+   "hours": 2,
+   "worth": 6100
+  },
+  {
+   "level": 70,
+   "length": "night",
+   "hours": 10,
+   "worth": 30000
+  },
+  {
+   "level": 70,
+   "length": "day",
+   "hours": 20,
+   "worth": 61000
+  },
+  {
+   "level": 71,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 71,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 71,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 72,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 72,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 72,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 73,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 73,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 73,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 74,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 74,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 74,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 75,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 75,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 75,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 76,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 76,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 76,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 77,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 77,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 77,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 78,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 78,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 78,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 79,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 79,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 79,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 80,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 80,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 80,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 81,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 81,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 81,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 82,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 82,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 82,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 83,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 83,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 83,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 84,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 84,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 84,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 85,
+   "length": "short",
+   "hours": 2,
+   "worth": 6900
+  },
+  {
+   "level": 85,
+   "length": "night",
+   "hours": 10,
+   "worth": 35000
+  },
+  {
+   "level": 85,
+   "length": "day",
+   "hours": 20,
+   "worth": 69000
+  },
+  {
+   "level": 86,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 86,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 86,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 87,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 87,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 87,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 88,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 88,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 88,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 89,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 89,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 89,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 90,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 90,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 90,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 91,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 91,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 91,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 92,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 92,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 92,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 93,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 93,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 93,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 94,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 94,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 94,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 95,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 95,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 95,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 96,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 96,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 96,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 97,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 97,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 97,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 98,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 98,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 98,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 99,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 99,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 99,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  },
+  {
+   "level": 100,
+   "length": "short",
+   "hours": 2,
+   "worth": 7700
+  },
+  {
+   "level": 100,
+   "length": "night",
+   "hours": 10,
+   "worth": 39000
+  },
+  {
+   "level": 100,
+   "length": "day",
+   "hours": 20,
+   "worth": 77000
+  }
+ ],
  "crops": [
   {
    "id": "veg.radish",

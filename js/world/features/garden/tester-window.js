@@ -205,6 +205,15 @@ function ownTools(box, ctx, kit, d, rows, top) {
   gr.append(el("span", "farmAbout", "Every crop on your field and big bed ripe now (animals, the trough and the merchant stay as they are)."));
   gr.append(kit.button("Grow every plant now", () => kit.run(() => ctx.tester("grow", {}), (a) => (a && a.grown ? "Grown: " + a.grown + (a.grown === 1 ? " plant is" : " plants are") + " ready now." : "Every plant is ready already.")), "farmTesterGo"));
   box.append(gr);
+  // ----- your pet's trip (update 63): home now -----
+  const out = d.trip && d.trip.out;
+  if (d.trip && out && !out.home && Date.parse(out.back_at) > ctx.now()) {
+    const tr = el("div", "farmTesterRow");
+    tr.dataset.item = "trip";
+    tr.append(el("span", "farmAbout", "Your pet's away on a trip: bring it home now (its postcards with it)."));
+    tr.append(kit.button("Pet home now", () => kit.run(() => ctx.tester("trip", {}), "Your pet's home now."), "farmTesterGo"));
+    box.append(tr);
+  }
 
   // ----- your level -----
   const lv = el("div", "farmTesterRow");

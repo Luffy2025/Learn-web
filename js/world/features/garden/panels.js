@@ -9,6 +9,7 @@
 //   drawPanel(name, box, ctx, say, redraw): fills box with the panel `name`
 import { ranchShop, merchantShop } from "./ranch-window.js";
 import { testerPanel } from "./tester-window.js";
+import { tripsPanel } from "./trips-window.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -1334,7 +1335,9 @@ function book(box, ctx, say, redraw) {
 
 // (stage M: the testers' place: its own module)
 const testing = (box, ctx, say, redraw) => (ctx.isTester && ctx.isTester() ? testerPanel(box, ctx, { button, say, run: (call, words) => run(ctx, say, redraw, call, words) }) : null);
-const PANELS = { warehouse, shop, coins, tasks, friends, book, testing };
+// (stage 6a1: your pet's trips: its own module (trips-window.js), with the panels' kit)
+const trips = (box, ctx, say, redraw) => tripsPanel(box, ctx, { button, say, redraw, run: (call, words) => run(ctx, say, redraw, call, words) });
+const PANELS = { warehouse, shop, coins, tasks, friends, book, testing, trips };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
   baseOfGiant = (c) => cropOf(ctx, c.base);

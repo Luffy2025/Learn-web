@@ -33,6 +33,7 @@ const sql59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-pa
 const sql60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pick-all-guard.sql", import.meta.url), "utf8");
 const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8");
 const sql62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8");
+const sql63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -137,6 +138,7 @@ let adminsFirst = null;
 let ran60 = ALL; // (update 60 (stage P) likewise)
 let ran61 = ALL; // (update 61 (stage 5c3) likewise)
 let ran62 = ALL; // (update 62 (stage 5d) likewise: before its section, the rows without grade 4)
+let ran63 = ALL; // (update 63 (stage 6a1) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -172,6 +174,7 @@ const after47 = async () => {
   if (ran60) await db.exec(sql60);
   if (ran61) await db.exec(sql61);
   if (ran62) await db.exec(sql62);
+  if (ran63) await db.exec(sql63);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -3669,9 +3672,111 @@ check(true, "update 61 runs, and runs again");
   check(/^Run update 61 first \(supabase\/updates\/update-61-farm-mosquitoes\.sql\), then this one\.$/.test(stopped), "update 62 without 61: stops with its message (" + stopped + ")");
 }
 
+// ===== Update 63: pet trips and the album (stage 6a1) =====
+await db.exec(sql63);
+await db.exec(sql63); // (safe to run twice)
+ran63 = true;
+check(true, "update 63 runs, and runs again");
+{
+  check(sql63.includes(M.rowsSql63()), "update 63's rows (the first two places, their postcards, each level's bags) are the model's");
+  const T = "00000000-0000-0000-0000-000000006301";
+  await db.query("insert into profiles values ($1, 'tia63', 'Tia')", [T]);
+  await get(T);
+  await db.query("update farm_farms set level = 9 where owner = $1", [T]);
+  const bags = Object.fromEntries((await db.query("select length, worth, hours from farm_trip_bags where level = 12")).rows.map((r) => [r.length, r]));
+  check(Number(bags.day.worth) === M.tripWorth(12, 20) && Number(bags.night.hours) === 10, "each level's bags: the model's worth and hours");
+  const send = (len, bag, req) => call(T, "select farm_trip_send($1, $2::jsonb, $3) as a", [len, JSON.stringify(bag), req || null]);
+  const home = (req) => call(T, "select farm_trip_home($1) as a", [req || null]);
+  const now = () => call(T, "select farm_trip_now() as a");
+  const item = async (k) => Number(((await db.query("select count from farm_items where owner = $1 and item = $2", [T, k])).rows[0] || { count: 0 }).count);
+  await db.query("select farm_give($1, 'veg.potato', 200)", [T]);
+  await db.query("select farm_give($1, 'veg.potato~plump', 5)", [T]);
+  await db.query("select farm_give($1, 'veg.grass', 50)", [T]);
+  check(/Trips open at level 10/.test((await send("short", { "veg.potato": 5 })).err || ""), "below level 10: not yet");
+  await db.query("update farm_farms set level = 12 where owner = $1", [T]);
+  check(/Choose a pet in Your look/.test((await send("short", { "veg.potato": 5 })).err || ""), "no pet in Your look: said");
+  await db.query("insert into worlds (id, owner, settings, created_at) values ('00000000-0000-0000-0000-00000000aa63', $1, '{\"avatar\": {\"pet\": \"wolf\"}}', now() - interval '1 day')", [T]);
+  check(/Choose a pet/.test((await send("short", { "veg.potato": 5 })).err || ""), "only a cat, a dog or a bunny goes (the settings are the page's)");
+  await db.query("update worlds set settings = '{\"avatar\": {\"pet\": \"cat\"}}' where owner = $1", [T]);
+  await db.query("insert into worlds (id, owner, settings, created_at) values ('00000000-0000-0000-0000-00000000ab63', $1, '{\"avatar\": {\"pet\": \"dog\"}}', now())", [T]);
+  const p0 = await item("veg.potato");
+  await db.query("select farm_give($1, 'veg.potato~rare', 2)", [T]);
+  await db.query("select farm_give($1, 'goods.egg~giant', 2)", [T]);
+  await db.query("select farm_give($1, 'fruit.guard_berry', 5)", [T]);
+  await db.query("select farm_give($1, 'seed.veg.potato', 5)", [T]);
+  const refused = [];
+  for (const k of ["veg.potato~plump", "veg.potato~rare", "goods.egg~giant", "fruit.guard_berry", "seed.veg.potato", "veg.grass"]) if (!/can't go in the bag/.test((await send("short", { [k]: 1 })).err || "")) refused.push(k);
+  check(!refused.length && (await item("veg.potato")) === p0, "lucky, rare, giant, the guard's, seeds and grass can't go in a bag; nothing spent (" + (refused.join(", ") || "all refused") + ")");
+  check(/needs snacks worth/.test((await send("day", { "veg.potato": 1 })).err || "") && /don't have that many/.test((await send("short", { "veg.potato": 999 })).err || ""), "a bag worth too little, or more than you hold: refused");
+  // (a day's trip: its worth in potatoes, taken; the cat, its place; its postcards hidden till found)
+  const potato = Number((await db.query("select sell from farm_crops where id = 'veg.potato'")).rows[0].sell);
+  const need = Math.ceil(Number(bags.day.worth) / potato);
+  const s1 = await send("day", { "veg.potato": need }, "trip-req-0001");
+  const tr = (await db.query("select * from farm_trips where owner = $1", [T])).rows[0];
+  check(s1.ok && tr && tr.pet === "cat" && (await item("veg.potato")) === p0 - need && Math.round((Date.parse(tr.back_at) - Date.parse(tr.started)) / 3600000) === 20 && tr.cards.length === 2 && s1.v.trip.out.found.length === 0 && !JSON.stringify(s1.v.trip).includes(tr.cards[0].card), "a once-a-day trip: the home island's cat (the first island's), its snacks taken, back in 20 hours, two postcards rolled and hidden (" + (s1.ok ? JSON.stringify(s1.v.sent) : s1.err) + ")");
+  check((await send("day", { "veg.potato": need }, "trip-req-0001")).ok && (await item("veg.potato")) === p0 - need, "a retry of the same request: once");
+  check(/away on a trip/.test((await send("short", { "veg.potato": 10 })).err || "") && (await now()).v.away === true, "away: another refused; World told it's away");
+  check((await as(T, "select count(*)::int as n from farm_trips")).ok === false || (await as(T, "select count(*)::int as n from farm_trips")).rows[0].n === 0, "a trip can't be read straight from the table (no read policy: its postcards stay hidden)");
+  // (the first postcard comes while it's away: found when the farm opens after its time)
+  await clock(10.2);
+  const g1 = await get(T);
+  check(g1.trip_mail && g1.trip_mail.cards.length === 1 && g1.trip.out.found.length === 1 && (await db.query("select count(*)::int as n from farm_postcards_found where owner = $1", [T])).rows[0].n === 1, "halfway: the first postcard came while it's away (" + JSON.stringify(g1.trip_mail) + ")");
+  check(/still away/.test((await home()).err || ""), "home before its back time: refused");
+  await clock(10);
+  check((await now()).v.away === false, "its back time: World has it back");
+  const h1 = await home("trip-home-0001");
+  check(h1.ok && h1.v.landed && h1.v.landed.pet === "cat" && h1.v.landed.cards.length === 2 && h1.v.trip.out.home === true && (await db.query("select count(*)::int as n from farm_postcards_found where owner = $1", [T])).rows[0].n === 2, "home: its card (the cat, its place, two postcards)");
+  check(/already home/.test((await home("trip-home-0002")).err || ""), "home again (another device): already home, no card twice");
+  // (no duplicates till every open postcard is found; then spares; a place's set: its gems once)
+  const gems0 = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gems'", [T])).rows[0].balance);
+  for (let i = 0; i < 5; i++) {
+    const r = await send("day", { "veg.potato": need });
+    if (!r.ok) { check(false, "trip " + i + ": " + r.err); break; }
+    await clock(20.1);
+    await home();
+  }
+  const found = (await db.query("select card, n from farm_postcards_found where owner = $1", [T])).rows;
+  const gems1 = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gems'", [T])).rows[0].balance);
+  check(found.length === 12 && found.every((x) => x.n === 1) && gems1 === gems0 + 20 && (await db.query("select count(*)::int as n from farm_claims where owner = $1 and what like 'place:%'", [T])).rows[0].n === 2, "six trips: all 12 postcards, never a duplicate, both places' sets: 10 gems each, once (" + found.length + ", +" + (gems1 - gems0) + " gems)");
+  await send("day", { "veg.potato": need });
+  await clock(20.1);
+  const h2 = await home();
+  check(h2.ok && h2.v.landed.cards.length === 2 && (await db.query("select sum(n)::int as n from farm_postcards_found where owner = $1", [T])).rows[0].n === 14, "all found: spares now, counted");
+  // (a trip past its back time, sent again before it's brought home: home first, its card in the answer)
+  await send("short", { "veg.potato": Math.ceil(Number(bags.short.worth) / potato) });
+  await clock(2.1);
+  const s2 = await send("short", { "veg.potato": Math.ceil(Number(bags.short.worth) / potato) });
+  check(s2.ok && s2.v.landed && s2.v.landed.pet === "cat", "sent again past its back time: brought home first, its card in the answer");
+  // (the testers' time tool moves the trip; "trip": home now)
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [T]);
+  const b0 = Date.parse((await db.query("select back_at from farm_trips where owner = $1", [T])).rows[0].back_at);
+  check((await call(T, "select farm_tester('time', '{\"hours\": \"1\"}'::jsonb, null) as a")).ok && Date.parse((await db.query("select back_at from farm_trips where owner = $1", [T])).rows[0].back_at) === b0 - 3600000, "the testers' time tool moves the trip's back time");
+  await clock(3);
+  await home();
+  await send("day", { "veg.potato": need });
+  check((await call(T, "select farm_tester('trip', '{}'::jsonb, null) as a")).ok && (await home()).ok, "the testers' \"home now\": the pet back at once");
+  await db.query("delete from farm_testers where user_id = $1", [T]);
+  // (a ranch good goes in a bag (a short trip of eggs); the album)
+  await db.query("select farm_give($1, 'goods.egg', 400)", [T]);
+  const egg = Number((await db.query("select sell from farm_animal_kinds where good = 'goods.egg'")).rows[0].sell);
+  await home().catch(() => null);
+  const e0 = await item("goods.egg");
+  const se = await send("short", { "goods.egg": Math.ceil(Number(bags.short.worth) / egg) });
+  check(se.ok && (await item("goods.egg")) === e0 - Math.ceil(Number(bags.short.worth) / egg), "ranch goods go in a bag too (eggs)" + (se.ok ? "" : " (" + se.err + ")"));
+  check((await as(T, "select count(*)::int as n from farm_postcards_found")).rows[0].n === 0, "the postcards found can't be read straight from the table (no read policy)");
+  const alb = await call(T, "select farm_album() as a");
+  check(alb.ok && alb.v.length === 12 && alb.v.every((x) => x.pet === "cat"), "the album: every postcard found, the pet that found it");
+  // ----- update 63's guard -----
+  const guard63 = sql63.slice(sql63.indexOf("do $$"), sql63.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; delete from farm_crops where id = 'veg.rice'");
+  const stopped = await db.exec(guard63).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 62 first \(supabase\/updates\/update-62-farm-crops-4\.sql\), then this one\.$/.test(stopped), "update 63 without 62: stops with its message (" + stopped + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 62): " + failed + " failed, " : "Farm (updates 38 to 62): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 63): " + failed + " failed, " : "Farm (updates 38 to 63): ") + passed + " checks passed");
 if (failed) process.exit(1);

@@ -91,6 +91,54 @@ check(u46.includes(M.rowsSql46()) && setup.includes(u46.slice(u46.indexOf("-- --
 // (stage 5d: update 62 only adds rows: grade 4's crops and their two collections, the model's word for word; setup.sql holds it)
 const u62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u62.includes(M.rowsSql62()) && setup.includes(u62.slice(u62.indexOf("-- ----- Grade 4")).trimEnd()) && !/update farm_crops|delete from/.test(u62), "update 62's grade 4 crops and two collections are the model's rows word for word (rows added, none changed); setup.sql holds it");
+// (stage 6a1: update 63's rows the model's (the first two places, their postcards, each level's bags); setup.sql holds it)
+const u63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u63.includes(M.rowsSql63()) && setup.includes(u63.slice(u63.indexOf("-- ----- The places, their postcards")).trimEnd()) && u63.includes("select " + M.TRIP.card + "::numeric") && u63.includes("select " + M.TRIP.level + " $$"), "update 63's places, postcards and bags are the model's rows word for word, its postcard hours and level the model's; setup.sql holds it");
+// (Supabase's GitHub link: every update from 59 on in supabase/migrations, word for word, in order (tools/migrations.mjs))
+{
+  const MG = await import("../../tools/migrations.mjs");
+  const list = MG.migrationFiles();
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  const have = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort() : [];
+  const bad = list.filter((x) => !have.includes(x.to) || fs.readFileSync(new URL(x.to, dir), "utf8") !== x.text).map((x) => x.to);
+  check(list.length >= 5 && !bad.length && have.length === list.length && JSON.stringify(have) === JSON.stringify(list.map((x) => x.to)), "Supabase's migrations: every update from 59 on, word for word, in order (" + (bad.join(", ") || have.length + " files") + "; node tools/migrations.mjs)");
+}
+{
+  // (stage 6a1: grow.js's TRIP the model's; the bag's rules; the words with their day; the pets' numbers for Blender)
+  check(JSON.stringify(G.TRIP) === JSON.stringify(M.TRIP), "grow.js's TRIP is the model's");
+  const crops = rows.crops;
+  const kinds = rows.ranch ? rows.ranch.kinds : [];
+  check(G.packable("veg.potato", crops) && G.packable("goods.egg", crops) && !G.packable("veg.potato~plump", crops) && !G.packable("veg.potato~rare", crops) && !G.packable("goods.egg~giant", crops) && !G.packable("veg.grass", crops) && !G.packable("fruit.guard_berry", crops) && !G.packable("seed.veg.potato", crops) && !G.packable("fruit.dusk_melon", crops) && !G.packable("veg.giant_pumpkin", crops), "a bag: plain crops and ranch goods only (never lucky, rare, giant, grass, the guard's, seeds, precious or a giant's fruit)");
+  const potato = crops.find((c) => c.id === "veg.potato").sell;
+  const fb = G.fillBag(10 * potato + 1, { "veg.potato": 30, "veg.radish": 2, "veg.potato~plump": 9 }, crops, kinds);
+  check(fb.enough && fb.bag["veg.potato"] === 11 && !fb.bag["veg.potato~plump"] && fb.worth >= 10 * potato + 1 && !G.fillBag(10 * potato, { "veg.potato": 3 }, crops, kinds).enough, "the bag filled for you from what you hold most of, just enough; not enough said");
+  const t0 = Date.parse("2027-01-04T10:00:00");
+  const tw = G.tripWords({ back_at: new Date(t0 + 3 * 3600000).toISOString(), place: "pebble_bay" }, t0, rows.places, 0);
+  const tt = G.tripWords({ back_at: new Date(t0 + 20 * 3600000).toISOString(), place: "pebble_bay" }, t0, rows.places, 0);
+  check(/^Away on a trip to Pebble Bay: back about 1:00/.test(tw) && /^Away on a trip to Pebble Bay: back tomorrow about 6:00/.test(tt) && G.tripWords({ back_at: new Date(t0 - 1).toISOString(), place: "snowcap" }, t0, rows.places) === "Home from Snowcap Village" && G.backWords("dog", "Pebble Bay") === "Your dog's back from Pebble Bay!", "the trip in words, its day said (" + tw + "; " + tt + ")");
+  const pj = JSON.parse(fs.readFileSync(new URL("../../tools/blender/pets.json", import.meta.url), "utf8"));
+  const PS = await import("../../js/world/people/pet-shapes.js");
+  // (every postcard on the server's rows: its three pictures (one with each pet), each at most 20 KB; each pet's own)
+  const pics = [];
+  let picBytes = 0;
+  for (const c of rows.postcards || []) for (const pet of ["cat", "dog", "bunny"]) {
+    const url = new URL("../../assets/world/sunrise/" + G.postcardPicture(c.id, pet), import.meta.url);
+    if (!fs.existsSync(url)) pics.push(G.postcardPicture(c.id, pet) + " missing");
+    else if (fs.statSync(url).size > 20 * 1024) pics.push(G.postcardPicture(c.id, pet) + " over 20 KB");
+    else picBytes += fs.statSync(url).size;
+  }
+  for (const pet of ["cat", "dog", "bunny"]) if (!fs.existsSync(new URL("../../assets/world/sunrise/pets/" + pet + ".webp", import.meta.url))) pics.push("pets/" + pet + ".webp missing");
+  check(!pics.length && (rows.postcards || []).length === 12, "every postcard's three pictures (one with each pet) and each pet's picture, each at most 20 KB (" + (pics.join(", ") || (rows.postcards.length * 3) + " pictures, " + Math.round(picBytes / 1024) + " KB") + ")");
+  const PJ = await import("../../tools/pets-json.mjs");
+  check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
+  // (World's pets feature says the away words as grow.js does (features never import features): the same at its times)
+  const PF = await import("../../js/world/features/pets/index.js");
+  const same = [3, 9, 20, 30, 50].every((h) => {
+    const back = t0 + h * 3600000;
+    return PF.awayWords(back, t0, 0) === G.tripWords({ back_at: new Date(back).toISOString() }, t0, [], 0);
+  });
+  check(same, "World's away words are the farm's (" + PF.awayWords(t0 + 20 * 3600000, t0, 0) + ")");
+}
 check(u44.includes("farm_golden_roll() < " + M.GOLDEN + " or") && u44.includes("+ 1 >= " + M.GOLDEN_SURE + ";") && u44.includes("today - " + (M.RARE_WAIT_DAYS - 1)) && u44.includes("perform farm_give(me, 'bean.golden', " + M.GOLDEN_BEANS + ")") && u44.includes("if lv >= " + M.BEANS_FROM + " then"), "update 44's golden (1 in 100, the 20th, 2 beans), the 4 weeks and level 40's bean: the model's");
 // (stage L: update 47's trick prices are the model's; no daily cap left in its functions; tricks from half an hour)
 const u47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8").split("\r\n").join("\n");

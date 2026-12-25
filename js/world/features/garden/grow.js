@@ -783,6 +783,72 @@ export function troughWords(state, kinds, now) {
 // (stage 5c3: mosquitoes, as weeds and bugs (TRICK's times and shares, the numbers model's: a Node check), timed by an
 // animal's seconds a good)
 export const MOSQUITO = { window: TRICK.window, speed: TRICK.speed };
+
+// ----- Stage 6a1 (update 63): pet trips (the numbers model's TRIP: a Node check). Your farm's home island's pet goes,
+// with a bag packed from your warehouse (its worth by the length: the server's farm_trip_bags); a postcard for every
+// `card` hours away; never a duplicate till every open postcard is found -----
+export const TRIP = {
+  level: 10,
+  lengths: [
+    { id: "short", hours: 2, words: "back in a couple of hours" },
+    { id: "night", hours: 10, words: "overnight" },
+    { id: "day", hours: 20, words: "once a day" },
+  ],
+  share: 0.08,
+  card: 10,
+  cards: 6,
+  setGems: 10,
+};
+export const PET_WORDS = { cat: "cat", dog: "dog", bunny: "bunny" };
+// (update 63 there? The rows carry the places)
+export const hasTrips = (rows) => Boolean(rows && Array.isArray(rows.places) && rows.places.length);
+// (what may go in a bag: ordinary crops and ranch goods, plain: never lucky, rare, golden, giant, precious, a special
+// plant's or the guard's, never grass or seeds; crops: the rows' crops)
+export function packable(name, crops) {
+  const it = itemOf(name);
+  if (!it) return false;
+  if (it.kind === "goods") return !it.giant;
+  if (it.kind !== "produce" || it.rare || it.luck) return false;
+  const c = (crops || []).find((x) => x.id === it.crop);
+  return Boolean(c && !c.special && c.sell > 0);
+}
+// (a thing's worth in the bag: its sell (a crop's row, or a kind's good))
+export function snackWorth(name, crops, kinds) {
+  const it = itemOf(name);
+  if (!it) return 0;
+  if (it.kind === "goods") return Number(((kinds || []).find((k) => k.good === "goods." + it.good) || {}).sell || 0);
+  return Number(((crops || []).find((c) => c.id === it.crop) || {}).sell || 0);
+}
+// (the bag filled for you: from what you hold most of, each thing as few as make up the worth; held: { item: count })
+export function fillBag(worth, held, crops, kinds) {
+  const list = Object.entries(held || {}).filter(([k, n]) => n > 0 && packable(k, crops) && snackWorth(k, crops, kinds) > 0)
+    .sort((a, b) => b[1] * snackWorth(b[0], crops, kinds) - a[1] * snackWorth(a[0], crops, kinds) || (a[0] < b[0] ? -1 : 1));
+  const bag = {};
+  let got = 0;
+  for (const [k, n] of list) {
+    if (got >= worth) break;
+    const w = snackWorth(k, crops, kinds);
+    const take = Math.min(n, Math.ceil((worth - got) / w));
+    if (take > 0) (bag[k] = take), (got += take * w);
+  }
+  return { bag, worth: got, enough: got >= worth };
+}
+export const bagWorth = (bag, crops, kinds) => Object.entries(bag || {}).reduce((t, [k, n]) => t + n * snackWorth(k, crops, kinds), 0);
+// (the trip in words: "Away on a trip to Pebble Bay: back about 6:10 pm", "back tomorrow about 7:00 am"; home: "Home
+// from Pebble Bay"; off: the farm's clock against the device's, as clockWords)
+export function tripWords(trip, nowMs, places, off) {
+  if (!trip) return "";
+  const back = Date.parse(trip.back_at);
+  const place = ((places || []).find((p) => p.id === trip.place) || {}).name;
+  if (nowMs >= back) return place ? "Home from " + place : "Home from its trip";
+  const round = Math.round(back / 600000) * 600000; // (about: to ten minutes)
+  const when = clockWords(round, nowMs, off === undefined ? nowMs - Date.now() : off).replace(/^tomorrow at /, "tomorrow about ").replace(/^([A-Z][a-z]+day) at /, "$1 about ").replace(/^(\d)/, "about $1");
+  return "Away on a trip" + (place ? " to " + place : "") + ": back " + when;
+}
+// (its homecoming card's words: "Your cat's back from Pebble Bay!")
+export const backWords = (pet, placeName) => "Your " + (PET_WORDS[pet] || "pet") + "'s back from " + (placeName || "its trip") + "!";
+// (a postcard's picture: its place, number and the pet in it)
+export const postcardPicture = (card, pet) => "postcards/" + card.replace(".", "_") + "_" + (PET_WORDS[pet] ? pet : "cat") + ".webp";
 export function ranchSettle(state, kinds, now) {
   const end = Math.floor(now);
   const s = { trough: state.trough, settled_at: state.settled_at, trough_out: state.trough_out === undefined ? null : state.trough_out, animals: state.animals.map((a) => Object.assign({}, a)) };

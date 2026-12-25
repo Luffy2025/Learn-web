@@ -56,7 +56,7 @@ const throws = (fn) => {
   }, "x");
   ev.emit("owned:changed", { cx: 0, cz: 0 });
   check(order.join() === "1", "events: a listener added while telling isn't told this time");
-  check(Object.isFrozen(EVENTS) && EVENTS.length === 12, "events: the list of events is fixed (12)");
+  check(Object.isFrozen(EVENTS) && EVENTS.length === 13, "events: the list of events is fixed (13: stage 6a1's trip:changed)");
 }
 
 // (a pretend localStorage)

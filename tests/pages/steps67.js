@@ -15,9 +15,14 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     await afterLogIn(); await wait(300);
     // (an island made before the big world: just the starter island, 4 pieces, like the ones people have)
     await Server.createWorld("My island", (await worldModule("land/starter.js")).starterIsland()); // (moved out of world.js in stage 2)
+    // (stage 6a1: a pet trip already out when World opens: the pets feature's own read (the server's answer pretended, so
+    // this player has no farm on their island: the budget below as before))
+    const realTripNow = Server.farmTripNow;
+    Server.farmTripNow = async () => ({ away: true, back_at: new Date(Date.now() + 600000).toISOString(), pet: "cat", now: new Date().toISOString() });
     await openApp("dashboard"); await wait(200);
     $("worldCard").click();
     check(await until(() => worldShown && worldWalk, 90000), "World opens");
+    check(await until(() => worldGame.ask("pets").away().away), "a trip already out: the pets feature read it itself (away)");
     document.getElementById("worldApp").scrollIntoView();
     const engine = await worldModule("render/engine3d.js");
 
@@ -57,6 +62,10 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     check(engine.timeNow(new Date(2027, 0, 5, 12)) === "day" && engine.timeNow(new Date(2027, 0, 5, 18)) === "sunset" && engine.timeNow(new Date(2027, 0, 5, 22)) === "night", "(the real time: noon day, 6pm sunset, 10pm night)");
 
     // ----- A pet -----
+    // (the trip brought home, as the farm's homecoming tells World; its own timer is checked at the end)
+    Server.farmTripNow = realTripNow;
+    worldGame.emit("trip:changed", { away: false, back: null });
+    check(await until(() => !worldGame.ask("pets").away().away), "…home: the farm's news heard");
     $("worldLook").click();
     await until(() => $("worldLookDialog"));
     check(["", "cat", "dog", "bunny"].every((p) => document.querySelector('#worldLookDialog [data-pet="' + p + '"]')), "Your look: a pet (cat, dog, bunny)");
@@ -72,6 +81,31 @@ const budget = () => ({ low: [150, 150000, "phone"], medium: [250, 400000, "tabl
     const me = worldWalk.spot();
     const cat = worldPet.at();
     check(Math.hypot(cat.x - me.x, cat.z - me.z) < 1.5, "walk: the cat follows you (" + Math.round(Math.hypot(cat.x - me.x, cat.z - me.z) * 10) / 10 + " away)");
+    // (stage 6a1: your pet away on a trip: no pet out; Your look's pet choice kept and said; the others here see none;
+    // home at its back time: it follows you again)
+    const joined = [];
+    const realJoin = Server.joinWorld;
+    Server.joinWorld = (id, me, h) => (joined.push(me && me.look), realJoin.call(Server, id, me, h));
+    const back = new Date(Date.now() + 600000).toISOString(); // (ten minutes: ended by the farm's news below, no waiting)
+    worldGame.emit("trip:changed", { away: true, back, now: new Date().toISOString() });
+    check(await until(() => !worldPet && worldGame.ask("pets").away().away && /^Away on a trip: back about \d/.test(worldGame.ask("pets").away().words)), "your pet away on a trip: none follows you (" + worldGame.ask("pets").away().words + ")");
+    check(await until(() => joined.length && joined[joined.length - 1] && joined[joined.length - 1].pet === null), "…the others here see none (Together's look without it)");
+    $("worldLook").click();
+    await until(() => $("worldLookDialog"));
+    check(document.querySelector('#worldLookDialog [data-pet="dog"]').disabled && /Away on a trip: back about .+Your pet stays the same till it's home/.test(document.querySelector("#worldLookDialog .worldLookAway").textContent), "…Your look: its pet choice kept, and said");
+    document.querySelector('#worldLookDialog [data-pet="dog"]').click();
+    for (let i = 0; i < 4; i++) $("worldLookShuffle").click(); // (Randomize: never a new pet while it's away)
+    await wait(300);
+    document.querySelector("#worldLookDialog .primary").click();
+    await until(() => !$("worldLookDialog"));
+    check(await until(() => FB.worlds[0].settings.avatar.pet === "cat"), "…a new pet can't be picked while it's away (nor by Randomize)");
+    worldGame.emit("trip:changed", { away: false, back: null }); // (the farm's homecoming)
+    check(await until(() => worldPet && worldPet.kind === "cat" && !worldGame.ask("pets").away().away), "home again: following you again");
+    // (your pet's back time: the pets feature's own timer brings it home)
+    worldGame.emit("trip:changed", { away: true, back: new Date(Date.now() + 3000).toISOString(), now: new Date().toISOString() });
+    check(await until(() => !worldPet && worldGame.ask("pets").away().away), "away for a few seconds: no pet");
+    check(await until(() => !worldGame.ask("pets").away().away, 20000), "…its back time: home by the pets feature's own timer");
+    Server.joinWorld = realJoin;
 
     // ----- A boat (on a pond painted south of your island: it's on the land now, no sea round it) -----
     const pond = [];

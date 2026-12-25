@@ -1614,3 +1614,113 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmMerchantItem {
   border-color: #c7b2ea;
 }
+/* (stage 6a1: the Trips place: your pet's trip (the lengths as the Admin panel's boxes), the bag's lines with − and +
+   (44 px, the number read out), Go; the album's tiles; the homecoming card as the gift's) */
+#worldFarm .farmTripTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+#worldFarm .farmTripTab[aria-pressed="true"] {
+  background: var(--sr-lavender-soft, #ece6ff);
+  box-shadow: inset 0 -3px 0 #6b4fbb;
+  font-weight: 700;
+}
+#worldFarm .farmTripHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+#worldFarm .farmTripPet {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+#worldFarm .farmTripAway {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sr-plum);
+}
+#worldFarm .farmTripBag {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#worldFarm .farmTripItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#worldFarm .farmTripName {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+#worldFarm .farmTripLess,
+#worldFarm .farmTripMore {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  font-weight: 700;
+}
+#worldFarm .farmTripCount {
+  min-width: 2.5em;
+  text-align: center;
+  font-weight: 700;
+}
+#worldFarm .farmTripGo {
+  min-height: 44px;
+  min-width: 8em;
+}
+#worldFarm .farmAlbumPlace {
+  margin: 0 0 16px;
+}
+#worldFarm .farmAlbumName {
+  margin: 0 0 2px;
+  font-size: 16px;
+  color: var(--sr-plum);
+}
+#worldFarm .farmAlbumTiles {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+#worldFarm .farmAlbumTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--sr-line);
+}
+#worldFarm .farmAlbumTile.blank {
+  min-height: 110px;
+  justify-content: center;
+  align-items: center;
+  background: #f6f2ea;
+  border-style: dashed;
+}
+#worldFarm .farmPostcard {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 6px;
+}
+#worldFarm .farmPostcardWords {
+  font-size: 13px;
+  color: #5b4a44;
+}
+#worldFarm .farmPostcardBlank {
+  font-size: 13px;
+  color: #755c54;
+}

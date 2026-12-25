@@ -10,6 +10,9 @@ function pickLook(game) {
   const parts = game.parts.avatar;
   const before = parts.cleanLook(game.world.settings.avatar);
   let look = Object.assign({}, before);
+  // (stage 6a1: your pet away on a trip: its choice kept till it's back (outfits and a new look too))
+  const petsNow = game.ask("pets");
+  const petAway = petsNow && typeof petsNow.away === "function" ? petsNow.away() : null;
   let dialog = document.getElementById("worldLookDialog");
   if (dialog) dialog.remove();
   dialog = document.createElement("dialog");
@@ -259,6 +262,7 @@ function pickLook(game) {
   };
   let changing = 0;
   async function change(to) {
+    if (petAway && petAway.away && to && "pet" in to) to = Object.assign({}, to, { pet: look.pet });
     look = parts.cleanLook(Object.assign({}, look, to));
     showParts();
     if (preview) preview.show(look).catch(() => {});
@@ -369,7 +373,14 @@ function pickLook(game) {
     b.dataset.pet = value;
     b.textContent = words;
     b.addEventListener("click", () => change({ pet: value || null }));
+    if (petAway && petAway.away) b.disabled = true; // (stage 6a1: away on a trip: its words below)
     petPart.list.appendChild(b);
+  }
+  if (petAway && petAway.away) {
+    const note = document.createElement("p");
+    note.className = "worldLookAway";
+    note.textContent = petAway.words + ". Your pet stays the same till it's home.";
+    petPart.list.after(note);
   }
   // Saved outfits: your looks, to put on again with one tap (up to 10)
   outfits.list.classList.add("worldOutfits");
@@ -653,10 +664,18 @@ function pickLook(game) {
   /** @type {HTMLDialogElement} */ (dialog).showModal();
 }
 
+let lookGame = null;
 export default {
   name: "look",
   owns: ["avatar", "outfits"], // (its part of the world's saved settings)
+  // (stage 6a1: Your look opened from elsewhere (the farm's Trips place, with no pet yet): on your home island only,
+  // as its side button (never `open`: the core calls that on every map))
+  openLook() {
+    const g = lookGame;
+    if (g && g.me && g.mode !== "build" && !(Boolean(g.map) && g.session !== "own")) pickLook(g); // (as its side button's `when`)
+  },
   setup(game) {
+    lookGame = game;
     game.ui.sideButton({ id: "worldLook", label: "Avatar", title: "Your look", ariaLabel: "Your look", className: "worldSideButton", icon: "person-standing", run: () => pickLook(game), order: 40, when: (g) => g.mode !== "build" && !(Boolean(g.map) && g.session !== "own") });
   },
 };

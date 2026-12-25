@@ -372,6 +372,7 @@ Three ways, in this order of preference:
 | `owned:changed` | coins; garden (Sunrise coins from the farm); the core (things earned by play read: decision 0012) | `{}` | build (the tray's and the hotbar's locks); coins (the coin button) |
 | `quests:changed` | adventures | `{}` | coins (the quest list) |
 | `models:changed` | model-maker (a model saved or deleted) | `{}` | build (its Models tray) |
+| `trip:changed` | garden (a farm answer: your pet sent, home, or moved by the testers' time); pets (its own read or timer flipped it) | `{ away, back, now }` | pets (no pet out while it's away); together (the others here see none) |
 
 The catalogue, each event's data and how emitting works (now, in order,
 each caught, no queue; `game.events.trace` logs them) are in

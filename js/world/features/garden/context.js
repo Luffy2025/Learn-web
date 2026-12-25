@@ -62,14 +62,27 @@ export function createFarm(services, hooks = {}) {
   // (stage A: gifts from Sunrise, opened with your farm (farm_get, update 59: `sunrise_gifts`, never the day's `gifts`):
   // kept till the window shows their card (World may read the farm with no window open); a Build thing among them: the
   // core told; the levels they reached: the window's level-up card)
-  const waiting = { gifts: [], levels: [] };
+  const waiting = { gifts: [], levels: [], mail: [], mailGems: 0 };
   function gifted(answer) {
+    // (stage 6a1: postcards come while your pet's away (farm_get's trip_mail, however it was read: the window, or World's
+    // field with none open): kept till the window says them, a place's gems with them)
+    const m = answer && answer.trip_mail;
+    if (m && Array.isArray(m.cards) && m.cards.length) {
+      waiting.mail.push(...m.cards);
+      waiting.mailGems += Number(m.gems || 0);
+    }
     const list = (answer && Array.isArray(answer.sunrise_gifts) && answer.sunrise_gifts) || [];
     if (!list.length) return;
     waiting.gifts.push(...list.map((g) => String((g && g.words) || "a gift")));
     if (Array.isArray(answer.sunrise_levels)) waiting.levels.push(...answer.sunrise_levels);
     if (list.some((g) => g && g.ware) && hooks.earned) hooks.earned();
   }
+  w.takeMail = () => {
+    if (!waiting.mail.length) return null;
+    const got = { cards: waiting.mail.splice(0), gems: waiting.mailGems };
+    waiting.mailGems = 0;
+    return got;
+  };
   w.takeGifts = () => (waiting.gifts.length ? { gifts: waiting.gifts.splice(0), levels: waiting.levels.splice(0) } : null);
   const seen = (id, a) => {
     if (hooks.seen) hooks.seen(id, a);
@@ -141,8 +154,21 @@ export function createFarm(services, hooks = {}) {
     adminTakeBack: (kind, id) => server().adminTakeBack(kind, id),
     bigMessageSend: (target, words) => server().bigMessageSend(target, words, request()),
     takeGifts: () => w.takeGifts(),
+    takeMail: () => w.takeMail(), // (stage 6a1)
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
+    // (stage 6a1: your pet's trips: send it with a bag ({ item: count }), bring it home, the album (its own read); Your look
+    // from World (none on the Dashboard))
+    tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()),
+    tripHome: () => w.call("farmTripHome", request()),
+    album: () => server().farmAlbum(),
+    openLook: hooks.openLook ? () => hooks.openLook() : null,
+    canOpenLook: () => Boolean(hooks.canOpenLook && hooks.canOpenLook()),
+    // (a picture in the assets' sunrise folder, with the page's version (the service worker keeps each address for good))
+    picture: (path) => {
+      const at = services().assetsBase;
+      return at ? at + "sunrise/" + path + VERSION : null;
+    },
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),

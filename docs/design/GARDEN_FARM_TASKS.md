@@ -47,7 +47,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | P Picking every plant, guard berries | TP.1 ☑ · TP.2 ☑ · TP.3 ☑ · TP.4a ☑ · TP.4b ☑ · TP.5 ☑ · TP.6a ☑ · TP.6b ☑ · TP.7 ☑ · TP.8 ☐ | ☑ (built and reviewed: this page on main first, then update 60 after 59) |
 | 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☑ · T5c3.2 ☑ · T5c3.3a ☑ · T5c3.3b ☑ · T5c3.4 ☑ · T5c3.5 ☑ · T5c3.6a ☑ · T5c3.6b ☑ · T5c3.7 ☑ · T5c3.8 ☐ | ☑ (built and reviewed: this page on main first, then update 61 after 59 and 60) |
 | 5d Grade 4's crops (update 62) | T5d.1 ☑ · T5d.2 ☑ · T5d.3a ☑ · T5d.3b ☑ · T5d.4 ☑ · T5d.5 ☑ · T5d.6 ☑ · T5d.7 ☑ · T5d.8 ☐ | ☑ (built and reviewed: this page on main first, then update 62 after 59 to 61) |
-| 6 to 7 | (each written when the one before is done and tried) | ☐ |
+| 6a1 Pet trips and the album, two places (update 63) | T6a1.1 ☑ · T6a1.2 ☑ · T6a1.3a ☑ · T6a1.3b ☑ · T6a1.4 ☑ · T6a1.5 ☑ · T6a1.6 ☑ · T6a1.7a ☑ · T6a1.7b ☑ · T6a1.8 ☑ · T6a1.9 ☑ · T6a1.10 ☐ | ☑ (built and reviewed: this page on main first, then update 63 after 59 to 62) |
+| 6a2 The other six places (update 64) | T6a2.1 ☐ · T6a2.2a ☐ · T6a2.2b ☐ · T6a2.3 ☐ · T6a2.4 ☐ · T6a2.5 ☐ · T6a2.6 ☐ | ☐ (tasks written) |
+| 6b to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -3696,6 +3698,191 @@ collections' count 9 or 11) (M1); `--check` runs stage 5 too (the game as it shi
 older switch (m2); Node: the sorts (older unchanged, grade 4's 45 to 52), setup.sql holding 62, the hiding rule (8, 9,
 11) (m3); steps89's count from the page's rows, steps83's tomato from the rows (m4). Nits: nothing pushed till the
 models and pictures are in; rice refused at 40 and sold at 41 by `farm_buy`; the board.
+
+## Stage 6a1: pet trips and the album, with two places (the PRD's "The contract: stage 6")
+
+The product owner (25 December 2026): four answers (your own pet goes, gone from your side; made-up storybook places;
+a bag packed from your farm; you send it off), then "yes go ahead and keep going" to the plan. Update 63. Tests once at
+the end. No stop for the pictures' look (checked by me, close up).
+
+### T6a1.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `TRIP` (from level 10; the lengths: 2, 10 and 20 hours with their words; a
+  length's worth by level (a "once a day" bag about 3 to 5% of a day's farm); a postcard every 10 hours away (the
+  first of a long trip at its middle); a place's set gems); `PLACES` (eight, their levels: two at 10, then 15, 20, 25,
+  30, 40, 50; six postcards each; their names) and the postcards' rows; R5's gem travel supplies gone from
+  `GEM_ITEMS`; `play()` with trips (each way of playing sends the length its visits fit: once a day "once a day",
+  twice a day "overnight", every hour "a couple of hours" in the day and "overnight" at night; the snacks' gold not
+  earned; the postcards found, the sets' gems); the checks: postcards a day within a band for every way of playing,
+  the snacks at most 5% of a day's farm, the year's gems within its raised total, how long the album takes; `rowsSql63`,
+  `--sql63`, `--json` (the rows and `TRIP` for the page).
+- **Done when**: `--check` passes; the numbers printed for the Result.
+- **Size**: M
+
+### T6a1.2 `grow.js`: the trip's rules and words
+- **Change**: `TRIP` (the model's: a Node check); `hasTrips(rows)` (the rows carry the places); `bagItems(items,
+  crops, kinds)` (what may be packed: ordinary crops and ranch goods, plain; never lucky, rare, golden, giant,
+  precious, special plants', the guard's or grass; never a crop a collection still needs); `fillBag(worth, held)` (from
+  what you hold most of, by `sell`, to the worth); `tripWords(trip, nowMs)` ("Away on a trip: back about 6 pm", "back
+  tomorrow about 7 am", "Home from Pebble Bay"); the card's words ("Your cat's back from Pebble Bay!"); a postcard's
+  picture name (`place, n, pet`).
+- **Done when**: Node: the bag's rules, the fill, the words with their day, `TRIP` the model's.
+- **Size**: S
+
+### T6a1.3a Update 63: the places, the trips, sending and coming home (**risky**: what's used up)
+- **Change**: `supabase/updates/update-63-farm-trips.sql` (stops with a message when 62 isn't there): `farm_places`
+  and `farm_postcards` (the model's rows, read by anyone signed in); `farm_trips` (one a farm: pet, length, worth,
+  started, back_at, place, the postcards rolled with their times, home); `farm_postcards_found` (owner, card, count,
+  the pet that found it, first at); `farm_home_pet(owner)` (the first island's look's pet, as update 39 finds the
+  island); `farm_trip_send(length, bag, req)` (from level 10; a pet; not away; the bag's items allowed and held, its
+  worth at least the length's; settle first; the place and postcards rolled (no duplicate till every open one is
+  found, then spares; the rest from another place when one runs out); what's packed taken last: a refusal spends
+  nothing; the ledger); `farm_trip_home(req)` (once back: its postcards found, a set's gems (ledger "A place's
+  postcards"), the card's words; a second call "already home"); the mid-trip postcard (found when the farm opens after
+  its time); `farm_trip_now()` (away or not, back when: for World); `farm_album()` (the places, the postcards found,
+  counts, pets); the trip in `farm_json` (a copy of its newest: never the rolled place or postcards before they're
+  found); setup.sql.
+- **Done when**: the SQL test (below, T6a1.9).
+- **Size**: L
+
+### T6a1.3b Update 63: the testers
+- **Change**: a copy of 61's `farm_tester` (its time tool moving a trip's times; a "trip home now" for testers).
+- **Done when**: the SQL test's time tool check.
+- **Size**: S
+
+### T6a1.4 The pretend server and the calls
+- **Change**: `fake.js` as update 63 (`FB.farmTripsOff` before it, implied by the older switches: `rowsNow` without the
+  places; the home island's pet from the fake worlds' settings); `Server.farmTripSend`, `farmTripHome`, `farmTripNow`,
+  `farmAlbum` (`js/online/server.js`); `context.js`'s `tripSend`, `tripHome`, `album`; the farm's answer's `trip`.
+- **Done when**: `tsc`; the steps page's answers.
+- **Size**: M
+
+### T6a1.5 World: the pet away everywhere
+- **Change**: a core event `trip:changed` (`core/events.js`'s catalogue); the pets feature asks the server
+  (`farmTripNow`) when each map opens and on `trip:changed`, and offers `away()` (an ask); no pet out while it's away,
+  back at its back time (a timer to then, checked again on the next map); Together asks `pets.away()` and sends no pet
+  (its look's `pet` null) while away, joining again on a change; Your look's pet choice: "Away on a trip: back …",
+  its buttons off; the garden feature emits `trip:changed` after a send or a homecoming (its `answered` hook);
+  WORLD-ARCHITECTURE.md's events table.
+- **Done when**: `npm run check` (the layers); steps67's pet check and Together's (two pages) see no pet while away.
+- **Size**: M
+
+### T6a1.6 The Trips place
+- **Change**: `js/world/features/garden/trips-window.js` (the layer check's `FARM_WINDOW`); `farm.js`'s `PLACES`
+  (Trips, its icon), hidden until the answer has `trip`; the place: your pet's picture (the album's last, or its
+  kind's), no pet: a button to Your look; the three lengths (radios as boxes: UI.md's "choosing one of a few"), the bag
+  filled for you (each line − and +, 44 px, its number read out), Go asked first saying what's used up; away: its
+  words (no countdown); back: the card (its postcards, a set's gems), focus kept; the album (a tab: tiles as the Crop
+  book's, found ones their picture, blank ones "Not found yet" with the place's name, each with words naming the place
+  and your pet; a place's set said); `css/farm.css`; UI.md.
+- **Done when**: the steps page's checks; every button 44 px at a phone's 360 px.
+- **Size**: L
+
+### T6a1.7a The pets in Blender
+- **Change**: `tools/blender/pets_kit.py`: the cat, dog and bunny re-made from `pet-model.js`'s own shapes and colours
+  (its numbers read from a small JSON written from `pet-model.js` by a Node tool, so the two never drift; a Node check),
+  posable (standing, sitting, looking); a preview of each beside the game's (a test page's picture).
+- **Done when**: each pet close up beside the game's: the same shapes and colours.
+- **Size**: M
+
+### T6a1.7b The first two places' postcards
+- **Change**: `tools/blender/models/trip_place_1.py` and `_2.py` (the two level-10 places: scenes of our own simple
+  models and the World's, Sunrise's soft painterly look), six views each, each rendered three times with each pet posed
+  in it (behind what's in front; some with a snack); `tools/blender/postcards.py` (renders and saves them small:
+  `assets/world/sunrise/postcards/…webp`, about 360 × 240, at most about 20 KB each; a JSON of the cards); BLENDER.md.
+- **Done when**: 36 pictures within their budget; each close up: the place reads as itself, the pet belongs in it.
+- **Size**: L (the making not counted)
+
+### T6a1.8 The tests
+- **Change**: Node (63's rows the model's and setup.sql's; `TRIP`; the pets' numbers; every postcard's three pictures
+  and their sizes); the SQL test's 63 section (send: level, pet, away, the bag's allowed items and worth, refusals
+  spend nothing; away; the mid-trip postcard; home: once, from two devices; no duplicates till all, spares counted, the
+  rest from another place; a set's gems once; the time tool; an older page's answer; 63's guard); `steps108.js` (a
+  phone's size: before 63 nothing; Trips: the lengths, the bag's − and +, Go asked first, the away words with their
+  day, the card, the album's tiles and words); steps67 and a Together page (no pet while away); `run.ps1`.
+- **Done when**: written; run with the rest in T6a1.9.
+- **Size**: M
+
+### T6a1.9 The one test run, the docs, the stage review
+- **Change**: the farm's pages 83 to 108, steps61, 62, 67, 69 and Together's; `npm run check`; the SQL test both ways;
+  PROJECT.md, SETUP-ONLINE.md (63 after 62), TESTING.md, UI.md, BLENDER.md, WORLD-ARCHITECTURE.md; R34's row;
+  `hello.html`'s `?v=`; the PRD's Result; the board; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T6a1.10 The product owner's try (a stop: this page on main first, then update 63 after 59 to 62)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 6a1's task review (25 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 5 Major, 7 Minor, 2 Nits, all taken in:
+- **M1**: the places, postcards and bags read on their own (`[]` before 63, as the decorations and wares), in
+  `Server.farmRows` and the fake's; Trips shown by the rows (`hasTrips`).
+- **M2**: a copy of 59's `farm_get` (the mid-trip postcard found when the farm opens; 51's `farm_json` is `stable`).
+- **M3**: sending first brings a trip past its back time home (its card in the answer); an SQL check.
+- **M4**: `trip:changed` carries `{ away, back }`; the garden emits it whenever the answer's `trip` changes (the time
+  tool too); pets emits it only when its own read or timer flips; its listener uses the event's data (no server read,
+  no loop); Together joins again only when `away` flips; pets keeps what it knew when a read fails, starts afresh for
+  a new user, clears its timer on close.
+- **M5**: `fake2.js` gets `farmTripNow` and a way to set a trip; the two-window page (`two30`) in `run.ps1`'s twos.
+- Minors: world-core's event count, the event's typedef, the features table's rows for pets, together and look (m1);
+  the pet kept while away through outfits and Randomize, `look:changed` checked (m2); `away()` returns its words (a
+  Node check: the same as `tripWords`) (m3); Look's `open()` ask and a context hook, plain words on the Dashboard (m4);
+  panels.js's `PANELS`, tester-window.js, hello.html's import map, the answers holding the whole farm (m5); a picture of
+  each pet kind (`pets/<kind>.webp`), the postcards' addresses with `VERSION`, the place scenes outside `models/` (m6);
+  `farm_trips` with row-level security and no read policy (checked as `authenticated`), `farm_home_pet` only cat, dog
+  or bunny (m7); `ran63` in `after47`, the closing line, the delete-cascade check, steps108 in the singles and phones.
+- Nits: the length rule written as the model's (the one keeping the pet away most till the visit it's back for); the
+  band per day played (every third day and weekends measured, not banded); R5's "travel supplies" gone.
+- Noted: `pet-model.js` loads in Node, but the shapes now live in `pet-shapes.js` (no 3D), read by both.
+
+## Stage 6a2: the other six places (the PRD's "The contract: stage 6", 6a2)
+
+After 6a1 (its two places, Pebble Bay and Snowcap Village, and the trips' whole way). The six others, each its level:
+Bluebell Valley (15), Lantern Market (20), Mossy Bridge (25), Windmill Hill (30), Coral Cove (40), Starry Dunes (50),
+each six postcards with its pet's lines, painted as 6a1's (a Blender scene a place, each view three times, once with
+each pet). Update 64. Tests once at the end.
+
+### T6a2.1 The numbers model
+- **Change**: `PLACES`' six with their lines (each view's words); `TRIP_PARTS` with 6a2; `rowsSql64` and `--sql64` (the six
+  places and their postcards: rows added, none changed); `--json`.
+- **Done when**: `--check` passes; update 63's rows unchanged (its Node check).
+- **Size**: S
+
+### T6a2.2a The first three places' scenes
+- **Change**: `tools/blender/places/bluebell_valley.py`, `lantern_market.py`, `mossy_bridge.py` (each its docstring: the six
+  views and their lines, what makes each read as itself); `postcards.py`'s list; rendered (each view three times).
+- **Done when**: each close up: the place reads as itself, the pet in the scene, the line matching the picture; each
+  under 20 KB.
+- **Size**: L (the making not counted)
+
+### T6a2.2b The other three places' scenes
+- **Change**: `windmill_hill.py`, `coral_cove.py`, `starry_dunes.py` (the night one lit by its moon and lanterns: still
+  readable), as T6a2.2a.
+- **Done when**: as T6a2.2a.
+- **Size**: L
+
+### T6a2.3 Update 64
+- **Change**: `supabase/updates/update-64-farm-places.sql` (stops with a message when 63 isn't there; the six places and
+  their postcards, the model's rows; safe twice); setup.sql.
+- **Done when**: the SQL test (64's rows; a place opens at its level: a level-14 farm's trips never roll Bluebell
+  Valley, a level-15 one's can; 64's guard), both ways.
+- **Size**: S
+
+### T6a2.4 The tests
+- **Change**: Node (64's rows the model's and setup.sql's; every postcard's three pictures, the 48); steps108's album count
+  from the rows; the SQL section; the pretend server's rows (`farm-rows.json`).
+- **Done when**: written; run with the rest in T6a2.5.
+- **Size**: S
+
+### T6a2.5 The one test run, the docs, the stage review
+- **Change**: the farm's pages 83 to 108 and steps61, 62, 67, 69; `npm run check`; the SQL test both ways; PROJECT.md,
+  SETUP-ONLINE.md (64 after 63), TESTING.md, BLENDER.md; `hello.html`'s `?v=`; the PRD's Result; the board; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T6a2.6 The product owner's try (a stop: this page on main first, then update 64 after 63)
+- **Done when**: tried.
+- **Size**: S
 
 ## Task review
 

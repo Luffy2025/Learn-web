@@ -565,14 +565,21 @@ const Server = {
   // The farm (update 38: docs/design/GARDEN_FARM_PRD.md, decision 0011): every change by a checked server function; each
   // answer is the whole farm as the page sees it (with what was done and skipped), with the server's time ("now")
   async farmRows() {
-    const [crops, levels, land, main, ranch] = await Promise.all([
+    const [crops, levels, land, main, ranch, trips] = await Promise.all([
       this.client.from("farm_crops").select("*").order("sort"),
       this.client.from("farm_levels").select("*").order("level"),
       this.client.from("farm_land").select("*").order("plot"),
       this.client.from("farm_main_tasks").select("*").order("n"),
       this.farmRanchRows(),
+      this.farmTripRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags };
+  },
+  // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
+  async farmTripRows() {
+    const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
+    const [places, postcards, bags] = await Promise.all([read("farm_places", "sort"), read("farm_postcards", "id"), read("farm_trip_bags", "level")]);
+    return { places, postcards, bags };
   },
   // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
   // (a server before update 49: no ranch shown), never an error. Stage 5b2: the paddock's decorations (update 52), read on
@@ -648,6 +655,19 @@ const Server = {
   },
   async farmWave(owner, animal, request) {
     return answer(await this.client.rpc("farm_wave", { owner_id: owner || null, animal, req: request || null }));
+  },
+  // (update 63: your pet's trips: send it with a bag ({ item: count }), bring it home, is it away (for World), the album)
+  async farmTripSend(length, bag, request) {
+    return answer(await this.client.rpc("farm_trip_send", { len: length, bag, req: request || null }));
+  },
+  async farmTripHome(request) {
+    return answer(await this.client.rpc("farm_trip_home", { req: request || null }));
+  },
+  async farmTripNow() {
+    return answer(await this.client.rpc("farm_trip_now"));
+  },
+  async farmAlbum() {
+    return answer(await this.client.rpc("farm_album"));
   },
   // (update 60: guard berries on one of your crops: n hours friends can't pick it, from when it's ripe)
   async farmGuard(plot, n, request) {
