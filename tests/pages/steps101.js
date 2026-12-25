@@ -103,7 +103,7 @@ const farmWin = () => document.getElementById("worldFarm");
     asked.length = 0;
     await until(() => ware("beehive") && ware("beehive").querySelector(".farmMerchantBuy"));
     ware("beehive").querySelector(".farmMerchantBuy").click();
-    check(await until(() => (FB.earned || []).some((r) => r.user === sam.id && r.item === "garden.farm_beehive")) && /^Buy the straw beehive for 100 acorns and 15 eggs\?/.test(asked[0] || "") && /Straw beehive bought: it's in Build now\./.test(said()), "bought, asked first: yours (" + (asked[0] || "") + ")");
+    check(await until(() => (FB.earned || []).some((r) => r.user === sam.id && r.item === "garden.farm_beehive")) && /^Buy the straw beehive for 100 acorns and 15 eggs\?/.test(asked[0] || "") && /Straw beehive bought: find it in Build, under Outdoors, then Garden, to put on your island\./.test(said()), "bought, asked first: yours (" + (asked[0] || "") + ")");
     await close();
     await enterBuild();
     await outdoors();

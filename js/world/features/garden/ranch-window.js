@@ -340,12 +340,12 @@ export function merchantShop(box, ctx, kit) {
     if (buyable) {
       const short = acorns < it.acorns || goodsOf(it) < it.goods;
       const b = kit.button("Buy", async () => {
-        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + G.decoWords(it, kinds) + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + (goodsOf(it) - it.goods) + " " + goodsName(it) + " left. It's yours in Build.", yes: "Buy it", no: "Not now" });
+        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + G.decoWords(it, kinds) + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + (goodsOf(it) - it.goods) + " " + goodsName(it) + " left. It's yours in Build: Outdoors, then Garden.", yes: "Buy it", no: "Not now" });
         if (!ok) return;
         await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
           await ctx.reload().catch(() => null);
           throw problem;
-        }), it.name + " bought: it's in Build now.");
+        }), it.name + " bought: find it in Build, under Outdoors, then Garden, to put on your island."); // (the product owner couldn't find a well: where, in words)
       }, "farmMerchantBuy");
       b.disabled = short;
       b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + G.decoWords(it, kinds));
