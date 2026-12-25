@@ -22,10 +22,27 @@ function sunriseAudio() {
   return sunriseSoundPlayer;
 }
 
+// Voice messages and videos have their own players. On iPhones, when one
+// plays, the sound player is switched off, and switching it back on takes
+// the speaker from the voice message: it played silently the first time.
+// So a tap on a voice message or video, or any tap while one is playing,
+// leaves the sound player alone (the next tap after it switches it back on).
+function sunriseMediaPlaying() {
+  for (const media of document.querySelectorAll("audio, video")) {
+    if (!media.paused && !media.ended && !media.muted) return true;
+  }
+  return false;
+}
+function tapOnMedia(event) {
+  const target = event && event.target;
+  return !!(target && target.closest && target.closest("audio, video"));
+}
+
 // The first tap or key press: switch the player on (with a silent blip,
 // which is what iPhones need to count it as switched on)
-function unlockSunriseAudio() {
+function unlockSunriseAudio(event) {
   if (sunriseSoundPlayer && sunriseSoundPlayer.state === "running") return; // (already on)
+  if (tapOnMedia(event) || sunriseMediaPlaying()) return; // (see above)
   const player = sunriseAudio();
   if (!player) return;
   try {
@@ -43,7 +60,7 @@ function unlockSunriseAudio() {
 for (const type of ["pointerdown", "touchend", "keydown"]) document.addEventListener(type, unlockSunriseAudio, true);
 // Phones pause the player when Sunrise goes in the background: back on
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && sunriseSoundPlayer && sunriseSoundPlayer.state !== "running") sunriseSoundPlayer.resume().catch(function () {});
+  if (!document.hidden && sunriseSoundPlayer && sunriseSoundPlayer.state !== "running" && !sunriseMediaPlaying()) sunriseSoundPlayer.resume().catch(function () {});
 });
 
 // Play some notes: [[start (seconds from now), pitch, how long, loudness], …]
