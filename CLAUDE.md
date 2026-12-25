@@ -4,6 +4,11 @@ Follow the rules in [docs/RULES.md](docs/RULES.md). Work fast: [docs/WORKING_FAS
 (set by the product owner: no slow screenshot loops, one test run at the end, ask instead of guessing).
 Any 3D work keeps to the performance budgets ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)) and the sizes ([docs/SIZES.md](docs/SIZES.md): everything in proportion to the avatar).
 
+**Check background work every 10 minutes** (set by the product owner, 26 December 2026, after a page test sat stuck
+overnight): every subagent, test run or Blender job left running is looked at at least every 10 minutes (its output so
+far, or how long it's run against how long it usually takes). One stuck or far past its usual time is stopped and its
+cause found, never left waiting. Give long commands a time limit, so a hang ends on its own.
+
 **How work is done** ([docs/PROCESS.md](docs/PROCESS.md), set by the product owner):
 PRD → PRD review → tasks → task review → code → test → stage review → result
 (PRD: design + industry review; tasks: one review; no review per task;
