@@ -288,10 +288,53 @@ export const goldenWords = (sinceGolden) => "About 1 rare crop in 100 turns gold
 // ----- Growing -----
 // (a crop's growing seconds: the crop's (or its regrowing time), × its start soil's time (stage 4a))
 const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : crop.grow) * tierOf(plot.start_tier).time;
-// (how far it's grown, 0 to 1: the time since this crop started, and what fertiliser took off)
+// ----- Stage 5c2: tricks that reward both (GARDEN_FARM_PRD.md, "The contract: stages 5c2 and 5c3"): a trick put down at
+// T on a crop growing G seconds is in time till T + G/4; not pulled by then it holds (the crop at half speed) till it's
+// pulled or T + G; a crop's holds joined, at most 3G/4 in all. One sum with the server's farm_progress and farm_ripe_at,
+// fake.js's and the numbers model's (Node and SQL checks) -----
+// (window: the share of G to pull it in time; speed: a held crop's; cap: a crop's held time at most; the rewards' shares:
+// the model's (a Node check))
+export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 };
+// (update 58 there: the levels carry a sender's gold back)
+export const hasTrickRewards = (rows) => Boolean(rows && rows.levels && rows.levels.some((l) => l.trick_back !== undefined && l.trick_back !== null));
+const msOf = (t) => (t === null || t === undefined ? null : typeof t === "number" ? t : Date.parse(t));
+// (a crop's holds (ms intervals), from its plot's own `tricks` ([{ at, pulled }]: the server's times): joined, capped)
+export function holdsOf(plot, crop) {
+  const g = growing(plot, crop) * 1000;
+  const raw = [];
+  for (const t of plot.tricks || []) {
+    const at = msOf(t.at);
+    if (at === null || Number.isNaN(at)) continue; // (a trick from before update 58: no times, no hold)
+    const pulled = msOf(t.pulled);
+    const from = at + g * TRICK.window;
+    const to = Math.min(at + g, pulled === null ? Infinity : pulled);
+    if (to > from) raw.push([from, to]);
+  }
+  raw.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const joined = [];
+  for (const [a, b] of raw) {
+    const last = joined[joined.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else joined.push([a, b]);
+  }
+  let left = g * TRICK.cap;
+  const out = [];
+  for (const [a, b] of joined) {
+    if (left <= 0) break;
+    const len = Math.min(b - a, left);
+    out.push([a, a + len]);
+    left -= len;
+  }
+  return out;
+}
+// (a crop's held seconds between two times)
+const heldSec = (holds, from, to) => holds.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0) / 1000;
+// (how far it's grown, 0 to 1: the time since this crop started, and what fertiliser took off; stage 5c2: less half the
+// time a trick held it)
 export function progressAt(plot, crop, now) {
   const g = growing(plot, crop);
-  return Math.min(1, Math.max(0, ((now - plot.started) / 1000 + (plot.skip || 0)) / g));
+  const held = plot.tricks && plot.tricks.length ? heldSec(holdsOf(plot, crop), plot.started, now) : 0;
+  return Math.min(1, Math.max(0, ((now - plot.started) / 1000 + (plot.skip || 0) - (1 - TRICK.speed) * held) / g));
 }
 export function stageAt(plot, crop, now) {
   const p = progressAt(plot, crop, now);
@@ -302,7 +345,64 @@ export function stageAt(plot, crop, now) {
   if (plot.cycle > 0) s = Math.max(s, 2);
   return FARM_STAGES[s];
 }
-export const ripeAt = (plot, crop) => plot.started + (growing(plot, crop) - (plot.skip || 0)) * 1000;
+// (when it's ripe: progressAt's inverse, stepping over its holds (stage 5c2))
+export function ripeAt(plot, crop) {
+  const need = growing(plot, crop) - (plot.skip || 0);
+  let t = plot.started;
+  let eff = 0;
+  for (const [a, b] of plot.tricks && plot.tricks.length ? holdsOf(plot, crop) : []) {
+    if (b <= t) continue;
+    const a1 = Math.max(a, t);
+    if (eff + (a1 - t) / 1000 >= need) return t + (need - eff) * 1000;
+    eff += (a1 - t) / 1000;
+    t = a1;
+    const slow = ((b - t) / 1000) * TRICK.speed;
+    if (eff + slow >= need) return t + ((need - eff) / TRICK.speed) * 1000;
+    eff += slow;
+    t = b;
+  }
+  return t + (need - eff) * 1000;
+}
+// (a trick now: "time" (pull it in time), "held" (slowing the crop), "gone" (its time over), "pulled")
+export function trickState(t, plot, crop, now) {
+  const g = growing(plot, crop) * 1000;
+  const at = msOf(t.at);
+  if (t.pulled) return "pulled";
+  if (at === null || Number.isNaN(at)) return "time"; // (from before update 58: pullable, no hold)
+  if (now >= at + g) return "gone";
+  return now < at + g * TRICK.window ? "time" : "held";
+}
+// ("4:30 pm", "tomorrow at 4:30 pm", "Friday at 4:30 pm")
+export function clockWords(ms, now, off = now - Date.now()) {
+  const shown = ms - off; // (the farm's clock is the server's: shown on the device's, as the plot's "ready at" is)
+  const time = new Date(shown).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const day = (x) => Math.floor((x - new Date(x).getTimezoneOffset() * 60000) / 86400000);
+  const d = day(ms) - day(now);
+  return d <= 0 ? time : d === 1 ? "tomorrow at " + time : new Date(shown).toLocaleDateString([], { weekday: "long" }) + " at " + time;
+}
+// (a trick in words on its plot: its owner's (t.by: its sender's name, or "a friend"), its sender's (t.mine) and a
+// visitor's; nothing once it's pulled or gone)
+export function trickWords(t, plot, crop, now) {
+  const what = t.kind === "bugs" ? "bug" : "weed";
+  const st = trickState(t, plot, crop, now);
+  const g = growing(plot, crop) * 1000;
+  const at = msOf(t.at);
+  const timed = at !== null && !Number.isNaN(at);
+  const until = timed ? at + g * TRICK.window : null;
+  if (st === "pulled" || st === "gone") return "";
+  // (held: slowing the crop only while a hold covers now (a crop's held time capped, holds joined))
+  const holding = st === "held" && holdsOf(plot, crop).some(([a, b]) => now >= a && now < b);
+  const by = t.by === "A friend" ? null : t.by;
+  if (t.mine) return st === "time" ? "Your " + what + ": they have till " + clockWords(until, now) + " to pull it before it slows the crop." : holding ? "Your " + what + " is slowing this crop to half speed till it's pulled." : "";
+  if (st === "time") return (by ? "A " + what + " from " + by : "A " + what + " from a friend") + (timed ? ": pulling it by " + clockWords(until, now) + " keeps this crop growing at full speed. Pulling it gives you XP and farm gold." : ": pulling it gives you XP and farm gold.");
+  const whose = by ? by + "'s " + what : "A friend's " + what;
+  return holding ? whose + " is slowing this crop to half speed: pull it to stop that (you still get XP and farm gold)." : whose + ": pulling it gives you XP and farm gold.";
+}
+// (the sender's words when it's down: "+3 XP and 120 farm gold. Alex has till 4:30 pm to pull it before it slows the crop.")
+export const trickSentWords = (xp, gold, name, until, now) => "+" + xp + " XP and " + full(gold) + " farm gold. " + name + " has till " + clockWords(until, now) + " to pull it before it slows the crop.";
+// (a pull's words: "+3 XP and 140 farm gold")
+export const trickPulledWords = (xp, gold) => "+" + xp + " XP and " + full(gold) + " farm gold";
+export const TRICK_SHOP_WORDS = "A joke on a friend: if they don't pull it within a quarter of the crop's growing time, it slows the crop for a while. You both get a little for it. They'll see it was you.";
 // (the problems that have come by now and aren't fixed: the pretend server knows them all; the page gets only these)
 export const problemsCome = (plot, crop, now) => (plot.problems || []).filter((p) => !p.fixed && p.at <= progressAt(plot, crop, now) + 1e-9);
 // (the fruit kept when a crop is harvested with `left` problems still there: whole fruit, the loss rounded half up)

@@ -244,7 +244,8 @@ function plotInfo(n) {
   const stage = G.stageAt(p, crop, now);
   const ripe = stage === "ripe";
   // (what it needs, each kind once; a ripe crop's problems are settled (they took their share): it just says Ripe)
-  const needs = ripe ? [] : [...new Set((row.problems || []).filter((x) => !x.fixed).map((x) => x.kind))];
+  const mineN = new Set(seeing ? (row.tricks || []).filter((t) => t.mine).map((t) => t.n) : []); // (stage 5c2: your own tricks on a friend's crop)
+  const needs = ripe ? [] : [...new Set((row.problems || []).filter((x) => !x.fixed && !mineN.has(x.n)).map((x) => x.kind))];
   const at = G.ripeAt(p, crop);
   const clock = new Date(at - (now - Date.now())).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const when = ripe ? "Ripe" : "ready at " + clock + ", " + G.readyIn(at - now);
@@ -266,6 +267,8 @@ function plotInfo(n) {
   const gift = Boolean(seeing && special && row.gift && row.gift.can);
   const giftTaken = Boolean(seeing && special && row.gift && row.gift.taken);
   const helps = special && !seeing && ["fruit", "xp", "luck"].includes(crop.power) ? G.helpsWords(G.neighboursOf(n, d.plots.map((q) => q.plot)).length) : "";
+  // (stage 5c2: each weed or bug from a friend on it, in words (its time to pull it, or that it's slowing the crop))
+  const tricks = ripe ? [] : (row.tricks || []).map((t) => G.trickWords(t, p, crop, now)).filter(Boolean);
   return {
     plot: n,
     state: ripe ? "ripe" : "growing",
@@ -295,6 +298,7 @@ function plotInfo(n) {
     name: crop.name,
     line: ripe ? (pickNow ? "Pick" : pickedMine ? "Picked" : spotted ? "Spotted" : "Ripe") : G.readyIn(at - now),
     short: ripe ? "" : G.shortTime(at - now),
+    tricks,
     label: G.plotName(n, true) + ": " + crop.name.toLowerCase() + whichCrop + ", " + (ripe ? "ripe" : stage + ", " + when) + (needWords.length ? ", " + needWords.join(", ").toLowerCase() : "") + (row.golden ? ", golden" : row.rare ? ", rare" + (seeing ? ": only its owner picks it" : "") : crop.special === "precious" ? ", precious" + (seeing ? ": only its owner picks it" : "") : crop.special === "giant" && seeing ? ": only its owner picks it" : special ? ", special plant" + (seeing ? ": only its owner picks it" : "") : "") + (helps ? ". " + helps : "") + (boostWords.length ? ", " + boostWords.join(", ") : "") + (gift ? ", a gift for you to take" : giftTaken ? ", you've taken its gift" : "") + (pickNow ? ", you can pick some" : pickedMine ? ", you've picked some" : spotted ? ", its guard dog spotted you here" : "") + soilWords,
   };
 }
@@ -450,7 +454,7 @@ function drawField(field) {
     if (isBusy(info.plot)) b.setAttribute("aria-busy", "true");
     else b.removeAttribute("aria-busy");
     b.tabIndex = info.plot === focusPlot ? 0 : -1;
-    b.setAttribute("aria-label", info.label);
+    b.setAttribute("aria-label", info.label + (info.tricks && info.tricks.length ? ". " + info.tricks.join(" ") : ""));
   }
   // (the plants, each by its foot point, bigger than life (BIG); front over back by its foot's height on the screen)
   const plants = land.querySelector(".farmPlants");
@@ -736,7 +740,7 @@ function tap(n) {
   if (info.state === "empty") return pick(n);
   if (info.state === "ripe") return queue("harvest", null, n);
   if (info.needs && info.needs.length) return queue("tend", null, n);
-  sayInFarm(info.crop.name + ": " + info.stage + ", " + info.label.split(", ").slice(2).join(", ") + ".");
+  sayInFarm(info.crop.name + ": " + info.stage + ", " + info.label.split(", ").slice(2).join(", ") + "." + (info.tricks && info.tricks.length ? " " + info.tricks.join(" ") : ""));
 }
 // ----- A friend's farm (stage 3a): visiting, helping -----
 // (their farm opened in the window: their field drawn as yours is, with only Help to do on it)
@@ -797,7 +801,9 @@ async function helpOut(plots) {
     if (!seeing || seeing.id !== who.id) return;
     seeing = Object.assign({}, seeing, { data: a });
     const fixed = (a.done || []).reduce((n, x) => n + x.fixed, 0);
-    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? " (+" + a.xp + " XP)." : a.help_xp_left === 0 ? " (no more helping XP today)." : " (friends' tricks give no XP).") : "Nothing there needs a hand right now.");
+    const tr = a.trick_reward && (a.trick_reward.xp || a.trick_reward.gold) ? " Pulling a friend's weed or bug: " + ctx.G.trickPulledWords(a.trick_reward.xp, a.trick_reward.gold) + "." : ""; // (stage 5c2)
+    const plainXp = a.trick_reward ? Math.round((Number(a.xp || 0) - Number(a.trick_reward.xp || 0)) * 100) / 100 : a.xp;
+    sayInFarm(fixed ? "You helped " + who.name + ": " + fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (plainXp ? " (+" + plainXp + " XP)." : a.help_xp_left === 0 ? " (no more helping XP today)." : a.trick_reward ? "." : " (friends' tricks give no XP).") + tr : "Nothing there needs a hand right now.");
     for (const x of a.done || []) if (x.fixed) rise(x.plot, null, "hand-heart", "Fixed!");
     if (fixed) toast(null, "hand-heart", "You helped " + who.name + "!", fixed + (fixed === 1 ? " problem" : " problems") + " fixed" + (a.xp ? ": +" + a.xp + " XP." : "."));
     if (a.levels && a.levels.length) {
@@ -893,7 +899,14 @@ async function trickOn(n, kind) {
     seeing = Object.assign({}, seeing, { data: a });
     const one = kind === "weeds" ? "weed" : "bug";
     const crop = plotInfo(n).name.toLowerCase();
-    sayInFarm("You put a " + one + " on " + who.name + "'s " + crop + ".");
+    // (stage 5c2: what you got for it, and how long they have)
+    sayInFarm("You put a " + one + " on " + who.name + "'s " + crop + "." + (a.reward ? " " + ctx.G.trickSentWords(a.reward.xp, a.reward.gold, who.name, Date.parse(a.reward.until), ctx.now()) : ""));
+    if (a.levels && a.levels.length) levelUp(a.levels);
+    if (a.reward && a.me && ctx.state() && ctx.state().data) {
+      const d = ctx.state().data;
+      if (d.farm) Object.assign(d.farm, { level: a.me.level, xp: a.me.xp });
+      if (a.me.gold !== undefined) d.wallet = Object.assign({}, d.wallet, { gold: a.me.gold });
+    }
     toast(one, kind === "weeds" ? "leaf" : "bug", "You put a " + one + " on " + who.name + "'s " + crop + "!");
     // (stage L: the bag's last one used: the tool let go)
     const st = ctx.state();
@@ -1200,6 +1213,9 @@ function report(p, a) {
     rise(x.plot, null, "zap", "−" + G.shortTime(x.skip * 1000));
   }
   if (p.what === "tend" && done.length) said.push("Tended " + done.length + (done.length === 1 ? " plot." : " plots."));
+  // (stage 5c2: a friend's weed or bug pulled: your reward)
+  const pulled = p.what === "tend" ? done.filter((x) => x.reward).reduce((t, x) => ({ xp: Math.round((t.xp + Number(x.reward.xp)) * 100) / 100, gold: t.gold + Number(x.reward.gold) }), { xp: 0, gold: 0 }) : null;
+  if (pulled && (pulled.xp || pulled.gold)) said.push("Pulling a friend's weed or bug: " + ctx.G.trickPulledWords(pulled.xp, pulled.gold) + ".");
   if (p.what === "dig" && done.length) said.push(done.every((x) => x.seed) ? "Dug up: the seed's back in your bag." : "Dug up.");
   if (p.what === "feed" && done.length) said.push("Fertilised: " + done.map((x) => G.readyIn(x.skip * 1000).replace("in ", "")).join(", ") + " sooner.");
   for (const x of (a && a.skipped) || []) said.push(G.plotName(x.plot, true) + ": " + (FAST_WHY[x.why] || x.why) + ".");
@@ -1258,7 +1274,7 @@ async function fastOne(n, info) {
   fasting = true;
   try {
     const ok = await ctx.askYesNo("Use fast fertiliser on the " + info.crop.name.toLowerCase() + " on " + ctx.G.plotName(n).replace(/^Plot/, "plot") + "?", {
-      words: "Ripe at " + clock(was - skip * 1000) + " instead of " + clock(was) + ": friends can pick from then. " + left,
+      words: "Ripe at " + clock(G.ripeAt(Object.assign({}, p, { skip: (p.skip || 0) + skip }), info.crop)) + " instead of " + clock(was) + ": friends can pick from then. " + left, // (stage 5c2: by the ripe time's sum, holds and all)
       yes: "Use it",
       no: "Not now",
     });

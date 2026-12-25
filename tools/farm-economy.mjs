@@ -269,6 +269,19 @@ export const dogFood = (level) => Math.max(1, Math.round(rateOf(level) / 10)); /
 // food is priced; what it takes from the friend at most is 5% of one crop if they never pull it; never XP, never a task)
 export const trickPrice = (level) => Math.max(1, Math.round(rateOf(level) / 2));
 export const TRICK_FROM = 30; // (minutes: tricks only on crops growing half an hour or more, as natural problems)
+// (stage 5c2: tricks that reward both: pulled within a quarter of its crop's growing time (window) it's in time; not, the
+// crop grows at half speed (speed) till it's pulled or its time is up, a crop's held time at most 3/4 (cap); the owner's
+// XP a share of the crop's (xp), its gold a share of the crop's worth (worth) capped by a share of the trick's price at
+// the lower of the two levels (ownerPay); the sender's a smaller share of the crop's XP (senderXp: more and tricks buy XP
+// cheaper than playing) and a share of the price (senderPay): together always under the price; grow.js's TRICK)
+export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 };
+// (a friend pulling one for you: a tenth of the owner's (the whole gave a helper with 10 friends 1.26 × every hour's gold, a third 1.18 ×, a fifth 1.16 ×: every hour's helper has little room))
+export const trickHelperXp = (c, tier) => Math.round(100 * TRICK.helper * trickOwnerXp(c, tier)) / 100;
+export const trickHelperGold = (c, pay) => Math.round(TRICK.helper * trickOwnerGold(c, pay));
+export const trickOwnerXp = (c, tier) => Math.round(100 * TRICK.xp * xpOf(c.xp, tier)) / 100;
+export const trickSenderXp = (c, tier) => Math.round(100 * TRICK.senderXp * xpOf(c.xp, tier)) / 100;
+export const trickOwnerGold = (c, pay) => Math.min(Math.round(TRICK.worth * c.fruit * c.sell), Math.round(TRICK.ownerPay * pay));
+export const trickSenderGold = (pay) => Math.round(TRICK.senderPay * pay);
 // (stage 3c: inviting a Sunrise friend to the farm: a reward once they've played their farm on INVITE_DAYS days and you're
 // real friends, at most INVITES_MAX; at most INVITES_OPEN waiting at once. The welcome back: away WELCOME_AWAY days,
 // once a month: 6 of the newest once-a-day seed and a bag of fertiliser)
@@ -881,6 +894,19 @@ export function play(who, opts = {}) {
       const got = p.helpN * 2 * plotsAt(s.level) * p.share * HELP_XP;
       s.xp += got;
       s.helpXp = (s.helpXp || 0) + got;
+      // (stage 5c2: the tricks it pulls for its friends (about half a trick a crop a day on each friend's farm, 5 friends
+      // each 1 in 10; its share as its problems'): the reward is the one who pulls it's)
+      if (!opts.noTrickHelp) {
+        const c = CROPS.filter((k) => k.rhythm === "day" && k.level <= s.level && !k.special).pop();
+        const n = p.helpN * plotsAt(s.level) * 0.5 * p.share;
+        if (c) {
+          s.xp += n * trickHelperXp(c, 0);
+          s.gold += n * trickHelperGold(c, trickPrice(s.level));
+          earned[Math.min(day, days - 1)] += n * trickHelperGold(c, trickPrice(s.level));
+          s.trickXp = (s.trickXp || 0) + n * trickHelperXp(c, 0);
+          s.trickGold = (s.trickGold || 0) + n * trickHelperGold(c, trickPrice(s.level));
+        }
+      }
       levelUp(now);
       // (stage 5c1: opts.brushHelp: from the paddock's level a helper brushes every grown animal of each friend's full
       // paddock once a day (each friend's ranch at the helper's level, the kinds open to it in equal numbers): its XP, and
@@ -919,7 +945,7 @@ export function play(who, opts = {}) {
       const gone = pl.problems.filter((t) => t <= now);
       if (!gone.length) return;
       pl.problems = pl.problems.filter((t) => t > now);
-      const xp = gone.filter((t) => !(pl.tricks && pl.tricks.has(t))).length * TEND_XP;
+      const xp = gone.length * TEND_XP; // (stage 5c2: tricks are their own, never in problems)
       s.xp += xp;
       s.tendXp = (s.tendXp || 0) + xp;
     });
@@ -945,6 +971,39 @@ export function play(who, opts = {}) {
         q.ripeAt -= skip;
         s.gems -= FAST.gems;
         s.fastBags = (s.fastBags || 0) + 1;
+      }
+    }
+    // (stage 5c2: friends' tricks come due: one put down since you last looked is pulled now if it's in time (or a friend
+    // pulled it); else it held the crop at half speed from its quarter till now (pulled late) or its time's end, the holds
+    // joined, at most 3/4 of its time; a ripe crop's (or one whose time's up) isn't pulled: no reward)
+    for (const pl of s.plots) {
+      if (!pl.crop || !pl.tricks) continue;
+      for (const t of pl.tricks) {
+        if (t.done || t.at > now) continue;
+        t.done = true;
+        s.tricksAll = (s.tricksAll || 0) + 1;
+        const deadline = t.at + t.G * TRICK.window;
+        const end = t.at + t.G;
+        // (pulled by a friend helping (the product owner: whoever pulls it gets the reward: theirs, not yours) or by you in
+        // time)
+        if (t.helper) continue;
+        if (now <= deadline) {
+          trickPulled(pl.crop, pl.tier, trickPrice(s.level), true);
+          continue;
+        }
+        const from = Math.max(deadline, pl.holdEnd);
+        const to = Math.min(now, end);
+        const L = Math.min(Math.max(0, to - from), t.G * TRICK.cap - pl.held);
+        if (L > 0 && pl.ripeAt > from) {
+          const R = pl.ripeAt - from;
+          const before = pl.ripeAt;
+          pl.ripeAt = TRICK.speed * L >= R ? from + R / TRICK.speed : pl.ripeAt + (1 - TRICK.speed) * L;
+          s.trickDelay = (s.trickDelay || 0) + (pl.ripeAt - before);
+          pl.held += L;
+        }
+        pl.holdEnd = Math.max(pl.holdEnd, to);
+        if (now < end && pl.ripeAt > now) trickPulled(pl.crop, pl.tier, trickPrice(s.level), false);
+        else s.tricksGone = (s.tricksGone || 0) + 1;
       }
     }
     // (harvest what's ripe: problems left when it ripened take their share; friends picked if it waited too long)
@@ -1288,6 +1347,17 @@ export function play(who, opts = {}) {
     gemsAt[day] = s.gems;
     heldAt[day] = s.gold;
   }
+  // (stage 5c2: a trick on your crop pulled (in time or late): your reward, made new)
+  function trickPulled(c, tier, pay, inTime) {
+    const xp = trickOwnerXp(c, tier);
+    const gold = trickOwnerGold(c, pay);
+    s.xp += xp;
+    s.gold += gold;
+    s.trickXp = (s.trickXp || 0) + xp;
+    s.trickGold = (s.trickGold || 0) + gold;
+    if (inTime) s.tricksInTime = (s.tricksInTime || 0) + 1;
+    else s.tricksLate = (s.tricksLate || 0) + 1;
+  }
   function plant(pl, c, now, again) {
     const time = TIERS[pl.tier].time;
     pl.crop = c;
@@ -1313,18 +1383,42 @@ export function play(who, opts = {}) {
       if (has(opts.stage).friends && p.friends && random() < Math.min(0.8, p.friends * 0.15)) continue;
       pl.problems.push(at);
     }
-    // (friends' tricks (stage 3): each friend a 1 in 10 chance a crop, at most 3; while it grows; friends tend some of
-    // them too; stage L: only on crops growing half an hour or more, and pulling one gives no XP)
+    // (friends' tricks (stage 3): each friend a 1 in 10 chance a crop, at most 3, in its first half (opts.trickAll: every
+    // friend at every chance, put down just after you leave: the worst case); friends pull some for you (help: your reward
+    // stays yours); stage L: only on crops growing half an hour or more; stage 5c2: no loss at harvest: a trick not pulled
+    // in time slows the crop (worked out at each visit), pulling one rewards you)
     pl.tricks = null;
-    if (has(opts.stage).friends && p.tricks && c.grow >= TRICK_FROM && c.special !== "feed") { // (stage 5a1: never on grass)
+    pl.held = 0;
+    pl.holdEnd = -Infinity;
+    const G = (c.grow * time) / 60;
+    if (has(opts.stage).friends && (p.tricks || opts.trickAll) && c.grow >= TRICK_FROM && !c.special) { // (never on grass, precious, special or giant crops)
       let n = 0;
-      for (let f = 0; f < p.friends && n < TRICKS_MAX; f++) {
-        if (random() >= 0.1) continue;
+      const list = [];
+      for (let f = 0; f < (opts.friendsAll || p.friends) && n < TRICKS_MAX; f++) {
+        if (!opts.trickAll && random() >= 0.1) continue;
         n++;
-        const at = now + ((c.grow * time) / 60) * (0.1 + 0.8 * random());
-        if (random() < Math.min(0.8, p.friends * 0.15)) continue;
-        pl.problems.push(at);
-        (pl.tricks = pl.tricks || new Set()).add(at);
+        const at = now + (opts.trickAll ? G * 0.1 + 0.02 * n : G * (0.1 + 0.4 * random())); // (update 58: once it's sprouted, in its first half)
+        list.push({ at, G, helper: !opts.trickAll && random() < Math.min(0.8, p.friends * 0.15) });
+      }
+      if (list.length) pl.tricks = list;
+    }
+    // (stage 5c2's exploits, each trick timed to be pulled in time, at once: opts.tradeTricks: a friend and you put a weed
+    // and a bug on each other's every crop (you pay for yours: the friend's farm as yours); opts.altFed: 3 from alts on
+    // each of yours; opts.trickster: you put a weed and a bug on each crop of 20 friends' farms as yours, as gold allows)
+    if (has(opts.stage).friends && c.grow >= TRICK_FROM && !c.special && (opts.tradeTricks || opts.altFed || opts.trickster)) {
+      const pay = trickPrice(s.level);
+      const got = opts.altFed ? 3 : opts.tradeTricks ? 2 : 0;
+      for (let k = 0; k < got; k++) trickPulled(c, pl.tier, pay, true);
+      const send = opts.tradeTricks ? 2 : opts.trickster ? 40 : 0;
+      for (let k = 0; k < send && s.gold - pay >= 20000; k++) {
+        s.gold -= pay;
+        s.trickSpent = (s.trickSpent || 0) + pay;
+        const back = trickSenderGold(pay);
+        s.gold += back;
+        s.xp += trickSenderXp(c, pl.tier);
+        s.trickXp = (s.trickXp || 0) + trickSenderXp(c, pl.tier);
+        s.trickGold = (s.trickGold || 0) + back;
+        s.tricksSent = (s.tricksSent || 0) + 1;
       }
     }
     if (again) pl.left = pl.left; // (another crop of the same plant)
@@ -1336,7 +1430,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0) };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -1439,6 +1533,42 @@ export function check(opts = {}) {
       for (const k of rivals) want(a > k.profit / (k.gap * k.harvests), c.name + " earns less a day than " + k.name + " (a bean should always beat an ordinary crop)");
       want(c.seed === 0 && c.beans >= 1 && c.special === "precious", c.name + ": its seed costs beans, not gold");
     }
+  // ----- stage 5c2: tricks that reward both -----
+  if (has(opts.stage).friends && !opts.stage) {
+    const log5c2 = [];
+    // (each level's price, both rewards on its grade's once-a-day crop, together always under the price: every crop,
+    // every pair of levels (the lower's price), a bag bought low and used high never pays more than it cost)
+    let under = true;
+    for (const c of CROPS.filter((k) => k.grow >= TRICK_FROM && !k.special)) for (const a of [1, 5, 10, 20, 30, 40, 60, 80, 100]) for (const b of [1, 10, 30, 60, 100]) {
+      const pay = trickPrice(Math.min(a, b));
+      if (trickOwnerGold(c, pay) + trickSenderGold(pay) >= pay) under = false;
+      if (trickSenderGold(trickPrice(Math.min(a, b))) > trickPrice(Math.min(a, b))) under = false;
+    }
+    want(under, "a trick's two rewards always under its price (every crop, every pair of levels, at the lower's price)");
+    for (const L of [10, 20, 30, 40, 60]) {
+      const c = CROPS.filter((k) => k.rhythm === "day" && k.level <= L && !k.special).pop();
+      if (c) log5c2.push("L" + L + ": a trick " + trickPrice(L) + " gold; on " + c.name + " the owner +" + trickOwnerXp(c, 0) + " XP and " + trickOwnerGold(c, trickPrice(L)) + " gold, the sender +" + trickSenderXp(c, 0) + " XP and " + trickSenderGold(trickPrice(L)) + " gold; slowed at most " + ((c.grow / 60) * TRICK.cap * (1 - TRICK.speed)).toFixed(1) + " hours");
+    }
+    // (every way of playing with 5 friends tricking at every chance, just after it leaves: its income, the share pulled
+    // in time (the product owner accepts the loss: no floor), printed)
+    for (const who of Object.keys(PLAYERS)) {
+      const t = play(who, { stage: opts.stage, friendsAll: 5, trickAll: true });
+      const plain = by[who];
+      log5c2.push(who + ", 5 friends tricking at every chance: income " + (t.earnedAll / Math.max(1, plain.earnedAll)).toFixed(2) + " ×, " + t.tricksAll + " tricks: " + t.tricksInTime + " pulled in time, " + t.tricksLate + " late, " + t.tricksGone + " gone; " + t.trickXp + " XP and " + t.trickGold + " gold from them; crops later by " + t.trickDelay + " hours in all");
+    }
+    // (the exploits: at most 1.15 × once a day's (or every hour's) gold, level 20 and 40 at least 0.75 × its time)
+    const at0x = (r, L) => r.levelAt[L] || 999;
+    for (const [who, opt, tag] of [["once a day (after school)", { tradeTricks: true }, "two friends trading tricks"], ["every hour (7 to 21)", { tradeTricks: true }, "two friends trading tricks every hour"], ["once a day (after school)", { altFed: true }, "a main fed by 4 alts"], ["every hour (7 to 21)", { altFed: true }, "a main fed by 4 alts every hour"], ["once a day (after school)", { trickster: true }, "a trickster with 20 friends"], ["every hour (7 to 21)", { trickster: true }, "a trickster with 20 friends every hour"], ["an hour of radishes a day (7 pm), then a daily crop", { tradeTricks: true }, "two friends trading tricks on short crops"]]) {
+      const r = play(who, Object.assign({ stage: opts.stage }, opt));
+      const o = by[who];
+      const span = (q) => (q.perDay[3] * 28 + q.perDay[4] * 35 + q.perDay[5] * 91 + q.perDay[6] * 183) / 337;
+      want(span(r) <= 1.15 * span(o), tag + " (" + who + "): earns " + (span(r) / Math.max(1, span(o))).toFixed(2) + " × (want at most 1.15)");
+      for (const L of [20, 40]) want(at0x(r, L) >= 0.75 * at0x(o, L), tag + " (" + who + "): level " + L + " on day " + at0x(r, L) + " (" + at0x(o, L) + "; want at least 0.75 × its time)");
+      want(!opt.tradeTricks || r.trickSpent > r.trickGold, tag + ": the tricks cost more gold than they bring back (" + r.trickSpent + " against " + r.trickGold + ")");
+      log5c2.push(tag + " (" + who + "): " + r.tricksSent + " sent, " + r.trickXp + " XP and " + r.trickGold + " gold from tricks, " + r.trickSpent + " spent; earns " + (span(r) / Math.max(1, span(o))).toFixed(2) + " ×; level 20 on day " + at0x(r, 20) + " (" + at0x(o, 20) + "), 40 on day " + at0x(r, 40) + " (" + at0x(o, 40) + ")");
+    }
+    if (args.includes("--5c2")) console.log(log5c2.join("\n"));
+  }
   if (has(opts.stage).friends) want(by["once a day, 5 friends playing tricks"].care <= once.care + 5, "5 friends playing tricks: loses " + by["once a day, 5 friends playing tricks"].care + "% to care (want at most 5% more than once a day)");
   // (gold has something to spend on: held gold in days of income, through the first 13 weeks once the tiers come)
   if (has(opts.stage).tiers) for (const r of results) want(Math.max(...r.held.slice(2, 4)) <= 45, r.who + ": holds " + Math.max(...r.held.slice(2, 4)) + " days of income in weeks 5 to 13 (want at most 45)");
@@ -1808,7 +1938,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { crops: cropRows(ON_SALE), levels: levelRows(), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { crops: cropRows(ON_SALE), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -1908,6 +2038,14 @@ export function rowsSql49() {
   ].join("\n");
 }
 // (update 56's literal rows (stage 5b3b): the rare looks)
+// (update 58's literal rows (stage 5c2): each level's sender's gold back for a trick)
+export function rowsSql58() {
+  return [
+    "-- (the numbers model's rows for update 58: node tools/farm-economy.mjs --sql58; don't edit by hand)",
+    "update farm_levels set trick_back = v.trick_back from (values\n" + levelRows().map((l) => "  (" + l.level + ", " + trickSenderGold(l.trick) + ")").join(",\n") + "\n) v (level, trick_back) where farm_levels.level = v.level;",
+    "-- (end of the numbers model's rows for update 58)",
+  ].join("\n");
+}
 export function rowsSql56() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "item", "kind", "name", "one", "level", "acorns", "good", "goods", "sort"];
@@ -1989,6 +2127,7 @@ else if (main && args.includes("--sql51")) console.log(rowsSql51());
 else if (main && args.includes("--sql52")) console.log(rowsSql52());
 else if (main && args.includes("--sql55")) console.log(rowsSql55());
 else if (main && args.includes("--sql56")) console.log(rowsSql56());
+else if (main && args.includes("--sql58")) console.log(rowsSql58());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

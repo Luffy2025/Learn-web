@@ -68,6 +68,7 @@ const H = 3600 * 1000;
     const young = (p, crop) => Object.assign(p, { crop, cycle: 0, started: ago(0.2), skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
 
     // ----- before update 47: the old server's words -----
+    FB.farmTrickRewardsOff = true; // (stage 5c2: stage L's checks, before update 58 (a helper pulling their own weed, no XP for tricks))
     FB.farmLimitsOn = true;
     check(await open(), "the farm opens (before update 47)");
     const me = FB.farms[sam.id];

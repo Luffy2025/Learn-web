@@ -1146,7 +1146,8 @@
    "task_xp": 18,
    "room": 20,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 2,
@@ -1158,7 +1159,8 @@
    "task_xp": 18,
    "room": 21,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 3,
@@ -1170,7 +1172,8 @@
    "task_xp": 18,
    "room": 21,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 4,
@@ -1182,7 +1185,8 @@
    "task_xp": 18,
    "room": 22,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 5,
@@ -1194,7 +1198,8 @@
    "task_xp": 18,
    "room": 22,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 6,
@@ -1206,7 +1211,8 @@
    "task_xp": 18,
    "room": 23,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 7,
@@ -1218,7 +1224,8 @@
    "task_xp": 18,
    "room": 23,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 8,
@@ -1230,7 +1237,8 @@
    "task_xp": 18,
    "room": 24,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 9,
@@ -1242,7 +1250,8 @@
    "task_xp": 18,
    "room": 24,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 10,
@@ -1254,7 +1263,8 @@
    "task_xp": 18,
    "room": 25,
    "dog_food": 60,
-   "trick": 300
+   "trick": 300,
+   "trick_back": 90
   },
   {
    "level": 11,
@@ -1266,7 +1276,8 @@
    "task_xp": 25.2,
    "room": 25,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 12,
@@ -1278,7 +1289,8 @@
    "task_xp": 25.2,
    "room": 26,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 13,
@@ -1290,7 +1302,8 @@
    "task_xp": 25.2,
    "room": 26,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 14,
@@ -1302,7 +1315,8 @@
    "task_xp": 25.2,
    "room": 27,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 15,
@@ -1314,7 +1328,8 @@
    "task_xp": 25.2,
    "room": 27,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 16,
@@ -1326,7 +1341,8 @@
    "task_xp": 25.2,
    "room": 28,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 17,
@@ -1338,7 +1354,8 @@
    "task_xp": 25.2,
    "room": 28,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 18,
@@ -1350,7 +1367,8 @@
    "task_xp": 25.2,
    "room": 29,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 19,
@@ -1362,7 +1380,8 @@
    "task_xp": 25.2,
    "room": 29,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 20,
@@ -1374,7 +1393,8 @@
    "task_xp": 25.2,
    "room": 30,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 21,
@@ -1386,7 +1406,8 @@
    "task_xp": 25.2,
    "room": 30,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 22,
@@ -1398,7 +1419,8 @@
    "task_xp": 25.2,
    "room": 31,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 23,
@@ -1410,7 +1432,8 @@
    "task_xp": 25.2,
    "room": 31,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 24,
@@ -1422,7 +1445,8 @@
    "task_xp": 25.2,
    "room": 32,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 25,
@@ -1434,7 +1458,8 @@
    "task_xp": 25.2,
    "room": 32,
    "dog_food": 78,
-   "trick": 390
+   "trick": 390,
+   "trick_back": 117
   },
   {
    "level": 26,
@@ -1446,7 +1471,8 @@
    "task_xp": 32.4,
    "room": 33,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 27,
@@ -1458,7 +1484,8 @@
    "task_xp": 32.4,
    "room": 33,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 28,
@@ -1470,7 +1497,8 @@
    "task_xp": 32.4,
    "room": 34,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 29,
@@ -1482,7 +1510,8 @@
    "task_xp": 32.4,
    "room": 34,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 30,
@@ -1494,7 +1523,8 @@
    "task_xp": 32.4,
    "room": 35,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 31,
@@ -1506,7 +1536,8 @@
    "task_xp": 32.4,
    "room": 35,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 32,
@@ -1518,7 +1549,8 @@
    "task_xp": 32.4,
    "room": 36,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 33,
@@ -1530,7 +1562,8 @@
    "task_xp": 32.4,
    "room": 36,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 34,
@@ -1542,7 +1575,8 @@
    "task_xp": 32.4,
    "room": 37,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 35,
@@ -1554,7 +1588,8 @@
    "task_xp": 32.4,
    "room": 37,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 36,
@@ -1566,7 +1601,8 @@
    "task_xp": 32.4,
    "room": 38,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 37,
@@ -1578,7 +1614,8 @@
    "task_xp": 32.4,
    "room": 38,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 38,
@@ -1590,7 +1627,8 @@
    "task_xp": 32.4,
    "room": 39,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 39,
@@ -1602,7 +1640,8 @@
    "task_xp": 32.4,
    "room": 39,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 40,
@@ -1614,7 +1653,8 @@
    "task_xp": 32.4,
    "room": 40,
    "dog_food": 96,
-   "trick": 480
+   "trick": 480,
+   "trick_back": 144
   },
   {
    "level": 41,
@@ -1626,7 +1666,8 @@
    "task_xp": 39.6,
    "room": 40,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 42,
@@ -1638,7 +1679,8 @@
    "task_xp": 39.6,
    "room": 41,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 43,
@@ -1650,7 +1692,8 @@
    "task_xp": 39.6,
    "room": 41,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 44,
@@ -1662,7 +1705,8 @@
    "task_xp": 39.6,
    "room": 42,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 45,
@@ -1674,7 +1718,8 @@
    "task_xp": 39.6,
    "room": 42,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 46,
@@ -1686,7 +1731,8 @@
    "task_xp": 39.6,
    "room": 43,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 47,
@@ -1698,7 +1744,8 @@
    "task_xp": 39.6,
    "room": 43,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 48,
@@ -1710,7 +1757,8 @@
    "task_xp": 39.6,
    "room": 44,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 49,
@@ -1722,7 +1770,8 @@
    "task_xp": 39.6,
    "room": 44,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 50,
@@ -1734,7 +1783,8 @@
    "task_xp": 39.6,
    "room": 45,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 51,
@@ -1746,7 +1796,8 @@
    "task_xp": 39.6,
    "room": 45,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 52,
@@ -1758,7 +1809,8 @@
    "task_xp": 39.6,
    "room": 46,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 53,
@@ -1770,7 +1822,8 @@
    "task_xp": 39.6,
    "room": 46,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 54,
@@ -1782,7 +1835,8 @@
    "task_xp": 39.6,
    "room": 47,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 55,
@@ -1794,7 +1848,8 @@
    "task_xp": 39.6,
    "room": 47,
    "dog_food": 114,
-   "trick": 570
+   "trick": 570,
+   "trick_back": 171
   },
   {
    "level": 56,
@@ -1806,7 +1861,8 @@
    "task_xp": 46.8,
    "room": 48,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 57,
@@ -1818,7 +1874,8 @@
    "task_xp": 46.8,
    "room": 48,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 58,
@@ -1830,7 +1887,8 @@
    "task_xp": 46.8,
    "room": 49,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 59,
@@ -1842,7 +1900,8 @@
    "task_xp": 46.8,
    "room": 49,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 60,
@@ -1854,7 +1913,8 @@
    "task_xp": 46.8,
    "room": 50,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 61,
@@ -1866,7 +1926,8 @@
    "task_xp": 46.8,
    "room": 50,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 62,
@@ -1878,7 +1939,8 @@
    "task_xp": 46.8,
    "room": 51,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 63,
@@ -1890,7 +1952,8 @@
    "task_xp": 46.8,
    "room": 51,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 64,
@@ -1902,7 +1965,8 @@
    "task_xp": 46.8,
    "room": 52,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 65,
@@ -1914,7 +1978,8 @@
    "task_xp": 46.8,
    "room": 52,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 66,
@@ -1926,7 +1991,8 @@
    "task_xp": 46.8,
    "room": 53,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 67,
@@ -1938,7 +2004,8 @@
    "task_xp": 46.8,
    "room": 53,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 68,
@@ -1950,7 +2017,8 @@
    "task_xp": 46.8,
    "room": 54,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 69,
@@ -1962,7 +2030,8 @@
    "task_xp": 46.8,
    "room": 54,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 70,
@@ -1974,7 +2043,8 @@
    "task_xp": 46.8,
    "room": 55,
    "dog_food": 132,
-   "trick": 660
+   "trick": 660,
+   "trick_back": 198
   },
   {
    "level": 71,
@@ -1986,7 +2056,8 @@
    "task_xp": 54,
    "room": 55,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 72,
@@ -1998,7 +2069,8 @@
    "task_xp": 54,
    "room": 56,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 73,
@@ -2010,7 +2082,8 @@
    "task_xp": 54,
    "room": 56,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 74,
@@ -2022,7 +2095,8 @@
    "task_xp": 54,
    "room": 57,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 75,
@@ -2034,7 +2108,8 @@
    "task_xp": 54,
    "room": 57,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 76,
@@ -2046,7 +2121,8 @@
    "task_xp": 54,
    "room": 58,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 77,
@@ -2058,7 +2134,8 @@
    "task_xp": 54,
    "room": 58,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 78,
@@ -2070,7 +2147,8 @@
    "task_xp": 54,
    "room": 59,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 79,
@@ -2082,7 +2160,8 @@
    "task_xp": 54,
    "room": 59,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 80,
@@ -2094,7 +2173,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 81,
@@ -2106,7 +2186,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 82,
@@ -2118,7 +2199,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 83,
@@ -2130,7 +2212,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 84,
@@ -2142,7 +2225,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 85,
@@ -2154,7 +2238,8 @@
    "task_xp": 54,
    "room": 60,
    "dog_food": 150,
-   "trick": 750
+   "trick": 750,
+   "trick_back": 225
   },
   {
    "level": 86,
@@ -2166,7 +2251,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 87,
@@ -2178,7 +2264,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 88,
@@ -2190,7 +2277,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 89,
@@ -2202,7 +2290,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 90,
@@ -2214,7 +2303,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 91,
@@ -2226,7 +2316,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 92,
@@ -2238,7 +2329,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 93,
@@ -2250,7 +2342,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 94,
@@ -2262,7 +2355,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 95,
@@ -2274,7 +2368,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 96,
@@ -2286,7 +2381,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 97,
@@ -2298,7 +2394,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 98,
@@ -2310,7 +2407,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 99,
@@ -2322,7 +2420,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   },
   {
    "level": 100,
@@ -2334,7 +2433,8 @@
    "task_xp": 61.2,
    "room": 60,
    "dog_food": 168,
-   "trick": 840
+   "trick": 840,
+   "trick_back": 252
   }
  ],
  "land": [

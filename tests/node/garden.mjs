@@ -755,6 +755,60 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(G.brushShareWords(17, hen) === "3 more chicken brushes for an egg of your own" && G.brushShareWords(19, pig) === "1 more pig brush for a truffle of your own" && G.brushShareWords(0, hen) === "20 more chicken brushes for an egg of your own" && G.feedShareWords(6) === "4 more grass for a thank-you egg", "the shares' words");
   check(G.giantGoodWords(true) === "Each good 1 in 50; a good made after a friend's brush 1 in 25. Without brushes, on average about 1 in 39: the 74th of a kind without one always is." && G.giantGoodWords() === "Each good 1 in 50. On average about 1 in 39: the 74th of a kind without one always is.", "the giant odds with brushes (the average the friendless one); before update 57 as before");
 }
+// ===== Stage 5c2: tricks that reward both (the one sum and its inverse) =====
+{
+  const crop = { id: "veg.potato", grow: 21 * 3600 };
+  const G0 = crop.grow * 1000;
+  let seed = 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // (step by step: each second at full speed, or at half while a joined, capped hold covers it)
+  const slow = (plot, now) => {
+    const holds = G.holdsOf(plot, crop);
+    let eff = plot.skip || 0;
+    const step = 60000;
+    for (let t = plot.started; t < now; t += step) {
+      const dt = Math.min(step, now - t);
+      const mid = t + dt / 2;
+      eff += (holds.some(([a, b]) => mid >= a && mid < b) ? G.TRICK.speed : 1) * (dt / 1000);
+    }
+    return Math.min(1, Math.max(0, eff / crop.grow));
+  };
+  let bad = 0;
+  let badRipe = 0;
+  let capped = 0;
+  for (let k = 0; k < 300; k++) {
+    const started = 1800000000000 + Math.floor(rnd() * 1e9 / 60000) * 60000;
+    const tricks = Array.from({ length: Math.floor(rnd() * 4) }, () => {
+      const at = started + Math.floor((rnd() * 0.5 * G0) / 60000) * 60000;
+      const pulled = rnd() < 0.4 ? at + Math.floor((rnd() * G0) / 60000) * 60000 : null;
+      return { at: new Date(at).toISOString(), pulled: pulled ? new Date(pulled).toISOString() : null, kind: rnd() < 0.5 ? "weeds" : "bugs" };
+    });
+    const plot = { started, skip: rnd() < 0.3 ? 4 * 3600 : 0, cycle: 0, start_tier: 0, tricks };
+    const held = G.holdsOf(plot, crop).reduce((t, [a, b]) => t + (b - a), 0);
+    if (held >= 0.75 * G0 - 1) capped++;
+    if (held > 0.75 * G0 + 1) bad++;
+    const now = started + Math.floor((rnd() * 2 * G0) / 60000) * 60000;
+    if (Math.abs(G.progressAt(plot, crop, now) - slow(plot, now)) > 1e-6) bad++;
+    const r = G.ripeAt(plot, crop);
+    if (Math.abs(G.progressAt(plot, crop, r) - 1) > 1e-9 || G.progressAt(plot, crop, r - 2000) >= 1) badRipe++;
+  }
+  check(!bad && capped > 0, "a crop's progress with tricks: the step-by-step sum at 300 random times (holds joined, at most 3/4 of its time: " + capped + " capped)");
+  check(!badRipe, "its ripe time progressAt's exact inverse, holds and fast fertiliser too");
+  const plain = { started: 0, skip: 0, cycle: 0, start_tier: 0 };
+  check(G.progressAt(plain, crop, 3600000) === 3600 / crop.grow && G.ripeAt(plain, crop) === crop.grow * 1000, "without tricks: as before");
+  check(G.holdsOf({ started: 0, cycle: 0, start_tier: 0, tricks: [{ at: null }] }, crop).length === 0, "a trick from before update 58 (no times): no hold");
+  const t0 = Date.parse("2027-03-01T05:00:00Z");
+  const p1 = { started: t0, skip: 0, cycle: 0, start_tier: 0, tricks: [{ at: new Date(t0).toISOString(), pulled: null, kind: "weeds", by: "Sam" }] };
+  check(G.trickState(p1.tricks[0], p1, crop, t0 + 1000) === "time" && G.trickState(p1.tricks[0], p1, crop, t0 + 0.3 * G0) === "held" && G.trickState(p1.tricks[0], p1, crop, t0 + G0 + 1) === "gone" && G.trickState({ at: p1.tricks[0].at, pulled: "x" }, p1, crop, t0) === "pulled", "a trick's state: in time, held, gone, pulled");
+  check(/^A weed from Sam: pulling it by .+ keeps this crop growing at full speed\. Pulling it gives you XP and farm gold\.$/.test(G.trickWords(p1.tricks[0], p1, crop, t0 + 1000)) && G.trickWords(p1.tricks[0], p1, crop, t0 + 0.3 * G0) === "Sam's weed is slowing this crop to half speed: pull it to stop that (you still get XP and farm gold)." && G.trickWords(Object.assign({}, p1.tricks[0], { by: null }), p1, crop, t0 + 0.3 * G0) === "A friend's weed is slowing this crop to half speed: pull it to stop that (you still get XP and farm gold)." && /^Your weed: they have till .+ to pull it before it slows the crop\.$/.test(G.trickWords(Object.assign({}, p1.tricks[0], { mine: true }), p1, crop, t0 + 1000)), "a trick's words: the owner's, a visitor's, the sender's");
+  check(/^A weed from a friend: pulling it by /.test(G.trickWords(Object.assign({}, p1.tricks[0], { by: "A friend" }), p1, crop, t0 + 1000)) && G.trickWords(Object.assign({}, p1.tricks[0], { by: "A friend" }), p1, crop, t0 + 0.3 * G0) === "A friend's weed is slowing this crop to half speed: pull it to stop that (you still get XP and farm gold).", "a blocked sender: \"a friend\"");
+  const two = { started: t0, skip: 0, cycle: 0, start_tier: 0, tricks: [{ at: new Date(t0).toISOString(), pulled: null, kind: "weeds", by: "Sam" }, { at: new Date(t0 + 0.4 * G0).toISOString(), pulled: null, kind: "bugs", by: "Sam" }] };
+  check(G.trickWords(two.tricks[1], two, crop, t0 + 1.2 * G0) === "Sam's bug: pulling it gives you XP and farm gold.", "a held trick once the crop's held time is used up: no \"slowing\" words");
+  check(/^\+3 XP and 120 farm gold\. Alex has till .+ to pull it before it slows the crop\.$/.test(G.trickSentWords(3, 120, "Alex", t0 + 3600000, t0)) && G.trickPulledWords(3, 1400) === "+3 XP and 1,400 farm gold", "the sender's and a pull's words");
+  check(JSON.stringify(G.TRICK) === JSON.stringify(M.TRICK), "the tricks' numbers are the model's");
+  const u58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u58.includes(M.rowsSql58()) && setup.includes(u58.slice(u58.indexOf("-- ----- Each trick's place")).trimEnd()) && u58.includes("round(" + M.TRICK.senderXp + " * round(") && u58.includes("round(" + M.TRICK.senderPay + " * pay)") && u58.includes("round(" + M.TRICK.xp + " * round(c.xp") && u58.includes("least(round(" + M.TRICK.worth + " * c.fruit * c.sell), round(" + M.TRICK.ownerPay + " * trk.pay))") && u58.includes("round(" + M.TRICK.helper + " * least(") && u58.includes("g * " + M.TRICK.window) && u58.includes("left_ := g * " + M.TRICK.cap) && u58.includes("- " + (1 - M.TRICK.speed) + " * held"), "update 58's numbers are the model's (the quarter, half speed, the cap, every share); setup.sql holds it");
+}
 // ===== Stage 5b3b: the rare looks =====
 {
   const looks = G.waresOf(rows.ranch).filter(G.isLook);

@@ -208,7 +208,9 @@ left out). The figures are the numbers model's ("The numbers" below).
   crops) from real friends (the product owner, 22 December 2026: "it is game feature no one can turn it off": not a
   setting, as picking isn't; it was off until allowed, for all friends or one by one): a weed and a bug, once each a
   crop from each friend (the product owner, 22 December 2026: "Both on one plant"), at most 3 a crop (per plant, not
-  per day: the product owner); no XP for tricks. **Seen, not just said** (the product owner: "now it is all text"): each
+  per day: the product owner); stage 5c2 (the product owner, 24 December 2026): XP and some farm gold for putting one down
+  and for pulling one (in time or late); not pulled within a quarter of the crop's time, it slows the crop to half speed
+  (at most ¾ of its time) instead of a loss at harvest. **Seen, not just said** (the product owner: "now it is all text"): each
   weed a little weed at the crop's foot and each bug a little ladybird on it, in the window and the 3D field (their own
   models, `farm_weed` and `farm_bug`); a pick rises from its plot ("+2", the crop's picture) with a card over the field,
   and the plot then says **Picked** ("there is no anything told you if you picked or not"); a trick, a help and a guard
@@ -233,9 +235,10 @@ left out). The figures are the numbers model's ("The numbers" below).
   for more animals and better prices. (Its numbers are added to the model in stage 5.)
 - **R27 (Must) Giant goods** (the product owner, stage 5b: never a giant animal, never sold): now and then a collected good comes out giant (odds shown, a sure one per kind, never for gems; friends' care later), giving acorns.
 - **R28 (Must) Friends on the ranch** (stage 5c, the product owner's answers): real friends brush your animals (a good
-  laid after a brush 1 in 25 giant), feed your trough with their grass and wave off mosquitoes, for helping XP and a share
-  made new (never taken from you); mosquitoes a trick (bought with farm gold, real friends only, one cloud per animal
-  between its collects, eating and laying at half pace for up to 6 hours).
+  made after a brush 1 in 25 giant), feed your trough with their grass and wave off mosquitoes, for helping XP and a share
+  made new (never taken from you); mosquitoes a trick as weeds and bugs are (stage 5c2's rules: bought with farm gold,
+  real friends only, one cloud per animal between its collects; XP and gold for sending one and for waving one off; not
+  waved off within a quarter of its goods time, it eats and lays at half pace for at most ¾ of it).
 - **R29 (Must) The travelling merchant**: swaps acorns (and farm and ranch goods) for rare seeds, decorations, rare animals and island things (stage 5b); from stage M it comes at random times by the clock (two days a visit, 12 to 72 hours apart: the product owner's choice), never with a countdown or a "last chance", everything it sells coming round again.
 
 ### 4.8 Pets (G)
@@ -326,12 +329,12 @@ Each stage's tasks say exactly how; for every Must:
 | Item | What it means for a child | The limits kept (in the child's best interests) |
 |---|---|---|
 | 1. A special coin (gems) | Later, real money: a child could want to spend | No real money now; later off until a parent turns it on, with a monthly limit and dollar prices; nothing with a chance for gems |
-| 2. Weeds and bugs on friends' farms | Can feel mean, or be used to pick on someone | Real friends only (the product owner: a game feature, not a setting; the stage 3 reviews advised off until allowed); at most 3 a crop (15% if left); daily limits; no XP; the log shows who, with Block and Report beside each; blocked people can't visit |
+| 2. Weeds and bugs on friends' farms | Can feel mean, or be used to pick on someone; now rewarded (stage 5c2), so a pull to trick often | Real friends only (the product owner: a game feature, not a setting); at most 3 a crop; nothing lost at harvest: a trick not pulled within a quarter of the crop's time slows it to half speed (at most ¾ of its time in all), and it can always be pulled (a reward either way); the rewards by the crop's own worth, together less than the trick costs (trading tricks always costs gold); no countdown, no notification, no "hurry" words; the log shows who, with Block and Report; blocked people can't visit |
 | 3. Guard dogs that catch friends | Losing a little gold to a friend's dog can upset | A tenth of the pick's worth; the catch shown kindly; dogs never sold for gems |
 | 4. Rewards for inviting friends | Pressure to bring friends in (UK Children's Code, standard 13) | Sunrise friends only; small; once they've played on 3 days and you're real friends; at most 5, 20 waiting; listed below your farm friends with no count; the inviter never sees the friend's progress; no reminders; nothing for bringing someone back |
 | 5. Events with deadlines | Fear of missing out | Free side needs play on at most half the days; tokens and earned rewards don't vanish when it ends; no notifications |
 | 6. Crops lost to poor care, and picked | Loss when away | Care: 5% a problem, at most 25%; picking: as soon as ripe (the product owner), the owner keeps at least 70%; nothing saved up lost within a week |
-| 7. Mosquitoes on friends' animals (stage 5c) | Can feel mean; slows an animal you care for | Real friends only; one cloud per animal between its collects, whoever sends it; it only slows the animal (eating too: nothing lost), gone within 6 hours; friends can wave it off; the animal never looks sad; no XP; the log shows who, with Block and Report |
+| 7. Mosquitoes on friends' animals (stage 5c3) | Can feel mean; slows an animal you care for | As row 2: real friends only; one cloud per animal between its collects, whoever sends it; not waved off within a quarter of its goods time, it eats and lays at half pace (nothing lost) for at most ¾ of it, and it can always be waved off (a reward either way); friends can wave it off; the animal never looks sad; the log shows who, with Block and Report |
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 
 ## The numbers
@@ -1880,7 +1883,8 @@ friend's cloud is help, as pulling a friend's weed is (friends, not blocked, not
 - Nothing is ever taken from the owner. **Two friends swapping their grass** gain only the eggs and the XP (each grass
   can be fed once): the model plays them (both with their dearest kinds) and holds them to the helpers' 1.15 ×.
 
-**Mosquitoes** (5c2: a trick, as stage L's weeds and bugs)
+**Mosquitoes** (now stage 5c3, by "The contract: stages 5c2 and 5c3" below: its times and rewards replace these where they
+differ; a trick, as stage L's weeds and bugs)
 - `trick.mosquito` in the Shop's Tricks part (farm gold, priced by your level as a weed is; shown once you have a real
   friend; never for gems); on a real friend's card **Put mosquitoes (3)** (44 px; with none, "You have no mosquitoes",
   no pop-up to buy), on a **grown animal in their paddock**, using one from your bag.
@@ -1967,6 +1971,114 @@ after a raid ([Pocket Gamer](https://www.pocketgamer.com/clash-of-clans/the-clas
 eSafety's [Safety by Design principles](https://www.esafety.gov.au/about-us/safety-by-design/principles-and-background);
 Stardew Valley's petting decay, players' reports ([forum](https://forums.stardewvalley.net/threads/do-friendship-points-decrease-when-you-dont-pet-animals-like-sheep-chicken.31517/latest):
 what not to do); Game Developer, [the reciprocity effect in social games](https://gamedeveloper.com/design/game-design-and-the-reciprocity-effect-in-social-games).
+
+### The contract: stages 5c2 and 5c3 (tricks that reward both: weeds, bugs and mosquitoes; written 24 December 2026)
+
+**The product owner's ask and answers** (24 December 2026, after 5c1, three rounds): "when you put down a sabotage it
+gives you exp and rewards, and if the person who is getting sabotaged cleared the sabotage in time they will get exp and
+rewards, but if not cleared in time then they would experience a penalty ... the effect does not last forever, maybe like
+3/4 of the growth time of the plant"; "the clear out time could be 1/4 of the growth time of the plant"; the sender and
+the owner each get **XP and some farm gold**; **a crop with a trick that took hold grows slower** (no loss at harvest any
+more); **mosquitoes the same way**, timed by the animal's goods time. After the plan's reviews (the design review's
+Blocker: a once-a-day player rarely pulls one in time, and a slowed crop then misses its next visit, a day of that plot):
+**"keep it as designed"** (the clock from when it's put down: the product owner accepts that loss); **a trick that's taken
+hold can still be pulled: the slowdown stops, and you still get the reward**. Then (25 December 2026, shown the model's
+numbers: a once-a-day player loses about 39% of their income when friends trick now and then): "if you play less time
+your progress is less"; "weeds and bugs is not punishment! it is bonus for people play this game more time": the timer
+from when it's put down, **whoever pulls it gets the reward** (a friend helping too: the model's size, a tenth of the
+owner's). This replaces stage L's "a trick gives nobody XP" and the 5c contract's mosquitoes (above) where they differ.
+
+**In two parts**, each whole and tried: **5c2: weeds and bugs that reward both** (update 58: it changes every crop's
+progress, so on its own); **5c3: mosquitoes, the same way** (update 59: the ranch's settle). Each part's page on main
+first, then its update.
+
+**What stays** (stage 3b and L): tricks between real friends only, bought in the Shop's Tricks part for farm gold (priced
+by your level), used from your bag; never a setting (Block is how to stop a friend's tricks); on crops at most 3 a crop,
+one weed and one bug from you on a crop, only in its first half, only on crops of half an hour or more, never on precious,
+giant or special crops; the log's grouped line with Block and Report; never sold, never for gems, no tasks. Mosquitoes as
+the 5c contract: one cloud per animal between its collects, whoever sends it.
+
+**The times** (G: a crop's growing time on its soil, or an animal's seconds a good):
+- **In time**: pulled within **G ÷ 4** of being put down (a potato (21 h): 5¼ hours; a 2-hour crop: 30 minutes; a
+  chicken's mosquitoes: 15 minutes; a pig's: 2 hours).
+- **Taken hold**: not pulled by then, it slows the crop to **half speed** (an animal: eats and lays at half pace) from then
+  till it's pulled or till **G** after it was put down (its three quarters), whichever is first; it can still be pulled
+  late (the product owner). A crop's held time in all is **at most 3 × G ÷ 4** (holds at once count once; one after
+  another never stretch it further: the design review's M1). Nothing is lost at harvest for a trick any more (natural
+  problems keep their 5%).
+
+**The rewards** (each made new: never taken from the friend; the model's sizes, within these rules):
+- **The owner, pulling it** (in time or late: the product owner): a share of the tricked crop's own XP and worth (so a
+  30-minute crop's trick is worth a 30-minute crop's share, never a day's: the industry review's M2), as XP and farm
+  gold.
+- **The sender, putting it down**: the same share of the crop's XP, and farm gold: a share of a trick's price at **the
+  lower of the two levels** (a trick bought cheap at a low level, or an alt's, never makes gold).
+- **Together always less than the trick's price** at either level, so trading tricks always costs gold; the XP never a
+  cheaper way to level than playing (level 20 and level 40). **Never for your own trick**: a helper can't pull their own
+  (stage L's "bought tricks can't become XP"). **Whoever pulls it** (the product owner): a visiting friend pulling one
+  gets a tenth of the owner's reward (the model's: the whole gave a helper with 10 friends 1.26 × every hour's gold);
+  the owner then gets none.
+
+**One sum** (`grow.js`'s `progressAt` and `ripeAt`, the SQL's `farm_progress` and a new `farm_ripe_at`, fake.js and the
+model): a crop's progress is (the seconds since it started + its fast fertiliser − **half its held seconds**, at most
+3 × G ÷ 4) ÷ its growing time; its ripe time that sum's inverse (step by step over the holds: "ready at", fast
+fertiliser's words, the next-up line, the testers' tools all use it). Each trick's place, times and price kept with it
+(`farm_tricked`'s `n` (its problem's index), `pulled_at` and `pay`: a new crop has new rows, so nothing is reset; a trick
+put down before update 58 has none: no hold, no reward, no loss). Tested at random times and cut points, the inverse too.
+Tricks only once a crop has sprouted (the stage review's Blocker: digging a crop up before then gives its seed back, so
+plant, trick, pull, dig and plant again would have farmed XP).
+
+**The page and the server out of step** (the design review's M4): the plot's JSON sends a trick in `problems` only while
+it can be pulled, and its holds in a field of their own (`holds`), so an older page never draws a trick that's gone; the
+new page reads `holds` only when the server sends them (fake.js's `FB.farmTrickRewardsOff`; steps104 checks both); the
+old words kept for an older server ("they lose a little of that crop"). This part's page on main first, then 58.
+
+**Seen and said** (no countdown, no notification, no "hurry"): on the plot, its words ("A weed from Sam: pulling it by
+4:30 pm keeps this crop growing at full speed. Pulling it gives you XP and farm gold."; taken hold: "Sam's weed is slowing
+this crop to half speed: pull it to stop that."); the tool's words when you put one down ("+3 XP and 120 farm gold. Sam
+has till 4:30 pm to pull it before it slows the crop."); a visitor sees "a friend's weed"; the owner sees who; the Shop's
+words: "A joke on a friend: if they don't pull it within a quarter of the crop's growing time, it slows the crop for a
+while. You both get a little for it. They'll see it was you." Mosquitoes the same on the animal's card and in 3D (5c3).
+
+**The numbers** (the model first): every way of playing with 5 friends tricking at every chance, the worst-timed (put
+down just after the owner leaves, one after another): its income and the share pulled in time printed (the product
+owner accepts the once-a-day loss: no floor; every hour's against twice a day's printed); exploits held to the helpers'
+1.15 × gold and 0.75 × time to level 20 and 40: two friends trading tricks, a main fed by 4 alts, a trickster with 20
+friends, a sender and a helper together, two friends on 30-minute crops all day; each level's trick price beside both
+rewards and the most a crop is slowed; mosquitoes (5c3) the every-hour collector clouded at every chance too.
+
+**The server**: update 58 (5c2): `farm_tricked`'s `n`, `pulled_at` and `pay`; copies of `farm_progress` (the holds) and a
+new `farm_ripe_at`; `farm_trick` (the sender's rewards; ledger "A trick's thanks"); `farm_act`'s tend and `farm_help` (pulling
+a trick: the owner's reward, ledger "A trick pulled"; a helper never their own; late pulls stop the hold); `farm_base` (no
+loss for a trick); `farm_plot_json` (`problems` pullable only, `holds`, each trick's sender to the owner only, "a friend"
+when blocked); `farm_needs_help` and `farm_friends` (the same test); the resets of `problems` (`farm_act`, `farm_start`);
+`farm_tester` (its time and grow tools by the holds); the Shop's words. Update 59 (5c3): the 5c contract's mosquito list
+with these times and rewards, the settle cut at each cloud's deadline too, waving off late allowed.
+
+**Tests**: Node (the sum and its inverse at random times and cut points; the words); the SQL test (the rewards, in time,
+late, never your own, a helper's; the holds capped at ¾G; the half speed exactly `grow.js`'s; no harvest loss for a trick;
+a trick from before 58; trading tricks loses gold; an older page's `problems`); steps104 (5c2) and steps105 (5c3).
+
+**Defaults for the product owner to confirm** (at each part's try): a quarter to pull, three quarters at most slowed; half
+speed; the rewards' sizes; no review queue for a friend who tricks someone again and again (stage L's default, asked
+again now tricks pay: the industry review's M3).
+
+**The plan's reviews (24 December 2026)**: a design review (1 Blocker, 4 Major, 7 Minor, 3 Nits) and an industry review
+(0 Blockers, 3 Major, 3 Minor, 1 Nit). Taken in: the once-a-day loss put to the product owner ("keep it as designed")
+(design B1, industry M1); late pulls (industry m3: the product owner); one crop's holds at most ¾G (design M1, industry
+m1); `ripeAt`'s inverse and the testers' tools (design M2); rewards by the crop and the lower level, never your own, the
+exploit players modelled (design M3, industry M2, m2); the page and server out of step (design M4); the holds' times
+stored, the server list completed (design m1, m2); help keeps the owner's reward (design m3); the sender's name to the
+owner only (design m4); mosquitoes' deadline cut and the every-hour collector (design m5); §7, R22, R28 and the numbers
+table rewritten (industry M3, design m6); no urgent words (design m7); the potato's 5¼ hours (industry n1). Noted: fast
+fertiliser shortens a hold too (the money PRD's list); `farm_progress`'s cost measured (design nits).
+
+**Sources for 5c2**: Clash of Clans' [friendly challenges](https://clashfordummies.com/2016/05/25/clash-of-clans-friendly-challenges-overview)
+and [friendly wars](https://technology.inquirer.net/53708/new-clash-of-clans-update-introduces-friendly-wars-feature) (no
+rewards between chosen opponents); a [2009 QQ Farm guide](https://www.winzheng.com/archive/essay/20090916-1889) (helping XP
+capped; tricks only cut the crop); the EU's [DSA guidelines for minors](https://eur-lex.europa.eu/eli/C/2025/5519/oj)
+(summary: [CMS](https://cms.law/en/fra/news-information/protecting-minors-in-the-digital-space)); Zagal, Björk and Lewis
+(playing by appointment), cited for 5b.
 
 ### The design
 
@@ -3302,6 +3414,40 @@ release).
   a brush's or a feed's answer (m6). Nits: the view's `sig` with your grass on a friend's view; update 57's numbers tied
   to the model; the PRD's words on `farm_brushes`; Feed all with your own trough empty; two animals of one name both
   named in the log; steps103 checking a visitor never sees who.
+
+## Result: stage 5c2
+
+**Built (25 December 2026)**: T5c2.1 to T5c2.6 (the product owner's try, T5c2.7: this page on main first, then update 58).
+
+- **What it does**: weeds and bugs that reward both, between real friends. Putting one on a friend's sprouted crop (in
+  its first half) gives you a little XP (0.5% of the crop's) and farm gold (30% of a trick's price at the lower of the two
+  levels, kept when it's put down); pulling one off your own crop, in time or late, gives you XP (5% of the crop's) and
+  farm gold (10% of the crop's worth, at most 30% of that price); a friend pulling it for you gets a tenth of that (never
+  their own). Not pulled within a quarter of the crop's growing time, it slows that crop to half speed till it's pulled or
+  its time is up (a crop slowed at most three quarters of its time); nothing is lost at harvest for a trick any more. The
+  plot says it ("A weed from Alex: pulling it by 4:30 pm keeps this crop growing at full speed…", "…is slowing this crop to
+  half speed: pull it to stop that…"), the tool says your thanks and their time, the tend and the help say the reward.
+- **The numbers** (2,536 checks): two friends trading tricks, a main fed by 4 alts, a trickster with 20 friends and two
+  friends trading on short crops all within the helpers' 1.15 × and level 20 and 40 at least 0.75 × its time; a pair
+  always loses gold trading tricks; the sender's XP share 0.5% and a helper's a tenth (1% and a third broke the 0.75 ×
+  and 1.15 ×); every way of playing with 5 friends tricking at every chance printed (a once-a-day player about 0.3 × its
+  income, an every-hour player about 1.1 ×: the product owner's "if you play less time your progress is less").
+- **Tests**: `npm run check` (Farm economy 2,536; Garden 246: the sum and its inverse at random times, the words, update
+  58's numbers the model's); the SQL test with 38 to 58 both ways (675; 645): the sender's reward and the kept price, a
+  trick's index after natural problems, the owner's plot words, a visitor never told who, in time, held at half speed,
+  pulled late, the hold stopping, the SQL sum and ripe time exactly `grow.js`'s at random times, a helper's tenth (never
+  their own), the friends list never for your own trick, "A friend" when blocked, a trick past its time gone, no loss at
+  harvest, a trick from before 58 (no hold, no reward), the testers' time and grow, never makes gold, 58's guard, tricks
+  only once sprouted; steps104 (19); steps61, 62 and the farm's pages 83 to 104 one at a time (24 of 25: steps69's rose
+  arch as before); after the review's fixes steps84, 86 (its potato sprouted now), 92, 94 (pinned before 58), 95 and 104
+  again: all pass.
+- **The stage review**: 1 Blocker, 1 Major, 4 Minors and Nits, taken in: tricks only once a crop has sprouted (B1); your
+  own trick never "needs help" (the friends list's `farm_needs_help_for`, a copy of `farm_friends`, the page) (M2); a crop
+  with no trick skips the holds' query (m3); the helper's gold in its answer, a level-up from a trick's XP, the help's
+  XP said once (m5); the tests made real (m6); "a friend" when blocked, "slowing" only while it holds, the device's clock
+  and locale, the copies' sources (nits). Noted, accepted: a bag bought before level 11 and used after level 40 can make a
+  pair a little gold (about 14% of its price: tiny beside that level's income); fertiliser's "sooner" in growing time
+  under a hold.
 
 ## Where it comes from
 

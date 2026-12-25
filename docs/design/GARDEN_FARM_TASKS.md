@@ -41,8 +41,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | M The merchant at random times, the testers' panel | TM.1 ☑ · TM.2 ☑ · TM.3 ☑ · TM.4a ☑ · TM.4b ☑ · TM.5 ☑ · TM.6a ☑ · TM.6b ☑ · TM.7 ☑ · TM.8 ☐ | ☑ (built and reviewed: main first, then update 53) |
 | 5b3a The core's earned things, six farm things for Build | T5b3a.1 ☑ · T5b3a.2 ☑ · T5b3a.3 ☑ · T5b3a.4 ☑ · T5b3a.5 ☑ · T5b3a.6 ☑ · T5b3a.7 ☑ · T5b3a.8 ☑ · T5b3a.9 ☑ · T5b3a.10 ☑ · T5b3a.11 ☐ | ☑ (built and reviewed: the product owner's try with update 55) |
 | 5b3b The rare looks | T5b3b.1 ☑ · T5b3b.2 ☑ · T5b3b.3 ☑ · T5b3b.4 ☑ · T5b3b.5 ☑ · T5b3b.6 ☑ · T5b3b.7 ☑ · T5b3b.8 ☑ · T5b3b.9 ☐ | ☑ (built and reviewed: the product owner's try with update 56) |
-| 5c1 Brushing and feeding (friends on the ranch) | T5c1.1 ☑ · T5c1.2 ☑ · T5c1.3 ☑ · T5c1.4 ☑ · T5c1.5 ☑ · T5c1.6 ☑ · T5c1.7 ☐ | ☑ (built and reviewed: this page on main first, then update 57) |
-| 5c2 Mosquitoes | (written when 5c1 is tried) | ☐ |
+| 5c1 Brushing and feeding (friends on the ranch) | T5c1.1 ☑ · T5c1.2 ☑ · T5c1.3 ☑ · T5c1.4 ☑ · T5c1.5 ☑ · T5c1.6 ☑ · T5c1.7 ☑ | ☑ (built, reviewed, on main; update 57 run) |
+| 5c2 Weeds and bugs that reward both | T5c2.1 ☑ · T5c2.2 ☑ · T5c2.3a ☑ · T5c2.3b ☑ · T5c2.4 ☑ · T5c2.5 ☑ · T5c2.6 ☑ · T5c2.7 ☐ | ☑ (built and reviewed: this page on main first, then update 58) |
+| 5c3 Mosquitoes, the same way | (written when 5c2 is tried) | ☐ |
 | 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3133,6 +3134,104 @@ log's `crop`, a friend's brushes grouped on one line, no copy of `farm_log_read`
 settle against `grow.js` with brushes (m8); one "57 is here" signal (`G.hasBrushes`), the odds' words everywhere, the
 view's `sig` (m9). Nits: the refusals' and Feed all's words; shares only given (`farm_give`: no roll, no keepsake, no
 count); T5c1.3 an L; T5c1.1 and T5c1.2 were begun before this review (their code adjusted to it).
+
+## Stage 5c2: weeds and bugs that reward both (the PRD's "stages 5c2 and 5c3" contract, its first part)
+
+After 5c1 (main and the preview; update 57 run). The product owner (24 December 2026): the ask and three rounds of
+answers ("keep it as designed"; late pulls with the reward), then "ran 57, keep going". Update 58. Tests once at the end.
+
+**One rule** (`grow.js`, the SQL, fake.js and the model): a trick put down at T on a crop of growing time G is **in
+time** till T + G/4; not pulled by then it **holds** from T + G/4 till it's pulled or T + G; a crop's progress is (seconds
+since it started + skip − half its held seconds (the holds joined, at most 3G/4 in all)) ÷ G; its ripe time that sum's
+inverse. Pulling one (the owner, in time or late; a friend as help, never their own) gives the owner a share of the
+crop's XP and worth; putting one down gives the sender the same share of XP and gold at the lower level's trick price;
+the two always under the price.
+
+### T5c2.1 The numbers model: tricks that reward both
+- **Change**: `TRICK` (the quarter, the half speed, the cap at 3/4, the shares, the owner's gold capped by the stored
+  lower-level price); every crop × every (sender, owner) level pair and a bag bought at a low level used later: never
+  makes gold (the formulas printed); the trick players as the contract says
+  (every way of playing with 5 friends tricking at every chance, worst-timed: income and the share pulled in time
+  printed; the exploits (two friends trading tricks, a main fed by 4 alts, a trickster with 20 friends, a sender and a
+  helper together, two friends on 30-minute crops) at most 1.15 × once a day's gold, level 20 and 40 at no less than
+  0.75 × its time); every level's price beside both rewards and the most a crop is slowed; the old "5% if left" trick sum
+  gone, the tricks' times in the first half.
+- **Done when**: the model passes; the numbers printed for the Result.
+- **Size**: M
+
+### T5c2.2 `grow.js`: the one sum and its inverse, the words
+- **Change**: `holdsOf(plot, crop, now)` (each trick's in-time end and hold, joined, capped), `progressAt` and `ripeAt`
+  by the holds (`ripeAt` stepping over them; `holdsOf` parses the plot's own `tricks` times); `TRICK` (the model's, a
+  Node check); `hasTrickRewards(rows)` (the levels' `trick_back`); a trick's words (in time, taken hold, the sender's, a
+  visitor's, a ripe crop's can't be pulled), the Shop's words; every reader of a crop's ripe time through `ripeAt` (the
+  field's "ready at", the next-up line, fast fertiliser's words: its half-hour rule and its skip stay in growing seconds,
+  as the server's).
+- **Done when**: Node: progress at random times equals the step-by-step sum; `ripeAt` its exact inverse; the words.
+- **Size**: M
+
+### T5c2.3a Update 58, the sum (**risky**: every crop's progress)
+- **Change**: `supabase/updates/update-58-farm-tricks-reward.sql` (stops with a message when 57 isn't there):
+  `farm_plots.trick_at`, `pulled_at` (`timestamptz[]`), `trick_by` (`uuid[]`) and `trick_pay` (`bigint[]`: the lower of
+  the two levels' trick prices when it was put down), each set **by the problem's index** (null for a natural problem);
+  `farm_levels.trick_back` (a sender's gold at each level: the page's "58 is here" signal); `farm_progress` (the holds)
+  and `farm_ripe_at`; `farm_base` (no loss for a trick); `farm_plot_json` (`problems`: only tricks that can still be
+  pulled; `tricks`: each trick's times, its sender to the owner only ("a friend" when blocked), `mine` for its sender);
+  the resets with `problems` (`farm_act`'s four, `farm_start`); `farm_tester` (time moves every trick time with
+  `started`; grow moves all a plot's times back by `farm_ripe_at` − now); setup.sql.
+- **Done when**: the SQL test: a trick on a crop that already has 2 natural problems (its index); the holds capped at
+  3G/4; the SQL sum and `farm_ripe_at` exactly `grow.js`'s at random cut points; no harvest loss for a trick; a trick from
+  before 58 (no times): no hold; time +6 h on a trick in time → it holds; grow on a tricked crop → ripe; an older page's
+  `problems`; 58's guard.
+- **Size**: M
+
+### T5c2.3b Update 58, the rewards
+- **Change**: copies of `farm_trick` (the sender's rewards: XP a share of the crop's, gold a share of `trick_pay`; the
+  times by index), `farm_act`'s tend (pulling a trick in time or late: the owner's reward; a trick past T + G is gone, a
+  ripe crop's can't be pulled; a trick from before 58 pulled with no reward; each pull's XP and gold in `done`; not counted
+  for the tend task), `farm_help` (the owner's reward and a log line saying so, the helper's XP, never their own),
+  `farm_needs_help` and `farm_friends` (never your own: the viewer passed in); ledger "A trick's thanks", "A trick
+  pulled"; the Shop's words.
+- **Done when**: the SQL test: the rewards (in time, late, a helper's (the owner's too), never your own, none for a trick
+  from before 58 or one gone); a level-1 sender on a top-level owner's longest crop (never makes gold); trading tricks
+  loses gold.
+- **Size**: M
+
+### T5c2.4 The pretend server and the calls
+- **Change**: fake.js as update 58 (`FB.farmTrickRewardsOff` before it: the old rules and words; its testers' tools as
+  the SQL's); the answers' rewards through `context.js` (your XP, gold and items); steps94 pinned to before 58 (its
+  helper pulling their own weed).
+- **Done when**: `tsc`; steps104 checks the answers.
+- **Size**: M
+
+### T5c2.5 The window and the field
+- **Change**: a trick's words on its plot (its sender, "pull it by…", taken hold, the half speed), the tool's words when
+  you put one down, a pull's ("+3 XP and 140 farm gold"), a helper's pull told to the owner (the log), the Shop's; the old
+  "tricks give no XP" words changed (farm.js, panels.js); the field's ready-at, short times and stages by the holds (the
+  window and the 3D garden); before update 58 the old words.
+- **Done when**: steps104's checks written.
+- **Size**: M
+
+### T5c2.6 steps104, the one test run, the docs, the stage review
+- **Change**: `tests/pages/steps104.js` (two real friends: a trick put down (the sender's reward), pulled in time (the
+  owner's), left to hold (half speed, later ripe), pulled late (the hold stops, the reward), a helper's pull; before
+  update 58); the farm's pages 83 to 104 and 61, 62, 69; `npm run check`; the SQL test both ways; UI.md, PROJECT.md,
+  SETUP-ONLINE.md, TESTING.md; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5c2.7 The product owner's try (a stop: this page on main first, then update 58; the defaults shown)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5c2's task review (24 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 4 Major, 7 Minor, 4 Nits, all taken in: each trick's
+times, sender and price set by its problem's index (M1); fast fertiliser's rule and skip kept in growing seconds, only
+its words by `ripeAt` (M2); the testers' time and grow tools by the holds (M3); the owner's gold capped by the stored
+lower-level price, every level pair and a cheap bag checked (M4). Minors: `farm_friends` and `farm_needs_help` with the
+viewer (m1); a trick past T + G gone, one from before 58 pulled with no reward (m2); steps94 pinned to before 58 (m3);
+the old words and a helper's pull told to the owner (m4); `hasTrickRewards` from the levels' `trick_back` (m5); the
+plot's `tricks` shape, `holdsOf` parsing it (m6); T5c2.3 in two (m7). Nits: each pull's reward in `done`; pulled tricks
+not counted for the tend task; a ripe crop's trick can't be pulled, said.
 
 ## Task review
 

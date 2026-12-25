@@ -214,7 +214,7 @@ const H = 3600 * 1000;
     const ago = (h) => FAKE_FARM.now() - h * H;
     const potato = (p, hoursAgo) => Object.assign(p, { crop: "veg.potato", cycle: 0, started: ago(hoursAgo), skip: 0, fed: 0, picked: 0, problems: [] });
     const ar = FB.farms[alex.id].plotRows;
-    potato(ar[0], 22); potato(ar[1], 22); potato(ar[2], 10); potato(ar[3], 22); potato(ar[4], 2);
+    potato(ar[0], 22); potato(ar[1], 22); potato(ar[2], 10); potato(ar[3], 22); potato(ar[4], 2.5); // (2.5 hours: sprouted, for tricks (update 58))
     const open = async () => {
       if (farmWin()) { farmWin().querySelector(".dialogX").click(); await until(() => !farmWin()); }
       button().click();
