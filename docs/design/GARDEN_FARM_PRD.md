@@ -2542,6 +2542,169 @@ Trips its own place and file, moving over, R34's row, the pictures' budget, day 
 m6); the pet back at its back time, Your look locked, each postcard's pet kept, a mid-trip card (industry m7 to m10);
 the places' levels listed, the album its own place's tab (nits).
 
+### The contract: stage 6b (souvenirs and travel crops: R30, R12's travel crops; written 25 December 2026)
+
+**The product owner's answers** (25 December 2026, asked before this plan): **keepsakes and one decoration** (each
+place has a few small painted keepsakes for a shelf in the album, and one bigger thing to put on your island in Build);
+**one travel crop from each place** (8 new crops); **after a place's postcards** (a place's six postcards first; after
+that, trips bring its souvenirs and seeds instead of spare postcards, "so there's always something new while you wait
+for the next place to open"); **seeds only from trips** (each packet your pet brings plants once; to grow more, send
+your pet again).
+
+**Why it's needed** (the model's, 6a2): a once-a-day player finds every open postcard within days of each place's level,
+then waits up to 126 days (levels 30 to 40) for the next new one, and their pet brings about 660 spare postcards a year.
+Souvenirs shorten those waits; seeds make every other trip useful.
+
+**In two parts**, each whole and tried before the next: **6b1: souvenirs** (update 65: the keepsakes, the decorations,
+the shelf; spares between them, as now); **6b2: travel crops** (update 66: the 8 crops, their seeds instead of spares).
+
+**What a trip finds** (one find each time the hours away in all pass a 10, as now; all rolled when it's sent and kept in
+the trip's `cards`, each entry with its kind (a postcard, a souvenir or seeds), hidden till found (R33); whether
+something comes is never by chance, only which of the open postcards):
+- **The trip's place**, chosen first: an open place with postcards left (the pet's choice among them, as 6a); else the
+  place finished first (lowest level) that still has souvenirs; else the open place whose seeds you've had fewest of
+  (6b2; in 6b1 the pet's choice, as now). So the card's "back from Snowcap Village" and what it brings agree.
+- **Each find, in turn:**
+  1. **A postcard** not found yet (the trip's place's first, then another open place's): as 6a.
+  2. **A souvenir, when one is due**: a place's **first** souvenir at the first find after its sixth postcard (the
+     win and its reward together); after that **one every 14 finds** with nothing new between (about a week of a
+     once-a-day player's trips: 6a's promise). From one place at a time (the place finished first), its three keepsakes
+     before its decoration.
+  3. Otherwise **6b1: a spare postcard** (as now); **6b2: a packet of the trip's place's seeds**.
+- **The count** (`farm_totals` 'trip_quiet', in its `what` check): the find number (the trip hours' slot) of the last
+  new thing, set slot by slot as the roll goes (never at find time); "found" includes what's rolled earlier in the same
+  trip. When update 65 runs it's empty: a player whose places are already finished gets their first souvenir on their
+  next trip's first find (meant: the reward for what they've done).
+- **Home and mail**: postcards and seed packets whose time comes while it's away come by mail (as 6a); **a souvenir is
+  kept till the pet's home** (its time unchanged), so the homecoming brings it: "Your cat's back from Snowcap Village!
+  It brought a snow globe."
+
+**6b1: souvenirs** (update 65)
+- **Each place: three keepsakes and one decoration** (32 in all; the ids, names and lines the model's rows, settled
+  before 65 runs: a decoration's id stays in `earned` for good):
+  Pebble Bay: a jar of sea glass, a painted pebble, a ship in a bottle; *a little lighthouse*.
+  Snowcap Village: a snow globe, knitted mittens, a carved wooden bird; *a wooden sled*.
+  Bluebell Valley: pressed bluebells in a frame, a honey pot, a woven basket; *a wheelbarrow of bluebells*.
+  Lantern Market: a paper lantern, a folding fan, a little bamboo steamer; *a lantern post*.
+  Mossy Bridge: a moss garden in a jar, a carved frog, a leaf boat; *a mossy stone lantern*.
+  Windmill Hill: painted clogs, a round cheese, a sack of flour; *a garden windmill*.
+  Coral Cove: a conch shell, a shell necklace, a coconut cup; *a beach hammock*.
+  Starry Dunes: a jar of stars, a brass compass, a bottle of coloured sand; *a brass telescope*.
+- **Keepsakes**: each a small painted picture made in Blender (`tools/blender/souvenirs.py` with the postcard kit: the
+  same light and look), about 160 × 160, see-through round it, at most about 6 KB each (about 150 KB for all 24 with the
+  decorations' 8; loaded only when shown); checked close up before done.
+- **Decorations**: island things earned by play, decision 0012's path: the registry mark `"earned": "garden"` with its
+  `from` words ("a souvenir from your pet's trips to Pebble Bay"); `farm_souvenirs.item` names it (as
+  `farm_ware_kinds.item` does) and `whereToEarn` looks there first (not the merchant's "doesn't bring that yet"),
+  opening Trips' album at its place; the server's `earn_item` with a new play source **`farm_trip`** (decision 0012's
+  list gets it, as stage A added `farm_gift`); the page calls `hooks.earned()` after any answer that brings one (a
+  homecoming, a send that lands an overdue trip, the tester's "home now"). In Build under Outdoors, then Garden, beside
+  the merchant's things (where the product owner now looks). Each a Model Script (`tools/blender/models/`), in
+  proportion to the avatar (SIZES.md's new row: the lighthouse about 1.8 m, the hammock about 2.6 m wide, the rest
+  between knee and shoulder height), collision built in (COLLISION.md: `collide.json`, `npm run walkmap`), within
+  ASSET_GUIDELINES.md's costs (each about 1,500 triangles at most, one or two materials, its far version), seen in Build
+  and in the game close up before done. Placed as many times as you like once earned (as the merchant's).
+- **The shelf**: the album's place sections show their three keepsakes and the decoration after the six postcards
+  (found ones their picture, name and line; the rest "Not found yet: your cat will bring it home one day"); the
+  decoration's tile says where it is ("On your island: Build, Outdoors, Garden"). No gems for souvenirs (the places'
+  sets keep theirs). Friends seeing your shelf: 6c's (with travelling together).
+- **The server** (update 65, after 64: it stops with a message without it): `farm_souvenirs` (the model's rows: id,
+  place, kind, item, name, line, sort) and `farm_souvenirs_found` (who, which, the pet, when: no counts, souvenirs never
+  repeat; no read policy); copies of 63's `farm_trip_roll` (the same inputs and outputs, so 63's send and the testers'
+  tools still call it), `farm_trip_find`, `farm_trip_land`, `farm_trip_json`, `farm_get`'s mail; a new read
+  `farm_shelf()`; `earned`'s source check and `earn_item` with `farm_trip`.
+- **Older pages keep working** (the live site and the preview share one database, and the update runs when main is
+  pushed): every answer an older page reads keeps its shape: `farm_album` stays the list of postcards; the trip's
+  `out.found`, `landed.cards` and `trip_mail.cards` hold postcards only, souvenirs and seeds beside them in new fields.
+  **A new page on an older server**: the shelf hidden until the trip's answer says 65 is there; the pretend server's
+  `FB.farmShelfOff` for it.
+
+**6b2: travel crops** (update 66)
+- **One crop from each place**, real plants that suit it, none the farm already has (or plans: grades 5 to 7, the
+  special and precious plants): Pebble Bay **sea kale** (it grows on pebble beaches), Snowcap Village **cloudberries**,
+  Bluebell Valley **bluebells**, Lantern Market **cape gooseberries** (orange berries in paper lanterns), Mossy Bridge
+  **wasabi** (it grows in cool streams), Windmill Hill **flax** (blue flowers), Coral Cove **passion fruit** (on a small
+  frame), Starry Dunes **prickly pears**. Each a crop model as grade 4's were (Blender, in proportion, at most about
+  2,000 triangles, its own material, a cell, `collide_none`), checked close up. `farm_places.crop` links each place to
+  its crop.
+- **Scarce and worth it at any level** (as other games' crops from elsewhere are: worth more than your own): a packet
+  is **one or two seeds** (the model's), each plants once, held in the warehouse with your seeds, planted from the seed
+  card as a precious seed is ("2 sea kale seeds from your pet's trips"); a travel crop grows in a day and **sells for
+  more than the best day crop open to you at your level** (the model's: about 1.5 to 2 times it, worked out by the
+  server when you sell, and by the page the same way for its prices: a Node check keeps them equal), so a level 10
+  place's crop is still worth a plot at level 50. The model checks the gold with trips stays within about 5% of no trips
+  and the seeds' worth against a plot's day at each level.
+- **Where they're not**: never in the Shop, the Rare tab, the plant of the day, gifts, rare seeds or the level-up
+  card's new seeds; their fruit never in a bag (`special` 'travel': a bag takes plain crops only). Otherwise grown as
+  any crop: luck, tending, friends' picking (every crop can be picked, no exception), tricks and guards. Update 66
+  copies every server function that refuses a `special` it doesn't know (a search lists them in the tasks: at least
+  update 61's `farm_trick`, update 60's `farm_act` plant check) and the page's (`farm.js`'s level-up list), each with a
+  test (a weed on a travel crop).
+- **A collection, "Travellers' garden"** (all 8 grown): a golden bean (as Market stall's), claimed once; hidden till 66's
+  rows are there.
+- **The second sprite sheet**: the first has 86 cells, just under its tested 400 KB; the 8 crops (and 6d's grade 5 after
+  them) go in a second sheet as the bubble sheet is done (its JSON names its file; each cell its metres, feet and box;
+  the tap test reads each sheet's see-through-ness), its own budget (300 KB), loaded only when a travel crop is shown.
+  An older page draws a travel crop as a coloured round (its `paint()` finds no cell): fine, said here.
+- **The server** (update 66, after 65): the crops' rows (`for_sale` false, `seed` 0), `farm_places.crop`, the
+  collection; the seeds you've had of each place (`farm_totals` 'seeds:<place>'); copies of 65's roll (seed packets),
+  find, land and mail (seeds held), the sell (a travel crop's price by your level), and the functions above. No new
+  send: 63's `farm_trip_send` keeps working for every page.
+- **A new page on an older server**: travel crops hidden without 66's rows; `FB.farmTravelOff`.
+
+**Choosing where your pet goes: not in 6b.** Asked about in the design review: with travel crops worth the same by your
+level, the pet's choice (fewest seeds first) gives every crop in turn, so a "Where to?" isn't needed; it can come later
+if the product owner wants it.
+
+**Spare postcards and 6c** (the reviews: R30's "swap spare postcards"): after 6b2 no spares come, so 6c's question is
+asked of the product owner now, with this plan: **send a friend a copy** of a postcard you have (you keep yours; as
+other games do it) or **swap spares** (then a spare comes now and then in 6b2 too).
+
+**The farm window**: the album's shelf (6b1); the homecoming card with a souvenir's picture, the mail with a seed
+packet (6b2); a phone's size (UI.md), the words read out.
+
+**The numbers** (the model first): the souvenirs' pace (14 finds), each place's four within about five weeks of its
+sixth postcard for once a day, all 32 by about day 400, the longest wait for something new while souvenirs are left
+(about 8 days for once a day) and the longest wait in all (now 126 days: printed, it falls but doesn't vanish, since a
+place has only four); the packet's size, the travel crops' worth by level, each crop's first packet within about two
+weeks of its place's postcards, the gold with and without trips; printed for the Result.
+
+**Tests**: Node (65's and 66's rows the model's; every keepsake's picture, every decoration's model, registry entry,
+collision and file; the travel crops' models and the second sheet's cells and size; the travel price the model's and
+the page's); the SQL test (the order: postcards; a place's first souvenir at the next find; then every 14 finds; one
+place at a time, keepsakes before the decoration; then spares (65) or seeds (66); the trip's place and its finds agree;
+'trip_quiet' empty when 65 runs; a souvenir kept for the homecoming, never mailed; a decoration earned once in `earned`
+with `farm_trip`; the older answers' shapes (`farm_album`, `out.found`, `landed.cards`, `trip_mail.cards` postcards
+only); 63's `farm_trip_send` after 66 brings seeds; travel seeds held, planted once, never bought; a weed on a travel
+crop; a friend picks one; its price at two levels; the collection; 65's and 66's guards); steps108 (the shelf, the card
+with a souvenir, a new page on an older server: no shelf); the decoration unlocked in Build and `whereToEarn` (steps101's
+way); steps83 (a travel crop from the second sheet); the farm's pages once at the end.
+
+**R34** (section 7): trips' row adds souvenirs and seeds (steady, by hours away, never by chance whether something
+comes; nothing bought).
+
+**Defaults for the product owner** (said with the plan): the 32 souvenirs and 8 crops named above; a souvenir right after
+a place's postcards, then about one a week; the decoration last of its place's four; souvenirs come home with the pet;
+no gems for souvenirs; packets of one or two seeds; travel crops worth more than your best day crop at any level; no
+"Where to?"; the collection's golden bean; decorations in Build beside the merchant's.
+
+**The plan's reviews (25 December 2026)**: a design review (0 Blockers, 4 Major, 7 Minor, 3 Nits) and an industry review
+(0 Blockers, 2 Major, 3 Minor, 2 Nits), all taken in: the `special` 'travel' functions to copy and a test (design M1);
+every find kept in the trip's `cards` with its kind, the roll's inputs unchanged, no new send (design M2); older pages'
+answers and a new page on an older server (design M3); the year's checks per place (design M4); the quiet count defined
+(design m5); the trip's place chosen to match its finds (design m6); `farm_souvenirs.item`, `whereToEarn`,
+`hooks.earned()`, decision 0012's sources (design m7); the second sheet as the bubble sheet (design m8); "Where to?"
+dropped (design m9); spares and 6c asked now (design m10, industry m5); the tests named (design m11); no counts, the
+fruit not the seeds kept from bags, ids settled first (design nits); about a week, not ten days (industry M1: Pokémon
+GO's buddies bring a souvenir about weekly, sportskeeda.com/pokemon/pokemon-go-souvenirs-how-get; Pokémon Sleep's
+weekly cycle); travel crops scarce and worth more by your level (industry M2: Animal Crossing's other islands' fruit
+sells for 5 times your own, gamerant.com/animal-crossing-new-horizons-non-native-fruits-guide; Stardew Valley's rare
+seeds and ancient fruit, stardewvalleywiki.com/Rare_Seed); the first souvenir with the win, one place at a time
+(industry m3); souvenirs home with the pet, as Travel Frog's local specialties (industry m4,
+en.wikipedia.org/wiki/Travel_Frog); certain words on blank tiles (industry nit); the shelf for friends in 6c (industry
+nit). Not taken: a "Place it" button on the decoration's card (industry m3): the words say where, and opening Build
+from the farm's window would be a new core ask, not needed for this.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
