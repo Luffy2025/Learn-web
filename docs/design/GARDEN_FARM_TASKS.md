@@ -45,7 +45,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5c2 Weeds and bugs that reward both | T5c2.1 ☑ · T5c2.2 ☑ · T5c2.3a ☑ · T5c2.3b ☑ · T5c2.4 ☑ · T5c2.5 ☑ · T5c2.6 ☑ · T5c2.7 ☐ | ☑ (built and reviewed: this page on main first, then update 58) |
 | A The admin panel (Me, a player, everyone) and big messages | TA.1a ☑ · TA.1b ☑ · TA.2 ☑ · TA.3 ☑ · TA.4 ☑ · TA.5 ☑ · TA.6 ☑ · TA.7 ☑ · TA.8 ☐ | ☑ (built and reviewed: this page on main first, then update 58 if not yet, then 59) |
 | P Picking every plant, guard berries | TP.1 ☑ · TP.2 ☑ · TP.3 ☑ · TP.4a ☑ · TP.4b ☑ · TP.5 ☑ · TP.6a ☑ · TP.6b ☑ · TP.7 ☑ · TP.8 ☐ | ☑ (built and reviewed: this page on main first, then update 60 after 59) |
-| 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☐ · T5c3.2 ☐ · T5c3.3a ☐ · T5c3.3b ☐ · T5c3.4 ☐ · T5c3.5 ☐ · T5c3.6 ☐ · T5c3.7 ☐ · T5c3.8 ☐ | ☐ (tasks written) |
+| 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☐ · T5c3.2 ☐ · T5c3.3a ☐ · T5c3.3b ☐ · T5c3.4 ☐ · T5c3.5 ☐ · T5c3.6a ☐ · T5c3.6b ☐ · T5c3.7 ☐ · T5c3.8 ☐ | ☐ (tasks written and reviewed) |
 | 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3490,87 +3490,127 @@ the end.
 **One rule** (`grow.js`'s `ranchSettle`, the SQL's `farm_ranch_settle`, fake.js and the model): a cloud of mosquitoes put
 on a friend's grown paddock animal at T, its kind's seconds a good G: **in time** till T + G/4; not waved off by then it
 **holds** from T + G/4 till it's waved off or T + G: the animal eats and makes goods at **half pace** (its seconds counted
-in pairs, the odd one kept in `half`; its kind's units eaten for each pair); **one cloud an animal between its
-collects**, whoever sends it. Waving it off (the owner, in time or late; a friend as help, never their own) gives the
-owner a share of the animal's own XP and worth (its kind's level's XP an hour over G; one good's sell); putting it down
-gives the sender the same share of XP and gold at the lower level's trick price (TRICK's shares, the crops' rule); the
-two always under the price. Sending and waving settle the farm first.
+in pairs, the odd one kept in `half` (kept when a hold ends: the next hold's first pair); its kind's units eaten for each
+pair); a settle that starts with the trough out (`trough_out` set) eats nothing till it's fed (the rule "once it's empty
+nobody eats again till it's fed", now enforced: a hold beginning while it's out never lets another animal eat). **One
+cloud an animal between its collects**, whoever sends it, and never while one is on (not waved, before T + G): "Clover has
+mosquitoes already"; `clouded` cleared only for the animals whose goods a collect takes. Waving it off (the owner, in time
+or late; a friend as help, never their own) gives the owner a share of the animal's own XP and worth: its kind's **XP**
+(`farm_animal_kinds.xp`, the model's: its grade's XP an hour × G in hours; a chicken 4.2, a pig 43.2) and one good's sell;
+TRICK's shares: XP 0.05 ×, gold min(0.1 × sell, 0.3 × the lower level's trick price); the sender 0.005 × the XP and 0.3 ×
+the price; a helper a tenth of the owner's (ledger "A trick pulled for a friend"; not the help task's count). Sending and
+waving settle the farm first. A mosquito priced as a weed.
 
 ### T5c3.1 The numbers model: mosquitoes that reward both
-- **Change**: `MOSQUITO` (TRICK's window, speed, shares; a mosquito priced as a weed); the model's ranch settle with
-  clouds (as grow.js's); the animal's worth and XP for the rewards; the mosquito players: every way of playing with 5
-  friends clouding at every chance, worst-timed (just after the owner leaves); the every-hour collector clouded at
-  every chance; the exploits (two friends trading clouds, a trickster with 20 friends) at most 1.15 × gold and level 20
-  and 40 at no less than 0.75 × its time; each level's price beside both rewards; the goods kept printed (no floor: the
-  product owner's "if you play less time your progress is less"); `--5c3`.
+- **Change**: `MOSQUITO` (TRICK's window, speed, shares); each kind's `xp` (above) in `ANIMALS` and `animalRows`; the
+  model's ranch settle with clouds (grow.js's); the mosquito players: every way of playing with 5 friends clouding at
+  every chance, worst-timed (just after the owner leaves); the every-hour collector clouded at every chance; the exploits
+  (two friends trading clouds, a main fed by 4 alts (a chicken's G is an hour), a sender and a helper together, a
+  trickster with 20 friends) at most 1.15 × gold and level 20 and 40 at no less than 0.75 × its time; each level's
+  price beside both rewards; the goods kept printed (no floor: the product owner's); `--5c3`, `--sql61` (the kinds' `xp`)
+  and `--json` (`tests/pages/farm-rows.json`; the Node "kinds word for word" check).
 - **Done when**: the model passes; the numbers printed for the Result.
 - **Size**: M
 
 ### T5c3.2 `grow.js`: the settle with clouds, the words
 - **Change**: `ranchSettle` cut at each cloud's in-time end and its hold's end; a held animal's seconds in pairs (`half`
-  carried), eating by its pairs; `MOSQUITO` (the model's, a Node check); a cloud's state (in time, holding, gone,
-  waved); its words on the animal's card (the owner's: "Mosquitoes from Sam: waving them off by 4:30 pm keeps Clover
-  eating and laying at full pace. Waving them off gives you XP and farm gold."; holding: "Sam's mosquitoes are slowing
-  Clover to half pace: wave them off to stop that (you still get XP and farm gold)."; a visitor's; the sender's), the
-  Shop's words; `hasMosquitoes(rows)` (the page's "61 is here").
-- **Done when**: Node: the settle with clouds at random cut points equals one settle's; the words.
+  carried); the trough's empty second by one formula (full-pace eaters' rate × dt + held eaters' rate × their pairs in
+  dt; the largest dt that fits, from tr ÷ (full + held ÷ 2), then a step of ±2), the trough out at the start: nobody
+  eats; `MOSQUITO` (the model's, a Node check); `TRICK_ITEMS.mosquitoes` and `itemOf` (`trick.mosquito`); a cloud's state
+  (in time, holding, gone, waved); its words on the animal's card by its kind's good word (the owner's: "Mosquitoes from
+  Sam: waving them off by 4:30 pm keeps Clover eating and making milk at full pace. Waving them off gives you XP and farm
+  gold."; holding: "Sam's mosquitoes are slowing Clover to half pace: wave them off to stop that (you still get XP and
+  farm gold)."; a visitor's "a friend's mosquitoes"; the sender's), the Shop's words; `hasMosquitoes(rows)` (the kinds
+  carry `xp`, as `hasGiantGoods` reads `acorns`). `troughLasts` and the hay ignore holds (they say a little less time
+  than the grass lasts: said).
+- **Done when**: Node: the settle with clouds at random cut points equals one settle's (an odd `half`; the trough
+  running out before a hold and during one); the words.
 - **Size**: M
 
 ### T5c3.3a Update 61, the clouds and the settle (**risky**: every ranch's settle)
-- **Change**: `supabase/updates/update-61-farm-mosquitoes.sql` (stops with a message when 60 isn't there):
-  `trick.mosquito` in `farm_items`' item check; `farm_animals.mosquito_by`, `mosquito_at`, `mosquito_pulled`,
-  `mosquito_pay`, `clouded` (a cloud since the last collect), `half`; `farm_log.kind` (mosquitoes, wave); copies of
-  `farm_ranch_settle` (the holds at half pace, cut at their ends; signature unchanged), `farm_collect` (`clouded`
-  cleared), `farm_swap_animal` (to the meadow: the cloud goes), `farm_ranch_json` (each cloud's times, its sender to the
-  owner only, "a friend" when blocked, `mine`), `farm_buy` (mosquitoes in the Tricks part, priced as a weed; their
-  ledger words), the testers' give list (`farm_tester`: 59's copy, the time tool moving cloud times); setup.sql.
-- **Done when**: the SQL test: a cloud's half pace exactly grow.js's at random cut points; eating halved; one cloud
-  between collects; the meadow; a cloud past T + G gone; before 61.
-- **Size**: M
+- **Change**: `supabase/updates/update-61-farm-mosquitoes.sql` (stops with a message when 60 isn't there; its header:
+  run it again after 49, 57 or 59): `farm_animal_kinds.xp` (the model's rows); `farm_animals.mosquito_by`,
+  `mosquito_at`, `mosquito_pulled`, `mosquito_pay`, `clouded`, `half`; copies of 57's `farm_ranch_settle` (the holds at
+  half pace, cut at their ends; the trough-out rule; signature unchanged), 57's `farm_collect` (`clouded` cleared for the
+  animals it takes; a gone cloud's columns cleared), 49's `farm_swap_animal` (to the meadow: the cloud goes), 57's
+  `farm_ranch_json` (each cloud's `at`, `pulled` and `until` as whole seconds like `grown_at`, `half`, `clouded`, its
+  sender to the owner only, "a friend" when blocked, `mine`); setup.sql. (`farm_visit_json` needs no copy: it reads
+  `farm_ranch_json`.)
+- **Done when**: the SQL test: a cloud's half pace exactly grow.js's at random cut points; eating halved; the trough out
+  mid-hold; one cloud between collects, never two at once; the meadow; a cloud past T + G gone; before 61.
+- **Size**: L
 
-### T5c3.3b Update 61, sending and waving off
-- **Change**: `farm_mosquito(friend, animal, req)` (real friends; a grown animal in their paddock; one between collects
-  ("Clover's had mosquitoes since it was last collected"); from your bag; settle first under both farms' lock; the
-  sender's reward at the lower level's price, ledger "A trick's thanks"; the log); `farm_wave(owner, animal, req)`
-  (yours: the owner's reward, in time or late, ledger "A trick pulled"; a friend's: help, a tenth, never their own, the
-  log's `what = 'help'`, kind wave, Thank you as crop help; settle first); `farm_visit_json`'s ranch the same.
+### T5c3.3b Update 61, sending, waving, buying
+- **Change**: `trick.mosquito` in `farm_items`' item check; `farm_log.kind` (mosquitoes, wave); `farm_mosquito(friend,
+  animal, req)` (real friends; not blocked; a grown animal in their paddock; one between collects; none on now; from your
+  bag, taken last (a refusal spends nothing); settle first under both farms' lock; the sender's reward at the lower
+  level's price, ledger "A trick's thanks"; the log; its answer `me` and `reward` as `farm_trick`'s); `farm_wave(owner,
+  animal, req)` (yours: the owner's reward, in time or late, ledger "A trick pulled"; a friend's: help (as `farm_help`'s
+  who-can), a tenth, never their own, the log's `what = 'help'`, kind wave (Thank you as crop help), ledger "A trick
+  pulled for a friend"; settle first; the answer as `farm_help`'s); a copy of 49's `farm_buy` (60's: mosquitoes in the
+  Tricks part, priced as a weed, ledger "Mosquitoes"); a copy of 59's `farm_tester` (the time tool moving cloud times; the
+  Me give list with mosquitoes; others' list without tricks, as now). No "needs help" mark for a clouded animal in the
+  friends list (as 5c1: helping is offered on the visit).
 - **Done when**: the SQL test: the rewards (in time, late, a helper's, never your own), trading clouds loses gold, the
-  log and Thank you, Block.
+  log and Thank you, Block; who can send (not a real friend, blocked, a young or meadow animal, one on now: each refused,
+  nothing spent); a cloud sent long after the last settle; the time tool moving a held cloud.
 - **Size**: M
 
 ### T5c3.4 The pretend server and the calls
-- **Change**: fake.js as update 61 (`FB.farmMosquitoOff` before it, implied by the older switches; the settle as
-  grow.js's); `Server.farmMosquito`, `farmWave`; `context.js`'s `mosquito`, `wave`.
+- **Change**: fake.js as update 61 (`FB.farmMosquitoOff` before it, implied by the older switches; `kindsNow` without
+  `xp` before it; the ranch JSON's cloud fields; collect, swap, buy, the tester's time tool, the log); `Server.farmMosquito`,
+  `farmWave`; `context.js`'s `mosquito`, `wave` (their answers' `me` and `reward` taken).
 - **Done when**: `tsc`; steps107 checks the answers.
-- **Size**: S
-
-### T5c3.5 The window
-- **Change**: a friend's grown paddock animal's card: **Put mosquitoes** (your count, 44 px; with none "You have no
-  mosquitoes"; refused words); yours: its cloud's words and **Wave them off**; a friend's clouded animal: Wave them off
-  as help; the Shop's Tricks part (mosquitoes); the log's grouped lines, Block and Report; the ranch's goods' words by
-  the half pace; before 61 the old (none).
-- **Done when**: steps107's checks written.
 - **Size**: M
 
-### T5c3.6 The cloud in 3D and in the window's picture
-- **Change**: a small mosquito cloud (a Model Script, `farm_things.py`'s way: a few dark specks in a soft grey puff, no
-  insects drawn close) as a slot in the bubble atlas (`farm_sprites.py`'s bubbles), a second bubble instance over the
-  clouded animal in the 3D paddock (no draw call more; calm motion) and on its picture in the Ranch view; the budgets.
-- **Done when**: the sheet and atlas under their sizes; it reads as a cloud of mosquitoes, close up, beside the goods'
-  bubble.
+### T5c3.5 The window
+- **Change**: a friend's grown paddock animal's card: **Put mosquitoes** (real friends; your count, 44 px; with none "You
+  have no mosquitoes"; refused words); yours: its cloud's words and **Wave them off**; a friend's clouded animal: **Wave
+  them off** as help (for any friend whose farm is open); the Shop's Tricks part (mosquitoes); the log's grouped lines
+  with Block and Report (an older page's words for a wave and a cloud said in the Result); the ranch view's redraw key
+  with each cloud's state; the tester window's give list; before 61 the old (none).
+- **Done when**: steps107's checks written; every button 44 px at a phone's 360 px.
+- **Size**: M
+
+### T5c3.6a The cloud's picture
+- **Change**: a small mosquito cloud (a Model Script, `farm_things.py`'s way: a few dark specks in a soft grey puff) as a
+  new slot in the bubble atlas (`farm_sprites.py`'s bubbles, appended: the old slots kept); its picture on a clouded
+  animal's card; BLENDER.md and SIZES.md.
+- **Done when**: the atlas under its size; it reads as mosquitoes, close up, beside the goods' bubble.
+- **Size**: S
+
+### T5c3.6b The cloud in 3D, and waving it off there
+- **Change**: `ranch.js`: the bubble mesh with 2 × n instances (an instance id mapped back to its animal: `bubbleNear`
+  and the hit test), the cloud's instance over a clouded animal (from the settle each second, as `goodsNow`; calm
+  motion); on your own farm a tap on a clouded animal waves them off first (the next tap collects or pets); no draw call
+  more (PERFORMANCE.md).
+- **Done when**: steps107's 3D check (the ranch's stats: the cloud's instance; the tap's wave).
 - **Size**: M
 
 ### T5c3.7 steps107, the one test run, the docs, the stage review
 - **Change**: `tests/pages/steps107.js` (two real friends: a cloud put on (the sender's reward), waved off in time (the
-  owner's), left to hold (half pace said), waved off late, a helper's wave; one between collects; before 61) and
-  `run.ps1`; the farm's pages 83 to 107 and 61, 62, 69; `npm run check`; the SQL test both ways; UI.md, PROJECT.md,
-  SETUP-ONLINE.md, TESTING.md; the PRD's Result; a stage review.
+  owner's), left to hold (half pace said), waved off late, a helper's wave; one between collects; before 61; a phone's
+  size; the 3D tap) and `run.ps1`; the farm's pages 83 to 107 and 61, 62, 69; `npm run check`; the SQL test both ways;
+  UI.md, PROJECT.md, SETUP-ONLINE.md (61 after 59 and 60), TESTING.md, BLENDER.md, SIZES.md; `hello.html`'s `?v=`; the
+  PRD's Result; a stage review.
 - **Done when**: all pass; committed and pushed to the preview.
 - **Size**: M
 
 ### T5c3.8 The product owner's try (a stop: this page on main first, then update 61 after 59 and 60; the defaults shown)
 - **Done when**: tried.
 - **Size**: S
+
+### Stage 5c3's task review (25 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 4 Major, 12 Minor, 9 Nits, all taken in: the trough-out
+rule enforced, so half pace keeps "the same at any cut point" (M1); never two clouds at once, `clouded` cleared only for
+the animals collected (M2); the kinds' `xp` and the page's "61 is here" (M3); waving off by a tap in 3D, the bubbles'
+instances (M4). Minors: the trough's empty second by one formula (m1); words by each kind's good (m2); `trick.mosquito` in
+`TRICK_ITEMS`, `itemOf` and the tester window (m3); the ranch JSON's fields named (m4); the redraw key (m5); each copy's
+source named, `farm_visit_json` not copied (m6); T5c3.3 and T5c3.6 in two (m7); the SQL test's who-can, late send and
+time tool (m8); the alts and sender-and-helper exploits (m9); a phone's size and the 3D check (m10); no "needs help" mark
+(m11); the answers' `me` and `reward` (m12). Nits: "× G in hours"; the helper's ledger words, not the help count; `half`
+kept; `troughLasts` said; the card's picture; `?v=`, BLENDER.md, SIZES.md; the page's gating; an older page's log words;
+the mosquito taken last.
 
 ## Task review
 

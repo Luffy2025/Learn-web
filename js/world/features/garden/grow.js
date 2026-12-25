@@ -739,32 +739,77 @@ export function troughWords(state, kinds, now) {
 // state: { trough (units), settled_at (whole seconds), trough_out (whole seconds or null: when it last ran out),
 //   animals: [{ id, kind, grown_at (whole seconds), place: "paddock" | "meadow", progress (seconds toward its next good),
 //   goods (kept till collected), brushed_by (stage 5c1: a friend's waiting brush, or null), boosted (goods made after a
-//   brush, not yet collected) }] }; kinds: { kind: { eats (units a second, whole, at least 1), every (seconds a good) } };
+//   brush, not yet collected); stage 5c3: mosquito_at, mosquito_pulled (whole seconds or null: a cloud's), half (0 or 1:
+//   a held animal's odd second) }] }; kinds: { kind: { eats (units a second, whole, at least 1), every (seconds a good) } };
 // now: seconds (whole or not: settled to its whole second). Returns the settled state (a copy).
 // In pieces, each ending where something changes: a young animal in the paddock grows up, or the trough empties (at the
 // last whole second it can feed everyone eating; what's left, less than a second's eating, stays). Grown animals in the
-// paddock eat; young ones and the meadow's don't. Once it's empty nobody eats again till it's fed (more eaters only eat
-// more).
+// paddock eat; young ones and the meadow's don't. Once it's empty nobody eats again till it's fed (stage 5c3: enforced, a
+// settle starting with it out eats nothing). Stage 5c3: a cloud put on at T holds from T + G/4 (G its kind's seconds a
+// good) till it's waved off or T + G: the animal eats and makes goods at half pace (its seconds in pairs).
+// (stage 5c3: mosquitoes, as weeds and bugs (TRICK's times and shares, the numbers model's: a Node check), timed by an
+// animal's seconds a good)
+export const MOSQUITO = { window: TRICK.window, speed: TRICK.speed };
 export function ranchSettle(state, kinds, now) {
   const end = Math.floor(now);
   const s = { trough: state.trough, settled_at: state.settled_at, trough_out: state.trough_out === undefined ? null : state.trough_out, animals: state.animals.map((a) => Object.assign({}, a)) };
   let t = s.settled_at;
   if (!(end > t)) return s;
+  // (stage 5c3: the trough out at the start: nobody eats till it's fed (every feed clears trough_out), so a hold that
+  // lowers eating later never lets anyone eat again: one settle or many, the same. Only once the server's update 61 is
+  // there (its animals carry `half`), so an older server's settle and this one agree)
+  if (s.trough_out !== null && s.animals.some((a) => a.half !== undefined)) {
+    s.settled_at = end;
+    return s;
+  }
   const paddock = s.animals.filter((a) => a.place === "paddock");
+  // (stage 5c3: a cloud's hold on an animal: [from, to) whole seconds, or none)
+  const holdOf = (a) => {
+    if (a.mosquito_at === null || a.mosquito_at === undefined) return null;
+    const G = kinds[a.kind].every;
+    const from = a.mosquito_at + Math.floor(G * MOSQUITO.window);
+    const to = Math.min(a.mosquito_at + G, a.mosquito_pulled === null || a.mosquito_pulled === undefined ? Infinity : a.mosquito_pulled);
+    return to > from ? [from, to] : null;
+  };
+  const holds = new Map(paddock.map((a) => [a, holdOf(a)]));
   while (t < end) {
     const eaters = paddock.filter((a) => a.grown_at <= t);
     let next = end;
-    for (const a of paddock) if (a.grown_at > t && a.grown_at < next) next = a.grown_at;
-    const rate = eaters.reduce((n, a) => n + kinds[a.kind].eats, 0);
-    if (!rate) {
+    for (const a of paddock) {
+      if (a.grown_at > t && a.grown_at < next) next = a.grown_at;
+      const h = holds.get(a);
+      if (h) for (const x of h) if (x > t && x < next) next = x;
+    }
+    const held = new Set(eaters.filter((a) => { const h = holds.get(a); return h && t >= h[0] && t < h[1]; }));
+    const full = eaters.filter((a) => !held.has(a)).reduce((n, a) => n + kinds[a.kind].eats, 0);
+    // (what everyone eating eats in dt seconds: full pace every second; a held animal its units for each pair of seconds,
+    // the odd one carried in `half`)
+    const eaten = (dt) => full * dt + [...held].reduce((n, a) => n + kinds[a.kind].eats * Math.floor(((a.half || 0) + dt) / 2), 0);
+    if (!eaters.length) {
       t = next;
       continue;
     }
-    const to = Math.min(next, t + Math.floor(s.trough / rate));
-    const dt = to - t;
+    // (the most whole seconds the trough feeds them, at most to the piece's end: the largest dt that fits)
+    let dt = next - t;
+    if (eaten(dt) > s.trough) {
+      let lo = 0;
+      let hi = dt;
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (eaten(mid) <= s.trough) lo = mid;
+        else hi = mid;
+      }
+      dt = lo;
+    }
+    const to = t + dt;
     for (const a of eaters) {
       const every = kinds[a.kind].every;
-      a.progress += dt;
+      let step = dt;
+      if (held.has(a)) {
+        step = Math.floor(((a.half || 0) + dt) / 2);
+        a.half = ((a.half || 0) + dt) % 2;
+      }
+      a.progress += step;
       const made = Math.floor(a.progress / every);
       a.goods += made;
       a.progress %= every;
@@ -776,7 +821,7 @@ export function ranchSettle(state, kinds, now) {
         if (a.brushed) a.brushed = false;
       }
     }
-    s.trough -= rate * dt;
+    s.trough -= eaten(dt);
     if (to < next) {
       // (empty: less than a second's eating left; the first time it ran out kept till it's fed)
       if (s.trough_out === null) s.trough_out = to;

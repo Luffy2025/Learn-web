@@ -342,9 +342,10 @@ export const GRASS = Object.assign(priced(["veg.grass", "Grass", RANCH.level, "d
 // guard berry bush from level 8, a once-a-day crop cropped 3 times with a potato's 20 berries a crop, its seed priced as
 // any crop of its level and rhythm, its berries never sold (no gold: protection only); each berry an hour friends can't
 // pick one crop, counted from ripe (so a once-a-day player's crop that waits 3 hours ripe takes 3) -----
-// (the product owner, 25 December 2026, seeing that berries could be saved up in their thousands: "one bush at a time";
-// then "move the guard berries to the rare seed place, … only buy one guard berry seed a day, … 4 guard berries" a
-// harvest: in the Shop's Rare tab, one seed a day, one bush growing at a time, 4 berries a crop)
+// (the product owner, 25 December 2026, seeing that berries could be saved up in their thousands: "move the guard
+// berries to the rare seed place, … only buy one guard berry seed a day, … 4 guard berries" a harvest; then "no limit to
+// how much guard berries you can place on your garden bed": in the Shop's Rare tab, one seed a day, 4 berries a crop,
+// as many bushes as seeds)
 export const GUARD = { level: 8, hour: 3600, harvests: 3, fruit: 4, aDay: 1 };
 export const GUARD_BERRY = Object.assign(priced(["fruit.guard_berry", "Guard berries", GUARD.level, "day", GUARD.harvests, 5]), { special: "guard", sell: 0, one: "Guard berry", fruit: GUARD.fruit });
 const ANIMAL_LIST = [
@@ -1355,9 +1356,10 @@ export function play(who, opts = {}) {
     }
     // (stage P: opts.guard bushes of guard berries on the first plots, from level 8, replanted when done)
     if (opts.guard && s.level >= GUARD_BERRY.level && !grinding) {
-      for (let i = 0; i < Math.min(opts.guard, 1, s.plots.length); i++) { // (one bush at a time: the product owner's)
+      for (let i = 0; i < Math.min(opts.guard, s.plots.length); i++) { // (as many bushes as seeds: a seed a day, the product owner's)
         const pl = s.plots[i];
-        if (pl.crop || s.gold < GUARD_BERRY.seed) continue;
+        if (pl.crop || s.gold < GUARD_BERRY.seed || s.guardSeedDay === day) continue;
+        s.guardSeedDay = day;
         s.gold -= GUARD_BERRY.seed;
         s.berrySeeds += GUARD_BERRY.seed;
         pl.left = GUARD_BERRY.harvests;
@@ -1642,7 +1644,7 @@ export function check(opts = {}) {
   if (has(opts.stage).friends && !opts.stage) {
     const logP = [];
     const G_ = GUARD_BERRY;
-    want(G_.id === "fruit.guard_berry" && G_.special === "guard" && G_.sell === 0 && G_.level === 8 && G_.rhythm === "day" && G_.harvests === 3 && G_.fruit === 4 && G_.seed > 0 && GUARD.aDay === 1, "guard berries: level 8, a once-a-day crop cropped 3 times, 4 a crop, a seed a day for farm gold, one bush at a time, never sold (" + G_.seed + ")");
+    want(G_.id === "fruit.guard_berry" && G_.special === "guard" && G_.sell === 0 && G_.level === 8 && G_.rhythm === "day" && G_.harvests === 3 && G_.fruit === 4 && G_.seed > 0 && GUARD.aDay === 1, "guard berries: level 8, a once-a-day crop cropped 3 times, 4 a crop, a seed a day for farm gold, never sold (" + G_.seed + ")");
     want(GUARD.hour === 3600, "a guard berry: an hour friends can't pick a crop");
     // (what picking every plant costs a once-a-day player with 5 friends picking at every chance, and what the berries
     // save: never more than playing with nobody picking (berries never make gold))
@@ -1654,14 +1656,14 @@ export function check(opts = {}) {
     want(span(picked) < span(alone) && span(picked) <= span(old) + 1e-6, "picking every plant costs a once-a-day player with friends something (" + (span(picked) / span(alone)).toFixed(2) + " × nobody picking; " + (span(old) / span(alone)).toFixed(2) + " × before)");
     want(span(picked) >= 0.6 * span(alone), "…never much more than the 30% a crop the owner always keeps (" + (span(picked) / span(alone)).toFixed(2) + " ×, want at least 0.6)");
     let best = { k: 0, r: picked };
-    for (const k of [1]) { // (one bush at a time: the product owner's)
+    for (const k of [1, 2, 3]) { // (a seed a day: at most about 3 bushes growing at once)
       const r = play("once a day (after school)", { friends: 5, giants: true, precious: true, guard: k });
       logP.push("  with " + k + (k === 1 ? " bush" : " bushes") + " of guard berries: " + (span(r) / span(alone)).toFixed(2) + " ×; " + r.berriesGrown + " berries grown, " + r.berriesUsed + " used in the year, " + r.savedByBerries + " gold kept from picks, " + r.berrySeeds + " on seeds; lost to picks " + r.lostPickGold);
       want(span(r) <= span(alone) * 1.001, k + " bushes: never more than nobody picking (" + (span(r) / span(alone)).toFixed(3) + " ×): berries only keep what picking would take (never sold: farm_sell's SQL test)");
       want(r.berriesUsed > 0 && r.savedByBerries > 0, k + " bushes: their berries keep crops from friends");
       if (span(r) > span(best.r)) best = { k, r };
     }
-    logP.push("  one bush at a time, 4 berries a crop: " + (best.k ? "it pays (the giants and precious crops guarded)" : "it doesn't pay for this player: protection for the giants and precious crops, not every crop"));
+    logP.push("  a seed a day, 4 berries a crop: " + (best.k ? "the best " + best.k + (best.k === 1 ? " bush" : " bushes") + " (the giants and precious crops guarded)" : "it doesn't pay for this player: protection for the giants and precious crops, not every crop"));
     // (the best case: berries on the giants and precious crops: a giant pumpkin guarded with a few berries)
     const pump = GIANTS[0];
     logP.push("a giant pumpkin's " + pump.fruit + " giant pumpkins (" + pump.sale + " gold): picked by 5 friends, " + Math.round(pump.sale * (1 - KEEP)) + " gone; guarded with 4 berries (a once-a-day wait), none");

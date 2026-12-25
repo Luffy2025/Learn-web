@@ -114,7 +114,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(!panel().querySelector('.farmSeedCard[data-seed="fruit.guard_berry"]'), "the Shop's Seeds: no guard berries (they're in the Rare tab)");
     panel().querySelector('.farmShopTab[data-tab="rare"]').click();
     const gItem = () => panel().querySelector('.farmGuardItem[data-seed="fruit.guard_berry"]');
-    check(await until(() => gItem() && /4 berries a crop, 3 crops/.test(gItem().textContent) && /one seed a day, one bush at a time/.test(gItem().textContent) && /never sold/.test(gItem().textContent)), "the Rare tab: guard berries, 4 a crop, one seed a day, one bush at a time, never sold");
+    check(await until(() => gItem() && /4 berries a crop, 3 crops/.test(gItem().textContent) && /one seed a day/.test(gItem().textContent) && !/one bush at a time/.test(gItem().textContent) && /never sold/.test(gItem().textContent)), "the Rare tab: guard berries, 4 a crop, one seed a day, never sold");
     gItem().querySelector(".farmBuyGuard").click();
     check(await until(() => /Bought 1 guard berry seed/.test(said())) && of.items["seed.fruit.guard_berry"] === 1, "bought one");
     await until(() => gItem() && gItem().querySelector(".farmBuyGuard") && !gItem().querySelector(".farmBuyGuard").disabled);

@@ -1020,7 +1020,7 @@ function pick(n) {
       } else {
         // (the product owner, 25 December 2026: a plot's seed stays in your hand, so you can tap or drag across more empty
         // plots (as the Seeds tool's); not the big bed's giant, nor your last seed)
-        if (n !== BED && count > 1 && crop.special !== "guard") hold({ what: "plant", crop: id }); // (stage P: one guard berry bush at a time: never held)
+        if (n !== BED && count > 1) hold({ what: "plant", crop: id });
         queue("plant", id, n);
         const back = plotButton(n);
         if (back) /** @type {HTMLElement} */ (back).focus();
@@ -1140,7 +1140,6 @@ const FAST_WHY = {
   "no fast fertiliser left": "no fast fertiliser left",
   special: "no fast fertiliser on special plants (ordinary fertiliser is fine)", // (stage S2)
   "one at a time": "one of each special plant at a time: this one's growing already", // (stage S2)
-  "one bush at a time": "one guard berry bush at a time: one's growing already", // (stage P: the product owner's)
   grass: "fast fertiliser isn't for grass (the ranch's grass grows at its own pace)", // (stage 5b1)
   guard: "fast fertiliser isn't for guard berries: they grow at their own pace", // (stage P: gems never buy protection)
 };

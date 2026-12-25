@@ -271,7 +271,7 @@ function guardPart(box, ctx, say, redraw) {
   const row = el("div", "farmRowItem farmGuardItem" + (c.level > d.farm.level ? " locked" : ""));
   row.dataset.seed = c.id;
   const about = el("span", "farmItemAbout");
-  about.append(el("b", "", c.name), document.createTextNode(" · " + c.fruit + " berries a crop, " + c.harvests + " crops · each keeps friends from picking one of your crops for an hour once it's ripe · one seed a day, one bush at a time · never sold"));
+  about.append(el("b", "", c.name), document.createTextNode(" · " + c.fruit + " berries a crop, " + c.harvests + " crops · each keeps friends from picking one of your crops for an hour once it's ripe · one seed a day · never sold"));
   row.append(pic(c), about);
   if (c.level > d.farm.level) row.append(el("span", "farmItemPrice", "From level " + c.level));
   else {
@@ -327,7 +327,7 @@ function seedsTab(box, ctx, say, redraw) {
     head.append(pic(c), el("b", "", c.name));
     bc.append(back, head);
     bc.append(el("p", "", "Grade " + G.gradeOf(c.level) + " · " + c.label + " · grows in " + hours(c.grow)));
-    bc.append(el("p", "", c.special === "guard" ? "One bush at a time. Its berries are never sold: with the Guard tool, each keeps friends from picking one of your crops for an hour once it's ripe. " + c.fruit + " a crop, " + c.harvests + " crops · " + Number(c.xp) + " XP a crop" : "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
+    bc.append(el("p", "", c.special === "guard" ? "One seed a day. Its berries are never sold: with the Guard tool, each keeps friends from picking one of your crops for an hour once it's ripe. " + c.fruit + " a crop, " + c.harvests + " crops · " + Number(c.xp) + " XP a crop" : "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
     const half = cost(c) < c.seed;
     bc.append(el("p", "farmBuyHave", (c.seed ? G.full(cost(c)) + " farm gold a seed" + (half ? " (the plant of the day: half price; usually " + G.full(c.seed) + ")" : "") : "Free") + " · you have " + have(c)));
     const buys = el("div", "farmBuyButtons");

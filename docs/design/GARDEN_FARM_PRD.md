@@ -3787,8 +3787,8 @@ after 59).
 their plots with bushes for a few days and guard every crop for weeks: "One bush at a time"; then "move the guard
 berries to the rare seed place, make it that you only can buy one guard berry seed a day, also make it that when
 harvest you get 4 guard berries". So: guard berry seeds in the Shop's **Rare** tab (no longer Seeds), **one seed a day**
-(today's by the ledger, the farm's day), **one bush growing at a time** ("one bush at a time" when planting another),
-**4 berries a crop** (12 a seed). The model: one bush now guards about a crop a day; for a once-a-day player with 5
+(today's by the ledger, the farm's day), **4 berries a crop** (12 a seed); then "no limit to how much guard berries you
+can place on your garden bed": as many bushes as seeds (one bush at a time dropped: the seed a day limits them). The model: one bush now guards about a crop a day; for a once-a-day player with 5
 friends picking at every chance it costs a little overall (0.67 × against 0.69 × with none: the plot's crop is worth
 more than ordinary crops' saved picks), so guard berries are for the giants and precious crops. Update 60 changed before
 it was run (the SQL test 784 and 750; Farm economy 2,551; steps106 23).

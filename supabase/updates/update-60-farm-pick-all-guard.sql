@@ -454,12 +454,6 @@ begin
         skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'one at a time'));
         continue;
       end if;
-      -- (stage P, the product owner: "one bush at a time": one guard berry bush growing at once, so berries can't be saved
-      -- up in their thousands)
-      if pick.special = 'guard' and exists (select 1 from farm_plots q where q.owner = me and q.crop = pick.id) then
-        skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'one bush at a time'));
-        continue;
-      end if;
       update farm_items set count = count - 1 where owner = me and item = 'seed.' || crop_id and count >= 1;
       if not found then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'no seeds left')); continue; end if;
       p := farm_start(p, pick, 0);

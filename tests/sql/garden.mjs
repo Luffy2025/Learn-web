@@ -3350,7 +3350,7 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
   check((await have(P0, "seed.fruit.guard_berry")) === 2, "dug before it sprouts: its seed back");
   await act(P0, [2], "plant", "fruit.guard_berry");
   const second = await act(P0, [5], "plant", "fruit.guard_berry");
-  check(second.ok && second.v.skipped.some((x) => x.plot === 5 && x.why === "one bush at a time") && (await have(P0, "seed.fruit.guard_berry")) === 1, "a second bush while one grows: refused (one bush at a time), its seed kept");
+  check(second.ok && second.v.done.some((x) => x.plot === 5) && (await have(P0, "seed.fruit.guard_berry")) === 0, "a second bush beside it: planted (as many bushes as seeds: the product owner's)");
   await db.query("select farm_give($1, 'fertiliser.fast', 1)", [P0]);
   await clock(1);
   const fast = await act(P0, [2], "feed_fast");
@@ -3371,6 +3371,7 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
   const g1s = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [P0])).rows[0].balance);
   check(sold.ok && g1s - g0s === 2 * 2600 && (await have(P0, "veg.giant_pumpkin")) === 0 && (await have(P0, "fruit.guard_berry")) === b0 + 12, "a sale with guard berries in it (an older page's Sell all): they're passed by; 2 giant pumpkins sold at a pumpkin's price (2,600 each)");
   // (weeds and bugs on guard berries as on any ordinary crop)
+  await db.query("select farm_give($1, 'seed.fruit.guard_berry', 1)", [P0]);
   await act(P0, [2], "plant", "fruit.guard_berry");
   await clock((gb.grow / 3600) * 0.2);
   await db.query("insert into farm_items (owner, item, count) values ($1, 'trick.weed', 3) on conflict (owner, item) do update set count = 3", [P1]);

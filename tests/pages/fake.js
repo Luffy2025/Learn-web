@@ -881,7 +881,6 @@ Object.assign(Server, {
         if ((!pick.for_sale && !["precious", "giant", "plant", "feed", "guard"].includes(pick.special)) || pick.level > f.level) { skip(pl, "not open to you yet"); continue; } // (update 45, 46, 48: precious seeds, giants and special plants planted as any)
         // (update 48: one of each special plant planted at a time, so powers never stack)
         if (pick.special === "plant" && f.plotRows.some((q) => q.crop === pick.id)) { skip(pl, "one at a time"); continue; }
-        if (pick.special === "guard" && f.plotRows.some((q) => q.crop === pick.id)) { skip(pl, "one bush at a time"); continue; } // (update 60: one guard berry bush at a time)
         if (!(f.items["seed." + cropId] >= 1)) { skip(pl, "no seeds left"); continue; }
         f.items["seed." + cropId]--;
         FAKE_FARM.start(p, pick, 0, f);
