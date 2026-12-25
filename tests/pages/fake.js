@@ -85,7 +85,7 @@ const FAKE_FARM = {
   },
   now: () => Date.now() + (FB.farmShift || 0),
   day: () => FAKE_FARM.G.farmDay(FAKE_FARM.now()),
-  crop: (id) => (id === "fruit.grape" && FAKE_FARM.specialOff() ? FAKE_FARM.rows.special.grape43 : FAKE_FARM.rows.crops.find((c) => c.id === id)), // (before update 48: grapes' old row)
+  crop: (id) => (id === "fruit.grape" && FAKE_FARM.specialOff() ? FAKE_FARM.rows.special.grape43 : FAKE_FARM.liveCrops().find((c) => c.id === id)), // (before update 48: grapes' old row)
   level: (n) => FAKE_FARM.rows.levels.find((l) => l.level === n),
   farm() {
     FB.farms = FB.farms || {};
@@ -318,8 +318,8 @@ const FAKE_FARM = {
       const c = FAKE_FARM.clockAt(m, FAKE_FARM.now());
       if (c.here && m.visit !== c.clock) {
         const k = m.seen || 0;
-        m.crop = (m.visit !== null && m.visit !== undefined && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id || null;
-        m.next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+        m.crop = (m.visit !== null && m.visit !== undefined && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.liveCrops()) || {}).id || null;
+        m.next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.liveCrops()) || {}).id || null;
         m.deco = m.decoNext && !(f.decos || []).includes(m.decoNext) ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
         m.decoNext = m.deco ? FAKE_FARM.decoAfter(f, m.deco, m.deco) : null;
         if (!FAKE_FARM.waresOff()) {
@@ -342,8 +342,8 @@ const FAKE_FARM = {
     m.day = FAKE_FARM.day();
     const v = G.merchantVisit(m.days).visit;
     if (m.visit !== v) {
-      m.crop = (m.visit === v - 1 && m.next) || (G.merchantSeed(v, f.level, FAKE_FARM.rows.crops) || {}).id || null;
-      m.next = (G.merchantSeed(v + 1, f.level, FAKE_FARM.rows.crops) || {}).id || null;
+      m.crop = (m.visit === v - 1 && m.next) || (G.merchantSeed(v, f.level, FAKE_FARM.liveCrops()) || {}).id || null;
+      m.next = (G.merchantSeed(v + 1, f.level, FAKE_FARM.liveCrops()) || {}).id || null;
       if (!FAKE_FARM.decosOff()) {
         m.deco = m.visit === v - 1 && m.decoNext && !(f.decos || []).includes(m.decoNext) ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
         m.decoNext = m.deco ? FAKE_FARM.decoAfter(f, m.deco, m.deco) : null;
@@ -369,12 +369,12 @@ const FAKE_FARM = {
       let decoNext = null;
       if (c.here && m.visit === c.clock) (crop = m.crop), (next = m.next), (deco = m.deco), (decoNext = m.decoNext);
       else if (c.here) {
-        crop = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id;
-        next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.rows.crops) || {}).id;
+        crop = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.liveCrops()) || {}).id;
+        next = (G.merchantSeed(k + 1, f.level, FAKE_FARM.liveCrops()) || {}).id;
         deco = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
         decoNext = deco ? FAKE_FARM.decoAfter(f, deco, deco) : null;
       } else {
-        next = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.rows.crops) || {}).id;
+        next = (seenBefore && m.next) || (G.merchantSeed(k, f.level, FAKE_FARM.liveCrops()) || {}).id;
         decoNext = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
       }
       const card = (x) => (x ? [{ thing: "rare:" + x, crop: x, acorns: G.MERCHANT.rareAcorns }] : []);
@@ -395,8 +395,8 @@ const FAKE_FARM = {
     const m = f.merchant || { days: 0, day: null, visit: null };
     const p = G.merchantDay(m.days, m.day, FAKE_FARM.day());
     const at = G.merchantVisit(p);
-    const crop = m.visit === at.visit ? m.crop : m.visit === at.visit - 1 && m.next ? m.next : (G.merchantSeed(at.visit, f.level, FAKE_FARM.rows.crops) || {}).id; // (a visit not opened yet: the one chosen as next)
-    const next = m.visit === at.visit ? m.next : (G.merchantSeed(at.visit + 1, f.level, FAKE_FARM.rows.crops) || {}).id;
+    const crop = m.visit === at.visit ? m.crop : m.visit === at.visit - 1 && m.next ? m.next : (G.merchantSeed(at.visit, f.level, FAKE_FARM.liveCrops()) || {}).id; // (a visit not opened yet: the one chosen as next)
+    const next = m.visit === at.visit ? m.next : (G.merchantSeed(at.visit + 1, f.level, FAKE_FARM.liveCrops()) || {}).id;
     const card = (c) => (c ? [{ thing: "rare:" + c, crop: c, acorns: G.MERCHANT.rareAcorns }] : []);
     if (FAKE_FARM.decosOff()) return { day: p, visit: at.visit, here: at.here, stock: card(crop), next: card(next) };
     // (update 52: this visit's decoration and the next's, as merchantOpen fixes them; while you haven't got them; in
@@ -411,6 +411,8 @@ const FAKE_FARM = {
   // (update 61 (stage 5c3): FB.farmMosquitoOff before it (implied by the older switches): mosquitoes on friends' animals,
   // each cloud's times on the animal (mosquito_at, mosquito_pulled: whole seconds), a held one at half pace)
   mosquitoOff: () => Boolean(FB.farmMosquitoOff || FAKE_FARM.pickAllOff()),
+  grade4Off: () => Boolean(FB.farmGrade4Off || FAKE_FARM.mosquitoOff()), // (update 62 (stage 5d): before it, no grade 4 rows)
+  liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
@@ -440,7 +442,7 @@ const FAKE_FARM = {
   plantOfDay(f) {
     if (FAKE_FARM.specialOff() || !FB.farmPlantOfDay) return null;
     if (FB.farmPlantOfDay !== "real") return FB.farmPlantOfDay;
-    const c = FAKE_FARM.G.plantOfDay(FAKE_FARM.G.dayNumber(FAKE_FARM.day()), f.level, FAKE_FARM.rows.crops);
+    const c = FAKE_FARM.G.plantOfDay(FAKE_FARM.G.dayNumber(FAKE_FARM.day()), f.level, FAKE_FARM.liveCrops());
     return c ? c.id : null;
   },
   challenge(f, id) {
@@ -462,7 +464,7 @@ const FAKE_FARM = {
   giftTaken: (owner, p, me) => (FB.farmGifts || []).some((g) => g.owner === owner && g.plot === p.plot && g.key === FAKE_FARM.giftKey(p) && g.friend === me),
   giftOk: (me, owner, p) => Boolean(p && p.crop && p.plot >= 0 && p.plot <= 23 && owner !== me && (FAKE_FARM.crop(p.crop) || {}).special === "plant" && FAKE_FARM.realFriends(me, owner) && !FAKE_FARM.giftTaken(owner, p, me)),
   // (the day's gift's crop: the newest "once a day" crop that crops once, open at a level)
-  daySeed: (level) => FAKE_FARM.rows.crops.filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0],
+  daySeed: (level) => FAKE_FARM.liveCrops().filter((c) => c.for_sale && c.rhythm === "day" && c.harvests === 1 && c.level <= level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0],
   empty: (p) => Object.assign(p, { tier: p.tier || 0, start_tier: p.start_tier || 0, crop: null, cycle: 0, started: null, planted_day: null, skip: 0, fed: 0, picked: 0, fast: false, rare: false, golden: false, problems: [], tricks: [], boosts: [] }),
   // (update 44 (stage 4c): FB.farmRareOff: as if it weren't there; FB.farmGolden: golden's roll at planting (a number;
   // none: never golden, so the tests before it stay as they were))
@@ -479,7 +481,8 @@ const FAKE_FARM = {
   // (the old limits: FAKE_FARM.limitsOn(), or any switch playing a server from before update 47 (it needs 39 to 46 first))
   limitsOn: () => Boolean(FB.farmLimitsOn || FB.farmFriendsOff || FB.farmPickingOff || FB.farmInvitesOff || FB.farmSoilOff || FB.farmRareOff || FB.farmPreciousOff || FB.farmGiantsOff),
   rowsNow() {
-    const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, FAKE_FARM.rows, { crops: FAKE_FARM.rows.crops.filter((c) => c.special !== "guard") }) : FAKE_FARM.rows; // (update 60: guard berries)
+    const r0000 = FAKE_FARM.grade4Off() ? Object.assign({}, FAKE_FARM.rows, { crops: FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") }) : FAKE_FARM.rows; // (update 62: grade 4's crops)
+    const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, r0000, { crops: r0000.crops.filter((c) => c.special !== "guard") }) : r0000; // (update 60: guard berries)
     // (update 49: before it, no grass row)
     const r00 = FAKE_FARM.ranchOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.special !== "feed") }) : FAKE_FARM.acornsOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.id !== "veg.long_grass") }) : r000; // (update 51: before it, no long grass)
     // (update 48: before it, grapes' old row (update 43's) back in its place, no special plants, no new columns)
@@ -506,7 +509,7 @@ const FAKE_FARM = {
   openRare(f, day) {
     if (f.claims.has("rare:" + day)) return;
     f.claims.add("rare:" + day);
-    const c = FAKE_FARM.G.rareCropOf(FAKE_FARM.G.dayNumber(day), f.level, FAKE_FARM.rows.crops);
+    const c = FAKE_FARM.G.rareCropOf(FAKE_FARM.G.dayNumber(day), f.level, FAKE_FARM.liveCrops());
     FAKE_FARM.give(f, "seed." + c.id + "~rare", 1);
     if (f.level >= FAKE_FARM.G.GOLDEN.beansFrom) FAKE_FARM.give(f, "bean.golden", 1);
   },
@@ -684,7 +687,7 @@ const FAKE_FARM = {
       // none before it)
       invited_by: FB.farmInvitesOff ? undefined : (FB.farmInvites || []).filter((i) => i.invitee === id && f.made_day >= G.addDays(today, -6) && areFriends(id, i.inviter) && !(FB.blocks || []).some((b) => (b.blocker === id && b.blocked === i.inviter) || (b.blocker === i.inviter && b.blocked === id))).map((i) => FAKE_FARM.name(i.inviter)),
       // (update 44: the rare seed gifts waiting: each gems day's, 4 weeks, none from before it)
-      rare_gifts: FB.farmRareOff ? undefined : Array.from({ length: 28 }, (_, i) => G.addDays(today, -i)).reverse().filter((d) => d >= FAKE_FARM.rareFrom(f) && G.giftOf(d) === "gems" && !f.claims.has("rare:" + d)).map((d) => ({ day: d, crop: (G.rareCropOf(G.dayNumber(d), f.level, FAKE_FARM.rows.crops) || {}).id, bean: f.level >= G.GOLDEN.beansFrom })),
+      rare_gifts: FB.farmRareOff ? undefined : Array.from({ length: 28 }, (_, i) => G.addDays(today, -i)).reverse().filter((d) => d >= FAKE_FARM.rareFrom(f) && G.giftOf(d) === "gems" && !f.claims.has("rare:" + d)).map((d) => ({ day: d, crop: (G.rareCropOf(G.dayNumber(d), f.level, FAKE_FARM.liveCrops()) || {}).id, bean: f.level >= G.GOLDEN.beansFrom })),
       welcome: FB.farmInvitesOff ? undefined : f.claims.has("welcome-offer:" + today.slice(0, 7)) && !f.claims.has("welcome:" + today.slice(0, 7)),
       // (update 48: each special plant's challenge; the plant of the day at your level)
       special: FAKE_FARM.specialOff() ? undefined : FAKE_FARM.rows.crops.filter((c) => c.special === "plant").map((c) => { const h = FAKE_FARM.challenge(f, c.id); return { crop: c.id, n: h.n, target: c.target, done: h.done }; }),
@@ -1943,7 +1946,7 @@ Object.assign(Server, {
           what = { money: arg.money, n };
         } else if (arg.item) {
           const it = arg.item;
-          const ok = ["fertiliser", "fertiliser.fast", "bean.golden"].includes(it) || FAKE_FARM.rows.crops.some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
+          const ok = ["fertiliser", "fertiliser.fast", "bean.golden"].includes(it) || FAKE_FARM.liveCrops().some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
           if (!ok) throw new Error("There's nothing like that.");
           what = { item: it, n };
         } else if (arg.ware) {
@@ -1979,7 +1982,7 @@ Object.assign(Server, {
         FAKE_FARM.pay(f, arg.money, n, "Testing");
       } else if (arg.item) {
         const it = arg.item;
-        const crops = FAKE_FARM.rows.crops;
+        const crops = FAKE_FARM.liveCrops();
         const ok = ["fertiliser", "fertiliser.fast", "bean.golden", "trick.weed", "trick.bug"].concat(FAKE_FARM.mosquitoOff() ? [] : ["trick.mosquito"]).includes(it) || crops.some((c) => [`seed.${c.id}`, c.id, `${c.id}~rare`, `seed.${c.id}~rare`].includes(it)) || FAKE_FARM.kindsNow().some((k) => [k.good, k.good + "~giant"].includes(it));
         if (!ok) throw new Error("There's nothing like that.");
         FAKE_FARM.give(f, it, n);
@@ -2146,7 +2149,7 @@ Object.assign(Server, {
       f.claims.add(what);
       const gift = G.giftOf(m[2]);
       if (gift === "seeds") {
-        const c = FAKE_FARM.rows.crops.filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
+        const c = FAKE_FARM.liveCrops().filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
         FAKE_FARM.give(f, "seed." + c.id, G.GIFT_SEEDS);
       } else if (gift === "fertiliser") FAKE_FARM.give(f, "fertiliser", G.GIFT_BAGS);
       else if (gift === "gold") FAKE_FARM.pay(f, "gold", lv.task_gold, "The day's gift");
@@ -2196,7 +2199,7 @@ Object.assign(Server, {
       const month = today.slice(0, 7);
       if (FB.farmInvitesOff || !f.claims.has("welcome-offer:" + month) || f.claims.has("welcome:" + month)) throw new Error("There's nothing like that to claim.");
       f.claims.add("welcome:" + month);
-      const c = FAKE_FARM.rows.crops.filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
+      const c = FAKE_FARM.liveCrops().filter((x) => x.for_sale && x.rhythm === "day" && x.harvests === 1 && x.level <= f.level).sort((a, b) => b.level - a.level || a.sort - b.sort)[0];
       FAKE_FARM.give(f, "seed." + c.id, G.WELCOME_SEEDS);
       FAKE_FARM.give(f, "fertiliser", G.WELCOME_BAGS);
     } else throw new Error("There's nothing like that to claim.");

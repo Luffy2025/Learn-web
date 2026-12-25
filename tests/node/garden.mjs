@@ -88,6 +88,9 @@ const u45 = fs.readFileSync(new URL("../../supabase/updates/update-45-farm-preci
 check(u45.includes(M.rowsSql45()) && setup.includes(u45.slice(u45.indexOf("-- ----- The crops' new columns")).trimEnd()), "update 45's precious crops and collection are the model's rows word for word; setup.sql holds it");
 const u46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u46.includes(M.rowsSql46()) && setup.includes(u46.slice(u46.indexOf("-- ----- The big bed: plot 100 allowed")).trimEnd()) && u46.includes("-" + M.BIGBED.price + ", 'The big bed'"), "update 46's giants and the big bed's price are the model's word for word; setup.sql holds it");
+// (stage 5d: update 62 only adds rows: grade 4's crops and their two collections, the model's word for word; setup.sql holds it)
+const u62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u62.includes(M.rowsSql62()) && setup.includes(u62.slice(u62.indexOf("-- ----- Grade 4")).trimEnd()) && !/update farm_crops|delete from/.test(u62), "update 62's grade 4 crops and two collections are the model's rows word for word (rows added, none changed); setup.sql holds it");
 check(u44.includes("farm_golden_roll() < " + M.GOLDEN + " or") && u44.includes("+ 1 >= " + M.GOLDEN_SURE + ";") && u44.includes("today - " + (M.RARE_WAIT_DAYS - 1)) && u44.includes("perform farm_give(me, 'bean.golden', " + M.GOLDEN_BEANS + ")") && u44.includes("if lv >= " + M.BEANS_FROM + " then"), "update 44's golden (1 in 100, the 20th, 2 beans), the 4 weeks and level 40's bean: the model's");
 // (stage L: update 47's trick prices are the model's; no daily cap left in its functions; tricks from half an hour)
 const u47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8").split("\r\n").join("\n");
@@ -101,6 +104,7 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
   const registry = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const missing = [];
   const owners = {};
+  const parts = []; // (stage 5d: grade 4's models one mesh, one part each (the plan's))
   // (stage S3's task review: special plants too (not for sale: bought in Rare), and every plant alone between its crops)
   for (const c of rows.crops.filter((x) => x.for_sale || x.special === "plant" || x.special === "feed")) {
     const m = new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(indexJs);
@@ -110,7 +114,9 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
     const b = fs.readFileSync(file);
     const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString());
     for (const mat of j.materials || []) if (/_own$/.test(mat.name) && mat.name !== "garden_soil_own") (owners[mat.name] = owners[mat.name] || new Set()).add(m[1]);
+    if (c.stage === "5" && !((j.meshes || []).length === 1 && j.meshes[0].primitives.length === 1 && (j.materials || []).length === 1)) parts.push(c.id);
   }
+  check(!parts.length && rows.crops.filter((x) => x.stage === "5").length === 8, "grade 4's 8 models: one mesh, one part and one material each (" + (parts.join(", ") || "all") + ")");
   // (and every model in the farm's pack (the game shares materials by their pack and name, render/assets.js): a material's
   // name one definition in it. Other packs' clashes from before stage 4b (leaves_own; the cosy furniture's book_0 to
   // book_7) are a separate fix)
@@ -429,11 +435,14 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(JSON.stringify(P.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])) === JSON.stringify(M.PRECIOUS.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])), "the precious crops are the model's (" + P.map((c) => c.name).join(", ") + ")");
   check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special || c.special === "guard"), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out (stage P: guard berries the one special crop for sale)");
   const plain = rows.crops.filter((c) => !c.special);
-  check(P.map((c) => c.sort).join() === "31,32,33" && plain.length === 29 && plain.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(plain.map((c) => c.sort)).size === 29, "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now)");
+  const old = plain.filter((c) => c.stage !== "5");
+  const g4 = plain.filter((c) => c.stage === "5");
+  check(P.map((c) => c.sort).join() === "31,32,33" && old.length === 29 && old.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(old.map((c) => c.sort)).size === 29 && g4.map((c) => c.sort).join() === "45,46,47,48,49,50,51,52", "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now); stage 5d: grade 4's after the guard berries (45 to 52), so no older sort moved");
   let same = true;
   for (let d = 0; d < 400; d += 3) for (const L of [40, 50, 60, 80, 100]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id || ((G.rareCropOf(d, L, rows.crops) || {}).special)) same = false;
   check(same, "the week's rare crop never a precious one, and the same as before at levels 40 to 100");
-  check(G.collectionsOf(rows).length === 9 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`)");
+  check(G.collectionsOf(rows).length === 11 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.collectionsOf(Object.assign({}, rows, { crops: rows.crops.filter((c) => c.stage !== "5") })).length === 9 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`); stage 5d: the tenth and eleventh hidden before update 62 (rows without grade 4)");
+  check(JSON.stringify(G.COLLECTIONS) === JSON.stringify(M.COLLECTIONS) && M.COLLECTIONS[9].name === "Warm fields" && M.COLLECTIONS[10].beans === 1, "grow.js's collections are the model's (stage 5d: Warm fields, Market stall)");
   check(G.seedName(P[2]) === "Wishing berry seeds" && G.seedName({ name: "Radish" }) === "Radish seeds", "a crop's seeds in words (\"Wishing berry seeds\")");
   check(!G.hasPrecious({ crops: [{ id: "veg.radish" }] }) && G.hasPrecious(rows) && G.preciousOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 45: no precious crops");
   const fakeJs = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");

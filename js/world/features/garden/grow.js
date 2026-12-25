@@ -177,13 +177,21 @@ export const COLLECTIONS = [
   { n: 8, name: "A rare harvest", needs: ["find:rare"], gems: 10, bags: 0, beans: 0 },
   // (stage 4d: the three precious crops harvested: 2 of their beans back)
   { n: 9, name: "Precious", needs: ["fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry"], gems: 0, bags: 0, beans: 2 },
+  // (stage 5d: grade 4's two (update 62))
+  { n: 10, name: "Warm fields", needs: ["veg.rice", "flower.cotton", "fruit.pineapple", "fruit.avocado"], gems: 20, bags: 0, beans: 0 },
+  { n: 11, name: "Market stall", needs: ["veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus"], gems: 0, bags: 0, beans: 1 },
 ];
 // ----- Precious crops (stage 4d: their rows' `special`, `beans`, `one`; `for_sale` false, so every list filtering on it
 // leaves them out by itself; what shows them reads `special`) -----
 // (update 45 there? Its rows have the new columns: before it, nothing precious shows, and the ninth collection hides)
 export const hasPrecious = (rows) => Boolean(rows && rows.crops && rows.crops.length && "special" in rows.crops[0]);
 export const preciousOf = (rows) => (hasPrecious(rows) ? rows.crops.filter((c) => c.special === "precious").slice().sort((a, b) => a.sort - b.sort) : []);
-export const collectionsOf = (rows) => (hasPrecious(rows) ? COLLECTIONS : COLLECTIONS.filter((c) => c.n <= 8));
+// (stage 5d: a later collection only once every crop it needs is in the server's rows (update 62's two), so an older
+// server never shows one nobody can finish)
+export const collectionsOf = (rows) => {
+  const ids = new Set(((rows && rows.crops) || []).map((c) => c.id));
+  return COLLECTIONS.filter((c) => c.n <= 8 || (c.n === 9 ? hasPrecious(rows) : c.needs.every((x) => /^find:/.test(x) || ids.has(x))));
+};
 // (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare, then special
 // plants (stage S): never first by "last chosen", so a quick run of taps never spends beans, a rare seed or a special
 // plant's seed by surprise)

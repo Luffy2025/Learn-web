@@ -67,6 +67,15 @@ const MODELS = {
   "veg.grass": "garden.crop_grass", // (stage 5a1: grass for the animals)
   "veg.long_grass": "garden.crop_long_grass", // (stage 5b1: long grass, a week's)
   "fruit.guard_berry": "garden.crop_guard_berry", // (stage P: guard berries)
+  // (stage 5d: grade 4's crops)
+  "veg.rice": "garden.crop_rice",
+  "flower.cotton": "garden.crop_cotton",
+  "fruit.pineapple": "garden.crop_pineapple",
+  "fruit.avocado": "garden.crop_avocado",
+  "veg.eggplant": "garden.crop_eggplant",
+  "flower.lavender": "garden.crop_lavender",
+  "veg.leek": "garden.crop_leeks",
+  "veg.asparagus": "garden.crop_asparagus",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

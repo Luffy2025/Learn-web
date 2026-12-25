@@ -2338,6 +2338,107 @@ nudges) and the EU's [DSA guidelines for minors](https://eur-lex.europa.eu/eli/C
 back for).
 
 
+### The contract: stage 5d (grade 4's crops: R9, levels 41 to 55; written 25 December 2026)
+
+**The product owner's ask** (25 December 2026): "merge to main and keep going", after stage 5c3. Stage 5's contract
+names this part: **5d: grade 4's crops** (R9: levels 41 to 55), with its own contract before its tasks. It does what
+stage 4b did for grades 2 and 3, for the numbers model's eight grade 4 crops.
+
+**The crops** (the numbers model's rows; prices come from the grade, so the two levels moved (below) change nothing
+else):
+
+| Crop | Level | Rhythm | Growing | Fruit | Sells | Seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rice | 41 | once a day | 21 h | 20 | 1,500 | 3,000 |
+| Cotton | 42 | every other day | 42 h | 24 | 2,500 | 6,000 |
+| Pineapple | 43 | a few days away | 63 h | 28 | 3,300 | 9,200 |
+| Avocado | 44 | once a week | 6¼ days | 36 | 5,000 | 18,000 |
+| Eggplant | 45 | overnight | 10½ h | 16 | 950 | 1,500 |
+| Lavender | 47 | morning to after school | 7½ h | 14 | 770 | 1,100 |
+| Leeks | **48** (was 50) | back in a couple of hours | 1¾ h | 10 | 250 | 250 |
+| Asparagus | **52** (was 53) | back in an hour | 52 min | 8 | 160 | 130 |
+
+(The industry review: level 50 had four unlocks at once (leeks, the clover patch, glass roses, golden soil) and 46 to 55
+many gaps; leeks to 48 and asparagus to 52 spread them. What carries a once-a-day player through levels 46 to 55 is
+stage 6's pet trips; a crop's mastery in the Crop book is an idea for later.)
+
+**Each its own model** (`tools/blender/models/farm_crops_7.py`, a Model Script with `crop_kit.py`'s helpers, as
+`farm_crops_2.py` to `_6.py`): the ripe plant only, its foot on the shared mound (stage 4b's "One shared mound"), the
+young and growing crops it smaller (the farm's SIZE); **one material and one mesh each** (`..._own`); each crop's
+reference first in the script (what makes it read as itself from above at the farm's slant, and its look-alikes on the
+field named); the previews checked close up and **side by side with its look-alikes, at the farm's slant and at a
+plot's picture size** (about 54 × 36 px), before it's done (ASSET_GUIDELINES.md), then in the game beside the other
+crops with the avatar. The looks (the industry review's, from the looks players know):
+- **Rice** (about 0.55 m): a clump of long green blade leaves, pale cream grain heads hanging over its edge; on the
+  mound like every crop, no water (as Stardew's rice in plain soil). Mostly green: gold stays wheat's.
+- **Cotton** (about 0.5 m): brown woody stems, a few yellowing leaves, big white puffs in brown star-shaped husks on top.
+  (Not the guard berries: brown and white, puffs bigger than any berry, few leaves.)
+- **Pineapple** (about 0.45 m): a rosette of long spiky blue-green leaves, one golden pineapple standing in the middle
+  with its own crown. (Not the sugar cane: low, one fruit.)
+- **Avocado** (about 0.7 m: no taller than the lantern tree; its crown at most 0.65 m across, inside its plot): a
+  young tree, a slim brown trunk, a rounded crown of long glossy leaves; the avocados on the crown's outer side, facing
+  the camera, about 1.5 × a real one's share of the tree, near-black purple (a ripe Hass) with a highlight, so a ripe
+  tree never reads as a bare one. Harvested once, as every ordinary crop (the lantern tree's card says its 6 crops).
+- **Eggplant** (about 0.5 m): a bushy plant, large soft grey-green leaves, glossy deep purple fruit with green caps
+  hanging out past the leaves' edge, a small violet flower. (Not the peppers: big purple fruit, soft leaves.)
+- **Lavender** (about 0.45 m): a rounded bush of grey-green needle leaves and many upright purple flower spikes.
+- **Leeks** (about 0.55 m): one or two big leeks, a long upright white-to-pale-green stem about half its height, a wide
+  flat fan of broad dark blue-green leaves. (Not the spring onions, garlic or onions: one or two, tall white stems, a
+  flat fan.)
+- **Asparagus** (about 0.26 m): a thick clump of 7 to 9 green spears of different heights with purple-tinged tips, no
+  fronds (they'd read as carrot tops). (Not the cress or the shared sprout: a tall tight clump of spears.)
+
+**Sizes and costs** (SIZES.md, PERFORMANCE.md): the heights above, in proportion to the avatar (SIZES.md's ripe crops
+row: rice, cotton, pineapple, eggplant, leeks and the avocado listed as tall by nature, as 4b's were); at most about
+2,000 triangles each (4b's: 552 to 1,952); the field in full under its 80,000 check; steps83 plants **22 kinds** (24
+plots with the seed mound and the sprout): all 8 of grade 4, every grade 1 crop (the many-part ones: the tomato's frame,
+the carrots') and two tall ones, on Low (the phone's: no shadows), and keeps its "35 more draw calls" and triangle
+checks, grade 4 in its mound check; the phone's whole view counted
+again in the game (within 150). **The sprite sheet** 8 cells more stays under its tested 400 KB (now 78 cells, 358 KB):
+if they push it over, the cells' size or colours are tuned, never the limit; the old cells looked at for banding after
+the sheet is made again.
+
+**On sale** (the server and the page): `ON_SALE` 5 in the model; grade 4's rows **after the guard berries** (their
+`sort` 45 to 52), so every older row and sort stays as it is (re-running 45 to 61 later changes nothing); **update 62**
+(after 61: it stops with a message when 61 isn't there) only adds rows: the 8 crops (`--sql62`) and the two
+collections. Nothing else changes on the server: every list reads `for_sale` and the level (the Shop with the next 4
+locked seeds, rare seeds, the plant of the day's turn (rice joins it at 41), the day's gift's seeds (rice at 41), luck,
+picking, tricks, guarding). The registry, `MODELS`, the sheet's cells, `collide.json` (`collide_none`: walked over,
+as every crop), setup.sql, `tests/pages/farm-rows.json`, BLENDER.md's model table. The page goes on main first, then 62.
+
+**Two collections** (stage 4c's, each claimed once; "grown" means harvested once): **Warm fields** (rice, cotton,
+pineapple, avocado: 20 gems) and **Market stall** (eggplant, lavender, leeks, asparagus: 1 golden bean: the later,
+harder set gets the bean, which matters more late on). Kept by hand in a few places (the design review's M1): the
+model's `COLLECTIONS_45` (9: update 45 keeps its one row), `--sql62` from the tenth; grow.js's copy (a Node check keeps
+them equal); **the page hides a collection until every crop it needs is in the server's rows** (as the ninth was before
+45), so before 62 nothing new shows; the tests' counts of 9 made 11.
+
+**The numbers** (the model first): every way of playing with grade 4 on sale within the model's checks (the weekends
+0.5 × once a day, levels' times, the exchange); Warm fields' 20 gems in the year's gems; Market stall's bean, once, not
+in the simulated year (asparagus at 52 comes after a year for most players); printed for the Result.
+
+**Tests**: Node (62's rows the model's word for word; update 45's row still its one; every crop's picture, model,
+registry entry and file, its own material, one mesh; the collections' two copies equal); the SQL test (62 only adds
+rows: every older row unchanged; rice in the Shop's list at 41, not at 40; leeks at 48; collections 10 and 11
+claimed; the run that doesn't run every update first leaves stage 5 rows out; 62's guard); steps83 (the 24 costliest
+kinds: its draw-call and triangle checks; the Shop's next 4 at level 40 showing rice); steps88 (level 41's rice in the
+seed card and the Shop); steps89 (the two collections in the Crop book; before 62 not there); the farm's pages 83 to
+107 and steps61, 62, 69 once at the end.
+
+**Defaults for the product owner** (said with the plan): rice on the mound, no water; the avocado a small young tree;
+leeks at 48 and asparagus at 52; the two collections and their rewards; cotton kept among the flowers (its id
+`flower.cotton`: a flowering plant, its bolls after its flowers). The models' looks checked by me close up (not
+stopped for).
+
+**The plan's reviews** (25 December 2026): a design review (0 Blockers, 3 Major, 2 Minor, 4 Nits) and an industry review
+(0 Blockers, 5 Major, 4 Minor, 2 Nits), all taken in: the collections kept by hand (design M1); the sheet's tested 400
+KB (design M2); steps83 planting grade 4 (design M3); grade 4's rows after the guard berries, so nothing else moves
+(design m1); setup.sql, farm-rows.json, the SQL test's stage filter, SIZES.md, BLENDER.md (design m2); the next 4, the
+plant of the day's words, 63 hours (design nits); leeks beside garlic and onions, rice green, the avocados and
+eggplants seen from above, cotton beside the guard berries, the levels spread (industry M1 to M5); the avocado no
+bigger than the lantern tree, asparagus without fronds, "Warm fields", the bean for the harder set (industry m1 to m4);
+cotton's kind said (industry nit).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -3840,6 +3941,44 @@ after 59 and 60).
   a late send, a friend's wave, Block and Report on the log's line, the cloud as drawn, the 3D tap) (m1); the price paid
   kept (m2); the docs (m3); the cloud's picture drawn in `farm_sprites.py`, said (m4); a gone cloud's columns kept till
   the next (its state "gone"), the 3D words' full stop (nits).
+
+## Result: stage 5d
+
+**Built (25 December 2026)**: T5d.1 to T5d.7 (the product owner's try, T5d.8: this page on main first, then update 62,
+after 59 to 61).
+
+- **What it does**: eight crops for levels 41 to 55, each its own model and picture, in the Shop from its level: rice
+  (41), cotton (42), pineapple (43), avocado (44), eggplant (45), lavender (47), leeks (48, was 50) and asparagus (52,
+  was 53). Two collections: Warm fields (rice, cotton, pineapple, avocado: 20 gems) and Market stall (eggplant,
+  lavender, leeks, asparagus: a golden bean), shown only once the server has their crops. Rare seeds, the plant of the
+  day's turn and the day's gift's seeds take them from their levels (rice is the day's gift's seed from 41).
+- **The models** (`models/farm_crops_7.py`): each reference and its look-alikes in its script first; previews checked
+  close up beside the look-alikes, then reworked (rice's leaves gathered in and its heads fuller; cotton made a bush of
+  big puffs; the pineapple's rosette denser, its fruit bigger; the avocado's crown fuller and within 0.6 m, its fruit
+  on the outside; the leeks taller; asparagus thicker); at a plot's picture size every pair told apart (rice and wheat,
+  cotton and guard berries, leeks and spring onions, garlic and onions, asparagus and the sprout); in the game on the
+  3D field beside the older crops, in proportion. 304 to 1,674 triangles, one material and one mesh each. Heights:
+  rice 0.58, cotton 0.53, eggplant 0.47, lavender 0.46, pineapple 0.43, leeks 0.52, the avocado 0.68, asparagus 0.26.
+- **The pictures**: 86 cells; the sheet first came out 570 bytes over its tested 400 KB, so its palette is 250
+  colours, not 255 (397 KB; the old cells looked at side by side: no banding).
+- **The numbers** (3,086 checks: `--check` now also runs the game as it ships, grades 1 to 4): a year of every way of
+  playing is the same as before (nobody passes level 55 in a year: the once-a-day player reaches level 41 about day
+  224); grade 4's prices are its grade's, so moving leeks and asparagus changed nothing else.
+- **Tests**: `npm run check` (Farm economy 3,086; Garden 272: update 62's rows the model's and in setup.sql, every
+  older sort unchanged (grade 4's 45 to 52), the collections' two copies equal and hidden by the rows (8, 9, 11),
+  every crop's model, registry entry, file and own material, grade 4's one mesh and part each; the collision file 253
+  models); the SQL test with 38 to 62 both ways (835; 801): till 62's section the rows without grade 4 (the week's
+  rare seed, the plant of the day, the merchant's seeds by the server's own rows), then 62 adds 8 rows word for word
+  and changes none, rice refused at 40 and sold at 41, leeks from 48 and asparagus from 52, the rare seed and the
+  plant of the day the model's with grade 4, Market stall claimed once for its bean, 62's guard; steps83 (169: the
+  field of 22 kinds with all 8 of grade 4: 33 more draw calls of its 35, 28k triangles), steps88 (46: rice among the
+  next 4 at level 40, named at 41, sold), steps89 (30: the Crop book counts from the rows, the two collections, none
+  before 62); the farm's pages 83 to 107, steps61 and 62: all pass (steps69's rose arch, as before); after the review's
+  fix, steps89 and 92 again: pass. One look in the game: all 8 ripe on the 3D field beside the older crops, from above.
+- **The stage review** (0 Blockers, 0 Major, 2 Minor, 3 Nits), all taken in: the pretend server's rare seed card from
+  the server's crops (m1); grade 4's one mesh checked (m2); the plan's heights the built ones (cotton about 0.5 m,
+  lavender 0.45, the avocado 0.7); steps83's words (Low: no shadows); Market stall's bean not in the simulated year,
+  said (nits).
 
 ## Where it comes from
 

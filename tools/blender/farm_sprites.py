@@ -187,6 +187,15 @@ CELLS = [
     # (stage P: guard berries, and the bush alone between its crops)
     ("fruit.guard_berry", "crop_guard_berry.glb", True),
     ("fruit.guard_berry:vine", "crop_guard_berry_bare.glb", True),
+    # (stage 5d: grade 4's crops, on the shared mound)
+    ("veg.rice", "crop_rice.glb", True),
+    ("flower.cotton", "crop_cotton.glb", True),
+    ("fruit.pineapple", "crop_pineapple.glb", True),
+    ("fruit.avocado", "crop_avocado.glb", True),
+    ("veg.eggplant", "crop_eggplant.glb", True),
+    ("flower.lavender", "crop_lavender.glb", True),
+    ("veg.leek", "crop_leeks.glb", True),
+    ("veg.asparagus", "crop_asparagus.glb", True),
     # (stage 5b3a: the merchant's wares, farm things for Build: their pictures in the Merchant tab)
     ("ware.beehive", "farm_beehive.glb"),
     ("ware.farm_sign", "farm_sign.glb"),
@@ -645,7 +654,7 @@ def save_webp(name, px):
 
 
 def palette_png(path, rgba):
-    """Writes the sheet (rows top first, RGBA 0 to 1) as an 8-bit palette PNG: 255 colours found by k-means over the
+    """Writes the sheet (rows top first, RGBA 0 to 1) as an 8-bit palette PNG: 250 colours found by k-means over the
     pixels that show (their alpha too, for the soft edges), colour 0 see-through. Blender can't save one; numpy and
     zlib can (a PNG is a few chunks)."""
     import struct
@@ -656,7 +665,7 @@ def palette_png(path, rgba):
     pts = px[seen]
     rng = np.random.default_rng(5)
     sample = pts[rng.choice(len(pts), min(len(pts), 90000), replace=False)]
-    K = 255
+    K = 250  # (stage 5d: 250, not 255, keeps the sheet of 86 cells under its 400 KB, with no banding seen)
     centres = sample[rng.choice(len(sample), K, replace=False)].copy()
 
     def nearest(x, c):

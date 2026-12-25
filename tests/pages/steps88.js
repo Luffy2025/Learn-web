@@ -204,6 +204,25 @@ const H = 3600 * 1000;
     await shop("seeds");
     const cornRow = panel().querySelector('.farmSeedCard[data-seed="veg.corn"]');
     check(cornRow && !cornRow.classList.contains("locked") && cornRow.querySelector('[data-sprite="veg.corn"]'), "…corn in the Shop's Seeds, open, with its picture");
+
+    // ----- stage 5d: at level 40 rice is among the next 4 locked; reaching 41 opens it: the card names it, the Shop sells it -----
+    me.level = 40;
+    me.xp = FAKE_FARM.rows.levels.find((l) => l.level === 40).total;
+    FB.farmLimitsOn = false; // (the server of today: this page ran as one before update 47, which never has grade 4)
+    S().rows = await Server.farmRows(); // (the rows read again: the page keeps its first)
+    await open();
+    await shop("seeds");
+    const riceRow = () => panel().querySelector('.farmSeedCard[data-seed="veg.rice"]');
+    check(await until(() => riceRow() && riceRow().classList.contains("locked") && /Level 41/.test(riceRow().textContent) && panel().querySelectorAll(".farmSeedCard.locked").length === 4), "level 40: rice among the next 4 locked seeds (from level 41)");
+    const L41 = FAKE_FARM.rows.levels.find((l) => l.level === 41).total;
+    me.xp = L41 - 1;
+    Object.assign(me.plotRows[4], { crop: "veg.potato", cycle: 0, started: FAKE_FARM.now() - 22 * H, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
+    await open();
+    plotEl(4).click();
+    check(await until(() => card() && /Level 41/.test(card().textContent) && /Rice/.test(card().textContent)), "level 41: the level up's card names rice (" + (card() ? card().textContent : "no card") + ")");
+    await open();
+    await shop("seeds");
+    check(await until(() => riceRow() && !riceRow().classList.contains("locked") && riceRow().querySelector('[data-sprite="veg.rice"]') && /once a day/.test(riceRow().textContent)), "…rice in the Shop's Seeds, open, with its picture");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

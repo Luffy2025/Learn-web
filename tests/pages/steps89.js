@@ -114,7 +114,8 @@ const H = 3600 * 1000;
     check(document.activeElement === bookTiles[1] && bookTiles.filter((x) => x.tabIndex === 0).length === 1, "the Crop book's tiles: an arrow moves to the next tile; one Tab stop");
     tile("veg.corn").click();
     check(await until(() => /Corn: from level 11, not grown yet/.test(farmWin().querySelector(".farmSaid").textContent)), "…a tile not grown yet: a tap says why");
-    check(/Crops grown: 1 of 30/.test(panel().textContent) && /Your finest finds/.test(panel().textContent), "…how many grown; the shelf of finest finds (the golden one)");
+    const onSale = S().rows.crops.filter((c) => c.for_sale).length; // (stage 5d: counted from the rows the page has)
+    check(new RegExp("Crops grown: 1 of " + onSale + "\\.").test(panel().textContent) && /Your finest finds/.test(panel().textContent), "…how many grown (1 of " + onSale + "); the shelf of finest finds (the golden one)");
     const how = panel().querySelector(".farmBookHow");
     how.open = true;
     check(/About 1 in 12 harvests is lucky/.test(how.textContent) && /every 20th without one always does \(golden for sure within 20 more rare harvests\)/.test(how.textContent), "\"How luck works\": every chance once, and the promise with how near it is (" + how.textContent.slice(0, 160) + ")");
@@ -127,6 +128,21 @@ const H = 3600 * 1000;
     colRow().querySelector(".farmClaimCollection").click();
     check(await until(() => me.wallet.gems === gems0 + 10 && /Claimed/.test(colRow().textContent)), "a collection claimed: its reward (10 gems), then \"Claimed\"");
     check(panel().querySelector('[data-item="collection:2"] .farmClaimCollection').disabled, "one not done yet: its Claim waits");
+    // (stage 5d: grade 4's two collections, and before update 62 neither, nor its crops)
+    const col = (n) => panel().querySelector('[data-item="collection:' + n + '"]');
+    S().rows = await Server.farmRows(); // (the rows read again: the page keeps its first)
+    await open();
+    place("book").click();
+    await until(() => col(11));
+    check(S().rows.crops.some((c) => c.stage === "5") && col(10) && /Warm fields/.test(col(10).textContent) && /20 gems/.test(col(10).textContent) && col(11) && /Market stall/.test(col(11).textContent) && /golden bean/.test(col(11).textContent) && col(11).querySelector(".farmClaimCollection").disabled, "grade 4's collections: Warm fields (20 gems), Market stall (a golden bean), not done yet (" + (col(10) ? col(10).textContent : "none") + " | " + (col(11) ? col(11).textContent : "none") + ")");
+    const g4 = S().rows.crops.filter((c) => c.stage === "5" && c.for_sale).length;
+    FB.farmGrade4Off = true;
+    S().rows = await Server.farmRows();
+    await open();
+    place("book").click();
+    check(await until(() => tile(rareCrop) && col(9)) && !col(10) && !col(11) && !tile("veg.rice") && g4 === 8 && new RegExp("Crops grown: \\d+ of " + (S().rows.crops.filter((c) => c.for_sale).length) + "\\.").test(panel().textContent) && !S().rows.crops.some((c) => c.stage === "5"), "before update 62: no grade 4 crops or collections in the Crop book");
+    FB.farmGrade4Off = false;
+    S().rows = await Server.farmRows();
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

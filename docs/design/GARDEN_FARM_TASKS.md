@@ -46,7 +46,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | A The admin panel (Me, a player, everyone) and big messages | TA.1a ☑ · TA.1b ☑ · TA.2 ☑ · TA.3 ☑ · TA.4 ☑ · TA.5 ☑ · TA.6 ☑ · TA.7 ☑ · TA.8 ☐ | ☑ (built and reviewed: this page on main first, then update 58 if not yet, then 59) |
 | P Picking every plant, guard berries | TP.1 ☑ · TP.2 ☑ · TP.3 ☑ · TP.4a ☑ · TP.4b ☑ · TP.5 ☑ · TP.6a ☑ · TP.6b ☑ · TP.7 ☑ · TP.8 ☐ | ☑ (built and reviewed: this page on main first, then update 60 after 59) |
 | 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☑ · T5c3.2 ☑ · T5c3.3a ☑ · T5c3.3b ☑ · T5c3.4 ☑ · T5c3.5 ☑ · T5c3.6a ☑ · T5c3.6b ☑ · T5c3.7 ☑ · T5c3.8 ☐ | ☑ (built and reviewed: this page on main first, then update 61 after 59 and 60) |
-| 5d to 7 | (each written when the one before is done and tried) | ☐ |
+| 5d Grade 4's crops (update 62) | T5d.1 ☑ · T5d.2 ☑ · T5d.3a ☑ · T5d.3b ☑ · T5d.4 ☑ · T5d.5 ☑ · T5d.6 ☑ · T5d.7 ☑ · T5d.8 ☐ | ☑ (built and reviewed: this page on main first, then update 62 after 59 to 61) |
+| 6 to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -3611,6 +3612,90 @@ time tool (m8); the alts and sender-and-helper exploits (m9); a phone's size and
 (m11); the answers' `me` and `reward` (m12). Nits: "× G in hours"; the helper's ledger words, not the help count; `half`
 kept; `troughLasts` said; the card's picture; `?v=`, BLENDER.md, SIZES.md; the page's gating; an older page's log words;
 the mosquito taken last.
+
+## Stage 5d: grade 4's crops (the PRD's "The contract: stage 5d")
+
+After stage 5c3 (main; updates 59 to 61 waiting for the product owner). The product owner (25 December 2026): "yes go
+ahead and keep going" to the plan. Eight crops for levels 41 to 55 (rice, cotton, pineapple, avocado, eggplant,
+lavender, leeks at 48, asparagus at 52), each its own model and picture, on sale by update 62, and two collections
+(Warm fields: 20 gems; Market stall: a golden bean). Tests once at the end. No stop for the models' looks (checked by
+me, close up, beside their look-alikes).
+
+### T5d.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `ON_SALE` 5; leeks' level 48, asparagus' 52 (`LIST`); `cropRows` puts the
+  stage 5 crops after the guard berries (sort 45 to 52: every older row's sort unchanged); `COLLECTIONS` 10 (Warm
+  fields: rice, cotton, pineapple, avocado; 20 gems) and 11 (Market stall: eggplant, lavender, leeks, asparagus; 1
+  golden bean); `COLLECTIONS_45` 9 (`rowsSql45`: its one row, `slice(8, 9)`); `rowsSql62` and `--sql62` (the 8 crops'
+  rows and the two collections); `--json` (`tests/pages/farm-rows.json`).
+- **Done when**: `--check` passes (the weekends 0.5 ×, levels' times, the exchange); the numbers printed for the
+  Result.
+- **Size**: S
+
+### T5d.2 The page and the pretend server
+- **Change**: `grow.js`'s `COLLECTIONS` copy (the two); a collection shown only when every crop it needs is in the
+  server's rows (as the ninth before 45); `index.js`'s `MODELS` (the 8); `fake.js` reads `farm-rows.json` (grade 4 on
+  sale; `FB.farmGrade4Off`: the rows before 62, for the "before" checks and the older steps that count crops).
+- **Done when**: `tsc`; Node's collections check (two copies equal).
+- **Size**: S
+
+### T5d.3a The first four models (**risky**: the look)
+- **Change**: `tools/blender/models/farm_crops_7.py` (`crop_kit.py`'s helpers): rice, cotton, pineapple, avocado; each
+  reference's features and look-alikes first (the PRD's looks); one material and one mesh each; built
+  (`make-model.ps1`); previews close up, side by side with their look-alikes (wheat; guard berries; sugar cane; the
+  lantern tree) at the farm's slant and at a plot's picture size; reworked until each reads as itself.
+- **Done when**: triangles (at most about 2,000), heights (the PRD's), foot at z = 0, the avocado's crown at most 0.65 m
+  across, material names checked; the registry entries.
+- **Size**: M (the making not counted)
+
+### T5d.3b The other four models
+- **Change**: the same for eggplant, lavender, leeks, asparagus (look-alikes: peppers; tulips and lilies; spring
+  onions, garlic and onions; cress, the sprout and carrot tops); `collide.json` (`node tools/collide.mjs`: every crop
+  `collide_none`); BLENDER.md's table, SIZES.md's ripe crops row.
+- **Done when**: as T5d.3a; `node tools/collide.mjs --check`.
+- **Size**: M
+
+### T5d.4 The pictures
+- **Change**: `tools/blender/farm_sprites.py`'s `CELLS` (the 8, on the shared mound); the sheet made again.
+- **Done when**: the sheet under its tested 400 KB (else the cells' size or colours tuned, never the limit); the old
+  cells looked at for banding; each new cell close up.
+- **Size**: S
+
+### T5d.5 Update 62
+- **Change**: `supabase/updates/update-62-farm-crops-4.sql` (stops with a message when 61 isn't there; only adds rows:
+  the 8 crops and collections 10 and 11, the model's rows word for word; safe twice); setup.sql.
+- **Done when**: the SQL test (62's rows; every older row unchanged; rice in the Shop's list at 41, not 40; leeks at 48;
+  the collections claimed; the run that doesn't run every update first leaves stage 5 out; 62's guard), both ways.
+- **Size**: S
+
+### T5d.6 The tests
+- **Change**: Node (62's rows the model's; 45's row still its one; every crop's picture, model, registry entry and file,
+  its own material, one mesh; the counts of 9 collections made 11); steps83 (the 24 costliest kinds: all 8 of grade 4,
+  the many-part and tall ones; its "35 more draw calls" and triangle checks; grade 4 in the mound check; the Shop's next
+  4 at level 40 showing rice); steps88 (level 41's rice in the seed card and the Shop); steps89 (the two collections in
+  the Crop book; before 62 not there).
+- **Done when**: written; run with the rest in T5d.7.
+- **Size**: M
+
+### T5d.7 The look in the game, the one test run, the docs, the stage review
+- **Change**: all 8 ripe on the 3D field beside the other crops, the avatar by them, from above (and the phone's whole
+  view: its draw calls within 150); the farm's pages 83 to 107 and steps61, 62, 69; `npm run check`; the SQL test both
+  ways; PROJECT.md, SETUP-ONLINE.md (62 after 61), TESTING.md; `hello.html`'s `?v=`; the PRD's Result; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T5d.8 The product owner's try (a stop: this page on main first, then update 62 after 59 to 61)
+- **Done when**: tried.
+- **Size**: S
+
+### Stage 5d's task review (25 December 2026)
+A fresh reviewer (read the code each task changes): 0 Blockers, 1 Major, 4 Minor, 3 Nits, all taken in: the SQL test's
+first run compares against the rows without grade 4 till update 62's section (the week's rare seed, the plant of the
+day, the merchant's and the lantern tree's seeds by the server's own rows; 62 in the "every update first" run; the
+collections' count 9 or 11) (M1); `--check` runs stage 5 too (the game as it ships: grades 1 to 4) (m1); fake.js's
+`liveCrops()` (the crops the server has now) wherever a list is made or a seed chosen, and `grade4Off` implied by every
+older switch (m2); Node: the sorts (older unchanged, grade 4's 45 to 52), setup.sql holding 62, the hiding rule (8, 9,
+11) (m3); steps89's count from the page's rows, steps83's tomato from the rows (m4). Nits: nothing pushed till the
+models and pictures are in; rice refused at 40 and sold at 41 by `farm_buy`; the board.
 
 ## Task review
 

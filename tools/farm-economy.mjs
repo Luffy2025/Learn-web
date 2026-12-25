@@ -107,8 +107,9 @@ const LIST = [
   ["fruit.avocado", "Avocado", 44, "week", 1, 5],
   ["veg.eggplant", "Eggplant", 45, "night", 1, 5],
   ["flower.lavender", "Lavender", 47, "school", 1, 5],
-  ["veg.leek", "Leeks", 50, "h2", 1, 5],
-  ["veg.asparagus", "Asparagus", 53, "h1", 1, 5],
+  ["veg.leek", "Leeks", 48, "h2", 1, 5], // (stage 5d: 48, not 50, and asparagus 52, not 53: the industry review spread level
+  // 50's four unlocks; a crop's price is its grade's)
+  ["veg.asparagus", "Asparagus", 52, "h1", 1, 5],
   ["veg.ginger", "Ginger", 56, "day", 1, 6],
   ["fruit.peach", "Peaches", 57, "day2", 1, 6],
   ["fruit.pomegranate", "Pomegranate", 58, "day3", 1, 6],
@@ -550,8 +551,12 @@ export const COLLECTIONS = [
   { n: 8, name: "A rare harvest", needs: ["find:rare"], gems: 10, bags: 0, beans: 0 },
   // (stage 4d: the three precious crops harvested: 2 of their beans back, so trying them all costs less)
   { n: 9, name: "Precious", needs: ["fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry"], gems: 0, bags: 0, beans: 2 },
+  // (stage 5d: grade 4's two; the later, harder set (two short crops, asparagus at 52) the golden bean)
+  { n: 10, name: "Warm fields", needs: ["veg.rice", "flower.cotton", "fruit.pineapple", "fruit.avocado"], gems: 20, bags: 0, beans: 0 },
+  { n: 11, name: "Market stall", needs: ["veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus"], gems: 0, bags: 0, beans: 1 },
 ];
 export const COLLECTIONS_44 = 8; // (update 44's rows: the first 8; 45 adds the ninth)
+export const COLLECTIONS_45 = 9; // (update 45's one; 62 adds the tenth and eleventh)
 export const collectionRows = (upTo = COLLECTIONS.length) => COLLECTIONS.slice(0, upTo).map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }));
 export const BEANS_FROM = 40;
 
@@ -573,7 +578,7 @@ export const GIFT_GEMS = 10;
 // (the gift's seeds: 6 of the newest "once a day" crop open at your level (the PRD review: "the newest crop" swung from
 // 18,600 to 66 gold); stage 2a: the potato)
 // (the crops on sale: those of the stages built so far (stage 2b: 2.5))
-export const ON_SALE = 4; // (stage 4b: grades 2 and 3 on sale, with their models and pictures)
+export const ON_SALE = 5; // (stage 4b: grades 2 and 3 on sale, with their models and pictures; stage 5d: grade 4)
 export function giftSeeds(level) {
   const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= ON_SALE).sort((a, b) => b.level - a.level)[0];
   return { crop: c.id, n: 6, worth: 6 * c.seed };
@@ -2139,8 +2144,9 @@ const rowOf = (c, i, more) => Object.assign({ id: c.id, name: c.name, kind: KIND
 // empty (grapes'), so no other row moves; `old`: as before stage S (grapes an ordinary crop), for update 43's rows)
 const listRows = (upTo, old) => LIST.filter((x) => x[5] <= upTo).map((x, i) => [x, i]).filter(([x]) => old || !SPECIAL_IDS.has(x[0])).map(([x, i]) => rowOf(priced(x), i));
 export function cropRows(upTo = 2.5) {
-  const n = LIST.filter((x) => x[5] <= upTo).length;
-  const rows = listRows(upTo, false);
+  // (stage 5d: the later grades' crops come after the guard berries (below), so every older row keeps its sort)
+  const n = LIST.filter((x) => x[5] <= Math.min(upTo, 4)).length;
+  const rows = listRows(Math.min(upTo, 4), false);
   if (upTo >= 4) rows.push(...PRECIOUS.map((c, i) => rowOf(c, n + i, { stage: "4d", for_sale: false, special: c.special, beans: c.beans, one: c.one })));
   if (upTo >= 4) rows.push(...GIANTS.map((c, i) => rowOf(c, n + PRECIOUS.length + i, { stage: "4e", for_sale: false, special: "giant", base: c.base, size: c.size, fruit: c.fruit, sell: c.sell, seed: c.seed })));
   // (stage S: the special plants, after the giants; `for_sale` false (every list filtering on it leaves them out); their
@@ -2153,6 +2159,9 @@ export function cropRows(upTo = 2.5) {
   if (upTo >= 4) rows.push(rowOf(LONG_GRASS, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 1, { stage: "5b1", for_sale: false, special: "feed", fruit: LONG_GRASS_CUT, sell: 0 }));
   // (stage P: guard berries, after long grass: for sale (the Shop's Seeds, from level 8); never sold)
   if (upTo >= 4) rows.push(rowOf(GUARD_BERRY, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 2, { stage: "P", for_sale: false, special: "guard", one: GUARD_BERRY.one, sell: 0, fruit: GUARD.fruit })); // (the Shop's Rare tab, not Seeds)
+  // (stage 5d: grade 4's (and later grades', with their stages) after the guard berries: sort 45 on)
+  const later = n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 3;
+  if (upTo >= 5) rows.push(...LIST.filter((x) => x[5] > 4 && x[5] <= upTo).map((x, j) => rowOf(priced(x), later + j)));
   return rows;
 }
 // (stage 5a1: the animals' kinds as update 49's rows (5a1's two): eats in units a second, every in seconds a good)
@@ -2241,7 +2250,7 @@ export function rowsSql45() {
   return [
     "-- (the numbers model's rows for update 45: node tools/farm-economy.mjs --sql45; don't edit by hand)",
     "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
-    "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_44).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_44, COLLECTIONS_45).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
     "-- (end of the numbers model's rows for update 45)",
   ].join("\n");
 }
@@ -2284,6 +2293,19 @@ export function rowsSql49() {
 // (update 56's literal rows (stage 5b3b): the rare looks)
 // (update 58's literal rows (stage 5c2): each level's sender's gold back for a trick)
 // (update 61's literal rows (stage 5c3): each kind's own XP, for a mosquito's reward)
+// (update 62's literal rows (stage 5d): grade 4's crops and their two collections: rows added, none changed)
+export function rowsSql62() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"];
+  const rows = cropRows(5).filter((c) => c.stage === "5");
+  const ccols = ["n", "name", "needs", "gems", "bags", "beans"];
+  return [
+    "-- (the numbers model's rows for update 62: node tools/farm-economy.mjs --sql62; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_45).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 62)",
+  ].join("\n");
+}
 export function rowsSql61() {
   return ["-- (the numbers model's rows for update 61: node tools/farm-economy.mjs --sql61; don't edit by hand)", ...ANIMALS.map((a) => "update farm_animal_kinds set xp = " + a.xp + " where kind = '" + a.kind + "';"), "-- (end of the numbers model's rows for update 61)"].join("\n");
 }
@@ -2389,9 +2411,10 @@ else if (main && args.includes("--sql56")) console.log(rowsSql56());
 else if (main && args.includes("--sql58")) console.log(rowsSql58());
 else if (main && args.includes("--sql60")) console.log(rowsSql60());
 else if (main && args.includes("--sql61")) console.log(rowsSql61());
+else if (main && args.includes("--sql62")) console.log(rowsSql62());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
-  const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
+  const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4, 5] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
   let broken = 0;
   let all = 0;
   const n = (v) => Math.round(v).toLocaleString("en-AU");
