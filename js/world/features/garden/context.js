@@ -232,7 +232,13 @@ export function createFarm(services, hooks = {}) {
       w.farm.problem = null;
     } catch (problem) {
       if (me !== opening || w.farm !== mine) return null;
-      if (!w.farm.ready) w.farm.problem = missing(problem) ? "The farm isn't ready on the server yet. Please try again later." : words(problem);
+      // (the farm's own function not there (a server catching up after an update, or before it): "not ready"; something
+      // missing inside it is a fault: said with the server's own words, so it can be put right, never passed off as "not
+      // ready")
+      if (!w.farm.ready) {
+        const said = String((problem && (problem.message || problem.code)) || problem).slice(0, 160);
+        w.farm.problem = notThere(problem) ? "The farm isn't ready on the server yet. Please try again in a minute." : missing(problem) ? "The farm couldn't open: the server said \"" + said + "\". Please tell us." : words(problem);
+      }
     }
     if (w.farm.ready && visit) {
       if (me === opening && w.farm === mine && ctx.visit) await ctx.visit(visit);
