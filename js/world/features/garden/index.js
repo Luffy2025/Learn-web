@@ -654,7 +654,7 @@ export default {
   },
   // (stage 5a1: the ranch in 3D: its state, its entry)
   get ranch() {
-    return ranch ? Object.assign(ranch.state, { entry: ranch.entry(), tap: ranch.tap }) : null;
+    return ranch ? Object.assign(ranch.state, { entry: ranch.entry(), tap: ranch.tap, tapAnimal: ranch.tapAnimal }) : null;
   },
   // (stage 4e: the big bed in 3D: its state, its entry)
   get bigbed() {

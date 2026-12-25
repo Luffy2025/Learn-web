@@ -458,8 +458,12 @@ export function makeRanch(the) {
     };
     if (animals.length && sheet && sheet.n) {
       const geo = new THREE.PlaneGeometry(BUBBLE, BUBBLE);
-      geo.setAttribute("slot", new THREE.InstancedBufferAttribute(new Float32Array(animals.map((a) => Math.max(0, slotOf(a)))), 1));
-      bubbles = new THREE.InstancedMesh(geo, bubbleMat(sheet), animals.length);
+      // (stage 5c3: two instances an animal: its goods' bubble (0 … n-1), then its cloud of mosquitoes (n … 2n-1), the
+      // sheet's own slot for it (none in an older sheet: never shown); one layer still, no draw call more)
+      const cloudSlot = sheet.slots && "mosquitoes" in sheet.slots ? sheet.slots.mosquitoes : -1;
+      geo.setAttribute("slot", new THREE.InstancedBufferAttribute(new Float32Array(animals.map((a) => Math.max(0, slotOf(a))).concat(animals.map(() => Math.max(0, cloudSlot)))), 1));
+      bubbles = new THREE.InstancedMesh(geo, bubbleMat(sheet), animals.length * 2);
+      bubbles.userData.cloud = cloudSlot;
       bubbles.userData.slots = animals.map(slotOf);
       bubbles.userData.pop = sheet.slots && "giant" in sheet.slots ? sheet.slots.giant : -1; // (stage 5b1: the giant pop's slot)
       bubbles.name = "garden-bubbles";
@@ -470,6 +474,17 @@ export function makeRanch(the) {
     herd = { sig, layers, bubbles, animals };
     goodsClock = 0;
     moveHerd(0);
+  }
+  // (stage 5c3: a cloud of mosquitoes on this animal now (in time, or holding it to half pace))
+  const right = new THREE.Vector3();
+  function cloudOn(a) {
+    const fm = the.shownFarm();
+    const k = fm && (fm.rows.kinds || []).find((x) => x.kind === a.kind);
+    // (the farm's own row now, never the herd's (made when the animals last changed: a cloud since then isn't in it))
+    const row = fm && fm.data && fm.data.ranch ? (fm.data.ranch.animals || []).find((x) => x.id === a.id) : null;
+    if (!k || !row) return false;
+    const st = G.cloudState(row, k, nowSec(fm));
+    return st === "time" || st === "held";
   }
   function goodsNow(fm) {
     const r = fm.data.ranch;
@@ -595,6 +610,15 @@ export function makeRanch(the) {
         const s_ = popping ? 1.4 : has ? 1 : 0.0001;
         place.compose(at, cam.quaternion, sc.set(s_, s_, s_));
         herd.bubbles.setMatrixAt(i, place);
+        // (stage 5c3: a cloud of mosquitoes on it: its own bubble, beside the goods' (or where it would be), drifting a
+        // little (still with calm motion))
+        const clouded = herd.bubbles.userData.cloud >= 0 && cloudOn(a);
+        const side = has ? BUBBLE * 0.9 : 0;
+        const drift = calm ? 0 : Math.sin(a.phase * 0.4 + i * 1.7) * 0.01;
+        at.addScaledVector(right.set(1, 0, 0).applyQuaternion(cam.quaternion), side + drift);
+        const c_ = clouded ? 0.9 : 0.0001;
+        place.compose(at, cam.quaternion, sc.set(c_, c_, c_));
+        herd.bubbles.setMatrixAt(herd.animals.length + i, place);
       });
       herd.bubbles.instanceMatrix.needsUpdate = true;
     }
@@ -745,7 +769,12 @@ export function makeRanch(the) {
     picker.setFromCamera(ndcAt.set(nx, ny), shown().view.camera);
     const hit = picker.intersectObjects(herd.layers.map((l) => l.mesh).concat(herd.bubbles ? [herd.bubbles] : []), false)[0];
     if (!hit || hit.instanceId === undefined) return null;
-    if (hit.object === herd.bubbles) return (shownGoods.get((herd.animals[hit.instanceId] || {}).id) || 0) > 0 ? herd.animals[hit.instanceId] : null;
+    if (hit.object === herd.bubbles) {
+      const n = herd.animals.length;
+      const a = herd.animals[hit.instanceId % n];
+      if (!a) return null;
+      return hit.instanceId >= n ? (cloudOn(a) ? a : null) : (shownGoods.get(a.id) || 0) > 0 ? a : null; // (stage 5c3: a cloud's instance its animal's)
+    }
     const L = herd.layers.find((l) => l.mesh === hit.object);
     return L ? L.list[hit.instanceId] : null;
   }
@@ -757,7 +786,7 @@ export function makeRanch(the) {
     const cam = shown().view.camera;
     let best = null;
     for (const a of herd.animals) {
-      if (!((shownGoods.get(a.id) || 0) > 0)) continue;
+      if (!((shownGoods.get(a.id) || 0) > 0) && !cloudOn(a)) continue; // (stage 5c3: a cloud too)
       const w = worldOf(a);
       const k = a.row.grown_at <= nowSec(the.shownFarm()) ? 1 : YOUNG;
       const p = at.set(w.x, w.y + (heights.get(a.kind) || 0.35) * k + 0.14, w.z).project(cam);
@@ -787,6 +816,8 @@ export function makeRanch(the) {
     const a = animalUnder(nx, ny) || (the.overField && the.overField(nx, ny) ? null : bubbleNear(ev));
     if (a) await tapped(a);
   }
+  const testMatrix = new THREE.Matrix4(); // (the tests' look at a drawn instance)
+  const testScale = new THREE.Vector3();
   let collecting = false; // (a collect on its way: a second quick tap waits for it)
   async function tapped(a) {
     if (collecting) return;
@@ -794,6 +825,24 @@ export function makeRanch(the) {
     const kind = (fm.rows.kinds || []).find((k) => k.kind === a.kind) || { name: a.kind, good_name: "goods" };
     const mine = the.onHome();
     const goods = shownGoods.get(a.id) || 0;
+    // (stage 5c3: yours with mosquitoes on: a tap waves them off first (your reward said); the next tap collects or pets)
+    if (mine && cloudOn(a)) {
+      const me = the.island();
+      collecting = true;
+      try {
+        const ans = await the.w().call("farmWave", null, a.id, request());
+        if (me !== the.island()) return;
+        if (!the.calm()) a.hop = 0.5;
+        goodsNow(the.shownFarm());
+        const r = (ans && ans.reward) || { xp: 0, gold: 0 };
+        the.say("You waved the mosquitoes off " + a.row.name + ": +" + r.xp + " XP and " + G.full(r.gold) + " farm gold.");
+      } catch (problem) {
+        if (me === the.island()) the.say(the.w().words(problem));
+      } finally {
+        collecting = false;
+      }
+      return;
+    }
     if (mine && goods > 0) {
       const me = the.island();
       collecting = true;
@@ -916,7 +965,11 @@ export function makeRanch(the) {
       roomKey = "";
       placing = null;
     },
-    // (for the tests)
+    // (for the tests: a tap on an animal by its id, as a tap on it in 3D (stage 5c3: waving a cloud off))
+    tapAnimal: (id) => {
+      const a = herd && herd.animals.find((x) => x.id === id);
+      return a ? tapped(a) : Promise.resolve();
+    },
     get state() {
       return {
         drawn: Boolean(hayDrawn),
@@ -925,6 +978,12 @@ export function makeRanch(the) {
         animals: herd ? herd.animals.map((a) => ({ id: a.id, kind: a.kind, u: a.u, v: a.v, goods: shownGoods.get(a.id) || 0 })) : [],
         layers: herd ? herd.layers.length + (herd.bubbles ? 1 : 0) : 0,
         bubbles: herd && herd.bubbles ? herd.animals.filter((a) => (shownGoods.get(a.id) || 0) > 0).length : 0,
+        // (stage 5c3: the clouds drawn: each cloud instance shown, in the cloud's slot (the stage review: what's drawn, not the data))
+        clouds: herd && herd.bubbles && herd.bubbles.userData.cloud >= 0 ? herd.animals.filter((a, i) => {
+          const j = herd.animals.length + i;
+          herd.bubbles.getMatrixAt(j, testMatrix);
+          return testScale.setFromMatrixScale(testMatrix).x > 0.5 && herd.bubbles.geometry.getAttribute("slot").array[j] === herd.bubbles.userData.cloud;
+        }).length : 0,
         slots: herd && herd.bubbles ? herd.animals.map((a, i) => [a.kind, herd.bubbles.userData.slots[i]]) : [],
         pops: herd ? herd.animals.filter((a) => a.pop > 0).length : 0, // (stage 5b1: giant bursts showing)
         kinds: herd ? herd.layers.map((l) => l.kind) : [],

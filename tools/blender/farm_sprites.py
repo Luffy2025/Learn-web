@@ -200,7 +200,7 @@ CELLS = [
 for _kind, _look in LOOKS.items():
     CELLS.append(("animal.%s~%s" % (_kind, _look), "animal_%s.glb" % _kind, False, True))
 # (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
-BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant"]  # (stage 5b1: and the giant pop)
+BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant", "mosquitoes"]  # (stage 5b1: and the giant pop; stage 5c3: a cloud of mosquitoes, appended: the old slots kept)
 BUBBLE_PX = 128
 
 
@@ -570,6 +570,38 @@ def giant_pop(n):
     return out.astype(np.float32)
 
 
+def mosquito_puff(n):
+    """Stage 5c3: a cloud of mosquitoes: a cream bubble with a plum edge (as the goods'), inside a soft grey puff and a
+    swarm of small dark specks, each with two pale wing dots (a little cloud of them, never one drawn up close)."""
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    d = np.hypot(xx - n / 2, yy - n / 2)
+    cream = np.array([1.0, 0.973, 0.91, 1.0], np.float32)
+    plum = np.array([0.29, 0.208, 0.4, 1.0], np.float32)
+    grey = np.array([0.78, 0.8, 0.84, 1.0], np.float32)
+    dark = np.array([0.16, 0.14, 0.2, 1.0], np.float32)
+    wing = np.array([0.93, 0.95, 0.98, 1.0], np.float32)
+    r = n / 2 - 2
+    inside = np.clip(r - d, 0, 1)
+    ring = np.clip(r - d, 0, 1) * np.clip(d - (r - 5), 0, 1)
+    out = cream[None, None, :] * inside[..., None]
+    # (the puff: three soft rounds together, low in the bubble)
+    puff = np.zeros((n, n), np.float32)
+    for cx, cy, rr in ((0.36, 0.58, 0.2), (0.6, 0.55, 0.22), (0.48, 0.44, 0.21)):
+        puff = np.maximum(puff, np.clip((rr * n - np.hypot(xx - cx * n, yy - cy * n)) / (0.06 * n), 0, 1))
+    puff *= 0.55 * inside
+    out[..., :3] = out[..., :3] * (1 - puff[..., None]) + grey[:3] * puff[..., None]
+    # (the swarm: specks scattered over the puff, each a dark body and two pale wings)
+    rng = np.random.RandomState(53)
+    for _ in range(14):
+        cx, cy = (0.28 + 0.44 * rng.rand()) * n, (0.3 + 0.38 * rng.rand()) * n
+        for (ox, oy, rad, col) in ((-0.035, -0.025, 0.028, wing), (0.035, -0.025, 0.028, wing), (0.0, 0.0, 0.026, dark)):
+            m = np.clip((rad * n - np.hypot(xx - (cx + ox * n), yy - (cy + oy * n))) / 1.2, 0, 1) * inside
+            out[..., :3] = out[..., :3] * (1 - m[..., None]) + col[:3] * m[..., None]
+    out[..., :3] = out[..., :3] * (1 - ring[..., None]) + plum[:3] * ring[..., None]
+    out[..., 3] = inside
+    return out.astype(np.float32)
+
+
 def bubble_atlas(goods):
     """Stage 5a2: the bubbles: a row of BUBBLE_PX slots, each a cream round with a plum edge and the good's picture."""
     n = BUBBLE_PX
@@ -583,6 +615,9 @@ def bubble_atlas(goods):
     for i, g in enumerate(BUBBLES):
         if g == "giant":
             atlas[:, i * n:(i + 1) * n] = giant_pop(n)
+            continue
+        if g == "mosquitoes":
+            atlas[:, i * n:(i + 1) * n] = mosquito_puff(n)
             continue
         slot = np.zeros((n, n, 4), np.float32)
         inside = np.clip(r - d, 0, 1)[..., None]

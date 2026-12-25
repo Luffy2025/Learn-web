@@ -100,6 +100,19 @@ export function createFarm(services, hooks = {}) {
     el.style.backgroundPosition = (sprites.cols > 1 ? (col / (sprites.cols - 1)) * 100 : 0) + "% " + (sprites.rows > 1 ? (row / (sprites.rows - 1)) * 100 : 0) + "%";
     el.dataset.sprite = name;
   }
+  // (stage 5c3: a bubble's picture from the bubble sheet (farm_bubbles.webp, its own slots): the mosquito cloud on an
+  // animal's card)
+  function paintBubble(el, slot) {
+    const b = sprites && sprites.bubbles;
+    const at = b && b.slots && b.slots[slot];
+    if (at === undefined || at === null || !b.slot) return;
+    const n = Math.round(b.px[0] / b.slot);
+    el.classList.add("sprite");
+    el.style.backgroundImage = "url(" + JSON.stringify(sprites.base + b.file + VERSION) + ")";
+    el.style.backgroundSize = n * 100 + "% 100%";
+    el.style.backgroundPosition = (n > 1 ? (at / (n - 1)) * 100 : 0) + "% 0%";
+    el.dataset.sprite = slot;
+  }
   // (stage H: planting from the hotbar in 3D: the window's own call, its own request id)
   w.act = (plots, what, crop) => w.call("farmAct", plots, what, crop || null, request());
   // The window's context: everything it needs, nothing of World's
@@ -167,6 +180,19 @@ export function createFarm(services, hooks = {}) {
       if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items || w.farm.data.items }), w.farm.data.farm && Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
       return a;
     },
+    // (update 61: mosquitoes on a real friend's animal (your level, XP, gold and bag from the answer); waving them off a
+    // friend's (help: the same) or yours (your farm's answer, through call()))
+    mosquito: async (id, animal) => {
+      const a = seen(id, await server().farmMosquito(id, animal, request()));
+      if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { items: a.me.items || w.farm.data.items, wallet: Object.assign({}, w.farm.data.wallet, { gold: a.me.gold }) }), w.farm.data.farm && Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
+      return a;
+    },
+    wave: async (id, animal) => {
+      if (!id) return w.call("farmWave", null, animal, request());
+      const a = seen(id, await server().farmWave(id, animal, request()));
+      if (a && a.me && w.farm && w.farm.data) Object.assign(w.farm.data, { wallet: Object.assign({}, w.farm.data.wallet, { gold: a.me.gold }) }), w.farm.data.farm && Object.assign(w.farm.data.farm, { level: a.me.level, xp: a.me.xp });
+      return a;
+    },
     log: () => server().farmLog().catch(notYet),
     thank: (id) => server().farmThank(id, request()),
     // (inviting a friend without a farm (update 41): a call of its own; before it, said kindly)
@@ -203,6 +229,7 @@ export function createFarm(services, hooks = {}) {
     words,
     icon: (name) => services().iconElement(name),
     paint,
+    paintBubble, // (stage 5c3)
     // (the slanted field: its picture, and each picture's metres across and foot point; the camera is grow.js's
     // FIELD_VIEW, so the field still works with none of this (plain soil diamonds))
     // (stage 4e: World's hooks for the big bed (none on the Dashboard's window): See it after a giant's harvest; is there

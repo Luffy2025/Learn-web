@@ -42,7 +42,7 @@ export const TRICKS_CROP = 3; // (tricks on one crop, each friend once: per plan
 // (stage L: a weed or a bug is bought in the Shop (update 47) and used from your bag: only on crops growing half an hour
 // or more (seconds, as natural problems); its price by level, from the levels' rows (none before update 47))
 export const TRICK_FROM = 1800;
-export const TRICK_ITEMS = { weeds: "trick.weed", bugs: "trick.bug" };
+export const TRICK_ITEMS = { weeds: "trick.weed", bugs: "trick.bug", mosquitoes: "trick.mosquito" }; // (stage 5c3: mosquitoes, for a friend's animals)
 // (update 47 is in: the levels carry a trick's price. Before it the server keeps its old daily limits (3 fast bags a day)
 // and sells no weeds or bugs: the page says what that server does)
 export const noDayLimits = (levels) => (levels || []).some((l) => l.trick != null);
@@ -146,7 +146,7 @@ export function itemOf(name) {
   const g = /^goods\.([a-z_]{1,30})(~giant)?$/.exec(name || "");
   if (g) return { kind: "goods", good: g[1], giant: Boolean(g[2]), price: g[2] ? GIANT_GOOD.price : 1 }; // (stage 5b1: a giant good)
   if (name === "veg.grass" || name === "veg.long_grass") return { kind: "feed", crop: name }; // (stage 5b1: long grass too)
-  if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : "bugs" };
+  if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs || name === TRICK_ITEMS.mosquitoes) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : name === TRICK_ITEMS.bugs ? "bugs" : "mosquitoes" };
   if (name === "fruit.guard_berry") return { kind: "guard", crop: name }; // (stage P: guard berries: never produce, never sold)
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
@@ -621,6 +621,8 @@ export const hasBrushes = (ranch) => Boolean(ranch && ranch.brushes);
 export const feedShareWords = (n) => { const left = BRUSH.eggEvery - (Number(n || 0) % BRUSH.eggEvery); return left + " more grass for a thank-you egg"; };
 export const giantGoodSureIn = (since) => Math.max(1, GIANT_GOOD.sure - Number(since || 0)); // (goods of that kind till a sure giant)
 export const hasGiantGoods = (rows) => Boolean(rows && rows.kinds && rows.kinds.some((k) => k.acorns !== undefined && k.acorns !== null)); // (update 51's)
+// (stage 5c3: update 61 there: the kinds carry their own XP (a mosquito's reward))
+export const hasMosquitoes = (rows) => Boolean(rows && rows.kinds && rows.kinds.some((k) => k.xp !== undefined && k.xp !== null));
 // (the travelling merchant: by the days you open your farm from when you have the paddock (the server counts them), here
 // on 2 of every 3; each visit's rare seed fixed when it starts (the server's), the visit's crop by a fixed turn over your
 // open crops (as the week's gift's), for acorns)
@@ -710,6 +712,29 @@ export const roomStep = (places) => Math.max(0, Math.min(ROOMS.length, Math.roun
 export const animalsWord = (k) => (/sheep$/i.test(k.name) ? k.name.toLowerCase() : k.name.toLowerCase() + "s");
 export const goodWord = (k, n) => (n === 1 ? k.good_name.toLowerCase().replace(/s$/, "") : k.good_name.toLowerCase());
 export const goodsWords = (k, n) => n + " " + goodWord(k, n);
+// ----- Stage 5c3: a cloud of mosquitoes on an animal (its times whole seconds, as grown_at; G its kind's seconds a good):
+// "time" (wave it off by T + G/4), "held" (slowing it to half pace), "gone" (its time a good over), "waved"; none: null -----
+export function cloudState(a, k, nowSec) {
+  if (!a || a.mosquito_at === null || a.mosquito_at === undefined) return null;
+  if (a.mosquito_pulled !== null && a.mosquito_pulled !== undefined) return "waved";
+  const G = Number(k.every);
+  if (nowSec >= a.mosquito_at + G) return "gone";
+  return nowSec < a.mosquito_at + Math.floor(G * MOSQUITO.window) ? "time" : "held";
+}
+// (what it makes, in words: "laying eggs", "making milk": the kind's good)
+const making = (k) => (/egg/.test(k.good) ? "laying" : "making " + goodWord(k, 2).replace(/ (bottles|bundles)$/, ""));
+// (its words on the animal's card: the owner's (who sent it, "a friend" when blocked), its sender's, a visitor's; now: the
+// farm's clock in ms (ctx.now()), shown on the device's as every farm time)
+export function cloudWords(a, k, now) {
+  const st = cloudState(a, k, Math.floor(now / 1000));
+  if (st !== "time" && st !== "held") return "";
+  const until = (a.mosquito_at + Math.floor(Number(k.every) * MOSQUITO.window)) * 1000;
+  const by = a.mosquito_by && a.mosquito_by !== "A friend" ? a.mosquito_by : null;
+  if (a.mosquito_mine) return st === "time" ? "Your mosquitoes: they have till " + clockWords(until, now) + " to wave them off before " + a.name + " slows down." : "Your mosquitoes are slowing " + a.name + " to half pace till they're waved off.";
+  if (st === "time") return (by ? "Mosquitoes from " + by : "Mosquitoes from a friend") + ": waving them off by " + clockWords(until, now) + " keeps " + a.name + " eating and " + making(k) + " at full pace. Waving them off gives you XP and farm gold.";
+  return (by ? by + "'s mosquitoes are" : "A friend's mosquitoes are") + " slowing " + a.name + " to half pace: wave them off to stop that (you still get XP and farm gold).";
+}
+export const MOSQUITO_SHOP_WORDS = "A joke on a friend: if they don't wave them off within a quarter of their animal's time a good, it eats and makes its goods at half pace for a while. You both get a little for it. They'll see it was you.";
 export const animalsOf = (rows) => (rows && rows.kinds ? rows.kinds.slice().sort((a, b) => a.sort - b.sort) : []);
 export const kindRates = (rows) => Object.fromEntries(animalsOf(rows).map((k) => [k.kind, { eats: Number(k.eats), every: Number(k.every) }]));
 export const grownAt = (boughtSec) => boughtSec + RANCH.grow;
@@ -802,6 +827,7 @@ export function ranchSettle(state, kinds, now) {
       dt = lo;
     }
     const to = t + dt;
+    const ate = eaten(dt); // (before the held ones' odd seconds move on)
     for (const a of eaters) {
       const every = kinds[a.kind].every;
       let step = dt;
@@ -821,7 +847,7 @@ export function ranchSettle(state, kinds, now) {
         if (a.brushed) a.brushed = false;
       }
     }
-    s.trough -= eaten(dt);
+    s.trough -= ate;
     if (to < next) {
       // (empty: less than a second's eating left; the first time it ran out kept till it's fed)
       if (s.trough_out === null) s.trough_out = to;

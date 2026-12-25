@@ -31,6 +31,7 @@ const sql57 = fs.readFileSync(new URL("../../supabase/updates/update-57-farm-ran
 const sql58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8");
 const sql59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-panel-messages.sql", import.meta.url), "utf8");
 const sql60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pick-all-guard.sql", import.meta.url), "utf8");
+const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -133,6 +134,7 @@ let ran58 = ALL; // (update 58 (stage 5c2) likewise)
 let ran59 = ALL; // (update 59 (stage A) likewise: O (named owner) kept an ordinary player for the older checks once its admins are noted)
 let adminsFirst = null;
 let ran60 = ALL; // (update 60 (stage P) likewise)
+let ran61 = ALL; // (update 61 (stage 5c3) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -166,6 +168,7 @@ const after47 = async () => {
     await db.query("delete from farm_testers where user_id = $1", [O]);
   }
   if (ran60) await db.exec(sql60);
+  if (ran61) await db.exec(sql61);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -230,6 +233,10 @@ const run59 = async () => {
 };
 const run60 = async () => {
   ran60 = true;
+  await after47();
+};
+const run61 = async () => {
+  ran61 = true;
   await after47();
 };
 if (ALL) {
@@ -3385,9 +3392,219 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
   check(/^Run update 59 first \(supabase\/updates\/update-59-admin-panel-messages\.sql\), then this one\.$/.test(stopped), "update 60 without 59: stops with its message (" + stopped + ")");
 }
 
+// ===== Update 61: mosquitoes that reward both (stage 5c3) =====
+await run61();
+await run61(); // (safe to run twice)
+check(true, "update 61 runs, and runs again");
+{
+  check(sql61.includes(M.rowsSql61()), "update 61's rows (each kind's XP) are the model's");
+  // ----- the settle with clouds: random states, clouds and cut points, exactly grow.js's (half pace, the odd second, the
+  // trough running out before a hold and during one) -----
+  const rows61 = M.rowsJson();
+  const kindsJs = G.kindRates({ kinds: rows61.ranch.kinds });
+  const every = Object.fromEntries(rows61.ranch.kinds.map((k) => [k.kind, Number(k.every)]));
+  await db.exec("create table if not exists test_now (t timestamptz)");
+  await db.exec("create or replace function farm_now() returns timestamptz language sql stable as $$ select coalesce((select t from test_now limit 1), now() + (select shift from test_clock)) $$");
+  const at = async (sec) => { await db.query("delete from test_now"); await db.query("insert into test_now values (to_timestamp($1))", [sec]); };
+  const U6 = "00000000-0000-0000-0000-000000006101";
+  await db.query("insert into profiles values ($1, 'ula61', 'Ula61')", [U6]);
+  await get(U6);
+  let seed6 = 11;
+  const rnd = () => ((seed6 = (seed6 * 16807) % 2147483647) / 2147483647);
+  let bad = 0;
+  let ranOut = 0;
+  let heldSome = 0;
+  const firstBad = [];
+  for (let n = 0; n < 50; n++) {
+    const t0 = 1800000000 + Math.floor(rnd() * 100000);
+    const animals = Array.from({ length: 1 + Math.floor(rnd() * 4) }, (_, i) => {
+      const kind = ["chicken", "duck", "cow", "pig"][Math.floor(rnd() * 4)];
+      const a = { id: i + 1, kind, grown_at: t0 + Math.floor((rnd() - 0.6) * 100000), place: rnd() < 0.85 ? "paddock" : "meadow", progress: Math.floor(rnd() * 3000), goods: Math.floor(rnd() * 3), half: rnd() < 0.5 ? 0 : 1, mosquito_at: null, mosquito_pulled: null };
+      if (rnd() < 0.75) {
+        a.mosquito_at = t0 + Math.floor((rnd() - 0.3) * every[kind]);
+        if (rnd() < 0.5) a.mosquito_pulled = a.mosquito_at + Math.floor(rnd() * every[kind] * 1.2);
+      }
+      return a;
+    });
+    const state = { trough: Math.floor(rnd() * G.RANCH.unit * (rnd() < 0.5 ? 0.5 : 20)), settled_at: t0, trough_out: null, animals };
+    const end = t0 + Math.floor(rnd() * 200000) + rnd();
+    const cuts = Array.from({ length: Math.floor(rnd() * 6) }, () => t0 + rnd() * (end - t0)).sort((a, b) => a - b).concat([end]);
+    await db.query("delete from farm_animals where owner = $1", [U6]);
+    await db.query("update farm_farms set paddock = to_timestamp($2), trough = $3, settled_at = to_timestamp($2), trough_out = null where owner = $1", [U6, t0, state.trough]);
+    for (const a of animals) await db.query("insert into farm_animals (owner, id, kind, name, bought_at, grown_at, place, progress, goods, half, mosquito_at, mosquito_pulled) values ($1, $2, $3, $4, to_timestamp($5), to_timestamp($6), $7, $8, $9, $10, case when $11::bigint is null then null else to_timestamp($11::bigint) end, case when $12::bigint is null then null else to_timestamp($12::bigint) end)", [U6, a.id, a.kind, rows61.ranch.names[a.id], a.grown_at - G.RANCH.grow, a.grown_at, a.place, a.progress, a.goods, a.half, a.mosquito_at, a.mosquito_pulled]);
+    for (const c of cuts) {
+      await at(c);
+      await db.query("select farm_ranch_settle($1)", [U6]);
+    }
+    const js = G.ranchSettle(state, kindsJs, end);
+    const f = (await db.query("select trough, extract(epoch from settled_at)::bigint as s, extract(epoch from trough_out)::bigint as o from farm_farms where owner = $1", [U6])).rows[0];
+    const an = (await db.query("select id, progress, goods, half from farm_animals where owner = $1 order by id", [U6])).rows;
+    const same = Number(f.trough) === js.trough && Number(f.s) === js.settled_at && (f.o === null ? null : Number(f.o)) === js.trough_out && an.every((a, i) => a.progress === js.animals[i].progress && a.goods === js.animals[i].goods && a.half === js.animals[i].half);
+    if (!same) (bad++, firstBad.length || firstBad.push(JSON.stringify({ sql: { trough: f.trough, s: f.s, o: f.o, an }, js: { trough: js.trough, s: js.settled_at, o: js.trough_out, an: js.animals.map((a) => [a.progress, a.goods, a.half]) } })));
+    if (js.trough_out !== null) ranOut++;
+    if (animals.some((a) => a.mosquito_at !== null)) heldSome++;
+  }
+  await db.query("delete from test_now");
+  await db.query("delete from farm_animals where owner = $1", [U6]);
+  check(!bad && ranOut > 5 && heldSome > 20, "the SQL settle with clouds is exactly grow.js's for 50 random states and cut points (" + ranOut + " ran out, " + heldSome + " with clouds)" + (firstBad[0] ? ": " + firstBad[0] : ""));
+  // ----- sending, waving, the rewards -----
+  const R0 = "00000000-0000-0000-0000-000000006102"; // (the owner)
+  const R1 = "00000000-0000-0000-0000-000000006103"; // (a real friend who sends)
+  const R2 = "00000000-0000-0000-0000-000000006104"; // (a real friend who helps)
+  const R3 = "00000000-0000-0000-0000-000000006105"; // (friends half a day)
+  for (const [id, u] of [[R0, "rosa61"], [R1, "remy61"], [R2, "ruth61"], [R3, "reed61"]]) {
+    await db.query("insert into profiles values ($1, $2, initcap($2))", [id, u]);
+    await get(id);
+    await played(id, 3);
+    await db.query("update farm_farms set level = 30 where owner = $1", [id]);
+  }
+  await db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days'), ($1, $3, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days'), ($1, $4, 'accepted', farm_now() - interval '12 hours', farm_now() - interval '12 hours')", [R0, R1, R2, R3]);
+  await db.query("update farm_farms set paddock = farm_now(), trough = 200 * 60000, settled_at = to_timestamp(floor(extract(epoch from farm_now()))), trough_out = null, paddock_room = 3 where owner = $1", [R0]);
+  const nm = "(select name from farm_ranch_names order by sort limit 1)";
+  const animal = (id, kind, grownIn, place) => db.query("insert into farm_animals (owner, id, kind, name, bought_at, grown_at, place) values ($1, $2, $3, (select name from farm_ranch_names order by sort offset $6 limit 1), farm_now(), farm_now() + make_interval(secs => $4), $5)", [R0, id, kind, grownIn, place, id - 1]);
+  await animal(1, "chicken", -10, "paddock");
+  await animal(2, "cow", -10, "paddock");
+  await animal(3, "duck", 3600, "paddock"); // (young)
+  await animal(4, "pig", -10, "meadow");
+  const arow = async (id) => (await db.query("select * from farm_animals where owner = $1 and id = $2", [R0, id])).rows[0];
+  const goldOf = async (who) => Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [who])).rows[0].balance);
+  const xpOf = async (who) => Number((await db.query("select xp from farm_farms where owner = $1", [who])).rows[0].xp);
+  const bag = async (who) => Number(((await db.query("select count from farm_items where owner = $1 and item = 'trick.mosquito'", [who])).rows[0] || { count: 0 }).count);
+  const send = (who, id, req) => call(who, "select farm_mosquito($1, $2, $3) as a", [R0, id, req || null]);
+  const wave = (who, owner, id, req) => call(who, "select farm_wave($1, $2, $3) as a", [owner, id, req || null]);
+  const kinds = Object.fromEntries((await db.query("select * from farm_animal_kinds")).rows.map((k) => [k.kind, k]));
+  const pay = Number((await db.query("select trick from farm_levels where level = 30")).rows[0].trick);
+  // (buying them: priced as a weed)
+  await db.query("update farm_wallet set balance = 1000000 where owner = $1 and money = 'gold'", [R1]);
+  const g0 = await goldOf(R1);
+  check((await call(R1, "select farm_buy('trick.mosquito', 3, null) as a")).ok && (await bag(R1)) === 3 && (await goldOf(R1)) === g0 - 3 * pay && (await db.query("select 1 from farm_ledger where owner = $1 and reason = 'Mosquitoes'", [R1])).rows.length > 0, "mosquitoes bought in the Tricks part, priced as a weed (" + pay + " each)");
+  // (who can; nothing spent when refused)
+  check(/friends a day/.test((await send(R3, 1)).err || ""), "friends half a day: refused");
+  check(/You have no mosquitoes/.test((await send(R2, 1)).err || ""), "no mosquitoes in your bag: refused");
+  check(/grown animal in their paddock/.test((await send(R1, 3)).err || "") && /grown animal in their paddock/.test((await send(R1, 4)).err || "") && (await bag(R1)) === 3, "a young animal or one in the meadow: refused, nothing spent");
+  await db.query("insert into farm_items (owner, item, count) values ($1, 'trick.mosquito', 3) on conflict (owner, item) do update set count = 3", [R2]);
+  // (a cloud on the chicken: the sender's thanks, the lower level's price kept)
+  const gs = await goldOf(R1);
+  const xs = await xpOf(R1);
+  const s1 = await send(R1, 1, "cloud-req-0001");
+  const c1 = await arow(1);
+  check(s1.ok && (await bag(R1)) === 2 && c1.mosquito_by === R1 && c1.clouded === true && Number(c1.mosquito_pay) === pay && Number(s1.v.reward.gold) === Math.round(0.3 * pay) && (await goldOf(R1)) === gs + Math.round(0.3 * pay) && Math.abs((await xpOf(R1)) - (xs + Math.round(0.5 * Number(kinds.chicken.xp)) / 100)) < 1e-9 && Number(s1.v.reward.xp) === Math.round(0.5 * Number(kinds.chicken.xp)) / 100, "mosquitoes on the chicken: the sender's thanks (" + (s1.ok ? JSON.stringify(s1.v.reward) : s1.err) + ")");
+  check((await send(R1, 1, "cloud-req-0001")).ok && (await bag(R1)) === 2, "a retry of the same request: once");
+  check(/has mosquitoes already/.test((await send(R2, 1)).err || ""), "another friend's while one's on: refused");
+  const own = (await get(R0)).ranch.animals.find((a) => a.id === 1);
+  const seen = (await call(R2, "select farm_visit($1) as a", [R0])).v.ranch.animals.find((a) => a.id === 1);
+  const mineV = (await call(R1, "select farm_visit($1) as a", [R0])).v.ranch.animals.find((a) => a.id === 1);
+  check(own.mosquito_by === "Remy61" && own.mosquito_at > 0 && own.half === 0 && seen.mosquito_by === null && mineV.mosquito_mine === true, "the owner sees who; a visitor never; its sender sees it's theirs");
+  // (waved off in time: the owner's reward)
+  await clock(10 / 60);
+  const go = await goldOf(R0);
+  const w1 = await wave(R0, null, 1);
+  const ownGold = Math.min(Math.round(0.1 * Number(kinds.chicken.sell)), Math.round(0.3 * pay));
+  check(w1.ok && Number(w1.v.reward.gold) === ownGold && (await goldOf(R0)) === go + ownGold && Number(w1.v.reward.xp) === Math.round(5 * Number(kinds.chicken.xp)) / 100 && (await arow(1)).mosquito_pulled !== null, "waved off in time: the owner's reward (" + (w1.ok ? JSON.stringify(w1.v.reward) : w1.err) + ")");
+  check(/since it was last collected/.test((await send(R2, 1)).err || ""), "one cloud between collects: a second refused till it's collected");
+  // (held at half pace, then waved off late: still the reward)
+  const before = await arow(2);
+  const s2 = await send(R1, 2);
+  const p0 = Number((await arow(2)).progress);
+  const g0c = Number((await arow(2)).goods);
+  const G2 = Number(kinds.cow.every);
+  await clock((G2 / 4 + 3600) / 3600); // (in time for a quarter, then an hour held)
+  const w2 = await wave(R0, null, 2);
+  const c2 = await arow(2);
+  const total = p0 + G2 / 4 + 1800;
+  check(s2.ok && w2.ok && Number(c2.goods) - g0c === Math.floor(total / G2) && Number(c2.progress) === total % G2 && Number(w2.v.reward.gold) > 0, "the cow held an hour at half pace (half an hour's goods), then waved off late: still the reward (" + (w2.ok ? JSON.stringify(w2.v.reward) : w2.err) + ")");
+  // (collected: another may come; one past its time a good is gone)
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 1", [R0]);
+  await call(R0, "select farm_collect(array[1], null) as a");
+  check((await arow(1)).clouded === false && (await send(R1, 1)).ok, "collected: another cloud may come");
+  await clock(Number(kinds.chicken.every) / 3600 + 0.05);
+  check(/no mosquitoes on/.test((await wave(R0, null, 1)).err || ""), "past its time a good: gone, nothing to wave off");
+  // (a friend waves them off: a tenth, never their own; the owner gets none; the log, Thank you)
+  await db.query("update farm_items set count = 9 where owner = $1 and item = 'trick.mosquito'", [R1]);
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 2", [R0]);
+  await call(R0, "select farm_collect(array[2], null) as a");
+  await send(R1, 2);
+  check(/your own mosquitoes/.test((await wave(R1, R0, 2)).err || ""), "the sender can't wave off their own");
+  const gh = await goldOf(R2);
+  const go2 = await goldOf(R0);
+  const w3 = await wave(R2, R0, 2);
+  const tenth = Math.round(0.1 * Math.min(Math.round(0.1 * Number(kinds.cow.sell)), Math.round(0.3 * pay)));
+  check(w3.ok && (await goldOf(R2)) === gh + tenth && (await goldOf(R0)) === go2 && (await db.query("select 1 from farm_log where owner = $1 and who = $2 and what = 'help' and kind = 'wave'", [R0, R2])).rows.length === 1, "a friend waves them off: a tenth of the owner's reward (" + tenth + "), the owner none, in the log as help" + (w3.ok ? "" : " (" + w3.err + ")"));
+  check((await call(R0, "select farm_thank($1, null) as a", [R2])).ok, "…Thank you for it, as for crop help");
+  // (to the meadow: the cloud goes)
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 1", [R0]);
+  await call(R0, "select farm_collect(array[1], null) as a");
+  await send(R1, 1);
+  await call(R0, "select farm_swap_animal(4, 1, null) as a");
+  check((await arow(1)).mosquito_at === null && (await arow(1)).place === "meadow", "to the meadow: the cloud flies off");
+  // (trading clouds always costs gold: both rewards under the price, every kind)
+  check(s1.ok && w1.ok && s2.ok && w2.ok && Number(s1.v.reward.gold) + Number(w1.v.reward.gold) < pay && Number(s2.v.reward.gold) + Number(w2.v.reward.gold) < pay && Object.values(kinds).every((k) => Math.round(0.3 * pay) + Math.min(Math.round(0.1 * Number(k.sell)), Math.round(0.3 * pay)) < pay), "the sender's and the owner's rewards together under a mosquito's price (the chicken's and the cow's as the server gave them; every kind by its sums)");
+  // (Block: the owner sees "A friend" for its sender; a blocked friend can't send or wave)
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 2", [R0]);
+  await call(R0, "select farm_collect(array[2], null) as a");
+  await db.query("update farm_items set count = 9 where owner = $1 and item = 'trick.mosquito'", [R1]);
+  check((await send(R1, 2)).ok, "(a cloud on the cow again)");
+  await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [R0, R1]);
+  check((await get(R0)).ranch.animals.find((a) => a.id === 2).mosquito_by === "A friend", "the owner who's blocked the sender: \"A friend\"");
+  await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [R0, R2]);
+  await db.query("update farm_items set count = 3 where owner = $1 and item = 'trick.mosquito'", [R2]);
+  const b9 = await bag(R2);
+  check(/isn't open to you/.test((await send(R2, 2)).err || "") && /isn't open to you/.test((await wave(R2, R0, 2)).err || "") && (await bag(R2)) === b9, "a blocked friend can't put mosquitoes on or wave them off (nothing spent)");
+  await db.query("delete from blocks where blocker = $1", [R0]);
+  check((await wave(R0, null, 2)).ok, "(the owner waves it off)");
+  // (a cloud sent long after the last settle: the farm settled first, so the hours before it at full pace)
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 2", [R0]);
+  await call(R0, "select farm_collect(array[2], null) as a");
+  await db.query("update farm_animals set progress = 0, goods = 0, half = 0, grown_at = farm_now() - interval '1 day' where owner = $1 and id = 2", [R0]); // (grown long before)
+  await db.query("update farm_farms set trough = 200 * 60000, trough_out = null, settled_at = to_timestamp(floor(extract(epoch from farm_now()))) - interval '5 hours' where owner = $1", [R0]);
+  check((await send(R1, 2)).ok, "(a cloud on the cow, 5 hours after its last settle)");
+  const late = await arow(2);
+  const set5 = Number((await db.query("select extract(epoch from farm_now() - settled_at)::bigint as d from farm_farms where owner = $1", [R0])).rows[0].d);
+  check(set5 < 2 && Number(late.goods) * G2 + Number(late.progress) === 5 * 3600 && Number(late.half) === 0, "sent long after the last settle: the farm settled first, its 5 hours at full pace (" + late.goods + " goods, " + late.progress + " s)");
+  check((await wave(R0, null, 2)).ok, "(waved off)");
+  // (the stage review: a trick's rewards never more than its price paid: mosquitoes and a weed bought at level 10, sent
+  // when both farms are level 100)
+  const p10 = Number((await db.query("select trick from farm_levels where level = 10")).rows[0].trick);
+  const p100 = Number((await db.query("select trick from farm_levels where level = 100")).rows[0].trick);
+  await db.query("update farm_items set count = 0 where owner = $1 and item in ('trick.mosquito', 'trick.weed')", [R1]);
+  await db.query("update farm_farms set level = 10 where owner = $1", [R1]);
+  check((await call(R1, "select farm_buy('trick.mosquito', 2, null) as a")).ok && (await call(R1, "select farm_buy('trick.weed', 1, null) as a")).ok, "(mosquitoes and a weed bought at level 10)");
+  await db.query("update farm_farms set level = 100 where owner in ($1, $2)", [R0, R1]);
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 2", [R0]);
+  await call(R0, "select farm_collect(array[2], null) as a");
+  const cheap = await send(R1, 2);
+  const cw = await wave(R0, null, 2);
+  check(p100 > p10 && cheap.ok && cw.ok && Number((await arow(2)).mosquito_pay) === p10 && Number(cheap.v.reward.gold) === Math.round(0.3 * p10) && Number(cheap.v.reward.gold) + Number(cw.v.reward.gold) < p10, "mosquitoes bought at level 10 (" + p10 + "), sent at level 100 (" + p100 + "): the rewards by the price paid, together under it (" + (cheap.ok ? cheap.v.reward.gold : cheap.err) + " + " + (cw.ok ? cw.v.reward.gold : cw.err) + ")");
+  check((await call(R0, "select farm_act(array[0], 'plant', 'veg.potato', null) as a")).ok, "(a potato on the owner's plot 1)");
+  await clock((Number((await db.query("select grow from farm_crops where id = 'veg.potato'")).rows[0].grow) * 0.11) / 3600);
+  const tw = await call(R1, "select farm_trick($1, 0, 'weeds', null) as a", [R0]);
+  const twRow = (await db.query("select pay from farm_tricked where owner = $1 and plot = 0 and friend = $2 order by at desc limit 1", [R0, R1])).rows[0];
+  check(tw.ok && twRow && Number(twRow.pay) === p10 && Number(tw.v.reward.gold) === Math.round(0.3 * p10), "a weed bought at level 10, put down at level 100: its price paid kept (" + (twRow ? twRow.pay : tw.err) + ")");
+  // (a bag bought at two levels: the lowest price a unit; emptied, then bought again: the new price)
+  await db.query("update farm_farms set level = 30 where owner in ($1, $2)", [R0, R1]);
+  check((await call(R1, "select farm_buy('trick.mosquito', 1, null) as a")).ok && Number((await db.query("select paid from farm_items where owner = $1 and item = 'trick.mosquito'", [R1])).rows[0].paid) === p10, "more bought at level 30 into a bag from level 10: the lowest price kept");
+  await db.query("update farm_items set count = 0 where owner = $1 and item = 'trick.mosquito'", [R1]);
+  check((await call(R1, "select farm_buy('trick.mosquito', 3, null) as a")).ok && Number((await db.query("select paid from farm_items where owner = $1 and item = 'trick.mosquito'", [R1])).rows[0].paid) === pay, "an empty bag filled at level 30: its price");
+  // (the time tool moves a cloud with the animal's times)
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [R0]);
+  await call(R0, "select farm_swap_animal(1, 4, null) as a");
+  await db.query("update farm_animals set goods = 1 where owner = $1 and id = 2", [R0]);
+  await call(R0, "select farm_collect(array[2], null) as a");
+  await send(R1, 2);
+  const m0 = Date.parse((await arow(2)).mosquito_at);
+  check((await call(R0, "select farm_tester('time', '{\"hours\": \"1\"}'::jsonb, null) as a")).ok && Date.parse((await arow(2)).mosquito_at) === m0 - 3600000, "the testers' time tool moves the cloud with the animal");
+  await db.query("delete from farm_testers where user_id = $1", [R0]);
+  // ----- update 61's guard -----
+  const guard61 = sql61.slice(sql61.indexOf("do $$"), sql61.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_guard(integer, integer, text) rename to farm_guard_kept");
+  const stopped = await db.exec(guard61).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 60 first \(supabase\/updates\/update-60-farm-pick-all-guard\.sql\), then this one\.$/.test(stopped), "update 61 without 60: stops with its message (" + stopped + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 60): " + failed + " failed, " : "Farm (updates 38 to 60): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 61): " + failed + " failed, " : "Farm (updates 38 to 61): ") + passed + " checks passed");
 if (failed) process.exit(1);

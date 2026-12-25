@@ -292,7 +292,7 @@ function giveRows(box, ctx, kit, rows, own) {
   const crops = (rows.crops || []).slice().sort((a, b) => a.sort - b.sort);
   const goods = (rows.kinds || []).slice().sort((a, b) => a.sort - b.sort);
   const items = [["bean.golden", "Golden beans"], ["fertiliser", "Fertiliser"], ["fertiliser.fast", "Fast fertiliser"]]
-    .concat(own ? [["trick.weed", "Weeds (for tricks)"], ["trick.bug", "Bugs (for tricks)"]] : [])
+    .concat(own ? [["trick.weed", "Weeds (for tricks)"], ["trick.bug", "Bugs (for tricks)"]].concat(ctx.G.hasMosquitoes(rows) ? [["trick.mosquito", "Mosquitoes (for tricks)"]] : []) : [])
     .concat(crops.map((c) => ["seed." + c.id, c.name + " seeds"]))
     .concat(crops.map((c) => ["seed." + c.id + "~rare", "Rare " + c.name.toLowerCase() + " seeds"]))
     .concat(crops.map((c) => [c.id, c.name]))

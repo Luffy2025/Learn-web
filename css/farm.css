@@ -1377,6 +1377,7 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmAnimalKind,
 #worldFarm .farmAnimalStatus,
 #worldFarm .farmAnimalBrushed,
+#worldFarm .farmAnimalCloud,
 #worldFarm .farmAnimalButtons .farmItemNote {
   font-size: 13px;
   color: #755c54; /* (as the trough's: 6.2:1 on the white card in both themes) */
@@ -1384,6 +1385,18 @@ html.calmMotion #worldFarm * {
 /* (stage 5c1: a friend's brush on your animal: said in words, its own line) */
 #worldFarm .farmAnimalBrushed {
   display: block;
+}
+/* (stage 5c3: a friend's mosquitoes: the cloud's picture (the 3D bubble's) beside its words) */
+#worldFarm .farmAnimalCloud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#worldFarm .farmCloudPic {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background-repeat: no-repeat;
 }
 #worldFarm .farmAnimalButtons .farmItemNote {
   align-self: center;

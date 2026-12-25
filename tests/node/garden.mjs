@@ -503,7 +503,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // (stage 5a2: every kind's picture and its goods' in the sheet, a bubble slot for each good, the room's three pictures;
   // the words: every good's name a plural ending in "s", the animals' plurals ("sheep"))
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
-  check(rows.ranch.kinds.every((k) => ("animal." + k.kind) in sheet.cells && k.good in sheet.cells && k.good in sheet.bubbles.slots) && Object.keys(sheet.bubbles.slots).length === rows.ranch.kinds.length + 1 && sheet.bubbles.slots.giant === rows.ranch.kinds.length && ["1", "2", "3"].every((n) => sheet.paddock.rooms[n]) && sheet.bubbles.px[0] === sheet.bubbles.slot * (rows.ranch.kinds.length + 1) && rows.ranch.kinds.every((k, i) => sheet.bubbles.slots[k.good] === i), "every kind and its goods in the sheet, a bubble slot each in the kinds' order (" + sheet.bubbles.px.join(" × ") + "), the room's three pictures");
+  check(rows.ranch.kinds.every((k) => ("animal." + k.kind) in sheet.cells && k.good in sheet.cells && k.good in sheet.bubbles.slots) && Object.keys(sheet.bubbles.slots).length === rows.ranch.kinds.length + 2 && sheet.bubbles.slots.giant === rows.ranch.kinds.length && sheet.bubbles.slots.mosquitoes === rows.ranch.kinds.length + 1 && ["1", "2", "3"].every((n) => sheet.paddock.rooms[n]) && sheet.bubbles.px[0] === sheet.bubbles.slot * (rows.ranch.kinds.length + 2) && rows.ranch.kinds.every((k, i) => sheet.bubbles.slots[k.good] === i), "every kind and its goods in the sheet, a bubble slot each in the kinds' order, then the giant's and the mosquito cloud's (" + sheet.bubbles.px.join(" × ") + "), the room's three pictures");
   check(rows.ranch.kinds.every((k) => /s$/.test(k.good_name) && G.goodsWords(k, 1) !== G.goodsWords(k, 2).replace(/^2/, "1")) && rows.ranch.kinds.map((k) => G.animalsWord(k)).join() === "chickens,ducks,sheep,cows,pigs,alpacas" && G.goodsWords(rows.ranch.kinds[3], 1) === "1 milk bottle", "the words: every good a plural (\"1 milk bottle\", \"3 milk bottles\"); the animals' plurals (sheep)");
   // (stage 5b1: giant goods, the played day and the merchant: grow.js's the model's)
   check(JSON.stringify(G.GIANT_GOOD) === JSON.stringify(M.GIANT) && Math.abs(G.giantGoodAverage() - M.giantAverage()) < 1e-9 && JSON.stringify(G.MERCHANT) === JSON.stringify(M.MERCHANT) && rows.ranch.kinds.every((k) => k.acorns === M.ACORNS[k.kind]), "giant goods (1 in 50, sure at 74, 2 ×), each kind's acorns and the merchant: grow.js's the model's");
@@ -860,6 +860,43 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(G.giantFruitWords(253, { name: "Giant pumpkin" }) === "253 giant pumpkins" && G.giantFruitWords(1, { name: "Giant pumpkin" }) === "1 giant pumpkin", "a giant's own fruit: 253 giant pumpkins");
   check(G.hasPickAll({ crops: [{ id: "fruit.guard_berry" }] }) && !G.hasPickAll({ crops: [{ id: "veg.potato" }] }), "update 60 is there when the guard berry's row is");
   check(u60.includes("tricks = 0, picked = 0, guard = 0, own_only = false,") && (u60.match(/guard = 0, own_only = false/g) || []).length === 4, "update 60's farm_act clears the guard and the old rule at its four plot writes");
+}
+// ----- stage 5c3: mosquitoes (grow.js's settle with clouds, the model's MOSQUITO and kinds' XP, update 61's rows) -----
+{
+  const u61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  check(JSON.stringify(G.MOSQUITO) === JSON.stringify(M.MOSQUITO) && u61.includes(M.rowsSql61()), "grow.js's MOSQUITO is the model's; update 61's kinds' XP the model's");
+  const kinds = G.kindRates({ kinds: M.rowsJson().ranch.kinds });
+  const every = Object.fromEntries(M.rowsJson().ranch.kinds.map((k) => [k.kind, k.every]));
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let bad = 0;
+  let held = 0;
+  for (let n = 0; n < 200; n++) {
+    const t0 = 1800000000;
+    const animals = Array.from({ length: 1 + Math.floor(rnd() * 4) }, (_, i) => {
+      const kind = ["chicken", "duck", "cow", "pig"][Math.floor(rnd() * 4)];
+      const a = { id: i + 1, kind, grown_at: t0 + Math.floor((rnd() - 0.6) * 100000), place: rnd() < 0.85 ? "paddock" : "meadow", progress: Math.floor(rnd() * 3000), goods: 0, half: rnd() < 0.5 ? 0 : 1, mosquito_at: null, mosquito_pulled: null };
+      if (rnd() < 0.8) {
+        a.mosquito_at = t0 + Math.floor((rnd() - 0.3) * every[kind]);
+        if (rnd() < 0.5) a.mosquito_pulled = a.mosquito_at + Math.floor(rnd() * every[kind] * 1.2);
+      }
+      return a;
+    });
+    const state = { trough: Math.floor(rnd() * G.RANCH.unit * (rnd() < 0.5 ? 0.5 : 20)), settled_at: t0, trough_out: null, animals };
+    const end = t0 + Math.floor(rnd() * 200000);
+    const one = G.ranchSettle(state, kinds, end);
+    let many = state;
+    for (const c of Array.from({ length: 1 + Math.floor(rnd() * 8) }, () => t0 + Math.floor(rnd() * (end - t0))).sort((a, b) => a - b).concat([end])) many = G.ranchSettle(many, kinds, c);
+    const same = one.trough === many.trough && one.trough_out === many.trough_out && one.animals.every((a, i) => a.progress === many.animals[i].progress && a.goods === many.animals[i].goods && a.half === many.animals[i].half);
+    if (!same) bad++;
+    if (animals.some((a) => a.mosquito_at !== null)) held++;
+  }
+  check(!bad && held > 100, "the settle with clouds: one settle and many at random cut points the same (200 states, " + held + " with clouds; " + bad + " differ)");
+  // (a held animal at half pace: a chicken (an hour a good) clouded at once, never waved: in time 15 minutes, held 45 at half pace)
+  const ch = { trough: 10 * G.RANCH.unit, settled_at: 0, trough_out: null, animals: [{ id: 1, kind: "chicken", grown_at: -10, place: "paddock", progress: 0, goods: 0, half: 0, mosquito_at: 0, mosquito_pulled: null }] };
+  const after = G.ranchSettle(ch, kinds, 3600);
+  check(after.animals[0].progress === 900 + 1350 && after.animals[0].goods === 0, "a chicken clouded and never waved off: 15 minutes at full pace, 45 at half: 37½ minutes toward its egg (" + after.animals[0].progress + " s)");
+  check(G.ranchSettle(ch, kinds, 3600).trough === 10 * G.RANCH.unit - kinds.chicken.eats * (900 + 1350), "…and eats at half pace while held");
 }
 // ----- stage A: the Admin panel's words and limits (tester-window.js), as update 59's -----
 {

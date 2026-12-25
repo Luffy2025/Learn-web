@@ -45,7 +45,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5c2 Weeds and bugs that reward both | T5c2.1 ☑ · T5c2.2 ☑ · T5c2.3a ☑ · T5c2.3b ☑ · T5c2.4 ☑ · T5c2.5 ☑ · T5c2.6 ☑ · T5c2.7 ☐ | ☑ (built and reviewed: this page on main first, then update 58) |
 | A The admin panel (Me, a player, everyone) and big messages | TA.1a ☑ · TA.1b ☑ · TA.2 ☑ · TA.3 ☑ · TA.4 ☑ · TA.5 ☑ · TA.6 ☑ · TA.7 ☑ · TA.8 ☐ | ☑ (built and reviewed: this page on main first, then update 58 if not yet, then 59) |
 | P Picking every plant, guard berries | TP.1 ☑ · TP.2 ☑ · TP.3 ☑ · TP.4a ☑ · TP.4b ☑ · TP.5 ☑ · TP.6a ☑ · TP.6b ☑ · TP.7 ☑ · TP.8 ☐ | ☑ (built and reviewed: this page on main first, then update 60 after 59) |
-| 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☐ · T5c3.2 ☐ · T5c3.3a ☐ · T5c3.3b ☐ · T5c3.4 ☐ · T5c3.5 ☐ · T5c3.6a ☐ · T5c3.6b ☐ · T5c3.7 ☐ · T5c3.8 ☐ | ☐ (tasks written and reviewed) |
+| 5c3 Mosquitoes, the same way (update 61) | T5c3.1 ☑ · T5c3.2 ☑ · T5c3.3a ☑ · T5c3.3b ☑ · T5c3.4 ☑ · T5c3.5 ☑ · T5c3.6a ☑ · T5c3.6b ☑ · T5c3.7 ☑ · T5c3.8 ☐ | ☑ (built and reviewed: this page on main first, then update 61 after 59 and 60) |
 | 5d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3532,7 +3532,7 @@ waving settle the farm first. A mosquito priced as a weed.
   run it again after 49, 57 or 59): `farm_animal_kinds.xp` (the model's rows); `farm_animals.mosquito_by`,
   `mosquito_at`, `mosquito_pulled`, `mosquito_pay`, `clouded`, `half`; copies of 57's `farm_ranch_settle` (the holds at
   half pace, cut at their ends; the trough-out rule; signature unchanged), 57's `farm_collect` (`clouded` cleared for the
-  animals it takes; a gone cloud's columns cleared), 49's `farm_swap_animal` (to the meadow: the cloud goes), 57's
+  animals it takes; a gone cloud's columns kept till the next cloud: its state reads "gone"), 49's `farm_swap_animal` (to the meadow: the cloud goes), 57's
   `farm_ranch_json` (each cloud's `at`, `pulled` and `until` as whole seconds like `grown_at`, `half`, `clouded`, its
   sender to the owner only, "a friend" when blocked, `mine`); setup.sql. (`farm_visit_json` needs no copy: it reads
   `farm_ranch_json`.)
@@ -3573,7 +3573,7 @@ waving settle the farm first. A mosquito priced as a weed.
 - **Size**: M
 
 ### T5c3.6a The cloud's picture
-- **Change**: a small mosquito cloud (a Model Script, `farm_things.py`'s way: a few dark specks in a soft grey puff) as a
+- **Change**: a small mosquito cloud (drawn in `farm_sprites.py` itself, as the giant's pop is: a few dark specks with pale wings in a soft grey puff) as a
   new slot in the bubble atlas (`farm_sprites.py`'s bubbles, appended: the old slots kept); its picture on a clouded
   animal's card; BLENDER.md and SIZES.md.
 - **Done when**: the atlas under its size; it reads as mosquitoes, close up, beside the goods' bubble.

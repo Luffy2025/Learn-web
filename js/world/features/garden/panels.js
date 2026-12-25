@@ -458,13 +458,15 @@ function tricksPart(box, ctx, say, redraw) {
     box.append(el("p", "farmEmpty farmTricksShut", "Tricks open once you've been friends a day with someone who plays their farm."));
     return;
   }
-  for (const [kind, item, one] of [["weeds", G.TRICK_ITEMS.weeds, "weed"], ["bugs", G.TRICK_ITEMS.bugs, "bug"]]) {
+  // (stage 5c3: mosquitoes too, for a friend's animals, once update 61's there)
+  const kinds = [["weeds", G.TRICK_ITEMS.weeds, "weed"], ["bugs", G.TRICK_ITEMS.bugs, "bug"]].concat(G.hasMosquitoes(s.rows) ? [["mosquitoes", G.TRICK_ITEMS.mosquitoes, "mosquito"]] : []);
+  for (const [kind, item, one] of kinds) {
     const have = Number(d.items[item] || 0);
     const row = el("div", "farmRowItem farmTrickItem");
     row.dataset.item = item;
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", one === "weed" ? "Weeds" : "Bugs"), document.createTextNode(" · you have " + have));
-    row.append(ctx.icon(one === "weed" ? "leaf" : "bug"), about, el("span", "farmItemPrice", G.full(price) + " farm gold each"));
+    about.append(el("b", "", one === "weed" ? "Weeds" : one === "bug" ? "Bugs" : "Mosquitoes"), document.createTextNode(" · you have " + have + (one === "mosquito" ? " · for a friend's animals: " + G.MOSQUITO_SHOP_WORDS.replace(/^A joke on a friend: /, "") : "")));
+    row.append(ctx.icon(one === "weed" ? "leaf" : one === "bug" ? "bug" : "cloud"), about, el("span", "farmItemPrice", G.full(price) + " farm gold each"));
     for (const n of [1, 5]) {
       const cost = price * n;
       const b = button("Buy " + n, () => run(ctx, say, redraw, () => ctx.buy(item, n), "Bought " + n + " " + (n === 1 ? one : kind) + "."), "farmBuyTrick");
@@ -892,17 +894,19 @@ function logWords(ctx, x) {
   // (stage 5c1: ranch help: a friend's brushes on one day on one line, their feeds summed)
   if (x.what === "help" && x.kind === "brush") return "brushed " + listOf(x.brushed || [x.crop || "an animal"]);
   if (x.what === "help" && x.kind === "feed") return "put " + x.n + " grass in your trough";
+  if (x.what === "help" && x.kind === "wave") return "waved mosquitoes off " + (x.crop || "an animal") + " for you"; // (stage 5c3)
   const crop = x.crop ? cropOf(ctx, x.crop).name : "crops";
   if (x.what === "help" && x.n > 1) return "helped with your crops (" + x.n + " problems fixed)";
   if (x.what === "pick") return "picked " + x.n + " × " + crop + " from your farm";
   if (x.what === "gift") return "took a gift from your " + crop.toLowerCase() + " (given by the game: you lost nothing)"; // (stage S2)
   const one = (k) => (k === "weeds" ? ": a weed" : k === "bugs" ? ": a bug" : "");
-  if (x.what === "trick" && x.tricks && x.tricks.weeds + x.tricks.bugs + x.tricks.other === 1) return "played a trick on your " + crop.toLowerCase() + one(x.kind);
+  if (x.what === "trick" && x.kind === "mosquitoes" && x.tricks && x.tricks.weeds + x.tricks.bugs + x.tricks.other + (x.tricks.mosquitoes || 0) === 1) return "put mosquitoes on " + (x.crop || "an animal"); // (stage 5c3: the animal's name)
+  if (x.what === "trick" && x.tricks && x.tricks.weeds + x.tricks.bugs + x.tricks.other + (x.tricks.mosquitoes || 0) === 1) return "played a trick on your " + crop.toLowerCase() + one(x.kind);
   if (x.what === "trick" && x.tricks) {
     // (stage L: a friend's tricks on one day, on one line: "6 weeds, 6 bugs" (entries before update 47 have no kind))
     const t = x.tricks;
     const part = (n, one, many) => (n ? n + " " + (n === 1 ? one : many) : "");
-    return "played tricks on your crops: " + [part(t.weeds, "weed", "weeds"), part(t.bugs, "bug", "bugs"), part(t.other, "trick", "tricks")].filter(Boolean).join(", ");
+    return "played tricks on your " + (t.mosquitoes ? "farm" : "crops") + ": " + [part(t.weeds, "weed", "weeds"), part(t.bugs, "bug", "bugs"), part(t.mosquitoes || 0, "cloud of mosquitoes", "clouds of mosquitoes"), part(t.other, "trick", "tricks")].filter(Boolean).join(", ");
   }
   if (x.what === "caught") return "was spotted picking your " + crop.toLowerCase() + " by your guard dog" + (Number(x.n) ? " (you got " + ctx.G.full(Number(x.n)) + " farm gold)" : "");
   return LOG_WORDS[x.what] || x.what;
@@ -1045,8 +1049,8 @@ function friends(box, ctx, say, redraw) {
         continue;
       }
       const key = x.who + "|" + G.farmDay(Date.parse(x.at));
-      if (!at[key]) grouped.push((at[key] = Object.assign({}, x, { tricks: { weeds: 0, bugs: 0, other: 0 } })));
-      at[key].tricks[x.kind === "weeds" || x.kind === "bugs" ? x.kind : "other"]++;
+      if (!at[key]) grouped.push((at[key] = Object.assign({}, x, { tricks: { weeds: 0, bugs: 0, mosquitoes: 0, other: 0 } })));
+      at[key].tricks[x.kind === "weeds" || x.kind === "bugs" || x.kind === "mosquitoes" ? x.kind : "other"]++;
     }
     for (const x of grouped) {
       const row = el("div", "farmRowItem farmLog");

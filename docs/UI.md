@@ -149,6 +149,7 @@ The files load in this order; a later one wins over an earlier one. Put a rule i
 - `<i data-icon="house"></i>` in `hello.html`; `iconElement("house")` or `setIconLabel(button, "house", "Home")` in JavaScript. The names are in `js/icons.js` (Lucide icons); add a new one there.
 - **Never emoji** for buttons or labels (they look different on every phone).
 - A button with only an icon needs an `aria-label` (and a `title`) saying what it does.
+- **A picture beside a card's words** (the farm's mosquito cloud on an animal's card, cut from the 3D bubble sheet): `aria-hidden`, the words beside it saying it all; never a picture alone for something a player needs to know.
 
 ## Words
 

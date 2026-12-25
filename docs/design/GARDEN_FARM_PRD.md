@@ -3793,6 +3793,54 @@ friends picking at every chance it costs a little overall (0.67 × against 0.69 
 more than ordinary crops' saved picks), so guard berries are for the giants and precious crops. Update 60 changed before
 it was run (the SQL test 784 and 750; Farm economy 2,551; steps106 23).
 
+## Result: stage 5c3
+
+**Built (25 December 2026)**: T5c3.1 to T5c3.7 (the product owner's try, T5c3.8: this page on main first, then update 61,
+after 59 and 60).
+
+- **What it does**: mosquitoes that reward both, between real friends, as weeds and bugs do. On a real friend's Ranch
+  view, a grown paddock animal's card has **Put mosquitoes (3)** (your count; the Shop's Tricks part sells them, priced
+  as a weed): you get a little XP and farm gold (a chicken's 0.02 XP and 144 farm gold at level 30), and "Alex has till
+  4:30 pm to wave them off before Clover slows down.". The owner's card says who sent them, with a little cloud picture:
+  waved off within a quarter of the animal's goods time (a chicken's 15 minutes, a pig's 2 hours) it never slows; after
+  that it eats and makes goods at **half pace** till it's waved off or its time is up ("Sam's mosquitoes are slowing Bess
+  to half pace: wave them off to stop that (you still get XP and farm gold)."). Waving them off, in time or late, gives
+  the owner XP and farm gold (a chicken's 0.21 XP and 75 farm gold, a pig's 2.16 XP and 144); a friend can wave them off
+  for you as help (a tenth; never their own; you then get none). One cloud an animal between its collects, never two at
+  once. In 3D a small cloud floats beside the goods' bubble; on your own farm a tap waves them off first. The log's line
+  with Block and Report. The animal never looks sad.
+- **The numbers** (2,569 checks; each kind's own XP: a chicken 4.2, a duck 5.6, a sheep 12.6, a cow 16.8, an alpaca
+  32.4, a pig 43.2): with 5 friends clouding every animal at every chance, just after each collect, a once-a-day player's
+  goods are unchanged (1.00 ×: every cloud's time is up before the next collect, and its animals sit full anyway), twice
+  a day 0.92 × (all its gold 0.98 ×), every hour 0.86 × (all its gold 0.99 ×: the rewards nearly make it up). The
+  owner's and sender's rewards are always under a mosquito's price at either level, so two friends trading clouds always
+  lose gold (once a day: 4.6 million spent, 1.4 million back), and every way stays within the helpers' 1.15 × gold and
+  level 20 and 40 at no less than 0.75 × the time.
+- **Found in the stage review, for every trick**: a trick bought cheap at a low level and sent later at a high one could
+  bring back more than it cost (a mosquito bought at level 14 for 300 and sent between two level-100 farms: 504 back).
+  Now each bag keeps the lowest price paid a unit (`farm_items.paid`, set when you buy), and a trick's rewards are never
+  more than it: mosquitoes, and weeds and bugs too (update 61 copies 60's `farm_trick`). Tricks given or bought before 61
+  have no price kept: as before.
+- **Tests**: `npm run check` (Farm economy 2,577: the model now counts tricks' and clouds' gold in the exploits' 1.15 ×
+  (5c2's still within: a main fed by 4 alts 1.12 ×, two friends trading tricks 1.08 ×); a trickster clouding 20 friends'
+  animals 0.87 × once a day, a sender and a helper together 1.00 ×; Garden 269: MOSQUITO the model's, the settle with
+  clouds at 200 random cut points, a chicken's half-pace sums, update 61's rows, the bubble sheet's cloud slot); the SQL
+  test with 38 to 61 both ways (820; 786): the settle with clouds exactly grow.js's for 50 random states and cut points,
+  buying, who can send (friends half a day, no bag, a young or meadow animal, one on now, one between collects: each
+  refused, nothing spent), a retry once, who sees who sent it, in time, held at half pace and waved off late, gone past
+  its time, a friend's wave (a tenth, never their own, Thank you), the meadow, Block ("A friend"; a blocked friend can't
+  send or wave), a cloud sent 5 hours after the last settle, the price paid kept (mosquitoes and a weed), the time tool,
+  61's guard; steps107 (25: before 61, sending, the phone's sizes, in time, late with the cloud's picture, the log's line
+  with Block and Report, a friend's wave, one between collects, the Shop, the cloud drawn in 3D and a tap waving it off);
+  the farm's pages 83 to 107, steps61 and 62: all pass (steps69's rose arch as before); after the review's fixes
+  steps84, 94, 96 to 98 and 102 to 104 again: all pass.
+- **The stage review** (0 Blockers, 3 Major, 4 Minor, 2 Nits), all taken in: "played tricks on your crops" kept unless
+  mosquitoes are among them (M1); the model's 1.15 × checks counting tricks' and clouds' gold (M2); the trickster and
+  the sender-and-helper plays (M3); the tests made real (the sender's XP, the rewards from the server's answers, Block,
+  a late send, a friend's wave, Block and Report on the log's line, the cloud as drawn, the 3D tap) (m1); the price paid
+  kept (m2); the docs (m3); the cloud's picture drawn in `farm_sprites.py`, said (m4); a gone cloud's columns kept till
+  the next (its state "gone"), the 3D words' full stop (nits).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

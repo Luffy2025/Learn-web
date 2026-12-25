@@ -1073,7 +1073,7 @@
  "bubbles": {
   "file": "farm_bubbles.webp",
   "px": [
-   896,
+   1024,
    128
   ],
   "slot": 128,
@@ -1084,7 +1084,8 @@
    "goods.milk": 3,
    "goods.truffle": 4,
    "goods.fleece": 5,
-   "giant": 6
+   "giant": 6,
+   "mosquitoes": 7
   }
  }
 }

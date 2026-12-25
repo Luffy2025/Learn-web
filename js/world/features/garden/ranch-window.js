@@ -499,8 +499,8 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     if (a.grown_at > now.now) return "Grown " + G.grownIn(a.grown_at - now.now); // (words that change at most hourly)
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
-  // (drawn again only when what it shows changes)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
+  // (drawn again only when what it shows changes; stage 5c3: each cloud's state too)
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0, G.cloudState(a, kindOf(ctx, a.kind), now.now), Boolean(a.clouded)]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -680,11 +680,53 @@ function card(ctx, say, redraw, a, status, seeing) {
   const brushed = a.brushed || a.brushed_by;
   if (!seeing && brushed) words.append(el("span", "farmAnimalBrushed", G.brushedWords(a.brushed_by || "a friend", k)));
   if (!seeing && a.boosted) words.append(el("span", "farmAnimalBrushed", G.boostedWords(a.boosted, k)));
+  // (stage 5c3: a cloud of mosquitoes on it: its words (who, to the owner only; "a friend's" to a visitor; its sender's own))
+  const mosq = G.hasMosquitoes(ctx.state().rows) && a.half !== undefined; // (the server's update 61: its kinds' XP, and this farm's animals carrying their clouds)
+  const cloud = mosq ? G.cloudState(a, k, Math.floor(ctx.now() / 1000)) : null;
+  const cloudOn = cloud === "time" || cloud === "held";
+  if (cloudOn) {
+    // (its picture: the 3D bubble's, for the eye only (the words say it))
+    const line = el("span", "farmAnimalCloud");
+    const pic = el("span", "farmCloudPic");
+    pic.setAttribute("aria-hidden", "true");
+    if (ctx.paintBubble) ctx.paintBubble(pic, "mosquitoes");
+    line.append(pic, el("span", "", G.cloudWords(a, k, ctx.now())));
+    words.append(line);
+  }
   head.append(words);
   c.append(head);
   const row = el("div", "farmAnimalButtons");
   if (!seeing && a.goods) row.append(button("Collect", "collect:" + a.id, "primary farmCollect", () => run(ctx, say, redraw, "collect:" + a.id, () => ctx.collect([a.id]), (ans) => collectedWords(ctx, ans)).then((ans) => giantCard(ctx, ans))));
   row.append(button("Pet", "pet:" + a.id, "farmPet", () => say(a.name + " is happy to see you.")));
+  // (stage 5c3: waving mosquitoes off: yours (your reward, in time or late) or, as help, a friend's (a tenth; never your
+  // own mosquitoes))
+  if (cloudOn && !a.mosquito_mine) {
+    row.append(button("Wave them off", "wave:" + a.id, "farmWave", () =>
+      run(ctx, say, redraw, "wave:" + a.id, () => ctx.wave(seeing ? seeing.id : null, a.id), (ans) => {
+        if (!ans) return "";
+        if (seeing) Object.assign(seeing.data, ans);
+        const r = ans.reward || { xp: 0, gold: 0 };
+        return "You waved the mosquitoes off " + a.name + (seeing ? " for " + seeing.name : "") + ": +" + r.xp + " XP and " + G.full(r.gold) + " farm gold.";
+      }),
+    ));
+  }
+  // (stage 5c3: a real friend's grown animal in their paddock: Put mosquitoes, from your bag; one between their collects)
+  if (mosq && seeing && seeing.data.real && a.place === "paddock" && a.grown_at <= Math.floor(ctx.now() / 1000)) {
+    const have = Number(ctx.state().data.items[G.TRICK_ITEMS.mosquitoes] || 0);
+    const b = button("Put mosquitoes (" + have + ")", "mosq:" + a.id, "farmMosquito", () => {
+      if (!have) return say("You have no mosquitoes: they're in the Shop's Tricks part.");
+      return run(ctx, say, redraw, "mosq:" + a.id, () => ctx.mosquito(seeing.id, a.id), (ans) => {
+        if (!ans) return "";
+        Object.assign(seeing.data, ans);
+        const r = ans.reward || { xp: 0, gold: 0 };
+        return "+" + r.xp + " XP and " + G.full(r.gold) + " farm gold. " + seeing.name + " has till " + G.clockWords(Date.parse(r.until), ctx.now()) + " to wave them off before " + a.name + " slows down.";
+      });
+    });
+    b.disabled = cloudOn || Boolean(a.clouded);
+    b.setAttribute("aria-label", "Put mosquitoes on " + a.name + " (you have " + have + ")" + (cloudOn ? ": it has mosquitoes already" : a.clouded ? ": it's had mosquitoes since it was last collected" : ""));
+    row.append(b);
+    if (!cloudOn && a.clouded) row.append(el("span", "farmItemNote", a.name + "'s had mosquitoes since it was last collected."));
+  }
   // (stage 5c1: a real friend's grown animal in their paddock: Brush, once a day from you, one waiting at a time; said
   // why when it can't be)
   if (seeing && G.hasBrushes(ranchOf(seeing.data)) && seeing.data.real && a.place === "paddock" && a.grown_at <= Math.floor(ctx.now() / 1000)) {

@@ -642,6 +642,13 @@ const Server = {
   async farmTester(tool, arg, request) {
     return answer(await this.client.rpc("farm_tester", { tool, arg, req: request || null }));
   },
+  // (update 61: mosquitoes on a friend's grown paddock animal; waving them off yours (owner null) or a friend's)
+  async farmMosquito(friend, animal, request) {
+    return answer(await this.client.rpc("farm_mosquito", { friend_id: friend, animal, req: request || null }));
+  },
+  async farmWave(owner, animal, request) {
+    return answer(await this.client.rpc("farm_wave", { owner_id: owner || null, animal, req: request || null }));
+  },
   // (update 60: guard berries on one of your crops: n hours friends can't pick it, from when it's ripe)
   async farmGuard(plot, n, request) {
     return answer(await this.client.rpc("farm_guard", { plot_n: plot, n, req: request || null }));

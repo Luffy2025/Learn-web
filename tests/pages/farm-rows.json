@@ -3127,7 +3127,8 @@
     "every": 3600,
     "sell": 750,
     "sort": 1,
-    "acorns": 1
+    "acorns": 1,
+    "xp": 4.2
    },
    {
     "kind": "duck",
@@ -3140,7 +3141,8 @@
     "every": 4800,
     "sell": 1200,
     "sort": 2,
-    "acorns": 2
+    "acorns": 2,
+    "xp": 5.6
    },
    {
     "kind": "sheep",
@@ -3153,7 +3155,8 @@
     "every": 10800,
     "sell": 2200,
     "sort": 3,
-    "acorns": 3
+    "acorns": 3,
+    "xp": 12.6
    },
    {
     "kind": "cow",
@@ -3166,7 +3169,8 @@
     "every": 14400,
     "sell": 3700,
     "sort": 4,
-    "acorns": 5
+    "acorns": 5,
+    "xp": 16.8
    },
    {
     "kind": "pig",
@@ -3179,7 +3183,8 @@
     "every": 28800,
     "sell": 9200,
     "sort": 5,
-    "acorns": 10
+    "acorns": 10,
+    "xp": 43.2
    },
    {
     "kind": "alpaca",
@@ -3192,7 +3197,8 @@
     "every": 21600,
     "sell": 6900,
     "sort": 6,
-    "acorns": 8
+    "acorns": 8,
+    "xp": 32.4
    }
   ],
   "names": [
