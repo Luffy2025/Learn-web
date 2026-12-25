@@ -126,6 +126,12 @@ export function createFarm(services, hooks = {}) {
     el.style.backgroundPosition = (n > 1 ? (at / (n - 1)) * 100 : 0) + "% 0%";
     el.dataset.sprite = slot;
   }
+  // (stage 6b1: a homecoming that brought souvenirs (a send can land an overdue trip too): the core reads the earned list
+  // again, so a decoration's in Build at once (any souvenir: the rows may be from before update 65; it's one small read))
+  function broughtThing(answer) {
+    if (answer && answer.landed && (answer.landed.souvenirs || []).length && hooks.earned) hooks.earned();
+    return answer;
+  }
   // (stage H: planting from the hotbar in 3D: the window's own call, its own request id)
   w.act = (plots, what, crop) => w.call("farmAct", plots, what, crop || null, request());
   // The window's context: everything it needs, nothing of World's
@@ -155,13 +161,15 @@ export function createFarm(services, hooks = {}) {
     bigMessageSend: (target, words) => server().bigMessageSend(target, words, request()),
     takeGifts: () => w.takeGifts(),
     takeMail: () => w.takeMail(), // (stage 6a1)
+    earnedAgain: () => hooks.earned && hooks.earned(), // (stage 6b1: a homecoming welcomed on another device: Build read again)
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
     // (stage 6a1: your pet's trips: send it with a bag ({ item: count }), bring it home, the album (its own read); Your look
     // from World (none on the Dashboard))
-    tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()),
-    tripHome: () => w.call("farmTripHome", request()),
+    tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()).then(broughtThing),
+    tripHome: () => w.call("farmTripHome", request()).then(broughtThing),
     album: () => server().farmAlbum(),
+    shelf: () => server().farmShelf(), // (stage 6b1: the souvenirs found)
     openLook: hooks.openLook ? () => hooks.openLook() : null,
     canOpenLook: () => Boolean(hooks.canOpenLook && hooks.canOpenLook()),
     // (a picture in the assets' sunrise folder, with the page's version (the service worker keeps each address for good))
@@ -284,8 +292,9 @@ export function createFarm(services, hooks = {}) {
   // Opening the window: your farm read again (made the first time; before update 38, said kindly); `visit`: straight to
   // that friend's farm (the window says it's loading till then, never your farm with its tools first); `place` (stage
   // H: from the hotbar): "shop" or "shop:<tab>" (stage S1: seeds, pets, items, rare), "warehouse", or "seeds" (the seed
-  // picker). Answers, when your farm is ready and this is still the
-  // newest opening, { again }: draws the window again (after World's 3D)
+  // picker), "trips:album:<place>" (stage 6b1), or a function of your farm once it's read giving one of these (a souvenir
+  // decoration's place, known only from the rows). Answers, when your farm is ready and this is still the newest opening,
+  // { again }: draws the window again (after World's 3D)
   w.open = async (visit, place) => {
     const me = ++opening;
     const was = w.farm && w.farm.ready ? w.farm : null;
@@ -324,8 +333,10 @@ export function createFarm(services, hooks = {}) {
     }
     openFarm(ctx);
     if (!w.farm.ready) return null;
-    if (place === "seeds" && ctx.openPicker) ctx.openPicker();
-    else if (place && ctx.openPanel) ctx.openPanel(place);
+    // (a place can be worked out from the farm once it's read: stage 6b1's souvenir decoration, the album at its place)
+    const at = typeof place === "function" ? place(w.farm) : place;
+    if (at === "seeds" && ctx.openPicker) ctx.openPicker();
+    else if (at && ctx.openPanel) ctx.openPanel(at);
     return { again: () => me === opening && w.farm === mine && openFarm(ctx) };
   };
   // (leaving: an answer still on its way is dropped)

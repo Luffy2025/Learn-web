@@ -63,7 +63,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(b.getAttribute("aria-label") === "Straw beehive, locked: from the travelling merchant on your farm" && /To get/.test(b.querySelector(".worldEarnedFrom").textContent) && b.querySelector(".worldEarnedFrom svg"), "its padlock and words, its spoken name (" + b.getAttribute("aria-label") + ")");
     const tiles = [...document.querySelectorAll("#worldTray [data-item]")];
     const firstLocked = tiles.findIndex((t) => t.classList.contains("worldEarnedLocked"));
-    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 6, "the six locked ones last in the tray");
+    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 14, "the fourteen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs)");
     // (tapped: your own farm, saying the merchant comes with the paddock; closed: focus back on the tile)
     b.click();
     check(await until(() => farmWin() && farmWin().open && /The travelling merchant comes once you have the paddock \(level 15\)\./.test(said()), 15000), "tapped: your farm's window, the merchant's words before the paddock");
@@ -71,6 +71,13 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => document.activeElement === tile("garden.farm_beehive")), "closed: focus back on the tile");
     worldBuilder.pickTray({ id: "garden.farm_wind_pump", w: 1.19, name: "Garden wind pump" });
     check(!worldBuilder.state().picked, "a locked one can't be picked to put down");
+    // (stage 6b1: a souvenir decoration: locked, from its place's trips; tapped before update 65: said it comes with pet trips)
+    const lh = tile("garden.trip_lighthouse");
+    check(lh && lh.classList.contains("worldEarnedLocked") && lh.getAttribute("aria-label") === "Little lighthouse, locked: from your pet's trips to Pebble Bay", "a souvenir decoration in Outdoors, locked: from your pet's trips to Pebble Bay (" + (lh ? lh.getAttribute("aria-label") : "none") + ")");
+    lh.click();
+    check(await until(() => farmWin() && farmWin().open && /It comes with pet trips on your farm\./.test(said()), 15000), "tapped (a server before update 65): your farm's window, saying it comes with pet trips");
+    await close();
+    check(await until(() => document.activeElement === tile("garden.trip_lighthouse")), "closed: focus back on its tile");
 
     // ----- update 55: the Merchant tab's ware, the turn, asking -----
     FB.farmWaresOff = false;
@@ -136,6 +143,39 @@ const farmWin = () => document.getElementById("worldFarm");
     await enterBuild();
     await outdoors();
     check(await until(() => tile("garden.farm_wind_pump") && !tile("garden.farm_wind_pump").classList.contains("worldEarnedLocked")), "in Build: the wind pump unlocked too");
+    // ----- stage 6b1 (update 65): the lighthouse tapped: the album at Pebble Bay; brought home: unlocked without reloading -----
+    FB.farmLooksOff = false; // (every later update on: 56 to 65)
+    $("worldBuildButton").click();
+    await until(() => worldMode !== "build", 15000);
+    const home = FB.worlds.find((x) => x.owner === sam.id);
+    home.settings = Object.assign({}, home.settings, { avatar: Object.assign({}, (home.settings || {}).avatar, { pet: "cat" }) });
+    me.level = 12; // (two places open: both finished below)
+    me.postcards = {};
+    for (const c of FAKE_FARM.rowsNow().postcards.filter((q) => ["pebble_bay", "snowcap"].includes(q.place))) me.postcards[c.id] = { card: c.id, n: 1, pet: "cat", first_at: new Date().toISOString() };
+    me.souvenirs = {};
+    for (const id of ["sea_glass", "painted_pebble", "ship_bottle"]) me.souvenirs[id] = { souvenir: id, pet: "cat", at: new Date().toISOString() };
+    me.totals.trip_quiet = -100; // (a souvenir due at once)
+    me.items["veg.potato"] = (me.items["veg.potato"] || 0) + 3000;
+    S().rows = await Server.farmRows(); // (the farm's rows as a new visit to the island reads them: update 65's now)
+    await enterBuild();
+    await outdoors();
+    tile("garden.trip_lighthouse").click();
+    check(await until(() => farmWin() && /Little lighthouse: Your pet brings it home from Pebble Bay, once that place's postcards are all found\./.test(said()) && panel() && panel().querySelector('.farmAlbumPlace[data-place="pebble_bay"] .farmShelfTile[data-souvenir="lighthouse"]'), 15000), "tapped (update 65): your farm's album, at Pebble Bay's shelf, saying how it comes (" + (farmWin() ? said() : "") + ")");
+    await close();
+    $("worldBuildButton").click();
+    await until(() => worldMode !== "build", 15000);
+    await open();
+    place("trips").click();
+    await until(() => panel() && panel().querySelector(".farmTripGo") && !panel().querySelector(".farmTripGo").disabled, 15000);
+    panel().querySelector(".farmTripGo").click();
+    check(await until(() => me.trip && !me.trip.home && me.trip.cards.some((c) => c.souvenir === "lighthouse")), "sent: Pebble Bay's last souvenir due, the lighthouse rolled (" + JSON.stringify(me.trip && me.trip.cards) + ")");
+    FB.farmShift = (FB.farmShift || 0) + 20.5 * 3600000;
+    await open();
+    check(await until(() => (FB.earned || []).some((r) => r.user === sam.id && r.item === "garden.trip_lighthouse" && r.source === "farm_trip") && farmWin().querySelector(".farmTripCard") && /a little lighthouse/.test(farmWin().querySelector(".farmTripCard").textContent), 15000), "home: it brought the little lighthouse, earned (farm_trip)");
+    await close();
+    await enterBuild();
+    await outdoors();
+    check(await until(() => tile("garden.trip_lighthouse") && !tile("garden.trip_lighthouse").classList.contains("worldEarnedLocked")), "in Build: the lighthouse unlocked, without reloading");
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");
   } catch (e) {

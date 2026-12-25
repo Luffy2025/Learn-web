@@ -363,6 +363,328 @@
    "words": "The moon over the dunes."
   }
  ],
+ "souvenirs": [
+  {
+   "id": "sea_glass",
+   "place": "pebble_bay",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Jar of sea glass",
+   "one": "a jar of sea glass",
+   "line": "Smooth bits of glass from the beach, every colour.",
+   "sort": 1
+  },
+  {
+   "id": "painted_pebble",
+   "place": "pebble_bay",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Painted pebble",
+   "one": "a painted pebble",
+   "line": "I painted a little boat on it. Just for you!",
+   "sort": 2
+  },
+  {
+   "id": "ship_bottle",
+   "place": "pebble_bay",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Ship in a bottle",
+   "one": "a ship in a bottle",
+   "line": "How did the ship get in there?",
+   "sort": 3
+  },
+  {
+   "id": "lighthouse",
+   "place": "pebble_bay",
+   "kind": "thing",
+   "item": "garden.trip_lighthouse",
+   "name": "Little lighthouse",
+   "one": "a little lighthouse",
+   "line": "A lighthouse of your own, for your island.",
+   "sort": 4
+  },
+  {
+   "id": "snow_globe",
+   "place": "snowcap",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Snow globe",
+   "one": "a snow globe",
+   "line": "Shake it and it snows, just like Snowcap.",
+   "sort": 5
+  },
+  {
+   "id": "mittens",
+   "place": "snowcap",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Knitted mittens",
+   "one": "knitted mittens",
+   "line": "Warm mittens from the inn. Cosy!",
+   "sort": 6
+  },
+  {
+   "id": "wooden_bird",
+   "place": "snowcap",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Carved wooden bird",
+   "one": "a carved wooden bird",
+   "line": "Carved by the fire at the inn.",
+   "sort": 7
+  },
+  {
+   "id": "sled",
+   "place": "snowcap",
+   "kind": "thing",
+   "item": "garden.trip_sled",
+   "name": "Wooden sled",
+   "one": "a wooden sled",
+   "line": "The sled I rode down the hill, for your island.",
+   "sort": 8
+  },
+  {
+   "id": "pressed_bluebells",
+   "place": "bluebell_valley",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Pressed bluebells",
+   "one": "pressed bluebells in a frame",
+   "line": "Bluebells from the valley, pressed flat.",
+   "sort": 9
+  },
+  {
+   "id": "honey_pot",
+   "place": "bluebell_valley",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Honey pot",
+   "one": "a honey pot",
+   "line": "Honey from the valley's busy bees.",
+   "sort": 10
+  },
+  {
+   "id": "woven_basket",
+   "place": "bluebell_valley",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Woven basket",
+   "one": "a woven basket",
+   "line": "A basket for picking flowers.",
+   "sort": 11
+  },
+  {
+   "id": "bluebell_barrow",
+   "place": "bluebell_valley",
+   "kind": "thing",
+   "item": "garden.trip_bluebell_barrow",
+   "name": "Wheelbarrow of bluebells",
+   "one": "a wheelbarrow of bluebells",
+   "line": "A whole barrow of bluebells, for your island.",
+   "sort": 12
+  },
+  {
+   "id": "paper_lantern",
+   "place": "lantern_market",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Paper lantern",
+   "one": "a paper lantern",
+   "line": "A little lantern from the market.",
+   "sort": 13
+  },
+  {
+   "id": "folding_fan",
+   "place": "lantern_market",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Folding fan",
+   "one": "a folding fan",
+   "line": "It opens with a swish!",
+   "sort": 14
+  },
+  {
+   "id": "bamboo_steamer",
+   "place": "lantern_market",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Bamboo steamer",
+   "one": "a little bamboo steamer",
+   "line": "The buns were so good. Here's the basket!",
+   "sort": 15
+  },
+  {
+   "id": "lantern_post",
+   "place": "lantern_market",
+   "kind": "thing",
+   "item": "garden.trip_lantern_post",
+   "name": "Lantern post",
+   "one": "a lantern post",
+   "line": "Lanterns to light up your island.",
+   "sort": 16
+  },
+  {
+   "id": "moss_jar",
+   "place": "mossy_bridge",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Moss garden in a jar",
+   "one": "a moss garden in a jar",
+   "line": "A tiny green forest in a jar.",
+   "sort": 17
+  },
+  {
+   "id": "carved_frog",
+   "place": "mossy_bridge",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Carved frog",
+   "one": "a carved frog",
+   "line": "It looks just like the frogs on the log.",
+   "sort": 18
+  },
+  {
+   "id": "leaf_boat",
+   "place": "mossy_bridge",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Leaf boat",
+   "one": "a leaf boat",
+   "line": "A boat made of a giant leaf.",
+   "sort": 19
+  },
+  {
+   "id": "stone_lantern",
+   "place": "mossy_bridge",
+   "kind": "thing",
+   "item": "garden.trip_stone_lantern",
+   "name": "Mossy stone lantern",
+   "one": "a mossy stone lantern",
+   "line": "A mossy lantern from the forest, for your island.",
+   "sort": 20
+  },
+  {
+   "id": "clogs",
+   "place": "windmill_hill",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Painted clogs",
+   "one": "painted clogs",
+   "line": "Clogs with tulips painted on.",
+   "sort": 21
+  },
+  {
+   "id": "cheese",
+   "place": "windmill_hill",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Round cheese",
+   "one": "a round cheese",
+   "line": "A whole cheese! I only had a nibble.",
+   "sort": 22
+  },
+  {
+   "id": "flour_sack",
+   "place": "windmill_hill",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Sack of flour",
+   "one": "a sack of flour",
+   "line": "Flour from the windmill, for baking.",
+   "sort": 23
+  },
+  {
+   "id": "windmill",
+   "place": "windmill_hill",
+   "kind": "thing",
+   "item": "garden.trip_windmill",
+   "name": "Garden windmill",
+   "one": "a garden windmill",
+   "line": "A windmill of your own, for your island.",
+   "sort": 24
+  },
+  {
+   "id": "conch",
+   "place": "coral_cove",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Conch shell",
+   "one": "a conch shell",
+   "line": "Hold it to your ear: you can hear the sea.",
+   "sort": 25
+  },
+  {
+   "id": "shell_necklace",
+   "place": "coral_cove",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Shell necklace",
+   "one": "a shell necklace",
+   "line": "Little shells on a string.",
+   "sort": 26
+  },
+  {
+   "id": "coconut_cup",
+   "place": "coral_cove",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Coconut cup",
+   "one": "a coconut cup",
+   "line": "A cup made from a coconut. Thump!",
+   "sort": 27
+  },
+  {
+   "id": "hammock",
+   "place": "coral_cove",
+   "kind": "thing",
+   "item": "garden.trip_hammock",
+   "name": "Beach hammock",
+   "one": "a beach hammock",
+   "line": "A hammock for lazy days on your island.",
+   "sort": 28
+  },
+  {
+   "id": "star_jar",
+   "place": "starry_dunes",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Jar of stars",
+   "one": "a jar of stars",
+   "line": "It glows a little in the dark.",
+   "sort": 29
+  },
+  {
+   "id": "compass",
+   "place": "starry_dunes",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Brass compass",
+   "one": "a brass compass",
+   "line": "So I can always find my way home to you.",
+   "sort": 30
+  },
+  {
+   "id": "sand_bottle",
+   "place": "starry_dunes",
+   "kind": "keepsake",
+   "item": null,
+   "name": "Bottle of coloured sand",
+   "one": "a bottle of coloured sand",
+   "line": "Sand from the dunes, in stripes.",
+   "sort": 31
+  },
+  {
+   "id": "telescope",
+   "place": "starry_dunes",
+   "kind": "thing",
+   "item": "garden.trip_telescope",
+   "name": "Brass telescope",
+   "one": "a brass telescope",
+   "line": "A telescope for looking at the stars, for your island.",
+   "sort": 32
+  }
+ ],
  "trip": {
   "level": 10,
   "lengths": [
@@ -385,7 +707,8 @@
   "share": 0.08,
   "card": 10,
   "cards": 6,
-  "setGems": 10
+  "setGems": 10,
+  "quiet": 14
  },
  "tripBags": [
   {

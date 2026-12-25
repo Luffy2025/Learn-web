@@ -49,7 +49,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5d Grade 4's crops (update 62) | T5d.1 ☑ · T5d.2 ☑ · T5d.3a ☑ · T5d.3b ☑ · T5d.4 ☑ · T5d.5 ☑ · T5d.6 ☑ · T5d.7 ☑ · T5d.8 ☐ | ☑ (built and reviewed: this page on main first, then update 62 after 59 to 61) |
 | 6a1 Pet trips and the album, two places (update 63) | T6a1.1 ☑ · T6a1.2 ☑ · T6a1.3a ☑ · T6a1.3b ☑ · T6a1.4 ☑ · T6a1.5 ☑ · T6a1.6 ☑ · T6a1.7a ☑ · T6a1.7b ☑ · T6a1.8 ☑ · T6a1.9 ☑ · T6a1.10 ☐ | ☑ (built and reviewed: this page on main first, then update 63 after 59 to 62) |
 | 6a2 The other six places (update 64) | T6a2.1 ☑ · T6a2.2a ☑ · T6a2.2b ☑ · T6a2.3 ☑ · T6a2.4 ☑ · T6a2.5 ☑ · T6a2.6 ☐ | ☑ (built: main runs 63 then 64 by itself) |
-| 6b1 Souvenirs (update 65) | T6b1.1 ☐ · T6b1.2 ☐ · T6b1.3a ☐ · T6b1.3b ☐ · T6b1.4 ☐ · T6b1.5 ☐ · T6b1.6a ☐ · T6b1.6b ☐ · T6b1.7 ☐ · T6b1.8 ☐ · T6b1.9 ☐ · T6b1.10 ☐ | ☐ |
+| 6b1 Souvenirs (update 65) | T6b1.1 ☑ · T6b1.2 ☑ · T6b1.3a ☑ · T6b1.3b ☑ · T6b1.4 ☑ · T6b1.5 ☑ · T6b1.6a ☑ · T6b1.6b ☑ · T6b1.7 ☑ · T6b1.8 ☑ · T6b1.9 ☑ · T6b1.10 ☑ | ☑ (built and reviewed: main when the product owner says; Supabase's link runs 65) |
 | 6b2 Travel crops (update 66) | T6b2.1 ☐ · T6b2.2 ☐ · T6b2.3 ☐ · T6b2.4 ☐ · T6b2.5a ☐ · T6b2.5b ☐ · T6b2.6 ☐ · T6b2.7 ☐ · T6b2.8 ☐ · T6b2.9 ☐ · T6b2.10 ☐ · T6b2.11 ☐ | ☐ |
 | 6c to 7 | (each written when the one before is done and tried) | ☐ |
 
@@ -3976,8 +3976,8 @@ are its slots: each time the hours away in all pass a 10, slot k = that count. R
 - **Change**: `tools/blender/models/trip_souvenirs.py` (one Model Script, as `farm_things.py`: the little lighthouse, the
   wooden sled, the wheelbarrow of bluebells, the lantern post, the mossy stone lantern, the garden windmill, the beach
   hammock, the brass telescope; each in proportion to the avatar, collision built in, its far version, at most about
-  1,500 triangles, one or two materials); `assets/world/sunrise/trip_*.glb`; `registry.json` (category outdoors, the
-  Sunrise garden pack, `"earned": "garden"`, `from` "a souvenir from your pet's trips to Pebble Bay"); `collide.json`
+  1,500 triangles, 2 to 4 materials (built: as the merchant's things)); `assets/world/sunrise/trip_*.glb`; `registry.json` (category outdoors, the
+  Sunrise garden pack, `"earned": "garden"`, `from` "your pet's trips to Pebble Bay"); `collide.json`
   (`node tools/collide.mjs`); SIZES.md's row; BLENDER.md's table.
 - **Done when**: `node tools/collide.mjs --report` and `npm run walkmap` clean; each seen close up in Build and in the
   game beside the avatar (SUNRISE_NATURE_ART.md's look); their costs in the asset check.
@@ -3986,8 +3986,8 @@ are its slots: each time the hours away in all pass a 10, slot k = that count. R
 ### T6b1.6a and T6b1.6b The keepsakes' pictures (a: the first four places'; b: the other four's)
 - **Change**: `tools/blender/souvenirs.py` (the postcard kit's light and look: each keepsake modelled small and
   rendered alone, and each decoration's picture from its model; `-- <place>` renders one place),
-  `assets/world/sunrise/souvenirs/<id>.webp` (about 160 × 160, see-through round it, at most about 6 KB each; about
-  150 KB for all 32); BLENDER.md.
+  `assets/world/sunrise/souvenirs/<id>.webp` (built 240 × 240, see-through round it, at most 8 KB each; about 175 KB
+  for all 32: sharp at the shelf's 96 px on a 3× phone); BLENDER.md.
 - **Done when**: each place's four within their budget; each close up: it reads as itself at the shelf's size.
 - **Size**: M each (the making not counted)
 

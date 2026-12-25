@@ -12,14 +12,17 @@ const el = (tag, cls, text) => {
   return e;
 };
 // (what's chosen, kept while the window is open: the length, the bag, the tab)
-const chosen = { length: "day", bag: null, bagFor: "", tab: "trip", album: null, albumFailed: false, focusLength: false };
+const chosen = { length: "day", bag: null, bagFor: "", tab: "trip", album: null, shelf: null, shelfFailed: false, albumFailed: false, focusLength: false, at: null };
 // (each length's words in Go's question)
 const BACK_WORDS = { short: "it's back in a couple of hours", night: "it's away overnight", day: "it's away about a day" };
 // (opened at a tab: "album" or "trip")
 export function setTripsTab(t) {
   chosen.tab = t === "album" ? "album" : "trip";
   chosen.album = null;
+  chosen.shelf = null;
+  chosen.shelfFailed = false;
   chosen.albumFailed = false;
+  chosen.at = null;
 }
 export function forgetTrips() {
   chosen.length = "day";
@@ -27,6 +30,7 @@ export function forgetTrips() {
   chosen.bagFor = "";
   chosen.tab = "trip";
   chosen.album = null;
+  chosen.shelf = null;
   chosen.albumFailed = false;
 }
 const nameOf = (ctx, item) => {
@@ -206,9 +210,9 @@ export function tripsPanel(box, ctx, kit) {
 // (the homecoming's words: "Your cat's back from Pebble Bay! It brought 2 postcards (and 10 gems: Pebble Bay's all found)")
 export function cardWords(rows, landed) {
   if (!landed) return "";
-  const n = (landed.cards || []).length;
   const gems = Number(landed.gems || 0);
-  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + (n ? " It brought " + (n === 1 ? "a postcard" : n + " postcards") + "." : "") + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
+  // (stage 6b1: its souvenirs first: "It brought a snow globe and a postcard.")
+  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
 }
 
 // ----- The album: every place's postcards, the found ones their picture (the pet that found it) -----
@@ -226,10 +230,18 @@ function album(box, ctx, kit) {
     box.append(el("p", "farmEmpty", "Opening the album…"));
     if (chosen.albumReading) return;
     chosen.albumReading = true;
-    ctx.album().then((a) => {
+    // (stage 6b1: the shelf read with it, once update 65's there. A failed shelf read: the album still opens, the shelf
+    // said with Try again (never every souvenir shown as not found))
+    Promise.all([ctx.album(), G.hasShelf(rows) && ctx.shelf ? ctx.shelf().catch(() => null) : []]).then(([a, sh]) => {
       chosen.albumReading = false;
       chosen.album = Array.isArray(a) ? a : [];
+      chosen.shelf = Array.isArray(sh) ? sh : null;
+      chosen.shelfFailed = !Array.isArray(sh);
       kit.redraw();
+      // (opened at a place (Build's "where is it"): that place's section in view)
+      const at = chosen.at && document.querySelector('#worldFarm .farmAlbumPlace[data-place="' + chosen.at + '"]');
+      if (at) at.scrollIntoView({ block: "start" });
+      chosen.at = null;
     }, (problem) => {
       chosen.albumReading = false;
       chosen.albumFailed = true; // (said once, with Try again: never read again on every redraw)
@@ -239,7 +251,17 @@ function album(box, ctx, kit) {
     return;
   }
   const found = Object.fromEntries(chosen.album.map((x) => [x.card, x]));
+  const kept = Object.fromEntries((chosen.shelf || []).map((x) => [x.souvenir, x])); // (stage 6b1: the souvenirs found)
+  if (chosen.shelfFailed) {
+    box.append(el("p", "farmEmpty", "The souvenirs couldn't be read."));
+    box.append(kit.button("Try again", () => {
+      chosen.album = null; // (read again, the shelf with it)
+      chosen.shelfFailed = false;
+      kit.redraw();
+    }, "farmShelfAgain"));
+  }
   const level = ctx.state().data.farm.level;
+  const pet = (ctx.state().data.trip || {}).pet;
   for (const p of rows.places || []) {
     // (a place above your level: one line, as the Shop's locked seeds: never six blank tiles you can't fill yet)
     if (level < p.level) {
@@ -252,6 +274,7 @@ function album(box, ctx, kit) {
     const cards = (rows.postcards || []).filter((c) => c.place === p.id).sort((a, b) => a.n - b.n);
     const got = cards.filter((c) => found[c.id]).length;
     const sec = el("section", "farmAlbumPlace");
+    sec.dataset.place = p.id; // (so the album can open at a place)
     sec.append(el("h3", "farmAlbumName", p.name), el("p", "farmItemNote", got === cards.length ? "All " + cards.length + " found: its " + p.gems + " gems given." : got + " of " + cards.length + " found."));
     const tiles = el("ul", "farmAlbumTiles");
     for (const c of cards) {
@@ -271,6 +294,37 @@ function album(box, ctx, kit) {
       tiles.append(li);
     }
     sec.append(tiles);
+    // (stage 6b1: the shelf: its three keepsakes, then its decoration (found: its picture, name and line; the decoration
+    // where it is; not found: said kindly))
+    const mine = G.hasShelf(rows) && Array.isArray(chosen.shelf) ? G.souvenirsOf(rows, p.id) : [];
+    if (mine.length) {
+      const shelf = el("ul", "farmAlbumTiles farmShelf");
+      shelf.setAttribute("aria-label", p.name + ": souvenirs");
+      for (const x of mine) {
+        const k = kept[x.id];
+        const li = el("li", "farmAlbumTile farmShelfTile" + (k ? "" : " blank"));
+        li.dataset.souvenir = x.id;
+        if (k) {
+          const img = /** @type {HTMLImageElement} */ (el("img", "farmSouvenir"));
+          img.alt = x.name + ", from " + p.name + " (your " + (G.PET_WORDS[k.pet] || "pet") + " brought it)";
+          const src = ctx.picture ? ctx.picture(G.souvenirPicture(x.id)) : null;
+          if (src) img.src = src;
+          li.append(img, el("span", "farmSouvenirName", x.name), el("span", "farmPostcardWords", x.line));
+          if (x.kind === "thing") li.append(el("span", "farmItemNote", G.SHELF_THING_WORDS));
+        } else {
+          const words = G.shelfBlankWords(pet);
+          li.setAttribute("aria-label", p.name + ", a souvenir: " + words.toLowerCase());
+          li.append(el("span", "farmPostcardBlank", words));
+        }
+        shelf.append(li);
+      }
+      sec.append(el("h4", "farmShelfHead", "Souvenirs"), shelf);
+    }
     box.append(sec);
   }
+}
+// (stage 6b1: the album opened at a place: Build's "where is it" for a souvenir decoration)
+export function albumAt(place) {
+  chosen.tab = "album";
+  chosen.at = place || null;
 }

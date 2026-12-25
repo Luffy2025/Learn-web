@@ -573,13 +573,14 @@ const Server = {
       this.farmRanchRows(),
       this.farmTripRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
     const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
-    const [places, postcards, bags] = await Promise.all([read("farm_places", "sort"), read("farm_postcards", "id"), read("farm_trip_bags", "level")]);
-    return { places, postcards, bags };
+    // (update 65: the souvenirs, on their own too: none before it)
+    const [places, postcards, bags, souvenirs] = await Promise.all([read("farm_places", "sort"), read("farm_postcards", "id"), read("farm_trip_bags", "level"), read("farm_souvenirs", "sort")]);
+    return { places, postcards, bags, souvenirs };
   },
   // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
   // (a server before update 49: no ranch shown), never an error. Stage 5b2: the paddock's decorations (update 52), read on
@@ -668,6 +669,10 @@ const Server = {
   },
   async farmAlbum() {
     return answer(await this.client.rpc("farm_album"));
+  },
+  // (update 65: the shelf: the souvenirs you've found, each its pet and when)
+  async farmShelf() {
+    return answer(await this.client.rpc("farm_shelf"));
   },
   // (update 60: guard berries on one of your crops: n hours friends can't pick it, from when it's ripe)
   async farmGuard(plot, n, request) {

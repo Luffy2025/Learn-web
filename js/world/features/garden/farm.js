@@ -15,7 +15,7 @@
 import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
 import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
 import { forgetAdmin } from "./tester-window.js";
-import { forgetTrips, cardWords, setTripsTab } from "./trips-window.js";
+import { forgetTrips, cardWords, setTripsTab, albumAt } from "./trips-window.js";
 
 let ctx = null;
 let dialog = null;
@@ -1716,15 +1716,16 @@ function tripCard() {
   welcoming = true;
   ctx.tripHome().then((a) => {
     welcoming = false;
-    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed));
+    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed), a.landed.souvenirs);
     draw();
   }, () => {
     // (another device welcomed it, or a blip: the farm read again once (its trip home, so no call again), then drawn)
     welcomeFailed = Date.now();
+    if (ctx.earnedAgain) ctx.earnedAgain(); // (stage 6b1: it may have brought a decoration: Build reads it again)
     ctx.reload().then(() => ((welcoming = false), draw()), () => (welcoming = false));
   });
 }
-function showTripCard(words) {
+function showTripCard(words, souvenirs) {
   if (!dialog) return;
   let card = dialog.querySelector(".farmTripCard");
   if (!card) {
@@ -1735,6 +1736,16 @@ function showTripCard(words) {
   }
   card.textContent = "";
   card.append(ctx.icon("map"), el("span", "", " " + words));
+  // (stage 6b1: what it brought, its picture: a souvenir's (the words say it, so the pictures are only for the eye))
+  for (const id of souvenirs || []) {
+    const src = ctx.picture ? ctx.picture(ctx.G.souvenirPicture(id)) : null;
+    if (!src) continue;
+    const img = /** @type {HTMLImageElement} */ (el("img", "farmTripCardPic"));
+    img.alt = "";
+    img.setAttribute("aria-hidden", "true");
+    img.src = src;
+    card.append(img);
+  }
   const see = el("button", "farmGiftClose", "See the album");
   see.type = "button";
   see.addEventListener("click", () => {
@@ -1766,13 +1777,13 @@ const PLACES = [
 ];
 // (stage S1: "shop:items" opens the Shop at its Items tab (a link into the Shop says which tab it means))
 function showPanel(name) {
-  const [which, tab] = String(name || "").split(":");
+  const [which, tab, at] = String(name || "").split(":");
   name = which;
   if (name === "shop") setShopTab(tab || null);
   panel = name && name !== "field" ? name : null;
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (panel === "testing") forgetAdmin(); // (stage A: opened again: Me chosen, as at first)
-  if (panel === "trips") forgetTrips(), tab && setTripsTab(tab); // (stage 6a1: opened again: the album read again)
+  if (panel === "trips") forgetTrips(), tab && setTripsTab(tab), at && albumAt(at); // (stage 6a1: opened again: the album read again; 6b1: at a place)
   if (!dialog) return;
   const picker = dialog.querySelector(".farmPicker");
   if (picker) picker.hidden = true;

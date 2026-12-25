@@ -209,6 +209,8 @@ async function whereToEarn(id, done) {
   earnedDone = done || null;
   windowOpen = true;
   if (game && game.shown && game.shown.pause) game.shown.pause(true);
+  // (stage 6b1: a souvenir decoration (its id `garden.trip_…`, settled in the numbers model): Trips' album at its place)
+  if (/^garden\.trip_/.test(id)) return souvenirWhere(id);
   const shown = await w.open(null, "shop:merchant");
   if (!shown) return;
   shown.again();
@@ -220,6 +222,17 @@ async function whereToEarn(id, done) {
   sayInFarm(x.name + ": " + G.wareWhere(x, d.merchant, d.farm.level, Number(d.merchant.wares_left) || 1));
   const row = document.querySelector('#worldFarm [data-item="turn:' + x.id + '"], #worldFarm [data-item="ware:' + x.id + '"]');
   if (row) row.scrollIntoView({ block: "nearest" });
+}
+// (a souvenir decoration's where: the album at its place (the rows known once the farm's read), what's true for it said)
+async function souvenirWhere(id) {
+  const find = (farm) => ((farm && farm.rows && farm.rows.souvenirs) || []).find((y) => y.item === id) || null;
+  // (the album at its place once the farm's read; a server before update 65: the farm as it opens, its words said)
+  const shown = await w.open(null, (farm) => (find(farm) ? "trips:album:" + find(farm).place : null));
+  if (!shown) return;
+  shown.again();
+  const d = w.farm && w.farm.data;
+  const x = find(w.farm);
+  sayInFarm((x ? x.name + ": " : "") + G.souvenirWhere(w.farm && w.farm.rows, id, d && d.farm ? d.farm.level : null));
 }
 const seen = (id, a) => (hooks.seen(id, a), a);
 

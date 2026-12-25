@@ -1728,6 +1728,36 @@ html.calmMotion #worldFarm * {
   font-size: 13px;
   color: #755c54;
 }
+/* (stage 6b1: the shelf: each place's souvenirs under its postcards, smaller square tiles; the homecoming card's pictures) */
+#worldFarm .farmShelfHead {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--sr-plum);
+}
+#worldFarm .farmShelf {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+#worldFarm .farmShelfTile.blank {
+  min-height: 96px;
+  text-align: center;
+}
+#worldFarm .farmSouvenir {
+  width: 96px;
+  height: 96px;
+  align-self: center;
+  object-fit: contain;
+}
+#worldFarm .farmSouvenirName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sr-plum);
+}
+#worldFarm .farmTripCardPic {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  vertical-align: middle;
+}
 #worldFarm .farmAlbumLocked {
   margin: 0;
   font-size: 14px;

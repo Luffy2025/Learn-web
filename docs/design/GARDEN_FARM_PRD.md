@@ -339,7 +339,7 @@ Each stage's tasks say exactly how; for every Must:
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
-| 11. Pet trips (stage 6a1) | A pull to come back when the pet's due home; missing your pet while it's away | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found), never by chance or for gems; a set's gems fixed; snacks a small share of a day's farm |
+| 11. Pet trips (stage 6a1; souvenirs stage 6b1) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found; then a place's souvenirs in a fixed order, about one a week of once-a-day trips), never by chance whether something comes, never for gems or money; a set's gems fixed; snacks a small share of a day's farm; the shelf never counts down what's left |
 
 ## The numbers
 
@@ -2594,18 +2594,22 @@ something comes is never by chance, only which of the open postcards):
   Coral Cove: a conch shell, a shell necklace, a coconut cup; *a beach hammock*.
   Starry Dunes: a jar of stars, a brass compass, a bottle of coloured sand; *a brass telescope*.
 - **Keepsakes**: each a small painted picture made in Blender (`tools/blender/souvenirs.py` with the postcard kit: the
-  same light and look), about 160 × 160, see-through round it, at most about 6 KB each (about 150 KB for all 24 with the
-  decorations' 8; loaded only when shown); checked close up before done.
+  same light and look), 240 × 240 (built: the shelf shows them about 96 px, so 240 keeps them sharp on a 3× phone, as
+  the pets' pictures were made at 240 for the same reason), see-through round it, at most 8 KB each (about 175 KB for
+  all 24 with the decorations' 8; loaded only when shown); checked close up before done.
 - **Decorations**: island things earned by play, decision 0012's path: the registry mark `"earned": "garden"` with its
-  `from` words ("a souvenir from your pet's trips to Pebble Bay"); `farm_souvenirs.item` names it (as
-  `farm_ware_kinds.item` does) and `whereToEarn` looks there first (not the merchant's "doesn't bring that yet"),
+  `from` words ("your pet's trips to Pebble Bay": built so, as Build says "locked: from …" and "From …: get it there
+  first" round them); `farm_souvenirs.item` names it (as
+  `farm_ware_kinds.item` does) and `whereToEarn` knows one by its id (every souvenir thing is `garden.trip_…`: a rule, a
+  Node check keeps it; the rows may not be read yet when Build asks), not the merchant's "doesn't bring that yet",
   opening Trips' album at its place; the server's `earn_item` with a new play source **`farm_trip`** (decision 0012's
   list gets it, as stage A added `farm_gift`); the page calls `hooks.earned()` after any answer that brings one (a
   homecoming, a send that lands an overdue trip, the tester's "home now"). In Build under Outdoors, then Garden, beside
   the merchant's things (where the product owner now looks). Each a Model Script (`tools/blender/models/`), in
   proportion to the avatar (SIZES.md's new row: the lighthouse about 1.8 m, the hammock about 2.6 m wide, the rest
   between knee and shoulder height), collision built in (COLLISION.md: `collide.json`, `npm run walkmap`), within
-  ASSET_GUIDELINES.md's costs (each about 1,500 triangles at most, one or two materials, its far version), seen in Build
+  ASSET_GUIDELINES.md's costs (each about 1,500 triangles at most; 2 to 4 materials as the merchant's things, the field's
+  own and the island's `glow` shared; no far version: small props within the budget, its section 9's rule 5), seen in Build
   and in the game close up before done. Placed as many times as you like once earned (as the merchant's).
 - **The shelf**: the album's place sections show their three keepsakes and the decoration after the six postcards
   (found ones their picture, name and line; the rest "Not found yet: your cat will bring it home one day"); the
@@ -4345,6 +4349,52 @@ GitHub link runs 63, then 64, by itself).
   sled hill (6a1) (M2); the rope bridge over a rocky stream, its ropes seen (m1); the tests count 48 and the album's 2
   open and 6 shut places, so a missing part fails (m2); Blender's cache folder for the places ignored (m3); PROJECT's
   6a1 line (update 63 runs by itself) (m4); the sizes said (each under 15 KB); the river over the paving's lines (nits).
+
+## Result: stage 6b1
+
+**Built (25 December 2026)**: T6b1.1 to T6b1.10 (no stop: 6b2 follows; main when the product owner says, then
+Supabase's GitHub link runs 65 by itself).
+
+- **What it does**: once a place's six postcards are all found, your pet brings that place's souvenirs: three keepsakes
+  for a new shelf in the album (under each place's postcards), then its decoration for your island, unlocked in Build
+  under Outdoors, Garden (decision 0012's `farm_trip`): Pebble Bay's little lighthouse, Snowcap Village's wooden sled,
+  Bluebell Valley's wheelbarrow of bluebells, Lantern Market's lantern post, Mossy Bridge's mossy stone lantern, Windmill
+  Hill's garden windmill, Coral Cove's beach hammock, Starry Dunes' brass telescope. The first right after the last
+  postcards, then one every 14 finds with nothing new between (about a week of once-a-day trips), one place at a time;
+  a souvenir always comes home with the pet ("It brought a snow globe and a postcard.", its picture on the card), never
+  by mail. Build's locked decoration says "from your pet's trips to Pebble Bay"; tapped, the album at that place's shelf.
+- **The numbers** (the model, once a day): all 32 found within the year; something new at least every 7 days while
+  souvenirs are left; a place's four within six weeks of its first (30 and 37 days for the first two, waiting on new
+  places' postcards); the longest wait for anything new now 104 days (was 126: between Coral Cove's last souvenir and
+  level 50); every way of playing: a find every 10 hours away.
+- **The models and pictures** (each close up): the eight decorations (272 to 1,376 triangles, 2 to 4 materials, the
+  island's `glow` in the lighthouse's lamp, the stone lantern and the paper lanterns at night; collision built in: the
+  lanterns and the windmill's sails at head height); reworked the lantern post (its middle lantern hid behind the post:
+  four lanterns either side now) and the bluebells (arrows: now nodding bells on arching stems). The 32 shelf pictures
+  (240 × 240, 3 to 8 KB, about 175 KB): the keepsakes made small in Blender (a see-through glass for the jars and the
+  bottles), the decorations from their models (their collision hidden); reworked the mittens, the basket's handle, the
+  ship in its bottle, the steamer's slats, the jars' glass, the stars, the cheese's wedge, the flour sack and the conch.
+- **Also, from the product owner's report**: the Trips tabs readable (the Shop's look: the old rule set no word colour,
+  so the dark theme's light words sat on light purple); the pet's picture bigger on a soft purple round; your farm drawn
+  on your island even when the island's first read of it fails (tried again after 2, 5 and 15 seconds within the same
+  visit; a friend's island too; steps109).
+- **Tests**: `npm run check` (Farm economy 3,150; Garden 288: 65's rows the model's and in setup.sql after 64's, its
+  quiet finds the model's, every souvenir's picture, the eight things' registry entries, words, collision, sizes,
+  triangles and materials, the shelf's words, Build's where words; the migrations); the SQL test with 38 to 65 both ways
+  (880; 846): a trip rolled by 63 landing under 65, places finished before 65 (one first souvenir, the trip to Pebble
+  Bay), never mailed, the shelf's read, the album still postcards only, 14 finds to the next, the keepsakes then the
+  lighthouse earned once with `farm_trip`, Snowcap's first on the very next find, "home now", 65's guard; steps108 (25:
+  the shelf, the sea glass brought, its card and picture, a failed shelf read with Try again, before 65 no shelf),
+  steps101 (30: fourteen locked, the lighthouse's words and tap before and after 65, brought home: unlocked without
+  reloading), steps109 (4); the farm's pages 83 to 109 with steps61, 62, 67 and 69: all pass but steps69's rose arch (as
+  before); steps61 missed one check under the load and passed alone (71); steps83's phone budget read 156 once (150) and
+  144 and 147 in two runs after (a new player's island isn't the same each time; an earlier stage saw the same).
+- **The stage review** (0 Blockers, 2 Major, 4 Minor, 3 Nits), all taken in: a failed shelf read said with Try again,
+  never every souvenir shown as not found (M1); the plan says what was built and why (240 pictures for 3× phones, 2 to 4
+  materials, the `from` words Build reads round) (M2); Build read again after any homecoming with souvenirs and after one
+  welcomed elsewhere (m3); 65's find leaves any later kind of find alone (m4); BLENDER.md's row for `souvenirs.py` (m5);
+  the album's place forgotten with the rest (m6); `w.open`'s words, the `garden.trip_` rule said, the sizes checked
+  against SIZES.md's plan (nits).
 
 ## Where it comes from
 

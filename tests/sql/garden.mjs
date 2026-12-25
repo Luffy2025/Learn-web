@@ -35,6 +35,7 @@ const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mos
 const sql62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8");
 const sql63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8");
 const sql64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8");
+const sql65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-souvenirs.sql", import.meta.url), "utf8");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -141,6 +142,7 @@ let ran61 = ALL; // (update 61 (stage 5c3) likewise)
 let ran62 = ALL; // (update 62 (stage 5d) likewise: before its section, the rows without grade 4)
 let ran63 = ALL; // (update 63 (stage 6a1) likewise)
 let ran64 = ALL; // (update 64 (stage 6a2) likewise)
+let ran65 = ALL; // (update 65 (stage 6b1) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -178,6 +180,7 @@ const after47 = async () => {
   if (ran62) await db.exec(sql62);
   if (ran63) await db.exec(sql63);
   if (ran64) await db.exec(sql64);
+  if (ran65) await db.exec(sql65);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -3794,6 +3797,76 @@ check(true, "update 63 runs, and runs again");
   await clock(20.1);
   await home();
   await db.query("update farm_farms set level = 12 where owner = $1", [T]);
+  // ===== Update 65: souvenirs (stage 6b1), with this player (Pebble Bay and Snowcap finished before it ran) =====
+  {
+    const dayBag = { "veg.potato": need };
+    await db.query("select farm_give($1, 'veg.potato', 2000)", [T]);
+    const tripNow = async () => (await db.query("select place, cards from farm_trips where owner = $1", [T])).rows[0];
+    const shelfFound = async () => (await db.query("select souvenir from farm_souvenirs_found where owner = $1 order by at, souvenir", [T])).rows.map((r) => r.souvenir);
+    const quiet = async () => Number(((await db.query("select n from farm_totals where owner = $1 and what = 'trip_quiet'", [T])).rows[0] || { n: -1 }).n);
+    const dayTrip = async () => {
+      const r = await send("day", dayBag);
+      if (!r.ok) return r;
+      await clock(20.1);
+      return home();
+    };
+    // (a trip rolled before 65 runs, brought home after it)
+    const before65 = await send("day", dayBag);
+    await db.exec(sql65);
+    await db.exec(sql65); // (safe to run twice)
+    ran65 = true;
+    check(sql65.includes(M.rowsSql65()) && (await as(T, "select count(*)::int as n from farm_souvenirs")).rows[0].n === 32, "update 65 runs, and runs again; its 32 souvenirs are the model's rows, read by anyone signed in");
+    await clock(20.1);
+    const hb = await home();
+    check(before65.ok && hb.ok && hb.v.landed.cards.length === 2 && hb.v.landed.souvenirs.length === 0, "a trip rolled before 65 comes home after it: its two finds, no souvenir");
+    check((await quiet()) === -1, "when 65 runs nothing new is counted yet (trip_quiet empty)");
+    // (the first in line's first souvenir at once: Pebble Bay (finished first, level 10, sort 1); the trip goes there)
+    const s65 = await send("day", dayBag);
+    const t65 = await tripNow();
+    check(s65.ok && t65.place === "pebble_bay" && t65.cards[0].souvenir === "sea_glass" && t65.cards[1].card && !t65.cards[1].souvenir && !JSON.stringify(s65.v).includes("sea_glass"), "places finished before 65: the first in line's first souvenir on the next find (a jar of sea glass), the trip going to Pebble Bay; a spare after it; hidden till found (" + JSON.stringify(t65.cards.map((c) => c.souvenir || c.card)) + ")");
+    await clock(10.2);
+    const m65 = await get(T);
+    check((await shelfFound()).length === 0 && !JSON.stringify(m65.trip_mail || {}).includes("sea_glass"), "a souvenir whose time comes while it's away isn't mailed: it waits for the homecoming");
+    await clock(10);
+    const h65 = await home();
+    check(h65.ok && JSON.stringify(h65.v.landed.souvenirs) === '["sea_glass"]' && h65.v.landed.cards.length === 1 && h65.v.landed.cards.every((c) => /\./.test(c)) && h65.v.trip.out.found.every((c) => /\./.test(c)) && JSON.stringify(h65.v.trip.out.souvenirs) === '["sea_glass"]', "home: it brought the sea glass; the card's postcards and the trip's found postcards only (an older page's shape)");
+    const sh = await call(T, "select farm_shelf() as a");
+    check(sh.ok && sh.v.length === 1 && sh.v[0].souvenir === "sea_glass" && sh.v[0].pet === "cat" && (await as(T, "select count(*)::int as n from farm_souvenirs_found")).rows[0].n === 0, "the shelf's read: the sea glass, found by the cat; the table itself can't be read (no read policy)");
+    const alb65 = await call(T, "select farm_album() as a");
+    check(alb65.ok && alb65.v.every((x) => /\./.test(x.card)), "the album still lists postcards only");
+    // (the next one after 14 finds with nothing new: six once-a-day trips (12 finds) bring none, the seventh brings it)
+    for (let i = 0; i < 6; i++) await dayTrip();
+    const after6 = await shelfFound();
+    await dayTrip();
+    const after7 = await shelfFound();
+    check(after6.length === 1 && JSON.stringify(after7) === '["sea_glass","painted_pebble"]', "the next souvenir 14 finds later (none in the next 12, then the painted pebble): spares between (" + after6.length + ", " + JSON.stringify(after7) + ")");
+    // (its keepsakes, then its thing: the lighthouse, earned once as decision 0012's farm_trip; then Snowcap's first at once)
+    const due = () => db.query("update farm_totals set n = n - 14 where owner = $1 and what = 'trip_quiet'", [T]);
+    await due();
+    await dayTrip();
+    await due();
+    const hl = await dayTrip();
+    const earned = (await db.query("select item, source from earned where user_id = $1", [T])).rows;
+    const shelf5 = await shelfFound();
+    check(JSON.stringify(shelf5.slice(2, 4)) === '["ship_bottle","lighthouse"]' && earned.length === 1 && earned[0].item === "garden.trip_lighthouse" && earned[0].source === "farm_trip", "Pebble Bay's keepsakes, then its thing last: the little lighthouse, earned for Build (" + JSON.stringify(earned) + ")");
+    check(JSON.stringify(hl.v.landed.souvenirs) === '["lighthouse","snow_globe"]' && shelf5[4] === "snow_globe", "one place at a time: Snowcap's first comes at once, on the find right after Pebble Bay's last (" + JSON.stringify(hl.v.landed.souvenirs) + ")");
+    const hs = await dayTrip();
+    check(hs.v.landed.souvenirs.length === 0 && hs.v.landed.place === "snowcap", "then nothing new for 14 finds, the trip going to Snowcap, first in line (" + JSON.stringify(hs.v.landed.souvenirs) + ", " + hs.v.landed.place + ")");
+    // (the testers' "home now", then home: a souvenir due is found)
+    await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [T]);
+    await due();
+    await send("day", dayBag);
+    const tn = await call(T, "select farm_tester('trip', '{}'::jsonb, null) as a");
+    const hn = await home();
+    check(tn.ok && hn.ok && hn.v.landed.souvenirs.length === 1, "the testers' \"home now\", then home: the souvenir due comes with it");
+    await db.query("delete from farm_testers where user_id = $1", [T]);
+    // ----- update 65's guard -----
+    const guard65 = sql65.slice(sql65.indexOf("do $$"), sql65.indexOf("end $$;") + "end $$;".length);
+    await db.exec("begin; delete from farm_places where id = 'starry_dunes'");
+    const stopped65 = await db.exec(guard65).then(() => "", (e) => e.message);
+    await db.exec("rollback");
+    check(/^Run update 64 first \(supabase\/updates\/update-64-farm-places\.sql\), then this one\.$/.test(stopped65), "update 65 without 64: stops with its message (" + stopped65 + ")");
+  }
   // ----- update 64's guard -----
   const guard64 = sql64.slice(sql64.indexOf("do $$"), sql64.indexOf("end $$;") + "end $$;".length);
   await db.exec("begin; alter function farm_trip_roll(uuid, integer, numeric, timestamptz) rename to farm_trip_roll_kept");
@@ -3812,5 +3885,5 @@ check(true, "update 63 runs, and runs again");
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 64): " + failed + " failed, " : "Farm (updates 38 to 64): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 65): " + failed + " failed, " : "Farm (updates 38 to 65): ") + passed + " checks passed");
 if (failed) process.exit(1);

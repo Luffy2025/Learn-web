@@ -97,6 +97,9 @@ check(u63.includes(M.rowsSql63()) && setup.includes(u63.slice(u63.indexOf("-- --
 // (stage 6a2: update 64's six places and their postcards, the model's, rows added only; setup.sql holds it after 63's)
 const u64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u64.includes(M.rowsSql64()) && !/update farm_|delete from/.test(u64) && setup.includes(u64.slice(u64.indexOf("-- ----- The other six places")).trimEnd()) && setup.indexOf(u64.slice(u64.indexOf("-- ----- The other six places"), u64.indexOf("-- ----- The other six places") + 60)) > setup.indexOf("-- ----- The places, their postcards"), "update 64's six places and their postcards are the model's rows word for word (rows added only); setup.sql holds it after 63's");
+// (stage 6b1: update 65's souvenirs the model's rows, its quiet finds the model's; setup.sql holds it after 64's)
+const u65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-souvenirs.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $$") && setup.includes(u65.slice(u65.indexOf("-- ----- The souvenirs (read by anyone signed in)")).trimEnd()) && setup.indexOf("-- ----- The souvenirs (read by anyone signed in)") > setup.indexOf("-- ----- The other six places"), "update 65's souvenirs are the model's rows word for word, its quiet finds the model's (" + M.TRIP.quiet + "); setup.sql holds it after 64's");
 // (Supabase's GitHub link: every update from 59 on in supabase/migrations, word for word, in order (tools/migrations.mjs))
 {
   const MG = await import("../../tools/migrations.mjs");
@@ -132,6 +135,20 @@ check(u64.includes(M.rowsSql64()) && !/update farm_|delete from/.test(u64) && se
   }
   for (const pet of ["cat", "dog", "bunny"]) if (!fs.existsSync(new URL("../../assets/world/sunrise/pets/" + pet + ".webp", import.meta.url))) pics.push("pets/" + pet + ".webp missing");
   check(!pics.length && (rows.postcards || []).length === 48 && rows.postcards.length === M.postcardRows().length && picBytes <= 1.2 * 1024 * 1024, "every postcard's three pictures (one with each pet) and each pet's picture, each at most 20 KB, all at most 1.2 MB (" + (pics.join(", ") || (rows.postcards.length * 3) + " pictures, " + Math.round(picBytes / 1024) + " KB") + ")");
+  // (stage 6b1: every souvenir's picture, each at most 8 KB, all at most about 200 KB; each place three keepsakes then its
+  // thing; the words)
+  const sp = [];
+  let spBytes = 0;
+  for (const x of rows.souvenirs || []) {
+    const url = new URL("../../assets/world/sunrise/" + G.souvenirPicture(x.id), import.meta.url);
+    if (!fs.existsSync(url)) sp.push(x.id + " missing");
+    else if (fs.statSync(url).size > 8 * 1024) sp.push(x.id + " over 8 KB");
+    else spBytes += fs.statSync(url).size;
+  }
+  check(!sp.length && (rows.souvenirs || []).length === 32 && spBytes <= 200 * 1024, "every souvenir's picture, each at most 8 KB, all at most 200 KB (" + (sp.join(", ") || Math.round(spBytes / 1024) + " KB") + ")");
+  check((rows.places || []).every((p) => { const l = G.souvenirsOf(rows, p.id); return l.length === 4 && l.slice(0, 3).every((x) => x.kind === "keepsake" && !x.item) && l[3].kind === "thing" && /^garden\.trip_/.test(l[3].item); }), "each place: three keepsakes, then its thing last (an island thing, garden.trip_…)");
+  check(G.hasShelf(rows) && !G.hasShelf({ souvenirs: [] }) && G.broughtWords(rows, ["pebble_bay.1"], ["snow_globe"]) === " It brought a snow globe and a postcard." && G.broughtWords(rows, [], ["sea_glass"]) === " It brought a jar of sea glass." && G.broughtWords(rows, [], []) === "" && G.shelfBlankWords("dog") === "Not found yet: your dog will bring it home one day", "the shelf's sign (the rows' souvenirs) and words: what it brought, a blank tile's");
+  check(G.souvenirWhere(rows, "garden.trip_windmill", 12) === "Your pet brings it home from Windmill Hill, which opens at level 30." && G.souvenirWhere(rows, "garden.trip_lighthouse", 12) === "Your pet brings it home from Pebble Bay, once that place's postcards are all found." && G.souvenirWhere({ souvenirs: [] }, "garden.trip_sled", 12) === "It comes with pet trips on your farm.", "a souvenir thing's where, in Build's words: above your level, open, before update 65");
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
   // (World's pets feature says the away words as grow.js does (features never import features): the same at its times)
@@ -763,7 +780,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // prop's triangles and materials)
   const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const marked = reg.filter((i) => i.earned === "garden").map((i) => i.id).sort();
-  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
+  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).concat(M.SOUVENIRS.filter((x) => x.item).map((x) => x.item)).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
   const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
   const plan = { "garden.farm_beehive": ["h", 0.9], "garden.farm_sign": ["h", 1.5], "garden.farm_hay_cart": ["l", 1.7], "garden.farm_dovecote": ["h", 2.2], "garden.farm_well": ["h", 2.0], "garden.farm_wind_pump": ["h", 3.0] };
   const glb = (file) => {
@@ -779,6 +796,20 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     if (Math.abs(size - want) > 0.1 * want || g.tris < 300 || g.tris > 3000 || g.mats < 2 || g.mats > 4) off.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
   }
   check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and 2 to 4 materials" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  // (stage 6b1: the eight souvenir things: each a registry thing earned on the farm, its from words its place's, its
+  // collision built in, within 10% of its planned size (SIZES.md), at most 1,500 triangles, 2 to 4 materials)
+  // (the sizes SIZES.md plans for them)
+  const splan = { "garden.trip_lighthouse": ["h", 1.8, "Pebble Bay"], "garden.trip_sled": ["l", 1.3, "Snowcap Village"], "garden.trip_bluebell_barrow": ["l", 1.4, "Bluebell Valley"], "garden.trip_lantern_post": ["h", 2.2, "Lantern Market"], "garden.trip_stone_lantern": ["h", 1.15, "Mossy Bridge"], "garden.trip_windmill": ["h", 2.4, "Windmill Hill"], "garden.trip_hammock": ["l", 2.5, "Coral Cove"], "garden.trip_telescope": ["h", 1.45, "Starry Dunes"] };
+  const soff = [];
+  for (const [id, [axis, want, place]] of Object.entries(splan)) {
+    const r = reg.find((i) => i.id === id);
+    const c = C[id];
+    if (!r || !c || !c.box) { soff.push(id + " missing"); continue; }
+    const g = glb(r.file);
+    const size = axis === "h" ? c.box[4] - c.box[1] : Math.max(c.box[3] - c.box[0], c.box[5] - c.box[2]);
+    if (r.category !== "outdoors" || r.from !== "your pet's trips to " + place || r.tray === false || Math.abs(size - want) > 0.1 * want || g.tris > 1500 || g.mats < 2 || g.mats > 4) soff.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials, " + r.from);
+  }
+  check(!soff.length && Object.keys(splan).length === M.SOUVENIRS.filter((x) => x.item).length && M.SOUVENIRS.filter((x) => x.item).every((x) => splan[x.item]), "the eight souvenir things: registry things earned on the farm (from their place's trips), collision built in, each its planned size, at most 1,500 triangles, 2 to 4 materials" + (soff.length ? " (" + soff.join("; ") + ")" : ""));
 }
 // ===== Stage 5c1: friends on the ranch: brushing and feeding =====
 {

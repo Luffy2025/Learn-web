@@ -19,7 +19,8 @@ coins. The only lock today is a coin price.
 - Earned things are never in the Sunrise Shop, never for Sunrise coins or gems, and never for anything bought with money,
   directly or indirectly (a paid side of a pass included): `earn_item`'s sources are a fixed list of play sources.
   (Stage A, 25 December 2026: the list is `farm_merchant`, `farm_testing` and `farm_gift`: a thing given by Sunrise's
-  admin from the Admin panel, opened with the player's farm; never bought.)
+  admin from the Admin panel, opened with the player's farm; never bought. Stage 6b1, update 65: and `farm_trip`: a
+  souvenir decoration your pet brings home from a trip, once that place's postcards are all found.)
 
 ## Consequences
 - Any later reward that's a thing (events, trips, achievements: the Farm's R31, R32) uses the same path: a registry mark,

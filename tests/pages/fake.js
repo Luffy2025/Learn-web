@@ -413,6 +413,7 @@ const FAKE_FARM = {
   mosquitoOff: () => Boolean(FB.farmMosquitoOff || FAKE_FARM.pickAllOff()),
   grade4Off: () => Boolean(FB.farmGrade4Off || FAKE_FARM.mosquitoOff()), // (update 62 (stage 5d): before it, no grade 4 rows)
   tripsOff: () => Boolean(FB.farmTripsOff || FAKE_FARM.grade4Off()), // (update 63 (stage 6a1): before it, no trips)
+  shelfOff: () => Boolean(FB.farmShelfOff || FAKE_FARM.tripsOff()), // (update 65 (stage 6b1): before it, no souvenirs)
   liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
@@ -489,7 +490,7 @@ const FAKE_FARM = {
   },
   tripJson(f, id) {
     const t = f.trip;
-    return { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found).map((c) => c.card) } : null };
+    return { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir) } : null };
   },
   snackWorth(it) {
     const r = FAKE_FARM.rowsNow();
@@ -497,38 +498,89 @@ const FAKE_FARM = {
     if (/^(veg|fruit|flower)\.[a-z_]{1,30}$/.test(it)) { const c = r.crops.find((x) => x.id === it && !x.special && x.sell > 0); return c ? Number(c.sell) : null; }
     return null;
   },
-  // (the place and postcards rolled at sending: an open place with postcards to find; never a duplicate till all; then spares)
+  // (the place and finds rolled at sending: an open place with postcards to find; never a duplicate till all; then spares.
+  // Update 65: the finds' rule (GARDEN_FARM_TASKS.md, stage 6b1): a postcard; else a souvenir when one's due (the line:
+  // finished places with souvenirs left, by level then sort; the first in line's first at once, then every TRIP.quiet
+  // slots with nothing new between); else a spare)
   tripRoll(f, hours, started) {
     const r = FAKE_FARM.rowsNow();
     const per = FAKE_FARM.G.TRIP.card;
     const before = f.totals.trip_hours || 0;
     const due = Math.floor((before + hours) / per) - Math.floor(before / per);
     const found = f.postcards || {};
-    const open = r.postcards.filter((q) => (r.places.find((p) => p.id === q.place) || {}).level <= f.level);
+    const sfound = f.souvenirs || {};
+    const openPlaces = r.places.filter((p) => p.level <= f.level);
+    const open = r.postcards.filter((q) => openPlaces.some((p) => p.id === q.place));
     const left = open.filter((q) => !found[q.id]);
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    const place = (left.length ? pick(left) : pick(open) || {}).place || null;
+    const shelf = !FAKE_FARM.shelfOff();
+    const taken = [];
+    const stook = [];
+    const line = () => openPlaces.slice().sort((a, b) => a.level - b.level || a.sort - b.sort).find((p) =>
+      open.filter((q) => q.place === p.id).every((q) => found[q.id] || taken.includes(q.id)) && (r.souvenirs || []).some((x) => x.place === p.id && !sfound[x.id] && !stook.includes(x.id)));
+    let place = left.length ? pick(left).place : null;
+    if (!place && shelf) place = (line() || {}).id || null;
+    if (!place) place = (pick(open) || {}).place || null;
+    let quiet = f.totals.trip_quiet === undefined ? null : f.totals.trip_quiet;
+    let plain = f.totals.trip_plain || 0;
     const cards = [];
     for (let k = 1; k <= due; k++) {
-      const fresh = left.filter((q) => !cards.some((c) => c.card === q.id));
-      const pool = fresh.length ? fresh.filter((q) => q.place === place).concat(fresh.filter((q) => q.place !== place)) : open.filter((q) => q.place === place).concat(open.filter((q) => q.place !== place));
-      const c = fresh.length ? (pool.filter((q) => q.place === place).length ? pick(pool.filter((q) => q.place === place)) : pick(pool)) : pick(pool.filter((q) => q.place === place).length ? pool.filter((q) => q.place === place) : pool);
+      const slot = Math.floor(before / per) + k;
+      const at = started + (slot * per - before) * 3600000;
+      const fresh = left.filter((q) => !taken.includes(q.id));
+      if (fresh.length) {
+        const here = fresh.filter((q) => q.place === place);
+        const c = pick(here.length ? here : fresh);
+        taken.push(c.id);
+        quiet = slot;
+        cards.push({ card: c.id, found: false, at });
+        continue;
+      }
+      const lp = shelf ? line() : null;
+      const none = lp && !(r.souvenirs || []).some((x) => x.place === lp.id && (sfound[x.id] || stook.includes(x.id)));
+      if (lp && (quiet === null || slot - quiet >= FAKE_FARM.G.TRIP.quiet || none)) {
+        const sv = (r.souvenirs || []).filter((x) => x.place === lp.id && !sfound[x.id] && !stook.includes(x.id)).sort((a, b) => a.sort - b.sort)[0];
+        stook.push(sv.id);
+        quiet = slot;
+        cards.push({ souvenir: sv.id, found: false, at });
+        continue;
+      }
+      const here = open.filter((q) => q.place === place);
+      const c = pick(here.length ? here : open);
       if (!c) break;
-      cards.push({ card: c.id, found: false, at: started + ((Math.floor(before / per) + k) * per - before) * 3600000 });
+      plain++;
+      cards.push({ card: c.id, found: false, at });
+    }
+    if (shelf) {
+      if (quiet !== null) f.totals.trip_quiet = quiet;
+      f.totals.trip_plain = plain;
     }
     return { place, cards };
   },
   tripFind(f, id, upto, mail) {
     const t = f.trip;
-    if (!t || t.home || (mail && t.back <= FAKE_FARM.now())) return { cards: [], gems: 0 };
+    if (!t || t.home || (mail && t.back <= FAKE_FARM.now())) return { cards: [], souvenirs: [], gems: 0 };
     const r = FAKE_FARM.rowsNow();
     f.postcards = f.postcards || {};
+    f.souvenirs = f.souvenirs || {};
     const got = [];
-    for (const c of t.cards) if (!c.found && c.at <= upto) {
-      const x = f.postcards[c.card];
-      f.postcards[c.card] = x ? Object.assign(x, { n: x.n + 1 }) : { card: c.card, n: 1, pet: t.pet, first_at: new Date(FAKE_FARM.now()).toISOString() };
+    const sgot = [];
+    for (const c of t.cards) if (!c.found && c.at <= upto && !(mail && c.souvenir)) {
+      if (c.souvenir) {
+        // (update 65: a souvenir found (never by mail); a thing earned for Build, decision 0012's farm_trip)
+        if (!f.souvenirs[c.souvenir]) f.souvenirs[c.souvenir] = { souvenir: c.souvenir, pet: t.pet, at: new Date(FAKE_FARM.now()).toISOString() };
+        const x = (r.souvenirs || []).find((y) => y.id === c.souvenir);
+        if (x && x.item) {
+          FB.earned = FB.earned || [];
+          if (!FB.earned.some((e) => e.user === id && e.item === x.item)) FB.earned.push({ user: id, item: x.item, source: "farm_trip" });
+        }
+        sgot.push(c.souvenir);
+      } else {
+        const x = f.postcards[c.card];
+        f.postcards[c.card] = x ? Object.assign(x, { n: x.n + 1 }) : { card: c.card, n: 1, pet: t.pet, first_at: new Date(FAKE_FARM.now()).toISOString() };
+        got.push(c.card);
+      }
       c.found = true;
-      got.push(c.card);
     }
     let gems = 0;
     for (const p of r.places.filter((pl) => got.some((g) => g.startsWith(pl.id + ".")))) {
@@ -538,7 +590,7 @@ const FAKE_FARM = {
         if (p.gems) FAKE_FARM.pay(f, "gems", p.gems, "A place's postcards"), (gems += p.gems);
       }
     }
-    return { cards: got, gems };
+    return FAKE_FARM.shelfOff() ? { cards: got, gems } : { cards: got, souvenirs: sgot, gems };
   },
   tripLand(f, id) {
     const t = f.trip;
@@ -546,10 +598,11 @@ const FAKE_FARM = {
     const r = FAKE_FARM.tripFind(f, id, t.back, false);
     t.home = true;
     const place = FAKE_FARM.rowsNow().places.find((p) => p.id === t.place);
-    return { pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.map((c) => c.card), gems: r.gems };
+    return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) });
   },
   rowsNow() {
-    const r00000 = FAKE_FARM.tripsOff() ? Object.assign({}, FAKE_FARM.rows, { places: [], postcards: [], tripBags: [] }) : FAKE_FARM.rows; // (update 63: the trips' rows)
+    const r000000 = FAKE_FARM.shelfOff() ? Object.assign({}, FAKE_FARM.rows, { souvenirs: [] }) : FAKE_FARM.rows; // (update 65: the souvenirs)
+    const r00000 = FAKE_FARM.tripsOff() ? Object.assign({}, r000000, { places: [], postcards: [], tripBags: [] }) : r000000; // (update 63: the trips' rows)
     const r0000 = FAKE_FARM.grade4Off() ? Object.assign({}, r00000, { crops: r00000.crops.filter((c) => c.stage !== "5") }) : r00000; // (update 62: grade 4's crops)
     const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, r0000, { crops: r0000.crops.filter((c) => c.special !== "guard") }) : r0000; // (update 60: guard berries)
     // (update 49: before it, no grass row)
@@ -886,7 +939,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -974,6 +1027,14 @@ Object.assign(Server, {
     const f = (FB.farms || {})[FB.me.id];
     const t = f && f.trip;
     return t ? { away: !t.home && t.back > FAKE_FARM.now(), back_at: new Date(t.back).toISOString(), pet: t.pet, now: new Date(FAKE_FARM.now()).toISOString() } : { away: false, now: new Date(FAKE_FARM.now()).toISOString() };
+  },
+  // (update 65: the shelf: the souvenirs you've found)
+  async farmShelf() {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.shelfOff()) throw new Error("Could not find the function public.farm_shelf in the schema cache");
+    if (FB.farmShelfFail) throw new Error("Failed to fetch"); // (steps108: a read that fails)
+    const f = (FB.farms || {})[FB.me.id];
+    return JSON.parse(JSON.stringify(Object.values((f && f.souvenirs) || {}).sort((a, b) => (a.at < b.at ? -1 : 1))));
   },
   async farmAlbum() {
     await FAKE_FARM.load();

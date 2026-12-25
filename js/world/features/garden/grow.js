@@ -798,6 +798,7 @@ export const TRIP = {
   card: 10,
   cards: 6,
   setGems: 10,
+  quiet: 14, // (stage 6b1: a souvenir every 14 finds with nothing new between)
 };
 export const PET_WORDS = { cat: "cat", dog: "dog", bunny: "bunny" };
 // (update 63 there? The rows carry the places)
@@ -849,6 +850,31 @@ export function tripWords(trip, nowMs, places, off) {
 export const backWords = (pet, placeName) => "Your " + (PET_WORDS[pet] || "pet") + "'s back from " + (placeName || "its trip") + "!";
 // (a postcard's picture: its place, number and the pet in it)
 export const postcardPicture = (card, pet) => "postcards/" + card.replace(".", "_") + "_" + (PET_WORDS[pet] ? pet : "cat") + ".webp";
+// ----- Stage 6b1 (update 65): souvenirs: each place's three keepsakes (the album's shelf) and its thing (an island thing
+// earned by play, in Build). A trip brings one when it's due, after the place's postcards (the server rolls them) -----
+// (update 65 there? The rows carry the souvenirs: the one sign)
+export const hasShelf = (rows) => Boolean(rows && Array.isArray(rows.souvenirs) && rows.souvenirs.length);
+export const souvenirsOf = (rows, place) => ((rows && rows.souvenirs) || []).filter((x) => x.place === place).sort((a, b) => a.sort - b.sort);
+export const souvenirPicture = (id) => "souvenirs/" + id + ".webp";
+// (what the homecoming brought, in words: "It brought a snow globe." / "It brought a snow globe and 2 postcards.")
+export function broughtWords(rows, cards, souvenirs) {
+  const n = (cards || []).length;
+  const parts = (souvenirs || []).map((id) => ((rows && rows.souvenirs) || []).find((x) => x.id === id)).filter(Boolean).map((x) => x.one);
+  if (n) parts.push(n === 1 ? "a postcard" : n + " postcards");
+  if (!parts.length) return "";
+  return " It brought " + (parts.length === 1 ? parts[0] : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1]) + ".";
+}
+// (a shelf tile's words: found, its line; not found, said kindly; a thing: where it is)
+export const shelfBlankWords = (pet) => "Not found yet: your " + (PET_WORDS[pet] || "pet") + " will bring it home one day";
+export const SHELF_THING_WORDS = "On your island: Build, Outdoors, Garden";
+// (Build's words for a locked souvenir thing: rows the farm's (null: not read yet), level yours (null: no farm))
+export function souvenirWhere(rows, item, level) {
+  const x = ((rows && rows.souvenirs) || []).find((s) => s.item === item);
+  if (!x) return "It comes with pet trips on your farm.";
+  const p = ((rows && rows.places) || []).find((q) => q.id === x.place);
+  if (p && level !== null && level !== undefined && Number(p.level) > Number(level)) return "Your pet brings it home from " + p.name + ", which opens at level " + p.level + ".";
+  return "Your pet brings it home from " + (p ? p.name : "its trips") + ", once that place's postcards are all found.";
+}
 export function ranchSettle(state, kinds, now) {
   const end = Math.floor(now);
   const s = { trough: state.trough, settled_at: state.settled_at, trough_out: state.trough_out === undefined ? null : state.trough_out, animals: state.animals.map((a) => Object.assign({}, a)) };

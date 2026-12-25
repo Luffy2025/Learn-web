@@ -97,7 +97,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await open();
     check(await until(() => tc() && new RegExp("Your cat's back from " + where + "! It brought 2 postcards\\.").test(tc().textContent)) && f.trip.home, "home: the card (\"Your cat's back from " + where + "! It brought 2 postcards.\")");
     [...tc().querySelectorAll("button")].find((b) => /See the album/.test(b.textContent)).click();
-    const tiles = () => [...panel().querySelectorAll(".farmAlbumTile")];
+    const tiles = () => [...panel().querySelectorAll(".farmAlbumTile:not(.farmShelfTile)")]; // (the postcards' tiles; stage 6b1's shelf apart)
     const openPlaces = FAKE_FARM.rowsNow().places.filter((p) => p.level <= 12);
     const shutPlaces = FAKE_FARM.rowsNow().places.filter((p) => p.level > 12);
     check(openPlaces.length === 2 && shutPlaces.length === 6 && await until(() => tiles().length === openPlaces.length * 6) && [...panel().querySelectorAll(".farmAlbumPlace.locked")].length === shutPlaces.length && shutPlaces.every((p) => new RegExp(p.name + ": opens at level " + p.level).test(panel().textContent)), "the album: the open places' six postcards each (" + openPlaces.length * 6 + "); a place above your level one line, \"opens at level …\" (" + shutPlaces.length + ")");
@@ -105,6 +105,42 @@ const farmWin = () => document.getElementById("worldFarm");
     const img = got[0] && got[0].querySelector("img");
     check(got.length === 2 && img && /postcards\/[a-z_]+_\d_cat\.webp\?v=/.test(img.getAttribute("src")) && /, postcard \d: .+ \(your cat\)$/.test(img.alt) && tiles().filter((t) => t.classList.contains("blank")).every((t) => /not found yet/.test(t.getAttribute("aria-label")) && /Not found yet/.test(t.textContent)), "found: their picture with your cat and its words; the rest \"Not found yet\" (" + (img ? img.alt : "none") + ")");
     check(await until(() => img.complete && img.naturalWidth === 360), "the postcard's picture loads (360 × 240)");
+
+    // ----- stage 6b1 (update 65): the shelf; a souvenir once a place's postcards are all found -----
+    const shelfTiles = () => [...panel().querySelectorAll(".farmShelfTile")];
+    check(await until(() => shelfTiles().length === openPlaces.length * 4) && shelfTiles().every((t) => t.classList.contains("blank") && /Not found yet: your cat will bring it home one day/.test(t.textContent)), "the shelf: each open place's three keepsakes and its decoration, none found yet (said kindly)");
+    for (const c of FAKE_FARM.rowsNow().postcards.filter((q) => openPlaces.some((p) => p.id === q.place))) f.postcards[c.id] = f.postcards[c.id] || { card: c.id, n: 1, pet: "cat", first_at: new Date().toISOString() };
+    await open();
+    await trips();
+    check(await until(() => panel().querySelector(".farmTripGo") && !panel().querySelector(".farmTripGo").disabled), "every postcard of the open places found: the bag packed again");
+    panel().querySelector(".farmTripGo").click();
+    check(await until(() => f.trip && !f.trip.home && f.trip.place === "pebble_bay" && f.trip.cards[0].souvenir === "sea_glass") && !JSON.stringify(FAKE_FARM.json(f).trip).includes("sea_glass"), "sent: to Pebble Bay (finished first), its first souvenir rolled at once and hidden (" + JSON.stringify(f.trip && f.trip.cards) + ")");
+    FB.farmShift += 20.5 * H;
+    await open();
+    check(await until(() => tc() && /Your cat's back from Pebble Bay! It brought a jar of sea glass and a postcard\./.test(tc().textContent) && tc().querySelector("img.farmTripCardPic")), "home: the card says it brought a jar of sea glass, with its picture (" + (tc() ? tc().textContent : "no card") + ")");
+    [...tc().querySelectorAll("button")].find((b) => /See the album/.test(b.textContent)).click();
+    const glassTile = () => panel().querySelector('.farmShelfTile[data-souvenir="sea_glass"]');
+    check(await until(() => glassTile() && !glassTile().classList.contains("blank") && /Jar of sea glass/.test(glassTile().textContent) && /Smooth bits of glass/.test(glassTile().textContent) && glassTile().querySelector("img.farmSouvenir")) && shelfTiles().filter((t) => !t.classList.contains("blank")).length === 1, "the album's shelf: the jar of sea glass found, its picture, name and line; the rest still blank");
+    const sImg = glassTile().querySelector("img.farmSouvenir");
+    check(await until(() => sImg.complete && sImg.naturalWidth === 240) && /souvenirs\/sea_glass\.webp\?v=/.test(sImg.getAttribute("src")) && /Jar of sea glass, from Pebble Bay \(your cat brought it\)/.test(sImg.alt), "its picture loads (240 × 240), its words read out");
+    // (a shelf read that fails: said, with Try again; never every souvenir shown as not found)
+    FB.farmShelfFail = true;
+    await open();
+    await trips();
+    panel().querySelector('.farmTripTab[data-tab="album"]').click();
+    check(await until(() => /The souvenirs couldn't be read\./.test(panel().textContent) && tiles().length === openPlaces.length * 6) && !shelfTiles().length, "a shelf read that fails: said, the postcards still there, no souvenir shown as not found");
+    FB.farmShelfFail = false;
+    panel().querySelector(".farmShelfAgain").click();
+    check(await until(() => shelfTiles().length === openPlaces.length * 4 && glassTile() && !glassTile().classList.contains("blank")), "Try again: the shelf back, the sea glass found");
+    const box2 = farmWin().getBoundingClientRect();
+    check(shelfTiles().every((t) => { const r = t.getBoundingClientRect(); return r.left >= box2.left - 1 && r.right <= box2.right + 1; }), "the shelf fits a phone's width");
+    // (a server before update 65: the album as before, no shelf)
+    FB.farmShelfOff = true;
+    await open();
+    await trips();
+    panel().querySelector('.farmTripTab[data-tab="album"]').click();
+    check(await until(() => tiles().length === openPlaces.length * 6) && !shelfTiles().length, "before update 65: the album as before, no shelf");
+    FB.farmShelfOff = false;
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));
