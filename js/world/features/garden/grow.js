@@ -406,7 +406,7 @@ export const trickPulledWords = (xp, gold) => "+" + xp + " XP and " + full(gold)
 // ----- Stage P (update 60): every plant picked by friends; guard berries (the numbers model's GUARD: a Node check). A
 // crop's `guard`: hours friends can't pick it, counted from its ripe time (the server's farm_ripe_at + guard); n berries
 // put on make it greatest(guard, hours since ripe) + n, so one put on a ripe crop counts from now -----
-export const GUARD = { level: 8, hour: 3600, harvests: 3 };
+export const GUARD = { level: 8, hour: 3600, harvests: 3, fruit: 4, aDay: 1 }; // (the product owner's: 4 a crop, a seed a day, one bush at a time)
 export const GUARD_ITEM = "fruit.guard_berry";
 export const hasPickAll = (rows) => Boolean(rows && rows.crops && rows.crops.some((c) => c.id === GUARD_ITEM));
 export function guardEnd(plot, crop) {

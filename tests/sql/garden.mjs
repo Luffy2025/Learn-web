@@ -3338,13 +3338,19 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
   check((await row(5)).crop === "veg.carrot" && Number((await row(5)).guard) === 0, "planted: a new crop starts unguarded");
   // ----- guard berries: bought, planted, cropped 3 times, never lucky or fast, never sold -----
   await db.query("update farm_wallet set balance = 10000000 where owner = $1 and money = 'gold'", [P0]);
+  await db.query("update farm_plots set crop = null, started = null, cycle = 0 where owner = $1 and plot in (4, 5)", [P0]); // (the picks' bush gone: one bush at a time)
   const gb = (await db.query("select * from farm_crops where id = 'fruit.guard_berry'")).rows[0];
-  check(gb.for_sale === true && gb.special === "guard" && Number(gb.sell) === 0 && gb.level === 8 && gb.harvests === 3 && gb.fruit === 20, "the guard berry's row: for sale from level 8, 3 crops of 20, never sold");
-  check((await call(P0, "select farm_buy('fruit.guard_berry', 2, null) as a")).ok && (await have(P0, "seed.fruit.guard_berry")) === 2, "its seeds bought in the Shop for farm gold");
+  check(gb.for_sale === false && gb.special === "guard" && Number(gb.sell) === 0 && gb.level === 8 && gb.harvests === 3 && gb.fruit === 4, "the guard berry's row: the Rare tab's (not Seeds), from level 8, 3 crops of 4, never sold");
+  check(/one a day/.test((await call(P0, "select farm_buy('fruit.guard_berry', 2, null) as a")).err || "") && (await call(P0, "select farm_buy('fruit.guard_berry', 1, null) as a")).ok && (await have(P0, "seed.fruit.guard_berry")) === 1, "its seed bought for farm gold, one at a time");
+  check(/today's guard berry seed/.test((await call(P0, "select farm_buy('fruit.guard_berry', 1, null) as a")).err || "") && (await have(P0, "seed.fruit.guard_berry")) === 1, "…one a day: a second today refused, nothing spent");
+  await clock(24);
+  check((await call(P0, "select farm_buy('fruit.guard_berry', 1, null) as a")).ok && (await have(P0, "seed.fruit.guard_berry")) === 2, "…the next day: another");
   await act(P0, [2], "plant", "fruit.guard_berry");
   await act(P0, [2], "dig");
   check((await have(P0, "seed.fruit.guard_berry")) === 2, "dug before it sprouts: its seed back");
   await act(P0, [2], "plant", "fruit.guard_berry");
+  const second = await act(P0, [5], "plant", "fruit.guard_berry");
+  check(second.ok && second.v.skipped.some((x) => x.plot === 5 && x.why === "one bush at a time") && (await have(P0, "seed.fruit.guard_berry")) === 1, "a second bush while one grows: refused (one bush at a time), its seed kept");
   await db.query("select farm_give($1, 'fertiliser.fast', 1)", [P0]);
   await clock(1);
   const fast = await act(P0, [2], "feed_fast");
@@ -3357,13 +3363,13 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
     await act(P0, [2], "harvest");
   }
   await luckRoll(1);
-  check((await have(P0, "fruit.guard_berry")) === b0 + 60 && (await row(2)).crop === null && (await have(P0, "fruit.guard_berry~plump")) === 0, "harvested 3 times: 60 guard berries, never lucky, then done");
+  check((await have(P0, "fruit.guard_berry")) === b0 + 12 && (await row(2)).crop === null && (await have(P0, "fruit.guard_berry~plump")) === 0, "harvested 3 times: 12 guard berries (4 a crop), never lucky, then done");
   check(/Guard berries aren't for selling/.test((await call(P0, "select farm_sell('{\"fruit.guard_berry\": 5}'::jsonb, null) as a")).err || ""), "guard berries alone: never sold");
   await db.query("select farm_give($1, 'veg.giant_pumpkin', 2)", [P0]);
   const g0s = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [P0])).rows[0].balance);
   const sold = await call(P0, "select farm_sell('{\"fruit.guard_berry\": 5, \"veg.giant_pumpkin\": 2}'::jsonb, null) as a");
   const g1s = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [P0])).rows[0].balance);
-  check(sold.ok && g1s - g0s === 2 * 2600 && (await have(P0, "veg.giant_pumpkin")) === 0 && (await have(P0, "fruit.guard_berry")) === b0 + 60, "a sale with guard berries in it (an older page's Sell all): they're passed by; 2 giant pumpkins sold at a pumpkin's price (2,600 each)");
+  check(sold.ok && g1s - g0s === 2 * 2600 && (await have(P0, "veg.giant_pumpkin")) === 0 && (await have(P0, "fruit.guard_berry")) === b0 + 12, "a sale with guard berries in it (an older page's Sell all): they're passed by; 2 giant pumpkins sold at a pumpkin's price (2,600 each)");
   // (weeds and bugs on guard berries as on any ordinary crop)
   await act(P0, [2], "plant", "fruit.guard_berry");
   await clock((gb.grow / 3600) * 0.2);

@@ -878,9 +878,10 @@ Object.assign(Server, {
         if (p.crop) { skip(pl, "already planted"); continue; }
         // (update 46: the big bed grows giants only, and giants only grow there)
         if (!FB.farmGiantsOff && (pl === 100) !== (pick.special === "giant")) { skip(pl, pl === 100 ? "the big bed grows giants" : "giants grow on the big bed"); continue; }
-        if ((!pick.for_sale && !["precious", "giant", "plant", "feed"].includes(pick.special)) || pick.level > f.level) { skip(pl, "not open to you yet"); continue; } // (update 45, 46, 48: precious seeds, giants and special plants planted as any)
+        if ((!pick.for_sale && !["precious", "giant", "plant", "feed", "guard"].includes(pick.special)) || pick.level > f.level) { skip(pl, "not open to you yet"); continue; } // (update 45, 46, 48: precious seeds, giants and special plants planted as any)
         // (update 48: one of each special plant planted at a time, so powers never stack)
         if (pick.special === "plant" && f.plotRows.some((q) => q.crop === pick.id)) { skip(pl, "one at a time"); continue; }
+        if (pick.special === "guard" && f.plotRows.some((q) => q.crop === pick.id)) { skip(pl, "one bush at a time"); continue; } // (update 60: one guard berry bush at a time)
         if (!(f.items["seed." + cropId] >= 1)) { skip(pl, "no seeds left"); continue; }
         f.items["seed." + cropId]--;
         FAKE_FARM.start(p, pick, 0, f);
@@ -1091,6 +1092,16 @@ Object.assign(Server, {
       FAKE_FARM.pay(f, "gold", -(c.seed * n), "Grass seeds");
       FAKE_FARM.give(f, "seed." + c.id, n);
       FAKE_FARM.count(f, "buy", n, FAKE_FARM.day());
+      return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
+    }
+    // (update 60: guard berry seeds, the Rare tab's: one at a time, one a day (today's by the ledger))
+    if (c && c.special === "guard" && !FAKE_FARM.pickAllOff()) {
+      if (c.level > f.level) throw new Error("You can buy guard berry seeds from level " + c.level + ".");
+      if (n !== 1) throw new Error("Guard berry seeds: one a day.");
+      if (f.ledger.some((l) => l.reason === "Guard berry seeds" && FAKE_FARM.G.farmDay(Date.parse(l.at)) === FAKE_FARM.day())) throw new Error("You've bought today's guard berry seed: the next one tomorrow.");
+      FAKE_FARM.pay(f, "gold", -c.seed, "Guard berry seeds");
+      FAKE_FARM.give(f, "seed." + c.id, 1);
+      FAKE_FARM.count(f, "buy", 1, FAKE_FARM.day());
       return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
     }
     if (!c || !c.for_sale) throw new Error("Those seeds aren't for sale.");

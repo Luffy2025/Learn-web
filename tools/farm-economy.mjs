@@ -342,8 +342,11 @@ export const GRASS = Object.assign(priced(["veg.grass", "Grass", RANCH.level, "d
 // guard berry bush from level 8, a once-a-day crop cropped 3 times with a potato's 20 berries a crop, its seed priced as
 // any crop of its level and rhythm, its berries never sold (no gold: protection only); each berry an hour friends can't
 // pick one crop, counted from ripe (so a once-a-day player's crop that waits 3 hours ripe takes 3) -----
-export const GUARD = { level: 8, hour: 3600, harvests: 3 };
-export const GUARD_BERRY = Object.assign(priced(["fruit.guard_berry", "Guard berries", GUARD.level, "day", GUARD.harvests, 5]), { special: "guard", sell: 0, one: "Guard berry" });
+// (the product owner, 25 December 2026, seeing that berries could be saved up in their thousands: "one bush at a time";
+// then "move the guard berries to the rare seed place, … only buy one guard berry seed a day, … 4 guard berries" a
+// harvest: in the Shop's Rare tab, one seed a day, one bush growing at a time, 4 berries a crop)
+export const GUARD = { level: 8, hour: 3600, harvests: 3, fruit: 4, aDay: 1 };
+export const GUARD_BERRY = Object.assign(priced(["fruit.guard_berry", "Guard berries", GUARD.level, "day", GUARD.harvests, 5]), { special: "guard", sell: 0, one: "Guard berry", fruit: GUARD.fruit });
 const ANIMAL_LIST = [
   // [kind, name, good (its item), good's name, level, eats (units a second: 60,000 a grass), goods a day]
   // (stage 5a2's task review, M1: every kind eats at most 5 units a second, so 10 animals' grass is at most 6 plots and
@@ -1352,7 +1355,7 @@ export function play(who, opts = {}) {
     }
     // (stage P: opts.guard bushes of guard berries on the first plots, from level 8, replanted when done)
     if (opts.guard && s.level >= GUARD_BERRY.level && !grinding) {
-      for (let i = 0; i < Math.min(opts.guard, s.plots.length); i++) {
+      for (let i = 0; i < Math.min(opts.guard, 1, s.plots.length); i++) { // (one bush at a time: the product owner's)
         const pl = s.plots[i];
         if (pl.crop || s.gold < GUARD_BERRY.seed) continue;
         s.gold -= GUARD_BERRY.seed;
@@ -1639,7 +1642,7 @@ export function check(opts = {}) {
   if (has(opts.stage).friends && !opts.stage) {
     const logP = [];
     const G_ = GUARD_BERRY;
-    want(G_.id === "fruit.guard_berry" && G_.special === "guard" && G_.sell === 0 && G_.level === 8 && G_.rhythm === "day" && G_.harvests === 3 && G_.fruit === 20 && G_.seed > 0, "guard berries: level 8, a once-a-day crop cropped 3 times, 20 a crop, a seed for farm gold, never sold (" + G_.seed + ")");
+    want(G_.id === "fruit.guard_berry" && G_.special === "guard" && G_.sell === 0 && G_.level === 8 && G_.rhythm === "day" && G_.harvests === 3 && G_.fruit === 4 && G_.seed > 0 && GUARD.aDay === 1, "guard berries: level 8, a once-a-day crop cropped 3 times, 4 a crop, a seed a day for farm gold, one bush at a time, never sold (" + G_.seed + ")");
     want(GUARD.hour === 3600, "a guard berry: an hour friends can't pick a crop");
     // (what picking every plant costs a once-a-day player with 5 friends picking at every chance, and what the berries
     // save: never more than playing with nobody picking (berries never make gold))
@@ -1651,14 +1654,14 @@ export function check(opts = {}) {
     want(span(picked) < span(alone) && span(picked) <= span(old) + 1e-6, "picking every plant costs a once-a-day player with friends something (" + (span(picked) / span(alone)).toFixed(2) + " × nobody picking; " + (span(old) / span(alone)).toFixed(2) + " × before)");
     want(span(picked) >= 0.6 * span(alone), "…never much more than the 30% a crop the owner always keeps (" + (span(picked) / span(alone)).toFixed(2) + " ×, want at least 0.6)");
     let best = { k: 0, r: picked };
-    for (const k of [1, 2, 3, 4]) {
+    for (const k of [1]) { // (one bush at a time: the product owner's)
       const r = play("once a day (after school)", { friends: 5, giants: true, precious: true, guard: k });
       logP.push("  with " + k + (k === 1 ? " bush" : " bushes") + " of guard berries: " + (span(r) / span(alone)).toFixed(2) + " ×; " + r.berriesGrown + " berries grown, " + r.berriesUsed + " used in the year, " + r.savedByBerries + " gold kept from picks, " + r.berrySeeds + " on seeds; lost to picks " + r.lostPickGold);
       want(span(r) <= span(alone) * 1.001, k + " bushes: never more than nobody picking (" + (span(r) / span(alone)).toFixed(3) + " ×): berries only keep what picking would take (never sold: farm_sell's SQL test)");
       want(r.berriesUsed > 0 && r.savedByBerries > 0, k + " bushes: their berries keep crops from friends");
       if (span(r) > span(best.r)) best = { k, r };
     }
-    want(best.k >= 1, "a once-a-day player with 5 friends picking gains by growing some guard berries (best: " + best.k + ")");
+    logP.push("  one bush at a time, 4 berries a crop: " + (best.k ? "it pays (the giants and precious crops guarded)" : "it doesn't pay for this player: protection for the giants and precious crops, not every crop"));
     // (the best case: berries on the giants and precious crops: a giant pumpkin guarded with a few berries)
     const pump = GIANTS[0];
     logP.push("a giant pumpkin's " + pump.fruit + " giant pumpkins (" + pump.sale + " gold): picked by 5 friends, " + Math.round(pump.sale * (1 - KEEP)) + " gone; guarded with 4 berries (a once-a-day wait), none");
@@ -2018,7 +2021,7 @@ export function cropRows(upTo = 2.5) {
   // (stage 5b1: long grass, after grass)
   if (upTo >= 4) rows.push(rowOf(LONG_GRASS, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 1, { stage: "5b1", for_sale: false, special: "feed", fruit: LONG_GRASS_CUT, sell: 0 }));
   // (stage P: guard berries, after long grass: for sale (the Shop's Seeds, from level 8); never sold)
-  if (upTo >= 4) rows.push(rowOf(GUARD_BERRY, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 2, { stage: "P", for_sale: true, special: "guard", one: GUARD_BERRY.one, sell: 0 }));
+  if (upTo >= 4) rows.push(rowOf(GUARD_BERRY, n + PRECIOUS.length + GIANTS.length + SPECIAL.length + 2, { stage: "P", for_sale: false, special: "guard", one: GUARD_BERRY.one, sell: 0, fruit: GUARD.fruit })); // (the Shop's Rare tab, not Seeds)
   return rows;
 }
 // (stage 5a1: the animals' kinds as update 49's rows (5a1's two): eats in units a second, every in seconds a good)

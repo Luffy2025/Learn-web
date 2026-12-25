@@ -219,7 +219,7 @@ function shop(box, ctx, say, redraw) {
     seeds: true,
     pets: Boolean(d.settings), // (update 40's guard dogs)
     items: true,
-    rare: G.hasPrecious(s.rows) || G.specialOf(s.rows).length > 0, // (update 45's precious seeds; 48's special plants)
+    rare: G.hasPrecious(s.rows) || G.specialOf(s.rows).length > 0 || G.hasPickAll(s.rows), // (update 45's precious seeds; 48's special plants; 60's guard berries)
     ranch: G.hasRanch(s.rows), // (update 49's paddock and animals)
     merchant: Boolean(d.merchant), // (update 51's, once you have the paddock)
   };
@@ -254,8 +254,36 @@ function shop(box, ctx, say, redraw) {
     if (specialPart(box, ctx, say, redraw, true)) return; // (a special plant's buy card open: only it)
     if (G.hasPrecious(s.rows)) preciousPart(box, ctx, say, redraw);
     specialPart(box, ctx, say, redraw, false);
+    guardPart(box, ctx, say, redraw);
   } else if (shopTab === "ranch") ranchShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
   else if (shopTab === "merchant") merchantShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
+}
+
+// ----- Stage P: guard berries, in the Rare tab (the product owner: "move the guard berries to the rare seed place"): one
+// seed a day, one bush growing at a time, 4 berries a crop, never sold -----
+function guardPart(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const c = G.hasPickAll(s.rows) && (s.rows.crops || []).find((x) => x.id === G.GUARD_ITEM);
+  if (!c) return;
+  box.append(el("h4", "", "Guard berries"));
+  const row = el("div", "farmRowItem farmGuardItem" + (c.level > d.farm.level ? " locked" : ""));
+  row.dataset.seed = c.id;
+  const about = el("span", "farmItemAbout");
+  about.append(el("b", "", c.name), document.createTextNode(" · " + c.fruit + " berries a crop, " + c.harvests + " crops · each keeps friends from picking one of your crops for an hour once it's ripe · one seed a day, one bush at a time · never sold"));
+  row.append(pic(c), about);
+  if (c.level > d.farm.level) row.append(el("span", "farmItemPrice", "From level " + c.level));
+  else {
+    row.append(el("span", "farmItemPrice", G.full(c.seed) + " farm gold"));
+    const b = button("Buy 1", () => run(ctx, say, redraw, () => ctx.buy(c.id, 1), "Bought 1 guard berry seed: plant it on a plot of your field. The next one tomorrow."), "farmBuyGuard");
+    b.disabled = c.seed > Number(d.wallet.gold || 0);
+    b.setAttribute("aria-label", "Buy 1 guard berry seed for " + G.full(c.seed) + " farm gold");
+    row.append(b);
+  }
+  const have = Number(d.items["seed." + c.id] || 0);
+  if (have) row.append(el("span", "farmCardHave", "You have " + have));
+  box.append(row);
 }
 
 // ----- Seeds: the crop cards (open ones, then the next 4 locked), a card's buy card -----
@@ -299,7 +327,7 @@ function seedsTab(box, ctx, say, redraw) {
     head.append(pic(c), el("b", "", c.name));
     bc.append(back, head);
     bc.append(el("p", "", "Grade " + G.gradeOf(c.level) + " · " + c.label + " · grows in " + hours(c.grow)));
-    bc.append(el("p", "", c.special === "guard" ? "Its berries are never sold: with the Guard tool, each keeps friends from picking one of your crops for an hour once it's ripe. " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop" : "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
+    bc.append(el("p", "", c.special === "guard" ? "One bush at a time. Its berries are never sold: with the Guard tool, each keeps friends from picking one of your crops for an hour once it's ripe. " + c.fruit + " a crop, " + c.harvests + " crops · " + Number(c.xp) + " XP a crop" : "Sells for " + G.full(c.sell) + " each, " + c.fruit + " a crop · " + Number(c.xp) + " XP a crop"));
     const half = cost(c) < c.seed;
     bc.append(el("p", "farmBuyHave", (c.seed ? G.full(cost(c)) + " farm gold a seed" + (half ? " (the plant of the day: half price; usually " + G.full(c.seed) + ")" : "") : "Free") + " · you have " + have(c)));
     const buys = el("div", "farmBuyButtons");

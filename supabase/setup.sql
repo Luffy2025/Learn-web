@@ -16215,7 +16215,7 @@ alter table farm_crops drop constraint if exists farm_crops_special_check;
 alter table farm_crops add constraint farm_crops_special_check check (special is null or special in ('precious', 'giant', 'plant', 'feed', 'guard')) not valid;
 -- (the numbers model's rows for update 60: node tools/farm-economy.mjs --sql60; don't edit by hand)
 insert into farm_crops (id, name, kind, level, rhythm, label, grow, regrow, harvests, fruit, sell, seed, xp, stage, for_sale, sort, special, beans, base, size, one, power, power_n, challenge, target) values
-  ('fruit.guard_berry', 'Guard berries', 'fruit', 8, 'day', 'once a day, 3 crops', 75600, 75600, 3, 20, 0, 4800, 72, 'P', true, 44, 'guard', 0, null, 0, 'Guard berry', null, 0, null, 0)
+  ('fruit.guard_berry', 'Guard berries', 'fruit', 8, 'day', 'once a day, 3 crops', 75600, 75600, 3, 4, 0, 4800, 72, 'P', false, 44, 'guard', 0, null, 0, 'Guard berry', null, 0, null, 0)
 on conflict (id) do update set name = excluded.name, kind = excluded.kind, level = excluded.level, rhythm = excluded.rhythm, label = excluded.label, grow = excluded.grow, regrow = excluded.regrow, harvests = excluded.harvests, fruit = excluded.fruit, sell = excluded.sell, seed = excluded.seed, xp = excluded.xp, stage = excluded.stage, for_sale = excluded.for_sale, sort = excluded.sort, special = excluded.special, beans = excluded.beans, base = excluded.base, size = excluded.size, one = excluded.one, power = excluded.power, power_n = excluded.power_n, challenge = excluded.challenge, target = excluded.target;
 -- (end of the numbers model's rows for update 60)
 
@@ -16637,10 +16637,16 @@ begin
         skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', case when pl = 100 then 'the big bed grows giants' else 'giants grow on the big bed' end));
         continue;
       end if;
-      if (not pick.for_sale and coalesce(pick.special, '') not in ('precious', 'giant', 'plant', 'feed')) or pick.level > f.level then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'not open to you yet')); continue; end if;
+      if (not pick.for_sale and coalesce(pick.special, '') not in ('precious', 'giant', 'plant', 'feed', 'guard')) or pick.level > f.level then skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'not open to you yet')); continue; end if;
       -- (stage S: one of each special plant planted at a time (spare seeds kept), so powers never stack)
       if pick.special = 'plant' and exists (select 1 from farm_plots q where q.owner = me and q.crop = pick.id) then
         skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'one at a time'));
+        continue;
+      end if;
+      -- (stage P, the product owner: "one bush at a time": one guard berry bush growing at once, so berries can't be saved
+      -- up in their thousands)
+      if pick.special = 'guard' and exists (select 1 from farm_plots q where q.owner = me and q.crop = pick.id) then
+        skipped := skipped || jsonb_build_array(jsonb_build_object('plot', pl, 'why', 'one bush at a time'));
         continue;
       end if;
       update farm_items set count = count - 1 where owner = me and item = 'seed.' || crop_id and count >= 1;
@@ -16851,6 +16857,109 @@ begin
 end $$;
 revoke execute on function farm_act(integer[], text, text, text) from public, anon;
 grant execute on function farm_act(integer[], text, text, text) to authenticated;
+
+-- ----- Buying: a copy of 49's farm_buy, guard berry seeds one a day (the Shop's Rare tab) -----
+create or replace function farm_buy(crop_id text, n integer, req text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  f farm_farms;
+  c farm_crops;
+  a jsonb;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  perform farm_pace_check(me);
+  f := farm_lock(me);
+  a := farm_answered(me, req);
+  if a is not null then return a; end if;
+  if crop_id = 'fertiliser.fast' then
+    if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 bags at a time.'; end if;
+    perform farm_pay(me, 'gems', -(5 * n), 'Fast fertiliser', req);
+    perform farm_give(me, 'fertiliser.fast', n);
+    perform farm_count(me, 'buy_gems', n, farm_day()); -- (not 'buy': no task is done by spending gems)
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  -- (stage L: a weed or a bug for tricks: farm gold by your level (the levels' trick), only once you have a real friend;
+  -- never a task's count (not "buy": the main task "Buy 5 seeds"))
+  if crop_id in ('trick.weed', 'trick.bug') then
+    if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 at a time.'; end if;
+    if not farm_any_real_friend(me) then
+      raise exception 'Tricks open once you''ve been friends a day with someone who plays their farm.';
+    end if;
+    perform farm_pay(me, 'gold', -((select l.trick from farm_levels l where l.level = f.level) * n), case when crop_id = 'trick.weed' then 'Weeds' else 'Bugs' end, req);
+    perform farm_give(me, crop_id, n);
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  select * into c from farm_crops where id = crop_id;
+  -- (stage 4d: a precious seed: golden beans, never gold or gems)
+  if found and c.special = 'precious' then
+    if c.level > f.level then raise exception 'You can buy % seeds from level %.', coalesce(c.one, c.name), c.level; end if;
+    if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 seeds at a time.'; end if;
+    update farm_items set count = count - c.beans * n where owner = me and item = 'bean.golden' and count >= c.beans * n;
+    if not found then raise exception 'Not enough golden beans.'; end if;
+    perform farm_give(me, 'seed.' || c.id, n);
+    perform farm_count(me, 'buy', n, farm_day());
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  -- (stage 4e: a giant's seed: farm gold, one held at a time, only with the big bed)
+  if found and c.special = 'giant' then
+    if f.bigbed is null then raise exception 'Giant seeds grow on the big bed: get it in the Shop first.'; end if;
+    if c.level > f.level then raise exception 'You can buy % seeds from level %.', c.name, c.level; end if;
+    if n is distinct from 1 then raise exception 'Giant seeds: one at a time.'; end if;
+    if coalesce((select x.count from farm_items x where x.owner = me and x.item = 'seed.' || c.id), 0) >= 1 then
+      raise exception 'You have a % seed already: plant it on the big bed.', lower(c.name);
+    end if;
+    perform farm_pay(me, 'gold', -c.seed, 'Giant seeds', req);
+    perform farm_give(me, 'seed.' || c.id, 1);
+    perform farm_count(me, 'buy', 1, farm_day());
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  -- (stage S: a special plant's seed: farm gold (never discounted), from its level, once its challenge is done)
+  if found and c.special = 'plant' then
+    if c.level > f.level then raise exception 'You can buy % seeds from level %.', coalesce(c.one, c.name), c.level; end if;
+    if not exists (select 1 from farm_challenges h where h.owner = me and h.crop = c.id and h.done_at is not null) then
+      raise exception 'Finish its challenge first: %.', farm_challenge_words(c);
+    end if;
+    if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 seeds at a time.'; end if;
+    perform farm_pay(me, 'gold', -(c.seed * n), 'Special plants', req);
+    perform farm_give(me, 'seed.' || c.id, n);
+    perform farm_count(me, 'buy', n, farm_day());
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  -- (stage P: guard berry seeds, in the Shop's Rare tab: farm gold, from level 8, one at a time and one a day (the
+  -- product owner: "only buy one guard berry seed a day"; today's by the ledger, the farm's day))
+  if found and c.special = 'guard' then
+    if c.level > f.level then raise exception 'You can buy guard berry seeds from level %.', c.level; end if;
+    if n is distinct from 1 then raise exception 'Guard berry seeds: one a day.'; end if;
+    if exists (select 1 from farm_ledger l where l.owner = me and l.reason = 'Guard berry seeds' and (l.at at time zone quest_zone())::date = farm_day()) then
+      raise exception 'You''ve bought today''s guard berry seed: the next one tomorrow.';
+    end if;
+    perform farm_pay(me, 'gold', -c.seed, 'Guard berry seeds', req);
+    perform farm_give(me, 'seed.' || c.id, 1);
+    perform farm_count(me, 'buy', 1, farm_day());
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  -- (update 49: grass seeds: food for your animals, sold only once you have the paddock (the product owner))
+  if found and c.special = 'feed' then
+    if f.paddock is null then raise exception 'Grass seeds come once you have the paddock: grass is food for your animals.'; end if;
+    if c.level > f.level then raise exception 'You can buy % seeds from level %.', c.name, c.level; end if;
+    if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 seeds at a time.'; end if;
+    perform farm_pay(me, 'gold', -(c.seed * n), 'Grass seeds', req);
+    perform farm_give(me, 'seed.' || c.id, n);
+    perform farm_count(me, 'buy', n, farm_day());
+    return farm_answer(me, req, farm_json(me));
+  end if;
+  if not found or not c.for_sale then raise exception 'Those seeds aren''t for sale.'; end if;
+  if c.level > f.level then raise exception 'You can buy % seeds from level %.', c.name, c.level; end if;
+  if n is null or n < 1 or n > 99 then raise exception 'Buy 1 to 99 seeds at a time.'; end if;
+  -- (stage S: the plant of the day at half price, rounded up)
+  perform farm_pay(me, 'gold', -((case when c.id = farm_plant_of_day(farm_day(), f.level) then ceil(c.seed / 2.0)::bigint else c.seed end) * n), 'Seeds', req);
+  perform farm_give(me, 'seed.' || c.id, n);
+  perform farm_count(me, 'buy', n, farm_day());
+  return farm_answer(me, req, farm_json(me));
+end $$;
+revoke execute on function farm_buy(text, integer, text) from public, anon;
+grant execute on function farm_buy(text, integer, text) to authenticated;
 
 -- ----- Guarding a crop: n guard berries from your warehouse, each an hour friends can't pick it from when it's ripe (from
 -- now on a ripe one): guard = greatest(guard, hours since ripe) + n; refused, nothing spent, where nobody can pick it -----
