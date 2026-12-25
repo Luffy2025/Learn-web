@@ -2556,7 +2556,7 @@ then waits up to 126 days (levels 30 to 40) for the next new one, and their pet 
 Souvenirs shorten those waits; seeds make every other trip useful.
 
 **In two parts**, each whole and tried before the next: **6b1: souvenirs** (update 65: the keepsakes, the decorations,
-the shelf; spares between them, as now); **6b2: travel crops** (update 66: the 8 crops, their seeds instead of spares).
+the shelf; spares between them, as now); **6b2: travel crops** (update 66: the 8 crops, their seeds instead of most spares).
 
 **What a trip finds** (one find each time the hours away in all pass a 10, as now; all rolled when it's sent and kept in
 the trip's `cards`, each entry with its kind (a postcard, a souvenir or seeds), hidden till found (R33); whether
@@ -2570,7 +2570,8 @@ something comes is never by chance, only which of the open postcards):
      win and its reward together); after that **one every 14 finds** with nothing new between (about a week of a
      once-a-day player's trips: 6a's promise). From one place at a time (the place finished first), its three keepsakes
      before its decoration.
-  3. Otherwise **6b1: a spare postcard** (as now); **6b2: a packet of the trip's place's seeds**.
+  3. Otherwise **6b1: a spare postcard** (as now); **6b2: a packet of the trip's place's seeds**, and still a spare
+     postcard every 4th time (the model's; the product owner's "swap", below: 6c's swaps need spares).
 - **The count** (`farm_totals` 'trip_quiet', in its `what` check): the find number (the trip hours' slot) of the last
   new thing, set slot by slot as the roll goes (never at find time); "found" includes what's rolled earlier in the same
   trip. When update 65 runs it's empty: a player whose places are already finished gets their first souvenir on their
@@ -2656,9 +2657,10 @@ something comes is never by chance, only which of the open postcards):
 level, the pet's choice (fewest seeds first) gives every crop in turn, so a "Where to?" isn't needed; it can come later
 if the product owner wants it.
 
-**Spare postcards and 6c** (the reviews: R30's "swap spare postcards"): after 6b2 no spares come, so 6c's question is
-asked of the product owner now, with this plan: **send a friend a copy** of a postcard you have (you keep yours; as
-other games do it) or **swap spares** (then a spare comes now and then in 6b2 too).
+**Spare postcards and 6c** (the reviews: R30's "swap spare postcards"): 6c's question was asked of the product owner
+with this plan (send a friend a copy, or swap spares). **The product owner's answer (25 December 2026): "Swap".** So
+spares keep coming in 6b2: every 4th find that isn't a postcard or a souvenir is a spare (a postcard you have, the
+trip's place's first; counted as now), the rest seed packets. 6c's swapping uses them.
 
 **The farm window**: the album's shelf (6b1); the homecoming card with a souvenir's picture, the mail with a seed
 packet (6b2); a phone's size (UI.md), the words read out.
@@ -2672,7 +2674,8 @@ weeks of its place's postcards, the gold with and without trips; printed for the
 **Tests**: Node (65's and 66's rows the model's; every keepsake's picture, every decoration's model, registry entry,
 collision and file; the travel crops' models and the second sheet's cells and size; the travel price the model's and
 the page's); the SQL test (the order: postcards; a place's first souvenir at the next find; then every 14 finds; one
-place at a time, keepsakes before the decoration; then spares (65) or seeds (66); the trip's place and its finds agree;
+place at a time, keepsakes before the decoration; then spares (65) or seeds with every 4th a spare (66); the trip's
+place and its finds agree;
 'trip_quiet' empty when 65 runs; a souvenir kept for the homecoming, never mailed; a decoration earned once in `earned`
 with `farm_trip`; the older answers' shapes (`farm_album`, `out.found`, `landed.cards`, `trip_mail.cards` postcards
 only); 63's `farm_trip_send` after 66 brings seeds; travel seeds held, planted once, never bought; a weed on a travel

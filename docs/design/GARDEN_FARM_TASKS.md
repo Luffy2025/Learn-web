@@ -49,7 +49,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 5d Grade 4's crops (update 62) | T5d.1 ☑ · T5d.2 ☑ · T5d.3a ☑ · T5d.3b ☑ · T5d.4 ☑ · T5d.5 ☑ · T5d.6 ☑ · T5d.7 ☑ · T5d.8 ☐ | ☑ (built and reviewed: this page on main first, then update 62 after 59 to 61) |
 | 6a1 Pet trips and the album, two places (update 63) | T6a1.1 ☑ · T6a1.2 ☑ · T6a1.3a ☑ · T6a1.3b ☑ · T6a1.4 ☑ · T6a1.5 ☑ · T6a1.6 ☑ · T6a1.7a ☑ · T6a1.7b ☑ · T6a1.8 ☑ · T6a1.9 ☑ · T6a1.10 ☐ | ☑ (built and reviewed: this page on main first, then update 63 after 59 to 62) |
 | 6a2 The other six places (update 64) | T6a2.1 ☑ · T6a2.2a ☑ · T6a2.2b ☑ · T6a2.3 ☑ · T6a2.4 ☑ · T6a2.5 ☑ · T6a2.6 ☐ | ☑ (built: main runs 63 then 64 by itself) |
-| 6b to 7 | (each written when the one before is done and tried) | ☐ |
+| 6b1 Souvenirs (update 65) | T6b1.1 ☐ · T6b1.2 ☐ · T6b1.3 ☐ · T6b1.4 ☐ · T6b1.5 ☐ · T6b1.6 ☐ · T6b1.7 ☐ · T6b1.8 ☐ · T6b1.9 ☐ · T6b1.10 ☐ | ☐ |
+| 6b2 Travel crops (update 66) | T6b2.1 ☐ · T6b2.2 ☐ · T6b2.3 ☐ · T6b2.4 ☐ · T6b2.5 ☐ · T6b2.6 ☐ · T6b2.7 ☐ · T6b2.8 ☐ · T6b2.9 ☐ · T6b2.10 ☐ · T6b2.11 ☐ | ☐ |
+| 6c to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -3897,6 +3899,202 @@ the 63 section's player (all 12 found: at level 14 spares only, at 15 every card
 (m4); a total budget for all the postcards (about 1.2 MB) and the count from the rows (m5). Nits: render only the new
 places; 64 checked as 62 (no update or delete); steps108's count from the rows; TESTING's "38 to 64"; the run: steps108,
 steps67 and `npm run check` (only rows and pictures change), plus the farm's pages once.
+
+## Stage 6b1: souvenirs (the PRD's "The contract: stage 6b", 6b1)
+
+The product owner (25 December 2026): four answers (keepsakes and one decoration; one travel crop a place; after a
+place's postcards; seeds only from trips), then "yes go ahead, Swap, keep going" to the plan. Update 65. Tests once at
+the end. No stop for the pictures' or models' look (checked by me, close up). No stop after 6b1's push: 6b2 follows.
+
+### T6b1.1 The numbers model: souvenirs and the find order
+- **Change**: `tools/farm-economy.mjs`: `SOUVENIRS` (32 rows: id, place, kind `keepsake` or `thing`, item (a thing's
+  registry id, `garden.trip_<name>`), name, one ("a snow globe"), line, sort), settled here (a thing's id lives in
+  `earned` for good); `TRIP.quiet` (14 finds); `play()`'s trips: each find in the PRD's order (a postcard; else a
+  souvenir when due: a place's first at the first find after its sixth postcard, then one every `quiet` finds with
+  nothing new between, from the place finished first, keepsakes before its thing; else a spare); the trip's place
+  chosen first (with postcards left; else the place finished first with souvenirs left; else the pet's choice); checks:
+  `found + spares + souvenirs === floor(hours / 10)` (the old check widened), each place's four within about five
+  weeks of its sixth postcard (once a day), all 32 by about day 400 (the year's run extended to 420 days for this check
+  only, or the check on the days it reaches, said which), the longest wait for something new while souvenirs are left
+  at most about 8 days (once a day), the longest wait in all printed; `TRIP_PARTS` with 6b1; `rowsSql65`, `--sql65`
+  (the souvenirs' rows), `--json` (with them).
+- **Done when**: `--check` passes; update 63's and 64's rows unchanged (their Node checks); the numbers printed.
+- **Size**: M
+
+### T6b1.2 `grow.js`: the souvenirs' words and pictures
+- **Change**: `hasShelf(rows)` (the rows carry souvenirs); `souvenirsOf(rows, place)` (by sort); a picture's address
+  (`souvenirs/<id>.webp`); the homecoming card's words with souvenirs ("It brought a snow globe." / "… and a paper
+  lantern."); the shelf's words (found: its name and line; not found: "Not found yet: your cat will bring it home one
+  day"; a thing: "On your island: Build, Outdoors, Garden"); `TRIP.quiet` the model's (a Node check).
+- **Done when**: Node: the words, the order by sort, `TRIP` the model's.
+- **Size**: S
+
+### T6b1.3 Update 65 (**risky**: the roll every trip uses, and older pages on the shared database)
+- **Change**: `supabase/updates/update-65-farm-souvenirs.sql` (stops with a message when 64 isn't there; safe twice):
+  `farm_souvenirs` (the model's rows: read by anyone signed in, as `farm_postcards`); `farm_souvenirs_found` (owner,
+  souvenir, pet, at: no counts; row-level security, no read policy); `farm_totals`' `what` check with `trip_quiet`;
+  `earned`'s source check and a copy of `earn_item` with `farm_trip`; copies of 63's `farm_trip_roll` (the same inputs
+  and outputs, so 63's `farm_trip_send` and 61's tester tools still call it; a `cards` entry is `{card, at, found}` as
+  now (a postcard or a spare: older code counts it as now) or `{souvenir, at, found}`), `farm_trip_find` (souvenirs
+  found; a thing earned with `farm_trip`; souvenirs never mailed: only found at home), `farm_trip_land` (`cards`
+  postcards only; `souvenirs` beside), `farm_trip_json` (`out.found` postcards only; `out.souvenirs`; `shelf: true` saying 65 is there), 63's copy of `farm_get` (its
+  `trip_mail.cards` postcards only); a new read `farm_shelf()` (your souvenirs found: id, pet, at); setup.sql; the
+  migration copy (`node tools/migrations.mjs`) written last, after the pictures and models (T6b1.5, T6b1.6).
+- **Done when**: the SQL test (T6b1.9).
+- **Size**: L
+
+### T6b1.4 The tester's tools still right
+- **Change**: read 61's (63's) `farm_tester`: its time tool shifts every `cards` entry's `at` (souvenir entries too) and
+  "home now" lands the trip through `farm_trip_land` (souvenirs earned); a copy only if either needs it.
+- **Done when**: the SQL test's time tool and "home now" with a souvenir due.
+- **Size**: S
+
+### T6b1.5 The eight decorations (**risky**: the look, sizes, triangles, collision)
+- **Change**: `tools/blender/models/trip_souvenirs.py` (one Model Script, as `farm_things.py`: the little lighthouse, the
+  wooden sled, the wheelbarrow of bluebells, the lantern post, the mossy stone lantern, the garden windmill, the beach
+  hammock, the brass telescope; each in proportion to the avatar, collision built in, its far version, at most about
+  1,500 triangles, one or two materials); `assets/world/sunrise/trip_*.glb`; `registry.json` (category outdoors, the
+  Sunrise garden pack, `"earned": "garden"`, `from` "a souvenir from your pet's trips to Pebble Bay"); `collide.json`
+  (`node tools/collide.mjs`); SIZES.md's row; BLENDER.md's table; `farm_sprites.py`'s Build pictures if Build needs
+  them as the merchant's things did.
+- **Done when**: `node tools/collide.mjs --report` and `npm run walkmap` clean; each seen close up in Build and in the
+  game beside the avatar (SUNRISE_NATURE_ART.md's look); their costs in the asset check.
+- **Size**: L (the making not counted)
+
+### T6b1.6 The keepsakes' pictures
+- **Change**: `tools/blender/souvenirs.py` (the postcard kit's light and look: each keepsake modelled small and
+  rendered alone, and each decoration's picture from its model), `assets/world/sunrise/souvenirs/<id>.webp` (about 160 ×
+  160, see-through round it, at most about 6 KB each; about 150 KB for all 32); BLENDER.md.
+- **Done when**: 32 pictures within their budget; each close up: it reads as itself at the shelf's size.
+- **Size**: L (the making not counted)
+
+### T6b1.7 The pretend server and the calls
+- **Change**: `fake.js` as update 65 (`FB.farmShelfOff`, implied by the older switches; the roll's order as the model's;
+  a decoration earned into the fake's earned list); `Server.farmShelf` (`js/online/server.js`); `context.js`'s
+  `shelf()`; `Server.farmRows`' souvenirs (`[]` before 65, as the places); `tests/pages/farm-rows.json`.
+- **Done when**: `tsc`; the steps page's answers.
+- **Size**: M
+
+### T6b1.8 The window and the decorations' way into Build
+- **Change**: `trips-window.js`: the album's place sections with the shelf (three keepsake tiles, the decoration's
+  tile, after the six postcards), read by `farm_shelf` when the album opens, hidden without `shelf`; `farm.js`'s
+  homecoming card with each souvenir's picture and words, focus kept; `index.js`: `whereToEarn` looks at the
+  souvenirs' items first (opens Trips' album at the place, "Your pet brings it home from Pebble Bay"), and
+  `hooks.earned()` after any answer whose `landed.souvenirs` holds a thing (a homecoming, a send that lands a trip, the
+  tester's "home now"); `css/farm.css`; UI.md; decision 0012's sources line (`farm_trip`).
+- **Done when**: the steps pages' checks; every tile and button 44 px at a phone's 360 px.
+- **Size**: M
+
+### T6b1.9 The tests
+- **Change**: Node (65's rows the model's and setup.sql's; every souvenir's picture and size; every decoration's model,
+  registry entry, `from` words and collision box; `TRIP.quiet`); the SQL test's 65 section (the order: postcards
+  first, a place's first souvenir at the next find, then every 14 finds, one place at a time, keepsakes before the
+  thing, spares between; the trip's place and its finds agree; `trip_quiet` empty when 65 runs (a finished album's
+  first souvenir on the next trip); a souvenir due mid-trip not mailed, found at home; a thing earned once in `earned`
+  with `farm_trip`; `farm_album`, `out.found`, `landed.cards`, `trip_mail.cards` postcards only; the time tool and
+  "home now"; 65's guard, in a rolled-back transaction); steps108 (the shelf's tiles and words, the card with a
+  souvenir, a new page on an older server: `FB.farmShelfOff`, no shelf); steps101's way for a decoration: locked in
+  Build with its `from` words, `whereToEarn` opening the album, unlocked once earned; `run.ps1`.
+- **Done when**: written; run with the rest in T6b1.10.
+- **Size**: M
+
+### T6b1.10 The one test run, the docs, the stage review
+- **Change**: the farm's pages 83 to 108, steps61, 62, 67, 69 and 101; `npm run check`; the SQL test both ways;
+  PROJECT.md, SETUP-ONLINE.md (65 after 64), TESTING.md, UI.md, BLENDER.md, SIZES.md, R34's row; `hello.html`'s `?v=`;
+  the PRD's Result; the board; a stage review (one fresh reviewer, lenses 1 and 2).
+- **Done when**: all pass; committed and pushed to the preview (not main: the product owner says when).
+- **Size**: M
+
+## Stage 6b2: travel crops (the PRD's "The contract: stage 6b", 6b2)
+
+After 6b1. Update 66. Tests once at the end.
+
+### T6b2.1 The numbers model: travel crops, seeds and spares
+- **Change**: `TRAVEL` (8 crops: id, name, one, place, rhythm "day", `special` 'travel', `for_sale` false, `seed` 0;
+  each its place's level); `travelSell(level)` (about 1.5 to 2 × the best day crop open at that level, the model's);
+  `TRIP.packet` (1 or 2 seeds) and `TRIP.spareEvery` (4); `play()`: after postcards and souvenirs each find a packet of
+  the trip's place's seeds, every 4th a spare; the place with nothing new the one whose seeds you've had fewest of;
+  travel seeds planted on the next visit in place of a plot's day crop (gold by `travelSell` at that day's level); the
+  collection "Travellers' garden" (a golden bean); checks: the gold with trips within 0.97 to 1.05 × without, every
+  crop's first packet within about two weeks of its place's sixth postcard (once a day), a travel plot's day worth more
+  than the best day crop's at every level from 10, the seeds a year printed; `rowsSql66`, `--sql66` (the 8 crops, the
+  places' crops, the collection), `--json`.
+- **Done when**: `--check` passes; every older row unchanged (their Node checks).
+- **Size**: M
+
+### T6b2.2 `grow.js`: the travel crops' sums and words
+- **Change**: `travelSell(level, rows)` (the model's, from the rows: a Node check at every level 10 to 100); the
+  warehouse's price for a travel crop by your level; the seed card's held travel seeds ("2 sea kale seeds from your
+  pet's trips"); the card's and mail's seed words ("… and a packet of sea kale seeds"); `bagItems` still refuses them
+  (special); the level-up card's new seeds skip `special` 'travel'.
+- **Done when**: Node: the price at every level, the words, the bag and level-up lists.
+- **Size**: S
+
+### T6b2.3 The eight crop models (**risky**: the look)
+- **Change**: `tools/blender/models/farm_crops_8.py` (as `farm_crops_7.py`: sea kale, cloudberries, bluebells, cape
+  gooseberries, wasabi, flax, passion fruit on a small frame, prickly pears; each in proportion (SIZES.md's ripe crops
+  row), at most about 2,000 triangles, its own material, one mesh, its stages as the others'); the registry, `MODELS`,
+  `collide.json` (`collide_none`); BLENDER.md's table.
+- **Done when**: each close up beside the avatar and the other crops; the Node model checks.
+- **Size**: L (the making not counted)
+
+### T6b2.4 The second sprite sheet (**risky**: the field's drawing and taps)
+- **Change**: `farm_sprites.py`: a second sheet `farm_sprites_2.png` for stage 6's crops (and 6d's after), done as the
+  bubble sheet is (the JSON names its file; each cell its metres, feet and box), the first sheet unchanged cell for
+  cell (its own check); its budget 300 KB; `context.js` loads the second only when a travel crop is shown; the page's
+  `paint()` and the tap test's see-through-ness per sheet; an older page's coloured round said in the PRD.
+- **Done when**: Node (the first sheet's cells unchanged, the second's names and size); steps83's tap on a travel crop.
+- **Size**: M
+
+### T6b2.5 Update 66 (**risky**: planting, selling, tricks and the roll)
+- **Change**: `supabase/updates/update-66-farm-travel-crops.sql` (stops with a message when 65 isn't there; safe twice):
+  the 8 crops' rows; `farm_places.crop`; the collection's row; `farm_totals`' `what` check with `seeds:<place>`;
+  copies of 65's roll (seed packets `{seeds: crop, n, at, found}`, every 4th a spare `{card}`, the place with fewest
+  seeds), find and land (seeds into `farm_items` as held seeds; mailed as postcards are), `farm_get`'s mail
+  (`trip_mail.seeds`); the sell (a travel crop's price by your level); planting a held travel seed (update 60's
+  `farm_act` plant check: a held seed of a crop not for sale; used up; as a precious seed is planted); 61's
+  `farm_trick` (a travel crop can be tricked); every other server function that refuses a `special` it doesn't know
+  (searched: listed here when found); setup.sql; the migration copy written last, after the models and sheet.
+- **Done when**: the SQL test (T6b2.9).
+- **Size**: L
+
+### T6b2.6 The pretend server and the calls
+- **Change**: `fake.js` as update 66 (`FB.farmTravelOff`; seeds found and held, planted, sold by level); the rows.
+- **Done when**: `tsc`; the steps pages' answers.
+- **Size**: S
+
+### T6b2.7 The window: seeds, prices, the Crop book
+- **Change**: the seed card and the hotbar show held travel seeds (planted as precious seeds are); the warehouse's
+  price by your level; the homecoming card and the mail with a seed packet; the Crop book's travel crops and
+  "Travellers' garden" (hidden till 66's rows); never in the Shop's tabs; UI.md.
+- **Done when**: the steps pages' checks; a phone's size.
+- **Size**: M
+
+### T6b2.8 3D: the field draws them
+- **Change**: the travel crops in the field's 3D (their models by the registry, as every crop); nothing else.
+- **Done when**: steps83's draw calls and triangles with a travel crop planted.
+- **Size**: S
+
+### T6b2.9 The tests
+- **Change**: Node (66's rows the model's and setup.sql's; the crops' models; the second sheet; `travelSell`); the SQL
+  test's 66 section (seeds after souvenirs, every 4th a spare; the place with fewest seeds; 63's `farm_trip_send` after
+  66 brings seeds; seeds mailed; a held seed planted once, never bought, never bagged; a weed on a travel crop; a
+  friend picks one; its price at two levels; the collection; 66's guard); steps108 (a seed packet on the card);
+  steps88 or 89 (the seed card, the Crop book's collection); steps83 (a travel crop from the second sheet, tapped);
+  `FB.farmTravelOff`; `run.ps1`.
+- **Done when**: written; run with the rest in T6b2.10.
+- **Size**: M
+
+### T6b2.10 The one test run, the docs, the stage review
+- **Change**: the farm's pages 83 to 108 and steps61, 62, 67, 69; `npm run check`; the SQL test both ways; PROJECT.md,
+  SETUP-ONLINE.md (66 after 65), TESTING.md, UI.md, BLENDER.md, SIZES.md; `hello.html`'s `?v=`; the PRD's Result; the
+  board; a stage review.
+- **Done when**: all pass; committed and pushed to the preview.
+- **Size**: M
+
+### T6b2.11 The product owner's try (a stop: "merge to main" runs 65 and 66 by Supabase's link)
+- **Done when**: tried.
+- **Size**: S
 
 ## Task review
 
