@@ -1358,6 +1358,16 @@ function mediaElement(message) {
         media.preload = "metadata";
         media.style.width = "240px";
         media.style.height = "40px";
+        // (it plays as a plain sound file once that's ready: see playableVoice)
+        playableVoice(address).then(function (plain) {
+          if (!plain) return;
+          if (media.paused && media.currentTime === 0) {
+            media.src = plain;
+            URL.revokeObjectURL(address);
+          } else {
+            URL.revokeObjectURL(plain); // (already playing: it stays as it is)
+          }
+        });
       } else {
         media = document.createElement("img");
         media.alt = "Photo";
@@ -1403,6 +1413,52 @@ document.getElementById("chatPhotoClose").addEventListener("click", function () 
 document.getElementById("chatPhotoDialog").addEventListener("close", function () {
   document.getElementById("chatPhotoBig").removeAttribute("src");
 });
+
+// A voice message as a plain sound file (WAV: one channel, 24,000 samples
+// a second), as an address the page can play. iPhones record voice
+// messages in a file that says it's 0 seconds long, so an iPhone played
+// each one silently the first time (the time ran, no sound); Chrome's and
+// Edge's recordings don't say how long they are. A plain sound file always
+// says its length and plays straight away. Null if this browser can't
+// (the original file plays, as before).
+async function playableVoice(address) {
+  try {
+    if (typeof OfflineAudioContext === "undefined") return null;
+    const data = await (await fetch(address)).arrayBuffer();
+    const sound = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(data);
+    const rate = sound.sampleRate;
+    const n = sound.length;
+    if (n < rate * 0.3) return null; // (nothing in it: keep the original)
+    const channels = [];
+    for (let c = 0; c < sound.numberOfChannels; c++) channels.push(sound.getChannelData(c));
+    const wav = new DataView(new ArrayBuffer(44 + n * 2));
+    const word = (at, text) => {
+      for (let i = 0; i < 4; i++) wav.setUint8(at + i, text.charCodeAt(i));
+    };
+    word(0, "RIFF");
+    wav.setUint32(4, 36 + n * 2, true);
+    word(8, "WAVE");
+    word(12, "fmt ");
+    wav.setUint32(16, 16, true); // (the format part's size)
+    wav.setUint16(20, 1, true); // (plain samples)
+    wav.setUint16(22, 1, true); // (one channel)
+    wav.setUint32(24, rate, true);
+    wav.setUint32(28, rate * 2, true); // (bytes a second)
+    wav.setUint16(32, 2, true); // (bytes a sample)
+    wav.setUint16(34, 16, true); // (bits a sample)
+    word(36, "data");
+    wav.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      let v = 0;
+      for (const channel of channels) v += channel[i];
+      v = Math.max(-1, Math.min(1, v / channels.length));
+      wav.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    }
+    return URL.createObjectURL(new Blob([wav.buffer], { type: "audio/wav" }));
+  } catch (problem) {
+    return null;
+  }
+}
 
 // The photo or video for a message, as an address the page can show.
 // Uses the copy saved in this browser if there is one. Otherwise it

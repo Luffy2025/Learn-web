@@ -980,6 +980,7 @@ These aren't on the must-have list.
 **Voice messages** (Chat → the microphone next to the paperclip)
 
 - Press the microphone to record (a red timer shows), press it again to send, or the bin to throw it away. Up to 2 minutes (2 MB). The friend gets a player in the chat; the chat list says "Voice message". Like photos and videos, it's deleted from the server once everyone has it. (Needs update 9.)
+- The player plays it as a plain sound file (WAV, made in the browser when it shows: `playableVoice` in `chat.js`). An iPhone's recording says it's 0 seconds long, so iPhones played every voice message silently the first time; Chrome's and Edge's don't say their length. The file sent and kept stays the original (December 2026).
 
 **Notifications** (Account → Notifications)
 
