@@ -502,6 +502,9 @@ function drawField(field) {
       p.style.transformOrigin = pct(fx) + " " + pct(fy);
       p.style.transform = "translate(-" + pct(fx) + ", -" + pct(fy) + ")" + (k !== 1 ? " scale(" + k + ")" : "");
       ctx.paint(p, name === "straw" || /:vine$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between || info.bare ? "ripe" : info.stage);
+      // (its sheet's see-through-ness read now, ready for the first tap on it (stage 6b2: either sheet); once a sheet in the
+      // page's life: one canvas read of each (the first about 400 KB), never again on a redraw)
+      readSheet(urlOf(p));
     } else {
       // (no pictures: a coloured round by the crop's kind, as 2a's)
       p.classList.add("round");
@@ -1001,10 +1004,11 @@ function pick(n) {
     if (rare) b.append(ctx.icon("sparkles"));
     else if (crop.special === "precious") b.append(ctx.icon("star")); // (stage 4d: as in the hotbar)
     else if (crop.special === "plant") b.append(ctx.icon("flower")); // (stage S2: a special plant, as in the hotbar)
+    else if (crop.special === "travel") b.append(ctx.icon("map")); // (stage 6b2: a travel seed, from your pet's trips)
     b.querySelector(".farmPic").dataset.stage = "ripe";
     b.querySelector(".farmPic").dataset.kind = crop.kind || "veg";
     if (ctx.paint) ctx.paint(b.querySelector(".farmPic"), crop.id, "ripe");
-    b.setAttribute("aria-label", "Plant " + (rare ? "rare " : "") + crop.name.toLowerCase() + " (" + count + (rare ? " rare seeds: " + ctx.G.goldenWords().replace(/\.$/, "") : " seeds, " + crop.label) + ")");
+    b.setAttribute("aria-label", "Plant " + (rare ? "rare " : "") + crop.name.toLowerCase() + " (" + (rare ? count + " rare seeds: " + ctx.G.goldenWords().replace(/\.$/, "") : crop.special === "travel" ? ctx.G.travelSeedWords(ctx.state().rows, crop, count) + ", " + crop.label : count + " seeds, " + crop.label) + ")");
     if (crop.level > ctx.state().data.farm.level) {
       // (seeds you can't plant yet (a reward ahead of your level): shown, waiting)
       b.disabled = true;
@@ -1013,7 +1017,7 @@ function pick(n) {
     }
     b.addEventListener("click", () => {
       picker.hidden = true;
-      if (!rare && crop.special !== "precious" && crop.special !== "plant") lastSeed = crop.id;
+      if (!rare && crop.special !== "precious" && crop.special !== "plant" && crop.special !== "travel") lastSeed = crop.id; // (stage 6b2: nor a travel seed)
       if (holding) {
         hold({ what: "plant", crop: id });
         const tool = dialog && dialog.querySelector('[data-tool="plant"]');
@@ -1403,13 +1407,13 @@ async function fastOne(n, info) {
 // As isometric games pick: a crop's picture, front to back, where it's solid (its pixel in the sprite sheet isn't
 // see-through), else the soil under the pointer. The crops are drawn bigger than life, so a ripe one covers the soil of
 // the plot behind it: tapping the crop acts on its own plot. Keys act on the focused plot; a drag goes by the soil
-let sheetAlpha = null; // (the sprite sheet's see-through-ness, read once: { w, h, a })
-function readSheet() {
-  if (sheetAlpha || !ctx.field) return;
-  const look = ctx.field();
-  const url = dialog && dialog.querySelector(".farmPlant.sprite") ? /url\("?([^")]+)"?\)/.exec(/** @type {HTMLElement} */ (dialog.querySelector(".farmPlant.sprite")).style.backgroundImage) : null;
-  if (!look.sprites || !url) return;
-  sheetAlpha = { w: 0, h: 0, a: null };
+// (each sprite sheet's see-through-ness, read once, by its address: { w, h, a } (stage 6b2: a second sheet, the travel
+// crops'))
+const sheetAlpha = new Map();
+const urlOf = (el_) => (/url\("?([^")]+)"?\)/.exec(el_.style.backgroundImage) || [])[1] || null;
+function readSheet(url) {
+  if (!url || sheetAlpha.has(url) || !ctx.field || !ctx.field().sprites) return;
+  sheetAlpha.set(url, { w: 0, h: 0, a: null });
   const img = new Image();
   img.onload = () => {
     try {
@@ -1421,35 +1425,36 @@ function readSheet() {
       const d = g.getImageData(0, 0, c.width, c.height).data;
       const a = new Uint8Array(c.width * c.height);
       for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
-      sheetAlpha = { w: c.width, h: c.height, a };
+      sheetAlpha.set(url, { w: c.width, h: c.height, a });
     } catch (problem) {
-      sheetAlpha = { w: 0, h: 0, a: null }; // (can't read it: the soil alone picks)
+      sheetAlpha.set(url, { w: 0, h: 0, a: null }); // (can't read it: the soil alone picks)
     }
   };
-  img.src = url[1];
+  img.src = url;
 }
 // (the plot whose crop's picture is solid at this point on the screen, front to back; else the soil's; else null)
 function plotSeen(x, y) {
   if (!dialog) return null;
-  readSheet();
-  if (sheetAlpha && sheetAlpha.a) {
-    const plants = [...dialog.querySelectorAll(".farmPlant.sprite")].sort((p, q) => Number(/** @type {HTMLElement} */ (q).style.zIndex) - Number(/** @type {HTMLElement} */ (p).style.zIndex));
-    for (const p of plants) {
-      const el_ = /** @type {HTMLElement} */ (p);
-      if (el_.dataset.picture === "straw") continue; // (straw lies flat on its own plot)
-      const r = el_.getBoundingClientRect();
-      if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) continue;
-      const [bx, by] = el_.style.backgroundPosition.split(" ").map(parseFloat); // (its cell, as the sheet's shares)
-      const cols = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[0]) / 100);
-      const rows = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[1]) / 100);
-      const cw = sheetAlpha.w / cols;
-      const ch = sheetAlpha.h / rows;
-      const col = cols > 1 ? Math.round((bx / 100) * (cols - 1)) : 0;
-      const row = rows > 1 ? Math.round((by / 100) * (rows - 1)) : 0;
-      const sx = Math.floor(col * cw + ((x - r.left) / r.width) * cw);
-      const sy = Math.floor(row * ch + ((y - r.top) / r.height) * ch);
-      if (sheetAlpha.a[sy * sheetAlpha.w + sx] > 60) return Number(el_.dataset.plot);
-    }
+  const plants = [...dialog.querySelectorAll(".farmPlant.sprite")].sort((p, q) => Number(/** @type {HTMLElement} */ (q).style.zIndex) - Number(/** @type {HTMLElement} */ (p).style.zIndex));
+  for (const p of plants) {
+    const el_ = /** @type {HTMLElement} */ (p);
+    if (el_.dataset.picture === "straw") continue; // (straw lies flat on its own plot)
+    const url = urlOf(el_);
+    readSheet(url);
+    const sa = url && sheetAlpha.get(url);
+    if (!sa || !sa.a) continue;
+    const r = el_.getBoundingClientRect();
+    if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) continue;
+    const [bx, by] = el_.style.backgroundPosition.split(" ").map(parseFloat); // (its cell, as the sheet's shares)
+    const cols = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[0]) / 100);
+    const rows = Math.round(parseFloat(el_.style.backgroundSize.split(" ")[1]) / 100);
+    const cw = sa.w / cols;
+    const ch = sa.h / rows;
+    const col = cols > 1 ? Math.round((bx / 100) * (cols - 1)) : 0;
+    const row = rows > 1 ? Math.round((by / 100) * (rows - 1)) : 0;
+    const sx = Math.floor(col * cw + ((x - r.left) / r.width) * cw);
+    const sy = Math.floor(row * ch + ((y - r.top) / r.height) * ch);
+    if (sa.a[sy * sa.w + sx] > 60) return Number(el_.dataset.plot);
   }
   const under = plotUnder({ clientX: x, clientY: y });
   return under ? under.plot : null;
@@ -1605,7 +1610,7 @@ export function levelUp(levels) {
   const from = levels[0].level;
   // (stage 4d: a precious crop opening is named as such: its seeds are in the Shop's Precious part)
   const opens = (n) => n >= from && n <= last.level;
-  const fresh = ctx.state().rows.crops.filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed")) && opens(c.level)).map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
+  const fresh = ctx.G.newSeedsAt(ctx.state().rows, from, last.level); // (stage 6b2: grow.js's, never a travel crop)
   // (stage 5a1: the paddock, its grass seeds and the animals opening at this level: in the Shop's Ranch tab)
   const rows = ctx.state().rows;
   const ranchNew = ctx.G.hasRanch(rows) ? (opens(ctx.G.RANCH.level) ? ["the paddock"] : []).concat(rows.crops.filter((c) => c.special === "feed" && opens(c.level)).map((c) => c.name.toLowerCase() + " seeds"), ctx.G.animalsOf(rows).filter((k) => opens(k.level)).map((k) => ctx.G.animalsWord(k)), ctx.G.hasRoom(rows) && ctx.state().data.ranch ? ctx.G.ROOMS.filter((r) => opens(r.level)).map((r) => r.name.toLowerCase() + " (" + r.add + " more places)") : []) : []; // (stage 5a2: and room)
@@ -1710,7 +1715,12 @@ function tripCard() {
   const mail = ctx.takeMail ? ctx.takeMail() : null;
   if (mail) {
     const n = mail.cards.length;
-    showTripCard((n === 1 ? "A postcard came from your pet's trip: it's in the album." : n + " postcards came from your pet's trip: they're in the album.") + (mail.gems ? " And " + mail.gems + " gems: a place's postcards all found!" : ""));
+    // (stage 6b2: seed packets come by mail too: "A packet of sea kale seeds came from your pet's trip: it's with your seeds.")
+    const packets = ctx.G.packetWords(ctx.state().rows, mail.seeds || []);
+    const cardsSaid = n ? (n === 1 ? "A postcard came from your pet's trip: it's in the album." : n + " postcards came from your pet's trip: they're in the album.") : "";
+    const one = packets.length === 1 && /^a /.test(packets[0]);
+    const seedsSaid = packets.length ? packets.join(" and ").replace(/^a/, "A") + " came from your pet's trip: " + (one ? "it's" : "they're") + " with your seeds." : "";
+    showTripCard([cardsSaid, seedsSaid].filter(Boolean).join(" ") + (mail.gems ? " And " + mail.gems + " gems: a place's postcards all found!" : ""));
   }
   if (!out || out.home || Date.parse(out.back_at) > ctx.now() || welcoming || Date.now() - welcomeFailed < 60000) return;
   welcoming = true;

@@ -117,7 +117,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => f.trip && !f.trip.home && f.trip.place === "pebble_bay" && f.trip.cards[0].souvenir === "sea_glass") && !JSON.stringify(FAKE_FARM.json(f).trip).includes("sea_glass"), "sent: to Pebble Bay (finished first), its first souvenir rolled at once and hidden (" + JSON.stringify(f.trip && f.trip.cards) + ")");
     FB.farmShift += 20.5 * H;
     await open();
-    check(await until(() => tc() && /Your cat's back from Pebble Bay! It brought a jar of sea glass and a postcard\./.test(tc().textContent) && tc().querySelector("img.farmTripCardPic")), "home: the card says it brought a jar of sea glass, with its picture (" + (tc() ? tc().textContent : "no card") + ")");
+    check(await until(() => tc() && /Your cat's back from Pebble Bay! It brought a jar of sea glass and (a postcard|a packet of sea kale seeds)\./.test(tc().textContent) && tc().querySelector("img.farmTripCardPic")), "home: the card says it brought a jar of sea glass, with its picture (" + (tc() ? tc().textContent : "no card") + ")");
     [...tc().querySelectorAll("button")].find((b) => /See the album/.test(b.textContent)).click();
     const glassTile = () => panel().querySelector('.farmShelfTile[data-souvenir="sea_glass"]');
     check(await until(() => glassTile() && !glassTile().classList.contains("blank") && /Jar of sea glass/.test(glassTile().textContent) && /Smooth bits of glass/.test(glassTile().textContent) && glassTile().querySelector("img.farmSouvenir")) && shelfTiles().filter((t) => !t.classList.contains("blank")).length === 1, "the album's shelf: the jar of sea glass found, its picture, name and line; the rest still blank");
@@ -134,6 +134,32 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => shelfTiles().length === openPlaces.length * 4 && glassTile() && !glassTile().classList.contains("blank")), "Try again: the shelf back, the sea glass found");
     const box2 = farmWin().getBoundingClientRect();
     check(shelfTiles().every((t) => { const r = t.getBoundingClientRect(); return r.left >= box2.left - 1 && r.right <= box2.right + 1; }), "the shelf fits a phone's width");
+    // ----- stage 6b2 (update 66): nothing new due: the trip's plain finds bring seed packets (the place with fewest first) -----
+    f.totals.trip_quiet = 1000000; // (no souvenir due for a long while)
+    f.totals.trip_plain = 0;
+    const kale0 = f.items["seed.veg.sea_kale"] || 0;
+    const cloud0 = f.items["seed.fruit.cloudberry"] || 0;
+    await open();
+    await trips();
+    check(await until(() => panel().querySelector(".farmTripGo") && !panel().querySelector(".farmTripGo").disabled), "the bag packed for the next trip");
+    panel().querySelector(".farmTripGo").click();
+    check(await until(() => f.trip && !f.trip.home && f.trip.cards.length === 2 && f.trip.cards.every((c) => c.seeds)), "sent: its two finds seed packets (" + JSON.stringify(f.trip && f.trip.cards) + ")");
+    FB.farmShift += 20.5 * H;
+    await open();
+    check(await until(() => tc() && /It brought a packet of (sea kale seeds and a packet of cloudberry|cloudberry seeds and a packet of sea kale) seeds\./.test(tc().textContent)) && f.items["seed.veg.sea_kale"] === kale0 + 1 && f.items["seed.fruit.cloudberry"] === cloud0 + 1, "home: a packet of sea kale seeds and one of cloudberry seeds (the place you've had fewest of first), held as seeds (" + (tc() ? tc().textContent : "no card") + ")");
+    [...tc().querySelectorAll("button")].find((b) => /Close/.test(b.textContent)).click();
+    // (before update 66: those finds spares, as before)
+    FB.farmTravelOff = true;
+    f.totals.trip_plain = 0;
+    await open();
+    await trips();
+    await until(() => panel().querySelector(".farmTripGo") && !panel().querySelector(".farmTripGo").disabled);
+    panel().querySelector(".farmTripGo").click();
+    check(await until(() => f.trip && !f.trip.home && f.trip.cards.length === 2 && f.trip.cards.every((c) => c.card && !c.seeds)), "before update 66: the same finds spare postcards, as before");
+    FB.farmShift += 20.5 * H;
+    await open();
+    await until(() => f.trip.home);
+    FB.farmTravelOff = false;
     // (a server before update 65: the album as before, no shelf)
     FB.farmShelfOff = true;
     await open();

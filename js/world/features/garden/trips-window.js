@@ -96,6 +96,9 @@ export function tripsPanel(box, ctx, kit) {
     box.append(head);
     box.append(el("p", "farmItemNote", "It'll be home by itself, however late you come. Its postcards wait for you here."));
     if (out.found && out.found.length) box.append(el("p", "farmItemNote", out.found.length === 1 ? "A postcard's come already: it's in the album." : out.found.length + " postcards have come already: they're in the album."));
+    // (stage 6b2: seed packets come by mail too: said here, as the postcards are)
+    const packets = G.packetWords(rows, out.seeds || []);
+    if (packets.length) box.append(el("p", "farmItemNote", packets.join(" and ").replace(/^a/, "A") + (packets.length === 1 && /^a /.test(packets[0]) ? " has" : " have") + " come already: with your seeds."));
     return;
   }
   // (back, not yet welcomed home: the farm window's card does it, by itself)
@@ -212,7 +215,7 @@ export function cardWords(rows, landed) {
   if (!landed) return "";
   const gems = Number(landed.gems || 0);
   // (stage 6b1: its souvenirs first: "It brought a snow globe and a postcard.")
-  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
+  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs, landed.seeds) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
 }
 
 // ----- The album: every place's postcards, the found ones their picture (the pet that found it) -----

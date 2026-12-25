@@ -76,6 +76,15 @@ const MODELS = {
   "flower.lavender": "garden.crop_lavender",
   "veg.leek": "garden.crop_leeks",
   "veg.asparagus": "garden.crop_asparagus",
+  // (stage 6b2: the travel crops, their pictures in the second sheet)
+  "veg.sea_kale": "garden.crop_sea_kale",
+  "fruit.cloudberry": "garden.crop_cloudberries",
+  "flower.bluebell": "garden.crop_bluebells",
+  "fruit.cape_gooseberry": "garden.crop_cape_gooseberry",
+  "veg.wasabi": "garden.crop_wasabi",
+  "flower.flax": "garden.crop_flax",
+  "fruit.passion_fruit": "garden.crop_passion_fruit",
+  "fruit.prickly_pear": "garden.crop_prickly_pear",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

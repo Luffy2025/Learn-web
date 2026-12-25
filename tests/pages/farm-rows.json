@@ -7,7 +7,8 @@
    "words": "a seaside town of little boats and striped huts",
    "cards": 6,
    "gems": 10,
-   "sort": 1
+   "sort": 1,
+   "crop": "veg.sea_kale"
   },
   {
    "id": "snowcap",
@@ -16,7 +17,8 @@
    "words": "a snowy mountain village of wooden houses",
    "cards": 6,
    "gems": 10,
-   "sort": 2
+   "sort": 2,
+   "crop": "fruit.cloudberry"
   },
   {
    "id": "bluebell_valley",
@@ -25,7 +27,8 @@
    "words": "a valley of flowers and a winding stream",
    "cards": 6,
    "gems": 10,
-   "sort": 3
+   "sort": 3,
+   "crop": "flower.bluebell"
   },
   {
    "id": "lantern_market",
@@ -34,7 +37,8 @@
    "words": "an evening market under paper lanterns",
    "cards": 6,
    "gems": 10,
-   "sort": 4
+   "sort": 4,
+   "crop": "fruit.cape_gooseberry"
   },
   {
    "id": "mossy_bridge",
@@ -43,7 +47,8 @@
    "words": "a rope bridge in a green rainforest",
    "cards": 6,
    "gems": 10,
-   "sort": 5
+   "sort": 5,
+   "crop": "veg.wasabi"
   },
   {
    "id": "windmill_hill",
@@ -52,7 +57,8 @@
    "words": "a hill of windmills and tulip fields",
    "cards": 6,
    "gems": 10,
-   "sort": 6
+   "sort": 6,
+   "crop": "flower.flax"
   },
   {
    "id": "coral_cove",
@@ -61,7 +67,8 @@
    "words": "a warm cove of palm trees and coral",
    "cards": 6,
    "gems": 10,
-   "sort": 7
+   "sort": 7,
+   "crop": "fruit.passion_fruit"
   },
   {
    "id": "starry_dunes",
@@ -70,7 +77,8 @@
    "words": "sand dunes under a sky of stars",
    "cards": 6,
    "gems": 10,
-   "sort": 8
+   "sort": 8,
+   "crop": "fruit.prickly_pear"
   }
  ],
  "postcards": [
@@ -708,7 +716,9 @@
   "card": 10,
   "cards": 6,
   "setGems": 10,
-  "quiet": 14
+  "quiet": 14,
+  "packet": 1,
+  "spareEvery": 4
  },
  "tripBags": [
   {
@@ -2512,6 +2522,408 @@
    "worth": 77000
   }
  ],
+ "travelPrices": [
+  {
+   "level": 1,
+   "sell": 1300
+  },
+  {
+   "level": 2,
+   "sell": 1300
+  },
+  {
+   "level": 3,
+   "sell": 1300
+  },
+  {
+   "level": 4,
+   "sell": 1300
+  },
+  {
+   "level": 5,
+   "sell": 1300
+  },
+  {
+   "level": 6,
+   "sell": 1300
+  },
+  {
+   "level": 7,
+   "sell": 1300
+  },
+  {
+   "level": 8,
+   "sell": 1300
+  },
+  {
+   "level": 9,
+   "sell": 1300
+  },
+  {
+   "level": 10,
+   "sell": 1300
+  },
+  {
+   "level": 11,
+   "sell": 1600
+  },
+  {
+   "level": 12,
+   "sell": 1600
+  },
+  {
+   "level": 13,
+   "sell": 1600
+  },
+  {
+   "level": 14,
+   "sell": 1600
+  },
+  {
+   "level": 15,
+   "sell": 1600
+  },
+  {
+   "level": 16,
+   "sell": 1600
+  },
+  {
+   "level": 17,
+   "sell": 1600
+  },
+  {
+   "level": 18,
+   "sell": 1600
+  },
+  {
+   "level": 19,
+   "sell": 1600
+  },
+  {
+   "level": 20,
+   "sell": 1600
+  },
+  {
+   "level": 21,
+   "sell": 1600
+  },
+  {
+   "level": 22,
+   "sell": 1600
+  },
+  {
+   "level": 23,
+   "sell": 1600
+  },
+  {
+   "level": 24,
+   "sell": 1600
+  },
+  {
+   "level": 25,
+   "sell": 1600
+  },
+  {
+   "level": 26,
+   "sell": 2100
+  },
+  {
+   "level": 27,
+   "sell": 2100
+  },
+  {
+   "level": 28,
+   "sell": 2100
+  },
+  {
+   "level": 29,
+   "sell": 2100
+  },
+  {
+   "level": 30,
+   "sell": 2100
+  },
+  {
+   "level": 31,
+   "sell": 2100
+  },
+  {
+   "level": 32,
+   "sell": 2100
+  },
+  {
+   "level": 33,
+   "sell": 2100
+  },
+  {
+   "level": 34,
+   "sell": 2100
+  },
+  {
+   "level": 35,
+   "sell": 2100
+  },
+  {
+   "level": 36,
+   "sell": 2100
+  },
+  {
+   "level": 37,
+   "sell": 2100
+  },
+  {
+   "level": 38,
+   "sell": 2100
+  },
+  {
+   "level": 39,
+   "sell": 2100
+  },
+  {
+   "level": 40,
+   "sell": 2100
+  },
+  {
+   "level": 41,
+   "sell": 2400
+  },
+  {
+   "level": 42,
+   "sell": 2400
+  },
+  {
+   "level": 43,
+   "sell": 2400
+  },
+  {
+   "level": 44,
+   "sell": 2400
+  },
+  {
+   "level": 45,
+   "sell": 2400
+  },
+  {
+   "level": 46,
+   "sell": 2400
+  },
+  {
+   "level": 47,
+   "sell": 2400
+  },
+  {
+   "level": 48,
+   "sell": 2400
+  },
+  {
+   "level": 49,
+   "sell": 2400
+  },
+  {
+   "level": 50,
+   "sell": 2400
+  },
+  {
+   "level": 51,
+   "sell": 2400
+  },
+  {
+   "level": 52,
+   "sell": 2400
+  },
+  {
+   "level": 53,
+   "sell": 2400
+  },
+  {
+   "level": 54,
+   "sell": 2400
+  },
+  {
+   "level": 55,
+   "sell": 2400
+  },
+  {
+   "level": 56,
+   "sell": 2400
+  },
+  {
+   "level": 57,
+   "sell": 2400
+  },
+  {
+   "level": 58,
+   "sell": 2400
+  },
+  {
+   "level": 59,
+   "sell": 2400
+  },
+  {
+   "level": 60,
+   "sell": 2400
+  },
+  {
+   "level": 61,
+   "sell": 2400
+  },
+  {
+   "level": 62,
+   "sell": 2400
+  },
+  {
+   "level": 63,
+   "sell": 2400
+  },
+  {
+   "level": 64,
+   "sell": 2400
+  },
+  {
+   "level": 65,
+   "sell": 2400
+  },
+  {
+   "level": 66,
+   "sell": 2400
+  },
+  {
+   "level": 67,
+   "sell": 2400
+  },
+  {
+   "level": 68,
+   "sell": 2400
+  },
+  {
+   "level": 69,
+   "sell": 2400
+  },
+  {
+   "level": 70,
+   "sell": 2400
+  },
+  {
+   "level": 71,
+   "sell": 2400
+  },
+  {
+   "level": 72,
+   "sell": 2400
+  },
+  {
+   "level": 73,
+   "sell": 2400
+  },
+  {
+   "level": 74,
+   "sell": 2400
+  },
+  {
+   "level": 75,
+   "sell": 2400
+  },
+  {
+   "level": 76,
+   "sell": 2400
+  },
+  {
+   "level": 77,
+   "sell": 2400
+  },
+  {
+   "level": 78,
+   "sell": 2400
+  },
+  {
+   "level": 79,
+   "sell": 2400
+  },
+  {
+   "level": 80,
+   "sell": 2400
+  },
+  {
+   "level": 81,
+   "sell": 2400
+  },
+  {
+   "level": 82,
+   "sell": 2400
+  },
+  {
+   "level": 83,
+   "sell": 2400
+  },
+  {
+   "level": 84,
+   "sell": 2400
+  },
+  {
+   "level": 85,
+   "sell": 2400
+  },
+  {
+   "level": 86,
+   "sell": 2400
+  },
+  {
+   "level": 87,
+   "sell": 2400
+  },
+  {
+   "level": 88,
+   "sell": 2400
+  },
+  {
+   "level": 89,
+   "sell": 2400
+  },
+  {
+   "level": 90,
+   "sell": 2400
+  },
+  {
+   "level": 91,
+   "sell": 2400
+  },
+  {
+   "level": 92,
+   "sell": 2400
+  },
+  {
+   "level": 93,
+   "sell": 2400
+  },
+  {
+   "level": 94,
+   "sell": 2400
+  },
+  {
+   "level": 95,
+   "sell": 2400
+  },
+  {
+   "level": 96,
+   "sell": 2400
+  },
+  {
+   "level": 97,
+   "sell": 2400
+  },
+  {
+   "level": 98,
+   "sell": 2400
+  },
+  {
+   "level": 99,
+   "sell": 2400
+  },
+  {
+   "level": 100,
+   "sell": 2400
+  }
+ ],
  "crops": [
   {
    "id": "veg.radish",
@@ -3885,6 +4297,222 @@
    "base": null,
    "size": 0,
    "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "veg.sea_kale",
+   "name": "Sea kale",
+   "kind": "veg",
+   "level": 10,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 1300,
+   "seed": 0,
+   "xp": 72,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 400,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "sea kale",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.cloudberry",
+   "name": "Cloudberries",
+   "kind": "fruit",
+   "level": 10,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 1300,
+   "seed": 0,
+   "xp": 72,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 401,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "cloudberry",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "flower.bluebell",
+   "name": "Bluebells",
+   "kind": "flower",
+   "level": 15,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 1600,
+   "seed": 0,
+   "xp": 100.8,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 402,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "bluebell",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.cape_gooseberry",
+   "name": "Cape gooseberries",
+   "kind": "fruit",
+   "level": 20,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 1600,
+   "seed": 0,
+   "xp": 100.8,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 403,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "cape gooseberry",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "veg.wasabi",
+   "name": "Wasabi",
+   "kind": "veg",
+   "level": 25,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 1600,
+   "seed": 0,
+   "xp": 100.8,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 404,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "wasabi",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "flower.flax",
+   "name": "Flax",
+   "kind": "flower",
+   "level": 30,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 2100,
+   "seed": 0,
+   "xp": 129.6,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 405,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "flax",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.passion_fruit",
+   "name": "Passion fruit",
+   "kind": "fruit",
+   "level": 40,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 2100,
+   "seed": 0,
+   "xp": 129.6,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 406,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "passion fruit",
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.prickly_pear",
+   "name": "Prickly pears",
+   "kind": "fruit",
+   "level": 50,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 2400,
+   "seed": 0,
+   "xp": 158.4,
+   "stage": "6b2",
+   "for_sale": false,
+   "sort": 407,
+   "special": "travel",
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": "prickly pear",
    "power": null,
    "power_n": 0,
    "challenge": null,
@@ -5824,6 +6452,14 @@
    "n": 11,
    "name": "Market stall",
    "needs": "veg.eggplant,flower.lavender,veg.leek,veg.asparagus",
+   "gems": 0,
+   "bags": 0,
+   "beans": 1
+  },
+  {
+   "n": 12,
+   "name": "Travellers' garden",
+   "needs": "veg.sea_kale,fruit.cloudberry,flower.bluebell,fruit.cape_gooseberry,veg.wasabi,flower.flax,fruit.passion_fruit,fruit.prickly_pear",
    "gems": 0,
    "bags": 0,
    "beans": 1

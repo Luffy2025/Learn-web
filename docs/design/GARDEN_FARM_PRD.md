@@ -339,7 +339,7 @@ Each stage's tasks say exactly how; for every Must:
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
-| 11. Pet trips (stage 6a1; souvenirs stage 6b1) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found; then a place's souvenirs in a fixed order, about one a week of once-a-day trips), never by chance whether something comes, never for gems or money; a set's gems fixed; snacks a small share of a day's farm; the shelf never counts down what's left |
+| 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found; then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; snacks a small share of a day's farm; the shelf never counts down what's left |
 
 ## The numbers
 
@@ -2652,7 +2652,9 @@ something comes is never by chance, only which of the open postcards):
 - **The second sprite sheet**: the first has 86 cells, just under its tested 400 KB; the 8 crops (and 6d's grade 5 after
   them) go in a second sheet as the bubble sheet is done (its JSON names its file; each cell its metres, feet and box;
   the tap test reads each sheet's see-through-ness), its own budget (300 KB), loaded only when a travel crop is shown.
-  An older page draws a travel crop as a coloured round (its `paint()` finds no cell): fine, said here.
+  An older page draws a travel crop as a coloured round (its `paint()` finds no cell): fine, said here. A tab left open
+  across the update also names travel crops among a level-up's new seeds and may plant a held one by a quick tap (its
+  lists know no 'travel'): harmless, gone with the next page load.
 - **The server** (update 66, after 65): the crops' rows (`for_sale` false, `seed` 0), `farm_places.crop`, the
   price rows, the collection; the seeds you've had of each place (`farm_totals` 'seeds:<place>'); copies of 65's roll
   (seed packets), find and land (seeds held; mailed in the answer's `seeds`), the sell (a travel crop's price by your
@@ -4395,6 +4397,54 @@ Supabase's GitHub link runs 65 by itself).
   welcomed elsewhere (m3); 65's find leaves any later kind of find alone (m4); BLENDER.md's row for `souvenirs.py` (m5);
   the album's place forgotten with the rest (m6); `w.open`'s words, the `garden.trip_` rule said, the sizes checked
   against SIZES.md's plan (nits).
+
+## Result: stage 6b2
+
+**Built (26 December 2026)**: T6b2.1 to T6b2.10 (the product owner's try, T6b2.11: "merge to main", then Supabase's
+GitHub link runs 65 and 66 by itself).
+
+- **What it does**: one crop from each trip place, its seeds only from trips: sea kale (Pebble Bay), cloudberries
+  (Snowcap Village), bluebells (Bluebell Valley), cape gooseberries (Lantern Market), wasabi (Mossy Bridge), flax
+  (Windmill Hill), passion fruit (Coral Cove), prickly pears (Starry Dunes). Once a place's postcards are found, a
+  trip's plain finds bring a packet of one seed from the finished place whose seeds you've had fewest of (so each crop
+  comes in turn and a newly finished place's soon), every 4th still a spare postcard (the product owner's "swap"); by
+  mail too ("A packet of sea kale seeds came from your pet's trip: it's with your seeds."); the card "It brought a
+  packet of sea kale seeds and a postcard.". Held as seeds, planted from the seed picker or the hotbar (their map mark,
+  after the ordinary seeds, never the remembered "last seed"; an empty one opens Trips); a travel crop grows in a day and
+  sells at the same price for all eight, by your level (1.6 × the best day crop's plot open at it: 1,300 a fruit at level
+  10, 2,400 from 50; kept as rows per level, `farm_travel_prices`), so a level-10 place's crop is still worth its plot at
+  level 50; picked, tricked and lucky as any crop; never in the Shop, the Rare tab, gifts, rare seeds, a bag or the
+  level-up card. The Crop book's Travel crops row ("From trips") and the twelfth collection, Travellers' garden (a golden
+  bean).
+- **The numbers** (the model): once a day, about 475 packets a year, each place's first within two weeks of its sixth
+  postcard; travel crops about 10% of its gold; every way of playing within 0.97 to 1.05 × its gold without trips (a
+  player who comes every other day or less keeps a seed till it pays: a day crop earns less than their two-day crop);
+  spares still come (every 4th plain find); all 32 souvenirs by day 420 (the year's run ends as Starry Dunes' come). When
+  6d puts grade 5's day crops on sale, the price rows rise with them (an update of rows).
+- **The models and pictures** (each close up): the eight crops (274 to 1,196 triangles, one material each, on the farm's
+  shared mound); reworked the sea kale (its flower dome lower and fuller), the cape gooseberries (bushier, bigger papery
+  husks) and the flax (twice the stems, bigger flowers: it vanished at a plot's size). Their pictures in a second sprite
+  sheet (`farm_sprites_2.png`, 56 KB of its 300), rendered on their own (`farm_sprites.py -- sheet2`): the first sheet
+  byte for byte the same; the page reads each sheet's see-through-ness when a plant using it is drawn (ready for the
+  first tap), and fetches the second only when a travel crop shows.
+- **Tests**: `npm run check` (Farm economy 3,186; Garden 293: 66's rows the model's and in setup.sql after 65's, its
+  packet and spares the model's, the price by level from the rows at every level, the words, never in the level-up
+  list, each crop's model, registry, collision and second-sheet cell, the sheet within 300 KB); the SQL test with 38 to
+  66 both ways (892; 858): a trip rolled under 65 landing under 66, eight plain finds (every 4th a spare, packets from
+  Pebble Bay and Snowcap in turn, never counted as new), a packet by mail, never bought or bagged, two held seeds planted,
+  a real friend's weed on one and a pick, harvested and sold at level 12's and 50's prices, the twelfth collection, an
+  older page's card postcards only, 66's guard; steps83 (174: the sea kale in 3D, its picture from the second sheet, the
+  mouse on it over another plot naming its own), steps89 (32: the Travel crops row, the collection, before 66 neither),
+  steps108 (29: the packets on the card, held, before 66 spares); the farm's pages 83 to 109 with steps61, 62, 67 and 69:
+  all pass but steps69's rose arch (as before), steps61's and steps83's one check each under the load (each passed
+  alone: as at 6b1).
+- **The stage review** (0 Blockers, 1 Major, 6 Minor, 4 Nits), all taken in: update 66's prices fixed to grades 1 to 4
+  on sale, so its rows never change when 6d puts grade 5 on sale (that update upserts them again) (M1); the seed place's
+  "finished" as the line's (postcards rolled earlier in the trip count), server and pretend server alike (m2); a run of
+  the first sheet keeps the second (m3); the SQL test's mail check strict (a mailed packet held at once, never given
+  twice), 13 plain finds then a souvenir, a lucky travel crop at twice the price (m4); the gold's lower bound already
+  checked ("trips cost little": 0.97 ×) (m5); the Trips window says packets come by mail (m6); the docs (m7); an open
+  older tab's lists said, the count's order commented, `hasTravel` the one sign, the sheet read's cost said (nits).
 
 ## Where it comes from
 

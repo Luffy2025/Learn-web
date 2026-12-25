@@ -143,6 +143,19 @@ const H = 3600 * 1000;
     check(await until(() => tile(rareCrop) && col(9)) && !col(10) && !col(11) && !tile("veg.rice") && g4 === 8 && new RegExp("Crops grown: \\d+ of " + (S().rows.crops.filter((c) => c.for_sale).length) + "\\.").test(panel().textContent) && !S().rows.crops.some((c) => c.stage === "5"), "before update 62: no grade 4 crops or collections in the Crop book");
     FB.farmGrade4Off = false;
     S().rows = await Server.farmRows();
+    // (stage 6b2: the travel crops' row (their seeds only from trips) and the twelfth collection; before update 66 neither)
+    await open();
+    place("book").click();
+    await until(() => col(12));
+    const travelTiles = () => [...panel().querySelectorAll(".farmBookTile")].filter((x) => /^(veg\.sea_kale|fruit\.cloudberry|flower\.bluebell|fruit\.cape_gooseberry|veg\.wasabi|flower\.flax|fruit\.passion_fruit|fruit\.prickly_pear)$/.test(x.dataset.crop));
+    check(col(12) && /Travellers' garden/.test(col(12).textContent) && /golden bean/.test(col(12).textContent) && /Travel crops/.test(panel().textContent) && travelTiles().length === 8 && travelTiles().every((x) => /From trips/.test(x.textContent) && /from your pet's trips/.test(x.getAttribute("aria-label"))), "update 66: the Crop book's Travel crops (eight, \"From trips\") and the twelfth collection, Travellers' garden (a golden bean)");
+    FB.farmTravelOff = true;
+    S().rows = await Server.farmRows();
+    await open();
+    place("book").click();
+    check(await until(() => col(11)) && !col(12) && !travelTiles().length && !/Travel crops/.test(panel().textContent), "before update 66: neither");
+    FB.farmTravelOff = false;
+    S().rows = await Server.farmRows();
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

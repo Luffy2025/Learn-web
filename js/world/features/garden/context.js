@@ -62,7 +62,7 @@ export function createFarm(services, hooks = {}) {
   // (stage A: gifts from Sunrise, opened with your farm (farm_get, update 59: `sunrise_gifts`, never the day's `gifts`):
   // kept till the window shows their card (World may read the farm with no window open); a Build thing among them: the
   // core told; the levels they reached: the window's level-up card)
-  const waiting = { gifts: [], levels: [], mail: [], mailGems: 0 };
+  const waiting = { gifts: [], levels: [], mail: [], mailSeeds: [], mailGems: 0 };
   function gifted(answer) {
     // (stage 6a1: postcards come while your pet's away (farm_get's trip_mail, however it was read: the window, or World's
     // field with none open): kept till the window says them, a place's gems with them)
@@ -71,6 +71,7 @@ export function createFarm(services, hooks = {}) {
       waiting.mail.push(...m.cards);
       waiting.mailGems += Number(m.gems || 0);
     }
+    if (m && Array.isArray(m.seeds) && m.seeds.length) waiting.mailSeeds.push(...m.seeds); // (stage 6b2: seed packets by mail too)
     const list = (answer && Array.isArray(answer.sunrise_gifts) && answer.sunrise_gifts) || [];
     if (!list.length) return;
     waiting.gifts.push(...list.map((g) => String((g && g.words) || "a gift")));
@@ -78,8 +79,8 @@ export function createFarm(services, hooks = {}) {
     if (list.some((g) => g && g.ware) && hooks.earned) hooks.earned();
   }
   w.takeMail = () => {
-    if (!waiting.mail.length) return null;
-    const got = { cards: waiting.mail.splice(0), gems: waiting.mailGems };
+    if (!waiting.mail.length && !waiting.mailSeeds.length) return null;
+    const got = { cards: waiting.mail.splice(0), seeds: waiting.mailSeeds.splice(0), gems: waiting.mailGems };
     waiting.mailGems = 0;
     return got;
   };
@@ -97,20 +98,33 @@ export function createFarm(services, hooks = {}) {
       const base = at + "sunrise/";
       const map = await (await fetch(base + "farm_sprites.json" + VERSION)).json();
       sprites = Object.assign({ url: base + "farm_sprites.png" + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
+      // (stage 6b2: the second sheet (the travel crops): its own picture, fetched only when one of its crops is shown; its
+      // crops' sizes, feet and boxes with the first's, looked up by name as every crop's)
+      const s2 = map.sheet2;
+      if (s2) {
+        sprites.sheet2 = { url: base + s2.file + VERSION, cols: s2.cols, rows: Math.ceil(Object.keys(s2.cells).length / s2.cols), cells: s2.cells };
+        sprites.metres = Object.assign({}, map.metres, s2.metres);
+        sprites.feet = Object.assign({}, map.feet, s2.feet);
+        sprites.boxes = Object.assign({}, map.boxes, s2.boxes);
+      }
     } catch (problem) {
       sprites = null;
     }
   };
   function paint(el, crop, stage) {
     const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;
-    const at = sprites && sprites.cells[name];
+    // (its cell in the first sheet, or the second's (stage 6b2: the travel crops): an older page has only the first, and
+    // draws a travel crop as a coloured round)
+    const first = sprites ? sprites.cells[name] : undefined;
+    const sheet = first !== undefined && first !== null ? sprites : sprites && sprites.sheet2 && sprites.sheet2.cells[name] !== undefined ? sprites.sheet2 : null;
+    const at = sheet ? sheet.cells[name] : undefined;
     if (at === undefined || at === null) return;
-    const col = at % sprites.cols;
-    const row = Math.floor(at / sprites.cols);
+    const col = at % sheet.cols;
+    const row = Math.floor(at / sheet.cols);
     el.classList.add("sprite");
-    el.style.backgroundImage = "url(" + JSON.stringify(sprites.url) + ")";
-    el.style.backgroundSize = sprites.cols * 100 + "% " + sprites.rows * 100 + "%";
-    el.style.backgroundPosition = (sprites.cols > 1 ? (col / (sprites.cols - 1)) * 100 : 0) + "% " + (sprites.rows > 1 ? (row / (sprites.rows - 1)) * 100 : 0) + "%";
+    el.style.backgroundImage = "url(" + JSON.stringify(sheet.url) + ")";
+    el.style.backgroundSize = sheet.cols * 100 + "% " + sheet.rows * 100 + "%";
+    el.style.backgroundPosition = (sheet.cols > 1 ? (col / (sheet.cols - 1)) * 100 : 0) + "% " + (sheet.rows > 1 ? (row / (sheet.rows - 1)) * 100 : 0) + "%";
     el.dataset.sprite = name;
   }
   // (stage 5c3: a bubble's picture from the bubble sheet (farm_bubbles.webp, its own slots): the mosquito cloud on an

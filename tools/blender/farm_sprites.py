@@ -204,6 +204,18 @@ CELLS = [
     ("ware.stone_well", "farm_well.glb"),
     ("ware.wind_pump", "farm_wind_pump.glb"),
 ]
+# (stage 6b2: the travel crops (and 6d's grade 5 after them) in a second sheet of their own, so the first never moves:
+# `-- sheet2` renders only it, adding "sheet2" to the JSON and leaving everything else as it is)
+CELLS2 = [
+    ("veg.sea_kale", "crop_sea_kale.glb", True),
+    ("fruit.cloudberry", "crop_cloudberries.glb", True),
+    ("flower.bluebell", "crop_bluebells.glb", True),
+    ("fruit.cape_gooseberry", "crop_cape_gooseberry.glb", True),
+    ("veg.wasabi", "crop_wasabi.glb", True),
+    ("flower.flax", "crop_flax.glb", True),
+    ("fruit.passion_fruit", "crop_passion_fruit.glb", True),
+    ("fruit.prickly_pear", "crop_prickly_pear.glb", True),
+]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")
 for _kind, _look in LOOKS.items():
@@ -802,10 +814,54 @@ def main():
     # (stage 5a2: the bubble atlas)
     bub = bubble_atlas(goods)
     bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}
+    # (stage 6b2: the second sheet kept as it is (its own run: `-- sheet2`), so a run of this one never drops it)
+    old_js = os.path.join(SUNRISE, "farm_sprites.json")
+    keep2 = None
+    if os.path.exists(old_js):
+        with open(old_js, encoding="utf-8") as f:
+            keep2 = json.load(f).get("sheet2")
+    out = {"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}
+    if keep2:
+        out["sheet2"] = keep2
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}, f, indent=1)
+        json.dump(out, f, indent=1)
         f.write("\n")
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB;", field_png, os.path.getsize(field_png) // 1024, "KB")
     print("SUNRISE-SPRITE field", json.dumps(field_view))
 
-main()
+
+def sheet2():
+    """Stage 6b2: the second sheet (CELLS2): farm_sprites_2.png, its cells, metres, feet and boxes as "sheet2" in the JSON;
+    the first sheet, the field's and the rest untouched."""
+    js = os.path.join(SUNRISE, "farm_sprites.json")
+    with open(js, encoding="utf-8") as f:
+        data = json.load(f)
+    rows = math.ceil(len(CELLS2) / COLS)
+    sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
+    tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
+    cells, metres, feet, boxes = {}, {}, {}, {}
+    for i, (name, file, *more) in enumerate(CELLS2):
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(more and more[0]), False)
+        r, c = divmod(i, COLS)
+        sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
+        cells[name] = i
+        metres[name] = round(scale, 4)
+        feet[name] = [round(foot[0], 4), round(foot[1], 4)]
+        seen = np.argwhere(px[:, :, 3] > 0.5)
+        if len(seen):
+            (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
+            boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
+        print("SUNRISE-SPRITE sheet2", name, "cell", i)
+    png = os.path.join(SUNRISE, "farm_sprites_2.png")
+    palette_png(png, sheet)
+    data["sheet2"] = {"file": "farm_sprites_2.png", "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes}
+    with open(js, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+    print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB")
+
+
+if "--" in sys.argv and "sheet2" in sys.argv[sys.argv.index("--") + 1:]:
+    sheet2()
+else:
+    main()

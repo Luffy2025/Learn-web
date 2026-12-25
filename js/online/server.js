@@ -573,14 +573,15 @@ const Server = {
       this.farmRanchRows(),
       this.farmTripRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs, travelPrices: trips.travelPrices };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
     const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
     // (update 65: the souvenirs, on their own too: none before it)
-    const [places, postcards, bags, souvenirs] = await Promise.all([read("farm_places", "sort"), read("farm_postcards", "id"), read("farm_trip_bags", "level"), read("farm_souvenirs", "sort")]);
-    return { places, postcards, bags, souvenirs };
+    // (update 66: the travel crops' prices by level, on their own: none before it)
+    const [places, postcards, bags, souvenirs, travelPrices] = await Promise.all([read("farm_places", "sort"), read("farm_postcards", "id"), read("farm_trip_bags", "level"), read("farm_souvenirs", "sort"), read("farm_travel_prices", "level")]);
+    return { places, postcards, bags, souvenirs, travelPrices };
   },
   // The ranch's rows (update 49): the animals' kinds and the names to choose from; empty lists when the tables aren't there
   // (a server before update 49: no ranch shown), never an error. Stage 5b2: the paddock's decorations (update 52), read on

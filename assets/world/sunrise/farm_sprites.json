@@ -1183,5 +1183,113 @@
    "giant": 6,
    "mosquitoes": 7
   }
+ },
+ "sheet2": {
+  "file": "farm_sprites_2.png",
+  "cols": 6,
+  "cells": {
+   "veg.sea_kale": 0,
+   "fruit.cloudberry": 1,
+   "flower.bluebell": 2,
+   "fruit.cape_gooseberry": 3,
+   "veg.wasabi": 4,
+   "flower.flax": 5,
+   "fruit.passion_fruit": 6,
+   "fruit.prickly_pear": 7
+  },
+  "metres": {
+   "veg.sea_kale": 0.5962,
+   "fruit.cloudberry": 0.5274,
+   "flower.bluebell": 0.6061,
+   "fruit.cape_gooseberry": 0.7463,
+   "veg.wasabi": 0.5602,
+   "flower.flax": 0.6589,
+   "fruit.passion_fruit": 0.7412,
+   "fruit.prickly_pear": 0.6102
+  },
+  "feet": {
+   "veg.sea_kale": [
+    0.5004,
+    0.6321
+   ],
+   "fruit.cloudberry": [
+    0.4855,
+    0.6819
+   ],
+   "flower.bluebell": [
+    0.4839,
+    0.7131
+   ],
+   "fruit.cape_gooseberry": [
+    0.5208,
+    0.7272
+   ],
+   "veg.wasabi": [
+    0.4874,
+    0.7076
+   ],
+   "flower.flax": [
+    0.4893,
+    0.7803
+   ],
+   "fruit.passion_fruit": [
+    0.4816,
+    0.7792
+   ],
+   "fruit.prickly_pear": [
+    0.4874,
+    0.7428
+   ]
+  },
+  "boxes": {
+   "veg.sea_kale": [
+    0.1458,
+    0.276,
+    0.8802,
+    0.8333
+   ],
+   "fruit.cloudberry": [
+    0.1771,
+    0.2188,
+    0.8177,
+    0.9062
+   ],
+   "flower.bluebell": [
+    0.1823,
+    0.2188,
+    0.7865,
+    0.9062
+   ],
+   "fruit.cape_gooseberry": [
+    0.2031,
+    0.0677,
+    0.8594,
+    0.8854
+   ],
+   "veg.wasabi": [
+    0.1979,
+    0.1354,
+    0.7917,
+    0.9167
+   ],
+   "flower.flax": [
+    0.2448,
+    0.151,
+    0.7188,
+    0.9583
+   ],
+   "fruit.passion_fruit": [
+    0.2656,
+    0.0938,
+    0.7604,
+    0.9375
+   ],
+   "fruit.prickly_pear": [
+    0.224,
+    0.1823,
+    0.75,
+    0.9375
+   ]
+  }
  }
 }

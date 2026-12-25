@@ -125,7 +125,7 @@ function warehouse(box, ctx, say, redraw) {
       stars.setAttribute("aria-hidden", "true");
       label.append(stars);
     }
-    row.append(picture, label, el("span", "farmItemPrice", G.full(crop.sell * it.price) + " each"));
+    row.append(picture, label, el("span", "farmItemPrice", G.full(G.sellPriceOf(crop, ctx.state().rows, d.farm.level) * it.price) + " each")); // (stage 6b2: a travel crop's by your level)
     row.append(
       button("Sell 1", () => run(ctx, say, redraw, () => ctx.sell({ [id]: 1 }), (a) => "Sold 1 × " + c.name + " for " + G.full(a.gold) + " farm gold."), "farmSellOne"),
       button("Sell all " + n, () => run(ctx, say, redraw, () => ctx.sell({ [id]: n }), (a) => "Sold " + n + " × " + c.name + " for " + G.full(a.gold) + " farm gold."), "farmSellKind")
@@ -1195,13 +1195,14 @@ function book(box, ctx, say, redraw) {
   const precious = G.preciousOf(s.rows); // (stage 4d: their own row)
   const giants = G.giantsOf(s.rows); // (stage 4e: theirs too)
   const special = G.specialOf(s.rows); // (stage S2: special plants, a row of their own)
+  const travel = G.hasTravel(s.rows) ? G.travelOf(s.rows) : []; // (stage 6b2: the travel crops, a row of their own (update 66 there): only from trips)
   const feed = G.hasRanch(s.rows) ? s.rows.crops.filter((c) => c.special === "feed") : []; // (stage 5a1: grass, in the Ranch row)
   const grown = (id) => (f.harvested[id] || 0) > 0;
   const foundOn = (id) => f.found.filter((x) => x.crop === id && x.what !== "precious" && x.what !== "giant" && x.what !== "plant" && x.what !== "goods" && x.what !== "giant_good"); // (a precious, giant or special plant's first harvest is a keepsake, not luck)
   const LUCK = (what) => G.MUTATIONS.find((m) => m.id === what);
   if (bookPage) {
     // (a crop's page: its picture, label, harvests, stages (the field's pictures, scaled as there), the luck found on it)
-    const c = crops.concat(precious, giants, special, feed).find((x) => x.id === bookPage);
+    const c = crops.concat(precious, giants, special, travel, feed).find((x) => x.id === bookPage);
     const back = button("Back to the crop book", () => {
       const was = bookPage;
       bookPage = null;
@@ -1247,7 +1248,7 @@ function book(box, ctx, say, redraw) {
     shelf.append(el("h4", "", "Your finest finds"));
     for (const x of keep) {
       const kind = x.what === "goods" || x.what === "giant_good" ? (s.rows.kinds || []).find((k) => k.good === x.crop) : null;
-      const c = kind ? { id: x.crop, kind: "animal", name: (x.what === "giant_good" ? "giant " : "") + G.goodWord(kind, 1) } : crops.concat(precious, giants, special, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
+      const c = kind ? { id: x.crop, kind: "animal", name: (x.what === "giant_good" ? "giant " : "") + G.goodWord(kind, 1) } : crops.concat(precious, giants, special, travel, feed).find((k) => k.id === x.crop) || { id: x.crop, name: x.crop };
       const item = el("span", "farmBookKeep");
       item.append(pic(c), el("span", "", (x.what === "golden" ? "Golden " + c.name.toLowerCase() : x.what === "glowing" ? "Glowing " + c.name.toLowerCase() : "Your first " + c.name.toLowerCase()) + " · " + new Date(x.first_at).toLocaleDateString()));
       shelf.append(item);
@@ -1261,8 +1262,9 @@ function book(box, ctx, say, redraw) {
       const t = el("button", "farmBookTile" + (grown(c.id) ? "" : " dim"));
       t.type = "button";
       t.dataset.crop = c.id;
-      t.append(pic(c), el("span", "", grown(c.id) ? c.name : "From level " + c.level));
-      t.setAttribute("aria-label", grown(c.id) ? c.name + ": open its page" : c.name + ": not grown yet (from level " + c.level + ")");
+      const when = c.special === "travel" ? "from your pet's trips" : "from level " + c.level; // (stage 6b2: a travel crop's seeds only from trips)
+      t.append(pic(c), el("span", "", grown(c.id) ? c.name : c.special === "travel" ? "From trips" : "From level " + c.level));
+      t.setAttribute("aria-label", grown(c.id) ? c.name + ": open its page" : c.name + ": not grown yet (" + when + ")");
       if (grown(c.id)) t.addEventListener("click", () => {
         bookPage = c.id;
         redraw();
@@ -1272,7 +1274,7 @@ function book(box, ctx, say, redraw) {
       else {
         // (stage S1: focusable, so the grid's arrows reach every tile; a tap says why it won't open)
         t.setAttribute("aria-disabled", "true");
-        t.addEventListener("click", () => say(c.name + ": from level " + c.level + ", not grown yet."));
+        t.addEventListener("click", () => say(c.name + ": " + when + ", not grown yet."));
       }
       grid.append(t);
     }
@@ -1285,6 +1287,7 @@ function book(box, ctx, say, redraw) {
   if (precious.length) box.append(el("h4", "", "Precious"), tiles(precious));
   if (giants.length) box.append(el("h4", "", "Giants"), tiles(giants));
   if (special.length) box.append(el("h4", "", "Special plants"), tiles(special));
+  if (travel.length) box.append(el("h4", "", "Travel crops"), el("p", "farmItemNote", "Their seeds come only from your pet's trips."), tiles(travel));
   // (stage 5a1: the ranch: grass (its page as a crop's) and each animal's goods, collected so far (never opened: no page))
   if (feed.length) {
     const goods = G.animalsOf(s.rows);

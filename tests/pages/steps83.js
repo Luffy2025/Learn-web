@@ -622,6 +622,58 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       }
       log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");
       check(every.more.calls <= 35 && every.more.triangles <= 80000, "every kind at every stage: " + every.more.calls + " more draw calls (35), " + Math.round(every.more.triangles / 1000) + "k more triangles (80k)");
+      // (stage 6b2: a travel crop: drawn in 3D by its own model; in the window its picture from the second sheet, and the
+      // mouse on its solid picture over another plot's soil names its own plot (the second sheet's see-through-ness read))
+      const kale = FAKE_FARM.rowsNow().crops.find((c) => c.id === "veg.sea_kale");
+      check(Boolean(kale), "the travel crops in the rows (update 66)");
+      if (kale) {
+        await fill((n) => (n === 22 ? [kale, 1.1] : [tomato, 0.05]));
+        check(await until(() => g3().list.some((x) => x.id === "p22" && x.model === "garden.crop_sea_kale"), 8000), "a travel crop (sea kale) drawn in 3D by its own model");
+        button().click();
+        await until(() => S() && S().ready && farmWin() && plantEl(22));
+        const kp = plantEl(22);
+        check(await until(() => /farm_sprites_2\.png/.test(kp.style.backgroundImage)), "…in the window, its picture from the second sheet (" + kp.style.backgroundImage.slice(0, 80) + ")");
+        const sheetJ = await (await fetch("assets/world/sunrise/farm_sprites.json")).json();
+        const img2 = new Image();
+        img2.src = kp.style.backgroundImage.replace(/^url\("?|"?\)$/g, "");
+        await img2.decode();
+        const cv2 = document.createElement("canvas");
+        cv2.width = img2.naturalWidth;
+        cv2.height = img2.naturalHeight;
+        const g2b = cv2.getContext("2d");
+        g2b.drawImage(img2, 0, 0);
+        const s2 = sheetJ.sheet2;
+        const rows2 = Math.ceil(Object.keys(s2.cells).length / s2.cols);
+        const ci = s2.cells["veg.sea_kale"];
+        const alpha2 = (x, y) => {
+          const b = kp.getBoundingClientRect();
+          const cw = cv2.width / s2.cols;
+          const ch = cv2.height / rows2;
+          return g2b.getImageData(Math.floor((ci % s2.cols) * cw + ((x - b.left) / b.width) * cw), Math.floor(Math.floor(ci / s2.cols) * ch + ((y - b.top) / b.height) * ch), 1, 1).data[3];
+        };
+        let hit = null;
+        const kb = kp.getBoundingClientRect();
+        for (let fy = 0.05; fy < 0.75 && !hit; fy += 0.01)
+          for (let fx = 0.15; fx < 0.85 && !hit; fx += 0.02) {
+            const x = kb.left + fx * kb.width;
+            const y = kb.top + fy * kb.height;
+            const under = document.elementFromPoint(x, y);
+            const soil = under && under.closest ? under.closest(".farmPlot") : null;
+            if (!soil || Number(soil.dataset.plot) === 22) continue;
+            // (the sea kale in front there: no other plant drawn over it at that point)
+            const over = (q) => { const r = q.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+            if ([...farmWin().querySelectorAll(".farmPlant")].some((q) => q !== kp && over(q) && Number(q.style.zIndex) > Number(kp.style.zIndex))) continue;
+            if (alpha2(x, y) > 220) hit = { x, y, soil: Number(soil.dataset.plot) };
+          }
+        check(Boolean(hit), "found a point on plot 23's sea kale over another plot's soil (" + JSON.stringify(hit) + ")");
+        if (hit) {
+          landEl().querySelector(".farmField").dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true, clientX: hit.x, clientY: hit.y }));
+          const on = () => farmWin().querySelector(".farmOn").textContent;
+          check(await until(() => /^Plot 23:/.test(on()), 3000), "the mouse on the sea kale (over plot " + (hit.soil + 1) + "'s soil): plot 23 (" + on() + ")");
+        }
+        farmWin().close();
+        await until(() => !farmWin());
+      }
       await fill(() => [tomato, 1.1]);
       check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.crop_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
       // (the farm window over a field of the tallest crop: the soil you touch is still the plot you press, at two widths;

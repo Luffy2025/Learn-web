@@ -50,7 +50,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6a1 Pet trips and the album, two places (update 63) | T6a1.1 ☑ · T6a1.2 ☑ · T6a1.3a ☑ · T6a1.3b ☑ · T6a1.4 ☑ · T6a1.5 ☑ · T6a1.6 ☑ · T6a1.7a ☑ · T6a1.7b ☑ · T6a1.8 ☑ · T6a1.9 ☑ · T6a1.10 ☐ | ☑ (built and reviewed: this page on main first, then update 63 after 59 to 62) |
 | 6a2 The other six places (update 64) | T6a2.1 ☑ · T6a2.2a ☑ · T6a2.2b ☑ · T6a2.3 ☑ · T6a2.4 ☑ · T6a2.5 ☑ · T6a2.6 ☐ | ☑ (built: main runs 63 then 64 by itself) |
 | 6b1 Souvenirs (update 65) | T6b1.1 ☑ · T6b1.2 ☑ · T6b1.3a ☑ · T6b1.3b ☑ · T6b1.4 ☑ · T6b1.5 ☑ · T6b1.6a ☑ · T6b1.6b ☑ · T6b1.7 ☑ · T6b1.8 ☑ · T6b1.9 ☑ · T6b1.10 ☑ | ☑ (built and reviewed: main when the product owner says; Supabase's link runs 65) |
-| 6b2 Travel crops (update 66) | T6b2.1 ☐ · T6b2.2 ☐ · T6b2.3 ☐ · T6b2.4 ☐ · T6b2.5a ☐ · T6b2.5b ☐ · T6b2.6 ☐ · T6b2.7 ☐ · T6b2.8 ☐ · T6b2.9 ☐ · T6b2.10 ☐ · T6b2.11 ☐ | ☐ |
+| 6b2 Travel crops (update 66) | T6b2.1 ☑ · T6b2.2 ☑ · T6b2.3 ☑ · T6b2.4 ☑ · T6b2.5a ☑ · T6b2.5b ☑ · T6b2.6 ☑ · T6b2.7 ☑ · T6b2.8 ☑ · T6b2.9 ☑ · T6b2.10 ☑ · T6b2.11 ☐ | ☑ (built and reviewed: "merge to main" runs 65 and 66 by Supabase's link) |
 | 6c to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D

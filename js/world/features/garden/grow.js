@@ -180,6 +180,8 @@ export const COLLECTIONS = [
   // (stage 5d: grade 4's two (update 62))
   { n: 10, name: "Warm fields", needs: ["veg.rice", "flower.cotton", "fruit.pineapple", "fruit.avocado"], gems: 20, bags: 0, beans: 0 },
   { n: 11, name: "Market stall", needs: ["veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus"], gems: 0, bags: 0, beans: 1 },
+  // (stage 6b2: the eight travel crops (update 66))
+  { n: 12, name: "Travellers' garden", needs: ["veg.sea_kale", "fruit.cloudberry", "flower.bluebell", "fruit.cape_gooseberry", "veg.wasabi", "flower.flax", "fruit.passion_fruit", "fruit.prickly_pear"], gems: 0, bags: 0, beans: 1 },
 ];
 // ----- Precious crops (stage 4d: their rows' `special`, `beans`, `one`; `for_sale` false, so every list filtering on it
 // leaves them out by itself; what shows them reads `special`) -----
@@ -195,7 +197,7 @@ export const collectionsOf = (rows) => {
 // (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare, then special
 // plants (stage S): never first by "last chosen", so a quick run of taps never spends beans, a rare seed or a special
 // plant's seed by surprise)
-export const seedRank = (crop, rare) => (crop && crop.special === "plant" ? 3 : rare ? 2 : crop && crop.special === "precious" ? 1 : 0);
+export const seedRank = (crop, rare) => (crop && crop.special === "plant" ? 3 : rare ? 2 : crop && (crop.special === "precious" || crop.special === "travel") ? 1 : 0); // (stage 6b2: travel seeds with the precious: after the ordinary, never first by "last seed")
 // ----- Special plants and the plant of the day (stage S: the numbers model's, update 48's rows: a Node check). Their rows:
 // `special: "plant"`, `for_sale` false (every list filtering on it leaves them out by itself), `power` (fruit, xp, luck,
 // seeds or none), `power_n`, `challenge` (harvest, kinds, lucky) and its `target` -----
@@ -799,6 +801,8 @@ export const TRIP = {
   cards: 6,
   setGems: 10,
   quiet: 14, // (stage 6b1: a souvenir every 14 finds with nothing new between)
+  packet: 1, // (stage 6b2: seeds a packet)
+  spareEvery: 4, // (stage 6b2: every 4th plain find still a spare postcard)
 };
 export const PET_WORDS = { cat: "cat", dog: "dog", bunny: "bunny" };
 // (update 63 there? The rows carry the places)
@@ -850,16 +854,42 @@ export function tripWords(trip, nowMs, places, off) {
 export const backWords = (pet, placeName) => "Your " + (PET_WORDS[pet] || "pet") + "'s back from " + (placeName || "its trip") + "!";
 // (a postcard's picture: its place, number and the pet in it)
 export const postcardPicture = (card, pet) => "postcards/" + card.replace(".", "_") + "_" + (PET_WORDS[pet] ? pet : "cat") + ".webp";
+// ----- Stage 6b2 (update 66): travel crops: one from each place, their seeds only from trips (held as seeds are, planted
+// from them); never for sale; sold at the same price for all eight, by your level (the server's farm_travel_prices) -----
+// (update 66 there? The rows carry the prices)
+export const hasTravel = (rows) => Boolean(rows && Array.isArray(rows.travelPrices) && rows.travelPrices.length);
+export const travelOf = (rows) => ((rows && rows.crops) || []).filter((c) => c.special === "travel").sort((a, b) => a.sort - b.sort);
+export function travelPrice(rows, level, crop) {
+  const r = ((rows && rows.travelPrices) || []).find((x) => Number(x.level) === Number(level));
+  return r ? Number(r.sell) : Number((crop && crop.sell) || 0);
+}
+// (a crop's price in the warehouse: a travel crop's by your level, any other its own)
+export const sellPriceOf = (crop, rows, level) => (crop && crop.special === "travel" ? travelPrice(rows, level, crop) : Number((crop && crop.sell) || 0));
+const oneOf = (rows, id) => { const c = ((rows && rows.crops) || []).find((x) => x.id === id); return c ? c.one || c.name.toLowerCase() : "travel"; };
+// ("a packet of sea kale seeds", "2 packets of cloudberry seeds": the packets a trip brought, by crop)
+export function packetWords(rows, seeds) {
+  const by = new Map();
+  for (const x of seeds || []) by.set(x.crop, (by.get(x.crop) || 0) + 1);
+  return [...by].map(([id, n]) => (n === 1 ? "a packet of " : n + " packets of ") + oneOf(rows, id) + " seeds");
+}
+// (a held travel seed's words in the seed picker: "2 sea kale seeds from your pet's trips")
+export const travelSeedWords = (rows, crop, n) => n + " " + oneOf(rows, crop.id) + (n === 1 ? " seed" : " seeds") + " from your pet's trips";
+// (the level-up card's new seeds: those for sale, the precious and giants opening; never a special plant (its own line),
+// grass (the ranch's line) or a travel crop (only from trips))
+export const newSeedsAt = (rows, from, to) => ((rows && rows.crops) || []).filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed" && c.special !== "travel")) && c.level >= from && c.level <= to)
+  .map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
 // ----- Stage 6b1 (update 65): souvenirs: each place's three keepsakes (the album's shelf) and its thing (an island thing
 // earned by play, in Build). A trip brings one when it's due, after the place's postcards (the server rolls them) -----
 // (update 65 there? The rows carry the souvenirs: the one sign)
 export const hasShelf = (rows) => Boolean(rows && Array.isArray(rows.souvenirs) && rows.souvenirs.length);
 export const souvenirsOf = (rows, place) => ((rows && rows.souvenirs) || []).filter((x) => x.place === place).sort((a, b) => a.sort - b.sort);
 export const souvenirPicture = (id) => "souvenirs/" + id + ".webp";
-// (what the homecoming brought, in words: "It brought a snow globe." / "It brought a snow globe and 2 postcards.")
-export function broughtWords(rows, cards, souvenirs) {
+// (what the homecoming brought, in words: "It brought a snow globe." / "It brought a snow globe and 2 postcards."; stage
+// 6b2: "… a packet of sea kale seeds")
+export function broughtWords(rows, cards, souvenirs, seeds) {
   const n = (cards || []).length;
   const parts = (souvenirs || []).map((id) => ((rows && rows.souvenirs) || []).find((x) => x.id === id)).filter(Boolean).map((x) => x.one);
+  parts.push(...packetWords(rows, seeds));
   if (n) parts.push(n === 1 ? "a postcard" : n + " postcards");
   if (!parts.length) return "";
   return " It brought " + (parts.length === 1 ? parts[0] : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1]) + ".";

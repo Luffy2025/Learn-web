@@ -414,6 +414,7 @@ const FAKE_FARM = {
   grade4Off: () => Boolean(FB.farmGrade4Off || FAKE_FARM.mosquitoOff()), // (update 62 (stage 5d): before it, no grade 4 rows)
   tripsOff: () => Boolean(FB.farmTripsOff || FAKE_FARM.grade4Off()), // (update 63 (stage 6a1): before it, no trips)
   shelfOff: () => Boolean(FB.farmShelfOff || FAKE_FARM.tripsOff()), // (update 65 (stage 6b1): before it, no souvenirs)
+  travelOff: () => Boolean(FB.farmTravelOff || FAKE_FARM.shelfOff()), // (update 66 (stage 6b2): before it, no travel crops)
   liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
@@ -490,7 +491,7 @@ const FAKE_FARM = {
   },
   tripJson(f, id) {
     const t = f.trip;
-    return { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir) } : null };
+    return { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir), seeds: FAKE_FARM.travelOff() ? undefined : t.cards.filter((c) => c.found && c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) } : null };
   },
   snackWorth(it) {
     const r = FAKE_FARM.rowsNow();
@@ -518,8 +519,12 @@ const FAKE_FARM = {
     const stook = [];
     const line = () => openPlaces.slice().sort((a, b) => a.level - b.level || a.sort - b.sort).find((p) =>
       open.filter((q) => q.place === p.id).every((q) => found[q.id] || taken.includes(q.id)) && (r.souvenirs || []).some((x) => x.place === p.id && !sfound[x.id] && !stook.includes(x.id)));
+    // (update 66: the finished place whose seeds you've had fewest of (this trip's too), by level on a tie)
+    const had = Object.fromEntries(Object.entries(f.totals).filter(([k]) => /^seeds:/.test(k)).map(([k, n]) => [k.slice(6), n]));
+    const seedPlace = () => openPlaces.filter((p) => p.crop && open.filter((q) => q.place === p.id).every((q) => found[q.id] || taken.includes(q.id))).sort((a, b) => (had[a.id] || 0) - (had[b.id] || 0) || a.level - b.level || a.sort - b.sort)[0] || null;
     let place = left.length ? pick(left).place : null;
     if (!place && shelf) place = (line() || {}).id || null;
+    if (!place && !FAKE_FARM.travelOff()) place = (seedPlace() || {}).id || null;
     if (!place) place = (pick(open) || {}).place || null;
     let quiet = f.totals.trip_quiet === undefined ? null : f.totals.trip_quiet;
     let plain = f.totals.trip_plain || 0;
@@ -545,28 +550,41 @@ const FAKE_FARM = {
         cards.push({ souvenir: sv.id, found: false, at });
         continue;
       }
+      plain++;
+      // (update 66: every TRIP.spareEvery-th plain find a spare, the rest a packet from the finished place with fewest)
+      const sp = !FAKE_FARM.travelOff() && plain % FAKE_FARM.G.TRIP.spareEvery !== 0 ? seedPlace() : null;
+      if (sp) {
+        had[sp.id] = (had[sp.id] || 0) + 1;
+        cards.push({ seeds: sp.crop, n: FAKE_FARM.G.TRIP.packet, found: false, at });
+        continue;
+      }
       const here = open.filter((q) => q.place === place);
       const c = pick(here.length ? here : open);
       if (!c) break;
-      plain++;
       cards.push({ card: c.id, found: false, at });
     }
     if (shelf) {
       if (quiet !== null) f.totals.trip_quiet = quiet;
       f.totals.trip_plain = plain;
     }
+    if (!FAKE_FARM.travelOff()) for (const [k, n] of Object.entries(had)) f.totals["seeds:" + k] = n;
     return { place, cards };
   },
   tripFind(f, id, upto, mail) {
     const t = f.trip;
-    if (!t || t.home || (mail && t.back <= FAKE_FARM.now())) return { cards: [], souvenirs: [], gems: 0 };
+    if (!t || t.home || (mail && t.back <= FAKE_FARM.now())) return { cards: [], souvenirs: [], seeds: [], gems: 0 };
     const r = FAKE_FARM.rowsNow();
     f.postcards = f.postcards || {};
     f.souvenirs = f.souvenirs || {};
     const got = [];
     const sgot = [];
+    const pgot = [];
     for (const c of t.cards) if (!c.found && c.at <= upto && !(mail && c.souvenir)) {
-      if (c.souvenir) {
+      if (c.seeds) {
+        // (update 66: a packet: its seeds held, as bought seeds are)
+        f.items["seed." + c.seeds] = (f.items["seed." + c.seeds] || 0) + c.n;
+        pgot.push({ crop: c.seeds, n: c.n });
+      } else if (c.souvenir) {
         // (update 65: a souvenir found (never by mail); a thing earned for Build, decision 0012's farm_trip)
         if (!f.souvenirs[c.souvenir]) f.souvenirs[c.souvenir] = { souvenir: c.souvenir, pet: t.pet, at: new Date(FAKE_FARM.now()).toISOString() };
         const x = (r.souvenirs || []).find((y) => y.id === c.souvenir);
@@ -590,7 +608,7 @@ const FAKE_FARM = {
         if (p.gems) FAKE_FARM.pay(f, "gems", p.gems, "A place's postcards"), (gems += p.gems);
       }
     }
-    return FAKE_FARM.shelfOff() ? { cards: got, gems } : { cards: got, souvenirs: sgot, gems };
+    return FAKE_FARM.shelfOff() ? { cards: got, gems } : FAKE_FARM.travelOff() ? { cards: got, souvenirs: sgot, gems } : { cards: got, souvenirs: sgot, seeds: pgot, gems };
   },
   tripLand(f, id) {
     const t = f.trip;
@@ -598,10 +616,11 @@ const FAKE_FARM = {
     const r = FAKE_FARM.tripFind(f, id, t.back, false);
     t.home = true;
     const place = FAKE_FARM.rowsNow().places.find((p) => p.id === t.place);
-    return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) });
+    return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) }, FAKE_FARM.travelOff() ? {} : { seeds: t.cards.filter((c) => c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) });
   },
   rowsNow() {
-    const r000000 = FAKE_FARM.shelfOff() ? Object.assign({}, FAKE_FARM.rows, { souvenirs: [] }) : FAKE_FARM.rows; // (update 65: the souvenirs)
+    const r0000000 = FAKE_FARM.travelOff() ? Object.assign({}, FAKE_FARM.rows, { travelPrices: [], crops: FAKE_FARM.rows.crops.filter((c) => c.special !== "travel"), places: (FAKE_FARM.rows.places || []).map((p) => Object.assign({}, p, { crop: null })) }) : FAKE_FARM.rows; // (update 66: the travel crops)
+    const r000000 = FAKE_FARM.shelfOff() ? Object.assign({}, r0000000, { souvenirs: [] }) : r0000000; // (update 65: the souvenirs)
     const r00000 = FAKE_FARM.tripsOff() ? Object.assign({}, r000000, { places: [], postcards: [], tripBags: [] }) : r000000; // (update 63: the trips' rows)
     const r0000 = FAKE_FARM.grade4Off() ? Object.assign({}, r00000, { crops: r00000.crops.filter((c) => c.stage !== "5") }) : r00000; // (update 62: grade 4's crops)
     const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, r0000, { crops: r0000.crops.filter((c) => c.special !== "guard") }) : r0000; // (update 60: guard berries)
@@ -939,7 +958,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -1082,7 +1101,7 @@ Object.assign(Server, {
         if (p.crop) { skip(pl, "already planted"); continue; }
         // (update 46: the big bed grows giants only, and giants only grow there)
         if (!FB.farmGiantsOff && (pl === 100) !== (pick.special === "giant")) { skip(pl, pl === 100 ? "the big bed grows giants" : "giants grow on the big bed"); continue; }
-        if ((!pick.for_sale && !["precious", "giant", "plant", "feed", "guard"].includes(pick.special)) || pick.level > f.level) { skip(pl, "not open to you yet"); continue; } // (update 45, 46, 48: precious seeds, giants and special plants planted as any)
+        if ((!pick.for_sale && !["precious", "giant", "plant", "feed", "guard", "travel"].includes(pick.special)) || pick.level > f.level) { skip(pl, "not open to you yet"); continue; } // (update 45, 46, 48: precious seeds, giants and special plants planted as any)
         // (update 48: one of each special plant planted at a time, so powers never stack)
         if (pick.special === "plant" && f.plotRows.some((q) => q.crop === pick.id)) { skip(pl, "one at a time"); continue; }
         if (!(f.items["seed." + cropId] >= 1)) { skip(pl, "no seeds left"); continue; }
@@ -1347,7 +1366,9 @@ Object.assign(Server, {
       if (!(Number.isInteger(n) && n >= 1)) throw new Error("Choose how many to sell.");
       if ((f.items[k] || 0) < n) throw new Error("You haven't got enough of those.");
     }
-    for (const [k, n] of Object.entries(items)) (f.items[k] -= n), (total += (what(k).kind === "goods" ? goodsPrice(k) : FAKE_FARM.crop(what(k).crop).sell * what(k).price) * n), (all += n);
+    // (update 66: a travel crop at its price for your level)
+    const sellOf = (c) => (c.special === "travel" ? FAKE_FARM.G.travelPrice(FAKE_FARM.rowsNow(), f.level, c) : c.sell);
+    for (const [k, n] of Object.entries(items)) (f.items[k] -= n), (total += (what(k).kind === "goods" ? goodsPrice(k) : sellOf(FAKE_FARM.crop(what(k).crop)) * what(k).price) * n), (all += n);
     FAKE_FARM.pay(f, "gold", total, "Sold");
     FAKE_FARM.count(f, "sell", all, FAKE_FARM.day());
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { sold: all, gold: total }));
@@ -1601,7 +1622,7 @@ Object.assign(Server, {
     const p = f.plotRows.find((x) => x.plot === plot);
     if (!p || !p.crop) throw new Error("Nothing's growing there.");
     if (!FAKE_FARM.ranchOff() && FAKE_FARM.crop(p.crop).special === "feed") throw new Error("Grass is for your animals: no tricks on it."); // (update 49)
-    if (!FB.farmPreciousOff && FAKE_FARM.crop(p.crop).special && FAKE_FARM.crop(p.crop).special !== "guard") throw new Error(({ giant: "Giant crops", plant: "Special plants" }[FAKE_FARM.crop(p.crop).special] || "Precious crops") + " are only their owner's: no tricks on them."); // (update 45, 46, 48)
+    if (!FB.farmPreciousOff && FAKE_FARM.crop(p.crop).special && FAKE_FARM.crop(p.crop).special !== "guard" && FAKE_FARM.crop(p.crop).special !== "travel") throw new Error(({ giant: "Giant crops", plant: "Special plants" }[FAKE_FARM.crop(p.crop).special] || "Precious crops") + " are only their owner's: no tricks on them."); // (update 45, 46, 48)
     const prog = G.progressAt(p, FAKE_FARM.crop(p.crop), FAKE_FARM.now());
     if (prog >= 0.5) throw new Error("Tricks only on a crop in the first half of its growing.");
     // (a weed and a bug, once each a crop from each friend; at most 3 a crop: per plant, not per day (the product owner))

@@ -100,6 +100,10 @@ check(u64.includes(M.rowsSql64()) && !/update farm_|delete from/.test(u64) && se
 // (stage 6b1: update 65's souvenirs the model's rows, its quiet finds the model's; setup.sql holds it after 64's)
 const u65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-souvenirs.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $$") && setup.includes(u65.slice(u65.indexOf("-- ----- The souvenirs (read by anyone signed in)")).trimEnd()) && setup.indexOf("-- ----- The souvenirs (read by anyone signed in)") > setup.indexOf("-- ----- The other six places"), "update 65's souvenirs are the model's rows word for word, its quiet finds the model's (" + M.TRIP.quiet + "); setup.sql holds it after 64's");
+// (stage 6b2: update 66's rows the model's (the travel crops, their prices by level, the places' crops, the twelfth
+// collection), its packet and spares the model's; setup.sql holds it after 65's)
+const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " $$") && u66.includes("select " + M.TRIP.spareEvery + " $$") && setup.includes(u66.slice(u66.indexOf("-- ----- Travel crops: their kind")).trimEnd()) && setup.indexOf("-- ----- Travel crops: their kind") > setup.indexOf("-- ----- The souvenirs (read by anyone signed in)"), "update 66's rows are the model's word for word, its packet (" + M.TRIP.packet + ") and spares (every " + M.TRIP.spareEvery + "th) the model's; setup.sql holds it after 65's");
 // (Supabase's GitHub link: every update from 59 on in supabase/migrations, word for word, in order (tools/migrations.mjs))
 {
   const MG = await import("../../tools/migrations.mjs");
@@ -149,6 +153,33 @@ check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $
   check((rows.places || []).every((p) => { const l = G.souvenirsOf(rows, p.id); return l.length === 4 && l.slice(0, 3).every((x) => x.kind === "keepsake" && !x.item) && l[3].kind === "thing" && /^garden\.trip_/.test(l[3].item); }), "each place: three keepsakes, then its thing last (an island thing, garden.trip_…)");
   check(G.hasShelf(rows) && !G.hasShelf({ souvenirs: [] }) && G.broughtWords(rows, ["pebble_bay.1"], ["snow_globe"]) === " It brought a snow globe and a postcard." && G.broughtWords(rows, [], ["sea_glass"]) === " It brought a jar of sea glass." && G.broughtWords(rows, [], []) === "" && G.shelfBlankWords("dog") === "Not found yet: your dog will bring it home one day", "the shelf's sign (the rows' souvenirs) and words: what it brought, a blank tile's");
   check(G.souvenirWhere(rows, "garden.trip_windmill", 12) === "Your pet brings it home from Windmill Hill, which opens at level 30." && G.souvenirWhere(rows, "garden.trip_lighthouse", 12) === "Your pet brings it home from Pebble Bay, once that place's postcards are all found." && G.souvenirWhere({ souvenirs: [] }, "garden.trip_sled", 12) === "It comes with pet trips on your farm.", "a souvenir thing's where, in Build's words: above your level, open, before update 65");
+  // (stage 6b2: the travel crops: grow.js's price the model's at every level, from the rows; the words; never in the level-up
+  // list or a quick tap's "last seed"; their models, registry, collision; the second sheet (its cells, its size), the first
+  // sheet without them)
+  const trav = G.travelOf(rows);
+  check(trav.length === 8 && G.hasTravel(rows) && Array.from({ length: 100 }, (_, i) => i + 1).every((L) => G.travelPrice(rows, L) === M.travelPrice(L)) && G.sellPriceOf(trav[0], rows, 50) === M.travelPrice(50) && G.sellPriceOf(rows.crops.find((c) => c.id === "veg.potato"), rows, 50) === rows.crops.find((c) => c.id === "veg.potato").sell, "a travel crop's price by your level: grow.js's from the rows the model's at every level; any other crop its own");
+  check(G.packetWords(rows, [{ crop: "veg.sea_kale", n: 1 }, { crop: "veg.sea_kale", n: 1 }, { crop: "fruit.cloudberry", n: 1 }]).join("; ") === "2 packets of sea kale seeds; a packet of cloudberry seeds" && G.broughtWords(rows, ["pebble_bay.1"], [], [{ crop: "veg.sea_kale", n: 1 }]) === " It brought a packet of sea kale seeds and a postcard." && G.travelSeedWords(rows, trav[0], 2) === "2 sea kale seeds from your pet's trips", "the packets' words, the card's, the seed picker's");
+  check(!G.newSeedsAt(rows, 1, 100).some((w) => trav.some((c) => w.startsWith(c.name))) && G.newSeedsAt(rows, 41, 41).join() === "Rice" && G.seedRank(trav[0], false) === 1 && G.seedRank(rows.crops.find((c) => c.id === "veg.potato"), false) === 0, "never in the level-up card's new seeds; their seeds after the ordinary ones (never first by last seed)");
+  {
+    const regT = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+    const CT = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
+    const sheetT = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+    const glbT = (file) => {
+      const b = fs.readFileSync(new URL("../../assets/world/" + file, import.meta.url));
+      const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+      return { tris: j.meshes.reduce((t, m) => t + m.primitives.reduce((u, p) => u + j.accessors[p.indices].count / 3, 0), 0), mats: (j.materials || []).map((x) => x.name), meshes: j.meshes.length };
+    };
+    const IDX = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
+    const off = [];
+    for (const c of trav) {
+      const m = (IDX.match(new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.crop_[a-z_]+)"')) || [])[1];
+      const r = m && regT.find((i) => i.id === m);
+      const g = r && glbT(r.file);
+      if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !sheetT.sheet2 || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
+    }
+    const png2 = fs.statSync(new URL("../../assets/world/sunrise/" + (sheetT.sheet2 || {}).file, import.meta.url)).size;
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 8, "each travel crop: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
   // (World's pets feature says the away words as grow.js does (features never import features): the same at its times)
@@ -509,7 +540,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   let same = true;
   for (let d = 0; d < 400; d += 3) for (const L of [40, 50, 60, 80, 100]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id || ((G.rareCropOf(d, L, rows.crops) || {}).special)) same = false;
   check(same, "the week's rare crop never a precious one, and the same as before at levels 40 to 100");
-  check(G.collectionsOf(rows).length === 11 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.collectionsOf(Object.assign({}, rows, { crops: rows.crops.filter((c) => c.stage !== "5") })).length === 9 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`); stage 5d: the tenth and eleventh hidden before update 62 (rows without grade 4)");
+  check(G.collectionsOf(rows).length === 12 && G.collectionsOf(Object.assign({}, rows, { crops: rows.crops.filter((c) => c.special !== "travel") })).length === 11 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.collectionsOf(Object.assign({}, rows, { crops: rows.crops.filter((c) => c.stage !== "5" && c.special !== "travel") })).length === 9 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`); stage 5d: the tenth and eleventh hidden before update 62 (rows without grade 4)");
   check(JSON.stringify(G.COLLECTIONS) === JSON.stringify(M.COLLECTIONS) && M.COLLECTIONS[9].name === "Warm fields" && M.COLLECTIONS[10].beans === 1, "grow.js's collections are the model's (stage 5d: Warm fields, Market stall)");
   check(G.seedName(P[2]) === "Wishing berry seeds" && G.seedName({ name: "Radish" }) === "Radish seeds", "a crop's seeds in words (\"Wishing berry seeds\")");
   check(!G.hasPrecious({ crops: [{ id: "veg.radish" }] }) && G.hasPrecious(rows) && G.preciousOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 45: no precious crops");
