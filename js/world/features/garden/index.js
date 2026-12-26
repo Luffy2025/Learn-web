@@ -85,6 +85,7 @@ const MODELS = {
   "flower.flax": "garden.crop_flax",
   "fruit.passion_fruit": "garden.crop_passion_fruit",
   "fruit.prickly_pear": "garden.crop_prickly_pear",
+  "fruit.travel_berry": "garden.crop_travel_berry", // (stage 6t: travel berries, their picture in the second sheet)
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

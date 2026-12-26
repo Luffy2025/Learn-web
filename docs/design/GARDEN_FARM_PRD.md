@@ -339,7 +339,7 @@ Each stage's tasks say exactly how; for every Must:
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
-| 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away, never a repeat till all are found; then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told |
+| 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1; travel food 6t) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap; the merchant holding the key to trips (its seed, one a visit) | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away; before 6t never a repeat till all are found, then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; before 6t snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told; travel food (6t, update 68): no snacks; a trip takes travel berries (a berry for each 2 hours away) from the merchant's seed (one a visit, a missed visit's waits for the next: never a rush; nothing bought with money); each trip one random open place and everything from it (the product owner's rule: the steady finds above became chance in which postcard, a copy a spare for swapping; a find still every 10 hours); gold back steady by hours; a rare seed by chance, its chance said beside the length ("About 1 in 5 day trips…"), rolled at Go, never bought, at most 200 hours without one; nothing by mail, everything at home listed once |
 
 ## The numbers
 
@@ -2875,7 +2875,7 @@ the chance**. **After the reviews** (the same day): no starter gift ("you don't 
 can be the feature as you progress": your pet travels once the merchant brings its first seed); friends pick travel
 berries as any crop ("Pick as any crop").
 
-**When**: after 6c1, before 6c2 (6c2's joining is built on it: below). Update 68; 6c2's becomes 69.
+**When**: after 6c1, before F1, F2 and 6c2 (6c2's joining is built on it: below). Update 68; 6c2's becomes 71.
 
 **Travel berries** (the travel food; the name a default)
 - **The crop**: `fruit.travel_berry`, `special` 'trip', `for_sale` false; a once-a-day crop (grade 1's day time);
@@ -2894,6 +2894,9 @@ berries as any crop ("Pick as any crop").
   one carried to the next visit** (two that visit: never a rush to catch the merchant); shown in the merchant's window as
   its own line (a key of its own in a copy of `farm_merchant_json_at`, `berry`: {price, had, waiting}, never in `stock`
   (older pages draw every `stock` entry as a rare seed for acorns)).
+- **Its row**: level 10 (trips' level: a picker without the paddock may travel on picked berries), `sell` the grade-1 day
+  crop's (a guard dog's fine and a pulled trick's gold read it; never sold), `seed` 0, harvests 1, grade 1's day time and
+  XP; the honey bush and clover never reach it (no boosts at its start, as a special plant's).
 - **A trip's cost: a berry for each 2 hours away** (1 for a couple of hours, 5 overnight, 10 for a day: no length a worse
   deal than another), taken at Go; no bag, no packing, nothing else used. Go asks first ("Send your cat off? It takes 10
   travel berries, and it's away about a day."). Short: Go waits and says where berries come from (before the paddock:
@@ -2915,9 +2918,24 @@ berries as any crop ("Pick as any crop").
   it was sent (`farm_rare_crop(send day, level)`); **never more than 200 trip-hours without one** (the next trip past it
   brings one); its chance said where the length is chosen ("About 1 in 5 day trips brings a rare seed"); a rare seed
   held already: the new one adds to it (held seeds as any).
-- **The finds' pace**: a find is still every 10 hours away; with trips about every other day `TRIP.quiet` (14 finds
-  between souvenirs) becomes 7 (a souvenir about every week, as before): a player already 7 to 13 finds past their last
-  new thing gets one at their next find. The finds' rule (T6b1) says 7.
+- **What a trip finds: the product owner's new rule** (26 December 2026, from the farm's audit: "Each trip goes to a
+  completely random place among the unlocked ones, and everything the pet brings comes from that place. Until all 6 of
+  its postcards are found, each find is a random one of its 6 postcards: a copy you already have becomes a spare for
+  swapping. Once all 6 are found, each visit brings that place's next souvenir until all 4 are home. After that, its
+  seeds or a spare postcard."; asked: "one souvenir + the rest seeds"). A find is still every 10 hours away; **the trip's
+  place**: any place open to you, at random (finished or not); **each find**: while the place's six aren't all found
+  (counting this trip's), a random one of its six (one you have: a spare); once they are, the trip's first find is the
+  place's next souvenir (by sort: its keepsakes, then its thing; one a trip) while any are left, and its other finds are
+  plain finds (every 4th a spare of that place, the rest a packet of its seeds); a place's set (all six) gives its gems as
+  before. So "Back from Pebble Bay" brings only Pebble Bay's things. This replaces 6b's finds' rule: no line of finished
+  places, no quiet wait (`TRIP.quiet`, `trip_quiet`), no seeds from another place.
+- **Everything at home, listed once** (the product owner: "list what pet bring back, as simple as that!"; asked: "all at
+  home, listed once"): nothing comes by mail while the pet's away (the farm's opening no longer finds a trip's postcards
+  or packets early: `trip_mail` gone); the homecoming card lists what it brought, once.
+
+**A farm mid-way when 68 runs**: a trip already out was rolled by the old rule (its finds kept; its mailed finds already
+found); every later trip by the new one; places finished before keep their souvenirs found; a farm that had the paddock
+before 68 may find a seed waiting at its first visit after.
 
 **Older pages and older servers**: an older page's `farm_trip_send(len, bag, req)` still works: the bag ignored (nothing
 in it taken), the berries taken instead, refused in words when short (its card doesn't say the gold or the seed: both
@@ -2935,7 +2953,7 @@ merchant's json and the new `farm_merchant_berry`; `farm_trip_food(len)`; a copy
 ignored, berries taken); `farm_trip_go(len, invite_friend, req)` (6c2's step: here a friend refused, "Trips together come
 soon"; the page sends null); the roll's gold and rare seed kept with the trip (hidden); copies of 67's `farm_trip_find`
 and `farm_trip_json` (`food`: true, the sign; the berries held) and 66's `farm_trip_land` (`landed.gold`, `landed.rare`);
-`farm_trip_quiet()` 7; the change's card (a claim `trip_food_news`, in a copy of 67's `farm_get`); setup.sql. Update 69 (6c2) copies what it
+the roll by the new finds' rule (a copy of 66's `farm_trip_roll`) and 67's `farm_get` without the mail (the change's card: a claim `trip_food_news`); setup.sql. Update 71 (6c2, after F1 and F2) copies what it
 changes again.
 
 **6c2 with travel food** (the product owner's answers; 6c2's own text and tasks rewritten before its code): **joining is
@@ -2952,7 +2970,7 @@ about every other day for a once-a-day player from the paddock on); the day each
 first berry harvest); a player who never buys the paddock (no trips: said in the window, never a nag); the gold from trips (at most about 3% of the
 farm's gold; the gold check 0.97 to 1.05 × against the same run without trips, the ranch on); rare seeds from trips (about
 0.7 a week on top of the gems day's gift; rare fruit at most 2% of the gold; golden beans from all sources printed); the
-album and souvenirs (each place's sixth postcard's day before and after; a souvenir about every week with `TRIP.quiet` 7;
+album and souvenirs by the new finds' rule (each place's sixth postcard's day and its souvenirs' days; spares a year;
 6b2's first packets within two weeks rerun); for 6c2: a pair who always travel together and every trip joined (rare seeds,
 souvenirs' pace and the inviter's extra gold, at most about 1.5% of the farm's: too small to be worth a second account).
 The checks that change: `once.n > 200` (about 180 trips), "snacks ≤ 5%" (the seeds' cost instead).
@@ -2963,7 +2981,7 @@ on rich soil beside a honey bush: 20, never lucky; a friend's pick (as decided);
 the merchant's seed: one each visit, two devices, within the grace, a missed visit's waiting, the next visit, the testers'
 merchant tool, its price; the change's card once; gold at home by hours (its ledger); a rare seed
 by its chance (the dice fixed by the test) and at 200 hours without one, never by mail; a trip out across 68; an older
-page's send: the bag ignored; `farm_trip_go` refusing a friend; `TRIP.quiet` 7; 68's guard); steps108 (no bag: the
+page's send: the bag ignored; `farm_trip_go` refusing a friend; the new finds' rule (a trip's finds all its place's, a copy a spare, one souvenir a trip once the six are found, then seeds and spares); no mail; 68's guard); steps108 (no bag: the
 lengths with berries, Go, the card with gold and a rare seed; before 68 the bag as before); steps98 (the merchant's
 seed); steps83 (the bush in 3D and the field); the farm's pages once at the end.
 
@@ -2974,8 +2992,15 @@ by hours; the inviter's extra gold small, nothing said when nobody joins.
 
 **Defaults for the product owner** (said with the plan): the name travel berries; a berry for each 2 hours (1, 5, 10);
 no gift, trips once the merchant's seed has grown (the product owner's); friends pick them as any crop (theirs);
-20 a harvest; the seed's price the day bag's worth; a missed visit's seed waits (one); gold back the old bag's worth; a
-rare seed's chance hours ÷ 100, never more than 200 hours without one; `TRIP.quiet` 7.
+20 a harvest; the seed's price the day bag's worth; a missed visit's seed waits (one: the visit before by the clock, seen or not); gold back the old bag's worth; a
+rare seed's chance hours ÷ 100, never more than 200 hours without one; one souvenir a trip at a finished place.
+
+**The tasks' review (26 December 2026)** (0 Blockers, 3 Major, 7 Minor, 6 Nits), taken in: the waiting seed is the visit
+before by the clock, seen or not, bought first (M1); the harvest's other sums (no boosts at its start, never lucky, its
+`lost` from its own fruit) (M2); the change's card only for a farm that travelled before 68 (M3); its row written out
+(m1); the picker's side in the model (m2); the files named (m3); the fake's old pace for a server before 68 (m4); 6c2
+renumbered (m5); a trip's rare seed and the merchant's one-held rule (F1 removes it) (m6); the tests added (m7); the
+nits. Then the product owner's new finds' rule and "everything at home" (above), from the farm's audit.
 
 **The plan's reviews (26 December 2026)**: a design review (1 Blocker, 6 Major, 7 Minor, 2 Nits) and an industry review
 (0 Blockers, 3 Major, 4 Minor, 2 Nits), all taken in: soil, luck and powers would multiply the berries: a fixed 20, never
@@ -2989,6 +3014,142 @@ stardewvalleywiki.com/Rare_Seed); never 200 hours without a rare seed (industry 
 (industry m3, design m6); the page on an older server, a trip out across 68, the gift's path, 6c2's rewrite (design m1 to
 m4); the words before the paddock, the chance's rule (industry nits); `farm_trip_go`'s null, the seed's price only
 friction (design nits).
+
+### The contract: stages F1 and F2 (the farm's audit: its changes; written 26 December 2026, rewritten after its reviews)
+
+**Why**: the product owner asked another session to check the farm for "useless things or logic holes... anything that
+is stupid"; read-only checks found the items below (each confirmed in the code), and the product owner decided item by
+item (26 December 2026), then a second list. Asked here after the plan's reviews: "Nobody" **removed as decided** (the
+industry review's safety point put to the product owner, who kept it: to keep one friend away you unfriend or block);
+a full paddock: **"Let an animal go"**; the bale **47,000**; animals already in the meadow **stay and wait**; Sell all
+**crops only, asked first**; spare postcards **sold and swapped**. Two other items went into 6t (update 68): what a trip
+finds (a random place, everything from it) and the homecoming card ("list what pet bring back, as simple as that!").
+
+**In two parts**, each its own update, tested and on main before the next: **F1** (update 69): visits, rare seeds and the
+golden promise (together: unlimited rare seeds need the stack-proof promise), Sell all, spares sold, the guard dog's
+words, the Admin's gift warnings. **F2** (update 70): animals (only what fits, "Let an animal go", their numbers), the
+bale (beside the animals' numbers), tricks (bugs cost fruit; whoever clears one first gets the full reward), grapes'
+power. 6c2 then (update 71).
+
+**F1 (update 69)**
+1. **Islands always open to friends** (the product owner: remove "Nobody"; told it changes World visits too). Why: a
+   closed island was a one-way shield (`farm_friend_ok` checks only that *their* farm is open: a closed player picked,
+   tricked and helped everyone, nobody could touch theirs; `farm_friends` hid closed farms). Every island set to
+   "nobody" becomes "friends" when the update runs; its owner is told once on their own island ("Your island is open to
+   your friends now. To keep someone off it, unfriend or block them.": a flag with the world, `worlds.reopened`, read by
+   `features/together` and cleared once said); a trigger refuses 'nobody' in kind words for an older page ("Sunrise
+   doesn't close islands any more"); the Visitors window keeps who can build, its "Who can visit" a sentence; World's
+   words that say "closed to visitors" go; `farm_open_to_friends` and the visit rules commented as always open. Tests
+   that set 'nobody' (the SQL test, steps66, the fakes) change.
+2. **Rare seeds** (the product owner: "Remove the one-rare-seed rule at the merchant. Also make the Admin panel list only
+   rare seeds that can be planted, and turn any stuck ones into normal seeds."): the merchant sells a rare seed whatever
+   you hold (server and page words: no "one held at a time", no "plant it first"); the Admin panel lists only crops whose
+   rare seed can be planted (a once-only crop, not special: the planting rule's), the server refusing the others for you
+   and for a player; every held rare seed that can't be planted becomes that many ordinary seeds of its crop when the
+   update runs (counts written directly, never through `farm_give`, which can refuse when the warehouse is full; a
+   special crop's (precious, giant, travel) its ordinary seed: intended), and one in a gift opened later turned when it's
+   opened (`sunrise_gift_open`'s copy).
+3. **(The bale moved to F2**, beside the animals' numbers: see F2.)
+4. **Sell all produce: crops only, asked first** ("Sell 34 crops for 12,300 farm gold?"); goods sold kind by kind (those
+   kept for the merchant's wares stay); travel berries never; an older page's Sell all still sells goods (the server
+   can't tell: accepted).
+5. **Spare postcards sold** (asked: "sell and swap"): in the album, a spare (a copy beyond the first) sold for a little
+   farm gold (`farm_trip_bags`' short row's worth at your level), asked first ("Sell your spare Starry Dunes 5 for 300
+   farm gold? You keep one."; and when a real friend hasn't found it, "Sam hasn't found this one: you could swap it."),
+   never the last copy, never a copy in your own live offers (the album's entries say how many are offered); offers *to*
+   you that ask for a card you sell are written `gone` once you've no spare left ("already went"); ledger "A spare
+   postcard"; a step `farm_spare_sell(card, n, req)`.
+6. **The guard dog's words**: "Friends can pick a little of your crops once they're ripe" (they can, at once).
+7. **The golden promise counts rare harvests** (the product owner): the planting's sure roll reads the Crop book's number,
+   and can't be stacked: a rare crop planted is sure golden when `rare_harvests_since` + the rare crops growing now + 1
+   ≥ 20 and no golden one is growing (two planted together at 19 harvests: one golden); `farm_act`'s copy (68's).
+8. **The Admin's gifts warn first** (the product owner: "Tell me when I send it"): sending a player something they can't
+   take yet says so before it's sent, truly ("Sam has no paddock yet: it waits till they buy one (up to 30 days). Send
+   it?") (a rare animal, a merchant visit, a decoration); a gift to everyone says how many can't take it yet; the player
+   lookup says whether they have the paddock and their level (a gift for levels below theirs said too).
+
+**F2 (update 70)**
+1. **Animals only as many as fit** (the product owner: "only can buy paddock's room can hold"): buying (the Shop's Ranch
+   part and the merchant's looks) only while the paddock has room ("Your paddock's full: let an animal go or buy more
+   room"); Buy asked first (its price and where it goes); animals given (gifts, the testers', a look as a reward) still go
+   to the meadow, never lost; animals already in the meadow stay and wait (moving in when room's bought, or swapped in).
+   **"Let an animal go"** (asked: so a full paddock never blocks later kinds): in the Ranch view, asked first ("Let
+   Daisy the cow go? She leaves your farm for good."), her goods collected first, a place freed; never the last
+   animal's goods lost; a step `farm_let_go(animal, req)`.
+2. **The animals' numbers** (the product owner): every newer kind earns more than the one before, a day and a grass
+   (today a sheep below a chicken, an alpaca equal to a pig, ducks and cows less a grass): the model sets each kind again;
+   animals owned keep working, only their numbers change (rows; every ranch settled at the old numbers first, a cloud's
+   timing with them); the ranch's checks (the paddock's payback, the ranch at most about 25% of the field) kept.
+2b. **The bale** (the product owner: "make it cheaper"; asked 47,000 before its numbers were checked with giants): never a
+   way to make gold (the model counting giant and brushed goods: today 47,000 already makes gold for pigs and alpacas),
+   its price set with the new animals' numbers (asked again if it can't be below 59,000 and safe); `farm_trough`'s copy,
+   grow.js's `RANCH.bale`, the words.
+3. **Tricks** (the product owner: "weed slow, bugs lose production"; "anyone help the plant or anima get same reward.
+   you or your friend only one of you can do it. they all allow to do it"): a weed slows the crop once its window's past
+   till it's pulled (as now); **a bug eats fruit instead**: once its window's past, while it isn't pulled, it eats its
+   share of the crop's fruit by the time it's left (up to 10% of the harvest, the model's), stopping when pulled (a late
+   pull still saves the rest), recorded on the plot; the eaten fruit is gone (never the sender's); one bug a crop (as
+   now: all bugs on one crop together at most 10%); counted after care, before friends' picks (the owner's floor of 70%
+   then from what's left); bugs placed before 70 (a column on `farm_tricked`) keep slowing; bugs leave the slowing sums
+   (server, grow.js, the fake: one sum); the card says "a bug ate 2". **Whoever clears a trick first gets the full
+   reward** (the owner or any friend; a mosquito the same; never your own trick): only the first; the reward lowered for
+   everyone so a helper stays within 1.15 × and alts tricking each other for a main to clear gain nothing (the model's
+   abuse checks), always under its price; the Shop's "You both get a little" and every
+   "nothing lost" sentence rewritten (R22, section 7, the Shop, 5c2's words for older servers), words saying a *friend's*
+   weed slows (a crop's own weeds and bugs cost 5% as before). Travel berries too.
+4. **Grapes' power** (the product owner): a power of its own, `sell`: a crop planted beside grapes pays 10% of its
+   harvest's sale price in farm gold at harvest (its own ledger line; never on special or travel crops; never added to the
+   honey bush's fruit); the words rewritten to say so; the model checks the honey bush stays worth more.
+
+**Not changed** (the product owner): guard berries and dog food usable with no friends; fertiliser on nearly ripe crops;
+the trough's Feed step; feeding a friend's trough paying more than your own; collections claimed by hand; daily tasks.
+**Words already untrue, fixed with these**: Build's souvenirs' "once that place's postcards are all found" (6t's rule).
+
+**The numbers** (the model first): the bale (47,000: below the chicken's 12 grass's goods); a spare's price (all a year's
+spares sold at most about 1% of the gold); the animals' rows (each newer kind more a day and a grass, the ranch at most
+about 25% of the field, bales never gold); a bug's share (its cost to the owner about a weed's); a trick's reward to the
+first who clears it (never more than its price); grapes' 10% (a special plant's premium as the others').
+
+**Tests**: Node (rows, words); the SQL test (F1: islands moved, the trigger, the farm open to friends; the merchant's rare
+seed with one held; the Admin refusing an unplantable rare seed; a stuck one turned, and one in a later gift; the bale's
+price; a spare sold (price, last copy, a copy offered, offers to you gone); the golden promise by harvests; F2: buying
+refused when full, a look too, gifts to the meadow; let go (goods collected, a place freed); the animals' rows; a bug past
+its window eating by time, stopped when pulled, the owner's floor; the first to clear a trick rewarded, the second not;
+grapes' 10%; 69's and 70's guards); the steps pages (the Visitors window; Sell all asked; the album's Sell; Buy asked and
+refused when full; Let go; the Shop's tricks' words); the farm's pages once at the end of each.
+
+**R34** (section 7): visits (islands always open to friends; to keep one away, unfriend or block); the ranch (buying what
+fits, letting one go asked first); tricks (bugs cost fruit while unpulled, a late pull saves the rest; the first who helps
+is rewarded); the album (spares sold or swapped).
+
+**Defaults for the product owner**: the islands' message once; a spare a short trip's bag's worth; a bug up to 10% of the
+harvest by time; grapes' 10%.
+
+**The plan's first reviews (26 December 2026)**: a design review (2 Blockers, 5 Major, 6 Minor, 2 Nits) and an industry
+review (1 Blocker, 1 Major, 4 Minor, 2 Nits): the full paddock (asked: let go), the bale (asked: 47,000), the islands'
+safety (asked: removed as decided), the islands' message by a flag and a kind trigger, stuck rare seeds through gifts,
+given animals to the meadow, bugs specified (by time, after care, the floor, older tricks, travel berries, every
+sentence), selling a spare against offers, the tests and words that break, Sell all on older pages, split in two, the
+copies 68's, Sell all keeping what the merchant wants named (industry m1: wares take goods, not crops: crops only is safe),
+"Sam hasn't found this one" (industry m2), the full paddock's refusal offering room (industry m3), the bale per kind
+printed (industry m4), the always-open checks commented, plainer words (nits). This rewrite is reviewed again for what's
+new (items 16 to 23c) before its tasks.
+
+**The rewrite's review (26 December 2026)** (design and industry together: 1 Blocker, 4 Major, 5 Minor, 4 Nits), to take
+in before the tasks: the golden promise by harvests can't be stacked (sure only when `rare_harvests_since` + the rare
+crops growing + 1 ≥ 20 and no golden one is growing; two planted together at 19: one golden), shipped in F1 with the
+merchant's rare seeds unlimited (B1); the first clearer's full reward lowered for everyone so a helper stays within 1.15 ×
+(the 5c2 and 5c3 abuse checks, alts tricking each other with a main clearing), never your own trick, always under its
+price (M1); bugs: up to 3 a crop today (one of each a friend, 3 tricks): all bugs on a crop together at most 10%, said
+how it sits with the care cap (M2); **the bale moves to F2** beside the animals' numbers, the model counting giant and
+brushed goods (47,000 already makes gold for pigs and alpacas: 46,000 of goods a bale, about 47,200 with giants): its
+price asked again with F2's numbers (M3); grapes' power a way of its own (`sell`: 10% of the harvest's sale paid in gold
+at harvest, its own ledger line; never with the honey bush's fruit summed) (M4); the bug's sum by time exact, older bugs
+by a column, bugs out of the slowing, the column reset everywhere a crop resets, "a bug ate 2" (m1); letting a look go
+(the merchant offers it again), ids not reused, the favourite, meadow animals too (m2); ranches settled at the old numbers
+before the new (m3); the Admin's words true (a paddock gift waits up to 30 days), gifts to everyone, the level used (m4);
+the islands' flag only the owner's, cleared by a server step (m5); the spare's price from `farm_trip_bags`' short row,
+grapes' words rewritten, "where it goes" dropped, the guard dog's sentence again in F2 (nits).
 
 ### The design
 
@@ -4765,6 +4926,41 @@ GitHub link runs 65 and 66 by itself).
   lists read again after a refusal too (m4); the name's rule written as the code has it (m5); a retried take-back, rows
   of two deleted accounts, "They have", a friend's spares read for that friend only, Offer's "Choose one of each" seen,
   the model's check that couldn't fail dropped (nits).
+
+## Result: stage 6t
+
+**Built (26 December 2026)**: T6t.1 to T6t.9 (on main once tested: Supabase's GitHub link runs update 68).
+
+- **What it does**: no snack bag. A trip takes travel berries, a berry for each 2 hours away (1 for a couple of hours, 5
+  overnight, 10 for a day); Trips shows each length's berries, the berries you hold and the rare seed's chance ("About 1
+  in 5 day trips brings a rare seed."), Go asked first; short, Go waits and says where berries come from (before the
+  paddock: the merchant comes with it). Travel berries grow from a seed only the travelling merchant sells, one each
+  visit, a day bag's worth of farm gold, a missed visit's waiting for the next (the merchant's window: "One waiting.",
+  then "You've had this visit's seed."); a seed grows 20 whatever the soil, luck, the honey bush or the clover (no powers
+  at its start, never lucky); friends pick them as any crop; never sold (the warehouse says what they're for). A trip
+  brings back its old bag's worth in gold and sometimes a rare seed (its hours ÷ 100, sure once 200 hours pass without
+  one), at home. The product owner's new finds: each trip one random open place and everything from it (a random one of
+  its six postcards till all are found, a copy a spare for swapping; then one souvenir a visit; then its seeds or a spare).
+  Nothing by mail: the homecoming card lists everything once (gold, the rare seed with its picture). A farm that
+  travelled with snacks before is told once ("Trips need travel berries now, not snacks…").
+- **The numbers** (the model, the ranch on): once a day, the first trip on day 23 (the paddock brings the merchant), about
+  10 hours away a day after (every other day's worth: 127 day trips, 57 overnight, 100 short), 93 seeds and 1,674 berries
+  a year, trips' gold 1.2% of the farm's, 33 rare seeds (0.44% of the gold); every way of playing's gold 0.967 to 1.028 ×
+  the same farm without trips (the floor 0.96: a player who comes every third day leaves the bush on its plot between
+  visits); a player picking from 20 friends' bushes travels daily (trips' gold 2.5%: one trip at a time caps it). By the
+  random rule the longest wait for something new is 30 to 58 days once every open place is finished (printed).
+- **The bush** (checked close up): a round leafy bush with hanging magenta bunches, 1,264 triangles, one material; its
+  picture in the second sprite sheet (64 KB of its 300).
+- **Tests**: `npm run check`'s parts (Farm economy 3,278; Garden 310); the SQL test with 38 to 68 both ways (975 of 976;
+  941 of 942: stage 4c's "28 days on: gone" fails close to Sydney's midnight, and fails the same at the last commit run
+  then: not this stage's); steps108 (37), steps98 (34), steps83 (176), steps110 (29); the farm's pages: 29 of 32 (steps61's
+  and steps69's known ones; steps67 run alone after).
+- **The stage review** (0 Blockers, 1 Major, 5 Minor, 6 Nits), all taken in: the Trips screen's words never a bag or
+  snacks (M1); the change's card on its own, never wiped by a homecoming card (m1); the World hotbar's map mark, an empty
+  berry seed opening the merchant, never the last seed (m2); the merchant says the gold you have when short (m3); the fake
+  using grow.js's one sum, page checks for the change's card and the warehouse line (m4); plain finds at a place with
+  souvenirs left as the product owner's answer said ("its seeds or a spare") (m5); "And a rare carrot seed!", "One this
+  visit" / "One waiting from last visit", the revoke, UI.md, R34's row, the fake's order (nits).
 
 ## Where it comes from
 

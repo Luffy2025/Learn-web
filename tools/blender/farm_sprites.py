@@ -215,6 +215,7 @@ CELLS2 = [
     ("flower.flax", "crop_flax.glb", True),
     ("fruit.passion_fruit", "crop_passion_fruit.glb", True),
     ("fruit.prickly_pear", "crop_prickly_pear.glb", True),
+    ("fruit.travel_berry", "crop_travel_berry.glb", True),  # (stage 6t: travel berries)
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")

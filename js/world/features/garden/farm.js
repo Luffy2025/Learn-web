@@ -1004,11 +1004,11 @@ function pick(n) {
     if (rare) b.append(ctx.icon("sparkles"));
     else if (crop.special === "precious") b.append(ctx.icon("star")); // (stage 4d: as in the hotbar)
     else if (crop.special === "plant") b.append(ctx.icon("flower")); // (stage S2: a special plant, as in the hotbar)
-    else if (crop.special === "travel") b.append(ctx.icon("map")); // (stage 6b2: a travel seed, from your pet's trips)
+    else if (crop.special === "travel" || crop.special === "trip") b.append(ctx.icon("map")); // (stage 6b2: a travel seed, from your pet's trips; 6t: travel berries' seed, the merchant's)
     b.querySelector(".farmPic").dataset.stage = "ripe";
     b.querySelector(".farmPic").dataset.kind = crop.kind || "veg";
     if (ctx.paint) ctx.paint(b.querySelector(".farmPic"), crop.id, "ripe");
-    b.setAttribute("aria-label", "Plant " + (rare ? "rare " : "") + crop.name.toLowerCase() + " (" + (rare ? count + " rare seeds: " + ctx.G.goldenWords().replace(/\.$/, "") : crop.special === "travel" ? ctx.G.travelSeedWords(ctx.state().rows, crop, count) + ", " + crop.label : count + " seeds, " + crop.label) + ")");
+    b.setAttribute("aria-label", "Plant " + (rare ? "rare " : "") + crop.name.toLowerCase() + " (" + (rare ? count + " rare seeds: " + ctx.G.goldenWords().replace(/\.$/, "") : crop.special === "travel" ? ctx.G.travelSeedWords(ctx.state().rows, crop, count) + ", " + crop.label : crop.special === "trip" ? count + (count === 1 ? " seed" : " seeds") + ": its berries take your pet travelling, " + crop.label : count + " seeds, " + crop.label) + ")");
     if (crop.level > ctx.state().data.farm.level) {
       // (seeds you can't plant yet (a reward ahead of your level): shown, waiting)
       b.disabled = true;
@@ -1017,7 +1017,7 @@ function pick(n) {
     }
     b.addEventListener("click", () => {
       picker.hidden = true;
-      if (!rare && crop.special !== "precious" && crop.special !== "plant" && crop.special !== "travel") lastSeed = crop.id; // (stage 6b2: nor a travel seed)
+      if (!rare && crop.special !== "precious" && crop.special !== "plant" && crop.special !== "travel" && crop.special !== "trip") lastSeed = crop.id; // (stage 6b2: nor a travel seed; 6t: nor travel berries')
       if (holding) {
         hold({ what: "plant", crop: id });
         const tool = dialog && dialog.querySelector('[data-tool="plant"]');
@@ -1714,6 +1714,8 @@ function tripCard() {
   if (seeing || !ctx || !ctx.tripHome) return;
   const d = ctx.state().data;
   const out = d && d.trip && d.trip.out;
+  // (stage 6t: the change's card, once: trips need travel berries now)
+  if (ctx.takeNews && ctx.takeNews()) showNewsCard(ctx.G.TRIP_NEWS_WORDS);
   const mail = ctx.takeMail ? ctx.takeMail() : null;
   if (mail) {
     const n = mail.cards.length;
@@ -1728,7 +1730,7 @@ function tripCard() {
   welcoming = true;
   ctx.tripHome().then((a) => {
     welcoming = false;
-    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed), a.landed.souvenirs);
+    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed), a.landed.souvenirs, a.landed.rare);
     draw();
   }, () => {
     // (another device welcomed it, or a blip: the farm read again once (its trip home, so no call again), then drawn)
@@ -1737,7 +1739,25 @@ function tripCard() {
     ctx.reload().then(() => ((welcoming = false), draw()), () => (welcoming = false));
   });
 }
-function showTripCard(words, souvenirs) {
+// (stage 6t: the change's card, once: on its own (a homecoming card never wipes it), Close only)
+function showNewsCard(words) {
+  if (!dialog || dialog.querySelector(".farmTripNews")) return;
+  const card = el("div", "farmTripNews farmSunriseGift");
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-label", "Trips have changed");
+  card.append(ctx.icon("map"), el("span", "", " " + words));
+  const ok = el("button", "farmGiftClose", "Close");
+  ok.type = "button";
+  ok.addEventListener("click", () => {
+    card.remove();
+    const back = dialog && (dialog.querySelector('.farmNav [aria-pressed="true"]') || dialog.querySelector(".farmPlace"));
+    if (back) /** @type {HTMLElement} */ (back).focus();
+  });
+  card.append(ok);
+  dialog.querySelector(".farmTop").after(card);
+  sayInFarm(words);
+}
+function showTripCard(words, souvenirs, rare) {
   if (!dialog) return;
   let card = dialog.querySelector(".farmTripCard");
   if (!card) {
@@ -1757,6 +1777,14 @@ function showTripCard(words, souvenirs) {
     img.setAttribute("aria-hidden", "true");
     img.src = src;
     card.append(img);
+  }
+  // (stage 6t: a rare seed it brought: its crop's picture, rare (the words say it))
+  if (rare && ctx.paint) {
+    const pic = el("span", "farmPic rare farmTripCardSeed");
+    pic.setAttribute("aria-hidden", "true");
+    pic.dataset.stage = "ripe";
+    ctx.paint(pic, rare, "ripe");
+    card.append(pic);
   }
   const see = el("button", "farmGiftClose", "See the album");
   see.type = "button";

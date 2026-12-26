@@ -3783,6 +3783,20 @@
    "tray": false
   },
   {
+   "id": "garden.crop_travel_berry",
+   "name": "Travel berries",
+   "category": "outdoors",
+   "file": "sunrise/crop_travel_berry.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.4,
+   "tray": false
+  },
+  {
    "id": "garden.farm_paddock",
    "name": "The farm's paddock",
    "category": "outdoors",

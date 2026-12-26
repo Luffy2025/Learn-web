@@ -52,8 +52,10 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6b1 Souvenirs (update 65) | T6b1.1 ☑ · T6b1.2 ☑ · T6b1.3a ☑ · T6b1.3b ☑ · T6b1.4 ☑ · T6b1.5 ☑ · T6b1.6a ☑ · T6b1.6b ☑ · T6b1.7 ☑ · T6b1.8 ☑ · T6b1.9 ☑ · T6b1.10 ☑ | ☑ (built and reviewed: main when the product owner says; Supabase's link runs 65) |
 | 6b2 Travel crops (update 66) | T6b2.1 ☑ · T6b2.2 ☑ · T6b2.3 ☑ · T6b2.4 ☑ · T6b2.5a ☑ · T6b2.5b ☑ · T6b2.6 ☑ · T6b2.7 ☑ · T6b2.8 ☑ · T6b2.9 ☑ · T6b2.10 ☑ · T6b2.11 ☐ | ☑ (built and reviewed: "merge to main" runs 65 and 66 by Supabase's link) |
 | 6c1 Swapping spare postcards (update 67) | T6c1.1 ☑ · T6c1.2 ☑ · T6c1.3a ☑ · T6c1.3b ☑ · T6c1.3c ☑ · T6c1.4 ☑ · T6c1.5a ☑ · T6c1.5b ☑ · T6c1.6 ☑ · T6c1.7 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 67) |
-| 6t Travel food (update 68) | (written once its plan has the product owner's go) | ☐ |
-| 6c2 Trips together (update 69; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
+| 6t Travel food (update 68) | T6t.1 ☑ · T6t.2 ☑ · T6t.3 ☑ · T6t.4a ☑ · T6t.4b ☑ · T6t.5 ☑ · T6t.6 ☑ · T6t.7 ☑ · T6t.8 ☑ · T6t.9 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 68) |
+| F1 The audit's fixes, part 1 (update 69) | (written once its plan, rewritten and reviewed, has the product owner's go) | ☐ |
+| F2 The audit's fixes, part 2 (update 70) | (the same) | ☐ |
+| 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
 | 6d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -3909,7 +3911,7 @@ The product owner (25 December 2026): four answers (keepsakes and one decoration
 place's postcards; seeds only from trips), then "yes go ahead, Swap, keep going" to the plan. Update 65. Tests once at
 the end. No stop for the pictures' or models' look (checked by me, close up). No stop after 6b1's push: 6b2 follows.
 
-**The finds' rule** (written once here; the model, the SQL roll and `fake.js` follow it word for word). A trip's finds
+**The finds' rule** (written once here; the model, the SQL roll and `fake.js` follow it word for word; **replaced by stage 6t's (update 68): a random open place, everything from it**: see "Stage 6t"). A trip's finds
 are its slots: each time the hours away in all pass a 10, slot k = that count. Rolled when it's sent, in slot order:
 - **The line**: finished places (all six postcards found, or rolled earlier in this trip) that still have souvenirs,
   by level, then sort.
@@ -4324,6 +4326,164 @@ follows.
   PGRST202).
 - **Done when**: all pass; on main; 67 live.
 - **Size**: M
+
+## Stage 6t: travel food (the PRD's "The contract: stage 6t")
+
+The product owner (26 December 2026): "Yes, build it" to the final plan (no bag; travel berries from the merchant's
+seed, one each visit, a missed one waiting; 20 a harvest; a berry for each 2 hours away; friends pick them; no starter
+gift; gold back and a rare seed by chance); then, from the farm's audit, the new finds' rule and "everything at home,
+listed once" (asked: one souvenir a trip; nothing by mail). Update 68. Tests once at the end. On main when tested.
+
+**The rules** (written once here; the model, the SQL and the fake follow them):
+- **Travel berries**: `fruit.travel_berry`, `special` 'trip', `for_sale` false, level 10, `sell` the grade-1 day crop's
+  (a guard dog's fine and a pulled trick's gold read it; never sold), seed 0, harvests 1, grade 1's day grow and XP,
+  `fruit` 20. **Its harvest: 20 less its care loss, nothing else**: `farm_base`'s copy (no soil factor for 'trip'); no
+  boosts at its start (48's `farm_start` copied: a 'trip' crop takes none, as a special plant), so no honey bush extra
+  and no clover luck; never lucky (the luck list at harvest with 'trip'); its `lost` from its own fruit; picked by
+  friends as any crop; never sold (Sell all passes it by, alone refused); planted from a held seed; never in the Shop,
+  the Rare tab, gifts, collections, the level-up card (`newSeedsAt`) or a quick tap's last seed (`seedRank`, `lastSeed`).
+  No fast fertiliser multiplies fruit (`feed_fast` only skips time): nothing to change there.
+- **The merchant's seed**: `farm_merchant_berry(req)`: `farm_pace_check`, `farm_lock(me)`, `farm_answered`; the paddock;
+  the merchant here (or its 10 minutes' grace, as `farm_merchant_buy`); `farm_mark_day`; the visit v by the merchant's
+  clock: **a waiting seed** is visit v − 1's (v − 1 ≥ 0, no claim `berry:<v − 1>`: seen or not, so a missed visit's seed
+  waits), bought first; else this visit's (no claim `berry:<v>`); else "You've had this visit's seed"; claimed with
+  `on conflict do nothing`; its price the day bag's worth at your level (`farm_trip_bags`, 'day'), ledger "The merchant:
+  a travel berry seed"; given `seed.fruit.travel_berry`. The merchant's json (a copy of 53's `farm_merchant_json_at`):
+  `berry`: {price, had (this visit's bought), waiting (last visit's still there)}, never in `stock` or `next`.
+- **A trip's cost**: `farm_trip_food(len)`: hours ÷ 2 (1, 5, 10) `fruit.travel_berry`, taken at Go after every check
+  (a refusal spends nothing); short: "Your pet needs 10 travel berries for that trip: you have 4."
+- **The finds** (the product owner's rule; `farm_trip_roll`'s copy, the same inputs and outputs): the trip's place, any
+  place open to you, at random; each slot (each 10 hours away in all, as now): while its six aren't all found (this trip's
+  rolls counted) a random one of its six (`{card}`; one you have becomes a spare when found); once they are, the trip's
+  first such slot its next souvenir by sort (`{souvenir}`, one a trip) while any are left; every other slot a plain find
+  (`trip_plain` + 1: every 4th a spare of that place, the rest a packet of its seeds `{seeds, n}`, its `seeds:<place>`
+  count kept). `trip_quiet` no longer read.
+- **At home, listed once**: `farm_get`'s copy finds nothing early (no `farm_trip_find(…, mail)`, no `trip_mail`); the
+  trip's finds all found at its landing (66's `farm_trip_find` unchanged, called by the landing only).
+- **What a trip brings besides** (rolled at Go, kept on the trip, hidden): `farm_trips.gold` (`farm_trip_bags.worth` for
+  its length at your level) and `farm_trips.rare` (a crop or null: chance hours ÷ 100 by `farm_trip_rare_roll()` (the
+  test's dice, as `farm_luck_roll`), sure once 'trip_rare_hours' + this trip's hours reach 200 (then reset); the crop
+  `farm_rare_crop(send day, level)`); at landing: gold paid (ledger "Your pet's trip"), `seed.<crop>~rare` given;
+  `landed.gold`, `landed.rare`. A trip sent before 68: `gold` 0, `rare` null. A trip's rare seed is given even with a
+  rare seed held (the merchant's "plant it first" still refuses buying one till F1 removes it: its words say so).
+- **Steps**: one body for both: `farm_trip_go(len, invite_friend, req)` (a friend refused: "Trips together come soon";
+  the page sends null) and 63's `farm_trip_send(len, bag, req)` copied (the bag never read, any shape) call
+  `farm_trip_go_as(me, len, req)`.
+- **The change's card**: at a farm's first `farm_get` after 68 the claim `trip_food_news` is taken whatever it holds;
+  `trip_news` true only if it had a `farm_trips` row then (it travelled with snacks): "Trips need travel berries now, not
+  snacks: the travelling merchant brings their seed." (an older page's `farm_get` takes the claim without showing it).
+- **Already fine, not copied**: `farm_pick` (picks every plant), `farm_snack_worth` (no bags now; kept), `farm_rare_crop`,
+  `farm_buy` (not for sale), `farm_trip_find` (66's, called at landing only), the second sprite sheet (by cell).
+
+### T6t.1 The numbers model: travel berries, the new finds, gold and rare seeds
+- **Change**: `TRIP.berryHours` (2), `TRIP.harvest` (20), `TRIP.rareEvery` (100), `TRIP.rareSure` (200); `TRAVEL_BERRY`
+  (the crop's row, every column) and `--sql68`; `play()`'s trips (opts.food) with the ranch on: berries held; each merchant
+  visit by the clock gives a seed if bought (a missed one waits, at most two at a visit); the seed planted (a plot for a
+  day: its day crop's profit given up), 20 berries less care loss and friends' picks (`opts.pickers`); a trip sent when
+  berries pay for the length that keeps it away the most (as now); **the new finds** (a random open place; a random one of
+  its six till all found; one souvenir a trip after; then seeds, every 4th plain find a spare); gold back `tripWorth`;
+  a rare seed (hours ÷ 100, sure at 200) and its harvest's gold; no snacks; a picker with 5 and 20 friends growing
+  berries (their trips, gold, rare seeds). Checks: once a day's day trips about every other day from its first berries
+  (0.4 to 0.6 of days); each way of playing's gold within 0.97 to 1.05 × the same run (ranch on) without trips; trips'
+  gold at most about 3% (pickers too); rare fruit at most 2%; finds never by chance in number (a find every 10 hours);
+  printed: berries a year, trips, the first trip's day, rare seeds a year, golden beans from all sources, each place's
+  sixth postcard's day and its four souvenirs' days, spares a year, the longest wait for something new; the older trip
+  checks rewritten for the new rule (souvenirs' pace, packets, `once.n`, snacks); 6c1's swap pair from the new logs.
+- **Done when**: `--check` passes; every older row unchanged (their Node checks).
+- **Size**: L
+
+### T6t.2 `grow.js`: the travel food's sums and words
+- **Change**: `hasFood(data)` (`data.trip.food === true`); `TRIP` the model's; `foodOf(len)`; `baseOf`, `lost` for a
+  'trip' crop; the words (fixed strings checked: "You have 37 travel berries", "It takes 10 travel berries, and it's
+  away about a day.", "Your pet needs 10 travel berries for that trip: you have 4.", "About 1 in 5 day trips brings a
+  rare seed" / 1 in 10 overnight / 1 in 50 a couple of hours, before the paddock and after, the card's "+1,200 farm
+  gold" and "and a rare seed!", the merchant's "A travel berry seed: one each visit" and "one waiting from last visit",
+  the change's card); `newSeedsAt`, `seedRank` skip it; `TRIP.quiet` kept only for a server before 68 (the fake's).
+- **Done when**: Node: each word, `baseOf` 20 on golden soil, never lucky.
+- **Size**: S
+
+### T6t.3 The travel berry bush (built: `tools/blender/models/travel_berry.py`, 1,264 triangles, checked close up)
+- **Change**: the registry (`garden.crop_travel_berry`), `MODELS`, `collide.json` (`node tools/collide.mjs`); its cell in
+  the second sprite sheet (`farm_sprites.py -- sheet2`; the first sheet unchanged); BLENDER.md, SIZES.md.
+- **Done when**: the sheet within 300 KB; the Node model checks.
+- **Size**: S
+
+### T6t.4a Update 68: the crop, its harvest, the merchant's seed (**risky**: the harvest's sum)
+- **Change**: `supabase/updates/update-68-farm-travel-food.sql` (stops with a message when 67 isn't there; safe twice):
+  `farm_crops_special_check` with 'trip'; the crop's row; copies of 58's `farm_base`, 48's `farm_start` (no boosts for
+  'trip'), 66's `farm_act` (planted from its held seed; never lucky; `lost` from its own fruit), 66's `farm_sell`
+  (refused alone, passed by in Sell all), 66's `farm_trick` (allowed); `farm_merchant_berry`; a copy of the merchant's
+  json (`berry`); setup.sql.
+- **Done when**: the SQL test (T6t.8).
+- **Size**: M
+
+### T6t.4b Update 68: the trips (**risky**: every trip)
+- **Change**: `farm_trips.gold`, `rare`; `farm_trip_food`, `farm_trip_rare_roll`; `farm_totals`' `what` check with
+  `trip_rare_hours`; the roll by the new finds (66's `farm_trip_roll` copied); `farm_trip_go_as`, `farm_trip_go`, 63's
+  `farm_trip_send` copied; 66's `farm_trip_land` copied (gold paid, the rare seed given, `landed.gold`, `landed.rare`);
+  67's `farm_trip_json` copied (`food`: true; `berries`: held); 67's `farm_get` copied (no mail; the change's card);
+  every new helper revoked from `authenticated`; setup.sql; the migration copy, written last.
+- **Done when**: the SQL test (T6t.8).
+- **Size**: M
+
+### T6t.5 The pretend server and the calls
+- **Change**: `fake.js` as update 68 (`FB.farmTripFoodOff`, implied by `farmSwapsOff`; the rules; `FB.farmRareRoll`; the
+  old finds' rule and mail kept for a server before 68, its pace 14); `Server.farmTripGo`, `farmMerchantBerry`;
+  `context.js` (`tripGo` once 68's there, else `tripSend` with the bag; `merchantBerry`); `tests/pages/farm-rows.json`.
+- **Done when**: `tsc`; the steps pages' answers.
+- **Size**: M
+
+### T6t.6 The window: Trips without a bag, the merchant's seed, the card
+- **Change**: `trips-window.js`: with `hasFood`, home: the three lengths (each its berries), "You have N travel berries",
+  the chance, Go (asked first; short: waits, says why and where berries come from, before the paddock and after); no bag;
+  no "come already" words (nothing by mail); before 68 the bag and mail as now; the homecoming card's gold and rare seed
+  (`farm.js`'s `showTripCard`: the seed's picture); `ranch-window.js`'s merchant: the seed's line (price, Buy asked first,
+  "one each visit", "one waiting from last visit", bought: "You've had this visit's seed"); `panels.js`'s warehouse: berries
+  with no Sell button; `farm.js`'s seed picker and hotbar: its held seed (a map mark), never `lastSeed`; the change's card
+  (once); `css/farm.css`; UI.md.
+- **Done when**: the steps pages' checks; 44 px at 360 px; focus kept.
+- **Size**: M
+
+### T6t.7 3D: the bush in the field
+- **Change**: the field draws it by the registry (as every crop); its picture from the second sheet.
+- **Done when**: steps83's draw calls and triangles with it planted.
+- **Size**: S
+
+### T6t.8 The tests
+- **Change**: Node (68's crop row the model's and setup.sql's; `foodOf`, the words as fixed strings, `baseOf` 20 on golden
+  soil; the bush's model, registry, collision, sheet cell; 68's lock order and grants); the SQL test's 68 section (a trip
+  refused without berries, berries taken at Go, the bag never read (an older page's send with potatoes: none taken); 20
+  berries on golden soil beside a honey bush (`extra` 0, `lost` 0, `boosts` []), never lucky, fewer when poorly cared
+  for; a friend's pick; Sell all passes them by, alone refused; a weed on them; the merchant's seed: one each visit, again
+  refused, two devices, within the grace, a missed visit (the testers' tool from "here" and from "away") waiting and bought
+  first, its price; the new finds (a trip's finds all its place's, a random one of six with a copy a spare, one souvenir a
+  trip once the six are found, then seeds and every 4th a spare; a place's gems once); nothing by mail (`farm_get` finds
+  nothing early; all at landing); gold at home by length (its ledger) and in a Go that lands an overdue trip; a rare seed
+  by the dice, sure at 200 hours, its crop at your level, given with one held; a trip out across 68 (its old finds, no
+  gold, no seed); `farm_trip_go` refusing a friend; the change's card once, only for a farm that travelled before; a
+  picker without the paddock travelling on picked berries; the helpers not `authenticated`'s; 68's guard); steps108 (no
+  bag: lengths with berries, short then enough, Go asked, the card with gold and a rare seed, nothing early; before 68 the
+  bag and mail as before), steps98 (the merchant's seed), steps83 (the bush in 3D); `run.ps1`.
+- **Done when**: written; run with the rest in T6t.9.
+- **Size**: M
+
+### T6t.9 The one test run, the docs, the stage review, main
+- **Change**: the farm's pages 83 to 110, steps61, 62, 67, 69 and 101 (World pages two at a time); `npm run check`; the
+  SQL test both ways; PROJECT.md, SETUP-ONLINE.md (68 after 67), TESTING.md, UI.md, BLENDER.md, SIZES.md, R34's row; the
+  finds' rule (T6b1's) marked replaced; `?v=`; the PRD's Result; the board (6c2 renumbered 71, after F1 and F2); a stage
+  review; pushed to main; 68 checked live.
+- **Done when**: all pass; on main; 68 live.
+- **Size**: M
+
+### Stage 6t's task review (26 December 2026)
+A fresh reviewer (read the code each task changes, ran the model with the ranch on): 0 Blockers, 3 Major, 7 Minor, 6
+Nits, all taken in: the waiting seed by the clock, seen or not, bought first (M1); the harvest's other sums named (no
+boosts, the luck list, `lost`; no fast fertiliser to change) (M2); the change's card only for a farm that travelled
+before 68, its claim taken at the first opening (M3); the crop's row written out (level 10, `sell` for the fine and a
+trick's gold) (m1); the picker's side (m2); the warehouse, `showTripCard`, `lastSeed`, `merchantBerry` (m3); the fake's
+old pace (m4); 6c2 renumbered (m5); a trip's rare seed with one held (m6); the tests (m7); one body for both sends, the
+merchant's `farm_mark_day` and question, the helpers named, "already fine, not copied" (nits). Then the product owner's
+new finds' rule and "everything at home" (asked the same day), written into the rules.
 
 ## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2)
 

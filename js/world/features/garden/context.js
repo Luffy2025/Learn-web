@@ -62,8 +62,9 @@ export function createFarm(services, hooks = {}) {
   // (stage A: gifts from Sunrise, opened with your farm (farm_get, update 59: `sunrise_gifts`, never the day's `gifts`):
   // kept till the window shows their card (World may read the farm with no window open); a Build thing among them: the
   // core told; the levels they reached: the window's level-up card)
-  const waiting = { gifts: [], levels: [], mail: [], mailSeeds: [], mailGems: 0 };
+  const waiting = { gifts: [], levels: [], mail: [], mailSeeds: [], mailGems: 0, news: false };
   function gifted(answer) {
+    if (answer && answer.trip_news === true) waiting.news = true; // (stage 6t: the change's card, kept till the window says it)
     // (stage 6a1: postcards come while your pet's away (farm_get's trip_mail, however it was read: the window, or World's
     // field with none open): kept till the window says them, a place's gems with them)
     const m = answer && answer.trip_mail;
@@ -78,6 +79,11 @@ export function createFarm(services, hooks = {}) {
     if (Array.isArray(answer.sunrise_levels)) waiting.levels.push(...answer.sunrise_levels);
     if (list.some((g) => g && g.ware) && hooks.earned) hooks.earned();
   }
+  w.takeNews = () => {
+    const n = waiting.news;
+    waiting.news = false;
+    return n;
+  };
   w.takeMail = () => {
     if (!waiting.mail.length && !waiting.mailSeeds.length) return null;
     const got = { cards: waiting.mail.splice(0), seeds: waiting.mailSeeds.splice(0), gems: waiting.mailGems };
@@ -175,12 +181,15 @@ export function createFarm(services, hooks = {}) {
     bigMessageSend: (target, words) => server().bigMessageSend(target, words, request()),
     takeGifts: () => w.takeGifts(),
     takeMail: () => w.takeMail(), // (stage 6a1)
+    takeNews: () => w.takeNews(), // (stage 6t)
     earnedAgain: () => hooks.earned && hooks.earned(), // (stage 6b1: a homecoming welcomed on another device: Build read again)
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
     // (stage 6a1: your pet's trips: send it with a bag ({ item: count }), bring it home, the album (its own read); Your look
     // from World (none on the Dashboard))
     tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()).then(broughtThing),
+    tripGo: (length) => w.call("farmTripGo", length, null, request()).then(broughtThing), // (stage 6t: no bag)
+    merchantBerry: () => w.call("farmMerchantBerry", request()), // (stage 6t: the merchant's travel berry seed)
     tripHome: () => w.call("farmTripHome", request()).then(broughtThing),
     album: () => server().farmAlbum(),
     shelf: () => server().farmShelf(), // (stage 6b1: the souvenirs found)

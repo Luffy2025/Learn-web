@@ -180,6 +180,9 @@ function warehouse(box, ctx, say, redraw) {
   // (stage 4c: golden beans: what they're for; never sold)
   const beans = d.items["bean.golden"] || 0;
   if (beans) box.append(el("p", "farmBags farmBeans", "Golden beans: " + beans + " (for Blue and Purple crystal soil, from level 70" + (G.hasPrecious(ctx.state().rows) ? ", and precious seeds" : "") + "; never sold)."));
+  // (stage 6t: travel berries: what they're for; never sold)
+  const food = Number(d.items[G.TRIP_FOOD] || 0);
+  if (food) box.append(el("p", "farmBags farmTravelBerries", "Travel berries: " + food + " (each takes your pet travelling for " + G.TRIP.berryHours + " hours: a day trip takes " + G.foodOf(20) + "; never sold)."));
   // (stage P: guard berries: what they're for; never sold)
   const berries = Number(d.items[G.GUARD_ITEM] || 0);
   if (berries) box.append(el("p", "farmBags farmGuardBerries", "Guard berries: " + berries + " (with the Guard tool on the field, each keeps friends from picking one of your crops for an hour once it's ripe; never sold)."));

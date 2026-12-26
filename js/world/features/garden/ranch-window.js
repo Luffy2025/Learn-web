@@ -353,6 +353,29 @@ export function merchantShop(box, ctx, kit) {
     }
     return row;
   };
+  // (stage 6t: the travel berry seed: one each visit (a missed visit's waits), for farm gold; asked first)
+  if (m.here && m.berry && G.hasFood(d)) {
+    const bc = m.berry;
+    const gold = Number(d.wallet.gold || 0);
+    const row = el("div", "farmRowItem farmMerchantItem farmMerchantBerry");
+    row.dataset.item = "berry";
+    row.append(kit.pic(cropOf(G.TRIP_FOOD)));
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", "Travel berry seed"), document.createTextNode(" · " + G.BERRY_SEED_WORDS.replace(/^A travel berry seed: /, "") + " It grows " + G.TRIP.harvest + " travel berries: a day trip takes " + G.foodOf(20) + "."));
+    row.append(about, el("span", "farmItemPrice", G.full(Number(bc.price)) + " farm gold"));
+    const b = kit.button("Buy 1", async () => {
+      const ok = await ctx.askYesNo("Buy a travel berry seed for " + G.full(Number(bc.price)) + " farm gold?", { words: "Plant it on your field: it grows " + G.TRIP.harvest + " travel berries in about a day, for your pet's trips.", yes: "Buy it", no: "Not now" });
+      if (!ok) return;
+      await kit.run(() => ctx.merchantBerry().catch(async (problem) => {
+        await ctx.reload().catch(() => null);
+        throw problem;
+      }), "Bought a travel berry seed: plant it on your field.");
+    }, "farmMerchantBerryBuy");
+    b.disabled = !bc.waiting || gold < Number(bc.price);
+    b.setAttribute("aria-label", "Buy 1 travel berry seed for " + G.full(Number(bc.price)) + " farm gold");
+    row.append(b, el("span", "farmItemNote", G.berryWaitingWords(Number(bc.waiting), Boolean(bc.had)) + (bc.waiting && gold < Number(bc.price) ? " You have " + G.full(gold) + " farm gold." : "")));
+    list.append(row);
+  }
   // (update 52: the decoration in fields of its own: `deco`, `deco_next`; 55: the ware too)
   if (m.here) for (const it of m.stock) list.append(card(it, true));
   if (m.here && m.deco) list.append(decoCard(m.deco, true));

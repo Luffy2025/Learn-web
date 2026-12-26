@@ -149,6 +149,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await until(() => worldMode !== "build", 15000);
     const home = FB.worlds.find((x) => x.owner === sam.id);
     home.settings = Object.assign({}, home.settings, { avatar: Object.assign({}, (home.settings || {}).avatar, { pet: "cat" }) });
+    FB.farmTripFoodOff = true; // (stage 6t: the souvenirs' way into Build checked by the old finds' rule: a server before update 68)
     me.level = 12; // (two places open: both finished below)
     me.postcards = {};
     for (const c of FAKE_FARM.rowsNow().postcards.filter((q) => ["pebble_bay", "snowcap"].includes(q.place))) me.postcards[c.id] = { card: c.id, n: 1, pet: "cat", first_at: new Date().toISOString() };

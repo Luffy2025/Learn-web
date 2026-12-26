@@ -1195,7 +1195,8 @@
    "veg.wasabi": 4,
    "flower.flax": 5,
    "fruit.passion_fruit": 6,
-   "fruit.prickly_pear": 7
+   "fruit.prickly_pear": 7,
+   "fruit.travel_berry": 8
   },
   "metres": {
    "veg.sea_kale": 0.5962,
@@ -1205,7 +1206,8 @@
    "veg.wasabi": 0.5602,
    "flower.flax": 0.6589,
    "fruit.passion_fruit": 0.7412,
-   "fruit.prickly_pear": 0.6102
+   "fruit.prickly_pear": 0.6102,
+   "fruit.travel_berry": 0.5536
   },
   "feet": {
    "veg.sea_kale": [
@@ -1239,6 +1241,10 @@
    "fruit.prickly_pear": [
     0.4874,
     0.7428
+   ],
+   "fruit.travel_berry": [
+    0.4757,
+    0.6099
    ]
   },
   "boxes": {
@@ -1289,6 +1295,12 @@
     0.1823,
     0.75,
     0.9375
+   ],
+   "fruit.travel_berry": [
+    0.1667,
+    0.1562,
+    0.8646,
+    0.8229
    ]
   }
  }

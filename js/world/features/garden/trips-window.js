@@ -94,7 +94,7 @@ export function tripsPanel(box, ctx, kit) {
   if (chosen.tab === "album") return album(box, ctx, kit);
   if (chosen.tab === "swaps") return swapsTab(box, ctx, kit);
   if (data.farm.level < G.TRIP.level) {
-    box.append(el("p", "farmEmpty", "Trips open at level " + G.TRIP.level + ": your pet goes travelling with snacks from your farm, and sends you postcards."));
+    box.append(el("p", "farmEmpty", G.hasFood(data) ? "Trips open at level " + G.TRIP.level + ": your pet travels on travel berries, and brings back postcards and farm gold." : "Trips open at level " + G.TRIP.level + ": your pet goes travelling with snacks from your farm, and sends you postcards."));
     return;
   }
   if (!trip.pet && !(out && !out.home)) {
@@ -110,10 +110,10 @@ export function tripsPanel(box, ctx, kit) {
     const head = el("div", "farmTripHead");
     head.append(petPic(ctx, out.pet), el("p", "farmTripAway", G.tripWords(out, now, rows.places, now - Date.now())));
     box.append(head);
-    box.append(el("p", "farmItemNote", "It'll be home by itself, however late you come. Its postcards wait for you here."));
-    if (out.found && out.found.length) box.append(el("p", "farmItemNote", out.found.length === 1 ? "A postcard's come already: it's in the album." : out.found.length + " postcards have come already: they're in the album."));
+    box.append(el("p", "farmItemNote", G.hasFood(data) ? "It'll be home by itself, however late you come, with everything it found." : "It'll be home by itself, however late you come. Its postcards wait for you here."));
+    if (!G.hasFood(data) && out.found && out.found.length) box.append(el("p", "farmItemNote", out.found.length === 1 ? "A postcard's come already: it's in the album." : out.found.length + " postcards have come already: they're in the album."));
     // (stage 6b2: seed packets come by mail too: said here, as the postcards are)
-    const packets = G.packetWords(rows, out.seeds || []);
+    const packets = G.hasFood(data) ? [] : G.packetWords(rows, out.seeds || []); // (stage 6t: nothing by mail)
     if (packets.length) box.append(el("p", "farmItemNote", packets.join(" and ").replace(/^a/, "A") + (packets.length === 1 && /^a /.test(packets[0]) ? " has" : " have") + " come already: with your seeds."));
     return;
   }
@@ -124,8 +124,9 @@ export function tripsPanel(box, ctx, kit) {
   }
   // (home: choose how long, the bag filled for you, Go)
   const head = el("div", "farmTripHead");
-  head.append(petPic(ctx, trip.pet), el("p", "farmTripAway", "Your " + (G.PET_WORDS[trip.pet] || "pet") + " is home. Pack it a bag and send it off: it brings back postcards."));
+  head.append(petPic(ctx, trip.pet), el("p", "farmTripAway", "Your " + (G.PET_WORDS[trip.pet] || "pet") + " is home. " + (G.hasFood(data) ? "Choose how long and send it off: it brings back postcards and farm gold." : "Pack it a bag and send it off: it brings back postcards.")));
   box.append(head);
+  if (G.hasFood(data)) return foodHome(box, ctx, kit, trip);
   const bags = Object.fromEntries((rows.tripBags || []).filter((b) => b.level === data.farm.level).map((b) => [b.length, b]));
   const set = el("fieldset", "farmAdminWho farmTripLengths");
   set.append(el("legend", "farmAdminLegend", "How long"));
@@ -226,12 +227,69 @@ export function tripsPanel(box, ctx, kit) {
     box.append(short);
   }
 }
-// (the homecoming's words: "Your cat's back from Pebble Bay! It brought 2 postcards (and 10 gems: Pebble Bay's all found)")
+// (stage 6t: home, with travel food: the three lengths (each its berries), the berries you hold, the rare seed's chance,
+// Go (asked first); short: Go waits, saying why and where berries come from)
+function foodHome(box, ctx, kit, trip) {
+  const s = ctx.state();
+  const data = s.data;
+  const rows = s.rows;
+  const have = Number(trip.berries || 0);
+  const set = el("fieldset", "farmAdminWho farmTripLengths");
+  set.append(el("legend", "farmAdminLegend", "How long"));
+  for (const l of G.TRIP.lengths) {
+    const wrap = el("div", "farmAdminChoice" + (chosen.length === l.id ? " chosen" : ""));
+    const label = el("label", "farmAdminPick");
+    const r = /** @type {HTMLInputElement} */ (el("input"));
+    r.type = "radio";
+    r.name = "farmTripLength";
+    r.value = l.id;
+    r.checked = chosen.length === l.id;
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      chosen.length = l.id;
+      chosen.focusLength = true;
+      kit.redraw();
+      kit.say(l.words[0].toUpperCase() + l.words.slice(1) + ": " + G.berriesWords(G.foodOf(l.hours)) + ".");
+    });
+    label.append(r, el("span", "", l.words[0].toUpperCase() + l.words.slice(1)), el("span", "farmItemNote", " " + G.berriesWords(G.foodOf(l.hours))));
+    wrap.append(label);
+    set.append(wrap);
+  }
+  box.append(set);
+  if (chosen.focusLength) {
+    chosen.focusLength = false;
+    const r = /** @type {HTMLInputElement} */ (set.querySelector("input:checked"));
+    if (r) setTimeout(() => r.focus(), 0);
+  }
+  const L = G.TRIP.lengths.find((x) => x.id === chosen.length) || G.TRIP.lengths[2];
+  const need = G.foodOf(L.hours);
+  const line = el("p", "farmAdminFor", G.heldBerriesWords(have) + " " + G.rareChanceWords(L.id));
+  line.setAttribute("aria-live", "polite");
+  box.append(line);
+  const go = kit.button("Go", async () => {
+    const ok = await ctx.askYesNo("Send your " + (G.PET_WORDS[trip.pet] || "pet") + " off?", { words: "It takes " + G.berriesWords(need) + ", and " + BACK_WORDS[L.id] + ".", yes: "Go", no: "Not now" });
+    if (!ok) return;
+    await kit.run(() => ctx.tripGo(L.id), (a) => {
+      const land = a && a.landed ? cardWords(rows, a.landed) + " " : "";
+      return land + "Your " + (G.PET_WORDS[trip.pet] || "pet") + "'s off to " + ((a && a.sent && a.sent.place_name) || "somewhere new") + "!";
+    });
+  }, "primary farmTripGo");
+  go.disabled = have < need;
+  box.append(go);
+  if (have < need) {
+    go.setAttribute("aria-describedby", "farmTripShort");
+    const short = el("p", "farmItemNote", G.shortBerriesWords(need, have) + " " + G.whereBerriesWords(Boolean(data.ranch)));
+    short.id = "farmTripShort";
+    box.append(short);
+  }
+}
+// (the homecoming's words: "Your cat's back from Pebble Bay! It brought 2 postcards (and 10 gems: Pebble Bay's all found)";
+// stage 6t: "+1,200 farm gold", "And a rare seed: carrot!")
 export function cardWords(rows, landed) {
   if (!landed) return "";
   const gems = Number(landed.gems || 0);
   // (stage 6b1: its souvenirs first: "It brought a snow globe and a postcard.")
-  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs, landed.seeds) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
+  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs, landed.seeds) + (Number(landed.gold) > 0 ? G.tripGoldWords(landed.gold) + "." : "") + G.rareSeedWords(rows, landed.rare) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
 }
 
 // ----- The album: every place's postcards, the found ones their picture (the pet that found it) -----

@@ -1855,3 +1855,17 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmAlbumPeek .farmAlbumTile {
   opacity: 0.85;
 }
+/* (stage 6t: the homecoming card's rare seed: its crop's picture, beside the words) */
+#worldFarm .farmTripCardSeed {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  vertical-align: middle;
+}
+/* (stage 6t: the change's card: the gift card's look, on its own) */
+#worldFarm .farmTripNews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

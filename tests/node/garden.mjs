@@ -104,6 +104,14 @@ check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $
 // collection), its packet and spares the model's; setup.sql holds it after 65's)
 const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 {
+  // (stage 6t: update 68: its row the model's, word for word; setup.sql holds it after 67's; a berry for each 2 hours and the
+  // rare seed's chance and sureness the model's; its steps signed-in only)
+  const u68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-travel-food.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u68.includes(M.rowsSql68()) && setup.includes(u68.slice(u68.indexOf("-- ----- Travel berries: a kind of crop of their own")).trimEnd()) && setup.indexOf("-- ----- Travel berries: a kind of crop of their own") > setup.indexOf("-- ----- Swaps: offers"), "update 68: travel berries' row the model's word for word; setup.sql holds it after 67's");
+  check(u68.includes("ceil(b.hours / " + M.TRIP.berryHours + ".0)") && u68.includes("farm_trip_rare_every() returns numeric language sql immutable as $$ select " + M.TRIP.rareEvery + "::numeric $$") && u68.includes("farm_trip_rare_sure() returns numeric language sql immutable as $$ select " + M.TRIP.rareSure + "::numeric $$"), "update 68: a berry for each " + M.TRIP.berryHours + " hours, the rare seed's chance hours ÷ " + M.TRIP.rareEvery + " and sure at " + M.TRIP.rareSure + ": the model's");
+  check(["farm_trip_go(text, uuid, text)", "farm_merchant_berry(text)", "farm_trip_send(text, jsonb, text)"].every((s) => u68.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && ["farm_trip_go_as(uuid, text, text)", "farm_berry_json(uuid, jsonb, integer)", "farm_trip_rare_roll()", "farm_trip_roll(uuid, integer, numeric, timestamptz)"].every((s) => u68.includes("revoke execute on function " + s + " from public, anon, authenticated;")) && !/create policy/.test(u68), "update 68's steps signed-in only, its helpers nobody's; no read policy");
+}
+{
   // (stage 6c1: update 67: setup.sql holds it after 66's; its offer's days the model's; the two-person steps take both
   // farms' locks in owner order and never one farm's first (a yes and a take-back), the one-person steps their own farm's
   // first (an offer, offers off: two taps can't both pass the counts); every step not anon's; no read policy on its tables)
@@ -166,6 +174,13 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
   check((rows.places || []).every((p) => { const l = G.souvenirsOf(rows, p.id); return l.length === 4 && l.slice(0, 3).every((x) => x.kind === "keepsake" && !x.item) && l[3].kind === "thing" && /^garden\.trip_/.test(l[3].item); }), "each place: three keepsakes, then its thing last (an island thing, garden.trip_…)");
   check(G.hasShelf(rows) && !G.hasShelf({ souvenirs: [] }) && G.broughtWords(rows, ["pebble_bay.1"], ["snow_globe"]) === " It brought a snow globe and a postcard." && G.broughtWords(rows, [], ["sea_glass"]) === " It brought a jar of sea glass." && G.broughtWords(rows, [], []) === "" && G.shelfBlankWords("dog") === "Not found yet: your dog will bring it home one day", "the shelf's sign (the rows' souvenirs) and words: what it brought, a blank tile's");
   check(G.souvenirWhere(rows, "garden.trip_windmill", 12) === "Your pet brings it home from Windmill Hill, which opens at level 30." && G.souvenirWhere(rows, "garden.trip_lighthouse", 12) === "Your pet brings it home from Pebble Bay, once that place's postcards are all found." && G.souvenirWhere({ souvenirs: [] }, "garden.trip_sled", 12) === "It comes with pet trips on your farm.", "a souvenir thing's where, in Build's words: above your level, open, before update 65");
+  // (stage 6t: travel food: the sign; a berry for each 2 hours; the chance's words true to hours ÷ 100, as fixed strings;
+  // travel berries never × the soil and never produce; the crop's row the model's)
+  check(G.hasFood({ trip: { food: true } }) && !G.hasFood({ trip: {} }) && G.foodOf(2) === 1 && G.foodOf(10) === 5 && G.foodOf(20) === 10 && G.TRIP_FOOD === M.TRAVEL_BERRY.id, "travel food: the sign 68 is there; a berry for each 2 hours away (1, 5, 10)");
+  check(G.rareChanceWords("day") === "About 1 in 5 day trips brings a rare seed." && G.rareChanceWords("night") === "About 1 in 10 overnight trips brings a rare seed." && G.rareChanceWords("short") === "About 1 in 50 short trips brings a rare seed." && M.rareOneIn(20) === 5 && M.rareOneIn(2) === 50, "the rare seed's chance in words, true to hours ÷ 100 at every length");
+  check(G.cropBase(M.TRAVEL_BERRY, 4, 0) === 20 && G.cropBase(M.TRAVEL_BERRY, 4, 1) === 19 && G.cropBase(rows.crops.find((c) => c.id === "veg.potato"), 4, 0) > 20 && G.itemOf(G.TRIP_FOOD).kind === "trip" && G.itemOf("seed." + G.TRIP_FOOD).kind === "seed", "20 travel berries on golden soil (19 with a problem left): never × the soil; never produce (no Sell), its seed in the seed bag");
+  check(G.heldBerriesWords(37) === "You have 37 travel berries." && G.heldBerriesWords(1) === "You have 1 travel berry." && G.heldBerriesWords(0) === "You have no travel berries yet." && G.shortBerriesWords(10, 4) === "Your pet needs 10 travel berries for that trip: you have 4." && G.tripGoldWords(1200) === " +1,200 farm gold" && /once you have the paddock/.test(G.whereBerriesWords(false)) && /each visit/.test(G.whereBerriesWords(true)), "travel food's words: held, short, the card's gold, where berries come from before the paddock and after");
+  check(M.TRAVEL_BERRY.fruit === 20 && M.TRAVEL_BERRY.special === "trip" && M.TRAVEL_BERRY.level === 10 && M.TRAVEL_BERRY.sell === rows.crops.find((c) => c.id === "veg.potato").sell && !M.TRAVEL_BERRY.for_sale && M.berrySeedPrice(20) === M.tripWorth(20, 20) && !G.newSeedsAt({ crops: [M.TRAVEL_BERRY] }, 1, 100).length && G.seedRank(M.TRAVEL_BERRY, false) === 1, "travel berries' row: 20 a harvest, level 10, a potato's price (for a fine or a trick's gold), never for sale; the seed a day bag's worth; never in the level-up card or first by last seed");
   // (stage 6c1: swaps: SWAP the model's; the sign; spares; the words)
   {
     const pc = rows.postcards.find((c) => c.place === "starry_dunes" && c.n === 5);
@@ -197,14 +212,14 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
     };
     const IDX = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
     const off = [];
-    for (const c of trav) {
+    for (const c of trav.concat([M.TRAVEL_BERRY])) { // (stage 6t: travel berries too)
       const m = (IDX.match(new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.crop_[a-z_]+)"')) || [])[1];
       const r = m && regT.find((i) => i.id === m);
       const g = r && glbT(r.file);
       if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !sheetT.sheet2 || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
     }
     const png2 = fs.statSync(new URL("../../assets/world/sunrise/" + (sheetT.sheet2 || {}).file, import.meta.url)).size;
-    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 8, "each travel crop: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 9, "each travel crop and travel berries: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
   }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");

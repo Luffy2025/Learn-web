@@ -768,6 +768,27 @@ export const TRAVEL_STAGE = 5;
 // (each travel crop's row sells at its own place's level's price: the guard dog's fine and a pulled trick's reward read it)
 for (const c of TRAVEL) c.sell = travelPrice(c.level, TRAVEL_STAGE), c.profit = c.sell * c.fruit;
 export const tripWorth = (level, hours) => nice((TRIP.share * dayGold(level) * hours) / 20);
+// ----- Stage 6t: travel food (the product owner, 26 December 2026: no bag; "special seed for travel food ... only from
+// the merchant, one seed per merchant ... not too easy to get ... some gold, some rare seed by chance"; then the farm's
+// audit: "each trip goes to a completely random place among the unlocked ones, and everything the pet brings comes from
+// that place"). A trip takes a berry for each TRIP.berryHours away; the merchant sells one travel berry seed each visit
+// (a missed visit's waits: at most two at a visit), its price a day bag's worth; a seed grows TRIP.harvest berries (no
+// soil, luck or boosts: its own fruit less care); a trip brings back its old bag's worth in gold and a rare seed by
+// chance (hours ÷ TRIP.rareEvery, sure once TRIP.rareSure hours pass without one). The finds: a random open place;
+// while its six aren't all found, a random one of its six (a copy: a spare); then one souvenir a trip; then plain finds
+// (every TRIP.spareEvery-th a spare, the rest its seeds) -----
+TRIP.berryHours = 2;
+TRIP.harvest = 20;
+TRIP.rareEvery = 100;
+TRIP.rareSure = 200;
+const POTATO = CROPS.find((c) => c.id === "veg.potato");
+export const TRAVEL_BERRY = Object.assign(priced(["fruit.travel_berry", "Travel berries", 10, "day", 1, "6t"]), { fruit: TRIP.harvest, sell: POTATO.sell, seed: 0, profit: 0, one: "travel berry", special: "trip", for_sale: false, sort: 420 });
+export const foodOf = (hours) => Math.ceil(hours / TRIP.berryHours);
+// (a travel berry seed's price at a level: a day bag's worth (a day trip's old snacks): a little friction, never the limit
+// (one seed a visit is); the server reads farm_trip_bags' day row)
+export const berrySeedPrice = (level) => tripWorth(level, 20);
+// (the chance words: a trip's chance hours ÷ TRIP.rareEvery, as "1 in N")
+export const rareOneIn = (hours) => Math.round(TRIP.rareEvery / hours);
 // ----- Stage 6c1: swapping spare postcards with friends (the product owner's "Swap" and "any place", 26 December 2026).
 // An offer lasts SWAP.days (then lapses by itself); answered ones are kept SWAP.keep days. The pair: a once-a-day player
 // and a friend `ahead` days further along (the same way of playing, started earlier), on the days both have spares: the
@@ -857,6 +878,9 @@ export function play(who, opts = {}) {
   const crops = CROPS.filter((c) => !opts.stage || c.stage <= opts.stage);
   const p = PLAYERS[who] || (who === ANY_HOUR ? ANY_HOUR_PLAYER : undefined);
   seed = 7 + who.length;
+  // (stage 6t: the trips' own dice (the place, the postcard, the rare seed), so the farm's luck never moves with them)
+  let tseed = 11 + who.length;
+  const trnd = () => ((tseed = (tseed * 16807) % 2147483647) - 1) / 2147483646;
   const times = [];
   const plan = []; // (the visits they mean to make: no days missed, no wobble; they choose crops by these)
   for (let d = 0; d < days + 8; d++) {
@@ -1072,6 +1096,23 @@ export function play(who, opts = {}) {
     if (m.seenVisit !== m.visit) {
       m.seenVisit = m.visit;
       m.seen++;
+      // (stage 6t: this visit's travel berry seed, and the last visit's by the clock if it wasn't bought (missed): at most
+      // two; bought when the gold allows, seeds' gold kept)
+      if (opts.food) {
+        const bought = (s.berryVisits = s.berryVisits || new Set());
+        const price = berrySeedPrice(s.level);
+        for (const vis of [m.visit - 1, m.visit]) {
+          // (a seed bought when berries are running low: fewer than two day trips' held, growing and in seeds)
+          const growing = s.plots.filter((q) => q.crop === TRAVEL_BERRY).length * TRIP.harvest;
+          if ((s.tripBerries || 0) + growing + (s.tripSeeds || 0) * TRIP.harvest >= 2 * foodOf(20)) break;
+          if (vis < 0 || bought.has(vis) || s.gold - price < seedsFor(s.plots.length)) continue;
+          bought.add(vis);
+          s.gold -= price;
+          s.tripSeedGold = (s.tripSeedGold || 0) + price;
+          s.tripSeeds = (s.tripSeeds || 0) + 1;
+          s.tripSeedsAll = (s.tripSeedsAll || 0) + 1;
+        }
+      }
       m.crop = m.next !== undefined ? m.next : rareCropOf((m.seen - 1) * 7, s.level); // (the last seen visit's next, chosen at its level: the SQL's)
       m.next = rareCropOf(m.seen * 7, s.level);
       if (!opts.noDecos) {
@@ -1299,6 +1340,17 @@ export function play(who, opts = {}) {
       // (stage 5a1: grass: into the trough (settled first), never sold, never picked or lucky; its XP as any crop's)
       // (stage P: guard berries: into the warehouse (friends pick them too: the product owner's no exception); their XP as
       // any crop's; never sold)
+      if (c.special === "trip") {
+        // (stage 6t: travel berries: its own fruit less care (no soil, luck or boosts); friends pick them as any crop)
+        const b = baseOf(c.fruit, 0, left);
+        const got = Math.round(b * (1 - (now > pl.ripeAt + 1e-9 && pickAll ? share() : 0)));
+        s.tripBerries = (s.tripBerries || 0) + got;
+        s.berriesAll = (s.berriesAll || 0) + got;
+        s.berriesLost = (s.berriesLost || 0) + (c.fruit - got);
+        s.xp += xpOf(c.xp, pl.tier);
+        pl.crop = null;
+        return;
+      }
       if (c.special === "guard") {
         const b = baseOf(c.fruit, pl.tier, left);
         const f = now > pl.ripeAt + 1e-9 ? share() : 0;
@@ -1656,6 +1708,14 @@ export function play(who, opts = {}) {
     }
     s.plots.forEach((pl) => {
       if (pl.crop) return;
+      // (stage 6t: a travel berry seed held: planted at once (its plot's day crop given up))
+      if (opts.food && !grinding && (s.tripSeeds || 0) > 0) {
+        s.tripSeeds--;
+        s.berryPlanted = (s.berryPlanted || 0) + 1;
+        pl.left = 1;
+        plant(pl, TRAVEL_BERRY, now, false);
+        return;
+      }
       // (stage 6b2: a travel seed held: planted when it pays this player more than the crop they'd plant there (a once-a-day
       // crop: worth more than a day crop at any level, but less than a two-day crop for a player who comes every other
       // day); kept for later otherwise)
@@ -1680,9 +1740,20 @@ export function play(who, opts = {}) {
     // one's open, else a spare); a place's set found: its gems)
     if (opts.trips && s.level >= TRIP.level) { // (opts.trips: as the special plants and mosquitoes, its own run: the older checks without)
       if (s.trip && now >= s.trip.back - 1e-9) s.trip = null;
+      // (stage 6t: opts.pickers: a player picking travel berries from that many friends growing them (each a bush about
+      // every merchant visit, about 3.9 days): a picker's share of each)
+      if (opts.food && opts.pickers && day !== s.pickDay) {
+        s.pickDay = day;
+        s.pickedAcc = (s.pickedAcc || 0) + (opts.pickers * Math.max(1, Math.round(TRIP.harvest * PICK_SHARE))) / 3.9;
+        const whole = Math.floor(s.pickedAcc);
+        s.pickedAcc -= whole;
+        s.tripBerries = (s.tripBerries || 0) + whole;
+        s.berriesPickedIn = (s.berriesPickedIn || 0) + whole;
+      }
       if (!s.trip) {
         let best = null;
         for (const L of TRIP.lengths) {
+          if (opts.food && (s.tripBerries || 0) < foodOf(L.hours)) continue; // (stage 6t: only a length its berries pay for)
           const back = now + L.hours;
           let next;
           for (let i = v + 1; i < times.length; i++) if (times[i] >= back - 1e-9) { next = times[i]; break; }
@@ -1690,10 +1761,34 @@ export function play(who, opts = {}) {
           const eff = L.hours / (next - now);
           if (!best || eff > best.eff + 1e-9 || (Math.abs(eff - best.eff) <= 1e-9 && L.hours > best.L.hours)) best = { L, eff };
         }
-        if (best) {
+        if (best && opts.food) {
+          // (stage 6t: its berries taken; its old bag's worth back in gold (at home: counted now); a rare seed by chance,
+          // sure once TRIP.rareSure hours pass without one, planted at once as the merchant's (its extra crop and golden roll))
+          s.tripBerries -= foodOf(best.L.hours);
+          s.firstTripDay = s.firstTripDay === undefined ? day : s.firstTripDay;
+          const back = tripWorth(s.level, best.L.hours);
+          s.gold += back;
+          s.tripGoldBack = (s.tripGoldBack || 0) + back;
+          earned[Math.min(day, days - 1)] += back;
+          s.rareHours = (s.rareHours || 0) + best.L.hours;
+          if (trnd() < best.L.hours / TRIP.rareEvery || s.rareHours >= TRIP.rareSure) {
+            s.rareHours = 0;
+            s.tripRare = (s.tripRare || 0) + 1;
+            const rc = rareCropOf(day, s.level);
+            s.rareSince = (s.rareSince || 0) + 1;
+            if (trnd() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.tripBeans = (s.tripBeans || 0) + GOLDEN_BEANS);
+            const extra = rc.fruit * rc.sell;
+            s.gold += extra;
+            s.rareGold = (s.rareGold || 0) + extra;
+            s.tripRareGold = (s.tripRareGold || 0) + extra;
+            earned[Math.min(day, days - 1)] += extra;
+          }
+        } else if (best) {
           const pay = tripWorth(s.level, best.L.hours);
           s.gold -= pay; // (produce packed, not sold: spent, as seeds are, never a fall in what the farm earns)
           s.snackGold = (s.snackGold || 0) + pay;
+        }
+        if (best) {
           s.trip = { back: now + best.L.hours };
           s.trips = (s.trips || 0) + 1;
           s.tripHours = (s.tripHours || 0) + best.L.hours;
@@ -1704,7 +1799,56 @@ export function play(who, opts = {}) {
           // at once, then every TRIP.quiet slots with nothing new between); else a spare. Places are finished in order
           // here (their postcards found one place after another, as the server's "the trip's place first" makes them))
           s.souv = s.souv || {};
-          while ((s.cardsGot || 0) < Math.floor(s.tripHours / TRIP.card)) {
+          // (stage 6t: the product owner's rule: a random open place; while its six aren't all found a random one of its
+          // six (a copy: a spare); then one souvenir a trip; then plain finds (every TRIP.spareEvery-th a spare, the rest
+          // its seeds))
+          if (opts.food) {
+            const openP = PLACES.filter((q) => q.level <= s.level);
+            const place = openP[Math.floor(trnd() * openP.length)];
+            const got = ((s.foundBy = s.foundBy || {})[place.id] = (s.foundBy[place.id] || new Set()));
+            let souvToday = false;
+            while ((s.cardsGot || 0) < Math.floor(s.tripHours / TRIP.card)) {
+              s.cardsGot = (s.cardsGot || 0) + 1;
+              (s.slotDays = s.slotDays || []).push(day);
+              if (got.size < TRIP.cards) {
+                const n = 1 + Math.floor(trnd() * TRIP.cards);
+                if (got.has(n)) {
+                  s.spares = (s.spares || 0) + 1;
+                  (s.spareLog = s.spareLog || []).push({ day, place: place.id });
+                  continue;
+                }
+                got.add(n);
+                s.cardsFound = (s.cardsFound || 0) + 1;
+                (s.cardDays = s.cardDays || []).push(day);
+                (s.newDays = s.newDays || []).push(day);
+                if (got.size === TRIP.cards) {
+                  (s.gems += TRIP.setGems), (s.tripGems = (s.tripGems || 0) + TRIP.setGems);
+                  (s.sixthDay = s.sixthDay || {})[place.id] = day;
+                }
+                if (s.cardsFound === PLACES.length * TRIP.cards) s.albumDay = s.albumDay || day;
+              } else if (!souvToday && (s.souv[place.id] || 0) < souvenirsOf(place.id).length) {
+                souvToday = true;
+                const k = (s.souv[place.id] = (s.souv[place.id] || 0) + 1);
+                s.souvenirs = (s.souvenirs || 0) + 1;
+                (s.newDays = s.newDays || []).push(day);
+                if (k === 1) (s.souvFirst = s.souvFirst || {})[place.id] = day;
+                if (k === souvenirsOf(place.id).length) (s.souvDone = s.souvDone || {})[place.id] = day;
+              } else {
+                s.plain = (s.plain || 0) + 1;
+                s.packets = s.packets || {};
+                if (opts.travel && s.plain % TRIP.spareEvery !== 0) {
+                  s.packets[place.id] = (s.packets[place.id] || 0) + 1;
+                  s.packetsAll = (s.packetsAll || 0) + 1;
+                  for (let n = 0; n < TRIP.packet; n++) (s.travelSeeds = s.travelSeeds || []).push(TRAVEL.find((c) => c.place === place.id));
+                  if ((s.firstPacket = s.firstPacket || {})[place.id] === undefined) s.firstPacket[place.id] = day;
+                } else {
+                  s.spares = (s.spares || 0) + 1;
+                  (s.spareLog = s.spareLog || []).push({ day, place: place.id });
+                }
+              }
+            }
+          }
+          while (!opts.food && (s.cardsGot || 0) < Math.floor(s.tripHours / TRIP.card)) {
             const k = (s.cardsGot = (s.cardsGot || 0) + 1);
             (s.slotDays = s.slotDays || []).push(day); // (stage 6c1: each find's day, for the swaps' pair)
             const line = PLACES.filter((p, i) => (s.cardsFound || 0) >= (i + 1) * TRIP.cards && (s.souv[p.id] || 0) < souvenirsOf(p.id).length);
@@ -1840,7 +1984,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [] } };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [], berries: s.berriesAll || 0, berriesLost: s.berriesLost || 0, berriesPickedIn: s.berriesPickedIn || 0, seedsBought: s.tripSeedsAll || 0, seedGold: s.tripSeedGold || 0, goldBack: s.tripGoldBack || 0, rare: s.tripRare || 0, rareGold: s.tripRareGold || 0, beans: s.tripBeans || 0, firstDay: s.firstTripDay === undefined ? null : s.firstTripDay } };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -2070,6 +2214,40 @@ export function check(opts = {}) {
       want(sw.swaps > 0 && sw.got === sw.swaps, "swaps bring new postcards (" + sw.got + ")");
     }
     if (args.includes("--6")) console.log(logT.join("\n") + "\nBags: " + [10, 20, 30, 40, 50].map((L) => "L" + L + " " + TRIP.lengths.map((x) => x.words + " " + tripWorth(L, x.hours)).join(", ")).join("; "));
+  }
+  // ----- stage 6t: travel food (the ranch on: the merchant brings the seed), the new finds -----
+  if (!opts.stage) {
+    const logF = [];
+    const byF = {};
+    for (const who of Object.keys(by)) {
+      const base = play(who, { ranch: true });
+      const r = play(who, { ranch: true, trips: true, travel: true, food: true });
+      byF[who] = r;
+      const t = r.trips;
+      const from = t.firstDay === null ? 365 : t.firstDay;
+      const gaps = t.newDays.slice(1).map((d, i) => d - t.newDays[i]);
+      const ratio = r.earnedAll / Math.max(1, base.earnedAll);
+      logF.push(who + ": first trip day " + t.firstDay + ", " + t.n + " trips (" + Object.entries(t.by).map(([k, n]) => n + " " + k).join(", ") + "), " + (t.hours / Math.max(1, 365 - from)).toFixed(1) + " h away a day; " + t.seedsBought + " seeds, " + t.berries + " berries (" + t.berriesLost + " lost to care and picks); gold " + ratio.toFixed(3) + " × without trips, trips' gold " + ((100 * t.goldBack) / Math.max(1, r.earnedAll)).toFixed(2) + "%; " + t.rare + " rare seeds (" + ((100 * t.rareGold) / Math.max(1, r.earnedAll)).toFixed(2) + "%, " + t.beans + " golden beans); " + t.found + " postcards, " + t.spares + " spares, " + t.souvenirs + " souvenirs, " + t.packets + " packets; the longest wait for something new " + (gaps.length ? Math.max(...gaps) : 0) + " days");
+      want(ratio >= 0.96 && ratio <= 1.05, who + ": travel food costs little and adds little: its gold " + ratio.toFixed(3) + " × the same farm without trips (0.96 to 1.05: the bush waits on its plot between visits)");
+      want(t.goldBack <= 0.03 * r.earnedAll, who + ": trips' gold at most 3% of the farm's (" + ((100 * t.goldBack) / Math.max(1, r.earnedAll)).toFixed(2) + "%)");
+      want(t.rareGold <= 0.02 * r.earnedAll, who + ": trips' rare seeds' fruit at most 2% (" + ((100 * t.rareGold) / Math.max(1, r.earnedAll)).toFixed(2) + "%)");
+      want(t.found + t.spares + t.souvenirs + t.packets === Math.floor(t.hours / TRIP.card), who + ": a find for every " + TRIP.card + " hours away, never by chance in number");
+      want(t.gems === Object.keys(t.sixthDay).length * TRIP.setGems, who + ": a place's gems once, when its six are found (" + t.gems + ")");
+      want(t.n === 0 || t.firstDay >= Math.floor(r.paddockAt || 0), who + ": no trip before the paddock brings the merchant's seed (day " + t.firstDay + ", paddock " + r.paddockAt + ")");
+    }
+    const onceF = byF["once a day (after school)"].trips;
+    const daysF = 365 - onceF.firstDay;
+    want(onceF.hours / daysF >= 0.4 * 20 && onceF.hours / daysF <= 0.6 * 20, "once a day: away about every other day's worth from its first berries (" + (onceF.hours / daysF).toFixed(1) + " h a day: 8 to 12)");
+    want(onceF.firstDay <= 30, "once a day: its first trip within a month (day " + onceF.firstDay + ")");
+    want(onceF.souvenirs >= 20, "once a day: most open places' souvenirs found in the year (" + onceF.souvenirs + ")");
+    for (const n of [5, 20]) {
+      const pk = play("once a day (after school)", { ranch: true, trips: true, travel: true, food: true, pickers: n });
+      const t = pk.trips;
+      logF.push("once a day, picking travel berries from " + n + " friends: " + t.berriesPickedIn + " picked, " + t.n + " trips, " + (t.hours / Math.max(1, 365 - t.firstDay)).toFixed(1) + " h away a day, trips' gold " + ((100 * t.goldBack) / Math.max(1, pk.earnedAll)).toFixed(2) + "%, " + t.rare + " rare seeds, " + t.souvenirs + " souvenirs");
+      want(t.goldBack <= 0.03 * pk.earnedAll && t.rareGold <= 0.02 * pk.earnedAll, "once a day, picking from " + n + " friends: trips' gold at most 3%, rare fruit at most 2% (one trip at a time)");
+    }
+    logF.push("Once a day: each place's sixth postcard and its souvenirs: " + PLACES.map((q) => q.name + " " + (onceF.sixthDay[q.id] ?? "-") + "/" + (onceF.souvFirst[q.id] ?? "-") + "-" + (onceF.souvDone[q.id] ?? "-")).join(", ") + "; seed " + berrySeedPrice(20) + " gold at level 20; chance words: " + TRIP.lengths.map((L) => L.id + " 1 in " + rareOneIn(L.hours)).join(", "));
+    if (args.includes("--6t")) console.log(logF.join("\n"));
   }
   // ----- stage 5c3: mosquitoes that reward both -----
   if (has(opts.stage).friends && !opts.stage) {
@@ -2462,6 +2640,8 @@ export function cropRows(upTo = 2.5) {
 }
 // (stage 6b2: the travel crops' rows: never for sale, their own sorts (400 on: clear of every later grade's), their place)
 export const travelRows = () => TRAVEL.map((c) => rowOf(c, c.sort - 1, { stage: "6b2", for_sale: false, special: "travel", one: c.one }));
+// (stage 6t: travel berries' row (update 68))
+export const berryRows = () => [rowOf(TRAVEL_BERRY, TRAVEL_BERRY.sort - 1, { stage: "6t", for_sale: false, special: "trip", one: TRAVEL_BERRY.one })];
 // (stage 5a1: the animals' kinds as update 49's rows (5a1's two): eats in units a second, every in seconds a good)
 export const animalRows = (upTo = ANIMALS_5A1) => ANIMALS.slice(0, upTo).map((a, i) => ({ kind: a.kind, name: a.name, good: a.good, good_name: a.goodName, level: a.level, price: a.price, eats: a.eats, every: a.every, sell: a.sell, sort: i + 1, acorns: ACORNS[a.kind], xp: a.xp })); // (acorns: update 51's column; xp: 61's)
 export function levelRows() {
@@ -2489,7 +2669,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows(), berryRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -2632,6 +2812,16 @@ export function rowsSql65() {
 }
 // (update 66's literal rows (stage 6b2): the travel crops, their price by level, each place's crop, the twelfth collection)
 export const TRAVEL_PARTS = ["6b2"]; // (on the server: update 66)
+// (update 68's literal rows (stage 6t): travel berries' row)
+export function rowsSql68() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "one"];
+  return [
+    "-- (the numbers model's rows for update 68: node tools/farm-economy.mjs --sql68; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + berryRows().map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 68)",
+  ].join("\n");
+}
 export function rowsSql66() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "one"];
@@ -2768,6 +2958,7 @@ else if (main && args.includes("--sql63")) console.log(rowsSql63());
 else if (main && args.includes("--sql64")) console.log(rowsSql64());
 else if (main && args.includes("--sql65")) console.log(rowsSql65());
 else if (main && args.includes("--sql66")) console.log(rowsSql66());
+else if (main && args.includes("--sql68")) console.log(rowsSql68());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4, 5] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

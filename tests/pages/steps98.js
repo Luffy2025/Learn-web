@@ -170,6 +170,20 @@ const farmWin = () => document.getElementById("worldFarm");
     await open();
     await shopTab("merchant");
     check(await until(() => /Here now\. Each visit lasts two days\./.test(panel().textContent)) && !/2 of every 3 days|Here today/.test(panel().textContent) && S().data.merchant.until, "by the clock: \"Here now. Each visit lasts two days.\" (no days' words)");
+    // ----- stage 6t (update 68): the travel berry seed: one each visit, for farm gold, asked first -----
+    const berryBuy = () => panel().querySelector(".farmMerchantBerryBuy");
+    const brushWas = FB.farmBrushOff;
+    FB.farmBrushOff = false; // (5b1's words above as before update 57; the newest server for this part)
+    me.wallet.gold = Math.max(me.wallet.gold || 0, 1000000);
+    await open();
+    await shopTab("merchant");
+    check(await until(() => berryBuy() && !berryBuy().disabled) && /Travel berry seed/.test(panel().textContent) && /One this visit\./.test(panel().textContent), "the merchant's travel berry seed: one each visit, for farm gold");
+    const tb0 = me.items["seed.fruit.travel_berry"] || 0;
+    asked.length = 0;
+    berryBuy().click();
+    check(await until(() => (me.items["seed.fruit.travel_berry"] || 0) === tb0 + 1) && /^Buy a travel berry seed for [\d,]+ farm gold\?/.test(asked[0] || ""), "bought, asked first (" + asked[0] + ")");
+    check(await until(() => berryBuy() && berryBuy().disabled && /You've had this visit's seed\./.test(panel().textContent)), "this visit's had: Buy waits (\"You've had this visit's seed.\")");
+    FB.farmBrushOff = brushWas;
     me.merchant.until = FAKE_FARM.now() - 3600000;
     me.merchant.from = me.merchant.until - 48 * 3600000;
     FB.merchantGap = () => 30;

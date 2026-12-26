@@ -148,6 +148,7 @@ export function itemOf(name) {
   if (name === "veg.grass" || name === "veg.long_grass") return { kind: "feed", crop: name }; // (stage 5b1: long grass too)
   if (name === TRICK_ITEMS.weeds || name === TRICK_ITEMS.bugs || name === TRICK_ITEMS.mosquitoes) return { kind: "trick", trick: name === TRICK_ITEMS.weeds ? "weeds" : name === TRICK_ITEMS.bugs ? "bugs" : "mosquitoes" };
   if (name === "fruit.guard_berry") return { kind: "guard", crop: name }; // (stage P: guard berries: never produce, never sold)
+  if (name === TRIP_FOOD) return { kind: "trip", crop: name }; // (stage 6t: travel berries: never produce, never sold)
   const m = /^(seed\.)?((?:veg|fruit|flower)\.[a-z_]+)(~rare)?(~plump|~glowing)?$/.exec(name || "");
   if (!m || (m[1] && m[4])) return null;
   const luck = m[4] ? MUTATIONS.find((x) => "~" + x.id === m[4]) : null;
@@ -197,7 +198,7 @@ export const collectionsOf = (rows) => {
 // (where a seed comes in the window's picker and the hotbar: ordinary first, then precious, then rare, then special
 // plants (stage S): never first by "last chosen", so a quick run of taps never spends beans, a rare seed or a special
 // plant's seed by surprise)
-export const seedRank = (crop, rare) => (crop && crop.special === "plant" ? 3 : rare ? 2 : crop && (crop.special === "precious" || crop.special === "travel") ? 1 : 0); // (stage 6b2: travel seeds with the precious: after the ordinary, never first by "last seed")
+export const seedRank = (crop, rare) => (crop && crop.special === "plant" ? 3 : rare ? 2 : crop && (crop.special === "precious" || crop.special === "travel" || crop.special === "trip") ? 1 : 0); // (stage 6b2: travel seeds with the precious: after the ordinary, never first by "last seed")
 // ----- Special plants and the plant of the day (stage S: the numbers model's, update 48's rows: a Node check). Their rows:
 // `special: "plant"`, `for_sale` false (every list filtering on it leaves them out by itself), `power` (fruit, xp, luck,
 // seeds or none), `power_n`, `challenge` (harvest, kinds, lucky) and its `target` -----
@@ -803,6 +804,10 @@ export const TRIP = {
   quiet: 14, // (stage 6b1: a souvenir every 14 finds with nothing new between)
   packet: 1, // (stage 6b2: seeds a packet)
   spareEvery: 4, // (stage 6b2: every 4th plain find still a spare postcard)
+  berryHours: 2, // (stage 6t: a travel berry for each 2 hours away)
+  harvest: 20, // (stage 6t: travel berries a harvest, whatever the soil)
+  rareEvery: 100, // (stage 6t: a trip's rare seed chance: its hours ÷ 100)
+  rareSure: 200, // (stage 6t: never more than 200 trip-hours without one)
 };
 export const PET_WORDS = { cat: "cat", dog: "dog", bunny: "bunny" };
 // (update 63 there? The rows carry the places)
@@ -876,7 +881,7 @@ export function packetWords(rows, seeds) {
 export const travelSeedWords = (rows, crop, n) => n + " " + oneOf(rows, crop.id) + (n === 1 ? " seed" : " seeds") + " from your pet's trips";
 // (the level-up card's new seeds: those for sale, the precious and giants opening; never a special plant (its own line),
 // grass (the ranch's line) or a travel crop (only from trips))
-export const newSeedsAt = (rows, from, to) => ((rows && rows.crops) || []).filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed" && c.special !== "travel")) && c.level >= from && c.level <= to)
+export const newSeedsAt = (rows, from, to) => ((rows && rows.crops) || []).filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed" && c.special !== "travel" && c.special !== "trip")) && c.level >= from && c.level <= to)
   .map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
 // ----- Stage 6b1 (update 65): souvenirs: each place's three keepsakes (the album's shelf) and its thing (an island thing
 // earned by play, in Build). A trip brings one when it's due, after the place's postcards (the server rolls them) -----
@@ -905,6 +910,36 @@ export function souvenirWhere(rows, item, level) {
   if (p && level !== null && level !== undefined && Number(p.level) > Number(level)) return "Your pet brings it home from " + p.name + ", which opens at level " + p.level + ".";
   return "Your pet brings it home from " + (p ? p.name : "its trips") + ", once that place's postcards are all found.";
 }
+// ----- Stage 6t (update 68): travel food: no bag; a trip takes a travel berry for each 2 hours away (grown from the
+// travelling merchant's seed, one each visit); it brings back gold and, by chance, a rare seed -----
+export const TRIP_FOOD = "fruit.travel_berry";
+// (update 68 there? The trip says so: the one sign)
+export const hasFood = (data) => Boolean(data && data.trip && data.trip.food === true);
+export const foodOf = (hours) => Math.ceil(hours / TRIP.berryHours);
+// (a crop's fruit sum: travel berries never × the soil (their own fruit less care))
+export const cropBase = (crop, tier, problems) => baseOf(crop.fruit, crop.special === "trip" ? 0 : tier, problems);
+export const berriesWords = (n) => (n === 1 ? "1 travel berry" : full(n) + " travel berries");
+export const heldBerriesWords = (n) => (n ? "You have " + berriesWords(n) + "." : "You have no travel berries yet.");
+export const shortBerriesWords = (need, have) => "Your pet needs " + berriesWords(need) + " for that trip: you have " + (have || "none") + ".";
+// ("About 1 in 5 day trips brings a rare seed": a trip's chance its hours ÷ 100)
+const LENGTH_TRIPS = { short: "short trips", night: "overnight trips", day: "day trips" };
+export const rareChanceWords = (length) => {
+  const L = TRIP.lengths.find((x) => x.id === length) || TRIP.lengths[2];
+  return "About 1 in " + Math.round(TRIP.rareEvery / L.hours) + " " + LENGTH_TRIPS[L.id] + " brings a rare seed.";
+};
+// (no berries: where they come from, before the paddock and after)
+export const whereBerriesWords = (paddock) => paddock ? "The travelling merchant brings a travel berry seed each visit: plant it, and its berries take your pet travelling." : "Your pet travels on travel berries, grown from the travelling merchant's seed. The merchant comes once you have the paddock (from level 15, the Shop's Ranch part).";
+// (the homecoming card's: "+1,200 farm gold", "and a rare seed!")
+export const tripGoldWords = (gold) => (Number(gold) > 0 ? " +" + full(Number(gold)) + " farm gold" : "");
+export const rareSeedWords = (rows, crop) => {
+  const c = ((rows && rows.crops) || []).find((x) => x.id === crop);
+  return crop ? (c ? " And a rare " + (c.one || c.name.toLowerCase()) + " seed!" : " And a rare seed!") : "";
+};
+// (the merchant's line)
+export const BERRY_SEED_WORDS = "A travel berry seed: one each visit, for your pet's trips.";
+export const berryWaitingWords = (n, had) => (n > 1 ? "Two waiting: this visit's and last visit's." : n === 1 ? (had ? "One waiting from last visit." : "One this visit.") : "You've had this visit's seed.");
+// (the change's card, once)
+export const TRIP_NEWS_WORDS = "Trips need travel berries now, not snacks: the travelling merchant brings their seed.";
 // ----- Stage 6c1 (update 67): swapping spare postcards with real friends (the numbers model's SWAP: a Node check). A
 // spare: a postcard found more than once (its copies n − 1); one of yours for one of theirs, from any place; an offer
 // lapses by itself after SWAP.days -----

@@ -674,6 +674,13 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         farmWin().close();
         await until(() => !farmWin());
       }
+      // (stage 6t: travel berries: drawn in 3D by their own model)
+      const berryC = FAKE_FARM.rowsNow().crops.find((c) => c.id === "fruit.travel_berry");
+      check(Boolean(berryC), "travel berries in the rows (update 68)");
+      if (berryC) {
+        await fill((n) => (n === 21 ? [berryC, 1.1] : [tomato, 0.05]));
+        check(await until(() => g3().list.some((x) => x.id === "p21" && x.model === "garden.crop_travel_berry"), 8000), "travel berries drawn in 3D by their own model");
+      }
       await fill(() => [tomato, 1.1]);
       check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.crop_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
       // (the farm window over a field of the tallest crop: the soil you touch is still the plot you press, at two widths;

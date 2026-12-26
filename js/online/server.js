@@ -662,6 +662,13 @@ const Server = {
   async farmTripSend(length, bag, request) {
     return answer(await this.client.rpc("farm_trip_send", { len: length, bag, req: request || null }));
   },
+  // (update 68: the new step (no bag; a friend's invite comes with trips together); the merchant's travel berry seed)
+  async farmTripGo(length, friend, request) {
+    return answer(await this.client.rpc("farm_trip_go", { len: length, invite_friend: friend || null, req: request || null }));
+  },
+  async farmMerchantBerry(request) {
+    return answer(await this.client.rpc("farm_merchant_berry", { req: request || null }));
+  },
   async farmTripHome(request) {
     return answer(await this.client.rpc("farm_trip_home", { req: request || null }));
   },
