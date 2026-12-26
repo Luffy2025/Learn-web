@@ -2717,6 +2717,149 @@ en.wikipedia.org/wiki/Travel_Frog); certain words on blank tiles (industry nit);
 nit). Not taken: a "Place it" button on the decoration's card (industry m3): the words say where, and opening Build
 from the farm's window would be a new core ask, not needed for this.
 
+### The contract: stage 6c (pet trips with friends: R30's "travel together with a friend's pet; swap spare postcards with friends"; written 26 December 2026)
+
+**The product owner's answers** (25 and 26 December 2026): spare postcards are **swapped** ("Swap": 6b2 keeps a spare
+every 4th plain find for it); a trip together brings **a together postcard** (besides the usual finds, each of you gets a
+postcard of both pets at that place: one a place to collect, painted for every pair of pets); **invite, then they join**
+(when you send your pet you can invite one real friend; if they send theirs before it's home, it joins yours: same
+place, home at the same time; nobody waits for the other to be online); **offer a swap, they accept** (one of your spares
+for one of theirs; they say yes or no; real friends only; no daily limit: your spares are the limit); and, asked after
+the design review (spares only come once every open postcard is found, so a swap brings something new only from a place
+you haven't reached): **any place** (a friend further along can swap you a postcard from a place above your level).
+
+**In two parts**, each whole and tried before the next: **6c1: swaps** (update 67; no pictures); **6c2: trips together**
+(update 68: the invite, joining, the together postcards and their 48 pictures). Each on main when finished and tested
+(the product owner, 26 December 2026: work on main).
+
+**Who, at every step** (spares read, offer, yes, take back, invite, join): real friends (`farm_real_friends`: friends a
+day, both farms played on a day), neither blocking the other, neither restricted, the friend's farm open to friends
+(`farm_friend_ok`); checked again when the step happens, not only when it was offered. A name shows only while you're
+still real friends and nobody's blocked: otherwise "a friend" (a deleted account too: the rows keep `null`, never
+deleted with it: `on delete set null`). Answered, lapsed and taken-back offers and old invites are deleted after 7 days,
+as the farm's log is (keep as little as possible: ICO standard 8).
+
+**Two-person steps can't race**: a swap's yes, a take-back and a join lock both farms in owner order (as `farm_pick`
+does), then the swap or invite row, then check everything again (still open, not lapsed, both still have the copies,
+still real friends, not blocked); two friends saying yes to each other's offers at once both finish.
+
+**6c1: swaps** (update 67)
+- **A spare** is a postcard you've found more than once (`farm_postcards_found.n` ≥ 2): its extra copies (never a
+  together postcard or a souvenir).
+- **From any place**: you may get a postcard from a place above your level. The album then shows that locked place's
+  found postcards as a peek ("Starry Dunes: opens at level 50", its found tiles under the line); your pet's trips there
+  later skip it (trips roll only postcards you haven't found); its set's 10 gems come once you've reached the place with
+  its set complete (paid when a find or a swap completes an open set, and when the farm opens after a level that opens a
+  completed one).
+- **Choosing**: the album's Swaps lists your real friends with a farm who have spares; a friend's spares show (only
+  those, never their album), each marked "new for you" when you don't have it, and your spares marked "new for Mia"
+  (yes or no only), the new ones first; offering one Mia already has is allowed with a gentle word ("Mia has this one
+  already"). Offer is asked first ("Offer your Snowcap Village 3 for Mia's Starry Dunes 5?").
+- **Offers**: one open offer from you to each friend; a card can be in as many open offers as you have spare copies of
+  it; an offer lasts 3 days, then lapses by itself (worked out when read: nothing ticks); nothing is taken while it's
+  open; the offerer can take it back. After a no, that same pair of cards can't be offered to that friend again (a rule
+  on the pair, not a daily limit); the offerer reads "Mia kept their cards this time" (a lapse says nothing). A player
+  can turn off offers from one friend (a default for the product owner).
+- **Answering**: the friend's Swaps shows "Sam offers Snowcap Village 3 for your Starry Dunes 5" with View: both cards'
+  pictures, then Swap or No. Swap gives each one copy of the other's in one step: a postcard new to you counts as found
+  (its picture the giver's pet's, "from Sam"); a set it completes gives its gems as any find (ledger "A place's
+  postcards", its own request id `swap:<id>`). A yes that finds a copy already gone: "Starry Dunes 5 already went to
+  another friend", and every other open offer of a copy that's no longer there shows the same (state `gone`); nothing
+  moves.
+- **Hearing back, without hurry**: no countdown, no notification; the Trips place shows a small count of offers that can
+  still happen (read out); the offerer's Swaps says "Mia swapped: Starry Dunes 5 is yours" (and any gems).
+- **A card your current trip already rolled** may come by a swap first: found by the trip it's a spare (accepted: no
+  re-roll).
+- **The server** (update 67, after 66: it stops with a message without it): `farm_swaps` (id, from, to, give, take, made,
+  state: open, swapped, declined, back, lapsed, gone; answered at; no read policy; `on delete set null` for both people,
+  a row of nobody deleted); `farm_swap_blocks` (owner, friend: offers off); `farm_postcards_found.given_by`; reads
+  `farm_swap_friends()` (real friends with spares, each one count), `farm_swap_spares(friend)` (their spares with "new for
+  you", yours with "new for them"), `farm_swaps()` (yours made and received, open and the last 7 days' answered); steps
+  `farm_swap_offer(friend, give, take, req)`, `farm_swap_answer(id, yes, req)`, `farm_swap_back(id, req)`,
+  `farm_swap_off(friend, off, req)`; copies of 65's `farm_album` (each entry `given_by`'s name or "a friend"), 66's
+  `farm_trip_json` (`swaps_waiting`: the count; `swaps`: true, the sign 67 is there) and of `farm_trip_find` (a set's
+  gems only once its place is open) and `farm_get` (completed open sets paid). Older pages: every answer keeps its shape
+  (`farm_album` a list of postcards, one key more).
+
+**6c2: trips together** (update 68)
+- **Inviting**: only on overnight and once-a-day trips (a short trip leaves no time to join). At Go you may choose one
+  friend from a short list: real friends at trip level whose pet is home. With a friend chosen, the trip's place is
+  picked among places open to both of you; your finds are rolled as now for that place (below). The invite waits till
+  your pet's home (trips are at most 20 hours).
+- **Joining**: the friend's Trips place lists waiting invites ("Sam's cat invites your dog on a trip to Pebble Bay: back
+  about 7 pm"), each with Join (pack a bag) and Not this time (cleared, nothing said to Sam). Joining needs at least 2
+  whole hours left; the bag is worth the hours left (whole hours, rounded down: the day bag's worth at the joiner's level
+  × hours ÷ 20, rounded up); their pet goes to the same place, home at Sam's pet's back time; their overdue trip lands
+  first; `trip_hours` adds the hours counted. Joining one invite clears the others. Sam's Trips says "Mia's dog joined"
+  (never "didn't join").
+- **A trip to a given place finds only that place's things** (both the inviter's and the joiner's, the finds' rule with
+  the place fixed): its postcards not found yet; then its souvenirs when due (if it's finished); then its seeds (every
+  4th a spare of it). So the card's place and what it brought always agree.
+- **The together postcard**: each of you gets it at your own homecoming (whoever lands first): its picture that place's
+  together view with both pets (as each was when the trip went). One a place counts (8 to collect), shown as a seventh
+  tile after the place's six postcards (before the shelf): "Your cat and Mia's dog at Pebble Bay"; every one is kept (one
+  a place a friend: rows only, the pictures are by pair of pets), the tile showing the newest, a tap listing all ("Been
+  to Pebble Bay with Mia, Sam"); never a spare, never swapped, never counted toward the place's set, no gems (company is
+  the reward). Not found yet: "Travel with a friend's pet to find it".
+- **Away together in World**: as any trip (no pet follows you while it's away); nothing else in World changes.
+- **The pictures**: each place's scene (`tools/blender/places/<place>.py`) gets a together view with room for two pets,
+  rendered for the 6 pairs (cat and cat, cat and dog, cat and bunny, dog and dog, dog and bunny, bunny and bunny): 48
+  pictures, about 360 × 240, at most 20 KB each (about 0.7 MB in all, under 1 MB), loaded only when shown; the pets from
+  `pet-shapes.js`'s numbers (as 6a1's); checked close up.
+- **The server** (update 68, after 67): `farm_trip_invites` (inviter, invitee, trip started, back time, place, joined at;
+  no read policy); `farm_trips.with_friend` and `with_pet` (written on both trips at join, under both locks; a joined
+  trip's `length` the nearest of night or day by its hours, so older pages' words still work); `farm_together_found`
+  (owner, place, friend (`on delete set null`), my pet, their pet, at); a roll for a given place beside 66's (whose inputs
+  stay as they are); a new `farm_trip_go(len, bag, invite_friend, req)` beside `farm_trip_send` (63's, which older pages
+  keep calling: it invites nobody); `farm_trip_join(invite, bag, req)`, `farm_trip_decline(invite, req)`; copies of 66's
+  `farm_trip_land` (`landed.together`) and 67's `farm_trip_json` (invites waiting for you, your trip's friend);
+  `farm_together()` (the album's seventh tiles).
+
+**A new page on an older server**: no swaps before 67 (`trip.swaps` absent), no invites or together tiles before 68;
+the pretend server's `FB.farmSwapsOff`, `FB.farmTogetherOff`, and two pretend players in one steps page.
+
+**Not in 6c**: friends seeing your shelf (6b's note): left for later, written down here as not done.
+
+**The numbers** (the model first): spares a year for each way of playing (once a day: about 158); for a once-a-day
+player and a friend ten levels ahead, how many swaps bring a new card, and when the places' gems come (never more in
+all: each place's 10 once); a joiner's bag by hours (worth grows straight with hours: joining late gains nothing).
+
+**Tests**: Node (67's and 68's rows and words; every together picture, 48, within its budget; the seventh tile never
+counted toward a set); the SQL test (an offer: who may (unfriended, blocked, restricted, closed: refused, also between
+offer and yes), copies at offer and at yes, one open offer a pair, a card in no more offers than its copies, a crossed
+yes (both finish, no deadlock), a yes against a take-back, one spare offered to two friends who both say yes (one
+swaps, the other `gone`), a no then the same pair refused, a lapse then a new offer, offers off from a friend, a card
+from a place above your level (shown, its gems only once open), an account deleted keeping the other's rows, the tables
+unreadable straight, old rows deleted after 7 days; an invite: overnight and day only, real friends, one a trip, the
+place open to both, joining with at least 2 hours left, the bag by hours, same place and back time, the joiner's finds
+only that place's, the together postcard for both whoever lands first, two friends' together postcards both kept, an
+older page's send inviting nobody; 67's and 68's guards); steps108 (two pretend players: a swap offered, viewed, swapped;
+the waiting count; an invite, Not this time, joining, the together tile and its list; a phone's size; before 67 and 68
+nothing new); the farm's pages once at the end.
+
+**R34** (section 7): trips' row adds swaps and trips together (real friends only, no daily caps, nothing bought, no
+hurry: an offer or invite simply lapses; no pressure after a no).
+
+**Defaults for the product owner** (said with the plan): an offer lasts 3 days, an invite till the inviter's pet is
+home; one open offer to each friend; after a no the same pair can't be offered again; offers can be turned off from one
+friend; only a friend's spares are seen; a postcard from a place above your level shows as a peek and its gems come once
+you reach it; invites only on overnight and once-a-day trips; the together postcard a seventh tile a place, every one
+kept, no gems; the joiner's bag by the hours left.
+
+**The plan's reviews (26 December 2026)**: a design review (0 Blockers, 6 Major, 9 Minor, 4 Nits) and an industry review
+(0 Blockers, 4 Major, 4 Minor, 1 Nit), all taken in: swaps bring something new only from a place you haven't reached
+(asked: "any place") (design M1, industry M1); the invite's place picked among places open to both once a friend's chosen
+(design M2, industry M1); a given place's finds only its own (design M3); both farms locked in owner order (design M4);
+the joined trip's rows, its length, invites on long trips only, the hours (design M5, industry m4); names only while
+friends, `on delete set null`, old rows deleted (design M6, industry M4); every together postcard kept (industry M2, as
+Pokémon GO's Postcard Book keeps friends' postcards: niantic.helpshift.com/hc/faq/3196-what-is-the-postcard-book);
+`gone` offers (industry M3, as Steam's other offers of the same items expire: store.steampowered.com/news/11395); every
+step's checks, copies per card, lapses, the live sign, the reads, hearing back, a rolled card, the shelf for friends
+dropped, offers off, the album's order (design minors); View then Swap, "new for you" marks (industry m1, m2: as TCG
+Pocket's trades: pocketgamer.com/pokemon-trading-card-game-pocket/trading-feature-revamp), no pressure after a no
+(industry m3); the count only of live offers (industry nit); the day's wording, the size budget, `given_by`, 63's send
+(design nits).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
