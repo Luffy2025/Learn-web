@@ -1626,7 +1626,9 @@ export function levelUp(levels) {
   card.textContent = "";
   const gold = levels.reduce((n, l) => n + Number(l.gold), 0);
   const gems = levels.reduce((n, l) => n + Number(l.gems), 0);
-  card.append(ctx.icon("party-popper"), el("b", "", " Level " + last.level + "!"), el("span", "", " +" + ctx.G.full(gold) + " farm gold, +" + gems + " gems." + (fresh.length ? " New seeds in the Shop: " + fresh.join(", ") + "." : "") + (challenges.length ? " A special plant's challenge: " + challenges.join("; ") + "." : "") + (ranchNew.length ? " New in the Shop's Ranch tab: " + names(ranchNew) + "." : "")));
+  // (stage 6c1: a place opening whose postcards were all found already (swapped from friends): its gems, said)
+  const sets = levels.flatMap((l) => l.places || []).map((s) => " " + ctx.G.placeOpenWords(rows, s));
+  card.append(ctx.icon("party-popper"), el("b", "", " Level " + last.level + "!"), el("span", "", " +" + ctx.G.full(gold) + " farm gold, +" + gems + " gems." + sets.join("") + (fresh.length ? " New seeds in the Shop: " + fresh.join(", ") + "." : "") + (challenges.length ? " A special plant's challenge: " + challenges.join("; ") + "." : "") + (ranchNew.length ? " New in the Shop's Ranch tab: " + names(ranchNew) + "." : "")));
   const ok = el("button", "farmLevelOk", "Lovely");
   ok.type = "button";
   ok.addEventListener("click", () => card.remove());
@@ -1845,7 +1847,13 @@ function drawNav(nav) {
         b.setAttribute("aria-label", "Tasks: " + n + " to claim");
       }
     }
-    b.addEventListener("click", () => showPanel(key));
+    // (stage 6c1: swap offers waiting for you: the Trips place's dot, and it opens at Swaps; no countdown, nothing outside)
+    const offers = key === "trips" && ctx.G.hasSwaps(ctx.state().data) ? Number(ctx.state().data.trip.swaps_waiting || 0) : 0;
+    if (offers) {
+      b.append(el("span", "farmDot", String(offers)));
+      b.setAttribute("aria-label", "Trips: " + offers + (offers === 1 ? " swap offer" : " swap offers"));
+    }
+    b.addEventListener("click", () => showPanel(offers && panel !== "trips" ? "trips:swaps" : key));
     nav.append(b);
   }
 }

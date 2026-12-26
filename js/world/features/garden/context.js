@@ -184,6 +184,14 @@ export function createFarm(services, hooks = {}) {
     tripHome: () => w.call("farmTripHome", request()).then(broughtThing),
     album: () => server().farmAlbum(),
     shelf: () => server().farmShelf(), // (stage 6b1: the souvenirs found)
+    // (stage 6c1: swaps: the reads on their own, the steps as the farm's (their answers the farm's))
+    swapFriends: () => server().farmSwapFriends(),
+    swapSpares: (friend) => server().farmSwapSpares(friend),
+    swaps: () => server().farmSwaps(),
+    swapOffer: (friend, give, take) => w.call("farmSwapOffer", friend, give, take, request()),
+    swapAnswer: (id, yes) => w.call("farmSwapAnswer", id, yes, request()),
+    swapBack: (id) => w.call("farmSwapBack", id, request()),
+    swapOff: (friend, off) => w.call("farmSwapOff", friend, off, request()),
     openLook: hooks.openLook ? () => hooks.openLook() : null,
     canOpenLook: () => Boolean(hooks.canOpenLook && hooks.canOpenLook()),
     // (a picture in the assets' sunrise folder, with the page's version (the service worker keeps each address for good))

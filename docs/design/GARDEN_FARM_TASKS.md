@@ -51,7 +51,10 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6a2 The other six places (update 64) | T6a2.1 ☑ · T6a2.2a ☑ · T6a2.2b ☑ · T6a2.3 ☑ · T6a2.4 ☑ · T6a2.5 ☑ · T6a2.6 ☐ | ☑ (built: main runs 63 then 64 by itself) |
 | 6b1 Souvenirs (update 65) | T6b1.1 ☑ · T6b1.2 ☑ · T6b1.3a ☑ · T6b1.3b ☑ · T6b1.4 ☑ · T6b1.5 ☑ · T6b1.6a ☑ · T6b1.6b ☑ · T6b1.7 ☑ · T6b1.8 ☑ · T6b1.9 ☑ · T6b1.10 ☑ | ☑ (built and reviewed: main when the product owner says; Supabase's link runs 65) |
 | 6b2 Travel crops (update 66) | T6b2.1 ☑ · T6b2.2 ☑ · T6b2.3 ☑ · T6b2.4 ☑ · T6b2.5a ☑ · T6b2.5b ☑ · T6b2.6 ☑ · T6b2.7 ☑ · T6b2.8 ☑ · T6b2.9 ☑ · T6b2.10 ☑ · T6b2.11 ☐ | ☑ (built and reviewed: "merge to main" runs 65 and 66 by Supabase's link) |
-| 6c to 7 | (each written when the one before is done and tried) | ☐ |
+| 6c1 Swapping spare postcards (update 67) | T6c1.1 ☑ · T6c1.2 ☑ · T6c1.3a ☑ · T6c1.3b ☑ · T6c1.3c ☑ · T6c1.4 ☑ · T6c1.5a ☑ · T6c1.5b ☑ · T6c1.6 ☑ · T6c1.7 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 67) |
+| 6t Travel food (update 68) | (written once its plan has the product owner's go) | ☐ |
+| 6c2 Trips together (update 69; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
+| 6d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -4159,6 +4162,314 @@ A fresh reviewer (read the code each task changes, ran the model): 0 Blockers, 4
   `souvenirWhere`, every open place's `data-place` (m8).
 - Nits: no Build pictures in the main sheet; `hasShelf(rows)` the one sign; steps89 named; the count check widened;
   R34's row in T6b2.10; the tester tools don't call the roll.
+
+## Stage 6c1: swapping spare postcards (the PRD's "The contract: stage 6c", 6c1)
+
+The product owner (26 December 2026): "yes go ahead and keep going" to the plan; work on main (each part pushed to main
+when finished and tested: Supabase's link runs its update). Update 67. Tests once at the end. No stop after 6c1: 6c2
+follows.
+
+**The swap rules** (written once here; the SQL, the fake and the words follow them):
+- **Who**: `farm_swap_ok(me, them)` (true or false, never an error, so lists and counts can use it): them not null and
+  not me, friends (`are_friends`), real friends (`farm_real_friends`), not blocked either way, neither restricted, both
+  farms made and open to friends. Each step raises its own words when it's false. Checked at every step and every list
+  (the friends list, their spares, the offers read, the waiting count), and again under the locks.
+- **A name**: `farm_friend_name(me, them)`: their name while you're still friends and nobody's blocked (the contract's
+  words; a restricted friend or a closed farm is still named); otherwise "a friend" (a deleted account: `null`, "a
+  friend").
+- **A spare**: a postcard row with `n` ≥ 2; its spare copies `n` − 1. A card is offered while your live offers giving it
+  number fewer than its spare copies.
+- **An offer's state**: written `open`, `swapped`, `declined`, `lapsed` (offers turned off; or read as lapsed: open and
+  made 3 days ago or more (`SWAP.days`), worked out when read, so the test moves the SQL test's own clock, never the
+  tester's time tool), `gone` (written under the locks when a swap leaves its card without a spare, below). A **live**
+  offer: `open`, not lapsed, and `farm_swap_ok` between the two. Taken back: the row deleted at once (no state: offer and
+  take-back again and again keeps no rows).
+- **One live offer from you to each friend**. After a no, the same pair (you, them, give, take) can't be offered again:
+  kept in `farm_swap_nos` (the pair only; gone with either account, `on delete cascade`), never deleted by time.
+- **Offers off from a friend**: `farm_swap_blocks` (owner, friend): their new offers refused (words: "Mia isn't taking
+  swaps right now"), their open offers to you written `lapsed` (nothing said to them); you vanish from their Swaps list;
+  they stay on yours, marked, with the switch to turn offers back on. Each offer you receive has "Turn off offers from
+  Sam" too.
+- **Locks**: an offer takes `farm_lock(me)` before `farm_answered` (as `farm_trip_send`: two taps at once can't both
+  pass the counts). A yes, a no and a take-back lock both farms in owner order (`perform 1 from farm_farms where owner in
+  (me, them) order by owner for update`, as `farm_pick`), never `farm_lock(me)` first, then the offer's row `for update`.
+- **A yes**: checked again under the locks: still `open` and not lapsed, `farm_swap_ok`, the giver's `n` ≥ 2 of `give`
+  and the taker's `n` ≥ 2 of `take` (else the row `gone`, the answer says which card went, nothing moves); then each
+  side's `n` − 1 and + 1 on the other's (a new row: `n` 1, `pet` the giver's row's pet, `first_at` now, `given` true,
+  `given_by` the giver); the row `swapped`, `answered_at` now; then, for each of the two cards on each side left with no
+  spare (`n` < 2), every other open offer giving it or asking for it written `gone` (so a later find can't bring an old
+  offer back to life); then `farm_place_gems` for both, request id `swap:<id>`, each side's gems kept on the row
+  (`gems_from`, `gems_to`) for the words.
+- **A place's gems** (`farm_place_gems(me, req)`): every place open to you (level ≤ yours) whose six are all found and
+  not claimed yet (`farm_claims` 'place:<id>'): claimed, its gems paid ("A place's postcards"). Called by a find, a
+  swap, a level-up (`farm_add_xp`'s copy) and `farm_get` (the tester's level tool). A set completed at a place above
+  your level waits.
+- **Old rows**: offers swapped, declined, lapsed or gone answered more than 7 days ago, and open ones made more than 10
+  days ago (lapsed 7 days), deleted in `farm_get`, everyone's (as `farm_log`), by indexes on `answered_at` and `made`.
+
+### T6c1.1 The numbers model: spares and swaps
+- **Change**: `tools/farm-economy.mjs`: `SWAP` (days 3, keep 7); `play()` logs each spare (its day and place: a finished
+  place, fewest first); `swapPair(a, ahead)` (once a day, and a friend `ahead` days further along (printed: about ten
+  levels at level 10), from the once-a-day run's levels and spare log: on each day both have spares, the friend's spare of
+  a card you lack (any place) for one of yours, the friend saying yes about half the time (a kind friend)); printed:
+  spares a year for each way of playing, swaps in the year, new cards from them, each place's gems day with and without
+  swaps; checks: each place's gems once (never more in all: 8 × 10), never before its level, the album done no later
+  with swaps.
+- **Done when**: `--check` passes; every older row unchanged.
+- **Size**: M
+
+### T6c1.2 `grow.js`: the swaps' words
+- **Change**: `hasSwaps(data)` (`data.trip.swaps === true`: the one sign 67 is there); `SWAP` the model's (a Node
+  check); `spareCopies(album)` (card → `n` − 1, only those ≥ 1); `cardName(rows, id)` ("Starry Dunes 5");
+  `offerWords(rows, give, take, name)` ("Offer your Snowcap Village 3 for Mia's Starry Dunes 5?"); the offers' words
+  ("Sam offers Snowcap Village 3 for your Starry Dunes 5", "You offered Mia …", "Mia swapped: Starry Dunes 5 is yours"
+  with any gems, "Mia kept their cards this time", "Starry Dunes 5 already went to another friend", "Mia has this one
+  already", "new for you", "new for Mia"); the album's "from Sam" / "from a friend"; the peek's words for a place above
+  your level with found postcards ("Starry Dunes: opens at level 50", and its set complete: "All 6 found: its 10 gems
+  come at level 50"); a level-up's set ("Starry Dunes' postcards were all found already: 10 gems!").
+- **Done when**: Node: each word, `spareCopies`, `SWAP` the model's.
+- **Size**: S
+
+### T6c1.3a Update 67: the tables, the gems, the finds (**risky**: the finds' gems)
+- **Change**: `supabase/updates/update-67-farm-swaps.sql` (stops with a message when 66 isn't there; safe twice):
+  `farm_swaps` (id bigint identity, `from_id` and `to_id` uuid references profiles `on delete set null`, give and take
+  (`farm_postcards` ids, `on delete cascade`), made, state (check: open, swapped, declined, lapsed, gone), answered_at,
+  gems_from, gems_to; row-level security, no read policy; indexes on to_id, from_id, answered_at, made);
+  `farm_swap_nos` (offerer, friend, give, take: primary key the four; `on delete cascade` all); `farm_swap_blocks`
+  (owner, friend: `on delete cascade` both; no read policy); `farm_postcards_found.given` (boolean, default false) and
+  `given_by` (uuid references profiles `on delete set null`); `farm_swap_ok`, `farm_friend_name`, `farm_place_gems`
+  (each `revoke execute … from public, anon, authenticated`); a copy of 66's `farm_trip_find` (its gems by
+  `farm_place_gems`: an open place's set as before; a swapped set above your level waits); a copy of `farm_add_xp`
+  (after its levels, `farm_place_gems`; each reached level's entry `places` (the sets it opened, with their gems) beside,
+  so an older page reads the rest as now); a copy of 63's `farm_get` (the old swap rows deleted; `farm_place_gems` after
+  the mail); setup.sql.
+- **Done when**: the SQL test (T6c1.6).
+- **Size**: M
+
+### T6c1.3b Update 67: the reads
+- **Change**: `farm_swap_friends()` (real friends `farm_swap_ok` with you who have spares and haven't turned off offers
+  from you: id, name, level, spares (a count), new_for_you (how many of theirs you don't have); and friends you've turned
+  off, marked `off`, so the switch can turn them back on); `farm_swap_spares(friend)` (`farm_swap_ok` first; theirs:
+  card, copies, pet (the pet that found their copy: the picture), new (you don't have it); yours: card, copies, pet, new
+  (they don't have it), in_offers); `farm_swaps()` (yours made and received: live ones, and the last 7 days' answered:
+  id, mine (you made it), name (`farm_friend_name`), friend id, give, take, each card's pet on its side, made, state as
+  read (open turned `lapsed` past 3 days or when no longer `farm_swap_ok`), answered_at, your gems); copies of 63's
+  `farm_album` (each entry `given`, and `given_by`'s `farm_friend_name`) and 66's `farm_trip_json` (`swaps`: true;
+  `swaps_waiting`: live offers to you from friends you haven't turned off, a count); setup.sql.
+- **Done when**: the SQL test (T6c1.6).
+- **Size**: M
+
+### T6c1.3c Update 67: the steps (**risky**: two people's farms)
+- **Change**: `farm_swap_offer(friend, give, take, req)` (the rules: `farm_lock(me)` then `farm_answered`; who; your
+  spare and theirs; not the same card; one live offer to them; a card in no more live offers than its copies; not a pair
+  said no to; not off; nothing taken); `farm_swap_answer(id, yes, req)` (the receiver only; the locks; a yes as the
+  rules; a no: still open checked, `declined`, the pair in `farm_swap_nos`); `farm_swap_back(id, req)` (the offerer
+  only, still open: the row deleted, under the same locks, so a yes and a take-back can't both happen);
+  `farm_swap_off(friend, off, req)`; each through `farm_pace_check` and `farm_answered`/`farm_answer`, answering
+  `farm_json(me) || {…}` (as every farm step: `w.call` takes answers with `plots`); grants to `authenticated` only;
+  setup.sql; the migration copy (`node tools/migrations.mjs`).
+- **Done when**: the SQL test (T6c1.6).
+- **Size**: M
+
+### T6c1.4 The pretend server and the calls
+- **Change**: `fake.js` as update 67 (`FB.farmSwapsOff`, implied by `farmTravelOff`; the swap rules over `FB.farms`,
+  each player's album by id; old rows; offers off); `Server.farmSwapFriends`, `farmSwapSpares`, `farmSwaps`,
+  `farmSwapOffer`, `farmSwapAnswer`, `farmSwapBack`, `farmSwapOff` (`js/online/server.js`); `context.js`'s calls (the
+  steps through `w.call` with a request id, as `tripSend`; the reads through `server()`, as `album`).
+- **Done when**: `tsc`; the steps page's answers.
+- **Size**: M
+
+### T6c1.5a The window: the Swaps tab
+- **Change**: `trips-window.js`: a third tab "Swaps" (shown when `hasSwaps`; `setTripsTab` knows "swaps"): offers to
+  you first (each: "Sam offers …", View: both cards' pictures (each side's pet's), then Swap or No; "Turn off offers
+  from Sam"), then your offers (live: Take back; answered: their words), then your friends with spares (each a button:
+  their spares with "new for you" first, then yours with "new for Mia"; choose one of each, Offer asked first
+  (`askYesNo`); "Mia has this one already" beside a card they have; a friend you've turned off: marked, the switch);
+  read when the tab opens (`farm_swaps`, `farm_swap_friends`), each failure said with Try again; `css/farm.css`; UI.md.
+- **Done when**: the steps pages' checks; every button 44 px at a phone's 360 px; focus kept on redraws.
+- **Size**: M
+
+### T6c1.5b The window: the peek, the dot, the level-up
+- **Change**: the album: a place above your level with found postcards shows them under its locked line (the peek), its
+  gems' words; a card given by a friend: "from Sam" (or "from a friend") under it; `farm.js`: the Trips place's dot with
+  `swaps_waiting` (as Tasks' dot: "Trips: 1 swap offer"), the dot opening Trips at Swaps; the level-up card's `places`.
+- **Done when**: the steps pages' checks.
+- **Size**: S
+
+### T6c1.6 The tests
+- **Change**: Node (`SWAP`, the words, `spareCopies`; 67's file: its guard, a text check that its two-person steps take
+  the owner-order lock before any `farm_lock(me)`); the SQL test's 67 section (every helper taking a `uuid`
+  (`farm_swap_ok`, `farm_friend_name`, `farm_place_gems`) not runnable by `authenticated` (`has_function_privilege`, as
+  the older helpers' checks); the three tables unreadable straight (`set role authenticated`); an offer: who may
+  (unfriended, blocked, restricted, closed, not real friends: refused, and between offer and yes: the yes refused);
+  copies at offer and at yes; one live offer a pair; a card in no more live offers than its copies; two offers between
+  the same two said yes one after the other (both swap: PGlite has one connection, so this shows the order, not a
+  deadlock; the lock order is the Node text check's); a yes after a take-back (refused: the offer's gone); Sam and Gil
+  both ask for Mia's one spare: Mia swaps with Sam, Gil's reads `gone`; your spare in your offer to Mia and asked for by
+  Sam: you swap with Sam, Mia's yes refused "already went"; a gone offer stays gone after a new copy's found; a no then
+  the same pair refused, another pair allowed; a lapse (the test's clock 3 days on) then a new offer; offers off:
+  refused, open ones lapsed, the friend still on your list, back on again; a card from a place above your level (in the
+  album, not rolled by trips, its set's gems only at that level by `farm_add_xp` (its `places`), and by `farm_get` after
+  the tester's level tool); an account deleted: the other's rows kept, the name "a friend", the album "from a friend";
+  old rows deleted after 7 days; the finds' gems as before for an open place; 67's guard); `tests/pages/steps110.js` (two
+  pretend players: Sam offers, Mia's Trips dot, View, Swap, the album's "from Sam" and the peek; a No and "kept their
+  cards"; Take back; offers off and on; `FB.farmSwapsOff`: no Swaps tab; a phone's size); `run.ps1`.
+- **Done when**: written; run with the rest in T6c1.7.
+- **Size**: M
+
+### T6c1.7 The one test run, the docs, the stage review, main
+- **Change**: the farm's pages 83 to 110, steps61, 62, 67, 69 and 101; `npm run check`; the SQL test both ways;
+  PROJECT.md, SETUP-ONLINE.md (67 after 66), TESTING.md, UI.md, R34's row; `hello.html`'s `?v=`; the PRD's Result; the
+  board; a stage review (one fresh reviewer); pushed to main; 67 checked live (its functions answer 42501, not
+  PGRST202).
+- **Done when**: all pass; on main; 67 live.
+- **Size**: M
+
+## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2)
+
+After 6c1. Update 68. Tests once at the end.
+
+**The rules** (written once here):
+- **An invite**: only with a night or day trip; to one friend you're `farm_swap_ok` with, at trip level, whose pet is
+  home now (no trip, or home, or past its back time). The trip's place: among places open to both (level ≤ both
+  levels): one with postcards you haven't found (the pet's choice); else the first place in your line if open to both;
+  else your seed place if open to both; else the pet's choice of those. The invite: `farm_trip_invites` (inviter: the
+  key, one a trip; invitee; made; declined), `on delete cascade` both. It names no times: a join reads the inviter's
+  locked `farm_trips` row (its place and back time), so the tester's tools never leave it stale. Deleted when the
+  inviter's trip lands (68's `farm_trip_land`) or a new one's sent.
+- **A trip's friend**: `farm_trips.with_friend` (`on delete set null`) and `with_pet`: written at a join on both trips,
+  written null by `farm_trip_go` and 68's `farm_trip_land` (after the together row), so a solo trip after a trip
+  together is solo (63's `farm_trip_send` lands the overdue trip first, so its trip starts clear).
+- **A trip to a given place** (`farm_trip_roll_at(me, lvl, hours, started, place)`, beside 66's roll, whose inputs
+  stay): the finds' rule with the place fixed: (1) a postcard of that place not found yet (sets `trip_quiet`); else (2) a
+  souvenir of that place when due (the place finished: all six found or taken; due when none of its souvenirs is found
+  yet or the slot − `trip_quiet` ≥ 14; keepsakes then thing); else (3) a plain find (`trip_plain` + 1): every 4th a
+  spare of that place, the rest a packet of its seeds (its `seeds:<place>` count kept, as 66's roll). The inviter's trip
+  and the joiner's both rolled this way.
+- **Joining** (`farm_trip_join(inviter, bag, req)`): the invitee; both farms locked in owner order (never `farm_lock(me)`
+  first), then the invite and both trips `for update`; checked: the invite's yours, not declined, the inviter's trip out
+  and not joined, at least 2 whole hours left, `farm_swap_ok`, your level ≥ 10, a pet, **your pet not away** (as
+  `farm_trip_send`); your overdue trip lands first; hours = whole hours left; the bag worth at least `joinWorth(your
+  level, hours)`; your trip: that place, rolled by `farm_trip_roll_at` for those hours, back at the inviter's back time,
+  `length` 'day' when hours ≥ 15 else 'night', `with_friend` the inviter, `with_pet` their trip's pet; theirs:
+  `with_friend` you, `with_pet` your pet; `trip_hours` + hours; other invites to you deleted.
+- **Coming home together**: a trip with `with_friend` set gives, at its landing, a together postcard:
+  `farm_together_found` (id, owner `on delete cascade`, place, friend `on delete set null`, my_pet, their_pet, at; a
+  unique index on (owner, place, friend): one a place a friend, the newest kept; no read policy); `landed.together`
+  ({place, name, pet, their_pet}). A trip whose friend was deleted while away still gives it ("a friend").
+- **Lists**: `invites` (in `farm_trip_json`) only the ones you can join: not declined, at least 2 hours left, the trip
+  still out and not joined, `farm_swap_ok`, your pet home.
+- **Old invites**: deleted once their trip's home or gone (in `farm_get`, everyone's).
+
+### T6c2.1 The numbers model: trips together
+- **Change**: `TRIP.joinMin` (2); `joinWorth(level, hours)` (the day bag's worth × hours ÷ 20, rounded up; checked:
+  straight with hours, never more than a day bag); `play()`'s option `together` (a once-a-day player joining a friend's
+  trip on some days: the finds by the given place, the hours as joined); checks: the finds' count rule with joined hours,
+  gold within 0.97 to 1.05 × as before; printed: a joiner's bag at 2, 6, 10 and 19 hours.
+- **Done when**: `--check` passes.
+- **Size**: S
+
+### T6c2.2 `grow.js`: the trips together's words
+- **Change**: `hasTogether(data)` (`data.trip.together === true`); the invite's words ("Sam's cat invites your dog on a
+  trip to Pebble Bay: back about 7 pm"), joining's ("Your dog will be away about 9 hours: snacks worth 1,200 farm
+  gold"), the away words with a friend ("Your cat's at Pebble Bay with Mia's dog"), "Mia's dog joined", the homecoming's
+  ("… and a postcard of you both!"), the tile's ("Your cat and Mia's dog at Pebble Bay", "Been to Pebble Bay with Mia,
+  Sam", "Travel with a friend's pet to find it"); `togetherPicture(place, a, b)` (`together/<place>_<a>_<b>.webp`, the
+  pets in a fixed order); `joinWorth` the model's.
+- **Done when**: Node: each word, the picture's name for every pair both ways round.
+- **Size**: S
+
+### T6c2.3a and T6c2.3b The together pictures (a: the first four places'; b: the other four's) (**risky**: the look)
+- **Change**: each place's scene (`tools/blender/places/<place>.py`) a `build_together(a, b)` (a view with room for two
+  pets, side by side or near, in the place's look; the pets by `pets_kit.py`, the game's own shapes and colours from
+  `pet-shapes.js`'s numbers, as 6a1's); `postcards.py -- together [place]` renders the 6 pairs:
+  `assets/world/sunrise/together/<place>_<a>_<b>.webp` (360 × 240, at most 20 KB each); BLENDER.md.
+- **Done when**: each place's six within budget; each seen close up (both pets clear, the place's look).
+- **Size**: M each (the making not counted)
+
+### T6c2.4a Update 68: the tables and the roll at a place (**risky**: the roll)
+- **Change**: `supabase/updates/update-68-farm-trips-together.sql` (stops with a message when 67 isn't there; safe
+  twice): `farm_trip_invites` (as the rules; no read policy; an index on invitee); `farm_trips.with_friend`,
+  `with_pet`; `farm_together_found` (as the rules); `farm_trip_roll_at`; `farm_trip_place_both(me, them, lvl, them_lvl)`
+  (the invite's place); every helper revoked from `authenticated`; setup.sql.
+- **Done when**: the SQL test (T6c2.7).
+- **Size**: M
+
+### T6c2.4b Update 68: going, joining, coming home
+- **Change**: `farm_trip_go(len, bag, invite_friend, req)` (63's `farm_trip_send` with the invite: no friend, the same
+  as `farm_trip_send` but writing `with_friend` null; a friend: night or day only, the rules; the inviter's old invite
+  replaced); `farm_trip_join(inviter, bag, req)`; `farm_trip_decline(inviter, req)` (declined: hidden from you, nothing
+  said to them); `farm_trip_friends()` (the invite's list: friends `farm_swap_ok` at trip level whose pet is home: id,
+  name, pet, level); `farm_together()` (yours: place, name by `farm_friend_name`, my_pet, their_pet, at); copies of 66's
+  `farm_trip_land` (the together row, `landed.together`, `with_friend` and `with_pet` cleared, the invite deleted) and
+  67's `farm_trip_json` (`together`: true; `invites` as the rules (inviter id, name, pet, place, back_at); `out.with`:
+  {name, pet} once joined, `out.invited`: {name} while waiting (a decline still reads as waiting)); 67's `farm_get` (old
+  invites deleted); each step answering `farm_json(me) || {…}`; setup.sql; the migration copy, written last, after the
+  pictures.
+- **Done when**: the SQL test (T6c2.7).
+- **Size**: L
+
+### T6c2.5 The pretend server and the calls
+- **Change**: `fake.js` as update 68 (`FB.farmTogetherOff`, implied by `farmSwapsOff`; the rules; the roll at a place);
+  `Server.farmTripGo`, `farmTripJoin`, `farmTripDecline`, `farmTripFriends`, `farmTogether`; `context.js` (Go calls
+  `farmTripGo` when 68's there, else `farmTripSend`).
+- **Done when**: `tsc`; the steps page's answers.
+- **Size**: M
+
+### T6c2.6 The window: inviting, joining, the seventh tile
+- **Change**: `trips-window.js`: at home, on night or day, "Invite a friend's pet" (a short list from
+  `farm_trip_friends`, none chosen at first; read when chosen; a failure said); Go's question with the friend; the invites
+  waiting for you, each Join (your bag by hours: the bag's own lines, filled for you) and Not this time; away: with whom,
+  "Mia's dog joined"; the album: each place's seventh tile after its six postcards (the newest together picture, a tap
+  listing who with), not found: "Travel with a friend's pet to find it"; `farm.js`'s homecoming card with the together
+  postcard's picture and words; `css/farm.css`; UI.md.
+- **Done when**: the steps pages' checks; 44 px at 360 px; focus kept.
+- **Size**: L
+
+### T6c2.7 The tests
+- **Change**: Node (`joinWorth`, the words, every together picture: 48, each at most 20 KB, about 0.7 MB in all; the
+  seventh tile never counted toward a set; 68's two-person steps' lock order, as 67's); the SQL test's 68 section (every
+  helper not runnable by `authenticated`; the three tables unreadable straight; an invite: night and day only, real
+  friends, one a trip, the place open to both, the friend's pet home; joining with at least 2 hours left, refused with
+  less; refused while your pet's away; the bag by hours; the same place and back time; the joiner's finds only that
+  place's (postcards, then its souvenirs, then spares and seeds of it, the seeds counted); the together postcard for both
+  whoever lands first; two friends' together postcards at one place both kept; then a solo trip (by 63's send and by
+  `farm_trip_go`): no together postcard, no `out.with`; an older page's `farm_trip_send` inviting nobody; Not this time
+  (hidden from the invitee, the inviter still "invited"); joining clears the other invites; an unfriend between invite
+  and join refused; the tester's time tool and "home now" with an invite (no stale times); an account deleted: the
+  together row kept as "a friend", its invites gone, `with_friend` null; old invites deleted; 68's guard);
+  `tests/pages/steps111.js` (two pretend players: an invite, Not this time, a second invite, Join, away together, home:
+  the card and the seventh tile and its list; a phone's size; `FB.farmTogetherOff`: nothing new); `run.ps1`.
+- **Done when**: written; run with the rest in T6c2.8.
+- **Size**: M
+
+### T6c2.8 The one test run, the docs, the stage review, main
+- **Change**: the farm's pages 83 to 111, steps61, 62, 67, 69 and 101; `npm run check`; the SQL test both ways;
+  PROJECT.md, SETUP-ONLINE.md (68 after 67), TESTING.md, UI.md, BLENDER.md, R34's row; `?v=`; the PRD's Result; the
+  board; a stage review; pushed to main; 68 checked live.
+- **Done when**: all pass; on main; 68 live.
+- **Size**: M
+
+### Stage 6c's task review (26 December 2026)
+A fresh reviewer (read the code each task changes): 2 Blockers, 7 Major, 9 Minor, 3 Nits, all taken in:
+- **B1**: a trip's friend cleared at landing and by `farm_trip_go`; a solo trip after a trip together tested.
+- **B2**: a join refused while your pet's away.
+- **M1**: `gone` written under the locks when a swap leaves a card without a spare (never only worked out when read, so
+  a new copy can't bring an old offer back).
+- **M2**: a friend you've turned off stays on your list with the switch; "Turn off offers from Sam" on each offer.
+- **M3**: an offer takes `farm_lock(me)` first; a no locks and checks it's still open.
+- **M4**: the "one spare, two yeses" test replaced by the two cases that can happen.
+- **M5**: `farm_together_found` an id and a unique index (a deleted friend's `null` allowed); invites `on delete
+  cascade`, keyed by the inviter; deletion tests.
+- **M6**: every helper checked not runnable by `authenticated`; 68's tables unreadable too.
+- **M7**: an invite names no times (a join reads the inviter's locked trip); the 3-day lapse tested with the SQL test's
+  own clock.
+- Minors: `farm_swap_ok` true or false (m1); every list and count by it, invites only joinable (m2); `given` kept apart
+  from `given_by` ("from a friend") (m3); the reads carry pets and gems, the steps answer `farm_json` (m4); a take-back
+  deletes its row (m5); the roll at a place keeps the seed counts (m6); the lock order a Node text check, PGlite's one
+  connection said (m7); indexes for the old rows' deletes (m8); T6c1.3 and T6c1.5 split, `setTripsTab` knows "swaps"
+  (m9).
+- Nits: `farm_album` is 63's; `joinWorth` in T6c2.1; `pets_kit.py` named; old invites' deletion tested.
 
 ## Task review
 

@@ -1763,3 +1763,95 @@ html.calmMotion #worldFarm * {
   font-size: 14px;
   color: #755c54;
 }
+/* (stage 6c1: Swaps: the offers (each its words and buttons), the two cards side by side, a friend's spares and yours as
+   tiles to choose (pressed: purple, as the tabs), "new for you" marked; the album's peek at a place above your level) */
+#worldFarm .farmSwapList {
+  list-style: none;
+  margin: 6px 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#worldFarm .farmSwapItem {
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--sr-line);
+  color: var(--sr-plum);
+}
+#worldFarm .farmSwapWords {
+  margin: 0 0 6px;
+}
+#worldFarm .farmSwapButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+#worldFarm .farmSwapItem button {
+  min-height: 44px;
+}
+#worldFarm .farmSwapPair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+#worldFarm .farmSwapCard {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#worldFarm .farmSwapNew {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #7a52c8;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+#worldFarm .farmSwapSide {
+  margin: 8px 0 0;
+}
+#worldFarm .farmSwapPicks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 6px 0 0;
+}
+#worldFarm .farmSwapPick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 10px;
+  background: white;
+  color: var(--sr-plum);
+  font-size: 13px;
+  text-align: left;
+}
+#worldFarm .farmSwapPick[aria-pressed="true"] {
+  border-color: #7a52c8;
+  background: #efe7fb;
+}
+#worldFarm .farmSwapPick[aria-pressed="true"] .farmSwapCardName::before {
+  content: "✓ ";
+}
+#worldFarm .farmSwapPick:disabled {
+  opacity: 0.6;
+}
+#worldFarm .farmSwapPick:focus-visible {
+  outline: 3px solid var(--sr-lavender);
+  outline-offset: 2px;
+}
+#worldFarm .farmSwapCardName {
+  font-weight: 700;
+}
+#worldFarm .farmAlbumPeek .farmAlbumTile {
+  opacity: 0.85;
+}

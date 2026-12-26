@@ -103,6 +103,19 @@ check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $
 // (stage 6b2: update 66's rows the model's (the travel crops, their prices by level, the places' crops, the twelfth
 // collection), its packet and spares the model's; setup.sql holds it after 65's)
 const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+{
+  // (stage 6c1: update 67: setup.sql holds it after 66's; its offer's days the model's; the two-person steps take both
+  // farms' locks in owner order and never one farm's first (a yes and a take-back), the one-person steps their own farm's
+  // first (an offer, offers off: two taps can't both pass the counts); every step not anon's; no read policy on its tables)
+  const u67 = fs.readFileSync(new URL("../../supabase/updates/update-67-farm-swaps.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  const fnOf = (name) => u67.slice(u67.indexOf("create or replace function " + name + "("), u67.indexOf("end $$;", u67.indexOf("create or replace function " + name + "(")));
+  check(setup.includes(u67.slice(u67.indexOf("-- ----- Swaps: offers")).trimEnd()) && setup.indexOf("-- ----- Swaps: offers") > setup.indexOf("-- ----- Travel crops: their kind") && u67.includes("farm_swap_days() returns integer language sql immutable as $$ select " + M.SWAP.days + " $$"), "update 67: setup.sql holds it after 66's; an offer's days the model's (" + M.SWAP.days + ")");
+  const two = ["farm_swap_answer", "farm_swap_back"].map(fnOf);
+  const one = ["farm_swap_offer", "farm_swap_off"].map(fnOf);
+  check(two.every((f) => f.includes("order by owner for update") && !f.includes("farm_lock(") && f.indexOf("order by owner for update") < f.lastIndexOf("farm_answered(")) && one.every((f) => f.includes("perform farm_lock(me);") && f.indexOf("perform farm_lock(me);") < f.indexOf("farm_answered(")), "update 67's lock order: a yes and a take-back lock both farms in owner order (never one first); an offer and offers off their own farm first");
+  const steps = ["farm_swap_friends()", "farm_swap_spares(uuid)", "farm_swaps()", "farm_swap_offer(uuid, text, text, text)", "farm_swap_answer(bigint, boolean, text)", "farm_swap_back(bigint, text)", "farm_swap_off(uuid, boolean, text)"];
+  check(steps.every((s) => u67.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && !/create policy/.test(u67), "update 67's steps and reads: signed-in players only; no read policy on its tables");
+}
 check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " $$") && u66.includes("select " + M.TRIP.spareEvery + " $$") && setup.includes(u66.slice(u66.indexOf("-- ----- Travel crops: their kind")).trimEnd()) && setup.indexOf("-- ----- Travel crops: their kind") > setup.indexOf("-- ----- The souvenirs (read by anyone signed in)"), "update 66's rows are the model's word for word, its packet (" + M.TRIP.packet + ") and spares (every " + M.TRIP.spareEvery + "th) the model's; setup.sql holds it after 65's");
 // (Supabase's GitHub link: every update from 59 on in supabase/migrations, word for word, in order (tools/migrations.mjs))
 {
@@ -153,6 +166,19 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
   check((rows.places || []).every((p) => { const l = G.souvenirsOf(rows, p.id); return l.length === 4 && l.slice(0, 3).every((x) => x.kind === "keepsake" && !x.item) && l[3].kind === "thing" && /^garden\.trip_/.test(l[3].item); }), "each place: three keepsakes, then its thing last (an island thing, garden.trip_…)");
   check(G.hasShelf(rows) && !G.hasShelf({ souvenirs: [] }) && G.broughtWords(rows, ["pebble_bay.1"], ["snow_globe"]) === " It brought a snow globe and a postcard." && G.broughtWords(rows, [], ["sea_glass"]) === " It brought a jar of sea glass." && G.broughtWords(rows, [], []) === "" && G.shelfBlankWords("dog") === "Not found yet: your dog will bring it home one day", "the shelf's sign (the rows' souvenirs) and words: what it brought, a blank tile's");
   check(G.souvenirWhere(rows, "garden.trip_windmill", 12) === "Your pet brings it home from Windmill Hill, which opens at level 30." && G.souvenirWhere(rows, "garden.trip_lighthouse", 12) === "Your pet brings it home from Pebble Bay, once that place's postcards are all found." && G.souvenirWhere({ souvenirs: [] }, "garden.trip_sled", 12) === "It comes with pet trips on your farm.", "a souvenir thing's where, in Build's words: above your level, open, before update 65");
+  // (stage 6c1: swaps: SWAP the model's; the sign; spares; the words)
+  {
+    const pc = rows.postcards.find((c) => c.place === "starry_dunes" && c.n === 5);
+    const sn = rows.postcards.find((c) => c.place === "snowcap" && c.n === 3);
+    const sd = rows.places.find((p) => p.id === "starry_dunes");
+    check(JSON.stringify(G.SWAP) === JSON.stringify(M.SWAP) && G.hasSwaps({ trip: { swaps: true } }) && !G.hasSwaps({ trip: {} }) && !G.hasSwaps({}), "grow.js's SWAP is the model's; the sign 67 is there (the trip's swaps)");
+    check(JSON.stringify(G.spareCopies([{ card: "a.1", n: 1 }, { card: "a.2", n: 3 }, { card: "b.1", n: 2 }])) === JSON.stringify({ "a.2": 2, "b.1": 1 }), "spares: a postcard found more than once, its copies n − 1");
+    check(G.cardName(rows, pc.id) === "Starry Dunes 5" && G.offerWords(rows, sn.id, pc.id, "Mia") === "Offer your Snowcap Village 3 for Mia's Starry Dunes 5?", "a card's name; Offer's question");
+    const o = { give: sn.id, take: pc.id, name: "Mia" };
+    check(G.swapWords(rows, Object.assign({ mine: true, state: "swapped", gems: 10 }, o)) === "Mia swapped: Starry Dunes 5 is yours. And 10 gems: a place's postcards all found!" && G.swapWords(rows, Object.assign({ mine: true, state: "declined" }, o)) === "Mia kept their cards this time." && G.swapWords(rows, Object.assign({ mine: false, state: "open" }, o, { name: "Sam" })) === "Sam offers Snowcap Village 3 for your Starry Dunes 5." && G.swapWords(rows, Object.assign({ mine: false, state: "gone", went: pc.id }, o)) === "Starry Dunes 5 already went to another friend." && G.swapWords(rows, Object.assign({ mine: true, state: "gone", went: sn.id }, o)) === "Snowcap Village 3 already went to another friend." && G.swapWords(rows, Object.assign({ mine: true, state: "gone" }, o)) === "One of those postcards already went to another friend." && G.swapWords(rows, Object.assign({ mine: false, state: "lapsed" }, o, { name: null })) === "A friend's offer ran out.", "an offer's words: swapped (with gems), kept, offered, gone, lapsed (a friend no more: \"a friend\")");
+    check(G.givenWords({ given: true, given_by: "Sam" }) === "from Sam" && G.givenWords({ given: true, given_by: null }) === "from a friend" && G.givenWords({ given: false }) === "" && G.hasItWords("Mia") === "Mia has this one already" && G.hasItWords(null) === "They have this one already" && G.newForWords("Mia") === "new for Mia", "a given card's words (a friend no more: \"from a friend\"); has it already; new for them");
+    check(G.peekWords(sd) === "Starry Dunes: opens at level 50." && G.peekGemsWords(sd, 6, 6) === "All 6 found: its 10 gems come at level 50." && G.placeOpenWords(rows, { place: "starry_dunes", gems: 10 }) === "Starry Dunes' postcards were all found already: 10 gems!", "the peek at a place above your level; a level-up opening a set found already");
+  }
   // (stage 6b2: the travel crops: grow.js's price the model's at every level, from the rows; the words; never in the level-up
   // list or a quick tap's "last seed"; their models, registry, collision; the second sheet (its cells, its size), the first
   // sheet without them)

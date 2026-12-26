@@ -415,6 +415,7 @@ const FAKE_FARM = {
   tripsOff: () => Boolean(FB.farmTripsOff || FAKE_FARM.grade4Off()), // (update 63 (stage 6a1): before it, no trips)
   shelfOff: () => Boolean(FB.farmShelfOff || FAKE_FARM.tripsOff()), // (update 65 (stage 6b1): before it, no souvenirs)
   travelOff: () => Boolean(FB.farmTravelOff || FAKE_FARM.shelfOff()), // (update 66 (stage 6b2): before it, no travel crops)
+  swapsOff: () => Boolean(FB.farmSwapsOff || FAKE_FARM.travelOff()), // (update 67 (stage 6c1): before it, no swaps)
   liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
@@ -491,7 +492,7 @@ const FAKE_FARM = {
   },
   tripJson(f, id) {
     const t = f.trip;
-    return { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir), seeds: FAKE_FARM.travelOff() ? undefined : t.cards.filter((c) => c.found && c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) } : null };
+    return Object.assign(FAKE_FARM.swapsOff() ? {} : { swaps: true, swaps_waiting: (FB.farmSwaps || []).filter((s) => s.to === id && FAKE_FARM.swapLive(s)).length }, { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir), seeds: FAKE_FARM.travelOff() ? undefined : t.cards.filter((c) => c.found && c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) } : null });
   },
   snackWorth(it) {
     const r = FAKE_FARM.rowsNow();
@@ -601,7 +602,8 @@ const FAKE_FARM = {
       c.found = true;
     }
     let gems = 0;
-    for (const p of r.places.filter((pl) => got.some((g) => g.startsWith(pl.id + ".")))) {
+    if (!FAKE_FARM.swapsOff()) gems = FAKE_FARM.placeGems(f).reduce((n, x) => n + x.gems, 0); // (update 67: every open set, once)
+    else for (const p of r.places.filter((pl) => got.some((g) => g.startsWith(pl.id + ".")))) {
       const all = r.postcards.filter((q) => q.place === p.id).every((q) => f.postcards[q.id]);
       if (all && !f.claims.has("place:" + p.id)) {
         f.claims.add("place:" + p.id);
@@ -617,6 +619,36 @@ const FAKE_FARM = {
     t.home = true;
     const place = FAKE_FARM.rowsNow().places.find((p) => p.id === t.place);
     return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) }, FAKE_FARM.travelOff() ? {} : { seeds: t.cards.filter((c) => c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) });
+  },
+  // ----- update 67: swaps (as update 67's functions): FB.farmSwaps [{ id, from, to, give, take, made, state, answered,
+  // gems_from, gems_to }], FB.farmSwapNos [{ offerer, friend, give, take }], FB.farmSwapBlocks [{ owner, friend }] -----
+  swapsCheck(name) {
+    if (FAKE_FARM.swapsOff()) throw new Error("Could not find the function public." + name + " in the schema cache");
+  },
+  swapOk(me, them) {
+    const blocked = (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === them) || (b.blocker === them && b.blocked === me));
+    const r = FB.restricted || [];
+    return Boolean(me && them && me !== them && areFriends(me, them) && FAKE_FARM.realFriends(me, them) && !blocked && !r.includes(me) && !r.includes(them) && (FB.farms || {})[me] && (FB.farms || {})[them] && FAKE_FARM.openToFriends(me) && FAKE_FARM.openToFriends(them));
+  },
+  friendName(me, them) {
+    const blocked = (FB.blocks || []).some((b) => (b.blocker === me && b.blocked === them) || (b.blocker === them && b.blocked === me));
+    return them && areFriends(me, them) && !blocked ? FAKE_FARM.name(them) : "a friend";
+  },
+  swapLive: (s) => s.state === "open" && s.made > FAKE_FARM.now() - FAKE_FARM.G.SWAP.days * 86400000 && FAKE_FARM.swapOk(s.from, s.to) && !(FB.farmSwapBlocks || []).some((b) => b.owner === s.to && b.friend === s.from),
+  nOf: (id, card) => Number((((FB.farms[id] || {}).postcards || {})[card] || { n: 0 }).n),
+  // (a place's gems: every open place whose postcards are all found and not paid yet)
+  placeGems(f) {
+    const r = FAKE_FARM.rowsNow();
+    const paid = [];
+    f.postcards = f.postcards || {};
+    for (const p of r.places.filter((pl) => pl.level <= f.level).sort((a, b) => a.level - b.level || a.sort - b.sort)) {
+      const cards = r.postcards.filter((q) => q.place === p.id);
+      if (!cards.length || !cards.every((q) => f.postcards[q.id]) || f.claims.has("place:" + p.id)) continue;
+      f.claims.add("place:" + p.id);
+      if (p.gems) FAKE_FARM.pay(f, "gems", p.gems, "A place's postcards");
+      paid.push({ place: p.id, gems: p.gems });
+    }
+    return paid;
   },
   rowsNow() {
     const r0000000 = FAKE_FARM.travelOff() ? Object.assign({}, FAKE_FARM.rows, { travelPrices: [], crops: FAKE_FARM.rows.crops.filter((c) => c.special !== "travel"), places: (FAKE_FARM.rows.places || []).map((p) => Object.assign({}, p, { crop: null })) }) : FAKE_FARM.rows; // (update 66: the travel crops)
@@ -733,7 +765,8 @@ const FAKE_FARM = {
       FAKE_FARM.pay(f, "gold", l.gold, "Level " + l.level);
       FAKE_FARM.pay(f, "gems", l.gems, "Level " + l.level);
       f.level = l.level;
-      reached.push({ level: l.level, gold: l.gold, gems: l.gems });
+      const sets = FAKE_FARM.swapsOff() ? [] : FAKE_FARM.placeGems(f); // (update 67: a place whose postcards were all found already)
+      reached.push(Object.assign({ level: l.level, gold: l.gold, gems: l.gems }, sets.length ? { places: sets } : {}));
     }
     return reached;
   },
@@ -992,6 +1025,11 @@ Object.assign(Server, {
     }
     const opened = FAKE_FARM.adminOff() ? null : FAKE_FARM.openGifts(f, FB.me); // (update 59: gifts from Sunrise)
     const mail = FAKE_FARM.tripsOff() ? null : FAKE_FARM.tripFind(f, me, FAKE_FARM.now(), true); // (update 63: postcards come while it's away)
+    if (!FAKE_FARM.swapsOff()) {
+      // (update 67: old offers deleted, everyone's; a set whose place opened by the testers' level tool: its gems)
+      FB.farmSwaps = (FB.farmSwaps || []).filter((s) => !((s.state !== "open" && s.answered < FAKE_FARM.now() - 7 * 86400000) || s.made < FAKE_FARM.now() - 10 * 86400000));
+      FAKE_FARM.placeGems(f);
+    }
     return Object.assign(FAKE_FARM.json(f), FB.farmInvitesOff ? {} : { invite_rewards: rewards }, opened ? { sunrise_gifts: opened.gifts, sunrise_levels: opened.levels } : {}, mail ? { trip_mail: mail } : {});
   },
   // (update 63: your pet's trips)
@@ -1059,7 +1097,136 @@ Object.assign(Server, {
     await FAKE_FARM.load();
     if (FAKE_FARM.tripsOff()) throw new Error("Could not find the function public.farm_album in the schema cache");
     const f = (FB.farms || {})[FB.me.id];
-    return JSON.parse(JSON.stringify(Object.values((f && f.postcards) || {}).sort((a, b) => (a.first_at < b.first_at ? -1 : 1))));
+    const me = FB.me.id;
+    const list = Object.values((f && f.postcards) || {}).sort((a, b) => (a.first_at < b.first_at ? -1 : 1));
+    // (update 67: a postcard a friend gave says so, their name while you're still friends)
+    return JSON.parse(JSON.stringify(FAKE_FARM.swapsOff() ? list.map((x) => ({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at })) : list.map((x) => ({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at, given: Boolean(x.given), given_by: x.given ? FAKE_FARM.friendName(me, x.given_by) : null }))));
+  },
+  // ----- update 67: swapping spare postcards -----
+  async farmSwapFriends() {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_friends");
+    const me = FB.me.id;
+    const mine = FB.farms[me];
+    const blocks = FB.farmSwapBlocks || [];
+    return JSON.parse(JSON.stringify(Object.keys(FB.farms || {}).filter((id) => FAKE_FARM.swapOk(me, id) && !blocks.some((b) => b.owner === id && b.friend === me)).map((id) => {
+      const sp = Object.values(FB.farms[id].postcards || {}).filter((x) => x.n >= 2);
+      return { id, name: FAKE_FARM.name(id), level: FB.farms[id].level, spares: sp.reduce((n, x) => n + x.n - 1, 0), new_for_you: sp.filter((x) => !((mine.postcards || {})[x.card])).length, off: blocks.some((b) => b.owner === me && b.friend === id) };
+    }).filter((x) => x.spares > 0 || x.off).sort((a, b) => Number(a.off) - Number(b.off) || b.new_for_you - a.new_for_you || a.name.toLowerCase().localeCompare(b.name.toLowerCase()))));
+  },
+  async farmSwapSpares(friend) {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_spares");
+    const me = FB.me.id;
+    if (!FAKE_FARM.swapOk(me, friend)) throw new Error("You can swap postcards with a friend once you've been friends a day and you've both played your farms.");
+    if ((FB.farmSwapBlocks || []).some((b) => b.owner === friend && b.friend === me)) throw new Error(FAKE_FARM.name(friend) + " isn't taking swaps right now.");
+    const sp = (id, other) => Object.values(FB.farms[id].postcards || {}).filter((x) => x.n >= 2).sort((a, b) => (a.card < b.card ? -1 : 1)).map((x) => Object.assign({ card: x.card, copies: x.n - 1, pet: x.pet, new: !((FB.farms[other].postcards || {})[x.card]) }, id === me ? { in_offers: (FB.farmSwaps || []).filter((s) => s.from === me && s.give === x.card && FAKE_FARM.swapLive(s)).length } : {}));
+    return JSON.parse(JSON.stringify({ theirs: sp(friend, me), mine: sp(me, friend) }));
+  },
+  async farmSwaps() {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swaps");
+    const me = FB.me.id;
+    const now = FAKE_FARM.now();
+    const pet = (id, card) => ((((FB.farms[id] || {}).postcards || {})[card]) || {}).pet || null;
+    return JSON.parse(JSON.stringify((FB.farmSwaps || []).filter((s) => (s.from === me || s.to === me) && (FAKE_FARM.swapLive(s) || (s.answered || s.made + FAKE_FARM.G.SWAP.days * 86400000) > now - 7 * 86400000)).sort((a, b) => b.made - a.made || b.id - a.id).map((s) => {
+      const them = s.from === me ? s.to : s.from;
+      return { id: s.id, mine: s.from === me, friend: FAKE_FARM.swapOk(me, them) ? them : null, name: FAKE_FARM.friendName(me, them), give: s.give, take: s.take, new: !FAKE_FARM.nOf(me, s.from === me ? s.take : s.give), give_pet: pet(s.from, s.give), take_pet: pet(s.to, s.take), made: new Date(s.made).toISOString(), state: s.state === "open" && !FAKE_FARM.swapLive(s) ? "lapsed" : s.state, went: s.went || null, answered_at: s.answered ? new Date(s.answered).toISOString() : null, gems: s.from === me ? s.gems_from : s.gems_to };
+    })));
+  },
+  async farmSwapOffer(friend, give, take, req) {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_offer");
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    if (!FAKE_FARM.swapOk(me, friend)) throw new Error("You can swap postcards with a friend once you've been friends a day and you've both played your farms.");
+    if ((FB.farmSwapBlocks || []).some((b) => b.owner === friend && b.friend === me)) throw new Error(FAKE_FARM.name(friend) + " isn't taking swaps right now.");
+    if (!give || !take || give === take) throw new Error("Choose one of your spares and a different one of theirs.");
+    const copies = FAKE_FARM.nOf(me, give) - 1;
+    if (copies < 1) throw new Error("That isn't one of your spares.");
+    if (FAKE_FARM.nOf(friend, take) < 2) throw new Error("That isn't one of " + FAKE_FARM.name(friend) + "'s spares.");
+    FB.farmSwaps = FB.farmSwaps || [];
+    if (FB.farmSwaps.some((s) => s.from === me && s.to === friend && FAKE_FARM.swapLive(s))) throw new Error("Your offer to " + FAKE_FARM.name(friend) + " is still waiting: take it back first to offer another.");
+    if (FB.farmSwaps.filter((s) => s.from === me && s.give === give && FAKE_FARM.swapLive(s)).length >= copies) throw new Error("Your spare copies of that postcard are all in other offers.");
+    if ((FB.farmSwapNos || []).some((n) => n.offerer === me && n.friend === friend && n.give === give && n.take === take)) throw new Error(FAKE_FARM.name(friend) + " kept their cards last time: offer another pair.");
+    FB.farmSwapId = (FB.farmSwapId || 0) + 1;
+    FB.farmSwaps.push({ id: FB.farmSwapId, from: me, to: friend, give, take, made: FAKE_FARM.now(), state: "open", answered: null, gems_from: 0, gems_to: 0 });
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { offered: FB.farmSwapId }));
+  },
+  async farmSwapAnswer(id, yes, req) {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_answer");
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const s = (FB.farmSwaps || []).find((x) => x.id === id && x.to === me);
+    if (!s || !s.from) throw new Error("That offer isn't there any more.");
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    if (s.state === "gone") throw new Error("One of those postcards already went to another friend.");
+    if (s.state !== "open") throw new Error("That offer's been answered already.");
+    if (!FAKE_FARM.swapLive(s)) throw new Error("That offer ran out.");
+    const now = FAKE_FARM.now();
+    const them = s.from;
+    if (!yes) {
+      Object.assign(s, { state: "declined", answered: now });
+      FB.farmSwapNos = FB.farmSwapNos || [];
+      FB.farmSwapNos.push({ offerer: them, friend: me, give: s.give, take: s.take });
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { swap: { id, state: "declined" } }));
+    }
+    const nf = FAKE_FARM.nOf(them, s.give);
+    const nt = FAKE_FARM.nOf(me, s.take);
+    if (nf < 2 || nt < 2) {
+      Object.assign(s, { state: "gone", answered: now, went: nf < 2 ? s.give : s.take });
+      return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { swap: { id, state: "gone", card: nf < 2 ? s.give : s.take } }));
+    }
+    const tf = FB.farms[them];
+    const at = new Date(now).toISOString();
+    const petFrom = tf.postcards[s.give].pet;
+    const petTo = f.postcards[s.take].pet;
+    tf.postcards[s.give].n--;
+    f.postcards[s.take].n--;
+    const add = (g, card, pet, by) => (g.postcards[card] ? g.postcards[card].n++ : (g.postcards[card] = { card, n: 1, pet, first_at: at, given: true, given_by: by }));
+    add(f, s.give, petFrom, them);
+    add(tf, s.take, petTo, me);
+    for (const x of FB.farmSwaps) if (x.state === "open" && x.id !== id && x.made > now - FAKE_FARM.G.SWAP.days * 86400000) {
+      if (nf - 1 < 2 && ((x.from === them && x.give === s.give) || (x.to === them && x.take === s.give))) Object.assign(x, { state: "gone", answered: now, went: s.give });
+      else if (nt - 1 < 2 && ((x.from === me && x.give === s.take) || (x.to === me && x.take === s.take))) Object.assign(x, { state: "gone", answered: now, went: s.take });
+    }
+    const gf = FAKE_FARM.placeGems(tf).reduce((n, x) => n + x.gems, 0);
+    const gt = FAKE_FARM.placeGems(f).reduce((n, x) => n + x.gems, 0);
+    Object.assign(s, { state: "swapped", answered: now, gems_from: gf, gems_to: gt });
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { swap: { id, state: "swapped", card: s.give, gems: gt } }));
+  },
+  async farmSwapBack(id, req) {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_back");
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const s = (FB.farmSwaps || []).find((x) => x.id === id && x.from === me);
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    if (!s) throw new Error("That offer isn't there any more.");
+    if (s.state !== "open") throw new Error("That offer's been answered already.");
+    FB.farmSwaps = FB.farmSwaps.filter((x) => x !== s);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { back: id }));
+  },
+  async farmSwapOff(friend, off, req) {
+    await FAKE_FARM.load();
+    FAKE_FARM.swapsCheck("farm_swap_off");
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    if (!friend || friend === me) throw new Error("Choose a friend.");
+    FB.farmSwapBlocks = FB.farmSwapBlocks || [];
+    if (off) {
+      if (!areFriends(me, friend)) throw new Error("Choose a friend.");
+      if (!FB.farmSwapBlocks.some((b) => b.owner === me && b.friend === friend)) FB.farmSwapBlocks.push({ owner: me, friend });
+      for (const s of FB.farmSwaps || []) if (s.to === me && s.from === friend && s.state === "open") Object.assign(s, { state: "lapsed", answered: FAKE_FARM.now() });
+    } else FB.farmSwapBlocks = FB.farmSwapBlocks.filter((b) => !(b.owner === me && b.friend === friend));
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { swaps_off: off }));
   },
   async farmMine() {
     await FAKE_FARM.load();

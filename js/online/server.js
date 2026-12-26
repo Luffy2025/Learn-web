@@ -675,6 +675,29 @@ const Server = {
   async farmShelf() {
     return answer(await this.client.rpc("farm_shelf"));
   },
+  // (update 67: swapping spare postcards with real friends: who has spares, a friend's and yours, your offers; offer one of
+  // yours for one of theirs, answer one made to you, take yours back, turn off offers from one friend)
+  async farmSwapFriends() {
+    return answer(await this.client.rpc("farm_swap_friends"));
+  },
+  async farmSwapSpares(friend) {
+    return answer(await this.client.rpc("farm_swap_spares", { friend_id: friend }));
+  },
+  async farmSwaps() {
+    return answer(await this.client.rpc("farm_swaps"));
+  },
+  async farmSwapOffer(friend, give, take, request) {
+    return answer(await this.client.rpc("farm_swap_offer", { friend_id: friend, give_card: give, take_card: take, req: request || null }));
+  },
+  async farmSwapAnswer(id, yes, request) {
+    return answer(await this.client.rpc("farm_swap_answer", { swap_id: id, yes: Boolean(yes), req: request || null }));
+  },
+  async farmSwapBack(id, request) {
+    return answer(await this.client.rpc("farm_swap_back", { swap_id: id, req: request || null }));
+  },
+  async farmSwapOff(friend, off, request) {
+    return answer(await this.client.rpc("farm_swap_off", { friend_id: friend, off: Boolean(off), req: request || null }));
+  },
   // (update 60: guard berries on one of your crops: n hours friends can't pick it, from when it's ripe)
   async farmGuard(plot, n, request) {
     return answer(await this.client.rpc("farm_guard", { plot_n: plot, n, req: request || null }));

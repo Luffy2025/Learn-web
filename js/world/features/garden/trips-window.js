@@ -1,6 +1,6 @@
 // Sunrise World: the farm window's Trips place (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 6", 6a1): your
 // pet (your farm's home island's, from Your look) sent travelling with a bag packed from your warehouse; away, its words
-// (no countdown); the album of the postcards it has found. The farm window's own module (it opens from the Dashboard
+// (no countdown); the album of the postcards it has found; stage 6c1: Swaps (spare postcards swapped with real friends). The farm window's own module (it opens from the Dashboard
 // too): its kit from panels.js (button, say, run), its server calls from the context (tripSend, tripHome, album).
 //   tripsPanel(box, ctx, kit)
 import * as G from "./grow.js";
@@ -12,17 +12,28 @@ const el = (tag, cls, text) => {
   return e;
 };
 // (what's chosen, kept while the window is open: the length, the bag, the tab)
-const chosen = { length: "day", bag: null, bagFor: "", tab: "trip", album: null, shelf: null, shelfFailed: false, albumFailed: false, focusLength: false, at: null };
+const chosen = { length: "day", bag: null, bagFor: "", tab: "trip", album: null, shelf: null, shelfFailed: false, albumFailed: false, focusLength: false, at: null, focus: null };
+// (stage 6c1: the Swaps tab's reads and what's chosen in it: read when the tab opens and again after each step)
+const swap = { list: null, friends: null, failed: false, reading: false, stale: false, after: null, view: null, friend: null, spares: null, sparesFor: null, sparesFailed: false, sparesReading: false, give: null, take: null };
+const forgetSwaps = () => Object.assign(swap, { list: null, friends: null, failed: false, reading: false, stale: false, after: null, view: null, friend: null, spares: null, sparesFor: null, sparesFailed: false, sparesReading: false, give: null, take: null });
+// (after a redraw (drawn at once): focus on what was pressed, or what it opened, found by its selector)
+const focusAgain = () => {
+  const sel = chosen.focus;
+  chosen.focus = null;
+  const b = sel ? /** @type {HTMLElement} */ (document.querySelector("#worldFarm " + sel)) : null;
+  if (b) b.focus();
+};
 // (each length's words in Go's question)
 const BACK_WORDS = { short: "it's back in a couple of hours", night: "it's away overnight", day: "it's away about a day" };
-// (opened at a tab: "album" or "trip")
+// (opened at a tab: "album", "swaps" (stage 6c1) or "trip")
 export function setTripsTab(t) {
-  chosen.tab = t === "album" ? "album" : "trip";
+  chosen.tab = t === "album" || t === "swaps" ? t : "trip";
   chosen.album = null;
   chosen.shelf = null;
   chosen.shelfFailed = false;
   chosen.albumFailed = false;
   chosen.at = null;
+  forgetSwaps();
 }
 export function forgetTrips() {
   chosen.length = "day";
@@ -32,6 +43,7 @@ export function forgetTrips() {
   chosen.album = null;
   chosen.shelf = null;
   chosen.albumFailed = false;
+  forgetSwaps();
 }
 const nameOf = (ctx, item) => {
   const it = G.itemOf(item);
@@ -62,11 +74,14 @@ export function tripsPanel(box, ctx, kit) {
   const trip = data.trip || {};
   const out = trip.out;
   const now = ctx.now();
-  // (the two tabs: your pet's trip, and the album)
+  // (the tabs: your pet's trip, the album; stage 6c1: Swaps once update 67's there, its offers waiting counted)
+  const swaps = G.hasSwaps(data);
+  if (chosen.tab === "swaps" && !swaps) chosen.tab = "trip";
+  const waiting = swaps ? Number(trip.swaps_waiting || 0) : 0;
   const tabs = el("div", "farmTripTabs");
   tabs.setAttribute("role", "group");
   tabs.setAttribute("aria-label", "Trips");
-  for (const [k, words] of [["trip", "Your pet's trip"], ["album", "The album"]]) {
+  for (const [k, words] of [["trip", "Your pet's trip"], ["album", "The album"]].concat(swaps ? [["swaps", waiting ? "Swaps (" + waiting + ")" : "Swaps"]] : [])) {
     const b = kit.button(words, () => {
       chosen.tab = k;
       kit.redraw();
@@ -77,6 +92,7 @@ export function tripsPanel(box, ctx, kit) {
   }
   box.append(tabs);
   if (chosen.tab === "album") return album(box, ctx, kit);
+  if (chosen.tab === "swaps") return swapsTab(box, ctx, kit);
   if (data.farm.level < G.TRIP.level) {
     box.append(el("p", "farmEmpty", "Trips open at level " + G.TRIP.level + ": your pet goes travelling with snacks from your farm, and sends you postcards."));
     return;
@@ -266,34 +282,37 @@ function album(box, ctx, kit) {
   const level = ctx.state().data.farm.level;
   const pet = (ctx.state().data.trip || {}).pet;
   for (const p of rows.places || []) {
-    // (a place above your level: one line, as the Shop's locked seeds: never six blank tiles you can't fill yet)
+    const cards = (rows.postcards || []).filter((c) => c.place === p.id).sort((a, b) => a.n - b.n);
+    const got = cards.filter((c) => found[c.id]).length;
+    // (a place above your level: one line, as the Shop's locked seeds: never six blank tiles you can't fill yet. Stage
+    // 6c1: postcards swapped from friends there shown under it (a peek), its gems when you reach it)
     if (level < p.level) {
       const sec = el("section", "farmAlbumPlace locked");
       sec.dataset.place = p.id;
-      sec.append(el("p", "farmAlbumLocked", p.name + ": opens at level " + p.level + "."));
+      sec.append(el("p", "farmAlbumLocked", G.peekWords(p)));
+      if (got) {
+        sec.append(el("p", "farmItemNote", G.peekGemsWords(p, got, cards.length)));
+        const peek = el("ul", "farmAlbumTiles farmAlbumPeek");
+        for (const c of cards.filter((x) => found[x.id])) peek.append(postcardTile(ctx, p, c, found[c.id]));
+        sec.append(peek);
+      }
       box.append(sec);
       continue;
     }
-    const cards = (rows.postcards || []).filter((c) => c.place === p.id).sort((a, b) => a.n - b.n);
-    const got = cards.filter((c) => found[c.id]).length;
     const sec = el("section", "farmAlbumPlace");
     sec.dataset.place = p.id; // (so the album can open at a place)
     sec.append(el("h3", "farmAlbumName", p.name), el("p", "farmItemNote", got === cards.length ? "All " + cards.length + " found: its " + p.gems + " gems given." : got + " of " + cards.length + " found."));
     const tiles = el("ul", "farmAlbumTiles");
     for (const c of cards) {
       const f = found[c.id];
-      const li = el("li", "farmAlbumTile" + (f ? "" : " blank"));
-      li.dataset.card = c.id;
       if (f) {
-        const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
-        img.alt = p.name + ", postcard " + c.n + ": " + c.words + " (your " + (G.PET_WORDS[f.pet] || "pet") + ")";
-        const src = ctx.picture ? ctx.picture(G.postcardPicture(c.id, f.pet)) : null;
-        if (src) img.src = src;
-        li.append(img, el("span", "farmPostcardWords", c.words), el("span", "farmItemNote", f.n > 1 ? "× " + f.n : ""));
-      } else {
-        li.setAttribute("aria-label", p.name + ", postcard " + c.n + ": not found yet");
-        li.append(el("span", "farmPostcardBlank", "Not found yet"));
+        tiles.append(postcardTile(ctx, p, c, f));
+        continue;
       }
+      const li = el("li", "farmAlbumTile blank");
+      li.dataset.card = c.id;
+      li.setAttribute("aria-label", p.name + ", postcard " + c.n + ": not found yet");
+      li.append(el("span", "farmPostcardBlank", "Not found yet"));
       tiles.append(li);
     }
     sec.append(tiles);
@@ -325,6 +344,265 @@ function album(box, ctx, kit) {
     }
     box.append(sec);
   }
+}
+// (a found postcard's tile: its picture (the pet that found it), its words, how many; stage 6c1: a friend's gift says so)
+function postcardTile(ctx, p, c, f) {
+  const li = el("li", "farmAlbumTile");
+  li.dataset.card = c.id;
+  const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
+  img.alt = p.name + ", postcard " + c.n + ": " + c.words + (f.given ? " (" + G.givenWords(f) + ")" : " (your " + (G.PET_WORDS[f.pet] || "pet") + ")");
+  const src = ctx.picture ? ctx.picture(G.postcardPicture(c.id, f.pet)) : null;
+  if (src) img.src = src;
+  li.append(img, el("span", "farmPostcardWords", c.words), el("span", "farmItemNote", (f.given ? G.givenWords(f) + (f.n > 1 ? ", " : "") : "") + (f.n > 1 ? "× " + f.n : "")));
+  return li;
+}
+
+// ----- Stage 6c1: Swaps: offers to you (View, then Swap or No), your offers (Take back), your real friends with spares
+// (choose one of theirs and one of yours, Offer). Read when the tab opens and after each step; nothing counts down -----
+function swapsTab(box, ctx, kit) {
+  const rows = ctx.state().rows;
+  if (swap.failed) {
+    box.append(el("p", "farmEmpty", "The swaps couldn't be read."));
+    box.append(kit.button("Try again", () => {
+      swap.failed = false;
+      kit.redraw();
+    }, "farmSwapsAgain"));
+    return;
+  }
+  // (read when the tab opens; after a step read again while the old lists stay on screen, so focus stays where it was;
+  // a step's row (or its section) takes focus if its button went)
+  if (!swap.list || swap.stale) {
+    if (!swap.reading) {
+      swap.reading = true;
+      Promise.all([ctx.swaps(), ctx.swapFriends()]).then(([l, f]) => {
+        swap.reading = false;
+        swap.stale = false;
+        swap.list = Array.isArray(l) ? l : [];
+        swap.friends = Array.isArray(f) ? f : [];
+        const after = swap.after;
+        swap.after = null;
+        kit.redraw();
+        const panel = document.querySelector("#worldFarm .farmPanel");
+        if (after && panel && !panel.contains(document.activeElement)) chosen.focus = after;
+        focusAgain();
+        if (panel && !panel.contains(document.activeElement) && document.activeElement === document.body) {
+          const t = /** @type {HTMLElement} */ (panel.querySelector('.farmTripTab[data-tab="swaps"]'));
+          if (t && after) t.focus();
+        }
+      }, (problem) => {
+        swap.reading = false;
+        swap.stale = false;
+        swap.failed = true; // (said once, with Try again: never read again on every redraw)
+        kit.say(ctx.words(problem));
+        kit.redraw();
+      });
+    }
+    if (!swap.list) {
+      box.append(el("p", "farmEmpty", "Reading the swaps…"));
+      return;
+    }
+  }
+  // (after a step, refused too: the lists read again; `after` the row or section to focus if the pressed button goes)
+  const again = (after) => {
+    swap.stale = true;
+    swap.spares = null;
+    swap.after = after || null;
+  };
+  // (a step: its words; read again whatever the answer (a refusal too: the lists may be out of date))
+  const step = async (call, words, after) => {
+    const a = await kit.run(call, (x) => (again(after), words(x)));
+    if (a === null) {
+      again(after);
+      kit.redraw();
+    }
+  };
+  // (offers to you: open ones first, each View, then the two cards with Swap and No)
+  const toYou = swap.list.filter((o) => !o.mine).sort((a, b) => Number(b.state === "open") - Number(a.state === "open"));
+  const head = (words, id) => {
+    const h = el("h3", "farmAlbumName", words);
+    h.id = id;
+    h.tabIndex = -1; // (focus after a step whose row went)
+    return h;
+  };
+  box.append(head("Offers to you", "farmSwapsToYou"));
+  if (!toYou.length) box.append(el("p", "farmItemNote", "No offers waiting. When a friend offers you a swap, it shows here."));
+  const got = el("ul", "farmSwapList");
+  for (const o of toYou) {
+    const li = el("li", "farmSwapItem");
+    li.dataset.item = "swap:" + o.id;
+    li.tabIndex = -1; // (focus after its step: its words say what happened)
+    const row = "#farmSwapsToYou ~ .farmSwapList [data-item=\"swap:" + o.id + "\"]";
+    li.append(el("p", "farmSwapWords", G.swapWords(rows, o)));
+    if (o.state === "open" && swap.view !== o.id) {
+      li.append(kit.button("View", () => {
+        swap.view = o.id;
+        chosen.focus = '[data-item="swap:' + o.id + '"] .farmSwapYes';
+        kit.redraw();
+        focusAgain();
+      }, "farmSwapView"));
+    } else if (o.state === "open") {
+      const pair = el("div", "farmSwapPair");
+      pair.append(cardBox(ctx, rows, o.give, o.give_pet, "You get", o.new ? G.NEW_FOR_YOU : ""), cardBox(ctx, rows, o.take, o.take_pet, "You give", ""));
+      li.append(pair);
+      const buttons = el("div", "farmSwapButtons");
+      buttons.append(kit.button("Swap", () => step(() => ctx.swapAnswer(o.id, true), (a) => {
+        const s = (a && a.swap) || {};
+        return G.swapWords(rows, Object.assign({}, o, { state: s.state || "swapped", gems: s.gems || 0, went: s.card || null }));
+      }, row), "primary farmSwapYes"), kit.button("No", () => step(() => ctx.swapAnswer(o.id, false), () => "You kept your " + G.cardName(rows, o.take) + ".", row), "farmSwapNo"));
+      if (o.friend) buttons.append(kit.button("Turn off offers from " + o.name, async () => {
+        if (!(await ctx.askYesNo("Turn off swap offers from " + o.name + "?", { words: "Their offers waiting for you go, and they can't send more till you turn them on again (in Swaps). They aren't told.", yes: "Turn off", no: "Not now" }))) return;
+        await step(() => ctx.swapOff(o.friend, true), () => "Swap offers from " + o.name + " are off.", row);
+      }, "farmSwapOff"));
+      li.append(buttons);
+    }
+    got.append(li);
+  }
+  if (toYou.length) box.append(got);
+  // (your offers: those waiting can be taken back)
+  const mine = swap.list.filter((o) => o.mine);
+  box.append(head("Your offers", "farmSwapsMine"));
+  if (!mine.length) box.append(el("p", "farmItemNote", "None yet."));
+  const made = el("ul", "farmSwapList");
+  for (const o of mine) {
+    const li = el("li", "farmSwapItem");
+    li.dataset.item = "swap:" + o.id;
+    li.append(el("p", "farmSwapWords", G.swapWords(rows, o)));
+    if (o.state === "open") li.append(kit.button("Take back", () => step(() => ctx.swapBack(o.id), () => "Your offer to " + o.name + " is taken back.", "#farmSwapsMine"), "farmSwapBack"));
+    made.append(li);
+  }
+  if (mine.length) box.append(made);
+  // (your real friends with spares: a friend chosen, their spares and yours)
+  box.append(head("Swap with a friend", "farmSwapsFriends"));
+  if (!swap.friends.length) box.append(el("p", "farmItemNote", "None of your friends has spare postcards yet. Spares come once a pet has found every postcard it can reach: its later trips bring extra copies."));
+  const list = el("ul", "farmSwapList");
+  for (const fr of swap.friends) {
+    const li = el("li", "farmSwapItem");
+    li.dataset.friend = fr.id;
+    if (fr.off) {
+      li.append(el("p", "farmSwapWords", "Swap offers from " + fr.name + " are off."), kit.button("Turn on", () => step(() => ctx.swapOff(fr.id, false), () => "Swap offers from " + fr.name + " are on again.", '[data-friend="' + fr.id + '"] .farmSwapFriend'), "farmSwapOn"));
+      list.append(li);
+      continue;
+    }
+    const open = swap.friend === fr.id;
+    const b = kit.button(fr.name + ": " + fr.spares + (fr.spares === 1 ? " spare" : " spares") + (fr.new_for_you ? " (" + fr.new_for_you + " " + G.NEW_FOR_YOU + ")" : ""), () => {
+      swap.friend = open ? null : fr.id;
+      swap.give = swap.take = null;
+      chosen.focus = '[data-friend="' + fr.id + '"] .farmSwapFriend';
+      kit.redraw();
+      focusAgain();
+    }, "farmSwapFriend");
+    b.setAttribute("aria-expanded", String(open));
+    li.append(b);
+    if (open) chooser(li, ctx, kit, rows, fr, step);
+    list.append(li);
+  }
+  if (swap.friends.length) box.append(list);
+}
+// (a card in a swap: its picture (the pet in it), its name, what it is to you)
+function cardBox(ctx, rows, card, pet, head, mark) {
+  const box = el("figure", "farmSwapCard");
+  const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
+  img.alt = G.cardName(rows, card);
+  const src = ctx.picture ? ctx.picture(G.postcardPicture(card, pet)) : null;
+  if (src) img.src = src;
+  const cap = el("figcaption", "farmPostcardWords", head + ": " + G.cardName(rows, card));
+  if (mark) cap.append(" ", el("span", "farmSwapNew", mark));
+  box.append(img, cap);
+  return box;
+}
+// (a friend's spares and yours: one of each chosen, then Offer (asked first))
+function chooser(li, ctx, kit, rows, fr, step) {
+  if (swap.sparesFailed && swap.sparesFor === fr.id) {
+    li.append(el("p", "farmItemNote", "Their spares couldn't be read."), kit.button("Try again", () => {
+      swap.sparesFailed = false;
+      swap.spares = null;
+      kit.redraw();
+    }, "farmSwapSparesAgain"));
+    return;
+  }
+  if (!swap.spares || swap.sparesFor !== fr.id) {
+    li.append(el("p", "farmItemNote", "Reading " + fr.name + "'s spares…"));
+    if (swap.sparesFor === fr.id && swap.spares === null && swap.sparesReading) return;
+    swap.sparesFor = fr.id;
+    swap.sparesReading = true;
+    // (an answer for a friend no longer chosen is dropped)
+    ctx.swapSpares(fr.id).then((s) => {
+      if (swap.sparesFor !== fr.id) return;
+      swap.sparesReading = false;
+      swap.spares = s || { theirs: [], mine: [] };
+      kit.redraw();
+    }, (problem) => {
+      if (swap.sparesFor !== fr.id) return;
+      swap.sparesReading = false;
+      swap.sparesFailed = true;
+      kit.say(ctx.words(problem));
+      kit.redraw();
+    });
+    return;
+  }
+  const pick = (side, x, words, disabled) => {
+    const b = /** @type {HTMLButtonElement} */ (el("button", "farmSwapPick"));
+    b.type = "button";
+    b.dataset.n = side + ":" + x.card; // (its own focus key)
+    b.setAttribute("aria-pressed", String(swap[side] === x.card));
+    b.disabled = Boolean(disabled);
+    const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
+    img.alt = "";
+    const src = ctx.picture ? ctx.picture(G.postcardPicture(x.card, x.pet)) : null;
+    if (src) img.src = src;
+    b.append(img, el("span", "farmSwapCardName", G.cardName(rows, x.card)));
+    if (words) b.append(el("span", x.new ? "farmSwapNew" : "farmItemNote", words));
+    b.addEventListener("click", () => {
+      swap[side] = swap[side] === x.card ? null : x.card;
+      chosen.focus = '[data-friend="' + fr.id + '"] [data-n="' + side + ":" + x.card + '"]';
+      kit.redraw();
+      focusAgain();
+    });
+    return b;
+  };
+  const theirs = swap.spares.theirs.slice().sort((a, b) => Number(b.new) - Number(a.new));
+  const mine = swap.spares.mine.slice().sort((a, b) => Number(b.new) - Number(a.new));
+  const part = (head, items) => {
+    const g = el("div", "farmSwapSide");
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", head);
+    g.append(el("h4", "farmShelfHead", head));
+    const tiles = el("div", "farmSwapPicks");
+    tiles.append(...items);
+    g.append(tiles);
+    return g;
+  };
+  li.append(part(fr.name + "'s spares", theirs.map((x) => pick("take", x, x.new ? G.NEW_FOR_YOU : ""))));
+  if (!mine.length) li.append(el("p", "farmItemNote", "You've no spares yet: once your pet has found every postcard it can reach, its trips bring extra copies."));
+  else li.append(part("Your spares", mine.map((x) => pick("give", x, x.in_offers >= x.copies ? "In your other offers" : x.new ? G.newForWords(fr.name) : G.hasItWords(fr.name), x.in_offers >= x.copies))));
+  const row = el("div", "farmSwapButtons");
+  const offer = kit.button("Offer", async () => {
+    if (!swap.give || !swap.take) return;
+    if (!(await ctx.askYesNo(G.offerWords(rows, swap.give, swap.take, fr.name), { words: fr.name + " can say yes or no. It lasts " + G.SWAP.days + " days; nothing is taken till they say yes.", yes: "Offer", no: "Not now" }))) return;
+    const give = swap.give;
+    const take = swap.take;
+    await step(() => ctx.swapOffer(fr.id, give, take), () => {
+      swap.friend = null;
+      return "Offered to " + fr.name + ": " + G.cardName(rows, give) + " for " + G.cardName(rows, take) + ".";
+    }, "#farmSwapsMine");
+  }, "primary farmSwapOffer");
+  offer.disabled = !swap.give || !swap.take;
+  if (offer.disabled) {
+    // (why it waits, seen on a phone too: not only in its title)
+    offer.title = "Choose one of " + fr.name + "'s spares and one of yours";
+    const why = el("span", "farmItemNote", "Choose one of each.");
+    why.id = "farmSwapWhy";
+    offer.setAttribute("aria-describedby", "farmSwapWhy");
+    row.append(offer, why);
+  } else row.append(offer);
+  row.append(kit.button("Turn off offers from " + fr.name, async () => {
+    if (!(await ctx.askYesNo("Turn off swap offers from " + fr.name + "?", { words: "Their offers waiting for you go, and they can't send more till you turn them on again (in Swaps). They aren't told.", yes: "Turn off", no: "Not now" }))) return;
+    await step(() => ctx.swapOff(fr.id, true), () => {
+      swap.friend = null;
+      return "Swap offers from " + fr.name + " are off.";
+    }, '[data-friend="' + fr.id + '"] .farmSwapOn');
+  }, "farmSwapOff"));
+  li.append(row);
 }
 // (stage 6b1: the album opened at a place: Build's "where is it" for a souvenir decoration)
 export function albumAt(place) {

@@ -7,36 +7,37 @@
 import { PGlite } from "@electric-sql/pglite";
 import fs from "fs";
 const M = await import("../../tools/farm-economy.mjs");
-const sql37 = fs.readFileSync(new URL("../../supabase/updates/update-37-garden.sql", import.meta.url), "utf8");
-const sql38 = fs.readFileSync(new URL("../../supabase/updates/update-38-farm.sql", import.meta.url), "utf8");
-const sql39 = fs.readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8");
-const sql40 = fs.readFileSync(new URL("../../supabase/updates/update-40-farm-picking.sql", import.meta.url), "utf8");
-const sql41 = fs.readFileSync(new URL("../../supabase/updates/update-41-farm-invites.sql", import.meta.url), "utf8");
-const sql42 = fs.readFileSync(new URL("../../supabase/updates/update-42-farm-soil-luck.sql", import.meta.url), "utf8");
-const sql43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8");
-const sql44 = fs.readFileSync(new URL("../../supabase/updates/update-44-farm-rare.sql", import.meta.url), "utf8");
-const sql45 = fs.readFileSync(new URL("../../supabase/updates/update-45-farm-precious.sql", import.meta.url), "utf8");
-const sql46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8");
-const sql47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8");
-const sql48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8");
-const sql49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ranch.sql", import.meta.url), "utf8");
-const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8");
-const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8");
-const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8");
-const sql53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8");
-const sql54 = fs.readFileSync(new URL("../../supabase/updates/update-54-farm-testers-grow.sql", import.meta.url), "utf8");
-const sql55 = fs.readFileSync(new URL("../../supabase/updates/update-55-earned-farm-wares.sql", import.meta.url), "utf8");
-const sql56 = fs.readFileSync(new URL("../../supabase/updates/update-56-farm-rare-looks.sql", import.meta.url), "utf8");
-const sql57 = fs.readFileSync(new URL("../../supabase/updates/update-57-farm-ranch-friends.sql", import.meta.url), "utf8");
-const sql58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8");
-const sql59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-panel-messages.sql", import.meta.url), "utf8");
-const sql60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pick-all-guard.sql", import.meta.url), "utf8");
-const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8");
-const sql62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8");
-const sql63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8");
-const sql64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8");
-const sql65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-souvenirs.sql", import.meta.url), "utf8");
-const sql66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8");
+const sql37 = fs.readFileSync(new URL("../../supabase/updates/update-37-garden.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql38 = fs.readFileSync(new URL("../../supabase/updates/update-38-farm.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql39 = fs.readFileSync(new URL("../../supabase/updates/update-39-farm-friends.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql40 = fs.readFileSync(new URL("../../supabase/updates/update-40-farm-picking.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql41 = fs.readFileSync(new URL("../../supabase/updates/update-41-farm-invites.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql42 = fs.readFileSync(new URL("../../supabase/updates/update-42-farm-soil-luck.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql43 = fs.readFileSync(new URL("../../supabase/updates/update-43-farm-crops-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql44 = fs.readFileSync(new URL("../../supabase/updates/update-44-farm-rare.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql45 = fs.readFileSync(new URL("../../supabase/updates/update-45-farm-precious.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql46 = fs.readFileSync(new URL("../../supabase/updates/update-46-farm-giants.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql47 = fs.readFileSync(new URL("../../supabase/updates/update-47-farm-no-limits.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql48 = fs.readFileSync(new URL("../../supabase/updates/update-48-farm-special.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql49 = fs.readFileSync(new URL("../../supabase/updates/update-49-farm-ranch.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql50 = fs.readFileSync(new URL("../../supabase/updates/update-50-farm-ranch-room.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql51 = fs.readFileSync(new URL("../../supabase/updates/update-51-farm-giants-merchant.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql52 = fs.readFileSync(new URL("../../supabase/updates/update-52-farm-decorations.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql53 = fs.readFileSync(new URL("../../supabase/updates/update-53-farm-merchant-clock-testers.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql54 = fs.readFileSync(new URL("../../supabase/updates/update-54-farm-testers-grow.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql55 = fs.readFileSync(new URL("../../supabase/updates/update-55-earned-farm-wares.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql56 = fs.readFileSync(new URL("../../supabase/updates/update-56-farm-rare-looks.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql57 = fs.readFileSync(new URL("../../supabase/updates/update-57-farm-ranch-friends.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql59 = fs.readFileSync(new URL("../../supabase/updates/update-59-admin-panel-messages.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql60 = fs.readFileSync(new URL("../../supabase/updates/update-60-farm-pick-all-guard.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql61 = fs.readFileSync(new URL("../../supabase/updates/update-61-farm-mosquitoes.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql62 = fs.readFileSync(new URL("../../supabase/updates/update-62-farm-crops-4.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql63 = fs.readFileSync(new URL("../../supabase/updates/update-63-farm-trips.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql64 = fs.readFileSync(new URL("../../supabase/updates/update-64-farm-places.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-souvenirs.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql67 = fs.readFileSync(new URL("../../supabase/updates/update-67-farm-swaps.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -145,6 +146,7 @@ let ran63 = ALL; // (update 63 (stage 6a1) likewise)
 let ran64 = ALL; // (update 64 (stage 6a2) likewise)
 let ran65 = ALL; // (update 65 (stage 6b1) likewise)
 let ran66 = ALL; // (update 66 (stage 6b2) likewise)
+let ran67 = ALL; // (update 67 (stage 6c1) likewise)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -184,6 +186,7 @@ const after47 = async () => {
   if (ran64) await db.exec(sql64);
   if (ran65) await db.exec(sql65);
   if (ran66) await db.exec(sql66);
+  if (ran67) await db.exec(sql67);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -3973,9 +3976,216 @@ check(true, "update 63 runs, and runs again");
   check(/^Run update 62 first \(supabase\/updates\/update-62-farm-crops-4\.sql\), then this one\.$/.test(stopped), "update 63 without 62: stops with its message (" + stopped + ")");
 }
 
+// ===== Update 67: swapping spare postcards (stage 6c1) =====
+await db.exec(sql67);
+await db.exec(sql67); // (safe to run twice)
+ran67 = true;
+check(true, "update 67 runs, and runs again");
+{
+  const SAM = "00000000-0000-0000-0000-000000006701";
+  const MIA = "00000000-0000-0000-0000-000000006702";
+  const GIL = "00000000-0000-0000-0000-000000006703";
+  const ZED = "00000000-0000-0000-0000-000000006704"; // (a friend of 12 hours: not a real friend yet)
+  const DEL = "00000000-0000-0000-0000-000000006705"; // (an account deleted later)
+  for (const [id, u, n] of [[SAM, "sam67", "Sam"], [MIA, "mia67", "Mia"], [GIL, "gil67", "Gil"], [ZED, "zed67", "Zed"], [DEL, "del67", "Del"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+    await db.query("insert into farm_totals (owner, what, n) values ($1, 'days', 3) on conflict (owner, what) do update set n = 3", [id]);
+  }
+  await db.query("update farm_farms set level = 30 where owner in ($1, $2, $3, $4)", [SAM, GIL, ZED, DEL]);
+  await db.query("update farm_farms set level = 50 where owner = $1", [MIA]);
+  const befriend = (a, b, ago) => db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - $3::interval, farm_now() - $3::interval) on conflict do nothing", [a, b, ago || "30 days"]);
+  for (const [a, b] of [[SAM, MIA], [SAM, GIL], [MIA, GIL], [SAM, DEL]]) await befriend(a, b);
+  await befriend(SAM, ZED, "12 hours");
+  // (postcards held: n copies of each; a spare is n ≥ 2)
+  const own = (who, card, n) => db.query("insert into farm_postcards_found (owner, card, n, pet, first_at) values ($1, $2, $3, 'cat', farm_now()) on conflict (owner, card) do update set n = excluded.n", [who, card, n]);
+  const nOf = async (who, card) => Number(((await db.query("select n from farm_postcards_found where owner = $1 and card = $2", [who, card])).rows[0] || { n: 0 }).n);
+  const offer = (who, friend, give, take, req) => call(who, "select farm_swap_offer($1, $2, $3, $4) as a", [friend, give, take, req || null]);
+  const answer = (who, id, yes, req) => call(who, "select farm_swap_answer($1, $2, $3) as a", [id, yes, req || null]);
+  const back = (who, id) => call(who, "select farm_swap_back($1, null) as a", [id]);
+  const swaps = async (who) => (await call(who, "select farm_swaps() as a")).v || [];
+  const stateOf = async (who, id) => ((await swaps(who)).find((x) => x.id === id) || {}).state;
+  const waiting = async (who) => (await get(who)).trip.swaps_waiting;
+  // ----- grants: the helpers taking a person aren't anyone's to run; the steps not anon's; the tables unreadable -----
+  const priv = (await db.query("select has_function_privilege('authenticated', 'farm_swap_ok(uuid, uuid)', 'execute') as a, has_function_privilege('authenticated', 'farm_friend_name(uuid, uuid)', 'execute') as b, has_function_privilege('authenticated', 'farm_place_gems(uuid, text)', 'execute') as c, has_function_privilege('authenticated', 'farm_swap_live(farm_swaps)', 'execute') as d, has_function_privilege('anon', 'farm_swap_offer(uuid, text, text, text)', 'execute') as e, has_function_privilege('anon', 'farm_swaps()', 'execute') as f, has_function_privilege('authenticated', 'farm_swap_answer(bigint, boolean, text)', 'execute') as g")).rows[0];
+  check(!priv.a && !priv.b && !priv.c && !priv.d && !priv.e && !priv.f && priv.g, "update 67's helpers that take a person (farm_swap_ok, farm_friend_name, farm_place_gems, farm_swap_live) aren't anyone's to run; its steps not anon's (" + JSON.stringify(priv) + ")");
+  // ----- an offer: who may, which cards -----
+  await own(SAM, "snowcap.3", 2);
+  await own(SAM, "pebble_bay.1", 3);
+  await own(SAM, "pebble_bay.2", 1);
+  await own(MIA, "starry_dunes.5", 2);
+  await own(MIA, "snowcap.3", 1);
+  await own(MIA, "coral_cove.1", 2);
+  await own(ZED, "coral_cove.2", 2);
+  check(/friends a day/.test((await offer(SAM, ZED, "snowcap.3", "coral_cove.2")).err || ""), "a friend of 12 hours (not a real friend yet): refused");
+  check(/isn't one of your spares/.test((await offer(SAM, MIA, "pebble_bay.2", "starry_dunes.5")).err || "") && /different one of theirs/.test((await offer(SAM, MIA, "snowcap.3", "snowcap.3")).err || "") && /isn't one of Mia's spares/.test((await offer(SAM, MIA, "pebble_bay.1", "snowcap.3")).err || ""), "a card you've one of, the same card both ways, a card they've one of: refused");
+  const o1 = await offer(SAM, MIA, "snowcap.3", "starry_dunes.5", "swap-offer-0001");
+  check(o1.ok && typeof o1.v.offered === "number" && o1.v.plots && (await nOf(SAM, "snowcap.3")) === 2, "Sam offers his Snowcap Village 3 for Mia's Starry Dunes 5 (a place above his level): nothing taken yet; the farm's answer");
+  check((await offer(SAM, MIA, "snowcap.3", "starry_dunes.5", "swap-offer-0001")).ok && (await db.query("select count(*)::int as n from farm_swaps where from_id = $1", [SAM])).rows[0].n === 1, "the same request again: once");
+  check(/still waiting/.test((await offer(SAM, MIA, "pebble_bay.1", "coral_cove.1")).err || ""), "one offer to each friend at a time");
+  check((await waiting(MIA)) === 1 && (await waiting(SAM)) === 0, "Mia's Trips: 1 offer waiting (Sam's: none)");
+  const seen = (await swaps(MIA)).find((x) => x.id === o1.v.offered);
+  check(seen && !seen.mine && seen.name === "Sam" && seen.friend === SAM && seen.give === "snowcap.3" && seen.take === "starry_dunes.5" && seen.give_pet === "cat" && seen.state === "open", "Mia's offers: Sam's, his card and hers, each card's pet (" + JSON.stringify(seen) + ")");
+  const sp = (await call(SAM, "select farm_swap_spares($1) as a", [MIA])).v;
+  check(sp && sp.theirs.length === 2 && sp.theirs.find((x) => x.card === "starry_dunes.5").new === true && sp.theirs.find((x) => x.card === "coral_cove.1").new === true && sp.mine.find((x) => x.card === "snowcap.3").new === false && sp.mine.find((x) => x.card === "pebble_bay.1").copies === 2 && sp.mine.find((x) => x.card === "snowcap.3").in_offers === 1, "a friend's spares (only those), new for you or not; yours, new for them or not, in how many offers");
+  const fl = (await call(SAM, "select farm_swap_friends() as a")).v;
+  check(fl && fl.some((x) => x.id === MIA && x.spares === 2 && x.new_for_you === 2) && !fl.some((x) => x.id === ZED), "the friends list: real friends with spares (Mia: 2, both new for Sam); not a friend of 12 hours");
+  // ----- yes: one copy each way, the giver's pet's picture, "from Sam" -----
+  const y1 = await answer(MIA, o1.v.offered, true, "swap-yes-00001");
+  check(y1.ok && y1.v.swap.state === "swapped" && y1.v.swap.card === "snowcap.3" && (await nOf(SAM, "snowcap.3")) === 1 && (await nOf(SAM, "starry_dunes.5")) === 1 && (await nOf(MIA, "starry_dunes.5")) === 1 && (await nOf(MIA, "snowcap.3")) === 2, "Mia says yes: one copy each way, in one step (" + (y1.ok ? JSON.stringify(y1.v.swap) : y1.err) + ")");
+  check((await answer(MIA, o1.v.offered, true, "swap-yes-00001")).ok && (await nOf(SAM, "starry_dunes.5")) === 1, "the same yes again: once");
+  check(/answered already/.test((await answer(MIA, o1.v.offered, true)).err || ""), "a second yes (another request): answered already");
+  const sa = (await call(SAM, "select farm_album() as a")).v.find((x) => x.card === "starry_dunes.5");
+  check(sa && sa.given === true && sa.given_by === "Mia" && sa.pet === "cat" && (await call(SAM, "select farm_album() as a")).v.find((x) => x.card === "pebble_bay.1").given === false, "Sam's album: Starry Dunes 5 from Mia, her pet's picture; his own finds not given");
+  check(((await swaps(SAM)).find((x) => x.id === o1.v.offered) || {}).state === "swapped", "Sam's offers: Mia swapped");
+  // ----- a place above your level: shown, its gems only once open (a level-up's, or opening the farm after the testers' level tool) -----
+  for (let i = 1; i <= 6; i++) if (i !== 5) await own(SAM, "starry_dunes." + i, 1);
+  const gemsOf = async (who) => Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gems'", [who])).rows[0].balance);
+  await get(SAM);
+  check((await db.query("select count(*)::int as n from farm_claims where owner = $1 and what = 'place:starry_dunes'", [SAM])).rows[0].n === 0, "Starry Dunes all found at level 30: its gems wait for level 50");
+  const g0 = await gemsOf(SAM);
+  const need = Number((await db.query("select total from farm_levels where level = 50")).rows[0].total) - Number((await db.query("select xp from farm_farms where owner = $1", [SAM])).rows[0].xp);
+  const lv = (await db.query("select farm_add_xp($1, $2, null) as a", [SAM, need])).rows[0].a;
+  const at50 = lv.find((l) => l.level === 50);
+  const levelGems = lv.reduce((t, l) => t + Number(l.gems), 0);
+  check(at50 && at50.places && at50.places.length === 1 && at50.places[0].place === "starry_dunes" && at50.places[0].gems === 10 && lv.filter((l) => l.places).length === 1 && (await gemsOf(SAM)) === g0 + levelGems + 10, "level 50 reached: Starry Dunes' 10 gems with it, said with the level (" + JSON.stringify(at50) + ")");
+  await db.query("update farm_farms set level = 30 where owner = $1", [SAM]);
+  await own(GIL, "starry_dunes.1", 1);
+  for (let i = 2; i <= 6; i++) await own(GIL, "starry_dunes." + i, 1);
+  await db.query("update farm_farms set level = 50 where owner = $1", [GIL]); // (as the testers' level tool does)
+  const gg0 = await gemsOf(GIL);
+  await get(GIL);
+  check((await gemsOf(GIL)) === gg0 + 10 && (await db.query("select count(*)::int as n from farm_claims where owner = $1 and what = 'place:starry_dunes'", [GIL])).rows[0].n === 1, "the testers' level tool past a found set: its gems when the farm opens, once");
+  await get(GIL);
+  check((await gemsOf(GIL)) === gg0 + 10, "…and never again");
+  await db.query("update farm_farms set level = 30 where owner = $1", [GIL]);
+  // ----- two offers between the same two, both said yes one after the other: both swap (PGlite has one connection: this
+  // shows the order; the lock order is the Node text check's) -----
+  await own(SAM, "pebble_bay.3", 2);
+  await own(MIA, "coral_cove.3", 2);
+  const a1 = await offer(SAM, MIA, "pebble_bay.3", "coral_cove.3");
+  const a2 = await offer(MIA, SAM, "coral_cove.1", "pebble_bay.1");
+  const ya = await answer(MIA, a1.v.offered, true);
+  const yb = await answer(SAM, a2.v.offered, true);
+  check(a1.ok && a2.ok && ya.ok && yb.ok && ya.v.swap.state === "swapped" && yb.v.swap.state === "swapped" && (await nOf(SAM, "coral_cove.1")) === 1 && (await nOf(MIA, "pebble_bay.1")) === 1, "two offers between the same two, crossed: both swap");
+  // ----- a take-back, then a yes: the offer's gone -----
+  await own(GIL, "windmill_hill.2", 2);
+  const t1 = await offer(SAM, GIL, "pebble_bay.1", "windmill_hill.2");
+  const tb = await back(SAM, t1.v.offered);
+  check(t1.ok && tb.ok && (await db.query("select count(*)::int as n from farm_swaps where id = $1", [t1.v.offered])).rows[0].n === 0 && /isn't there any more/.test((await answer(GIL, t1.v.offered, true)).err || ""), "taken back: the row gone at once; a yes after it refused");
+  const t2 = await offer(SAM, GIL, "pebble_bay.1", "windmill_hill.2");
+  const tb2 = await call(SAM, "select farm_swap_back($1, 'swap-back-0001') as a", [t2.v.offered]);
+  const tb3 = await call(SAM, "select farm_swap_back($1, 'swap-back-0001') as a", [t2.v.offered]);
+  check(tb2.ok && tb3.ok && tb3.v.back === t2.v.offered, "a take-back sent again (the same request): its answer again, not an error");
+  check(/isn't there any more/.test((await back(GIL, t1.v.offered)).err || ""), "only the offerer takes an offer back");
+  // ----- a swap that completes a set at a place open to its owner: its gems, once, by the swap's request -----
+  for (let i = 1; i <= 5; i++) await own(GIL, "pebble_bay." + i, 1);
+  await own(SAM, "pebble_bay.6", 2);
+  const gGil = await gemsOf(GIL);
+  const s1 = await offer(SAM, GIL, "pebble_bay.6", "windmill_hill.2");
+  const ys1 = await answer(GIL, s1.v.offered, true);
+  const led = (await db.query("select change, reason, request from farm_ledger where owner = $1 and request = $2", [GIL, "swap:" + s1.v.offered])).rows;
+  const samSees = (await swaps(SAM)).find((x) => x.id === s1.v.offered);
+  const gilSees = (await swaps(GIL)).find((x) => x.id === s1.v.offered);
+  check(ys1.ok && ys1.v.swap.gems === 10 && (await gemsOf(GIL)) === gGil + 10 && led.length === 1 && Number(led[0].change) === 10 && led[0].reason === "A place's postcards" && gilSees.gems === 10 && samSees.gems === 0, "Sam's Pebble Bay 6 completes Gil's set: Gil's 10 gems (\"A place's postcards\", request swap:" + s1.v.offered + "), in his answer and his offers; Sam's none");
+  // ----- Sam and Gil both ask for Mia's one spare: one swaps, the other's gone -----
+  await own(MIA, "lantern_market.4", 2);
+  await own(GIL, "mossy_bridge.1", 2);
+  await own(SAM, "windmill_hill.5", 2);
+  const b1 = await offer(SAM, MIA, "windmill_hill.5", "lantern_market.4");
+  const b2 = await offer(GIL, MIA, "mossy_bridge.1", "lantern_market.4");
+  const yb1 = await answer(MIA, b1.v.offered, true);
+  check(b1.ok && b2.ok && yb1.ok && (await stateOf(GIL, b2.v.offered)) === "gone" && (await stateOf(MIA, b2.v.offered)) === "gone", "Sam and Gil both ask for Mia's one spare: she swaps with Sam; Gil's offer is gone (written)");
+  check(/already went to another friend/.test((await answer(MIA, b2.v.offered, true)).err || ""), "…and Mia's yes to Gil's: already went");
+  // ----- your spare in your offer to Mia, and asked for by Sam: you swap with Sam, Mia's yes refused -----
+  await own(GIL, "bluebell_valley.2", 2);
+  await own(MIA, "bluebell_valley.6", 2);
+  await own(SAM, "lantern_market.6", 2);
+  const c1 = await offer(GIL, MIA, "bluebell_valley.2", "bluebell_valley.6");
+  const c2 = await offer(SAM, GIL, "lantern_market.6", "bluebell_valley.2");
+  const yc2 = await answer(GIL, c2.v.offered, true);
+  const yc1 = await answer(MIA, c1.v.offered, true);
+  check(c1.ok && c2.ok && yc2.ok && !yc1.ok && /already went/.test(yc1.err) && (await nOf(MIA, "bluebell_valley.2")) === 0, "Gil's spare in his offer to Mia, and asked for by Sam: Gil swaps with Sam; Mia's yes refused, nothing moves");
+  await own(GIL, "bluebell_valley.2", 3);
+  check((await stateOf(MIA, c1.v.offered)) === "gone", "a gone offer stays gone after Gil finds another copy");
+  // ----- a yes that finds the offerer's copy gone (here, set by hand): nothing moves; the row says which card went -----
+  await own(SAM, "windmill_hill.6", 2);
+  await own(MIA, "mossy_bridge.6", 2);
+  const k1 = await offer(SAM, MIA, "windmill_hill.6", "mossy_bridge.6");
+  await own(SAM, "windmill_hill.6", 1);
+  const yk1 = await answer(MIA, k1.v.offered, true);
+  const kSeen = (await swaps(SAM)).find((x) => x.id === k1.v.offered);
+  check(k1.ok && yk1.ok && yk1.v.swap.state === "gone" && yk1.v.swap.card === "windmill_hill.6" && (await nOf(MIA, "mossy_bridge.6")) === 2 && (await nOf(MIA, "windmill_hill.6")) === 0 && kSeen.state === "gone" && kSeen.went === "windmill_hill.6", "a yes that finds Sam's copy gone: nothing moves; it says which card went");
+  check(((await swaps(GIL)).find((x) => x.id === b2.v.offered) || {}).went === "lantern_market.4", "…and an offer made gone by another swap says which card went too");
+  // ----- a no: that pair can't be offered again; another pair can -----
+  await own(SAM, "pebble_bay.4", 2);
+  await own(MIA, "coral_cove.4", 2);
+  const d1 = await offer(SAM, MIA, "pebble_bay.4", "coral_cove.4");
+  const n1 = await answer(MIA, d1.v.offered, false);
+  check(d1.ok && n1.ok && n1.v.swap.state === "declined" && (await stateOf(SAM, d1.v.offered)) === "declined" && (await nOf(SAM, "pebble_bay.4")) === 2, "Mia says no: kept her cards; Sam reads it");
+  check(/kept their cards last time/.test((await offer(SAM, MIA, "pebble_bay.4", "coral_cove.4")).err || ""), "the same pair again: refused (no pressure after a no)");
+  await own(MIA, "coral_cove.2", 2);
+  const d2 = await offer(SAM, MIA, "pebble_bay.4", "coral_cove.2");
+  check(d2.ok, "another pair: fine" + (d2.ok ? "" : " (" + d2.err + ")"));
+  // ----- a card in no more offers than its copies -----
+  await own(GIL, "coral_cove.5", 2);
+  check(/all in other offers/.test((await offer(SAM, GIL, "pebble_bay.4", "coral_cove.5")).err || ""), "Sam's one spare copy of Pebble Bay 4, in his offer to Mia: not in a second offer");
+  await own(SAM, "pebble_bay.4", 3);
+  const e1 = await offer(SAM, GIL, "pebble_bay.4", "coral_cove.5");
+  check(e1.ok, "…with two spare copies: in two offers" + (e1.ok ? "" : " (" + e1.err + ")"));
+  // ----- who may, between the offer and the yes: unfriended, blocked, restricted, closed -----
+  await db.query("delete from friendships where (requester = $1 and addressee = $2) or (requester = $2 and addressee = $1)", [SAM, GIL]);
+  check(/ran out|isn't there/.test((await answer(GIL, e1.v.offered, true)).err || "") && (await stateOf(GIL, e1.v.offered)) === "lapsed" && (await waiting(GIL)) === 0, "unfriended between the offer and the yes: refused; it reads lapsed, not counted");
+  await befriend(SAM, GIL);
+  await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [GIL, SAM]);
+  check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || "") && /friends a day/.test((await offer(GIL, SAM, "coral_cove.5", "pebble_bay.4")).err || ""), "blocked: the yes and new offers refused");
+  await db.query("delete from blocks where blocker = $1", [GIL]);
+  await db.query("insert into restrictions (user_id) values ($1)", [SAM]);
+  check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || ""), "restricted: refused");
+  await db.query("delete from restrictions where user_id = $1", [SAM]);
+  await db.query("insert into worlds (id, owner, visitors, created_at) values ('00000000-0000-0000-0000-00000000aa67', $1, 'nobody', now() - interval '2 days')", [GIL]);
+  check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || ""), "a farm closed to friends: refused");
+  await db.query("delete from worlds where owner = $1", [GIL]);
+  const ye1 = await answer(GIL, e1.v.offered, true);
+  check(ye1.ok && ye1.v.swap.state === "swapped", "open again: the yes swaps" + (ye1.ok ? "" : " (" + ye1.err + ")"));
+  // ----- a lapse: 3 days on, it reads lapsed, the yes refused, a new offer fine -----
+  await clock(72.1);
+  check((await stateOf(MIA, d2.v.offered)) === "lapsed" && (await waiting(MIA)) === 0 && /ran out/.test((await answer(MIA, d2.v.offered, true)).err || ""), "3 days on: lapsed by itself, not counted, a yes refused");
+  await own(MIA, "coral_cove.6", 2);
+  const f1 = await offer(SAM, MIA, "pebble_bay.4", "coral_cove.6");
+  check(f1.ok, "…and a new offer to Mia fine" + (f1.ok ? "" : " (" + f1.err + ")"));
+  // ----- offers off from a friend, and on again -----
+  const off = await call(MIA, "select farm_swap_off($1, true, null) as a", [SAM]);
+  check(off.ok && (await stateOf(SAM, f1.v.offered)) === "lapsed" && (await waiting(MIA)) === 0, "Mia turns off offers from Sam: his offer waiting lapses (nothing more said)");
+  check(/isn't taking swaps/.test((await offer(SAM, MIA, "pebble_bay.4", "coral_cove.6")).err || "") && !((await call(SAM, "select farm_swap_friends() as a")).v || []).some((x) => x.id === MIA) && ((await call(MIA, "select farm_swap_friends() as a")).v || []).some((x) => x.id === SAM && x.off === true), "his new offers refused; Mia gone from his list; Sam still on hers, marked off");
+  const rowsIn = async (table) => Number((await db.query("select count(*)::int as n from " + table)).rows[0].n);
+  check((await rowsIn("farm_swaps")) > 0 && (await rowsIn("farm_swap_nos")) > 0 && (await rowsIn("farm_swap_blocks")) > 0 && (await as(SAM, "select count(*)::int as n from farm_swaps")).rows[0].n === 0 && (await as(MIA, "select count(*)::int as n from farm_swap_nos")).rows[0].n === 0 && (await as(MIA, "select count(*)::int as n from farm_swap_blocks")).rows[0].n === 0, "the swaps' tables, each with rows, can't be read straight (no read policy)");
+  await call(MIA, "select farm_swap_off($1, false, null) as a", [SAM]);
+  check((await offer(SAM, MIA, "pebble_bay.4", "coral_cove.6")).ok, "on again: Sam can offer");
+  // ----- an account deleted: the other's rows kept, "a friend" -----
+  await own(DEL, "snowcap.5", 2);
+  await own(SAM, "pebble_bay.5", 2);
+  const h1 = await offer(SAM, DEL, "pebble_bay.5", "snowcap.5");
+  await answer(DEL, h1.v.offered, true);
+  await db.query("delete from profiles where id = $1", [DEL]);
+  const gone = (await swaps(SAM)).find((x) => x.id === h1.v.offered);
+  const fromDel = (await call(SAM, "select farm_album() as a")).v.find((x) => x.card === "snowcap.5");
+  check(gone && gone.name === "a friend" && gone.friend === null && gone.state === "swapped" && fromDel && fromDel.given === true && fromDel.given_by === "a friend", "an account deleted: Sam's swap kept, \"a friend\"; his album's card \"from a friend\"");
+  // ----- old rows: answered more than 7 days ago, deleted -----
+  await clock(24 * 8);
+  await get(SAM);
+  check((await db.query("select count(*)::int as n from farm_swaps where answered_at < farm_now() - interval '7 days' or made < farm_now() - interval '10 days'")).rows[0].n === 0 && (await db.query("select count(*)::int as n from farm_swap_nos")).rows[0].n > 0, "8 days on: old offers deleted (the pairs said no to kept)");
+  // ----- update 67's guard -----
+  const guard67 = sql67.slice(sql67.indexOf("do $$"), sql67.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_trip_seed_place(uuid, integer, jsonb, text[]) rename to farm_trip_seed_place_kept");
+  const stopped67 = await db.exec(guard67).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 66 first \(supabase\/updates\/update-66-farm-travel-crops\.sql\), then this one\.$/.test(stopped67), "update 67 without 66: stops with its message (" + stopped67 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 66): " + failed + " failed, " : "Farm (updates 38 to 66): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 67): " + failed + " failed, " : "Farm (updates 38 to 67): ") + passed + " checks passed");
 if (failed) process.exit(1);

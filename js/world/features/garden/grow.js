@@ -905,6 +905,55 @@ export function souvenirWhere(rows, item, level) {
   if (p && level !== null && level !== undefined && Number(p.level) > Number(level)) return "Your pet brings it home from " + p.name + ", which opens at level " + p.level + ".";
   return "Your pet brings it home from " + (p ? p.name : "its trips") + ", once that place's postcards are all found.";
 }
+// ----- Stage 6c1 (update 67): swapping spare postcards with real friends (the numbers model's SWAP: a Node check). A
+// spare: a postcard found more than once (its copies n − 1); one of yours for one of theirs, from any place; an offer
+// lapses by itself after SWAP.days -----
+export const SWAP = { days: 3, keep: 7 };
+// (update 67 there? The trip says so: the one sign)
+export const hasSwaps = (data) => Boolean(data && data.trip && data.trip.swaps === true);
+// (the album's spares: card → its spare copies, only those with one or more)
+export const spareCopies = (album) => Object.fromEntries((album || []).filter((x) => Number(x.n) >= 2).map((x) => [x.card, Number(x.n) - 1]));
+// ("Starry Dunes 5")
+export function cardName(rows, id) {
+  const c = ((rows && rows.postcards) || []).find((x) => x.id === id);
+  const p = c && ((rows && rows.places) || []).find((x) => x.id === c.place);
+  return c ? (p ? p.name : "A place") + " " + c.n : "a postcard";
+}
+// (Offer's question: "Offer your Snowcap Village 3 for Mia's Starry Dunes 5?")
+export const offerWords = (rows, give, take, name) => "Offer your " + cardName(rows, give) + " for " + name + "'s " + cardName(rows, take) + "?";
+// (an offer in words, as its state reads to you (mine: you made it); gems: yours from it)
+export function swapWords(rows, o) {
+  const give = cardName(rows, o.give);
+  const take = cardName(rows, o.take);
+  const name = o.name || "a friend";
+  const Name = name.replace(/^a /, "A ");
+  const gems = Number(o.gems || 0) ? " And " + o.gems + " gems: a place's postcards all found!" : "";
+  if (o.mine) {
+    if (o.state === "swapped") return Name + " swapped: " + take + " is yours." + gems;
+    if (o.state === "declined") return Name + " kept their cards this time.";
+    if (o.state === "gone") return goneWords(rows, o.went);
+    if (o.state === "lapsed") return "Your offer to " + name + " (" + give + " for " + take + ") ran out.";
+    return "You offered " + name + " " + give + " for " + take + ".";
+  }
+  if (o.state === "swapped") return "You swapped with " + name + ": " + give + " is yours." + gems;
+  if (o.state === "declined") return "You kept your " + take + ".";
+  if (o.state === "gone") return goneWords(rows, o.went);
+  if (o.state === "lapsed") return Name + "'s offer ran out.";
+  return Name + " offers " + give + " for your " + take + ".";
+}
+// (a swap that couldn't happen: "Starry Dunes 5 already went to another friend" (which card, when known))
+export const goneWords = (rows, went) => (went ? cardName(rows, went) : "One of those postcards") + " already went to another friend.";
+export const NEW_FOR_YOU = "new for you";
+export const newForWords = (name) => "new for " + (name || "them");
+export const hasItWords = (name) => (name ? name + " has" : "They have") + " this one already";
+// (a card a friend gave you: "from Sam", or "from a friend" (no longer friends, or the account's gone))
+export const givenWords = (x) => (x && x.given ? "from " + (x.given_by || "a friend") : "");
+// (the album's peek at a place above your level with postcards found by swaps)
+export const peekWords = (p) => p.name + ": opens at level " + p.level + ".";
+export const peekGemsWords = (p, got, all) => (got === all ? "All " + all + " found: its " + p.gems + " gems come at level " + p.level + "." : got + " of " + all + " found, from friends.");
+// (a level-up that opens a place whose postcards were all found already: its gems)
+export const placeOpenWords = (rows, set) => possessive((((rows && rows.places) || []).find((p) => p.id === set.place) || { name: "A place" }).name) + " postcards were all found already: " + set.gems + " gems!";
+const possessive = (name) => name + (/s$/.test(name) ? "'" : "'s");
 export function ranchSettle(state, kinds, now) {
   const end = Math.floor(now);
   const s = { trough: state.trough, settled_at: state.settled_at, trough_out: state.trough_out === undefined ? null : state.trough_out, animals: state.animals.map((a) => Object.assign({}, a)) };
