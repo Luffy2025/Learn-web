@@ -822,6 +822,10 @@ const Server = {
   async farmBuyAnimal(kind, request) {
     return answer(await this.client.rpc("farm_buy_animal", { kind_id: kind, req: request || null }));
   },
+  // (stage F2, update 70: an animal let go, its goods collected first)
+  async farmLetGo(animal, request) {
+    return answer(await this.client.rpc("farm_let_go", { animal, req: request || null }));
+  },
   async farmNameAnimal(animal, name, favourite, request) {
     return answer(await this.client.rpc("farm_name_animal", { animal, new_name: name === undefined ? null : name, make_favourite: favourite === undefined ? null : favourite, req: request || null }));
   },

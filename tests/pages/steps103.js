@@ -12,6 +12,7 @@ const button = () => document.getElementById("worldGarden");
 const farmWin = () => document.getElementById("worldFarm");
 (async () => {
   try {
+    FB.farmF2Off = true; // (stage F2: this stage's own rules, from before update 70 (steps96 and steps104 check after it))
     const asked = [];
     window.confirm = () => true;
     askYesNo = async (title, d) => (asked.push(String(title) + "|" + ((d && d.words) || "")), true);

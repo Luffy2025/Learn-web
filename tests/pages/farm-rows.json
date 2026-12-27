@@ -3896,8 +3896,8 @@
    "base": null,
    "size": 0,
    "one": "Grape",
-   "power": null,
-   "power_n": 0,
+   "power": "sell",
+   "power_n": 0.1,
    "challenge": "harvest",
    "target": 20
   },
@@ -6548,10 +6548,10 @@
     "good": "goods.duck_egg",
     "good_name": "Duck eggs",
     "level": 17,
-    "price": 62000,
+    "price": 73000,
     "eats": 5,
     "every": 4800,
-    "sell": 1200,
+    "sell": 1300,
     "sort": 2,
     "acorns": 2,
     "xp": 5.6
@@ -6562,12 +6562,12 @@
     "good": "goods.wool",
     "good_name": "Wool bundles",
     "level": 20,
-    "price": 52000,
-    "eats": 4,
+    "price": 77000,
+    "eats": 5,
     "every": 10800,
-    "sell": 2200,
+    "sell": 3000,
     "sort": 3,
-    "acorns": 3,
+    "acorns": 4,
     "xp": 12.6
    },
    {
@@ -6576,10 +6576,10 @@
     "good": "goods.milk",
     "good_name": "Milk bottles",
     "level": 24,
-    "price": 66000,
+    "price": 80000,
     "eats": 5,
     "every": 14400,
-    "sell": 3700,
+    "sell": 4100,
     "sort": 4,
     "acorns": 5,
     "xp": 16.8
@@ -6604,10 +6604,10 @@
     "good": "goods.fleece",
     "good_name": "Fleece bundles",
     "level": 32,
-    "price": 83000,
+    "price": 87000,
     "eats": 5,
     "every": 21600,
-    "sell": 6900,
+    "sell": 7100,
     "sort": 6,
     "acorns": 8,
     "xp": 32.4
@@ -6663,7 +6663,7 @@
   },
   "bale": {
    "grass": 12,
-   "price": 59000
+   "price": 50000
   },
   "unit": 60000,
   "grow": 259200,
@@ -6706,7 +6706,7 @@
   "acorns": {
    "chicken": 1,
    "duck": 2,
-   "sheep": 3,
+   "sheep": 4,
    "cow": 5,
    "pig": 10,
    "alpaca": 8

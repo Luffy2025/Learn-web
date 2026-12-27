@@ -10,6 +10,7 @@ const button = () => document.getElementById("worldGarden");
 const farmWin = () => document.getElementById("worldFarm");
 (async () => {
   try {
+    FB.farmF2Off = true; // (stage F2: this stage's own rules, from before update 70; its own checks after them)
     window.confirm = () => true;
     askYesNo = async () => true;
     localStorage.setItem("sunrise-world-quality", "low");
@@ -132,6 +133,33 @@ const farmWin = () => document.getElementById("worldFarm");
     await until(() => panel() && panel().querySelector('.farmShopTab[data-tab="items"]'));
     panel().querySelector('.farmShopTab[data-tab="items"]').click();
     check(await until(() => /if they don't pull it within a quarter of the crop's growing time, it slows the crop for a while\. You both get a little for it\./.test(panel().textContent)), "the Shop's Tricks: the new words");
+    // ----- stage F2 (update 70): a bug eats a little instead of slowing; whoever pulls it first; the Shop's words -----
+    FB.farmF2Off = false;
+    S().rows = await Server.farmRows(); // (the newest rows: grapes' power)
+    await open();
+    place("shop").click();
+    await until(() => panel() && panel().querySelector('.farmShopTab[data-tab="items"]'));
+    panel().querySelector('.farmShopTab[data-tab="items"]').click();
+    check(await until(() => panel().textContent.includes(FAKE_FARM.G.TRICK_SHOP_WORDS_70)) && /a weed slows the crop and a bug eats a little of its fruit/.test(panel().textContent) && /Whoever pulls it first, its owner or another friend/.test(panel().textContent), "update 70: the Shop's Tricks: a weed slows, a bug eats a little; whoever pulls it first");
+    FAKE_FARM.empty(me.plotRows[3]);
+    await Server.farmAct([3], "plant", "veg.potato", null);
+    me.plotRows[3].problems = [];
+    FB.farmShift = (FB.farmShift || 0) + 3 * H; // (sprouted)
+    FB.me = alex;
+    await Server.farmTrick(sam.id, 3, "bugs", null);
+    FB.me = sam;
+    check(me.plotRows[3].tricks.some((x) => x.kind === "bugs" && x.eats), "a bug put down from 70: it eats");
+    check((await open()) && (await home(), true), "your farm");
+    check(await until(() => /A bug from Alex: pulling it by .+ keeps it from eating this crop\. Whoever pulls it first gets XP and farm gold\./.test(plotEl(3).getAttribute("aria-label") || "")), "the bug's words: \"keeps it from eating this crop\"");
+    FB.farmShift = (FB.farmShift || 0) + 7 * H; // (past its quarter)
+    const before70 = FAKE_FARM.G.ripeAt(Object.assign({}, me.plotRows[3]), FAKE_FARM.crop("veg.potato"));
+    check((await open()) && (await home(), true) && await until(() => /Alex's bug is eating some of this crop: pull it to stop that/.test(plotEl(3).getAttribute("aria-label") || "")) && Math.abs(before70 - (me.plotRows[3].started + FAKE_FARM.crop("veg.potato").grow * 1000)) < 2000, "left past its quarter: eating some of the crop, never slowing it");
+    FB.farmShift = (FB.farmShift || 0) + 12 * H; // (ripe: the bug ate till then)
+    await open();
+    await home();
+    const pot0 = me.items["veg.potato"] || 0;
+    plotEl(3).click();
+    check(await until(() => /Friends' bugs ate \d+: pull bugs early to save the rest\./.test(said())) && (me.items["veg.potato"] || 0) > pot0, "harvested: \"Friends' bugs ate N\" (" + said() + ")");
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");
   } catch (e) {

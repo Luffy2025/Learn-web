@@ -17,6 +17,7 @@ const button = () => document.getElementById("worldGarden");
 const farmWin = () => document.getElementById("worldFarm");
 (async () => {
   try {
+    FB.farmF2Off = true; // (stage F2: this stage's own rules, from before update 70; its own checks after them)
     const asked = [];
     let answer = true;
     window.confirm = () => true;
@@ -392,6 +393,36 @@ const farmWin = () => document.getElementById("worldFarm");
       log("info", "the ranch (paddock, hay, 4 animals with goods): " + calls + " draws and " + (after.triangles - before.triangles) + " triangles more");
       check(calls <= 14, "the ranch's draw calls: " + calls + " (14)");
     }
+    // ----- stage F2 (update 70): buying needs room in the paddock (asked first); Let go, asked first -----
+    FB.farmF2Off = false;
+    S().rows = await Server.farmRows(); // (the newest rows: grapes' power)
+    me.wallet.gold = 9000000;
+    while (me.ranch.animals.filter((a) => a.place === "paddock").length < FAKE_FARM.placesOf(me)) await Server.farmBuyAnimal("chicken", null);
+    await open();
+    await shopTab("ranch");
+    check(await until(() => animalRow("chicken") && animalRow("chicken").querySelector(".farmBuyAnimal").disabled) && /Your paddock's full: let an animal go or buy more room\./.test(animalRow("chicken").textContent) && /your paddock's full$/.test(animalRow("chicken").querySelector(".farmBuyAnimal").getAttribute("aria-label")) && /it's full: to buy another, let an animal go/.test(panel().textContent), "update 70: the paddock full: Buy waits, and says why (let one go or buy more room)");
+    const n0 = me.ranch.animals.length;
+    const goer = me.ranch.animals.find((a) => a.place === "paddock" && !a.favourite);
+    goer.goods = 2;
+    const eggsOf = () => (me.items["goods.egg"] || 0) + (me.items["goods.egg~giant"] || 0);
+    const eggsGo = eggsOf();
+    check(await showRanch(), "the Ranch view");
+    const goBtn = () => view().querySelector('[data-rkey="go:' + goer.id + '"]');
+    check(await until(() => goBtn()), "each animal has Let go");
+    asked.length = 0;
+    answer = false;
+    goBtn().click();
+    check(await until(() => asked.length) && me.ranch.animals.length === n0 && new RegExp("^Let " + goer.name + " the chicken go\\?\\|Its goods are collected first\\. " + goer.name + " leaves your ranch for good").test(asked[0] || ""), "Let go asked first; No keeps it (" + asked[0] + ")");
+    answer = true;
+    asked.length = 0;
+    goBtn().click();
+    check(await until(() => me.ranch.animals.length === n0 - 1) && eggsOf() >= eggsGo + 2 && await until(() => new RegExp("^" + goer.name + " the chicken has gone to a new home\\. Its goods are in your warehouse\\.$").test(said())), "let go: its goods collected first, its place free (\"" + said() + "\")");
+    await open();
+    await shopTab("ranch");
+    check(await until(() => animalRow("chicken") && !animalRow("chicken").querySelector(".farmBuyAnimal").disabled), "a place free: Buy open again");
+    asked.length = 0;
+    animalRow("chicken").querySelector(".farmBuyAnimal").click();
+    check(await until(() => me.ranch.animals.length === n0) && /^Buy a chicken for [\d,]+ farm gold\?\|It lives in your paddock, grown in 3 days\.$/.test(asked[0] || "") && await until(() => /is yours, in the paddock/.test(said())), "Buy asked first: into the paddock (" + asked[0] + ")");
     document.documentElement.classList.remove("calmMotion");
     log("DONE");
   } catch (e) {

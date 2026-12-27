@@ -269,7 +269,7 @@ function plotInfo(n) {
   const boostWords = (row.boosts || []).map((id) => s.rows.crops.find((c) => c.id === id)).filter(Boolean).map((c) => G.boostWords(c));
   const gift = Boolean(seeing && special && row.gift && row.gift.can);
   const giftTaken = Boolean(seeing && special && row.gift && row.gift.taken);
-  const helps = special && !seeing && ["fruit", "xp", "luck"].includes(crop.power) ? G.helpsWords(G.neighboursOf(n, d.plots.map((q) => q.plot)).length) : "";
+  const helps = special && !seeing && G.NEAR_POWERS.includes(crop.power) ? G.helpsWords(G.neighboursOf(n, d.plots.map((q) => q.plot)).length) : "";
   // (stage 5c2: each weed or bug from a friend on it, in words (its time to pull it, or that it's slowing the crop))
   const tricks = ripe ? [] : (row.tricks || []).map((t) => G.trickWords(t, p, crop, now)).filter(Boolean);
   // (stage P (update 60): every plant picked; "only its owner picks it" only before it, or for a crop planted before it;
@@ -579,7 +579,7 @@ function helpedPlots() {
   const info = plotInfo(onPlot);
   const heldCrop = held && held.what === "plant" && info.state === "empty" ? cropOf(held.crop) : null;
   const c = heldCrop || (info.special ? info.crop : null);
-  if (!c || c.special !== "plant" || !["fruit", "xp", "luck"].includes(c.power)) return { plots: [], crop: null };
+  if (!c || c.special !== "plant" || !ctx.G.NEAR_POWERS.includes(c.power)) return { plots: [], crop: null };
   return { plots: G.neighboursOf(onPlot, ctx.state().data.plots.map((q) => q.plot)), crop: c };
 }
 function markHelped() {
@@ -925,7 +925,7 @@ async function trickOn(n, kind) {
     const one = kind === "weeds" ? "weed" : "bug";
     const crop = plotInfo(n).name.toLowerCase();
     // (stage 5c2: what you got for it, and how long they have)
-    sayInFarm("You put a " + one + " on " + who.name + "'s " + crop + "." + (a.reward ? " " + ctx.G.trickSentWords(a.reward.xp, a.reward.gold, who.name, Date.parse(a.reward.until), ctx.now()) : ""));
+    sayInFarm("You put a " + one + " on " + who.name + "'s " + crop + "." + (a.reward ? " " + ctx.G.trickSentWords(a.reward.xp, a.reward.gold, who.name, Date.parse(a.reward.until), ctx.now(), kind === "bugs" && ctx.G.hasF2(ctx.state().rows)) : ""));
     if (a.levels && a.levels.length) levelUp(a.levels);
     if (a.reward && a.me && ctx.state() && ctx.state().data) {
       const d = ctx.state().data;
@@ -1111,7 +1111,7 @@ async function flush() {
   const sp = p.what === "plant" ? cropOf(p.crop) : null;
   if (sp && sp.special === "plant") {
     const n = p.plots[0];
-    const powered = ["fruit", "xp", "luck"].includes(sp.power);
+    const powered = ctx.G.NEAR_POWERS.includes(sp.power);
     planting = powered ? { plot: n, crop: sp } : null;
     markHelped();
     const near = ctx.G.neighboursOf(n, ctx.state().data.plots.map((q) => q.plot));
@@ -1205,6 +1205,11 @@ function report(p, a) {
     if (picked) said.push("Friends picked " + picked + " of them first.");
     const lost = done.reduce((n, x) => n + (x.lost || 0), 0);
     if (lost) said.push(lost + " lost to weeds, bugs or dry soil: tend crops while they grow.");
+    // (update 70: what friends' bugs ate; grapes' farm gold)
+    const ate = done.reduce((n, x) => n + (x.ate || 0), 0);
+    if (ate) said.push("Friends' bugs ate " + ate + ": pull bugs early to save the rest.");
+    const grapes = done.reduce((n, x) => n + (Number(x.grapes) || 0), 0);
+    if (grapes) said.push("+" + G.full(grapes) + " farm gold from the grapes beside them.");
     // (stage 5a1: grass cut, with a paddock: Put it in the trough, in a small card)
     if (!seeing && done.some((x) => cropOf(x.crop).special === "feed")) troughCard(dialog, ctx, sayInFarm, () => dialog && draw());
   }

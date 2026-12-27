@@ -210,6 +210,7 @@ export function createFarm(services, hooks = {}) {
       return at ? at + "sunrise/" + path + VERSION : null;
     },
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
+    letGo: (id) => w.call("farmLetGo", id, request()), // (stage F2: an animal let go)
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),
     trough: (what, n) => w.call("farmTrough", what, n, request()),

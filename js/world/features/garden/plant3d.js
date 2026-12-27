@@ -167,7 +167,7 @@ export function makePlanting(the) {
     }
     // (stage S2: holding a special plant's seed over an empty plot: the plots it would help from there, in lavender)
     const hc = cropOf(held.crop);
-    if (hc && hc.special === "plant" && ["fruit", "xp", "luck"].includes(hc.power) && lit !== null && lit < 24 && cells.some((c) => c.plot === lit)) {
+    if (hc && hc.special === "plant" && G.NEAR_POWERS.includes(hc.power) && lit !== null && lit < 24 && cells.some((c) => c.plot === lit)) {
       for (const n of G.neighboursOf(lit, farm().data.plots.map((p) => p.plot))) {
         const had = cells.find((c) => c.plot === n);
         if (had) (had.help = true);

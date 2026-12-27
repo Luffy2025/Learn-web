@@ -86,7 +86,7 @@ export function ranchShop(box, ctx, kit) {
     box.append(row);
   } else {
     const inside = mine.animals.filter((a) => a.place === "paddock").length;
-    box.append(el("p", "farmAbout", "Your paddock is beside your field: " + inside + " of " + Number(mine.room) + " places taken" + (inside >= Number(mine.room) ? " (new animals live in the meadow: swap them in the Ranch view)." : ".")));
+    box.append(el("p", "farmAbout", "Your paddock is beside your field: " + inside + " of " + Number(mine.room) + " places taken" + (inside >= Number(mine.room) ? (G.hasF2(s.rows) ? " (it's full: to buy another, let an animal go in the Ranch view, or buy more room)." : " (new animals live in the meadow: swap them in the Ranch view).") : ".")));
   }
   // (the animals: those open at your level, then the next, with its level)
   box.append(el("h4", "", "Animals"));
@@ -103,16 +103,21 @@ export function ranchShop(box, ctx, kit) {
     else {
       row.append(el("span", "farmItemPrice", G.full(Number(k.price)) + " farm gold"));
       const full = mine && mine.animals.filter((a) => a.place === "paddock").length >= Number(mine.room);
-      const b = kit.button("Buy 1", () => kit.run(() => ctx.buyAnimal(k.kind), (a) => {
-        const got = a && a.animal;
-        if (!got) return "";
-        return got.place === "meadow" ? got.name + " the " + lower(k) + " is yours: the paddock's full, so " + got.name + " lives in the meadow (swap in the Ranch view)." : got.name + " the " + lower(k) + " is yours, in the paddock: grown in 3 days.";
-      }), "farmBuyAnimal");
+      const f2 = G.hasF2(s.rows); // (stage F2, update 70: only with room in the paddock; asked first)
+      const b = kit.button("Buy 1", async () => {
+        if (f2 && !(await ctx.askYesNo("Buy " + (/^[aeiou]/.test(lower(k)) ? "an " : "a ") + lower(k) + " for " + G.full(Number(k.price)) + " farm gold?", { words: "It lives in your paddock, grown in 3 days.", yes: "Buy it", no: "Not now" }))) return;
+        await kit.run(() => ctx.buyAnimal(k.kind), (a) => {
+          const got = a && a.animal;
+          if (!got) return "";
+          return got.place === "meadow" ? got.name + " the " + lower(k) + " is yours: the paddock's full, so " + got.name + " lives in the meadow (swap in the Ranch view)." : got.name + " the " + lower(k) + " is yours, in the paddock: grown in 3 days.";
+        });
+      }, "farmBuyAnimal");
       b.dataset.n = "1";
-      b.disabled = !mine || Number(k.price) > gold;
-      b.setAttribute("aria-label", "Buy 1 " + lower(k) + " for " + G.full(Number(k.price)) + " farm gold" + (full ? ": it'll live in the meadow" : ""));
+      b.disabled = !mine || Number(k.price) > gold || Boolean(f2 && full);
+      b.setAttribute("aria-label", "Buy 1 " + lower(k) + " for " + G.full(Number(k.price)) + " farm gold" + (full ? (f2 ? ": your paddock's full" : ": it'll live in the meadow") : ""));
       row.append(b);
       if (!mine) row.append(el("span", "farmItemNote", "Get the paddock first."));
+      else if (f2 && full) row.append(el("span", "farmItemNote", "Your paddock's full: let an animal go or buy more room."));
     }
     list.append(row);
   }
@@ -179,7 +184,7 @@ export function ranchShop(box, ctx, kit) {
     }
     glist.append(row);
   }
-  const bale = G.RANCH.bale;
+  const bale = G.hasF2(s.rows) ? G.RANCH.bale : { grass: 12, price: 59000 }; // (update 70: before it, 49's price)
   const row = el("div", "farmRowItem farmBaleItem");
   row.dataset.item = "bale";
   const about = el("span", "farmItemAbout");
@@ -299,6 +304,10 @@ export function merchantShop(box, ctx, kit) {
   const wareRow = (it) => G.waresOf(s.rows).find((x) => x.id === it.ware) || Object.assign({ id: it.ware }, it);
   // (stage 5b3b: a rare look: a young animal of its kind with its own colouring, for its acorns and its kind's gold;
   // where it goes said (the paddock if there's room, else the meadow); outside your 30 animals)
+  // (stage F2, update 70: a look only with room in the paddock)
+  const f2 = G.hasF2(s.rows);
+  const ranchNow = d.ranch;
+  const paddockFull = Boolean(f2 && ranchNow && ranchNow.animals.filter((a) => a.place === "paddock").length >= Number(ranchNow.room));
   const lookCard = (it, buyable) => {
     const x = wareRow(it);
     const kindName = (kinds.find((k) => k.kind === G.lookKind(x)) || { name: "animal" }).name.toLowerCase();
@@ -312,7 +321,7 @@ export function merchantShop(box, ctx, kit) {
     if (buyable) {
       const g = G.lookGold(x, kinds) || 0;
       const b = kit.button("Buy", async () => {
-        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + price + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + G.full(gold - g) + " farm gold left. A young " + kindName + ", grown in 3 days: in your paddock if there's room, else the meadow.", yes: "Buy it", no: "Not now" });
+        const ok = await ctx.askYesNo("Buy " + theOne(it) + " for " + price + "?", { words: "You'll have " + (acorns - it.acorns) + " acorns and " + G.full(gold - g) + " farm gold left. A young " + kindName + ", grown in 3 days: " + (f2 ? "in your paddock." : "in your paddock if there's room, else the meadow."), yes: "Buy it", no: "Not now" });
         if (!ok) return;
         await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
           await ctx.reload().catch(() => null);
@@ -323,9 +332,9 @@ export function merchantShop(box, ctx, kit) {
           return got.place === "meadow" ? got.name + " the " + it.name.toLowerCase() + " is yours: the paddock's full, so " + got.name + " lives in the meadow (swap in the Ranch view)." : got.name + " the " + it.name.toLowerCase() + " is yours, in the paddock: grown in 3 days.";
         });
       }, "farmMerchantBuy");
-      b.disabled = acorns < it.acorns || gold < g;
-      b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + price);
-      row.append(b, el("span", "farmItemNote", "You have " + acorns + " acorns and " + G.full(gold) + " farm gold."));
+      b.disabled = acorns < it.acorns || gold < g || paddockFull;
+      b.setAttribute("aria-label", "Buy " + theOne(it) + " for " + price + (paddockFull ? ": your paddock's full" : ""));
+      row.append(b, el("span", "farmItemNote", paddockFull ? "Your paddock's full: let an animal go or buy more room." : "You have " + acorns + " acorns and " + G.full(gold) + " farm gold."));
     }
     return row;
   };
@@ -778,6 +787,16 @@ function card(ctx, say, redraw, a, status, seeing) {
     nm.setAttribute("aria-expanded", String(Boolean(naming && naming.id === a.id)));
     row.append(nm);
     if (!a.favourite) row.append(button("Favourite", "fav:" + a.id, "farmFavourite", () => run(ctx, say, redraw, "fav:" + a.id, () => ctx.nameAnimal(a.id, null, true), a.name + " is your favourite now: it comes to the fence when you're by.")));
+    // (stage F2, update 70: let it go, asked first: its goods collected first; it leaves the ranch (never sold))
+    if (ctx.letGo && G.hasF2(ctx.state().rows))
+      row.append(
+        button("Let go", "go:" + a.id, "farmLetGo", async () => {
+          const what = lower(kindOf(ctx, a.kind));
+          const words = "Its goods are collected first. " + a.name + " leaves your ranch for good: it isn't sold" + (a.place === "paddock" ? ", and its place in the paddock is free for another." : ".") + (a.look ? " A rare look let go is gone too (the merchant may bring it again)." : "");
+          if (!(await ctx.askYesNo("Let " + a.name + " the " + what + " go?", { words, yes: "Let it go", no: "Keep it" }))) return;
+          run(ctx, say, redraw, "go:" + a.id, () => ctx.letGo(a.id), (ans) => a.name + " the " + what + " has gone to a new home." + ((ans && ans.collected || []).some((x) => Number(x.n) > 0) ? " Its goods are in your warehouse." : ""));
+        }),
+      );
   }
   c.append(row);
   // (names chosen from the list, never typed (friends see them): four at a time; More names for others)

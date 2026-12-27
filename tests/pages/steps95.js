@@ -20,6 +20,7 @@ const seedName = (c) => (c.one || c.name) + " seeds";
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 (async () => {
   try {
+    FB.farmF2Off = true; // (stage F2: this stage's own rules, from before update 70; its own checks after them)
     const asked = [];
     let answer = true;
     window.confirm = () => true;
@@ -480,6 +481,13 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
       check(calls <= 35 && tris <= 80000, "the field with all five special plants ripe (the bees, the sparkles): " + calls + " more draw calls (35), " + Math.round(tris / 1000) + "k more triangles (80k)");
       localStorage.setItem("sunrise-world-quality", "low");
     }
+    // ----- stage F2 (update 70): grapes' power, said on their card -----
+    FB.farmF2Off = false;
+    FB.farmPickAllOff = false; // (and update 60 on: the newest server)
+    S().rows = await Server.farmRows(); // (the newest rows: grapes' power)
+    await open();
+    await shopTab("rare");
+    check(await until(() => card("fruit.grape") && /10% more farm gold when harvested/.test(card("fruit.grape").textContent)), "update 70: grapes' card: \"10% more farm gold when harvested\"");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

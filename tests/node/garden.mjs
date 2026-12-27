@@ -110,6 +110,23 @@ const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-trave
   check(["world_reopened_take()", "farm_spare_sell(text, integer, text)"].every((s) => u69.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && u69.includes("revoke execute on function farm_rare_plantable(text) from public, anon, authenticated;") && !/create policy/.test(u69), "update 69's steps signed-in only, its helper nobody's; no read policy");
 }
 {
+  // (stage F2: update 70 in setup.sql after 69's; its rows the model's word for word, the bale's price; its steps signed-in
+  // only, its helpers nobody's; the look's refusal in the merchant's buy, never in farm_ware_give (gifts reach the meadow);
+  // the rewards the model's; a bug eats in one sum with grow.js's)
+  const u70 = fs.readFileSync(new URL("../../supabase/updates/update-70-farm-audit-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u70.includes(M.rowsSql70()) && setup.includes(u70.slice(u70.indexOf("-- ----- The animals: every ranch settled")).trimEnd()) && setup.indexOf("-- ----- The animals: every ranch settled") > setup.indexOf("-- ----- Islands always open to friends"), "update 70: the kinds' and grapes' rows the model's word for word; setup.sql holds it after 69's");
+  check(u70.includes("-(" + M.BALE.price + "::bigint * n)") && G.RANCH.bale.price === M.BALE.price && M.BALE.price < M.BALE_49.price, "update 70: a bale " + M.BALE.price + " (the model's lowest safe price; grow.js's)");
+  check(["farm_let_go(integer, text)", "farm_collect(integer[], text)"].every((s) => u70.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && ["farm_collect_goods(uuid, integer[], text)", "farm_bug_share(farm_plots, farm_crops)", "farm_bug_ate(farm_plots, farm_crops)", "farm_base_cared(farm_plots, farm_crops)"].every((s) => u70.includes("revoke execute on function " + s + " from public, anon, authenticated;")) && !/create policy/.test(u70) && !/create or replace function farm_ware_give\(/.test(u70), "update 70's steps signed-in only, its helpers nobody's; farm_ware_give untouched (gifts and the testers' still reach the meadow)");
+  check(u70.includes("round(" + M.TRICK.xp + " * round(c.xp * coalesce(t.xp, 1), 2), 2)") && u70.includes("least(round(" + M.TRICK.worth + " * c.fruit * c.sell), round(" + M.TRICK.ownerPay + " * trk.pay))") && u70.includes("least(round(" + M.TRICK.worth + " * k.sell), round(" + M.TRICK.ownerPay + " * a.mosquito_pay))") && !/round\(0\.1 \* /.test(u70) && JSON.stringify(G.TRICK) === JSON.stringify(M.TRICK) && u70.includes("return least(" + M.TRICK.bugShare + ", " + M.TRICK.bugShare + " * s);"), "update 70's rewards the model's, whole to whoever clears first (no tenth); a bug's share at most " + M.TRICK.bugShare);
+  // (a bug's share: grow.js's sum at random times, as the server's (pulled or not, past its time, ripe first))
+  const pot = M.CROPS.find((c) => c.id === "veg.potato");
+  const crop = { grow: pot.grow * 60, regrow: 0 };
+  const g = crop.grow * 1000;
+  const p0 = { started: 0, skip: 0, cycle: 0, start_tier: 0 };
+  const one = (at, pulled) => G.bugShareOf(Object.assign({}, p0, { tricks: [{ at, pulled, eats: true, kind: "bugs" }] }), crop);
+  check(one(0.1 * g, null) === Math.min(0.1, (0.1 * (g - 0.35 * g)) / (0.75 * g)) && one(0.1 * g, 0.2 * g) === 0 && Math.abs(one(0.1 * g, 0.5 * g) - (0.1 * 0.15) / 0.75) < 1e-12 && G.bugShareOf(Object.assign({}, p0, { tricks: [{ at: 0.1 * g, pulled: null, eats: true }, { at: 0.12 * g, pulled: null, eats: true }] }), crop) === 0.1 && G.holdsOf(Object.assign({}, p0, { tricks: [{ at: 0.1 * g, pulled: null, eats: true }] }), crop).length === 0, "a bug's share: by the time it's left past its window till ripe; pulled in time nothing; two at most 10%; an eating bug never slows");
+}
+{
   // (stage 6t: update 68: its row the model's, word for word; setup.sql holds it after 67's; a berry for each 2 hours and the
   // rare seed's chance and sureness the model's; its steps signed-in only)
   const u68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-travel-food.sql", import.meta.url), "utf8").split("\r\n").join("\n");
@@ -674,7 +691,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const fk = fs.readFileSync(new URL("../pages/fake.js", import.meta.url), "utf8");
   check(/FAKE_FARM\.G\.ranchSettle\(f\.ranch,/.test(fk) && !/function ranchSettle/.test(fk) && /\^kind:\(veg\|fruit\|flower\)/.test(fk), "the pretend server settles with grow.js's ranchSettle; its kinds of crop count crops only");
   check(G.troughWords({ trough: 0, settled_at: 0, trough_out: null, animals: [] }, {}, 0) === "Trough empty: grow grass to fill it" && G.grownIn(2 * 86400) === "in 2 days" && G.grownIn(5.2 * 3600) === "in 5 h" && G.grownIn(600) === "in under an hour", "an empty trough with nobody eating says it's empty; a young one's time in words that change at most hourly");
-  check(u49.includes("perform farm_pay(me, 'gold', -" + M.PADDOCK.price + ", 'The paddock', req);") && u49.includes("trough = " + M.PADDOCK.start * G.RANCH.unit + ",") && u49.includes("room := " + M.PADDOCK.room + " + 2") && u49.includes("-(" + M.BALE.price + "::bigint * n)") && u49.includes("put := " + M.BALE.grass + " * n;") && u49.includes("floor(extract(epoch from farm_now())) + " + G.RANCH.grow + ")") && u49.includes("put::bigint * " + G.RANCH.unit), "update 49's paddock price, starting grass, room, bales, growing time and units: the model's and grow.js's");
+  check(u49.includes("perform farm_pay(me, 'gold', -" + M.PADDOCK.price + ", 'The paddock', req);") && u49.includes("trough = " + M.PADDOCK.start * G.RANCH.unit + ",") && u49.includes("room := " + M.PADDOCK.room + " + 2") && u49.includes("-(" + M.BALE_49.price + "::bigint * n)") && u49.includes("put := " + M.BALE.grass + " * n;") && u49.includes("floor(extract(epoch from farm_now())) + " + G.RANCH.grow + ")") && u49.includes("put::bigint * " + G.RANCH.unit), "update 49's paddock price, starting grass, room, bales, growing time and units: the model's and grow.js's");
 }
 
 {
@@ -708,7 +725,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(pd && G.plantOfDay(5, 1, rows.crops).id === "veg.potato", "the plant of the day: the model's for 400 days × 11 levels (never radish's free seed, never special)");
   check(G.halfPrice(1600) === 800 && G.halfPrice(5) === 3 && M.halfPrice(5) === 3 && G.halfPrice(1) === 1, "half price, rounded up: grow.js and the model");
   check(Array.from({ length: 400 }, (_, k) => k).every((k) => G.honeyExtra(k, 0.1) === Math.floor((k + 5) / 10)), "the honey bush's extra fruit: a tenth, rounded half up, exact (the server's round(kept × 0.10))");
-  check(G.boostWords(by("flower.honey_bush")) === "Honey bush: 10% more fruit" && G.powerWords(by("flower.marigold")) === "20% more XP" && G.powerWords(by("flower.clover")) === "lucky harvests 1.5 times as often" && G.powerWords(by("fruit.grape")) === "its fruit sells for more" && G.powerWords(by("fruit.lantern_tree")) === "3 seeds with each harvest", "each power in words");
+  check(G.boostWords(by("flower.honey_bush")) === "Honey bush: 10% more fruit" && G.powerWords(by("flower.marigold")) === "20% more XP" && G.powerWords(by("flower.clover")) === "lucky harvests 1.5 times as often" && G.powerWords(by("fruit.grape")) === "10% more farm gold when harvested" && G.powerWords(Object.assign({}, by("fruit.grape"), { power: null })) === "its fruit sells for more" && G.powerWords(by("fruit.lantern_tree")) === "3 seeds with each harvest", "each power in words (update 70: grapes' 10% more farm gold; before it, their fruit sells for more)");
   // (stage S3: marigolds' gain, the server's sum (its XP with the power less without, each to a hundredth); the clover's
   // odds said with its × 1.5)
   let xpSame = true;
@@ -976,7 +993,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(/^\+3 XP and 120 farm gold\. Alex has till .+ to pull it before it slows the crop\.$/.test(G.trickSentWords(3, 120, "Alex", t0 + 3600000, t0)) && G.trickPulledWords(3, 1400) === "+3 XP and 1,400 farm gold", "the sender's and a pull's words");
   check(JSON.stringify(G.TRICK) === JSON.stringify(M.TRICK), "the tricks' numbers are the model's");
   const u58 = fs.readFileSync(new URL("../../supabase/updates/update-58-farm-tricks-reward.sql", import.meta.url), "utf8").split("\r\n").join("\n");
-  check(u58.includes(M.rowsSql58()) && setup.includes(u58.slice(u58.indexOf("-- ----- Each trick's place")).trimEnd()) && u58.includes("round(" + M.TRICK.senderXp + " * round(") && u58.includes("round(" + M.TRICK.senderPay + " * pay)") && u58.includes("round(" + M.TRICK.xp + " * round(c.xp") && u58.includes("least(round(" + M.TRICK.worth + " * c.fruit * c.sell), round(" + M.TRICK.ownerPay + " * trk.pay))") && u58.includes("round(" + M.TRICK.helper + " * least(") && u58.includes("g * " + M.TRICK.window) && u58.includes("left_ := g * " + M.TRICK.cap) && u58.includes("- " + (1 - M.TRICK.speed) + " * held"), "update 58's numbers are the model's (the quarter, half speed, the cap, every share); setup.sql holds it");
+  check(u58.includes(M.rowsSql58()) && setup.includes(u58.slice(u58.indexOf("-- ----- Each trick's place")).trimEnd()) && u58.includes("round(" + M.TRICK_58.senderXp + " * round(") && u58.includes("round(" + M.TRICK_58.senderPay + " * pay)") && u58.includes("round(" + M.TRICK_58.xp + " * round(c.xp") && u58.includes("least(round(" + M.TRICK_58.worth + " * c.fruit * c.sell), round(" + M.TRICK_58.ownerPay + " * trk.pay))") && u58.includes("round(" + M.TRICK_58.helper + " * least(") && u58.includes("g * " + M.TRICK_58.window) && u58.includes("left_ := g * " + M.TRICK_58.cap) && u58.includes("- " + (1 - M.TRICK_58.speed) + " * held"), "update 58's numbers are the model's (the quarter, half speed, the cap, every share); setup.sql holds it");
 }
 // ===== Stage 5b3b: the rare looks =====
 {

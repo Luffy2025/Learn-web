@@ -13,6 +13,7 @@ const button = () => document.getElementById("worldGarden");
 const farmWin = () => document.getElementById("worldFarm");
 (async () => {
   try {
+    FB.farmF2Off = true; // (stage F2: this stage's own rules, from before update 70; its own checks after them)
     const asked = [];
     let answer = true;
     window.confirm = () => true;

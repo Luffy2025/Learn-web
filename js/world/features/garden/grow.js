@@ -237,9 +237,13 @@ export function powerWords(c) {
   if (c.power === "xp") return pct + "% more XP";
   if (c.power === "luck") return "lucky harvests " + Number(c.power_n) + " times as often";
   if (c.power === "seeds") return Number(c.power_n) + " seeds with each harvest";
+  if (c.power === "sell") return pct + "% more farm gold when harvested"; // (update 70: grapes)
   return "its fruit sells for more";
 }
 export const boostWords = (c) => c.name + ": " + powerWords(c);
+// (the powers that help the bought plots beside a special plant (update 70: grapes' sell too); the lantern tree's seeds
+// are its own harvest's)
+export const NEAR_POWERS = ["fruit", "xp", "luck", "sell"];
 // (a special plant's challenge and how far along: "Harvest 60 crops from level 20: 41 of 60")
 export function challengeWords(c, n) {
   const t = c.target;
@@ -306,7 +310,12 @@ const growing = (plot, crop) => (plot.cycle > 0 && crop.regrow ? crop.regrow : c
 // fake.js's and the numbers model's (Node and SQL checks) -----
 // (window: the share of G to pull it in time; speed: a held crop's; cap: a crop's held time at most; the rewards' shares:
 // the model's (a Node check))
-export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 };
+// (stage F2, update 70: whoever clears a trick first gets the whole reward (helper 1), lower for everyone; a friend's bug
+// eats up to bugShare of the crop's fruit instead of slowing it. TRICK_58: before 70 (the pretend server's older ones))
+export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.002, senderXp: 0.005, worth: 0.01, ownerPay: 0.03, senderPay: 0.3, helper: 1, bugShare: 0.1 };
+export const TRICK_58 = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 };
+// (update 70 there: grapes have their power (the farm's crops' rows))
+export const hasF2 = (rows) => Boolean(rows && rows.crops && rows.crops.some((c) => c.id === "fruit.grape" && c.power === "sell"));
 // (update 58 there: the levels carry a sender's gold back)
 export const hasTrickRewards = (rows) => Boolean(rows && rows.levels && rows.levels.some((l) => l.trick_back !== undefined && l.trick_back !== null));
 const msOf = (t) => (t === null || t === undefined ? null : typeof t === "number" ? t : Date.parse(t));
@@ -317,6 +326,7 @@ export function holdsOf(plot, crop) {
   for (const t of plot.tricks || []) {
     const at = msOf(t.at);
     if (at === null || Number.isNaN(at)) continue; // (a trick from before update 58: no times, no hold)
+    if (t.eats) continue; // (update 70: a bug that eats never slows)
     const pulled = msOf(t.pulled);
     const from = at + g * TRICK.window;
     const to = Math.min(at + g, pulled === null ? Infinity : pulled);
@@ -375,6 +385,24 @@ export function ripeAt(plot, crop) {
   }
   return t + (need - eff) * 1000;
 }
+// (update 70: the share of a crop's fruit its friends' bugs ate (the server's farm_bug_share): each bug, once past its
+// window, at an even pace till it's pulled, its time's up or the crop's ripe, TRICK.bugShare over the rest of the crop's
+// growing; all of them together at most TRICK.bugShare)
+export function bugShareOf(plot, crop) {
+  const g = growing(plot, crop) * 1000;
+  const eating = (plot.tricks || []).filter((t) => t.eats && msOf(t.at) !== null && !Number.isNaN(msOf(t.at)));
+  if (!eating.length) return 0;
+  const ripe = ripeAt(plot, crop);
+  let s = 0;
+  for (const t of eating) {
+    const at = msOf(t.at);
+    const pulled = msOf(t.pulled);
+    s += Math.max(0, Math.min(pulled === null ? Infinity : pulled, at + g, ripe) - (at + g * TRICK.window)) / (g * (1 - TRICK.window));
+  }
+  return Math.min(TRICK.bugShare, TRICK.bugShare * s);
+}
+// (what the bugs ate of a crop's fruit after care (whole fruit, rounded as the server's))
+export const bugAte = (cared, share) => Math.round(cared * share);
 // (a trick now: "time" (pull it in time), "held" (slowing the crop), "gone" (its time over), "pulled")
 export function trickState(t, plot, crop, now) {
   const g = growing(plot, crop) * 1000;
@@ -405,13 +433,20 @@ export function trickWords(t, plot, crop, now) {
   // (held: slowing the crop only while a hold covers now (a crop's held time capped, holds joined))
   const holding = st === "held" && holdsOf(plot, crop).some(([a, b]) => now >= a && now < b);
   const by = t.by === "A friend" ? null : t.by;
+  // (update 70: a bug that eats a little of the fruit while it's left, till the crop's ripe)
+  if (t.eats) {
+    const eating = st === "held" && now < ripeAt(plot, crop);
+    if (t.mine) return st === "time" ? "Your bug: they have till " + clockWords(until, now) + " to pull it before it eats some of the crop." : eating ? "Your bug is eating some of this crop till it's pulled." : "";
+    if (st === "time") return (by ? "A bug from " + by : "A bug from a friend") + ": pulling it by " + clockWords(until, now) + " keeps it from eating this crop. Whoever pulls it first gets XP and farm gold.";
+    return (by ? by + "'s bug" : "A friend's bug") + (eating ? " is eating some of this crop: pull it to stop that (whoever pulls it first gets XP and farm gold)." : ": pulling it gives XP and farm gold to whoever pulls it first.");
+  }
   if (t.mine) return st === "time" ? "Your " + what + ": they have till " + clockWords(until, now) + " to pull it before it slows the crop." : holding ? "Your " + what + " is slowing this crop to half speed till it's pulled." : "";
   if (st === "time") return (by ? "A " + what + " from " + by : "A " + what + " from a friend") + (timed ? ": pulling it by " + clockWords(until, now) + " keeps this crop growing at full speed. Pulling it gives you XP and farm gold." : ": pulling it gives you XP and farm gold.");
   const whose = by ? by + "'s " + what : "A friend's " + what;
   return holding ? whose + " is slowing this crop to half speed: pull it to stop that (you still get XP and farm gold)." : whose + ": pulling it gives you XP and farm gold.";
 }
 // (the sender's words when it's down: "+3 XP and 120 farm gold. Alex has till 4:30 pm to pull it before it slows the crop.")
-export const trickSentWords = (xp, gold, name, until, now) => "+" + xp + " XP and " + full(gold) + " farm gold. " + name + " has till " + clockWords(until, now) + " to pull it before it slows the crop.";
+export const trickSentWords = (xp, gold, name, until, now, eats) => "+" + xp + " XP and " + full(gold) + " farm gold. " + name + " has till " + clockWords(until, now) + " to pull it before it " + (eats ? "eats some of the crop." : "slows the crop."); // (update 70: a bug eats)
 // (a pull's words: "+3 XP and 140 farm gold")
 export const trickPulledWords = (xp, gold) => "+" + xp + " XP and " + full(gold) + " farm gold";
 // ----- Stage P (update 60): every plant picked by friends; guard berries (the numbers model's GUARD: a Node check). A
@@ -445,6 +480,8 @@ export const GUARD_TOOL_WORDS = "Guard berries: each one keeps friends from pick
 // (a giant's own fruit (stage P: "make the big fruit a separate fruit"): "253 giant pumpkins"; its name as the crop's)
 export const giantFruitWords = (n, crop) => full(n) + " " + crop.name.toLowerCase() + (n === 1 ? "" : "s");
 export const TRICK_SHOP_WORDS = "A joke on a friend: if they don't pull it within a quarter of the crop's growing time, it slows the crop for a while. You both get a little for it. They'll see it was you.";
+// (update 70: a weed slows, a bug eats a little; whoever pulls it first gets the reward)
+export const TRICK_SHOP_WORDS_70 = "A joke on a friend: if nobody pulls it within a quarter of the crop's growing time, a weed slows the crop and a bug eats a little of its fruit, till it's pulled. Whoever pulls it first, its owner or another friend, gets a little XP and farm gold, and you get a little for it too. They'll see it was you.";
 // (the problems that have come by now and aren't fixed: the pretend server knows them all; the page gets only these)
 export const problemsCome = (plot, crop, now) => (plot.problems || []).filter((p) => !p.fixed && p.at <= progressAt(plot, crop, now) + 1e-9);
 // (the fruit kept when a crop is harvested with `left` problems still there: whole fruit, the loss rounded half up)
@@ -590,7 +627,7 @@ export function plotAt(x, z, slack = 0) {
 // (the paddock's level and first room; the trough's units: 60,000 to a grass, so each kind eats a whole number a second;
 // a young animal grows up 3 days after it's bought; the paddock's price and the grass in its trough to start, a bale's
 // grass and price: update 49's, the numbers model's (a Node check))
-export const RANCH = { level: 15, room: 4, unit: 60000, grow: 3 * 86400, price: 720000, start: 30, bale: { grass: 12, price: 59000 }, paddock: { w: 4.8, d: 3.8 } }; // (the paddock about 5 × 4 m: the starter island has room for it and the big bed beside the field, in either order; 6 × 5 fitted only 15 m off, and 5 × 4 not with the big bed down first)
+export const RANCH = { level: 15, room: 4, unit: 60000, grow: 3 * 86400, price: 720000, start: 30, bale: { grass: 12, price: 50000 }, paddock: { w: 4.8, d: 3.8 } }; // (the paddock about 5 × 4 m: the starter island has room for it and the big bed beside the field, in either order; 6 × 5 fitted only 15 m off, and 5 × 4 not with the big bed down first)
 // (the ranch's kinds and names, from their own call (update 49; none before it: no ranch shown))
 export const hasRanch = (rows) => Boolean(rows && rows.kinds && rows.kinds.length);
 // (stage 5a2: room, bought in order, each 2 more places (4 at first, 10 at most), a thing you see in the paddock: the
@@ -746,6 +783,7 @@ export function cloudWords(a, k, now) {
   return (by ? by + "'s mosquitoes are" : "A friend's mosquitoes are") + " slowing " + a.name + " to half pace: wave them off to stop that (you still get XP and farm gold).";
 }
 export const MOSQUITO_SHOP_WORDS = "A joke on a friend: if they don't wave them off within a quarter of their animal's time a good, it eats and makes its goods at half pace for a while. You both get a little for it. They'll see it was you.";
+export const MOSQUITO_SHOP_WORDS_70 = "A joke on a friend: if nobody waves them off within a quarter of their animal's time a good, it eats and makes its goods at half pace for a while. Whoever waves them off first, its owner or another friend, gets a little XP and farm gold, and you get a little for it too. They'll see it was you."; // (update 70)
 export const animalsOf = (rows) => (rows && rows.kinds ? rows.kinds.slice().sort((a, b) => a.sort - b.sort) : []);
 export const kindRates = (rows) => Object.fromEntries(animalsOf(rows).map((k) => [k.kind, { eats: Number(k.eats), every: Number(k.every) }]));
 export const grownAt = (boughtSec) => boughtSec + RANCH.grow;

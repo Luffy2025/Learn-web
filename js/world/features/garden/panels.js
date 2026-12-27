@@ -463,7 +463,7 @@ function tricksPart(box, ctx, say, redraw) {
   const price = G.trickPrice(s.rows.levels, d.farm.level);
   const gold = Number(d.wallet.gold || 0);
   box.append(el("h4", "", "Tricks"));
-  box.append(el("p", "farmAbout", G.hasTrickRewards(ctx.state().rows) ? G.TRICK_SHOP_WORDS : "A joke on a friend: they'll see it was you, and they lose a little of that crop if they don't pull it.")); // (stage 5c2: update 58's)
+  box.append(el("p", "farmAbout", G.hasF2(ctx.state().rows) ? G.TRICK_SHOP_WORDS_70 : G.hasTrickRewards(ctx.state().rows) ? G.TRICK_SHOP_WORDS : "A joke on a friend: they'll see it was you, and they lose a little of that crop if they don't pull it.")); // (stage 5c2: update 58's)
   if (!d.tricks_open) {
     box.append(el("p", "farmEmpty farmTricksShut", "Tricks open once you've been friends a day with someone who plays their farm."));
     return;
@@ -475,7 +475,7 @@ function tricksPart(box, ctx, say, redraw) {
     const row = el("div", "farmRowItem farmTrickItem");
     row.dataset.item = item;
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", one === "weed" ? "Weeds" : one === "bug" ? "Bugs" : "Mosquitoes"), document.createTextNode(" · you have " + have + (one === "mosquito" ? " · for a friend's animals: " + G.MOSQUITO_SHOP_WORDS.replace(/^A joke on a friend: /, "") : "")));
+    about.append(el("b", "", one === "weed" ? "Weeds" : one === "bug" ? "Bugs" : "Mosquitoes"), document.createTextNode(" · you have " + have + (one === "mosquito" ? " · for a friend's animals: " + (G.hasF2(ctx.state().rows) ? G.MOSQUITO_SHOP_WORDS_70 : G.MOSQUITO_SHOP_WORDS).replace(/^A joke on a friend: /, "") : "")));
     row.append(ctx.icon(one === "weed" ? "leaf" : one === "bug" ? "bug" : "cloud"), about, el("span", "farmItemPrice", G.full(price) + " farm gold each"));
     for (const n of [1, 5]) {
       const cost = price * n;
@@ -684,7 +684,7 @@ function specialPart(box, ctx, say, redraw, buyOnly) {
 }
 // (a special plant's power, said in full on its buy card)
 function powerLine(G, c, daySeed) {
-  if (c.power === "fruit" || c.power === "xp" || c.power === "luck") return "Its power: crops you plant beside it (in its bed, while it stands) get " + G.powerWords(c) + ".";
+  if (c.power === "fruit" || c.power === "xp" || c.power === "luck" || c.power === "sell") return "Its power: crops you plant beside it (in its bed, while it stands) get " + G.powerWords(c) + (c.power === "sell" ? " (not special or travel crops)" : "") + ".";
   if (c.power === "seeds") return "Its power: each harvest also gives " + Number(c.power_n) + " seeds of the newest once-a-day crop open to you" + (daySeed ? " (" + G.seedName(daySeed).toLowerCase() + " now)" : "") + ".";
   return "Its power: " + G.powerWords(c) + " than an ordinary crop's.";
 }
@@ -1119,7 +1119,7 @@ function settingsPart(box, ctx, say, redraw) {
   const d = ctx.state().data;
   const st = d.settings;
   box.append(el("h4", "", "Your guard dogs"));
-  box.append(el("p", "farmAbout", "Real friends (friends for a day who've both played their farms) can pick a little of your crops once they're ripe, and play tricks: weeds or bugs on your young crops, for you to tend (" + (ctx.G.hasTrickRewards(ctx.state().rows) ? "pulling one gives you XP and farm gold; one left past a quarter of the crop's time slows it for a while" : "nobody gets XP for them") + "). A guard dog with food may spot a picker."));
+  box.append(el("p", "farmAbout", "Real friends (friends for a day who've both played their farms) can pick a little of your crops once they're ripe, and play tricks: weeds or bugs on your young crops, for you to tend (" + (ctx.G.hasF2(ctx.state().rows) ? "whoever pulls one first, you or a friend, gets XP and farm gold; left past a quarter of the crop's time, a weed slows it and a bug eats a little of its fruit" : ctx.G.hasTrickRewards(ctx.state().rows) ? "pulling one gives you XP and farm gold; one left past a quarter of the crop's time slows it for a while" : "nobody gets XP for them") + "). A guard dog with food may spot a picker."));
   // (guard dogs: plain words; food you can buy (up to 4 weeks ahead) offered, nothing more; none guarding a choice)
   const dogs = el("div", "farmList farmDogs");
   if (!d.dogs.length) dogs.append(el("p", "farmEmpty", "No guard dog yet: your first comes with the main task \"Have 15 plots\"."));

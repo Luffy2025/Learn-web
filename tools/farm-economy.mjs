@@ -173,12 +173,14 @@ export function priced([id, name, level, rhythm, harvests, stage]) {
 // seed SPECIAL_SEED_DAYS days of a plot's gold at its level (never refunded, never discounted); its goods priced so its
 // life's sales less its seed are (1 + SPECIAL_PREMIUM) × its plot's ordinary once-a-day crop over the same days. Its
 // power on the bought plots beside it in its bed (crops started there while it stands): fruit (power_n more fruit), xp
-// (power_n more XP), luck (the chances × power_n); seeds: power_n of your grade's day crop with each of its harvests -----
+// (power_n more XP), luck (the chances × power_n); seeds: power_n of your grade's day crop with each of its harvests; sell
+// (stage F2: grapes): power_n of the fruit kept's worth more in gold at harvest (before honey's extra and luck; never on
+// a special or travel crop) -----
 export const SPECIAL_PREMIUM = tune("SPP", 0.5);
 export const SPECIAL_SEED_DAYS = tune("SPD", 2);
 const SPECIAL_LIST = [
   // [id, name, one (for words: "Grape seeds"), level, harvests, power, power_n, challenge, target]
-  ["fruit.grape", "Grapes", "Grape", 10, 4, null, 0, "harvest", 20],
+  ["fruit.grape", "Grapes", "Grape", 10, 4, "sell", 0.1, "harvest", 20], // (stage F2, the product owner: a power: the crops beside sell for 10% more (null before update 70))
   ["flower.honey_bush", "Honey bush", "Honey bush", 20, 6, "fruit", 0.1, "harvest", 60],
   ["flower.marigold", "Marigolds", "Marigold", 35, 6, "xp", 0.2, "kinds", 6],
   ["flower.clover", "Clover patch", "Clover", 50, 6, "luck", 1.5, "lucky", 5],
@@ -275,7 +277,11 @@ export const TRICK_FROM = 30; // (minutes: tricks only on crops growing half an 
 // XP a share of the crop's (xp), its gold a share of the crop's worth (worth) capped by a share of the trick's price at
 // the lower of the two levels (ownerPay); the sender's a smaller share of the crop's XP (senderXp: more and tricks buy XP
 // cheaper than playing) and a share of the price (senderPay): together always under the price; grow.js's TRICK)
-export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 };
+// (stage F2, the product owner: "anyone help the plant or anima get same reward. you or your friend only one of you can do
+// it": whoever clears a trick first gets the full reward (helper 1), so the reward is lower for everyone (xp, worth,
+// ownerPay) to keep a helper within 1.15 ×; a bug eats at most bugShare of the crop's fruit by the time it's left)
+export const TRICK = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.002, senderXp: 0.005, worth: 0.01, ownerPay: 0.03, senderPay: 0.3, helper: 1, bugShare: 0.1 };
+export const TRICK_58 = { window: 0.25, speed: 0.5, cap: 0.75, xp: 0.05, senderXp: 0.005, worth: 0.1, ownerPay: 0.3, senderPay: 0.3, helper: 0.1 }; // (update 58's, as it ran: a friend's pull a tenth)
 // (a friend pulling one for you: a tenth of the owner's (the whole gave a helper with 10 friends 1.26 × every hour's gold, a third 1.18 ×, a fifth 1.16 ×: every hour's helper has little room))
 export const trickHelperXp = (c, tier) => Math.round(100 * TRICK.helper * trickOwnerXp(c, tier)) / 100;
 export const trickHelperGold = (c, pay) => Math.round(TRICK.helper * trickOwnerGold(c, pay));
@@ -366,31 +372,41 @@ const ANIMAL_LIST = [
   // its kind's level alone: the bale and the paddock, fixed by update 49, still hold))
   ["chicken", "Chicken", "goods.egg", "Eggs", 15, 4, 24],
   ["duck", "Duck", "goods.duck_egg", "Duck eggs", 17, 5, 18],
-  ["sheep", "Sheep", "goods.wool", "Wool bundles", 20, 4, 8],
+  ["sheep", "Sheep", "goods.wool", "Wool bundles", 20, 5, 8], // (stage F2: eats as a cow, so a sheep earns more a day than a duck)
   ["cow", "Cow", "goods.milk", "Milk bottles", 24, 5, 6],
   ["pig", "Pig", "goods.truffle", "Truffles", 28, 5, 3],
   ["alpaca", "Alpaca", "goods.fleece", "Fleece bundles", 32, 5, 4],
 ];
 const grassADay = (eats) => (eats * 86400) / RANCH.unit; // (grass a grown animal eats in a day)
-export const ANIMALS = ANIMAL_LIST.map(([kind, name, good, goodName, level, eats, perDay]) => {
-  const plots = grassADay(eats) / GRASS_CUT; // (plot-days of grass it eats a day)
-  const value = plots * 24 * rateOf(level) * (1 + RANCH_PREMIUM); // (its goods a day)
-  const every = Math.round(86400 / perDay);
-  const sell = nice(value / perDay);
-  const adds = sell * (86400 / every) - plots * 24 * rateOf(level); // (a day: its goods less its plots' ordinary crop)
-  // (stage 5c3: its own XP, for a mosquito's reward: its grade's XP an hour (a crop's: XPH, XG) × its seconds a good, in hours)
-  const xp = Math.round(100 * XPH * (1 + XG * (gradeOf(level) - 1)) * (every / 3600)) / 100;
-  return { kind, name, good, goodName, level, eats, every, sell, price: nice(ANIMAL_DAYS * adds), adds, grass: grassADay(eats), xp };
-});
+// (stage F2, the product owner: "every newer animal earns more than the one before", a day and a grass: each kind's goods
+// worth at least KIND_STEP more a grass than the kind before it (kinds of one grade would otherwise earn the same))
+export const KIND_STEP = 0.03;
+const kindsOf = (list, step) => {
+  let lastPerGrass = 0;
+  return list.map(([kind, name, good, goodName, level, eats, perDay]) => {
+    const plots = grassADay(eats) / GRASS_CUT; // (plot-days of grass it eats a day)
+    const value = Math.max(plots * 24 * rateOf(level) * (1 + RANCH_PREMIUM), lastPerGrass * (1 + step) * grassADay(eats)); // (its goods a day)
+    lastPerGrass = value / grassADay(eats);
+    const every = Math.round(86400 / perDay);
+    const sell = nice(value / perDay);
+    const adds = sell * (86400 / every) - plots * 24 * rateOf(level); // (a day: its goods less its plots' ordinary crop)
+    // (stage 5c3: its own XP, for a mosquito's reward: its grade's XP an hour (a crop's: XPH, XG) × its seconds a good, in hours)
+    const xp = Math.round(100 * XPH * (1 + XG * (gradeOf(level) - 1)) * (every / 3600)) / 100;
+    return { kind, name, good, goodName, level, eats, every, sell, price: nice(ANIMAL_DAYS * adds), adds, grass: grassADay(eats), xp };
+  });
+};
+export const ANIMALS = kindsOf(ANIMAL_LIST, KIND_STEP);
+// (updates 49 to 61's kinds, as they ran (the sheep ate 4; no step): their checks and the rooms' prices, frozen at 50's)
+export const ANIMALS_50 = kindsOf(ANIMAL_LIST.map((r) => (r[0] === "sheep" ? Object.assign(r.slice(), { 5: 4 }) : r)), 0);
 export const ANIMALS_5A1 = 2; // (update 49's kinds: chicken and duck; 5a2 adds the rest)
 // (the paddock: from level 15; 4 animals' room at first; its price PADDOCK_DAYS days of 4 chickens' gain; a new one's
 // trough holds `start` grass)
 export const PADDOCK_DAYS = tune("PD", 20);
-export const PADDOCK = { level: RANCH.level, room: RANCH.room, price: nice(PADDOCK_DAYS * 4 * ANIMALS[0].adds), start: 30 };
+export const PADDOCK = { level: RANCH.level, room: RANCH.room, price: nice(PADDOCK_DAYS * 4 * ANIMALS_50[0].adds), start: 30 }; // (update 49's, as it ran)
 // (stage 5a2: room, bought in order, each 2 more places in the paddock (4 at first, 10 at most), a thing you see in it
 // (its size never changes); each priced PADDOCK_DAYS days of 2 of the best kind open at its level's gain)
 export const ANIMALS_5A2 = ANIMALS.length; // (update 50's kinds: all six)
-const bestAt = (level) => ANIMALS.filter((a) => a.level <= level).pop();
+const bestAt = (level) => ANIMALS_50.filter((a) => a.level <= level).pop(); // (stage F2: the rooms' prices frozen at 50's)
 export const ROOMS = [
   ["A bigger shelter", 18],
   ["A hay barn", 26],
@@ -402,7 +418,11 @@ export const ROOMS = [
 // plant's or a guard dog's (Biscuit, Pepper, Juniper))
 export const RANCH_NAMES = ["Daisy", "Poppy", "Maple", "Hazel", "Willow", "Pebble", "Button", "Sunny", "Bramble", "Nutmeg", "Toffee", "Pip", "Mochi", "Waffle", "Dumpling", "Marble", "Rosie", "Fern", "Tilly", "Bubbles", "Noodle", "Pudding", "Lulu", "Oscar", "Rufus", "Winnie", "Bonnie", "Mabel", "Archie", "Frankie", "Pickle", "Doodle", "Muffin", "Lark", "Sprinkles", "Pumpernickel", "Twig", "Flossie", "Bertie", "Juno"];
 // (stage 5a2: fixed at update 49's (already run): the check below keeps it dearer than its goods with every kind)
-export const BALE = { grass: GRASS_CUT, price: 59000 };
+// (stage F2, the product owner: "make it cheaper"; then "lowest safe price": the lowest that never makes gold with the best
+// kind, each good counted as if brushed (1 in 25 giant at 2 ×: BRUSH.chance, checked below), rounded up nicely)
+const goodsPerGrass = (a) => (a.sell * 86400) / a.every / a.grass;
+export const BALE_49 = { grass: GRASS_CUT, price: 59000 }; // (update 49's, as it ran)
+export const BALE = { grass: GRASS_CUT, price: Math.ceil((Math.max(...ANIMALS.map(goodsPerGrass)) * GRASS_CUT * (1 + (1 / 25) * (2 - 1)) * 1.01) / 1000) * 1000 };
 // ----- Stage 5b1 (the product owner: a slow grass, so a ranch pays for every way of playing; "giant" a giant good, earned
 // by play, its odds shown; acorns from giant goods; the merchant by days you play) -----
 // (long grass: a week's crop cut 3 times, each cut a week of grass: a player who comes at weekends or every third day feeds
@@ -418,7 +438,9 @@ export const GIANT = { chance: 1 / 50, sure: 74, price: 2 };
 // a thank-you egg every 10 grass; XP each brush and each grass (hundredths): grow.js's BRUSH (a Node check))
 export const BRUSH = { chance: 1 / 25, shareEvery: 20, eggEvery: 10, xp: 0.25, feedXp: 0.1 };
 export const giantAverage = () => { let q = 1, e = 0; for (let k = 1; k <= GIANT.sure; k++) { const p = k === GIANT.sure ? 1 : GIANT.chance; e += k * q * p; q *= 1 - p; } return e; }; // (goods a giant, on average: about 39)
-export const ACORNS = Object.fromEntries(ANIMALS.map((a) => [a.kind, Math.max(1, Math.round(((a.eats * a.every) / RANCH.unit) / ((ANIMALS[0].eats * ANIMALS[0].every) / RANCH.unit)))]));
+const acornsOf = (list) => Object.fromEntries(list.map((a) => [a.kind, Math.max(1, Math.round(((a.eats * a.every) / RANCH.unit) / ((list[0].eats * list[0].every) / RANCH.unit)))]));
+export const ACORNS = acornsOf(ANIMALS);
+export const ACORNS_51 = acornsOf(ANIMALS_50); // (update 51's, as it ran)
 // (the travelling merchant: by days you play: here on 2 of every 3 (today counted once the farm's open); its rare seed (the
 // week's kind, 4c's: the visit's crop by a fixed turn) for acorns, as many as acorns allow, one held at a time)
 export const MERCHANT = { every: 3, stays: 2, rareAcorns: 90, stay: 48, gapMin: 12, gapMax: 72 }; // (a rare seed about two weeks of a daily player's acorns: at most half the weekly gift's again (golden beans' pace, 4c's); stage M: by the clock, a visit 48 hours, the next 12 to 72 hours after (every and stays: 5b1's days, before update 53))
@@ -1391,7 +1413,8 @@ export function play(who, opts = {}) {
       let picked = 0;
       if (now > pl.ripeAt + 1e-9 && (pickAll || !plantOf)) picked = share(); // (stage P: special plants too)
       // (stage S: a crop started beside a special plant: honey's more fruit (rounded), marigolds' XP, clover's luck)
-      const boost = pl.boost || { fruit: 0, xp: 0, luck: 1 };
+      const boost = pl.boost || { fruit: 0, xp: 0, luck: 1, sell: 0 };
+      const keptBase = kept; // (stage F2: grapes' 10% taken on this: before honey's extra and luck)
       kept += Math.round(kept * boost.fruit);
       let price = c.special === "travel" ? travelPrice(s.level) : c.sell; // (stage 6b2: by your level)
       let qty = 1;
@@ -1413,6 +1436,12 @@ export function play(who, opts = {}) {
       s.lostPick += kept * qty * price * picked;
       value += got;
       if (boost.fruit) s.boostGold = (s.boostGold || 0) + Math.round(kept - kept / (1 + boost.fruit)) * qty * price * (1 - picked);
+      if (boost.sell && !plantOf && c.special !== "travel") {
+        const more = Math.round(boost.sell * keptBase * c.sell * (1 - picked));
+        value += more;
+        s.boostGold = (s.boostGold || 0) + more;
+        s.sellGold = (s.sellGold || 0) + more;
+      }
       s.xp += xpOf(c.xp, pl.tier) * (1 + boost.xp);
       // (stage S: each harvest counts toward the challenges open at your level: harvests, kinds, lucky harvests)
       for (const k of SPECIAL) {
@@ -1632,7 +1661,7 @@ export function play(who, opts = {}) {
         const i = empty.sort((a, b) => neighbours(b, s.plots.length).length - neighbours(a, s.plots.length).length || a - b)[0];
         const nb = neighbours(i, s.plots.length).length;
         const sk = span(k);
-        const power = k.power === "fruit" ? k.power_n * nb * best * sk : k.power === "luck" ? (k.power_n - 1) * 0.1 * nb * best * sk : k.power === "seeds" ? k.power_n * k.harvests * giftSeedPrice(s.level) : 0;
+        const power = k.power === "fruit" || k.power === "sell" ? k.power_n * nb * best * sk : k.power === "luck" ? (k.power_n - 1) * 0.1 * nb * best * sk : k.power === "seeds" ? k.power_n * k.harvests * giftSeedPrice(s.level) : 0;
         if ((k.profit + power) / sk < best) continue;
         if (s.gold - k.seed < seedsFor(s.plots.length)) continue;
         s.gold -= k.seed;
@@ -1918,15 +1947,16 @@ export function play(who, opts = {}) {
     pl.boost = null;
     if (opts.special && c.special !== "plant") {
       const i = s.plots.indexOf(pl);
-      const b = { fruit: 0, xp: 0, luck: 1 };
+      const b = { fruit: 0, xp: 0, luck: 1, sell: 0 };
       for (const j of neighbours(i, s.plots.length)) {
         const k = s.plots[j].crop;
         if (!k || k.special !== "plant") continue;
         if (k.power === "fruit") b.fruit += k.power_n;
         if (k.power === "xp") b.xp += k.power_n;
         if (k.power === "luck") b.luck *= k.power_n;
+        if (k.power === "sell") b.sell += k.power_n;
       }
-      if (b.fruit || b.xp || b.luck !== 1) pl.boost = b;
+      if (b.fruit || b.xp || b.luck !== 1 || b.sell) pl.boost = b;
     }
     pl.ripeAt = now + (c.grow * time) / 60;
     pl.problems = [];
@@ -2427,6 +2457,18 @@ export function check(opts = {}) {
       want(BALE.price > ((a.sell * 86400) / a.every / a.grass) * BALE.grass, "a bale (" + BALE.price + ") is worth less than its goods with a " + a.name.toLowerCase());
     }
     want(PADDOCK.price <= 31 * 4 * ANIMALS[0].adds, "the paddock takes more than a month of 4 chickens to pay back");
+    // (stage F2: each kind earns more than the one before, a day and a grass (KIND_STEP at least); a good's time and the
+    // kinds' order as update 50's (so a ranch settled at the old numbers carries on); the bale the lowest safe price)
+    const dayOf = (a) => (a.sell * 86400) / a.every;
+    for (let i = 1; i < ANIMALS.length; i++) {
+      const a = ANIMALS[i], b = ANIMALS[i - 1];
+      want(dayOf(a) > dayOf(b) && dayOf(a) / a.grass >= 1.02 * (dayOf(b) / b.grass), a.name + ": earns " + Math.round(dayOf(a)) + " a day and " + Math.round(dayOf(a) / a.grass) + " a grass, not 2% more than a " + b.name.toLowerCase() + " (" + Math.round(dayOf(b)) + ", " + Math.round(dayOf(b) / b.grass) + ") (KIND_STEP " + KIND_STEP + " before rounding)");
+    }
+    want(ANIMALS.every((a, i) => a.kind === ANIMALS_50[i].kind && a.every === ANIMALS_50[i].every && a.level === ANIMALS_50[i].level && a.eats >= ANIMALS_50[i].eats), "the kinds, their order, levels and a good's time as update 50's");
+    want(BALE.price < BALE_49.price && BALE.price % 1000 === 0, "the bale (" + BALE.price + ") cheaper than 49's (" + BALE_49.price + "), a whole thousand");
+    const grape = SPECIAL.find((k) => k.id === "fruit.grape"), honey = SPECIAL.find((k) => k.id === "flower.honey_bush");
+    want(grape.power === "sell" && grape.power_n <= honey.power_n && grape.level < honey.level, "grapes' power (" + grape.power + " " + grape.power_n + ") no more than the honey bush's (" + honey.power + " " + honey.power_n + ", whose extra fruit is lucky too)");
+    want(TRICK.bugShare > 0 && TRICK.bugShare <= 0.1 && TRICK.helper === 1, "bugs eat at most a tenth of a crop; whoever clears a trick first gets the whole reward");
     // (stage 5a2: each room step pays back within about a month of 2 of the best kind at its level; in order, all by
     // level 40; the once-a-day player gets all six kinds and all the room within the year)
     for (const r of ROOMS) want(r.price <= 31 * 2 * ANIMALS.find((a) => a.kind === r.best).adds, r.name + ": takes more than a month of 2 " + r.best + "s to pay back");
@@ -2643,7 +2685,7 @@ export const travelRows = () => TRAVEL.map((c) => rowOf(c, c.sort - 1, { stage: 
 // (stage 6t: travel berries' row (update 68))
 export const berryRows = () => [rowOf(TRAVEL_BERRY, TRAVEL_BERRY.sort - 1, { stage: "6t", for_sale: false, special: "trip", one: TRAVEL_BERRY.one })];
 // (stage 5a1: the animals' kinds as update 49's rows (5a1's two): eats in units a second, every in seconds a good)
-export const animalRows = (upTo = ANIMALS_5A1) => ANIMALS.slice(0, upTo).map((a, i) => ({ kind: a.kind, name: a.name, good: a.good, good_name: a.goodName, level: a.level, price: a.price, eats: a.eats, every: a.every, sell: a.sell, sort: i + 1, acorns: ACORNS[a.kind], xp: a.xp })); // (acorns: update 51's column; xp: 61's)
+export const animalRows = (upTo = ANIMALS_5A1, kinds = ANIMALS, acorns = ACORNS) => kinds.slice(0, upTo).map((a, i) => ({ kind: a.kind, name: a.name, good: a.good, good_name: a.goodName, level: a.level, price: a.price, eats: a.eats, every: a.every, sell: a.sell, sort: i + 1, acorns: acorns[a.kind], xp: a.xp })); // (acorns: update 51's column; xp: 61's)
 export function levelRows() {
   // (level L: the XP from L to L+1 and in all to reach L; what reaching L pays; a daily task's pay at L; the room a day)
   const rows = [];
@@ -2747,11 +2789,23 @@ export function rowsSql46() {
 export function rowsSql48() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "beans", "base", "size", "one", "power", "power_n", "challenge", "target"];
-  const rows = cropRows(4).filter((c) => c.special === "plant");
+  const rows = cropRows(4).filter((c) => c.special === "plant").map((r) => (r.id === "fruit.grape" ? Object.assign({}, r, { power: null, power_n: 0 }) : r)); // (grapes with no power, as 48 ran)
   return [
     "-- (the numbers model's rows for update 48: node tools/farm-economy.mjs --sql48; don't edit by hand)",
     "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
     "-- (end of the numbers model's rows for update 48)",
+  ].join("\n");
+}
+// (update 70's literal rows (stage F2): every kind's new numbers (each a step more than the one before; every ranch
+// settled first), each its acorns a giant again; grapes' power)
+export function rowsSql70() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const g = cropRows(4).find((c) => c.id === "fruit.grape");
+  return [
+    "-- (the numbers model's rows for update 70: node tools/farm-economy.mjs --sql70; don't edit by hand)",
+    ...animalRows(ANIMALS_5A2).map((r) => "update farm_animal_kinds set eats = " + r.eats + ", sell = " + r.sell + ", price = " + r.price + ", acorns = " + r.acorns + ", xp = " + r.xp + " where kind = " + q(r.kind) + ";"),
+    "update farm_crops set power = " + q(g.power) + ", power_n = " + g.power_n + " where id = " + q(g.id) + ";",
+    "-- (end of the numbers model's rows for update 70)",
   ].join("\n");
 }
 // (update 49's literal rows (stage 5a1): grass, the animals' kinds (chicken and duck), the names list)
@@ -2763,7 +2817,7 @@ export function rowsSql49() {
   return [
     "-- (the numbers model's rows for update 49: node tools/farm-economy.mjs --sql49; don't edit by hand)",
     "insert into farm_crops (" + cols.join(", ") + ") values\n" + grass.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
-    "insert into farm_animal_kinds (" + kcols.join(", ") + ") values\n" + animalRows().map((r) => "  (" + kcols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + kcols.filter((c) => c !== "kind").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_animal_kinds (" + kcols.join(", ") + ") values\n" + animalRows(ANIMALS_5A1, ANIMALS_50, ACORNS_51).map((r) => "  (" + kcols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + kcols.filter((c) => c !== "kind").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_ranch_names (name, sort) values\n" + RANCH_NAMES.map((n, i) => "  (" + q(n) + ", " + (i + 1) + ")").join(",\n") + "\non conflict (name) do update set sort = excluded.sort;",
     "-- (end of the numbers model's rows for update 49)",
   ].join("\n");
@@ -2906,7 +2960,7 @@ export function rowsSql51() {
   return [
     "-- (the numbers model's rows for update 51: node tools/farm-economy.mjs --sql51; don't edit by hand)",
     "insert into farm_crops (" + cols.join(", ") + ") values\n" + long.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
-    ...ANIMALS.map((a) => "update farm_animal_kinds set acorns = " + ACORNS[a.kind] + " where kind = " + q(a.kind) + ";"),
+    ...ANIMALS_50.map((a) => "update farm_animal_kinds set acorns = " + ACORNS_51[a.kind] + " where kind = " + q(a.kind) + ";"),
     "-- (end of the numbers model's rows for update 51)",
   ].join("\n");
 }
@@ -2916,7 +2970,7 @@ export function rowsSql50() {
   const kcols = ["kind", "name", "good", "good_name", "level", "price", "eats", "every", "sell", "sort"];
   return [
     "-- (the numbers model's rows for update 50: node tools/farm-economy.mjs --sql50; don't edit by hand)",
-    "insert into farm_animal_kinds (" + kcols.join(", ") + ") values\n" + animalRows(ANIMALS_5A2).slice(ANIMALS_5A1).map((r) => "  (" + kcols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + kcols.filter((c) => c !== "kind").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_animal_kinds (" + kcols.join(", ") + ") values\n" + animalRows(ANIMALS_5A2, ANIMALS_50, ACORNS_51).slice(ANIMALS_5A1).map((r) => "  (" + kcols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + kcols.filter((c) => c !== "kind").map((c) => c + " = excluded." + c).join(", ") + ";",
     "-- (end of the numbers model's rows for update 50)",
   ].join("\n");
 }
@@ -2959,6 +3013,7 @@ else if (main && args.includes("--sql64")) console.log(rowsSql64());
 else if (main && args.includes("--sql65")) console.log(rowsSql65());
 else if (main && args.includes("--sql66")) console.log(rowsSql66());
 else if (main && args.includes("--sql68")) console.log(rowsSql68());
+else if (main && args.includes("--sql70")) console.log(rowsSql70());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4, 5] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];

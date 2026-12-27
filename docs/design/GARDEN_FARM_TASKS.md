@@ -54,7 +54,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6c1 Swapping spare postcards (update 67) | T6c1.1 ☑ · T6c1.2 ☑ · T6c1.3a ☑ · T6c1.3b ☑ · T6c1.3c ☑ · T6c1.4 ☑ · T6c1.5a ☑ · T6c1.5b ☑ · T6c1.6 ☑ · T6c1.7 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 67) |
 | 6t Travel food (update 68) | T6t.1 ☑ · T6t.2 ☑ · T6t.3 ☑ · T6t.4a ☑ · T6t.4b ☑ · T6t.5 ☑ · T6t.6 ☑ · T6t.7 ☑ · T6t.8 ☑ · T6t.9 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 68) |
 | F1 The audit's fixes, part 1 (update 69) | TF1.1 ☑ · TF1.2 ☑ · TF1.3 ☑ · TF1.4 ☑ · TF1.5 ☑ · TF1.6 ☑ · TF1.7 ☑ | ☑ (27 Dec 2026: update 69) |
-| F2 The audit's fixes, part 2 (update 70) | TF2.1 ☐ · TF2.2 ☐ · TF2.3 ☐ · TF2.4 ☐ · TF2.5 ☐ | ☐ |
+| F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
 | 6d to 7 | (each written when the one before is done and tried) | ☐ |
 
@@ -4546,28 +4546,40 @@ review alongside.
 
 ### TF2.1 The numbers model: animals, the bale, tricks, grapes
 - **Change**: `tools/farm-economy.mjs`: each kind a step more than the one before (a day and a grass: a kind's own premium
-  step on its goods' worth, its `eats` and goods a day kept), every rule of the ranch kept (at most about 25% of the
-  field, the paddock's payback, rooms); the bale's price the lowest that never makes gold with the best kind (giant goods'
+  step on its goods' worth, its goods a day and `every` kept (so `progress` never passes `every`, and the cloud windows
+  and `xp` stay put); the sheep eats 5 (4 before: its own step needs it; every ranch settled first covers the trough)),
+  every rule of the ranch kept (at most about 25% of the field, the paddock's payback); the rooms' prices frozen at 50's
+  (410k, 440k, 550k: no room step changes); the frozen 49 and 50 numbers kept for `--sql49`/`--sql50` (the old updates'
+  checks); the bale's price the lowest that never makes gold with the best kind (giant goods'
   average and brushed goods counted), rounded up nicely; bugs: all bugs on a crop together at most 10% of its fruit, eaten
   by the time unpulled after their window (`TRICK.bugShare` 0.1); the first to clear a trick (owner or friend) gets the
   full reward: the reward lowered for everyone (`TRICK.worth`, `ownerPay`, the mosquito's) so a helper with 10 friends
   stays within 1.15 × and alts tricking each other for a main gain nothing (the checks), always under its price; grapes'
-  `sell` power 0.1 (the honey bush still worth more); `--sql70` (the animals' rows, the bale, grapes' row).
+  `sell` power 0.1, taken on the fruit kept (before the honey bush's extra and luck's ×2/×3) (the honey bush still worth
+  more); `--sql70` (the animals' rows, the bale, grapes' row).
 - **Done when**: `--check` passes; printed: each kind a day and a grass, the bale, a helper's and a main's gold.
 
 ### TF2.2 Update 70: animals and the bale (**risky**: every ranch)
 - **Change**: `supabase/updates/update-70-farm-audit-2.sql` (stops when 69 isn't there; safe twice): every ranch settled
   at the old numbers first (`farm_ranch_settle` for each farm with a paddock), then the kinds' rows; the bale's price in a
   copy of `farm_trough`; `farm_buy_animal` and the merchant's look refusing when the paddock's full ("Your paddock's full:
-  let an animal go or buy more room"; gifts and testers' still to the meadow); `farm_let_go(animal, req)` (its goods
-  collected first; a look let go offered again by the merchant; ids never reused (max + 1 as now)); setup.sql.
+  let an animal go or buy more room"): the look's refusal in a copy of 69's `farm_merchant_buy`, in the look's branch
+  before `farm_ware_give`, never in `farm_ware_give` itself (56's: the testers' give and gifts share it and still reach
+  the meadow); `farm_let_go(animal, req)`: its goods collected first by `farm_collect`'s own loop (giant rolls, acorns,
+  counts), refused when the warehouse can't take them (never lost); a look let go offered again by the merchant; its
+  `farm_brushes` rows deleted (ids are max + 1, so the next animal may take its id: no brush or mark carried over); the
+  favourite moves to the oldest animal left; setup.sql.
 - **Done when**: the SQL test.
 
 ### TF2.3 Update 70: tricks and grapes (**risky**: every harvest)
-- **Change**: `farm_tricked.eats` (bugs placed from 70); `farm_holds` (and `farm_ripe_at`) without those bugs; the
-  harvest (68's `farm_act` copied, 69's golden rule kept): bugs' eaten share by time (at most 10% a crop together), after
-  care, before picks, "a bug ate 2" in the answer; the first to clear a trick (owner or friend, never your own) the full
-  reward (69's `farm_act` tend, 61's `farm_wave`); grapes' `sell` power (the `power` check, `farm_boosts`, paid at harvest:
+- **Change**: `farm_tricked.eats` added `not null default false` (every live bug keeps slowing), then its default set
+  true (68's `farm_trick` lists its columns, so bugs placed from 70 eat); `farm_holds` (and `farm_ripe_at`) keep weeds and
+  bugs with `not eats`. The eaten share in a copy of 68's `farm_base` (what picks and the harvest both read: the owner's
+  70% floor holds): for each eating bug, the seconds from `at + 0.25g` to the earliest of `pulled_at`, `at + g` and
+  `farm_ripe_at` (without bugs), over 0.75g, × 10%; all bugs on a crop together at most 10%; grow.js the same sum. The
+  harvest (69's `farm_act` copied, its golden rule kept): "a bug ate 2" in the answer. The first to clear a trick (owner
+  or friend, never your own) the full reward: 69's `farm_act` tend, 61's `farm_wave` and 58's `farm_help` (a friend's
+  pull, its tenth gone; its "never your own" kept); grapes' `sell` power (the `power` check, `farm_boosts`, paid at harvest:
   its own ledger line, never on special or travel crops); setup.sql; the migration copy.
 - **Done when**: the SQL test.
 
@@ -4579,16 +4591,37 @@ review alongside.
 - **Done when**: `tsc`; the pages' checks.
 
 ### TF2.5 The tests, docs, review, main
-- **Change**: Node (70's rows and words); the SQL test's 70 section (the settle then new rows; buying refused when full,
+- **Change**: Node (70's rows and words; 49's and 50's checks against the frozen numbers); the older SQL sections the new
+  numbers change: 49's bale, 58's tricks (the tenth, the 0.1/0.3 shares, bugs slowing: before 70 only) and 61's (the
+  tenth); the SQL test's 70 section (the settle then new rows; buying refused when full,
   a look too, gifts to the meadow; let go; the bale never gold; a bug eating by time, stopped when pulled, the floor; the
   first clearer rewarded, the second not, never your own; grapes' 10%; older bugs still slowing; 70's guard); the pages:
   steps96, steps97 (the ranch), steps104 (tricks), steps107 (mosquitoes), steps95 (special plants), one at a time; docs;
   `?v=`; the Result; a stage review; main; 70 live.
 - **Done when**: all pass; on main.
 
-## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2)
+## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2, and "6c2 rewritten for travel food")
 
-After 6c1. Update 68. Tests once at the end.
+After F2. **Update 71** (68 to 70 were taken by 6t, F1 and F2: every "update 68" below reads "update 71", every "67's"
+copy the newest one). Tests: only the pages each change touches, World pages one at a time, once at the end.
+
+**Travel food changes these rules** (27 December 2026, the product owner's answers; where they differ from the rules
+below, these stand):
+- **No bags**: `farm_trip_go(len, invite_friend, req)` is 68's (it refuses a friend now): 71's copy takes the invite;
+  `farm_trip_join(inviter, req)` takes no bag (joining is free: no berries).
+- **The place**: the inviter's trip rolled as alone (68's `farm_trip_roll`); the invite made only if that place's level ≤
+  the friend's level, else the pet goes alone and the answer says `invite: 'not_open'` with the place.
+- **Joining's window**: now − the inviter's start ≤ 0.3 × the trip's length hours (not "2 hours left").
+- **The joiner's finds**: `farm_trip_roll_at(me, lvl, hours, started, place)`: 68's roll with the place given (a random
+  one of its six not found, a copy a spare; one souvenir a trip; then plain finds), hours = back − join.
+- **Gold and the rare seed**: 68 rolls them at Go and pays at landing. The inviter's gold × 1.5 at landing when
+  `with_friend` is set (rare: as alone). The joiner's gold: half of `farm_trip_bag_worth(joiner's level, length)` (the
+  day bag's worth for the trip's length, as 68's gold), rolled at join; its rare roll with half the chance
+  (`farm_trip_rare_roll() < 0.5 × hours ÷ 100`), half its hours added to `trip_rare_hours`.
+- **T6c2.1's model**: `joinWorth` dropped; `TRIP.joinShare` 0.3, `TRIP.inviterGold` 1.5, `TRIP.joinerGold` 0.5,
+  `TRIP.joinerRare` 0.5; checks: a once-a-day player and a friend who join each other's trips every other day stay
+  within 1.15 × a once-a-day player's gold, and no way of playing gains by alts joining (an alt's own gold isn't the
+  main's; the main's 1.5 × only with a real friend).
 
 **The rules** (written once here):
 - **An invite**: only with a night or day trip; to one friend you're `farm_swap_ok` with, at trip level, whose pet is

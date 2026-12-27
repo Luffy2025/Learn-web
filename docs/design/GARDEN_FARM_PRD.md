@@ -2815,6 +2815,23 @@ still real friends, not blocked); two friends saying yes to each other's offers 
   `farm_trip_land` (`landed.together`) and 67's `farm_trip_json` (invites waiting for you, your trip's friend);
   `farm_together()` (the album's seventh tiles).
 
+**6c2 rewritten for travel food** (27 December 2026: stage 6t replaced the bag with travel berries and the finds' rule;
+the product owner's answers: "friend free to join, but must join before 30% of total travel time. you get 1.5 times
+gold + same chance of rare, friend get half of gold and half chance of rare seed"; "Free to join"). Where these differ
+from the bullets above, these stand. **Update 71** (after 70).
+- **Inviting**: on overnight and once-a-day trips, one real friend at trip level whose pet is home (the list as above).
+  Your trip is rolled exactly as a trip alone (a random open place and everything from it: 6t's rule), so an invite
+  never changes your own finds. The invite goes only if that place is open to your friend (its level ≤ theirs); if it
+  isn't, your pet goes alone and Go's answer says so ("Pebble Bay isn't open to Mia yet: your cat went on its own").
+- **Joining is free** (no berries) and only in the first 30% of the trip's time (an overnight trip: its first 3 hours; a
+  once-a-day trip: its first 6). The joiner's pet goes to the same place, home at the inviter's back time; its finds
+  are that place's, by 6t's rule with the place fixed, for the hours it's away (counted in `trip_hours`).
+- **What each gets**: the inviter: 1.5 × the trip's gold once a friend has joined (the trip's own rare-seed chance, as
+  alone); the joiner: half the gold a trip of that length brings at the joiner's own level, and half the rare-seed chance
+  (the roll's chance halved; half the hours toward the sure one). Both: the together postcard at their homecoming.
+- **Defaults for the product owner**: the place first, then the invite (an invite never changes your finds); a joiner's
+  gold by their own level (a friend far ahead can't hand out more than you'd earn); joining's window 30% (yours).
+
 **A new page on an older server**: no swaps before 67 (`trip.swaps` absent), no invites or together tiles before 68;
 the pretend server's `FB.farmSwapsOff`, `FB.farmTogetherOff`, and two pretend players in one steps page.
 
@@ -4983,6 +5000,35 @@ GitHub link runs 65 and 66 by itself).
   label names the card and price, and "Your spares are in your offers." is said, not only on hover; the Admin's paddock
   warning for anyone found without one, and Level up says when a player is already there; the island message not red;
   page checks for a second rare seed and a spare kept in an offer.
+
+## Result: stage F2
+
+**Built (27 December 2026)**: TF2.1 to TF2.5 (on main once tested: Supabase's GitHub link runs update 70).
+
+- **What it does**: each newer animal earns more than the one before, a day and a grass (each kind at least 3% more a
+  grass before rounding; the sheep eats 5), every ranch settled at the old numbers first; a bale 50,000 (59,000 before:
+  the lowest that never turns gold into more gold); buying an animal, or a look from the merchant, only with room in the
+  paddock (asked first), gifts and the testers' still to the meadow; Let go (asked first: its goods collected first, a
+  full warehouse refuses, its brushes gone, the favourite the oldest left); a friend's bug eats up to a tenth of a crop's
+  fruit while it's left (all bugs on a crop together at most a tenth), stopping when pulled, before friends' picks; weeds
+  and bugs from before 70 still slow; whoever clears a weed, a bug or mosquitoes first gets the whole reward (lowered for
+  everyone: a helper's gold as before, so every way of playing stays within its limits); grapes' power: the crops beside
+  them pay 10% more in farm gold (one ledger line a harvest; never on special or travel crops).
+- **The numbers** (the model): chicken 18,000 a day (3,125 a grass), duck 23,400 (3,250), sheep 24,000 (3,333), cow 24,600
+  (3,417), pig 27,600 (3,833), alpaca 28,400 (3,944); rooms as update 50's (410,000, 440,000, 550,000); a trick's
+  reward: 0.2% of the crop's XP and 1% of its worth (at most 3% of the trick's price), the same for whoever clears it.
+- **Tests**: the model (3287), Node (318), tsc clean, the SQL test both ways (1012; 978); the pages one at a time: steps95
+  (80), steps96 (77), steps97 (37), steps104 (25), steps107 (25), and the other ranch pages the pretend server's change
+  reached, on their own rules (steps98 36, steps99 24, steps101 30, steps102 34, steps103 26). All pass.
+- **Found by the tests**: weeds took the new column's default too, which would have stopped them slowing crops; the column
+  is read on bugs alone now.
+- **The task review** (0 Blockers, 4 Major, 5 Minor, 1 Nit), all taken in (the friend's pull, the bug's share in the
+  harvest's sum, rooms frozen, the old updates' checks); **the stage review** (0 Blockers, 2 Major, 3 Minor, 6 Nits), all
+  taken in: the migration locks the farms while it settles every ranch (an action already running finishes first, so
+  nobody's bale is settled over); the plots grapes help shown and outlined as the honey bush's; a bug's share rounded the
+  same on the server and the page (a half up); the header names the copies' real updates; an older server's bale price
+  shown till 70 runs; Let go's words (a meadow animal, a rare look, the goods from the answer), "Friends' bugs ate 7",
+  "its owner or another friend".
 
 ## Where it comes from
 
