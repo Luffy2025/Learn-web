@@ -226,6 +226,10 @@ CELLS2 = [
     ("flower.orchid", "crop_orchids.glb", True),
     ("veg.taro", "crop_taro.glb", True),
     ("fruit.mango", "crop_mango.glb", True),
+    # (stage 7a: the achievements' three trophies for Build, after them: their pictures in Tasks' Achievements)
+    ("trophy.bronze", "trophy_bronze.glb"),
+    ("trophy.silver", "trophy_silver.glb"),
+    ("trophy.gold", "trophy_gold.glb"),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")

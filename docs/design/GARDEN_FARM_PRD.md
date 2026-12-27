@@ -105,7 +105,7 @@ left out). The figures are the numbers model's ("The numbers" below).
   land, land tiers (the farm's big sink), guard dogs and dog food, animals and feed, decorations. A new farm has 6,000
   and starter seeds; the 1-minute radish's seed is free (no child is ever stuck). Kept in 64-bit numbers.
 - **R5 (Must) Gems** (the special coin; purchase-ready): **earned now** from level ups (5; 30 on every tenth level),
-  main tasks (10 each), the day's gift (10, one day a week), an invited friend's thank-you (10, at most 5: stage 3c), later pet trips and the free side of event passes: once a
+  main tasks (10 each), the day's gift (10, one day a week), an invited friend's thank-you (10, at most 5: stage 3c), achievements' stars (3, 5 and 10 a star, 432 in all: stage 7a), later pet trips and the free side of event passes: once a
   day earns about 225 in the first month, 370 by day 60, 1,300 a year. **Spent on** (stage 4 on), each priced and none
   containing or changing a chance: fast fertiliser (5; as many as you have since stage L), gift packs with fixed contents (150), a
   monthly card (300: its daily part saves up, so missing days loses nothing), the event pass's premium side (300),
@@ -340,6 +340,7 @@ Each stage's tasks say exactly how; for every Must:
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
 | 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1; travel food 6t; trips together 6c2) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap; the merchant holding the key to trips (its seed, one a visit) | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away; before 6t never a repeat till all are found, then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; before 6t snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told; travel food (6t, update 68): no snacks; a trip takes travel berries (a berry for each 2 hours away) from the merchant's seed (one a visit, a missed visit's waits for the next: never a rush; nothing bought with money); each trip one random open place and everything from it (the product owner's rule: the steady finds above became chance in which postcard, a copy a spare for swapping; a find still every 10 hours); gold back steady by hours; a rare seed by chance, its chance said beside the length ("About 1 in 5 day trips…"), rolled at Go, never bought, at most 200 hours without one; nothing by mail, everything at home listed once; trips together (6c2, update 71): an invite only to a real friend, one a trip; joining free and only in the first part of a trip (no rush: it simply passes, a Not this time says nothing to the inviter); the inviter's 1.5 × and the joiner's half kept small (what travelling together adds at most 1.5% of a farm's gold, the model's); a postcard of both, every one kept, never counted toward a set, no gems |
+| 12. Achievements (stage 7a) | A pull to keep going for the next star, or to grind | Counted for life, never streaks or days played; nothing lost by being away and no time limits; nothing a one-minute crop pumps (harvests count only crops of half an hour or more: the numbers model's check that the grinder reaches no star sooner than 0.6 × once a day); never picking or tricks; every one shown with its progress; nothing bought; no trophy needs friends (the 20 without them give 60 stars, the gold trophy 48) |
 
 ## The numbers
 
@@ -3292,29 +3293,32 @@ hour, so nothing counts plantings, harvests of crops under half an hour, things 
 | Group | Achievement | What's counted | ★ | ★★ | ★★★ | Opens at level |
 | --- | --- | --- | --- | --- | --- | --- |
 | Fields | Harvester | crops of half an hour or more harvested | 100 | 1,000 | 10,000 | 1 |
-| Fields | Caretaker | weeds, bugs and dry patches fixed on your farm (they never come on crops under half an hour) | 50 | 500 | 5,000 | 1 |
+| Fields | Busy farmer | daily tasks done (they wait a week, so a weekly player does as many) | 20 | 300 | 1,500 | 1 |
 | Fields | Well fed | bags of fertiliser used (bags come only as rewards) | 10 | 100 | 500 | 1 |
 | Fields | Many kinds | kinds of crop grown | 10 | 25 | 45 | 1 |
 | Growing | Landholder | plots | 12 | 18 | 24 | 1 |
 | Growing | Good soil | the soil's steps on your plots (Rich soil 1, Dark loam 2, …: the plots' tiers added up) | 5 | 24 | 96 | 20 |
-| Growing | Farmer | your level | 20 | 40 | 60 | 1 |
-| Growing | Special plants | special plants' challenges done (of 5) | 1 | 3 | 5 | 10 |
+| Growing | Farmer | your level | 10 | 30 | 60 | 1 |
+| Growing | Special plants | special plants' challenges done (of 5) | 1 | 2 | 5 | 10 |
 | Luck | Lucky | plump, glowing, bountiful and abundant finds (luck only comes on crops of half an hour or more) | 10 | 100 | 1,000 | 1 |
-| Luck | Rare grower | rare crops harvested | 1 | 10 | 50 | 1 |
+| Luck | Rare grower | rare crops harvested | 1 | 10 | 100 | 1 |
 | Luck | Collector | collections finished | 2 | 6 | 12 | 1 |
-| Luck | Giant grower | giant crops harvested from the big bed | 1 | 5 | 20 | 30 |
-| Ranch | Rancher | goods collected | 100 | 1,000 | 10,000 | 15 |
-| Ranch | Animal keeper | animals bought | 3 | 12 | 30 | 15 |
+| Luck | Giant grower | giant crops harvested from the big bed | 1 | 10 | 60 | 30 |
+| Ranch | Rancher | goods collected | 200 | 3,000 | 50,000 | 15 |
+| Ranch | Haymaker | grass and long grass harvested (21 hours and more: never pumped) | 10 | 100 | 1,000 | 15 |
 | Ranch | Many goods | kinds of goods collected (of 6) | 2 | 4 | 6 | 15 |
-| Ranch | Merchant's friend | the merchant's things for Build you have (of 6) | 1 | 3 | 6 | 15 |
-| Trips | Wanderer | hours your pet's been away | 100 | 1,500 | 7,500 | 10 |
+| Ranch | Merchant's friend | the merchant's decorations and things for Build you have (of 12) | 1 | 6 | 12 | 15 |
+| Trips | Wanderer | hours your pet's been away | 100 | 1,200 | 7,500 | 10 |
 | Trips | Postcard album | postcards found | 8 | 24 | 40 | 10 |
-| Trips | Souvenir shelf | souvenirs found | 4 | 16 | 32 | 10 |
+| Trips | Souvenir shelf | souvenirs found | 1 | 12 | 32 | 10 |
 | Trips | Seen it all | places with every postcard found | 1 | 4 | 8 | 10 |
 | Friends | Helping hand | weeds, bugs and dry patches fixed on friends' crops | 20 | 200 | 1,000 | 1 |
 | Friends | Animal helper | friends' animals brushed or freed of mosquitoes (each 1), and grass you gave their trough (each grass 1) | 10 | 100 | 500 | 1 |
 | Friends | Postcard swapper | postcards swapped with friends | 1 | 10 | 30 | 10 |
 | Friends | Travel buddies | trips together (yours or a friend's) | 1 | 10 | 30 | 10 |
+
+(The final list, the model's (7a's build): two of the plan's were changed by what the model showed, and some targets
+moved (the Result says which and why).)
 
 (Names our own. "Opens": where that part of the farm opens (special plants at 10, the paddock and the merchant at 15,
 trips at 10, the soil's first step at 20, the big bed at 30); one not open yet says "Opens at level 15" and shows no
@@ -3323,8 +3327,8 @@ places over again. Helping hand counts what the server's `help` count counts; tr
 as now. Played-for counts (Sower: seeds planted; Market trader: things sold; Full trough: trough fills) were in the
 first draft and taken out: a minute crop or a 1-grass press pumps them.)
 
-**Where each count comes from** (all on the server; nothing from the page): `farm_totals`' tend, feed, collect, animal,
-trip_hours and help; the **harvests of crops of half an hour or more** as `farm_totals`' per-crop `kind:` rows joined to
+**Where each count comes from** (all on the server; nothing from the page): `farm_totals`' feed, collect, trip_hours
+and help; the daily tasks claimed (`farm_claims`' task keys); grass and long grass harvested (their `kind:` rows); the **harvests of crops of half an hour or more** as `farm_totals`' per-crop `kind:` rows joined to
 `farm_crops`' growing time (no function copied); the kinds as the main tasks count them; `farm_farms`' plots and level;
 the plots' tiers added up; `farm_challenges` done; `farm_found`'s n summed for the four lucks, and for rare;
 `farm_claims`' collections (by their exact keys); the `kind:` rows of the three giant crops; the `kind:goods.` rows;
@@ -3358,9 +3362,10 @@ model's new ones).
 **The numbers** (the model first): its players count each achievement's things as they play (all but the friends'
 four, set by hand and said so); printed for each way of playing: the day each star is reached; the targets set so once
 a day reaches a first star within about 2 weeks of having that part (the paddock or the big bed bought, the first trip),
-★★ within about 4 months, ★★★ a long goal (a year or more); **the grinder** (R19's "an hour of radishes a day") reaches
+★★ within about 4 months, ★★★ a long goal (at least half a year after having the part: the model's check; most a year or
+more, the ones that run out sooner (24 plots, the merchant's twelve) within the year); **the grinder** (R19's "an hour of radishes a day") reaches
 no star sooner than 0.6 × once a day's day (a check); the bronze trophy within the first month (weekends only: within
-about 2 months), the silver within the year, the gold printed (about 3 years); every way of playing's gems with
+about 2 months), the silver within the year, the gold printed (about a year and a half for once a day); every way of playing's gems with
 achievements still within the year's 3,000 (its check); the gold within the held-gold check.
 
 **The screen**: the **Tasks** place gets two tabs, **Today** (as it is now: the main task, the day's gift, daily tasks)
@@ -3379,7 +3384,7 @@ Achievements tab.
 
 **The trophies** (a Model Script, storybook nature's look (SUNRISE_NATURE_ART.md), a prop's budget: 500 to 3,000
 triangles, 2 to 4 materials, collision built in (COLLISION.md); SIZES.md rows; their pictures on the farm's second
-sprite sheet, 21 cells): **bronze** (about 0.9 m) a small two-handled cup on a short wooden post; **silver** (about 1.2
+sprite sheet, 21 cells): **bronze** (about 0.9 m) a small two-handled cup on a short wooden post; **silver** (about 1.3
 m) a lidded cup with a sprout on top on a stone plinth; **gold** (about 1.5 m, below the avatar's head) a big cup with a
 wheat sheaf and a ribbon rosette on a two-step plinth. Each its own outline, so they read apart by shape, not only by
 colour.
@@ -5342,6 +5347,41 @@ runs update 71).
   lantern tree's); the cherries' crown filled on top (a ring from above); Node's check that 72 holds only the model's
   rows; Orchard and Sunny garden claimed in the SQL test and the plant of the day compared with grade 5; the second
   sheet's file named by its cells; the kiwi's budget 2,000, the fig 0.53 m tall, the model's checks not run twice.
+
+## Result: stage 7a
+
+**Built (28 December 2026)**: T7a.1 to T7a.7 (on main once tested: Supabase's GitHub link runs update 73).
+
+- **What it does**: the Tasks place's Achievements tab: 24 achievements of three stars in six groups, counted since the
+  farm began from what the server keeps (the contract's final table); each star 3, 5 or 10 gems and the level's
+  daily-task gold × the star, one Claim taking every star reached; three trophies for Build (bronze at 10 stars, silver
+  at 30, gold at 48: `models/farm_trophies.py`, 932, 1,324 and 2,850 triangles, 0.9, 1.3 and 1.55 m, their pictures on
+  the second sprite sheet, now 21 cells, `farm_sprites_2_21.png`, 121 KB); update 73 with two counts kept by triggers
+  and 6c2's together index fixed.
+- **What the model changed** (two achievements and some targets, said here for the product owner): Caretaker (weeds and
+  bugs fixed on your own farm) became **Busy farmer** (daily tasks done): weeds and bugs come while a crop grows, so a
+  once-a-day player, whose crop is ripe when they're back, never tends one (it would only have paid checking often);
+  daily tasks wait a week, so a weekly player does as many. Animal keeper (animals bought) became **Haymaker** (grass
+  harvested): the model's paddock never grows past a few animals, so its later stars weren't reachable, and grass takes
+  21 hours or more, so it's never pumped. Merchant's friend counts the six paddock decorations too (its first star about
+  a month after the paddock, not five). Targets moved to the model's pace: Farmer 10/30/60 (level 20 took 42 days),
+  Souvenir shelf 1/12/32, Wanderer 100/1,200/7,500, Special plants 1/2/5; long goals raised so they stay long: Rancher
+  50,000, Giant grower 60, Haymaker 1,000, Rare grower 100.
+- **The numbers** (the model, every part played): once a day reaches each first star within 30 days of having its part
+  (most within two weeks), each second within about 4 months, the bronze trophy on day 27, the silver on day 116, the
+  gold on day 582; weekends only the bronze on day 54; the hour of radishes a day no star sooner than 0.6 × once a day;
+  achievements' gems in the first year about 150 to 220, every way of playing within 3,000.
+- **Tests**: the model (3,397), Node (336), tsc, `npm run check`, the SQL test both ways (1,068; 1,032); the pages one
+  at a time: steps112 (23, new: the tabs, a claim, the bronze trophy), steps101 (33: seventeen locked tiles, the
+  trophy's tap before and after 73), steps83 (176), steps84 (39), steps85 (27), steps89 (34). All pass.
+- **The plan's review** (0 Blockers, 3 Major, 7 Minor, 5 Nits), all taken in; **the stage review** (0 Blockers, 3
+  Major, 3 Minor, 4 Nits): Postcard swapper counts different postcards received (two friends swapping the same two back
+  and forth counted each time) (M1); 73's lock, triggers and first counts in one block, as update 70's (M2); the two
+  changed achievements told to the product owner, who kept them (28 December 2026: "Keep them, push") (M3); an achievement not open at your level isn't claimed (server,
+  page and pretend server) (m1); a new farm window opens Tasks at Today (m2); the PRD's long-goal words matched to the
+  model's check (half a year) (m3); the claim's words with the page's number format, the constants nobody's to call,
+  the fake's comment (nits). Left: after a claim the focus goes to the Achievements tab (the row's button is gone).
+  Also fixed: an older SQL check (the welcome back) that failed near a month's end, as the test's clock crossed it.
 
 ## Where it comes from
 

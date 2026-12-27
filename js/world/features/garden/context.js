@@ -215,6 +215,8 @@ export function createFarm(services, hooks = {}) {
     },
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     letGo: (id) => w.call("farmLetGo", id, request()), // (stage F2: an animal let go)
+    // (stage 7a: an achievement's stars claimed; a trophy given: the core reads the earned list again, so Build unlocks it)
+    achClaim: (n) => w.call("farmAchClaim", n, request()).then((a) => ((a && (a.trophies_given || []).length && hooks.earned && hooks.earned()), a)),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
     swapAnimal: (comeIn, goOut) => w.call("farmSwapAnimal", comeIn, goOut, request()),
     trough: (what, n) => w.call("farmTrough", what, n, request()),

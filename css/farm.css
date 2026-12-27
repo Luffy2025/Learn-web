@@ -1888,3 +1888,49 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmTripWith {
   font-weight: 600;
 }
+
+/* (stage 7a: achievements: the stars in all and the three trophies, then a row each: its stars (in words for screen
+   readers), what it counts, Claim; one not open yet quieter, its words still 4.5:1) */
+#worldFarm .farmAchCount {
+  margin: 4px 0;
+  font-weight: 600;
+  color: var(--sr-plum);
+}
+#worldFarm .farmTrophies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#worldFarm .farmTrophy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: white;
+  border: 2px dashed var(--sr-lavender-soft);
+  font-size: 13px;
+  text-align: center;
+}
+#worldFarm .farmTrophy.farmTrophyGot {
+  border-style: solid;
+  border-color: var(--sr-plum);
+}
+#worldFarm .farmTrophy .farmTrophyPic {
+  width: 48px;
+  height: 48px;
+}
+#worldFarm .farmAchStars {
+  flex: 0 0 auto;
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: #b4690e;
+}
+#worldFarm .farmAch.farmAchShut .farmItemAbout {
+  color: var(--sr-muted);
+}
+#worldFarm .farmTasksTabs .farmDot {
+  margin-left: 4px;
+}

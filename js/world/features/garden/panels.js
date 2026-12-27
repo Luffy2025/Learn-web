@@ -808,18 +808,55 @@ function dayName(date, today, G) {
   if (date === G.addDays(today, 1)) return "Tomorrow";
   return new Date(date + "T12:00:00Z").toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
-// (what can be claimed now: gifts waiting, daily tasks done, the main task done: the Tasks button's dot)
-export function claimable(ctx) {
+// (what can be claimed now: gifts waiting, daily tasks done, the main task done: the Tasks button's dot; stage 7a: and
+// the achievements with a star ready (`today` false: those alone; true: the rest alone, for the tabs' counts))
+export function claimable(ctx, part) {
   const d = ctx.state() && ctx.state().data;
   if (!d) return 0;
   const main = d.main && d.main.done >= d.main.target ? 1 : 0;
   const rare = (d.rare_gifts || []).filter((g) => !(d.gifts || []).some((x) => x.day === g.day)).length; // (stage 4c)
-  return (d.gifts || []).length + rare + (d.tasks || []).filter((t) => t.done >= t.target).length + main;
+  const today = (d.gifts || []).length + rare + (d.tasks || []).filter((t) => t.done >= t.target).length + main;
+  const ach = ctx.G && ctx.G.achReady ? ctx.G.achReady(ctx.state().rows, d) : 0;
+  return part === "today" ? today : part === "achievements" ? ach : today + ach;
+}
+// (stage 7a: the Tasks place's tabs: Today (the main task, the day's gift, daily tasks) and Achievements, once update
+// 73's there; "tasks:achievements" opens it at Achievements (Build's trophy tiles))
+let tasksTab = "today";
+export function setTasksTab(tab) {
+  tasksTab = tab === "achievements" ? "achievements" : "today";
 }
 function tasks(box, ctx, say, redraw) {
   const G = ctx.G;
   const s = ctx.state();
   const d = s.data;
+  if (G.hasAch(d, s.rows)) {
+    const row = el("div", "farmShopTabs farmTasksTabs");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Tasks");
+    for (const [key, icon, words] of [["today", "list-checks", "Today"], ["achievements", "trophy", "Achievements"]]) {
+      const b = el("button", "farmShopTab");
+      b.type = "button";
+      b.dataset.tab = key;
+      b.setAttribute("aria-pressed", String(tasksTab === key));
+      b.append(ctx.icon(icon), el("span", "", words));
+      // (each tab its count of things to claim, so a star ready isn't hidden under Today)
+      const n = claimable(ctx, key);
+      if (n) {
+        b.append(el("span", "farmDot", String(n)));
+        b.setAttribute("aria-label", words + ": " + n + " to claim");
+      }
+      b.addEventListener("click", () => {
+        if (calling) return;
+        tasksTab = key;
+        redraw();
+        const again = document.querySelector('#worldFarm .farmTasksTabs [data-tab="' + key + '"]');
+        if (again) /** @type {HTMLElement} */ (again).focus();
+      });
+      row.append(b);
+    }
+    box.append(row);
+    if (tasksTab === "achievements") return achievements(box, ctx, say, redraw);
+  }
   const today = d.day;
   const lv = s.rows.levels.find((l) => l.level === d.farm.level) || s.rows.levels[0];
   // (the main task)
@@ -890,6 +927,78 @@ function tasks(box, ctx, say, redraw) {
   }
   box.append(list);
 }
+
+// ----- Stage 7a: achievements: the stars and the trophies, then the six groups, each achievement a row: its name, what it
+// counts and how far, its stars (in words for screen readers), the next star's reward, Claim when a star's ready -----
+function achievements(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const lv = s.rows.levels.find((l) => l.level === d.farm.level) || s.rows.levels[0];
+  const all = s.rows.achievements;
+  const got = (d.achievements && d.achievements.trophies) || [];
+  const stars = G.achStars(d);
+  box.append(el("p", "farmAchCount", stars + " of " + all.length * 3 + " stars"));
+  const shelf = el("div", "farmTrophies");
+  for (const t of G.TROPHIES) {
+    const has = got.includes(t.item);
+    const card = el("div", "farmTrophy" + (has ? " farmTrophyGot" : ""));
+    card.dataset.item = t.item;
+    const p = el("span", "farmPic farmTrophyPic");
+    p.dataset.stage = "ripe";
+    if (paintWith) paintWith(p, "trophy." + t.id, "ripe");
+    card.append(p, el("b", "", t.name), el("span", "", has ? "Yours: it's in Build" : "At " + t.stars + " stars"));
+    shelf.append(card);
+  }
+  box.append(shelf);
+  for (const [grp, name] of G.ACH_GROUPS) {
+    const rows = all.filter((r) => r.grp === grp).sort((a, b) => a.sort - b.sort);
+    if (!rows.length) continue;
+    box.append(el("h4", "", name));
+    const list = el("div", "farmList");
+    for (const r of rows) {
+      const st = G.starsOf(r, d.achievements, d.farm.level);
+      const row = el("div", "farmRowItem farmAch" + (st.open ? "" : " farmAchShut"));
+      row.dataset.item = "ach:" + r.n;
+      // (its stars: filled ones claimed, never by colour alone: the words are its name for screen readers)
+      const shown = el("span", "farmAchStars", "★".repeat(st.claimed) + "☆".repeat(3 - st.claimed));
+      shown.setAttribute("role", "img");
+      shown.setAttribute("aria-label", st.claimed + " of 3 stars");
+      const about = el("span", "farmItemAbout");
+      let words;
+      if (!st.open) words = "Opens at level " + r.opens;
+      else if (st.next === null) words = r.words + ": " + G.full(st.have) + " · All 3 stars";
+      else {
+        const reward = G.starReward(st.claimed + 1, lv.task_gold);
+        words = r.words + ": " + G.full(Math.min(st.have, st.next)) + " / " + G.full(st.next) + " · next star: " + reward.gems + " gems and " + G.full(reward.gold) + " farm gold";
+      }
+      about.append(el("b", "", r.name), document.createTextNode(" · " + words));
+      row.append(shown, about);
+      if (st.ready > 0) {
+        const named = "Claim " + r.name + ", " + st.ready + (st.ready === 1 ? " star" : " stars");
+        const b = button("Claim", () => run(ctx, say, redraw, () => ctx.achClaim(r.n), (a) => claimWords(a, G)), "primary farmClaimAch");
+        b.setAttribute("aria-label", named);
+        b.title = named;
+        row.append(b);
+      }
+      list.append(row);
+    }
+    box.append(list);
+  }
+}
+// (a claim's words: "Harvester, 2 stars: +8 gems and 36,000 farm gold."; a trophy too)
+function claimWords(a, G) {
+  const c = a && a.claimed;
+  if (!c) return "Claimed.";
+  const n = (c.stars || []).length;
+  let words = c.name + ", " + n + (n === 1 ? " star" : " stars") + ": +" + c.gems + " gems and " + G.full(Number(c.gold)) + " farm gold.";
+  for (const item of a.trophies_given || []) {
+    const t = TROPHY_NAMES[item];
+    if (t) words += " You've earned the " + t + ": it's in Build now.";
+  }
+  return words;
+}
+const TROPHY_NAMES = { "garden.trophy_bronze": "bronze trophy", "garden.trophy_silver": "silver trophy", "garden.trophy_gold": "gold trophy" };
 
 // ----- Friends: your friends' farms (visit, and help there), your farm's log (7 days) and a Thank you for help -----
 // (each read on its own: one failing never hides the other, nor your settings)

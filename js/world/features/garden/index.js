@@ -231,6 +231,8 @@ async function whereToEarn(id, done) {
   if (game && game.shown && game.shown.pause) game.shown.pause(true);
   // (stage 6b1: a souvenir decoration (its id `garden.trip_…`, settled in the numbers model): Trips' album at its place)
   if (/^garden\.trip_/.test(id)) return souvenirWhere(id);
+  // (stage 7a: a trophy (its id `garden.trophy_…`): your farm's Tasks at Achievements, its stars and yours said)
+  if (/^garden\.trophy_/.test(id)) return trophyWhere(id);
   const shown = await w.open(null, "shop:merchant");
   if (!shown) return;
   shown.again();
@@ -253,6 +255,15 @@ async function souvenirWhere(id) {
   const d = w.farm && w.farm.data;
   const x = find(w.farm);
   sayInFarm((x ? x.name + ": " : "") + G.souvenirWhere(w.farm && w.farm.rows, id, d && d.farm ? d.farm.level : null));
+}
+// (a trophy's where: Tasks at Achievements once the farm's read; a server before update 73: the farm as it opens, its
+// words said)
+async function trophyWhere(id) {
+  const shown = await w.open(null, (farm) => (farm && G.hasAch(farm.data, farm.rows) ? "tasks:achievements" : null));
+  if (!shown) return;
+  shown.again();
+  const d = w.farm && w.farm.data;
+  sayInFarm(d && G.hasAch(d, w.farm.rows) ? G.trophyWhere(d, id) : "Trophies come from the farm's achievements.");
 }
 const seen = (id, a) => (hooks.seen(id, a), a);
 

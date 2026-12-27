@@ -12,7 +12,7 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, forgetShop } from "./panels.js";
+import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, setTasksTab, forgetShop } from "./panels.js";
 import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
 import { forgetAdmin } from "./tester-window.js";
 import { forgetTrips, cardWords, setTripsTab, albumAt } from "./trips-window.js";
@@ -1836,6 +1836,7 @@ function showPanel(name) {
   const [which, tab, at] = String(name || "").split(":");
   name = which;
   if (name === "shop") setShopTab(tab || null);
+  if (name === "tasks" && tab) setTasksTab(tab); // (stage 7a: "tasks:achievements", Build's trophy tiles)
   panel = name && name !== "field" ? name : null;
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (panel === "testing") forgetAdmin(); // (stage A: opened again: Me chosen, as at first)
@@ -2113,6 +2114,7 @@ export function openFarm(context) {
     helpNext.clear();
     forgetFriends();
     forgetShop();
+    setTasksTab("today"); // (stage 7a: a new window opens Tasks at Today)
     forgetAdmin();
     dialog = make();
   }

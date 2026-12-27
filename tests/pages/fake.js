@@ -420,6 +420,57 @@ const FAKE_FARM = {
   mosquitoOff: () => Boolean(FB.farmMosquitoOff || FAKE_FARM.pickAllOff()),
   grade4Off: () => Boolean(FB.farmGrade4Off || FAKE_FARM.mosquitoOff()), // (update 62 (stage 5d): before it, no grade 4 rows)
   grade5Off: () => Boolean(FB.farmGrade5Off || FAKE_FARM.togetherOff()), // (update 72 (stage 6d): before it, no grade 5 rows)
+  // (update 73 (stage 7a): FB.farmAchOff before it (implied by the older switches): no achievements' rows, none in the
+  // farm, no claim; each count from the fake's own state, as farm_ach_have; ranch_help and together counted as the
+  // server's triggers count them (a friend's brush or wave 1, a feeding its grass; each trip together's landing 1))
+  achOff: () => Boolean(FB.farmAchOff || FAKE_FARM.grade5Off()),
+  achHave(f, id) {
+    const crops = FAKE_FARM.rows.crops;
+    const tot = f.totals || {};
+    const sumKinds = (ok) => Object.entries(tot).filter(([k]) => k.startsWith("kind:")).reduce((n, [k, v]) => { const c = crops.find((x) => x.id === k.slice(5)); return n + (c && ok(c) ? v : 0); }, 0);
+    const found = (ws) => Object.entries(f.found || {}).filter(([k]) => ws.includes(k.split(":")[1])).reduce((n, [, v]) => n + v, 0);
+    const things = FAKE_FARM.wareRows().filter((w) => w.kind === "thing").map((w) => w.item);
+    const r = FAKE_FARM.rowsNow();
+    const places = (r.places || []).filter((pl) => { const cs = (r.postcards || []).filter((q) => q.place === pl.id); return cs.length && cs.every((q) => (f.postcards || {})[q.id]); }).length;
+    return {
+      harvest30: sumKinds((c) => c.grow >= 1800),
+      tasks: [...f.claims].filter((k) => k.startsWith("task:")).length,
+      feed: tot.feed || 0,
+      kinds: Object.entries(tot).filter(([k, n]) => /^kind:(veg|fruit|flower)\./.test(k) && n > 0).length,
+      plots: f.plots,
+      soil: f.plotRows.reduce((n, q) => n + (q.tier || 0), 0),
+      level: f.level,
+      special: Object.values(f.challenges || {}).filter((h) => h.done).length,
+      lucky: found(["plump", "glowing", "bountiful", "abundant"]),
+      rare: found(["rare"]),
+      collections: [...f.claims].filter((k) => /^collection:\d+$/.test(k)).length,
+      giant: sumKinds((c) => c.special === "giant"),
+      collect: tot.collect || 0,
+      grass: (tot["kind:veg.grass"] || 0) + (tot["kind:veg.long_grass"] || 0),
+      goods: Object.entries(tot).filter(([k, n]) => k.startsWith("kind:goods.") && n > 0).length,
+      merchant: (f.decos || []).length + (FB.earned || []).filter((e) => e.user === id && things.includes(e.item)).length,
+      trip_hours: tot.trip_hours || 0,
+      postcards: Object.keys(f.postcards || {}).length,
+      souvenirs: Object.keys(f.souvenirs || {}).length,
+      places,
+      help: tot.help || 0,
+      ranch_help: tot.ranch_help || 0,
+      // (different postcards received by swap: the one offering gets `take`, the one asked gets `give`)
+      swaps: new Set((FB.farmSwaps || []).filter((w) => w.state === "swapped" && (w.from === id || w.to === id)).map((w) => (w.to === id ? w.give : w.take))).size,
+      together: tot.together || 0,
+    };
+  },
+  achJson(f, id) {
+    const stars = {};
+    for (const k of f.claims) {
+      const m = /^ach:(\d+):(\d)$/.exec(k);
+      if (m) stars[m[1]] = Math.max(stars[m[1]] || 0, Number(m[2]));
+    }
+    return { have: FAKE_FARM.achHave(f, id), stars, trophies: (FB.earned || []).filter((e) => e.user === id && /^garden\.trophy_/.test(e.item)).map((e) => e.item).sort() };
+  },
+  achCount(f, what, n) {
+    if (!FAKE_FARM.achOff() && f) f.totals[what] = (f.totals[what] || 0) + n;
+  },
   tripsOff: () => Boolean(FB.farmTripsOff || FAKE_FARM.grade4Off()), // (update 63 (stage 6a1): before it, no trips)
   shelfOff: () => Boolean(FB.farmShelfOff || FAKE_FARM.tripsOff()), // (update 65 (stage 6b1): before it, no souvenirs)
   travelOff: () => Boolean(FB.farmTravelOff || FAKE_FARM.shelfOff()), // (update 66 (stage 6b2): before it, no travel crops)
@@ -744,6 +795,7 @@ const FAKE_FARM = {
     if (t.with_pet && t.place) {
       FB.farmTogetherFound = (FB.farmTogetherFound || []).filter((g) => !(g.owner === id && g.place === t.place && g.friend === (t.with_friend || null)));
       FB.farmTogetherFound.push({ owner: id, place: t.place, friend: t.with_friend || null, my_pet: t.pet, their_pet: t.with_pet, at: t.back });
+      FAKE_FARM.achCount(f, "together", 1);
       together = { place: t.place, name: FAKE_FARM.friendName(id, t.with_friend), pet: t.pet, their_pet: t.with_pet };
     }
     FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.inviter !== id);
@@ -1009,6 +1061,7 @@ const FAKE_FARM = {
       merchant: FAKE_FARM.withBerry(f, FAKE_FARM.merchantJson(f)), // (update 68: and its travel berry seed)
       giant_since: FAKE_FARM.acornsOff() ? undefined : Object.assign({}, f.giantSince || {}),
       trip: FAKE_FARM.tripsOff() ? undefined : FAKE_FARM.tripJson(f, id), // (update 63: your pet's trip)
+      achievements: FAKE_FARM.achOff() ? undefined : FAKE_FARM.achJson(f, id), // (update 73: the counts, the stars claimed, the trophies)
       ranch: FAKE_FARM.ranchJson(f), // (update 49)
     }));
   },
@@ -1130,7 +1183,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -2249,6 +2302,7 @@ Object.assign(Server, {
     if (given) FAKE_FARM.give(mine, kind.good, 1);
     FAKE_FARM.log(f, me, "help", 1);
     Object.assign(f.log[f.log.length - 1], { crop: a.name, kind: "brush" });
+    FAKE_FARM.achCount(mine, "ranch_help", 1);
     const levels = FAKE_FARM.addXp(mine, FAKE_FARM.G.BRUSH.xp);
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { brushed: { id: a.id, name: a.name, kind: a.kind }, share: { what: a.kind, n: shares[a.kind], given, good: kind.good }, xp: FAKE_FARM.G.BRUSH.xp, levels, me: { level: mine.level, xp: mine.xp, items: mine.items } }));
   },
@@ -2312,6 +2366,7 @@ Object.assign(Server, {
     if (them !== me) {
       FAKE_FARM.log(f, me, "help", 1);
       Object.assign(f.log[f.log.length - 1], { crop: a.name, kind: "wave" });
+      FAKE_FARM.achCount(mine, "ranch_help", 1);
       return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, them), { waved: { id: a.id, name: a.name }, reward: { xp, gold }, levels, me: { level: mine.level, xp: mine.xp, gold: mine.wallet.gold } }));
     }
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.json(mine), { waved: { id: a.id, name: a.name }, reward: { xp, gold }, levels }));
@@ -2343,6 +2398,7 @@ Object.assign(Server, {
     if (eggs) FAKE_FARM.give(mine, "goods.egg", eggs);
     FAKE_FARM.log(f, me, "help", put);
     Object.assign(f.log[f.log.length - 1], { kind: "feed" });
+    FAKE_FARM.achCount(mine, "ranch_help", put);
     const xp = Math.round(put * FAKE_FARM.G.BRUSH.feedXp * 100) / 100;
     const levels = FAKE_FARM.addXp(mine, xp);
     return FAKE_FARM.answer(mine, req, Object.assign(FAKE_FARM.visitJson(me, friend), { fed: put, eggs, grass_n: shares.grass, xp, levels, me: { level: mine.level, xp: mine.xp, items: mine.items } }));
@@ -2356,6 +2412,43 @@ Object.assign(Server, {
     FAKE_FARM.settle(f);
     const got = FAKE_FARM.collectGoods(f, animals);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { collected: got }));
+  },
+  // (update 73: an achievement's stars claimed (every one reached and not yet claimed), a trophy when the stars reach it)
+  async farmAchClaim(n, req) {
+    if (FAKE_FARM.achOff()) throw new Error("Could not find the function public.farm_ach_claim in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const r = (FAKE_FARM.rows.achievements || []).find((x) => x.n === n);
+    if (!r) throw new Error("That isn't an achievement.");
+    if (f.level < r.opens) throw new Error("That opens at level " + r.opens + ".");
+    const have = Number(FAKE_FARM.achHave(f, FB.me.id)[r.what] || 0);
+    const tg = Number(FAKE_FARM.level(f.level).task_gold);
+    const got = [];
+    let gems = 0;
+    let gold = 0;
+    [r.t1, r.t2, r.t3].forEach((t, i) => {
+      const k = i + 1;
+      if (have < t || f.claims.has("ach:" + r.n + ":" + k)) return;
+      f.claims.add("ach:" + r.n + ":" + k);
+      const why = "Achievement: " + r.name + " " + "★".repeat(k);
+      FAKE_FARM.pay(f, "gems", FAKE_FARM.rows.achGems[i], why);
+      FAKE_FARM.pay(f, "gold", tg * k, why);
+      got.push(k);
+      gems += FAKE_FARM.rows.achGems[i];
+      gold += tg * k;
+    });
+    if (!got.length) throw new Error("Nothing to claim yet.");
+    const stars = [...f.claims].filter((k) => /^ach:\d+:\d$/.test(k)).length;
+    FB.earned = FB.earned || [];
+    const given = [];
+    for (const t of FAKE_FARM.rows.trophies || []) {
+      if (stars < t.stars || FB.earned.some((e) => e.user === FB.me.id && e.item === t.item)) continue;
+      FB.earned.push({ user: FB.me.id, item: t.item, source: "farm_achievement" });
+      given.push(t.item);
+    }
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { claimed: { n: r.n, name: r.name, stars: got, gems, gold }, trophies_given: given }));
   },
   // (update 70: an animal let go, as farm_let_go: its goods collected first (the pretend warehouse has no limit), its
   // brushes gone, the favourite the oldest left (by number: the pretend animals keep no time bought))

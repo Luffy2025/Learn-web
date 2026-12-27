@@ -57,7 +57,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
 | 6d Grade 5's crops (update 72) | T6d.1 ☑ · T6d.2 ☑ · T6d.3a ☑ · T6d.3b ☑ · T6d.4 ☑ · T6d.5 ☑ · T6d.6 ☑ · T6d.7 ☑ | ☑ (27 Dec 2026: update 72) |
-| 7a Achievements and trophies (update 73) | T7a.1 ☐ · T7a.2 ☐ · T7a.3 ☐ · T7a.4 ☐ · T7a.5 ☐ · T7a.6 ☐ · T7a.7 ☐ | ☐ (the plan: the product owner's go) |
+| 7a Achievements and trophies (update 73) | T7a.1 ☑ · T7a.2 ☑ · T7a.3 ☑ · T7a.4 ☑ · T7a.5 ☑ · T7a.6 ☑ · T7a.7 ☑ | ☑ (28 Dec 2026: update 73) |
 | 7b | (written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -5192,6 +5192,20 @@ Minor, 5 Nits. Taken in:
   (checked close up, made rounder after the first try read as a fan of sticks), update 48 (all of stage S's server), the
   pretend server, the page, 3D (the bees, the lavender outline); the SQL test 434 both ways, Node 168, steps83 to 94
   passing, steps95 new; the stage review (2 Major, 6 Minor) and its fixes (the PRD's Result S2).
+- 28 December 2026, stage 7a: the plan, its review (0 Blockers, 3 Major) and the product owner's go ("Yes, build it");
+  T7a.1 the model: the achievements counted in `play` under `opts.ach` (no older run moves); what it showed changed the
+  plan in two places, said in the PRD: Caretaker (weeds and bugs fixed on your farm) became **Busy farmer** (daily tasks
+  done: once a day never tends in the model, as weeds come while a crop grows and a once-a-day crop is ripe when you're
+  back, so it would only have paid checking often), and Animal keeper (animals bought: the model's paddock never grows
+  past a few) became **Haymaker** (grass harvested: 21 hours and more, never pumped); Merchant's friend counts the six
+  paddock decorations too (its first star a month after the paddock, not five); targets moved to the model's pace
+  (Farmer 10/30/60, Souvenir shelf 1/12/32, Wanderer 100/1,200/7,500, Special plants 1/2/5; long goals raised: Rancher
+  50,000, Giant grower 60, Haymaker 1,000, Rare grower 100); 3,397 checks. T7a.2 update 73 (its builder copies 63's
+  `farm_json` from setup.sql cut at 73's header). T7a.3 to T7a.6: the calls, the fake, the tab, the trophies (built,
+  looked at close up: the handles made smooth loops, the gold's wheat a tied sheaf of grains, the metals a quarter
+  shiny so they read solid at a picture's size), the tests: SQL 1,067 and 1,031, Node 336, `npm run check`, steps112
+  (23, new), steps101 (33: seventeen locked tiles now, the trophy's tap), steps83 (176), steps84 (39), steps85 (27),
+  steps89 (34).
 
 ## History
 

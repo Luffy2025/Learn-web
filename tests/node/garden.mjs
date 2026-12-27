@@ -278,7 +278,7 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
       const g = r && glbT(r.file);
       if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
     }
-    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 18, "each travel crop, travel berries and grade 5's crops: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 21, "each travel crop, travel berries and grade 5's crops: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
   }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
@@ -913,7 +913,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // prop's triangles and materials)
   const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const marked = reg.filter((i) => i.earned === "garden").map((i) => i.id).sort();
-  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).concat(M.SOUVENIRS.filter((x) => x.item).map((x) => x.item)).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
+  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).concat(M.SOUVENIRS.filter((x) => x.item).map((x) => x.item), M.TROPHIES.map((x) => x.item)).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
   const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
   const plan = { "garden.farm_beehive": ["h", 0.9], "garden.farm_sign": ["h", 1.5], "garden.farm_hay_cart": ["l", 1.7], "garden.farm_dovecote": ["h", 2.2], "garden.farm_well": ["h", 2.0], "garden.farm_wind_pump": ["h", 3.0] };
   const glb = (file) => {
@@ -1134,6 +1134,48 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(A.paddockWords("user", { found: true, username: "sam", paddock: false }, 0) === " sam has no paddock yet: it waits till they buy one (up to 30 days)." && A.paddockWords("user", { found: true, username: "sam" }, 0) === " sam has no paddock yet: it waits till they buy one (up to 30 days)." && A.paddockWords("user", { found: true, username: "sam", paddock: true }, 0) === "" && A.paddockWords("user", { found: false, username: "sam" }, 0) === "" && A.paddockWords("everyone", null, 3) === " 3 farms have no paddock yet: theirs waits till they buy one (up to 30 days)." && A.paddockWords("everyone", null, 0) === "", "stage F1: the Admin's gift that needs the paddock says truly that it waits (a player, everyone)");
   check(A.BIG_MAX === 300 && u59.includes("if char_length(w) > 300 then") && A.OTHERS_MONEY === 100000 && A.OTHERS_THINGS === 1000 && u59.includes("cap := case when arg ? 'money' then 100000 else 1000 end;"), "the page's limits are update 59's (300 letters; 100,000 money and 1,000 of a thing for others)");
   check(u59.includes("'sunrise_gifts', opened -> 'gifts'") && !u59.includes("jsonb_build_object('invite_rewards', rewards, 'gifts'"), "update 59's opened gifts are `sunrise_gifts`, never the day's `gifts`");
+}
+// ===== Stage 7a: achievements (update 73) =====
+{
+  const u73 = fs.readFileSync(new URL("../../supabase/updates/update-73-farm-achievements.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u73.includes(M.rowsSql73()) && setup.includes(u73.slice(u73.indexOf("-- ----- The achievements")).trimEnd()) && setup.indexOf("-- ----- The achievements") > setup.indexOf("-- ----- Grade 5's crops"), "update 73's rows are the model's word for word; setup.sql holds it after 72");
+  check(u73.includes("'achievements', farm_ach_json(me)") && u73.includes("create trigger farm_log_counted after insert on farm_log") && u73.includes("create trigger farm_together_counted after insert on farm_together_found") && u73.includes("create unique index if not exists farm_together_found_one on farm_together_found (owner, place, friend);"), "update 73: the farm's answer with the achievements, the two triggers, 6c2's index with ordinary nulls");
+  // (the page's copies: the stars' gems, the groups and the trophies the model's)
+  check(JSON.stringify(G.ACH_GEMS) === JSON.stringify(M.ACH_GEMS) && JSON.stringify(G.ACH_GROUPS) === JSON.stringify(M.ACH_GROUPS) && JSON.stringify(G.TROPHIES) === JSON.stringify(M.TROPHIES), "grow.js's stars' gems, groups and trophies are the model's");
+  check(M.ACHIEVEMENTS.length === 24 && M.ACHIEVEMENTS.reduce((n) => n + 3, 0) === 72 && M.ACH_GROUPS.every(([g]) => M.ACHIEVEMENTS.filter((a) => a.group === g).length === 4), "24 achievements, 72 stars, four in each of the six groups");
+  // (no achievement counts what a minute crop pumps, days played, golden crops, picking or tricks)
+  check(!M.ACHIEVEMENTS.some((a) => ["plant", "sell", "harvest", "trough", "days", "golden", "pick", "trick"].includes(a.what)), "nothing counted that a minute crop pumps (plantings, things sold, every harvest, trough fills), nor days played, golden crops, picking or tricks");
+  // (starsOf: the stars reached, claimed and ready; the next star; a row not open yet)
+  const row = { n: 1, what: "harvest30", t1: 100, t2: 1000, t3: 10000, opens: 1 };
+  const a1 = G.starsOf(row, { have: { harvest30: 1200 }, stars: { 1: 1 } }, 5);
+  const a2 = G.starsOf(row, { have: { harvest30: 20000 }, stars: { 1: 3 } }, 5);
+  const a3 = G.starsOf(Object.assign({}, row, { opens: 15 }), { have: { harvest30: 500 }, stars: {} }, 10);
+  check(a1.reached === 2 && a1.claimed === 1 && a1.ready === 1 && a1.next === 1000 && a1.open && a2.ready === 0 && a2.next === null && !a3.open && a3.have === 500 && a3.reached === 1 && a3.ready === 0, "starsOf: 1,200 of 1,000 with one claimed: one ready, next 1,000; all claimed: none next; level 10 under a row opening at 15: not open, nothing ready though counted");
+  const rows = { achievements: [row, Object.assign({}, row, { n: 2, what: "tasks" })] };
+  check(G.achReady(rows, { farm: { level: 5 }, achievements: { have: { harvest30: 150, tasks: 3 }, stars: {} } }) === 1 && G.achReady(rows, { farm: { level: 5 } }) === 0 && G.achStars({ achievements: { stars: { 1: 2, 7: 3 } } }) === 5, "achReady counts the rows with a star ready (none before 73); achStars adds up the stars claimed");
+  check(G.trophyWhere({ achievements: { stars: { 1: 3, 2: 3 }, trophies: [] } }, "garden.trophy_silver") === "Silver trophy: at 30 stars (you have 6). Stars come from achievements, in the farm's Tasks." && /yours/.test(G.trophyWhere({ achievements: { stars: {}, trophies: ["garden.trophy_bronze"] } }, "garden.trophy_bronze")), "trophyWhere: the stars wanted and yours; one you have: yours");
+  check(JSON.stringify(G.starReward(2, 1000)) === JSON.stringify({ gems: 5, gold: 2000 }), "a star's reward: its gems and the level's task gold × the star");
+  // (the trophies: registry things earned on the farm, from achievements; collision built in; each its planned height
+  // (10%); a prop's triangles (500 to 3,000) and 2 to 4 materials; each its picture on the second sheet)
+  const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
+  const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+  const glb = (file) => {
+    const b = fs.readFileSync(new URL("../../assets/world/" + file, import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    return { tris: j.meshes.reduce((t, m) => t + m.primitives.reduce((u, p) => u + j.accessors[p.indices].count / 3, 0), 0), mats: (j.materials || []).length };
+  };
+  const tplan = { "garden.trophy_bronze": 0.9, "garden.trophy_silver": 1.25, "garden.trophy_gold": 1.5 };
+  const toff = [];
+  for (const t of M.TROPHIES) {
+    const r = reg.find((i) => i.id === t.item);
+    const c = C[t.item];
+    if (!r || !c || !c.box || !(c.parts || c.shapes || c.box)) { toff.push(t.item + " missing"); continue; }
+    const g = glb(r.file);
+    const h = c.box[4] - c.box[1];
+    if (r.category !== "outdoors" || r.earned !== "garden" || r.from !== "achievements on your farm" || r.tray === false || Math.abs(h - tplan[t.item]) > 0.1 * tplan[t.item] || g.tris < 500 || g.tris > 3000 || g.mats < 2 || g.mats > 4 || !Number.isInteger(sheet.sheet2.cells["trophy." + t.id])) toff.push(t.item + " " + h.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
+  }
+  check(!toff.length && M.TROPHIES.map((t) => t.stars).join() === "10,30,48", "the three trophies (10, 30 and 48 stars): registry things earned on the farm, from achievements; each its height, a prop's triangles and materials, its picture" + (toff.length ? " (" + toff.join("; ") + ")" : ""));
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);

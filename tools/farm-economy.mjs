@@ -588,6 +588,50 @@ export const COLLECTIONS_62 = 11; // (update 62's two; 66 adds the twelfth)
 export const COLLECTIONS_66 = 12; // (update 66's one; 72 adds the thirteenth and fourteenth)
 export const collectionRows = (upTo = COLLECTIONS.length) => COLLECTIONS.slice(0, upTo).map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }));
 export const BEANS_FROM = 40;
+// ----- Stage 7a: achievements: 24 of three stars, counted for life (nothing a minute crop pumps: harvests only of crops of
+// half an hour or more; never plantings, things sold, button presses, days played, golden crops, picking or tricks) -----
+// [n, group, name, what (the server's count), the three stars' targets, opens (the level its part of the farm opens),
+// words (what's counted)]
+export const ACH_GROUPS = [["fields", "Fields"], ["growing", "Growing"], ["luck", "Luck"], ["ranch", "Ranch"], ["trips", "Trips"], ["friends", "Friends"]];
+export const ACHIEVEMENTS = [
+  [1, "fields", "Harvester", "harvest30", [100, 1000, 10000], 1, "crops of half an hour or more harvested"],
+  [2, "fields", "Busy farmer", "tasks", [20, 300, 1500], 1, "daily tasks done"],
+  [3, "fields", "Well fed", "feed", [10, 100, 500], 1, "bags of fertiliser used"],
+  [4, "fields", "Many kinds", "kinds", [10, 25, 45], 1, "kinds of crop grown"],
+  [5, "growing", "Landholder", "plots", [12, 18, 24], 1, "plots"],
+  [6, "growing", "Good soil", "soil", [5, 24, 96], 20, "soil steps on your plots"],
+  [7, "growing", "Farmer", "level", [10, 30, 60], 1, "your level"],
+  [8, "growing", "Special plants", "special", [1, 2, 5], 10, "special plants' challenges done"],
+  [9, "luck", "Lucky", "lucky", [10, 100, 1000], 1, "lucky harvests (plump, glowing, bountiful, abundant)"],
+  [10, "luck", "Rare grower", "rare", [1, 10, 100], 1, "rare crops harvested"],
+  [11, "luck", "Collector", "collections", [2, 6, 12], 1, "collections finished"],
+  [12, "luck", "Giant grower", "giant", [1, 10, 60], 30, "giant crops harvested"],
+  [13, "ranch", "Rancher", "collect", [200, 3000, 50000], 15, "goods collected"],
+  [14, "ranch", "Haymaker", "grass", [10, 100, 1000], 15, "grass and long grass harvested"],
+  [15, "ranch", "Many goods", "goods", [2, 4, 6], 15, "kinds of goods collected"],
+  [16, "ranch", "Merchant's friend", "merchant", [1, 6, 12], 15, "the merchant's decorations and things for Build you have"],
+  [17, "trips", "Wanderer", "trip_hours", [100, 1200, 7500], 10, "hours your pet's been away"],
+  [18, "trips", "Postcard album", "postcards", [8, 24, 40], 10, "postcards found"],
+  [19, "trips", "Souvenir shelf", "souvenirs", [1, 12, 32], 10, "souvenirs found"],
+  [20, "trips", "Seen it all", "places", [1, 4, 8], 10, "places with every postcard found"],
+  [21, "friends", "Helping hand", "help", [20, 200, 1000], 1, "weeds, bugs and dry patches fixed on friends' crops"],
+  [22, "friends", "Animal helper", "ranch_help", [10, 100, 500], 1, "times you helped friends' animals (a brush, a cloud waved off, a grass given)"],
+  [23, "friends", "Postcard swapper", "swaps", [1, 10, 30], 10, "postcards swapped with friends"],
+  [24, "friends", "Travel buddies", "together", [1, 10, 30], 10, "trips together"],
+].map(([n, group, name, what, stars, opens, words]) => ({ n, group, name, what, stars, opens, words, sort: n }));
+// (what the model doesn't play, so their targets are set by hand: the friends' four, and the kinds and collections (the
+// model's players plant only their best-paying crop))
+export const ACH_BY_HAND = ["kinds", "collections", "help", "ranch_help", "swaps", "together"];
+export const ACH_GEMS = [3, 5, 10]; // (★, ★★, ★★★: 18 an achievement, 432 in all)
+// (a star's farm gold: the level's daily-task gold (an hour of 6 plots' profit) × the star, at the level when it's claimed)
+export const achGold = (level, star) => taskGold(level) * star;
+// (three trophies for Build, by the stars claimed in all: the 20 achievements without friends give 60)
+export const TROPHIES = [
+  { id: "bronze", item: "garden.trophy_bronze", name: "Bronze trophy", stars: 10 },
+  { id: "silver", item: "garden.trophy_silver", name: "Silver trophy", stars: 30 },
+  { id: "gold", item: "garden.trophy_gold", name: "Gold trophy", stars: 48 },
+];
+export const achRows = () => ACHIEVEMENTS.map((a) => ({ n: a.n, grp: a.group, name: a.name, what: a.what, t1: a.stars[0], t2: a.stars[1], t3: a.stars[2], opens: a.opens, words: a.words, sort: a.sort }));
 
 // ----- Levels: XP from level L to L+1 -----
 const XPK = tune("XPK", 12);
@@ -983,6 +1027,30 @@ export function play(who, opts = {}) {
   // (stage S: each special plant's challenge (counted from its level), the plot it stands on (an index) or null, the day
   // its challenge was done; the gold its plants and gifts brought)
   const sp = Object.fromEntries(SPECIAL.map((k) => [k.id, { n: 0, kinds: new Set(), done: false, at: null, doneDay: null }]));
+  // (stage 7a: achievements (opts.ach): each star paid at the visit it's reached (claimed then): its gems and the level's
+  // task gold × the star; the day of each star, the trophies' days, the day each part of the farm was had)
+  const A = opts.ach ? { harvest30: 0, tasks: 0, grass: 0, feed: 0, lucky: 0, rare: 0, giant: 0, collect: 0, goods: new Set(), at: {}, open: {}, stars: 0, trophies: {}, gems: 0, gold: 0 } : null;
+  const achHave = () => ({ harvest30: A.harvest30, tasks: A.tasks, grass: A.grass, feed: A.feed, plots: s.plots.length, soil: s.plots.reduce((a, q) => a + q.tier, 0), level: s.level, special: SPECIAL.filter((k) => sp[k.id].done).length, lucky: A.lucky, rare: A.rare, giant: A.giant, collect: A.collect, goods: A.goods.size, merchant: Object.keys(s.decoDays || {}).length + (s.waresHad || []).filter((id) => (WARES.find((w) => w.id === id) || {}).kind === "thing").length, trip_hours: s.tripHours || 0, postcards: s.cardsFound || 0, souvenirs: s.souvenirs || 0, places: Math.min(PLACES.length, Math.floor((s.cardsFound || 0) / TRIP.cards)) });
+  const achStep = (day) => {
+    const have = achHave();
+    if (have.soil > 0 && A.open.soil === undefined) A.open.soil = day;
+    for (const a of ACHIEVEMENTS) {
+      if (have[a.what] === undefined) continue;
+      const at = (A.at[a.n] = A.at[a.n] || []);
+      for (let k = 0; k < 3; k++) {
+        if (at[k] !== undefined || have[a.what] < a.stars[k]) continue;
+        at[k] = day;
+        const gold = achGold(s.level, k + 1);
+        s.gems += ACH_GEMS[k];
+        s.gold += gold;
+        earned[Math.min(day, days - 1)] += gold;
+        A.gems += ACH_GEMS[k];
+        A.gold += gold;
+        A.stars++;
+        for (const t of TROPHIES) if (A.stars >= t.stars && A.trophies[t.id] === undefined) A.trophies[t.id] = day;
+      }
+    }
+  };
   // (stage 5a1: the ranch (opts.ranch): its settle's state once the paddock's bought (grow.js's ranchSettle); the kinds
   // this player buys (5a1's two unless opts.ranchKinds); what its goods brought, the grass grown, the bales bought)
   const kindsOf = ANIMALS.slice(0, opts.ranchKinds || ANIMALS_5A2);
@@ -1027,6 +1095,7 @@ export function play(who, opts = {}) {
       const k = ANIMALS.find((x) => x.kind === a.kind);
       for (let i = 0; i < a.goods; i++) {
         got += k.sell;
+        if (A) A.collect++, A.goods.add(k.good);
         if (opts.noGiants) continue;
         giantSince[k.kind] = (giantSince[k.kind] || 0) + 1;
         if (giantSince[k.kind] >= GIANT.sure || random() < (opts.brushed ? BRUSH.chance : GIANT.chance)) { // (stage 5c1: opts.brushed: every good made after a brush, the worst case)
@@ -1212,6 +1281,7 @@ export function play(who, opts = {}) {
       s.acorns -= MERCHANT.rareAcorns;
       s.merchantSeeds = (s.merchantSeeds || 0) + 1;
       s.rareSince = (s.rareSince || 0) + 1;
+      if (A) A.rare++;
       if (random() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.merchantBeans = (s.merchantBeans || 0) + GOLDEN_BEANS);
       const extra = c.fruit * c.sell;
       s.gold += extra;
@@ -1235,6 +1305,7 @@ export function play(who, opts = {}) {
         if (g === "gold") s.gold += levelGold(s.level);
         if (g === "seeds") s.gold += giftSeeds(s.level).worth; // (6 seeds of your grade's once-a-day crop, as their price)
         if (g === "fertiliser") s.bags += GIFT_BAGS;
+        if (A && g === "fertiliser") A.feed += GIFT_BAGS; // (stage 7a: every bag given used: Well fed counts bags used)
       }
       s.tasks = Math.min(GIFT_DAYS * TASKS_A_DAY, s.tasks + add * TASKS_A_DAY);
       s.savedDay = day;
@@ -1242,6 +1313,7 @@ export function play(who, opts = {}) {
     }
     // (daily tasks: done in the visit; each an hour's profit and XP of 6 plots)
     if (s.tasks > 0) {
+      if (A) A.tasks += s.tasks;
       s.gold += s.tasks * taskGold(s.level);
       s.xp += s.tasks * taskXp(s.level);
       s.tasks = 0;
@@ -1370,6 +1442,7 @@ export function play(who, opts = {}) {
     s.plots.forEach((pl, i) => {
       const c = pl.crop;
       if (!c || pl.ripeAt > now + 1e-9) return;
+      if (A && c.grow >= LUCK_FROM) A.harvest30++; // (stage 7a: crops of half an hour or more)
       const left = pl.problems.filter((t) => t <= pl.ripeAt).length;
       // (one fruit sum (stage 4a; the server's farm_base and grow.js the same): the fruit × the soil, rounded first, then
       // the care's 5%s (rounded), then what friends picked, then luck's ×fruit)
@@ -1398,6 +1471,7 @@ export function play(who, opts = {}) {
         return;
       }
       if (c.special === "feed") {
+        if (A) A.grass++;
         // (stage P: grass picked too, by friends with a paddock: the owner's trough gets the rest)
         const g = baseOf(c.fruit, pl.tier, left) * (pickAll && now > pl.ripeAt + 1e-9 ? 1 - share() : 1);
         ranchCollect(now, day);
@@ -1433,6 +1507,7 @@ export function play(who, opts = {}) {
       let price = c.special === "travel" ? travelPrice(s.level) : c.sell; // (stage 6b2: by your level)
       let qty = 1;
       const m = on.luck && !plantOf ? luckOf(random(), pl.tier, c.grow * 60, boost.luck) : null;
+      if (A && m) A.lucky++;
       if (m) (price *= m.price), (qty = m.qty);
       // (stage P: guarded: as many berries as hours it waited ripe, when there are enough: nobody picks it)
       if (picked && s.berries !== undefined) {
@@ -1578,6 +1653,7 @@ export function play(who, opts = {}) {
         const c = rareCropOf(day, s.level);
         if (c) {
           s.rareSince = (s.rareSince || 0) + 1;
+          if (A) A.rare++;
           if (random() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0);
           const extra = lumpKept(c.fruit * c.sell); // (stage P: picked as any crop)
           s.gold += extra;
@@ -1597,6 +1673,7 @@ export function play(who, opts = {}) {
         // (last week's giant harvested now: its sale; then this week's planted: its seed)
         if (s.giant) {
           const sale = lumpKept(s.giant.sale); // (stage P: a giant picked as any crop: its own fruit)
+          if (A) A.giant++;
           s.gold += sale;
           s.bigbedPaid += sale;
           earned[Math.min(day, days - 1)] += sale - s.giant.seed;
@@ -1829,6 +1906,7 @@ export function play(who, opts = {}) {
             s.tripRare = (s.tripRare || 0) + 1;
             const rc = rareCropOf(day, s.level);
             s.rareSince = (s.rareSince || 0) + 1;
+            if (A) A.rare++;
             if (trnd() < GOLDEN || s.rareSince >= GOLDEN_SURE) (s.beans += GOLDEN_BEANS), (s.rareSince = 0), (s.tripBeans = (s.tripBeans || 0) + GOLDEN_BEANS);
             const extra = rc.fruit * rc.sell;
             s.gold += extra;
@@ -1844,6 +1922,7 @@ export function play(who, opts = {}) {
         if (best) {
           s.trip = { back: now + best.L.hours };
           s.trips = (s.trips || 0) + 1;
+          if (A && A.open.trips === undefined) A.open.trips = day;
           s.tripHours = (s.tripHours || 0) + best.L.hours;
           (s.tripsBy = s.tripsBy || {})[best.L.id] = (s.tripsBy[best.L.id] || 0) + 1;
           const open = PLACES.filter((p) => p.level <= s.level).length * TRIP.cards;
@@ -1949,6 +2028,7 @@ export function play(who, opts = {}) {
         }
       }
     }
+    if (A) achStep(day);
     gemsAt[day] = s.gems;
     heldAt[day] = s.gold;
   }
@@ -2038,9 +2118,28 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), togetherExtra: Math.round(s.togetherExtra || 0), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [], berries: s.berriesAll || 0, berriesLost: s.berriesLost || 0, berriesPickedIn: s.berriesPickedIn || 0, seedsBought: s.tripSeedsAll || 0, seedGold: s.tripSeedGold || 0, goldBack: s.tripGoldBack || 0, rare: s.tripRare || 0, rareGold: s.tripRareGold || 0, beans: s.tripBeans || 0, firstDay: s.firstTripDay === undefined ? null : s.firstTripDay } };
+  return { who, ach: A ? { at: A.at, open: Object.assign({ paddock: s.paddockAt, bigbed: s.bigbed }, A.open), trophies: A.trophies, gems: A.gems, gold: Math.round(A.gold), stars: A.stars } : null, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), togetherExtra: Math.round(s.togetherExtra || 0), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [], berries: s.berriesAll || 0, berriesLost: s.berriesLost || 0, berriesPickedIn: s.berriesPickedIn || 0, seedsBought: s.tripSeedsAll || 0, seedGold: s.tripSeedGold || 0, goldBack: s.tripGoldBack || 0, rare: s.tripRare || 0, rareGold: s.tripRareGold || 0, beans: s.tripBeans || 0, firstDay: s.firstTripDay === undefined ? null : s.firstTripDay } };
 }
 
+// (stage 7a: the achievement runs: every part of the farm played, once a day for 3 years (its first year for the gems),
+// the rest a year; cached, as the checks and the printout both read them)
+const ACH_OPTS = { ranch: true, trips: true, travel: true, food: true, giants: true, special: true, ach: true };
+const ACH_WHO = ["once a day (after school)", "weekends only (Sat and Sun, 3 times)", "an hour of radishes a day (7 pm), then a daily crop", "every hour (7 to 21)", "every hour, helps 10 friends", "every third day"];
+let achCache = null;
+export function achRuns() {
+  if (!achCache) achCache = Object.fromEntries(ACH_WHO.map((w) => [w, play(w, Object.assign({ days: w === ACH_WHO[0] ? 1095 : 365 }, ACH_OPTS))]));
+  return achCache;
+}
+// (the day a player had an achievement's part of the farm: the paddock or the big bed bought, the first trip, the first
+// soil step, else the level it opens)
+export function achPart(r, a) {
+  const o = r.ach.open;
+  if (a.group === "ranch") return o.paddock;
+  if (a.what === "giant") return o.bigbed;
+  if (a.group === "trips") return o.trips;
+  if (a.what === "soil") return o.soil;
+  return a.opens > 1 ? r.levelAt[a.opens] : 0;
+}
 // The checks: the PRD's rules ("The numbers"); each says what's broken
 export function check(opts = {}) {
   const at0 = (r, L) => r.levelAt[L] || 9999;
@@ -2674,6 +2773,36 @@ export function check(opts = {}) {
   want(once.gems60 >= GEM_PRICES["event pass"], "once a day: " + once.gems60 + " gems by day 60 (the premium pass costs " + GEM_PRICES["event pass"] + ")");
   want(by["every third day"].gems60 >= 0.5 * GEM_PRICES["event pass"], "every third day: " + by["every third day"].gems60 + " gems by day 60 (want half the premium pass)");
   want(by["every hour (7 to 21)"].gems365 <= 3000, "every hour: " + by["every hour (7 to 21)"].gems365 + " gems in a year (want at most 3,000: gems stay special)");
+  // (stage 7a: achievements, every part of the farm played (the ranch, trips with travel crops and food, the big bed,
+  // special plants): each star's day from having its part (the level it opens, the paddock or the big bed bought, the
+  // first trip), the trophies, the gems; the friends' four, the kinds and the collections set by hand (ACH_BY_HAND))
+  if (!opts.stage) {
+    const ach = achRuns();
+    const onceA = ach["once a day (after school)"];
+    for (const a of ACHIEVEMENTS.filter((x) => !ACH_BY_HAND.includes(x.what))) {
+      const p = achPart(onceA, a);
+      const at = onceA.ach.at[a.n] || [];
+      if (p === undefined) { want(false, "once a day (3 years): " + a.name + "'s part of the farm never had"); continue; }
+      want(at[0] !== undefined && at[0] - p <= 30, "once a day: " + a.name + "'s first star " + (at[0] === undefined ? "never" : Math.round(at[0] - p) + " days") + " after having its part (want within 30)");
+      if (p + 140 <= 1095) want(at[1] !== undefined && at[1] - p <= 140, "once a day: " + a.name + "'s second star " + (at[1] === undefined ? "never" : Math.round(at[1] - p) + " days") + " after having its part (want within about 4 months: 140)");
+      want(at[2] === undefined || at[2] - p >= 180, "once a day: " + a.name + "'s third star " + Math.round((at[2] || 0) - p) + " days after having its part (want a long goal: at least half a year)");
+    }
+    want((onceA.ach.trophies.bronze || 9999) <= 30, "once a day: the bronze trophy on day " + onceA.ach.trophies.bronze + " (want within the first month)");
+    want((onceA.ach.trophies.silver || 9999) <= 365, "once a day: the silver trophy on day " + onceA.ach.trophies.silver + " (want within the year)");
+    const wk = ach["weekends only (Sat and Sun, 3 times)"];
+    want((wk.ach.trophies.bronze || 9999) <= 60, "weekends only: the bronze trophy on day " + wk.ach.trophies.bronze + " (want within about 2 months)");
+    // (the grinder: an hour of minute crops a day reaches no star sooner than 0.6 × once a day's day (R19's rule for levels))
+    const gr = ach["an hour of radishes a day (7 pm), then a daily crop"];
+    for (const a of ACHIEVEMENTS) for (let k = 0; k < 3; k++) {
+      const o = (onceA.ach.at[a.n] || [])[k];
+      const g = (gr.ach.at[a.n] || [])[k];
+      if (o !== undefined && o <= 364 && o >= 5) want(g === undefined || g >= 0.6 * o, "an hour of minute crops: " + a.name + " " + (k + 1) + " stars on day " + g + ", once a day on day " + o + " (want at least 0.6 ×)");
+    }
+    // (gems: with every star of the year, still within 3,000 a year for the most active players)
+    for (const w of Object.keys(ach)) want(ach[w].gems365 + (w === "every hour (7 to 21)" ? INVITES_MAX * INVITE_GEMS + COLLECTIONS.reduce((t, c) => t + c.gems, 0) : 0) <= 3000, w + " with achievements: " + ach[w].gems365 + " gems in a year (want at most 3,000)");
+    want(ACHIEVEMENTS.length === 24 && ACHIEVEMENTS.every((a) => a.stars[0] < a.stars[1] && a.stars[1] < a.stars[2]), "achievements: 24, each star's target above the one before");
+    want(TROPHIES[2].stars <= 3 * ACHIEVEMENTS.filter((a) => a.group !== "friends").length, "the gold trophy needs friends");
+  }
   const crops = CROPS.filter((c) => !opts.stage || c.stage <= opts.stage);
   for (const c of crops) {
     want(c.profit >= 1 && c.sell >= 1, c.name + ": no profit");
@@ -2748,7 +2877,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows(), berryRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED };
+  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows(), berryRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED, achievements: achRows(), trophies: TROPHIES, achGems: ACH_GEMS };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -2926,6 +3055,18 @@ export function rowsSql66() {
     "-- (end of the numbers model's rows for update 66)",
   ].join("\n");
 }
+// (update 73's literal rows (stage 7a): the achievements, the stars' gems and the trophies: new rows, none changed)
+export function rowsSql73() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["n", "grp", "name", "what", "t1", "t2", "t3", "opens", "words", "sort"];
+  return [
+    "-- (the numbers model's rows for update 73: node tools/farm-economy.mjs --sql73; don't edit by hand)",
+    "insert into farm_achievements (" + cols.join(", ") + ") values\n" + achRows().map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + cols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "create or replace function farm_ach_gems(star integer) returns integer language sql immutable as $$ select (array[" + ACH_GEMS.join(", ") + "])[star] $$;",
+    "create or replace function farm_ach_trophies() returns table (item text, stars integer) language sql immutable as $$ values " + TROPHIES.map((t) => "(" + q(t.item) + "::text, " + t.stars + ")").join(", ") + " $$;",
+    "-- (end of the numbers model's rows for update 73)",
+  ].join("\n");
+}
 // (update 72's literal rows (stage 6d): grade 5's crops and their two collections: rows added, none changed)
 export function rowsSql72() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -3065,6 +3206,7 @@ else if (main && args.includes("--sql66")) console.log(rowsSql66());
 else if (main && args.includes("--sql68")) console.log(rowsSql68());
 else if (main && args.includes("--sql70")) console.log(rowsSql70());
 else if (main && args.includes("--sql72")) console.log(rowsSql72());
+else if (main && args.includes("--sql73")) console.log(rowsSql73());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 6)
@@ -3108,6 +3250,22 @@ else if (main) {
       console.log("Player                                 gold a day: wk1     wk2   wk3-4   wk5-8  wk9-13   wk14-26  wk27-52  lvl plots tiers care% pick%  L10/L20/L40 on day   plot 24  gems d30/60/365  coins/day wk1/wk5-8/wk27-52  gold held (days of income) d14/28/56/91/182/364");
       for (const r of results) {
         console.log(`${r.who.padEnd(38)} ${r.perDay.map((x) => n(x).padStart(7)).join(" ")}  ${String(r.level).padStart(4)} ${String(r.plots).padStart(5)} ${String(r.tiers).padStart(5)} ${String(r.care).padStart(5)} ${String(r.pick).padStart(5)}  ${String(r.levelAt[10] ?? "-").padStart(5)}/${String(r.levelAt[20] ?? "-").padStart(5)}/${String(r.levelAt[40] ?? "-").padStart(5)}  ${String(r.plotAt[24] ?? "-").padStart(8)}  ${String(r.gems30).padStart(4)}/${String(r.gems60).padStart(4)}/${String(r.gems365).padStart(5)}  ${r.sc[0]}/${r.sc[3]}/${r.sc[6]}  ${r.held.join("/")}`);
+      }
+      if (!stage) {
+        // (stage 7a: achievements: once a day for 3 years with every part played, each star's day (and days after having
+        // its part); the trophies for each way of playing run; the gems; waiting to claim)
+        const ach = achRuns();
+        const o = ach[ACH_WHO[0]];
+        console.log("\nAchievements, once a day for 3 years (every part played): each star's day (days after having its part)" + "; set by hand: " + ACH_BY_HAND.join(", "));
+        for (const a of ACHIEVEMENTS) {
+          const p = achPart(o, a);
+          const at = o.ach.at[a.n] || [];
+          console.log("  " + a.name.padEnd(18) + " " + a.stars.map((t, k) => n(t) + ": " + (at[k] === undefined ? "-" : at[k] + " (" + Math.round(at[k] - (p || 0)) + ")")).join("   "));
+        }
+        for (const w of ACH_WHO) console.log("  " + w.padEnd(52) + " trophies " + TROPHIES.map((t) => t.id + " day " + (ach[w].ach.trophies[t.id] === undefined ? "-" : ach[w].ach.trophies[t.id])).join(", ") + "; stars " + ach[w].ach.stars + ", achievement gems " + ach[w].ach.gems + ", gems in the year " + ach[w].gems365);
+        let most = 0;
+        for (let L = 1; L + 15 <= MAX_LEVEL; L++) most = Math.max(most, taskGold(L + 15) / taskGold(L));
+        console.log("  Waiting to claim: a star claimed a grade (15 levels) later pays at most " + most.toFixed(2) + " × its gold (its gems the same)\n");
       }
     }
     const fails = checks.filter((c) => !c.ok);

@@ -1185,7 +1185,7 @@
   }
  },
  "sheet2": {
-  "file": "farm_sprites_2_18.png",
+  "file": "farm_sprites_2_21.png",
   "cols": 6,
   "cells": {
    "veg.sea_kale": 0,
@@ -1205,7 +1205,10 @@
    "fruit.cherry": 14,
    "flower.orchid": 15,
    "veg.taro": 16,
-   "fruit.mango": 17
+   "fruit.mango": 17,
+   "trophy.bronze": 18,
+   "trophy.silver": 19,
+   "trophy.gold": 20
   },
   "metres": {
    "veg.sea_kale": 0.5962,
@@ -1225,7 +1228,10 @@
    "fruit.cherry": 0.7378,
    "flower.orchid": 0.6751,
    "veg.taro": 0.8691,
-   "fruit.mango": 0.9942
+   "fruit.mango": 0.9942,
+   "trophy.bronze": 0.9147,
+   "trophy.silver": 1.3128,
+   "trophy.gold": 1.6313
   },
   "feet": {
    "veg.sea_kale": [
@@ -1299,6 +1305,18 @@
    "fruit.mango": [
     0.4907,
     0.7272
+   ],
+   "trophy.bronze": [
+    0.5,
+    0.8615
+   ],
+   "trophy.silver": [
+    0.5,
+    0.869
+   ],
+   "trophy.gold": [
+    0.5,
+    0.851
    ]
   },
   "boxes": {
@@ -1409,6 +1427,24 @@
     0.0885,
     0.8021,
     0.8438
+   ],
+   "trophy.bronze": [
+    0.2969,
+    0.0521,
+    0.7031,
+    0.9479
+   ],
+   "trophy.silver": [
+    0.3021,
+    0.1042,
+    0.6979,
+    0.9948
+   ],
+   "trophy.gold": [
+    0.2396,
+    0.0729,
+    0.7604,
+    1.0
    ]
   }
  }

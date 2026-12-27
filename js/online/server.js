@@ -565,6 +565,12 @@ const Server = {
   // The farm (update 38: docs/design/GARDEN_FARM_PRD.md, decision 0011): every change by a checked server function; each
   // answer is the whole farm as the page sees it (with what was done and skipped), with the server's time ("now")
   async farmRows() {
+    // (update 73: the achievements, on their own: none before it (no Achievements tab), never an error)
+    const achievements = this.client
+      .from("farm_achievements")
+      .select("*")
+      .order("sort")
+      .then((d) => (d.error ? [] : d.data || []), () => []);
     const [crops, levels, land, main, ranch, trips] = await Promise.all([
       this.client.from("farm_crops").select("*").order("sort"),
       this.client.from("farm_levels").select("*").order("level"),
@@ -573,7 +579,7 @@ const Server = {
       this.farmRanchRows(),
       this.farmTripRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs, travelPrices: trips.travelPrices };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs, travelPrices: trips.travelPrices, achievements: await achievements };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
@@ -834,6 +840,10 @@ const Server = {
   },
   async farmBuyAnimal(kind, request) {
     return answer(await this.client.rpc("farm_buy_animal", { kind_id: kind, req: request || null }));
+  },
+  // (stage 7a, update 73: an achievement's stars claimed (every one reached and not yet claimed), a trophy when due)
+  async farmAchClaim(n, request) {
+    return answer(await this.client.rpc("farm_ach_claim", { n, req: request || null }));
   },
   // (stage F2, update 70: an animal let go, its goods collected first)
   async farmLetGo(animal, request) {

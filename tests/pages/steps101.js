@@ -64,7 +64,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(b.getAttribute("aria-label") === "Straw beehive, locked: from the travelling merchant on your farm" && /To get/.test(b.querySelector(".worldEarnedFrom").textContent) && b.querySelector(".worldEarnedFrom svg"), "its padlock and words, its spoken name (" + b.getAttribute("aria-label") + ")");
     const tiles = [...document.querySelectorAll("#worldTray [data-item]")];
     const firstLocked = tiles.findIndex((t) => t.classList.contains("worldEarnedLocked"));
-    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 14, "the fourteen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs)");
+    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 17, "the seventeen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs, stage 7a's three trophies)");
     // (tapped: your own farm, saying the merchant comes with the paddock; closed: focus back on the tile)
     b.click();
     check(await until(() => farmWin() && farmWin().open && /The travelling merchant comes once you have the paddock \(level 15\)\./.test(said()), 15000), "tapped: your farm's window, the merchant's words before the paddock");
@@ -178,6 +178,21 @@ const farmWin = () => document.getElementById("worldFarm");
     await enterBuild();
     await outdoors();
     check(await until(() => tile("garden.trip_lighthouse") && !tile("garden.trip_lighthouse").classList.contains("worldEarnedLocked")), "in Build: the lighthouse unlocked, without reloading");
+    // (stage 7a: a trophy: locked, from achievements on your farm; tapped before update 73: said so; after it: your farm's
+    // Tasks at Achievements, its stars and yours)
+    const tr = tile("garden.trophy_silver");
+    check(tr && tr.classList.contains("worldEarnedLocked") && tr.getAttribute("aria-label") === "Silver trophy, locked: from achievements on your farm", "a trophy in Outdoors, locked: from achievements on your farm (" + (tr && tr.getAttribute("aria-label")) + ")");
+    tr.click();
+    check(await until(() => farmWin() && farmWin().open && /Trophies come from the farm's achievements\./.test(said()), 15000), "tapped (a server before update 73): your farm's window, saying trophies come from achievements");
+    await close();
+    FB.farmF2Off = false;
+    FB.farmTripFoodOff = false; // (every update up to 73 there now: each older switch turns the later ones off)
+    S().rows = await Server.farmRows(); // (a new visit's rows: update 73's achievements now)
+    await enterBuild();
+    await outdoors();
+    tile("garden.trophy_silver").click();
+    check(await until(() => farmWin() && /^Silver trophy: at 30 stars \(you have 0\)\./.test(said()) && panel() && panel().querySelector('.farmTasksTabs [data-tab="achievements"][aria-pressed="true"]') && panel().querySelector('.farmTrophy[data-item="garden.trophy_silver"]'), 15000), "tapped after update 73: the farm's Tasks at Achievements, the silver trophy's stars and yours (" + (farmWin() ? said() : "") + ")");
+    await close();
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");
   } catch (e) {

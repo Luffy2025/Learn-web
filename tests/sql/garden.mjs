@@ -43,6 +43,7 @@ const sql69 = fs.readFileSync(new URL("../../supabase/updates/update-69-farm-aud
 const sql70 = fs.readFileSync(new URL("../../supabase/updates/update-70-farm-audit-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql71 = fs.readFileSync(new URL("../../supabase/updates/update-71-farm-trips-together.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql72 = fs.readFileSync(new URL("../../supabase/updates/update-72-farm-crops-5.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql73 = fs.readFileSync(new URL("../../supabase/updates/update-73-farm-achievements.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -156,6 +157,7 @@ let ran68 = ALL; // (update 68 (stage 6t) likewise)
 let ran69 = ALL; // (update 69 (stage F1) likewise: islands can't be closed after it)
 let ran71 = ALL; // (update 71 (stage 6c2) likewise: a friend invited on a trip)
 let ran72 = ALL; // (update 72 (stage 6d) likewise: grade 5's crops)
+let ran73 = ALL; // (update 73 (stage 7a) likewise: achievements, its two triggers counting from the start)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -202,6 +204,7 @@ const after47 = async () => {
   if (ran70) await db.exec(sql70);
   if (ran71) await db.exec(sql71);
   if (ran72) await db.exec(sql72);
+  if (ran73) await db.exec(sql73);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -1043,6 +1046,9 @@ check(true, "update 41 runs, and runs again");
 {
   // (the welcome back: 14 days or more since you last played, once a month; recorded when it's earned)
   const welcome = async (who) => (await get(who)).welcome;
+  // (any welcome from earlier checks gone first: near a month's end the shifted clock can be in the next month, where last
+  // month's offer still waits as well, by design: one a month)
+  await db.query("delete from farm_claims where owner = $1 and what like 'welcome%'", [F]);
   await db.query("update farm_farms set played_day = farm_day() - 14 where owner = $1", [F]);
   check(await welcome(F), "Alex away 14 days: a welcome back waiting");
   const bought = await call(F, "select farm_buy('veg.carrot', 1, null) as a");
@@ -4460,6 +4466,7 @@ check(true, "update 67 runs, and runs again");
   await db.query("update farm_farms set rare_held = true where owner = $1", [P]); // (68's one kept roll: a golden one)
   await db.exec(sql69);
   await db.exec(sql69); // (safe to run twice)
+  if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   ran69 = true;
   check((await db.query("select visitors from worlds where owner = $1", [Q])).rows[0].visitors === "friends", "update 69 runs, and runs again; a closed island opened to friends");
   const take = async (who) => (await as(who, "select world_reopened_take() as a")).v;
@@ -4549,6 +4556,7 @@ check(true, "update 67 runs, and runs again");
   await db.query("insert into farm_animals (owner, id, kind, name, favourite, bought_at, grown_at, place) values ($1, 1, 'sheep', 'Daisy', true, farm_now() - interval '10 days', farm_now() - interval '7 days', 'paddock')", [P]);
   await db.exec(sql70);
   await db.exec(sql70); // (safe to run twice)
+  if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   ran70 = true;
   const settled = (await db.query("select extract(epoch from farm_now() - settled_at)::float8 as s from farm_farms where owner = $1", [P])).rows[0].s;
   const sheep = (await db.query("select goods from farm_animals where owner = $1 and id = 1", [P])).rows[0];
@@ -4692,6 +4700,7 @@ check(true, "update 67 runs, and runs again");
   const tj = async (who) => (await get(who)).trip;
   await db.exec(sql71);
   await db.exec(sql71); // (safe to run twice)
+  if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   ran71 = true;
   const priv = (await db.query("select has_function_privilege('authenticated', 'farm_trip_roll_at(uuid, integer, numeric, timestamptz, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_trip_invites_for(uuid)', 'execute') as b, has_function_privilege('authenticated', 'farm_trip_join_gold(integer, integer)', 'execute') as c, has_function_privilege('anon', 'farm_trip_join(uuid, text)', 'execute') as d, has_function_privilege('authenticated', 'farm_trip_join(uuid, text)', 'execute') as e")).rows[0];
   const peek = await as(A, "select count(*)::int as n from farm_trip_invites");
@@ -4849,6 +4858,7 @@ check(true, "update 67 runs, and runs again");
   const before = (await as(O, "select * from farm_crops order by sort")).rows;
   await db.exec(sql72);
   await db.exec(sql72); // (safe to run twice)
+  if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   ran72 = true;
   check(sql72.includes(M.rowsSql72()), "update 72 runs, and runs again; its rows (grade 5's crops, two collections) are the model's");
   const after = (await as(O, "select * from farm_crops order by sort")).rows;
@@ -4903,9 +4913,124 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 71 first \(supabase\/updates\/update-71-farm-trips-together\.sql\), then this one\.$/.test(stopped72), "update 72 without 71: stops with its message (" + stopped72 + ")");
 }
 
+// ===== Update 73: achievements (stage 7a) =====
+{
+  const U = "00000000-0000-0000-0000-000000007301";
+  const V = "00000000-0000-0000-0000-000000007302";
+  for (const [id, u, n] of [[U, "una73", "Una"], [V, "val73", "Val"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+  }
+  // (Val helped Una's animals before 73: a brush (1) and a feeding of 4 grass (4); a crop's help isn't counted)
+  await db.query("insert into farm_log (owner, who, what, crop, n, at, kind) values ($1, $2, 'help', 'Daisy', 1, farm_now(), 'brush'), ($1, $2, 'help', null, 4, farm_now(), 'feed'), ($1, $2, 'help', null, 2, farm_now(), null)", [U, V]);
+  // (the log's help rows and the together rows there now: counted in once by 73's first run (the ordered run: in the
+  // second the triggers were there from the start))
+  const logWas = Object.fromEntries((await db.query("select who, sum(case when kind = 'feed' then n else 1 end)::int as n from farm_log where what = 'help' and kind in ('brush', 'wave', 'feed') and (kind <> 'feed' or n > 0) group by who")).rows.map((r) => [r.who, r.n]));
+  const togWas = Object.fromEntries((await db.query("select owner, count(*)::int as n from farm_together_found group by owner")).rows.map((r) => [r.owner, r.n]));
+  const totalsOf = async (what) => Object.fromEntries((await db.query("select owner, n::int as n from farm_totals where what = $1 order by owner", [what])).rows.map((r) => [r.owner, r.n]));
+  await db.exec(sql73);
+  const rh1 = await totalsOf("ranch_help");
+  const tg1 = await totalsOf("together");
+  await db.exec(sql73); // (safe to run twice)
+  ran73 = true;
+  check(sql73.includes(M.rowsSql73()), "update 73 runs, and runs again; its rows (the achievements, the stars' gems, the trophies) are the model's");
+  check(JSON.stringify(await totalsOf("ranch_help")) === JSON.stringify(rh1) && JSON.stringify(await totalsOf("together")) === JSON.stringify(tg1), "a second run counts nothing in again");
+  check(rh1[V] === 5 && rh1[U] === undefined, "Val's brush and 4 grass for Una's animals: 5 for Val, nothing for Una, a crop's help not counted (" + rh1[V] + ")");
+  if (!ALL) check(Object.entries(logWas).every(([w, n]) => rh1[w] === n) && Object.entries(togWas).every(([w, n]) => tg1[w] === n), "the log's help rows and the together rows there before 73: counted in once (" + JSON.stringify(logWas) + ", " + JSON.stringify(togWas) + ")");
+  const achRows = (await as(O, "select n, grp, name, what, t1, t2, t3, opens, words, sort from farm_achievements order by n")).rows;
+  check(achRows.length === 24 && JSON.stringify(achRows) === JSON.stringify(M.achRows()), "farm_achievements: the model's 24, read by signed-in players");
+  // (the triggers from now on: a wave 1 for Una; a trick isn't help; every trip together counted, past the table's one row)
+  await db.query("insert into farm_log (owner, who, what, crop, n, at, kind) values ($1, $2, 'help', 'Moss', 1, farm_now(), 'wave'), ($1, $2, 'trick', 'Moss', 1, farm_now(), 'mosquitoes')", [V, U]);
+  const place = (await db.query("select id from farm_places order by level, id limit 1")).rows[0].id;
+  for (let i = 0; i < 2; i++) {
+    await db.query("delete from farm_together_found where owner = $1 and place = $2 and friend = $3", [U, place, V]);
+    await db.query("insert into farm_together_found (owner, place, friend, my_pet, their_pet, at) values ($1, $2, $3, 'cat', 'dog', farm_now())", [U, place, V]);
+  }
+  check((await totalsOf("ranch_help"))[U] === 1 && (await totalsOf("together"))[U] === 2 && (await db.query("select count(*)::int as n from farm_together_found where owner = $1", [U])).rows[0].n === 1, "the triggers: Una's wave 1 (a trick nothing); two trips together counted 2 while the table keeps one row");
+  // (6c2's index: two friends who went to the same place with Una both delete their accounts)
+  const X1 = "00000000-0000-0000-0000-000000007303";
+  const X2 = "00000000-0000-0000-0000-000000007304";
+  for (const [id, u] of [[X1, "xan73"], [X2, "xia73"]]) {
+    await db.query("insert into profiles values ($1, $2, $2)", [id, u]);
+    await db.query("insert into farm_together_found (owner, place, friend, my_pet, their_pet, at) values ($1, $2, $3, 'cat', 'bunny', farm_now())", [U, place, id]);
+  }
+  const del = await db.query("delete from profiles where id = any($1::uuid[])", [[X1, X2]]).then(() => "", (e) => e.message);
+  check(del === "" && (await db.query("select count(*)::int as n from farm_together_found where owner = $1 and friend is null", [U])).rows[0].n === 2, "two friends who went to the same place both delete their accounts: both kept as \"a friend\" (" + del + ")");
+  // (the counts: a radish never counts as a harvest (under half an hour), a potato does; kinds both)
+  const grow = async (c) => {
+    await db.query("select farm_give($1, $2, 1)", [U, "seed." + c]);
+    await act(U, [1], "plant", c);
+    await db.query("update farm_plots set started = farm_now() - interval '30 days', problems = '{}', kinds = '{}' where owner = $1 and plot = 1", [U]);
+    await act(U, [1], "harvest");
+  };
+  await grow("veg.radish");
+  const h0 = (await get(U)).achievements.have;
+  await grow("veg.potato");
+  const h1 = (await get(U)).achievements.have;
+  check(h0.harvest30 === 0 && h1.harvest30 === 1 && h1.kinds === 2, "a radish's harvest not counted (a minute crop), a potato's counted; both kinds (" + JSON.stringify([h0.harvest30, h1.harvest30, h1.kinds]) + ")");
+  // (each count from its own place)
+  const thing = (await db.query("select item from farm_ware_kinds where kind = 'thing' order by sort limit 1")).rows[0].item;
+  const cards = (await db.query("select id from farm_postcards where place = $1 order by id", [place])).rows.map((r) => r.id);
+  await db.query("select earn_item($1, $2, 'farm_testing')", [U, thing]);
+  await db.query("insert into farm_postcards_found (owner, card, n, pet, first_at) select $1, x, 1, 'cat', farm_now() from unnest($2::text[]) x", [U, cards]);
+  await db.query("insert into farm_swaps (from_id, to_id, give, take, made, state) values ($1, $2, $3, $4, farm_now(), 'swapped')", [U, V, cards[0], cards[1]]);
+  // (swapping the same two back and forth: each postcard received counts once (the review's M1))
+  for (let i = 0; i < 3; i++) await db.query("insert into farm_swaps (from_id, to_id, give, take, made, state) values ($1, $2, $3, $4, farm_now(), 'swapped')", [V, U, cards[0], cards[1]]); // (Val offers back the one Una gave)
+  for (let i = 0; i < 3; i++) await db.query("insert into farm_swaps (from_id, to_id, give, take, made, state) values ($1, $2, $3, $4, farm_now(), 'swapped')", [U, V, cards[0], cards[1]]);
+  await db.query("insert into farm_found (owner, crop, what, first_at, n) values ($1, 'veg.potato', 'plump', farm_now(), 3), ($1, 'veg.potato', 'golden', farm_now(), 2), ($1, 'veg.potato', 'rare', farm_now(), 1)", [U]);
+  await db.query("update farm_plots set tier = 2 where owner = $1 and plot in (2, 3)", [U]);
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'kind:veg.grass', 5), ($1, 'kind:goods.egg', 3), ($1, 'kind:veg.giant_pumpkin', 2)", [U]);
+  await db.query("insert into farm_claims (owner, what, at) values ($1, 'task:2026-12-22:1', farm_now()), ($1, 'collection:1', farm_now())", [U]);
+  await db.query("insert into farm_challenges (owner, crop, n, done_at) values ($1, 'fruit.grape', 20, farm_now())", [U]);
+  const h = (await db.query("select farm_ach_have($1) as h", [U])).rows[0].h;
+  const want73 = { harvest30: 1 + 5 + 2, tasks: 1, merchant: 1, postcards: cards.length, places: 1, swaps: 2, lucky: 3, rare: 1, soil: 4, grass: 5, goods: 1, giant: 2, collections: 1, special: 1, ranch_help: 1, together: 4, level: Number((await db.query("select level from farm_farms where owner = $1", [U])).rows[0].level), plots: 6 }; // (together: the two trips and the two deleted friends' rows)
+  const off73 = Object.keys(want73).filter((k) => Number(h[k]) !== want73[k]);
+  check(!off73.length && Number((await db.query("select farm_ach_have($1) as h", [V])).rows[0].h.swaps) === 2, "farm_ach_have: each count from its own place (golden finds not lucky; the merchant's thing from a tester counted; seven swaps of the same two postcards back and forth: two postcards received each)" + (off73.length ? ": " + off73.map((k) => k + " " + h[k] + " want " + want73[k]).join(", ") : ""));
+  // (claiming: Harvester at 1,000: two stars at once; each its ledger lines; the same request the same answer; nothing more)
+  await db.query("update farm_totals set n = 1000 where owner = $1 and what = 'kind:veg.potato'", [U]);
+  const tg = Number((await db.query("select task_gold from farm_levels where level = (select level from farm_farms where owner = $1)", [U])).rows[0].task_gold);
+  const w0 = await wallet(U);
+  const c1 = await call(U, "select farm_ach_claim(1, 'ach73-claim-1') as a");
+  const w1 = await wallet(U);
+  check(c1.ok && JSON.stringify(c1.v.claimed.stars) === "[1,2]" && c1.v.claimed.gems === 8 && Number(w1.gems) === Number(w0.gems || 0) + 8 && Number(w1.gold) === Number(w0.gold) + 3 * tg, "Harvester at 1,000: two stars at once, 3 + 5 gems and the level's task gold × (1 + 2)" + (c1.ok ? "" : " (" + c1.err + ")"));
+  const led = (await db.query("select money, change::int as c, reason from farm_ledger where owner = $1 and reason like 'Achievement:%' order by id", [U])).rows;
+  check(led.length === 4 && led[0].reason === "Achievement: Harvester ★" && led[3].reason === "Achievement: Harvester ★★" && led.filter((x) => x.money === "gems").map((x) => x.c).join() === "3,5", "each star its own ledger lines, gems and gold (" + led.map((x) => x.reason + " " + x.money + " " + x.c).join("; ") + ")");
+  const cl = (await db.query("select what from farm_claims where owner = $1 and what like 'ach:%' order by what", [U])).rows.map((r) => r.what);
+  const c1b = await call(U, "select farm_ach_claim(1, 'ach73-claim-1') as a");
+  const c1c = await call(U, "select farm_ach_claim(1, null) as a");
+  const c99 = await call(U, "select farm_ach_claim(99, null) as a");
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'collect', 500) on conflict (owner, what) do update set n = 500", [U]);
+  const c13 = await call(U, "select farm_ach_claim(13, null) as a");
+  check(!c13.ok && /^That opens at level 15\./.test(c13.err), "Rancher's goods counted below level 15: not claimed till its level (" + (c13.err || "claimed") + ")");
+  check(cl.join() === "ach:1:1,ach:1:2" && c1b.ok && JSON.stringify(c1b.v.claimed) === JSON.stringify(c1.v.claimed) && Number((await wallet(U)).gems) === Number(w1.gems) && !c1c.ok && /^Nothing to claim yet\./.test(c1c.err) && !c99.ok && /isn't an achievement/.test(c99.err), "the claims recorded; the same request the same answer, nothing paid twice; a new one: \"Nothing to claim yet.\"; no such achievement refused");
+  const j = (await get(U)).achievements;
+  check(j.stars["1"] === 2 && j.have.harvest30 === 1007 && Array.isArray(j.trophies) && !j.trophies.length, "the farm's answer: the stars claimed (Harvester 2), the counts, no trophies yet");
+  // (the trophies: at 10, 30 and 48 stars claimed, each given once through earn_item (a fifth way to earn))
+  const claimKeys = (keys) => db.query("insert into farm_claims (owner, what, at) select $1, x, farm_now() from unnest($2::text[]) x", [U, keys]);
+  await claimKeys([2, 3, 4, 6, 7, 8, 9].map((n) => "ach:" + n + ":1"));
+  await db.query("update farm_totals set n = 10000 where owner = $1 and what = 'kind:veg.potato'", [U]);
+  const t10 = await call(U, "select farm_ach_claim(1, null) as a");
+  await claimKeys([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map((n) => "ach:" + n + ":1").concat([2, 3, 4, 6].map((n) => "ach:" + n + ":2")));
+  await db.query("update farm_farms set plots = 12 where owner = $1", [U]);
+  const t30 = await call(U, "select farm_ach_claim(5, null) as a");
+  await claimKeys([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map((n) => "ach:" + n + ":2"));
+  await db.query("update farm_farms set plots = 18 where owner = $1", [U]);
+  const t48 = await call(U, "select farm_ach_claim(5, null) as a");
+  const ern = (await db.query("select item, source from earned where user_id = $1 and item like 'garden.trophy_%' order by item", [U])).rows;
+  check(t10.ok && JSON.stringify(t10.v.trophies_given) === '["garden.trophy_bronze"]' && t30.ok && JSON.stringify(t30.v.trophies_given) === '["garden.trophy_silver"]' && t48.ok && JSON.stringify(t48.v.trophies_given) === '["garden.trophy_gold"]', "the trophies: bronze at 10 stars, silver at 30, gold at 48, each named in its claim's answer" + [t10, t30, t48].map((x) => (x.ok ? "" : " (" + x.err + ")")).join(""));
+  check(ern.length === 3 && ern.every((x) => x.source === "farm_achievement") && (await get(U)).achievements.trophies.length === 3, "each trophy earned once, by achievements (" + JSON.stringify(ern) + ")");
+  // (the grants: the claim signed-in only; the helpers nobody's)
+  const pr = (await db.query("select has_function_privilege('authenticated', 'farm_ach_have(uuid)', 'execute') as h, has_function_privilege('authenticated', 'farm_ach_json(uuid)', 'execute') as j, has_function_privilege('authenticated', 'farm_ach_claim(integer, text)', 'execute') as c, has_function_privilege('anon', 'farm_ach_claim(integer, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_log_counted()', 'execute') as t")).rows[0];
+  check(!pr.h && !pr.j && pr.c && !pr.a && !pr.t, "grants: farm_ach_claim signed-in only; farm_ach_have, farm_ach_json and the trigger nobody's");
+  // ----- update 73's guard -----
+  const guard73 = sql73.slice(sql73.indexOf("do $$"), sql73.indexOf("end $$;") + "end $$;".length);
+  const stopped73 = await db.exec(guard73.replace("'veg.ginger'", "'veg.no_such_crop'")).then(() => "", (e) => e.message);
+  check(/^Run update 72 first \(supabase\/updates\/update-72-farm-crops-5\.sql\), then this one\.$/.test(stopped73), "update 73 without 72: stops with its message (" + stopped73 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 72): " + failed + " failed, " : "Farm (updates 38 to 72): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 73): " + failed + " failed, " : "Farm (updates 38 to 73): ") + passed + " checks passed");
 if (failed) process.exit(1);

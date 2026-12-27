@@ -20,7 +20,8 @@ coins. The only lock today is a coin price.
   directly or indirectly (a paid side of a pass included): `earn_item`'s sources are a fixed list of play sources.
   (Stage A, 25 December 2026: the list is `farm_merchant`, `farm_testing` and `farm_gift`: a thing given by Sunrise's
   admin from the Admin panel, opened with the player's farm; never bought. Stage 6b1, update 65: and `farm_trip`: a
-  souvenir decoration your pet brings home from a trip, once that place's postcards are all found.)
+  souvenir decoration your pet brings home from a trip, once that place's postcards are all found. Stage 7a, update 73:
+  and `farm_achievement`: a trophy for the stars claimed from the farm's achievements (10, 30 and 48).)
 
 ## Consequences
 - Any later reward that's a thing (events, trips, achievements: the Farm's R31, R32) uses the same path: a registry mark,

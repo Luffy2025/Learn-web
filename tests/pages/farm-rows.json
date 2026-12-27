@@ -7200,5 +7200,320 @@
   "level": 30,
   "plot": 100,
   "price": 3300000
- }
+ },
+ "achievements": [
+  {
+   "n": 1,
+   "grp": "fields",
+   "name": "Harvester",
+   "what": "harvest30",
+   "t1": 100,
+   "t2": 1000,
+   "t3": 10000,
+   "opens": 1,
+   "words": "crops of half an hour or more harvested",
+   "sort": 1
+  },
+  {
+   "n": 2,
+   "grp": "fields",
+   "name": "Busy farmer",
+   "what": "tasks",
+   "t1": 20,
+   "t2": 300,
+   "t3": 1500,
+   "opens": 1,
+   "words": "daily tasks done",
+   "sort": 2
+  },
+  {
+   "n": 3,
+   "grp": "fields",
+   "name": "Well fed",
+   "what": "feed",
+   "t1": 10,
+   "t2": 100,
+   "t3": 500,
+   "opens": 1,
+   "words": "bags of fertiliser used",
+   "sort": 3
+  },
+  {
+   "n": 4,
+   "grp": "fields",
+   "name": "Many kinds",
+   "what": "kinds",
+   "t1": 10,
+   "t2": 25,
+   "t3": 45,
+   "opens": 1,
+   "words": "kinds of crop grown",
+   "sort": 4
+  },
+  {
+   "n": 5,
+   "grp": "growing",
+   "name": "Landholder",
+   "what": "plots",
+   "t1": 12,
+   "t2": 18,
+   "t3": 24,
+   "opens": 1,
+   "words": "plots",
+   "sort": 5
+  },
+  {
+   "n": 6,
+   "grp": "growing",
+   "name": "Good soil",
+   "what": "soil",
+   "t1": 5,
+   "t2": 24,
+   "t3": 96,
+   "opens": 20,
+   "words": "soil steps on your plots",
+   "sort": 6
+  },
+  {
+   "n": 7,
+   "grp": "growing",
+   "name": "Farmer",
+   "what": "level",
+   "t1": 10,
+   "t2": 30,
+   "t3": 60,
+   "opens": 1,
+   "words": "your level",
+   "sort": 7
+  },
+  {
+   "n": 8,
+   "grp": "growing",
+   "name": "Special plants",
+   "what": "special",
+   "t1": 1,
+   "t2": 2,
+   "t3": 5,
+   "opens": 10,
+   "words": "special plants' challenges done",
+   "sort": 8
+  },
+  {
+   "n": 9,
+   "grp": "luck",
+   "name": "Lucky",
+   "what": "lucky",
+   "t1": 10,
+   "t2": 100,
+   "t3": 1000,
+   "opens": 1,
+   "words": "lucky harvests (plump, glowing, bountiful, abundant)",
+   "sort": 9
+  },
+  {
+   "n": 10,
+   "grp": "luck",
+   "name": "Rare grower",
+   "what": "rare",
+   "t1": 1,
+   "t2": 10,
+   "t3": 100,
+   "opens": 1,
+   "words": "rare crops harvested",
+   "sort": 10
+  },
+  {
+   "n": 11,
+   "grp": "luck",
+   "name": "Collector",
+   "what": "collections",
+   "t1": 2,
+   "t2": 6,
+   "t3": 12,
+   "opens": 1,
+   "words": "collections finished",
+   "sort": 11
+  },
+  {
+   "n": 12,
+   "grp": "luck",
+   "name": "Giant grower",
+   "what": "giant",
+   "t1": 1,
+   "t2": 10,
+   "t3": 60,
+   "opens": 30,
+   "words": "giant crops harvested",
+   "sort": 12
+  },
+  {
+   "n": 13,
+   "grp": "ranch",
+   "name": "Rancher",
+   "what": "collect",
+   "t1": 200,
+   "t2": 3000,
+   "t3": 50000,
+   "opens": 15,
+   "words": "goods collected",
+   "sort": 13
+  },
+  {
+   "n": 14,
+   "grp": "ranch",
+   "name": "Haymaker",
+   "what": "grass",
+   "t1": 10,
+   "t2": 100,
+   "t3": 1000,
+   "opens": 15,
+   "words": "grass and long grass harvested",
+   "sort": 14
+  },
+  {
+   "n": 15,
+   "grp": "ranch",
+   "name": "Many goods",
+   "what": "goods",
+   "t1": 2,
+   "t2": 4,
+   "t3": 6,
+   "opens": 15,
+   "words": "kinds of goods collected",
+   "sort": 15
+  },
+  {
+   "n": 16,
+   "grp": "ranch",
+   "name": "Merchant's friend",
+   "what": "merchant",
+   "t1": 1,
+   "t2": 6,
+   "t3": 12,
+   "opens": 15,
+   "words": "the merchant's decorations and things for Build you have",
+   "sort": 16
+  },
+  {
+   "n": 17,
+   "grp": "trips",
+   "name": "Wanderer",
+   "what": "trip_hours",
+   "t1": 100,
+   "t2": 1200,
+   "t3": 7500,
+   "opens": 10,
+   "words": "hours your pet's been away",
+   "sort": 17
+  },
+  {
+   "n": 18,
+   "grp": "trips",
+   "name": "Postcard album",
+   "what": "postcards",
+   "t1": 8,
+   "t2": 24,
+   "t3": 40,
+   "opens": 10,
+   "words": "postcards found",
+   "sort": 18
+  },
+  {
+   "n": 19,
+   "grp": "trips",
+   "name": "Souvenir shelf",
+   "what": "souvenirs",
+   "t1": 1,
+   "t2": 12,
+   "t3": 32,
+   "opens": 10,
+   "words": "souvenirs found",
+   "sort": 19
+  },
+  {
+   "n": 20,
+   "grp": "trips",
+   "name": "Seen it all",
+   "what": "places",
+   "t1": 1,
+   "t2": 4,
+   "t3": 8,
+   "opens": 10,
+   "words": "places with every postcard found",
+   "sort": 20
+  },
+  {
+   "n": 21,
+   "grp": "friends",
+   "name": "Helping hand",
+   "what": "help",
+   "t1": 20,
+   "t2": 200,
+   "t3": 1000,
+   "opens": 1,
+   "words": "weeds, bugs and dry patches fixed on friends' crops",
+   "sort": 21
+  },
+  {
+   "n": 22,
+   "grp": "friends",
+   "name": "Animal helper",
+   "what": "ranch_help",
+   "t1": 10,
+   "t2": 100,
+   "t3": 500,
+   "opens": 1,
+   "words": "times you helped friends' animals (a brush, a cloud waved off, a grass given)",
+   "sort": 22
+  },
+  {
+   "n": 23,
+   "grp": "friends",
+   "name": "Postcard swapper",
+   "what": "swaps",
+   "t1": 1,
+   "t2": 10,
+   "t3": 30,
+   "opens": 10,
+   "words": "postcards swapped with friends",
+   "sort": 23
+  },
+  {
+   "n": 24,
+   "grp": "friends",
+   "name": "Travel buddies",
+   "what": "together",
+   "t1": 1,
+   "t2": 10,
+   "t3": 30,
+   "opens": 10,
+   "words": "trips together",
+   "sort": 24
+  }
+ ],
+ "trophies": [
+  {
+   "id": "bronze",
+   "item": "garden.trophy_bronze",
+   "name": "Bronze trophy",
+   "stars": 10
+  },
+  {
+   "id": "silver",
+   "item": "garden.trophy_silver",
+   "name": "Silver trophy",
+   "stars": 30
+  },
+  {
+   "id": "gold",
+   "item": "garden.trophy_gold",
+   "name": "Gold trophy",
+   "stars": 48
+  }
+ ],
+ "achGems": [
+  3,
+  5,
+  10
+ ]
 }

@@ -1192,3 +1192,45 @@ export function readyIn(ms) {
   const d = Math.floor(h / 24);
   return "in " + d + (d === 1 ? " day" : " days") + (h % 24 ? " " + (h % 24) + " h" : "");
 }
+// ----- Stage 7a (update 73): achievements (the PRD's "The contract: stage 7a"; the numbers model's ACH_GEMS and
+// TROPHIES: a Node check). 24 achievements of 3 stars, counted for life on the server (the farm's `achievements`:
+// { have, stars, trophies }); the rows (`farm_achievements`) read with the farm's -----
+export const ACH_GEMS = [3, 5, 10];
+export const ACH_GROUPS = [["fields", "Fields"], ["growing", "Growing"], ["luck", "Luck"], ["ranch", "Ranch"], ["trips", "Trips"], ["friends", "Friends"]];
+export const TROPHIES = [
+  { id: "bronze", item: "garden.trophy_bronze", name: "Bronze trophy", stars: 10 },
+  { id: "silver", item: "garden.trophy_silver", name: "Silver trophy", stars: 30 },
+  { id: "gold", item: "garden.trophy_gold", name: "Gold trophy", stars: 48 },
+];
+// (update 73 there? The farm says so: the one sign)
+export const hasAch = (data, rows) => Boolean(data && data.achievements && rows && rows.achievements && rows.achievements.length);
+// (an achievement's state: its count, the stars reached and claimed, the next star's target (none when all 3 are
+// claimed), how many stars are ready to claim, and whether its part of the farm is open at this level)
+export function starsOf(row, ach, level) {
+  const targets = [Number(row.t1), Number(row.t2), Number(row.t3)];
+  const have = Number(((ach && ach.have) || {})[row.what] || 0);
+  const claimed = Number(((ach && ach.stars) || {})[String(row.n)] || 0);
+  const reached = targets.filter((t) => have >= t).length;
+  const open = (level || 1) >= Number(row.opens || 1);
+  // (one not open at your level isn't claimed, as the server's: a thing given early still waits for its level)
+  return { have, targets, reached, claimed, ready: open ? Math.max(0, reached - claimed) : 0, next: claimed < 3 ? targets[claimed] : null, open };
+}
+// (the achievements with a star ready to claim: the Tasks place's dot counts these)
+export function achReady(rows, data) {
+  if (!hasAch(data, rows)) return 0;
+  return rows.achievements.filter((r) => starsOf(r, data.achievements, data.farm && data.farm.level).ready > 0).length;
+}
+// (the stars claimed in all)
+export function achStars(data) {
+  return Object.values((data && data.achievements && data.achievements.stars) || {}).reduce((n, s) => n + Number(s), 0);
+}
+// (a trophy's where, for Build's locked tile: its stars, and yours)
+export function trophyWhere(data, item) {
+  const t = TROPHIES.find((x) => x.item === item);
+  if (!t) return "From achievements on your farm.";
+  const have = (data && data.achievements && data.achievements.trophies) || [];
+  if (have.includes(item)) return t.name + ": yours. It's in Build.";
+  return t.name + ": at " + t.stars + " stars (you have " + achStars(data) + "). Stars come from achievements, in the farm's Tasks.";
+}
+// (a star's reward: its gems and the level's daily-task gold × the star)
+export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold: Number(taskGold) * star });
