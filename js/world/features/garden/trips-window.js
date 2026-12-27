@@ -15,6 +15,10 @@ const el = (tag, cls, text) => {
 const chosen = { length: "day", bag: null, bagFor: "", tab: "trip", album: null, shelf: null, shelfFailed: false, albumFailed: false, focusLength: false, at: null, focus: null };
 // (stage 6c1: the Swaps tab's reads and what's chosen in it: read when the tab opens and again after each step)
 const swap = { list: null, friends: null, failed: false, reading: false, stale: false, after: null, view: null, friend: null, spares: null, sparesFor: null, sparesFailed: false, sparesReading: false, give: null, take: null };
+// (stage 6c2: trips together: Go's friends (read when a long trip's chosen), the friend chosen, the together postcards
+// (read with the album))
+const tog = { friends: null, reading: false, failed: false, friend: null, list: null };
+const forgetTogether = () => Object.assign(tog, { friends: null, reading: false, failed: false, friend: null, list: null });
 const forgetSwaps = () => Object.assign(swap, { list: null, friends: null, failed: false, reading: false, stale: false, after: null, view: null, friend: null, spares: null, sparesFor: null, sparesFailed: false, sparesReading: false, give: null, take: null });
 // (after a redraw (drawn at once): focus on what was pressed, or what it opened, found by its selector)
 const focusAgain = () => {
@@ -34,6 +38,7 @@ export function setTripsTab(t) {
   chosen.albumFailed = false;
   chosen.at = null;
   forgetSwaps();
+  forgetTogether();
 }
 export function forgetTrips() {
   chosen.length = "day";
@@ -44,6 +49,7 @@ export function forgetTrips() {
   chosen.shelf = null;
   chosen.albumFailed = false;
   forgetSwaps();
+  forgetTogether();
 }
 const nameOf = (ctx, item) => {
   const it = G.itemOf(item);
@@ -110,6 +116,9 @@ export function tripsPanel(box, ctx, kit) {
     const head = el("div", "farmTripHead");
     head.append(petPic(ctx, out.pet), el("p", "farmTripAway", G.tripWords(out, now, rows.places, now - Date.now())));
     box.append(head);
+    // (stage 6c2: with a friend's pet, or a friend invited)
+    if (G.hasTogether(data) && out.with) box.append(el("p", "farmItemNote farmTripWith", G.awayWithWords(out.pet, placeName(rows, out.place), out.with.name, out.with.pet)));
+    else if (G.hasTogether(data) && out.invited) box.append(el("p", "farmItemNote farmTripWith", G.invitedWords(out.invited.name)));
     box.append(el("p", "farmItemNote", G.hasFood(data) ? "It'll be home by itself, however late you come, with everything it found." : "It'll be home by itself, however late you come. Its postcards wait for you here."));
     if (!G.hasFood(data) && out.found && out.found.length) box.append(el("p", "farmItemNote", out.found.length === 1 ? "A postcard's come already: it's in the album." : out.found.length + " postcards have come already: they're in the album."));
     // (stage 6b2: seed packets come by mail too: said here, as the postcards are)
@@ -126,6 +135,7 @@ export function tripsPanel(box, ctx, kit) {
   const head = el("div", "farmTripHead");
   head.append(petPic(ctx, trip.pet), el("p", "farmTripAway", "Your " + (G.PET_WORDS[trip.pet] || "pet") + " is home. " + (G.hasFood(data) ? "Choose how long and send it off: it brings back postcards and farm gold." : "Pack it a bag and send it off: it brings back postcards.")));
   box.append(head);
+  if (G.hasTogether(data)) invitesList(box, ctx, kit, trip);
   if (G.hasFood(data)) return foodHome(box, ctx, kit, trip);
   const bags = Object.fromEntries((rows.tripBags || []).filter((b) => b.level === data.farm.level).map((b) => [b.length, b]));
   const set = el("fieldset", "farmAdminWho farmTripLengths");
@@ -266,22 +276,115 @@ function foodHome(box, ctx, kit, trip) {
   const line = el("p", "farmAdminFor", G.heldBerriesWords(have) + " " + G.rareChanceWords(L.id));
   line.setAttribute("aria-live", "polite");
   box.append(line);
+  // (stage 6c2: on an overnight or once-a-day trip, a friend's pet may be invited: none chosen at first)
+  const together = G.hasTogether(data) && G.canInvite(L.id) && ctx.tripFriends;
+  const friend = together && tog.friend ? (tog.friends || []).find((x) => x.id === tog.friend) : null;
+  if (together) inviteChooser(box, ctx, kit);
   const go = kit.button("Go", async () => {
-    const ok = await ctx.askYesNo("Send your " + (G.PET_WORDS[trip.pet] || "pet") + " off?", { words: "It takes " + G.berriesWords(need) + ", and " + BACK_WORDS[L.id] + ".", yes: "Go", no: "Not now" });
+    const ok = await ctx.askYesNo("Send your " + (G.PET_WORDS[trip.pet] || "pet") + " off?", { words: "It takes " + G.berriesWords(need) + ", and " + BACK_WORDS[L.id] + "." + (friend ? " " + G.goWithWords(friend.name) : ""), yes: "Go", no: "Not now" });
     if (!ok) return;
-    await kit.run(() => ctx.tripGo(L.id), (a) => {
+    tog.friends = null; // (read again after Go, whatever its answer: a refused friend never stays chosen)
+    tog.friend = null;
+    await kit.run(() => ctx.tripGo(L.id, friend ? friend.id : null), (a) => {
       const land = a && a.landed ? cardWords(rows, a.landed) + " " : "";
-      return land + "Your " + (G.PET_WORDS[trip.pet] || "pet") + "'s off to " + ((a && a.sent && a.sent.place_name) || "somewhere new") + "!";
+      const placeN = (a && a.sent && a.sent.place_name) || "somewhere new";
+      const inv = a && a.invite;
+      const invited = !inv ? "" : inv.state === "not_open" ? " " + G.notOpenWords(placeN, inv.name, trip.pet) : " " + G.invitedWords(inv.name);
+      return land + "Your " + (G.PET_WORDS[trip.pet] || "pet") + "'s off to " + placeN + "!" + invited;
     });
   }, "primary farmTripGo");
   go.disabled = have < need;
   box.append(go);
   if (have < need) {
     go.setAttribute("aria-describedby", "farmTripShort");
-    const short = el("p", "farmItemNote", G.shortBerriesWords(need, have) + " " + G.whereBerriesWords(Boolean(data.ranch)));
+    const short = el("p", "farmItemNote", G.shortBerriesWords(need, have) + " " + G.whereBerriesWords(Boolean(data.ranch), G.hasTogether(data)));
     short.id = "farmTripShort";
     box.append(short);
   }
+}
+// (stage 6c2: the invites waiting for you: each Join (free, asked first) and Not this time)
+function invitesList(box, ctx, kit, trip) {
+  const s = ctx.state();
+  const list = (s.data.trip && s.data.trip.invites) || [];
+  if (!list.length) return;
+  const now = ctx.now();
+  const ul = el("ul", "farmList farmTripInvites");
+  ul.setAttribute("aria-label", "Invites from friends");
+  for (const x of list) {
+    const li = el("li", "farmRowItem farmTripInvite");
+    li.dataset.item = "invite:" + x.inviter;
+    const back = Date.parse(x.back_at);
+    li.append(el("span", "farmItemAbout", G.inviteWords(x.name, x.pet, trip.pet, x.place_name, Date.parse(x.join_by), back, now)));
+    const join = kit.button("Join", async () => {
+      const ok = await ctx.askYesNo("Join " + x.name + "'s trip to " + x.place_name + "?", { words: G.joinWords(trip.pet, x.name, x.pet, back, Number(x.gold), now), yes: "Join", no: "Not now" });
+      if (!ok) return;
+      await kit.run(() => ctx.tripJoin(x.inviter), (a) => {
+        const land = a && a.landed ? cardWords(s.rows, a.landed) + " " : "";
+        return land + "Your " + (G.PET_WORDS[trip.pet] || "pet") + "'s off to " + x.place_name + " with " + x.name + "'s " + (G.PET_WORDS[x.pet] || "pet") + "!";
+      });
+    }, "primary farmTripJoin");
+    join.setAttribute("aria-label", "Join " + x.name + "'s trip to " + x.place_name);
+    const no = kit.button("Not this time", () => kit.run(() => ctx.tripDecline(x.inviter), "Maybe next time."), "farmTripDecline");
+    no.setAttribute("aria-label", "Not this time: " + x.name + "'s trip");
+    li.append(join, no);
+    ul.append(li);
+  }
+  box.append(el("h4", "", "Invites from friends"), ul);
+}
+// (stage 6c2: Go's friends: read once when a long trip's chosen; none chosen at first; a failure said with Try again)
+function inviteChooser(box, ctx, kit) {
+  if (tog.failed) {
+    box.append(el("p", "farmItemNote", "Your friends couldn't be read."));
+    box.append(kit.button("Try again", () => {
+      tog.failed = false;
+      kit.redraw();
+    }, "farmTripFriendsAgain"));
+    return;
+  }
+  if (!tog.friends) {
+    box.append(el("p", "farmItemNote", "Looking for friends who can come…"));
+    if (tog.reading) return;
+    tog.reading = true;
+    ctx.tripFriends().then((list) => {
+      tog.reading = false;
+      tog.friends = Array.isArray(list) ? list : [];
+      kit.redraw();
+    }, (problem) => {
+      tog.reading = false;
+      tog.failed = true;
+      kit.say(ctx.words(problem));
+      kit.redraw();
+    });
+    return;
+  }
+  const set = el("fieldset", "farmAdminWho farmTripFriends");
+  set.append(el("legend", "farmAdminLegend", "Invite a friend's pet"));
+  if (!tog.friends.length) {
+    set.append(el("p", "farmItemNote", "None of your real friends can come now (their pet's away, or they're below level " + G.TRIP.level + ")."));
+    box.append(set);
+    return;
+  }
+  for (const f of [{ id: null, name: "No one this time", pet: null }].concat(tog.friends)) {
+    const wrap = el("div", "farmAdminChoice" + (tog.friend === f.id ? " chosen" : ""));
+    const label = el("label", "farmAdminPick");
+    const r = /** @type {HTMLInputElement} */ (el("input"));
+    r.type = "radio";
+    r.name = "farmTripFriend";
+    r.value = f.id || "";
+    r.checked = tog.friend === f.id;
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      tog.friend = f.id;
+      chosen.focus = 'input[name="farmTripFriend"]:checked';
+      kit.redraw();
+      setTimeout(focusAgain, 0);
+      kit.say(f.id ? G.goWithWords(f.name) : "Your pet goes on its own.");
+    });
+    label.append(r, el("span", "", f.id ? f.name + " (" + (G.PET_WORDS[f.pet] || "pet") + ")" : f.name));
+    wrap.append(label);
+    set.append(wrap);
+  }
+  box.append(set);
 }
 // (the homecoming's words: "Your cat's back from Pebble Bay! It brought 2 postcards (and 10 gems: Pebble Bay's all found)";
 // stage 6t: "+1,200 farm gold", "And a rare seed: carrot!")
@@ -289,7 +392,7 @@ export function cardWords(rows, landed) {
   if (!landed) return "";
   const gems = Number(landed.gems || 0);
   // (stage 6b1: its souvenirs first: "It brought a snow globe and a postcard.")
-  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs, landed.seeds) + (Number(landed.gold) > 0 ? G.tripGoldWords(landed.gold) + "." : "") + G.rareSeedWords(rows, landed.rare) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "");
+  return G.backWords(landed.pet, landed.place_name || placeName(rows, landed.place)) + G.broughtWords(rows, landed.cards, landed.souvenirs, landed.seeds) + (Number(landed.gold) > 0 ? G.tripGoldWords(landed.gold) + "." : "") + G.rareSeedWords(rows, landed.rare) + (gems ? " And " + gems + " gems: a place's postcards all found!" : "") + (landed.together ? G.TOGETHER_HOME_WORDS : "");
 }
 
 // ----- The album: every place's postcards, the found ones their picture (the pet that found it) -----
@@ -309,8 +412,10 @@ function album(box, ctx, kit) {
     chosen.albumReading = true;
     // (stage 6b1: the shelf read with it, once update 65's there. A failed shelf read: the album still opens, the shelf
     // said with Try again (never every souvenir shown as not found))
-    Promise.all([ctx.album(), G.hasShelf(rows) && ctx.shelf ? ctx.shelf().catch(() => null) : []]).then(([a, sh]) => {
+    const withTog = G.hasTogether(ctx.state().data) && ctx.together; // (stage 6c2: the together postcards read with it)
+    Promise.all([ctx.album(), G.hasShelf(rows) && ctx.shelf ? ctx.shelf().catch(() => null) : [], withTog ? ctx.together().catch(() => null) : null]).then(([a, sh, tg]) => {
       chosen.albumReading = false;
+      tog.list = Array.isArray(tg) ? tg : null;
       chosen.album = Array.isArray(a) ? a : [];
       chosen.shelf = Array.isArray(sh) ? sh : null;
       chosen.shelfFailed = !Array.isArray(sh);
@@ -373,6 +478,9 @@ function album(box, ctx, kit) {
       li.append(el("span", "farmPostcardBlank", "Not found yet"));
       tiles.append(li);
     }
+    // (stage 6c2: the seventh tile: the newest postcard of your pet with a friend's there (a tap lists who with); never
+    // counted toward the place's six)
+    if (Array.isArray(tog.list)) tiles.append(togetherTile(ctx, p, tog.list.filter((x) => x.place === p.id), kit));
     sec.append(tiles);
     // (stage 6b1: the shelf: its three keepsakes, then its decoration (found: its picture, name and line; the decoration
     // where it is; not found: said kindly))
@@ -402,6 +510,27 @@ function album(box, ctx, kit) {
     }
     box.append(sec);
   }
+}
+// (stage 6c2: a place's together tile: the newest together picture and its words, a tap saying who with; not found: kindly)
+function togetherTile(ctx, p, mine, kit) {
+  const li = el("li", "farmAlbumTile farmTogetherTile" + (mine.length ? "" : " blank"));
+  li.dataset.item = "together:" + p.id;
+  if (!mine.length) {
+    li.setAttribute("aria-label", p.name + ", a postcard with a friend: " + G.TOGETHER_NOT_FOUND.toLowerCase());
+    li.append(el("span", "farmPostcardBlank", G.TOGETHER_NOT_FOUND));
+    return li;
+  }
+  const x = mine[0];
+  const words = G.togetherTileWords(x.my_pet, x.name, x.their_pet, p.name);
+  const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
+  img.alt = ""; // (its words are beside it: never read twice)
+  const src = ctx.picture ? ctx.picture(G.togetherPicture(p.id, x.my_pet, x.their_pet)) : null;
+  if (src) img.src = src;
+  const who = [...new Set(mine.map((y) => y.name))];
+  const b = kit.button("Who with", () => kit.say(G.beenWithWords(p.name, who) + "."), "farmTogetherWho");
+  b.setAttribute("aria-label", "Who with at " + p.name);
+  li.append(img, el("span", "farmPostcardWords", words), b);
+  return li;
 }
 // (a found postcard's tile: its picture (the pet that found it), its words, how many; stage 6c1: a friend's gift says so)
 function postcardTile(ctx, p, c, f, kit) {

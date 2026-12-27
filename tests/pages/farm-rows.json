@@ -722,7 +722,11 @@
   "berryHours": 2,
   "harvest": 20,
   "rareEvery": 100,
-  "rareSure": 200
+  "rareSure": 200,
+  "joinShare": 0.3,
+  "inviterGold": 1.5,
+  "joinerGold": 0.5,
+  "joinerRare": 0.5
  },
  "tripBags": [
   {

@@ -7,6 +7,9 @@ counts them and their sizes. Run it after changing a place, its views or the pet
   blender -b --factory-startup --python tools/blender/postcards.py              (every place)
   blender -b --factory-startup --python tools/blender/postcards.py -- snowcap   (one place)
   blender -b --factory-startup --python tools/blender/postcards.py -- pets      (only the pets' own pictures)
+  blender -b --factory-startup --python tools/blender/postcards.py -- together [place]   (stage 6c2: the together
+      postcards: each place's TOGETHER view with two pets, for the 6 pairs: together/<place>_<a>_<b>.webp, a and b in
+      alphabetical order, as grow.js's togetherPicture)
 """
 
 import importlib
@@ -25,6 +28,49 @@ OUT = os.path.join(ROOT, "assets", "world", "sunrise", "postcards")
 PETS_OUT = os.path.join(ROOT, "assets", "world", "sunrise", "pets")
 PLACES = ["pebble_bay", "snowcap", "bluebell_valley", "lantern_market", "mossy_bridge", "windmill_hill", "coral_cove", "starry_dunes"]  # (stage 6a1's two; 6a2's six)
 PETS = ["cat", "dog", "bunny"]
+TOGETHER_OUT = os.path.join(ROOT, "assets", "world", "sunrise", "together")
+PAIRS = [("bunny", "bunny"), ("bunny", "cat"), ("bunny", "dog"), ("cat", "cat"), ("cat", "dog"), ("dog", "dog")]
+
+
+def together(want):
+    """Stage 6c2: each place's together view: its view with the first pet as on its own postcard, the second beside it."""
+    os.makedirs(TOGETHER_OUT, exist_ok=True)
+    total = 0
+    for place in PLACES:
+        if want and place not in want:
+            continue
+        mod = importlib.import_module(place)
+        tg = mod.TOGETHER
+        for a, b in PAIRS:
+            cam_at, look, lens = mod.build(tg["view"], a)
+            # (the friend's pet beside yours: across the camera's view (never hidden behind it), facing as yours does,
+            # a little turned toward it)
+            import bpy
+            from mathutils import Vector
+            mine = bpy.data.objects["pet_" + a]
+            view = Vector((look[0] - cam_at[0], look[1] - cam_at[1], 0)).normalized()
+            across = Vector((view.y, -view.x, 0)) * tg["side"]
+            gap = tg.get("gap", 0.48)
+            at = mine.location + across * gap
+            friend = make_pet(b, tg["pose"], at=tuple(at), face=0, name="friend_" + b)
+            # (both turned toward the camera, a little toward each other: their faces in the picture (the stage review))
+            def face_cam(obj, toward):
+                d = Vector(cam_at) - obj.location
+                obj.rotation_euler.z = math.atan2(d.x, -d.y) + toward
+            face_cam(mine, -0.45 * tg["side"])
+            face_cam(bpy.data.objects["friend_" + b], 0.45 * tg["side"])
+            # (the camera aimed at the pair (between the view's aim and the pets) and a little further back, so both
+            # are whole in the picture)
+            mid = (mine.location + Vector(at)) / 2 + Vector((0, 0, 0.28))
+            look_v = Vector(look).lerp(mid, tg.get("aim", 0.6)) + Vector((0, 0, tg.get("lower", 0)))
+            cam_v = Vector(cam_at) + across * (gap / 2)
+            cam_v = look_v + (cam_v - look_v) * tg.get("back", 1.2)
+            cam_at, look = tuple(cam_v), tuple(look_v)
+            path = os.path.join(TOGETHER_OUT, "%s_%s_%s.webp" % (place, a, b))
+            size = pk.shot(path, cam_at, look, lens=lens)
+            total += size
+            print("SUNRISE-POSTCARD", os.path.basename(path), size // 1024, "KB")
+    print("SUNRISE-POSTCARD together", total // 1024, "KB")
 
 
 def pets_pictures():
@@ -66,6 +112,8 @@ def main():
     want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if want == ["pets"]:  # (only the pets' own pictures)
         return pets_pictures()
+    if want and want[0] == "together":  # (stage 6c2)
+        return together(want[1:])
     os.makedirs(OUT, exist_ok=True)
     total = 0
     for place in PLACES:

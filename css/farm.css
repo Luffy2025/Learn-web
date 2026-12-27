@@ -1869,3 +1869,22 @@ html.calmMotion #worldFarm * {
   align-items: center;
   gap: 8px;
 }
+/* (stage 6c2: trips together: the homecoming's postcard of both, wider than a souvenir; the invites' rows wrap on a
+   phone, their buttons at least 44 px; the album's seventh tile's Who with) */
+#worldFarm .farmTripCardTogether {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+#worldFarm .farmTripInvite {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#worldFarm .farmTripInvite button,
+#worldFarm .farmTogetherWho {
+  min-height: 44px;
+}
+#worldFarm .farmTripWith {
+  font-weight: 600;
+}

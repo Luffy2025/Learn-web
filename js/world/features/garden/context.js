@@ -188,7 +188,11 @@ export function createFarm(services, hooks = {}) {
     // (stage 6a1: your pet's trips: send it with a bag ({ item: count }), bring it home, the album (its own read); Your look
     // from World (none on the Dashboard))
     tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()).then(broughtThing),
-    tripGo: (length) => w.call("farmTripGo", length, null, request()).then(broughtThing), // (stage 6t: no bag)
+    tripGo: (length, friend) => w.call("farmTripGo", length, friend || null, request()).then(broughtThing), // (stage 6t: no bag; stage 6c2: a friend invited, only when update 71's there)
+    tripJoin: (inviter) => w.call("farmTripJoin", inviter, request()).then(broughtThing), // (stage 6c2)
+    tripDecline: (inviter) => w.call("farmTripDecline", inviter, request()),
+    tripFriends: () => w.call("farmTripFriends"),
+    together: () => w.call("farmTogether"),
     merchantBerry: () => w.call("farmMerchantBerry", request()), // (stage 6t: the merchant's travel berry seed)
     spareSell: (card, copies) => w.call("farmSpareSell", card, copies, request()), // (stage F1: a spare postcard sold)
     tripHome: () => w.call("farmTripHome", request()).then(broughtThing),

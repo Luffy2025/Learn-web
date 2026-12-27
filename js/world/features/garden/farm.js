@@ -1735,7 +1735,7 @@ function tripCard() {
   welcoming = true;
   ctx.tripHome().then((a) => {
     welcoming = false;
-    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed), a.landed.souvenirs, a.landed.rare);
+    if (a && a.landed) showTripCard(cardWords(ctx.state().rows, a.landed), a.landed.souvenirs, a.landed.rare, a.landed.together);
     draw();
   }, () => {
     // (another device welcomed it, or a blip: the farm read again once (its trip home, so no call again), then drawn)
@@ -1762,7 +1762,7 @@ function showNewsCard(words) {
   dialog.querySelector(".farmTop").after(card);
   sayInFarm(words);
 }
-function showTripCard(words, souvenirs, rare) {
+function showTripCard(words, souvenirs, rare, together) {
   if (!dialog) return;
   let card = dialog.querySelector(".farmTripCard");
   if (!card) {
@@ -1782,6 +1782,17 @@ function showTripCard(words, souvenirs, rare) {
     img.setAttribute("aria-hidden", "true");
     img.src = src;
     card.append(img);
+  }
+  // (stage 6c2: a trip together: the postcard of both pets (the words say it))
+  if (together && ctx.picture) {
+    const src = ctx.picture(ctx.G.togetherPicture(together.place, together.pet, together.their_pet));
+    if (src) {
+      const img = /** @type {HTMLImageElement} */ (el("img", "farmTripCardPic farmTripCardTogether"));
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      img.src = src;
+      card.append(img);
+    }
   }
   // (stage 6t: a rare seed it brought: its crop's picture, rare (the words say it))
   if (rare && ctx.paint) {
@@ -1882,9 +1893,11 @@ function drawNav(nav) {
     }
     // (stage 6c1: swap offers waiting for you: the Trips place's dot, and it opens at Swaps; no countdown, nothing outside)
     const offers = key === "trips" && ctx.G.hasSwaps(ctx.state().data) ? Number(ctx.state().data.trip.swaps_waiting || 0) : 0;
-    if (offers) {
-      b.append(el("span", "farmDot", String(offers)));
-      b.setAttribute("aria-label", "Trips: " + offers + (offers === 1 ? " swap offer" : " swap offers"));
+    // (stage 6c2: invites from friends' trips waiting too, counted with them: the trip tab shows them)
+    const invites = key === "trips" && ctx.G.hasTogether(ctx.state().data) ? (ctx.state().data.trip.invites || []).length : 0;
+    if (offers + invites) {
+      b.append(el("span", "farmDot", String(offers + invites)));
+      b.setAttribute("aria-label", "Trips: " + [offers ? offers + (offers === 1 ? " swap offer" : " swap offers") : "", invites ? invites + (invites === 1 ? " trip invite" : " trip invites") : ""].filter(Boolean).join(" and "));
     }
     b.addEventListener("click", () => showPanel(offers && panel !== "trips" ? "trips:swaps" : key));
     nav.append(b);

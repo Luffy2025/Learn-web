@@ -110,6 +110,30 @@ const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-trave
   check(["world_reopened_take()", "farm_spare_sell(text, integer, text)"].every((s) => u69.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && u69.includes("revoke execute on function farm_rare_plantable(text) from public, anon, authenticated;") && !/create policy/.test(u69), "update 69's steps signed-in only, its helper nobody's; no read policy");
 }
 {
+  // (stage 6c2: update 71 in setup.sql after 70's; its steps signed-in only, its helpers nobody's; the join locks both farms
+  // in owner order before reading its request; its numbers the model's; grow.js's TRIP the model's; the words; the 48
+  // together pictures, each named both ways round, each within 20 KB)
+  const u71 = fs.readFileSync(new URL("../../supabase/updates/update-71-farm-trips-together.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(setup.includes(u71.slice(u71.indexOf("-- ----- Trips together: the invites")).trimEnd()) && setup.indexOf("-- ----- Trips together: the invites") > setup.indexOf("-- ----- The animals: every ranch settled"), "update 71: setup.sql holds it after 70's");
+  check(["farm_trip_go(text, uuid, text)", "farm_trip_join(uuid, text)", "farm_trip_decline(uuid, text)", "farm_trip_friends()", "farm_together()"].every((s) => u71.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && ["farm_trip_roll_at(uuid, integer, numeric, timestamptz, text)", "farm_trip_invites_for(uuid)", "farm_trip_join_gold(integer, integer)", "farm_trip_join_by(farm_trips)", "farm_trip_go_as(uuid, text, text)", "farm_trip_land(uuid, text)"].every((s) => u71.includes("revoke execute on function " + s + " from public, anon, authenticated;")) && !/create policy/.test(u71), "update 71's steps signed-in only, its helpers nobody's, no read policy");
+  const joinFn = u71.slice(u71.indexOf("create or replace function farm_trip_join("), u71.indexOf("end $$;", u71.indexOf("create or replace function farm_trip_join(")));
+  check(joinFn.indexOf("order by x.owner for update") > 0 && joinFn.indexOf("order by x.owner for update") < joinFn.lastIndexOf("a := farm_answered(") && !joinFn.includes("farm_lock("), "update 71's join: both farms locked in owner order, then its request read (never one farm first)");
+  check(u71.includes("select 0.3::numeric") && M.TRIP.joinShare === 0.3 && u71.includes("round(gold * 1.5)".replace("gold", "x.gold")) && M.TRIP.inviterGold === 1.5 && u71.includes("round(0.5 * coalesce((select b.worth from farm_trip_bags b where b.level = lvl and b.length = 'day'), 0) * hours / 20.0)") && M.TRIP.joinerGold === 0.5 && u71.includes("0.5 * hours / farm_trip_rare_every()") && M.TRIP.joinerRare === 0.5 && ["joinShare", "inviterGold", "joinerGold", "joinerRare"].every((k) => G.TRIP[k] === M.TRIP[k]), "update 71's numbers the model's (30% to join, 1.5 ×, half the gold, half the chance); grow.js's TRIP the same");
+  check(G.joinGold(22000, 8.9) === M.joinGold(20, 8) && G.joinGold(22000, 8.9) === Math.round((0.5 * 22000 * 8) / 20) && G.joinBy(0, 10 * 3600000) === 3 * 3600000 && G.canInvite("night") && G.canInvite("day") && !G.canInvite("short"), "the joiner's gold (whole hours) and the last moment to join as the server's");
+  check(G.inviteWords("Sam", "cat", "dog", "Pebble Bay", 0, 0, 0).startsWith("Sam's cat invites your dog on a trip to Pebble Bay: join by ") && G.notOpenWords("Pebble Bay", "Mia", "cat") === "Pebble Bay isn't open to Mia yet: your cat went on its own." && G.togetherTileWords("cat", "Mia", "dog", "Pebble Bay") === "Your cat and Mia's dog at Pebble Bay" && G.beenWithWords("Pebble Bay", ["Mia", "Sam"]) === "Been to Pebble Bay with Mia, Sam", "the trips together's words");
+  const tpics = [];
+  let tBytes = 0;
+  for (const p of M.PLACES || []) for (const a of ["cat", "dog", "bunny"]) for (const b of ["cat", "dog", "bunny"]) {
+    const name = G.togetherPicture(p.id, a, b);
+    if (name !== G.togetherPicture(p.id, b, a)) tpics.push(name + " differs the other way round");
+    const url = new URL("../../assets/world/sunrise/" + name, import.meta.url);
+    if (!fs.existsSync(url)) tpics.push(name + " missing");
+    else if (fs.statSync(url).size > 20 * 1024) tpics.push(name + " over 20 KB");
+    else if (a <= b) tBytes += fs.statSync(url).size;
+  }
+  check((M.PLACES || []).length === 8 && !tpics.length && tBytes < 1024 * 1024, "every together picture: 8 places × 6 pairs, each within 20 KB, " + Math.round(tBytes / 1024) + " KB in all (under 1 MB)" + (tpics.length ? ": " + tpics.slice(0, 3).join(", ") : ""));
+}
+{
   // (stage F2: update 70 in setup.sql after 69's; its rows the model's word for word, the bale's price; its steps signed-in
   // only, its helpers nobody's; the look's refusal in the merchant's buy, never in farm_ware_give (gifts reach the meadow);
   // the rewards the model's; a bug eats in one sum with grow.js's)

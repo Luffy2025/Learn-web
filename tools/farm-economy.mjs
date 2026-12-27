@@ -803,6 +803,14 @@ TRIP.berryHours = 2;
 TRIP.harvest = 20;
 TRIP.rareEvery = 100;
 TRIP.rareSure = 200;
+// (stage 6c2, the product owner, 27 December 2026: "friend free to join, but must join before 30% of total travel time.
+// you get 1.5 times gold + same chance of rare, friend get half of gold and half chance of rare seed"; the joiner's gold
+// half a trip's at their own level, for the hours they're away)
+TRIP.joinShare = 0.3;
+TRIP.inviterGold = 1.5;
+TRIP.joinerGold = 0.5;
+TRIP.joinerRare = 0.5;
+export const joinGold = (level, hours) => Math.round(TRIP.joinerGold * tripWorth(level, 20) * Math.floor(hours) / 20);
 const POTATO = CROPS.find((c) => c.id === "veg.potato");
 export const TRAVEL_BERRY = Object.assign(priced(["fruit.travel_berry", "Travel berries", 10, "day", 1, "6t"]), { fruit: TRIP.harvest, sell: POTATO.sell, seed: 0, profit: 0, one: "travel berry", special: "trip", for_sale: false, sort: 420 });
 export const foodOf = (hours) => Math.ceil(hours / TRIP.berryHours);
@@ -1782,7 +1790,10 @@ export function play(who, opts = {}) {
       if (!s.trip) {
         let best = null;
         for (const L of TRIP.lengths) {
-          if (opts.food && (s.tripBerries || 0) < foodOf(L.hours)) continue; // (stage 6t: only a length its berries pay for)
+          // (stage 6c2: opts.together 'pair': two friends taking turns, every other trip joined for free (no berries))
+          const joining = opts.together === "pair" && (s.trips || 0) % 2 === 1;
+          if (joining && L.id === "short") continue; // (only overnight and once-a-day trips take a friend)
+          if (opts.food && !joining && (s.tripBerries || 0) < foodOf(L.hours)) continue; // (stage 6t: only a length its berries pay for)
           const back = now + L.hours;
           let next;
           for (let i = v + 1; i < times.length; i++) if (times[i] >= back - 1e-9) { next = times[i]; break; }
@@ -1793,14 +1804,21 @@ export function play(who, opts = {}) {
         if (best && opts.food) {
           // (stage 6t: its berries taken; its old bag's worth back in gold (at home: counted now); a rare seed by chance,
           // sure once TRIP.rareSure hours pass without one, planted at once as the merchant's (its extra crop and golden roll))
-          s.tripBerries -= foodOf(best.L.hours);
+          // (stage 6c2: opts.together: 'alt' a main whose alt joins every trip it can (1.5 × its gold); 'pair' two friends
+          // taking turns: inviting (1.5 ×, its berries) and joining (free, half a trip's gold at its level, half the
+          // chance, half the hours toward the sure one))
+          const joining = opts.together === "pair" && (s.trips || 0) % 2 === 1;
+          const invited = best.L.id !== "short" && (opts.together === "alt" || (opts.together === "pair" && !joining));
+          if (!joining) s.tripBerries -= foodOf(best.L.hours);
           s.firstTripDay = s.firstTripDay === undefined ? day : s.firstTripDay;
-          const back = tripWorth(s.level, best.L.hours);
+          const alone = tripWorth(s.level, best.L.hours);
+          const back = joining ? joinGold(s.level, best.L.hours) : invited ? Math.round(alone * TRIP.inviterGold) : alone;
           s.gold += back;
           s.tripGoldBack = (s.tripGoldBack || 0) + back;
+          s.togetherExtra = (s.togetherExtra || 0) + back - (joining ? 0 : alone);
           earned[Math.min(day, days - 1)] += back;
-          s.rareHours = (s.rareHours || 0) + best.L.hours;
-          if (trnd() < best.L.hours / TRIP.rareEvery || s.rareHours >= TRIP.rareSure) {
+          s.rareHours = (s.rareHours || 0) + (joining ? Math.floor(best.L.hours / 2) : best.L.hours);
+          if (trnd() < (joining ? TRIP.joinerRare : 1) * (best.L.hours / TRIP.rareEvery) || s.rareHours >= TRIP.rareSure) {
             s.rareHours = 0;
             s.tripRare = (s.tripRare || 0) + 1;
             const rc = rareCropOf(day, s.level);
@@ -2014,7 +2032,7 @@ export function play(who, opts = {}) {
   // (gold held, in days of the last fortnight's income: is there something to spend it on?)
   const heldDays = (d) => Math.round(heldBy(d) / Math.max(1, earned.slice(Math.max(0, d - 14), d).reduce((x, y) => x + y, 0) / 14));
   const W = [[0, 7], [7, 14], [14, 28], [28, 56], [56, 91], [91, 182], [182, 365]];
-  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [], berries: s.berriesAll || 0, berriesLost: s.berriesLost || 0, berriesPickedIn: s.berriesPickedIn || 0, seedsBought: s.tripSeedsAll || 0, seedGold: s.tripSeedGold || 0, goldBack: s.tripGoldBack || 0, rare: s.tripRare || 0, rareGold: s.tripRareGold || 0, beans: s.tripBeans || 0, firstDay: s.firstTripDay === undefined ? null : s.firstTripDay } };
+  return { who, level: s.level, plots: s.plots.length, tiers: s.plots.reduce((a, q) => a + q.tier, 0), gold: Math.round(s.gold), perDay: W.map(([a, b]) => avg(a, b)), sc: W.map(([a, b]) => scAvg(a, b)), care: s.sold ? +((100 * s.lostCare) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, pick: s.sold ? +((100 * s.lostPick) / (s.sold + s.lostCare + s.lostPick)).toFixed(1) : 0, levelAt, plotAt, tierAt, gems30: gemsBy(30), gems60: gemsBy(60), gems365: gemsBy(364), held: [14, 28, 56, 91, 182, 364].filter((d) => d < days).map(heldDays), beans: Math.round(s.beans), blue: s.plots.filter((q) => q.tier >= 4).length, bigbed: s.bigbed, bigbedBack: s.bigbedBack, visits: times.length, rareGold: s.rareGold || 0, earnedAll: earned.reduce((x, y) => x + y, 0), tendXp: Math.round(s.tendXp || 0), helpXp: Math.round(s.helpXp || 0), fastBags: s.fastBags || 0, saverGems: s.saverGems || 0, saverGold: s.saverGold || 0, spDone: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].doneDay])), spPlanted: Object.fromEntries(SPECIAL.map((k) => [k.id, sp[k.id].planted || 0])), plantGold: Math.round(s.plantGold || 0), plantSeeds: s.plantSeeds || 0, giftGold: Math.round(s.giftGold || 0), potdSaved: s.potdSaved || 0, ranchGold: Math.round(s.ranchGold || 0), grassGrown: s.grassGrown || 0, baleSpent: s.baleSpent || 0, animalSpent: s.animalSpent || 0, paddockAt: s.paddockAt, animals: ranch ? ranch.animals.length : 0, room: ranchRoom, roomSpent: s.roomSpent || 0, kindsHeld: ranch ? [...new Set(ranch.animals.map((a) => a.kind))].length : 0, acornsAll: s.acornsAll || 0, giantGold: Math.round(s.giantGold || 0), merchantSeeds: s.merchantSeeds || 0, merchantBeans: s.merchantBeans || 0, merchantVisits: s.merchant ? s.merchant.visits : 0, merchantSeen: s.merchant ? s.merchant.seen : 0, decos: (s.decoHad || []).length, decoDays: s.decoDays || {}, wares: (s.waresHad || []).filter((id) => THINGS.some((x) => x.id === id)).length, looks: (s.waresHad || []).filter((id) => LOOKS.some((x) => x.id === id)).length, wareDays: s.wareDays || {}, wareAcorns: s.wareAcorns || 0, lookAnimals: ranch ? ranch.animals.filter((a) => a.look).length : 0, decoAcorns: s.decoAcorns || 0, brushes: s.brushes || 0, brushXp: Math.round(s.brushXp || 0), shareGold: Math.round(s.shareGold || 0), fedGrass: s.fedGrass || 0, tricksAll: s.tricksAll || 0, tricksInTime: s.tricksInTime || 0, tricksLate: s.tricksLate || 0, tricksGone: s.tricksGone || 0, trickXp: Math.round(s.trickXp || 0), trickGold: Math.round(s.trickGold || 0), trickSpent: Math.round(s.trickSpent || 0), tricksSent: s.tricksSent || 0, trickDelay: +(s.trickDelay || 0).toFixed(1), decoGold: Math.round(s.decoGold || 0), beansAll: Math.round(s.beans + (s.beansSpent || 0)), boostGold: Math.round(s.boostGold || 0), cloudsAll: s.cloudsAll || 0, cloudsInTime: s.cloudsInTime || 0, cloudsLate: s.cloudsLate || 0, cloudsGone: s.cloudsGone || 0, cloudsSent: s.cloudsSent || 0, cloudXp: Math.round(s.cloudXp || 0), cloudGold: Math.round(s.cloudGold || 0), cloudSpent: Math.round(s.cloudSpent || 0), lostPickGold: Math.round(s.lostPick), togetherExtra: Math.round(s.togetherExtra || 0), berriesGrown: Math.round(s.berriesGrown || 0), berriesUsed: s.berriesUsed || 0, berrySeeds: s.berrySeeds || 0, savedByBerries: Math.round(s.savedByBerries || 0), trips: { gold: s.snackGold || 0, n: s.trips || 0, hours: s.tripHours || 0, found: s.cardsFound || 0, spares: s.spares || 0, gems: s.tripGems || 0, newDays: s.newDays || [], albumDay: s.albumDay || null, by: s.tripsBy || {}, souvenirs: s.souvenirs || 0, sixthDay: s.sixthDay || {}, souvFirst: s.souvFirst || {}, souvDone: s.souvDone || {}, lineWait: s.lineWait || 0, packets: s.packetsAll || 0, byPlace: s.packets || {}, firstPacket: s.firstPacket || {}, travelGold: Math.round(s.travelGold || 0), travelPlanted: s.travelPlanted || 0, slotDays: s.slotDays || [], cardDays: s.cardDays || [], spareLog: s.spareLog || [], berries: s.berriesAll || 0, berriesLost: s.berriesLost || 0, berriesPickedIn: s.berriesPickedIn || 0, seedsBought: s.tripSeedsAll || 0, seedGold: s.tripSeedGold || 0, goldBack: s.tripGoldBack || 0, rare: s.tripRare || 0, rareGold: s.tripRareGold || 0, beans: s.tripBeans || 0, firstDay: s.firstTripDay === undefined ? null : s.firstTripDay } };
 }
 
 // The checks: the PRD's rules ("The numbers"); each says what's broken
@@ -2276,6 +2294,19 @@ export function check(opts = {}) {
       logF.push("once a day, picking travel berries from " + n + " friends: " + t.berriesPickedIn + " picked, " + t.n + " trips, " + (t.hours / Math.max(1, 365 - t.firstDay)).toFixed(1) + " h away a day, trips' gold " + ((100 * t.goldBack) / Math.max(1, pk.earnedAll)).toFixed(2) + "%, " + t.rare + " rare seeds, " + t.souvenirs + " souvenirs");
       want(t.goldBack <= 0.03 * pk.earnedAll && t.rareGold <= 0.02 * pk.earnedAll, "once a day, picking from " + n + " friends: trips' gold at most 3%, rare fruit at most 2% (one trip at a time)");
     }
+    // (stage 6c2: trips together: a main with an alt joining every trip gains little; two friends taking turns stay near
+    // a trip alone's gold; 6t's checks on both)
+    for (const [mode, words] of [["alt", "a main whose alt joins every trip"], ["pair", "two friends taking turns (one invites, the other joins)"]]) {
+      const base = byF["once a day (after school)"];
+      const tg = play("once a day (after school)", { ranch: true, trips: true, travel: true, food: true, together: mode });
+      const t = tg.trips;
+      logF.push("once a day, " + words + ": " + t.n + " trips, trips' gold " + ((100 * t.goldBack) / Math.max(1, tg.earnedAll)).toFixed(2) + "% (alone " + ((100 * base.trips.goldBack) / Math.max(1, base.earnedAll)).toFixed(2) + "%), the extra " + ((100 * tg.togetherExtra) / Math.max(1, tg.earnedAll)).toFixed(2) + "%, " + t.rare + " rare seeds (alone " + base.trips.rare + "), " + t.beans + " golden beans, " + t.found + " postcards");
+      want(t.goldBack <= 0.03 * tg.earnedAll && t.rareGold <= 0.02 * tg.earnedAll, "once a day, " + words + ": trips' gold at most 3%, rare fruit at most 2%");
+      want(t.found + t.spares + t.souvenirs + t.packets === Math.floor(t.hours / TRIP.card), "once a day, " + words + ": a find for every " + TRIP.card + " hours away, joined hours counted");
+      // (free joining keeps a pair's pets away more (the product owner's rule): what together adds, kept small)
+      want(tg.togetherExtra <= 0.015 * tg.earnedAll, "once a day, " + words + ": what travelling together adds at most 1.5% of the farm's gold (" + ((100 * tg.togetherExtra) / Math.max(1, tg.earnedAll)).toFixed(2) + "%)");
+    }
+    logF.push("Joining's gold at level 20: " + [6, 10, 14, 20].map((h) => h + " h " + joinGold(20, h)).join(", ") + "; a trip alone's: overnight " + tripWorth(20, 10) + ", once a day " + tripWorth(20, 20));
     logF.push("Once a day: each place's sixth postcard and its souvenirs: " + PLACES.map((q) => q.name + " " + (onceF.sixthDay[q.id] ?? "-") + "/" + (onceF.souvFirst[q.id] ?? "-") + "-" + (onceF.souvDone[q.id] ?? "-")).join(", ") + "; seed " + berrySeedPrice(20) + " gold at level 20; chance words: " + TRIP.lengths.map((L) => L.id + " 1 in " + rareOneIn(L.hours)).join(", "));
     if (args.includes("--6t")) console.log(logF.join("\n"));
   }

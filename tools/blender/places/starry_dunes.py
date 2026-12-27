@@ -92,3 +92,5 @@ def build(n, kind):
 
 
 VIEWS = 6
+# (stage 6c2: the together postcard: view 1 with the friend's pet beside yours, across the camera's view on this side (postcards.py -- together))
+TOGETHER = {"view": 1, "side": -1, "pose": "sit", "back": 1.0, "aim": 0.95}

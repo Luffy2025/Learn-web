@@ -339,7 +339,7 @@ Each stage's tasks say exactly how; for every Must:
 | 8. Brushing and feeding friends' animals (stage 5c) | A pull to help, or to ask for help | Real friends only; never taken from the owner; nothing asks you to come back or to help ("brush again tomorrow" never said); shares never expire; Feed all asks first |
 | 9. Guard berries (stage P) | A pull to come back when a guard ends, or to watch for a friend's | Grown for farm gold, never gems or money; friends see only "Guarded", never when it ends; the owner sees the end on their own clock, with no countdown, no colour change and no notification; never sold, so never a way to make gold |
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
-| 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1; travel food 6t) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap; the merchant holding the key to trips (its seed, one a visit) | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away; before 6t never a repeat till all are found, then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; before 6t snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told; travel food (6t, update 68): no snacks; a trip takes travel berries (a berry for each 2 hours away) from the merchant's seed (one a visit, a missed visit's waits for the next: never a rush; nothing bought with money); each trip one random open place and everything from it (the product owner's rule: the steady finds above became chance in which postcard, a copy a spare for swapping; a find still every 10 hours); gold back steady by hours; a rare seed by chance, its chance said beside the length ("About 1 in 5 day trips…"), rolled at Go, never bought, at most 200 hours without one; nothing by mail, everything at home listed once |
+| 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1; travel food 6t; trips together 6c2) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap; the merchant holding the key to trips (its seed, one a visit) | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away; before 6t never a repeat till all are found, then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; before 6t snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told; travel food (6t, update 68): no snacks; a trip takes travel berries (a berry for each 2 hours away) from the merchant's seed (one a visit, a missed visit's waits for the next: never a rush; nothing bought with money); each trip one random open place and everything from it (the product owner's rule: the steady finds above became chance in which postcard, a copy a spare for swapping; a find still every 10 hours); gold back steady by hours; a rare seed by chance, its chance said beside the length ("About 1 in 5 day trips…"), rolled at Go, never bought, at most 200 hours without one; nothing by mail, everything at home listed once; trips together (6c2, update 71): an invite only to a real friend, one a trip; joining free and only in the first part of a trip (no rush: it simply passes, a Not this time says nothing to the inviter); the inviter's 1.5 × and the joiner's half kept small (what travelling together adds at most 1.5% of a farm's gold, the model's); a postcard of both, every one kept, never counted toward a set, no gems |
 
 ## The numbers
 
@@ -5029,6 +5029,40 @@ GitHub link runs 65 and 66 by itself).
   same on the server and the page (a half up); the header names the copies' real updates; an older server's bale price
   shown till 70 runs; Let go's words (a meadow animal, a rare look, the goods from the answer), "Friends' bugs ate 7",
   "its owner or another friend".
+
+## Result: stage 6c2
+
+**Built (27 December 2026)**: T6c2.1 to T6c2.8, rewritten for travel food (on main once tested: Supabase's GitHub link
+runs update 71).
+
+- **What it does**: at Go, on an overnight or once-a-day trip, one real friend whose pet is home may be invited; your
+  trip is rolled exactly as alone, and the invite goes if that place is open to them (else your pet goes alone, said).
+  They join for free in the trip's first 30% (Not this time hides it, saying nothing to you): their pet goes to the same
+  place, home with yours, its finds that place's for the whole hours away. You get 1.5 × the trip's gold (written at the
+  join, so it stays); they get half a once-a-day trip's gold at their level for the hours away, and half the rare
+  chance. Each of you gets a postcard of both pets at that place at your own homecoming: the album's seventh tile (the
+  newest, Who with listing every friend), and the homecoming card's picture.
+- **The numbers** (the model): a main with an alt joining every trip adds 0.57% of its farm's gold; two friends taking
+  turns travel about twice as much (joining is free) and add 1.15%; both within 6t's limits (trips' gold at most 3%, rare
+  fruit at most 2%) and the 1.5% check. At level 20 a joiner gets 3,300 for 6 hours, 11,000 for 20.
+- **The pictures**: 48 (8 places × 6 pairs), each place's roomiest view with the friend's pet beside yours across the
+  camera's view and the camera centred on the pair; about 7 KB each, 320 KB in all; each place seen close up.
+- **Tests**: the model (3293), Node (325), tsc clean, the SQL test both ways (1032; 997); the pages one at a time:
+  steps111 (18, new: three pretend friends), steps108 (39), steps110 (33), steps67 (52). All pass. (The SQL test after the
+  review: 1040; 1005.)
+- **The plan review** (0 Blockers, 6 Major, 7 Minor, 3 Nits), all taken in; **the stage review** (0 Blockers, 2 Major,
+  9 Minor, 5 Nits), all taken in: Go with a friend took the farm's lock before its pace row (the other way round from
+  every step: a deadlock with the window's read): fixed; the tests it named written (the window's edge, your own pet
+  away, the joiner's finds only that place's, half the hours toward the sure seed, two friends' postcards at one place,
+  a trip alone after, a join clearing your other invites, the testers' time tool, the seventh tile never counted);
+  Go's answer read after its invite; "invited" only while joining's possible; the free-join words before the paddock;
+  a failed read hides the tiles; "back tomorrow about 9 am", "about 600 farm gold"; a refused Go forgets its choice; the
+  Trips place's mark counts invites with swap offers; the pictures again (both pets turned to the camera, whole, the
+  camera on the pair); the unique index; an invite checked before any lock; the tile's picture not read twice.
+- **Built differently**: old invites are deleted at the inviter's homecoming and new trip, at a join (the joiner's) and
+  at Not this time (the reader's), not in a copy of `farm_get`: one row an inviter, so nothing piles up.
+- **Defaults for the product owner**: the place first, then the invite (an invite never changes your finds); a joiner's
+  gold by their own level; joining's window 30%.
 
 ## Where it comes from
 

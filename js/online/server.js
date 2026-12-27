@@ -678,6 +678,19 @@ const Server = {
   async farmTripGo(length, friend, request) {
     return answer(await this.client.rpc("farm_trip_go", { len: length, invite_friend: friend || null, req: request || null }));
   },
+  // (stage 6c2, update 71: trips together: joining a friend's trip (free), Not this time, Go's friends, your together postcards)
+  async farmTripJoin(inviter, request) {
+    return answer(await this.client.rpc("farm_trip_join", { inviter, req: request || null }));
+  },
+  async farmTripDecline(inviter, request) {
+    return answer(await this.client.rpc("farm_trip_decline", { inviter, req: request || null }));
+  },
+  async farmTripFriends() {
+    return answer(await this.client.rpc("farm_trip_friends"));
+  },
+  async farmTogether() {
+    return answer(await this.client.rpc("farm_together"));
+  },
   async farmMerchantBerry(request) {
     return answer(await this.client.rpc("farm_merchant_berry", { req: request || null }));
   },

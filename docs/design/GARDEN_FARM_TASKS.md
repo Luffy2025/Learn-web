@@ -55,7 +55,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6t Travel food (update 68) | T6t.1 ☑ · T6t.2 ☑ · T6t.3 ☑ · T6t.4a ☑ · T6t.4b ☑ · T6t.5 ☑ · T6t.6 ☑ · T6t.7 ☑ · T6t.8 ☑ · T6t.9 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 68) |
 | F1 The audit's fixes, part 1 (update 69) | TF1.1 ☑ · TF1.2 ☑ · TF1.3 ☑ · TF1.4 ☑ · TF1.5 ☑ · TF1.6 ☑ · TF1.7 ☑ | ☑ (27 Dec 2026: update 69) |
 | F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
-| 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
+| 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
 | 6d to 7 | (each written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
@@ -4602,75 +4602,68 @@ review alongside.
 
 ## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2, and "6c2 rewritten for travel food")
 
-After F2. **Update 71** (68 to 70 were taken by 6t, F1 and F2: every "update 68" below reads "update 71", every "67's"
-copy the newest one). Tests: only the pages each change touches, World pages one at a time, once at the end.
-
-**Travel food changes these rules** (27 December 2026, the product owner's answers; where they differ from the rules
-below, these stand):
-- **No bags**: `farm_trip_go(len, invite_friend, req)` is 68's (it refuses a friend now): 71's copy takes the invite;
-  `farm_trip_join(inviter, req)` takes no bag (joining is free: no berries).
-- **The place**: the inviter's trip rolled as alone (68's `farm_trip_roll`); the invite made only if that place's level ≤
-  the friend's level, else the pet goes alone and the answer says `invite: 'not_open'` with the place.
-- **Joining's window**: now − the inviter's start ≤ 0.3 × the trip's length hours (not "2 hours left").
-- **The joiner's finds**: `farm_trip_roll_at(me, lvl, hours, started, place)`: 68's roll with the place given (a random
-  one of its six not found, a copy a spare; one souvenir a trip; then plain finds), hours = back − join.
-- **Gold and the rare seed**: 68 rolls them at Go and pays at landing. The inviter's gold × 1.5 at landing when
-  `with_friend` is set (rare: as alone). The joiner's gold: half of `farm_trip_bag_worth(joiner's level, length)` (the
-  day bag's worth for the trip's length, as 68's gold), rolled at join; its rare roll with half the chance
-  (`farm_trip_rare_roll() < 0.5 × hours ÷ 100`), half its hours added to `trip_rare_hours`.
-- **T6c2.1's model**: `joinWorth` dropped; `TRIP.joinShare` 0.3, `TRIP.inviterGold` 1.5, `TRIP.joinerGold` 0.5,
-  `TRIP.joinerRare` 0.5; checks: a once-a-day player and a friend who join each other's trips every other day stay
-  within 1.15 × a once-a-day player's gold, and no way of playing gains by alts joining (an alt's own gold isn't the
-  main's; the main's 1.5 × only with a real friend).
+After F2. **Update 71** (`supabase/updates/update-71-farm-trips-together.sql`, after 70: it stops with a message without
+it). Rewritten for travel food after its plan review (27 December 2026). Tests: only the pages each change touches, World
+pages one at a time, once at the end.
 
 **The rules** (written once here):
-- **An invite**: only with a night or day trip; to one friend you're `farm_swap_ok` with, at trip level, whose pet is
-  home now (no trip, or home, or past its back time). The trip's place: among places open to both (level ≤ both
-  levels): one with postcards you haven't found (the pet's choice); else the first place in your line if open to both;
-  else your seed place if open to both; else the pet's choice of those. The invite: `farm_trip_invites` (inviter: the
-  key, one a trip; invitee; made; declined), `on delete cascade` both. It names no times: a join reads the inviter's
-  locked `farm_trips` row (its place and back time), so the tester's tools never leave it stale. Deleted when the
-  inviter's trip lands (68's `farm_trip_land`) or a new one's sent.
-- **A trip's friend**: `farm_trips.with_friend` (`on delete set null`) and `with_pet`: written at a join on both trips,
-  written null by `farm_trip_go` and 68's `farm_trip_land` (after the together row), so a solo trip after a trip
-  together is solo (63's `farm_trip_send` lands the overdue trip first, so its trip starts clear).
-- **A trip to a given place** (`farm_trip_roll_at(me, lvl, hours, started, place)`, beside 66's roll, whose inputs
-  stay): the finds' rule with the place fixed: (1) a postcard of that place not found yet (sets `trip_quiet`); else (2) a
-  souvenir of that place when due (the place finished: all six found or taken; due when none of its souvenirs is found
-  yet or the slot − `trip_quiet` ≥ 14; keepsakes then thing); else (3) a plain find (`trip_plain` + 1): every 4th a
-  spare of that place, the rest a packet of its seeds (its `seeds:<place>` count kept, as 66's roll). The inviter's trip
-  and the joiner's both rolled this way.
-- **Joining** (`farm_trip_join(inviter, bag, req)`): the invitee; both farms locked in owner order (never `farm_lock(me)`
-  first), then the invite and both trips `for update`; checked: the invite's yours, not declined, the inviter's trip out
-  and not joined, at least 2 whole hours left, `farm_swap_ok`, your level ≥ 10, a pet, **your pet not away** (as
-  `farm_trip_send`); your overdue trip lands first; hours = whole hours left; the bag worth at least `joinWorth(your
-  level, hours)`; your trip: that place, rolled by `farm_trip_roll_at` for those hours, back at the inviter's back time,
-  `length` 'day' when hours ≥ 15 else 'night', `with_friend` the inviter, `with_pet` their trip's pet; theirs:
-  `with_friend` you, `with_pet` your pet; `trip_hours` + hours; other invites to you deleted.
-- **Coming home together**: a trip with `with_friend` set gives, at its landing, a together postcard:
-  `farm_together_found` (id, owner `on delete cascade`, place, friend `on delete set null`, my_pet, their_pet, at; a
-  unique index on (owner, place, friend): one a place a friend, the newest kept; no read policy); `landed.together`
-  ({place, name, pet, their_pet}). A trip whose friend was deleted while away still gives it ("a friend").
-- **Lists**: `invites` (in `farm_trip_json`) only the ones you can join: not declined, at least 2 hours left, the trip
-  still out and not joined, `farm_swap_ok`, your pet home.
-- **Old invites**: deleted once their trip's home or gone (in `farm_get`, everyone's).
+- **Inviting** (`farm_trip_go(len, invite_friend, req)`, 68's three arguments; 68's `farm_trip_go_as(me, len, req)`
+  redefined in place with an invite argument's work done by the caller, so 68's `farm_trip_send` keeps calling it): only
+  overnight and once-a-day trips; the friend: `farm_swap_ok` with you, level ≥ trip level, a pet home (no trip, home, or
+  past its back time). Checked before anything's spent; a friend who fails a check refuses Go ("Mia's pet is away now")
+  so nothing's lost. Your trip is rolled exactly as alone (68's `farm_trip_roll`: never changed by an invite). If the
+  place's level ≤ the friend's level the invite is made (`farm_trip_invites`: inviter (the key, one a trip), invitee,
+  made; `on delete cascade` both; no read policy; an index on invitee), else the pet goes alone. Go's answer:
+  `invite: { state: 'sent' | 'not_open', place, name }`.
+- **The window**: an invite can be joined while now − the inviter's `started` ≤ 0.3 × (`back_at` − `started`), read on
+  the inviter's locked trip (an overnight trip: 3 hours; a once-a-day: 6). The invites list uses the same rule.
+- **Joining** (`farm_trip_join(inviter, req)`, free: no berries): both farms locked in owner order (never
+  `farm_lock(me)` first), then `farm_answered(me, req)` (a repeat answers as before), then the invite and both trips
+  `for update`; checked: the invite's yours, not declined, the inviter's trip out, not joined, within the window,
+  `farm_swap_ok`, your level ≥ 10 and ≥ the place's level, a pet, your pet not away; your overdue trip lands first.
+  Hours = floor((the inviter's `back_at` − now) in hours). Your trip: `started` now, `back_at` the inviter's, `length` the
+  inviter's, the place theirs, cards by `farm_trip_roll_at(me, lvl, hours, started, place)` (68's roll with the place
+  given: a random one of its six while any aren't found (a copy a spare), one souvenir a trip, then plain finds),
+  `gold` = round(0.5 × the once-a-day bag's worth at your level × hours ÷ 20), `rare`: `farm_trip_rare_roll()` < 0.5 ×
+  hours ÷ 100, or sure when `trip_rare_hours` + floor(hours ÷ 2) ≥ 200 (kind `farm_rare_crop(farm_day(), your level)`;
+  the count reset only when a kind exists, else + floor(hours ÷ 2)); `trip_hours` + hours; `with_friend` the inviter,
+  `with_pet` their pet. Theirs: `gold` = round(gold × 1.5) (written now: a joiner who deletes their account later
+  doesn't take it away), `with_friend` you, `with_pet` your pet. Your other invites deleted (only yours: one owner's
+  rows, so no deadlock). Answer: `joined: { place, place_name, back_at, gold }`.
+- **Coming home** (68's `farm_trip_land` copied): a trip with `with_pet` set (the together sign; `with_friend` may be
+  null after a deletion: "a friend") adds the together postcard: `farm_together_found` (id, owner `on delete cascade`,
+  place, friend `on delete set null`, my_pet, their_pet, at; unique (owner, place, friend): one a place a friend, the
+  newest kept; no read policy); `landed.together` ({place, name, pet, their_pet}); then `with_friend`, `with_pet`
+  cleared and the inviter's invite deleted. `farm_trip_go` writes them null on a new trip.
+- **Not this time** (`farm_trip_decline(inviter, req)`): hidden from you; nothing said to them.
+- **Lists** (68's `farm_trip_json` copied): `together: true` (the sign); `invites` only ones you can join now (the
+  window, not declined, still out and not joined, `farm_swap_ok`, your pet home, the place open to you): inviter id,
+  name, pet, place, back_at, join_by; `out.with` {name, pet} once joined, `out.invited` {name} while waiting.
+  `farm_trip_friends()` (Go's list). `farm_together()` (the album's seventh tiles).
+- **Old rows**: in 68's `farm_get` copy, the reader's own old invites deleted (theirs only: no deadlock with a join).
+- **Before the paddock**: players of levels 10 to 14 travel too; joining is the same.
 
 ### T6c2.1 The numbers model: trips together
-- **Change**: `TRIP.joinMin` (2); `joinWorth(level, hours)` (the day bag's worth × hours ÷ 20, rounded up; checked:
-  straight with hours, never more than a day bag); `play()`'s option `together` (a once-a-day player joining a friend's
-  trip on some days: the finds by the given place, the hours as joined); checks: the finds' count rule with joined hours,
-  gold within 0.97 to 1.05 × as before; printed: a joiner's bag at 2, 6, 10 and 19 hours.
+- **Change**: `TRIP.joinShare` 0.3, `TRIP.inviterGold` 1.5, `TRIP.joinerGold` 0.5, `TRIP.joinerRare` 0.5; `play()`'s
+  option `together`: a pair alternating every trip (one invites, the other joins, swapping), and a main with one alt
+  joining every trip (the main always the inviter). Checks (6t's kept on both: trips' gold ≤ 3% of the farm, rare fruit
+  ≤ 2%, a find every 10 hours counting joined hours): what travelling together adds (the inviter's extra half, the
+  joiner's gold) ≤ 1.5% of the farm's gold, for the alt and for the pair (free joining keeps a pair's pets away about
+  twice as much: within 6t's limits); the joined trips left out of "no trip before the paddock".
+  Printed: each run's trips' gold, rare seeds and golden beans a year.
 - **Done when**: `--check` passes.
 - **Size**: S
 
 ### T6c2.2 `grow.js`: the trips together's words
 - **Change**: `hasTogether(data)` (`data.trip.together === true`); the invite's words ("Sam's cat invites your dog on a
-  trip to Pebble Bay: back about 7 pm"), joining's ("Your dog will be away about 9 hours: snacks worth 1,200 farm
-  gold"), the away words with a friend ("Your cat's at Pebble Bay with Mia's dog"), "Mia's dog joined", the homecoming's
-  ("… and a postcard of you both!"), the tile's ("Your cat and Mia's dog at Pebble Bay", "Been to Pebble Bay with Mia,
-  Sam", "Travel with a friend's pet to find it"); `togetherPicture(place, a, b)` (`together/<place>_<a>_<b>.webp`, the
-  pets in a fixed order); `joinWorth` the model's.
-- **Done when**: Node: each word, the picture's name for every pair both ways round.
+  trip to Pebble Bay: join by 1:30 pm, back about 7 pm"), joining's ("Free: your dog comes home with Sam's cat about 7
+  pm, with about 600 farm gold and a small chance of a rare seed"), Go's with a friend ("Mia's dog can join if Pebble Bay
+  is open to them"), the away words ("Your cat's at Pebble Bay with Mia's dog"), "Mia's dog joined", "Pebble Bay isn't
+  open to Mia yet: your cat went on its own", the homecoming's ("… and a postcard of you both!"), the tile's ("Your cat
+  and Mia's dog at Pebble Bay", "Been to Pebble Bay with Mia, Sam", "Travel with a friend's pet to find it"); the
+  joiner's gold as the server's; `togetherPicture(place, a, b)` (`together/<place>_<a>_<b>.webp`, the pets in a fixed
+  order); the pre-paddock trips' words mention joining.
+- **Done when**: Node: each word, the gold sum, the picture's name for every pair both ways round.
 - **Size**: S
 
 ### T6c2.3a and T6c2.3b The together pictures (a: the first four places'; b: the other four's) (**risky**: the look)
@@ -4681,68 +4674,69 @@ below, these stand):
 - **Done when**: each place's six within budget; each seen close up (both pets clear, the place's look).
 - **Size**: M each (the making not counted)
 
-### T6c2.4a Update 68: the tables and the roll at a place (**risky**: the roll)
-- **Change**: `supabase/updates/update-68-farm-trips-together.sql` (stops with a message when 67 isn't there; safe
-  twice): `farm_trip_invites` (as the rules; no read policy; an index on invitee); `farm_trips.with_friend`,
-  `with_pet`; `farm_together_found` (as the rules); `farm_trip_roll_at`; `farm_trip_place_both(me, them, lvl, them_lvl)`
-  (the invite's place); every helper revoked from `authenticated`; setup.sql.
+### T6c2.4a Update 71: the tables and the roll at a place (**risky**: the roll)
+- **Change**: the update file (its guard on 70; safe twice): `farm_trip_invites`; `farm_trips.with_friend` (`on delete
+  set null`), `with_pet`; `farm_together_found`; `farm_trip_roll_at` (68's roll with the place given); every helper
+  revoked from `authenticated`; setup.sql.
 - **Done when**: the SQL test (T6c2.7).
 - **Size**: M
 
-### T6c2.4b Update 68: going, joining, coming home
-- **Change**: `farm_trip_go(len, bag, invite_friend, req)` (63's `farm_trip_send` with the invite: no friend, the same
-  as `farm_trip_send` but writing `with_friend` null; a friend: night or day only, the rules; the inviter's old invite
-  replaced); `farm_trip_join(inviter, bag, req)`; `farm_trip_decline(inviter, req)` (declined: hidden from you, nothing
-  said to them); `farm_trip_friends()` (the invite's list: friends `farm_swap_ok` at trip level whose pet is home: id,
-  name, pet, level); `farm_together()` (yours: place, name by `farm_friend_name`, my_pet, their_pet, at); copies of 66's
-  `farm_trip_land` (the together row, `landed.together`, `with_friend` and `with_pet` cleared, the invite deleted) and
-  67's `farm_trip_json` (`together`: true; `invites` as the rules (inviter id, name, pet, place, back_at); `out.with`:
-  {name, pet} once joined, `out.invited`: {name} while waiting (a decline still reads as waiting)); 67's `farm_get` (old
-  invites deleted); each step answering `farm_json(me) || {…}`; setup.sql; the migration copy, written last, after the
-  pictures.
+### T6c2.4b Update 71: going, joining, coming home
+- **Change**: as the rules: 68's `farm_trip_go` and `farm_trip_go_as` copied (the invite; `with_friend`, `with_pet`
+  null); `farm_trip_join`, `farm_trip_decline`, `farm_trip_friends`, `farm_together`; copies of 68's `farm_trip_land`,
+  `farm_trip_json` and `farm_get`; each step answering `farm_json(me) || {…}`; setup.sql; the migration copy, written last,
+  after the pictures.
 - **Done when**: the SQL test (T6c2.7).
 - **Size**: L
 
 ### T6c2.5 The pretend server and the calls
-- **Change**: `fake.js` as update 68 (`FB.farmTogetherOff`, implied by `farmSwapsOff`; the rules; the roll at a place);
-  `Server.farmTripGo`, `farmTripJoin`, `farmTripDecline`, `farmTripFriends`, `farmTogether`; `context.js` (Go calls
-  `farmTripGo` when 68's there, else `farmTripSend`).
+- **Change**: `fake.js` as update 71 (`FB.farmTogetherOff`, implied by `farmF2Off`; the rules; the roll at a place);
+  `Server.farmTripJoin`, `farmTripDecline`, `farmTripFriends`, `farmTogether`; `context.js`: Go sends the friend only when
+  `hasTogether` (68's `farmTripGo` there already).
 - **Done when**: `tsc`; the steps page's answers.
 - **Size**: M
 
 ### T6c2.6 The window: inviting, joining, the seventh tile
-- **Change**: `trips-window.js`: at home, on night or day, "Invite a friend's pet" (a short list from
-  `farm_trip_friends`, none chosen at first; read when chosen; a failure said); Go's question with the friend; the invites
-  waiting for you, each Join (your bag by hours: the bag's own lines, filled for you) and Not this time; away: with whom,
-  "Mia's dog joined"; the album: each place's seventh tile after its six postcards (the newest together picture, a tap
-  listing who with), not found: "Travel with a friend's pet to find it"; `farm.js`'s homecoming card with the together
-  postcard's picture and words; `css/farm.css`; UI.md.
-- **Done when**: the steps pages' checks; 44 px at 360 px; focus kept.
+- **Change**: `trips-window.js`: at home, on overnight or once-a-day, "Invite a friend's pet" (a short list from
+  `farm_trip_friends`, none chosen at first; read when chosen; a failure said); Go's question with the friend ("if
+  Pebble Bay is open to them"); Go's answer when it didn't go; the invites waiting for you, each Join (free: the gold,
+  the chance, back at, join by) and Not this time; away: with whom, "Mia's dog joined"; the album: each place's seventh
+  tile after its six postcards (the newest together picture, a tap listing who with), not found: "Travel with a friend's
+  pet to find it"; `farm.js`'s homecoming card with the together postcard's picture and words; `css/farm.css`; UI.md.
+- **Done when**: the steps page's checks; 44 px at 360 px; focus kept.
 - **Size**: L
 
 ### T6c2.7 The tests
-- **Change**: Node (`joinWorth`, the words, every together picture: 48, each at most 20 KB, about 0.7 MB in all; the
-  seventh tile never counted toward a set; 68's two-person steps' lock order, as 67's); the SQL test's 68 section (every
-  helper not runnable by `authenticated`; the three tables unreadable straight; an invite: night and day only, real
-  friends, one a trip, the place open to both, the friend's pet home; joining with at least 2 hours left, refused with
-  less; refused while your pet's away; the bag by hours; the same place and back time; the joiner's finds only that
-  place's (postcards, then its souvenirs, then spares and seeds of it, the seeds counted); the together postcard for both
-  whoever lands first; two friends' together postcards at one place both kept; then a solo trip (by 63's send and by
-  `farm_trip_go`): no together postcard, no `out.with`; an older page's `farm_trip_send` inviting nobody; Not this time
-  (hidden from the invitee, the inviter still "invited"); joining clears the other invites; an unfriend between invite
-  and join refused; the tester's time tool and "home now" with an invite (no stale times); an account deleted: the
-  together row kept as "a friend", its invites gone, `with_friend` null; old invites deleted; 68's guard);
-  `tests/pages/steps111.js` (two pretend players: an invite, Not this time, a second invite, Join, away together, home:
-  the card and the seventh tile and its list; a phone's size; `FB.farmTogetherOff`: nothing new); `run.ps1`.
+- **Change**: Node (the words, the gold sum, every together picture: 48, each at most 20 KB, about 0.7 MB in all; the
+  seventh tile never counted toward a set; 71's join's lock order, as 67's two-person steps); the SQL test's 71 section
+  (every helper not `authenticated`'s; the three tables unreadable straight; Go with a friend: overnight and day only,
+  real friends, the friend's pet home (refused before anything's spent), the place rolled as alone, `not_open` going
+  alone; joining: inside the 30% (its edge both sides), refused after, refused while your pet's away, free (the joiner's
+  berries untouched), the same place, back time and length, the hours floored; the inviter's gold 1.5 × and the joiner's
+  half of their day bag's for the hours; the joiner's rare seed with the dice fixed (half the chance; half the hours
+  toward 200); the joiner's finds only that place's; the together postcard for both whoever lands first, and kept after
+  the joiner's account is deleted ("a friend"); two friends' together postcards at one place both kept; then a solo trip:
+  no together postcard, no `out.with`; an older page's `farm_trip_send` inviting nobody; Not this time; joining clears
+  the joiner's other invites; an unfriend between invite and join refused; a repeated join request answered once; the
+  tester's time tool with an invite (no stale times); old invites deleted; 71's guard); `tests/pages/steps111.js` (two
+  pretend players: an invite, Not this time, a second invite, Join, away together, home: the card and the seventh tile
+  and its list; a phone's size; `FB.farmTogetherOff`: nothing new); `run.ps1`.
 - **Done when**: written; run with the rest in T6c2.8.
 - **Size**: M
 
-### T6c2.8 The one test run, the docs, the stage review, main
-- **Change**: the farm's pages 83 to 111, steps61, 62, 67, 69 and 101; `npm run check`; the SQL test both ways;
-  PROJECT.md, SETUP-ONLINE.md (68 after 67), TESTING.md, UI.md, BLENDER.md, R34's row; `?v=`; the PRD's Result; the
-  board; a stage review; pushed to main; 68 checked live.
-- **Done when**: all pass; on main; 68 live.
+### T6c2.8 The test run, the docs, the stage review, main
+- **Change**: the pages these changes touch (steps108, steps110, steps111, steps67), one at a time; `npm run check`; the
+  SQL test both ways; PROJECT.md, SETUP-ONLINE.md (71 after 70), TESTING.md, UI.md, BLENDER.md, R34's row; `?v=`; the
+  PRD's Result; the board; a stage review; pushed to main; 71 checked live.
+- **Done when**: all pass; on main; 71 live.
 - **Size**: M
+
+### Stage 6c2's plan review, rewritten for travel food (27 December 2026)
+One reviewer: 0 Blockers, 6 Major, 7 Minor, 3 Nits, all taken in above: 68's bodies copied (M1); the joiner's gold, length
+and stored gold (M2); whole hours (M3); the 1.5 × written at the join and `with_pet` the together sign (M4); the model's
+runs that can catch a pair and an alt (M5); the old bag rules rewritten in place (M6); the join's order and place check,
+Go refusing before spending, the window on the locked trip, the joiner's rare seed's kind, own invites only, 68's
+`farm_trip_go_as` redefined, trips before the paddock (minors); the file's name, Join's answer, Go's question (nits).
 
 ### Stage 6c's task review (26 December 2026)
 A fresh reviewer (read the code each task changes): 2 Blockers, 7 Major, 9 Minor, 3 Nits, all taken in:

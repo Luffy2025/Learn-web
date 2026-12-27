@@ -471,6 +471,27 @@ const FAKE_FARM = {
   // grapes with no power)
   f2Off: () => Boolean(FB.farmF2Off || FAKE_FARM.f1Off()),
   TK: () => (FAKE_FARM.f2Off() ? FAKE_FARM.G.TRICK_58 : FAKE_FARM.G.TRICK), // (the trick rewards' numbers then)
+  // (update 71 (stage 6c2): before it, no trips together: FB.farmTripInvites [{ inviter, invitee, made, declined }],
+  // FB.farmTogetherFound [{ owner, place, friend, my_pet, their_pet, at }])
+  togetherOff: () => Boolean(FB.farmTogetherOff || FAKE_FARM.f2Off()),
+  awayNow: (id) => { const t = ((FB.farms || {})[id] || {}).trip; return Boolean(t && !t.home && t.back > FAKE_FARM.now()); },
+  joinBy: (t) => t.started + FAKE_FARM.G.TRIP.joinShare * (t.back - t.started),
+  joinGoldOf(f, hours) {
+    const day = FAKE_FARM.rowsNow().tripBags.find((x) => x.level === f.level && x.length === "day");
+    return FAKE_FARM.G.joinGold(day ? Number(day.worth) : 0, hours);
+  },
+  invitesFor(me) {
+    const now = FAKE_FARM.now();
+    const mine = FB.farms[me];
+    const r = FAKE_FARM.rowsNow();
+    if (!mine || mine.level < FAKE_FARM.G.TRIP.level || !FAKE_FARM.homePet(me) || FAKE_FARM.awayNow(me)) return [];
+    return (FB.farmTripInvites || []).filter((i) => i.invitee === me && !i.declined).map((i) => {
+      const t = ((FB.farms || {})[i.inviter] || {}).trip;
+      const place = t && r.places.find((p) => p.id === t.place);
+      if (!t || t.home || t.back <= now || t.with_pet || now > FAKE_FARM.joinBy(t) || !FAKE_FARM.swapOk(me, i.inviter) || !place || place.level > mine.level) return null;
+      return { inviter: i.inviter, name: FAKE_FARM.friendName(me, i.inviter), pet: t.pet, place: t.place, place_name: place.name, back_at: new Date(t.back).toISOString(), join_by: new Date(FAKE_FARM.joinBy(t)).toISOString(), gold: FAKE_FARM.joinGoldOf(mine, Math.floor((t.back - now) / 3600000)) };
+    }).filter(Boolean);
+  },
   liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
@@ -547,7 +568,8 @@ const FAKE_FARM = {
   },
   tripJson(f, id) {
     const t = f.trip;
-    return Object.assign(FAKE_FARM.swapsOff() ? {} : { swaps: true, swaps_waiting: (FB.farmSwaps || []).filter((s) => s.to === id && FAKE_FARM.swapLive(s)).length }, FAKE_FARM.tripFoodOff() ? {} : { food: true, berries: Number(f.items[FAKE_FARM.G.TRIP_FOOD] || 0) }, { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir), seeds: FAKE_FARM.travelOff() ? undefined : t.cards.filter((c) => c.found && c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) } : null });
+    const inv = (FB.farmTripInvites || []).find((i) => i.inviter === id);
+    return Object.assign(FAKE_FARM.swapsOff() ? {} : { swaps: true, swaps_waiting: (FB.farmSwaps || []).filter((s) => s.to === id && FAKE_FARM.swapLive(s)).length }, FAKE_FARM.tripFoodOff() ? {} : { food: true, berries: Number(f.items[FAKE_FARM.G.TRIP_FOOD] || 0) }, FAKE_FARM.togetherOff() ? {} : { together: true, invites: FAKE_FARM.invitesFor(id) }, { pet: FAKE_FARM.homePet(id), level: FAKE_FARM.G.TRIP.level, out: t ? { pet: t.pet, length: t.length, started: new Date(t.started).toISOString(), back_at: new Date(t.back).toISOString(), place: t.place, home: t.home, ...(FAKE_FARM.togetherOff() ? {} : { with: t.with_pet && !t.home ? { name: FAKE_FARM.friendName(id, t.with_friend), pet: t.with_pet } : null, invited: inv && !t.home && !t.with_pet && FAKE_FARM.now() <= FAKE_FARM.joinBy(t) ? { name: FAKE_FARM.friendName(id, inv.invitee) } : null }), found: t.cards.filter((c) => c.found && c.card).map((c) => c.card), souvenirs: FAKE_FARM.shelfOff() ? undefined : t.cards.filter((c) => c.found && c.souvenir).map((c) => c.souvenir), seeds: FAKE_FARM.travelOff() ? undefined : t.cards.filter((c) => c.found && c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) } : null });
   },
   snackWorth(it) {
     const r = FAKE_FARM.rowsNow();
@@ -561,7 +583,7 @@ const FAKE_FARM = {
   // slots with nothing new between); else a spare)
   // (update 68: the product owner's rule: a random open place, everything from it: a random one of its six till all are
   // found (a copy: a spare); then one souvenir a trip; then plain finds (every 4th a spare, the rest its seeds))
-  tripRollAt(f, hours, started) {
+  tripRollAt(f, hours, started, atPlace) {
     const r = FAKE_FARM.rowsNow();
     const per = FAKE_FARM.G.TRIP.card;
     const before = f.totals.trip_hours || 0;
@@ -569,7 +591,7 @@ const FAKE_FARM = {
     const found = f.postcards || {};
     const sfound = f.souvenirs || {};
     const openPlaces = r.places.filter((p) => p.level <= f.level);
-    const place = FB.farmTripPlace ? openPlaces.find((p) => p.id === FB.farmTripPlace) : openPlaces[Math.floor(Math.random() * openPlaces.length)]; // (a page test may name the place)
+    const place = atPlace ? r.places.find((p) => p.id === atPlace) : FB.farmTripPlace ? openPlaces.find((p) => p.id === FB.farmTripPlace) : openPlaces[Math.floor(Math.random() * openPlaces.length)]; // (a page test may name the place; update 71: a friend's trip's place given)
     if (!place) return { place: null, cards: [] };
     const mine = r.postcards.filter((q) => q.place === place.id);
     const taken = [];
@@ -716,9 +738,19 @@ const FAKE_FARM = {
     // (update 68: its gold and its rare seed, at home)
     if (t.gold) FAKE_FARM.pay(f, "gold", t.gold, "Your pet's trip");
     if (t.rare) FAKE_FARM.give(f, "seed." + t.rare + "~rare", 1);
+    // (update 71: a trip together: the postcard of both, one a place a friend, the newest kept)
+    let together = null;
+    if (t.with_pet && t.place) {
+      FB.farmTogetherFound = (FB.farmTogetherFound || []).filter((g) => !(g.owner === id && g.place === t.place && g.friend === (t.with_friend || null)));
+      FB.farmTogetherFound.push({ owner: id, place: t.place, friend: t.with_friend || null, my_pet: t.pet, their_pet: t.with_pet, at: t.back });
+      together = { place: t.place, name: FAKE_FARM.friendName(id, t.with_friend), pet: t.pet, their_pet: t.with_pet };
+    }
+    FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.inviter !== id);
     t.home = true;
+    t.with_friend = null;
+    t.with_pet = null;
     const place = FAKE_FARM.rowsNow().places.find((p) => p.id === t.place);
-    return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) }, FAKE_FARM.travelOff() ? {} : { seeds: t.cards.filter((c) => c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) }, FAKE_FARM.tripFoodOff() ? {} : { gold: t.gold || 0, rare: t.rare || null });
+    return Object.assign({ pet: t.pet, place: t.place, place_name: place ? place.name : null, cards: t.cards.filter((c) => c.card).map((c) => c.card), gems: r.gems }, FAKE_FARM.shelfOff() ? {} : { souvenirs: t.cards.filter((c) => c.souvenir).map((c) => c.souvenir) }, FAKE_FARM.travelOff() ? {} : { seeds: t.cards.filter((c) => c.seeds).map((c) => ({ crop: c.seeds, n: c.n })) }, FAKE_FARM.tripFoodOff() ? {} : { gold: t.gold || 0, rare: t.rare || null }, FAKE_FARM.togetherOff() ? {} : { together });
   },
   // ----- update 67: swaps (as update 67's functions): FB.farmSwaps [{ id, from, to, give, take, made, state, answered,
   // gems_from, gems_to }], FB.farmSwapNos [{ offerer, friend, give, take }], FB.farmSwapBlocks [{ owner, friend }] -----
@@ -1177,6 +1209,7 @@ Object.assign(Server, {
       }
       f.totals.trip_rare_hours = hours;
       f.items[G.TRIP_FOOD] = have - need;
+      FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.inviter !== me); // (update 71: a new trip: its old invite gone)
       f.trip = { pet, length: len, worth: 0, started: now, back: now + Number(b.hours) * 3600000, place: roll.place, cards: roll.cards, home: false, gold: Number(b.worth), rare };
       f.totals.trip_hours = (f.totals.trip_hours || 0) + Number(b.hours);
       const place = FAKE_FARM.rowsNow().places.find((p) => p.id === roll.place);
@@ -1205,8 +1238,90 @@ Object.assign(Server, {
   async farmTripGo(len, friend, req) {
     await FAKE_FARM.load();
     if (FAKE_FARM.tripFoodOff()) throw new Error("Could not find the function public.farm_trip_go in the schema cache");
-    if (friend) throw new Error("Trips together come soon.");
-    return Server.farmTripSend(len, {}, req);
+    if (!friend) return Server.farmTripSend(len, {}, req);
+    if (FAKE_FARM.togetherOff()) throw new Error("Trips together come soon.");
+    // (update 71: a friend invited: checked before anything's spent; the trip as alone; the invite if its place is open to them)
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    if (len !== "night" && len !== "day") throw new Error("Only overnight and once-a-day trips can take a friend.");
+    if (!FAKE_FARM.swapOk(me, friend)) throw new Error("You can invite real friends only: friends for a day who've both played their farms.");
+    const ff = FB.farms[friend];
+    if (!ff || ff.level < FAKE_FARM.G.TRIP.level) throw new Error(FAKE_FARM.name(friend) + " can travel from level " + FAKE_FARM.G.TRIP.level + ".");
+    if (!FAKE_FARM.homePet(friend)) throw new Error(FAKE_FARM.name(friend) + " hasn't a pet to bring.");
+    if (FAKE_FARM.awayNow(friend)) throw new Error(FAKE_FARM.name(friend) + "'s pet is away now.");
+    const sent = await Server.farmTripSend(len, {}, null);
+    const place = FAKE_FARM.rowsNow().places.find((p) => p.id === f.trip.place);
+    let invite;
+    if (place && place.level <= ff.level) {
+      FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.inviter !== me).concat([{ inviter: me, invitee: friend, made: FAKE_FARM.now(), declined: false }]);
+      invite = { state: "sent", place: f.trip.place, name: FAKE_FARM.name(friend) };
+    } else invite = { state: "not_open", place: f.trip.place, name: FAKE_FARM.name(friend) };
+    return FAKE_FARM.answer(f, req, Object.assign(sent, FAKE_FARM.json(f), { invite })); // (the farm read again: its trip says who's invited)
+  },
+  // (update 71: joining a friend's trip: free, in its first 30%: its place and back time, half a trip's gold at your level
+  // for the whole hours, half the rare chance; theirs 1.5 ×)
+  async farmTripJoin(inviter, req) {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.togetherOff()) throw new Error("Could not find the function public.farm_trip_join in the schema cache");
+    const G = FAKE_FARM.G;
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    const inv = (FB.farmTripInvites || []).find((i) => i.inviter === inviter && i.invitee === me);
+    if (!inv || inv.declined) throw new Error("That invite isn't there any more.");
+    const it = ((FB.farms || {})[inviter] || {}).trip;
+    const now = FAKE_FARM.now();
+    if (!it || it.home || it.back <= now || it.with_pet) throw new Error("That trip can't be joined now.");
+    if (now > FAKE_FARM.joinBy(it)) throw new Error("Too late to join: friends join in the first part of a trip.");
+    if (!FAKE_FARM.swapOk(me, inviter)) throw new Error("You can join real friends only: friends for a day who've both played their farms.");
+    if (f.level < G.TRIP.level) throw new Error("Trips open at level " + G.TRIP.level + ".");
+    const place = FAKE_FARM.rowsNow().places.find((p) => p.id === it.place);
+    if (!place || place.level > f.level) throw new Error("That place opens at level " + (place ? place.level : 0) + ".");
+    const pet = FAKE_FARM.homePet(me);
+    if (!pet) throw new Error("Choose a pet in Your look first: it's the one that goes travelling.");
+    if (f.trip && !f.trip.home && f.trip.back > now) throw new Error("Your " + f.trip.pet + " is away on a trip.");
+    const landed = f.trip && !f.trip.home ? FAKE_FARM.tripLand(f, me) : null;
+    const hours = Math.floor((it.back - now) / 3600000);
+    if (hours < 1) throw new Error("Too late to join: friends join in the first part of a trip.");
+    const roll = FAKE_FARM.tripRollAt(f, hours, now, it.place);
+    const gold = FAKE_FARM.joinGoldOf(f, hours);
+    let rh = (f.totals.trip_rare_hours || 0) + Math.floor(hours / 2);
+    let rare = null;
+    const dice = typeof FB.farmRareRoll === "number" ? FB.farmRareRoll : Math.random();
+    if (dice < (G.TRIP.joinerRare * hours) / G.TRIP.rareEvery || rh >= G.TRIP.rareSure) {
+      rare = (G.rareCropOf(G.dayNumber(FAKE_FARM.day()), f.level, FAKE_FARM.liveCrops()) || {}).id || null;
+      if (rare) rh = 0;
+    }
+    f.totals.trip_rare_hours = rh;
+    f.trip = { pet, length: it.length, worth: 0, started: now, back: it.back, place: it.place, cards: roll.cards, home: false, gold, rare, with_friend: inviter, with_pet: it.pet };
+    f.totals.trip_hours = (f.totals.trip_hours || 0) + hours;
+    Object.assign(it, { gold: Math.round((it.gold || 0) * G.TRIP.inviterGold), with_friend: me, with_pet: pet });
+    FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.invitee !== me);
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { joined: { place: it.place, place_name: place.name, back_at: new Date(it.back).toISOString(), gold, name: FAKE_FARM.friendName(me, inviter), pet: it.pet }, landed }));
+  },
+  async farmTripDecline(inviter, req) {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.togetherOff()) throw new Error("Could not find the function public.farm_trip_decline in the schema cache");
+    const f = FAKE_FARM.farm();
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    for (const i of FB.farmTripInvites || []) if (i.inviter === inviter && i.invitee === FB.me.id) i.declined = true;
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
+  },
+  async farmTripFriends() {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.togetherOff()) throw new Error("Could not find the function public.farm_trip_friends in the schema cache");
+    const me = FB.me.id;
+    return Object.keys(FB.farms || {}).filter((id) => id !== me && areFriends(me, id) && FAKE_FARM.swapOk(me, id) && FB.farms[id].level >= FAKE_FARM.G.TRIP.level && FAKE_FARM.homePet(id) && !FAKE_FARM.awayNow(id)).map((id) => ({ id, name: FAKE_FARM.name(id), pet: FAKE_FARM.homePet(id), level: FB.farms[id].level })).sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
+  },
+  async farmTogether() {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.togetherOff()) throw new Error("Could not find the function public.farm_together in the schema cache");
+    const me = FB.me.id;
+    return (FB.farmTogetherFound || []).filter((g) => g.owner === me).sort((x, y) => y.at - x.at).map((g) => ({ place: g.place, name: FAKE_FARM.friendName(me, g.friend), my_pet: g.my_pet, their_pet: g.their_pet, at: new Date(g.at).toISOString() }));
   },
   async farmTripHome(req) {
     await FAKE_FARM.load();

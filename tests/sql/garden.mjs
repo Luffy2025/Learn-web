@@ -41,6 +41,7 @@ const sql67 = fs.readFileSync(new URL("../../supabase/updates/update-67-farm-swa
 const sql68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-travel-food.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql69 = fs.readFileSync(new URL("../../supabase/updates/update-69-farm-audit-1.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql70 = fs.readFileSync(new URL("../../supabase/updates/update-70-farm-audit-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql71 = fs.readFileSync(new URL("../../supabase/updates/update-71-farm-trips-together.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -152,6 +153,7 @@ let ran66 = ALL; // (update 66 (stage 6b2) likewise)
 let ran67 = ALL; // (update 67 (stage 6c1) likewise)
 let ran68 = ALL; // (update 68 (stage 6t) likewise)
 let ran69 = ALL; // (update 69 (stage F1) likewise: islands can't be closed after it)
+let ran71 = ALL; // (update 71 (stage 6c2) likewise: a friend invited on a trip)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -196,6 +198,7 @@ const after47 = async () => {
   if (ran68) await db.exec(sql68);
   if (ran69) await db.exec(sql69);
   if (ran70) await db.exec(sql70);
+  if (ran71) await db.exec(sql71);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -4262,7 +4265,7 @@ check(true, "update 67 runs, and runs again");
   // ----- a trip: refused without berries, a friend refused; berries taken at Go; its gold and seed rolled, hidden -----
   await dice(0.99);
   check(/needs 10 travel berries for that trip: you have 0/.test((await go(P, "day")).err || ""), "no travel berries: refused, said how many");
-  check(/Trips together come soon/.test((await go(P, "day", Q)).err || ""), "a friend's invite: not yet (6c2)");
+  if (!ran71) check(/Trips together come soon/.test((await go(P, "day", Q)).err || ""), "a friend's invite: not yet (6c2)");
   await db.query("select farm_give($1, 'fruit.travel_berry', 25)", [P]);
   const day20 = (await db.query("select worth from farm_trip_bags where level = 20 and length = 'day'")).rows[0].worth;
   const t1 = await go(P, "day", null, "go-day-00001");
@@ -4661,9 +4664,186 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 69 first \(supabase\/updates\/update-69-farm-audit-1\.sql\), then this one\.$/.test(stopped70), "update 70 without 69: stops with its message (" + stopped70 + ")");
 }
 
+// ===== Update 71: trips together (stage 6c2) =====
+{
+  const A = "00000000-0000-0000-0000-000000007101";
+  const B = "00000000-0000-0000-0000-000000007102";
+  const C = "00000000-0000-0000-0000-000000007103";
+  const pets = { [A]: "cat", [B]: "dog", [C]: "bunny" };
+  for (const [id, u, n] of [[A, "ana71", "Ana"], [B, "ben71", "Ben"], [C, "cy71", "Cy"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+    await db.query("insert into farm_totals (owner, what, n) values ($1, 'days', 3) on conflict (owner, what) do update set n = 3", [id]);
+    await db.query("insert into worlds (id, owner, settings, created_at) values (gen_random_uuid(), $1, $2::jsonb, now() - interval '1 day')", [id, JSON.stringify({ avatar: { pet: pets[id] } })]);
+  }
+  await db.query("update farm_farms set level = 60 where owner in ($1, $2, $3)", [A, B, C]);
+  for (const [x, y] of [[A, B], [A, C], [B, C]]) await db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days') on conflict do nothing", [x, y]);
+  await db.query("select farm_give($1, 'fruit.travel_berry', 60)", [A]);
+  await db.query("select farm_give($1, 'fruit.travel_berry', 3)", [B]);
+  const berries = async (who) => Number(((await db.query("select count from farm_items where owner = $1 and item = 'fruit.travel_berry'", [who])).rows[0] || { count: 0 }).count);
+  const go = (who, len, friend, req) => call(who, "select farm_trip_go($1, $2, $3) as a", [len, friend || null, req || null]);
+  const join = (who, inviter, req) => call(who, "select farm_trip_join($1, $2) as a", [inviter, req || null]);
+  const trip = async (who) => (await db.query("select * from farm_trips where owner = $1", [who])).rows[0];
+  const home = (who) => call(who, "select farm_trip_home(null) as a");
+  const dice = (v) => db.exec("create or replace function farm_trip_rare_roll() returns double precision language sql volatile as $$ select " + Number(v).toFixed(4) + "::double precision $$");
+  const tj = async (who) => (await get(who)).trip;
+  await db.exec(sql71);
+  await db.exec(sql71); // (safe to run twice)
+  ran71 = true;
+  const priv = (await db.query("select has_function_privilege('authenticated', 'farm_trip_roll_at(uuid, integer, numeric, timestamptz, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_trip_invites_for(uuid)', 'execute') as b, has_function_privilege('authenticated', 'farm_trip_join_gold(integer, integer)', 'execute') as c, has_function_privilege('anon', 'farm_trip_join(uuid, text)', 'execute') as d, has_function_privilege('authenticated', 'farm_trip_join(uuid, text)', 'execute') as e")).rows[0];
+  const peek = await as(A, "select count(*)::int as n from farm_trip_invites");
+  check(!priv.a && !priv.b && !priv.c && !priv.d && priv.e && !peek.ok, "update 71 runs, and runs again; its helpers nobody's, its steps signed-in only; the invites unreadable straight");
+  // ----- Go with a friend: overnight and day only, refused before anything's spent -----
+  await dice(0.99);
+  const b0 = await berries(A);
+  check(/Only overnight and once-a-day trips can take a friend/.test((await go(A, "short", B)).err || "") && (await berries(A)) === b0, "a short trip with a friend: refused, nothing spent");
+  const g1 = await go(A, "night", B, "go71-req-0001");
+  const ta = await trip(A);
+  check(g1.ok && g1.v.invite && g1.v.invite.state === "sent" && g1.v.invite.place === ta.place && g1.v.invite.name === "Ben" && (await berries(A)) === b0 - 5, "overnight with Ben: the trip as alone (5 berries), the invite sent (" + (g1.ok ? JSON.stringify(g1.v.invite) : g1.err) + ")");
+  const invB = (await tj(B)).invites;
+  check(invB.length === 1 && invB[0].inviter === A && invB[0].name === "Ana" && invB[0].pet === "cat" && invB[0].place === ta.place && Date.parse(invB[0].join_by) - new Date(ta.started).getTime() === 0.3 * 10 * 3600000, "Ben's Trips: Ana's invite, joinable for 30% of its 10 hours (" + JSON.stringify(invB[0]) + ")");
+  check((await tj(A)).out.invited.name === "Ben" && (await tj(C)).invites.length === 0, "Ana's trip says Ben's invited; Cy sees nothing");
+  // ----- Ben joins, free, an hour in: same place, back time and length; the gold; the hours floored -----
+  await clock(1.5);
+  await dice(0.0445); // (half the chance for 8 hours: 0.04: no seed; Ana's was rolled at Go)
+  const bb0 = await berries(B);
+  const goldA0 = Number(ta.gold);
+  const j1 = await join(B, A, "join71-req-01");
+  const j2 = await join(B, A, "join71-req-01");
+  const tb = await trip(B);
+  const ta2 = await trip(A);
+  const day60 = Number((await db.query("select worth from farm_trip_bags where level = 60 and length = 'day'")).rows[0].worth);
+  const hrs = 8; // (10 hours, 1.5 in: 8.5 left, floored)
+  check(j1.ok && j2.ok && JSON.stringify(j1.v.joined) === JSON.stringify(j2.v.joined) && tb.place === ta.place && tb.back_at.getTime() === new Date(ta.back_at).getTime() && tb.length === "night" && tb.with_friend === A && tb.with_pet === "cat" && (await berries(B)) === bb0, "Ben joins an hour and a half in, free: Ana's place, back time and length; the same request once (" + (j1.ok ? JSON.stringify(j1.v.joined) : j1.err) + ")");
+  check(Number(tb.gold) === Math.round((0.5 * day60 * hrs) / 20) && Number(j1.v.joined.gold) === Number(tb.gold) && Number(ta2.gold) === Math.round(goldA0 * 1.5) && ta2.with_friend === B && ta2.with_pet === "dog", "the gold: Ana's 1.5 × (" + ta2.gold + "), Ben's half a day trip's at his level for 8 whole hours (" + tb.gold + ")");
+  check(tb.rare === null && (await tj(B)).out.with.name === "Ana" && (await tj(A)).out.with.pet === "dog" && !(await tj(A)).out.invited, "half the rare chance (0.0445 against 0.04: none); each trip says who it's with");
+  check(/can't be joined now|isn't there any more/.test((await join(C, A)).err || ""), "a trip already joined: nobody else");
+  // ----- home: a postcard of both, each at their own homecoming -----
+  await clock(9);
+  const hA = await home(A);
+  const hB = await home(B);
+  const togA = (await call(A, "select farm_together() as a")).v;
+  const togB = (await call(B, "select farm_together() as a")).v;
+  check(hA.ok && hB.ok && hA.v.landed.together && hA.v.landed.together.name === "Ben" && hA.v.landed.together.their_pet === "dog" && hB.v.landed.together.pet === "dog" && togA.length === 1 && togA[0].place === ta.place && togA[0].name === "Ben" && togB[0].name === "Ana" && togB[0].their_pet === "cat", "home: each gets the postcard of both at " + ta.place + " (" + (hA.ok ? JSON.stringify(hA.v.landed.together) : hA.err) + ")");
+  const after = await trip(A);
+  check(after.with_friend === null && after.with_pet === null && !(await db.query("select 1 from farm_trip_invites where inviter = $1", [A])).rows.length, "the trip's friend cleared at home, its invite gone");
+  // ----- too late; Not this time; a friend's pet away; not open; an older page's send; unfriended -----
+  const g2 = await go(A, "day", C);
+  await clock(0.31 * 20);
+  check(g2.ok && /Too late to join/.test((await join(C, A)).err || "") && (await tj(C)).invites.length === 0, "past 30% of the trip: too late, and no longer listed");
+  await clock(14);
+  await home(A);
+  await go(A, "night", C);
+  await call(C, "select farm_trip_decline($1, null) as a", [A]);
+  check((await tj(C)).invites.length === 0 && (await tj(A)).out.invited.name === "Cy" && /isn't there any more/.test((await join(C, A)).err || ""), "Not this time: hidden from Cy (Ana's still says invited); joining it then refused");
+  await clock(11);
+  await home(A);
+  await db.query("select farm_give($1, 'fruit.travel_berry', 10)", [B]);
+  await go(B, "night", null);
+  check(/Ben's pet is away now/.test((await go(A, "night", B)).err || ""), "a friend whose pet is away: refused before anything's spent");
+  await clock(11);
+  await home(B);
+  const levels = (await db.query("select id, level from farm_places")).rows;
+  await db.query("update farm_places set level = case when id = 'snowcap' then 30 else 99 end");
+  await db.query("update farm_farms set level = case when owner = $1 then 40 else 20 end where owner in ($1, $2)", [A, B]);
+  const g3 = await go(A, "night", B);
+  check(g3.ok && g3.v.invite.state === "not_open" && g3.v.invite.place === "snowcap" && !(await db.query("select 1 from farm_trip_invites where inviter = $1", [A])).rows.length, "the place not open to Ben: Ana's pet goes alone, said (" + (g3.ok ? JSON.stringify(g3.v.invite) : g3.err) + ")");
+  for (const r of levels) await db.query("update farm_places set level = $2 where id = $1", [r.id, r.level]);
+  await db.query("update farm_farms set level = 60 where owner in ($1, $2)", [A, B]);
+  await clock(11);
+  await home(A);
+  check((await call(A, "select farm_trip_send('night', '{}'::jsonb, null) as a")).ok && !(await db.query("select 1 from farm_trip_invites where inviter = $1", [A])).rows.length && (await trip(A)).with_pet === null, "an older page's send: a trip alone, nobody invited");
+  await clock(11);
+  await home(A);
+  await go(A, "night", B);
+  await db.query("delete from friendships where (requester = $1 and addressee = $2) or (requester = $2 and addressee = $1)", [A, B]);
+  check(/real friends only/.test((await join(B, A)).err || ""), "unfriended between the invite and the join: refused");
+  // ----- a joiner's rare seed with the dice fixed: half the chance -----
+  await db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days') on conflict do nothing", [A, B]);
+  await clock(11);
+  await home(A);
+  await go(A, "day", B);
+  await dice(0.04); // (19 hours left: half of 19 ÷ 100 = 0.095: a seed)
+  const j3 = await join(B, A);
+  check(j3.ok && (await trip(B)).rare !== null, "a joiner's rare seed: half the chance, the dice under it (" + (j3.ok ? "a seed" : j3.err) + ")");
+  // ----- an account deleted: the together postcard kept as "a friend" -----
+  await clock(21);
+  await home(A);
+  await db.query("delete from profiles where id = $1", [B]);
+  const kept = (await call(A, "select farm_together() as a")).v;
+  check(kept.length >= 1 && kept.some((x) => x.name === "a friend"), "Ben's account deleted: Ana's together postcards kept (\"a friend\")");
+  await dice(0.99);
+  // ----- more: the window's edge, finds only that place's, half the hours toward the sure seed, your own pet away, a
+  // join clearing your other invites, two friends' postcards at one place, a solo trip after, the testers' time tool -----
+  const D = "00000000-0000-0000-0000-000000007104";
+  const E = "00000000-0000-0000-0000-000000007105";
+  const F = "00000000-0000-0000-0000-000000007106";
+  for (const [id, u, n, pet] of [[D, "dee71", "Dee", "cat"], [E, "eve71", "Eve", "dog"], [F, "fay71", "Fay", "bunny"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+    await db.query("insert into farm_totals (owner, what, n) values ($1, 'days', 3) on conflict (owner, what) do update set n = 3", [id]);
+    await db.query("insert into worlds (id, owner, settings, created_at) values (gen_random_uuid(), $1, $2::jsonb, now() - interval '1 day')", [id, JSON.stringify({ avatar: { pet } })]);
+    await db.query("select farm_give($1, 'fruit.travel_berry', 60)", [id]);
+  }
+  for (const [x, y] of [[D, E], [D, F], [E, F]]) await db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days') on conflict do nothing", [x, y]);
+  const levels2 = (await db.query("select id, level from farm_places")).rows;
+  await db.query("update farm_places set level = case when id = 'snowcap' then 30 else 99 end"); // (one place open: every trip there)
+  await db.query("update farm_farms set level = 40 where owner in ($1, $2, $3)", [D, E, F]);
+  const rare0 = async (who) => Number(((await db.query("select n from farm_totals where owner = $1 and what = 'trip_rare_hours'", [who])).rows[0] || { n: 0 }).n);
+  // (your own pet away: the invite hidden and a join refused)
+  await go(D, "night", F);
+  await go(F, "night", null);
+  check((await tj(F)).invites.length === 0 && /Your bunny is away on a trip/.test((await join(F, D)).err || ""), "your own pet away: the invite hidden, joining refused");
+  await clock(11);
+  await home(D);
+  await home(F);
+  // (two invites to Eve; she joins Dee's just inside its 30%: Fay's invite to her gone; finds only snowcap's; half the hours)
+  await go(D, "night", E, "go71-req-0002");
+  await go(F, "night", E);
+  await clock(2.95);
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'trip_hours', 9) on conflict (owner, what) do update set n = 9", [E]); // (a find due within her hours)
+  const r0 = await rare0(E);
+  const jE = await join(E, D);
+  const te = await trip(E);
+  const fromSnow = (await db.query("select bool_and(case when c ? 'card' then (select q.place from farm_postcards q where q.id = c ->> 'card') = 'snowcap' when c ? 'souvenir' then (select s.place from farm_souvenirs s where s.id = c ->> 'souvenir') = 'snowcap' when c ? 'seeds' then (c ->> 'seeds') = (select p.crop from farm_places p where p.id = 'snowcap') else false end) as ok, count(*)::int as n from farm_trips t, jsonb_array_elements(t.cards) c where t.owner = $1", [E])).rows[0];
+  check(jE.ok && te.place === "snowcap" && (await db.query("select 1 from farm_trip_invites where inviter = $1", [F])).rows.length === 0, "just inside the first 30% (2.95 of 10 hours): joined; Fay's invite to Eve gone with it" + (jE.ok ? "" : " (" + jE.err + ")"));
+  check(fromSnow.n >= 1 && fromSnow.ok === true && (await rare0(E)) === r0 + Math.floor(7 / 2), "the joiner's finds only that place's (" + fromSnow.n + "); half her 7 whole hours toward the sure seed (" + (await rare0(E)) + ")");
+  await clock(8);
+  const hD1 = await home(D);
+  await home(E);
+  await home(F);
+  // (Dee with Fay at the same place: both postcards kept; then a trip alone: none)
+  await go(D, "night", F);
+  await clock(1);
+  check((await join(F, D)).ok, "Fay joins Dee at snowcap too");
+  await clock(10);
+  await home(D);
+  await home(F);
+  const dee = (await call(D, "select farm_together() as a")).v.filter((x) => x.place === "snowcap");
+  check(hD1.ok && hD1.v.landed.together && dee.length === 2 && dee.map((x) => x.name).sort().join() === "Eve,Fay", "two friends' postcards at one place: both kept (" + dee.map((x) => x.name).join(", ") + ")");
+  await go(D, "night", null);
+  await clock(11);
+  const solo = await home(D);
+  check(solo.ok && !solo.v.landed.together && (await call(D, "select farm_together() as a")).v.filter((x) => x.place === "snowcap").length === 2, "a trip alone after: no postcard of both");
+  // (the testers' time tool: a trip's times move, its invite with it (nothing stored): past its 30%, gone from the list)
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [D]);
+  await go(D, "night", E);
+  check((await tj(E)).invites.length === 1, "Eve's invite listed");
+  const tt = await call(D, "select farm_tester('time', $1::jsonb, null) as a", [JSON.stringify({ hours: "6" })]);
+  check(tt.ok && (await tj(E)).invites.length === 0 && /Too late to join/.test((await join(E, D)).err || ""), "the testers' time tool 6 hours on: past the 30%, the invite gone from the list, joining refused" + (tt.ok ? "" : " (" + tt.err + ")"));
+  await db.query("delete from farm_testers where user_id = $1", [D]);
+  for (const r of levels2) await db.query("update farm_places set level = $2 where id = $1", [r.id, r.level]);
+  // ----- update 71's guard -----
+  const guard71 = sql71.slice(sql71.indexOf("do $$"), sql71.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_let_go(integer, text) rename to farm_let_go_kept");
+  const stopped71 = await db.exec(guard71).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 70 first \(supabase\/updates\/update-70-farm-audit-2\.sql\), then this one\.$/.test(stopped71), "update 71 without 70: stops with its message (" + stopped71 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 70): " + failed + " failed, " : "Farm (updates 38 to 70): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 71): " + failed + " failed, " : "Farm (updates 38 to 71): ") + passed + " checks passed");
 if (failed) process.exit(1);

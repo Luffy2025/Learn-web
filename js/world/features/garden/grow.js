@@ -846,6 +846,10 @@ export const TRIP = {
   harvest: 20, // (stage 6t: travel berries a harvest, whatever the soil)
   rareEvery: 100, // (stage 6t: a trip's rare seed chance: its hours ÷ 100)
   rareSure: 200, // (stage 6t: never more than 200 trip-hours without one)
+  joinShare: 0.3, // (stage 6c2: a friend joins within the first 30% of the trip's time)
+  inviterGold: 1.5, // (stage 6c2: the inviter's gold once a friend's joined)
+  joinerGold: 0.5, // (stage 6c2: the joiner's: half a trip's at their own level, for the hours away)
+  joinerRare: 0.5, // (stage 6c2: the joiner's rare-seed chance, half)
 };
 export const PET_WORDS = { cat: "cat", dog: "dog", bunny: "bunny" };
 // (update 63 there? The rows carry the places)
@@ -889,9 +893,12 @@ export function tripWords(trip, nowMs, places, off) {
   const back = Date.parse(trip.back_at);
   const place = ((places || []).find((p) => p.id === trip.place) || {}).name;
   if (nowMs >= back) return place ? "Home from " + place : "Home from its trip";
-  const round = Math.round(back / 600000) * 600000; // (about: to ten minutes)
-  const when = clockWords(round, nowMs, off === undefined ? nowMs - Date.now() : off).replace(/^tomorrow at /, "tomorrow about ").replace(/^([A-Z][a-z]+day) at /, "$1 about ").replace(/^(\d)/, "about $1");
-  return "Away on a trip" + (place ? " to " + place : "") + ": back " + when;
+  return "Away on a trip" + (place ? " to " + place : "") + ": back " + aboutWords(back, nowMs, off);
+}
+// ("about 7 pm", "tomorrow about 7 pm", "Friday about 7 pm": to ten minutes; stage 6c2's words share it)
+export function aboutWords(ms, nowMs, off) {
+  const round = Math.round(ms / 600000) * 600000;
+  return clockWords(round, nowMs, off === undefined ? nowMs - Date.now() : off).replace(/^tomorrow at /, "tomorrow about ").replace(/^([A-Z][a-z]+day) at /, "$1 about ").replace(/^(\d)/, "about $1");
 }
 // (its homecoming card's words: "Your cat's back from Pebble Bay!")
 export const backWords = (pet, placeName) => "Your " + (PET_WORDS[pet] || "pet") + "'s back from " + (placeName || "its trip") + "!";
@@ -966,7 +973,7 @@ export const rareChanceWords = (length) => {
   return "About 1 in " + Math.round(TRIP.rareEvery / L.hours) + " " + LENGTH_TRIPS[L.id] + " brings a rare seed.";
 };
 // (no berries: where they come from, before the paddock and after)
-export const whereBerriesWords = (paddock) => paddock ? "The travelling merchant brings a travel berry seed each visit: plant it, and its berries take your pet travelling." : "Your pet travels on travel berries, grown from the travelling merchant's seed. The merchant comes once you have the paddock (from level 15, the Shop's Ranch part).";
+export const whereBerriesWords = (paddock, together) => together && !paddock ? "Your pet travels on travel berries, grown from the travelling merchant's seed (it comes once you have the paddock, from level 15), or joins a friend's trip for free when they invite it." : paddock ? "The travelling merchant brings a travel berry seed each visit: plant it, and its berries take your pet travelling." : "Your pet travels on travel berries, grown from the travelling merchant's seed. The merchant comes once you have the paddock (from level 15, the Shop's Ranch part).";
 // (the homecoming card's: "+1,200 farm gold", "and a rare seed!")
 export const tripGoldWords = (gold) => (Number(gold) > 0 ? " +" + full(Number(gold)) + " farm gold" : "");
 export const rareSeedWords = (rows, crop) => {
@@ -978,6 +985,32 @@ export const BERRY_SEED_WORDS = "A travel berry seed: one each visit, for your p
 export const berryWaitingWords = (n, had) => (n > 1 ? "Two waiting: this visit's and last visit's." : n === 1 ? (had ? "One waiting from last visit." : "One this visit.") : "You've had this visit's seed.");
 // (the change's card, once)
 export const TRIP_NEWS_WORDS = "Trips need travel berries now, not snacks: the travelling merchant brings their seed.";
+// ----- Stage 6c2 (update 71): trips together (the PRD's "6c2 rewritten for travel food"; the numbers model's TRIP: a
+// Node check). Inviting: overnight and once-a-day trips; joining: free, in the first 30% of the trip's time; the
+// inviter's gold 1.5 ×, the joiner's half a trip's at their level for the hours away and half the rare chance -----
+// (update 71 there? The trip says so: the one sign)
+export const hasTogether = (data) => Boolean(data && data.trip && data.trip.together === true);
+export const canInvite = (length) => length === "night" || length === "day";
+// (the joiner's gold: half a once-a-day trip's worth at their level, for the whole hours away, as the server's)
+export const joinGold = (dayWorth, hours) => Math.round((TRIP.joinerGold * Number(dayWorth) * Math.floor(hours)) / 20);
+// (the last moment to join: the trip's start and 30% of its time)
+export const joinBy = (started, backAt) => started + TRIP.joinShare * (backAt - started);
+const petW = (pet) => PET_WORDS[pet] || "pet";
+export const inviteWords = (name, theirPet, myPet, placeName, by, back, now) => name + "'s " + petW(theirPet) + " invites your " + petW(myPet) + " on a trip to " + placeName + ": join by " + clockWords(by, now) + ", back " + aboutWords(back, now) + ".";
+export const joinWords = (myPet, name, theirPet, back, gold, now) => "Free: your " + petW(myPet) + " comes home with " + name + "'s " + petW(theirPet) + " " + aboutWords(back, now) + ", with about " + full(gold) + " farm gold and a small chance of a rare seed.";
+export const goWithWords = (name) => name + "'s pet can join if the place your pet goes to is open to them.";
+export const awayWithWords = (myPet, placeName, name, theirPet) => "Your " + petW(myPet) + "'s at " + placeName + " with " + name + "'s " + petW(theirPet) + ".";
+export const invitedWords = (name) => "You invited " + name + "'s pet: it can join for a while after your pet sets off.";
+export const notOpenWords = (placeName, name, myPet) => placeName + " isn't open to " + name + " yet: your " + petW(myPet) + " went on its own.";
+export const TOGETHER_HOME_WORDS = " And a postcard of you both!";
+export const togetherTileWords = (myPet, name, theirPet, placeName) => "Your " + petW(myPet) + " and " + name + "'s " + petW(theirPet) + " at " + placeName;
+export const beenWithWords = (placeName, names) => "Been to " + placeName + " with " + names.join(", ");
+export const TOGETHER_NOT_FOUND = "Travel with a friend's pet to find it";
+// (a place's together picture: its two pets in a fixed order, so each pair is one picture whoever invited)
+export function togetherPicture(place, a, b) {
+  const [x, y] = [a, b].map((p) => (PET_WORDS[p] ? p : "cat")).sort();
+  return "together/" + place + "_" + x + "_" + y + ".webp";
+}
 // ----- Stage 6c1 (update 67): swapping spare postcards with real friends (the numbers model's SWAP: a Node check). A
 // spare: a postcard found more than once (its copies n − 1); one of yours for one of theirs, from any place; an offer
 // lapses by itself after SWAP.days -----
