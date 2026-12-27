@@ -424,6 +424,7 @@ const FAKE_FARM = {
   travelOff: () => Boolean(FB.farmTravelOff || FAKE_FARM.shelfOff()), // (update 66 (stage 6b2): before it, no travel crops)
   swapsOff: () => Boolean(FB.farmSwapsOff || FAKE_FARM.travelOff()), // (update 67 (stage 6c1): before it, no swaps)
   tripFoodOff: () => Boolean(FB.farmTripFoodOff || FAKE_FARM.swapsOff()), // (update 68 (stage 6t): before it, the bag and the old finds)
+  f1Off: () => Boolean(FB.farmF1Off || FAKE_FARM.tripFoodOff()), // (update 69 (stage F1): before it, one rare seed held at the merchant, the golden promise by plantings, no spare sold)
   liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
@@ -1190,7 +1191,25 @@ Object.assign(Server, {
     const me = FB.me.id;
     const list = Object.values((f && f.postcards) || {}).sort((a, b) => (a.first_at < b.first_at ? -1 : 1));
     // (update 67: a postcard a friend gave says so, their name while you're still friends)
-    return JSON.parse(JSON.stringify(FAKE_FARM.swapsOff() ? list.map((x) => ({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at })) : list.map((x) => ({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at, given: Boolean(x.given), given_by: x.given ? FAKE_FARM.friendName(me, x.given_by) : null }))));
+    return JSON.parse(JSON.stringify(FAKE_FARM.swapsOff() ? list.map((x) => ({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at })) : list.map((x) => Object.assign({ card: x.card, n: x.n, pet: x.pet, first_at: x.first_at, given: Boolean(x.given), given_by: x.given ? FAKE_FARM.friendName(me, x.given_by) : null }, FAKE_FARM.f1Off() ? {} : { offered: (FB.farmSwaps || []).filter((s) => s.from === me && s.give === x.card && FAKE_FARM.swapLive(s)).length }))));
+  },
+  // (update 69: a spare postcard sold: never the last copy, never one in your live offers; a short trip's bag's worth each)
+  async farmSpareSell(card, copies, req) {
+    await FAKE_FARM.load();
+    if (FAKE_FARM.f1Off()) throw new Error("Could not find the function public.farm_spare_sell in the schema cache");
+    const f = FAKE_FARM.farm();
+    const me = FB.me.id;
+    const a = FAKE_FARM.answered(f, req);
+    if (a) return a;
+    const x = (f.postcards || {})[card];
+    const offered = (FB.farmSwaps || []).filter((s) => s.from === me && s.give === card && FAKE_FARM.swapLive(s)).length;
+    if (!x || x.n - 1 - offered < copies) throw new Error("You can sell only spare copies you haven't offered to a friend: you keep one.");
+    const bag = FAKE_FARM.rowsNow().tripBags.find((b) => b.level === f.level && b.length === "short");
+    const price = Number(bag.worth);
+    x.n -= copies;
+    FAKE_FARM.pay(f, "gold", price * copies, "A spare postcard");
+    if (x.n < 2) for (const s of FB.farmSwaps || []) if (s.state === "open" && s.to === me && s.take === card) Object.assign(s, { state: "gone", answered: FAKE_FARM.now(), went: card });
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { sold: { card, copies, gold: price * copies } }));
   },
   // ----- update 67: swapping spare postcards -----
   async farmSwapFriends() {
@@ -1367,12 +1386,18 @@ Object.assign(Server, {
         p.planted_day = today;
         p.rare = plantRare;
         p.golden = false;
-        if (plantRare && typeof f.rare_held === "boolean") {
+        if (plantRare && !FAKE_FARM.f1Off() && ((f.rare_held_golden || 0) > 0 || (f.rare_held_plain || 0) > 0)) {
+          // (update 69: each dug rare seed's roll kept, counted: a golden one's first, then a plain one's)
+          p.golden = (f.rare_held_golden || 0) > 0;
+          if (p.golden) f.rare_held_golden--; else f.rare_held_plain--;
+        } else if (plantRare && typeof f.rare_held === "boolean") {
           p.golden = f.rare_held; // (a dug rare seed's roll kept: never rolled again)
           f.rare_held = null;
         } else if (plantRare) {
           f.rare_since = f.rare_since || 0;
-          p.golden = (typeof FB.farmGolden === "number" ? FB.farmGolden : 1) < G.GOLDEN.chance || f.rare_since + 1 >= G.GOLDEN.sure;
+          // (update 69: the promise by rare harvests (the Crop book's), the rare crops growing counted, none golden growing)
+          const growingRare = f.plotRows.filter((q) => q !== p && q.crop && q.rare);
+          p.golden = (typeof FB.farmGolden === "number" ? FB.farmGolden : 1) < G.GOLDEN.chance || (FAKE_FARM.f1Off() ? f.rare_since + 1 >= G.GOLDEN.sure : (f.rare_harvests_since || 0) + growingRare.filter((q) => !q.golden).length + 1 >= G.GOLDEN.sure && !growingRare.some((q) => q.golden));
           f.rare_since = p.golden ? 0 : f.rare_since + 1;
         }
         FAKE_FARM.count(f, "plant", 1, today);
@@ -1452,7 +1477,8 @@ Object.assign(Server, {
       } else if (what === "dig") {
         const seed = p.cycle === 0 && prog < G.STAGE_AT[1] && !(c.special === "plant" && !FAKE_FARM.specialOff()); // (update 48: a special plant's seed never comes back)
         if (seed) { FAKE_FARM.give(f, "seed." + c.id + (p.rare ? "~rare" : ""), 1); FAKE_FARM.count(f, "plant", -1, p.planted_day); }
-        if (seed && p.rare) f.rare_held = Boolean(p.golden); // (its roll kept for the next rare one planted)
+        if (seed && p.rare && !FAKE_FARM.f1Off()) { if (p.golden) f.rare_held_golden = (f.rare_held_golden || 0) + 1; else f.rare_held_plain = (f.rare_held_plain || 0) + 1; } // (update 69: each one's roll kept, counted)
+        else if (seed && p.rare) f.rare_held = Boolean(p.golden); // (its roll kept for the next rare one planted)
         done.push({ plot: pl, crop: c.id, seed });
         FAKE_FARM.empty(p);
       } else if (what === "feed") {
@@ -2308,7 +2334,7 @@ Object.assign(Server, {
       FAKE_FARM.markDay(f);
       return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: thing }));
     }
-    if (Object.entries(f.items).some(([k, n]) => /^seed\..*~rare$/.test(k) && n > 0)) refuse("You have a rare seed already: plant it first.");
+    if (FAKE_FARM.f1Off() && Object.entries(f.items).some(([k, n]) => /^seed\..*~rare$/.test(k) && n > 0)) refuse("You have a rare seed already: plant it first."); // (update 69: as many as you like)
     if ((f.wallet.acorns || 0) < it.acorns) refuse("Not enough acorns.");
     FAKE_FARM.pay(f, "acorns", -it.acorns, "The merchant: a rare seed");
     FAKE_FARM.give(f, "seed." + it.crop + "~rare", 1);
@@ -2366,7 +2392,8 @@ Object.assign(Server, {
     FAKE_FARM.adminCheck();
     const n = String(name || "").trim().toLowerCase();
     const u = n ? FB.users.find((x) => x.username === n) : null;
-    return { found: Boolean(u), username: u ? u.username : null, name: u ? u.display_name : null, farm: Boolean(u && FB.farms && FB.farms[u.id]), accounts: FB.users.length };
+    const fu = u && FB.farms && FB.farms[u.id];
+    return Object.assign({ found: Boolean(u), username: u ? u.username : null, name: u ? u.display_name : null, farm: Boolean(fu), accounts: FB.users.length }, FAKE_FARM.f1Off() ? {} : { paddock: fu ? Boolean(fu.ranch) : null, level: fu ? fu.level : null, no_paddock: Object.values(FB.farms || {}).filter((x) => !x.ranch).length });
   },
   async adminSent() {
     FAKE_FARM.adminCheck();
@@ -2714,6 +2741,7 @@ Object.assign(Server, {
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { levels }));
   },
   async coinHistory() { return (FB.ledger || []).filter((r) => r.user === FB.me.id).slice().reverse(); },
+  async worldReopened() { const yes = Boolean(FB.worldReopened); FB.worldReopened = false; return yes; }, // (update 69: your island opened by the update: once)
   async saveWorld(id, changes) { const w = (FB.worlds || []).find((x) => x.id === id && x.owner === FB.me.id); if (w && changes.settings) FAKE_COINS.check(w.settings, changes.settings); if (w) Object.assign(w, JSON.parse(JSON.stringify(changes)), { updated_at: new Date().toISOString() }); },
   async saveChunk(id, cx, cz, data, since) {
     const c = (FB.chunks || []).find((x) => x.world === id && x.cx === cx && x.cz === cz);

@@ -53,8 +53,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6b2 Travel crops (update 66) | T6b2.1 ☑ · T6b2.2 ☑ · T6b2.3 ☑ · T6b2.4 ☑ · T6b2.5a ☑ · T6b2.5b ☑ · T6b2.6 ☑ · T6b2.7 ☑ · T6b2.8 ☑ · T6b2.9 ☑ · T6b2.10 ☑ · T6b2.11 ☐ | ☑ (built and reviewed: "merge to main" runs 65 and 66 by Supabase's link) |
 | 6c1 Swapping spare postcards (update 67) | T6c1.1 ☑ · T6c1.2 ☑ · T6c1.3a ☑ · T6c1.3b ☑ · T6c1.3c ☑ · T6c1.4 ☑ · T6c1.5a ☑ · T6c1.5b ☑ · T6c1.6 ☑ · T6c1.7 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 67) |
 | 6t Travel food (update 68) | T6t.1 ☑ · T6t.2 ☑ · T6t.3 ☑ · T6t.4a ☑ · T6t.4b ☑ · T6t.5 ☑ · T6t.6 ☑ · T6t.7 ☑ · T6t.8 ☑ · T6t.9 ☑ | ☑ (built and reviewed: on main, Supabase's link runs 68) |
-| F1 The audit's fixes, part 1 (update 69) | (written once its plan, rewritten and reviewed, has the product owner's go) | ☐ |
-| F2 The audit's fixes, part 2 (update 70) | (the same) | ☐ |
+| F1 The audit's fixes, part 1 (update 69) | TF1.1 ☑ · TF1.2 ☑ · TF1.3 ☑ · TF1.4 ☑ · TF1.5 ☑ · TF1.6 ☑ · TF1.7 ☑ | ☑ (27 Dec 2026: update 69) |
+| F2 The audit's fixes, part 2 (update 70) | TF2.1 ☐ · TF2.2 ☐ · TF2.3 ☐ · TF2.4 ☐ · TF2.5 ☐ | ☐ |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☐ · T6c2.2 ☐ · T6c2.3a ☐ · T6c2.3b ☐ · T6c2.4a ☐ · T6c2.4b ☐ · T6c2.5 ☐ · T6c2.6 ☐ · T6c2.7 ☐ · T6c2.8 ☐ | ☐ |
 | 6d to 7 | (each written when the one before is done and tried) | ☐ |
 
@@ -4484,6 +4484,107 @@ trick's gold) (m1); the picker's side (m2); the warehouse, `showTripCard`, `last
 old pace (m4); 6c2 renumbered (m5); a trip's rare seed with one held (m6); the tests (m7); one body for both sends, the
 merchant's `farm_mark_day` and question, the helpers named, "already fine, not copied" (nits). Then the product owner's
 new finds' rule and "everything at home" (asked the same day), written into the rules.
+
+## Stage F1: the farm audit's fixes, part 1 (the PRD's "The contract: stages F1 and F2")
+
+The product owner (27 December 2026): "Yes, build F1 then F2". Update 69. Tests: only the pages each change touches,
+World pages one at a time, once at the end (docs/WORKING_FAST.md); the stage review alongside.
+
+### TF1.1 Islands always open to friends (update 69, the together feature)
+- **Change**: update 69: `update worlds set visitors = 'friends' where visitors = 'nobody'`, each such owner noted in
+  `world_reopened` (owner: no read policy) first; a trigger on `worlds` refusing 'nobody' in kind words ("Sunrise doesn't
+  close islands any more: your friends can always visit."); `world_reopened_take()` (security definer: true once for
+  you, the row deleted); `farm_open_to_friends` commented always open. Page: `features/together/index.js`: the Visitors
+  window's "Who can visit" a sentence ("Your friends can visit your island. To keep someone away, unfriend or block
+  them."), its builders kept; "closed to visitors" words gone (317, 348); on your own island, `Server.worldReopened()`
+  once a visit: said once if true. `js/online/server.js`; fakes (`fake.js`, `fake2.js`: no 'nobody').
+- **Done when**: the SQL test; steps66 (no Nobody button; a reopened island's message once).
+
+### TF1.2 Rare seeds: unlimited at the merchant, only plantable ones given, stuck ones turned
+- **Change**: a copy of 56's `farm_merchant_buy` without "You have a rare seed already"; `ranch-window.js`'s words and
+  Buy without "one held at a time"/"plant it first"; `farm_rare_plantable(crop)` (once-only and not special: the planting
+  rule's); `farm_tester`'s give (59's latest copy) and `sunrise_gift_send` refusing an unplantable rare seed ("Rare grape
+  seeds can't be planted: give a once-only crop's"); `tester-window.js` listing only plantable ones; the update turning
+  every held unplantable rare seed into that many ordinary seeds of its crop (counts written directly); a copy of
+  `sunrise_gift_open` turning one in a gift opened later.
+- **Done when**: the SQL test; steps98 (the merchant's rare seed with one held), steps105 (the Admin list).
+
+### TF1.3 The golden promise by harvests, never stacked
+- **Change**: a copy of 68's `farm_act`: a rare crop planted is sure golden when `rare_harvests_since` + the rare crops
+  growing now + 1 ≥ 20 and no golden one is growing; grow.js's words unchanged (the Crop book already says harvests).
+- **Done when**: the SQL test (19 harvests, two planted together: one golden).
+
+### TF1.4 Sell all: crops only, asked first
+- **Change**: `panels.js`' Sell all: crops only (never goods, grass, guard or travel berries), asked first ("Sell 34
+  crops for 12,300 farm gold?"); goods by their own rows.
+- **Done when**: steps83's Sell all check (asked, goods kept).
+
+### TF1.5 Spare postcards sold
+- **Change**: update 69: `farm_spare_sell(card, n, req)` (`farm_lock`; your copies − 1 − your live offers of it ≥ n;
+  price `farm_trip_bags`' short worth at your level × n; ledger "A spare postcard"; offers to you asking for it written
+  `gone` (`went`) once you've no spare left); a copy of 67's `farm_album` (each entry `offered`: your live offers giving
+  it). Page: the album's tile for a spare: Sell (asked first: "Sell your spare Starry Dunes 5 for 300 farm gold? You keep
+  one."), never the last copy; grow.js's words; the fake.
+- **Done when**: the SQL test; steps110 (a spare sold, one in an offer kept).
+
+### TF1.6 The guard dog's words and the Admin's gift warnings
+- **Change**: `panels.js` (1113): "Friends can pick a little of your crops once they're ripe"; the Admin's player lookup
+  (59's `admin_who` copy) with `paddock` and `level`; `tester-window.js` saying before a gift what can't be taken yet,
+  truly ("Sam has no paddock yet: it waits till they buy one (up to 30 days)."; for everyone: how many can't yet).
+- **Done when**: steps105's checks.
+
+### TF1.7 The tests, docs, review, main
+- **Change**: Node (69's file: guard, grants, no read policy); the SQL test's 69 section (each change above; 69's guard);
+  the pages above, once; `npm run check`; docs (PROJECT, SETUP-ONLINE 69 after 68, TESTING, UI, R34); `?v=`; the
+  Result; the board; a stage review; main; 69 checked live.
+- **Done when**: all pass; on main.
+
+## Stage F2: the farm audit's fixes, part 2 (the PRD's "The contract: stages F1 and F2")
+
+After F1. Update 70. Tests: only the pages each change touches, World pages one at a time, once at the end; the stage
+review alongside.
+
+### TF2.1 The numbers model: animals, the bale, tricks, grapes
+- **Change**: `tools/farm-economy.mjs`: each kind a step more than the one before (a day and a grass: a kind's own premium
+  step on its goods' worth, its `eats` and goods a day kept), every rule of the ranch kept (at most about 25% of the
+  field, the paddock's payback, rooms); the bale's price the lowest that never makes gold with the best kind (giant goods'
+  average and brushed goods counted), rounded up nicely; bugs: all bugs on a crop together at most 10% of its fruit, eaten
+  by the time unpulled after their window (`TRICK.bugShare` 0.1); the first to clear a trick (owner or friend) gets the
+  full reward: the reward lowered for everyone (`TRICK.worth`, `ownerPay`, the mosquito's) so a helper with 10 friends
+  stays within 1.15 × and alts tricking each other for a main gain nothing (the checks), always under its price; grapes'
+  `sell` power 0.1 (the honey bush still worth more); `--sql70` (the animals' rows, the bale, grapes' row).
+- **Done when**: `--check` passes; printed: each kind a day and a grass, the bale, a helper's and a main's gold.
+
+### TF2.2 Update 70: animals and the bale (**risky**: every ranch)
+- **Change**: `supabase/updates/update-70-farm-audit-2.sql` (stops when 69 isn't there; safe twice): every ranch settled
+  at the old numbers first (`farm_ranch_settle` for each farm with a paddock), then the kinds' rows; the bale's price in a
+  copy of `farm_trough`; `farm_buy_animal` and the merchant's look refusing when the paddock's full ("Your paddock's full:
+  let an animal go or buy more room"; gifts and testers' still to the meadow); `farm_let_go(animal, req)` (its goods
+  collected first; a look let go offered again by the merchant; ids never reused (max + 1 as now)); setup.sql.
+- **Done when**: the SQL test.
+
+### TF2.3 Update 70: tricks and grapes (**risky**: every harvest)
+- **Change**: `farm_tricked.eats` (bugs placed from 70); `farm_holds` (and `farm_ripe_at`) without those bugs; the
+  harvest (68's `farm_act` copied, 69's golden rule kept): bugs' eaten share by time (at most 10% a crop together), after
+  care, before picks, "a bug ate 2" in the answer; the first to clear a trick (owner or friend, never your own) the full
+  reward (69's `farm_act` tend, 61's `farm_wave`); grapes' `sell` power (the `power` check, `farm_boosts`, paid at harvest:
+  its own ledger line, never on special or travel crops); setup.sql; the migration copy.
+- **Done when**: the SQL test.
+
+### TF2.4 The pretend server, the page, the words
+- **Change**: `fake.js` as update 70 (`FB.farmF2Off`); grow.js (the bug's sum and `holdsOf` without new bugs; the trick
+  reward words: "Whoever clears it first gets the reward"; grapes' words; the full paddock's and Let go's words);
+  `ranch-window.js`: Buy asked first, refused when full (with Buy room), Let go (asked first) in the Ranch view;
+  `farm.js`: the harvest card's "a bug ate 2"; panels.js's Shop tricks words and the guard dog's tricks sentence; UI.md.
+- **Done when**: `tsc`; the pages' checks.
+
+### TF2.5 The tests, docs, review, main
+- **Change**: Node (70's rows and words); the SQL test's 70 section (the settle then new rows; buying refused when full,
+  a look too, gifts to the meadow; let go; the bale never gold; a bug eating by time, stopped when pulled, the floor; the
+  first clearer rewarded, the second not, never your own; grapes' 10%; older bugs still slowing; 70's guard); the pages:
+  steps96, steps97 (the ranch), steps104 (tricks), steps107 (mosquitoes), steps95 (special plants), one at a time; docs;
+  `?v=`; the Result; a stage review; main; 70 live.
+- **Done when**: all pass; on main.
 
 ## Stage 6c2: trips together (the PRD's "The contract: stage 6c", 6c2)
 

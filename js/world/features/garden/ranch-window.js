@@ -221,11 +221,11 @@ export function merchantShop(box, ctx, kit) {
     const picture = kit.pic(cropOf(it.crop));
     picture.classList.add("rare");
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", seedName(it.crop)), document.createTextNode(" · a rare seed: its crop sells for twice as much, and may turn golden (golden beans) · one held at a time"));
+    about.append(el("b", "", seedName(it.crop)), document.createTextNode(" · a rare seed: its crop sells for twice as much, and may turn golden (golden beans)" + (G.hasFood(d) ? "" : " · one held at a time")));
     row.append(picture, about, el("span", "farmItemPrice", it.acorns + " acorns"));
     if (buyable) {
       const b = kit.button("Buy 1", async () => {
-        const ok = await ctx.askYesNo("Buy " + aSeed(it.crop) + " for " + it.acorns + " acorns?", { words: "You'll have " + (acorns - it.acorns) + " acorns left. Plant it on your field; one rare seed held at a time.", yes: "Buy it", no: "Not now" });
+        const ok = await ctx.askYesNo("Buy " + aSeed(it.crop) + " for " + it.acorns + " acorns?", { words: "You'll have " + (acorns - it.acorns) + " acorns left. Plant it on your field" + (G.hasFood(d) ? "." : "; one rare seed held at a time."), yes: "Buy it", no: "Not now" });
         if (!ok) return;
         // (refused (the merchant gone past midnight, not in stock): the farm read again, so the tab shows what's true)
         await kit.run(() => ctx.merchantBuy(it.thing).catch(async (problem) => {
@@ -234,10 +234,10 @@ export function merchantShop(box, ctx, kit) {
         }), "Bought " + aSeed(it.crop) + ": plant it on your field.");
       }, "farmMerchantBuy");
       b.dataset.n = "1";
-      b.disabled = acorns < it.acorns || holding;
+      b.disabled = acorns < it.acorns || (holding && !G.hasFood(d)); // (stage F1: as many as you like on update 69 (it comes with 68's page: 68's sign stands in))
       b.setAttribute("aria-label", "Buy 1 " + aSeed(it.crop).replace(/^a /, "") + " for " + it.acorns + " acorns");
       row.append(b);
-      if (holding) row.append(el("span", "farmItemNote", "You have a rare seed: plant it first."));
+      if (holding && !G.hasFood(d)) row.append(el("span", "farmItemNote", "You have a rare seed: plant it first."));
       else if (acorns < it.acorns) row.append(el("span", "farmItemNote", "You have " + acorns + " acorns."));
     }
     return row;

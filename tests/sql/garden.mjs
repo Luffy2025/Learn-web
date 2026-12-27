@@ -39,6 +39,7 @@ const sql65 = fs.readFileSync(new URL("../../supabase/updates/update-65-farm-sou
 const sql66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql67 = fs.readFileSync(new URL("../../supabase/updates/update-67-farm-swaps.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-travel-food.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql69 = fs.readFileSync(new URL("../../supabase/updates/update-69-farm-audit-1.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -149,6 +150,7 @@ let ran65 = ALL; // (update 65 (stage 6b1) likewise)
 let ran66 = ALL; // (update 66 (stage 6b2) likewise)
 let ran67 = ALL; // (update 67 (stage 6c1) likewise)
 let ran68 = ALL; // (update 68 (stage 6t) likewise)
+let ran69 = ALL; // (update 69 (stage F1) likewise: islands can't be closed after it)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
 const potd = (crop) => db.exec("create or replace function farm_plant_of_day(d date, lvl integer) returns text language sql stable as $$ select " + (crop ? "'" + crop + "'" : "null") + "::text $$");
@@ -190,6 +192,7 @@ const after47 = async () => {
   if (ran66) await db.exec(sql66);
   if (ran67) await db.exec(sql67);
   if (ran68) await db.exec(sql68);
+  if (ran69) await db.exec(sql69);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -682,11 +685,13 @@ check(!writeLog && !readLog, "nobody writes a log directly or reads it directly 
 const looked = await call(F, "select farm_look($1) as v", [O]);
 check(looked.ok && looked.v.friend.name === "Owner" && looked.v.friend.home === W && !(await logOf(O)).some((x) => x.who === F), "World drawing a friend's field looks without logging a visit (and learns their home island, where the field is)");
 // (a child who chose "Nobody can visit" for their home island: their farm is closed too)
-await db.query("update worlds set visitors = 'nobody' where owner = $1", [O]);
-const shut = await visit(F, O);
-const shutList = await friendsOf(F);
-await db.query("update worlds set visitors = 'friends' where owner = $1", [O]);
-check(!shut.ok && /isn't open to you/.test(shut.err) && !shutList.some((x) => x.id === O), "the owner's island set to Nobody can visit: their farm can't be visited, and isn't in Alex's friends list");
+if (!ran69) {
+  await db.query("update worlds set visitors = 'nobody' where owner = $1", [O]);
+  const shut = await visit(F, O);
+  const shutList = await friendsOf(F);
+  await db.query("update worlds set visitors = 'friends' where owner = $1", [O]);
+  check(!shut.ok && /isn't open to you/.test(shut.err) && !shutList.some((x) => x.id === O), "the owner's island set to Nobody can visit: their farm can't be visited, and isn't in Alex's friends list");
+} else check(/doesn't close islands/.test(await db.query("update worlds set visitors = 'nobody' where owner = $1", [O]).then(() => "", (e) => e.message)), "after update 69: an island can't be set to Nobody (said kindly)");
 await db.exec("set role anon");
 const anonVisit = await db.query("select farm_visit($1)", [F]).then(() => true, () => false);
 await db.exec("reset role");
@@ -729,9 +734,9 @@ const thank = (who, them, req) => call(who, "select farm_thank($1, $2) as t", [t
 await visit(F, O);
 const tVisit = await thank(O, F);
 check(!tVisit.ok && /haven't helped/.test(tVisit.err) && !(await logOf(O)).some((x) => x.who === F && x.can_thank), "Alex only visited the owner's farm: no Thank you for that");
-await db.query("update worlds set visitors = 'nobody' where owner = $1", [O]);
+if (!ran69) await db.query("update worlds set visitors = 'nobody' where owner = $1", [O]);
 const t1 = await thank(F, O);
-await db.query("update worlds set visitors = 'friends' where owner = $1", [O]);
+if (!ran69) await db.query("update worlds set visitors = 'friends' where owner = $1", [O]);
 check(t1.ok, "Alex thanks the owner (even with the owner's island closed: that's about visiting their farm)" + (t1.ok ? "" : " (" + t1.err + ")"));
 const t2 = await thank(F, O);
 check(!t2.ok && /thanked them today/.test(t2.err), "…twice in a day: not again till tomorrow");
@@ -1358,7 +1363,7 @@ check(true, "update 44 runs, and runs again");
   await db.query("update farm_farms set level = 30 where owner = $1", [U]);
   await db.query("update farm_plots set crop = null, cycle = 0, started = null, tier = 0, rare = false, golden = false where owner = $1", [U]);
   await giveItem(U, "seed.veg.potato~rare", 3);
-  await giveItem(U, "seed.fruit.grape~rare", 1);
+  await db.query("insert into farm_items (owner, item, count) values ($1, 'seed.fruit.grape~rare', 1) on conflict (owner, item) do update set count = 1", [U]); // (written straight: update 69's farm_give never gives one)
   let a = await act(U, [0], "plant", "veg.potato~rare");
   check(a.ok && (await plotRow(U, 0)).rare === true && (await items(U))["seed.veg.potato~rare"] === 2 && a.v.done[0].rare === true, "a rare seed planted: the plot's crop rare, the seed spent" + (a.ok ? "" : " (" + a.err + ")"));
   check(/crops that crop once/.test((await act(U, [1], "plant", "fruit.grape~rare")).err || ""), "a rare seed of a plant that crops again: refused");
@@ -1408,7 +1413,7 @@ check(true, "update 44 runs, and runs again");
   const beans0 = (await items(U))["bean.golden"] || 0;
   let a = await act(U, [2], "harvest");
   check(a.ok && a.v.done[0].golden === true && a.v.done[0].beans === 2 && (await items(U))["bean.golden"] === beans0 + 2 && (await db.query("select n from farm_found where owner = $1 and crop = 'veg.potato' and what = 'golden'", [U])).rows.length === 1, "its harvest: 2 golden beans, found golden");
-  await db.query("update farm_farms set rare_since_golden = 18 where owner = $1", [U]);
+  await db.query("update farm_farms set rare_since_golden = 18, rare_harvests_since = 18 where owner = $1", [U]); // (update 69 counts the harvests: the same promise)
   await act(U, [3], "plant", "veg.potato~rare");
   await act(U, [4], "plant", "veg.potato~rare");
   const g3 = (await plotRow(U, 3)).golden;
@@ -2308,7 +2313,9 @@ check(true, "update 51 runs, and runs again");
     const b1 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
     const b2 = await r51("select farm_merchant_buy($1, 'mer-req-0001') as a", ["rare:" + crop]);
     check(b1.ok && b2.ok && (await items(U))["seed." + crop + "~rare"] === 1 && Number((await wallet(U)).acorns) === a0 - M.MERCHANT.rareAcorns, "a rare seed bought for " + M.MERCHANT.rareAcorns + " acorns; the same request again: once" + (b1.ok ? "" : " (" + b1.err + ")"));
-    check(/You have a rare seed already/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "a second while one's held: refused");
+    const second = await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop]);
+    if (ran69) check(second.ok && (await items(U))["seed." + crop + "~rare"] === 2, "update 69: a second while one's held: bought (as many as you like)" + (second.ok ? "" : " (" + second.err + ")"));
+    else check(/You have a rare seed already/.test(second.err || ""), "a second while one's held: refused");
     check(/hasn't that today/.test((await r51("select farm_merchant_buy('rare:veg.nothing', null) as a")).err || ""), "a thing not in this visit's stock: refused");
     await at(3);
     check(/away today/.test((await r51("select farm_merchant_buy($1, null) as a", ["rare:" + crop])).err || ""), "while it's away: refused (\"The merchant is away today\")");
@@ -4147,9 +4154,12 @@ check(true, "update 67 runs, and runs again");
   await db.query("insert into restrictions (user_id) values ($1)", [SAM]);
   check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || ""), "restricted: refused");
   await db.query("delete from restrictions where user_id = $1", [SAM]);
-  await db.query("insert into worlds (id, owner, visitors, created_at) values ('00000000-0000-0000-0000-00000000aa67', $1, 'nobody', now() - interval '2 days')", [GIL]);
-  check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || ""), "a farm closed to friends: refused");
-  await db.query("delete from worlds where owner = $1", [GIL]);
+  if (!ran69) {
+    // (before update 69 an island could be closed: a farm closed to friends refused; after it, islands never close)
+    await db.query("insert into worlds (id, owner, visitors, created_at) values ('00000000-0000-0000-0000-00000000aa67', $1, 'nobody', now() - interval '2 days')", [GIL]);
+    check(/ran out/.test((await answer(GIL, e1.v.offered, true)).err || ""), "a farm closed to friends: refused");
+    await db.query("delete from worlds where owner = $1", [GIL]);
+  }
   const ye1 = await answer(GIL, e1.v.offered, true);
   check(ye1.ok && ye1.v.swap.state === "swapped", "open again: the yes swaps" + (ye1.ok ? "" : " (" + ye1.err + ")"));
   // ----- a lapse: 3 days on, it reads lapsed, the yes refused, a new offer fine -----
@@ -4393,9 +4403,102 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 67 first \(supabase\/updates\/update-67-farm-swaps\.sql\), then this one\.$/.test(stopped68), "update 68 without 67: stops with its message (" + stopped68 + ")");
 }
 
+// ===== Update 69: the farm audit's fixes, part 1 (stage F1) =====
+{
+  const P = "00000000-0000-0000-0000-000000006901";
+  const Q = "00000000-0000-0000-0000-000000006902";
+  for (const [id, u, n] of [[P, "pia69", "Pia"], [Q, "quin69", "Quin"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+    await db.query("insert into farm_totals (owner, what, n) values ($1, 'days', 3) on conflict (owner, what) do update set n = 3", [id]);
+  }
+  await db.query("update farm_farms set level = 20 where owner in ($1, $2)", [P, Q]);
+  await db.query("insert into friendships (requester, addressee, status, created_at, accepted_at) values ($1, $2, 'accepted', farm_now() - interval '30 days', farm_now() - interval '30 days') on conflict do nothing", [P, Q]);
+  const items = async (who, it) => Number(((await db.query("select count from farm_items where owner = $1 and item = $2", [who, it])).rows[0] || { count: 0 }).count);
+  // (before 69 runs again: an island closed (the first run: set to Nobody; with every update first, the trigger's there:
+  // noted as 69 would), a stuck rare grape seed held, one waiting in a gift)
+  if (!ran69) await db.query("insert into worlds (id, owner, visitors, created_at) values ('00000000-0000-0000-0000-00000000aa69', $1, 'nobody', now() - interval '2 days')", [Q]);
+  else {
+    await db.query("insert into worlds (id, owner, created_at) values ('00000000-0000-0000-0000-00000000aa69', $1, now() - interval '2 days')", [Q]);
+    await db.query("insert into world_reopened (owner) values ($1) on conflict do nothing", [Q]);
+  }
+  await db.query("insert into farm_items (owner, item, count) values ($1, 'seed.fruit.grape~rare', 2), ($1, 'seed.fruit.grape', 1) on conflict (owner, item) do update set count = excluded.count", [P]);
+  const gift = (await db.query("insert into sunrise_gifts (by_user, to_user, what, words, at) values ($1, $1, '{\"item\": \"seed.fruit.grape~rare\", \"n\": 1}'::jsonb, 'a rare grape seed', farm_now()) returning id", [P])).rows[0].id;
+  await db.query("update farm_farms set rare_held = true where owner = $1", [P]); // (68's one kept roll: a golden one)
+  await db.exec(sql69);
+  await db.exec(sql69); // (safe to run twice)
+  ran69 = true;
+  check((await db.query("select visitors from worlds where owner = $1", [Q])).rows[0].visitors === "friends", "update 69 runs, and runs again; a closed island opened to friends");
+  const take = async (who) => (await as(who, "select world_reopened_take() as a")).v;
+  check((await take(Q)) === true && (await take(Q)) === false && (await take(P)) === false, "its owner told once (world_reopened_take: true, then false); nobody else");
+  const refusedNobody = await as(Q, "update worlds set visitors = 'nobody' where owner = $1", [Q]);
+  const refusedInsert = await db.query("insert into worlds (id, owner, visitors) values ('00000000-0000-0000-0000-00000000ab69', $1, 'nobody')", [Q]).then(() => "", (e) => e.message);
+  check(!refusedNobody.ok && /^Sorry: Sunrise doesn't close islands any more/.test(refusedNobody.err) && /doesn't close islands/.test(refusedInsert), "Nobody refused, in words an older page shows (\"Sorry: …\"), on a new island too");
+  check((await as(P, "select count(*)::int as n from world_reopened")).rows[0].n === 0 && !(await db.query("select has_function_privilege('authenticated', 'farm_rare_plantable(text)', 'execute') as a")).rows[0].a, "the reopened list can't be read straight; the helper isn't anyone's to run");
+  // ----- rare seeds: stuck ones turned; never given again; a gift waiting turned -----
+  const giftNow = (await db.query("select what ->> 'item' as i, words from sunrise_gifts where id = $1", [gift])).rows[0];
+  check((await items(P, "seed.fruit.grape~rare")) === 0 && (await items(P, "seed.fruit.grape")) === 3 && giftNow.i === "seed.fruit.grape" && giftNow.words === "1 grapes seed", "two stuck rare grape seeds became ordinary ones (3 with the one held); the gift waiting, its ordinary seed, and its words (" + giftNow.words + ")");
+  const held = (await db.query("select rare_held, rare_held_golden as g, rare_held_plain as p from farm_farms where owner = $1", [P])).rows[0];
+  check(held.rare_held === null && held.g === 1 && held.p === 0, "68's kept roll moved to the counts (a golden one: 1 golden, 0 plain)");
+  check(/crop once/.test(await db.query("select farm_give($1, 'seed.fruit.grape~rare', 1)", [P]).then(() => "", (e) => e.message)) && (await db.query("select farm_give($1, 'seed.veg.potato~rare', 2)", [P]).then(() => true, () => false)), "never given again (a rare grape seed refused; a rare potato seed fine)");
+  check(/crop once/.test(await db.query("select sunrise_gift_send($1, $2, '{\"item\": \"seed.fruit.grape~rare\", \"n\": 1}'::jsonb)", [P, Q]).then(() => "", (e) => e.message)), "the Admin can't send one");
+  // ----- the golden promise by rare harvests, never stacked: 19 harvests, two planted at once: one golden -----
+  await goldenRoll(1);
+  await db.query("update farm_plots set crop = null, started = null, rare = false, golden = false, problems = '{}', kinds = '{}' where owner = $1", [P]);
+  await db.query("update farm_farms set rare_harvests_since = 19, rare_since_golden = 0, rare_held = null, rare_held_golden = 0, rare_held_plain = 0 where owner = $1", [P]);
+  const two = await act(P, [0, 1], "plant", "veg.potato~rare");
+  const gold = (await db.query("select count(*) filter (where golden)::int as g, count(*)::int as n from farm_plots where owner = $1 and rare", [P])).rows[0];
+  check(two.ok && gold.n === 2 && gold.g === 1, "19 rare harvests since a golden one, two rare seeds planted at once: one golden (the Crop book's count, never stacked) (" + JSON.stringify(gold) + ")");
+  // ----- a dug rare seed keeps its own roll: no fishing for golden ones by digging and planting again -----
+  const plots = (await db.query("select plot, golden from farm_plots where owner = $1 and rare order by plot", [P])).rows;
+  const plainPlot = plots.find((r) => !r.golden).plot;
+  const goldPlot = plots.find((r) => r.golden).plot;
+  await db.query("update farm_farms set rare_harvests_since = 0 where owner = $1", [P]);
+  const dug = await act(P, [plainPlot], "dig");
+  await goldenRoll(0); // (the dice would win: a fresh roll would be golden)
+  const re1 = await act(P, [plainPlot], "plant", "veg.potato~rare");
+  const g1 = (await db.query("select golden from farm_plots where owner = $1 and plot = $2", [P, plainPlot])).rows[0].golden;
+  const dug2 = await act(P, [goldPlot], "dig");
+  await goldenRoll(1); // (the dice would lose)
+  const re2 = await act(P, [goldPlot], "plant", "veg.potato~rare");
+  const g2 = (await db.query("select golden from farm_plots where owner = $1 and plot = $2", [P, goldPlot])).rows[0].golden;
+  check(dug.ok && dug2.ok && re1.ok && re2.ok && g1 === false && g2 === true, "a rare crop dug and planted again keeps its roll (plain stays plain with the dice winning; golden stays golden with them losing) (" + g1 + ", " + g2 + ")");
+  await goldenRoll(1);
+  // ----- a spare sold: never the last copy, never one in your live offers; offers to you for it gone -----
+  const own = (who, card, n) => db.query("insert into farm_postcards_found (owner, card, n, pet, first_at) values ($1, $2, $3, 'cat', farm_now()) on conflict (owner, card) do update set n = excluded.n", [who, card, n]);
+  await own(P, "snowcap.2", 3);
+  await own(Q, "pebble_bay.3", 2);
+  const o1 = await call(P, "select farm_swap_offer($1, 'snowcap.2', 'pebble_bay.3', null) as a", [Q]);
+  const short20 = Number((await db.query("select worth from farm_trip_bags where level = 20 and length = 'short'")).rows[0].worth);
+  const g0 = Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [P])).rows[0].balance);
+  const al = (await call(P, "select farm_album() as a")).v.find((x) => x.card === "snowcap.2");
+  const s1 = await call(P, "select farm_spare_sell('snowcap.2', 1, 'spare-sell-01') as a");
+  const s1b = await call(P, "select farm_spare_sell('snowcap.2', 1, 'spare-sell-01') as a");
+  const led = (await db.query("select change from farm_ledger where owner = $1 and reason = 'A spare postcard'", [P])).rows;
+  check(o1.ok && al && al.offered === 1 && s1.ok && s1b.ok && led.length === 1 && Number(led[0].change) === short20 && Number((await db.query("select n from farm_postcards_found where owner = $1 and card = 'snowcap.2'", [P])).rows[0].n) === 2 && Number(s1.v.wallet.gold) === g0 + short20, "a spare sold for a short trip's bag's worth (the album says one's offered); the same request once");
+  check(/keep one/.test((await call(P, "select farm_spare_sell('snowcap.2', 1, null) as a")).err || ""), "…the last spare, in a live offer: kept");
+  await own(P, "bluebell_valley.1", 2);
+  await own(Q, "coral_cove.1", 2);
+  const o2 = await call(Q, "select farm_swap_offer($1, 'coral_cove.1', 'bluebell_valley.1', null) as a", [P]);
+  const s2 = await call(P, "select farm_spare_sell('bluebell_valley.1', 1, null) as a");
+  const st = (await db.query("select state, went from farm_swaps where id = $1", [o2.v.offered])).rows[0];
+  check(o2.ok && s2.ok && st.state === "gone" && st.went === "bluebell_valley.1", "an offer to you asking for the spare you sold: gone (which card went)");
+  // ----- the Admin's lookup: the paddock and the level -----
+  await db.query("insert into sunrise_admins (user_id) values ($1) on conflict do nothing", [P]);
+  const who = (await as(P, "select sunrise_admin_who('quin69') as a")).v;
+  check(who && who.paddock === false && who.level === 20 && Number(who.no_paddock) >= 1, "the Admin's lookup says whether they've the paddock and their level, and how many farms haven't");
+  await db.query("delete from sunrise_admins where user_id = $1", [P]);
+  // ----- update 69's guard -----
+  const guard69 = sql69.slice(sql69.indexOf("do $$"), sql69.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_merchant_berry(text) rename to farm_merchant_berry_kept");
+  const stopped69 = await db.exec(guard69).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 68 first \(supabase\/updates\/update-68-farm-travel-food\.sql\), then this one\.$/.test(stopped69), "update 69 without 68: stops with its message (" + stopped69 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 68): " + failed + " failed, " : "Farm (updates 38 to 68): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 69): " + failed + " failed, " : "Farm (updates 38 to 69): ") + passed + " checks passed");
 if (failed) process.exit(1);

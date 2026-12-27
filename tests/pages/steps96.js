@@ -274,9 +274,14 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => eggRow()) && /Eggs × 5/.test(eggRow().textContent) && eggRow().querySelector(".farmPic"), "the warehouse: eggs, with a picture");
     const grassLine = panel().querySelector(".farmGrass");
     check(grassLine && /Grass: 3 \(for your paddock's trough; never sold\)/.test(grassLine.textContent) && !grassLine.querySelector(".farmSellOne"), "grass shown, never sold");
+    // (stage F1: Sell all: crops only, asked first; the eggs on their own row)
+    me.items["veg.radish"] = 4;
+    await open();
+    place("warehouse").click();
+    await until(() => panel().querySelector(".farmSellAll"));
     const gold0 = me.wallet.gold;
     panel().querySelector(".farmSellAll").click();
-    check(await until(() => !me.items["goods.egg"] && !me.items["veg.potato"]) && me.items["veg.grass"] === 3 && me.wallet.gold > gold0, "Sell all produce: the eggs too, never the grass");
+    check(await until(() => !me.items["veg.radish"] && !me.items["veg.potato"]) && me.items["goods.egg"] === 5 && me.items["veg.grass"] === 3 && me.wallet.gold > gold0, "Sell all crops (asked first): the crops only, the eggs and the grass kept");
     place("book").click();
     check(await until(() => panel().querySelector(".farmBookShelf")) && /Your first egg/.test(panel().querySelector(".farmBookShelf").textContent) && heads().includes("Ranch") && /Eggs × \d+/.test(panel().querySelector('.farmBookTile[data-crop="goods.egg"]').textContent), "the Crop book: the Ranch row and the first egg's keepsake");
     const farmMod = await import("./js/world/features/garden/farm.js");

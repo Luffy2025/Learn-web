@@ -190,6 +190,7 @@ export function createFarm(services, hooks = {}) {
     tripSend: (length, bag) => w.call("farmTripSend", length, bag, request()).then(broughtThing),
     tripGo: (length) => w.call("farmTripGo", length, null, request()).then(broughtThing), // (stage 6t: no bag)
     merchantBerry: () => w.call("farmMerchantBerry", request()), // (stage 6t: the merchant's travel berry seed)
+    spareSell: (card, copies) => w.call("farmSpareSell", card, copies, request()), // (stage F1: a spare postcard sold)
     tripHome: () => w.call("farmTripHome", request()).then(broughtThing),
     album: () => server().farmAlbum(),
     shelf: () => server().farmShelf(), // (stage 6b1: the souvenirs found)

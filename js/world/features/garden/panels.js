@@ -150,9 +150,15 @@ function warehouse(box, ctx, say, redraw) {
     list.append(row);
   }
   box.append(list);
-  if (produce.length + goods.length > 1) {
-    const all = Object.fromEntries(produce.concat(goods)); // (never grass: it's for the trough)
-    box.append(button("Sell all produce", () => run(ctx, say, redraw, () => ctx.sell(all), (a) => "Sold " + a.sold + " things for " + G.full(a.gold) + " farm gold."), "primary farmSellAll"));
+  // (stage F1: Sell all: crops only (animals' goods by their own rows: some are kept for the merchant's wares), asked first)
+  if (produce.length > 1) {
+    const all = Object.fromEntries(produce);
+    const count = produce.reduce((t, [, n]) => t + Number(n), 0);
+    const worth = produce.reduce((t, [id, n]) => t + G.sellPriceOf(cropOf(ctx, G.itemOf(id).crop), ctx.state().rows, d.farm.level) * G.itemOf(id).price * Number(n), 0);
+    box.append(button("Sell all crops", async () => {
+      if (!(await ctx.askYesNo("Sell " + G.full(count) + " crops for " + G.full(worth) + " farm gold?", { words: "Your animals' goods stay: sell them on their own rows.", yes: "Sell them", no: "Not now" }))) return;
+      await run(ctx, say, redraw, () => ctx.sell(all), (a) => "Sold " + a.sold + " crops for " + G.full(a.gold) + " farm gold.");
+    }, "primary farmSellAll"));
   }
   box.append(el("h4", "", "Seed bag"));
   if (!seeds.length) box.append(el("p", "farmEmpty", "No seeds: buy some in the Shop."));
@@ -1113,7 +1119,7 @@ function settingsPart(box, ctx, say, redraw) {
   const d = ctx.state().data;
   const st = d.settings;
   box.append(el("h4", "", "Your guard dogs"));
-  box.append(el("p", "farmAbout", "Real friends (friends for a day who've both played their farms) can pick a little of your ripe crops left a while, and play tricks: weeds or bugs on your young crops, for you to tend (" + (ctx.G.hasTrickRewards(ctx.state().rows) ? "pulling one gives you XP and farm gold; one left past a quarter of the crop's time slows it for a while" : "nobody gets XP for them") + "). A guard dog with food may spot a picker."));
+  box.append(el("p", "farmAbout", "Real friends (friends for a day who've both played their farms) can pick a little of your crops once they're ripe, and play tricks: weeds or bugs on your young crops, for you to tend (" + (ctx.G.hasTrickRewards(ctx.state().rows) ? "pulling one gives you XP and farm gold; one left past a quarter of the crop's time slows it for a while" : "nobody gets XP for them") + "). A guard dog with food may spot a picker."));
   // (guard dogs: plain words; food you can buy (up to 4 weeks ahead) offered, nothing more; none guarding a choice)
   const dogs = el("div", "farmList farmDogs");
   if (!d.dogs.length) dogs.append(el("p", "farmEmpty", "No guard dog yet: your first comes with the main task \"Have 15 plots\"."));

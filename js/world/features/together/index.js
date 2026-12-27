@@ -314,7 +314,7 @@ async function worldVisit(info) {
   const ready = game.app.ready(); // (loading while the island loads)
   try {
     const [row, chunks] = await Promise.all([Server.worldInfo(info.id), Server.worldChunks(info.id)]);
-    if (!row || !chunks.length) throw new Error("You can't visit that island now (it might be closed to visitors).");
+    if (!row || !chunks.length) throw new Error("You can't visit that island now.");
     if (!game.app.myLook()) {
       const mine = await Server.myWorlds().catch(() => []);
       game.app.setMyLook(mine[0] && mine[0].settings ? mine[0].settings.avatar || null : null);
@@ -345,7 +345,7 @@ async function worldPickFriendWorld() {
   h.textContent = "Visit a friend's island";
   const p = document.createElement("p");
   p.className = "makerAddAbout";
-  p.textContent = list.length ? "Walk about, play its adventures, wave to whoever's there. (You can't change anything, unless they've made you a builder.)" : "None of your friends has an island yet (or they've closed theirs to visitors).";
+  p.textContent = list.length ? "Walk about, play its adventures, wave to whoever's there. (You can't change anything, unless they've made you a builder.)" : "None of your friends has an island yet.";
   const ul = document.createElement("div");
   ul.className = "worldLinks worldVisitList";
   for (const w of list) {
@@ -390,25 +390,10 @@ async function worldOpenVisitors() {
   h.textContent = "Visitors and builders";
   const p1 = document.createElement("b");
   p1.textContent = "Who can visit your island";
-  const who = document.createElement("div");
-  who.className = "worldChoices worldLookChoices";
-  for (const [value, words] of [["friends", "My friends"], ["nobody", "Nobody"]]) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.visitors = value;
-    b.textContent = words;
-    b.setAttribute("aria-pressed", String((game.world.visitors || "friends") === value));
-    b.addEventListener("click", async function () {
-      try {
-        await Server.saveWorld(game.world.id, { visitors: value });
-        game.world.visitors = value;
-        who.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      } catch (problem) {
-        tellUser("Not saved", { words: friendlyError(problem) });
-      }
-    });
-    who.appendChild(b);
-  }
+  // (stage F1: islands are always open to your friends (the product owner): a sentence, no choice)
+  const who = document.createElement("p");
+  who.className = "worldVisitorsWho";
+  who.textContent = "Your friends can visit your island. To keep someone away, unfriend or block them.";
   const p2 = document.createElement("b");
   p2.textContent = "Builders: friends who can build here too";
   const about = document.createElement("p");
@@ -464,6 +449,9 @@ export default {
     g.on("look:saved", () => worldJoin()); // (Look: the others here see your new look)
     g.on("trip:changed", (news) => Boolean(news && news.away) !== worldPetAway && worldJoin()); // (stage 6a1: your pet away or home: the others see it so)
     worldJoin();
+    // (stage F1: your island closed to visitors before islands opened to friends: said once, on your own island)
+    if (game.world && currentUser && game.world.owner === currentUser.id && Server.worldReopened)
+      Server.worldReopened().then((yes) => yes && game.app.say("Your island is open to your friends now. To keep someone away, unfriend or block them.", false), () => null);
   },
   close() {
     worldLeave();

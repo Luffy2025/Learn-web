@@ -46,11 +46,11 @@ const chosenText = (s) => s.options[s.selectedIndex].text;
 export const BIG_MAX = 300; // (a big message's letters, as the server's)
 export const OTHERS_MONEY = 100000; // (for a player or everyone: at most this much money, and OTHERS_THINGS of a thing)
 export const OTHERS_THINGS = 1000;
-/** @type {{ who: string, name: string, draft: string, check: any, checking: string, accounts: number, sent: any[] | null, stale: boolean, timer: any, recheck: any }} */
-const admin = { who: "me", name: "", draft: "", check: null, checking: "", accounts: 0, sent: null, stale: true, timer: 0, recheck: null };
+/** @type {{ who: string, name: string, draft: string, check: any, checking: string, accounts: number, noPaddock: number, sent: any[] | null, stale: boolean, timer: any, recheck: any }} */
+const admin = { who: "me", name: "", draft: "", check: null, checking: "", accounts: 0, noPaddock: 0, sent: null, stale: true, timer: 0, recheck: null };
 export function forgetAdmin() {
   clearTimeout(admin.timer);
-  Object.assign(admin, { who: "me", name: "", draft: "", check: null, checking: "", accounts: 0, sent: null, stale: true, timer: 0, recheck: null });
+  Object.assign(admin, { who: "me", name: "", draft: "", check: null, checking: "", accounts: 0, noPaddock: 0, sent: null, stale: true, timer: 0, recheck: null });
 }
 // (a big message's length as the server counts it: by characters, an emoji one)
 export const lettersOf = (text) => Array.from(String(text || "")).length;
@@ -111,6 +111,7 @@ function whoRow(box, ctx, redrawTools) {
     if (admin.accounts) return;
     ctx.adminWho("").then((a) => {
       if (a && a.accounts) admin.accounts = Number(a.accounts);
+      if (a && a.no_paddock !== undefined) admin.noPaddock = Number(a.no_paddock); // (stage F1: for the gifts' warning)
       say();
     }, () => {});
   };
@@ -190,6 +191,9 @@ async function askFirst(ctx, say, question, words, yes) {
   }
   return ctx.askYesNo(question, { words, yes, no: "Cancel", danger: true });
 }
+// (stage F1: a gift that needs the paddock (a decoration, a rare animal, a merchant visit): said truly first, before it's sent)
+export const paddockWords = (who, check, noPaddock) => who === "everyone" ? (noPaddock ? " " + noPaddock.toLocaleString("en") + (noPaddock === 1 ? " farm has" : " farms have") + " no paddock yet: theirs waits till they buy one (up to 30 days)." : "") : check && check.found && check.paddock !== true ? " " + check.username + " has no paddock yet: it waits till they buy one (up to 30 days)." : "";
+const paddockNote = () => paddockWords(admin.who, admin.check, admin.noPaddock);
 const later = () => (admin.who === "everyone" ? "Each player gets it the next time they open their farm, within 30 days. You can take it back until they do." : "They get it the next time they open their farm, within 30 days. You can take it back until then.");
 const sentWords = (a) => {
   admin.stale = true;
@@ -260,6 +264,8 @@ function othersTools(box, ctx, kit, rows, top) {
   lv.append(field("Level up to (1 to " + top + ")", level));
   lv.append(kit.button("Level up", async () => {
     const n = whole(level);
+    // (stage F1: a player already at or past it: said, nothing sent)
+    if (admin.who !== "everyone" && admin.check && admin.check.found && Number(admin.check.level) >= n) return kit.say(admin.check.username + " is level " + Number(admin.check.level) + " already: nothing to send.");
     const ok = await askFirst(ctx, kit.say, "Level " + whoWords() + " up to level " + n + "?", "A farm below level " + n + " goes up to it, with each level's farm gold and gems, as in play. Nobody goes down. " + later(), admin.who === "everyone" ? "Level up everyone" : "Level them up");
     if (ok) return kit.run(() => ctx.tester("level", { n, target: target() }), sentWords);
   }, "farmTesterGo"));
@@ -272,7 +278,7 @@ function othersTools(box, ctx, kit, rows, top) {
   mr.dataset.item = "merchant";
   mr.append(el("span", "farmAbout", "The travelling merchant, here now on their farm (once they have the paddock)."));
   mr.append(kit.button("Bring the merchant", async () => {
-    const ok = await askFirst(ctx, kit.say, "Bring the merchant to " + whoWords() + "?", "A new two-day visit starts when they open their farm (with the paddock). " + later(), admin.who === "everyone" ? "Bring it to everyone" : "Bring it");
+    const ok = await askFirst(ctx, kit.say, "Bring the merchant to " + whoWords() + "?", "A new two-day visit starts when they open their farm (with the paddock). " + later() + paddockNote(), admin.who === "everyone" ? "Bring it to everyone" : "Bring it");
     if (ok) return kit.run(() => ctx.tester("merchant", { to: "here", target: target() }), sentWords);
   }, "farmTesterGo"));
   box.append(mr);
@@ -285,7 +291,8 @@ function giveRows(box, ctx, kit, rows, own) {
   // "Give pia (Pia) a garden bench?")
   const ask = async (thing, arg, one) => {
     if (own) return kit.run(() => ctx.tester("give", arg), "Given: " + thing + ".");
-    const ok = await askFirst(ctx, kit.say, one ? "Give " + whoWords() + " " + one + "?" : "Give " + thing + " to " + whoWords() + "?", later(), admin.who === "everyone" ? "Give to everyone" : "Give it");
+    const needsPaddock = Boolean(arg && (arg.deco || (arg.ware && ctx.G.isLook((rows.wares || []).find((x) => x.id === arg.ware) || {}))));
+    const ok = await askFirst(ctx, kit.say, one ? "Give " + whoWords() + " " + one + "?" : "Give " + thing + " to " + whoWords() + "?", later() + (needsPaddock ? paddockNote() : ""), admin.who === "everyone" ? "Give to everyone" : "Give it");
     if (ok) return kit.run(() => ctx.tester("give", Object.assign({ target: target() }, arg)), sentWords);
   };
   const maxMoney = own ? 1000000 : OTHERS_MONEY;
@@ -303,7 +310,7 @@ function giveRows(box, ctx, kit, rows, own) {
   const items = [["bean.golden", "Golden beans"], ["fertiliser", "Fertiliser"], ["fertiliser.fast", "Fast fertiliser"]]
     .concat(own ? [["trick.weed", "Weeds (for tricks)"], ["trick.bug", "Bugs (for tricks)"]].concat(ctx.G.hasMosquitoes(rows) ? [["trick.mosquito", "Mosquitoes (for tricks)"]] : []) : [])
     .concat(crops.map((c) => ["seed." + c.id, c.name + " seeds"]))
-    .concat(crops.map((c) => ["seed." + c.id + "~rare", "Rare " + c.name.toLowerCase() + " seeds"]))
+    .concat(crops.filter((c) => c.harvests === 1 && !c.special).map((c) => ["seed." + c.id + "~rare", "Rare " + c.name.toLowerCase() + " seeds"])) // (stage F1: only rare seeds that can be planted)
     .concat(crops.map((c) => [c.id, c.name]))
     .concat(goods.map((k) => [k.good, k.good_name]))
     .concat(goods.map((k) => [k.good + "~giant", "Giant " + k.good_name.toLowerCase()]));

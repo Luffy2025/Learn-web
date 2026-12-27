@@ -118,16 +118,16 @@ const others = (w) => ev(w, "worldTogether ? worldTogether.list() : []");
     check(await until(() => ev(A, "worldShown && worldShown.entries.some((e) => e.a === 'nature.tree' && e.x === 20.5 && e.z === 24.5)"), 90000), "Sam sees Alex's tree arrive");
     check(await until(() => !$(A, "worldBuildButton").classList.contains("wait")), "…and Sam's turn to build again");
 
-    // ----- Nobody may visit -----
+    // ----- stage F1: islands always open to friends: no "Nobody", a sentence; a builder still removed -----
     $(A, "worldMore").click();
     await until(() => menuItem(A, /Visitors and builders/));
     menuItem(A, /Visitors and builders/).click();
-    await until(() => A.document.querySelector('#worldVisitorsDialog [data-visitors="nobody"]'));
+    await until(() => A.document.querySelector("#worldVisitorsDialog .worldVisitorsWho"));
+    check(!A.document.querySelector('#worldVisitorsDialog [data-visitors="nobody"]') && /Your friends can visit your island\. To keep someone away, unfriend or block them\./.test(A.document.querySelector("#worldVisitorsDialog .worldVisitorsWho").textContent), "the Visitors window: no Nobody; your friends can always visit, said");
     A.document.querySelector('#worldVisitorsDialog [data-builder="' + alexId + '"]').click();
-    A.document.querySelector('#worldVisitorsDialog [data-visitors="nobody"]').click();
-    check(await until(() => A.parent.S.worlds.find((w) => w.owner === samId).visitors === "nobody" && !(A.parent.S.worldMembers || []).length), "Sam: Nobody can visit (and Alex isn't a builder now)");
+    check(await until(() => !(A.parent.S.worldMembers || []).length), "Alex isn't a builder now");
     A.document.querySelector("#worldVisitorsDialog .primary").click();
-    check((await B.eval("Server.friendWorlds")()).length === 0, "Alex can't find Sam's island now");
+    check((await B.eval("Server.friendWorlds")()).length === 1, "Alex still finds Sam's island (friends can always visit)");
     $(B, "worldBack").click(); $(A, "worldBack").click(); await wait(300);
     log("DONE");
   } catch (e) {

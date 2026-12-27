@@ -159,6 +159,30 @@ const farmWin = () => document.getElementById("worldFarm");
     check(innerWidth < 600 && btns.length > 3 && btns.every((b) => { const r = b.getBoundingClientRect(); return r.height >= 43.5 && r.width >= 43.5 && r.left >= box.left - 1 && r.right <= box.right + 1; }), "a phone (" + innerWidth + " px): every Swaps button 44 px, inside the window");
     friendRow().querySelector(".farmSwapOn").click();
     check(await until(() => /Swap offers from Mia are on again\./.test(said())) && !(FB.farmSwapBlocks || []).length, "Turn on: on again");
+    // ----- stage F1 (update 69): a spare sold from the album, asked first, never the last copy -----
+    own(sam, "windmill_hill.4", 2);
+    FB.farms[sam.id].level = 30;
+    await open();
+    place("trips").click();
+    await until(() => tab("album"));
+    tab("album").click();
+    const tileWH = () => panel().querySelector('.farmAlbumTile[data-card="windmill_hill.4"]');
+    check(await until(() => tileWH() && tileWH().querySelector(".farmSpareSell")), "the album: a spare has Sell");
+    const goldS = FB.farms[sam.id].wallet.gold;
+    asked.length = 0;
+    tileWH().querySelector(".farmSpareSell").click();
+    check(await until(() => FB.farms[sam.id].postcards["windmill_hill.4"].n === 1 && FB.farms[sam.id].wallet.gold > goldS) && asked.some((q) => /^Sell your spare Windmill Hill 4 for [\d,]+ farm gold\? \| You keep one\./.test(q)) && await until(() => /Sold a spare Windmill Hill 4/.test(said())), "sold, asked first (\"You keep one.\")");
+    check(await until(() => tileWH() && !tileWH().querySelector(".farmSpareSell")), "the last copy: no Sell");
+    // (a spare in a live offer: kept, and said so (not only on hover))
+    own(sam, "windmill_hill.5", 2);
+    FB.farmSwaps = (FB.farmSwaps || []).filter((s) => !(s.from === sam.id && s.state === "open"));
+    FB.farmSwaps.push({ id: 9901, from: sam.id, to: mia.id, give: "windmill_hill.5", take: "starry_dunes.5", made: Date.now() + (FB.farmShift || 0), state: "open" });
+    await open();
+    place("trips").click();
+    await until(() => tab("album"));
+    tab("album").click();
+    const tileW5 = () => panel().querySelector('.farmAlbumTile[data-card="windmill_hill.5"]');
+    check(await until(() => tileW5() && tileW5().querySelector(".farmSpareSell")) && tileW5().querySelector(".farmSpareSell").disabled && /Your spares are in your offers\./.test(tileW5().textContent) && /^Sell a spare Windmill Hill 5 for [\d,]+ farm gold$/.test(tileW5().querySelector(".farmSpareSell").getAttribute("aria-label")), "a spare in a live offer: Sell can't be pressed, and it says why; its label names the card and the price");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

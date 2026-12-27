@@ -104,6 +104,12 @@ check(u65.includes(M.rowsSql65()) && u65.includes("select " + M.TRIP.quiet + " $
 // collection), its packet and spares the model's; setup.sql holds it after 65's)
 const u66 = fs.readFileSync(new URL("../../supabase/updates/update-66-farm-travel-crops.sql", import.meta.url), "utf8").split("\r\n").join("\n");
 {
+  // (stage F1: update 69 in setup.sql after 68's; its steps signed-in only, its helpers nobody's, no read policy)
+  const u69 = fs.readFileSync(new URL("../../supabase/updates/update-69-farm-audit-1.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(setup.includes(u69.slice(u69.indexOf("-- ----- Islands always open to friends")).trimEnd()) && setup.indexOf("-- ----- Islands always open to friends") > setup.indexOf("-- ----- Travel berries: a kind of crop of their own"), "update 69: setup.sql holds it after 68's");
+  check(["world_reopened_take()", "farm_spare_sell(text, integer, text)"].every((s) => u69.includes("revoke execute on function " + s + " from public, anon;\ngrant execute on function " + s + " to authenticated;")) && u69.includes("revoke execute on function farm_rare_plantable(text) from public, anon, authenticated;") && !/create policy/.test(u69), "update 69's steps signed-in only, its helper nobody's; no read policy");
+}
+{
   // (stage 6t: update 68: its row the model's, word for word; setup.sql holds it after 67's; a berry for each 2 hours and the
   // rare seed's chance and sureness the model's; its steps signed-in only)
   const u68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-travel-food.sql", import.meta.url), "utf8").split("\r\n").join("\n");
@@ -1070,6 +1076,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(A.forWords("user", "pia", { asked: "pi", found: true, username: "pi", name: "Pi", farm: true }).startsWith("Looking for pia"), "…an answer for another name never shown as this one's");
   check(A.forWords("everyone", "", null, 412) === "For every player (about 412 accounts)." && A.forWords("everyone", "", null, 0) === "For every player.", "…every player, the accounts counted");
   check(A.lettersOf("a\u{1F600}b") === 3 && A.lettersOf("") === 0, "a big message's letters counted by characters (an emoji one), as the server's char_length");
+  check(A.paddockWords("user", { found: true, username: "sam", paddock: false }, 0) === " sam has no paddock yet: it waits till they buy one (up to 30 days)." && A.paddockWords("user", { found: true, username: "sam" }, 0) === " sam has no paddock yet: it waits till they buy one (up to 30 days)." && A.paddockWords("user", { found: true, username: "sam", paddock: true }, 0) === "" && A.paddockWords("user", { found: false, username: "sam" }, 0) === "" && A.paddockWords("everyone", null, 3) === " 3 farms have no paddock yet: theirs waits till they buy one (up to 30 days)." && A.paddockWords("everyone", null, 0) === "", "stage F1: the Admin's gift that needs the paddock says truly that it waits (a player, everyone)");
   check(A.BIG_MAX === 300 && u59.includes("if char_length(w) > 300 then") && A.OTHERS_MONEY === 100000 && A.OTHERS_THINGS === 1000 && u59.includes("cap := case when arg ? 'money' then 100000 else 1000 end;"), "the page's limits are update 59's (300 letters; 100,000 money and 1,000 of a thing for others)");
   check(u59.includes("'sunrise_gifts', opened -> 'gifts'") && !u59.includes("jsonb_build_object('invite_rewards', rewards, 'gifts'"), "update 59's opened gifts are `sunrise_gifts`, never the day's `gifts`");
 }

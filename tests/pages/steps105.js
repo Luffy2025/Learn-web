@@ -67,6 +67,7 @@ const big = () => document.getElementById("bigMessageDialog");
     check(await until(() => radio("user").checked && box("user").classList.contains("chosen") && line() === "For pia (Pia)."), "typing a name chooses Username: \"For pia (Pia).\" (" + line() + ")");
     check(!row("grow") && !row("time") && row("level") && /Level up to/.test(row("level").textContent) && /for your own farm/.test(panel().querySelector(".farmAdminOwnOnly").textContent), "…only what adds: no grow or time, level up, the line on your own farm's tools");
     check(![...row("item").querySelectorAll("option")].some((o) => o.value === "trick.weed"), "…no weeds or bugs for tricks to give");
+    check(![...row("item").querySelectorAll("option")].some((o) => o.value === "seed.fruit.grape~rare") && [...row("item").querySelectorAll("option")].some((o) => o.value === "seed.veg.potato~rare"), "stage F1: only rare seeds that can be planted (no rare grape seed)");
     // (a gift: asked first, sent; nothing moves on pia's farm till she opens it)
     const pg = FB.farms[pia.id].wallet.gold;
     /** @type {HTMLInputElement} */ (row("money").querySelector("input")).value = "2000";

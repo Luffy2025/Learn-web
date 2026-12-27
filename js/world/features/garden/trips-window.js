@@ -351,7 +351,7 @@ function album(box, ctx, kit) {
       if (got) {
         sec.append(el("p", "farmItemNote", G.peekGemsWords(p, got, cards.length)));
         const peek = el("ul", "farmAlbumTiles farmAlbumPeek");
-        for (const c of cards.filter((x) => found[x.id])) peek.append(postcardTile(ctx, p, c, found[c.id]));
+        for (const c of cards.filter((x) => found[x.id])) peek.append(postcardTile(ctx, p, c, found[c.id], kit));
         sec.append(peek);
       }
       box.append(sec);
@@ -364,7 +364,7 @@ function album(box, ctx, kit) {
     for (const c of cards) {
       const f = found[c.id];
       if (f) {
-        tiles.append(postcardTile(ctx, p, c, f));
+        tiles.append(postcardTile(ctx, p, c, f, kit));
         continue;
       }
       const li = el("li", "farmAlbumTile blank");
@@ -404,14 +404,35 @@ function album(box, ctx, kit) {
   }
 }
 // (a found postcard's tile: its picture (the pet that found it), its words, how many; stage 6c1: a friend's gift says so)
-function postcardTile(ctx, p, c, f) {
+function postcardTile(ctx, p, c, f, kit) {
   const li = el("li", "farmAlbumTile");
   li.dataset.card = c.id;
+  li.dataset.item = "card:" + c.id; // (its buttons' focus key)
   const img = /** @type {HTMLImageElement} */ (el("img", "farmPostcard"));
   img.alt = p.name + ", postcard " + c.n + ": " + c.words + (f.given ? " (" + G.givenWords(f) + ")" : " (your " + (G.PET_WORDS[f.pet] || "pet") + ")");
   const src = ctx.picture ? ctx.picture(G.postcardPicture(c.id, f.pet)) : null;
   if (src) img.src = src;
   li.append(img, el("span", "farmPostcardWords", c.words), el("span", "farmItemNote", (f.given ? G.givenWords(f) + (f.n > 1 ? ", " : "") : "") + (f.n > 1 ? "× " + f.n : "")));
+  // (stage F1: a spare sold for a little farm gold (update 69: its entry says how many are in your offers): asked first,
+  // never the last copy, never one you've offered)
+  if (kit && "offered" in f && Number(f.n) >= 2) {
+    const s = ctx.state();
+    const bag = (s.rows.tripBags || []).find((b) => b.level === s.data.farm.level && b.length === "short");
+    const price = bag ? Number(bag.worth) : 0;
+    const free = Number(f.n) - 1 - Number(f.offered || 0);
+    const b = kit.button("Sell a spare", async () => {
+      if (!(await ctx.askYesNo("Sell your spare " + G.cardName(s.rows, c.id) + " for " + G.full(price) + " farm gold?", { words: "You keep one." + (Number(f.offered) ? " The ones in your offers stay." : ""), yes: "Sell it", no: "Not now" }))) return;
+      await kit.run(() => ctx.spareSell(c.id, 1), (a) => {
+        const mine = (chosen.album || []).find((x) => x.card === c.id);
+        if (mine) mine.n = Number(mine.n) - 1;
+        return "Sold a spare " + G.cardName(s.rows, c.id) + " for " + G.full((a && a.sold && a.sold.gold) || price) + " farm gold.";
+      });
+    }, "farmSpareSell");
+    b.setAttribute("aria-label", "Sell a spare " + G.cardName(s.rows, c.id) + " for " + G.full(price) + " farm gold");
+    b.disabled = free < 1;
+    li.append(b);
+    if (free < 1) li.append(el("span", "farmItemNote", "Your spares are in your offers.")); // (said, not only on hover)
+  }
   return li;
 }
 

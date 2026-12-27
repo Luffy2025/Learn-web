@@ -663,6 +663,18 @@ const Server = {
     return answer(await this.client.rpc("farm_trip_send", { len: length, bag, req: request || null }));
   },
   // (update 68: the new step (no bag; a friend's invite comes with trips together); the merchant's travel berry seed)
+  // (update 69: your island opened by the update: true once; a spare postcard sold)
+  async worldReopened() {
+    try {
+      const r = await this.client.rpc("world_reopened_take");
+      return !r.error && r.data === true;
+    } catch (e) {
+      return false;
+    }
+  },
+  async farmSpareSell(card, copies, request) {
+    return answer(await this.client.rpc("farm_spare_sell", { card_id: card, copies, req: request || null }));
+  },
   async farmTripGo(length, friend, request) {
     return answer(await this.client.rpc("farm_trip_go", { len: length, invite_friend: friend || null, req: request || null }));
   },

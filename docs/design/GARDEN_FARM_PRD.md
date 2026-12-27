@@ -3036,8 +3036,8 @@ power. 6c2 then (update 71).
    closed island was a one-way shield (`farm_friend_ok` checks only that *their* farm is open: a closed player picked,
    tricked and helped everyone, nobody could touch theirs; `farm_friends` hid closed farms). Every island set to
    "nobody" becomes "friends" when the update runs; its owner is told once on their own island ("Your island is open to
-   your friends now. To keep someone off it, unfriend or block them.": a flag with the world, `worlds.reopened`, read by
-   `features/together` and cleared once said); a trigger refuses 'nobody' in kind words for an older page ("Sunrise
+   your friends now. To keep someone off it, unfriend or block them.": a row of its own, `world_reopened`, only its owner's,
+   taken once by `world_reopened_take()` from `features/together`); a trigger refuses 'nobody' in kind words for an older page ("Sunrise
    doesn't close islands any more"); the Visitors window keeps who can build, its "Who can visit" a sentence; World's
    words that say "closed to visitors" go; `farm_open_to_friends` and the visit rules commented as always open. Tests
    that set 'nobody' (the SQL test, steps66, the fakes) change.
@@ -4961,6 +4961,28 @@ GitHub link runs 65 and 66 by itself).
   using grow.js's one sum, page checks for the change's card and the warehouse line (m4); plain finds at a place with
   souvenirs left as the product owner's answer said ("its seeds or a spare") (m5); "And a rare carrot seed!", "One this
   visit" / "One waiting from last visit", the revoke, UI.md, R34's row, the fake's order (nits).
+
+## Result: stage F1
+
+**Built (27 December 2026)**: TF1.1 to TF1.7 (on main once tested: Supabase's GitHub link runs update 69).
+
+- **What it does**: islands always open to friends (Nobody gone; closed ones opened, their owners told once, Nobody refused
+  kindly); rare seeds unlimited at the merchant, never one that can't be planted (held ones and gifts' turned ordinary);
+  the golden promise by rare harvests, never stacked; Sell all crops only, asked first; spare postcards sold (a short
+  trip's bag's worth, never the last copy or one offered; offers to you for it gone); the guard dog's true words; the
+  Admin's gift warnings (a paddock gift waits up to 30 days) and only plantable rare seeds listed. A dug rare seed keeps its
+  own roll (golden ones and plain ones counted), so digging and planting again never fishes for a golden crop.
+- **Tests**: the SQL test both ways (991; 956), Node (313), the model (3278), tsc clean; the pages one at a time: steps105
+  (33), steps108 (39), steps110 (33), steps96 (70), steps98 (36), two66 (30). All pass.
+- **Not done**: "Sam hasn't found this one: you could swap it" on a spare's Sell (it needs friends' albums read: left);
+  the model's check of the spares' gold share (a year's spares sold, a short bag each: well under 1% by the model's
+  spares).
+- **The task review** (0 Blockers, 3 Major, 5 Minor, 3 Nits) and **the stage review** (0 Blockers, 1 Major, 5 Minor,
+  1 Nit), all taken in but the swap hint above: the Major (digging and planting a rare seed again re-rolled golden: each
+  dug one's roll now kept, counted; 68's one kept roll moved over); the gift turned ordinary gets its words again; Sell's
+  label names the card and price, and "Your spares are in your offers." is said, not only on hover; the Admin's paddock
+  warning for anyone found without one, and Level up says when a player is already there; the island message not red;
+  page checks for a second rare seed and a spare kept in an offer.
 
 ## Where it comes from
 
