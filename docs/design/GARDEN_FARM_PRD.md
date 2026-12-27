@@ -5168,6 +5168,32 @@ runs update 71).
 - **Defaults for the product owner**: the place first, then the invite (an invite never changes your finds); a joiner's
   gold by their own level; joining's window 30%.
 
+## Result: stage 6d
+
+**Built (27 December 2026)**: T6d.1 to T6d.7 (on main once tested: Supabase's GitHub link runs update 72).
+
+- **What it does**: nine grade 5 crops on sale from their levels (ginger 56, peaches 57, pomegranate 58, figs 59, kiwi
+  fruit 61, cherries 62, orchids 64, taro 68, mango 69), each its own model (`models/farm_crops_9.py`: 260 to 1,930
+  triangles, one material each, crowns within 0.65 m) and picture (the second sprite sheet, 18 cells, 116 KB of 300,
+  its file named by its cells, `farm_sprites_2_18.png`, the older one left for a page holding the older layout);
+  two collections, Orchard (20 gems) and Sunny garden (a golden bean); the travel crops' prices unchanged; update 72
+  only adds rows.
+- **The looks** (checked close up at the field's slant and at a plot's picture size, beside each other and the avocado):
+  ginger's canes and pale rhizome; the peach an open vase with blush fruit; the pomegranate a many-stemmed shrub with big
+  crowned red fruit; the fig low and wide with big bright lobed leaves and violet figs; the kiwi on one post and a
+  T-bar, a row of brown kiwis and a green cut half (not the passion fruit's frame); the cherry a round crown with red
+  pairs; magenta orchid sprays; taro's huge arrowhead leaves on purple-black stalks; the mango an umbrella with bronze
+  tufts and green-yellow fruit with a red cheek.
+- **Tests**: the model (3293: grade 5 counted once), Node (326), tsc, `npm run check`, the SQL test both ways (1050;
+  1015); the pages one at a time: steps83 (176: the 22 costliest kinds on the 3D field within its draw-call and triangle
+  limits), steps88 (49), steps89 (34), steps95 (80), steps98 (36), steps84 (39), steps85 (27). All pass.
+- **The plan's review** (0 Blockers, 3 Major, 6 Minor, 3 Nits), all taken in; **the stage review** (0 Blockers, 2 Major,
+  4 Minor, nits), all taken in: the figs out past their leaves, bigger and violet, on a warm brown trunk (they were
+  hidden under a blue-grey "pipe"); the mangoes green-yellow with a small red cheek (they'd turned orange, like the
+  lantern tree's); the cherries' crown filled on top (a ring from above); Node's check that 72 holds only the model's
+  rows; Orchard and Sunny garden claimed in the SQL test and the plant of the day compared with grade 5; the second
+  sheet's file named by its cells; the kiwi's budget 2,000, the fig 0.53 m tall, the model's checks not run twice.
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

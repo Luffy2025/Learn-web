@@ -156,6 +156,18 @@ const H = 3600 * 1000;
     check(await until(() => col(11)) && !col(12) && !travelTiles().length && !/Travel crops/.test(panel().textContent), "before update 66: neither");
     FB.farmTravelOff = false;
     S().rows = await Server.farmRows();
+    // (stage 6d: grade 5's two collections; before update 72 neither, nor its crops)
+    await open();
+    place("book").click();
+    await until(() => col(14));
+    check(col(13) && /Orchard/.test(col(13).textContent) && /20 gems/.test(col(13).textContent) && col(14) && /Sunny garden/.test(col(14).textContent) && /golden bean/.test(col(14).textContent) && S().rows.crops.filter((c) => c.stage === "6" && c.for_sale).length === 9, "grade 5's two collections in the Crop book: Orchard (20 gems), Sunny garden (a golden bean)");
+    FB.farmGrade5Off = true;
+    S().rows = await Server.farmRows();
+    await open();
+    place("book").click();
+    check(await until(() => col(12)) && !col(13) && !col(14) && !S().rows.crops.some((c) => c.stage === "6"), "before update 72: neither, nor grade 5's crops");
+    FB.farmGrade5Off = false;
+    S().rows = await Server.farmRows();
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

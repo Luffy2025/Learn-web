@@ -419,6 +419,7 @@ const FAKE_FARM = {
   // each cloud's times on the animal (mosquito_at, mosquito_pulled: whole seconds), a held one at half pace)
   mosquitoOff: () => Boolean(FB.farmMosquitoOff || FAKE_FARM.pickAllOff()),
   grade4Off: () => Boolean(FB.farmGrade4Off || FAKE_FARM.mosquitoOff()), // (update 62 (stage 5d): before it, no grade 4 rows)
+  grade5Off: () => Boolean(FB.farmGrade5Off || FAKE_FARM.togetherOff()), // (update 72 (stage 6d): before it, no grade 5 rows)
   tripsOff: () => Boolean(FB.farmTripsOff || FAKE_FARM.grade4Off()), // (update 63 (stage 6a1): before it, no trips)
   shelfOff: () => Boolean(FB.farmShelfOff || FAKE_FARM.tripsOff()), // (update 65 (stage 6b1): before it, no souvenirs)
   travelOff: () => Boolean(FB.farmTravelOff || FAKE_FARM.shelfOff()), // (update 66 (stage 6b2): before it, no travel crops)
@@ -492,7 +493,7 @@ const FAKE_FARM = {
       return { inviter: i.inviter, name: FAKE_FARM.friendName(me, i.inviter), pet: t.pet, place: t.place, place_name: place.name, back_at: new Date(t.back).toISOString(), join_by: new Date(FAKE_FARM.joinBy(t)).toISOString(), gold: FAKE_FARM.joinGoldOf(mine, Math.floor((t.back - now) / 3600000)) };
     }).filter(Boolean);
   },
-  liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
+  liveCrops: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5" && c.stage !== "6") : FAKE_FARM.grade5Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "6") : FAKE_FARM.rows.crops), // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
@@ -787,7 +788,8 @@ const FAKE_FARM = {
     const r0000000 = FAKE_FARM.travelOff() ? Object.assign({}, r00000000, { travelPrices: [], crops: r00000000.crops.filter((c) => c.special !== "travel"), places: (r00000000.places || []).map((p) => Object.assign({}, p, { crop: null })) }) : r00000000; // (update 66: the travel crops)
     const r000000 = FAKE_FARM.shelfOff() ? Object.assign({}, r0000000, { souvenirs: [] }) : r0000000; // (update 65: the souvenirs)
     const r00000 = FAKE_FARM.tripsOff() ? Object.assign({}, r000000, { places: [], postcards: [], tripBags: [] }) : r000000; // (update 63: the trips' rows)
-    const r0000 = FAKE_FARM.grade4Off() ? Object.assign({}, r00000, { crops: r00000.crops.filter((c) => c.stage !== "5") }) : r00000; // (update 62: grade 4's crops)
+    const r00000g5 = FAKE_FARM.grade5Off() ? Object.assign({}, r00000, { crops: r00000.crops.filter((c) => c.stage !== "6"), collections: (r00000.collections || []).filter((c) => c.n <= 12) }) : r00000; // (update 72: grade 5's crops and collections)
+    const r0000 = FAKE_FARM.grade4Off() ? Object.assign({}, r00000g5, { crops: r00000g5.crops.filter((c) => c.stage !== "5") }) : r00000g5; // (update 62: grade 4's crops)
     const r000 = FAKE_FARM.pickAllOff() ? Object.assign({}, r0000, { crops: r0000.crops.filter((c) => c.special !== "guard") }) : r0000; // (update 60: guard berries)
     // (update 49: before it, no grass row)
     const r00 = FAKE_FARM.ranchOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.special !== "feed") }) : FAKE_FARM.acornsOff() ? Object.assign({}, r000, { crops: r000.crops.filter((c) => c.id !== "veg.long_grass") }) : r000; // (update 51: before it, no long grass)

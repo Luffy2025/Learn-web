@@ -56,7 +56,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | F1 The audit's fixes, part 1 (update 69) | TF1.1 ☑ · TF1.2 ☑ · TF1.3 ☑ · TF1.4 ☑ · TF1.5 ☑ · TF1.6 ☑ · TF1.7 ☑ | ☑ (27 Dec 2026: update 69) |
 | F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
-| 6d Grade 5's crops (update 72) | T6d.1 ☐ · T6d.2 ☐ · T6d.3a ☐ · T6d.3b ☐ · T6d.4 ☐ · T6d.5 ☐ · T6d.6 ☐ · T6d.7 ☐ | ☐ (planned: waiting for the product owner's go) |
+| 6d Grade 5's crops (update 72) | T6d.1 ☑ · T6d.2 ☑ · T6d.3a ☑ · T6d.3b ☑ · T6d.4 ☑ · T6d.5 ☑ · T6d.6 ☑ · T6d.7 ☑ | ☑ (27 Dec 2026: update 72) |
 | 7 | (written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D

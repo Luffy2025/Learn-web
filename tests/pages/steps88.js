@@ -223,6 +223,21 @@ const H = 3600 * 1000;
     await open();
     await shop("seeds");
     check(await until(() => riceRow() && !riceRow().classList.contains("locked") && riceRow().querySelector('[data-sprite="veg.rice"]') && /once a day/.test(riceRow().textContent)), "…rice in the Shop's Seeds, open, with its picture");
+
+    // ----- stage 6d: at level 55 ginger is among the next 4 locked; at 56 the Shop sells it, its picture from the second sheet -----
+    me.level = 55;
+    me.xp = FAKE_FARM.rows.levels.find((l) => l.level === 55).total;
+    await open();
+    await shop("seeds");
+    const gingerRow = () => panel().querySelector('.farmSeedCard[data-seed="veg.ginger"]');
+    check(await until(() => gingerRow() && gingerRow().classList.contains("locked") && /Level 56/.test(gingerRow().textContent) && panel().querySelectorAll(".farmSeedCard.locked").length === 4), "level 55: ginger among the next 4 locked seeds (from level 56)");
+    me.level = 56;
+    me.xp = FAKE_FARM.rows.levels.find((l) => l.level === 56).total;
+    await open();
+    await shop("seeds");
+    check(await until(() => gingerRow() && !gingerRow().classList.contains("locked") && gingerRow().querySelector('[data-sprite="veg.ginger"]') && /once a day/.test(gingerRow().textContent)), "level 56: ginger in the Shop's Seeds, open, with its picture");
+    const pic = gingerRow().querySelector('[data-sprite="veg.ginger"]');
+    check(/farm_sprites_2(_\d+)?\.png/.test(pic.style.backgroundImage || getComputedStyle(pic).backgroundImage), "…its picture from the second sheet");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

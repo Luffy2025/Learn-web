@@ -183,6 +183,9 @@ export const COLLECTIONS = [
   { n: 11, name: "Market stall", needs: ["veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus"], gems: 0, bags: 0, beans: 1 },
   // (stage 6b2: the eight travel crops (update 66))
   { n: 12, name: "Travellers' garden", needs: ["veg.sea_kale", "fruit.cloudberry", "flower.bluebell", "fruit.cape_gooseberry", "veg.wasabi", "flower.flax", "fruit.passion_fruit", "fruit.prickly_pear"], gems: 0, bags: 0, beans: 1 },
+  // (stage 6d: grade 5's two (update 72); hidden till their crops are in the server's rows)
+  { n: 13, name: "Orchard", needs: ["fruit.peach", "fruit.pomegranate", "fruit.fig", "fruit.cherry"], gems: 20, bags: 0, beans: 0 },
+  { n: 14, name: "Sunny garden", needs: ["veg.ginger", "fruit.kiwi", "flower.orchid", "veg.taro", "fruit.mango"], gems: 0, bags: 0, beans: 1 },
 ];
 // ----- Precious crops (stage 4d: their rows' `special`, `beans`, `one`; `for_sale` false, so every list filtering on it
 // leaves them out by itself; what shows them reads `special`) -----

@@ -86,6 +86,16 @@ const MODELS = {
   "fruit.passion_fruit": "garden.crop_passion_fruit",
   "fruit.prickly_pear": "garden.crop_prickly_pear",
   "fruit.travel_berry": "garden.crop_travel_berry", // (stage 6t: travel berries, their picture in the second sheet)
+  // (stage 6d: grade 5's crops (update 72), their pictures in the second sheet)
+  "veg.ginger": "garden.crop_ginger",
+  "fruit.peach": "garden.crop_peaches",
+  "fruit.pomegranate": "garden.crop_pomegranate",
+  "fruit.fig": "garden.crop_figs",
+  "fruit.kiwi": "garden.crop_kiwi",
+  "fruit.cherry": "garden.crop_cherries",
+  "flower.orchid": "garden.crop_orchids",
+  "veg.taro": "garden.crop_taro",
+  "fruit.mango": "garden.crop_mango",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

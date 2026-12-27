@@ -216,6 +216,16 @@ CELLS2 = [
     ("fruit.passion_fruit", "crop_passion_fruit.glb", True),
     ("fruit.prickly_pear", "crop_prickly_pear.glb", True),
     ("fruit.travel_berry", "crop_travel_berry.glb", True),  # (stage 6t: travel berries)
+    # (stage 6d: grade 5's crops, after them: the travel cells keep their places)
+    ("veg.ginger", "crop_ginger.glb", True),
+    ("fruit.peach", "crop_peaches.glb", True),
+    ("fruit.pomegranate", "crop_pomegranate.glb", True),
+    ("fruit.fig", "crop_figs.glb", True),
+    ("fruit.kiwi", "crop_kiwi.glb", True),
+    ("fruit.cherry", "crop_cherries.glb", True),
+    ("flower.orchid", "crop_orchids.glb", True),
+    ("veg.taro", "crop_taro.glb", True),
+    ("fruit.mango", "crop_mango.glb", True),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")
@@ -853,9 +863,12 @@ def sheet2():
             (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
             boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
         print("SUNRISE-SPRITE sheet2", name, "cell", i)
-    png = os.path.join(SUNRISE, "farm_sprites_2.png")
+    # (stage 6d: its file named by its cell count, so a page holding an older layout never reads a newer picture with it;
+    # the older files left where they are)
+    name = "farm_sprites_2_%d.png" % len(CELLS2)
+    png = os.path.join(SUNRISE, name)
     palette_png(png, sheet)
-    data["sheet2"] = {"file": "farm_sprites_2.png", "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes}
+    data["sheet2"] = {"file": name, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes}
     with open(js, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
         f.write("\n")

@@ -42,6 +42,7 @@ const sql68 = fs.readFileSync(new URL("../../supabase/updates/update-68-farm-tra
 const sql69 = fs.readFileSync(new URL("../../supabase/updates/update-69-farm-audit-1.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql70 = fs.readFileSync(new URL("../../supabase/updates/update-70-farm-audit-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql71 = fs.readFileSync(new URL("../../supabase/updates/update-71-farm-trips-together.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql72 = fs.readFileSync(new URL("../../supabase/updates/update-72-farm-crops-5.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -154,6 +155,7 @@ let ran67 = ALL; // (update 67 (stage 6c1) likewise)
 let ran68 = ALL; // (update 68 (stage 6t) likewise)
 let ran69 = ALL; // (update 69 (stage F1) likewise: islands can't be closed after it)
 let ran71 = ALL; // (update 71 (stage 6c2) likewise: a friend invited on a trip)
+let ran72 = ALL; // (update 72 (stage 6d) likewise: grade 5's crops)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -199,6 +201,7 @@ const after47 = async () => {
   if (ran69) await db.exec(sql69);
   if (ran70) await db.exec(sql70);
   if (ran71) await db.exec(sql71);
+  if (ran72) await db.exec(sql72);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -306,7 +309,7 @@ const rowsBefore70 = Object.assign({}, rowsAll, {
   crops: rowsAll.crops.map((c) => (c.id === "fruit.grape" ? Object.assign({}, c, { power: null, power_n: 0 }) : c)),
   ranch: Object.assign({}, rowsAll.ranch, { kinds: M.animalRows(M.ANIMALS_5A2, M.ANIMALS_50, M.ACORNS_51), bale: M.BALE_49, acorns: M.ACORNS_51 }),
 });
-const rows = ALL ? rowsAll : Object.assign({}, rowsBefore70, { crops: rowsBefore70.crops.filter((c) => c.stage !== "5") });
+const rows = ALL ? rowsAll : Object.assign({}, rowsBefore70, { crops: rowsBefore70.crops.filter((c) => c.stage !== "5" && c.stage !== "6") }); // (stage 6d: grade 5 too, till 72's section)
 const crops = (await as(O, "select * from farm_crops order by sort")).rows;
 // (update 38's columns here; update 40's own after it runs)
 const sameRow = (db_, m) => Object.keys(m).filter((k) => k in db_).every((k) => (typeof m[k] === "number" ? Number(db_[k]) === m[k] : String(db_[k]) === String(m[k])));
@@ -1511,7 +1514,7 @@ check(true, "update 45 runs, and runs again");
   check(mine.length === 3 && P.every((c, i) => sameRow(mine[i], c)) && mine.every((c) => c.for_sale === false), "update 45's precious crops are the model's (their beans, `one`, not for sale)");
   check(all.filter((c) => !c.special).every((c) => c.beans === 0 && c.size === 0 && c.base === null), "the ordinary crops: no beans, size or base");
   const cols = (await as(O, "select * from farm_collections order by n")).rows;
-  check(cols.length === (ran66 ? 12 : ran62 ? 11 : 9) && cols[8].name === "Precious" && cols[8].beans === 2, "the Precious collection (2 beans)");
+  check(cols.length === (ran72 ? 14 : ran66 ? 12 : ran62 ? 11 : 9) && cols[8].name === "Precious" && cols[8].beans === 2, "the Precious collection (2 beans)");
   const dn = (iso) => Math.round((Date.parse(iso) - Date.parse("2026-01-01")) / 86400000);
   const r = (await db.query("select d::date::text as d, l, farm_rare_crop(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '5 days') d, unnest(array[1, 11, 29, 40, 50, 60, 80, 100]) l")).rows;
   const off = r.filter((x) => x.c !== G.rareCropOf(dn(x.d), x.l, rows.crops).id || /dusk|glass|wishing/.test(x.c));
@@ -3676,9 +3679,9 @@ check(true, "update 61 runs, and runs again");
   const g4 = rowsAll.crops.filter((c) => c.stage === "5");
   check(g4.length === 8 && g4.every((c) => byId[c.id] && sameRow(byId[c.id], c) && byId[c.id].for_sale === true) && g4.map((c) => c.sort).join() === "45,46,47,48,49,50,51,52", "update 62 adds grade 4's 8 crops, word for word, on sale, sorts 45 to 52");
   check(after.length === before.length + (ALL ? 0 : 8) && before.every((b) => byId[b.id] && JSON.stringify(b) === JSON.stringify(byId[b.id])), "every older row unchanged (" + before.length + " before, " + after.length + " after)");
-  check((ran70 ? rowsAll : rowsBefore70).crops.filter((c) => (c.special !== "travel" || ran66) && (c.special !== "trip" || ran68)).every((c) => byId[c.id] && sameRow(byId[c.id], c)), "farm_crops now holds the model's rows, every one (the travel crops once update 66 has run)");
+  check((ran70 ? rowsAll : rowsBefore70).crops.filter((c) => (c.special !== "travel" || ran66) && (c.special !== "trip" || ran68) && (c.stage !== "6" || ran72)).every((c) => byId[c.id] && sameRow(byId[c.id], c)), "farm_crops now holds the model's rows, every one (the travel crops once update 66 has run)");
   const cols = (await as(O, "select * from farm_collections order by n")).rows;
-  check(JSON.stringify(cols) === JSON.stringify(M.collectionRows(ran66 ? undefined : M.COLLECTIONS_62)) && cols.length === (ran66 ? 12 : 11) && cols[9].name === "Warm fields" && cols[9].gems === 20 && cols[10].name === "Market stall" && cols[10].beans === 1, "the two new collections: Warm fields (20 gems) and Market stall (a golden bean)");
+  check(JSON.stringify(cols) === JSON.stringify(M.collectionRows(ran72 ? undefined : ran66 ? M.COLLECTIONS_66 : M.COLLECTIONS_62)) && cols.length === (ran72 ? 14 : ran66 ? 12 : 11) && cols[9].name === "Warm fields" && cols[9].gems === 20 && cols[10].name === "Market stall" && cols[10].beans === 1, "the two new collections: Warm fields (20 gems) and Market stall (a golden bean)");
   // (rice from level 41, leeks from 48, asparagus from 52)
   const U = "00000000-0000-0000-0000-000000006201";
   await db.query("insert into profiles values ($1, 'gus62', 'Gus')", [U]);
@@ -3693,7 +3696,7 @@ check(true, "update 61 runs, and runs again");
   // (the week's rare seed and the day's seeds take grade 4 now: the model's)
   const dn = (iso) => Math.round((Date.parse(iso) - Date.parse("2026-01-01")) / 86400000);
   const r = (await db.query("select d::date::text as d, l, farm_rare_crop(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '5 days') d, unnest(array[40, 41, 44, 45, 52, 60]) l")).rows;
-  const off = r.filter((x) => x.c !== M.rareCropOf(dn(x.d), x.l).id);
+  const off = r.filter((x) => x.c !== M.rareCropOf(dn(x.d), x.l, ran72 ? 6 : 5).id); // (stage 6d: grade 5 once 72's run)
   check(r.length > 400 && !off.length && r.some((x) => x.c === "fruit.avocado"), "farm_rare_crop: the model's with grade 4 (an avocado among them" + (off[0] ? "; " + JSON.stringify(off[0]) : "") + ")");
   // (the real plant of the day (update 48's), held still again after)
   const potd48 = sql48.slice(sql48.indexOf("create or replace function farm_plant_of_day"), sql48.indexOf("$$;", sql48.indexOf("create or replace function farm_plant_of_day")) + 3);
@@ -3701,7 +3704,7 @@ check(true, "update 61 runs, and runs again");
   await db.query("update farm_crops set for_sale = false where id = 'fruit.testberry'");
   const pd = (await db.query("select d::date::text as d, l, farm_plant_of_day(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '3 days') d, unnest(array[40, 41, 45, 52, 60, 100]) l")).rows;
   await potd(null);
-  const pOff = pd.filter((x) => x.c !== ((M.plantOfDay(dn(x.d), x.l) || {}).id || null));
+  const pOff = pd.filter((x) => x.c !== ((M.plantOfDay(dn(x.d), x.l, ran72 ? 6 : 5) || {}).id || null));
   check(pd.length > 600 && !pOff.length && pd.some((x) => x.c === "veg.rice"), "farm_plant_of_day: the model's with grade 4 (rice among them" + (pOff[0] ? "; " + JSON.stringify(pOff[0]) : "") + ")");
   // (Market stall: its four harvested, a golden bean, once)
   await db.query("update farm_farms set level = 52 where owner = $1", [U]);
@@ -4841,9 +4844,68 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 70 first \(supabase\/updates\/update-70-farm-audit-2\.sql\), then this one\.$/.test(stopped71), "update 71 without 70: stops with its message (" + stopped71 + ")");
 }
 
+// ===== Update 72: grade 5's crops (stage 6d) =====
+{
+  const before = (await as(O, "select * from farm_crops order by sort")).rows;
+  await db.exec(sql72);
+  await db.exec(sql72); // (safe to run twice)
+  ran72 = true;
+  check(sql72.includes(M.rowsSql72()), "update 72 runs, and runs again; its rows (grade 5's crops, two collections) are the model's");
+  const after = (await as(O, "select * from farm_crops order by sort")).rows;
+  const byId = Object.fromEntries(after.map((d) => [d.id, d]));
+  const g5 = rowsAll.crops.filter((c) => c.stage === "6");
+  check(g5.length === 9 && g5.every((c) => byId[c.id] && sameRow(byId[c.id], c) && byId[c.id].for_sale === true) && g5.map((c) => c.sort).join() === "53,54,55,56,57,58,59,60,61", "update 72 adds grade 5's 9 crops, word for word, on sale, sorts 53 to 61");
+  check(after.length === before.length + (ALL ? 0 : 9) && before.every((b) => byId[b.id] && JSON.stringify(b) === JSON.stringify(byId[b.id])), "every older row unchanged (" + before.length + " before, " + after.length + " after)");
+  const cols = (await as(O, "select * from farm_collections order by n")).rows;
+  check(JSON.stringify(cols) === JSON.stringify(M.collectionRows()) && cols.length === 14 && cols[12].name === "Orchard" && cols[12].gems === 20 && cols[13].name === "Sunny garden" && cols[13].beans === 1, "collections 13 and 14: Orchard (20 gems) and Sunny garden (a golden bean)");
+  // (ginger from 56; kiwi from 61, orchids from 64, mango from 69)
+  const U = "00000000-0000-0000-0000-000000007201";
+  await db.query("insert into profiles values ($1, 'gil72', 'Gil')", [U]);
+  await get(U);
+  await give(U, "gold", 10000000);
+  const buyAt = async (lvl, crop) => {
+    await db.query("update farm_farms set level = $2 where owner = $1", [U, lvl]);
+    return call(U, "select farm_buy($1, 1, null) as a", [crop]);
+  };
+  check(/from level 56/.test((await buyAt(55, "veg.ginger")).err || "") && (await buyAt(56, "veg.ginger")).ok, "ginger: not at level 55, bought at 56");
+  check(/from level 61/.test((await buyAt(60, "fruit.kiwi")).err || "") && /from level 64/.test((await buyAt(63, "flower.orchid")).err || "") && /from level 69/.test((await buyAt(68, "fruit.mango")).err || "") && (await buyAt(69, "fruit.mango")).ok, "kiwi from 61, orchids from 64, mango from 69 (not 60, 65 and 70)");
+  // (the week's rare seed and the plant of the day take grade 5 now: the model's)
+  const dn = (iso) => Math.round((Date.parse(iso) - Date.parse("2026-01-01")) / 86400000);
+  const r = (await db.query("select d::date::text as d, l, farm_rare_crop(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '5 days') d, unnest(array[55, 56, 59, 69, 80]) l")).rows;
+  const off = r.filter((x) => x.c !== M.rareCropOf(dn(x.d), x.l).id);
+  check(r.length > 300 && !off.length && r.some((x) => x.c === "fruit.fig"), "farm_rare_crop: the model's with grade 5 (figs among them" + (off[0] ? "; " + JSON.stringify(off[0]) : "") + ")");
+  const potd48b = sql48.slice(sql48.indexOf("create or replace function farm_plant_of_day"), sql48.indexOf("$$;", sql48.indexOf("create or replace function farm_plant_of_day")) + 3);
+  await db.exec(potd48b);
+  const pd = (await db.query("select d::date::text as d, l, farm_plant_of_day(d::date, l) as c from generate_series(date '2027-01-01', date '2027-12-31', interval '3 days') d, unnest(array[55, 56, 69, 100]) l")).rows;
+  await potd(null);
+  const pOff = pd.filter((x) => x.c !== ((M.plantOfDay(dn(x.d), x.l) || {}).id || null));
+  check(pd.length > 400 && !pOff.length && pd.some((x) => x.c === "veg.ginger") && pd.some((x) => x.c === "fruit.mango"), "farm_plant_of_day: the model's with grade 5 (ginger and mango among them" + (pOff[0] ? "; " + JSON.stringify(pOff[0]) : "") + ")");
+  // (the two collections: their crops harvested, each claimed once: Orchard's 20 gems, Sunny garden's golden bean)
+  await db.query("update farm_farms set level = 70 where owner = $1", [U]);
+  const grow = async (c) => {
+    await db.query("select farm_give($1, $2, 1)", [U, "seed." + c]);
+    await act(U, [1], "plant", c);
+    await db.query("update farm_plots set started = farm_now() - interval '30 days', problems = '{}', kinds = '{}' where owner = $1 and plot = 1", [U]);
+    await act(U, [1], "harvest");
+  };
+  for (const c of ["fruit.peach", "fruit.pomegranate", "fruit.fig", "fruit.cherry", "veg.ginger", "fruit.kiwi", "flower.orchid", "veg.taro", "fruit.mango"]) await grow(c);
+  const gems0 = Number((await wallet(U)).gems || 0);
+  const beans0 = Number(((await items(U)) || {})["bean.golden"] || 0);
+  const c13 = await call(U, "select farm_claim('collection:13', null) as a");
+  const c14 = await call(U, "select farm_claim('collection:14', null) as a");
+  const again = await call(U, "select farm_claim('collection:13', null) as a");
+  check(c13.ok && c14.ok && Number((await wallet(U)).gems || 0) === gems0 + 20 && Number(((await items(U)) || {})["bean.golden"] || 0) === beans0 + 1 && !again.ok, "Orchard claimed (20 gems) and Sunny garden (a golden bean), each once" + (c13.ok ? "" : " (" + c13.err + ")"));
+  // ----- update 72's guard -----
+  const guard72 = sql72.slice(sql72.indexOf("do $$"), sql72.indexOf("end $$;") + "end $$;".length);
+  await db.exec("begin; alter function farm_trip_join(uuid, text) rename to farm_trip_join_kept");
+  const stopped72 = await db.exec(guard72).then(() => "", (e) => e.message);
+  await db.exec("rollback");
+  check(/^Run update 71 first \(supabase\/updates\/update-71-farm-trips-together\.sql\), then this one\.$/.test(stopped72), "update 72 without 71: stops with its message (" + stopped72 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 71): " + failed + " failed, " : "Farm (updates 38 to 71): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 72): " + failed + " failed, " : "Farm (updates 38 to 72): ") + passed + " checks passed");
 if (failed) process.exit(1);
