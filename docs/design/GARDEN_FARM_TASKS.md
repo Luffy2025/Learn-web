@@ -56,7 +56,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | F1 The audit's fixes, part 1 (update 69) | TF1.1 ☑ · TF1.2 ☑ · TF1.3 ☑ · TF1.4 ☑ · TF1.5 ☑ · TF1.6 ☑ · TF1.7 ☑ | ☑ (27 Dec 2026: update 69) |
 | F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
-| 6d to 7 | (each written when the one before is done and tried) | ☐ |
+| 6d Grade 5's crops (update 72) | T6d.1 ☐ · T6d.2 ☐ · T6d.3a ☐ · T6d.3b ☐ · T6d.4 ☐ · T6d.5 ☐ · T6d.6 ☐ · T6d.7 ☐ | ☐ (planned: waiting for the product owner's go) |
+| 7 | (written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -4737,6 +4738,85 @@ and stored gold (M2); whole hours (M3); the 1.5 × written at the join and `with
 runs that can catch a pair and an alt (M5); the old bag rules rewritten in place (M6); the join's order and place check,
 Go refusing before spending, the window on the locked trip, the joiner's rare seed's kind, own invites only, 68's
 `farm_trip_go_as` redefined, trips before the paddock (minors); the file's name, Join's answer, Go's question (nits).
+
+## Stage 6d: grade 5's crops (the PRD's "The contract: stage 6d")
+
+After 6c2. The product owner (27 December 2026): "6d: grade 5 crops". Nine crops for levels 56 to 70 (ginger, peaches,
+pomegranate, figs, kiwi fruit at 61, cherries, orchids at 64, taro, mango at 69), each its own model and picture, on
+sale by update 72, and two collections (Orchard: 20 gems; Sunny garden: a golden bean). Tests: only the pages each
+change touches, World pages one at a time, once at the end. No stop for the models' looks (checked by me, close up,
+beside their look-alikes).
+
+### T6d.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `ON_SALE` 6; kiwi's level 61, orchids' 64, mango's 69 (`LIST`); grade 5's
+  `sort` 53 to 61 (every older sort unchanged); `travelPrice`/`travelPriceRows` pinned to `TRAVEL_STAGE` (update 66's
+  prices: nothing moves on the server); `COLLECTIONS` 13 (Orchard: peaches, pomegranate, figs, cherries; 20 gems) and
+  14 (Sunny garden: ginger, kiwi fruit, orchids, taro, mango; 1 golden bean); `COLLECTIONS_66 = 12` for 66's printer
+  (45's and 62's print the same already); `--check`'s stage list with 6; `rowsSql72` and `--sql72` (the 9 crops' rows and
+  the two collections); `--json`.
+- **Done when**: `--check` passes (the weekends 0.5 ×, levels' times, the exchange, gold held, the gems within 3,000 a
+  year); every older `--sqlNN` prints the same; the numbers printed.
+- **Size**: S
+
+### T6d.2 The page and the pretend server
+- **Change**: `grow.js`'s `COLLECTIONS` copy (the two); `index.js`'s `MODELS` (the 9); `fake.js` reads `farm-rows.json`
+  (grade 5 on sale; `FB.farmGrade5Off`, implied by `farmTogetherOff`: the rows before 72, for the "before" checks and
+  the older pages that count crops or collections).
+- **Done when**: `tsc`; Node's collections check (two copies equal).
+- **Size**: S
+
+### T6d.3a The five trees (**risky**: the look)
+- **Change**: `tools/blender/models/farm_crops_9.py` (`crop_kit.py`'s helpers): peaches, pomegranate, figs, cherries,
+  mango; each reference's features and look-alikes first (the PRD's looks: each its own outline, the avocado, the
+  lantern tree, the peaches and each other); crowns at most 0.65 m across; fruit on the crown's front, enlarged where a
+  real one would be under 2 px; one material and one mesh each; built (`make-model.ps1`); previews close up, side by side with the avocado,
+  the lantern tree and each other at the farm's slant and at a plot's picture size; reworked until each reads as itself.
+- **Done when**: triangles (at most 2,000: Node's check), heights (the PRD's), foot at z = 0, each crown within 0.65 m,
+  material names checked; the registry entries.
+- **Size**: M (the making not counted)
+
+### T6d.3b The other four models
+- **Change**: the same for ginger (its rhizome above the mound's surface, at the front), kiwi fruit (one post and a T-bar,
+  one kiwi cut in half), orchids (magenta), taro (huge arrowhead leaves on purple-black stalks) (look-alikes: sugar cane,
+  corn, rice and flax; the passion fruit, beans and peas; tulips, lilies, roses, cotton and bluebells; wasabi, cabbage
+  and lettuce); `collide.json` (`node tools/collide.mjs`: every crop `collide_none`);
+  BLENDER.md's table, SIZES.md's ripe crops row.
+- **Done when**: as T6d.3a; `node tools/collide.mjs --check`.
+- **Size**: M
+
+### T6d.4 The pictures
+- **Change**: the second sheet's cells (`tools/blender/farm_sprites.py`, its second sheet's list: the 9 on the shared
+  mound); `farm_sprites_2.png` made again; the page's cell map (as 6b2's).
+- **Done when**: the second sheet under its tested 300 KB (18 cells); each new cell close up and the nine travel cells
+  looked at again (the colours re-picked); the first sheet untouched.
+- **Size**: S
+
+### T6d.5 Update 72
+- **Change**: `supabase/updates/update-72-farm-crops-5.sql` (stops with a message when 71 isn't there; only adds rows:
+  the 9 crops and collections 13 and 14, the model's rows word for word; safe twice); setup.sql; the migration.
+- **Done when**: the SQL test, both ways: a `ran72` flag; the ordered run's rows filter stage "6" out till 72's section
+  (as stage "5" till 62's); 62's section's plant-of-the-day and rare-seed comparisons use the model's lists without grade
+  5 before 72; the collection counts (12, then 14 once 72's run); 72's rows; every older row unchanged; ginger in the
+  Shop's list at 56, not 55; kiwi at 61, orchids at 64, mango at 69; the collections claimed; 72's guard.
+- **Size**: S
+
+### T6d.6 The tests
+- **Change**: Node (72's rows the model's; every older update's rows unchanged; the older rows' sort check with stage
+  "6" left out; every crop's picture, model, registry entry and file, its own material, one mesh (grade 5's too); the
+  second sheet's cells 18; `collectionsOf`'s variants with grade 5 filtered; the counts of 12 collections made 14);
+  steps83 (its 22 costliest kinds by real triangles and parts: grade 5's nine among them; grade 5 in the shared-mound
+  check and its count; its draw-call and triangle checks; the Shop's next 4 at level 55 showing ginger); steps88
+  (level 56's ginger in the seed card and the Shop); steps89 (the two collections; before 72 not there).
+- **Done when**: written; run with the rest in T6d.7.
+- **Size**: M
+
+### T6d.7 The look in the game, the test run, the docs, the stage review, main
+- **Change**: all 9 ripe on the 3D field beside the other crops, the avatar by them, from above (and the phone's whole
+  view: its draw calls within 150); the pages these changes touch (steps83, 88, 89, 95, 98), one at a time; `npm run
+  check`; the SQL test both ways; PROJECT.md, SETUP-ONLINE.md (72 after 71), TESTING.md; `?v=`; the PRD's Result; the
+  board; a stage review; pushed to main; 72 checked live.
+- **Done when**: all pass; on main; 72 live.
+- **Size**: M
 
 ### Stage 6c's task review (26 December 2026)
 A fresh reviewer (read the code each task changes): 2 Blockers, 7 Major, 9 Minor, 3 Nits, all taken in:

@@ -3168,6 +3168,110 @@ before the new (m3); the Admin's words true (a paddock gift waits up to 30 days)
 the islands' flag only the owner's, cleared by a server step (m5); the spare's price from `farm_trip_bags`' short row,
 grapes' words rewritten, "where it goes" dropped, the guard dog's sentence again in F2 (nits).
 
+### The contract: stage 6d (grade 5's crops: R9, levels 56 to 70; written 27 December 2026)
+
+**The product owner's ask** (27 December 2026): after trips together, "6d: grade 5 crops". Stage 6's contract names this
+part: **6d: grade 5's crops** (R9: levels 56 to 70), as 5d did grade 4: the numbers model's nine grade 5 crops, each its
+own model and picture, on sale by their levels.
+
+**The crops** (the numbers model's rows; prices come from the grade, so the levels moved (below) change nothing else):
+
+| Crop | Level | Rhythm | Growing | Fruit | Sells | Seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ginger | 56 | once a day | 21 h | 20 | 1,800 | 3,600 |
+| Peaches | 57 | every other day | 42 h | 24 | 2,900 | 7,000 |
+| Pomegranate | 58 | a few days away | 63 h | 28 | 3,800 | 11,000 |
+| Figs | 59 | once a week | 6¼ days | 36 | 5,800 | 21,000 |
+| Kiwi fruit | **61** (was 60) | overnight | 10½ h | 16 | 1,100 | 1,800 |
+| Cherries | 62 | morning to after school | 7½ h | 14 | 890 | 1,200 |
+| Orchids | **64** (was 65) | back in a couple of hours | 1¾ h | 10 | 290 | 290 |
+| Taro | 68 | back in an hour | 52 min | 8 | 180 | 140 |
+| Mango | **69** (was 70) | once a day | 21 h | 20 | 1,800 | 3,600 |
+
+(As 5d spread 50's unlocks: 60 had kiwi with the wishing berries, 65 orchids with the lantern tree, 70 mango with blue
+crystal soil; each moved one level into a gap. Mango is the grade's second once-a-day crop, a choice for the plant of
+the day and the day's gift at the end of the grade, the same numbers as ginger's.)
+
+**Each its own model** (`tools/blender/models/farm_crops_9.py`, a Model Script with `crop_kit.py`'s helpers, as
+`farm_crops_2.py` to `_8.py`): the ripe plant only, its foot on the shared mound, the young and growing crops it smaller;
+**one material and one mesh each** (`..._own`); each crop's reference first in the script (what makes it read as itself
+from above at the farm's slant, and its look-alikes on the field named); the previews checked close up and side by side
+with its look-alikes, at the farm's slant and at a plot's picture size (about 54 × 36 px), then in the game beside the
+other crops with the avatar. Five are young fruit trees, so **each tree its own outline** (peach an open vase, cherries
+a round lollipop, pomegranate a many-stemmed shrub, fig low and wide, mango an umbrella), each crown at most 0.65 m
+across (inside its plot, as the avocado's), and its fruit on the crown's front and outer side, never under it (hidden at
+the farm's 42° slant); fruit drawn larger than life where a real one would be under 2 px (cherries, the pomegranate's
+crown about 2 ×):
+- **Ginger** (about 0.55 m): a few separate reed-like canes with narrow leaves in ladder rows, a pale knobbly tan rhizome
+  above the mound's surface at the front. (Not the sugar cane, corn, rice or flax: few canes, ladder leaves, the rhizome.)
+- **Peaches** (about 0.7 m): an open vase of thin branches showing, long narrow light-green leaves, round peaches with a
+  pink-red blush on yellow-orange. (Not the avocado: open, light, blush-pink fruit.)
+- **Pomegranate** (about 0.6 m): a shrub of several stems (no single trunk), small glossy dark leaves, big red
+  pomegranates with a large crown, a few red-orange flowers. (Red fruit with crowns, dark small leaves.)
+- **Figs** (about 0.55 m): a low, wide, open tree, few branches, a few huge bright-green lobed (hand-shaped) leaves,
+  violet-green pear-shaped figs. (Not the avocado's near-black fruit: the big lobed leaves, violet-green figs.)
+- **Kiwi fruit** (about 0.6 m): a vine on one post with a T-bar (not the passion fruit's two posts and a bar), its round
+  leaves along the bar, big brown fuzzy kiwis in a row along the bar's front arm, one cut in half (green flesh, a ring of
+  black seeds), as the cape gooseberry's open husk. (Not the passion fruit, beans or peas.)
+- **Cherries** (about 0.6 m): a round lollipop crown of mid-green leaves on a bare trunk, big bright red cherries in
+  pairs on stems at the crown's front edge. (Not the pomegranate: a round crown on one trunk, paired fruit.)
+- **Orchids** (about 0.4 m): a few broad flat leaves at the base, two arching sprays of magenta-pink moth orchid flowers.
+  (Not the tulips, lilies, roses, cotton or bluebells: arching sprays, magenta, broad base leaves.)
+- **Taro** (about 0.5 m): a clump of three or four very big arrowhead-shaped "elephant ear" leaves, drooping, on tall
+  purple-black stalks. (Not wasabi's small round leaves, nor the cabbage or lettuce: huge arrowheads held up on stalks.)
+- **Mango** (about 0.75 m: no taller than the lantern tree): a broad umbrella crown of long dark leaves with bronze-pink
+  tufts of new leaves, big green-yellow mangoes with a red cheek in bunches at the crown's front edge. (Not the avocado,
+  the lantern tree or the peaches: the umbrella, the bronze tufts, green-yellow fruit.)
+
+**Sizes and costs** (SIZES.md, PERFORMANCE.md): the heights above, in proportion to the avatar (SIZES.md's ripe crops
+row: the five trees, the kiwi's frame and ginger listed as tall by nature, as 4b's and 5d's were); at most about 2,000
+triangles each (Node's check); the field in full under its 80,000 check; steps83 plants its 22 costliest kinds (by real
+triangles and parts: grade 5's nine among them, with the mound and the sprout) on Low and keeps its draw-call and
+triangle checks, grade 5 in its shared-mound check. **The pictures go on the second sprite sheet**
+(`farm_sprites_2.png`, 66 KB: the travel crops' and travel berries', 9 cells, 18 with grade 5), under its tested 300 KB;
+the first left as it is (406 KB, at its limit); the page's cell lookup already reads any id on the second sheet; making
+the sheet again re-picks its colours, so the nine travel cells are looked at again too.
+
+**On sale**: `ON_SALE` 6 in the model; grade 5's rows `sort` 53 to 61 (after grade 4's 45 to 52; the 400s kept for
+later grades), so every older row and sort stays as it is; **the travel crops' prices stay as update 66 made them** (the
+model's `travelPrice` pinned to grade 4, as the server's: at levels 56 and up a travel crop still pays about 1.33 × ginger,
+above the best day crop, as 6b2's rule wants), so nothing else changes; **update 72** (after 71: it stops with a message without it) only adds rows:
+the nine crops (`--sql72`) and two collections. Nothing else changes on the server: every list reads `for_sale` and the
+level (the Shop's next 4 locked seeds, rare seeds, the plant of the day's turn (ginger joins it at 56, mango at 69), the
+day's gift's seeds, luck, picking, tricks, guarding, the merchant's rare seed). The registry, `MODELS`, the sheet's
+cells, `collide.json` (`collide_none`: walked over, as every crop), setup.sql, `tests/pages/farm-rows.json`, BLENDER.md's
+model table. The page goes on main with 72 (Supabase's link runs it).
+
+**Two collections** (stage 4c's, each claimed once): **Orchard** (peaches, pomegranate, figs, cherries: 20 gems) and
+**Sunny garden** (ginger, kiwi fruit, orchids, taro, mango: 1 golden bean: the later, larger set gets the bean; the
+model's gems with every collection's stay within its 3,000 a year). Kept
+as 5d's: the model's collections, `--sql72` the thirteenth and fourteenth; grow.js's copy (a Node check keeps them
+equal); the page hides a collection until every crop it needs is in the server's rows (before 72 nothing new shows).
+
+**The numbers** (the model first): every way of playing with grade 5 on sale within the model's checks (the weekends
+0.5 × once a day, levels' times, the exchange, gold held); Orchard's gems in the year's gems where reached; printed for
+the Result.
+
+**Tests**: Node (72's rows the model's word for word; every older update's rows unchanged; every crop's picture, model,
+registry entry and file, its own material, one mesh; the collections' two copies equal); the SQL test (72 only adds
+rows: every older row unchanged; ginger in the Shop's list at 56, not at 55; kiwi at 61, orchids at 64, mango at 69;
+collections 13 and 14 claimed; the run that doesn't run every update first leaves grade 5 out till its section; 72's
+guard); steps83 (the 24 costliest kinds: draw calls and triangles; the Shop's next 4 at level 55 showing ginger);
+steps88 (level 56's ginger in the seed card and the Shop); steps89 (the two collections; before 72 not there); the
+pages each change touches, one at a time.
+
+**Defaults for the product owner** (said with the plan): kiwi at 61, orchids at 64, mango at 69; the travel crops'
+prices unchanged; the two collections (Orchard, Sunny garden) and their rewards. The models' looks checked by me close
+up (not stopped for).
+
+**The plan's review** (27 December 2026: one reviewer, design and industry): 0 Blockers, 3 Major, 6 Minor, 3 Nits, all
+taken in: the travel crops' prices pinned (they'd have moved with `ON_SALE` in the model but not on the server) (M1);
+the SQL test's ordered run with a `ran72` flag, grade 5 filtered till then, the plant of the day's and the rare seed's
+lists and the collection counts by it (M2, 5d's M1 again); the kiwi apart from 6b2's passion fruit (M3); each look-alike
+named and each tree its own outline, crowns within 0.65 m, fruit on the front, big enough to see (m1, m2); sorts 53 to
+61 (m3); steps83's 22 kinds (m4); the Node checks it named, the second sheet's count and limit (m5); `--check`'s stage
+6, only 66's printer sliced (m6); "Sunny garden", the triangle check's number, ginger's rhizome above the mound (nits).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
