@@ -3272,6 +3272,155 @@ named and each tree its own outline, crowns within 0.65 m, fruit on the front, b
 61 (m3); steps83's 22 kinds (m4); the Node checks it named, the second sheet's count and limit (m5); `--check`'s stage
 6, only 66's printer sliced (m6); "Sunny garden", the triangle check's number, ginger's rhizome above the mound (nits).
 
+### The contract: stage 7a (achievements: R20's "achievements in full", R32's trophies; written 27 December 2026)
+
+**The product owner's ask** (27 December 2026): "plan stage 7 achievements". Stage 7 (events, achievements, decorating,
+grades 6 and 7) comes in parts, each its own plan and the product owner's choice of order; **7a is achievements**.
+Main tasks lead a new player one step at a time and collections ask for sets of crops; **achievements are the long
+goals across the whole farm**, counted for life, each with three stars, as farm games do (Hay Day: each achievement in
+three levels, a small gem reward each, claimed at the farmhouse).
+
+**24 achievements, 3 stars each (72 stars)**, in six groups of four. Counted **since the farm began** from what the
+server already keeps (so a player who's played a while has stars waiting the first time), with two new counts kept by
+triggers (helping friends' animals, and trips together: below). The targets are a draft: the numbers model plays every
+way of playing and may move them (any move said in the Result); **once live a target is never raised** (only lowered),
+so a star claimed stays earned. Never a golden crop (4c's rule: no collection or achievement needs one), never days
+played (nobody is paid for logging in every day: R8), never picking from friends or playing tricks on them, and
+**nothing a minute crop can pump** (R19's rule for XP: the free 1-minute radish on 24 plots is about 1,400 harvests an
+hour, so nothing counts plantings, harvests of crops under half an hour, things sold or button presses).
+
+| Group | Achievement | What's counted | ★ | ★★ | ★★★ | Opens at level |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fields | Harvester | crops of half an hour or more harvested | 100 | 1,000 | 10,000 | 1 |
+| Fields | Caretaker | weeds, bugs and dry patches fixed on your farm (they never come on crops under half an hour) | 50 | 500 | 5,000 | 1 |
+| Fields | Well fed | bags of fertiliser used (bags come only as rewards) | 10 | 100 | 500 | 1 |
+| Fields | Many kinds | kinds of crop grown | 10 | 25 | 45 | 1 |
+| Growing | Landholder | plots | 12 | 18 | 24 | 1 |
+| Growing | Good soil | the soil's steps on your plots (Rich soil 1, Dark loam 2, …: the plots' tiers added up) | 5 | 24 | 96 | 20 |
+| Growing | Farmer | your level | 20 | 40 | 60 | 1 |
+| Growing | Special plants | special plants' challenges done (of 5) | 1 | 3 | 5 | 10 |
+| Luck | Lucky | plump, glowing, bountiful and abundant finds (luck only comes on crops of half an hour or more) | 10 | 100 | 1,000 | 1 |
+| Luck | Rare grower | rare crops harvested | 1 | 10 | 50 | 1 |
+| Luck | Collector | collections finished | 2 | 6 | 12 | 1 |
+| Luck | Giant grower | giant crops harvested from the big bed | 1 | 5 | 20 | 30 |
+| Ranch | Rancher | goods collected | 100 | 1,000 | 10,000 | 15 |
+| Ranch | Animal keeper | animals bought | 3 | 12 | 30 | 15 |
+| Ranch | Many goods | kinds of goods collected (of 6) | 2 | 4 | 6 | 15 |
+| Ranch | Merchant's friend | the merchant's things for Build you have (of 6) | 1 | 3 | 6 | 15 |
+| Trips | Wanderer | hours your pet's been away | 100 | 1,500 | 7,500 | 10 |
+| Trips | Postcard album | postcards found | 8 | 24 | 40 | 10 |
+| Trips | Souvenir shelf | souvenirs found | 4 | 16 | 32 | 10 |
+| Trips | Seen it all | places with every postcard found | 1 | 4 | 8 | 10 |
+| Friends | Helping hand | weeds, bugs and dry patches fixed on friends' crops | 20 | 200 | 1,000 | 1 |
+| Friends | Animal helper | friends' animals brushed or freed of mosquitoes (each 1), and grass you gave their trough (each grass 1) | 10 | 100 | 500 | 1 |
+| Friends | Postcard swapper | postcards swapped with friends | 1 | 10 | 30 | 10 |
+| Friends | Travel buddies | trips together (yours or a friend's) | 1 | 10 | 30 | 10 |
+
+(Names our own. "Opens": where that part of the farm opens (special plants at 10, the paddock and the merchant at 15,
+trips at 10, the soil's first step at 20, the big bed at 30); one not open yet says "Opens at level 15" and shows no
+progress (its count can't move before then anyway). Postcard album's top star is 40, so it isn't Seen it all's 8
+places over again. Helping hand counts what the server's `help` count counts; tricks pulled for a friend aren't in it,
+as now. Played-for counts (Sower: seeds planted; Market trader: things sold; Full trough: trough fills) were in the
+first draft and taken out: a minute crop or a 1-grass press pumps them.)
+
+**Where each count comes from** (all on the server; nothing from the page): `farm_totals`' tend, feed, collect, animal,
+trip_hours and help; the **harvests of crops of half an hour or more** as `farm_totals`' per-crop `kind:` rows joined to
+`farm_crops`' growing time (no function copied); the kinds as the main tasks count them; `farm_farms`' plots and level;
+the plots' tiers added up; `farm_challenges` done; `farm_found`'s n summed for the four lucks, and for rare;
+`farm_claims`' collections (by their exact keys); the `kind:` rows of the three giant crops; the `kind:goods.` rows;
+`earned` rows whose item is one of the merchant's things (from any source: a thing a tester was given first still
+counts); `farm_postcards_found`, `farm_souvenirs_found`, and places whose postcards are all found; `farm_swaps` swapped
+(either side). **Two new counts, kept by triggers** (no function copied; a trigger survives later copies of the
+functions), each writing straight to `farm_totals` (never `farm_count`, whose day table has no such row):
+`ranch_help`, after a help row of kind brush or wave is put in the log (+1 for the friend who did it) or of kind feed
+(+ its grass); and `together`, after a row is put in `farm_together_found` (+1 for its owner: every trip together's
+landing puts one for each of the two, while the table itself keeps only the newest of each place and friend, so it
+can't be counted). Each filled in once from the rows there now (the log's last week; every together row), in the same
+run as its trigger, `on conflict do nothing`, so it's safe twice. 73 goes on main before 31 December, so the first
+brushes (24 December) are still in the log.
+
+**A fix while 73 is open** (the review's M3, a bug from 6c2): `farm_together_found`'s unique index treats a deleted
+friend's empty spaces as equal (`nulls not distinct`), so when two friends who went to the same place with you both
+delete their accounts, the second deletion fails; the index is made again with ordinary nulls (each deleted friend's row
+its own), with a SQL test of the two deleting.
+
+**Rewards**: each star its gems and farm gold: ★ 3 gems, ★★ 5, ★★★ 10 (18 an achievement, 432 in all, about Hay Day's
+whole set), and the level's daily-task gold (an hour of 6 plots' profit) × 1, 2 or 3, at the level when it's claimed
+(as a daily task's; the model prints the most anyone gains by waiting to claim). One **Claim** on an achievement takes
+every star reached and not yet claimed, each its own ledger line ("Achievement: Harvester ★★"). **Three trophies for
+Build** (R32's decorations from achievements; decision 0012's earned things, a fifth way to earn: `farm_achievement`):
+a **bronze trophy** at 10 stars claimed, a **silver** at 30, a **gold** at 48 (the 20 achievements without friends give
+60, so a player can leave out friends and one other part and still have every trophy); each placed in Build as often as
+you like, as the merchant's things are. No seeds (R20 lists seeds among achievements' rewards: gems, gold and the
+trophies instead, as farm games do). R5's list of where gems come from gains achievements (and its yearly numbers the
+model's new ones).
+
+**The numbers** (the model first): its players count each achievement's things as they play (all but the friends'
+four, set by hand and said so); printed for each way of playing: the day each star is reached; the targets set so once
+a day reaches a first star within about 2 weeks of having that part (the paddock or the big bed bought, the first trip),
+★★ within about 4 months, ★★★ a long goal (a year or more); **the grinder** (R19's "an hour of radishes a day") reaches
+no star sooner than 0.6 × once a day's day (a check); the bronze trophy within the first month (weekends only: within
+about 2 months), the silver within the year, the gold printed (about 3 years); every way of playing's gems with
+achievements still within the year's 3,000 (its check); the gold within the held-gold check.
+
+**The screen**: the **Tasks** place gets two tabs, **Today** (as it is now: the main task, the day's gift, daily tasks)
+and **Achievements** (the Shop's and Trips' pills), each tab with its count of things to claim, so a star ready isn't
+hidden under Today. Achievements: "23 of 72 stars" and the three trophies (picture, name, "at 10 stars", got or not in
+words, never by colour alone); then the six groups, each achievement a row: its name, what the next star asks ("Harvest
+1,000 crops of half an hour or more"), its stars drawn filled or empty with words for screen readers ("2 of 3 stars"),
+the progress ("640 / 1,000"; all done: "All 3 stars"), the next star's reward, and **Claim** when a star's ready, each
+button named for its row ("Claim Harvester, 2 stars": WCAG 2.4.6); one not open yet: "Opens at level 15". The Tasks
+place's dot counts achievements with a star ready, as it counts tasks (inside the farm only). A claim's words:
+"Harvester, 2 stars: +8 gems and 36,000 farm gold."; a trophy too: "You've earned the bronze trophy: it's in Build now."
+(the feature's `earned()` hook told at once, so Build unlocks it without a reload). In Build a trophy not earned yet is
+locked, its words "From achievements on your farm"; a tap opens your farm at Tasks' Achievements (`tasks:achievements`,
+a `setTasksTab` as the Trips place has), saying "Silver trophy: at 30 stars (you have 23)." A server before 73: no
+Achievements tab.
+
+**The trophies** (a Model Script, storybook nature's look (SUNRISE_NATURE_ART.md), a prop's budget: 500 to 3,000
+triangles, 2 to 4 materials, collision built in (COLLISION.md); SIZES.md rows; their pictures on the farm's second
+sprite sheet, 21 cells): **bronze** (about 0.9 m) a small two-handled cup on a short wooden post; **silver** (about 1.2
+m) a lidded cup with a sprout on top on a stone plinth; **gold** (about 1.5 m, below the avatar's head) a big cup with a
+wheat sheaf and a ribbon rosette on a two-step plinth. Each its own outline, so they read apart by shape, not only by
+colour.
+
+**The server** (update 73, after 72: it stops with a message without it): `farm_achievements` (the model's rows: n,
+group, name, what, the three targets, opens, sort; read by signed-in players); `farm_ach_have(me)` (every count above,
+one object, each read by owner; the claims by their 72 exact keys, `what = any(...)`); a copy of 63's `farm_json` (the
+latest) adding `achievements` (the counts and the stars claimed), so the dot is right after every action;
+`farm_ach_claim(n, req)` (the pace check, your lock, the request answered once, every star reached and unclaimed paid
+and recorded in `farm_claims` as `ach:<n>:<star>`, a trophy given through `earn_item` when the stars claimed reach 10,
+30 or 48; nothing ready says so kindly); `farm_totals`' check (the latest list with `ranch_help` and `together`); the
+two triggers and their one-time counts; `farm_together_found`'s index made again (above); `earned`'s source check and
+`earn_item` with `farm_achievement`; the trophies' registry entries `"earned": "garden"`. Safe to run twice. The page
+goes on main with 73 (Supabase's link runs it).
+
+**R34** (section 7): achievements' row: counted for life, never streaks or days played, nothing a minute crop pumps,
+nothing lost by being away, no time limits, every one shown with its progress, nothing bought, no trophy needs friends.
+
+**Tests**: the model's checks (the grinder's too); Node (the rows the model's; `starsOf`; the stars' sum; the trophies'
+models, registry entries and pictures; the second sheet's cells 21 (its check said 18); the earned list both ways:
+every `"earned": "garden"` entry a ware, a souvenir thing or a trophy); the SQL test both ways (each count moved by its
+act; a radish's harvest not counted, a potato's counted; a claim pays every star reached once, a second claim nothing,
+the same request the same answer; the trophies at 10, 30 and 48; both triggers (the friend's brush, feed and wave
+counted for the friend, never the owner; every trip together counted for both, past the table's one row a place and
+friend) and their one-time counts safe twice; two friends who went to the same place deleting their accounts; 73's
+guard); a new page test, steps112 with its `q_steps112.html` (the tabs and their counts, the rows, a claim and its
+words, the buttons' names, the dot, a row not open yet, a trophy, Build's locked trophy and its tap; before 73 no tab;
+the phone); the pages the Tasks change touches (steps83, 84, 85, 89), one at a time.
+
+**Defaults for the product owner** (said with the plan): the 24 and their names; the stars' targets (the model's); 3, 5
+and 10 gems and the gold; the trophies at 10, 30 and 48 stars and their looks; counted since the farm began.
+
+**The plan's review** (27 December 2026: one reviewer, design and industry; the model run, 1,594 checks): 0 Blockers, 3
+Major, 7 Minor, 5 Nits, all taken in: trips together counted by a trigger (the table keeps one row a place and friend,
+so it could never pass 8) (M1); nothing a minute crop pumps (Sower and Market trader out, Harvester only crops of half
+an hour or more, the grinder's check) (M2); the together index's deleted friends (M3, 6c2's bug); the merchant's things
+from any source (m1); Full trough out, feeding counted by its grass (m2); Helping hand's words (m3); the clock from
+having the part (m4); `tasks:achievements` in farm.js (m5); R5's list, no seeds said (m6); targets never raised (m7);
+Postcard album's 40 (n1); Good soil 96 by the tiers (n2); the `earned()` hook (n3); the page file and the sheet's check
+(n4); each Claim named (n5); gold at 48, weekends' bronze, counts on the tabs (the review's answers).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):

@@ -57,7 +57,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | F2 The audit's fixes, part 2 (update 70) | TF2.1 ☑ · TF2.2 ☑ · TF2.3 ☑ · TF2.4 ☑ · TF2.5 ☑ | ☑ (27 Dec 2026: update 70) |
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
 | 6d Grade 5's crops (update 72) | T6d.1 ☑ · T6d.2 ☑ · T6d.3a ☑ · T6d.3b ☑ · T6d.4 ☑ · T6d.5 ☑ · T6d.6 ☑ · T6d.7 ☑ | ☑ (27 Dec 2026: update 72) |
-| 7 | (written when the one before is done and tried) | ☐ |
+| 7a Achievements and trophies (update 73) | T7a.1 ☐ · T7a.2 ☐ · T7a.3 ☐ · T7a.4 ☐ · T7a.5 ☐ · T7a.6 ☐ · T7a.7 ☐ | ☐ (the plan: the product owner's go) |
+| 7b | (written when the one before is done and tried) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -4816,6 +4817,94 @@ beside their look-alikes).
   check`; the SQL test both ways; PROJECT.md, SETUP-ONLINE.md (72 after 71), TESTING.md; `?v=`; the PRD's Result; the
   board; a stage review; pushed to main; 72 checked live.
 - **Done when**: all pass; on main; 72 live.
+- **Size**: M
+
+## Stage 7a: achievements and trophies (the PRD's "The contract: stage 7a")
+
+After 6d. The product owner (27 December 2026): "plan stage 7 achievements". 24 achievements of 3 stars, counted since
+the farm began (nothing a minute crop pumps), their gems and gold, three trophies for Build, the Tasks place's
+Achievements tab, update 73 (on main before 31 December: the log's first brushes). Tests: only the pages each change
+touches, World pages one at a time, once at the end. No stop for the trophies' looks (checked by me, close up).
+
+### T7a.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `ACHIEVEMENTS` (the 24: n, group, name, what, targets, opens, sort), `ACH_GEMS`
+  [3, 5, 10], `ACH_GOLD` (the level's task gold × the star), `TROPHIES` (bronze 10, silver 30, gold 48, each its
+  registry id); `play` counts each achievement's things (all but the friends' four; harvests only of crops of half an
+  hour or more) and pays the stars' gems and gold at the next visit after they're reached; the printout (each way of
+  playing: the day of each star from having its part, the trophies, the most gained by waiting to claim); checks (once
+  a day: a first star within about 2 weeks of having its part, ★★ within about 4 months, bronze within 30 days,
+  silver within 365; weekends: bronze within about 60; the grinder no star sooner than 0.6 × once a day's day; every
+  way of playing's gems within the year's 3,000; held gold); the targets moved where the printout says (said in the
+  log); `rowsSql73`, `--sql73`; `--json` (`achievements`, `trophies`).
+- **Done when**: `--check` passes; every older `--sqlNN` prints the same; the numbers printed.
+- **Size**: M
+
+### T7a.2 Update 73
+- **Change**: `supabase/updates/update-73-farm-achievements.sql` (stops with a message when 72 isn't there; safe twice):
+  `farm_achievements` (rows the model's, word for word; read by signed-in players); `farm_ach_have(me)` (every count,
+  one object: the PRD's list; the half-hour harvests by `kind:` rows joined to `farm_crops`; the plots' tiers added up;
+  the merchant's things in `earned` from any source; the claims by exact keys); a copy of 63's `farm_json` adding
+  `achievements` ({ have, stars }); `farm_ach_claim(n, req)` (pace, lock, answered, stars reached and unclaimed paid
+  (gems and gold, a ledger line each), `farm_claims` `ach:<n>:<star>`, trophies through `earn_item` at 10, 30 and 48
+  stars claimed, the answer naming any trophy given; "Nothing to claim yet" when none); `farm_totals`' check (the
+  latest list, `ranch_help` and `together`); two triggers writing straight to `farm_totals` (the log's help rows: brush
+  and wave +1, feed + its grass, for `who`; `farm_together_found`'s rows +1 `together` for their owner), each filled in
+  once from the rows there (`on conflict do nothing`, the same run); `farm_together_found`'s unique index made again
+  with ordinary nulls; `earned`'s source check and `earn_item` with `farm_achievement`; grants; setup.sql; the
+  migration.
+- **Done when**: the SQL test both ways (T7a.6's checks).
+- **Size**: M
+
+### T7a.3 The page's calls and the pretend server
+- **Change**: `js/online/server.js`: `farmAchClaim(n, req)`; `farmRows` reads `farm_achievements` (missing before 73:
+  none); `fake.js`: the rows from `farm-rows.json`, `achievements` in its farm (its own counts, the same rules: a
+  radish not counted), `farmAchClaim`, the trophies as earned things; `FB.farmAchOff` (implied by `farmGrade5Off`: no
+  rows, no field, the call missing).
+- **Done when**: `tsc`; `node --check tests/pages/fake.js`.
+- **Size**: S
+
+### T7a.4 The Achievements tab
+- **Change**: `grow.js`: `starsOf(row, have)`, `achReady(rows, data)`, `trophyWhere(rows, data, id)`; `panels.js`: the
+  Tasks place's two tabs (Today as now; Achievements: the stars and trophies, the six groups' rows, Claim named for its
+  row, not open yet, the words for screen readers; each tab's count); `claimable` counts achievements ready; the
+  claim's words; a trophy given told to the feature's `earned()` hook; `farm.js`'s `showPanel` taking
+  `tasks:achievements` (a `setTasksTab`, as Trips'); `index.js`'s `whereToEarn` for `garden.trophy_…` (your farm at
+  Tasks' Achievements, its words); `css/farm.css`; UI.md.
+- **Done when**: `tsc`; Node's `starsOf` checks.
+- **Size**: M
+
+### T7a.5 The trophies (**risky**: the look)
+- **Change**: `tools/blender/models/farm_trophies.py` (the three: each its own outline, the PRD's looks; references
+  first; collision built in); built (`make-model.ps1`); previews close up and beside the avatar; the registry's three
+  entries (`"earned": "garden"`); `collide.json` (`node tools/collide.mjs`); the second sprite sheet's three cells (21:
+  `farm_sprites_2_21.png`); Build's thumbnails as the merchant's things got theirs; BLENDER.md's table, SIZES.md's rows.
+- **Done when**: triangles 500 to 3,000 and 2 to 4 materials each (Node's check), heights (the PRD's), foot at z = 0;
+  `node tools/collide.mjs --check`; `npm run walkmap` where one's placed; the sheet under its 300 KB.
+- **Size**: M (the making not counted)
+
+### T7a.6 The tests
+- **Change**: Node (73's rows the model's; `starsOf`; the stars' sum 72; every older update's rows unchanged; the
+  trophies' models, registry entries, pictures; the second sheet's cells 21 (`garden.mjs`'s check said 18); the earned
+  list both ways: every `"earned": "garden"` entry a ware, a souvenir thing or a trophy); the SQL test (`ran73`: each
+  count moved by its act; a radish's harvest not counted, a potato's counted; a claim pays every star reached once and
+  records each; a second claim "Nothing to claim yet"; the same request the same answer; the trophies at 10, 30 and 48
+  through `earn_item`; the log's trigger counting the friend's brush, feed (its grass) and wave and never the owner's;
+  the together trigger counting every trip together for both, past the table's one row a place and friend; the
+  one-time counts and the whole update safe twice; two friends who went to the same place deleting their accounts;
+  73's guard); a new page test, steps112 with `q_steps112.html` (the tabs and their counts, the rows, a claim and its
+  words, the buttons' names, the dot, a row not open yet, a trophy, Build's locked trophy and its tap; `farmAchOff`: no
+  tab; the phone), in `tests/run.ps1`'s list and the phone sizes; steps83, 84, 85, 89 where Tasks' tabs change what they
+  click.
+- **Done when**: written; run with the rest in T7a.7.
+- **Size**: M
+
+### T7a.7 The look in the game, the test run, the docs, the stage review, main
+- **Change**: the three trophies placed on an island beside the avatar, looked at close up; the pages these changes
+  touch (steps112, 83, 84, 85, 89), one at a time; `npm run check`; the SQL test both ways; PROJECT.md, SETUP-ONLINE.md
+  (73 after 72), TESTING.md, UI.md, BLENDER.md, SIZES.md, decision 0012 (the fifth way), R5's gem sources, R34's row;
+  `?v=`; the PRD's Result; the board; a stage review; pushed to main; 73 checked live (`farm_ach_claim` answers 42501
+  signed out).
+- **Done when**: all pass; on main; 73 live.
 - **Size**: M
 
 ### Stage 6c's task review (26 December 2026)
