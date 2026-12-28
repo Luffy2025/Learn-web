@@ -3426,6 +3426,97 @@ having the part (m4); `tasks:achievements` in farm.js (m5); R5's list, no seeds 
 Postcard album's 40 (n1); Good soil 96 by the tiers (n2); the `earned()` hook (n3); the page file and the sheet's check
 (n4); each Claim named (n5); gold at 48, weekends' bronze, counts on the tabs (the review's answers).
 
+### The contract: stage 7b (decorating your field: R32; written 28 December 2026, its review taken in 29 December)
+
+**The product owner's answers** (28 December 2026): after achievements, "Decorating your farm"; decorations at **fixed
+spots round the field**, each its own place, shown in the farm window and in 3D, as the paddock's are (you choose which
+to have, not where); **farm gold only** (never gems, never Sunrise coins: R5's "exclusive decorations" for gems are not
+these).
+
+**What can go round the field**: the field is 4.32 × 5.92 m with no margin: four beds (solid boxes 0.27 m high: jumpable,
+as with crops) and 0.8 m paths you walk on. Things the farm draws itself stop nobody (only things placed on the island
+collide: `physics/shapes.js`), so a fence, a doghouse or a farmhouse would need the core first (left out; Build already
+has a rustic fence and a gate to put round a field). So each decoration is **on a bed's post** (inside its solid box),
+**flat on a path**, **overhead** (2.1 m and up over a path), or **a low flower border** just outside the frame (walked
+through, as the island's own flower borders are: `shapes.js`). Each model's script marks every part's kind, and a Node
+check reads every vertex from the glb (never one box a model: an arch's box covers the path under it).
+
+**Four spots, three styles each** (each style bought once, **in any order** once its level is reached: they're
+alternatives, not upgrades; you choose which shows on each spot, or none; the ones you have stay yours). None of them
+is a Build thing already (Build has a rose arch, stepping stones, a planter, a stone lantern and a farm sign):
+
+| Spot | Where | Style 1 | Style 2 | Style 3 |
+| --- | --- | --- | --- | --- |
+| Path | pieces flat on the paths (the cross of 0.8 m paths), each set on the ground under it | gravel (level 15) | crushed shells (35) | herringbone brick (55) |
+| Arch | over the front path's entrance, posts on the two front beds' inner corner posts, top 2.4 m | a wooden arch (18) | a wisteria arch (38) | a lantern arch, glowing at night (58) |
+| Post caps | on the field's four outer corner posts (0.1 m square: the caps fit them) | carved acorn caps (20) | copper caps with tiny weathervanes (40) | little lanterns, glowing at night (60) |
+| Border | a low flower border, 0.25 m, just outside the frame (in the picture's grass edge) | marigolds (22) | lavender (42) | tulips and daisies (62) |
+
+**Prices** (the numbers model's: a style costs so many days of a once-a-day player's farm gold at its level: style 1
+about 5 days, style 2 about 20, style 3 about 60: about 2 to 3 million, 15 to 25 million and 100 to 150 million; all
+twelve about 600 million). A long gold sink, though not endless (once a day has them all in about two and a half years;
+later parts can add more styles). **The model**: a buyer who buys a style only when no land tier open at its level is
+left to buy (the tiers stay first, as QQ Farm's players are told: land before looks); checks: each tier's day moves at
+most 7 days with the buyer on; the gold held at days 182 and 364 lower with it than without (the sink works); once a
+day has every style 1 within its first year.
+
+**In parts**: **7b1** the four spots with their first style each and everything they need (the rows, the server, the
+Field tab, the window, 3D, friends seeing them, the model's buyer); **7b2** the other eight styles, with the glowing ones'
+second material (the paddock's merge draws a second material apart: `ranch.js`; 7b2 gives the glow its own small
+layer). This contract is both; 7b1 first.
+
+**In the farm window** (the field's picture, its camera): each decoration drawn as **pieces with their feet**, as the
+plants are (each piece rendered alone from the field's camera, cropped to its box, its foot's place in the JSON:
+`field_decos` with `metres`, `feet`, `boxes`), so each piece stands in the plants' own order by its foot; the arch as one
+piece (every plant in its columns is behind both posts); the post caps one piece a post; the border one piece a side;
+the path pieces under every plant. **Weeds, bugs and every plot's marks drawn above all decorations**, and a check in
+the pictures' script that no piece's solid pixels cover a plot's foot or its weed and bug points. Pieces at true size (the
+crops are drawn 1.7 × in the window; the arch and the posts can't be, as they're fixed to the field).
+
+**The Shop's Field tab** (the Shop's pills; the paddock's decorations stay in the Merchant tab, as now): a card a spot,
+each style with its picture, name, price or "From level 38", "Yours"; **Buy** (asked first: "Buy the wisteria arch for
+18,000,000 farm gold?", what you'll have left); **Try it** (shown on your field's picture in the window till you choose
+again or close: never bought by trying); and the spot's choice as **radio buttons** (UI.md's "Choosing one of a few":
+None and the styles you have, a live line "The arch shows the wooden arch."). Friends see your field's decorations
+(their view of your farm, and your island in 3D); others visiting your island see what they see of your crops.
+
+**In 3D**: drawn by the garden feature on the field (fixed spots in the field's metres, moved and turned with it, as the
+plants: `placeOn`), **merged into one mesh with one material** (`field_deco_own`, a small picture of their colours, as the
+paddock's room: one draw call); the path's pieces each set at the ground's height under it (the field clears the grass
+there but doesn't flatten it: up to 0.1 m), with a small polygon offset so nothing flickers; each style at most 600
+triangles (four caps or four border sides counted together), `collide_none`; in proportion (SIZES.md: the arch 2.4 m (its
+row: arches 2.4 to 3.2), the caps about 0.15, the border about 0.25).
+
+**The server** (update 74 for 7b1, 75 for 7b2): `farm_field_deco_kinds` (the model's rows: id, spot, style, name, level,
+price, sort; read by signed-in players); `farm_field_decos` (owner references profiles `on delete cascade`, deco, at:
+internal); `farm_farms.field_shown` (jsonb: spot → the style shown); `farm_field_deco_buy(deco, req)` (pace, lock,
+answered; your level; farm gold through the ledger, "Decoration: wooden arch"; shown at once on its spot) and
+`farm_field_deco_show(spot, deco, req)` (one you have, or none); a copy of 73's `farm_json` with `field_decos` ({ have,
+shown }); a copy of 60's `farm_visit_json` with what's shown. Safe to run twice.
+
+**R34** (section 7): decorating's row: farm gold only (never gems or money); bought once, kept for good; nothing timed,
+nothing by chance; no words a player writes; tried before bought.
+
+**Tests**: the model's checks (the buyer after the tiers, the tiers' days, the gold held lower); Node (the rows the
+model's; every vertex of every piece on a post, flat on a path, overhead or in the border strip; triangles, one
+material; the pieces' feet and boxes); the pictures' script's own check (no piece over a plot's foot, weed or bug); the
+SQL test both ways (a buy at its level with the gold, once, its ledger line; show and none, one you haven't got refused;
+a friend's view; a deleted account's rows gone; 74's guard; safe twice); a new page test (steps113: the Field tab, Try
+it, buy, the radio choice, None, the pieces over the field with a weed above them, a friend's view; before 74 no tab;
+the phone); steps83 (the field in 3D with all four shown: one draw call more, within its limits) and the pages the Shop
+change touches, one at a time.
+
+**Defaults for the product owner** (said with the plan): the four spots and twelve styles; the levels; the prices (5, 20
+and 60 days); any order; Try it; 7b1 first.
+
+**The plan's review** (29 December 2026: one reviewer, design and industry): 1 Blocker, 5 Major, 8 Minor, 4 Nits, all
+taken in: weeds and bugs drawn above the decorations, with a check, and the sign (over plot 16) dropped (B1); pots
+don't fit the 0.1 m posts: caps that fit, and a low flower border outside the frame (M1); pieces with their feet, as the
+plants, not one layer a spot (M2); the path's pieces at the ground's height, a polygon offset (M3); the check by every
+vertex (M4); the buyer after the tiers, the tiers' days and the gold held checked (M5); any order (m1); 7b2's glow its own
+task (m2); radio buttons (m3); Try it (m4); "Field", the paddock's in Merchant (m5); nothing Build has (m6); the arch 2.4
+m (m7); `on delete cascade` and its test (m8); jumpable beds, 60's `farm_visit_json`, R5's words, other visitors (nits).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):

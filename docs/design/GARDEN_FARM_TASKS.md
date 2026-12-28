@@ -58,7 +58,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
 | 6d Grade 5's crops (update 72) | T6d.1 ☑ · T6d.2 ☑ · T6d.3a ☑ · T6d.3b ☑ · T6d.4 ☑ · T6d.5 ☑ · T6d.6 ☑ · T6d.7 ☑ | ☑ (27 Dec 2026: update 72) |
 | 7a Achievements and trophies (update 73) | T7a.1 ☑ · T7a.2 ☑ · T7a.3 ☑ · T7a.4 ☑ · T7a.5 ☑ · T7a.6 ☑ · T7a.7 ☑ | ☑ (28 Dec 2026: update 73) |
-| 7b | (written when the one before is done and tried) | ☐ |
+| 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☐ · T7b1.2 ☐ · T7b1.3 ☐ · T7b1.4 ☐ · T7b1.5 ☐ · T7b1.6 ☐ · T7b1.7 ☐ · T7b1.8 ☐ | ☐ (the plan: the product owner's go) |
+| 7b2 | (written when the one before is done) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -4905,6 +4906,81 @@ touches, World pages one at a time, once at the end. No stop for the trophies' l
   `?v=`; the PRD's Result; the board; a stage review; pushed to main; 73 checked live (`farm_ach_claim` answers 42501
   signed out).
 - **Done when**: all pass; on main; 73 live.
+- **Size**: M
+
+## Stage 7b1: decorating your field: four spots, their first styles (the PRD's "The contract: stage 7b")
+
+After 7a. The product owner (28 December 2026): "Decorating your farm", "Fixed spots round the field", "Farm gold only".
+The four spots (path, arch, post caps, border) with their first style each (gravel, a wooden arch, carved acorn caps,
+marigolds), bought in any order in the Shop's Field tab (Try it first), shown in the farm window and in 3D, friends
+seeing them; update 74. Tests: only the pages each change touches, World pages one at a time, once at the end. No stop
+for the models' looks (checked by me, close up).
+
+### T7b1.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `FIELD_DECOS` (the twelve: id, spot, style, name, level, days; the price from the
+  days of a once-a-day player's gold at its level, rounded nicely), `FIELD_DECOS_74` (7b1's four); `play` under
+  `opts.decor`: the buyer (a style once no land tier open at its level is left, a day's seeds kept); checks (each tier's
+  day moves at most 7 days with it; the gold held at days 182 and 364 lower with it; once a day: every style 1 within its
+  first year); the printout; `rowsSql74`, `--sql74`; `--json` (`fieldDecos`).
+- **Done when**: `--check` passes; every older `--sqlNN` prints the same; the numbers printed.
+- **Size**: M
+
+### T7b1.2 The four models (**risky**: the look)
+- **Change**: `tools/blender/models/farm_field_decos.py` (a Model Script: gravel pieces on the cross of paths; the
+  wooden arch on the front beds' inner corner posts, 2.4 m; four acorn caps on the outer corner posts; a marigold border,
+  0.25 m, just outside the frame, one piece a side; each at its spot in the field's metres; one material
+  `field_deco_own`; each part named by its kind (post, path, overhead, border); `collide_none`; at most 600 triangles
+  each); references first; previews close up, with the field and the avatar.
+- **Done when**: Node's check by every vertex (on a post's box, flat within 0.03 m on a path, 2.1 m up over a path, or in
+  the border strip); triangles, one material; `node tools/collide.mjs --check`; BLENDER.md, SIZES.md (the arch's row).
+- **Size**: M (the making not counted)
+
+### T7b1.3 The window's pieces
+- **Change**: `tools/blender/farm_sprites.py`: each piece rendered alone from the field's camera with the field held out,
+  cropped to its box (on a sheet of its own, `farm_field_decos_<n>.png`), its foot's place and box in the JSON
+  (`field_decos`: cells, metres, feet, boxes); a check that no piece's solid pixels cover a plot's foot or its weed and
+  bug points; the field picture untouched.
+- **Done when**: the pieces lined up with the field (their feet over their spots' check points); the check passes.
+- **Size**: S
+
+### T7b1.4 Update 74
+- **Change**: `supabase/updates/update-74-farm-field-decos.sql` (stops with a message without 73; safe twice):
+  `farm_field_deco_kinds` (the model's rows), `farm_field_decos` (`on delete cascade`), `farm_farms.field_shown`,
+  `farm_field_deco_buy`, `farm_field_deco_show`, a copy of 73's `farm_json` with `field_decos`, a copy of 60's
+  `farm_visit_json` with the shown ones; grants; setup.sql; the migration.
+- **Done when**: the SQL test both ways (T7b1.7's checks).
+- **Size**: M
+
+### T7b1.5 The page's calls and the pretend server
+- **Change**: `server.js` (`farmFieldDecoBuy`, `farmFieldDecoShow`; `farmRows` reads the kinds, none before 74);
+  `context.js`; `fake.js` (the rows, buys and shows, `field_decos` in the farm and the friend's view; `FB.farmFieldDecoOff`,
+  implied by `farmAchOff`).
+- **Done when**: `tsc`; `node --check tests/pages/fake.js`.
+- **Size**: S
+
+### T7b1.6 The Field tab, the window and 3D
+- **Change**: `panels.js` (the Shop's Field tab: a card a spot, its styles, Buy asked first, Try it, the radio choice with
+  None and a live line); `farm.js` (the pieces over the field by their feet, the path's under the plants, weeds, bugs
+  and marks above every piece; a style being tried; a friend's field too); `index.js` (3D: the shown ones merged into
+  one mesh on the field, the path's pieces at the ground's height with a polygon offset, moved and turned with it; a
+  friend's island too; let go when the field goes); `css/farm.css`; UI.md.
+- **Done when**: `tsc`; a look in the window and in 3D (checked by me).
+- **Size**: M
+
+### T7b1.7 The tests
+- **Change**: Node (74's rows the model's; the vertex check; the models; the pieces' feet and boxes); the SQL test
+  (`ran74`: a buy at its level with the gold, once, its ledger line; show, none, one you haven't got refused; a friend's
+  view; a deleted account's rows gone; 74's guard; safe twice); a new page test (steps113: the Field tab, Try it, buy,
+  the radio choice, None, the pieces over the field with a weed above them, a friend's view; before 74 no tab; the
+  phone); steps83 (all four shown in 3D: one draw call more, within its limits).
+- **Done when**: written; run with the rest in T7b1.8.
+- **Size**: M
+
+### T7b1.8 The test run, the docs, the stage review, main
+- **Change**: the pages these changes touch (steps113, 83, 88 (the Shop), 95), one at a time; `npm run check`; the SQL
+  test both ways; PROJECT.md, SETUP-ONLINE.md (74 after 73), TESTING.md, UI.md, BLENDER.md, SIZES.md, R34's row; `?v=`;
+  the PRD's Result; the board; a stage review; pushed to main; 74 checked live.
+- **Done when**: all pass; on main; 74 live.
 - **Size**: M
 
 ### Stage 6c's task review (26 December 2026)
