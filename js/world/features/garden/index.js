@@ -113,7 +113,7 @@ const BUG = "garden.farm_bug";
 
 let game = null;
 let home; // (your first island's id: the farm's home; undefined: not known)
-const RETRY_AFTER_MS = [2000, 5000, 15000]; // (an island's farm read that failed: tried again after these)
+const RETRY_AFTER_MS = [2000, 5000, 15000, 30000, 60000]; // (an island's farm read that failed: tried again after these, about two minutes in all)
 let retryTimer = 0;
 let w = null; // (the farm window's own part (context.js): your farm's state (w.farm: on your home island, or while the window's open), its calls, its pictures)
 let friend = null; // (a friend's farm while you're on their home island (stage 3a): { id, world, name, rows, data, offset, ready, timer })
@@ -361,7 +361,12 @@ function draw3D() {
   if (sig === three.sig) return;
   three.sig = sig;
   three.base = f;
+  const now3 = three;
   three.setting = three.drawn.set(list); // (its models loaded, then drawn: the tests wait for it)
+  // (a model that didn't load: drawn again at the next look, every 10 seconds, till it does)
+  three.setting.then((r) => {
+    if (r === "missing" && three === now3 && three.sig === sig) three.sig = "";
+  }, () => null);
 }
 async function start3D() {
   if (three || !game.shown || !(onHome(game) || onFriendFarm(game))) return;
@@ -555,23 +560,32 @@ async function readIsland(me, tries) {
     return openFriendIsland(me, tries);
   }
   try {
-    const [rows, data] = await Promise.all([server().farmRows(), server().farmMine(), w.loadSprites()]);
+    // (from the third try, the Garden button's own read (farm_get: the farm brought up to date, its gifts kept for the
+    // window): the one that always worked when farm_mine didn't (the product owner, 28 December 2026: "first time go to
+    // game farm is not load untile click on garden button"))
+    const [rows, data] = await Promise.all([server().farmRows(), tries >= 2 ? w.call("farmGet") : server().farmMine(), w.loadSprites()]);
     if (me !== island || !data) return; // (no farm here yet: nothing drawn, nothing said)
     // (the farm window may have opened meanwhile, with its own state: that one's kept (it's newer, and its calls go on),
-    // unless its own read failed: then this one's used)
-    if (!w.farm || (!w.farm.ready && w.farm.problem)) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
+    // unless its own read failed, or no window's open (an opening that never finished): then this one's used)
+    if (!w.farm || (!w.farm.ready && (w.farm.problem || !document.getElementById("worldFarm")))) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
   } catch (problem) {
     // (the server hasn't update 38's farm_mine, or a blip: nothing said; noted for whoever looks, and tried again)
-    console.warn("Sunrise: your farm couldn't be read for your island" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
+    console.warn("Sunrise: your farm couldn't be read for your island (try " + (tries + 1) + ")" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
     return void retry(me, tries, readIsland);
   }
   if (!w.farm || !w.farm.ready) return; // (the window's state, still loading: it draws the 3D when it's ready)
-  await start3D();
-  await ensureField(); // (gone since: put back)
-  await bed.ensure(); // (stage 4e: the big bed too)
-  bed.checkRoom();
-  await ranch.ensure(); // (stage 5a1: the paddock too)
-  ranch.checkRoom();
+  try {
+    await start3D();
+    await ensureField(); // (gone since: put back)
+    await bed.ensure(); // (stage 4e: the big bed too)
+    bed.checkRoom();
+    await ranch.ensure(); // (stage 5a1: the paddock too)
+    ranch.checkRoom();
+  } catch (problem) {
+    // (drawing it failed (its 3D's code or models not loaded yet): noted, and the whole read tried again)
+    console.warn("Sunrise: your farm couldn't be drawn on your island (try " + (tries + 1) + ")", problem);
+    if (me === island) retry(me, tries, readIsland);
+  }
 }
 
 // On a friend's island: their farm, if this is their home island (the one with their farm's field): read only to draw

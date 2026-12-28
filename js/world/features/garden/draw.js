@@ -264,6 +264,9 @@ export function drawGarden(shown, assets, budget) {
     await Promise.all([...ids].map((id) => assets.template(id).then((t) => templates.set(id, t), () => null)));
     for (const [id, t] of own) templates.set(id, t);
     if (mine !== wanted) return false; // (a newer set came while these loaded)
+    // (a model that didn't load (a slow first connection): the plants that use it wait; "missing" tells the feature to
+    // try again, never leaving the field empty till something else changes)
+    const missing = [...ids].some((id) => !templates.has(id));
     // (the ones sitting on another plant: put on it, by its model's size as drawn)
     const byId = new Map(plants.map((p) => [p.id, p]));
     plants = plants.map((p) => {
@@ -374,7 +377,7 @@ export function drawGarden(shown, assets, budget) {
       }
     }
     glowNow(); // (stage S3: a lantern tree just drawn glows as the time of day says)
-    return true; // (stage 5b2: drawn (false: a newer set won))
+    return missing ? "missing" : true; // (stage 5b2: drawn (false: a newer set won; "missing": drawn without a model that didn't load)
   }
   // ----- Stage S3: the lantern tree's lanterns glow more at night (as World's warm windows): its material's own glow by
   // day, stronger at night; no light, no draw call -----

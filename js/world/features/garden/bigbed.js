@@ -188,7 +188,8 @@ export function makeBigBed(the) {
     if (next === sig) return;
     sig = next;
     base = f;
-    drawn.set(list);
+    // (a model that didn't load: drawn again at the next look, till it does)
+    drawn.set(list).then((r) => r === "missing" && sig === next && (sig = ""), () => null);
   }
   const footKey = (f) => [f.x, f.z, f.r, f.hx, f.hz, f.y0].map((v) => Math.round(v * 1000)).join();
 

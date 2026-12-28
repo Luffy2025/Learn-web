@@ -471,7 +471,8 @@ export function makeRanch(the) {
       bubbles.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
       scene.add(bubbles);
     }
-    herd = { sig, layers, bubbles, animals };
+    // (a kind whose model didn't load (a slow first connection): built again at the next look, till it has)
+    herd = { sig: kinds.every((k) => tpl.has(k)) ? sig : "", layers, bubbles, animals };
     goodsClock = 0;
     moveHerd(0);
   }
