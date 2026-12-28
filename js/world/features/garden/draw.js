@@ -381,7 +381,7 @@ export function drawGarden(shown, assets, budget) {
   }
   // ----- Stage S3: the lantern tree's lanterns glow more at night (as World's warm windows): its material's own glow by
   // day, stronger at night; no light, no draw call -----
-  const NIGHT_GLOW = { lantern_tree_own: 4 };
+  const NIGHT_GLOW = { lantern_tree_own: 4, field_deco_glow: 3 }; // (stage 7b2: the field's lanterns too)
   let nightNow = false;
   function glowNow() {
     for (const layer of made) {

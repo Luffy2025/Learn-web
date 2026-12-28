@@ -58,14 +58,25 @@ def bands(name, colours):
         y0 = int(256 * i / n)
         y1 = int(256 * (i + 1) / n)
         paint_band(img, 0, y0, 256, y1 - y0, rgb(lo), rgb(hi), 80 + i, mottle=0.05, streaks=0.1, power=0.9)
-    return make_image(name, img), [(0.0, i / n, 1.0, (i + 1) / n) for i in range(n)]
+    inset = 2.0 / 256  # (each band's rect kept 2 pixels inside it: a neighbour's colour never bleeds in at its edge)
+    return make_image(name, img), [(0.0, i / n + inset, 1.0, (i + 1) / n - inset) for i in range(n)]
 
 
 def pic():
-    """The decorations' picture: wood, dark wood, gravel, pebbles, leaves, orange, yellow, acorn, its cap."""
-    return bands("field_deco_pic", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#968C7A", "#B4AA96"), ("#6E6658", "#8A8272"),
+    """The decorations' picture: wood, dark wood, gravel, pebbles, leaves, orange, yellow, acorn, its cap (7b1); shells,
+    shell pink, brick, brick dark, wisteria, wisteria pale, copper, verdigris, iron, lavender, tulip red, tulip pink,
+    daisy white (7b2)."""
+    return bands("field_deco_pic2", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#968C7A", "#B4AA96"), ("#6E6658", "#8A8272"),
                                     ("#4E8A3A", "#72AE50"), ("#E07A1E", "#F4A23E"), ("#E6B42E", "#F6D862"), ("#A87838", "#C89A58"),
-                                    ("#6A4A2E", "#88623E")])
+                                    ("#6A4A2E", "#88623E"), ("#E8DCC6", "#F6EEDE"), ("#E8B4A8", "#F4CEC4"), ("#A8483A", "#C4604C"),
+                                    ("#7A3428", "#8E4232"), ("#8E62B8", "#AE86D4"), ("#C4A8E4", "#DCC8F2"), ("#B86A3A", "#D48A52"),
+                                    ("#5E9E8A", "#7CBCA6"), ("#3E3A38", "#5C5652"), ("#7E5AAE", "#9C7AC8"), ("#D8443A", "#EE6A5A"),
+                                    ("#E87AA4", "#F4A2C2"), ("#F2F0E8", "#FFFFFF")])
+
+
+def glow_mat():
+    """The lanterns' glow (a second material: brighter at night in the game, as the lantern tree's)."""
+    return k.material("field_deco_glow", "#FFE6A8", "glass", emit="#FFB347", emit_strength=1.2)
 
 
 def slab(sh, rect, at, size, rz=0.0, rx=0.0, ry=0.0, shade_top=1.0, shade_side=0.8):
@@ -89,12 +100,62 @@ def ball(sh, rect, at, r, sides=8, rows=4, squash=1.0):
 def model(name, make, budget=BUDGET):
     k.empty_scene()
     picture, R = pic()
-    mat = shaded_material("field_deco_own", picture, clip=False)
+    mat = shaded_material("field_deco_own2", picture, clip=False)  # (7b2's picture: a new name, so a page still holding 7b1's never mixes the two)
     sh = Sheet(name)
     make(sh, R)
     sh.done(mat)
     k.collide_none()
     k.finish(name, opts, budget=budget, smooth_angle=30, keep_origin=True)
+
+
+def path_tiles():
+    """The paths' tiles: seven down the middle, two either side across: (x, y, along_y, length)."""
+    step_y = 2 * HY / 7
+    tiles = [(0.0, -HY + step_y * (i + 0.5), True, step_y) for i in range(7)]
+    step_x = (HX - PATH / 2) / 2
+    tiles += [(sx * (PATH / 2 + step_x * (i + 0.5)), 0.0, False, step_x) for sx in (-1, 1) for i in range(2)]
+    return tiles
+
+
+def path_shell(sh, R):
+    """Crushed shells: pale cream tiles, flecks of pink and white shell on each."""
+    SHELL, PINK, WHITE = R[9], R[10], R[21]
+    rng = random.Random(9)
+    w = PATH - 0.04
+    for x, y, along_y, n in path_tiles():
+        slab(sh, SHELL, (x, y, 0.006), (w, n - 0.02, 0.012) if along_y else (n - 0.02, w, 0.012), shade_top=1.0, shade_side=0.88)
+        for i in range(3):
+            px = x + rng.uniform(-0.3, 0.3) * (1 if along_y else 0.8)
+            py = y + rng.uniform(-0.3, 0.3) * (0.8 if along_y else 1)
+            slab(sh, PINK if i % 2 else WHITE, (px, py, 0.015), (0.06, 0.04, 0.01), rz=rng.uniform(0, math.pi), shade_top=1.0)
+
+
+def flat(sh, rect, at, size, rz=0.0):
+    """Just a top face (a brick seen from above: its sides too small to show)."""
+    x, y, z = at
+    hx, hy = size[0] / 2, size[1] / 2
+    c, s_ = math.cos(rz), math.sin(rz)
+    pt = lambda dx, dy: Vector((x + dx * c - dy * s_, y + dx * s_ + dy * c, z))
+    u0, v0, u1, v1 = rect
+    sh.grid([[pt(-hx, -hy), pt(hx, -hy)], [pt(-hx, hy), pt(hx, hy)]], [[(u0, v0), (u1, v0)], [(u0, v1), (u1, v1)]], [[grey(1.0)] * 2, [grey(1.0)] * 2])
+
+
+def path_brick(sh, R):
+    """Red bricks in rows (each row's joints offset half a brick), on a darker bed of mortar."""
+    BRICK, DARK = R[11], R[12]
+    w = PATH - 0.04
+    for x, y, along_y, n in path_tiles():
+        slab(sh, DARK, (x, y, 0.006), (w, n - 0.02, 0.012) if along_y else (n - 0.02, w, 0.012), shade_top=0.9)
+        rows = max(1, int((n - 0.02) / 0.2))
+        for r in range(rows):
+            t = -((n - 0.02) / 2) + (r + 0.5) * (n - 0.02) / rows
+            off = 0.09 if r % 2 else -0.09
+            for b in (-1, 1):
+                across = b * 0.18 + off * 0.5
+                if along_y:
+                    flat(sh, BRICK, (x + across, y + t, 0.0135), (0.34, 0.17))
+                else:
+                    flat(sh, BRICK, (x + t, y + across, 0.0135), (0.17, 0.34))
 
 
 def path_gravel(sh, R):
@@ -114,6 +175,57 @@ def path_gravel(sh, R):
             px = x + rng.uniform(-0.3, 0.3) * (1 if along_y else 0.8)
             py = y + rng.uniform(-0.3, 0.3) * (0.8 if along_y else 1)
             slab(sh, PEBBLE, (px, py, 0.016), (0.07, 0.05, 0.012), rz=rng.uniform(0, math.pi), shade_top=0.95)
+
+
+def arch_frame(sh, WOOD, DARK):
+    """The arch's frame (each arch's): posts on the back beds' inner corner posts, a curved top of planks (2.4 m)."""
+    arch_wood(sh, [WOOD, DARK])
+
+
+def arch_curve(x):
+    """The curve's height over x (its underside 0.05 lower)."""
+    return 2.05 + 0.35 * math.sqrt(max(0.0, 1 - (x / INNER) ** 2))
+
+
+def arch_wisteria(sh, R):
+    """The wooden arch hung with wisteria: leaves along the curve, lilac flower trails hanging, never under 2.1 m over the
+    path."""
+    WOOD, DARK, LEAF, WIS, PALE = R[0], R[1], R[4], R[13], R[14]
+    arch_frame(sh, WOOD, DARK)
+    y = OUTER_Y
+    for i in range(8):
+        x = -INNER + (i + 0.5) * 2 * INNER / 8
+        top = arch_curve(x)
+        slab(sh, LEAF, (x, y, top + 0.04), (0.13, 0.16, 0.06), rz=i * 0.6, shade_top=1.0, shade_side=0.85)
+        over_path = abs(x) < PATH / 2 + 0.02
+        low = 2.16 if over_path else top - 0.32
+        length = max(0.06, top - 0.03 - low)
+        ball(sh, WIS if i % 2 else PALE, (x, y - 0.05, top - 0.03 - length / 2), length / 2, sides=6, rows=3, squash=1.0)
+    for sx in (-1, 1):  # (trails down the posts, over the beds)
+        for j in range(3):
+            ball(sh, WIS if j % 2 else PALE, (sx * (INNER + 0.02), y - 0.06, 1.6 - j * 0.35), 0.045, sides=6, rows=3, squash=1.8)  # (on the post's outer side: over the bed, never the path)
+
+
+def arch_lantern(sh, R):
+    """The wooden arch with three little lanterns hanging under its top and one on each post's foot cap, glowing at night."""
+    WOOD, DARK, IRON = R[0], R[1], R[17]
+    arch_frame(sh, WOOD, DARK)
+    y = OUTER_Y
+    glow = glow_mat()
+    for x in (-0.22, 0.0, 0.22):
+        top = arch_curve(x) - 0.05
+        slab(sh, IRON, (x, y, top - 0.02), (0.012, 0.012, 0.04))
+        slab(sh, IRON, (x, y, top - 0.05), (0.08, 0.08, 0.012))
+        k.box((0.06, 0.06, 0.07), glow, at=(x, y, top - 0.095), bevel=0.0, segments=1)
+        slab(sh, IRON, (x, y, top - 0.135), (0.08, 0.08, 0.012))
+    for sx in (-1, 1):
+        # (on a little bracket on the post's outer side: over the bed, clear of the post's own faces)
+        lx = sx * (INNER + 0.075)
+        slab(sh, IRON, (sx * (INNER + 0.045), y, 1.56), (0.06, 0.012, 0.012))
+        slab(sh, IRON, (lx, y, 1.53), (0.01, 0.01, 0.05))
+        k.box((0.06, 0.06, 0.075), glow, at=(lx, y, 1.47), bevel=0.0, segments=1)
+        slab(sh, IRON, (lx, y, 1.515), (0.075, 0.075, 0.012))
+        slab(sh, IRON, (lx, y, 1.428), (0.075, 0.075, 0.01))
 
 
 def arch_wood(sh, R):
@@ -153,6 +265,86 @@ def caps_acorn(sh, R):
             slab(sh, CAP, (x, y, POST_TOP + 0.15), (0.016, 0.016, 0.035))
 
 
+def caps_copper(sh, R):
+    """A copper cap on each outer corner post, turned green at its edges, a tiny weathervane on top: an arrow on a rod."""
+    COPPER, GREEN, IRON = R[15], R[16], R[17]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * OUTER_X, sy * OUTER_Y
+            slab(sh, GREEN, (x, y, POST_TOP + 0.01), (0.1, 0.1, 0.02))
+            slab(sh, COPPER, (x, y, POST_TOP + 0.04), (0.09, 0.09, 0.04), shade_top=1.0)
+            slab(sh, COPPER, (x, y, POST_TOP + 0.07), (0.05, 0.05, 0.025), rz=0.785)
+            slab(sh, IRON, (x, y, POST_TOP + 0.13), (0.008, 0.008, 0.1))
+            a = math.atan2(-sy, -sx)  # (each arrow points into the field: nothing past its edge)
+            slab(sh, IRON, (x, y, POST_TOP + 0.165), (0.08, 0.012, 0.012), rz=a)
+            slab(sh, COPPER, (x + 0.035 * math.cos(a), y + 0.035 * math.sin(a), POST_TOP + 0.165), (0.03, 0.006, 0.03), rz=a)
+
+
+def caps_lantern(sh, R):
+    """A little lantern on each outer corner post: an iron base, a glowing glass, an iron roof."""
+    IRON = R[17]
+    glow = glow_mat()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * OUTER_X, sy * OUTER_Y
+            slab(sh, IRON, (x, y, POST_TOP + 0.01), (0.1, 0.1, 0.02))
+            k.box((0.065, 0.065, 0.08), glow, at=(x, y, POST_TOP + 0.06), bevel=0.0, segments=1)
+            slab(sh, IRON, (x, y, POST_TOP + 0.11), (0.1, 0.1, 0.015))
+            slab(sh, IRON, (x, y, POST_TOP + 0.135), (0.05, 0.05, 0.035), rz=0.785)
+
+
+def border_runs():
+    """The border's runs just outside each side, gaps where the paths come out: ((x0, y0), (x1, y1))."""
+    out = 0.13
+    gap = PATH / 2 + 0.05
+    runs = []
+    for sy in (-1, 1):
+        y = sy * (HY + out)
+        runs += [((-HX - out, y), (-gap, y)), ((gap, y), (HX + out, y))]
+    for sx in (-1, 1):
+        x = sx * (HX + out)
+        runs += [((x, -HY - out), (x, -gap)), ((x, gap), (x, HY + out))]
+    return runs
+
+
+def border_lavender(sh, R):
+    """Lavender all round: a low silvery-green strip, purple spikes standing up along it."""
+    LEAF, LAV, WIS = R[4], R[18], R[13]
+    rng = random.Random(13)
+    for (x0, y0), (x1, y1) in border_runs():
+        length = math.hypot(x1 - x0, y1 - y0)
+        along_x = abs(y1 - y0) < 1e-6
+        slab(sh, LEAF, ((x0 + x1) / 2, (y0 + y1) / 2, 0.03), (length, 0.2, 0.06) if along_x else (0.2, length, 0.06), shade_top=0.95, shade_side=0.82)
+        count = max(1, int(length / 0.24))
+        for i in range(count):
+            t = (i + 0.5) / count
+            bx, by = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            j = rng.uniform(-0.05, 0.05)
+            bx, by = (bx, by + j) if along_x else (bx + j, by)
+            slab(sh, LAV if i % 2 else WIS, (bx, by, 0.1), (0.035, 0.035, 0.09), rz=0.785, shade_top=1.0, shade_side=0.9)
+
+
+def border_tulip(sh, R):
+    """Tulips and daisies all round: red and pink tulip cups on short stems, white daisies with yellow middles between."""
+    LEAF, YELLOW, RED, PINK, WHITE = R[4], R[6], R[19], R[20], R[21]
+    rng = random.Random(17)
+    for (x0, y0), (x1, y1) in border_runs():
+        length = math.hypot(x1 - x0, y1 - y0)
+        along_x = abs(y1 - y0) < 1e-6
+        slab(sh, LEAF, ((x0 + x1) / 2, (y0 + y1) / 2, 0.035), (length, 0.2, 0.07) if along_x else (0.2, length, 0.07), shade_top=1.0, shade_side=0.85)
+        count = max(1, int(length / 0.3))
+        for i in range(count):
+            t = (i + 0.5) / count
+            bx, by = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            j = rng.uniform(-0.05, 0.05)
+            bx, by = (bx, by + j) if along_x else (bx + j, by)
+            if i % 3 == 2:
+                slab(sh, WHITE, (bx, by, 0.08), (0.075, 0.075, 0.012), rz=0.4)
+                slab(sh, YELLOW, (bx, by, 0.088), (0.03, 0.03, 0.01))
+            else:
+                slab(sh, RED if i % 2 else PINK, (bx, by, 0.11), (0.05, 0.05, 0.06), rz=0.785, shade_top=1.0, shade_side=0.88)
+
+
 def border_marigold(sh, R):
     """A low strip of leaves just outside each side, marigolds along it; gaps where the paths come out."""
     LEAF, ORANGE, YELLOW = R[4], R[5], R[6]
@@ -184,3 +376,12 @@ model("fielddeco_path_gravel", path_gravel)
 model("fielddeco_arch_wood", arch_wood)
 model("fielddeco_caps_acorn", caps_acorn)
 model("fielddeco_border_marigold", border_marigold, budget=1000)  # (a border all round: four sides counted together)
+# (7b2: the other eight)
+model("fielddeco_path_shell", path_shell)
+model("fielddeco_path_brick", path_brick)
+model("fielddeco_arch_wisteria", arch_wisteria)
+model("fielddeco_arch_lantern", arch_lantern)
+model("fielddeco_caps_copper", caps_copper)
+model("fielddeco_caps_lantern", caps_lantern)
+model("fielddeco_border_lavender", border_lavender, budget=1000)
+model("fielddeco_border_tulip", border_tulip, budget=1000)

@@ -427,7 +427,9 @@ const FAKE_FARM = {
   // (update 74 (stage 7b1): FB.farmFieldDecoOff before it (implied by the older switches): no decorations' rows, none in
   // the farm or a friend's view, no buying or showing; f.fieldDecos (ids had), f.fieldShown (spot -> id))
   fieldDecoOff: () => Boolean(FB.farmFieldDecoOff || FAKE_FARM.achOff()),
-  fieldDecoRows: () => (FAKE_FARM.fieldDecoOff() ? [] : (FAKE_FARM.rows.fieldDecos || []).slice(0, 4)),
+  // (update 75 (stage 7b2): FB.farmFieldDeco2Off before it (implied by fieldDecoOff): only each spot's first style)
+  fieldDeco2Off: () => Boolean(FB.farmFieldDeco2Off || FAKE_FARM.fieldDecoOff()),
+  fieldDecoRows: () => (FAKE_FARM.fieldDecoOff() ? [] : (FAKE_FARM.rows.fieldDecos || []).slice(0, FAKE_FARM.fieldDeco2Off() ? 4 : 12)),
   fieldJson: (f) => ({ have: FAKE_FARM.fieldDecoRows().filter((k) => (f.fieldDecos || []).includes(k.id)).map((k) => k.id), shown: Object.assign({}, f.fieldShown || {}) }),
   achHave(f, id) {
     const crops = FAKE_FARM.rows.crops;

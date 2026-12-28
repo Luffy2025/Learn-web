@@ -386,7 +386,7 @@ let decoOld = []; // (shapes made before: let go once the next is drawn, or the 
 let decoMaterial = null; // (the shape's own copy of the decorations' material, drawn a little forward: the cached one untouched)
 function decoItem(fm, f) {
   const shown = fm && fm.data && fm.data.field_decos && fm.data.field_decos.shown;
-  const known = new Set(((fm && fm.rows && fm.rows.fieldDecos) || []).map((k) => k.id));
+  const known = new Set(((fm && fm.rows && fm.rows.fieldDecos) || []).map((k) => k.id).filter((id) => G.FIELD_DECO_IDS.includes(id)));
   // (only the ones this page knows: a friend's newer style, or a broken id, never asked for)
   const ids = shown ? Object.values(shown).filter((id) => typeof id === "string" && known.has(id)).sort() : [];
   if (!ids.length || !game || !game.shown || !game.shown.groundAt) return null;
@@ -409,7 +409,18 @@ function decoItem(fm, f) {
   const key = have.join("+") + "|" + footKey(f);
   if (!decoMerged || decoMerged.key !== key) {
     if (decoMerged) decoOld.push(...(decoMerged.template.shapes || []));
-    const t = mergeTemplates(have.map((id) => decoTemplates.get(id)));
+    // (stage 7b2: the lanterns' glow merged on its own (a second material: a second draw call, brighter at night), the
+    // rest as one)
+    const byMat = (glow) => have.map((id) => decoTemplates.get(id)).map((tp) => ({ parts: tp.parts.filter((p) => (p.material && p.material.name === "field_deco_glow") === glow), box: tp.box })).filter((tp) => tp.parts.length);
+    const own = byMat(false);
+    const lit = byMat(true);
+    const t = mergeTemplates(own);
+    if (lit.length) {
+      const g = mergeTemplates(lit);
+      t.parts = t.parts.concat(g.parts);
+      t.shapes = (t.shapes || []).concat(g.shapes || []);
+      t.box.union(g.box);
+    }
     const part = t.parts[0];
     const pos = part.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {

@@ -644,12 +644,13 @@ export const FIELD_DECOS = [
   ["arch_wisteria", "arch", 2, "Wisteria arch", 38, 22000000],
   ["caps_copper", "caps", 2, "Copper caps with weathervanes", 40, 24000000],
   ["border_lavender", "border", 2, "Lavender border", 42, 26000000],
-  ["path_brick", "path", 3, "Herringbone brick path", 55, 120000000],
+  ["path_brick", "path", 3, "Red brick path", 55, 120000000],
   ["arch_lantern", "arch", 3, "Lantern arch", 58, 130000000],
   ["caps_lantern", "caps", 3, "Little lantern caps", 60, 140000000],
   ["border_tulip", "border", 3, "Tulip and daisy border", 62, 150000000],
 ].map(([id, spot, style, name, level, price], i) => ({ id, spot, style, name, level, price, sort: i + 1 }));
 export const FIELD_DECOS_74 = 4; // (update 74's: each spot's first style; 75 adds the other eight)
+export const FIELD_DECOS_75 = 12;
 export const fieldDecoRows = (upTo = FIELD_DECOS.length) => FIELD_DECOS.slice(0, upTo).map((d) => ({ id: d.id, spot: d.spot, style: d.style, name: d.name, level: d.level, price: d.price, sort: d.sort }));
 export const achRows = () => ACHIEVEMENTS.map((a) => ({ n: a.n, grp: a.group, name: a.name, what: a.what, t1: a.stars[0], t2: a.stars[1], t3: a.stars[2], opens: a.opens, words: a.words, sort: a.sort }));
 
@@ -3122,6 +3123,16 @@ export function rowsSql66() {
     "-- (end of the numbers model's rows for update 66)",
   ].join("\n");
 }
+// (update 75's literal rows (stage 7b2): the other eight styles, rows added, none changed)
+export function rowsSql75() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "spot", "style", "name", "level", "price", "sort"];
+  return [
+    "-- (the numbers model's rows for update 75: node tools/farm-economy.mjs --sql75; don't edit by hand)",
+    "insert into farm_field_deco_kinds (" + cols.join(", ") + ") values\n" + fieldDecoRows(FIELD_DECOS_75).slice(FIELD_DECOS_74).map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 75)",
+  ].join("\n");
+}
 // (update 74's literal rows (stage 7b1): the field's decorations, each spot's first style)
 export function rowsSql74() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
@@ -3285,6 +3296,7 @@ else if (main && args.includes("--sql70")) console.log(rowsSql70());
 else if (main && args.includes("--sql72")) console.log(rowsSql72());
 else if (main && args.includes("--sql73")) console.log(rowsSql73());
 else if (main && args.includes("--sql74")) console.log(rowsSql74());
+else if (main && args.includes("--sql75")) console.log(rowsSql75());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 6)

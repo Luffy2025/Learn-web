@@ -93,6 +93,15 @@ const farmWin = () => document.getElementById("worldFarm");
     await fieldTab();
     const small = [...farmWin().querySelectorAll(".farmFieldStyle button, .farmFieldOption")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5);
     check(!small.length, "every Try it, Buy and choice at least 44 px (" + small.map((b) => b.textContent + " " + b.getBoundingClientRect().height).join(", ") + ")");
+    // ----- update 75: each spot's three styles; one bought out of order at its level -----
+    check([...panel().querySelectorAll('.farmFieldSpot[data-item="spot:border"] .farmFieldStyle b')].map((b) => b.textContent).join() === "Marigold border,Lavender border,Tulip and daisy border" && /From level 42/.test(row("border_lavender").textContent), "the border's three styles; lavender from level 42");
+    me.level = 45;
+    await open();
+    await fieldTab();
+    row("border_lavender").querySelector(".farmFieldBuy").click();
+    check(await until(() => /The lavender border is yours/.test(said()) && me.fieldShown.border === "border_lavender"), "at 45 the lavender border bought without the marigolds, shown on its spot");
+    place("field").click();
+    check(await until(() => pieces("border_lavender").length === 8), "on the field's picture: the lavender border, a piece a run");
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");
   } catch (e) {

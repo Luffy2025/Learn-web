@@ -1180,9 +1180,11 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
 // ===== Stage 7b1: the field's decorations (update 74) =====
 {
   const u74 = fs.readFileSync(new URL("../../supabase/updates/update-74-farm-field-decos.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  const u75 = fs.readFileSync(new URL("../../supabase/updates/update-75-farm-field-decos-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u75.includes(M.rowsSql75()) && !/update farm_|delete from|create or replace/.test(u75) && setup.includes(u75.slice(u75.indexOf("-- ----- The other eight")).trimEnd()), "update 75 only adds the model's eight rows; setup.sql holds it");
   check(u74.includes(M.rowsSql74()) && setup.includes(u74.slice(u74.indexOf("-- ----- The field's decorations")).trimEnd()) && setup.indexOf("-- ----- The field's decorations") > setup.indexOf("-- ----- The achievements"), "update 74's rows are the model's word for word; setup.sql holds it after 73");
   check(u74.includes("'field_decos', farm_field_json(me)") && u74.includes("'field_decos', jsonb_build_object('shown', coalesce(f.field_shown, '{}'))") && u74.includes("references profiles (id) on delete cascade"), "update 74: the farm's answer and a friend's view with the decorations; gone with an account");
-  check(JSON.stringify(G.FIELD_SPOTS) === JSON.stringify(M.FIELD_SPOTS) && M.FIELD_DECOS.length === 12 && M.FIELD_SPOTS.every(([sp]) => [1, 2, 3].every((n) => M.FIELD_DECOS.some((d) => d.spot === sp && d.style === n))), "grow.js's spots the model's; four spots of three styles each");
+  check(JSON.stringify(G.FIELD_DECO_IDS) === JSON.stringify(M.FIELD_DECOS.map((d) => d.id)) && JSON.stringify(G.FIELD_SPOTS) === JSON.stringify(M.FIELD_SPOTS) && M.FIELD_DECOS.length === 12 && M.FIELD_SPOTS.every(([sp]) => [1, 2, 3].every((n) => M.FIELD_DECOS.some((d) => d.spot === sp && d.style === n))), "grow.js's spots the model's; four spots of three styles each");
   check(JSON.stringify(G.fieldShown({ field_decos: { shown: { path: "path_gravel" } } }, { spot: "arch", id: "arch_wood" })) === JSON.stringify({ path: "path_gravel", arch: "arch_wood" }) && JSON.stringify(G.pieceStyle([1100, 300], [100, 50, 200, 100])) === JSON.stringify({ size: "550.0000% 300.0000%", position: "11.1111% 25.0000%" }), "fieldShown: a style being tried in its place; pieceStyle: a piece's picture from the sheet");
   // (every vertex of every model on a post (over a bed's footprint), flat on a path (under 3 cm), overhead (2.1 m and
   // up) or in the low border strip just outside the frame: nowhere anyone walks into it)
@@ -1214,19 +1216,21 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     return null;
   };
   const off = [];
-  for (const d of M.FIELD_DECOS.slice(0, M.FIELD_DECOS_74)) {
+  for (const d of M.FIELD_DECOS) {
     const r = reg.find((i) => i.id === "garden.fielddeco_" + d.id);
     if (!r || r.tray !== false) { off.push(d.id + ": no registry entry, or in Build's tray"); continue; }
+    if (d.style > 1 && !u75.includes("'" + d.id + "'")) off.push(d.id + ": not in update 75");
     const g = verts(r.file);
     const bad = g.out.filter((v) => !where(v));
     const budget = d.spot === "border" ? 1000 : 600;
-    if (bad.length || g.mats.length !== 1 || g.mats[0] !== "field_deco_own" || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
+    const glows = /lantern/.test(d.id);
+    if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own2") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
   }
-  check(!off.length, "the four decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own; within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  check(!off.length, "the twelve decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
   // (their pieces for the window: each decoration's pieces on the sheet, its place and foot; the sheet small)
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8")).field_decos;
   const size = fs.statSync(new URL("../../assets/world/sunrise/" + sheet.file, import.meta.url)).size;
-  const want = { path_gravel: 1, arch_wood: 1, caps_acorn: 4, border_marigold: 8 };
+  const want = Object.fromEntries(M.FIELD_DECOS.map((d) => [d.id, d.spot === "caps" ? 4 : d.spot === "border" ? 8 : 1]));
   check(Object.entries(want).every(([id, n]) => (sheet.pieces[id] || []).length === n && sheet.pieces[id].every((p) => p.cell.length === 4 && p.at.length === 4 && p.foot.length === 2)) && size <= 200 * 1024, "the window's pieces: the path and arch one each, a cap a post, the border a run; each its cell, place and foot; the sheet " + Math.round(size / 1024) + " KB (at most 200)");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");

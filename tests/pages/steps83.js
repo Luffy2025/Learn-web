@@ -631,6 +631,8 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       // (stage 7b1: all four of the field's decorations shown: one shape (one material), so one draw call more at most
       // (two with its shadow), and every vertex of them where the Node check says)
       {
+        for (const e of wanderers()) worldShown.setHidden(e, true); // (the island's animals out of the shot, as look()'s)
+        await wait(1000);
         const before = v.stats();
         const st = garden().state;
         st.data = Object.assign({}, st.data, { field_decos: { have: ["path_gravel", "arch_wood", "caps_acorn", "border_marigold"], shown: { path: "path_gravel", arch: "arch_wood", caps: "caps_acorn", border: "border_marigold" } } });
@@ -641,6 +643,16 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         const after = v.stats();
         log("info", "the field's four decorations: " + (after.calls - before.calls) + " draws and " + (after.triangles - before.triangles) + " triangles more");
         check(after.calls - before.calls <= 2 && after.triangles - before.triangles <= 6000, "all four decorations: " + (after.calls - before.calls) + " more draw calls (one shape: at most 2 with its shadow), " + (after.triangles - before.triangles) + " triangles more");
+        // (stage 7b2: the lantern arch and lantern caps: their glow merged on its own, one draw call more)
+        st.data = Object.assign({}, st.data, { field_decos: { have: [], shown: { path: "path_brick", arch: "arch_lantern", caps: "caps_lantern", border: "border_tulip" } } });
+        g3().sig = "";
+        check(await until(() => g3().list.some((x) => x.id === "fielddeco" && /arch_lantern/.test(x.model)), 20000), "the lantern styles drawn on the field");
+        await g3().setting;
+        await wait(1500);
+        const lit = v.stats();
+        log("info", "the lantern styles: " + (lit.calls - before.calls) + " draws more than none");
+        check(lit.calls - before.calls <= 3, "the brick path, lantern arch, lantern caps and tulips: " + (lit.calls - before.calls) + " more draw calls (two shapes, the glow its own: at most 3)");
+        for (const e of wanderers()) worldShown.setHidden(e, false);
       }
       // (stage 6b2: a travel crop: drawn in 3D by its own model; in the window its picture from the second sheet, and the
       // mouse on its solid picture over another plot's soil names its own plot (the second sheet's see-through-ness read))

@@ -883,7 +883,9 @@ def sheet2():
 # camera with the field held out: each piece cropped to its box on a sheet of its own (farm_field_decos_<n>.png), its
 # place over the field's picture (shares of it) and its foot (the field's metres, the game's x and z) in the JSON's
 # "field_decos"; the field's picture untouched. A piece never covers a plot's foot (checked here) -----
-FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold"]
+FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold",
+                    "fielddeco_path_shell", "fielddeco_path_brick", "fielddeco_arch_wisteria", "fielddeco_arch_lantern",
+                    "fielddeco_caps_copper", "fielddeco_caps_lantern", "fielddeco_border_lavender", "fielddeco_border_tulip"]  # (7b1's four, then 7b2's eight)
 
 
 def field_camera():

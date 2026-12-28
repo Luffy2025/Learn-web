@@ -3448,7 +3448,7 @@ is a Build thing already (Build has a rose arch, stepping stones, a planter, a s
 
 | Spot | Where | Style 1 | Style 2 | Style 3 |
 | --- | --- | --- | --- | --- |
-| Path | pieces flat on the paths (the cross of 0.8 m paths), each set on the ground under it | gravel (level 15) | crushed shells (35) | herringbone brick (55) |
+| Path | pieces flat on the paths (the cross of 0.8 m paths), each set on the ground under it | gravel (level 15) | crushed shells (35) | red brick in rows (55: herringbone would need too many triangles) |
 | Arch | over the back path's entrance (at the front it would hide two plots in the window), posts on the two back beds' inner corner posts, top 2.4 m | a wooden arch (18) | a wisteria arch (38) | a lantern arch, glowing at night (58) |
 | Post caps | on the field's four outer corner posts (0.1 m square: the caps fit them) | carved acorn caps (20) | copper caps with tiny weathervanes (40) | little lanterns, glowing at night (60) |
 | Border | a low flower border, 0.25 m, just outside the frame (in the picture's grass edge) | marigolds (22) | lavender (42) | tulips and daisies (62) |
@@ -5500,6 +5500,25 @@ runs update 71).
   sides' border behind every plant, the near sides' by their nearest end (m3); one choice at a time (m4); the shape's own
   copy of the material (n1); the pictures' camera fitted to the width (n2); no live line made anew each redraw (n3); the
   held gold checked for once a day always, the buyer's beans said (n4).
+
+## Result: stage 7b2
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 75).
+
+- **What it does**: each spot's second and third styles (crushed shell and red brick paths; a wisteria arch and a lantern
+  arch; copper caps with weathervanes and little lanterns; lavender and tulip-and-daisy borders), bought in any order at
+  their levels; update 75 only adds rows. The lanterns' glass merged on its own (a second material, `field_deco_glow`,
+  brighter at night as the lantern tree's): the lantern styles add one draw call more (steps83: 2 in all).
+- **Changed while building**: the brick path in rows, not herringbone (too many triangles); each colour band kept 2 pixels
+  inside its stripe (a neighbour's colour bled into the bricks' mortar); the vertex check found three parts over a path
+  or past the field's edge (the wisteria's post trails, the lantern arch's post caps, the weathervanes' arrows: now on the
+  post's outer side, smaller, pointing into the field); steps83's decoration measures keep the wandering animals out too.
+- **Tests**: Node (343), `npm run check`, the SQL test both ways (1,083; 1,047); the pages one at a time: steps113 (21),
+  steps83 (180), steps88 (49), steps95 (80). All pass.
+- **The stage review** (0 Blockers, 1 Medium, 3 Low), taken in: the lantern arch's post lanterns hung on brackets beside
+  the posts (they'd been inside them, hidden); the rebuilt models' material and picture renamed (`field_deco_own2`), so a
+  page still holding 7b1's never mixes the two; the 3D only asks for styles this page has models for (`FIELD_DECO_IDS`).
+  Kept: 7b1's 14-piece sheet, for pages from before. Noted: once a day buys each style the day its level opens.
 
 ## Where it comes from
 

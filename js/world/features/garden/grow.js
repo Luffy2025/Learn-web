@@ -1238,6 +1238,9 @@ export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold:
 // FIELD_SPOTS: a Node check). Four fixed spots, each style bought once with farm gold in any order once its level's
 // reached; the farm's `field_decos`: { have, shown }; the rows (`farm_field_deco_kinds`) read with the farm's -----
 export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
+// (the styles this page has models for (the model's FIELD_DECOS: a Node check): a newer one a server or a friend shows is
+// never asked for)
+export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip"];
 // (update 74 there? The farm says so: the one sign)
 export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
 // (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))

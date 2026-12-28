@@ -45,6 +45,7 @@ const sql71 = fs.readFileSync(new URL("../../supabase/updates/update-71-farm-tri
 const sql72 = fs.readFileSync(new URL("../../supabase/updates/update-72-farm-crops-5.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql73 = fs.readFileSync(new URL("../../supabase/updates/update-73-farm-achievements.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql74 = fs.readFileSync(new URL("../../supabase/updates/update-74-farm-field-decos.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql75 = fs.readFileSync(new URL("../../supabase/updates/update-75-farm-field-decos-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -160,6 +161,7 @@ let ran71 = ALL; // (update 71 (stage 6c2) likewise: a friend invited on a trip)
 let ran72 = ALL; // (update 72 (stage 6d) likewise: grade 5's crops)
 let ran73 = ALL; // (update 73 (stage 7a) likewise: achievements, its two triggers counting from the start)
 let ran74 = ALL; // (update 74 (stage 7b1) likewise: the field's decorations)
+let ran75 = ALL; // (update 75 (stage 7b2) likewise: their other eight styles)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -208,6 +210,7 @@ const after47 = async () => {
   if (ran72) await db.exec(sql72);
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
+  if (ran75) await db.exec(sql75);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5043,7 +5046,7 @@ check(true, "update 67 runs, and runs again");
   ran74 = true;
   check(sql74.includes(M.rowsSql74()), "update 74 runs, and runs again; its rows (each spot's first style) are the model's");
   const kinds = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
-  check(kinds.length === 4 && JSON.stringify(kinds) === JSON.stringify(M.fieldDecoRows(M.FIELD_DECOS_74)), "farm_field_deco_kinds: the model's four, read by signed-in players");
+  check(kinds.length === (ALL ? 12 : 4) && JSON.stringify(kinds.slice(0, 4)) === JSON.stringify(M.fieldDecoRows(M.FIELD_DECOS_74)), "farm_field_deco_kinds: the model's four (and 75's eight after them in the second run), read by signed-in players");
   const P = "00000000-0000-0000-0000-000000007401";
   const Q = "00000000-0000-0000-0000-000000007402";
   for (const [id, u, n] of [[P, "pia74", "Pia"], [Q, "quin74", "Quin"]]) {
@@ -5095,9 +5098,34 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 73 first \(supabase\/updates\/update-73-farm-achievements\.sql\), then this one\.$/.test(stopped74), "update 74 without 73: stops with its message (" + stopped74 + ")");
 }
 
+// ===== Update 75: the field's decorations, the other eight styles (stage 7b2) =====
+{
+  const before = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
+  await db.exec(sql75);
+  await db.exec(sql75); // (safe to run twice)
+  ran75 = true;
+  const after = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
+  check(sql75.includes(M.rowsSql75()) && after.length === 12 && JSON.stringify(after) === JSON.stringify(M.fieldDecoRows()) && JSON.stringify(after.slice(0, 4)) === JSON.stringify(before.slice(0, 4)), "update 75 runs, and runs again: the other eight styles, the model's; 74's four unchanged");
+  // (any order: a style 3 bought without the spot's first two, at its level)
+  const R = "00000000-0000-0000-0000-000000007501";
+  await db.query("insert into profiles values ($1, 'rue75', 'Rue')", [R]);
+  await get(R);
+  await give(R, "gold", 200000000);
+  await db.query("update farm_farms set level = 57 where owner = $1", [R]);
+  const early = await call(R, "select farm_field_deco_buy('arch_lantern', null) as a");
+  await db.query("update farm_farms set level = 58 where owner = $1", [R]);
+  const b = await call(R, "select farm_field_deco_buy('arch_lantern', null) as a");
+  const sw = await call(R, "select farm_field_deco_show('arch', 'arch_lantern', null) as a");
+  check(!early.ok && /comes at level 58/.test(early.err) && b.ok && JSON.stringify(b.v.field_decos.have) === '["arch_lantern"]' && b.v.field_decos.shown.arch === "arch_lantern" && sw.ok, "the lantern arch: not at level 57; at 58 bought without the wooden or wisteria arch, shown on its spot");
+  // ----- update 75's guard -----
+  const guard75 = sql75.slice(sql75.indexOf("do $$"), sql75.indexOf("end $$;") + "end $$;".length);
+  const stopped75 = await db.exec(guard75.replace("'farm_field_deco_buy'", "'farm_no_such_step'")).then(() => "", (e) => e.message);
+  check(/^Run update 74 first \(supabase\/updates\/update-74-farm-field-decos\.sql\), then this one\.$/.test(stopped75), "update 75 without 74: stops with its message (" + stopped75 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 74): " + failed + " failed, " : "Farm (updates 38 to 74): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 75): " + failed + " failed, " : "Farm (updates 38 to 75): ") + passed + " checks passed");
 if (failed) process.exit(1);
