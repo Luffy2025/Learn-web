@@ -209,9 +209,14 @@ export function setShopTab(tab) {
   if (tab) shopTab = tab;
   buyCard = null;
 }
+// (stage 7b1: a field decoration being tried: { spot, id } shown on your field's picture till you choose again or the
+// window closes; never bought by trying)
+let tried = null;
+export const triedDeco = () => tried;
 export function forgetShop() {
   shopTab = "seeds";
   buyCard = null;
+  tried = null;
 }
 const TABS = [
   ["seeds", "sprout", "Seeds"],
@@ -220,6 +225,7 @@ const TABS = [
   ["rare", "sparkles", "Rare"],
   ["ranch", "egg", "Ranch"], // (stage 5a1)
   ["merchant", "store", "Merchant"], // (stage 5b1: the travelling merchant, once you have the paddock)
+  ["field", "flower-2", "Field"], // (stage 7b1: the field's decorations, once update 74's there)
 ];
 function shop(box, ctx, say, redraw) {
   const G = ctx.G;
@@ -232,6 +238,7 @@ function shop(box, ctx, say, redraw) {
     rare: G.hasPrecious(s.rows) || G.specialOf(s.rows).length > 0 || G.hasPickAll(s.rows), // (update 45's precious seeds; 48's special plants; 60's guard berries)
     ranch: G.hasRanch(s.rows), // (update 49's paddock and animals)
     merchant: Boolean(d.merchant), // (update 51's, once you have the paddock)
+    field: G.hasFieldDecos(d, s.rows), // (update 74's)
   };
   if (!has[shopTab]) shopTab = "seeds";
   const row = el("div", "farmShopTabs");
@@ -267,6 +274,101 @@ function shop(box, ctx, say, redraw) {
     guardPart(box, ctx, say, redraw);
   } else if (shopTab === "ranch") ranchShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
   else if (shopTab === "merchant") merchantShop(box, ctx, { button, pic, run: (call, words) => run(ctx, say, redraw, call, words) });
+  else if (shopTab === "field") fieldTab(box, ctx, say, redraw);
+}
+
+// ----- Stage 7b1: the Field tab: a card a spot, each style with its picture, name and price (or its level, or Yours);
+// Buy (asked first), Try it (on your field's picture, never bought by trying); what the spot shows as radio buttons
+// (UI.md's "Choosing one of a few": None and the styles you have), a live line saying it -----
+function fieldTab(box, ctx, say, redraw) {
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const have = (d.field_decos && d.field_decos.have) || [];
+  const shown = (d.field_decos && d.field_decos.shown) || {};
+  const gold = Number((d.wallet && d.wallet.gold) || 0);
+  const look = ctx.field ? ctx.field() : null;
+  box.append(el("p", "farmAbout", "Decorations for your field, each in its own place round it: bought once with farm gold and yours for good. Choose what each spot shows. Friends see them too."));
+  const nameOf = (id) => ((s.rows.fieldDecos.find((k) => k.id === id) || {}).name || id).toLowerCase();
+  for (const [spot, spotName] of G.FIELD_SPOTS) {
+    const styles = s.rows.fieldDecos.filter((k) => k.spot === spot).sort((a, b) => a.style - b.style);
+    if (!styles.length) continue;
+    const card = el("div", "farmFieldSpot");
+    card.dataset.item = "spot:" + spot;
+    card.append(el("h4", "", spotName));
+    const list = el("div", "farmList");
+    for (const k of styles) {
+      const row = el("div", "farmRowItem farmFieldStyle");
+      row.dataset.item = "deco:" + k.id;
+      const mine = have.includes(k.id);
+      const piece = look && look.decos && (look.decos.pieces[k.id] || [])[0];
+      const thumb = el("span", "farmFieldThumb");
+      thumb.setAttribute("aria-hidden", "true");
+      if (piece) {
+        const st = G.pieceStyle(look.decos.px, piece.cell);
+        const k = 56 / Math.max(piece.cell[2], piece.cell[3]); // (its own shape, at most 56 px either way)
+        thumb.style.width = Math.round(piece.cell[2] * k) + "px";
+        thumb.style.height = Math.round(piece.cell[3] * k) + "px";
+        thumb.style.backgroundImage = "url(" + JSON.stringify(look.decos.url) + ")";
+        thumb.style.backgroundSize = st.size;
+        thumb.style.backgroundPosition = st.position;
+      }
+      const words = mine ? "Yours" : d.farm.level < k.level ? "From level " + k.level : G.full(k.price) + " farm gold";
+      const about = el("span", "farmItemAbout");
+      about.append(el("b", "", k.name), document.createTextNode(" · " + words));
+      row.append(thumb, about);
+      if (!mine) {
+        const isTried = tried && tried.id === k.id;
+        const t = button(isTried ? "Stop trying" : "Try it", () => {
+          tried = isTried ? null : { spot, id: k.id };
+          if (isTried) return void (say("Back to how your field is."), redraw());
+          // (to see it: the field, the style on it; the Shop's Field tab kept for buying it)
+          if (ctx.openPanel) ctx.openPanel("field");
+          else redraw();
+          say("Trying the " + k.name.toLowerCase() + " on your field. To keep it, buy it in the Shop's Field tab.");
+        }, "farmFieldTry");
+        t.setAttribute("aria-pressed", String(Boolean(isTried)));
+        const b = button("Buy", async () => {
+          const ok = await ctx.askYesNo("Buy the " + k.name.toLowerCase() + " for " + G.full(k.price) + " farm gold?", { words: "You'll have " + G.full(gold - k.price) + " farm gold left. It shows on your field at once, and it's yours for good.", yes: "Buy it", no: "Not now" });
+          if (!ok) return;
+          await run(ctx, say, redraw, () => ctx.fieldDecoBuy(k.id), () => ((tried = null), "The " + k.name.toLowerCase() + " is yours: it shows on your field now."));
+        }, "primary farmFieldBuy");
+        b.disabled = d.farm.level < k.level || gold < k.price;
+        b.setAttribute("aria-label", "Buy the " + k.name.toLowerCase());
+        if (d.farm.level >= k.level) row.append(t);
+        row.append(b);
+      }
+      list.append(row);
+    }
+    card.append(list);
+    // (what it shows: None and the styles you have)
+    const owned = styles.filter((k) => have.includes(k.id));
+    if (owned.length) {
+      const group = el("fieldset", "farmFieldChoice");
+      group.append(el("legend", "", spotName + " shows"));
+      for (const opt of [null].concat(owned.map((k) => k.id))) {
+        const label = el("label", "farmFieldOption");
+        const r = document.createElement("input");
+        r.type = "radio";
+        r.name = "farm-field-" + spot;
+        r.value = opt || "";
+        r.checked = (shown[spot] || null) === opt;
+        r.addEventListener("change", async () => {
+          if (!r.checked) return;
+          group.disabled = true; // (one choice at a time: the next waits for this one's answer)
+          await run(ctx, say, redraw, () => ctx.fieldDecoShow(spot, opt), opt ? "The " + spotName.toLowerCase() + " shows the " + nameOf(opt) + "." : "The " + spotName.toLowerCase() + " shows nothing.");
+          const again = /** @type {HTMLInputElement} */ (document.querySelector('#worldFarm input[name="farm-field-' + spot + '"][value="' + (opt || "") + '"]'));
+          if (again) again.focus();
+        });
+        label.append(r, document.createTextNode(opt ? s.rows.fieldDecos.find((k) => k.id === opt).name : "None"));
+        group.append(label);
+      }
+      const live = el("p", "farmFieldLive", shown[spot] ? "The " + spotName.toLowerCase() + " shows the " + nameOf(shown[spot]) + "." : "The " + spotName.toLowerCase() + " shows nothing.");
+      group.append(live);
+      card.append(group);
+    }
+    box.append(card);
+  }
 }
 
 // ----- Stage P: guard berries, in the Rare tab (the product owner: "move the guard berries to the rare seed place"): one

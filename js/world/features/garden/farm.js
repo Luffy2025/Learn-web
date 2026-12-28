@@ -12,7 +12,7 @@
 // The tools (seeds, trowel, fertiliser): tap the tool, then tap plots, or drag it across plots (WCAG 2.5.7: dragging is
 // never the only way); Tend all and Harvest all (keys T and H).
 
-import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, setTasksTab, forgetShop } from "./panels.js";
+import { drawPanel, claimable, forgetFriends, forgetBook, DOG_NAMES, setShopTab, setTasksTab, forgetShop, triedDeco } from "./panels.js";
 import { ranchView, ranchStatus, ranchOf, troughCard, forgetRanch } from "./ranch-window.js";
 import { forgetAdmin } from "./tester-window.js";
 import { forgetTrips, cardWords, setTripsTab, albumAt } from "./trips-window.js";
@@ -473,6 +473,26 @@ function drawField(field) {
   const first = pestsOf !== farmKey;
   if (first) pestsSeen.clear();
   pestsOf = farmKey;
+  // (stage 7b1: the field's decorations shown (a friend's too; on yours, a style being tried), as pieces with their feet,
+  // as the plants: the path under every plant, the far sides' border runs behind them all, the near sides' by their
+  // nearest end, the rest by their foot. None covers a plot's foot (the pictures' script checks it); weeds and bugs over
+  // a piece are drawn above it, and the marks stay above them all)
+  const fdata = seeing ? seeing.data : ctx.state().data;
+  const decoPieces = [];
+  if (look.decos && fdata && fdata.field_decos) {
+    const shown = G.fieldShown(fdata, seeing ? null : triedDeco());
+    for (const id of Object.values(shown)) {
+      for (const piece of look.decos.pieces[id] || []) {
+        const [x, y, w, h] = piece.at;
+        const border = /^border_/.test(id);
+        const far = border && /^[bl]/.test(piece.key); // (the back runs and the left side's: behind every plant at the farm's slant)
+        const z = /^path_/.test(id) ? 1 : far ? 2 : border ? Math.round((y + h) * 10000) : Math.round(G.slantAt(piece.foot[0], piece.foot[1], 0).v * 10000);
+        decoPieces.push({ id, piece, x, y, w, h, z });
+      }
+    }
+  }
+  // (a weed or a bug over a piece: above it)
+  const overPiece = (u, v, z) => decoPieces.reduce((top, p) => (p.z > 2 && u >= p.x && u <= p.x + p.w && v >= p.y && v <= p.y + p.h ? Math.max(top, p.z + 1) : top), z);
   for (const info of infos) {
     let name = pictureOf(info);
     if (!name) continue;
@@ -527,7 +547,7 @@ function drawField(field) {
         const w = pest("weed", info, i, look);
         w.style.left = pct(at.u);
         w.style.top = pct(at.v);
-        w.style.zIndex = String(Math.round(at.v * 10000));
+        w.style.zIndex = String(overPiece(at.u, at.v, Math.round(at.v * 10000)));
         plants.append(w);
       }
       for (let i = 0; i < info.bugs; i++) {
@@ -535,10 +555,25 @@ function drawField(field) {
         const b = pest("bug", info, i, look);
         b.style.left = "calc(" + pct(foot.u) + " + " + (mid + across * half).toFixed(4) + " * var(--m))";
         b.style.top = "calc(" + pct(foot.v) + " - " + (up * tall).toFixed(4) + " * var(--m))";
-        b.style.zIndex = String(Number(z) + 1);
+        b.style.zIndex = String(overPiece(foot.u, foot.v - (up * tall) / G.FIELD_VIEW.h, Number(z) + 1));
         plants.append(b);
       }
     }
+  }
+  for (const p of decoPieces) {
+    const d = el("span", "farmFieldDeco");
+    d.dataset.deco = p.id;
+    d.setAttribute("aria-hidden", "true");
+    d.style.left = pct(p.x);
+    d.style.top = pct(p.y);
+    d.style.width = pct(p.w);
+    d.style.height = pct(p.h);
+    const st = G.pieceStyle(look.decos.px, p.piece.cell);
+    d.style.backgroundImage = "url(" + JSON.stringify(look.decos.url) + ")";
+    d.style.backgroundSize = st.size;
+    d.style.backgroundPosition = st.position;
+    d.style.zIndex = String(p.z);
+    plants.append(d);
   }
   // (the marks: a short time or Ripe (with its need, if any), a price tag for sale, a padlock when locked)
   const marks = land.querySelector(".farmMarks");

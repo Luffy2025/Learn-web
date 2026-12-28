@@ -215,6 +215,8 @@ export function createFarm(services, hooks = {}) {
     },
     buyAnimal: (kind) => w.call("farmBuyAnimal", kind, request()),
     letGo: (id) => w.call("farmLetGo", id, request()), // (stage F2: an animal let go)
+    fieldDecoBuy: (deco) => w.call("farmFieldDecoBuy", deco, request()), // (stage 7b1: a field decoration bought)
+    fieldDecoShow: (spot, deco) => w.call("farmFieldDecoShow", spot, deco, request()), // (and what a spot shows)
     // (stage 7a: an achievement's stars claimed; a trophy given: the core reads the earned list again, so Build unlocks it)
     achClaim: (n) => w.call("farmAchClaim", n, request()).then((a) => ((a && (a.trophies_given || []).length && hooks.earned && hooks.earned()), a)),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),
@@ -320,6 +322,9 @@ export function createFarm(services, hooks = {}) {
       metres: (sprites && sprites.metres) || null,
       feet: (sprites && sprites.feet) || null,
       boxes: (sprites && sprites.boxes) || null,
+      // (stage 7b1: the field's decorations as pieces: their sheet, its size, and each decoration's pieces (each its cell on
+      // the sheet, its place over the field's picture as shares of it, its foot in the field's metres))
+      decos: sprites && sprites.field_decos ? { url: sprites.base + sprites.field_decos.file + VERSION, px: sprites.field_decos.px, pieces: sprites.field_decos.pieces } : null,
       sprites: Boolean(sprites),
     }),
     askYesNo: (question, details) => services().askYesNo(question, details),

@@ -94,6 +94,10 @@ export function template(id) {
       const item = registry.byId[id];
       const own = collisions[id] && collisions[id].length ? collisions[id] : item && Array.isArray(item.collision) && item.collision.length ? item.collision : null;
       return { parts, box: new THREE.Box3().setFromObject(root), item, collision: own };
+    }, function (problem) {
+      // (a model that didn't load (a slow first connection): forgotten, so the next ask tries again)
+      delete templates[id];
+      throw problem;
     });
   return templates[id];
 }

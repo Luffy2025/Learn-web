@@ -1934,3 +1934,49 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmTasksTabs .farmDot {
   margin-left: 4px;
 }
+
+/* (stage 7b1: the field's decorations over its picture, as pieces (each its place and size as shares of the picture;
+   never a target: the plots under them still take taps); the Field tab's pictures and choices) */
+#worldFarm .farmFieldDeco {
+  position: absolute;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+#worldFarm .farmFieldSpot {
+  margin-bottom: 12px;
+}
+#worldFarm .farmFieldThumb {
+  flex: 0 0 auto;
+  background-repeat: no-repeat;
+}
+#worldFarm .farmFieldChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+}
+#worldFarm .farmFieldChoice legend {
+  padding: 0 4px;
+  font-weight: 600;
+  color: var(--sr-plum);
+}
+#worldFarm .farmFieldOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+#worldFarm .farmFieldOption input {
+  width: 20px;
+  height: 20px;
+}
+#worldFarm .farmFieldLive {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--sr-muted);
+}

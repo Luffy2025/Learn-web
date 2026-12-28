@@ -7515,5 +7515,133 @@
   3,
   5,
   10
+ ],
+ "fieldDecos": [
+  {
+   "id": "path_gravel",
+   "spot": "path",
+   "style": 1,
+   "name": "Gravel path",
+   "level": 15,
+   "price": 2000000,
+   "sort": 1
+  },
+  {
+   "id": "arch_wood",
+   "spot": "arch",
+   "style": 1,
+   "name": "Wooden arch",
+   "level": 18,
+   "price": 2500000,
+   "sort": 2
+  },
+  {
+   "id": "caps_acorn",
+   "spot": "caps",
+   "style": 1,
+   "name": "Carved acorn caps",
+   "level": 20,
+   "price": 3000000,
+   "sort": 3
+  },
+  {
+   "id": "border_marigold",
+   "spot": "border",
+   "style": 1,
+   "name": "Marigold border",
+   "level": 22,
+   "price": 3500000,
+   "sort": 4
+  },
+  {
+   "id": "path_shell",
+   "spot": "path",
+   "style": 2,
+   "name": "Crushed shell path",
+   "level": 35,
+   "price": 20000000,
+   "sort": 5
+  },
+  {
+   "id": "arch_wisteria",
+   "spot": "arch",
+   "style": 2,
+   "name": "Wisteria arch",
+   "level": 38,
+   "price": 22000000,
+   "sort": 6
+  },
+  {
+   "id": "caps_copper",
+   "spot": "caps",
+   "style": 2,
+   "name": "Copper caps with weathervanes",
+   "level": 40,
+   "price": 24000000,
+   "sort": 7
+  },
+  {
+   "id": "border_lavender",
+   "spot": "border",
+   "style": 2,
+   "name": "Lavender border",
+   "level": 42,
+   "price": 26000000,
+   "sort": 8
+  },
+  {
+   "id": "path_brick",
+   "spot": "path",
+   "style": 3,
+   "name": "Herringbone brick path",
+   "level": 55,
+   "price": 120000000,
+   "sort": 9
+  },
+  {
+   "id": "arch_lantern",
+   "spot": "arch",
+   "style": 3,
+   "name": "Lantern arch",
+   "level": 58,
+   "price": 130000000,
+   "sort": 10
+  },
+  {
+   "id": "caps_lantern",
+   "spot": "caps",
+   "style": 3,
+   "name": "Little lantern caps",
+   "level": 60,
+   "price": 140000000,
+   "sort": 11
+  },
+  {
+   "id": "border_tulip",
+   "spot": "border",
+   "style": 3,
+   "name": "Tulip and daisy border",
+   "level": 62,
+   "price": 150000000,
+   "sort": 12
+  }
+ ],
+ "fieldSpots": [
+  [
+   "path",
+   "Path"
+  ],
+  [
+   "arch",
+   "Arch"
+  ],
+  [
+   "caps",
+   "Post caps"
+  ],
+  [
+   "border",
+   "Border"
+  ]
  ]
 }

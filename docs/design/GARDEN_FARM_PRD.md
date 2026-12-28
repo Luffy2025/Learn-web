@@ -341,6 +341,7 @@ Each stage's tasks say exactly how; for every Must:
 | 10. Messages and gifts from Sunrise (stage A) | An official voice can push, or be faked; a private line from an adult to one player | Sunrise's admin only (by account id; test1 never); plain words, no links, no picture or sound, never asks for details ("Sunrise never asks for your password." under every one); shown when the player is free, never mid-game or mid-call, once each, waiting 7 days; no hurry or come-back words (said beside the box); at most 5 to everyone a day; every message and gift kept in the admin's record a year; gifts only add (nothing taken, no level lowered, no clock moved on a player's farm) |
 | 11. Pet trips (stage 6a1; souvenirs stage 6b1; travel crops 6b2; swaps 6c1; travel food 6t; trips together 6c2) | A pull to come back when the pet's due home; missing your pet while it's away; wanting the next souvenir or seeds; a friend waiting on your answer to a swap; the merchant holding the key to trips (its seed, one a visit) | Home by itself at its back time, however late you come, nothing lost; its words only ("back tomorrow about 7:00 am"), no countdown, no notification; what it finds is steady (a postcard every 10 hours away; before 6t never a repeat till all are found, then a place's souvenirs in a fixed order, about one a week of once-a-day trips, then seed packets, each place's in turn), never by chance whether something comes, never for gems or money; a set's gems fixed; before 6t snacks a small share of a day's farm; the shelf never counts down what's left; swaps (6c1) with real friends only, one for one, no daily cap (your spares are the limit), nothing bought; an offer simply lapses after 3 days (no countdown, no notification, a lapse says nothing), a no says only "kept their cards this time" and that pair can't be offered again; offers can be turned off from one friend, who isn't told; travel food (6t, update 68): no snacks; a trip takes travel berries (a berry for each 2 hours away) from the merchant's seed (one a visit, a missed visit's waits for the next: never a rush; nothing bought with money); each trip one random open place and everything from it (the product owner's rule: the steady finds above became chance in which postcard, a copy a spare for swapping; a find still every 10 hours); gold back steady by hours; a rare seed by chance, its chance said beside the length ("About 1 in 5 day trips…"), rolled at Go, never bought, at most 200 hours without one; nothing by mail, everything at home listed once; trips together (6c2, update 71): an invite only to a real friend, one a trip; joining free and only in the first part of a trip (no rush: it simply passes, a Not this time says nothing to the inviter); the inviter's 1.5 × and the joiner's half kept small (what travelling together adds at most 1.5% of a farm's gold, the model's); a postcard of both, every one kept, never counted toward a set, no gems |
 | 12. Achievements (stage 7a) | A pull to keep going for the next star, or to grind | Counted for life, never streaks or days played; nothing lost by being away and no time limits; nothing a one-minute crop pumps (harvests count only crops of half an hour or more: the numbers model's check that the grinder reaches no star sooner than 0.6 × once a day); never picking or tricks; every one shown with its progress; nothing bought; no trophy needs friends (the 20 without them give 60 stars, the gold trophy 48) |
+| 13. Decorating your field (stage 7b) | A pull to spend, or to show off to friends | Farm gold only (never gems or money); bought once and kept for good; tried before bought; nothing timed or by chance; no words a player writes; land first (the numbers model's buyer, the tiers' days checked) |
 
 ## The numbers
 
@@ -3448,14 +3449,14 @@ is a Build thing already (Build has a rose arch, stepping stones, a planter, a s
 | Spot | Where | Style 1 | Style 2 | Style 3 |
 | --- | --- | --- | --- | --- |
 | Path | pieces flat on the paths (the cross of 0.8 m paths), each set on the ground under it | gravel (level 15) | crushed shells (35) | herringbone brick (55) |
-| Arch | over the front path's entrance, posts on the two front beds' inner corner posts, top 2.4 m | a wooden arch (18) | a wisteria arch (38) | a lantern arch, glowing at night (58) |
+| Arch | over the back path's entrance (at the front it would hide two plots in the window), posts on the two back beds' inner corner posts, top 2.4 m | a wooden arch (18) | a wisteria arch (38) | a lantern arch, glowing at night (58) |
 | Post caps | on the field's four outer corner posts (0.1 m square: the caps fit them) | carved acorn caps (20) | copper caps with tiny weathervanes (40) | little lanterns, glowing at night (60) |
 | Border | a low flower border, 0.25 m, just outside the frame (in the picture's grass edge) | marigolds (22) | lavender (42) | tulips and daisies (62) |
 
 **Prices** (the numbers model's: a style costs so many days of a once-a-day player's farm gold at its level: style 1
 about 5 days, style 2 about 20, style 3 about 60: about 2 to 3 million, 15 to 25 million and 100 to 150 million; all
 twelve about 600 million). A long gold sink, though not endless (once a day has them all in about two and a half years;
-later parts can add more styles). **The model**: a buyer who buys a style only when no land tier open at its level is
+later parts can add more styles). **The model**: a buyer who buys a style only when no plot and no land tier open at its level (its golden beans had) is
 left to buy (the tiers stay first, as QQ Farm's players are told: land before looks); checks: each tier's day moves at
 most 7 days with the buyer on; the gold held at days 182 and 364 lower with it than without (the sink works); once a
 day has every style 1 within its first year.
@@ -5473,6 +5474,32 @@ runs update 71).
   model's check (half a year) (m3); the claim's words with the page's number format, the constants nobody's to call,
   the fake's comment (nits). Left: after a claim the focus goes to the Achievements tab (the row's button is gone).
   Also fixed: an older SQL check (the welcome back) that failed near a month's end, as the test's clock crossed it.
+
+## Result: stage 7b1
+
+**Built (29 December 2026)**: T7b1.1 to T7b1.8 (on main once tested: Supabase's GitHub link runs update 74).
+
+- **What it does**: the Shop's Field tab: four fixed spots round the field, each spot's first style bought once with farm
+  gold (a gravel path 2,000,000; a wooden arch 2,500,000; carved acorn caps 3,000,000; a marigold border 3,500,000), in
+  any order once its level's reached; Try it first; choose what each spot shows, or none; in the window as pieces by
+  their feet, in 3D as one shape (one draw call more: steps83), friends seeing them; update 74.
+- **Changed while building**: the arch went to the back path's entrance (the pictures' script found that at the front it
+  hid two plots in the window); the border's budget 1,000 triangles (a border all round); steps83 keeps the island's
+  wandering animals out of its measured shot (whether one walked into view moved the count by up to 20 draws a run).
+- **The numbers** (the model, the buyer after the land): once a day buys the four first styles by day 75, all twelve by
+  day 562 (about a year and a half); every tier's day at most 3 days later; the gold held at day 364 lower (276 million
+  against 381 without).
+- **Tests**: the model (3,424), Node (342: every vertex where nobody walks), tsc, `npm run check`, the SQL test both ways
+  (1,080; 1,044); the pages one at a time: steps113 (18, new), steps83 (178), steps88 (49), steps95 (80), steps112 (23),
+  steps109 (4). All pass.
+- **The stage review** (1 Blocker, 2 Major, 4 Minor, 4 Nits), all taken in: a decoration's model that didn't load no
+  longer tried again at once in a loop (failed ones wait for the next look; a model that didn't load is forgotten by the
+  page's model cache, so the next try really asks; the shape drawn from the ones that came; only ids the page knows) (B1);
+  the old merged shapes let go once the next is drawn and when the 3D goes (M1); weeds and bugs over a piece drawn above
+  it, checked in steps113 (M2); the shape sized with the field (m1); the Field tab's pictures their own shape (m2); the far
+  sides' border behind every plant, the near sides' by their nearest end (m3); one choice at a time (m4); the shape's own
+  copy of the material (n1); the pictures' camera fitted to the width (n2); no live line made anew each redraw (n3); the
+  held gold checked for once a day always, the buyer's beans said (n4).
 
 ## Where it comes from
 

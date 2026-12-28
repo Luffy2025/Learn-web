@@ -1234,3 +1234,22 @@ export function trophyWhere(data, item) {
 }
 // (a star's reward: its gems and the level's daily-task gold × the star)
 export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold: Number(taskGold) * star });
+// ----- Stage 7b1 (update 74): the field's decorations (the PRD's "The contract: stage 7b"; the numbers model's
+// FIELD_SPOTS: a Node check). Four fixed spots, each style bought once with farm gold in any order once its level's
+// reached; the farm's `field_decos`: { have, shown }; the rows (`farm_field_deco_kinds`) read with the farm's -----
+export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
+// (update 74 there? The farm says so: the one sign)
+export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
+// (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))
+export function fieldShown(data, tried) {
+  const shown = Object.assign({}, (data && data.field_decos && data.field_decos.shown) || {});
+  if (tried) shown[tried.spot] = tried.id;
+  return shown;
+}
+// (a piece's picture from the decorations' sheet: its background size and place, as shares, for an element sized to it)
+export function pieceStyle(sheetPx, cell) {
+  const [sw, sh] = sheetPx;
+  const [x, y, w, h] = cell;
+  const pos = (at, size, whole) => (whole > size ? ((at / (whole - size)) * 100).toFixed(4) : "0") + "%";
+  return { size: ((sw / w) * 100).toFixed(4) + "% " + ((sh / h) * 100).toFixed(4) + "%", position: pos(x, w, sw) + " " + pos(y, h, sh) };
+}

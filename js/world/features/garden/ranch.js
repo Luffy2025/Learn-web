@@ -35,7 +35,7 @@ const BUBBLE = 0.2; // (metres across)
 // (stage 5b2: models' parts merged into one template (draw.js draws a plant's own `template`): the parts sharing the
 // first's material and attributes baked into one indexed shape (positions, normals, uvs, colours); a part that doesn't
 // match kept as its own part, said in the console; `shapes`: the ones made here, to let go)
-function mergeTemplates(ts) {
+export function mergeTemplates(ts) {
   const parts = ts.flatMap((t) => t.parts);
   const first = parts[0];
   const names = Object.keys(first.geometry.attributes).sort();

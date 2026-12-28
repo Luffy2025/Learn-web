@@ -58,7 +58,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 6c2 Trips together (update 71, after F1 and F2; rewritten for travel food before its code) | T6c2.1 ☑ · T6c2.2 ☑ · T6c2.3a ☑ · T6c2.3b ☑ · T6c2.4a ☑ · T6c2.4b ☑ · T6c2.5 ☑ · T6c2.6 ☑ · T6c2.7 ☑ · T6c2.8 ☑ | ☑ (27 Dec 2026: update 71) |
 | 6d Grade 5's crops (update 72) | T6d.1 ☑ · T6d.2 ☑ · T6d.3a ☑ · T6d.3b ☑ · T6d.4 ☑ · T6d.5 ☑ · T6d.6 ☑ · T6d.7 ☑ | ☑ (27 Dec 2026: update 72) |
 | 7a Achievements and trophies (update 73) | T7a.1 ☑ · T7a.2 ☑ · T7a.3 ☑ · T7a.4 ☑ · T7a.5 ☑ · T7a.6 ☑ · T7a.7 ☑ | ☑ (28 Dec 2026: update 73) |
-| 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☐ · T7b1.2 ☐ · T7b1.3 ☐ · T7b1.4 ☐ · T7b1.5 ☐ · T7b1.6 ☐ · T7b1.7 ☐ · T7b1.8 ☐ | ☐ (the plan: the product owner's go) |
+| 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☑ · T7b1.2 ☑ · T7b1.3 ☑ · T7b1.4 ☑ · T7b1.5 ☑ · T7b1.6 ☑ · T7b1.7 ☑ · T7b1.8 ☑ | ☑ (29 Dec 2026: update 74) |
 | 7b2 | (written when the one before is done) | ☐ |
 
 ## Stage 2a: the farm in 2D

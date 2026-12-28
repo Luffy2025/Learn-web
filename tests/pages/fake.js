@@ -424,6 +424,11 @@ const FAKE_FARM = {
   // farm, no claim; each count from the fake's own state, as farm_ach_have; ranch_help and together counted as the
   // server's triggers count them (a friend's brush or wave 1, a feeding its grass; each trip together's landing 1))
   achOff: () => Boolean(FB.farmAchOff || FAKE_FARM.grade5Off()),
+  // (update 74 (stage 7b1): FB.farmFieldDecoOff before it (implied by the older switches): no decorations' rows, none in
+  // the farm or a friend's view, no buying or showing; f.fieldDecos (ids had), f.fieldShown (spot -> id))
+  fieldDecoOff: () => Boolean(FB.farmFieldDecoOff || FAKE_FARM.achOff()),
+  fieldDecoRows: () => (FAKE_FARM.fieldDecoOff() ? [] : (FAKE_FARM.rows.fieldDecos || []).slice(0, 4)),
+  fieldJson: (f) => ({ have: FAKE_FARM.fieldDecoRows().filter((k) => (f.fieldDecos || []).includes(k.id)).map((k) => k.id), shown: Object.assign({}, f.fieldShown || {}) }),
   achHave(f, id) {
     const crops = FAKE_FARM.rows.crops;
     const tot = f.totals || {};
@@ -943,7 +948,7 @@ const FAKE_FARM = {
       return p.crop ? Object.assign({}, q, { pick: { can: open && FAKE_FARM.pickable(me, them, p, now), mine: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && k.n > 0), spotted: (FB.farmPicks || []).some((k) => k.owner === them && k.plot === p.plot && k.started === p.started && k.friend === me && !k.n), guarded: FAKE_FARM.guarded(p, FAKE_FARM.crop(p.crop), now) } }, gift) : q;
     });
     if (FB.farmPickingOff) return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null }, plots: full.plots, help_xp_left: FAKE_FARM.helpXpLeft(me), thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0 }));
-    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.limitsOn() ? FAKE_FARM.helpXpLeft(me) : undefined, thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them), ranch: FAKE_FARM.ranchJson(f, them, me), ranch_me: FAKE_FARM.brushOff() ? undefined : FAKE_FARM.ranchMe(me, them) }));
+    return JSON.parse(JSON.stringify({ now: full.now, day: full.day, friend: { id: them, name: FAKE_FARM.name(them), level: f.level, plots: f.plots, home: ((FB.worlds || []).find((w) => w.owner === them) || {}).id || null, guarded: FAKE_FARM.dogGuards(them), tricks_ok: FAKE_FARM.tricksOk(me, them) }, plots, help_xp_left: FAKE_FARM.limitsOn() ? FAKE_FARM.helpXpLeft(me) : undefined, thanked: FAKE_FARM.friendDay(me, them, "thanks", 0) > 0, real: FAKE_FARM.realFriends(me, them), ranch: FAKE_FARM.ranchJson(f, them, me), ranch_me: FAKE_FARM.brushOff() ? undefined : FAKE_FARM.ranchMe(me, them), field_decos: FAKE_FARM.fieldDecoOff() ? undefined : { shown: Object.assign({}, f.fieldShown || {}) } }));
   },
   addXp(f, gained) {
     const reached = [];
@@ -1062,6 +1067,7 @@ const FAKE_FARM = {
       giant_since: FAKE_FARM.acornsOff() ? undefined : Object.assign({}, f.giantSince || {}),
       trip: FAKE_FARM.tripsOff() ? undefined : FAKE_FARM.tripJson(f, id), // (update 63: your pet's trip)
       achievements: FAKE_FARM.achOff() ? undefined : FAKE_FARM.achJson(f, id), // (update 73: the counts, the stars claimed, the trophies)
+      field_decos: FAKE_FARM.fieldDecoOff() ? undefined : FAKE_FARM.fieldJson(f), // (update 74: the field's decorations had and shown)
       ranch: FAKE_FARM.ranchJson(f), // (update 49)
     }));
   },
@@ -1183,7 +1189,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [], fieldDecos: FAKE_FARM.fieldDecoRows() })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements; 74: the field's decorations)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -2412,6 +2418,40 @@ Object.assign(Server, {
     FAKE_FARM.settle(f);
     const got = FAKE_FARM.collectGoods(f, animals);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { collected: got }));
+  },
+  // (update 74: a field decoration bought (its level, farm gold, once; shown at once) and what a spot shows)
+  async farmFieldDecoBuy(deco, req) {
+    if (FAKE_FARM.fieldDecoOff()) throw new Error("Could not find the function public.farm_field_deco_buy in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    const k = FAKE_FARM.fieldDecoRows().find((x) => x.id === deco);
+    if (!k) throw new Error("That isn't a decoration for your field.");
+    if (f.level < k.level) throw new Error("The " + k.name.toLowerCase() + " comes at level " + k.level + ".");
+    f.fieldDecos = f.fieldDecos || [];
+    if (f.fieldDecos.includes(k.id)) throw new Error("You have the " + k.name.toLowerCase() + " already.");
+    if ((f.wallet.gold || 0) < k.price) throw new Error("Not enough farm gold.");
+    FAKE_FARM.pay(f, "gold", -k.price, "Decoration: " + k.name.toLowerCase());
+    f.fieldDecos.push(k.id);
+    f.fieldShown = Object.assign({}, f.fieldShown || {}, { [k.spot]: k.id });
+    return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: { id: k.id, name: k.name, price: k.price } }));
+  },
+  async farmFieldDecoShow(spot, deco, req) {
+    if (FAKE_FARM.fieldDecoOff()) throw new Error("Could not find the function public.farm_field_deco_show in the schema cache");
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!["path", "arch", "caps", "border"].includes(spot)) throw new Error("That isn't a spot on your field.");
+    f.fieldShown = Object.assign({}, f.fieldShown || {});
+    if (deco === null || deco === undefined) delete f.fieldShown[spot];
+    else {
+      const k = FAKE_FARM.fieldDecoRows().find((x) => x.id === deco);
+      if (!k || k.spot !== spot || !(f.fieldDecos || []).includes(deco)) throw new Error("You haven't got that decoration.");
+      f.fieldShown[spot] = deco;
+    }
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
   // (update 73: an achievement's stars claimed (every one reached and not yet claimed), a trophy when the stars reach it)
   async farmAchClaim(n, req) {

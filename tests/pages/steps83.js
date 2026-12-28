@@ -588,7 +588,11 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         await until(() => !farmWin());
       };
       const v = worldShown.view;
+      // (the island's wandering animals kept out of the shot while it's measured: whether one walks into view changed the
+      // view's count by up to 20 draw calls between runs; the farm's own numbers are what's checked)
+      const wanderers = () => worldShown.entries.filter((e) => /^animal\./.test(e.a));
       const look = async () => {
+        for (const e of wanderers()) worldShown.setHidden(e, true);
         await g3().setting; // (the plants as planted drawn: their models loaded (cress and the rest, the first time))
         const f = worldShown.footOf(fieldOf());
         worldWalk.goTo(f.x, f.z + f.hz + 3, Math.PI);
@@ -607,6 +611,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         worldShown.setHidden(field, false);
         await g3().drawn.set(kept);
         await wait(1000);
+        for (const e of wanderers()) worldShown.setHidden(e, false);
         return { withIt, more: { calls: withIt.calls - without.calls, triangles: withIt.triangles - without.triangles } };
       };
       // (one of each kind ripe; then the seed mound and the sprout; the rest tomatoes, young, growing and ripe)
@@ -623,6 +628,20 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       }
       log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");
       check(every.more.calls <= 35 && every.more.triangles <= 80000, "every kind at every stage: " + every.more.calls + " more draw calls (35), " + Math.round(every.more.triangles / 1000) + "k more triangles (80k)");
+      // (stage 7b1: all four of the field's decorations shown: one shape (one material), so one draw call more at most
+      // (two with its shadow), and every vertex of them where the Node check says)
+      {
+        const before = v.stats();
+        const st = garden().state;
+        st.data = Object.assign({}, st.data, { field_decos: { have: ["path_gravel", "arch_wood", "caps_acorn", "border_marigold"], shown: { path: "path_gravel", arch: "arch_wood", caps: "caps_acorn", border: "border_marigold" } } });
+        g3().sig = "";
+        check(await until(() => g3().list.some((x) => x.id === "fielddeco"), 20000), "the field's four decorations drawn on it in 3D");
+        await g3().setting;
+        await wait(1500);
+        const after = v.stats();
+        log("info", "the field's four decorations: " + (after.calls - before.calls) + " draws and " + (after.triangles - before.triangles) + " triangles more");
+        check(after.calls - before.calls <= 2 && after.triangles - before.triangles <= 6000, "all four decorations: " + (after.calls - before.calls) + " more draw calls (one shape: at most 2 with its shadow), " + (after.triangles - before.triangles) + " triangles more");
+      }
       // (stage 6b2: a travel crop: drawn in 3D by its own model; in the window its picture from the second sheet, and the
       // mouse on its solid picture over another plot's soil names its own plot (the second sheet's see-through-ness read))
       const kale = FAKE_FARM.rowsNow().crops.find((c) => c.id === "veg.sea_kale");

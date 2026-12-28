@@ -16,7 +16,7 @@ import { createFarm } from "./context.js";
 import { drawGarden } from "./draw.js";
 import { makePlanting } from "./plant3d.js";
 import { makeBigBed } from "./bigbed.js";
-import { makeRanch } from "./ranch.js";
+import { makeRanch, mergeTemplates } from "./ranch.js";
 
 const FIELD_ID = "garden.farm_field";
 const STRAW = "garden.plot_cover";
@@ -350,6 +350,9 @@ function draw3D() {
       list.push({ id: "b" + n + "_" + i, model: BUG, on: "p" + n, across, along, up, turn: f.r + i * 2.1 + n, size: 1, x: at.x, y: at.y, z: at.z });
     }
   }
+  // (stage 7b1: the field's decorations shown, one shape)
+  const di = decoItem(fm, f);
+  if (di) list.push(di);
   // (drawn again only if something changed: a stage moved on, a plot was planted, the field moved; not every minute)
   const soilSig = three.at + "|" + soil.map((c) => c.plot + ":" + c.tier).join();
   if (soilSig !== three.soilSig) (three.soilSig = soilSig), three.drawn.soil(soil);
@@ -363,10 +366,78 @@ function draw3D() {
   three.base = f;
   const now3 = three;
   three.setting = three.drawn.set(list); // (its models loaded, then drawn: the tests wait for it)
-  // (a model that didn't load: drawn again at the next look, every 10 seconds, till it does)
+  // (a model that didn't load: drawn again at the next look, every 10 seconds, till it does; the decorations' old shapes
+  // let go once this one's drawn)
   three.setting.then((r) => {
+    if (r && r !== false) decoLetGo();
     if (r === "missing" && three === now3 && three.sig === sig) three.sig = "";
+    if (decoFailed.size && three === now3 && three.sig === sig) three.sig = "";
   }, () => null);
+}
+// ----- Stage 7b1: the field's decorations in 3D (yours, or a friend's on their island): the ones shown merged into one
+// shape with one material (one draw call, as the paddock's room: ranch.js's mergeTemplates), placed on the field as the
+// plants are; their low parts (the path, the border) set on the ground under them (the field clears the grass there but
+// doesn't flatten it), a hair above it, the material drawn a little forward so nothing flickers -----
+const decoTemplates = new Map(); // (a decoration's id → its model, loaded once)
+const decoFailed = new Set(); // (ids whose model didn't load: tried again at the next look, every 10 seconds, never at once)
+let decoLoading = false;
+let decoMerged = null; // ({ key, template }: the shape drawn, made again when what's shown or the field's place changes)
+let decoOld = []; // (shapes made before: let go once the next is drawn, or the 3D goes)
+let decoMaterial = null; // (the shape's own copy of the decorations' material, drawn a little forward: the cached one untouched)
+function decoItem(fm, f) {
+  const shown = fm && fm.data && fm.data.field_decos && fm.data.field_decos.shown;
+  const known = new Set(((fm && fm.rows && fm.rows.fieldDecos) || []).map((k) => k.id));
+  // (only the ones this page knows: a friend's newer style, or a broken id, never asked for)
+  const ids = shown ? Object.values(shown).filter((id) => typeof id === "string" && known.has(id)).sort() : [];
+  if (!ids.length || !game || !game.shown || !game.shown.groundAt) return null;
+  const missing = ids.filter((id) => !decoTemplates.has(id));
+  if (missing.length && !decoLoading) {
+    decoLoading = true;
+    decoFailed.clear();
+    game.app.module("render/assets.js")
+      .then((assets) => Promise.all(missing.map((id) => assets.template("garden.fielddeco_" + id).then((t) => decoTemplates.set(id, t), () => decoFailed.add(id)))))
+      .catch(() => missing.forEach((id) => decoFailed.add(id)))
+      .finally(() => {
+        decoLoading = false;
+        // (drawn again when any came; one that didn't waits for the next look: no loop)
+        if (three && missing.some((id) => decoTemplates.has(id))) (three.sig = ""), draw3D();
+      });
+  }
+  const have = ids.filter((id) => decoTemplates.has(id)); // (the ones loaded: drawn now, the rest when they come)
+  if (!have.length) return null;
+  const k = f.hz / (G.FIELD.depth / 2); // (the field's size: its decorations sized with it, as the plants' places are)
+  const key = have.join("+") + "|" + footKey(f);
+  if (!decoMerged || decoMerged.key !== key) {
+    if (decoMerged) decoOld.push(...(decoMerged.template.shapes || []));
+    const t = mergeTemplates(have.map((id) => decoTemplates.get(id)));
+    const part = t.parts[0];
+    const pos = part.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y > 0.15) continue; // (only the low parts: the path, the border)
+      const lx = pos.getX(i) * k;
+      const lz = pos.getZ(i) * k;
+      const g = game.shown.groundAt(f.x + lx * Math.cos(f.r) + lz * Math.sin(f.r), f.z - lx * Math.sin(f.r) + lz * Math.cos(f.r));
+      if (typeof g === "number" && isFinite(g)) pos.setY(i, y + (g - f.y0) / k + 0.004);
+    }
+    pos.needsUpdate = true;
+    part.geometry.computeBoundingBox();
+    part.geometry.computeBoundingSphere();
+    if (part.material) {
+      if (!decoMaterial || decoMaterial.userData.from !== part.material) {
+        decoMaterial = part.material.clone();
+        Object.assign(decoMaterial, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+        decoMaterial.userData.from = part.material;
+      }
+      part.material = decoMaterial;
+    }
+    decoMerged = { key, template: t };
+  }
+  return { id: "fielddeco", model: "fielddeco:" + key, template: decoMerged.template, turn: f.r, size: k, x: f.x, y: f.y0, z: f.z };
+}
+// (the shapes made before let go: once the next set's drawn, or when the 3D goes)
+function decoLetGo() {
+  for (const g of decoOld.splice(0)) g.dispose();
 }
 async function start3D() {
   if (three || !game.shown || !(onHome(game) || onFriendFarm(game))) return;
@@ -382,6 +453,9 @@ async function start3D() {
   draw3D();
 }
 function stop3D() {
+  if (decoMerged) decoOld.push(...(decoMerged.template.shapes || []));
+  decoMerged = null;
+  decoLetGo();
   if (!three) return;
   clearInterval(three.timer);
   three.drawn.remove();

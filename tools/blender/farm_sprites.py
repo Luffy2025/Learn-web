@@ -879,7 +879,146 @@ def sheet2():
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB")
 
 
+# ----- Stage 7b: the field's decorations, as pieces with their feet (as the plants are), from the field picture's own
+# camera with the field held out: each piece cropped to its box on a sheet of its own (farm_field_decos_<n>.png), its
+# place over the field's picture (shares of it) and its foot (the field's metres, the game's x and z) in the JSON's
+# "field_decos"; the field's picture untouched. A piece never covers a plot's foot (checked here) -----
+FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold"]
+
+
+def field_camera():
+    """render_field's camera: the target and the picture's width in metres, and its pixel size."""
+    _, right, down = view()
+    hx, hy = 4.32 / 2, 5.92 / 2
+    pts = [(sx * (hx + ROOM), sy * (hy + ROOM), 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * hx, sy * hy, 0.27) for sx in (-1, 1) for sy in (-1, 1)]
+    rs = [right(q) for q in pts]
+    ds = [down(q) for q in pts]
+    W, H = max(rs) - min(rs), max(ds) - min(ds)
+    mid_r, mid_d = (max(rs) + min(rs)) / 2, (max(ds) + min(ds)) / 2
+    a = math.radians(AZ)
+    e = math.radians(EL)
+    P = mid_d / math.sin(e)
+    target = Vector((math.cos(a) * mid_r + math.sin(a) * P, math.sin(a) * mid_r - math.cos(a) * P, 0))
+    return target, W, (FIELD_PX, round(FIELD_PX * H / W))
+
+
+def piece_of(name, c):
+    """Which piece of a decoration a loose part belongs to (its middle c, Blender's x and y: the front is -y)."""
+    hx, hy = 4.32 / 2, 5.92 / 2
+    if "caps" in name:
+        return ("l" if c.x < 0 else "r") + ("f" if c.y < 0 else "b")
+    if "border" in name:
+        if abs(c.x) > hx:
+            return ("l" if c.x < 0 else "r") + ("f" if c.y < 0 else "b")  # (a side, its front or back run)
+        return ("f" if c.y < 0 else "b") + ("l" if c.x < 0 else "r")
+    return "all"
+
+
+EXTRA_TOP = 320  # (pixels of room above the field's picture: a tall piece at the back rises above it, as the plants may)
+
+
+def field_cam(s, target, W, size):
+    """The field's camera, moved up by half the extra room: the field's picture is the canvas's lower part."""
+    cam = camera(s, target, W)
+    cam.data.sensor_fit = "HORIZONTAL"  # (the scale is the width's, whatever the canvas's height)
+    bpy.context.view_layer.update()
+    up = cam.matrix_world.to_3x3() @ Vector((0, 1, 0))
+    cam.location += up * (EXTRA_TOP / 2 * W / size[0])
+    bpy.context.view_layer.update()
+    return cam
+
+
+def field_decos():
+    target, W, size0 = field_camera()
+    size = (size0[0], size0[1] + EXTRA_TOP)
+    tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_deco.png")
+    js = os.path.join(SUNRISE, "farm_sprites.json")
+    with open(js, encoding="utf-8") as f:
+        data = json.load(f)
+    # (every plot's foot in the picture: the soil's middle of each plot, by grow.js's layout (2 x 3 a bed))
+    s = setup(*size)
+    cam = field_cam(s, target, W, size0)
+    feet_px = []
+    for plot in range(24):
+        bed, spot = divmod(plot, 6)
+        bx = 1.28 * (1 if bed % 2 else -1)
+        by = 1.68 * (-1 if bed // 2 else 1)  # (beds 2 and 3 are the front ones: the game's +z, Blender's -y)
+        col, row = spot % 2, spot // 2
+        x = bx + (col - 0.5) * 0.8
+        y = by + (1 - row) * 0.8
+        v = world_to_camera_view(s, cam, Vector((x, y, SOIL)))
+        feet_px.append((v.x * size[0], (1 - v.y) * size[1]))
+    pieces = []
+    for name in FIELD_DECO_FILES:
+        s = setup(*size)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_field.glb"))
+        for o in [o for o in s.objects if o.name.startswith("COL_")]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        for o in bpy.context.selected_objects:
+            o.is_holdout = True
+        bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, name + ".glb"))
+        deco = [o for o in bpy.context.selected_objects if o.type == "MESH" and not o.name.startswith("COL_")]
+        for o in [o for o in s.objects if o.name.startswith("COL_")]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in deco:
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+        bpy.ops.mesh.separate(type="LOOSE")
+        parts = [o for o in s.objects if o.type == "MESH" and not o.is_holdout]
+        groups = {}
+        for o in parts:
+            pts = [o.matrix_world @ v.co for v in o.data.vertices]
+            c = sum(pts, Vector()) / max(1, len(pts))
+            groups.setdefault(piece_of(name, c), []).append((o, c))
+        cam = field_cam(s, target, W, size0)
+        light(s)
+        for key, members in sorted(groups.items()):
+            for o in parts:
+                o.hide_render = all(o is not m for m, _ in members)
+            px = rendered(s, tmp)
+            seen = np.argwhere(px[:, :, 3] > 0.02)
+            if not len(seen):
+                continue
+            (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
+            x0, y0, x1, y1 = max(0, x0 - 2), max(0, y0 - 2), min(size[0] - 1, x1 + 2), min(size[1] - 1, y1 + 2)
+            crop = px[y0:y1 + 1, x0:x1 + 1]
+            # (its foot: the middle of its parts on the ground, the game's x and z (Blender's x and -y))
+            c = sum((c for _, c in members), Vector()) / len(members)
+            covered = [i for i, (fx, fy) in enumerate(feet_px) if "path" not in name and x0 <= fx <= x1 and y0 <= fy <= y1 and px[int(fy), int(fx), 3] > 0.5]
+            if covered:
+                raise SystemExit("SUNRISE-SPRITE ERROR: the %s (%s) covers plot %s's foot in the window" % (name, key, covered))
+            pieces.append({"deco": name.replace("fielddeco_", ""), "key": key, "px": crop, "box": [x0, y0, x1 + 1, y1 + 1], "foot": [round(c.x, 3), round(-c.y, 3)]})
+            print("SUNRISE-SPRITE field decoration", name, key, "box", [int(x0), int(y0), int(x1), int(y1)])
+    # (the sheet: the pieces side by side in rows up to the field picture's width)
+    rows, x, y, row_h, at = [], 0, 0, 0, []
+    for p in pieces:
+        h, w = p["px"].shape[:2]
+        if x + w > size[0]:
+            x, y, row_h = 0, y + row_h, 0
+        at.append((x, y))
+        x += w
+        row_h = max(row_h, h)
+    sheet = np.zeros((y + row_h, size[0], 4), np.float32)
+    out = {}
+    for p, (sx, sy) in zip(pieces, at):
+        h, w = p["px"].shape[:2]
+        sheet[sy:sy + h, sx:sx + w] = p["px"]
+        x0, y0, x1, y1 = p["box"]
+        out.setdefault(p["deco"], []).append({"key": p["key"], "cell": [int(sx), int(sy), int(w), int(h)], "at": [round(x0 / size0[0], 5), round((y0 - EXTRA_TOP) / size0[1], 5), round((x1 - x0) / size0[0], 5), round((y1 - y0) / size0[1], 5)], "foot": p["foot"]})
+    fname = "farm_field_decos_%d.png" % len(pieces)
+    png = os.path.join(SUNRISE, fname)
+    palette_png(png, sheet)
+    data["field_decos"] = {"file": fname, "px": [int(sheet.shape[1]), int(sheet.shape[0])], "pieces": out}
+    with open(js, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+    print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB,", len(pieces), "pieces")
+
+
 if "--" in sys.argv and "sheet2" in sys.argv[sys.argv.index("--") + 1:]:
     sheet2()
+elif "--" in sys.argv and "fielddecos" in sys.argv[sys.argv.index("--") + 1:]:
+    field_decos()
 else:
     main()
