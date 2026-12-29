@@ -456,7 +456,7 @@ const FAKE_FARM = {
     return false;
   },
   premiumBlocked: (f, kind, step) => FAKE_FARM.premiumRows(kind).some((p) => p.step === step && p.what === "deco" && !(f.ranch && f.ranch.paddock) && !FAKE_FARM.premiumHad(f, p)),
-  premiumReady: (kind) => Boolean(FB.farmPremiumReady || FAKE_FARM.isTester(FB.me) || FAKE_FARM.premiumRows(kind).length >= ((FAKE_FARM.rows.eventPremium || {}).rows || 6)),
+  premiumReady: (kind) => Boolean(FB.farmPremiumReady || FAKE_FARM.isTester(FB.me) || FAKE_FARM.premiumRows(kind).length >= (FAKE_FARM.kindsOff() ? (FAKE_FARM.rows.eventPremium || {}).rows || 6 : FAKE_FARM.eventKindOf(kind).premium_rows)),
   // (update 83 (stage 7f): FB.farmYearOff before it (implied by farmGrade7Off): no animal or lantern on the calendar's
   // rows, none at the last step or the stall, Start it now never takes a year)
   yearOff: () => Boolean(FB.farmYearOff || FAKE_FARM.grade7Off()),
@@ -470,7 +470,12 @@ const FAKE_FARM = {
     return FAKE_FARM.eventRows().filter((e) => (!kind || e.kind === kind) && FAKE_FARM.eventFirst(f, e) <= d && d <= FAKE_FARM.eventLast(f, e)).sort((a, b) => a.sort - b.sort)[0] || null;
   },
   eventPrice: (crop, level) => (FAKE_FARM.rows.eventPrices || []).find((r) => r.crop === crop && r.level === level) || null,
-  lanternGold: (level) => Math.round((FAKE_FARM.eventPrice("fruit.mandarin", level) || { sell: 800 }).sell / 4), // (a quarter of a mandarin's sale)
+  lanternGold: (level, kind) => Math.round((FAKE_FARM.eventPrice(FAKE_FARM.eventKindOf(kind).gold_crop, level) || { sell: 800 }).sell / 4), // (a quarter of its kind's crop's sale: the mandarin's for Lunar New Year)
+  // (update 85 (stage 7g1): FB.farmKindsOff before it (implied by farmYearOff): no kinds' rows, Lunar New Year's words)
+  kindsOff: () => Boolean(FB.farmKindsOff || FAKE_FARM.yearOff()),
+  eventKindOf: (kind) => (FAKE_FARM.rows.eventKinds || []).find((k) => k.kind === kind) || { kind: "lunar", money: "red_lanterns", token_one: "red lantern", token_many: "red lanterns", gold_crop: "fruit.mandarin", premium_rows: 6, premium_gems: 300 },
+  moneyOf: (kind) => FAKE_FARM.eventKindOf(kind).money,
+  tokenTitle: (kind) => { const t = FAKE_FARM.eventKindOf(kind).token_many; return t.charAt(0).toUpperCase() + t.slice(1); },
   eventSeeds: (f, kind) => Object.keys(f.items).filter((k) => f.items[k] > 0 && k.startsWith("seed.") && (FAKE_FARM.crop(k.slice(5)) || {}).event === kind).sort(),
   // (farm_event_json: the event on, else coming (14 days ahead), else the newest with a step reached and unclaimed)
   eventJson(f) {
@@ -481,11 +486,21 @@ const FAKE_FARM = {
     let state = "on";
     let e = FAKE_FARM.eventNow(f, null);
     const waiting = (x) => steps(x.kind).some((s) => s.lanterns <= (f.totals["event:" + x.id] || 0) && (!f.claims.has("event:" + x.id + ":" + s.step) || (f.claims.has("event_premium:" + x.id) && FAKE_FARM.premiumRows(x.kind).some((p) => p.step === s.step) && !f.claims.has("event:" + x.id + ":" + s.step + ":p") && !FAKE_FARM.premiumBlocked(f, x.kind, s.step))));
-    if (!e) (state = "ended"), (e = all.filter((x) => FAKE_FARM.eventLast(f, x) < d && waiting(x)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1))[0] || null);
-    if (!e) (state = "coming"), (e = all.filter((x) => x.first_day > d && x.first_day <= FAKE_FARM.G.addDays(d, 14) && !(f.eventDays && f.eventDays.event === x.id)).sort((a, b) => (a.first_day < b.first_day ? -1 : 1))[0] || null);
+    // (update 85: another kind coming comes first; one of the same kind waits behind the step still to claim, as before)
+    const comeOne = all.filter((x) => x.first_day > d && x.first_day <= FAKE_FARM.G.addDays(d, 14) && !(f.eventDays && f.eventDays.event === x.id)).sort((a, b) => (a.first_day < b.first_day ? -1 : 1))[0] || null;
+    const waits = all.filter((x) => FAKE_FARM.eventLast(f, x) < d && waiting(x)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1));
+    const waitOne = (comeOne && waits.find((x) => x.kind === comeOne.kind)) || waits[0] || null; // (the coming one's kind first)
+    if (!e && waitOne && (!comeOne || comeOne.kind === waitOne.kind || FAKE_FARM.kindsOff())) (state = "ended"), (e = waitOne);
+    else if (!e && comeOne) (state = "coming"), (e = comeOne);
     if (!e) return null;
     const mine = (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item);
-    const out = { id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: FAKE_FARM.eventFirst(f, e), last_day: FAKE_FARM.eventLast(f, e), level: e.level, state, open: f.level >= e.level, earned: f.totals["event:" + e.id] || 0, held: f.wallet.red_lanterns || 0, claimed: steps(e.kind).filter((s) => f.claims.has("event:" + e.id + ":" + s.step)).map((s) => s.step), bought: (FAKE_FARM.rows.eventWares || []).filter((w) => w.kind === e.kind && w.once && mine.includes(w.item)).map((w) => w.ware), ...(FAKE_FARM.premiumOff() ? {} : FAKE_FARM.premiumJson(f, e)) };
+    const out = { id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: FAKE_FARM.eventFirst(f, e), last_day: FAKE_FARM.eventLast(f, e), level: e.level, state, open: f.level >= e.level, earned: f.totals["event:" + e.id] || 0, held: f.wallet[FAKE_FARM.moneyOf(e.kind)] || 0, claimed: steps(e.kind).filter((s) => f.claims.has("event:" + e.id + ":" + s.step)).map((s) => s.step), bought: (FAKE_FARM.rows.eventWares || []).filter((w) => w.kind === e.kind && w.once && mine.includes(w.item)).map((w) => w.ware), ...(FAKE_FARM.premiumOff() ? {} : FAKE_FARM.premiumJson(f, e)) };
+    if (!FAKE_FARM.kindsOff()) {
+      // (update 85: its kind's token words and premium price; another kind's ended one with a step to claim)
+      const k = FAKE_FARM.eventKindOf(e.kind);
+      const other = all.filter((x) => x.kind !== e.kind && FAKE_FARM.eventLast(f, x) < d && waiting(x)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1))[0] || null;
+      Object.assign(out, { token_one: k.token_one, token_many: k.token_many, premium_gems: k.premium_gems, waiting_other: other ? { id: other.id, name: other.name, year: other.year } : null });
+    }
     if (FAKE_FARM.yearOff()) return out;
     // (update 83: the year's animal and lantern (had or not); the earlier years' lanterns you haven't, the newest first)
     return Object.assign(out, { animal: e.animal, thing: e.thing, thing_had: Boolean(e.thing && FAKE_FARM.hasThing(e.thing)), lanterns_left: all.filter((y) => y.kind === e.kind && y.year < e.year && y.thing && !FAKE_FARM.hasThing(y.thing)).sort((a, b) => b.year - a.year).map((y) => ({ id: y.id, year: y.year, animal: y.animal, thing: y.thing })) });
@@ -500,19 +515,21 @@ const FAKE_FARM = {
     const d = FAKE_FARM.day();
     const all = FAKE_FARM.eventRows();
     const ended = (x) => FAKE_FARM.eventLast(f, x) < d;
-    let said = null;
-    const sum = { lanterns: 0, gold: 0, seeds: [], seed_gold: 0 };
+    const said = null;
+    const byKind = {};
+    let lastKind = null;
     for (const e of all.filter(ended).sort((a, b) => (a.first_day < b.first_day ? -1 : 1))) {
       const newest = all.filter((y) => y.kind === e.kind && ended(y)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1))[0];
       if (!((f.totals["event:" + e.id] || 0) > 0 || (FAKE_FARM.eventSeeds(f, e.kind).length && newest.id === e.id))) continue;
       if (FAKE_FARM.eventNow(f, e.kind) || f.claims.has("event_end:" + e.id)) continue; // (the next of its kind on: carried into it)
       f.claims.add("event_end:" + e.id);
-      const held = f.wallet.red_lanterns || 0;
+      const km = FAKE_FARM.moneyOf(e.kind); // (update 85: its kind's token)
+      const held = f.wallet[km] || 0;
       let gold = 0;
       if (held > 0) {
-        FAKE_FARM.pay(f, "red_lanterns", -held, "Red lanterns into farm gold");
-        gold = held * FAKE_FARM.lanternGold(f.level);
-        FAKE_FARM.pay(f, "gold", gold, "Red lanterns after " + e.name);
+        FAKE_FARM.pay(f, km, -held, FAKE_FARM.tokenTitle(e.kind) + " into farm gold");
+        gold = held * FAKE_FARM.lanternGold(f.level, e.kind);
+        FAKE_FARM.pay(f, "gold", gold, FAKE_FARM.tokenTitle(e.kind) + " after " + e.name);
       }
       let sgold = 0;
       const seeds = [];
@@ -524,10 +541,24 @@ const FAKE_FARM = {
         seeds.push({ crop: k.slice(5), n });
       }
       if (sgold > 0) FAKE_FARM.pay(f, "gold", sgold, "Seeds after " + e.name);
-      (sum.lanterns += held), (sum.gold += gold), sum.seeds.push(...seeds), (sum.seed_gold += sgold);
-      said = { id: e.id, name: e.name, lanterns: sum.lanterns, gold: sum.gold, seeds: sum.seeds.slice(), seed_gold: sum.seed_gold };
+      // (update 85: each kind's ending on its own; the newest first, another kind's in `more`)
+      const o = (byKind[e.kind] = byKind[e.kind] || { lanterns: 0, gold: 0, seeds: [], seed_gold: 0 });
+      Object.assign(o, { id: e.id, name: e.name, kind: e.kind, lanterns: o.lanterns + held, gold: o.gold + gold, seeds: o.seeds.concat(seeds), seed_gold: o.seed_gold + sgold }, FAKE_FARM.kindsOff() ? {} : { token_many: FAKE_FARM.eventKindOf(e.kind).token_many, token_one: FAKE_FARM.eventKindOf(e.kind).token_one });
+      lastKind = e.kind;
     }
-    return said;
+    if (!lastKind) return said;
+    const main = byKind[lastKind];
+    if (FAKE_FARM.kindsOff()) { delete main.kind; return main; }
+    return Object.assign({}, main, { more: Object.keys(byKind).filter((k) => k !== lastKind).map((k) => byKind[k]) });
+  },
+  // (farm_event_reset (update 85): the premium side's gems back, its kind's tokens, steps, end and dates gone; things kept)
+  eventReset(f, e) {
+    if (f.claims.has("event_premium:" + e.id)) f.claims.delete("event_premium:" + e.id), FAKE_FARM.pay(f, "gems", FAKE_FARM.eventKindOf(e.kind).premium_gems, "The premium side back (a tester's reset)"); // (update 78)
+    delete f.totals["event:" + e.id];
+    for (const k of [...f.claims]) if (k.startsWith("event:" + e.id + ":") || k === "event_end:" + e.id) f.claims.delete(k);
+    const km = FAKE_FARM.moneyOf(e.kind);
+    if (f.wallet[km] > 0) FAKE_FARM.pay(f, km, -f.wallet[km], "Reset by a tester");
+    delete f.eventDays;
   },
   fieldJson: (f) => ({ have: FAKE_FARM.fieldDecoRows().filter((k) => (f.fieldDecos || []).includes(k.id)).map((k) => k.id), shown: Object.assign({}, f.fieldShown || {}) }),
   achHave(f, id) {
@@ -1296,7 +1327,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [], fieldDecos: FAKE_FARM.fieldDecoRows(), events: FAKE_FARM.eventRows(), eventSteps: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventSteps, eventWares: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventWares, eventPrices: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventPrices.filter((r) => !FAKE_FARM.premiumOff() || FAKE_FARM.eventCropRows().some((c) => c.id === r.crop)), eventPremiumSteps: FAKE_FARM.premiumRows(), coats: FAKE_FARM.premiumOff() ? [] : FAKE_FARM.rows.coats || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements; 74: the field's decorations; 76: the events)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [], fieldDecos: FAKE_FARM.fieldDecoRows(), events: FAKE_FARM.eventRows(), eventSteps: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventSteps, eventWares: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventWares, eventPrices: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventPrices.filter((r) => !FAKE_FARM.premiumOff() || FAKE_FARM.eventCropRows().some((c) => c.id === r.crop)), eventPremiumSteps: FAKE_FARM.premiumRows(), coats: FAKE_FARM.premiumOff() ? [] : FAKE_FARM.rows.coats || [], eventKinds: FAKE_FARM.kindsOff() ? [] : FAKE_FARM.rows.eventKinds || [] })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements; 74: the field's decorations; 76: the events)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();
@@ -1704,8 +1735,8 @@ Object.assign(Server, {
     const skip = (plot, why) => skipped.push({ plot, why });
     let gained = 0;
     let grapesGold = 0; // (update 70: grapes' farm gold, one line for the whole harvest)
-    let lanAll = 0; // (update 76: red lanterns from event crops, one line; after the event, their worth in farm gold)
-    let lateGold = 0;
+    const lanBy = {}; // (update 76: tokens from event crops, one line a kind (update 85); after the event, their worth in farm gold)
+    const lateBy = {};
     let tendUsed = f.tend_day === today ? f.tend_xp : 0;
     for (const pl of [...new Set(plots)]) {
       const p = f.plotRows.find((x) => x.plot === pl);
@@ -1816,8 +1847,8 @@ Object.assign(Server, {
         let lan = 0;
         if (c.special === "event") {
           const ev = FAKE_FARM.eventNow(f, c.event);
-          if (ev) (lan = c.lanterns), (lanAll += lan), (f.totals["event:" + ev.id] = (f.totals["event:" + ev.id] || 0) + lan);
-          else lateGold += c.lanterns * FAKE_FARM.lanternGold(f.level);
+          if (ev) (lan = c.lanterns), (lanBy[c.event] = (lanBy[c.event] || 0) + lan), (f.totals["event:" + ev.id] = (f.totals["event:" + ev.id] || 0) + lan);
+          else lateBy[c.event] = (lateBy[c.event] || 0) + c.lanterns * FAKE_FARM.lanternGold(f.level, c.event);
         }
         done.push(Object.assign({ plot: pl, crop: c.id, fruit: kept, picked: p.picked || 0, lost: Math.round(c.fruit * (c.special === "trip" ? 1 : G.TIERS[tier].crop)) - base - ate, xp }, FAKE_FARM.f2Off() ? {} : { ate, grapes: sellMore }, FB.farmSoilOff ? {} : { luck: luck ? luck.id : null, item }, FB.farmRareOff ? {} : { rare: Boolean(p.rare), golden, beans: golden ? G.GOLDEN.beans : 0 }, FB.farmPreciousOff ? {} : { keepsake }, FAKE_FARM.specialOff() ? {} : { extra, boosts: (p.boosts || []).slice(), seeds }, FAKE_FARM.eventOff() ? {} : { lanterns: lan }));
         if (p.cycle + 1 < c.harvests) FAKE_FARM.start(p, c, p.cycle + 1, f);
@@ -1870,8 +1901,8 @@ Object.assign(Server, {
     if (!FAKE_FARM.pickAllOff() && ["plant", "harvest", "dig"].includes(what)) for (const d of done) { const q = f.plotRows.find((x) => x.plot === d.plot); if (q) (q.guard = 0), (q.own_only = false); }
     if (what === "harvest" || what === "dig") FB.farmGifts = (FB.farmGifts || []).filter((g) => { if (g.owner !== FB.me.id) return true; const q = f.plotRows.find((x) => x.plot === g.plot); return q && q.crop && FAKE_FARM.giftKey(q) === g.key; });
     if (grapesGold) FAKE_FARM.pay(f, "gold", grapesGold, "Grapes beside your crops");
-    if (lanAll) FAKE_FARM.pay(f, "red_lanterns", lanAll, "Red lanterns from your crops");
-    if (lateGold) FAKE_FARM.pay(f, "gold", lateGold, "Red lanterns after the event");
+    for (const k of Object.keys(lanBy)) FAKE_FARM.pay(f, FAKE_FARM.moneyOf(k), lanBy[k], FAKE_FARM.tokenTitle(k) + " from your crops");
+    for (const k of Object.keys(lateBy)) FAKE_FARM.pay(f, "gold", lateBy[k], FAKE_FARM.tokenTitle(k) + " after the event");
     const levels = FAKE_FARM.addXp(f, gained);
     const completed = what === "harvest" && !FB.farmRareOff ? FAKE_FARM.ready(f).filter((n) => !ready0.includes(n)) : [];
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { done, skipped, levels }, FB.farmRareOff ? {} : { completed }));
@@ -2642,7 +2673,7 @@ Object.assign(Server, {
       const y = FAKE_FARM.eventRows().find((x) => x.id === ware.slice(7) && x.kind === e.kind && x.year < e.year && x.thing);
       if (!zw || !y) throw new Error("The stall hasn't got that.");
       if (FAKE_FARM.hasThing(y.thing)) throw new Error("You have it already.");
-      FAKE_FARM.pay(f, "red_lanterns", -zw.lanterns, e.name + ": the " + y.animal + " lantern");
+      FAKE_FARM.pay(f, FAKE_FARM.moneyOf(e.kind), -zw.lanterns, e.name + ": the " + y.animal + " lantern");
       (FB.earned = FB.earned || []).push({ user: FB.me.id, item: y.thing, source: "farm_event" });
       return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: { ware, name: "The " + y.animal + " lantern", crop: null } }));
     }
@@ -2650,7 +2681,7 @@ Object.assign(Server, {
     if (!w) throw new Error("The stall hasn't got that.");
     FB.earned = FB.earned || [];
     if (w.once && FB.earned.some((r) => r.user === FB.me.id && r.item === w.item)) throw new Error("You have it already.");
-    FAKE_FARM.pay(f, "red_lanterns", -w.lanterns, e.name + ": " + w.name);
+    FAKE_FARM.pay(f, FAKE_FARM.moneyOf(e.kind), -w.lanterns, e.name + ": " + w.name);
     let crop = null;
     if (w.what === "bags") FAKE_FARM.give(f, "fertiliser", w.n);
     else if (w.what === "acorns") FAKE_FARM.pay(f, "acorns", w.n, e.name + ": " + w.name);
@@ -2674,7 +2705,7 @@ Object.assign(Server, {
     if (!FAKE_FARM.premiumReady(e.kind)) throw new Error("The premium side isn't ready yet: it comes before its event.");
     const fresh = FAKE_FARM.premiumRows(e.kind).filter((p) => !FAKE_FARM.premiumHad(f, p)).length;
     if (!fresh) throw new Error("You have every premium thing already.");
-    FAKE_FARM.pay(f, "gems", -300, e.name + ": the premium side");
+    FAKE_FARM.pay(f, "gems", -FAKE_FARM.eventKindOf(e.kind).premium_gems, e.name + ": the premium side"); // (update 85: its kind's price)
     FAKE_FARM.count(f, "buy_gems", 1, FAKE_FARM.day()); // (gems spent, as fast fertiliser)
     f.claims.add("event_premium:" + e.id);
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { premium_bought: { event: e.id, new: fresh } }));
@@ -2709,6 +2740,8 @@ Object.assign(Server, {
     // (update 83: Start it now with a year picked: that year's event)
     const picked = tool === "start" && pick && !FAKE_FARM.yearOff() ? all.find((x) => x.id === pick) || "none" : null;
     if (picked === "none") throw new Error("That isn't an event.");
+    const tried = f.eventDays && all.find((x) => x.id === f.eventDays.event);
+    if (picked && !FAKE_FARM.kindsOff() && tried && tried.kind !== picked.kind) FAKE_FARM.eventReset(f, tried); // (update 85: another kind's being tried reset first)
     const e = picked || all.find((x) => f.eventDays && x.id === f.eventDays.event) || all.filter((y) => y.last_day >= d).sort((a, b) => (a.first_day < b.first_day ? -1 : 1))[0];
     if (!e) throw new Error("No event to try.");
     const len = Math.round((Date.parse(e.last_day) - Date.parse(e.first_day)) / 86400000);
@@ -2717,11 +2750,7 @@ Object.assign(Server, {
       if (!f.eventDays) throw new Error("Start it first.");
       f.eventDays = { event: f.eventDays.event, first: f.eventDays.first < G.addDays(d, -1) ? f.eventDays.first : G.addDays(d, -1), last: G.addDays(d, -1) };
     } else if (tool === "reset") {
-      if (f.claims.has("event_premium:" + e.id)) f.claims.delete("event_premium:" + e.id), FAKE_FARM.pay(f, "gems", 300, "The premium side back (a tester's reset)"); // (update 78)
-      delete f.totals["event:" + e.id];
-      for (const k of [...f.claims]) if (k.startsWith("event:" + e.id + ":") || k === "event_end:" + e.id) f.claims.delete(k);
-      if (f.wallet.red_lanterns > 0) FAKE_FARM.pay(f, "red_lanterns", -f.wallet.red_lanterns, "Reset by a tester");
-      delete f.eventDays;
+      FAKE_FARM.eventReset(f, e);
     } else throw new Error("The testers can start, end or reset an event.");
     return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },

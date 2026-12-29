@@ -264,7 +264,7 @@ function ownTools(box, ctx, kit, d, rows, top) {
     er.append(kit.button("Start it now", () => kit.run(() => ctx.testerEvent("start", year ? year.value : null), year ? (cal.find((x) => x.id === year.value) || {}).name + " " + ((cal.find((x) => x.id === year.value) || {}).year || "") + " is on for your farm now, for its days." : "The next event is on for your farm now, for its days."), "farmTesterGo"));
     // (ended: the farm read again, so its change into farm gold comes now, said once)
     er.append(kit.button("End it now", () => kit.run(() => ctx.testerEvent("end").then(() => ctx.reload()), "The event's over for your farm."), "farmTesterGo"));
-    er.append(kit.button("Reset", () => kit.run(() => ctx.testerEvent("reset"), "The event's reset for your farm: its red lanterns, steps and dates gone."), "farmTesterGo"));
+    er.append(kit.button("Reset", () => kit.run(() => ctx.testerEvent("reset"), "The event's reset for your farm: its " + ((ev && ev.token_many) || "red lanterns") + ", steps and dates gone."), "farmTesterGo"));
     box.append(er);
   }
 

@@ -3874,6 +3874,88 @@ registry, collision file and rows; the Garden tray opened on a phone, timed.
 **Done when:** each year's Event place shows its own animal's banner and line; step 10 gives that year's lantern; the 12
 lanterns are in Build (locked till earned); testers can try any year; every test passes; pushed, update 83 run live.
 
+### The contract: stage 7g (Mid-Autumn, the second event: written 29 December 2026, its review taken in)
+
+**The product owner's ask** (29 December 2026), after signing stage 7 off: "a second farm event": **Mid-Autumn**, copying
+**all** of Lunar New Year's shape. Their answers: the token **moon lanterns**; its crops **pomelos and osmanthus**; its
+fantasy premium plants the **Moonlit pomelo tree** and the **Moon palace osmanthus** (the rule: "fantasy is the key for
+these limited and special seeds"); its yearly keepsake **a rabbit lantern, a new colour each year**.
+
+**When:** 15 days with the festival's full moon in the middle (7 days before to 7 after), from level 5, 14 days' notice,
+as Lunar New Year: 2027 (15 September, so 8 to 22 September) to 2036 (4 October), the calendar's rows (the model's
+three-years-ahead check covers both kinds). Mid-Autumn's full moon days: 2027-09-15, 2028-10-03, 2029-09-22, 2030-09-12,
+2031-10-01, 2032-09-19, 2033-09-08, 2034-09-27, 2035-09-16, 2036-10-04.
+
+**Three stages** (one plan; each pushed when it's tested and reviewed):
+
+- **7g1: events of more than one kind** (no change a player sees). Today "red lanterns", the mandarin (the end's
+  change into farm gold), the 6 premium rows and 300 gems are written into the server, the page's words, the numbers
+  model and the pretend server. A row for each kind of event (`farm_event_kinds`: its name, its token's money and
+  words (one, many), the crop its token's farm gold follows, its premium side's rows and price) and every place read
+  from it:
+  - the server: `farm_act` (a harvest's tokens, a late harvest's gold by the crop's own kind), `farm_event_settle`,
+    `farm_event_json`, `farm_event_buy`, `farm_event_premium_buy`, `farm_tester_event` (Reset zeroes the kind's money,
+    gives back what was paid), the yearly keepsake trigger, the wallet's and ledger's money checks (`moon_lanterns`);
+  - the page: event-window.js's token words, rules and premium line; farm.js's harvest and fast-fertiliser words;
+    grow.js's end words, year line, keepsake words, `premiumWords` (any Build thing, "an alpaca"); the tester window;
+  - the model (each kind's steps, stall, premium side, token gold; its checks per kind; two premium sides a year, 600
+    gems, in the gem check; no two events' windows, with their notice, ever overlap) and the pretend server;
+  - the `lanterns` columns keep their name, meaning "the event's token"; decisions 0012 and 0013 say "the event's
+    token"; the stall's earlier-keepsake row becomes `what = 'yearly'` (any kind's).
+  - **Two kinds in one Event place** (the review): an event of another kind that's on or coming comes first; an ended
+    one with a step to claim shows as a line under it ("Lunar New Year: a step still to claim", Open); its dot too.
+  - **Two endings at once** (a player away from February to October): each kind's change said on its own.
+  - **Build's locked things** say their own kind's stall and token, never the event that's on.
+  - **A tester starting another kind** ends and settles the one on first, so nothing leaks into the real dates; Reset
+    picks the kind on.
+  - Tests: every existing test unchanged, and a pretend second kind (its money, settle, words, priority).
+- **7g2: Mid-Autumn's free side** (update after 7g1's): the calendar's ten rows; the two crops (**pomelos**, once a
+  day, 4 moon lanterns a harvest, as the mandarins; **osmanthus**, back in a couple of hours, 1 a harvest, as the plum
+  blossom: each its own model, priced by grade as the event crops are); the same ten steps (step 10 an **osmanthus
+  border** for the field the first time, and the year's rabbit lantern); the stall (as Lunar New Year's: fertiliser,
+  acorns, a rare seed, 5 pomelo seeds, **a moon lantern post for Build** once, and each earlier year's rabbit lantern
+  you haven't, 150 moon lanterns each); the end's change into farm gold (pomelos' price); its banner; its words.
+  - **The yearly rabbit lantern** (step 10): the jade rabbit (the moon's rabbit) as a festival lantern for Build, in
+    the lanterns' style (stage 7f), a new colour each year: **twelve colours** (the review: six would repeat inside the
+    calendar, 2033 jade again, so step 10 would give a returning player nothing new): jade, silver, gold, rose, sky
+    blue, violet, coral, teal, amber, indigo, ruby, lilac (pearl and mint at first: too like silver and jade at
+    the tray's size), then round again (2027 jade, as the animals' twelve); one
+    model script, twelve colourings (`garden.event_rabbit_<colour>`, at most 100 KB each, the Build tray timed on a
+    phone), filled in on each Mid-Autumn row by the database from its year (its own `colour` column; `thing` its
+    keepsake); this year's never offered at the stall, each once.
+  - **The osmanthus border:** the border's fifth style (the field's styles widened to five; the Field tab shows five).
+  - **The banner** a year's colour: a dusk sky with a huge full moon, the moon lantern posts, pomelo trees and
+    osmanthus, the year's rabbit lantern in the middle (`event_midautumn_<colour>.webp`, twelve).
+  - **Its line:** "Mid-Autumn is on 15 September. This year's rabbit lantern is jade." (Mid-Autumn is spring in
+    Australia: the festival keeps its name.)
+- **7g3: Mid-Autumn's premium side** (300 earned gems once an event, the same rules as Lunar New Year's): six things on
+  steps 2 to 10:
+  - the **Moonlit pomelo tree** (the pomelos' twin: the same numbers): a silver tree hung with glowing pale-blue
+    pomelos like little moons, a jade rabbit at its foot;
+  - the **Moon palace osmanthus** (the osmanthus' twin): a glowing golden osmanthus on a silver-white tree, a small moon
+    palace floating over it;
+  - **jade rabbit post caps** for the field (the caps spot);
+  - a **jade rabbit with its mortar** for Build (the moon's rabbit pounding the elixir, on a cloud base);
+  - the **moonlight coat** for an alpaca (silver with stars, on and off in the ranch; "ready once you have an alpaca",
+    level 32);
+  - **a string of paper moons** for the paddock (the review: not more "lanterns"; its own spot, on the ground or the
+    shelter, its collision checked; waiting for the paddock, never the merchant's).
+
+**Fantasy first:** every Mid-Autumn plant and thing is checked against "does this look like an ordinary crop?" before
+it's shown (the product owner's rule): the two free crops look like themselves (pomelos, osmanthus), the premium twins
+and keepsakes look magical.
+
+**Pictures and sizes:** the crop pictures go on a third sheet (the second's near its 270 KB line); the alpaca's coat
+slot and file size checked; a SIZES.md row for every new plant and thing (the moon palace over the osmanthus counts in
+its height); glow from the material only.
+
+**Tests:** as 7c1, 7c2 and 7f did for Lunar New Year, for Mid-Autumn too (SQL, the model's 2.5× and smallest-farm checks
+per kind, Node, a page test a stage); 7g1's own: every existing test unchanged; the review's cases (another kind coming
+while a step's waiting, a tester switching kinds, 2033's colour, the fifth border style, Build's words per kind).
+
+**Done when:** Mid-Autumn comes on its days with its crops, moon lanterns, steps, stall, yearly rabbit lantern, banner
+and premium side; Lunar New Year exactly as before; every test passes; pushed, the updates run live.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -6069,6 +6151,33 @@ normal, fantasy is the key for these limited and special seeds" (a rule for ever
   blooms; a pale full moon on top (a gold crescent first: it read as a banana). 0.68 m with its moon.
 - Their plot pictures re-rendered (the second sheet); the version stamp moved on so phones fetch them.
 - **Tests:** SQL 1,174 in order; the model, Node, pages steps115 and 116.
+
+## Result: stage 7g1 (events of more than one kind, update 85)
+
+No change a player sees: Lunar New Year exactly as before (every test unchanged).
+- **The server:** `farm_event_kinds` (Lunar New Year's row: red lanterns, the mandarins, 6 rows, 300 gems) read by
+  `farm_act` (a harvest's tokens in their kind's money, a line a kind; a late harvest's gold by the crop's own kind),
+  `farm_event_settle` (each kind's ending on its own: the newest first, another's in `more`), `farm_event_json` (its
+  kind's token words and premium price; another kind on or coming comes first; an ended one of another kind with a
+  step to claim as `waiting_other`), `farm_event_buy`, `farm_event_premium_buy`, `farm_tester_event` and
+  `farm_tester_event_year` (through `farm_event_reset`: another event being tried reset first); `moon_lanterns` a
+  money; `farm_event_token_gold` and `farm_event_token_title`.
+- **The page:** every "red lanterns" read from the event (or its kind's row); the other kind's step as its own line
+  with Claim, counted in the dot; each ending in its own sentence; Build's words by the thing's own kind; the tester's
+  Reset words.
+- **The model:** each kind its own row (`EVENT_KINDS`), its token's gold by its own crop, its checks per kind; no two
+  events' days (with their notice) overlap. The pretend server alike.
+- **The stage review** (no blocker): fixed: a year picked by a tester resets only another kind's event being tried (the
+  same kind's other year kept, as before); among waiting steps the coming event's own kind first; a kind's token its
+  own (`money` unique); the premium question's "red lanterns" its kind's token; an ending's "one" word from the
+  server. **Moved, written down:** to 7g2 the yearly keepsake trigger for Mid-Autumn's colours, the year line by kind;
+  to 7g3 `premiumWords` for any Build thing and "an alpaca", the claim's "The lion's in Build now." by thing, two
+  premium sides a year (600 gems) in the model's gem check. The stall's earlier-keepsake row keeps its code name
+  `zodiac` (meaning "the yearly keepsake", any kind's). A tester trying another kind resets the one they were trying
+  (not end and settle: nothing of a try is ever paid out).
+- **Tests:** SQL 1,183 in order and 1,146 with every update first (a pretend second kind: its money, stall, price, two
+  endings, the priority, a tester switching); the model 4,073; Node 365; pages steps114 to 118 unchanged, steps119
+  (new, 10: a pretend second kind on the page).
 
 ## Final review: stage 7 (updates 73 to 82)
 

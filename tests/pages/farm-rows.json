@@ -8311,6 +8311,18 @@
    "thing": "garden.event_zodiac_dragon"
   }
  ],
+ "eventKinds": [
+  {
+   "kind": "lunar",
+   "money": "red_lanterns",
+   "token_one": "red lantern",
+   "token_many": "red lanterns",
+   "gold_crop": "fruit.mandarin",
+   "premium_rows": 6,
+   "premium_gems": 300,
+   "sort": 1
+  }
+ ],
  "eventCrops": [
   {
    "id": "fruit.mandarin",

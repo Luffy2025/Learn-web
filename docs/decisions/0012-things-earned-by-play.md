@@ -32,3 +32,5 @@ coins. The only lock today is a coin price.
   a server function that calls `earn_item`, a `whereToEarn`.
 - A placed thing isn't checked on the server (as today for Shop things); only having it is.
 - Before the update is on the server, earned things stay locked, never free.
+
+_Stage 7g1 (update 85, 29 December 2026): "red lanterns" here means the event's token: each kind of event has its own (Lunar New Year's red lanterns, Mid-Autumn's moon lanterns), the same rules for each._

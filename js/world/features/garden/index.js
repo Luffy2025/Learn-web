@@ -299,14 +299,16 @@ async function eventWhere(id) {
   shown.again();
   const d = w.farm && w.farm.data;
   const rows = (w.farm && w.farm.rows) || {};
-  const on = Boolean(d && G.hasEvents(d, rows) && d.event);
   const ware = (rows.eventWares || []).find((x) => x.item === id);
   const prem = (rows.eventPremiumSteps || []).find((x) => x.item === id);
+  // (stage 7g1: the thing's own kind of event: on only when it's that one; its token's words)
+  const kind = (ware || prem || {}).kind || (G.lanternOf(id) ? "lunar" : null);
+  const on = Boolean(d && G.hasEvents(d, rows) && d.event && (!kind || d.event.kind === kind));
   // (stage 7f: a year's lantern: its step 10, or the stall for a year gone by; the next year it comes round)
   const now = new Date();
   const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   if (G.lanternOf(id)) return sayInFarm(on ? G.lanternWhere(id, rows, d.event.year) : G.lanternWhere(id, rows, now.getFullYear(), today));
-  const where = ware ? ware.name + ": at the event's stall for " + ware.lanterns + " red lanterns." : prem ? "From step " + prem.step + " of the event's premium side." : "From a farm event.";
+  const where = ware ? ware.name + ": at the event's stall for " + G.tokenWord(ware.lanterns, G.kindTokens(rows, kind)) + "." : prem ? "From step " + prem.step + " of the event's premium side." : "From a farm event.";
   const ev = (rows.events || []).find((e) => e.kind === (ware || prem || {}).kind);
   sayInFarm(where + (on || !ev ? "" : " " + ev.name + " comes back every year."));
 }

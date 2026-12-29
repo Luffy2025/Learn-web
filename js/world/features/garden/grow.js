@@ -1339,11 +1339,22 @@ export function eventSteps(rows, ev) {
   const claimed = ev.claimed || [];
   return all.map((s) => ({ step: s.step, lanterns: Number(s.lanterns), what: s.what, n: s.n, item: s.item, reached: earned >= Number(s.lanterns), claimed: claimed.includes(s.step) }));
 }
-// (the words when an event's ended for you: its red lanterns and seeds turned into farm gold (farm_get's `event_end`))
+// (stage 7g1: an event's token in words: "1 red lantern", "12 moon lanterns": its kind's (the event's answer, its end, or
+// the kinds' rows); Lunar New Year's before update 85)
+export const tokenWord = (n, ev) => n + " " + (Number(n) === 1 ? (ev && ev.token_one) || "red lantern" : (ev && ev.token_many) || "red lanterns");
+export function kindTokens(rows, kind) {
+  const k = ((rows && rows.eventKinds) || []).find((x) => x.kind === kind);
+  return k ? { token_one: k.token_one, token_many: k.token_many } : { token_one: "red lantern", token_many: "red lanterns" };
+}
+// (the words when an event's ended for you: its tokens and seeds turned into farm gold (farm_get's `event_end`); stage
+// 7g1: another kind's ending too (`more`), each said on its own)
 export function eventEndWords(end, rows) {
   if (!end) return "";
+  return [end].concat(end.more || []).map((x) => oneEndWords(x)).join(" ");
+}
+function oneEndWords(end) {
   const said = [];
-  if (Number(end.lanterns) > 0) said.push(end.lanterns + (Number(end.lanterns) === 1 ? " red lantern" : " red lanterns") + " turned into " + full(Number(end.gold)) + " farm gold");
+  if (Number(end.lanterns) > 0) said.push(tokenWord(end.lanterns, end.token_many ? { token_one: end.token_one || end.token_many, token_many: end.token_many } : null) + " turned into " + full(Number(end.gold)) + " farm gold");
   const seeds = (end.seeds || []).filter((x) => Number(x.n) > 0);
   if (seeds.length) {
     const names = seeds.map((x) => x.n + " " + seedWord(x.crop) + (Number(x.n) === 1 ? " seed" : " seeds"));

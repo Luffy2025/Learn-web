@@ -722,6 +722,12 @@ export const EVENT_DECOS_76 = 1;
 // good), field (a field style), deco (a paddock decoration: 7c2b's, update 79), thing (for Build), coat (a coat for an
 // animal you have, unlocked for good))
 export const EVENT_PREMIUM = { kind: "lunar", gems: 300, rows: 6 };
+// (stage 7g1: each kind of event its own token (a money of its own, its words), the crop its token's farm gold follows
+// at the end (a quarter of that crop's sale), its premium side's rows and price: the server's farm_event_kinds)
+export const EVENT_KINDS = [
+  { kind: "lunar", money: "red_lanterns", token_one: "red lantern", token_many: "red lanterns", gold_crop: "fruit.mandarin", premium_rows: EVENT_PREMIUM.rows, premium_gems: EVENT_PREMIUM.gems, sort: 1 },
+];
+export const eventKind = (kind) => EVENT_KINDS.find((k) => k.kind === kind) || EVENT_KINDS[0];
 export const EVENT_PREMIUM_STEPS = [
   [2, "crop", "fruit.dragon_fruit"],
   [4, "crop", "flower.moon_cake_blossom"],
@@ -744,12 +750,12 @@ export function eventPrice(crop, level, onSale = ON_SALE) {
 }
 // (a red lantern's worth in farm gold at the end (left unspent, or a crop ripe after it): a quarter of a mandarin's sale at
 // your level (the stage review: a whole one made saving them pay more than the crops))
-export const lanternGold = (level) => Math.round(eventPrice(EVENT_CROPS[0], level).sell / 4);
+export const lanternGold = (level, kind = "lunar") => Math.round(eventPrice(EVENT_CROPS.find((c) => c.id === eventKind(kind).gold_crop), level).sell / 4); // (stage 7g1: by its kind)
 export const eventPriceRows = (list = EVENT_CROPS, onSale = ON_SALE) => list.flatMap((c) => Array.from({ length: MAX_LEVEL }, (_, i) => Object.assign({ crop: c.id, level: i + 1 }, eventPrice(c, i + 1, onSale))));
 // (red lanterns a day on a farm of `plots`, a player's visits (hours of the day) on its event's crop with the most: each
 // plot harvested at the first visit after it's ripe)
-export function lanternsADay(visits, plots) {
-  return Math.max(...EVENT_CROPS.map((c) => {
+export function lanternsADay(visits, plots, kind = null) {
+  return Math.max(...EVENT_CROPS.filter((c) => !kind || c.kind === kind).map((c) => {
     let n = 0;
     let ripe = visits[0] + c.grow / 60;
     for (let d = 0; d < 20; d++) for (const h of visits) {
@@ -2279,17 +2285,22 @@ export function decoRuns() {
 export function eventChecks(want) {
   // (the full review: "Back every year" with rows behind it: the calendar at least three years ahead of today)
   want(EVENTS.filter((e) => e.kind === "lunar").every((e) => e.animal === ZODIAC[(e.year - 2020) % 12] && e.thing === "garden.event_zodiac_" + e.animal) && zodiacOf(2027) === "goat" && zodiacOf(2028) === "monkey" && zodiacOf(2036) === "dragon" && zodiacOf(2019) === "pig", "each Lunar New Year's animal its year's (2027 the goat, 2028 the monkey, 2036 the dragon) and its lantern");
+  // (stage 7g1: no two events' days, with their 14 days' notice, ever overlap: one event on or coming at a time; every
+  // kind's row, its crops, steps and stall there)
+  const win = EVENTS.map((e) => ({ id: e.id, a: Date.parse(e.first) - 14 * 86400000, b: Date.parse(e.last) })).sort((x, y) => x.a - y.a);
+  want(win.every((w, i) => i === 0 || win[i - 1].b < w.a), "no two events' days (with their notice) overlap");
+  want(EVENT_KINDS.every((k) => EVENTS.some((e) => e.kind === k.kind) && EVENT_CROPS.some((c) => c.kind === k.kind && c.id === k.gold_crop) && EVENT_STEPS.some((x) => x.kind === k.kind) && EVENT_WARES.some((w) => w.kind === k.kind)) && EVENTS.every((e) => EVENT_KINDS.some((k) => k.kind === e.kind)), "each kind of event: its calendar, its token's crop, its steps and stall");
   const lastYear = Math.max(...EVENTS.map((e) => e.year));
   want(lastYear >= new Date().getUTCFullYear() + 3, "the events' calendar runs to " + lastYear + ": at least three years ahead (add the next years' rows in an update)");
   for (const e of EVENTS) {
     const days = Math.round((Date.parse(e.last) - Date.parse(e.first)) / 86400000) + 1;
     const small = plotsAt(e.level);
     const half = Math.ceil(days / 2);
-    const once = lanternsADay([16.5], small) * (half - 1); // (the first day's crops harvested from the second)
+    const once = lanternsADay([16.5], small, e.kind) * (half - 1); // (the first day's crops harvested from the second)
     const last = EVENT_STEPS.filter((x) => x.kind === e.kind).pop();
     want(once >= last.lanterns, e.name + " " + e.year + ": once a day on " + half + " of " + days + " days on level " + e.level + "'s " + small + " plots makes " + Math.round(once) + " red lanterns (the last step wants " + last.lanterns + ")");
     for (const plots of [small, MAX_PLOTS]) {
-      const r = lanternsADay(PLAYERS["every hour (7 to 21)"].visits, plots) / lanternsADay([16.5], plots);
+      const r = lanternsADay(PLAYERS["every hour (7 to 21)"].visits, plots, e.kind) / lanternsADay([16.5], plots, e.kind);
       want(r <= 2.5, e.name + ": every hour makes " + r.toFixed(2) + " × once a day's red lanterns on " + plots + " plots (want at most 2.5)");
     }
   }
@@ -2319,7 +2330,7 @@ export function eventChecks(want) {
       for (const who of EVENT_WHO) {
         const r = R(who, plots);
         const L = e.level + (plots === MAX_PLOTS ? 55 : 0);
-        const gold = (r.held + r.late) * lanternGold(L);
+        const gold = (r.held + r.late) * lanternGold(L, e.kind);
         const crops = r.fruit * eventPrice(EVENT_CROPS.find((c) => c.id === r.crop), L).sell;
         want(gold <= 0.25 * crops, who + " on " + plots + " plots: the end's farm gold " + gold + " at most a quarter of what its crops sold for (" + crops + ")");
       }
@@ -3147,7 +3158,7 @@ export function rowsSql44() {
   ].join("\n");
 }
 export function rowsJson() {
-  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows(), berryRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED, achievements: achRows(), trophies: TROPHIES, achGems: ACH_GEMS, fieldDecos: fieldDecoRows(), fieldSpots: FIELD_SPOTS, events: EVENTS, eventCrops: eventCropRows(), eventSteps: EVENT_STEPS, eventWares: EVENT_WARES, eventDecos: EVENT_DECOS, eventPrices: eventPriceRows(), eventPremium: EVENT_PREMIUM, eventPremiumSteps: EVENT_PREMIUM_STEPS, coats: COATS, eventPaddockDecos: EVENT_PADDOCK_DECOS };
+  return { places: TRIP_PARTS.flatMap((part) => placeRows(part)).map((p) => Object.assign({}, p, { crop: (TRAVEL.find((c) => c.place === p.id) || {}).id || null })), postcards: TRIP_PARTS.flatMap((part) => postcardRows(part)), souvenirs: SOUVENIRS, trip: TRIP, tripBags: tripBagRows(), travelPrices: travelPriceRows(), crops: cropRows(ON_SALE).concat(travelRows(), berryRows()), levels: levelRows().map((l) => Object.assign({}, l, { trick_back: trickSenderGold(l.trick) })), land: landRows(), main: MAIN_TASK_LIST, rules: RULES, tiers: tierRows(), luck: mutationRows(), fast: FAST, luckFrom: LUCK_FROM * 60, collections: collectionRows(), special: { gift: GIFT_SPECIAL, grape43: listRows(4, true).find((r) => r.id === "fruit.grape") }, ranch: { kinds: animalRows(ANIMALS_5A2), names: RANCH_NAMES, paddock: PADDOCK, bale: BALE, unit: RANCH.unit, grow: RANCH.grow, rooms: ROOMS.map((r) => ({ n: r.n, name: r.name, level: r.level, add: r.add, price: r.price })), giant: GIANT, merchant: MERCHANT, acorns: ACORNS, decorations: DECORATIONS, wares: WARES }, golden: { chance: GOLDEN, beans: GOLDEN_BEANS, sure: GOLDEN_SURE, wait: RARE_WAIT_DAYS, rhythms: RARE_RHYTHMS, beansFrom: BEANS_FROM }, bigbed: BIGBED, achievements: achRows(), trophies: TROPHIES, achGems: ACH_GEMS, fieldDecos: fieldDecoRows(), fieldSpots: FIELD_SPOTS, events: EVENTS, eventKinds: EVENT_KINDS, eventCrops: eventCropRows(), eventSteps: EVENT_STEPS, eventWares: EVENT_WARES, eventDecos: EVENT_DECOS, eventPrices: eventPriceRows(), eventPremium: EVENT_PREMIUM, eventPremiumSteps: EVENT_PREMIUM_STEPS, coats: COATS, eventPaddockDecos: EVENT_PADDOCK_DECOS };
 }
 // (update 38's literal rows: copied word for word into supabase/updates/update-38-farm.sql; tests/node/garden.mjs checks)
 export function rowsSql() {
@@ -3392,6 +3403,16 @@ export function rowsSql81() {
     "-- (end of the numbers model's rows for update 81)",
   ].join("\n");
 }
+// (update 85's rows (stage 7g1): each kind of event's token, its gold's crop, its premium side)
+export function rowsSql85() {
+  const q = (v) => (typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["kind", "money", "token_one", "token_many", "gold_crop", "premium_rows", "premium_gems", "sort"];
+  return [
+    "-- (the numbers model's rows for update 85: node tools/farm-economy.mjs --sql85; don't edit by hand)",
+    "insert into farm_event_kinds (" + cols.join(", ") + ") values\n" + EVENT_KINDS.map((k) => "  (" + cols.map((c) => q(k[c])).join(", ") + ")").join(",\n") + "\non conflict (kind) do update set " + cols.slice(1).map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 85)",
+  ].join("\n");
+}
 // (update 84's rows (the product owner, 29 December 2026): the dragon fruit tree is the Lunar dragon fruit tree)
 export function rowsSql84() {
   const c = EVENT_CROPS.find((x) => x.id === "fruit.dragon_fruit");
@@ -3613,6 +3634,7 @@ else if (main && args.includes("--sql81")) console.log(rowsSql81());
 else if (main && args.includes("--sql82")) console.log(rowsSql82());
 else if (main && args.includes("--sql83")) console.log(rowsSql83());
 else if (main && args.includes("--sql84")) console.log(rowsSql84());
+else if (main && args.includes("--sql85")) console.log(rowsSql85());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 8)

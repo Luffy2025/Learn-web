@@ -1182,7 +1182,7 @@ const FAST_WHY = {
   "one at a time": "one of each special plant at a time: this one's growing already", // (stage S2)
   grass: "fast fertiliser isn't for grass (the ranch's grass grows at its own pace)", // (stage 5b1)
   guard: "fast fertiliser isn't for guard berries: they grow at their own pace", // (stage P: gems never buy protection)
-  event: "fast fertiliser isn't for an event's crops: their red lanterns come at their own pace", // (stage 7c1: nothing bought with gems speeds them)
+  event: "fast fertiliser isn't for an event's crops: their tokens come at their own pace", // (stage 7c1: nothing bought with gems speeds them; 7g1: any kind's)
   "the event is over": "its event is over: its seeds come back with it next year", // (stage 7c1)
 };
 // (what happened, in words: said in the live region)
@@ -1249,10 +1249,13 @@ function report(p, a) {
     if (grapes) said.push("+" + G.full(grapes) + " farm gold from the grapes beside them.");
     // (stage 7c1: an event's crops: their red lanterns; after the event, their worth in farm gold, in the ledger)
     const lanterns = done.reduce((n, x) => n + (Number(x.lanterns) || 0), 0);
+    // (stage 7g1: each crop's kind's token: "+4 red lanterns", "+4 moon lanterns")
+    const tok = (x) => G.kindTokens(ctx.state().rows, cropOf(x.crop).event);
     if (lanterns) {
-      said.push("+" + lanterns + (lanterns === 1 ? " red lantern." : " red lanterns."));
-      for (const x of done.filter((y) => Number(y.lanterns) > 0)) rise(x.plot, null, "sparkles", "+" + x.lanterns + (Number(x.lanterns) === 1 ? " red lantern" : " red lanterns"), 1);
-    } else if (done.some((x) => cropOf(x.crop).special === "event")) said.push("Its event is over: its red lanterns came as farm gold.");
+      const first = done.find((y) => Number(y.lanterns) > 0);
+      said.push("+" + G.tokenWord(lanterns, tok(first)) + ".");
+      for (const x of done.filter((y) => Number(y.lanterns) > 0)) rise(x.plot, null, "sparkles", "+" + G.tokenWord(x.lanterns, tok(x)), 1);
+    } else if (done.some((x) => cropOf(x.crop).special === "event")) said.push("Its event is over: its " + tok(done.find((x) => cropOf(x.crop).special === "event")).token_many + " came as farm gold.");
     // (stage 5a1: grass cut, with a paddock: Put it in the trough, in a small card)
     if (!seeing && done.some((x) => cropOf(x.crop).special === "feed")) troughCard(dialog, ctx, sayInFarm, () => dialog && draw());
   }
@@ -1947,9 +1950,10 @@ function drawNav(nav) {
     }
     // (stage 7c1: steps reached and not claimed: the event's dot (inside the farm only))
     const steps = ev && ev.open ? ctx.G.eventSteps(ctx.state().rows, ev).filter((x) => (x.reached && !x.claimed) || (ctx.G.hasPremium(ev, ctx.state().rows) && ctx.G.premiumStep(ctx.state().rows, ev, x).ready)).length : 0; // (stage 7c2a: a premium reward too)
-    if (steps) {
-      b.append(el("span", "farmDot", String(steps)));
-      b.setAttribute("aria-label", words + ": " + steps + (steps === 1 ? " step" : " steps") + " to claim");
+    const waiting = steps + (ev && ev.waiting_other ? 1 : 0); // (stage 7g1: another kind's step still to claim, counted too)
+    if (waiting) {
+      b.append(el("span", "farmDot", String(waiting)));
+      b.setAttribute("aria-label", words + ": " + waiting + (waiting === 1 ? " step" : " steps") + " to claim");
     }
     // (stage 6c1: swap offers waiting for you: the Trips place's dot, and it opens at Swaps; no countdown, nothing outside)
     const offers = key === "trips" && ctx.G.hasSwaps(ctx.state().data) ? Number(ctx.state().data.trip.swaps_waiting || 0) : 0;

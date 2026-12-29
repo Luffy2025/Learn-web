@@ -22,3 +22,5 @@ premium side (300 gems) to give special limited plants that sell for farm gold a
 ## Consequences
 - R5's rule reads "gems never buy farm gold, except an event's premium plants, which crop only as its free crops".
 - The real-money PRD must keep bought gems off the premium side, or decide 0012 again.
+
+_Stage 7g1 (update 85, 29 December 2026): "red lanterns" here means the event's token: each kind of event has its own (Lunar New Year's red lanterns, Mid-Autumn's moon lanterns), the same rules for each._

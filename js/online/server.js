@@ -593,8 +593,9 @@ const Server = {
   async farmEventRows() {
     const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
     // (update 78: the premium side's steps and its coats, on their own too: none before it)
-    const [events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats] = await Promise.all([read("farm_events", "first_day"), read("farm_event_steps", "step"), read("farm_event_wares", "sort"), read("farm_event_prices", "level"), read("farm_event_premium_steps", "sort"), read("farm_coats", "id")]);
-    return { events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats };
+    // (stage 7g1, update 85: each kind of event's token words and premium price: none before it, Lunar New Year's words then)
+    const [events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats, eventKinds] = await Promise.all([read("farm_events", "first_day"), read("farm_event_steps", "step"), read("farm_event_wares", "sort"), read("farm_event_prices", "level"), read("farm_event_premium_steps", "sort"), read("farm_coats", "id"), read("farm_event_kinds", "sort")]);
+    return { events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats, eventKinds };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
