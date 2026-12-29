@@ -2000,6 +2000,7 @@ html.calmMotion #worldFarm * {
   margin: 4px 0 2px;
 }
 #worldFarm .farmEventWhen,
+#worldFarm .farmEventYear,
 #worldFarm .farmEventLanterns {
   margin: 2px 0 6px;
   font-weight: 600;

@@ -22,8 +22,9 @@ coins. The only lock today is a coin price.
   admin from the Admin panel, opened with the player's farm; never bought. Stage 6b1, update 65: and `farm_trip`: a
   souvenir decoration your pet brings home from a trip, once that place's postcards are all found. Stage 7a, update 73:
   and `farm_achievement`: a trophy for the stars claimed from the farm's achievements (10, 30 and 48). Stage 7c1, update
-  76: and `farm_event`: a thing from an event's stall, bought with red lanterns (which come only from harvesting its
-  crops: never from gems), the red lantern post first. Amended by decision 0013 (stage 7c2a, update 78): and
+  76: and `farm_event`: a thing from an event: bought at its stall with red lanterns (which come only from harvesting
+  its crops: never from gems), the red lantern post first; and (stage 7f, update 83) from its steps: the year's lantern
+  on its last step, or an earlier year's lantern at the stall. Amended by decision 0013 (stage 7c2a, update 78): and
   `farm_event_premium`: an event's premium side, paid with earned gems only (the lion dance lion first).)
 
 ## Consequences

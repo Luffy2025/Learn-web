@@ -8198,7 +8198,9 @@
    "first": "2027-02-06",
    "last": "2027-02-20",
    "level": 5,
-   "sort": 1
+   "sort": 1,
+   "animal": "goat",
+   "thing": "garden.event_zodiac_goat"
   },
   {
    "id": "lunar_2028",
@@ -8208,7 +8210,9 @@
    "first": "2028-01-26",
    "last": "2028-02-09",
    "level": 5,
-   "sort": 2
+   "sort": 2,
+   "animal": "monkey",
+   "thing": "garden.event_zodiac_monkey"
   },
   {
    "id": "lunar_2029",
@@ -8218,7 +8222,9 @@
    "first": "2029-02-13",
    "last": "2029-02-27",
    "level": 5,
-   "sort": 3
+   "sort": 3,
+   "animal": "rooster",
+   "thing": "garden.event_zodiac_rooster"
   },
   {
    "id": "lunar_2030",
@@ -8228,7 +8234,9 @@
    "first": "2030-02-03",
    "last": "2030-02-17",
    "level": 5,
-   "sort": 4
+   "sort": 4,
+   "animal": "dog",
+   "thing": "garden.event_zodiac_dog"
   },
   {
    "id": "lunar_2031",
@@ -8238,7 +8246,9 @@
    "first": "2031-01-23",
    "last": "2031-02-06",
    "level": 5,
-   "sort": 5
+   "sort": 5,
+   "animal": "pig",
+   "thing": "garden.event_zodiac_pig"
   },
   {
    "id": "lunar_2032",
@@ -8248,7 +8258,9 @@
    "first": "2032-02-11",
    "last": "2032-02-25",
    "level": 5,
-   "sort": 6
+   "sort": 6,
+   "animal": "rat",
+   "thing": "garden.event_zodiac_rat"
   },
   {
    "id": "lunar_2033",
@@ -8258,7 +8270,9 @@
    "first": "2033-01-31",
    "last": "2033-02-14",
    "level": 5,
-   "sort": 7
+   "sort": 7,
+   "animal": "ox",
+   "thing": "garden.event_zodiac_ox"
   },
   {
    "id": "lunar_2034",
@@ -8268,7 +8282,9 @@
    "first": "2034-02-19",
    "last": "2034-03-05",
    "level": 5,
-   "sort": 8
+   "sort": 8,
+   "animal": "tiger",
+   "thing": "garden.event_zodiac_tiger"
   },
   {
    "id": "lunar_2035",
@@ -8278,7 +8294,9 @@
    "first": "2035-02-08",
    "last": "2035-02-22",
    "level": 5,
-   "sort": 9
+   "sort": 9,
+   "animal": "rabbit",
+   "thing": "garden.event_zodiac_rabbit"
   },
   {
    "id": "lunar_2036",
@@ -8288,7 +8306,9 @@
    "first": "2036-01-28",
    "last": "2036-02-11",
    "level": 5,
-   "sort": 10
+   "sort": 10,
+   "animal": "dragon",
+   "thing": "garden.event_zodiac_dragon"
   }
  ],
  "eventCrops": [
@@ -8516,6 +8536,17 @@
    "item": "fruit.mandarin",
    "once": false,
    "sort": 5
+  },
+  {
+   "kind": "lunar",
+   "ware": "zodiac",
+   "name": "An earlier year's lantern",
+   "lanterns": 150,
+   "what": "zodiac",
+   "n": 1,
+   "item": null,
+   "once": false,
+   "sort": 6
   }
  ],
  "eventDecos": [

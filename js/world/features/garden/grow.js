@@ -1296,7 +1296,41 @@ export function eventStepWords(step, taskGold, rows) {
   if (step.what === "gems") return n + " gems";
   if (step.what === "acorns") return n + " acorns";
   if (step.what === "deco") return "the " + (((rows && rows.fieldDecos) || []).find((k) => k.id === step.item) || { name: "decoration" }).name.toLowerCase() + " for your field";
+  if (step.what === "thing" && lanternOf(step.item)) return "the " + lanternOf(step.item) + " lantern for Build"; // (stage 7f: the last step's)
   return step.what;
+}
+// ----- stage 7f (update 83): the year's animal: the Chinese calendar's twelve (2020 the rat), its line, its lantern -----
+export const ZODIAC = ["rat", "ox", "tiger", "rabbit", "dragon", "snake", "horse", "goat", "monkey", "rooster", "dog", "pig"];
+export const zodiacOf = (year) => ZODIAC[(((Number(year) - 2020) % 12) + 12) % 12];
+// (a lantern's animal from its Build thing: "garden.event_zodiac_monkey" → "monkey"; anything else null)
+export const lanternOf = (item) => (/^garden\.event_zodiac_([a-z]+)$/.exec(String(item || "")) || [])[1] || null;
+// (the line under the event's name: "2028 is the year of the monkey."; coming: "The year of the monkey starts on 26
+// January."; none before update 83)
+export function yearLine(ev) {
+  if (!ev || !ev.animal) return "";
+  if (ev.state === "coming") {
+    const [, m, d] = String(ev.first_day).split("-").map(Number);
+    return "The year of the " + ev.animal + " starts on " + d + " " + MONTHS[m - 1] + ".";
+  }
+  return ev.year + " is the year of the " + ev.animal + ".";
+}
+// (a locked lantern tapped in Build: where it comes from. Its year still to come: step 10 that year; one gone by: the
+// stall in any Lunar New Year since, or step 10 when it comes round again. `year`: the event's on, or this year;
+// `today` (when none's on): this year's Lunar New Year over (its row's last day, or past early March without a row,
+// as it's always over by then) counts as gone by)
+export function lanternWhere(item, rows, year, today) {
+  const a = lanternOf(item);
+  if (!a) return "From a farm event.";
+  const name = a.charAt(0).toUpperCase() + a.slice(1) + " lantern";
+  const events = ((rows && rows.events) || []).filter((e) => e.animal);
+  const over = (y) => Boolean(today) && String(today) > String(((events.find((e) => Number(e.year) === y) || {}).last_day) || y + "-03-06");
+  let next = Number(year);
+  if (over(next)) next++;
+  while (zodiacOf(next) !== a) next++;
+  const ware = ((rows && rows.eventWares) || []).find((w) => w.what === "zodiac");
+  const past = events.some((e) => e.animal === a && (Number(e.year) < Number(year) || (Number(e.year) === Number(year) && over(Number(year)))));
+  if (past && ware) return "The " + name.toLowerCase() + ": at Lunar New Year's stall for " + full(Number(ware.lanterns)) + " red lanterns, or from step 10 in the year of the " + a + " (next in " + next + ").";
+  return "The " + name.toLowerCase() + ": from step 10 of Lunar New Year in the year of the " + a + " (next in " + next + ").";
 }
 // (the steps: each reached (red lanterns earned in all) and claimed or not; the next one's red lanterns)
 export function eventSteps(rows, ev) {

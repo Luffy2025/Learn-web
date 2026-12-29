@@ -678,6 +678,12 @@ export const EVENTS = [
   { id: "lunar_2036", kind: "lunar", name: "Lunar New Year", year: 2036, first: "2036-01-28", last: "2036-02-11", level: 5, sort: 10 },
 ];
 export const EVENTS_76 = 2; // (update 76's: 2027 and 2028; 82 adds 2029 to 2036)
+// (stage 7f: the year's animal, the Chinese calendar's twelve by their English names (2020 the rat), and the year's
+// lantern for Build that step 10 gives; on Lunar New Year's rows only)
+export const ZODIAC = ["rat", "ox", "tiger", "rabbit", "dragon", "snake", "horse", "goat", "monkey", "rooster", "dog", "pig"];
+export const zodiacOf = (year) => ZODIAC[(((year - 2020) % 12) + 12) % 12];
+for (const e of EVENTS) if (e.kind === "lunar") Object.assign(e, { animal: zodiacOf(e.year), thing: "garden.event_zodiac_" + zodiacOf(e.year) });
+export const LANTERN_PRICE = 150; // (an earlier year's lantern at the stall, once each: as the post)
 export const EVENT_CROPS = [
   { id: "fruit.mandarin", name: "Mandarins", kind: "lunar", rhythm: "day", label: "once a day", grow: 1260, fruit: 20, lanterns: 4, xp: 72, sort: 1 },
   { id: "flower.plum_blossom", name: "Plum blossom", kind: "lunar", rhythm: "h2", label: "back in a couple of hours", grow: 105, fruit: 10, lanterns: 1, xp: 5, sort: 2 },
@@ -700,6 +706,8 @@ export const EVENT_WARES = [
   { kind: "lunar", ware: "post", name: "A red lantern post for Build", lanterns: 150, what: "thing", n: 1, item: "garden.event_lantern_post", once: true, sort: 4 },
   // (the plan's mandarin seeds (the stage review): 5 red lanterns a seed, its harvest 4: they never make more red lanterns)
   { kind: "lunar", ware: "seeds", name: "5 mandarin seeds", lanterns: 25, what: "seeds", n: 5, item: "fruit.mandarin", once: false, sort: 5 },
+  // (stage 7f, the product owner: an earlier year's lantern you don't have, once each: a row a year on the page)
+  { kind: "lunar", ware: "zodiac", name: "An earlier year's lantern", lanterns: LANTERN_PRICE, what: "zodiac", n: 1, item: null, once: false, sort: 6 },
 ];
 // (the field decoration it gives: the Border spot's fourth style, never sold)
 // (its price never paid (farm_field_deco_buy refuses an event's style); so high a page from before 7c1 shows its Buy greyed)
@@ -2270,6 +2278,7 @@ export function decoRuns() {
 // at most 2.5 × once a day on the same farm; the event crops pay as the crop they stand for)
 export function eventChecks(want) {
   // (the full review: "Back every year" with rows behind it: the calendar at least three years ahead of today)
+  want(EVENTS.filter((e) => e.kind === "lunar").every((e) => e.animal === ZODIAC[(e.year - 2020) % 12] && e.thing === "garden.event_zodiac_" + e.animal) && zodiacOf(2027) === "goat" && zodiacOf(2028) === "monkey" && zodiacOf(2036) === "dragon" && zodiacOf(2019) === "pig", "each Lunar New Year's animal its year's (2027 the goat, 2028 the monkey, 2036 the dragon) and its lantern");
   const lastYear = Math.max(...EVENTS.map((e) => e.year));
   want(lastYear >= new Date().getUTCFullYear() + 3, "the events' calendar runs to " + lastYear + ": at least three years ahead (add the next years' rows in an update)");
   for (const e of EVENTS) {
@@ -3329,7 +3338,7 @@ export function rowsSql76() {
     "-- (the numbers model's rows for update 76: node tools/farm-economy.mjs --sql76; don't edit by hand)",
     ins("farm_events", ["id", "kind", "name", "year", "first_day", "last_day", "level", "sort"], ev, ["id"]),
     ins("farm_event_steps", ["kind", "step", "lanterns", "what", "n", "item"], EVENT_STEPS, ["kind", "step"]),
-    ins("farm_event_wares", ["kind", "ware", "name", "lanterns", "what", "n", "item", "once", "sort"], EVENT_WARES, ["kind", "ware"]),
+    ins("farm_event_wares", ["kind", "ware", "name", "lanterns", "what", "n", "item", "once", "sort"], EVENT_WARES.filter((w) => w.what !== "zodiac"), ["kind", "ware"]),
     ins("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "event", "lanterns"], eventCropRows(EVENT_CROPS.slice(0, EVENT_CROPS_76)), ["id"]),
     ins("farm_event_prices", ["crop", "level", "sell", "seed"], eventPriceRows(EVENT_CROPS.slice(0, EVENT_CROPS_76), 6), ["crop", "level"]),
     ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.slice(0, EVENT_DECOS_76), ["id"]),
@@ -3381,6 +3390,18 @@ export function rowsSql81() {
     "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_80, COLLECTIONS_81).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_event_prices (crop, level, sell, seed) values\n" + prices.map((r) => "  (" + [r.crop, r.level, r.sell, r.seed].map(q).join(", ") + ")").join(",\n") + "\non conflict (crop, level) do update set sell = excluded.sell, seed = excluded.seed;",
     "-- (end of the numbers model's rows for update 81)",
+  ].join("\n");
+}
+// (update 83's rows (stage 7f): each Lunar New Year row's animal and lantern; the stall's earlier lanterns)
+export function rowsSql83() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const w = EVENT_WARES.find((x) => x.what === "zodiac");
+  const wcols = ["kind", "ware", "name", "lanterns", "what", "n", "item", "once", "sort"];
+  return [
+    "-- (the numbers model's rows for update 83: node tools/farm-economy.mjs --sql83; don't edit by hand)",
+    EVENTS.filter((e) => e.animal).map((e) => "update farm_events set animal = " + q(e.animal) + ", thing = " + q(e.thing) + " where id = " + q(e.id) + ";").join("\n"),
+    "insert into farm_event_wares (" + wcols.join(", ") + ") values\n  (" + wcols.map((c) => q(w[c])).join(", ") + ")\non conflict (kind, ware) do update set " + wcols.filter((c) => c !== "kind" && c !== "ware").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 83)",
   ].join("\n");
 }
 // (update 82's rows (the full review): Lunar New Year's calendar from 2029 to 2036)
@@ -3585,6 +3606,7 @@ else if (main && args.includes("--sql79")) console.log(rowsSql79());
 else if (main && args.includes("--sql80")) console.log(rowsSql80());
 else if (main && args.includes("--sql81")) console.log(rowsSql81());
 else if (main && args.includes("--sql82")) console.log(rowsSql82());
+else if (main && args.includes("--sql83")) console.log(rowsSql83());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 8)

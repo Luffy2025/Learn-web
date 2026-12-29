@@ -88,7 +88,7 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
     await eventPlace();
     check(/Red lanterns: 50 earned in all · 160 to spend at the stall\./.test(panel().textContent) && step(3).querySelector(".farmEventClaim") && !step(4).querySelector(".farmEventClaim") && /Next: step 4, 20 more red lanterns\./.test(panel().textContent), "50 earned, 160 held; steps 1 to 3 to claim; the next step's red lanterns");
     panel().querySelector(".farmEventClaimAll").click();
-    check(await until(() => /^Steps 1, 2 and 3: 6 \w[\w ]* seeds, 3 bags of fertiliser, [\d,]+ farm gold\./.test(said())) && ["1", "2", "3"].every((n) => me.claims.has("event:lunar_2027:" + n)), "Claim all: \"Steps 1, 2 and 3: …\" (" + said() + ")");
+    check(await until(() => /^Steps 1, 2 and 3: 6 \w[\w ]* seeds, 3 bags of fertiliser and [\d,]+ farm gold\./.test(said())) && ["1", "2", "3"].every((n) => me.claims.has("event:lunar_2027:" + n)), "Claim all: \"Steps 1, 2 and 3: …\" (" + said() + ")");
     check(await until(() => /Claimed/.test(step(1).textContent) && !step(1).querySelector("button")) && !place("event").querySelector(".farmDot"), "claimed: said in the row, its button gone, no dot");
     ware("seeds").querySelector(".farmEventBuy").click();
     check(await until(() => /^Bought: 5 mandarin seeds\./.test(said())) && me.wallet.red_lanterns === 135 && me.items["seed.fruit.mandarin"] === 8, "the stall: 5 mandarin seeds for 25 red lanterns (" + said() + ")");
@@ -109,7 +109,7 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
     await open();
     await eventPlace();
     step(10).querySelector(".farmEventClaim").click();
-    check(await until(() => /^Step 10: the red lantern border for your field\. It's in the Shop's Field tab/.test(said())) && me.fieldDecos.includes("border_redlantern"), "step 10: the red lantern border (" + said() + ")");
+    check(await until(() => /^Step 10: the red lantern border for your field and the goat lantern for Build\. It's in the Shop's Field tab: choose it there to show it\. The lantern's in Build now\./.test(said())) && me.fieldDecos.includes("border_redlantern") && FAKE_FARM.hasThing("garden.event_zodiac_goat"), "step 10: the red lantern border and 2027's goat lantern for Build (update 83) (" + said() + ")");
     place("shop").click();
     await until(() => panel().querySelector('.farmShopTab[data-tab="field"]'));
     panel().querySelector('.farmShopTab[data-tab="field"]').click();
@@ -155,7 +155,7 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
     const tool = (w) => [...panel().querySelectorAll('.farmTesterRow[data-item="event"] button')].find((b) => b.textContent === w);
     check(await open() && await admin(), "a tester's Admin place: Events");
     tool("Start it now").click();
-    check(await until(() => /The next event is on for your farm now/.test(said()) && place("event")), "Start it now: on for their farm (" + said() + ")");
+    check(await until(() => /^Lunar New Year 2027 is on for your farm now, for its days\./.test(said()) && place("event")), "Start it now: on for their farm (" + said() + ")");
     check(await eventPlace() && /^On now/.test(panel().querySelector(".farmEventWhen").textContent), "the Event place: on now, on their own dates");
     of.totals["event:lunar_2027"] = 12;
     of.wallet.red_lanterns = 12;

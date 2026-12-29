@@ -53,6 +53,7 @@ const sql79 = fs.readFileSync(new URL("../../supabase/updates/update-79-farm-eve
 const sql80 = fs.readFileSync(new URL("../../supabase/updates/update-80-farm-crops-6.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql81 = fs.readFileSync(new URL("../../supabase/updates/update-81-farm-crops-7.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql82 = fs.readFileSync(new URL("../../supabase/updates/update-82-admin-start-over.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql83 = fs.readFileSync(new URL("../../supabase/updates/update-83-farm-year-animal.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -176,6 +177,7 @@ let ran79 = ALL; // (update 79 (stage 7c2b) likewise: its paddock lanterns)
 let ran80 = ALL; // (update 80 (stage 7d) likewise: grade 6's crops)
 let ran81 = ALL; // (update 81 (stage 7e) likewise: grade 7's crops)
 let ran82 = ALL; // (update 82 likewise: the Admin panel's start over)
+let ran83 = ALL; // (update 83 (stage 7f) likewise: the year's animal)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -225,7 +227,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5572,9 +5574,72 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 81 first/.test(stopped82), "update 82 without 81: stops with its message (" + stopped82 + ")");
 }
 
+// ===== Update 83: the year's animal (stage 7f) =====
+{
+  await db.exec(sql83);
+  await db.exec(sql83); // (safe to run twice)
+  ran83 = true;
+  check(sql83.includes(M.rowsSql83()), "update 83 runs, and runs again; its rows (each year's animal and lantern, the stall's earlier lanterns) are the model's");
+  const cal = (await db.query("select id, year, animal, thing from farm_events order by year")).rows;
+  check(cal.length === M.EVENTS.length && cal.every((e) => e.animal === M.zodiacOf(e.year) && e.thing === "garden.event_zodiac_" + e.animal) && cal[0].animal === "goat" && cal[1].animal === "monkey", "each year's animal and lantern (2027 the goat, 2028 the monkey)");
+  await db.exec("update farm_events set animal = 'rat', thing = 'garden.event_zodiac_rat' where id = 'lunar_2027'");
+  await db.exec("insert into farm_events (id, kind, name, year, first_day, last_day, level, sort) values ('lunar_2037', 'lunar', 'Lunar New Year', 2037, '2037-02-15', '2037-03-01', 5, 11)");
+  const fixed = (await db.query("select id, animal, thing from farm_events where id in ('lunar_2027', 'lunar_2037') order by id")).rows;
+  await db.exec("delete from farm_events where id = 'lunar_2037'");
+  check(fixed[0].animal === "goat" && fixed[0].thing === "garden.event_zodiac_goat" && fixed[1].animal === "snake" && fixed[1].thing === "garden.event_zodiac_snake", "each year's animal filled in by the database: a wrong one put back (2027 the goat), a later year's row given its own (2037 the snake)");
+  const T3 = "00000000-0000-0000-0000-000000008301";
+  await db.query("insert into profiles values ($1, 'tia83', 'Tia')", [T3]);
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [T3]);
+  await get(T3);
+  await db.query("update farm_farms set level = 20 where owner = $1", [T3]);
+  const ach0 = (await db.query("select farm_ach_have($1) as a", [T3])).rows[0].a;
+  const te = (tool, pick) => (tool === "start" && pick ? call(T3, "select farm_tester_event_year($1, null) as a", [pick]) : call(T3, "select farm_tester_event($1, null) as a", [tool]));
+  const bad = await te("start", "lunar_1999");
+  const st = await te("start", "lunar_2028");
+  const ev = st.ok ? st.v.event : null;
+  check(!bad.ok && /isn't an event/.test(bad.err) && ev && ev.id === "lunar_2028" && ev.state === "on" && ev.animal === "monkey" && ev.thing === "garden.event_zodiac_monkey" && !ev.thing_had && ev.lanterns_left.map((x) => x.animal).join() === "goat", "a tester picks 2028: on for their farm, the monkey, 2027's goat left for the stall (" + (st.err || bad.err) + ")");
+  // (2027's step 10 claimed during 2028: 2027's goat, never the monkey)
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'event:lunar_2027', 200), ($1, 'event:lunar_2028', 200) on conflict (owner, what) do update set n = 200", [T3]);
+  const c27 = await call(T3, "select farm_event_claim('lunar_2027', 10, null) as a");
+  const goat = c27.ok && c27.v.claimed.find((x) => x.what === "thing");
+  check(goat && goat.item === "garden.event_zodiac_goat" && goat.had === false && c27.v.claimed.find((x) => x.what === "deco").had === false, "2027's step 10 claimed in 2028: the border and 2027's goat lantern (" + (c27.err || "") + ")");
+  const src = (await db.query("select source from earned where user_id = $1 and item = 'garden.event_zodiac_goat'", [T3])).rows[0];
+  check(src && src.source === "farm_event", "the lantern earned by play (farm_event): in Build");
+  const c28 = await call(T3, "select farm_event_claim('lunar_2028', 10, null) as a");
+  const monkey = c28.ok && c28.v.claimed.find((x) => x.what === "thing");
+  check(monkey && monkey.item === "garden.event_zodiac_monkey" && !monkey.had && c28.v.claimed.find((x) => x.what === "deco").had === true, "2028's step 10: the border had (said so), the monkey lantern given");
+  // (the stall: an earlier year's lantern you haven't; one you have refused; a later year's never)
+  await give(T3, "red_lanterns", 400);
+  const have = await call(T3, "select farm_event_buy('zodiac:lunar_2027', null) as a");
+  const later = await call(T3, "select farm_event_buy('zodiac:lunar_2029', null) as a");
+  const plain = await call(T3, "select farm_event_buy('zodiac', null) as a");
+  check(!have.ok && /have it already/.test(have.err) && !later.ok && /hasn't got that/.test(later.err) && !plain.ok && /hasn't got that/.test(plain.err), "the stall: a lantern you have refused, a later year's never, the plain row never sold");
+  await db.query("delete from earned where user_id = $1 and item = 'garden.event_zodiac_goat'", [T3]);
+  const lanterns = async () => Number((await db.query("select balance from farm_wallet where owner = $1 and money = 'red_lanterns'", [T3])).rows[0].balance);
+  const l0 = await lanterns();
+  const bought = await call(T3, "select farm_event_buy('zodiac:lunar_2027', null) as a");
+  check(bought.ok && bought.v.bought.name === "The goat lantern" && (await lanterns()) === l0 - 150 && (await db.query("select 1 from earned where user_id = $1 and item = 'garden.event_zodiac_goat'", [T3])).rows.length === 1 && bought.v.event.lanterns_left.length === 0, "an earlier year's lantern bought at the stall: 150 red lanterns, in Build, gone from the stall");
+  // (a tester's reset keeps the lantern: claimed again, "had")
+  await te("reset", null);
+  await te("start", "lunar_2028");
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'event:lunar_2028', 200) on conflict (owner, what) do update set n = 200", [T3]);
+  const again = await call(T3, "select farm_event_claim('lunar_2028', 10, null) as a");
+  check(again.ok && again.v.claimed.find((x) => x.what === "thing").had === true && again.v.event.thing_had, "a tester's reset keeps the lantern: claimed again, \"had\"");
+  const ach1 = (await db.query("select farm_ach_have($1) as a", [T3])).rows[0].a;
+  check(ach1.merchant === ach0.merchant, "the achievements' merchant count unchanged by the lanterns");
+  const so = await call(T3, "select farm_tester('start_over', '{}'::jsonb, null) as a");
+  check(so.ok && (await db.query("select count(*) as n from earned where user_id = $1 and item like 'garden.event_zodiac_%'", [T3])).rows[0].n == 0, "start over takes the lanterns with the farm's other things");
+  const priv83 = (await db.query("select has_function_privilege('anon', 'farm_tester_event_year(text, text)', 'execute') as a")).rows[0].a;
+  const notTester = await call(S, "select farm_tester_event_year('lunar_2028', null) as a").catch((e) => ({ ok: false, err: e.message }));
+  check(!priv83 && !notTester.ok && /testers only/.test(notTester.err || ""), "a year picked: the testers only, never anon");
+  const guard83 = sql83.slice(sql83.indexOf("do $$"), sql83.indexOf("end $$;") + "end $$;".length);
+  const stopped83 = await db.exec(guard83.replace("'farm_start_over'", "'farm_no_such_function'")).then(() => "", (e) => e.message);
+  check(/^Run update 82 first/.test(stopped83), "update 83 without 82: stops with its message (" + stopped83 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 82): " + failed + " failed, " : "Farm (updates 38 to 82): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 83): " + failed + " failed, " : "Farm (updates 38 to 83): ") + passed + " checks passed");
 if (failed) process.exit(1);

@@ -3795,6 +3795,85 @@ new models in its shared-mound list), steps88, steps89 (the collections: before 
 the lotus bowl and cocoa's and coconuts' fruit decided; the collections' rewards and grow.js; steps89, steps83's picks,
 the SQL counts; a third sheet if needed; 81's guard; 7e's own tasks; the timing said; the collections' names.
 
+### The contract: stage 7f (the year's animal: a banner a year and a lantern for Build; written 29 December 2026, its review taken in; the product owner's go the same day)
+
+**The product owner's ask** (29 December 2026): "plan the yearly event banners" (the full review: the banner is chosen
+by the event's kind, so 2028 shows 2027's goat). Asked three things, their answers: **how many**: all 12 now (the
+animals come round every 12 years, so 12 cover every year; not "the next 2 years only" or "one banner with no animal");
+**the words**: say the year's animal under the banner (not "picture only"); **more than the banner**: "both" (the
+banner and a thing for Build, not "banner only").
+
+**The year's animal:** rat, ox, tiger, rabbit, dragon, snake, horse, goat, monkey, rooster, dog, pig: the year's place
+in the twelve (2020 the rat, so 2027 the goat, 2028 the monkey, 2036 the dragon). The Chinese calendar's animals by their
+English names (a default the product owner is told: Vietnam's has the cat and the buffalo for the rabbit and the ox,
+Japan's the boar for the pig; 7c1's banner showed the ranch's sheep for the goat, now a goat). On the calendar's rows:
+`farm_events.animal` (Lunar New Year's rows only; filled in by the database from the year whenever a row's added or
+changed, so it can't be wrong and a later year gets its own) and
+`farm_events.thing` (the year's Build thing, `garden.event_zodiac_<animal>`); the numbers model's rows; a Node check of
+every row.
+
+**One model an animal, used twice: a festival lantern** (`tools/blender/models/zodiac_lanterns.py`, one Model Script
+for all 12, their base, frame and paper shared): the year's animal as the big paper lanterns put up for Lunar New Year:
+a stylised figure of red, gold and cream paper on a light frame, glowing softly (its material only, never a light), on a
+low wooden base. Each told apart by its outline (the ox's horns, the tiger's stripes, the rabbit's ears, the dragon long
+on three posts, the snake in an S, the horse mid-trot, the goat's curled horns and beard, the monkey sitting with its
+tail curled, the rooster's comb and tail, the dog sitting, the pig round, the rat with its long tail). In proportion to
+the avatar (a SIZES.md row): about 0.9 to 1.1 m tall (the dragon about 1.6 m long, the snake low); at most 3,000
+triangles and 4 materials (red and cream paper, gold, the base's dark wood); plain colours, no picture, at most 100 KB a
+file (a Node check each: the Build tray loads every one to draw its tile; built, 58 to 97 KB, lighter than the lion); collision built in (base and body as boxes; `collide --report` and the walk map).
+References first in the script. Checked in two batches of six close up, then all 12 side by side at the tray's 56 px
+(each must be told apart), then one in Build beside the red lantern post.
+
+- **In Build** (`garden.event_zodiac_<animal>`, earned on the farm, as the red lantern post): "Monkey lantern", "from
+  Lunar New Year in the year of the monkey on your farm"; locked till earned. Tapped while locked: your farm's window
+  (the Event place while it's on or coming) saying "The monkey lantern: from step 10 of Lunar New Year in the year of
+  the monkey (next in 2028)." (the next year worked out from the animal, so it's right past the calendar's last row).
+- **On the event's last step:** step 10 (200 red lanterns) gives the year's lantern (`farm_events.thing`) with its red
+  lantern border (the border only the first time: from 2028 step 10 would otherwise give nothing to a farm that has it).
+  The claim's answer lists what was had, as the premium side's does: "the red lantern border for your field and the
+  monkey lantern for Build", with "(yours already)" after one you have; the page reads your Build things again after.
+  Claimed after the end as now (2027's step 10 claimed in 2028 gives the goat). No new step, no new money; gems never
+  buy a lantern.
+- **A missed year's lantern** (the review: 7c1 says nothing an event gives is gone for good; **the product owner's
+  answer, 29 December 2026: sold at the stall**): while the event's on, its stall sells each earlier year's lantern you
+  don't have (the calendar's years before this one), once each, for 150 red lanterns (as the post); a row each, the
+  newest first. (Not "back in 12 years".)
+
+**The banners** (`tools/blender/event_banner.py`, one run makes all 12): the same scene as now (a soft green bank, the
+mandarin trees and plum blossom, the two red lantern posts and the lanterns on a line, a warm evening sky, no lettering)
+with the year's lantern big in the middle; `assets/world/sunrise/event_lunar_<animal>.webp`, 720 x 240, at most 40 KB
+each (a Node check for all 12), loaded only in the Event place, one at a time. The old `event_lunar.webp` stays: a page
+before update 83 shows it, and a picture that fails to load falls back to it.
+
+**The words:** under the event's name: "2028 is the year of the monkey." while it's on or over; while it's coming
+before the year starts, "The year of the monkey starts on 26 January."
+
+**The testers:** "Start it now" picks the year (the calendar's years, the next one first), so the product owner can see
+every year's banner, line and lantern on their own farm. Reset keeps things (the lantern too, as the post and the lion:
+then "yours already"); Start over takes the lantern with the farm's other earned things.
+
+**The server** (update 83, after 82; Supabase's GitHub link runs it, before 6 February 2027): the two columns and the
+rows; `farm_event_json` says the animal; `farm_event_claim`'s last step also gives the year's thing (source
+`farm_event`, once), its answer listing what was had; `farm_tester_event_year(event, req)` (its own function: `farm_tester_event` as it was). Decision 0012's `farm_event`
+source: "a thing from an event's stall or its steps". A page before 83: the old banner, no line, no lantern (as now).
+Testers who claimed 2027's step 10 before 83 get the goat after a Reset.
+
+**Tests:** the model (12 animals, every row's animal by its year, the things); Node (the words both ways, the registry's
+12 things and their "from" words, collision entries, 12 model files at most 50 KB, 12 WebP banners at most 40 KB); SQL
+(83 runs twice; the columns, the check refusing a wrong animal; step 10 gives the lantern once, the border the first
+time only, then the lantern alone in a later year, "had" listed; 2027's step 10 claimed in 2028 gives the goat; a
+tester's chosen year; Reset keeps the lantern; Start over takes it; achievements and the merchant's count unchanged;
+guard); pages (a 2027 and a 2028 event: the banner and the line, "starts on" while coming; the old banner when a picture
+fails; step 10's words both ways; claimed: the lantern in Build, unlocked; a locked lantern tapped in Build opens the
+Event place, never the merchant; the tester's year picker; every button 44 px; a phone's size); the test copies of the
+registry, collision file and rows; the Garden tray opened on a phone, timed.
+
+**Sizes and speed:** 12 models at most 100 KB each (58 to 97 KB), loaded by the Build tray as its other things; 12 banners about
+40 KB each, one loaded at a time; nothing more on the field or the island.
+
+**Done when:** each year's Event place shows its own animal's banner and line; step 10 gives that year's lantern; the 12
+lanterns are in Build (locked till earned); testers can try any year; every test passes; pushed, update 83 run live.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -5944,6 +6023,37 @@ in the admin thing".
   the box and the message saying the real limit).
 - **Tests:** SQL 1,158 in order and 1,121 with every update first; Node 359; the model 4,070; page tests steps117 (new,
   13), steps83 (181), 100, 101 (35), 105, 112 to 116; `npm run check`.
+
+## Result: stage 7f (the year's animal, update 83)
+
+- **The twelve lanterns** (`tools/blender/models/zodiac_lanterns.py`): one script, one style: red and cream paper
+  glowing softly (the material only), gold ribs and trim, a dark wooden base with a gold band; each animal by its outline
+  (checked close up in two batches of six, day and night, then all twelve at the tray's 56 px: each told apart; then
+  beside the red lantern post: about waist to chest on the avatar). 948 to 2,018 triangles, 4 materials, 58 to 97 KB a
+  file (the plan's 50 KB was too tight for these shapes with plain colours; still lighter than the lion's 150 KB). Fixed
+  on looking: the rabbit's hidden ear, the snake (a caterpillar at first, now coiled with its head raised), the goat's
+  horns (a gold ring at first) and saddle (a red collar and bell instead), the pig's missing head, the monkey's arms, the
+  base (all gold at first), gold ribs added so they read as lanterns, not clay.
+- **The twelve banners** (`event_banner.py`): the first banner's scene with the year's lantern under the lantern posts,
+  11 to 13 KB each; the lanterns moved back after the first try cut off their bases.
+- **Update 83:** each Lunar New Year row's animal and lantern (filled in by the database from its year); the event's answer says
+  them, whether the lantern's had, and the earlier years' lanterns left; step 10 gives the year's lantern (and says
+  "had" for the border or lantern); the stall's earlier lanterns (`zodiac:<event>`); Start it now with a year is its own
+  function, `farm_tester_event_year` (a 3-argument `farm_tester_event` would clash if update 76 were ever run again).
+- **The page:** the year's banner (falling back to the first one), the line, step 10's words, the stall's lanterns, the
+  claim's words joined with "and", the Admin panel's Year, a locked lantern's words in Build (the stall for a year gone
+  by, the next year of its animal).
+- **The stage review** (no blocker): fixed: a locked lantern's "next in" named a year whose event was over (the horse
+  in December 2026 said 2026; now this year counts as gone by once its Lunar New Year's over, and the stall is named);
+  each Lunar New Year row's animal and lantern are now filled in by the database itself from its year (a refusing check
+  first, but a calendar row put back without them was refused, so the database fills them in instead); the line worked
+  out once. Left, written down: a page from before this push shows the stall's plain "An earlier year's lantern" row with a
+  Buy that's refused (only while an event's on, so only testers before 6 February; pages reload long before); testers
+  who claimed 2027's step 10 before update 83 get the goat after a Reset.
+- **Note:** the calendar runs to 2036, so the snake (2037) and horse (2038) lanterns are in Build but can't be earned
+  until their years are added (the model's check asks for those rows by 2034).
+- **Tests:** SQL 1,172 in order and 1,135 with every update first; Node 365; the model 4,071; pages steps118 (new, 16),
+  steps101 (37), 113, 114 (40), 115, 116, 117; `npm run check`.
 
 ## Final review: stage 7 (updates 73 to 82)
 

@@ -877,7 +877,9 @@ const Server = {
   async farmAnimalCoat(animal, coat, request) {
     return answer(await this.client.rpc("farm_animal_coat", { animal, coat: coat || null, req: request || null }));
   },
-  async farmTesterEvent(tool, request) {
+  async farmTesterEvent(tool, request, pick) {
+    // (stage 7f, update 83: Start it now with a year picked (an event's id): its own function; none picked, as before)
+    if (tool === "start" && pick) return answer(await this.client.rpc("farm_tester_event_year", { event_id: pick, req: request || null }));
     return answer(await this.client.rpc("farm_tester_event", { tool, req: request || null }));
   },
   // (stage 7a, update 73: an achievement's stars claimed (every one reached and not yet claimed), a trophy when due)

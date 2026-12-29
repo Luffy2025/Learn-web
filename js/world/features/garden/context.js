@@ -227,11 +227,11 @@ export function createFarm(services, hooks = {}) {
     // (stage 7c1: an event's step claimed (step null: all reached); the stall (the post: Build's list read again); the
     // testers' start, end and reset)
     // (stage 7c2a: a premium thing for Build claimed: the core reads the earned list again, so Build unlocks it)
-    eventClaim: (event, step) => w.call("farmEventClaim", event, step === undefined ? null : step, request()).then((a) => (a && (a.claimed || []).some((x) => x.premium && x.what === "thing" && !x.had) && hooks.earned && hooks.earned(), a)),
+    eventClaim: (event, step) => w.call("farmEventClaim", event, step === undefined ? null : step, request()).then((a) => (a && (a.claimed || []).some((x) => x.what === "thing" && !x.had) && hooks.earned && hooks.earned(), a)), // (stage 7f: the year's lantern too)
     eventPremiumBuy: (event) => w.call("farmEventPremiumBuy", event, request()), // (stage 7c2a: the premium side)
     animalCoat: (animal, coat) => w.call("farmAnimalCoat", animal, coat || null, request()), // (a coat on, or off)
-    eventBuy: (ware) => w.call("farmEventBuy", ware, request()).then((a) => (a && a.bought && a.bought.ware === "post" && hooks.earned && hooks.earned(), a)),
-    testerEvent: (tool) => w.call("farmTesterEvent", tool, request()),
+    eventBuy: (ware) => w.call("farmEventBuy", ware, request()).then((a) => (a && a.bought && (a.bought.ware === "post" || /^zodiac:/.test(a.bought.ware)) && hooks.earned && hooks.earned(), a)),
+    testerEvent: (tool, pick) => w.call("farmTesterEvent", tool, request(), pick || null), // (stage 7f: Start it now with a year picked)
     // (stage 7a: an achievement's stars claimed; a trophy given: the core reads the earned list again, so Build unlocks it)
     achClaim: (n) => w.call("farmAchClaim", n, request()).then((a) => ((a && (a.trophies_given || []).length && hooks.earned && hooks.earned()), a)),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),

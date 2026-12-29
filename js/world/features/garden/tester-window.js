@@ -252,7 +252,16 @@ function ownTools(box, ctx, kit, d, rows, top) {
     const er = el("div", "farmTesterRow");
     er.dataset.item = "event";
     er.append(el("span", "farmAbout", ev ? ev.name + ": " + (ev.state === "on" ? "on" : ev.state === "coming" ? "coming" : "over, a step to claim") + " (" + ctx.G.eventDates(ev.first_day, ev.last_day) + ")." : "None on or coming."));
-    er.append(kit.button("Start it now", () => kit.run(() => ctx.testerEvent("start"), "The next event is on for your farm now, for its days."), "farmTesterGo"));
+    // (stage 7f, update 83: which year: every year's banner, line and lantern tried on your own farm; the next first)
+    const cal = (rows.events || []).slice().sort((a, b) => String(a.first_day).localeCompare(String(b.first_day)));
+    const today = new Date().toISOString().slice(0, 10);
+    const pickable = cal.some((x) => x.animal);
+    const year = pickable ? select(cal.map((x) => [x.id, x.name + " " + x.year + (x.animal ? " (the " + x.animal + ")" : "")])) : null;
+    if (year) {
+      year.value = (ev && ev.id) || (cal.find((x) => String(x.last_day) >= today) || cal[0]).id;
+      er.append(field("Year", year));
+    }
+    er.append(kit.button("Start it now", () => kit.run(() => ctx.testerEvent("start", year ? year.value : null), year ? (cal.find((x) => x.id === year.value) || {}).name + " " + ((cal.find((x) => x.id === year.value) || {}).year || "") + " is on for your farm now, for its days." : "The next event is on for your farm now, for its days."), "farmTesterGo"));
     // (ended: the farm read again, so its change into farm gold comes now, said once)
     er.append(kit.button("End it now", () => kit.run(() => ctx.testerEvent("end").then(() => ctx.reload()), "The event's over for your farm."), "farmTesterGo"));
     er.append(kit.button("Reset", () => kit.run(() => ctx.testerEvent("reset"), "The event's reset for your farm: its red lanterns, steps and dates gone."), "farmTesterGo"));

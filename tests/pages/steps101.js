@@ -64,7 +64,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(b.getAttribute("aria-label") === "Straw beehive, locked: from the travelling merchant on your farm" && /To get/.test(b.querySelector(".worldEarnedFrom").textContent) && b.querySelector(".worldEarnedFrom svg"), "its padlock and words, its spoken name (" + b.getAttribute("aria-label") + ")");
     const tiles = [...document.querySelectorAll("#worldTray [data-item]")];
     const firstLocked = tiles.findIndex((t) => t.classList.contains("worldEarnedLocked"));
-    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 19, "the nineteen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs, stage 7a's three trophies, stage 7c1's lantern post, 7c2a's lion)");
+    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 31, "the thirty-one locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs, stage 7a's three trophies, stage 7c1's lantern post, 7c2a's lion, 7f's twelve lanterns)");
     // (tapped: your own farm, saying the merchant comes with the paddock; closed: focus back on the tile)
     b.click();
     check(await until(() => farmWin() && farmWin().open && /The travelling merchant comes once you have the paddock \(level 15\)\./.test(said()), 15000), "tapped: your farm's window, the merchant's words before the paddock");
@@ -201,6 +201,14 @@ const farmWin = () => document.getElementById("worldFarm");
     check(lion && lion.classList.contains("worldEarnedLocked"), "the lion dance lion in Outdoors, locked");
     lion.click();
     check(await until(() => farmWin() && /^From step 10 of the event's premium side\. Lunar New Year comes back every year\.$/.test(said()), 15000), "tapped: where it comes from (" + (farmWin() ? said() : "no window") + "), never the merchant");
+    await close();
+    // (stage 7f: a year's lantern, locked: its step 10 in the year of its animal, the next one said)
+    await enterBuild();
+    await outdoors();
+    const monkey = tile("garden.event_zodiac_monkey");
+    check(monkey && monkey.classList.contains("worldEarnedLocked") && monkey.getAttribute("aria-label") === "Monkey lantern, locked: from Lunar New Year in the year of the monkey on your farm", "the monkey lantern in Outdoors, locked (" + (monkey ? monkey.getAttribute("aria-label") : "none") + ")");
+    monkey.click();
+    check(await until(() => farmWin() && /^The monkey lantern: from step 10 of Lunar New Year in the year of the monkey \(next in 20\d\d\)\.$/.test(said()), 15000), "tapped: its step 10, the next year of the monkey (" + (farmWin() ? said() : "no window") + "), never the merchant");
     await close();
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");

@@ -30,9 +30,18 @@ export function eventPanel(box, ctx, kit) {
   }
   const level = d.farm.level;
   const lv = rows.levels.find((l) => l.level === level) || rows.levels[0];
-  const src = ctx.picture ? ctx.picture("event_" + ev.kind + ".webp") : null;
+  // (stage 7f: the year's own banner, its animal's (update 83); a picture that won't load, or a server before it: the
+  // event's first one)
+  const first = ctx.picture ? ctx.picture("event_" + ev.kind + ".webp") : null;
+  const src = ev.animal && ctx.picture ? ctx.picture("event_" + ev.kind + "_" + ev.animal + ".webp") : first;
   if (src) {
     const img = /** @type {HTMLImageElement} */ (el("img", "farmEventBanner"));
+    img.dataset.animal = ev.animal || "";
+    img.onerror = () => {
+      if (!first || img.src.endsWith(first)) return;
+      img.onerror = null;
+      img.src = first;
+    };
     img.src = src;
     img.alt = ""; // (its words say what it is: the picture is for the eye)
     img.width = 720;
@@ -43,6 +52,8 @@ export function eventPanel(box, ctx, kit) {
   box.append(el("h4", "farmEventName", ev.name + ": " + G.eventDates(ev.first_day, ev.last_day)));
   const when = ev.state === "on" ? "On now, till " + MONTH(ev.last_day) + "." : ev.state === "coming" ? "Coming soon." : "Over for this year: the steps you reached are still yours to claim.";
   box.append(el("p", "farmEventWhen", when + " Back every year."));
+  const yl = G.yearLine(ev);
+  if (yl) box.append(el("p", "farmEventYear", yl)); // (stage 7f: "2028 is the year of the monkey.")
   if (!ev.open) {
     box.append(el("p", "farmAbout", ev.name + ": from level " + ev.level + "."));
     return;
@@ -100,11 +111,14 @@ export function eventPanel(box, ctx, kit) {
     box.append(all);
   }
   const list = el("div", "farmList farmEventSteps");
+  const lastStep = steps.length ? steps[steps.length - 1].step : 0;
+  // (stage 7f: the last step's words with the year's lantern: "(yours already)" when it's had)
+  const stepWords = (x) => G.eventStepWords(x, lv.task_gold, rows) + (x.step === lastStep && ev.thing ? " and " + G.eventStepWords({ what: "thing", item: ev.thing }, lv.task_gold, rows) + (ev.thing_had && !x.claimed ? " (yours already)" : "") : "");
   for (const x of steps) {
     const row = el("div", "farmRowItem farmEventStep" + (x.claimed ? " farmEventStepGot" : x.reached ? " farmEventStepReady" : ""));
     row.dataset.item = "step:" + x.step;
     const about = el("span", "farmItemAbout");
-    about.append(el("b", "", "Step " + x.step), document.createTextNode(" · " + G.full(x.lanterns) + " red lanterns · " + G.eventStepWords(x, lv.task_gold, rows) + (x.claimed ? " · Claimed" : "")));
+    about.append(el("b", "", "Step " + x.step), document.createTextNode(" · " + G.full(x.lanterns) + " red lanterns · " + stepWords(x) + (x.claimed ? " · Claimed" : "")));
     // (stage 7c2a: its premium reward, in words: "Premium" (never greyed); yours already; claimed)
     const ps = pOf(x);
     if (ps.list.length) {
@@ -115,7 +129,7 @@ export function eventPanel(box, ctx, kit) {
     }
     row.append(about);
     if ((x.reached && !x.claimed) || ps.ready) {
-      const named = "Claim step " + x.step + ": " + [!x.claimed ? G.eventStepWords(x, lv.task_gold, rows) : "", ps.ready ? ps.list.map((q) => G.premiumWords(q, rows)).join(" and ") : ""].filter(Boolean).join(" and ");
+      const named = "Claim step " + x.step + ": " + [!x.claimed ? stepWords(x) : "", ps.ready ? ps.list.map((q) => G.premiumWords(q, rows)).join(" and ") : ""].filter(Boolean).join(" and ");
       const b = button("Claim", () => run(() => ctx.eventClaim(ev.id, x.step), (a) => claimWords(a, G, lv, rows)), "primary farmEventClaim");
       b.setAttribute("aria-label", named);
       b.title = named;
@@ -127,7 +141,7 @@ export function eventPanel(box, ctx, kit) {
   // ----- the stall: while it's on, as often as you have red lanterns (the post once) -----
   if (ev.state === "on") {
     box.append(el("h4", "", "The stall"));
-    const wares = ((rows.eventWares || []).filter((w) => w.kind === ev.kind)).sort((a, b) => a.sort - b.sort);
+    const wares = ((rows.eventWares || []).filter((w) => w.kind === ev.kind && w.what !== "zodiac")).sort((a, b) => a.sort - b.sort);
     const stall = el("div", "farmList farmEventStall");
     for (const w of wares) {
       const mine = w.once && (ev.bought || []).includes(w.ware);
@@ -146,6 +160,26 @@ export function eventPanel(box, ctx, kit) {
         b.setAttribute("aria-label", "Buy " + w.name.replace(/^A /, "a ") + " for " + G.full(Number(w.lanterns)) + " red lanterns");
         row.append(b);
       }
+      stall.append(row);
+    }
+    // (stage 7f, the product owner: each earlier year's lantern you haven't, once each, the newest first)
+    const zw = (rows.eventWares || []).find((w) => w.kind === ev.kind && w.what === "zodiac");
+    for (const l of zw ? ev.lanterns_left || [] : []) {
+      const name = "the " + l.animal + " lantern";
+      const price = Number(zw.lanterns);
+      const row = el("div", "farmRowItem farmEventWare farmEventLantern");
+      row.dataset.item = "ware:zodiac:" + l.id;
+      const about = el("span", "farmItemAbout");
+      about.append(el("b", "", "The " + l.animal + " lantern"), document.createTextNode(" · from " + l.year + " · " + G.full(price) + " red lanterns · once"));
+      row.append(about);
+      const b = button("Buy", async () => {
+        const ok = await ctx.askYesNo("Buy " + name + " for " + G.full(price) + " red lanterns?", { words: "You'll have " + G.full(held - price) + " red lanterns left to spend. Your steps stay as they are.", yes: "Buy it", no: "Not now" });
+        if (!ok) return;
+        await run(() => ctx.eventBuy("zodiac:" + l.id), (a) => boughtWords(a, G));
+      }, "primary farmEventBuy");
+      b.disabled = held < price;
+      b.setAttribute("aria-label", "Buy " + name + " from " + l.year + " for " + G.full(price) + " red lanterns");
+      row.append(b);
       stall.append(row);
     }
     box.append(stall);
@@ -184,17 +218,19 @@ function premiumPart(box, ctx, kit, ev, rows) {
 function claimWords(a, G, lv, rows) {
   const got = (a && a.claimed) || [];
   if (!got.length) return "Claimed.";
-  const words = got.map((x) => (x.premium ? "premium: " + G.premiumWords(x, rows) + (x.had ? " (yours already)" : "") : x.what === "seeds" && x.crop ? x.n + " " + G.seedWord(x.crop) + " seeds" : G.eventStepWords(x, lv.task_gold, rows)));
+  const words = got.map((x) => (x.premium ? "premium: " + G.premiumWords(x, rows) + (x.had ? " (yours already)" : "") : x.what === "seeds" && x.crop ? x.n + " " + G.seedWord(x.crop) + " seeds" : G.eventStepWords(x, lv.task_gold, rows) + (x.had ? " (yours already)" : ""))); // (stage 7f: the border or lantern had: said so)
   const names = [...new Set(got.map((x) => x.step))];
   const head = names.length === 1 ? "Step " + names[0] : "Steps " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
   const fresh = got.filter((x) => !x.had);
-  const where = [fresh.some((x) => (x.what === "deco" && !x.premium) || (x.premium && x.what === "field")) ? "It's in the Shop's Field tab: choose it there to show it." : "", fresh.some((x) => x.premium && x.what === "coat") ? "Put the coat on one of your sheep in the ranch." : "", fresh.some((x) => x.premium && x.what === "thing") ? "The lion's in Build now." : "", fresh.some((x) => x.premium && x.what === "crop") ? "Its seeds are with the event's crops here." : ""].filter(Boolean);
-  return head + ": " + words.join(", ") + "." + (where.length ? " " + where.join(" ") : "");
+  const where = [fresh.some((x) => (x.what === "deco" && !x.premium) || (x.premium && x.what === "field")) ? "It's in the Shop's Field tab: choose it there to show it." : "", fresh.some((x) => x.premium && x.what === "coat") ? "Put the coat on one of your sheep in the ranch." : "", fresh.some((x) => x.premium && x.what === "thing") ? "The lion's in Build now." : "", fresh.some((x) => !x.premium && x.what === "thing") ? "The lantern's in Build now." : "", fresh.some((x) => x.premium && x.what === "crop") ? "Its seeds are with the event's crops here." : ""].filter(Boolean);
+  const list = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0]; // (stage 7f: "… and the goat lantern for Build")
+  return head + ": " + list + "." + (where.length ? " " + where.join(" ") : "");
 }
 function boughtWords(a, G) {
   const b = a && a.bought;
   if (!b) return "Bought.";
   if (b.ware === "rare" && b.crop) return "A rare " + G.seedWord(b.crop) + " seed: it's with your seeds.";
   if (b.ware === "post") return "The red lantern post is yours: it's in Build.";
+  if (/^zodiac:/.test(b.ware)) return b.name + " is yours: it's in Build."; // (stage 7f)
   return "Bought: " + b.name.replace(/^A /, "a ") + ".";
 }

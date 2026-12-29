@@ -302,6 +302,10 @@ async function eventWhere(id) {
   const on = Boolean(d && G.hasEvents(d, rows) && d.event);
   const ware = (rows.eventWares || []).find((x) => x.item === id);
   const prem = (rows.eventPremiumSteps || []).find((x) => x.item === id);
+  // (stage 7f: a year's lantern: its step 10, or the stall for a year gone by; the next year it comes round)
+  const now = new Date();
+  const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  if (G.lanternOf(id)) return sayInFarm(on ? G.lanternWhere(id, rows, d.event.year) : G.lanternWhere(id, rows, now.getFullYear(), today));
   const where = ware ? ware.name + ": at the event's stall for " + ware.lanterns + " red lanterns." : prem ? "From step " + prem.step + " of the event's premium side." : "From a farm event.";
   const ev = (rows.events || []).find((e) => e.kind === (ware || prem || {}).kind);
   sayInFarm(where + (on || !ev ? "" : " " + ev.name + " comes back every year."));
