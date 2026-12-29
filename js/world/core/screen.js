@@ -69,7 +69,7 @@ export function createScreen(game) {
       if (!game.shown) return;
       const s = game.shown.view.stats();
       // (frame time, the budget's measure (docs/PERFORMANCE.md): the worst frame in the last second, hitches over 50 ms, the slowest job)
-      line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "") + featureTime();
+      line.textContent = s.fps + " fps · worst " + s.worst + " ms · " + s.hitches + " hitches · " + s.calls + " draw calls · " + Math.round(s.triangles / 1000) + "k triangles" + (s.lighter ? " · lighter " + s.lighter + "×" : "") + (s.job && s.job.ms > 16 ? " · slow: " + s.job.name + " " + s.job.ms + " ms" : "") + featureTime() + (opened ? " · opened (s): " + opened : "");
     }, 1000);
   }
 
@@ -169,8 +169,31 @@ export function createScreen(game) {
     game.shown = null;
     game.redraw(); // (no island: its buttons, the hotbar, the rooms… as they should be)
   }
+  const assetsFrom = () => {
+    const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
+    return new URL("../../assets/world/", base).href;
+  };
+  // How long opening took, step by step (seconds since the tap, or since show()): on the speed readout
+  let since = 0;
+  let steps = "";
+  let opened = ""; // (the last opening's steps)
+  const step = (/** @type {string} */ name) => (steps += (steps ? ", " : "") + name + " " + ((performance.now() - since) / 1000).toFixed(1));
+  // World is opening and your island is still coming from the server: the 3D modules and the files every
+  // map needs start now, alongside it. show() asks for the same ones, so a problem is said there
+  /** @param {number} tapped when World was tapped (performance.now()) */
+  async function prepare(tapped) {
+    since = tapped;
+    if (!app().has3D()) return;
+    import("../people/avatar.js").catch(() => {});
+    import("../people/walk.js").catch(() => {});
+    const view = await import("../render/view.js");
+    view.startLoading(assetsFrom(), game.device.quality());
+  }
   // Show the open map in 3D (again, after the quality changes)
   async function show() {
+    since = since || performance.now();
+    steps = "";
+    step("island");
     await game.save.now();
     stop();
     const holder = $("worldView");
@@ -183,12 +206,16 @@ export function createScreen(game) {
     canvas.id = "worldCanvas";
     canvas.setAttribute("aria-label", "Your island, in 3D. Drag to look around, pinch or scroll to zoom.");
     holder.appendChild(canvas);
-    const base = /** @type {HTMLScriptElement} */ (document.querySelector('script[src*="js/world/world.js"]') || {}).src || location.href;
-    const assetsBase = new URL("../../assets/world/", base).href;
+    const assetsBase = assetsFrom();
     try {
       // (the 3D modules, loaded alongside the screen's buttons: only when World shows)
       const [view, avatar, walk] = await Promise.all([import("../render/view.js"), import("../people/avatar.js"), import("../people/walk.js"), app().ready()]);
       game.parts = { avatar, walk, view, assetsBase };
+      step("code");
+      view.startLoading(assetsBase, game.device.quality());
+      // (you: loading alongside the island; a problem is said below, once the island shows)
+      const coming = avatar.makeAvatar(assetsBase, visiting() ? app().myLook() : game.world.settings.avatar);
+      coming.catch(() => {});
       // (coming in or out of your home: by the door; a development link: where it says; otherwise where you were)
       let arrive = screen.coming ? null : game.arriveAt;
       let where = screen.coming || arrive ? null : place();
@@ -196,6 +223,7 @@ export function createScreen(game) {
       feature("model-maker").reset(); // (your models: fetched again)
       // (the big world: the land near where you'll be is made first)
       const land = map().indoor ? null : await game.maps.land();
+      step("land");
       // (a spot (the scene's metres) inside this land, not at its very edge)
       const inLand = (/** @type {number} */ x, /** @type {number} */ z) => {
         const [a, b, c, d] = land.bounds.map((/** @type {number} */ v) => v * 16);
@@ -225,6 +253,7 @@ export function createScreen(game) {
             land,
             near,
             distance: game.device.distance(),
+            step,
             readOnly: Boolean(map().readOnly),
           },
           feature("island-look").lookNow(game),
@@ -240,7 +269,7 @@ export function createScreen(game) {
       app().say("Getting your avatar ready…", true);
       let me;
       try {
-        me = await avatar.makeAvatar(assetsBase, visiting() ? app().myLook() : game.world.settings.avatar);
+        me = await coming;
       } catch (problem) {
         // (the island without you: you can still look around it)
         app().say("Couldn't load your avatar (" + (problem && problem.message ? problem.message : "something went wrong") + "). Try again later; you can still look around.", false, true);
@@ -267,6 +296,9 @@ export function createScreen(game) {
       screen.coming = false;
       screen.comingFrom = null;
       app().say("");
+      step("ready");
+      opened = steps;
+      since = 0; // (the next show is timed by itself)
       // (a development link's place: past the edge, or nowhere to stand near it: said now, for a while)
       if (arrive && game.me.startProblem && game.me.startProblem()) arriveSays = "There's nowhere to stand near the place in that World link.";
       if (arriveSays) {
@@ -348,6 +380,7 @@ export function createScreen(game) {
 
   const screen = {
     page,
+    prepare,
     show,
     stop,
     showStats,

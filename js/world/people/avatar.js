@@ -128,7 +128,14 @@ const paint = (hex) =>
 const HEIGHT = 1.25; // (tiles: a little taller than a chair)
 const loader = new GLTFLoader();
 const files = {};
-const load = (url) => (files[url] = files[url] || loader.loadAsync(url));
+// (a file that didn't load is forgotten, so the next ask tries again)
+const load = (url) =>
+  (files[url] =
+    files[url] ||
+    loader.loadAsync(url).catch((problem) => {
+      delete files[url];
+      throw problem;
+    }));
 
 export async function makeAvatar(base, look) {
   look = cleanLook(look);

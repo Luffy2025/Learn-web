@@ -198,7 +198,9 @@ async function worldTrayItems(cat) {
   }
   const seen = {};
   // (the old city bench: the cosy bench is in its place)
-  return made.concat(registry.items.filter((i) => i.tray !== false && i.id !== "city.bench" && kind.from.includes(i.category)).map((i) => ({ id: i.id, name: worldNiceName(i.name, seen), w: i.w })));
+  // (a thing with its tray picture made once (`thumb`, tools/blender/tray_pictures.py): that few-KB picture, never its
+  // whole model loaded to draw one (the farm's event things: 28 models, about 2 MB on a phone))
+  return made.concat(registry.items.filter((i) => i.tray !== false && i.id !== "city.bench" && kind.from.includes(i.category)).map((i) => ({ id: i.id, name: worldNiceName(i.name, seen), w: i.w, picture: i.thumb ? registry.base + i.thumb : undefined })));
 }
 // "Chair A wood" → "Wood chair"; "Bed double B" → "Double bed 2" (the models' names are for makers)
 function worldNiceName(name, seen) {

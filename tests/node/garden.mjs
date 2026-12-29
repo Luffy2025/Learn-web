@@ -1304,6 +1304,11 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const lion = reg.find((i) => i.id === "garden.event_lion");
   const coll = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8"));
+  // (Build's tray pictures made once (the full review: the tray loaded 28 whole models to draw them): every event thing's,
+  // WebP, 128 square, a few KB)
+  const evThings = reg.filter((i) => i.id.startsWith("garden.event_"));
+  const thumbOk = evThings.map((i) => { if (!i.thumb || i.thumb !== "sunrise/tray/" + i.file.replace(/^sunrise\//, "").replace(/\.glb$/, ".webp")) return false; const b = fs.readFileSync(new URL("../../assets/world/" + i.thumb, import.meta.url)); return /^RIFF....WEBP/s.test(b.subarray(0, 16).toString("latin1")) && b.length <= 8 * 1024; });
+  check(evThings.length === 28 && thumbOk.every(Boolean), "Build's tray pictures: all 28 event things', WebP, each at most 8 KB (" + thumbOk.filter((x) => !x).length + " wrong)");
   const mortar = reg.find((i) => i.id === "garden.event_mortar_rabbit");
   check(mortar && mortar.earned === "garden" && mortar.from === "Mid-Autumn's premium side on your farm" && mortar.tray !== false && coll.models["garden.event_mortar_rabbit"] && fs.statSync(new URL("../../assets/world/sunrise/event_mortar_rabbit.glb", import.meta.url)).size <= 100 * 1024, "the jade rabbit with its mortar: earned on the farm, in Build's tray, its collision, at most 100 KB");
   check(lion && lion.earned === "garden" && lion.from === "Lunar New Year's premium side on your farm" && lion.tray !== false && JSON.stringify(coll).includes("garden.event_lion"), "the lion dance lion: earned on the farm, in Build's tray, its collision");

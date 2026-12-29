@@ -6286,7 +6286,7 @@ performance and UI (6, 7), readiness (8). No Blocker. What they found and what w
 ## Final review: stages 7f and 7g (updates 83 to 88)
 
 Five fresh reviewers, 29 December 2026 (docs/REVIEWS.md, every lens): code and architecture (1, 2), tests (3), data and
-security (4, 5), performance and UI (6, 7), readiness (8). No Blocker; three Majors (one left for the product owner).
+security (4, 5), performance and UI (6, 7), readiness (8). No Blocker; three Majors, all fixed (the tray's with the product owner's go).
 
 **Fixed (update 88, `update-88-event-stall-fixes.sql`, and the page):**
 - **Stall seeds paid back at the Shop's price** (since update 76, copied to Mid-Autumn): 25 tokens kept were worth 5,000
@@ -6318,13 +6318,13 @@ security (4, 5), performance and UI (6, 7), readiness (8). No Blocker; three Maj
   PROJECT.md's date; the 7f and 7g contracts point to what was built where it changed (100 KB models, `zodiac` kept,
   Claim not Open, a tester's switch resets).
 
-**Left for the product owner (Major):**
-- **The Build tray, timed on a phone** (7f's and 7g's contracts): not done. The tray draws every Outdoors thing's
-  picture one after another, loading its whole model; the event things are last, 28 of them (about 2.1 MB: 12 animal
-  lanterns, 12 rabbit lanterns, the post, the mortar rabbit; about 1 MB more each event). The test browser draws with a
-  software graphics card (about 5 s a picture: 18 of 74 in 95 s), so it can't stand in for a phone. The way to fix it:
-  ready-made tray pictures for the event things (the tray already shows a thing's `picture` when it has one), so
-  opening the tray loads 28 small pictures instead of 28 models.
+**The Build tray, timed on a phone** (7f's and 7g's contracts; Major, the product owner's go): the tray drew every
+Outdoors thing's picture one after another by loading its whole model, the event things last: 28 of them, about 2.1 MB
+(about 1 MB more each event). The test browser draws with a software graphics card (about 5 s a picture: 18 of 74 in
+95 s), so it can't stand in for a phone's timing. Fixed the way that makes the time not matter: the 28 event things'
+tray pictures made once in Blender (`tools/blender/tray_pictures.py`: the tray's own view, 128 px WebP, 2 to 3 KB each,
+about 75 KB in all), named in the registry (`thumb`) and shown at once; their models load only when placed. Checked:
+Node (all 28, WebP, at most 8 KB), steps101 (the tray shows them at once), steps61.
 
 **Left, written down (what each means for players):**
 - **Ruby (2037) and lilac (2038) rabbit lanterns, the snake (2037) and horse (2038)** sit locked in Build ("next in
@@ -6356,8 +6356,8 @@ A plain revert would also delete the Mid-Autumn banners and the lantern models w
 **Live:** updates 83 to 87's "Supabase Preview" checks passed after each push (and the live models answered); 88 is
 checked the same way after its push.
 
-**Tests:** SQL 1,210 in order and 1,173 with every update first; the model 4,721; Node 372; pages steps101, steps114 to
-121; `npm run check` 14 of 14.
+**Tests:** SQL 1,210 in order and 1,173 with every update first; the model 4,721; Node 373; pages steps61, steps101,
+steps114 to 121; `npm run check` 14 of 14.
 
 ## Where it comes from
 

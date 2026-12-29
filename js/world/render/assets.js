@@ -7,6 +7,7 @@ import { GLTFLoader } from "../../vendor/three/GLTFLoader.js";
 import { collisionOf } from "../physics/shapes.js";
 
 let registry = null;
+let registryComing = null; // (being fetched: asked for twice at once, it's still one list)
 // (the list and Sunrise's own models get this file's version, ?v=… from hello.html:
 // the offline helper keeps a saved copy of a file for good, so a new list or a
 // rebuilt model needs a new address to reach people)
@@ -19,13 +20,18 @@ THREE.Cache.enabled = true;
 // the graphics card instead of one per model (a big saving on phones)
 const sharedMaterials = {};
 
-export async function loadRegistry(base) {
-  if (registry) return registry;
+export function loadRegistry(base) {
+  if (registry) return Promise.resolve(registry);
+  registryComing = registryComing || fetchRegistry(base).finally(() => (registryComing = null)); // (failed: the next ask tries again)
+  return registryComing;
+}
+async function fetchRegistry(base) {
   const response = await fetch((base || "assets/world/") + "registry.json" + version);
   if (!response.ok) throw new Error("Couldn't load World's things.");
-  registry = await response.json();
-  registry.base = base || "assets/world/";
-  registry.byId = Object.fromEntries(registry.items.map((i) => [i.id, i]));
+  const list = await response.json();
+  list.base = base || "assets/world/";
+  list.byId = Object.fromEntries(list.items.map((i) => [i.id, i]));
+  registry = list;
   return registry;
 }
 

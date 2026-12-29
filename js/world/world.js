@@ -107,6 +107,8 @@ async function worldOpenTo(target) {
   worldState.opening = true;
   worldSays("Getting your island ready…", true);
   const game = worldGameReady(); // (loading while the island loads)
+  const tapped = performance.now();
+  game.then(() => worldGame.screen.prepare(tapped)).catch(() => {}); // (and the 3D files with it: World opens sooner)
   try {
     let worlds = await Server.myWorlds();
     if (!worlds.length) {

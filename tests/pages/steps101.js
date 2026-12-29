@@ -60,6 +60,9 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await enterBuild(), "Build: Build mode");
     await outdoors();
     check(await until(() => tile("garden.farm_beehive") && tile("garden.farm_beehive").classList.contains("worldEarnedLocked")), "the straw beehive in Outdoors, locked");
+    // (the farm's event things: their tray pictures made once, shown straight away, never their models loaded to draw them)
+    const evImgs = [...document.querySelectorAll('#worldTray [data-item^="garden.event_"] img')];
+    check(evImgs.length === 28 && evImgs.every((i) => /assets\/world\/sunrise\/tray\/event_[a-z_]+\.webp$/.test(i.getAttribute("src") || "")), "the 28 event things' tray pictures: the ready-made WebP ones, at once (" + evImgs.filter((i) => !/tray\//.test(i.getAttribute("src") || "")).length + " not)");
     const b = tile("garden.farm_beehive");
     check(b.getAttribute("aria-label") === "Straw beehive, locked: from the travelling merchant on your farm" && /To get/.test(b.querySelector(".worldEarnedFrom").textContent) && b.querySelector(".worldEarnedFrom svg"), "its padlock and words, its spoken name (" + b.getAttribute("aria-label") + ")");
     const tiles = [...document.querySelectorAll("#worldTray [data-item]")];

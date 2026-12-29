@@ -158,7 +158,15 @@ function flowerPatches(spots) {
 // (shapes made for one layer only: thrown away with it)
 const throwAway = (g) => g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
 
+// The files every map needs, started before the map itself is known (core/screen.js prepare): showWorld
+// waits for the same ones, so one that fails says so there
+export function startLoading(base, quality) {
+  loadRegistry(base).catch(() => {});
+  loadNature(base, quality || "high");
+}
+
 export async function showWorld(canvas, options) {
+  const step = options.step || (() => {}); // (how far opening has got: the speed readout)
   // (your home inside the cottage is a chunk of its own: shown on its own, never on the island)
   // (home: one room at a time; options.home is the room's chunk (16 the living room), or true)
   const home = Boolean(options.home);
@@ -722,6 +730,7 @@ export async function showWorld(canvas, options) {
   // ----- The things: how each kind looks (loaded once) -----
   await loadRegistry(options.assetsBase);
   await loadNature(options.assetsBase, options.quality || "high"); // (the real trees, bushes and rocks: once; made in code if they can't load)
+  step("nature");
   prepareTreeCards(view.renderer); // (far-off trees: pictures of the leafy trees, for this view)
   const looks = new Map(); // id → { parts, box, lift, sized, bumps, sit, item, roof }
   // A model's top surface, to walk on (how games collide with shapes that aren't boxes): its solid triangles (not its
@@ -1286,6 +1295,7 @@ export async function showWorld(canvas, options) {
   // ----- Building it all the first time -----
   const missing = new Set();
   await Promise.all([...new Set(entries.map((e) => e.a))].map((id) => ensure(id).catch(() => missing.add(id)))); // (a thing that isn't there any more: kept, not drawn)
+  step("things");
   for (const e of entries) settle(e);
   refreshGround();
   refreshExtras();
