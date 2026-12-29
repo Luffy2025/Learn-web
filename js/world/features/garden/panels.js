@@ -67,6 +67,8 @@ async function run(ctx, say, redraw, call, words) {
   const key = from ? keyOf(from) : null;
   const place = from ? placeOf(from) : null;
   const box = from && from.closest(".farmPanel");
+  // (its place among the buttons like it: after a Claim's gone, the one now at that place is the next)
+  const at = box ? [...box.querySelectorAll("button")].filter((b) => b.className === from.className).indexOf(from) : -1;
   if (box) box.querySelectorAll("button").forEach((b) => (/** @type {HTMLButtonElement} */ (b).disabled = true));
   let answer = null;
   try {
@@ -83,10 +85,15 @@ async function run(ctx, say, redraw, call, words) {
   const now = document.querySelector("#worldFarm .farmPanel");
   if (!now || !key) return answer;
   const all = /** @type {HTMLButtonElement[]} */ ([...now.querySelectorAll("button")]);
-  // (the pressed button; else the nearest one in its row or card; else the Shop's pressed tab; else the panel's first)
+  // (the pressed button; else the nearest one in its row or card; else one like it; else the Shop's pressed tab; else the
+  // panel's first)
   const inPlace = place ? /** @type {HTMLButtonElement[]} */ ([...now.querySelectorAll(place + " button")]).filter((b) => !b.disabled) : [];
   const near = inPlace.find((b) => from && b.className === from.className) || inPlace[0] || null;
-  const back = all.find((b) => keyOf(b) === key && !b.disabled) || near || now.querySelector('.farmShopTab[aria-pressed="true"]') || all.find((b) => !b.disabled) || document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
+  // (the full review: a button gone after its press (a Claim, Claim all, a once-only buy): the next of its kind in the
+  // panel, never a jump to the panel's top)
+  const likes = from ? all.filter((b) => b.className === from.className && !b.disabled) : [];
+  const like = likes[Math.min(Math.max(at, 0), likes.length - 1)] || null;
+  const back = all.find((b) => keyOf(b) === key && !b.disabled) || near || like || now.querySelector('.farmShopTab[aria-pressed="true"]') || all.find((b) => !b.disabled) || document.querySelector('#worldFarm .farmNav [aria-pressed="true"]');
   if (back) /** @type {HTMLElement} */ (back).focus();
   return answer;
 }

@@ -8209,6 +8209,86 @@
    "last": "2028-02-09",
    "level": 5,
    "sort": 2
+  },
+  {
+   "id": "lunar_2029",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2029,
+   "first": "2029-02-13",
+   "last": "2029-02-27",
+   "level": 5,
+   "sort": 3
+  },
+  {
+   "id": "lunar_2030",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2030,
+   "first": "2030-02-03",
+   "last": "2030-02-17",
+   "level": 5,
+   "sort": 4
+  },
+  {
+   "id": "lunar_2031",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2031,
+   "first": "2031-01-23",
+   "last": "2031-02-06",
+   "level": 5,
+   "sort": 5
+  },
+  {
+   "id": "lunar_2032",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2032,
+   "first": "2032-02-11",
+   "last": "2032-02-25",
+   "level": 5,
+   "sort": 6
+  },
+  {
+   "id": "lunar_2033",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2033,
+   "first": "2033-01-31",
+   "last": "2033-02-14",
+   "level": 5,
+   "sort": 7
+  },
+  {
+   "id": "lunar_2034",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2034,
+   "first": "2034-02-19",
+   "last": "2034-03-05",
+   "level": 5,
+   "sort": 8
+  },
+  {
+   "id": "lunar_2035",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2035,
+   "first": "2035-02-08",
+   "last": "2035-02-22",
+   "level": 5,
+   "sort": 9
+  },
+  {
+   "id": "lunar_2036",
+   "kind": "lunar",
+   "name": "Lunar New Year",
+   "year": 2036,
+   "first": "2036-01-28",
+   "last": "2036-02-11",
+   "level": 5,
+   "sort": 10
   }
  ],
  "eventCrops": [

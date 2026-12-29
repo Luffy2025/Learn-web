@@ -2118,7 +2118,7 @@ add the admin by id by hand.
   "For every player." Nothing goes to Username until the name is real.
 - **What goes to a player or to everyone** (the tools that only add):
   - **Give**: farm gold, gems, acorns, golden beans, fertiliser, seeds, crops, goods, decorations, Build things and rare
-    animals (to a player or everyone at most 100,000 of money and 1,000 of a thing: a slip of a finger never floods
+    animals (to a player or everyone at most 100,000 of money (update 77, the product owner: as much as you like, to a thousand million million a gift, the admin's only from update 82) and 1,000 of a thing: a slip of a finger never floods
     every farm; for you as now).
   - **Level up**: to a chosen level, by giving the XP it takes, so every level's gold and gems are paid as in play;
     nobody goes down (a farm at or above it gets nothing).
@@ -5919,6 +5919,78 @@ from 1 up to a thousand million million (what the farm's numbers hold safely); t
 - **The stage review** (0 Blockers, 0 Major, 0 Minor, 4 Nits), taken in: a check of plum blossom's price at level 95
   (when saffron opens); the pretend server's comment; this line. Noted: grade 6's pictures re-rendered a few pixels apart
   (the same to the eye).
+
+## Result: the Admin panel's Start over (update 82)
+
+The product owner (29 December 2026): "make it that there is a reset button where you get reset to level 1 with nothing
+in the admin thing".
+
+- **What it does:** the Admin panel has a "Start over" heading and button (testers, their own farm only). It asks first
+  ("Start your farm over at level 1?", the list of what goes, "Start over" or "Keep my farm"). Then the farm is made new as
+  a first visit makes it: level 1, a new farm's 6,000 gold and its potato and radish seeds, nothing else.
+- **What goes:** every farm table with an `owner` (found by name when it runs, so later tables are covered without a
+  change), the player's open swap offers and trip invites, their shares toward friends' goods, and the things their farm
+  earned for Build (`earned` rows from a farm source). **What stays:** whom they've blocked from swaps, what they did on
+  friends' farms today (no second day's picking), the gifts they've opened (never opened again), other players' farms.
+- **Also, by design (the stage review):** a friend's open swap offer or trip invite to them goes from the friend's list
+  without a "gone" mark; a friend who invited them and isn't rewarded yet waits for 3 more days of their play (the days
+  count starts again); the paddock and big bed placed on the island stay there as things (bare till bought again).
+- **For later tables:** start over clears every `farm_` table with an `owner` column. A new table whose `owner` is the
+  one who acted on a friend's farm (like `farm_friend_day`) goes in `farm_start_over`'s kept list in its update.
+- **Safe:** `farm_start_over` can't be called from the page (internal); the same press sent twice gives one answer and
+  one farm; a player who isn't a tester is refused.
+- **With it, from the full review below:** Lunar New Year on the calendar to 2036 (a model check now keeps it at least
+  three years ahead); a claim's name up to 60 letters; the uncapped money the admin's only (other testers 1,000,000 a gift,
+  the box and the message saying the real limit).
+- **Tests:** SQL 1,158 in order and 1,121 with every update first; Node 359; the model 4,070; page tests steps117 (new,
+  13), steps83 (181), 100, 101 (35), 105, 112 to 116; `npm run check`.
+
+## Final review: stage 7 (updates 73 to 82)
+
+Five fresh reviewers (docs/REVIEWS.md): code and architecture (lenses 1, 2), tests (3), data and security (4, 5),
+performance and UI (6, 7), readiness (8). No Blocker. What they found and what was done:
+
+**Fixed (in update 82 and its page changes):**
+- A model that failed to load was never fetched again (the failure was kept): now forgotten, so the next ask tries again.
+- A locked Lunar New Year thing tapped in Build opened the merchant: now the Event place when it's on or coming, and its
+  words say where it comes from ("From step 10 of the event's premium side. Lunar New Year comes back every year.").
+- "Back every year" had rows only for 2027 and 2028: now to 2036, with a model check that fails when fewer than three
+  years are left.
+- Testers who aren't the admin could give themselves the uncapped amount: back to 1,000,000; the box says "1 to
+  1,000,000,000,000,000" for the admin, and the server's message says the same limit.
+- A claim's name could be too long for an event id of 30 letters: up to 60 now.
+- The farm's muted words were faint on its cream window in the dark theme (2.2:1): the window keeps its own muted colour
+  (5.5:1 on cream, and better in the light theme too).
+- After a Claim, focus jumped to the panel's top: it goes to the button now at the claimed one's place (the next Claim).
+- steps114's testers part ran on the real date (it would fail from 23 January 2027): a fixed date now.
+- steps83 counted the view with the island's animals hidden: it now also counts it with them shown (105 draws at the
+  heaviest crop; the busiest view, every kind at every stage, 126 of 150).
+- Docs: SETUP-ONLINE (updates 76 to 82, "59 to 82 in order is safe"), TESTING (steps111 to 117, "updates 38 to 82"),
+  PROJECT (newest), UI.md (the waiting paddock lanterns, Start over, "6 more things"), stage A's money limit; the Event
+  place's "the same days every year" (wrong for Lunar New Year) now "come back every year".
+
+**Left, written down for what comes next:**
+- **One banner per year:** the banner is chosen by the event's kind, so 2028 shows 2027's goat. Needs a picture each year
+  (or one without the year's animal) before January 2028.
+- **Earned and bought gems:** "earned gems only" (decision 0013) has nothing behind it yet, because no gems can be bought.
+  Before any gem packs, bought gems need a money of their own (the ledger is cleared after 90 days, so it can't tell them
+  apart). Added to what the gem packs' plan must settle.
+- **The premium side's numbers** (6 rows to be ready, 300 gems) are written for Lunar New Year; a second kind of event
+  puts them on its row.
+- **Sizes:** each animal's picture grew with its four slots (about 250 KB a model); the lion is 3,412 triangles and 5
+  materials (the prop budget 3,000 and 4); each field decoration carries its own copy of the same 65 KB picture. Worth a
+  shared texture and a lighter lion later; none is over the phone's whole-view budget.
+- **Last year's unclaimed steps** (premium ones too) are hidden while next year's event is on, and shown again after it;
+  nothing is lost.
+- **Tests not yet written:** the real calendar for an ordinary player on the server (on at midnight Sydney time on its
+  first day, off after its last), a repeated request for the event's buy and claims, "not offered with all six" with six
+  rows, a friend picking an event crop.
+- **Undoing stage 7:** reverting the page is a `git revert`; the server's changes stay (claims, unlocks, trophies, gems
+  paid, settled events), so undoing any of it is a new forward update, never deleting a migration.
+- **Live:** each push's "Supabase Preview" check passed for updates 73 to 81 (checked after each push, and the live
+  functions answered); 82 is checked the same way after its push.
+
+The product owner signs stage 7 off.
 
 ## Where it comes from
 

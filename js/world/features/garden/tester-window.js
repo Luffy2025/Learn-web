@@ -45,7 +45,8 @@ const chosenText = (s) => s.options[s.selectedIndex].text;
 // ----- Stage A: whose the tools are for, kept while the window is open (every action draws the panel again) -----
 export const BIG_MAX = 300; // (a big message's letters, as the server's)
 // (update 77, the product owner: money as much as you like, for yourself, a player or everyone: up to a thousand million
-// million, what the farm's numbers hold safely; things keep their limits: OTHERS_THINGS of a thing for others)
+// million (one gift's most), the admin's only (update 82: other testers 1,000,000); things keep their limits: OTHERS_THINGS
+// of a thing for others)
 export const MONEY_MAX = 1e15;
 export const OTHERS_THINGS = 1000;
 /** @type {{ who: string, name: string, draft: string, check: any, checking: string, accounts: number, noPaddock: number, sent: any[] | null, stale: boolean, timer: any, recheck: any }} */
@@ -258,6 +259,18 @@ function ownTools(box, ctx, kit, d, rows, top) {
     box.append(er);
   }
 
+  // ----- update 82, the product owner: start over at level 1 with nothing (your own farm only, asked first) -----
+  box.append(el("h4", "", "Start over"));
+  const so = el("div", "farmTesterRow");
+  so.dataset.item = "start_over";
+  so.append(el("span", "farmAbout", "Your farm made new at level 1, as a first visit makes it: everything on it goes."));
+  so.append(kit.button("Start over", async () => {
+    const ok = await ctx.askYesNo("Start your farm over at level 1?", { words: "Everything on your farm goes: crops, seeds, farm gold, gems, acorns, animals, decorations, achievements, trips, postcards and the things it earned for Build. You start again with a new farm's gold and seeds. This can't be undone.", yes: "Start over", no: "Keep my farm", danger: true });
+    if (!ok) return;
+    return kit.run(() => ctx.tester("start_over", {}), "Your farm has started over at level 1.");
+  }, "farmTesterGo farmStartOver"));
+  box.append(so);
+
   // ----- time -----
   box.append(el("h4", "", "Move time on"));
   box.append(el("p", "farmAbout", "Your farm's own times move back, so crops, animals and the merchant go on as if that time had passed. Days stay the real ones: the day's gift, daily tasks and the week's rare seed."));
@@ -311,13 +324,13 @@ function giveRows(box, ctx, kit, rows, own) {
     const ok = await askFirst(ctx, kit.say, one ? "Give " + whoWords() + " " + one + "?" : "Give " + thing + " to " + whoWords() + "?", later() + (needsPaddock ? paddockNote() : ""), admin.who === "everyone" ? "Give to everyone" : "Give it");
     if (ok) return kit.run(() => ctx.tester("give", Object.assign({ target: target() }, arg)), sentWords);
   };
-  const maxMoney = MONEY_MAX;
+  const maxMoney = ctx.isAdmin && ctx.isAdmin() ? MONEY_MAX : 1000000; // (update 82: as much as you like is the admin's; other testers 1,000,000)
   const maxThings = own ? 1000000 : OTHERS_THINGS;
   const money = el("div", "farmTesterRow");
   money.dataset.item = "money";
   const which = select([["gold", "Farm gold"], ["gems", "Gems"], ["acorns", "Acorns"]]);
   const many = numberInput(10000, 1, maxMoney);
-  money.append(field("Money", which), field("How much (1 or more)", many));
+  money.append(field("Money", which), field("How much (1 to " + maxMoney.toLocaleString("en") + ")", many));
   const moneyWords = (n, m) => ctx.G.full(n) + " " + (m === "gold" ? "farm gold" : n === 1 ? m.replace(/s$/, "") : m);
   money.append(kit.button("Give", () => ask(moneyWords(whole(many), which.value), { money: which.value, n: whole(many) }), "farmTesterGo"));
   box.append(money);

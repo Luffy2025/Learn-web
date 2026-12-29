@@ -667,7 +667,17 @@ export const fieldDecoRows = (upTo = FIELD_DECOS.length) => FIELD_DECOS.slice(0,
 export const EVENTS = [
   { id: "lunar_2027", kind: "lunar", name: "Lunar New Year", year: 2027, first: "2027-02-06", last: "2027-02-20", level: 5, sort: 1 },
   { id: "lunar_2028", kind: "lunar", name: "Lunar New Year", year: 2028, first: "2028-01-26", last: "2028-02-09", level: 5, sort: 2 },
+  // (update 82, the full review: "Back every year" with rows behind it: each year's first day to its fifteenth, to 2036)
+  { id: "lunar_2029", kind: "lunar", name: "Lunar New Year", year: 2029, first: "2029-02-13", last: "2029-02-27", level: 5, sort: 3 },
+  { id: "lunar_2030", kind: "lunar", name: "Lunar New Year", year: 2030, first: "2030-02-03", last: "2030-02-17", level: 5, sort: 4 },
+  { id: "lunar_2031", kind: "lunar", name: "Lunar New Year", year: 2031, first: "2031-01-23", last: "2031-02-06", level: 5, sort: 5 },
+  { id: "lunar_2032", kind: "lunar", name: "Lunar New Year", year: 2032, first: "2032-02-11", last: "2032-02-25", level: 5, sort: 6 },
+  { id: "lunar_2033", kind: "lunar", name: "Lunar New Year", year: 2033, first: "2033-01-31", last: "2033-02-14", level: 5, sort: 7 },
+  { id: "lunar_2034", kind: "lunar", name: "Lunar New Year", year: 2034, first: "2034-02-19", last: "2034-03-05", level: 5, sort: 8 },
+  { id: "lunar_2035", kind: "lunar", name: "Lunar New Year", year: 2035, first: "2035-02-08", last: "2035-02-22", level: 5, sort: 9 },
+  { id: "lunar_2036", kind: "lunar", name: "Lunar New Year", year: 2036, first: "2036-01-28", last: "2036-02-11", level: 5, sort: 10 },
 ];
+export const EVENTS_76 = 2; // (update 76's: 2027 and 2028; 82 adds 2029 to 2036)
 export const EVENT_CROPS = [
   { id: "fruit.mandarin", name: "Mandarins", kind: "lunar", rhythm: "day", label: "once a day", grow: 1260, fruit: 20, lanterns: 4, xp: 72, sort: 1 },
   { id: "flower.plum_blossom", name: "Plum blossom", kind: "lunar", rhythm: "h2", label: "back in a couple of hours", grow: 105, fruit: 10, lanterns: 1, xp: 5, sort: 2 },
@@ -2259,6 +2269,9 @@ export function decoRuns() {
 // (stage 7c: the events' checks: half the event's days on the smallest farm that joins reaches the last step; every hour
 // at most 2.5 × once a day on the same farm; the event crops pay as the crop they stand for)
 export function eventChecks(want) {
+  // (the full review: "Back every year" with rows behind it: the calendar at least three years ahead of today)
+  const lastYear = Math.max(...EVENTS.map((e) => e.year));
+  want(lastYear >= new Date().getUTCFullYear() + 3, "the events' calendar runs to " + lastYear + ": at least three years ahead (add the next years' rows in an update)");
   for (const e of EVENTS) {
     const days = Math.round((Date.parse(e.last) - Date.parse(e.first)) / 86400000) + 1;
     const small = plotsAt(e.level);
@@ -3311,7 +3324,7 @@ export function eventCropRows(list = EVENT_CROPS) {
 export function rowsSql76() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const ins = (table, cols, rows, key) => "insert into " + table + " (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (" + key.join(", ") + ") do update set " + cols.filter((c) => !key.includes(c)).map((c) => c + " = excluded." + c).join(", ") + ";";
-  const ev = EVENTS.map((e) => ({ id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: e.first, last_day: e.last, level: e.level, sort: e.sort }));
+  const ev = EVENTS.slice(0, EVENTS_76).map((e) => ({ id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: e.first, last_day: e.last, level: e.level, sort: e.sort }));
   return [
     "-- (the numbers model's rows for update 76: node tools/farm-economy.mjs --sql76; don't edit by hand)",
     ins("farm_events", ["id", "kind", "name", "year", "first_day", "last_day", "level", "sort"], ev, ["id"]),
@@ -3368,6 +3381,17 @@ export function rowsSql81() {
     "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_80, COLLECTIONS_81).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_event_prices (crop, level, sell, seed) values\n" + prices.map((r) => "  (" + [r.crop, r.level, r.sell, r.seed].map(q).join(", ") + ")").join(",\n") + "\non conflict (crop, level) do update set sell = excluded.sell, seed = excluded.seed;",
     "-- (end of the numbers model's rows for update 81)",
+  ].join("\n");
+}
+// (update 82's rows (the full review): Lunar New Year's calendar from 2029 to 2036)
+export function rowsSql82() {
+  const q = (v) => (typeof v === "number" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "kind", "name", "year", "first_day", "last_day", "level", "sort"];
+  const ev = EVENTS.slice(EVENTS_76).map((e) => ({ id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: e.first, last_day: e.last, level: e.level, sort: e.sort }));
+  return [
+    "-- (the numbers model's rows for update 82: node tools/farm-economy.mjs --sql82; don't edit by hand)",
+    "insert into farm_events (" + cols.join(", ") + ") values\n" + ev.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "-- (end of the numbers model's rows for update 82)",
   ].join("\n");
 }
 // (update 79's rows (stage 7c2b): the paddock's lanterns and the premium side's last row)
@@ -3560,6 +3584,7 @@ else if (main && args.includes("--sql78")) console.log(rowsSql78());
 else if (main && args.includes("--sql79")) console.log(rowsSql79());
 else if (main && args.includes("--sql80")) console.log(rowsSql80());
 else if (main && args.includes("--sql81")) console.log(rowsSql81());
+else if (main && args.includes("--sql82")) console.log(rowsSql82());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 8)

@@ -144,7 +144,7 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
 
     // ----- the testers: start, end and reset on their own farm -----
     const owner = addUser("owner", "owner@drawlab.invalid", "password1");
-    FB.farmShift = 0;
+    FB.farmShift = at("2026-11-02T02:00:00Z"); // (the full review: a fixed date, before 2027's event is coming or on, so the run's own date never matters)
     FB.me = owner;
     await Server.farmGet();
     const of = FB.farms[owner.id];

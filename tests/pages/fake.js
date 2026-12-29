@@ -3011,6 +3011,19 @@ Object.assign(Server, {
     const G = FAKE_FARM.G;
     const whole = (n, lo, hi) => typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;
     const tgt = arg && arg.target;
+    if (tool === "start_over" && !FB.farmStartOverOff && (!tgt || tgt === "me")) {
+      // (update 82: start over: the tester's own farm only, back to level 1 with nothing but a new farm's gold and seeds)
+      const me = FB.me.id;
+      delete FB.farms[me];
+      FB.earned = (FB.earned || []).filter((r) => !(r.user === me && String(r.source || "").startsWith("farm_")));
+      FB.farmSwaps = (FB.farmSwaps || []).filter((s) => !(s.state === "open" && (s.from === me || s.to === me)));
+      FB.farmTripInvites = (FB.farmTripInvites || []).filter((i) => i.inviter !== me && i.invitee !== me);
+      if (FB.farmShares) delete FB.farmShares[me];
+      await Server.farmGet();
+      const nf = FAKE_FARM.farm();
+      nf.totals.exchange = Math.max(1, nf.totals.exchange || 0);
+      return FAKE_FARM.answer(nf, req, Object.assign(FAKE_FARM.json(nf), { tested: tool, hours: 0, grown: 0 }));
+    }
     if (!FAKE_FARM.adminOff() && tgt && tgt !== "me") {
       // (update 59: for a player or everyone: the admin only; the adding tools only; one gift each farm opens itself)
       if (!FAKE_FARM.isAdmin(FB.me)) throw new Error("That's for Sunrise's admin only.");
@@ -3019,7 +3032,7 @@ Object.assign(Server, {
       if (tool === "give") {
         const n = arg.deco || arg.ware ? 1 : arg.n;
         const cap = arg.money ? 1e15 : 1000; // (update 77: money as much as you like)
-        if (!whole(n, 1, cap)) throw new Error(arg.money ? "Choose a whole number, 1 or more." : "For others, choose 1 to " + cap.toLocaleString("en") + ".");
+        if (!whole(n, 1, cap)) throw new Error(arg.money ? (FB.farmStartOverOff ? "Choose a whole number, 1 or more." : "Choose 1 to 1,000,000,000,000,000.") : "For others, choose 1 to " + cap.toLocaleString("en") + ".");
         if (arg.money) {
           if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
           what = { money: arg.money, n };
@@ -3055,7 +3068,8 @@ Object.assign(Server, {
       f.xp = FAKE_FARM.level(arg.n).total;
     } else if (tool === "give") {
       const n = arg && (arg.deco || arg.ware) ? 1 : arg && arg.n;
-      if (!whole(n, 1, arg && arg.money ? 1e15 : 1000000)) throw new Error(arg && arg.money ? "Choose a whole number, 1 or more." : "Choose 1 to 1,000,000."); // (update 77: money as much as you like)
+      const big = arg && arg.money && (FB.farmStartOverOff || FAKE_FARM.isAdmin(FB.me)); // (update 82: as much as you like the admin's only)
+      if (!whole(n, 1, big ? 1e15 : 1000000)) throw new Error(big ? (FB.farmStartOverOff ? "Choose a whole number, 1 or more." : "Choose 1 to 1,000,000,000,000,000.") : "Choose 1 to 1,000,000."); // (update 77: money as much as you like)
       if (arg.money) {
         if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
         FAKE_FARM.pay(f, arg.money, n, "Testing");

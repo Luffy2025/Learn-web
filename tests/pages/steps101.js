@@ -193,6 +193,15 @@ const farmWin = () => document.getElementById("worldFarm");
     tile("garden.trophy_silver").click();
     check(await until(() => farmWin() && /^Silver trophy: at 30 stars \(you have 0\)\./.test(said()) && panel() && panel().querySelector('.farmTasksTabs [data-tab="achievements"][aria-pressed="true"]') && panel().querySelector('.farmTrophy[data-item="garden.trophy_silver"]'), 15000), "tapped after update 73: the farm's Tasks at Achievements, the silver trophy's stars and yours (" + (farmWin() ? said() : "") + ")");
     await close();
+    // (the full review: a Lunar New Year thing: never the merchant's: its step of the premium side said, and that the event
+    // comes back every year when it isn't on)
+    await enterBuild();
+    await outdoors();
+    const lion = tile("garden.event_lion");
+    check(lion && lion.classList.contains("worldEarnedLocked"), "the lion dance lion in Outdoors, locked");
+    lion.click();
+    check(await until(() => farmWin() && /^From step 10 of the event's premium side\. Lunar New Year comes back every year\.$/.test(said()), 15000), "tapped: where it comes from (" + (farmWin() ? said() : "no window") + "), never the merchant");
+    await close();
     check(!/children/i.test(document.body.textContent), "never \"children\"");
     log("DONE");
   } catch (e) {

@@ -25,7 +25,7 @@ export function eventPanel(box, ctx, kit) {
   const rows = s.rows;
   const ev = d.event;
   if (!ev) {
-    box.append(el("p", "farmAbout", "No event on now. Events come on the same days every year: the next is shown here two weeks before it starts."));
+    box.append(el("p", "farmAbout", "No event on now. Events come back every year: the next is shown here two weeks before it starts."));
     return;
   }
   const level = d.farm.level;

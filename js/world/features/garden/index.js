@@ -256,6 +256,9 @@ async function whereToEarn(id, done) {
   if (/^garden\.trip_/.test(id)) return souvenirWhere(id);
   // (stage 7a: a trophy (its id `garden.trophy_…`): your farm's Tasks at Achievements, its stars and yours said)
   if (/^garden\.trophy_/.test(id)) return trophyWhere(id);
+  // (the full review: an event's thing (its id `garden.event_…`): never the merchant's: the Event place while it's on or
+  // coming, else when it comes back said)
+  if (/^garden\.event_/.test(id)) return eventWhere(id);
   const shown = await w.open(null, "shop:merchant");
   if (!shown) return;
   shown.again();
@@ -287,6 +290,21 @@ async function trophyWhere(id) {
   shown.again();
   const d = w.farm && w.farm.data;
   sayInFarm(d && G.hasAch(d, w.farm.rows) ? G.trophyWhere(d, id) : "Trophies come from the farm's achievements.");
+}
+// (an event's thing: its Event place while the event's on or coming; where it comes from said either way: the stall's
+// post for its red lanterns, the premium side's step)
+async function eventWhere(id) {
+  const shown = await w.open(null, (farm) => (farm && G.hasEvents(farm.data, farm.rows) && farm.data.event ? "event" : null));
+  if (!shown) return;
+  shown.again();
+  const d = w.farm && w.farm.data;
+  const rows = (w.farm && w.farm.rows) || {};
+  const on = Boolean(d && G.hasEvents(d, rows) && d.event);
+  const ware = (rows.eventWares || []).find((x) => x.item === id);
+  const prem = (rows.eventPremiumSteps || []).find((x) => x.item === id);
+  const where = ware ? ware.name + ": at the event's stall for " + ware.lanterns + " red lanterns." : prem ? "From step " + prem.step + " of the event's premium side." : "From a farm event.";
+  const ev = (rows.events || []).find((e) => e.kind === (ware || prem || {}).kind);
+  sayInFarm(where + (on || !ev ? "" : " " + ev.name + " comes back every year."));
 }
 const seen = (id, a) => (hooks.seen(id, a), a);
 

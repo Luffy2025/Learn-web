@@ -190,7 +190,7 @@ export function createFarm(services, hooks = {}) {
     takeNews: () => w.takeNews(), // (stage 6t)
     takeEventEnd: () => w.takeEventEnd(), // (stage 7c1)
     earnedAgain: () => hooks.earned && hooks.earned(), // (stage 6b1: a homecoming welcomed on another device: Build read again)
-    tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
+    tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (((tool === "give" && arg && arg.ware) || tool === "start_over") && hooks.earned && hooks.earned(), a)), // (update 82: starting over takes the farm's Build things away)
     guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
     // (stage 6a1: your pet's trips: send it with a bag ({ item: count }), bring it home, the album (its own read); Your look
     // from World (none on the Dashboard))

@@ -75,6 +75,11 @@ export async function model(id) {
       const box = new THREE.Box3().setFromObject(root);
       item.size = box.getSize(new THREE.Vector3()).toArray().map((v) => Math.round(v * 100) / 100);
       return root;
+    }, function (problem) {
+      // (a file that didn't load (a slow first connection): forgotten too, so the next ask really tries again (the full
+      // review: a kept failure was answered at once, never fetched again))
+      delete loaded[id];
+      throw problem;
     });
   return (await loaded[id]).clone();
 }

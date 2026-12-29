@@ -800,6 +800,14 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       log("info", "24 ripe tomatoes: " + heavy.more.calls + " draws and " + heavy.more.triangles + " triangles more (the view " + heavy.withIt.calls + ", " + heavy.withIt.triangles + ")");
       check(heavy.more.calls <= 35 && heavy.more.triangles <= 80000, "the heaviest crop on all 24 plots: " + heavy.more.calls + " more draw calls (35), " + Math.round(heavy.more.triangles / 1000) + "k more triangles (80k)");
       check(every.withIt.calls <= 150 && every.withIt.triangles <= 300000 && heavy.withIt.calls <= 150 && heavy.withIt.triangles <= 300000, "…and the whole view within the phone's budget both times: " + Math.max(every.withIt.calls, heavy.withIt.calls) + " draws (150), " + Math.round(Math.max(every.withIt.triangles, heavy.withIt.triangles) / 1000) + "k triangles (300k)");
+      // (the full review: the whole view as a player sees it, the island's wandering animals shown too, at the heaviest crop)
+      {
+        for (const e of wanderers()) worldShown.setHidden(e, false);
+        await wait(2500);
+        const seen = v.stats();
+        log("info", "the heaviest view with the island's animals shown: " + seen.calls + " draws, " + seen.triangles + " triangles");
+        check(seen.calls <= 150 && seen.triangles <= 300000, "…with the island's wandering animals shown: " + seen.calls + " draws (150), " + Math.round(seen.triangles / 1000) + "k triangles (300k)");
+      }
     }
 
     // ===== An island saved with stage 1's raised bed by the house (no mark): an ordinary bed you can delete; the field
