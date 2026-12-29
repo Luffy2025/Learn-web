@@ -6460,6 +6460,8 @@ one painted material and its pictures' sizes, the sheets); the numbers model 4,7
 **Undoing it:** the page and models are a `git revert`; update 89's functions stay until a new forward update puts
 the old ones back (nothing a player has depends on them).
 
+**Signed off by the product owner, 30 December 2026.**
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December
