@@ -5904,6 +5904,22 @@ from 1 up to a thousand million million (what the farm's numbers hold safely); t
   6 and neither before update 80; the tasks say the pretend server serves the model's event prices either way (no page
   test reads them above level 70); the update's file name; the model's stale comments.
 
+## Result: stage 7e
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 81).
+
+- **What it does**: grade 7's ten crops on sale from their levels (86 to 100: coffee, vanilla, ginseng, yam, cocoa at 91,
+  cherry blossom, saffron, starfruit, olives (for truffle), moonflowers), each its own model and picture (the second
+  sheet: 44 cells, 257 KB, under the 270 KB line, so no third sheet); Crop book collections 17 Spice market (20 gems) and
+  18 Last harvest (a golden bean); the event crops priced by grade 7 from level 86. With it R9's 66 crops are all on sale.
+- **Changed while building**: the starfruit's ridges made deeper (first they read as lemons); the vanilla's leaves
+  doubled; steps83's field check keeps its 22 kinds (grade 7's models in its shared-mound list).
+- **Tests**: the model, Node (359), `npm run check`, the SQL test both ways (1,144; 1,107); the pages: steps83 (180), steps88 (49),
+  steps89 (38), steps95 (80). All pass.
+- **The stage review** (0 Blockers, 0 Major, 0 Minor, 4 Nits), taken in: a check of plum blossom's price at level 95
+  (when saffron opens); the pretend server's comment; this line. Noted: grade 6's pictures re-rendered a few pixels apart
+  (the same to the eye).
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

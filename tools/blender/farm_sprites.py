@@ -246,6 +246,17 @@ CELLS2 = [
     ("veg.bamboo", "crop_bamboo.glb", True),
     ("veg.artichoke", "crop_artichoke.glb", True),
     ("flower.lotus", "crop_lotus.glb", True),
+    # (stage 7e: grade 7's ten)
+    ("veg.coffee", "crop_coffee.glb", True),
+    ("veg.vanilla", "crop_vanilla.glb", True),
+    ("veg.ginseng", "crop_ginseng.glb", True),
+    ("veg.yam", "crop_yam.glb", True),
+    ("fruit.cocoa", "crop_cocoa.glb", True),
+    ("flower.cherry_blossom", "crop_cherry_blossom.glb", True),
+    ("flower.saffron", "crop_saffron.glb", True),
+    ("fruit.starfruit", "crop_starfruit.glb", True),
+    ("fruit.olive", "crop_olives.glb", True),
+    ("flower.moonflower", "crop_moonflowers.glb", True),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")

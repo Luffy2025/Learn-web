@@ -445,6 +445,9 @@ const FAKE_FARM = {
   // (update 80 (stage 7d): FB.farmGrade6Off before it (implied by farmPremium2Off): no grade 6 rows (stage "7d"), no
   // collections 15 and 16 (the event crops' prices above level 70 the model's either way: no test reads them there))
   grade6Off: () => Boolean(FB.farmGrade6Off || FAKE_FARM.premium2Off()),
+  // (update 81 (stage 7e): FB.farmGrade7Off before it (implied by farmGrade6Off): no grade 7 rows (stage "7e"), no
+  // collections 17 and 18 (the event crops' prices above level 85 the model's either way: no test reads them there))
+  grade7Off: () => Boolean(FB.farmGrade7Off || FAKE_FARM.grade6Off()),
   premiumHad(f, p) {
     if (p.what === "crop" || p.what === "coat") return (f.unlocks || []).includes(p.item);
     if (p.what === "field") return (f.fieldDecos || []).includes(p.item);
@@ -640,7 +643,7 @@ const FAKE_FARM = {
       return { inviter: i.inviter, name: FAKE_FARM.friendName(me, i.inviter), pet: t.pet, place: t.place, place_name: place.name, back_at: new Date(t.back).toISOString(), join_by: new Date(FAKE_FARM.joinBy(t)).toISOString(), gold: FAKE_FARM.joinGoldOf(mine, Math.floor((t.back - now) / 3600000)) };
     }).filter(Boolean);
   },
-  liveCrops: () => (FAKE_FARM.grade6Off() ? FAKE_FARM.liveCrops6().filter((c) => c.stage !== "7d") : FAKE_FARM.liveCrops6()),
+  liveCrops: () => FAKE_FARM.liveCrops6().filter((c) => !(c.stage === "7d" && FAKE_FARM.grade6Off()) && !(c.stage === "7e" && FAKE_FARM.grade7Off())),
   liveCrops6: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5" && c.stage !== "6") : FAKE_FARM.grade5Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "6") : FAKE_FARM.eventOff() ? FAKE_FARM.rows.crops : FAKE_FARM.rows.crops.concat(FAKE_FARM.eventCropRows())), // (update 76: the events' crops)
   eventCropRows: () => (FAKE_FARM.rows.eventCrops || []).filter((c) => !c.premium || !FAKE_FARM.premiumOff()), // (update 78: and the premium plants) // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
@@ -934,7 +937,8 @@ const FAKE_FARM = {
     return paid;
   },
   rowsNow() {
-    const r0000000000 = FAKE_FARM.grade6Off() ? Object.assign({}, FAKE_FARM.rows, { crops: FAKE_FARM.rows.crops.filter((c) => c.stage !== "7d"), collections: (FAKE_FARM.rows.collections || []).filter((c) => c.n <= 14) }) : FAKE_FARM.rows; // (update 80: grade 6)
+    const r00000000000 = FAKE_FARM.grade7Off() ? Object.assign({}, FAKE_FARM.rows, { crops: FAKE_FARM.rows.crops.filter((c) => c.stage !== "7e"), collections: (FAKE_FARM.rows.collections || []).filter((c) => c.n <= 16) }) : FAKE_FARM.rows; // (update 81: grade 7)
+    const r0000000000 = FAKE_FARM.grade6Off() ? Object.assign({}, r00000000000, { crops: r00000000000.crops.filter((c) => c.stage !== "7d"), collections: (r00000000000.collections || []).filter((c) => c.n <= 14) }) : r00000000000; // (update 80: grade 6)
     const r000000000 = FAKE_FARM.eventOff() ? r0000000000 : Object.assign({}, r0000000000, { crops: r0000000000.crops.concat(FAKE_FARM.eventCropRows()) }); // (update 76: the events' crops; 78: the premium plants)
     const r00000000 = FAKE_FARM.tripFoodOff() ? Object.assign({}, r000000000, { crops: r000000000.crops.filter((c) => c.special !== "trip") }) : r000000000; // (update 68: travel berries)
     const r0000000 = FAKE_FARM.travelOff() ? Object.assign({}, r00000000, { travelPrices: [], crops: r00000000.crops.filter((c) => c.special !== "travel"), places: (r00000000.places || []).map((p) => Object.assign({}, p, { crop: null })) }) : r00000000; // (update 66: the travel crops)

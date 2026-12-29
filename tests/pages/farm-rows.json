@@ -4797,6 +4797,276 @@
    "target": 0
   },
   {
+   "id": "veg.coffee",
+   "name": "Coffee",
+   "kind": "veg",
+   "level": 86,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 2200,
+   "seed": 4400,
+   "xp": 244.8,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 71,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "veg.vanilla",
+   "name": "Vanilla",
+   "kind": "veg",
+   "level": 87,
+   "rhythm": "day2",
+   "label": "every other day",
+   "grow": 151200,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 24,
+   "sell": 3700,
+   "seed": 8900,
+   "xp": 489.6,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 72,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "veg.ginseng",
+   "name": "Ginseng",
+   "kind": "veg",
+   "level": 88,
+   "rhythm": "day3",
+   "label": "a few days away",
+   "grow": 226800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 28,
+   "sell": 4800,
+   "seed": 13000,
+   "xp": 734.4,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 73,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "veg.yam",
+   "name": "Yam",
+   "kind": "veg",
+   "level": 89,
+   "rhythm": "week",
+   "label": "once a week",
+   "grow": 540000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 36,
+   "sell": 7400,
+   "seed": 27000,
+   "xp": 1713.6,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 74,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.cocoa",
+   "name": "Cocoa",
+   "kind": "fruit",
+   "level": 91,
+   "rhythm": "night",
+   "label": "overnight",
+   "grow": 37800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 16,
+   "sell": 1400,
+   "seed": 2200,
+   "xp": 122.4,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 75,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "flower.cherry_blossom",
+   "name": "Cherry blossom",
+   "kind": "flower",
+   "level": 92,
+   "rhythm": "school",
+   "label": "morning to after school",
+   "grow": 27000,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 14,
+   "sell": 1100,
+   "seed": 1500,
+   "xp": 86.7,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 76,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "flower.saffron",
+   "name": "Saffron",
+   "kind": "flower",
+   "level": 95,
+   "rhythm": "h2",
+   "label": "back in a couple of hours",
+   "grow": 6300,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 10,
+   "sell": 370,
+   "seed": 370,
+   "xp": 20.4,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 77,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.starfruit",
+   "name": "Starfruit",
+   "kind": "fruit",
+   "level": 97,
+   "rhythm": "h1",
+   "label": "back in an hour",
+   "grow": 3120,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 8,
+   "sell": 230,
+   "seed": 180,
+   "xp": 10.2,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 78,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "fruit.olive",
+   "name": "Olives",
+   "kind": "fruit",
+   "level": 99,
+   "rhythm": "day3",
+   "label": "a few days away",
+   "grow": 226800,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 28,
+   "sell": 4800,
+   "seed": 13000,
+   "xp": 734.4,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 79,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
+   "id": "flower.moonflower",
+   "name": "Moonflowers",
+   "kind": "flower",
+   "level": 100,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 2200,
+   "seed": 4400,
+   "xp": 244.8,
+   "stage": "7e",
+   "for_sale": true,
+   "sort": 80,
+   "special": null,
+   "beans": 0,
+   "base": null,
+   "size": 0,
+   "one": null,
+   "power": null,
+   "power_n": 0,
+   "challenge": null,
+   "target": 0
+  },
+  {
    "id": "veg.sea_kale",
    "name": "Sea kale",
    "kind": "veg",
@@ -8704,92 +8974,92 @@
   {
    "crop": "fruit.mandarin",
    "level": 86,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 87,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 88,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 89,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 90,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 91,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 92,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 93,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 94,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 95,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 96,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 97,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 98,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 99,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.mandarin",
    "level": 100,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "flower.plum_blossom",
@@ -9358,38 +9628,38 @@
   {
    "crop": "flower.plum_blossom",
    "level": 95,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.plum_blossom",
    "level": 96,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.plum_blossom",
    "level": 97,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.plum_blossom",
    "level": 98,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.plum_blossom",
    "level": 99,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.plum_blossom",
    "level": 100,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "fruit.dragon_fruit",
@@ -9904,92 +10174,92 @@
   {
    "crop": "fruit.dragon_fruit",
    "level": 86,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 87,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 88,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 89,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 90,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 91,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 92,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 93,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 94,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 95,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 96,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 97,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 98,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 99,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "fruit.dragon_fruit",
    "level": 100,
-   "sell": 2000,
-   "seed": 4000
+   "sell": 2200,
+   "seed": 4400
   },
   {
    "crop": "flower.moon_cake_blossom",
@@ -10558,38 +10828,38 @@
   {
    "crop": "flower.moon_cake_blossom",
    "level": 95,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.moon_cake_blossom",
    "level": 96,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.moon_cake_blossom",
    "level": 97,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.moon_cake_blossom",
    "level": 98,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.moon_cake_blossom",
    "level": 99,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   },
   {
    "crop": "flower.moon_cake_blossom",
    "level": 100,
-   "sell": 330,
-   "seed": 330
+   "sell": 370,
+   "seed": 370
   }
  ],
  "eventPremium": {

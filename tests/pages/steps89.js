@@ -171,7 +171,16 @@ const H = 3600 * 1000;
     // (stage 7d: grade 6's two collections; before update 80 neither, nor its crops)
     await open();
     place("book").click();
-    check(await until(() => col(16)) && /Tropics/.test(col(15).textContent) && /20 gems/.test(col(15).textContent) && /Garden pond/.test(col(16).textContent) && /golden bean/.test(col(16).textContent) && !col(17) && S().rows.crops.filter((c) => c.stage === "7d" && c.for_sale).length === 9, "grade 6's two collections in the Crop book: Tropics (20 gems), Garden pond (a golden bean); grade 7's not yet");
+    check(await until(() => col(16)) && /Tropics/.test(col(15).textContent) && /20 gems/.test(col(15).textContent) && /Garden pond/.test(col(16).textContent) && /golden bean/.test(col(16).textContent) && S().rows.crops.filter((c) => c.stage === "7d" && c.for_sale).length === 9, "grade 6's two collections in the Crop book: Tropics (20 gems), Garden pond (a golden bean)");
+    // (stage 7e: grade 7's two; before update 81 neither, nor its crops)
+    check(await until(() => col(18)) && /Spice market/.test(col(17).textContent) && /20 gems/.test(col(17).textContent) && /Last harvest/.test(col(18).textContent) && /golden bean/.test(col(18).textContent) && S().rows.crops.filter((c) => c.stage === "7e" && c.for_sale).length === 10, "grade 7's two collections: Spice market (20 gems), Last harvest (a golden bean)");
+    FB.farmGrade7Off = true;
+    S().rows = await Server.farmRows();
+    await open();
+    place("book").click();
+    check(await until(() => col(16)) && !col(17) && !col(18) && !S().rows.crops.some((c) => c.stage === "7e"), "before update 81: neither, nor grade 7's crops");
+    FB.farmGrade7Off = false;
+    S().rows = await Server.farmRows();
     FB.farmGrade6Off = true;
     S().rows = await Server.farmRows();
     await open();

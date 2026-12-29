@@ -272,13 +272,13 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
     }
     const png2 = fs.statSync(new URL("../../assets/world/sunrise/" + (sheetT.sheet2 || {}).file, import.meta.url)).size;
     // (stage 6d: grade 5's nine on the second sheet too, the same way)
-    for (const c of M.CROPS.filter((x) => x.stage === 6 || x.stage === 7)) { // (stage 7d: and grade 6's)
+    for (const c of M.CROPS.filter((x) => x.stage >= 6)) { // (stage 7d: and grade 6's; 7e: grade 7's)
       const m = (IDX.match(new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.crop_[a-z_]+)"')) || [])[1];
       const r = m && regT.find((i) => i.id === m);
       const g = r && glbT(r.file);
       if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
     }
-    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 34, "each travel crop, travel berries, grade 5's and 6's crops and Lunar New Year's four: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 44, "each travel crop, travel berries, grade 5's, 6's and 7's crops and Lunar New Year's four: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
   }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
@@ -634,17 +634,19 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(JSON.stringify(P.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])) === JSON.stringify(M.PRECIOUS.map((c) => [c.id, c.level, c.beans, c.harvests, c.rhythm])), "the precious crops are the model's (" + P.map((c) => c.name).join(", ") + ")");
   check(P.every((c) => c.special === "precious" && c.for_sale === false && c.seed === 0 && c.stage === "4d") && rows.crops.filter((c) => c.for_sale).every((c) => !c.special || c.special === "guard"), "precious rows aren't for sale (bought with beans): every list filtering on for_sale leaves them out (stage P: guard berries the one special crop for sale)");
   const plain = rows.crops.filter((c) => !c.special);
-  const old = plain.filter((c) => c.stage !== "5" && c.stage !== "6" && c.stage !== "7d");
+  const old = plain.filter((c) => c.stage !== "5" && c.stage !== "6" && c.stage !== "7d" && c.stage !== "7e");
+  const g7 = plain.filter((c) => c.stage === "7e");
   const g4 = plain.filter((c) => c.stage === "5");
   const g5 = plain.filter((c) => c.stage === "6");
   const g6 = plain.filter((c) => c.stage === "7d");
-  check(P.map((c) => c.sort).join() === "31,32,33" && old.length === 29 && old.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(old.map((c) => c.sort)).size === 29 && g4.map((c) => c.sort).join() === "45,46,47,48,49,50,51,52" && g5.map((c) => c.sort).join() === "53,54,55,56,57,58,59,60,61" && g6.map((c) => c.sort).join() === "62,63,64,65,66,67,68,69,70", "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now); stage 5d: grade 4's after the guard berries (45 to 52); stage 6d: grade 5's after them (53 to 61), so no older sort moved");
+  check(P.map((c) => c.sort).join() === "31,32,33" && old.length === 29 && old.every((c) => c.sort >= 1 && c.sort <= 30) && new Set(old.map((c) => c.sort)).size === 29 && g4.map((c) => c.sort).join() === "45,46,47,48,49,50,51,52" && g5.map((c) => c.sort).join() === "53,54,55,56,57,58,59,60,61" && g6.map((c) => c.sort).join() === "62,63,64,65,66,67,68,69,70" && g7.map((c) => c.sort).join() === "71,72,73,74,75,76,77,78,79,80", "precious rows after every ordinary one: no ordinary crop's sort moved (grapes' place, 1 of 30, left empty: a special plant now); stage 5d: grade 4's after the guard berries (45 to 52); stage 6d: grade 5's after them (53 to 61), so no older sort moved");
   let same = true;
   for (let d = 0; d < 400; d += 3) for (const L of [40, 50, 60, 80, 100]) if ((G.rareCropOf(d, L, rows.crops) || {}).id !== (M.rareCropOf(d, L) || {}).id || ((G.rareCropOf(d, L, rows.crops) || {}).special)) same = false;
   check(same, "the week's rare crop never a precious one, and the same as before at levels 40 to 100");
-  const noG6 = rows.crops.filter((c) => c.stage !== "7d");
+  const noG7 = rows.crops.filter((c) => c.stage !== "7e");
+  const noG6 = noG7.filter((c) => c.stage !== "7d");
   const noG5 = noG6.filter((c) => c.stage !== "6");
-  check(G.collectionsOf(rows).length === 16 && G.collectionsOf(Object.assign({}, rows, { crops: noG6 })).length === 14 && G.collectionsOf(Object.assign({}, rows, { crops: noG5 })).length === 12 && G.collectionsOf(Object.assign({}, rows, { crops: noG5.filter((c) => c.special !== "travel") })).length === 11 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.collectionsOf(Object.assign({}, rows, { crops: noG5.filter((c) => c.stage !== "5" && c.special !== "travel") })).length === 9 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`); stage 5d: the tenth and eleventh hidden before update 62 (rows without grade 4); stage 6d: the thirteenth and fourteenth before update 72 (rows without grade 5); stage 7d: the fifteenth and sixteenth before update 80 (rows without grade 6)");
+  check(G.collectionsOf(rows).length === 18 && G.collectionsOf(Object.assign({}, rows, { crops: noG7 })).length === 16 && G.collectionsOf(Object.assign({}, rows, { crops: noG6 })).length === 14 && G.collectionsOf(Object.assign({}, rows, { crops: noG5 })).length === 12 && G.collectionsOf(Object.assign({}, rows, { crops: noG5.filter((c) => c.special !== "travel") })).length === 11 && G.collectionsOf({ crops: [{ id: "veg.radish" }] }).length === 8 && G.collectionsOf(Object.assign({}, rows, { crops: noG5.filter((c) => c.stage !== "5" && c.special !== "travel") })).length === 9 && G.COLLECTIONS[8].beans === 2, "the Precious collection (2 beans back), hidden before update 45 (rows without `special`); stage 5d: the tenth and eleventh hidden before update 62 (rows without grade 4); stage 6d: the thirteenth and fourteenth before update 72 (rows without grade 5); stage 7d: the fifteenth and sixteenth before update 80 (rows without grade 6)");
   check(JSON.stringify(G.COLLECTIONS) === JSON.stringify(M.COLLECTIONS) && M.COLLECTIONS[9].name === "Warm fields" && M.COLLECTIONS[10].beans === 1, "grow.js's collections are the model's (stage 5d: Warm fields, Market stall)");
   check(G.seedName(P[2]) === "Wishing berry seeds" && G.seedName({ name: "Radish" }) === "Radish seeds", "a crop's seeds in words (\"Wishing berry seeds\")");
   check(!G.hasPrecious({ crops: [{ id: "veg.radish" }] }) && G.hasPrecious(rows) && G.preciousOf({ crops: [{ id: "veg.radish" }] }).length === 0, "before update 45: no precious crops");

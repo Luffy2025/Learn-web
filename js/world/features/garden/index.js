@@ -105,6 +105,16 @@ const MODELS = {
   "veg.bamboo": "garden.crop_bamboo",
   "veg.artichoke": "garden.crop_artichoke",
   "flower.lotus": "garden.crop_lotus",
+  "veg.coffee": "garden.crop_coffee", // (stage 7e: grade 7's)
+  "veg.vanilla": "garden.crop_vanilla",
+  "veg.ginseng": "garden.crop_ginseng",
+  "veg.yam": "garden.crop_yam",
+  "fruit.cocoa": "garden.crop_cocoa",
+  "flower.cherry_blossom": "garden.crop_cherry_blossom",
+  "flower.saffron": "garden.crop_saffron",
+  "fruit.starfruit": "garden.crop_starfruit",
+  "fruit.olive": "garden.crop_olives",
+  "flower.moonflower": "garden.crop_moonflowers",
   "fruit.mandarin": "garden.crop_mandarins", // (stage 7c1: Lunar New Year's crops)
   "flower.plum_blossom": "garden.crop_plum_blossom",
   "fruit.dragon_fruit": "garden.crop_dragon_fruit", // (stage 7c2a: the premium side's plants)

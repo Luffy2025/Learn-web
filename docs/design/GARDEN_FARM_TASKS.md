@@ -65,7 +65,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 7c2a The premium side: the third look, the buy, the plants, the gate, the lion, the coat (update 78) | T7c2a.1 ☑ · T7c2a.2 ☑ · T7c2a.3 ☑ · T7c2a.4 ☑ · T7c2a.5 ☑ · T7c2a.6 ☑ · T7c2a.7 ☑ · T7c2a.8 ☑ | ☑ (29 Dec 2026: update 78) |
 | 7c2b The premium side: the paddock's lanterns (update 79) | T7c2b.1 ☑ · T7c2b.2 ☑ | ☑ (29 Dec 2026: update 79) |
 | 7d Grade 6's crops (update 80) | T7d.1 ☑ · T7d.2 ☑ · T7d.3 ☑ · T7d.4 ☑ · T7d.5 ☑ · T7d.6 ☑ | ☑ (29 Dec 2026: update 80) |
-| 7e Grade 7's crops (update 81) | T7e.1 ☐ · T7e.2 ☐ · T7e.3 ☐ · T7e.4 ☐ · T7e.5 ☐ · T7e.6 ☐ | ☐ |
+| 7e Grade 7's crops (update 81) | T7e.1 ☑ · T7e.2 ☑ · T7e.3 ☑ · T7e.4 ☑ · T7e.5 ☑ · T7e.6 ☑ | ☑ (29 Dec 2026: update 81) |
 
 ## Stage 2a: the farm in 2D
 

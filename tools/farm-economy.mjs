@@ -593,6 +593,7 @@ export const COLLECTIONS_62 = 11; // (update 62's two; 66 adds the twelfth)
 export const COLLECTIONS_66 = 12; // (update 66's one; 72 adds the thirteenth and fourteenth)
 export const COLLECTIONS_72 = 14; // (update 72's two; 80 adds grade 6's two)
 export const COLLECTIONS_80 = 16; // (update 80's two; 81 adds grade 7's)
+export const COLLECTIONS_81 = 18; // (update 81's two)
 export const collectionRows = (upTo = COLLECTIONS.length) => COLLECTIONS.slice(0, upTo).map((c) => ({ n: c.n, name: c.name, needs: c.needs.join(","), gems: c.gems, bags: c.bags, beans: c.beans }));
 export const BEANS_FROM = 40;
 // ----- Stage 7a: achievements: 24 of three stars, counted for life (nothing a minute crop pumps: harvests only of crops of
@@ -760,7 +761,7 @@ export const GIFT_GEMS = 10;
 // (the gift's seeds: 6 of the newest "once a day" crop open at your level (the PRD review: "the newest crop" swung from
 // 18,600 to 66 gold); stage 2a: the potato)
 // (the crops on sale: those of the stages built so far (stage 2b: 2.5))
-export const ON_SALE = 7; // (stage 4b: grades 2 and 3 on sale, with their models and pictures; stage 5d: grade 4; stage 6d: grade 5; stage 7d: grade 6)
+export const ON_SALE = 8; // (stage 4b: grades 2 and 3 on sale, with their models and pictures; stage 5d: grade 4; stage 6d: grade 5; stage 7d: grade 6; stage 7e: grade 7)
 export function giftSeeds(level) {
   const c = CROPS.filter((k) => k.rhythm === "day" && k.harvests === 1 && k.level <= level && k.stage <= ON_SALE).sort((a, b) => b.level - a.level)[0];
   return { crop: c.id, n: 6, worth: 6 * c.seed };
@@ -3343,7 +3344,7 @@ export function rowsSql80() {
   const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
   const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"];
   const ccols = ["n", "name", "needs", "gems", "bags", "beans"];
-  const rows = cropRows(7).filter((c) => c.stage === "7d");
+  const rows = cropRows(8).filter((c) => c.stage === "7d");
   const prices = eventPriceRows(EVENT_CROPS, 7).filter((r) => r.level >= 71);
   return [
     "-- (the numbers model's rows for update 80: node tools/farm-economy.mjs --sql80; don't edit by hand)",
@@ -3351,6 +3352,22 @@ export function rowsSql80() {
     "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_72, COLLECTIONS_80).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
     "insert into farm_event_prices (crop, level, sell, seed) values\n" + prices.map((r) => "  (" + [r.crop, r.level, r.sell, r.seed].map(q).join(", ") + ")").join(",\n") + "\non conflict (crop, level) do update set sell = excluded.sell, seed = excluded.seed;",
     "-- (end of the numbers model's rows for update 80)",
+  ].join("\n");
+}
+// (update 81's rows (stage 7e): grade 7's ten crops, its two collections, the event crops' prices for levels 86 to 100
+// by the grades now on sale)
+export function rowsSql81() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const cols = ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort"];
+  const ccols = ["n", "name", "needs", "gems", "bags", "beans"];
+  const rows = cropRows(8).filter((c) => c.stage === "7e");
+  const prices = eventPriceRows(EVENT_CROPS, 8).filter((r) => r.level >= 86);
+  return [
+    "-- (the numbers model's rows for update 81: node tools/farm-economy.mjs --sql81; don't edit by hand)",
+    "insert into farm_crops (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (id) do update set " + cols.filter((c) => c !== "id").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_collections (" + ccols.join(", ") + ") values\n" + collectionRows().slice(COLLECTIONS_80, COLLECTIONS_81).map((r) => "  (" + ccols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (n) do update set " + ccols.filter((c) => c !== "n").map((c) => c + " = excluded." + c).join(", ") + ";",
+    "insert into farm_event_prices (crop, level, sell, seed) values\n" + prices.map((r) => "  (" + [r.crop, r.level, r.sell, r.seed].map(q).join(", ") + ")").join(",\n") + "\non conflict (crop, level) do update set sell = excluded.sell, seed = excluded.seed;",
+    "-- (end of the numbers model's rows for update 81)",
   ].join("\n");
 }
 // (update 79's rows (stage 7c2b): the paddock's lanterns and the premium side's last row)
@@ -3542,9 +3559,10 @@ else if (main && args.includes("--sql76")) console.log(rowsSql76());
 else if (main && args.includes("--sql78")) console.log(rowsSql78());
 else if (main && args.includes("--sql79")) console.log(rowsSql79());
 else if (main && args.includes("--sql80")) console.log(rowsSql80());
+else if (main && args.includes("--sql81")) console.log(rowsSql81());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
-  // (undefined: ON_SALE, now 7)
+  // (undefined: ON_SALE, now 8)
   const stages = args.includes("--check") ? [undefined, 2, 2.5, 3, 4, 5] : [args.includes("--stage") ? Number(args[args.indexOf("--stage") + 1]) : undefined];
   let broken = 0;
   let all = 0;
