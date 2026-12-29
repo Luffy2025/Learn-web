@@ -6207,6 +6207,35 @@ No change a player sees: Lunar New Year exactly as before (every test unchanged)
 - **Tests:** SQL 1,192 in order and 1,155 with every update first; the model 4,523 (Mid-Autumn's checks per kind); Node
   368; pages steps120 (new, 15), steps113 to 119.
 
+## Result: stage 7g3 (Mid-Autumn's premium side, update 87)
+
+- **Its pieces** (fantasy first, the product owner's rule): the Moonlit pomelo tree (a silver tree, pale silvery-blue
+  leaves starred white, glowing pale-blue pomelos like little moons, a jade rabbit sitting at its foot: brought forward
+  with tall ears after the first try hid it behind the trunk) and the Moon palace osmanthus (a silver-white tree glowing
+  with gold flowers, a little moon palace floating over it: its red-roofed hall made bigger, in front of the moon); the
+  jade rabbit caps (the caps' fourth style; 456 triangles after the first 720); a jade rabbit with its mortar for Build
+  (standing on its cloud base, a gold pestle in a gold mortar, its moon ring behind; 1,996 triangles, 87 KB); the
+  moonlight coat (the alpaca's picture's second slot: silver-blue fleece starred white, silver hooves; its picture on the
+  second sheet, the first being full); the paper moons (three pale-gold moons on a cord between two short poles on the
+  front fence, right of the flower box, their bottoms about 0.87 m up, over every animal: first on the rail itself, where
+  the flower box sits, then on the left fence, which counts as outside and too low).
+- **Update 87:** only rows (the twins and their prices, the coat, the paper moons, the caps, the six premium rows), and
+  `farm_event_current` putting a tester's own event first (7g2's review).
+- **The page:** `premiumWords` for any premium side (`PREMIUM_THINGS`; "the moonlight coat for an alpaca"); "It's in
+  Build now." for any thing; the twins' models, the caps, the paper moons; the model's two premium sides a year (600
+  gems) within a once-a-day player's year; update 78's printer pinned to its own coat.
+- **Pictures:** the second sheet 49 cells (286 KB of 300); the field pieces' sheet 63 pieces, 243 KB (its limit 240 to
+  260: 16 decorations now).
+- **The stage review** (no blocker): fixed: the claimed coat's words by its own animal ("It goes on an alpaca: alpacas
+  come at level 32." or "Put the coat on one of your alpacas in the ranch.": they said sheep); the thing named ("The
+  jade rabbit with its mortar is in Build now."); the ranch's coat words in lower case ("Put on the moonlight coat"); the
+  paper moons' place and height written right; the pretend server's tester-first order and a SQL check of it. Left:
+  the server's wrong-animal message says "a alpaca" (only a hand-made call reaches it); the field pieces' sheet decodes
+  to about 15 MB on a phone (written down for a shared texture later).
+- **Tests:** SQL with update 87 (a player buys it and claims it: the plants and coat unlocked, the caps, the mortar
+  rabbit; the paper moons waiting; the twin's seeds at its free twin's price); the model 4,721; Node; pages steps121
+  (new), steps114 to 120.
+
 ## Final review: stage 7 (updates 73 to 82)
 
 Five fresh reviewers (docs/REVIEWS.md): code and architecture (lenses 1, 2), tests (3), data and security (4, 5),

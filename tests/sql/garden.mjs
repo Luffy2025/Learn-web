@@ -57,6 +57,7 @@ const sql83 = fs.readFileSync(new URL("../../supabase/updates/update-83-farm-yea
 const sql84 = fs.readFileSync(new URL("../../supabase/updates/update-84-lunar-dragon-fruit.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql85 = fs.readFileSync(new URL("../../supabase/updates/update-85-farm-event-kinds.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql86 = fs.readFileSync(new URL("../../supabase/updates/update-86-mid-autumn.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql87 = fs.readFileSync(new URL("../../supabase/updates/update-87-mid-autumn-premium.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -184,6 +185,7 @@ let ran83 = ALL; // (update 83 (stage 7f) likewise: the year's animal)
 let ran84 = ALL; // (update 84 likewise: the Lunar dragon fruit tree)
 let ran85 = ALL; // (update 85 (stage 7g1) likewise: events of more than one kind)
 let ran86 = ALL; // (update 86 (stage 7g2) likewise: Mid-Autumn's free side)
+let ran87 = ALL; // (update 87 (stage 7g3) likewise: Mid-Autumn's premium side)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -233,7 +235,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86); if (ran87) await db.exec(sql87);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5729,6 +5731,7 @@ check(true, "update 67 runs, and runs again");
   // (tidy: the pretend kind gone, so nothing after sees it)
   await db.exec("delete from farm_event_overrides where event = 'trial_2027'; delete from farm_claims where what like 'event%trial_2027%'; delete from farm_totals where what = 'event:trial_2027'; delete from farm_events where id = 'trial_2027'; delete from farm_event_premium_steps where kind = 'trial'; delete from farm_event_wares where kind = 'trial'; delete from farm_event_steps where kind = 'trial'; delete from farm_event_prices where crop = 'fruit.trialfruit'; delete from farm_items where item like '%trialfruit%'; delete from farm_crops where id = 'fruit.trialfruit'; delete from farm_event_kinds where kind = 'trial'");
   if (ran86) await db.exec(sql86);
+  if (ran87) await db.exec(sql87);
   const guard85 = sql85.slice(sql85.indexOf("do $$"), sql85.indexOf("end $$;") + "end $$;".length);
   const stopped85 = await db.exec(guard85.replace("'Lunar dragon fruit tree'", "'No such name'")).then(() => "", (e) => e.message);
   check(/^Run update 84 first/.test(stopped85), "update 85 without 84: stops with its message (" + stopped85 + ")");
@@ -5776,9 +5779,48 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 85 first/.test(stopped86), "update 86 without 85: stops with its message (" + stopped86 + ")");
 }
 
+// ===== Update 87: Mid-Autumn's premium side (stage 7g3) =====
+{
+  await db.exec(sql87);
+  await db.exec(sql87); // (safe to run twice)
+  ran87 = true;
+  check(sql87.includes(M.rowsSql87()), "update 87 runs, and runs again; its rows (the two plants and prices, the coat, the paper moons, the caps, the six premium rows) are the model's");
+  const P7 = "00000000-0000-0000-0000-000000008701";
+  await db.query("insert into profiles values ($1, 'pia87', 'Pia')", [P7]);
+  await get(P7);
+  await db.query("update farm_farms set level = 30 where owner = $1", [P7]);
+  await db.query("insert into farm_event_overrides (owner, event, first_day, last_day) values ($1, 'midautumn_2027', farm_day() - 2, farm_day() + 12) on conflict (owner) do update set event = excluded.event, first_day = excluded.first_day, last_day = excluded.last_day", [P7]);
+  const ev = (await get(P7)).event;
+  check(ev && ev.kind === "midautumn" && ev.premium_ready === true && Number(ev.premium_new) === 6 && ev.premium_gems === 300, "Mid-Autumn's premium side ready for players: its six things at 300 gems");
+  await give(P7, "gems", 400);
+  const pb = await call(P7, "select farm_event_premium_buy('midautumn_2027', null) as a");
+  check(pb.ok, "bought with 300 earned gems (" + (pb.err || "") + ")");
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'event:midautumn_2027', 200) on conflict (owner, what) do update set n = 200", [P7]);
+  const cl = await call(P7, "select farm_event_claim('midautumn_2027', null, null) as a");
+  const got = cl.ok ? cl.v.claimed.filter((x) => x.premium) : [];
+  const unl = (await db.query("select item from farm_event_unlocks where owner = $1 order by item", [P7])).rows.map((r) => r.item);
+  const caps = (await db.query("select 1 from farm_field_decos where owner = $1 and deco = 'caps_rabbit'", [P7])).rows.length;
+  const rabbit = (await db.query("select source from earned where user_id = $1 and item = 'garden.event_mortar_rabbit'", [P7])).rows[0];
+  check(cl.ok && JSON.stringify(unl) === '["flower.moon_palace_osmanthus","fruit.moonlit_pomelo","moonlight_coat"]' && caps === 1 && rabbit && rabbit.source === "farm_event_premium" && !got.some((x) => x.item === "paper_moons"), "claimed: the two plants and the coat unlocked, the caps for the field, the mortar rabbit for Build; the paper moons wait for the paddock (" + (cl.err || JSON.stringify(unl)) + ")");
+  const seed = await call(P7, "select farm_buy('fruit.moonlit_pomelo', 1, null) as a");
+  const tw = (await db.query("select a.sell as a, b.sell as b from farm_event_prices a join farm_event_prices b on b.level = a.level and b.crop = 'fruit.pomelo' where a.crop = 'fruit.moonlit_pomelo' and a.level = 30")).rows[0];
+  check(seed.ok && Number(tw.a) === Number(tw.b), "the Moonlit pomelo tree's seeds for farm gold, its price the pomelos' (" + (seed.err || "") + ")");
+  // (a tester's own event first: Lunar New Year's real days on today, the player's own Mid-Autumn shown)
+  const was = (await db.query("select first_day::text as f, last_day::text as l from farm_events where id = 'lunar_2036'")).rows[0];
+  await db.exec("update farm_events set first_day = farm_day() - 1, last_day = farm_day() + 1 where id = 'lunar_2036'");
+  const both = (await get(P7)).event;
+  await db.query("update farm_events set first_day = $1::date, last_day = $2::date where id = 'lunar_2036'", [was.f, was.l]);
+  check(both && both.id === "midautumn_2027", "with another kind's real days on, a player's own (a tester's) event comes first (" + (both && both.id) + ")");
+  const merch = (await db.query("select count(*) as n from farm_decoration_kinds where event is null and id = 'paper_moons'")).rows[0].n;
+  check(Number(merch) === 0, "the paper moons an event's own: never the merchant's");
+  const guard87 = sql87.slice(sql87.indexOf("do $$"), sql87.indexOf("end $$;") + "end $$;".length);
+  const stopped87 = await db.exec(guard87.replace("kind = 'midautumn'", "kind = 'no_such_kind'")).then(() => "", (e) => e.message);
+  check(/^Run update 86 first/.test(stopped87), "update 87 without 86: stops with its message (" + stopped87 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 86): " + failed + " failed, " : "Farm (updates 38 to 86): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 87): " + failed + " failed, " : "Farm (updates 38 to 87): ") + passed + " checks passed");
 if (failed) process.exit(1);

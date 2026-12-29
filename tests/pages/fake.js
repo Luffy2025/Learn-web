@@ -145,7 +145,7 @@ const FAKE_FARM = {
   // (update 52 (stage 5b2): FB.farmDecosOff: before it, no decorations (also with every older switch); f.decos: the ids
   // had; f.merchant's deco and decoNext: each visit's, fixed when it starts)
   decosOff: () => Boolean(FB.farmDecosOff || FAKE_FARM.acornsOff()),
-  decoRows: () => (FAKE_FARM.decosOff() ? [] : FAKE_FARM.rows.ranch.decorations.concat(FAKE_FARM.premium2Off() ? [] : FAKE_FARM.rows.eventPaddockDecos || [])), // (update 79: and an event's)
+  decoRows: () => (FAKE_FARM.decosOff() ? [] : FAKE_FARM.rows.ranch.decorations.concat(FAKE_FARM.premium2Off() ? [] : (FAKE_FARM.rows.eventPaddockDecos || []).filter((d) => FAKE_FARM.notMidPrem(d.id)))), // (update 79: and an event's)
   decoAfter(f, after, other) {
     const all = FAKE_FARM.decoRows().filter((d) => !d.event); // (update 79: an event's never the merchant's)
     return FAKE_FARM.G.decoTurn(all.filter((d) => d.level <= f.level), f.decos || [], after, other, all);
@@ -429,7 +429,7 @@ const FAKE_FARM = {
   fieldDecoOff: () => Boolean(FB.farmFieldDecoOff || FAKE_FARM.achOff()),
   // (update 75 (stage 7b2): FB.farmFieldDeco2Off before it (implied by fieldDecoOff): only each spot's first style)
   fieldDeco2Off: () => Boolean(FB.farmFieldDeco2Off || FAKE_FARM.fieldDecoOff()),
-  fieldDecoRows: () => (FAKE_FARM.fieldDecoOff() ? [] : (FAKE_FARM.rows.fieldDecos || []).slice(0, FAKE_FARM.fieldDeco2Off() ? 4 : 12).concat(FAKE_FARM.eventOff() ? [] : (FAKE_FARM.rows.eventDecos || []).slice(0, FAKE_FARM.premiumOff() ? 1 : 9).filter((d) => FAKE_FARM.notMid({ event: d.event })))),
+  fieldDecoRows: () => (FAKE_FARM.fieldDecoOff() ? [] : (FAKE_FARM.rows.fieldDecos || []).slice(0, FAKE_FARM.fieldDeco2Off() ? 4 : 12).concat(FAKE_FARM.eventOff() ? [] : (FAKE_FARM.rows.eventDecos || []).slice(0, FAKE_FARM.premiumOff() ? 1 : 9).filter((d) => FAKE_FARM.notMid({ event: d.event }) && FAKE_FARM.notMidPrem(d.id)))),
   // (update 76 (stage 7c1): FB.farmEventOff before it (implied by farmFieldDeco2Off): no events' rows, none in the farm,
   // no event crops, steps, stall or testers' dates. The calendar's days by FB.farmShift (the pretend clock moved on);
   // f.eventDays { event, first, last }: a tester's own; f.totals["event:<id>"]: red lanterns earned; f.wallet.red_lanterns)
@@ -438,7 +438,7 @@ const FAKE_FARM = {
   // coats; f.unlocks (items, for good); f.claims "event_premium:<id>", "event:<id>:<step>:p"; FB.farmPremiumReady: as if
   // update 79's last row were there (players may buy it))
   premiumOff: () => Boolean(FB.farmPremiumOff || FAKE_FARM.eventOff()),
-  premiumRows: (kind) => (FAKE_FARM.premiumOff() ? [] : (FAKE_FARM.rows.eventPremiumSteps || []).filter((p) => (!kind || p.kind === kind) && !(p.what === "deco" && FAKE_FARM.premium2Off()))),
+  premiumRows: (kind) => (FAKE_FARM.premiumOff() ? [] : (FAKE_FARM.rows.eventPremiumSteps || []).filter((p) => (!kind || p.kind === kind) && !(p.what === "deco" && FAKE_FARM.premium2Off()) && !(p.kind === "midautumn" && FAKE_FARM.midPremOff()))),
   // (update 79 (stage 7c2b): FB.farmPremium2Off before it (implied by farmPremiumOff): no paddock lanterns, the premium
   // side's step 8 row missing (players can't buy it))
   premium2Off: () => Boolean(FB.farmPremium2Off || FAKE_FARM.premiumOff()),
@@ -467,7 +467,8 @@ const FAKE_FARM = {
   // (farm_event_current: the event on for you today, a tester's own dates first)
   eventNow(f, kind) {
     const d = FAKE_FARM.day();
-    return FAKE_FARM.eventRows().filter((e) => (!kind || e.kind === kind) && FAKE_FARM.eventFirst(f, e) <= d && d <= FAKE_FARM.eventLast(f, e)).sort((a, b) => a.sort - b.sort)[0] || null;
+    const own = (e) => (f.eventDays && f.eventDays.event === e.id && !FAKE_FARM.midPremOff() ? 0 : 1); // (update 87: a tester's own first)
+    return FAKE_FARM.eventRows().filter((e) => (!kind || e.kind === kind) && FAKE_FARM.eventFirst(f, e) <= d && d <= FAKE_FARM.eventLast(f, e)).sort((a, b) => own(a) - own(b) || a.sort - b.sort)[0] || null;
   },
   eventPrice: (crop, level) => (FAKE_FARM.rows.eventPrices || []).find((r) => r.crop === crop && r.level === level) || null,
   lanternGold: (level, kind) => Math.round((FAKE_FARM.eventPrice(FAKE_FARM.eventKindOf(kind).gold_crop, level) || { sell: 800 }).sell / 4), // (a quarter of its kind's crop's sale: the mandarin's for Lunar New Year)
@@ -476,6 +477,11 @@ const FAKE_FARM = {
   // (update 86 (stage 7g2): FB.farmMidAutumnOff before it (implied by farmKindsOff): no Mid-Autumn rows of any sort)
   midOff: () => Boolean(FB.farmMidAutumnOff || FAKE_FARM.kindsOff()),
   notMid: (x) => !FAKE_FARM.midOff() || (x.kind !== "midautumn" && x.event !== "midautumn"),
+  // (update 87 (stage 7g3): FB.farmMidPremiumOff before it (implied by farmMidAutumnOff): no Mid-Autumn premium rows,
+  // twins, coat, paper moons or caps)
+  midPremOff: () => Boolean(FB.farmMidPremiumOff || FAKE_FARM.midOff()),
+  MID_PREM: ["fruit.moonlit_pomelo", "flower.moon_palace_osmanthus", "moonlight_coat", "paper_moons", "caps_rabbit"],
+  notMidPrem: (id) => !FAKE_FARM.midPremOff() || !FAKE_FARM.MID_PREM.includes(id),
   eventKindOf: (kind) => (FAKE_FARM.rows.eventKinds || []).find((k) => k.kind === kind) || { kind: "lunar", money: "red_lanterns", token_one: "red lantern", token_many: "red lanterns", gold_crop: "fruit.mandarin", premium_rows: 6, premium_gems: 300 },
   moneyOf: (kind) => FAKE_FARM.eventKindOf(kind).money,
   tokenTitle: (kind) => { const t = FAKE_FARM.eventKindOf(kind).token_many; return t.charAt(0).toUpperCase() + t.slice(1); },
@@ -686,7 +692,7 @@ const FAKE_FARM = {
   },
   liveCrops: () => FAKE_FARM.liveCrops6().filter((c) => !(c.stage === "7d" && FAKE_FARM.grade6Off()) && !(c.stage === "7e" && FAKE_FARM.grade7Off())),
   liveCrops6: () => (FAKE_FARM.grade4Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "5" && c.stage !== "6") : FAKE_FARM.grade5Off() ? FAKE_FARM.rows.crops.filter((c) => c.stage !== "6") : FAKE_FARM.eventOff() ? FAKE_FARM.rows.crops : FAKE_FARM.rows.crops.concat(FAKE_FARM.eventCropRows())), // (update 76: the events' crops)
-  eventCropRows: () => (FAKE_FARM.rows.eventCrops || []).filter((c) => (!c.premium || !FAKE_FARM.premiumOff()) && FAKE_FARM.notMid(c)), // (update 78: and the premium plants) // (the crops the server has now: every list and seed chosen from them)
+  eventCropRows: () => (FAKE_FARM.rows.eventCrops || []).filter((c) => (!c.premium || !FAKE_FARM.premiumOff()) && FAKE_FARM.notMid(c) && FAKE_FARM.notMidPrem(c.id)), // (update 78: and the premium plants) // (the crops the server has now: every list and seed chosen from them)
   kindOf: (kind) => FAKE_FARM.kindsNow().find((k) => k.kind === kind),
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
@@ -1330,7 +1336,7 @@ Object.assign(Server, {
   async myEarned() { if (FAKE_FARM.waresOff()) throw new Error("relation \"public.earned\" does not exist"); return (FB.earned || []).filter((r) => r.user === FB.me.id).map((r) => r.item); },
   async buyItem(id) { return FAKE_COINS.buy(id); },
   // The farm (update 38): as the SQL (FB.coinsBroken: Sunrise's coins failing, so the exchange fails)
-  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [], fieldDecos: FAKE_FARM.fieldDecoRows(), events: FAKE_FARM.eventRows(), eventSteps: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventSteps.filter(FAKE_FARM.notMid), eventWares: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventWares.filter(FAKE_FARM.notMid), eventPrices: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventPrices.filter((r) => (!FAKE_FARM.premiumOff() && !FAKE_FARM.midOff()) || FAKE_FARM.eventCropRows().some((c) => c.id === r.crop)), eventPremiumSteps: FAKE_FARM.premiumRows(), coats: FAKE_FARM.premiumOff() ? [] : FAKE_FARM.rows.coats || [], eventKinds: FAKE_FARM.kindsOff() ? [] : (FAKE_FARM.rows.eventKinds || []).filter(FAKE_FARM.notMid) })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements; 74: the field's decorations; 76: the events)
+  async farmRows() { await FAKE_FARM.load(); const r = FAKE_FARM.rowsNow(); return JSON.parse(JSON.stringify({ crops: r.crops, levels: r.levels, land: r.land, main: r.main, kinds: FAKE_FARM.kindsNow(), names: FAKE_FARM.ranchOff() ? [] : FAKE_FARM.rows.ranch.names, decorations: FAKE_FARM.decoRows(), wares: FAKE_FARM.wareRows(), places: r.places || [], postcards: r.postcards || [], tripBags: r.tripBags || [], souvenirs: r.souvenirs || [], travelPrices: r.travelPrices || [], achievements: FAKE_FARM.achOff() ? [] : FAKE_FARM.rows.achievements || [], fieldDecos: FAKE_FARM.fieldDecoRows(), events: FAKE_FARM.eventRows(), eventSteps: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventSteps.filter(FAKE_FARM.notMid), eventWares: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventWares.filter(FAKE_FARM.notMid), eventPrices: FAKE_FARM.eventOff() ? [] : FAKE_FARM.rows.eventPrices.filter((r) => (!FAKE_FARM.premiumOff() && !FAKE_FARM.midOff()) || FAKE_FARM.eventCropRows().some((c) => c.id === r.crop)), eventPremiumSteps: FAKE_FARM.premiumRows(), coats: FAKE_FARM.premiumOff() ? [] : (FAKE_FARM.rows.coats || []).filter((c) => FAKE_FARM.notMidPrem(c.id)), eventKinds: FAKE_FARM.kindsOff() ? [] : (FAKE_FARM.rows.eventKinds || []).filter(FAKE_FARM.notMid) })); }, // (update 50: four more kinds; 52: the decorations; 55: the wares; 73: the achievements; 74: the field's decorations; 76: the events)
   async farmNow() { await FAKE_FARM.load(); return new Date(FAKE_FARM.now()).toISOString(); },
   async farmGet() {
     await FAKE_FARM.load();

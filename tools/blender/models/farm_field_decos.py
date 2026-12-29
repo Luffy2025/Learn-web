@@ -327,12 +327,12 @@ def caps_rabbit(sh, R):
             a = math.atan2(-sy, -sx)  # (facing into the field)
             fx, fy = math.cos(a), math.sin(a)
             slab(sh, CLOUD, (x, y, POST_TOP + 0.01), (0.1, 0.1, 0.02))
-            ball(sh, JADE, (x, y, POST_TOP + 0.05), 0.04, squash=1.05)
-            ball(sh, JADE, (x + 0.015 * fx, y + 0.015 * fy, POST_TOP + 0.1), 0.028)
+            ball(sh, JADE, (x, y, POST_TOP + 0.05), 0.04, sides=7, rows=4, squash=1.05)
+            ball(sh, JADE, (x + 0.015 * fx, y + 0.015 * fy, POST_TOP + 0.1), 0.028, sides=6, rows=3)
             for side in (-1, 1):
                 ox, oy = -fy * 0.012 * side, fx * 0.012 * side
                 slab(sh, JADE, (x + ox, y + oy, POST_TOP + 0.145), (0.012, 0.02, 0.05), rz=a)
-            ball(sh, WHITE, (x - 0.035 * fx, y - 0.035 * fy, POST_TOP + 0.04), 0.014)  # (its round tail)
+            slab(sh, WHITE, (x - 0.035 * fx, y - 0.035 * fy, POST_TOP + 0.04), (0.022, 0.022, 0.022), rz=a)  # (its round tail)
 
 
 def border_runs():

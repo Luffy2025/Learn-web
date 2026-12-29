@@ -32,3 +32,4 @@ Set by the product owner (December 2026): "every time I ask you to do something 
 | Does it look right? | One screenshot batch at the end | A batch after every tweak |
 | Unclear request | Ask one question | Build both versions |
 | Type errors | `npx tsc -p tsconfig.json` (seconds) | Wait for a browser test to fail |
+| Quick checks for a small change | `npm run check -- --for FILE FILE` (only what those files can break) | All of `npm run check` after every edit |

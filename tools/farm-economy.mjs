@@ -768,6 +768,21 @@ export const EVENT_PREMIUM_STEPS_78 = 5; // (update 78's: 79 adds the lanterns)
 export const EVENT_PADDOCK_DECOS = [{ id: "lanterns_red", name: "Red paper lanterns", one: "red paper lanterns", level: 5, acorns: 0, good: "goods.egg", goods: 1, sort: 7, event: "lunar" }];
 // (the coats: a look you put on an animal you have (never a new animal: within the paddock's room, nothing more made))
 export const COATS = [{ id: "new_year_coat", animal: "sheep", name: "New Year coat", words: "red wool with gold dots and gold hooves" }];
+// ----- Stage 7g3: Mid-Autumn's premium side (the same rules as Lunar New Year's: 300 earned gems, once an event): its two
+// fantasy twins (each its free twin's numbers exactly), the jade rabbit caps for the field, a jade rabbit with its mortar
+// for Build, the moonlight coat for an alpaca, a string of paper moons for the paddock -----
+EVENT_CROPS.push(premiumTwin("fruit.moonlit_pomelo", "Moonlit pomelo tree", "fruit.pomelo", 7), premiumTwin("flower.moon_palace_osmanthus", "Moon palace osmanthus", "flower.osmanthus", 8));
+EVENT_DECOS.push({ id: "caps_rabbit", spot: "caps", style: 4, name: "Jade rabbit caps", level: 5, price: 1e12, sort: 16, event: "midautumn" });
+EVENT_PREMIUM_STEPS.push(...[
+  [2, "crop", "fruit.moonlit_pomelo"],
+  [4, "crop", "flower.moon_palace_osmanthus"],
+  [6, "field", "caps_rabbit"],
+  [10, "thing", "garden.event_mortar_rabbit"],
+  [10, "coat", "moonlight_coat"],
+  [8, "deco", "paper_moons"],
+].map(([step, what, item], i) => ({ kind: "midautumn", step, what, item, sort: i + 1 })));
+COATS.push({ id: "moonlight_coat", animal: "alpaca", name: "Moonlight coat", words: "silver-blue fleece starred with white and silver hooves" });
+EVENT_PADDOCK_DECOS.push({ id: "paper_moons", name: "Paper moons", one: "a string of paper moons", level: 5, acorns: 0, good: "goods.egg", goods: 1, sort: 8, event: "midautumn" });
 // (an event crop's sale and seed at a level: the same-rhythm crop it stands for, its profit kept for the event crop's fruit)
 export function eventPrice(crop, level, onSale = ON_SALE) {
   const on = CROPS.filter((c) => c.stage <= onSale && !c.special && c.rhythm === crop.rhythm); // (stage 7d: by the grades on sale: 76's and 78's rows printed at 6)
@@ -3054,6 +3069,8 @@ export function check(opts = {}) {
   if (!opts.stage) want((once.plotAt[24] || 9999) <= 365, "once a day: all 24 plots not bought in a year");
   for (let n = START_PLOTS + 1; n <= MAX_PLOTS; n++) want(plotPrice(n) <= 30 * 24 * rateOf(Math.min(PLOT_LEVEL[n], 10)), "plot " + n + " takes more than 30 days to pay back");
   // (gems: enough to enjoy without paying: the event pass's premium side within 2 months; still special)
+  // (stage 7g3: two premium sides a year (Lunar New Year's and Mid-Autumn's): a once-a-day player's year earns both)
+  want(once.gems365 >= EVENT_KINDS.reduce((t, k) => t + k.premium_gems, 0), "once a day: " + once.gems365 + " gems in a year (want both events' premium sides, " + EVENT_KINDS.reduce((t, k) => t + k.premium_gems, 0) + ")");
   want(once.gems60 >= GEM_PRICES["event pass"], "once a day: " + once.gems60 + " gems by day 60 (the premium pass costs " + GEM_PRICES["event pass"] + ")");
   want(by["every third day"].gems60 >= 0.5 * GEM_PRICES["event pass"], "every third day: " + by["every third day"].gems60 + " gems by day 60 (want half the premium pass)");
   want(by["every hour (7 to 21)"].gems365 <= 3000, "every hour: " + by["every hour (7 to 21)"].gems365 + " gems in a year (want at most 3,000: gems stay special)");
@@ -3390,7 +3407,7 @@ export function rowsSql78() {
   return [
     "-- (the numbers model's rows for update 78: node tools/farm-economy.mjs --sql78; don't edit by hand)",
     ins("farm_event_premium_steps", ["kind", "step", "what", "item", "sort"], EVENT_PREMIUM_STEPS.filter((x) => x.kind === "lunar").slice(0, EVENT_PREMIUM_STEPS_78), ["kind", "step", "item"]),
-    ins("farm_coats", ["id", "animal", "name", "words"], COATS, ["id"]),
+    ins("farm_coats", ["id", "animal", "name", "words"], COATS.filter((c) => c.id === "new_year_coat"), ["id"]),
     ins("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "event", "lanterns", "premium"], eventCropRows(premium).map((r) => (r.id === "fruit.dragon_fruit" ? Object.assign({}, r, { name: "Dragon fruit tree" }) : r)), ["id"]), // (78's own name: update 84 renames it)
     ins("farm_event_prices", ["crop", "level", "sell", "seed"], eventPriceRows(premium, 6), ["crop", "level"]),
     ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.filter((x) => x.event === "lunar").slice(EVENT_DECOS_76), ["id"]),
@@ -3429,6 +3446,23 @@ export function rowsSql81() {
     "-- (end of the numbers model's rows for update 81)",
   ].join("\n");
 }
+// (update 87's rows (stage 7g3): Mid-Autumn's premium side: its two plants and their prices, its six rows, the moonlight
+// coat, the paper moons, the jade rabbit caps)
+export function rowsSql87() {
+  const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : "'" + String(v).split("'").join("''") + "'");
+  const ins = (table, cols, rows, key) => "insert into " + table + " (" + cols.join(", ") + ") values\n" + rows.map((r) => "  (" + cols.map((c) => q(r[c])).join(", ") + ")").join(",\n") + "\non conflict (" + key.join(", ") + ") do update set " + cols.filter((c) => !key.includes(c)).map((c) => c + " = excluded." + c).join(", ") + ";";
+  const premium = EVENT_CROPS.filter((c) => c.kind === "midautumn" && c.premium);
+  return [
+    "-- (the numbers model's rows for update 87: node tools/farm-economy.mjs --sql87; don't edit by hand)",
+    ins("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "event", "lanterns", "premium"], eventCropRows(premium), ["id"]),
+    ins("farm_event_prices", ["crop", "level", "sell", "seed"], eventPriceRows(premium, ON_SALE), ["crop", "level"]),
+    ins("farm_coats", ["id", "animal", "name", "words"], COATS.filter((c) => c.id === "moonlight_coat"), ["id"]),
+    ins("farm_decoration_kinds", ["id", "name", "one", "level", "acorns", "good", "goods", "sort", "event"], EVENT_PADDOCK_DECOS.filter((x) => x.event === "midautumn"), ["id"]),
+    ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.filter((x) => x.id === "caps_rabbit"), ["id"]),
+    ins("farm_event_premium_steps", ["kind", "step", "what", "item", "sort"], EVENT_PREMIUM_STEPS.filter((x) => x.kind === "midautumn"), ["kind", "step", "item"]),
+    "-- (end of the numbers model's rows for update 87)",
+  ].join("\n");
+}
 // (update 86's rows (stage 7g2): Mid-Autumn: its kind, calendar (each year's rabbit colour and lantern), crops and their
 // prices, steps, stall, its border)
 export function rowsSql86() {
@@ -3437,7 +3471,7 @@ export function rowsSql86() {
   const M = (x) => x.kind === "midautumn";
   const kcols = ["kind", "money", "token_one", "token_many", "gold_crop", "premium_rows", "premium_gems", "sort"];
   const ev = EVENTS.filter(M).map((e) => ({ id: e.id, kind: e.kind, name: e.name, year: e.year, first_day: e.first, last_day: e.last, level: e.level, sort: e.sort }));
-  const crops = EVENT_CROPS.filter((c) => M(c) && !c.premium);
+  const crops = EVENT_CROPS.filter((c) => M(c) && !c.premium); // (its premium twins: 87's)
   return [
     "-- (the numbers model's rows for update 86: node tools/farm-economy.mjs --sql86; don't edit by hand)",
     ins("farm_event_kinds", kcols, EVENT_KINDS.filter(M), ["kind"]),
@@ -3446,7 +3480,7 @@ export function rowsSql86() {
     ins("farm_event_prices", ["crop", "level", "sell", "seed"], eventPriceRows(crops, ON_SALE), ["crop", "level"]),
     ins("farm_event_steps", ["kind", "step", "lanterns", "what", "n", "item"], EVENT_STEPS.filter(M), ["kind", "step"]),
     ins("farm_event_wares", ["kind", "ware", "name", "lanterns", "what", "n", "item", "once", "sort"], EVENT_WARES.filter(M), ["kind", "ware"]),
-    ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.filter((x) => x.event === "midautumn"), ["id"]),
+    ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.filter((x) => x.event === "midautumn" && x.id !== "caps_rabbit"), ["id"]),
     "-- (end of the numbers model's rows for update 86)",
   ].join("\n");
 }
@@ -3683,6 +3717,7 @@ else if (main && args.includes("--sql83")) console.log(rowsSql83());
 else if (main && args.includes("--sql84")) console.log(rowsSql84());
 else if (main && args.includes("--sql85")) console.log(rowsSql85());
 else if (main && args.includes("--sql86")) console.log(rowsSql86());
+else if (main && args.includes("--sql87")) console.log(rowsSql87());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 8)

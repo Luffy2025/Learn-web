@@ -4189,6 +4189,20 @@
    "tray": false
   },
   {
+   "id": "garden.farm_paddock_deco_paper_moons",
+   "name": "The paddock's paper moons",
+   "category": "outdoors",
+   "file": "sunrise/farm_paddock_deco_paper_moons.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 4.8,
+   "tray": false
+  },
+  {
    "id": "garden.farm_beehive",
    "name": "Straw beehive",
    "category": "outdoors",
@@ -4442,6 +4456,21 @@
    "w": 1.32,
    "earned": "garden",
    "from": "Lunar New Year's premium side on your farm"
+  },
+  {
+   "id": "garden.event_mortar_rabbit",
+   "name": "Jade rabbit with its mortar",
+   "category": "outdoors",
+   "file": "sunrise/event_mortar_rabbit.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.72,
+   "earned": "garden",
+   "from": "Mid-Autumn's premium side on your farm"
   },
   {
    "id": "garden.event_zodiac_rat",
@@ -5452,6 +5481,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_moonlit_pomelo",
+   "name": "Moonlit pomelo tree",
+   "category": "outdoors",
+   "file": "sunrise/crop_moonlit_pomelo.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.42,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_moon_palace_osmanthus",
+   "name": "Moon palace osmanthus",
+   "category": "outdoors",
+   "file": "sunrise/crop_moon_palace_osmanthus.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.31,
+   "tray": false
+  },
+  {
    "id": "garden.fielddeco_path_gravel",
    "name": "Gravel path (the field's)",
    "category": "outdoors",
@@ -5645,6 +5702,20 @@
    "price": null,
    "placeholder": false,
    "w": 6.38,
+   "tray": false
+  },
+  {
+   "id": "garden.fielddeco_caps_rabbit",
+   "name": "Jade rabbit caps (the field's)",
+   "category": "outdoors",
+   "file": "sunrise/fielddeco_caps_rabbit.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 5.92,
    "tray": false
   },
   {

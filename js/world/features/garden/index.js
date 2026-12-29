@@ -121,6 +121,8 @@ const MODELS = {
   "flower.moon_cake_blossom": "garden.crop_moon_cake_blossom",
   "fruit.pomelo": "garden.crop_pomelos", // (stage 7g2: Mid-Autumn's two)
   "flower.osmanthus": "garden.crop_osmanthus",
+  "fruit.moonlit_pomelo": "garden.crop_moonlit_pomelo", // (stage 7g3: its premium side's)
+  "flower.moon_palace_osmanthus": "garden.crop_moon_palace_osmanthus",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

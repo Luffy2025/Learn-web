@@ -1248,7 +1248,7 @@ export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold:
 export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
 // (the styles this page has models for (the model's FIELD_DECOS: a Node check): a newer one a server or a friend shows is
 // never asked for)
-export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern", "arch_moongate", "border_osmanthus"]; // (stage 7c1: and Lunar New Year's border; 7c2a: its moon gate; 7g2: Mid-Autumn's border)
+export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern", "arch_moongate", "border_osmanthus", "caps_rabbit"]; // (stage 7c1: and Lunar New Year's border; 7c2a: its moon gate; 7g2: Mid-Autumn's border; 7g3: its rabbit caps)
 // (update 74 there? The farm says so: the one sign)
 export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
 // (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))
@@ -1390,13 +1390,23 @@ export const hasPremium = (ev, rows) => Boolean(ev && ev.premium !== undefined &
 export const premiumOf = (rows, ev, step) => ((rows && rows.eventPremiumSteps) || []).filter((p) => p.kind === ev.kind && (step === undefined || p.step === step)).sort((a, b) => a.sort - b.sort);
 // (a premium reward in words: "the lunar dragon fruit tree", "the red moon gate for your field", "a lion dance lion for Build",
 // "the New Year coat for a sheep", "red paper lanterns for your paddock")
+// (a coat's name in a sentence: "moonlight coat"; one with another capital kept: "New Year coat"; an animal with its
+// article: "a sheep", "an alpaca")
+export const coatName = (c) => (/\s[A-Z]/.test(c.name) ? c.name : c.name.charAt(0).toLowerCase() + c.name.slice(1));
+export const anAnimal = (kind) => (/^[aeiou]/.test(kind) ? "an " : "a ") + kind;
+// (each premium side's thing for Build, in words: stage 7c2a's lion, 7g3's jade rabbit)
+export const PREMIUM_THINGS = { "garden.event_lion": "a lion dance lion", "garden.event_mortar_rabbit": "a jade rabbit with its mortar" };
 export function premiumWords(p, rows) {
   const find = (list, id) => ((rows && rows[list]) || []).find((x) => x.id === id);
   if (p.what === "crop") return "the " + ((find("crops", p.item) || { name: seedWord(p.item) }).name.toLowerCase());
   if (p.what === "field") return "the " + ((find("fieldDecos", p.item) || { name: "decoration" }).name.toLowerCase()) + " for your field";
-  if (p.what === "coat") { const c = find("coats", p.item) || { name: "coat", animal: "animal" }; return "the " + c.name + " for a " + c.animal; }
+  if (p.what === "coat") {
+    // (stage 7g3: "the moonlight coat for an alpaca"; a name with another capital kept as it is: "the New Year coat")
+    const c = find("coats", p.item) || { name: "coat", animal: "animal" };
+    return "the " + coatName(c) + " for " + anAnimal(c.animal);
+  }
   if (p.what === "deco") return "the " + ((find("decorations", p.item) || { name: "decoration" }).name.toLowerCase()) + " for your paddock";
-  if (p.what === "thing") return p.item === "garden.event_lion" ? "a lion dance lion for Build" : "a thing for Build";
+  if (p.what === "thing") return (PREMIUM_THINGS[p.item] || "a thing") + " for Build";
   return p.item;
 }
 // (a step: its premium side's rewards, claimed or not, and whether it waits to be claimed)

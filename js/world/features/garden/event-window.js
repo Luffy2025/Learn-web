@@ -233,6 +233,16 @@ function premiumPart(box, ctx, kit, ev, rows) {
   }
   box.append(line);
 }
+// (stage 7g3: a claimed coat's words by its own animal: put it on one of yours, or when that animal comes)
+function coatWords(x, a, rows, G) {
+  if (!x) return "";
+  const c = ((rows && rows.coats) || []).find((k) => k.id === x.item) || { animal: "sheep" };
+  const owned = ((a && a.ranch && a.ranch.animals) || []).some((n) => n.kind === c.animal);
+  const k = ((rows && rows.kinds) || []).find((r) => r.kind === c.animal);
+  const many = c.animal === "sheep" ? "sheep" : c.animal + "s";
+  if (owned) return "Put the coat on one of your " + many + " in the ranch.";
+  return "It goes on " + G.anAnimal(c.animal) + (k ? ": " + many + " come at level " + k.level + "." : ".");
+}
 function claimWords(a, G, lv, rows) {
   const got = (a && a.claimed) || [];
   if (!got.length) return "Claimed.";
@@ -240,7 +250,7 @@ function claimWords(a, G, lv, rows) {
   const names = [...new Set(got.map((x) => x.step))];
   const head = names.length === 1 ? "Step " + names[0] : "Steps " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
   const fresh = got.filter((x) => !x.had);
-  const where = [fresh.some((x) => (x.what === "deco" && !x.premium) || (x.premium && x.what === "field")) ? "It's in the Shop's Field tab: choose it there to show it." : "", fresh.some((x) => x.premium && x.what === "coat") ? "Put the coat on one of your sheep in the ranch." : "", fresh.some((x) => x.premium && x.what === "thing") ? "The lion's in Build now." : "", fresh.some((x) => !x.premium && x.what === "thing") ? "The lantern's in Build now." : "", fresh.some((x) => x.premium && x.what === "crop") ? "Its seeds are with the event's crops here." : ""].filter(Boolean);
+  const where = [fresh.some((x) => (x.what === "deco" && !x.premium) || (x.premium && x.what === "field")) ? "It's in the Shop's Field tab: choose it there to show it." : "", coatWords(fresh.find((x) => x.premium && x.what === "coat"), a, rows, G), fresh.filter((x) => x.premium && x.what === "thing").map((x) => "The " + String(G.PREMIUM_THINGS[x.item] || "thing").replace(/^an? /, "") + " is in Build now.").join(" "), fresh.some((x) => !x.premium && x.what === "thing") ? "The lantern's in Build now." : "", fresh.some((x) => x.premium && x.what === "crop") ? "Its seeds are with the event's crops here." : ""].filter(Boolean);
   const list = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0]; // (stage 7f: "… and the goat lantern for Build")
   return head + ": " + list + "." + (where.length ? " " + where.join(" ") : "");
 }

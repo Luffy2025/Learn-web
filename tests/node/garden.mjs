@@ -278,7 +278,7 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
       const g = r && glbT(r.file);
       if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
     }
-    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 46, "each travel crop, travel berries, grade 5's, 6's and 7's crops, Lunar New Year's four and Mid-Autumn's two: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 49, "each travel crop, travel berries, grade 5's, 6's and 7's crops, Lunar New Year's four, Mid-Autumn's four and the alpaca's coat: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
   }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
@@ -1226,7 +1226,8 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     const r = reg.find((i) => i.id === "garden.fielddeco_" + d.id);
     const u78 = fs.readFileSync(new URL("../../supabase/updates/update-78-farm-event-premium.sql", import.meta.url), "utf8");
     const u86 = fs.readFileSync(new URL("../../supabase/updates/update-86-mid-autumn.sql", import.meta.url), "utf8");
-    if (d.event && !u76.includes("'" + d.id + "'") && !u78.includes("'" + d.id + "'") && !u86.includes("'" + d.id + "'")) off.push(d.id + ": not in update 76, 78 or 86");
+    const u87 = fs.readFileSync(new URL("../../supabase/updates/update-87-mid-autumn-premium.sql", import.meta.url), "utf8");
+    if (d.event && ![u76, u78, u86, u87].some((u) => u.includes("'" + d.id + "'"))) off.push(d.id + ": not in update 76, 78, 86 or 87");
     if (!r || r.tray !== false) { off.push(d.id + ": no registry entry, or in Build's tray"); continue; }
     if (d.style > 1 && !d.event && !u75.includes("'" + d.id + "'")) off.push(d.id + ": not in update 75");
     const g = verts(r.file);
@@ -1235,12 +1236,12 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     const glows = /_lantern$/.test(d.id); // (the lantern arch and caps: their glass; 7c1: the red lantern border has none)
     if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own3") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
   }
-  check(!off.length, "the fifteen decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  check(!off.length, "the sixteen decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
   // (their pieces for the window: each decoration's pieces on the sheet, its place and foot; the sheet small)
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8")).field_decos;
   const size = fs.statSync(new URL("../../assets/world/sunrise/" + sheet.file, import.meta.url)).size;
   const want = Object.fromEntries(M.FIELD_DECOS.concat(M.EVENT_DECOS).map((d) => [d.id, d.spot === "caps" ? 4 : d.spot === "border" ? 8 : 1]));
-  check(Object.entries(want).every(([id, n]) => (sheet.pieces[id] || []).length === n && sheet.pieces[id].every((p) => p.cell.length === 4 && p.at.length === 4 && p.foot.length === 2)) && size <= 240 * 1024, "the window's pieces: the path and arch one each, a cap a post, the border a run; each its cell, place and foot; the sheet " + Math.round(size / 1024) + " KB (at most 240: 13 decorations since stage 7c1)");
+  check(Object.entries(want).every(([id, n]) => (sheet.pieces[id] || []).length === n && sheet.pieces[id].every((p) => p.cell.length === 4 && p.at.length === 4 && p.foot.length === 2)) && size <= 260 * 1024, "the window's pieces: the path and arch one each, a cap a post, the border a run; each its cell, place and foot; the sheet " + Math.round(size / 1024) + " KB (at most 260: 16 decorations since stage 7g3)");
 }
 // ----- Stage 7c1: events (update 76): the page's words and prices from the rows; the banner; the post in Build -----
 {
@@ -1300,7 +1301,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(lion && lion.earned === "garden" && lion.from === "Lunar New Year's premium side on your farm" && lion.tray !== false && JSON.stringify(coll).includes("garden.event_lion"), "the lion dance lion: earned on the farm, in Build's tray, its collision");
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
   const u79 = fs.readFileSync(new URL("../../supabase/updates/update-79-farm-event-premium-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
-  check(u79.includes(M.rowsSql79()) && setupNow.includes(u79.slice(u79.indexOf("-- ----- ")).trimEnd()) && M.EVENT_PREMIUM_STEPS.length === M.EVENT_PREMIUM.rows && sheet.paddock.decos.lanterns_red && reg.some((i) => i.id === "garden.farm_paddock_deco_lanterns_red" && i.tray === false), "update 79's rows the model's (every premium row: 6), setup.sql holds it; the paddock's lanterns: their picture and registry entry");
+  check(u79.includes(M.rowsSql79()) && setupNow.includes(u79.slice(u79.indexOf("-- ----- ")).trimEnd()) && M.EVENT_PREMIUM_STEPS.filter((x) => x.kind === "lunar").length === M.EVENT_PREMIUM.rows && sheet.paddock.decos.lanterns_red && reg.some((i) => i.id === "garden.farm_paddock_deco_lanterns_red" && i.tray === false), "update 79's rows the model's (every premium row: 6), setup.sql holds it; the paddock's lanterns: their picture and registry entry");
   check(Number.isInteger(sheet.cells["animal.sheep~new_year_coat"]) && Number.isInteger(sheet.cells["animal.sheep~black_sheep"]) && fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size <= 400 * 1024, "the first sheet: the New Year coat's cell beside the black sheep's, within 400 KB");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");

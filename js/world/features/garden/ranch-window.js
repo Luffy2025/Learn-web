@@ -792,7 +792,7 @@ function card(ctx, say, redraw, a, status, seeing) {
     if (ctx.animalCoat)
       for (const ct of G.coatsFor(ctx.state().rows, ctx.state().data, a.kind)) {
         const on = a.coat === ct.id;
-        row.append(button(on ? "Take off the coat" : "Put on the " + ct.name, "coat:" + a.id, "farmCoat", () => run(ctx, say, redraw, "coat:" + a.id, () => ctx.animalCoat(a.id, on ? null : ct.id), on ? a.name + "'s " + ct.name + " is off." : a.name + " is wearing the " + ct.name + " now: " + ct.words + ".")));
+        row.append(button(on ? "Take off the coat" : "Put on the " + ctx.G.coatName(ct), "coat:" + a.id, "farmCoat", () => run(ctx, say, redraw, "coat:" + a.id, () => ctx.animalCoat(a.id, on ? null : ct.id), on ? a.name + "'s " + ctx.G.coatName(ct) + " is off." : a.name + " is wearing the " + ctx.G.coatName(ct) + " now: " + ct.words + ".")));
       }
     // (stage F2, update 70: let it go, asked first: its goods collected first; it leaves the ranch (never sold))
     if (ctx.letGo && G.hasF2(ctx.state().rows))

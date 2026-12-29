@@ -512,24 +512,22 @@ def deco_lanterns(sh, R):
 
 
 def deco_paper_moons(sh, R):
-    """Stage 7g3, Mid-Autumn's premium side's step 8: a string of paper moons along the front fence right of the gate (as
-    the bunting on its left): a cream cord sagging between the post tops, round pale-gold paper moons hanging from it; above the fence, never in an animal's way: never sold by the merchant."""
+    """Stage 7g3, Mid-Autumn's premium side's step 8: paper moons on the front fence right of the gate, past the flower
+    box: two short poles on the rail, a cream cord sagging between them, three round pale-gold paper moons hanging from it,
+    their bottoms 0.87 m up or more (over every animal, as the red lanterns); never sold by the merchant."""
     WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
-    y0 = -D / 2 - 0.035
-    for xa, xb in ((0.48, 1.44), (1.44, W / 2)):
-        pts = []
-        for i in range(4):
-            t = i / 3
-            pts.append(Vector((xa + (xb - xa) * t, y0, 0.9 - 0.06 * math.sin(math.pi * t))))
-        for a, b in zip(pts, pts[1:]):
-            m = (a + b) / 2
-            ln = (b - a).length
-            slab(sh, CREAM, tuple(m), (ln + 0.01, 0.008, 0.008), ry=-math.atan2(b.z - a.z, b.x - a.x), shade_side=0.9)
-        for i in range(2):
-            t = (i + 0.5) / 2
-            x = xa + (xb - xa) * t
-            z = 0.9 - 0.06 * math.sin(math.pi * t)
-            ball(sh, YELLOW, Vector((x, y0, z - 0.08)), 0.075, sides=7, rows=4, shade=lambda q: 0.9 + 0.1 * q)  # (a paper moon, hanging from the cord)
+    y0, top, xa, xb = -D / 2 - 0.035, 1.08, 1.32, W / 2 - 0.05
+    for x in (xa, xb):
+        slab(sh, WOOD, (x, y0, (0.785 + top) / 2), (0.03, 0.03, top - 0.785))
+    pts = [Vector((xa + (xb - xa) * t, y0, top - 0.04 * math.sin(math.pi * t))) for t in (0, 1 / 3, 2 / 3, 1)]
+    for a, b in zip(pts, pts[1:]):
+        m = (a + b) / 2
+        ln = (b - a).length
+        slab(sh, CREAM, tuple(m), (ln + 0.01, 0.008, 0.008), ry=-math.atan2(b.z - a.z, b.x - a.x), shade_side=0.9)
+    for t in (0.2, 0.5, 0.8):
+        x = xa + (xb - xa) * t
+        z = top - 0.04 * math.sin(math.pi * t)
+        ball(sh, YELLOW, Vector((x, y0, z - 0.1)), 0.075, sides=7, rows=4, shade=lambda q: 0.9 + 0.1 * q)  # (a paper moon, its bottom over 0.87 m)
 
 
 DECOS = [("flower_box", deco_flower_box), ("water_tub", deco_water_tub), ("bench", deco_bench), ("bunting", deco_bunting),

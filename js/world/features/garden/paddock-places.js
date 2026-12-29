@@ -29,6 +29,7 @@ export const DECO_MODEL = {
   scarecrow: "garden.farm_paddock_deco_scarecrow",
   weathervane: "garden.farm_paddock_deco_weathervane",
   lanterns_red: "garden.farm_paddock_deco_lanterns_red", // (stage 7c2b: an event's premium side's, on the shelter)
+  paper_moons: "garden.farm_paddock_deco_paper_moons", // (stage 7g3: Mid-Autumn's premium side's, on the front fence)
 };
 export const DECO_GROUND = ["water_tub", "bench", "scarecrow"];
 export const DECO_MARGIN = 0.3;
